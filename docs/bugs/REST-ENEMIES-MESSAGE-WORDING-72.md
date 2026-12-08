@@ -142,6 +142,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - QUICKSAVE-NO-PROFILE-SILENT-57 (no report page): Quicksave says nothing when no character profile is chosen (a game started from the console with map), while quickload says why
 - [RACE-MENU-OK-HIGHLIGHT-65](RACE-MENU-OK-HIGHLIGHT-65.md): The OK box of the character windows shows no highlight when the keys reach it
 - RAM-WARNING-BOX-52 (no report page): Requested: under 32 MB of Fast RAM a WARNING message box for a few seconds before the AmiWind logo
+- [READER-ONE-VIEW-NO-SCROLL-WINDOW-72](READER-ONE-VIEW-NO-SCROLL-WINDOW-72.md): Every book, note, letter and scroll opens in the same plain one-page reader; the original opens notes and scrolls in a scroll window and books in a two-page book window
 - [ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72](ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72.md): In Akulakhan's Chamber a rope bridge shows its name when looked at, although nothing can be done with it; whether the original shows it is not yet checked
 - [SHIP-PROMPTS-WORLD-NOT-HELD-72](SHIP-PROMPTS-WORLD-NOT-HELD-72.md): The world keeps running behind the name window and the guard's movement box on the prison ship
 - [SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md): In a shrine's blessing box two button labels are wider than their buttons and run over the frames beside them

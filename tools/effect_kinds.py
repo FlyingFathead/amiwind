@@ -123,6 +123,13 @@ VARIANTS = (
     # (OUTDOOR_VARIANTS) and, 03, in a room (MODEL_VARIANTS, room_effects MOVING)
     ('sparkle', 1, 'x/ex_lavaspark03.nif', 'rising'),       # 5 outdoors, 1 in a room: size 2, life 0.53 s
     ('sparkle', 2, 'x/ex_lavaspark01.nif', 'rising'),       # 1 outdoors: size 3.5, life 0.6 s
+    # LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72 (v0.0.72): the lava river steam's three spark systems (steam_lavariver.nif,
+    # an activator: 9 outdoors, 11 in rooms; its steam drawn by the smoke table and its rooms' steam rows), each the
+    # design of its own system (EMITTER_VARIANTS): the first two have the lava sparks' numbers but NO wind pulls them, the
+    # third is thrown 84 degrees off straight down at 39.2; additive tx_lavaspark, glints (LIT_MODELS)
+    ('sparkle', 3, 'steam_lavariver.nif', 'rising'),        # its system 0: 72 degrees off down at 33.5, size 2, 0.53 s
+    ('sparkle', 4, 'steam_lavariver.nif', 'rising'),        # its system 1: 88 degrees off up at 42.5, size 3.5, 0.6 s
+    ('sparkle', 5, 'steam_lavariver.nif', 'rising'),        # its system 2: 84 degrees off down at 39.2, size 2, 0.53 s
 )
 # the models drawn with each variant, {model: (kind, variant)}: a model whose system has the same numbers as its
 # variant's own model shares it (the cave pools; the corridor pipes and the transmission)
@@ -150,6 +157,15 @@ OUTDOOR_VARIANTS = {
     'f/act_bm_wind_parts.nif': ('bubbles', 3), 'f/act_bm_tree_parts.nif': ('bubbles', 4),
     'f/act_bm_earth_parts.nif': ('bubbles', 5), 'f/act_bm_beast_parts.nif': ('bubbles', 6),
     'x/ex_lavaspark03.nif': ('sparkle', 1), 'x/ex_lavaspark01.nif': ('sparkle', 2)}
+# LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72 (v0.0.72): the models some of whose particle systems another path draws (the lava
+# river steam's steam: the smoke table outdoors, its kind's rows in rooms) and the rest nothing, {model: {system index
+# (ghostfence_effects.particle_systems' order, the file's): (kind, variant)}}. Each such system is a variant made from
+# that system (design's SYSTEM, VARIANT_SYSTEMS), and every placement gets one row of it at that system's emitter,
+# outdoors (place_rows) and in rooms (tools/chim/room_effects.py EMITTER_VARIANTS, the same map), beside its other rows.
+EMITTER_VARIANTS = {'steam_lavariver.nif': {0: ('sparkle', 3), 1: ('sparkle', 4), 2: ('sparkle', 5)}}
+# the system each such variant is made from, {(kind, variant): system index}; every other design is made from its
+# model's first system
+VARIANT_SYSTEMS = {pair: index for picks in EMITTER_VARIANTS.values() for index, pair in picks.items()}
 # The kinds baked over their systems' own cycle (bake_cycle), not as a steady state: frames over one cycle, their rate
 # and the frames' longer side in texels (10 frames at 3 a second: the sparkle's 3.333 s cycle exactly; 40 texels, a
 # 25 x 40 frame for its 139 x 221 unit stream: 10 KB of the table's resident 64 KB for its one placement, where the
@@ -177,8 +193,9 @@ LIT_SIDE = 32                    # texels across a glint frame (LIT_MODELS: glin
 # drawn as glints (glint_frame): each dot that adds light past RISING_CUT stays a texel of a LIT_SIDE frame, and the
 # engine's nearest texel lights a pixel only where a dot falls on it, as the original's do unfiltered; a spark under a
 # pixel samples the frame's middle, a hole, so it shows nothing far off, as the original's do once its texture is
-# averaged (to 0.3 % of its colour). The kinds' own designs and every other variant keep the alpha cut.
-LIT_MODELS = frozenset({'x/ex_lavaspark03.nif', 'x/ex_lavaspark01.nif'})
+# averaged (to 0.3 % of its colour). The kinds' own designs and every other variant keep the alpha cut. The lava river
+# steam's spark systems draw the same texture (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72).
+LIT_MODELS = frozenset({'x/ex_lavaspark03.nif', 'x/ex_lavaspark01.nif', 'steam_lavariver.nif'})
 
 # Two files, as the glow's world/glow.awg and glow.spr (engine aw_efx.h): the designs hold no pixels, so the image's sky
 # palette overlay passes them by as a known opaque format (.dat); the frames are one Quake sprite, whose pixels the
@@ -245,8 +262,10 @@ PLACE_ROWS_MAX = 4096
 PLACE_KINDS = ('mist', 'spray')
 CELL = 8192.0
 # the settings (engine aw_efx_world.c; not saved, stated by the image's default-game.cfg): on, each kind its own budget
-# (the rule of step 3; 0 the frame's budget to the nearest first), the range in local units, the frame's pixel budget
-EFX_CONFIG = ('aw_efx 1', 'aw_efx_rule 1', 'aw_efx_range 2048', 'aw_efx_pixels 6000')
+# (the rule of step 3; 0 the frame's budget to the nearest first), the range in local units, the frame's pixel budget,
+# and the thrown particles' rows (the lava sparks, the Sotha Sil lights' sparks) chosen and budgeted apart from the
+# nearest rows (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72; 0 among them, the rule of before)
+EFX_CONFIG = ('aw_efx 1', 'aw_efx_rule 1', 'aw_efx_range 2048', 'aw_efx_pixels 6000', 'aw_efx_apart 1')
 
 
 def kind_of(object_id, systems, model=None):
@@ -715,16 +734,17 @@ def angle_byte(angle):
     return max(0, min(255, int(round(float(angle) / (math.pi / 2) * 255))))
 
 
-def design(kind, model, look, raw, N, files, data_files, palette, moves=False):
-    """(design dict, frames) of one kind from its model, None when the model has no particle system. MOVES: a rising
-    design that moves as the original's particles (the rising VARIANTS: its 'motion', its direction and rise by its
-    throw)."""
+def design(kind, model, look, raw, N, files, data_files, palette, moves=False, system=0):
+    """(design dict, frames) of one kind from its model, None when the model has no particle system (or none of index
+    SYSTEM). MOVES: a rising design that moves as the original's particles (the rising VARIANTS: its 'motion', its
+    direction and rise by its throw). SYSTEM: the particle system a rising design is made from (VARIANT_SYSTEMS: the
+    lava river steam's spark systems), its model's first one for every other design."""
     from ghostfence_effects import _texture_rgba, particle_systems
     from particle_emitters import emitter_colour, smoke_sprite, texture_colour
     systems = particle_systems(raw, N) if raw else []
-    if not systems:
+    if not 0 <= system < len(systems):
         return None
-    first = systems[0]
+    first = systems[system]
     # SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the colour its puffs are drawn in (the engine's see-through tint), the texture's
     # mean times its colour keys', as the smoke table's rows
     rgb = emitter_colour(texture_colour(files, first['texture']), first.get('colours'))
@@ -876,8 +896,8 @@ def efx_table(data_files, palette):
     for kind, variant, model, look in all_designs():
         raw = markers.raw(model)
         # every rising variant moves (the outdoor ones, the Sotha Sil sparks); a kind's own design never does
-        got = design(kind, model, look, raw, N, files, data_files, palette,
-                     moves=look == 'rising' and variant > 0) if raw else None
+        got = design(kind, model, look, raw, N, files, data_files, palette, moves=look == 'rising' and variant > 0,
+                     system=VARIANT_SYSTEMS.get((kind, variant), 0)) if raw else None
         if got is None:
             report['missing'].append({'kind': kind, 'variant': variant, 'model': model,
                                       'why': 'no model' if not raw else 'no particle system or texture'})
@@ -932,8 +952,11 @@ def place_rows(data_files, places=None):
     a model of OUTDOOR_VARIANTS, whatever its id, its record type (the lava sparks are statics) and its drawn shape (the
     mires' mud stays their drawn model): one row
     at its first particle system's emitter (the model's emitter place turned and scaled by the placement), of its
-    kind and variant; the engine starts that design's particles there, its start box turned the same way. The report:
-    rows by kind and by model, the presented ones, the skipped ones."""
+    kind and variant; the engine starts that design's particles there, its start box turned the same way. And
+    (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72) every placement of a model of EMITTER_VARIANTS (the lava river steam, an
+    activator whose steam the smoke table draws): one row at each listed system's emitter, of that system's kind and
+    variant, all with the placement's reference (the engine seeds each row apart). The report: rows by kind and by
+    model, the presented ones, the skipped ones."""
     import numpy as np
     from ghostfence_effects import particle_systems
     from prepare_scenery import nif_reader
@@ -961,22 +984,34 @@ def place_rows(data_files, places=None):
                 continue
             model = obj['model'].replace('\\', '/').casefold()
             outdoor = OUTDOOR_VARIANTS.get(model)
-            if outdoor is None and (obj['type'] != 'ACTI' or not MEASURED.search(object_id)):
+            emitted = EMITTER_VARIANTS.get(model)
+            if outdoor is None and emitted is None and (obj['type'] != 'ACTI' or not MEASURED.search(object_id)):
                 continue
             if model not in models:
                 raw = markers.raw(model)
                 models[model] = (particle_systems(raw, N), drawn_triangles(raw, N)[0]) if raw else ([], 0)
             systems, drawn = models[model]
-            if outdoor is not None:
-                kind, variant = outdoor
+            # (the particle system whose emitter the row stands at, None the placement's origin; kind; variant)
+            if emitted is not None:
+                picks = [(index, kind, variant) for index, (kind, variant) in sorted(emitted.items())
+                         if index < len(systems)]
+                if len(picks) < len(emitted):
+                    skipped.append({'id': ref.get('id'), 'master': master, 'number': ref['number'],
+                                    'why': 'its model has %d particle systems, not the %d listed' % (
+                                        len(systems), len(emitted))})
+                if not picks:
+                    continue
+            elif outdoor is not None:
                 if not systems:
                     skipped.append({'id': ref.get('id'), 'master': master, 'number': ref['number'],
                                     'why': 'its model has no particle system'})
                     continue
+                picks = [(0, outdoor[0], outdoor[1])]
             else:
-                kind, variant = kind_of(object_id, systems), 0
+                kind = kind_of(object_id, systems)
                 if kind not in PLACE_KINDS or not systems or drawn:
                     continue
+                picks = [(None, kind, 0)]
             key = reference_key(master, ref['number'], lists)
             if key is None or key in seen:
                 skipped.append({'id': ref.get('id'), 'master': master, 'number': ref['number'],
@@ -985,23 +1020,25 @@ def place_rows(data_files, places=None):
             seen.add(key)
             axes = placement_axes(ref['rotation_radians'])
             scale = float(ref.get('scale', 1) or 1)
-            x, y, z = (float(v) for v in ref['position'])
-            if outdoor is not None:
-                at = np.asarray(axes, dtype=float) @ (np.asarray(systems[0]['emitter'], dtype=float)[3, :3] * scale)
-                x, y, z = x + float(at[0]), y + float(at[1]), z + float(at[2])
-            if place is not None:
-                (cx, cy), (x, y, z) = moved_position(place['offset'], x, y, z)
-                presented += 1
-            else:
-                cx, cy = int(math.floor(x / CELL)), int(math.floor(y / CELL))
             c, s = float(axes[0][0]), float(axes[1][0])
             n = math.hypot(c, s)
             c, s = (c / n, s / n) if n > 1e-6 else (1.0, 0.0)
-            rows.append((cx, cy, x, y, z, KINDS[kind], max(-127, min(127, int(round(c * 127)))),
-                         max(-127, min(127, int(round(s * 127)))), variant, max(1, min(65535, int(round(scale * 1000)))),
-                         key))
-            by_kind[kind] += 1
-            by_model[model] += 1
+            for index, kind, variant in picks:
+                x, y, z = (float(v) for v in ref['position'])
+                if index is not None:
+                    at = np.asarray(axes, dtype=float) @ (np.asarray(systems[index]['emitter'], dtype=float)[3, :3] *
+                                                          scale)
+                    x, y, z = x + float(at[0]), y + float(at[1]), z + float(at[2])
+                if place is not None:
+                    (cx, cy), (x, y, z) = moved_position(place['offset'], x, y, z)
+                    presented += 1
+                else:
+                    cx, cy = int(math.floor(x / CELL)), int(math.floor(y / CELL))
+                rows.append((cx, cy, x, y, z, KINDS[kind], max(-127, min(127, int(round(c * 127)))),
+                             max(-127, min(127, int(round(s * 127)))), variant,
+                             max(1, min(65535, int(round(scale * 1000)))), key))
+                by_kind[kind] += 1
+                by_model[model] += 1
     if len(rows) > PLACE_ROWS_MAX:
         raise ValueError('effect placement table exceeds the engine\'s bounds: %d rows' % len(rows))
     rows.sort(key=lambda r: (r[0], r[1], r[2], r[3], r[4], r[10]))

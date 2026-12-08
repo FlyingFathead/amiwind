@@ -210,6 +210,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [RELEASE-LAVA-IMAGE-ALLOWLIST-38](RELEASE-LAVA-IMAGE-ALLOWLIST-38.md): Lava documentation images were listed without image-type approval
 - [RELEASE-PATCH-SIZE-33](RELEASE-PATCH-SIZE-33.md): The release preflight refuses the whitespace baseline of v0.0.33-dev1 as oversized text
 - [RELEASE-PATCH-TARGET-VERSION-39](RELEASE-PATCH-TARGET-VERSION-39.md): RC1 publication baseline lacks its target version
+- [REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72](REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72.md): The test state's screen value names the inventory or talk window under a message box instead of the box, so a test step that waits for or answers a box does not see a box raised over a window
 - [ROOM-TRACE-VISIT-GUARD-48](ROOM-TRACE-VISIT-GUARD-48.md): Long downward traces on the Hall of Processing's collision raise the trace visit guard (Cyclic or excessive collision tree)
 - [ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67](ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67.md): The release route's final preflight stops on the proof sessions of its own release image
 - [SESSION-AIM-STALE-FACE-POINT-70](SESSION-AIM-STALE-FACE-POINT-70.md): A test session's aim step turns to the point of an earlier face step after the script has moved the view or the player elsewhere
@@ -278,6 +279,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TEST-PROFILE-TIMELINE-SUM-33](TEST-PROFILE-TIMELINE-SUM-33.md): The build profile test's sampled-timeline check fails on a loaded machine (timeline CPU above the stage's own CPU)
 - [TEST-RC1-INTEGRATION-CONTRACTS-39](TEST-RC1-INTEGRATION-CONTRACTS-39.md): RC1 regression tests assume the old fingerprint location and a separate class cache unit
 - [TEST-ROUTE-TESTS-FAIL-ON-RELEASE-68](TEST-ROUTE-TESTS-FAIL-ON-RELEASE-68.md): Tests of the Solstheim test route stop the gate when the version is a release
+- [TEST-RUNS-ALONE-TIMING-FLAKY-72](TEST-RUNS-ALONE-TIMING-FLAKY-72.md): The resource-plan scheduler test (a stage that runs alone) failed once in a gate on a busy machine: the light stage started about a second after the survey stage ended, where the test expects it beside
 - [TEST-SAVED-EQUIPMENT-NATIVE-FLAKY-64](TEST-SAVED-EQUIPMENT-NATIVE-FLAKY-64.md): The saved equipment native test errors once in a full suite run while the machine is busy and passes when run alone
 - [TEST-SKEL-NATIVE-FLAKY-UNDER-LOAD-60](TEST-SKEL-NATIVE-FLAKY-UNDER-LOAD-60.md): Native test test_skel_native (left_arm_takes_the_layer_frame) fails once under host load
 - [TEST-SPAWN-SCAN-DOCSTRING-KEY-48](TEST-SPAWN-SCAN-DOCSTRING-KEY-48.md): The spawn contract scan read a docstring example in hand_metadata.py as a map key named key

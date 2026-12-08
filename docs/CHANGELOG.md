@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.72-dev9 (8 December 2026)._
+_Last updated with AmiWind v0.0.72-dev10 (8 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.72-dev10: tenth snapshot of v0.0.72, 8 December 2026](#v0072-dev10-tenth-snapshot-of-v0072-8-december-2026)
 - [v0.0.72-dev9: ninth snapshot of v0.0.72, 8 December 2026](#v0072-dev9-ninth-snapshot-of-v0072-8-december-2026)
 - [v0.0.72-dev8: eighth snapshot of v0.0.72, 8 December 2026](#v0072-dev8-eighth-snapshot-of-v0072-8-december-2026)
 - [v0.0.72-dev7: seventh snapshot of v0.0.72, 6 December 2026](#v0072-dev7-seventh-snapshot-of-v0072-6-december-2026)
@@ -255,6 +256,54 @@ _Last updated with AmiWind v0.0.72-dev9 (8 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.72-dev10: tenth snapshot of v0.0.72, 8 December 2026
+
+The tenth snapshot of v0.0.72, title to come ([release notes](releases/notes/RELEASE-v0.0.72-dev10.md)). The ninth
+snapshot's game with the lava river steam's sparks given their rows and the rows that throw their particles chosen
+apart from the steam, smoke and mist, which keep their places and sprites. Emulator presets:
+`AmiWind-v0.0.72-dev10-FS-UAE.fs-uae` and `AmiWind-v0.0.72-dev10-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+**Changed**
+
+- The lava river steam's three spark systems are each a sparkle design of its own, made from that system, and every
+  placement gets a row at each spark emitter: 27 rows at 9 placements outdoors and 33 at 11 placements in six rooms,
+  Akulakhan's Chamber among them (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72).
+- The rows that throw their particles all round (the lava sparks, the river steam's sparks, the Sotha Sil lights'
+  sparks) are chosen apart: the 4 nearest emit into 64 sprites of their own under their own budget, and every other row
+  is chosen, emits and is budgeted as with no thrown row in view (`aw_efx_apart 1`, the default; 0 keeps the one choice
+  of before). Replaying the engine's choice of rows on the v0.0.72-dev9 build, the steam of the Dome of Serlyn had no
+  sprite in 38.7 % of its views, a regression of v0.0.72-dev9 found by the replay; over 4,165,248 views the new rule
+  pushes no row out and leaves no other row with fewer sprites (OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72). Counted in a
+  scripted session on a test build of the ninth snapshot with both changes: the rows that are not thrown emit as on
+  v0.0.72-dev9 at every station, with at most 4 thrown rows a frame on top; the effect drawing took 118 microseconds a
+  frame at the Dome of Serlyn against 90, and Akulakhan's Chamber ran at 41.9 frames a second against 40.8. No check of
+  the sparks' look against the original's is recorded.
+- Builder: against the v0.0.72-dev9 build three of 55 stages rebuild, the engine, the image (the effect table and the
+  outdoor effect rows) and the CHIM interiors (the room rows of the river steam's sparks); the creature and NPC models,
+  the residents, the item models, the terrain, the towns and the world interface keep their keys.
+- The bug register: the book or scroll read from the inventory that asks its script first, closed after its check in
+  play on the v0.0.72-dev9 image (BOOK-USE-SKIPS-SCRIPT-70); the Heart Ring through the turned spherical doors,
+  Wraithguard's state after changes of area and the console's item count of Keening, closed after the whole ending was
+  played through on the v0.0.72-dev8 image; the outdoor bubbles and sparks entry reopened as the regression above; the
+  shipped step of every fix the v0.0.72-dev9 build carries; five new entries (one plain reader for every book and
+  scroll, READER-ONE-VIEW-NO-SCROLL-WINDOW-72; the test state's screen under a message box; a scheduler test's timing;
+  two faults of the model checks); sightings, among them the slow first load of Akulakhan's Chamber
+  (ROOM-FIRST-LOAD-SLOW-67). The script features are measured against the v0.0.72-dev9 image: 1,066 of the original
+  game's 1,074 scripts run, as before ([the script features](MWSCRIPT_FEATURES.md)).
+- The version, the emulator presets and the Toolkit's own version follow the version.
+
+**Known**
+
+- No v0.0.72-dev10 image existed when these notes were written, so nothing of this snapshot was seen in the emulator on
+  its own image; the rows of the two changes were counted on a test build of the ninth snapshot.
+- The creature and NPC models and their checks are those of v0.0.72-dev8 (ACTOR-BAKE-GATE-WARN-ONLY-72); a flat dark
+  panel stands beside an Imperial woman's ear in the model gallery (NPC-FLAT-PANEL-BESIDE-HEAD-72); the actor mesh
+  issue is unresolved (MESH-REDUCTION-SEAMS-62).
+- Entering Akulakhan's Chamber takes a long time (ROOM-FIRST-LOAD-SLOW-67); the sparks and ash of torches, braziers and
+  fire pits are not drawn (TORCH-PARTICLES-NOT-DRAWN-72).
+- The Known lists of [v0.0.72-dev9](releases/notes/RELEASE-v0.0.72-dev9.md#known-in-this-build) and the lists they
+  name stand, except what is fixed above.
 
 ## v0.0.72-dev9: ninth snapshot of v0.0.72, 8 December 2026
 

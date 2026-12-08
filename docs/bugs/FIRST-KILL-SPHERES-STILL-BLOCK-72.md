@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## Reported 2 times before the fix
 
 - Reported with v0.0.72-dev6 at 2026-12-06 17:24 +0200: Seen again on v0.0.72-dev6 in two places with the same door model. In the Facility Cavern (map ri71c3339d8b, local 1155 968 3546, facing east, tilt 0) the player walking in after the two spherical doors turn still stops about 19 units from their centre, and the Heart Ring inside them cannot be reached. In Akulakhan's Chamber (map rifa4ef181ed, local -35 272 449, facing south, tilt 0) the player walking out through the inner doors the crank has opened stops 20 to 35 units from their centre. The cell door into the chamber can still be used from the stop in the cavern.
 - Reported with v0.0.72-dev7 at 2026-12-07 15:11 +0200: On the v0.0.72-dev7 image the player walks in through the turned spherical doors, but the Heart Ring on the floor inside stays just out of reach from where the walk ends (49.3 units at a reach of 48, the sight line to it blocked 15 units short) and is not taken.
@@ -13,18 +13,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 5 December 2026, in v0.0.72-dev5 |
+| Status | Fixed, since 8 December 2026, in v0.0.72-dev9 |
 | Last checked | 8 December 2026, in v0.0.72-dev8, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026. |
 | Filed | By a build check, on 6 December 2026, time not recorded, in v0.0.72-dev7 |
-| Closed | Not closed |
+| Closed | By the developer, on 8 December 2026 at 13:16 UTC, in v0.0.72-dev9; the maintainer was not asked; fixed (8a34799, gate 16485) |
 | Where | Dagoth Ur, Facility Cavern (map ri71c3339d8b, interior, base game): the spheres akula door a and b before the Heart Ring (425530, local 1175 969 3518); player stopped at local 1155 969 3545, facing east (yaw 0), looking down 65; from the console, no HUD in the picture |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 5 December 2026, in v0.0.72-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev5 (last seen) |
+| Persists in | fixed in v0.0.72-dev7 |
 | Severity | high: the way on from the first meeting is shut: the Heart Ring and the cell doors to Akulakhan's Chamber cannot be reached |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Feature | The first meeting with Dagoth Ur (`quest-main-ending-first-meeting`) |
@@ -47,6 +47,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.72-endplay (c5c0ba3b6), gate 16485 | 2026-12-06 | tests/test_room_plates.py; the room converter's own path traced in the v0.0.72-dev6 rooms of the Facility Cavern and Akulakhan's Chamber | The solid middle is the converted collision of the Dwemer entrance placed round the spheres and the revolving drum, not the spheres: its convex pieces filled the passage. In rooms that entrance now collides with its own authored surfaces; the traced walk reaches both load doors. Not yet seen in play: it needs the next dev image. |
 | shipped | the v0.0.72-dev7 snapshot build | v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68) | 2026-12-07 13:35 +0200 | the delivered build's commit a7fbc6886 holds the fix commit c5c0ba3b6 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 | confirmed in play | the whole-ending journey | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 | journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed: step 9 probes walk_in (reached), x_inside (60 or more units in from the outside stand), ring_aim (the ring aimed at), heartring_count (1), walk_on (reached) and x_through (100 or more units further); step 15 probes walk_out (reached) and y_out (960 or more units past the crank) through the inner doors; clip f-heart-ring.mp4 | After the first form's death the player walks in through the turned spherical doors in the Facility Cavern, takes the Heart Ring inside them and walks on through, and in Akulakhan's Chamber walks out through the inner doors the crank opened. First check in play on an image that holds the fix (shipped in v0.0.72-dev7). |
+| confirmed in play | the whole-ending journey | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 | journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed; the closing step of the confirmation in play of the same day: step 9 walk_in, x_inside and x_through reached; step 15 walk_out and y_out reached | After the first form's death the player walks in through the turned spherical doors in the Facility Cavern and on through them, and walks out of Akulakhan's Chamber through the inner doors the crank opened: the doors no longer block. The fix (the Dwemer entrance's own surfaces as its collision in rooms, c5c0ba3b6, gate 16485) first shipped in v0.0.72-dev7. Taking the Heart Ring from inside the doors is the reach entry FOCUS-REACH-ITEM-ORIGIN-58. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -56,6 +57,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-06 | v0.0.72-dev7 | filed | - | - | - | - | a build check | - |
 | 2026-12-06 17:24 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen again on v0.0.72-dev6 in two places with the same door model. |
 | 2026-12-07 15:11 +0200 | v0.0.72-dev7 | seen again | 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68 | `ri71c3339d8b` (interior, the base game; map file `Morrowind.esm`) | local 1164 968 3550; facing E 085, tilt P:75; cell Dagoth Ur, Facility Cavern; from a picture's debug HUD | - | journey | On the v0.0.72-dev7 image the player walks in through the turned spherical doors, but the Heart Ring on the floor inside stays just out of reach from where the walk ends (49.3 units at a reach of 48, the sight line to it blocked 15 units ... |
+| 2026-12-08T13:16Z | v0.0.72-dev9 | fixed | 8a34799 | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -65,13 +67,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07 13:35 +0200: shipped: the v0.0.72-dev7 snapshot build, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68); the delivered build's commit a7fbc6886 holds the fix commit c5c0ba3b6 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-07 15:11 +0200: seen again in v0.0.72-dev7: On the v0.0.72-dev7 image the player walks in through the turned spherical doors, but the Heart Ring on the floor inside stays just out of reach from where the walk ends (49.3 units at a reach of 48, the sight line to it blocked 15 units ...
 - 2026-12-08: confirmed in play: the whole-ending journey, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed: step 9 probes walk_in (reached), x_inside (60 or more units in from the outside stand), ring_aim (the ring aimed at), heartring_count (1), walk_on (reached) and x_through (100 or more units further); step 15 probes walk_out (reached) and y_out (960 or more units past the crank) through the inner doors; clip f-heart-ring.mp4: After the first form's death the player walks in through the turned spherical doors in the Facility Cavern, takes the Heart Ring inside them and walks on through, and in Akulakhan's Chamber walks out through the inner doors the crank ...
+- 2026-12-08: confirmed in play: the whole-ending journey, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed; the closing step of the confirmation in play of the same day: step 9 walk_in, x_inside and x_through reached; step 15 walk_out and y_out reached: After the first form's death the player walks in through the turned spherical doors in the Facility Cavern and on through them, and walks out of Akulakhan's Chamber through the inner doors the crank opened: the doors no longer block.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Reported 2 times before the fix](#reported-2-times-before-the-fix)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

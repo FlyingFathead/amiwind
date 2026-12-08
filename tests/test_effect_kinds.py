@@ -363,23 +363,30 @@ class Variants(unittest.TestCase):
         self.assertTrue(all(1 <= v <= 255 and kind in E.KINDS for kind, v in keys))
         for kind, variant, model, look in E.VARIANTS:
             # its own model draws it: a room's (MODEL_VARIANTS, chosen by its model), one outdoors (OUTDOOR_VARIANTS),
-            # or both with the same kind and variant (the lava sparks' 03, outdoors and in one room)
-            self.assertTrue(model in E.MODEL_VARIANTS or model in E.OUTDOOR_VARIANTS, model)
+            # or both with the same kind and variant (the lava sparks' 03, outdoors and in one room); or it is one
+            # system's of a model of EMITTER_VARIANTS (the lava river steam's sparks, outdoors and in rooms)
+            self.assertTrue(model in E.MODEL_VARIANTS or model in E.OUTDOOR_VARIANTS or model in E.EMITTER_VARIANTS,
+                            model)
             for found in (E.MODEL_VARIANTS.get(model), E.OUTDOOR_VARIANTS.get(model)):
                 self.assertIn(found, (None, (kind, variant)), model)
             if model in E.MODEL_VARIANTS:
                 self.assertEqual(E.MODEL_KINDS[model], kind)
+            if model in E.EMITTER_VARIANTS:
+                self.assertIn((kind, variant), E.EMITTER_VARIANTS[model].values())
+                self.assertNotIn(model, E.MODEL_VARIANTS)
+                self.assertNotIn(model, E.OUTDOOR_VARIANTS)
             # a plume is one row at its placement in a room, the puffs one an emitter: the look follows the kind; a
-            # variant that moves (the Sotha Sil sparks and the lava sparks, room_effects MOVING, and every outdoor one)
-            # is rising, one row at each emitter
-            if model in R.MOVING or model in E.OUTDOOR_VARIANTS:
+            # variant that moves (the Sotha Sil sparks and the lava sparks, room_effects MOVING, every outdoor one and
+            # the lava river steam's sparks) is rising, one row at each emitter
+            if model in R.MOVING or model in E.OUTDOOR_VARIANTS or model in E.EMITTER_VARIANTS:
                 self.assertEqual(look, 'rising', model)
             else:
                 self.assertEqual(look == 'plume', kind in R.PLUMES, model)
             self.assertIn(look, E.LOOKS)
         self.assertTrue(set(E.MODEL_VARIANTS.values()) <= set(keys))
         self.assertTrue(set(E.OUTDOOR_VARIANTS.values()) <= set(keys))
-        self.assertEqual(len(E.all_designs()), 25)
+        self.assertTrue(set(E.VARIANT_SYSTEMS) <= set(keys))
+        self.assertEqual(len(E.all_designs()), 28)
         self.assertLessEqual(len(E.all_designs()), E.AWX_DESIGNS_MAX)
         for model, (kind, _) in E.MODEL_VARIANTS.items():
             self.assertEqual(E.kind_of('no effect named', [], model), kind)
@@ -621,7 +628,7 @@ class Motion(unittest.TestCase):
         back, _ = E.read_efx_table(table, sprite)
         self.assertEqual((back[0]['throw'], back[0]['dz'], back[0]['rise'], back[0]['life_ms'], back[0]['width'],
                           back[0]['count'], back[0]['variant']), (3, -127, 18, 533, 2, 40, 1))
-        self.assertEqual(sorted(E.LIT_MODELS), ['x/ex_lavaspark01.nif', 'x/ex_lavaspark03.nif'])
+        self.assertEqual(sorted(E.LIT_MODELS), ['steam_lavariver.nif', 'x/ex_lavaspark01.nif', 'x/ex_lavaspark03.nif'])
         self.assertIn(('sparkle', 1, 'x/ex_lavaspark03.nif', 'rising'), E.VARIANTS)
         self.assertIn(('sparkle', 2, 'x/ex_lavaspark01.nif', 'rising'), E.VARIANTS)
 
@@ -645,6 +652,78 @@ class Motion(unittest.TestCase):
         # in their own colours, not dimmed by their alpha: on the grey palette about the mean of each
         self.assertLess(abs(shown[(5, 5)] - (190 + 85 + 40) // 3), 12)
         self.assertLess(abs(shown[(31, 31)] - (250 + 200 + 100) // 3), 12)
+
+    def test_the_lava_river_steam_sparks_are_its_own_systems(self):
+        # LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72: steam_lavariver.nif (an activator whose steam the smoke table and its
+        # rooms' steam rows draw) holds three tx_lavaspark systems, read from the masters 8 December 2026: the first two
+        # have the lava sparks' numbers but NO wind (pull 0), the third is thrown 84 degrees off straight down (1.676
+        # rad) at 39.16. Each is a sparkle variant made from its own system (EMITTER_VARIANTS, VARIANT_SYSTEMS), glints
+        # (LIT_MODELS). Fails before: no such map, no SYSTEM for a design (every design its model's first system).
+        import numpy as np
+        self.assertEqual(E.EMITTER_VARIANTS,
+                         {'steam_lavariver.nif': {0: ('sparkle', 3), 1: ('sparkle', 4), 2: ('sparkle', 5)}})
+        self.assertEqual(E.VARIANT_SYSTEMS, {('sparkle', 3): 0, ('sparkle', 4): 1, ('sparkle', 5): 2})
+        self.assertEqual([v for v in E.VARIANTS if v[2] == 'steam_lavariver.nif'],
+                         [('sparkle', k, 'steam_lavariver.nif', 'rising') for k in (3, 4, 5)])
+        self.assertIn('steam_lavariver.nif', E.LIT_MODELS)
+
+        def at(x, y, z):
+            m = np.array([[0.0, 1, 0, 0], [-1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]])
+            m[3, :3] = (x, y, z)
+            return m
+
+        def spark(vertical, speed, life, size, place):
+            return rising_system(texture='tx_lavaspark', additive=True, rate=75.0, lifetime=life, lifetime_random=0.0,
+                                 speed=speed, speed_random=0.0, vertical=(vertical, 0.0), horizontal=(0.0, math.pi),
+                                 size=size, box=(0.0, 0.0, 0.0), emitter=at(*place), particles=at(*place), winds=[],
+                                 grow=0.0, fade=0.3333)
+        sparks = [spark(1.8849555, 33.51645, 0.5333, 2.0, (47.077, 1.125, -84.692)),
+                  spark(1.5358897, 42.4575, 0.6, 3.5, (-140.749, -3.699, -86.475)),
+                  spark(1.6755161, 39.16397, 0.5333, 2.0, (72.138, 116.504, -84.692))]
+        steam = rising_system(texture='tx_particlesmoke', size=75.0)
+        # no wind: pull 0, the angle 72, 88 and 84 degrees (204, 249, 238), each a ring thrown wide
+        self.assertEqual([E.motion_bytes(E.motion(s)) for s in sparks],
+                         [(0, 0, 0, 204, 0, 159, 3), (0, 0, 0, 249, 0, 142, 3), (0, 0, 0, 238, 0, 159, 3)])
+        frame = (E.LIT_SIDE, E.LIT_SIDE, bytes(E.LIT_SIDE * E.LIT_SIDE))
+        made = []
+        with mock.patch('ghostfence_effects.particle_systems', return_value=sparks + [steam]), \
+                mock.patch('particle_emitters.texture_colour', return_value=(190, 85, 40)), \
+                mock.patch.object(E, 'rising_frame', return_value=frame) as cut:
+            for system in (0, 1, 2):
+                made.append(E.design('sparkle', 'steam_lavariver.nif', 'rising', b'nif', None, {}, Path('data'), GREY,
+                                     moves=True, system=system))
+                self.assertTrue(cut.call_args.kwargs['lit'])
+            self.assertIsNone(E.design('sparkle', 'steam_lavariver.nif', 'rising', b'nif', None, {}, Path('data'),
+                                       GREY, moves=True, system=6))          # past its four systems: none
+            first = E.design('sparkle', 'steam_lavariver.nif', 'rising', b'nif', None, {}, Path('data'), GREY,
+                             moves=True)
+        self.assertEqual(first[0]['life'], made[0][0]['life'])                    # SYSTEM 0 by default, as before
+        self.assertEqual([(d['life'], d['width'], d['count']) for d, _ in made],
+                         [(0.5333, 2.0, 40), (0.6, 3.5, 45), (0.5333, 2.0, 40)])
+        for (d, frames), s in zip(made, sparks):
+            self.assertEqual(frames, [frame])
+            self.assertAlmostEqual(d['rise'], s['speed'] * s['lifetime'], places=6)    # wide: the whole speed x life
+            self.assertEqual(d['motion']['pull'], 0.0)
+        self.assertEqual([round(v, 9) for v in made[1][0]['direction']], [0.0, 0.0, 1.0])
+        self.assertEqual([round(v, 9) for v in made[2][0]['direction']], [0.0, 0.0, -1.0])
+        # the table asks each design of its own system: the lava river steam's variants theirs, every other the first
+        asked = []
+
+        def design(kind, model, look, raw, N, files, data_files, palette, moves=False, system=0):
+            asked.append((kind, model, system))
+        markers = mock.Mock()
+        markers.raw.side_effect = lambda model: b'nif'
+        with mock.patch.object(E, 'EditorMarkers', return_value=markers), \
+                mock.patch.object(E, 'design', side_effect=design), \
+                mock.patch('particle_emitters._sources', return_value=(None, {})), \
+                mock.patch('prepare_scenery.nif_reader', return_value=None):
+            with self.assertRaises(ValueError):                              # no design made: an empty table
+                E.efx_table(Path('data'), GREY)
+        self.assertEqual(len(asked), len(E.all_designs()))
+        self.assertEqual([a for a in asked if a[1] == 'steam_lavariver.nif'],
+                         [('sparkle', 'steam_lavariver.nif', k) for k in (0, 1, 2)])
+        self.assertEqual([a for a in asked if a[2]], [('sparkle', 'steam_lavariver.nif', 1),
+                                                      ('sparkle', 'steam_lavariver.nif', 2)])
 
     def test_the_outdoor_variants_leave_the_rooms_maps_alone(self):
         from chim import room_effects as R
@@ -670,7 +749,8 @@ class Motion(unittest.TestCase):
         # every variant of a room's model is the rooms', as before, and every other variant is outdoors
         self.assertEqual({(k, v) for k, v, model, _ in E.VARIANTS if model in E.MODEL_VARIANTS},
                          set(E.MODEL_VARIANTS.values()))
-        self.assertTrue(all(model in E.MODEL_VARIANTS or model in E.OUTDOOR_VARIANTS for _, _, model, _ in E.VARIANTS))
+        self.assertTrue(all(model in E.MODEL_VARIANTS or model in E.OUTDOOR_VARIANTS or model in E.EMITTER_VARIANTS
+                            for _, _, model, _ in E.VARIANTS))
 
     def test_the_engine_reads_both_versions_and_turns_the_box(self):
         rules = code('aw_efx_rules.c')
@@ -679,10 +759,12 @@ class Motion(unittest.TestCase):
         self.assertIn('if(size!=AW_EFX_HEAD+designs*row)', rules)
         self.assertIn('return AW_EfxEmitTurned(t,design,at,dir,NULL,scale,clock,seed,out,max);',
                       body('aw_efx_rules.c', 'int AW_EfxEmit('))
+        # a row emits through efx_emit (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72: the nearest rows and the thrown rows apart)
+        emit = body('aw_efx_world.c', 'static int efx_emit(efx_row_t *r,aw_efx_sprite_t *out,int max)')
+        self.assertIn('turn[0]=r->c;turn[1]=r->s;', emit)
+        self.assertIn('m=AW_EfxEmitTurned(efx_table,design,at,dir,turn,r->scale,realtime,r->seed,out,max);', emit)
         frame = body('aw_efx_world.c', 'static void efx_frame(void)')
-        self.assertIn('turn[0]=r->c;turn[1]=r->s;', frame)
-        self.assertIn('m=AW_EfxEmitTurned(efx_table,design,at,dir,turn,r->scale,realtime,r->seed,efx_sprites+n,'
-                      'AW_EFX_SPRITES_MAX-n);', frame)
+        self.assertIn('m=efx_emit(&efx_rows[cand_row[near_rows[j]]],efx_sprites+n,AW_EFX_SPRITES_MAX-n);', frame)
         # DemoWind emits the kinds' own designs as before (none moves)
         self.assertNotIn('AW_EfxEmitTurned', code('aw_demowind.c'))
 
@@ -834,6 +916,53 @@ class Places(unittest.TestCase):
         back = E.read_place_table(E.place_table(rows))
         self.assertEqual(sorted((r['kind'], r['variant']) for r in back), [(5, 1), (5, 2), (6, 1)])
 
+    def test_the_lava_river_steam_has_a_row_at_each_spark(self):
+        # LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72: a lava river steam outdoors (an activator; its steam the smoke table's,
+        # no row here before) gets one row at each of its three spark systems' emitters, sparkle variants 3, 4 and 5,
+        # turned and scaled by the placement, all with its reference; a model of the map holding fewer systems than
+        # listed gets the rows it can and is named in the report; the volcano's steam is still no row. Fails before:
+        # no row for the lava river steam.
+        import numpy as np
+        objects = {'steam_lavariver': acti('Steam_LavaRiver.NIF'), 'volcano_steam': acti('x\\ex_volcano_steam.nif'),
+                   'short_sparks': acti('x\\short.nif')}
+        cells = [('Morrowind.esm', {'flags': 0, 'name': '', 'refs': [
+            placed(21, 'steam_lavariver', 83137.6, 20402.7, 423.0, rz=math.pi / 2, scale=2.0),
+            placed(22, 'volcano_steam', 0.0, 0.0), placed(23, 'short_sparks', 100.0, 100.0)]})]
+        places = [(47.077, 1.125, -84.692), (-140.749, -3.699, -86.475), (72.138, 116.504, -84.692), (60.751, 1.892, 0.0)]
+
+        def systems(raw, N):
+            out = []
+            for p in (places if raw == b'steam_lavariver.nif' else places[:1]):
+                m = np.eye(4)
+                m[3, :3] = p
+                out.append({'texture': 'tx_lavaspark', 'emitter': m})
+            return out
+        markers = mock.Mock()
+        markers.raw.side_effect = lambda model: model.encode('ascii')
+        with mock.patch.object(E, 'EditorMarkers', return_value=markers), \
+                mock.patch.object(E, 'read_masters', return_value=(None, objects, None, None, cells)), \
+                mock.patch.object(E, 'drawn_triangles', return_value=(0, [])), \
+                mock.patch.dict(E.EMITTER_VARIANTS, {'x/short.nif': {0: ('sparkle', 3), 5: ('sparkle', 4)}}), \
+                mock.patch('ghostfence_effects.particle_systems', side_effect=systems), \
+                mock.patch('prepare_scenery.nif_reader', return_value=None), \
+                mock.patch('world_barriers.master_lists', return_value={}):
+            rows, report = E.place_rows(Path('data'))
+        mine = [r for r in rows if r[10] == 21]
+        self.assertEqual(sorted(r[8] for r in mine), [3, 4, 5])
+        # a quarter turn (+X to -Y) of the doubled emitter (x, y, z): (2y, -2x, 2z) from the placement
+        for row in mine:
+            p = places[row[8] - 3]
+            self.assertAlmostEqual(row[2], 83137.6 + 2 * p[1], places=4)
+            self.assertAlmostEqual(row[3], 20402.7 - 2 * p[0], places=4)
+            self.assertAlmostEqual(row[4], 423.0 + 2 * p[2], places=4)
+            self.assertEqual(row[:2], (int(math.floor(row[2] / E.CELL)), int(math.floor(row[3] / E.CELL))))
+            self.assertEqual(row[5:8] + row[9:], (E.KINDS['sparkle'], 0, -127, 2000, 21))
+        self.assertEqual([(r[8], r[10]) for r in rows if r[10] == 23], [(3, 23)])
+        self.assertEqual(report['by_kind'], {'sparkle': 4})
+        self.assertEqual(report['by_model'], {'steam_lavariver.nif': 3, 'x/short.nif': 1})
+        self.assertEqual(report['skipped'], [{'id': 'short_sparks', 'master': 'Morrowind.esm', 'number': 23,
+                                              'why': 'its model has 1 particle systems, not the 2 listed'}])
+
     def test_the_image_step_states_the_settings(self):
         # default-game.cfg gets the settings' lines (the effects on by default), the engine's own defaults the same
         tmp = Path(tempfile.mkdtemp(prefix='aw-effect-places-'))
@@ -860,6 +989,54 @@ class Native(unittest.TestCase):
         import test_aga_native_source as native
         native.NativeSourceTests().compile_run('aga_efx_test.c', [SRC / 'aw_efx_rules.c', SRC / 'aw_efx_draw.c'],
                                                cflags=UBSAN)
+
+    def test_the_bar_fails_on_the_rule_of_before(self):
+        # LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72: the same fixture with the bar held on the one choice of before
+        # (AW_EFX_TEST_RULE 0: efx_frame's loop up to fa1317b49, one 64 sprites) fails at the bar, so the bar decides
+        import test_aga_native_source as native
+        with self.assertRaises(AssertionError) as caught:
+            native.NativeSourceTests().compile_run('aga_efx_test.c', [SRC / 'aw_efx_rules.c', SRC / 'aw_efx_draw.c'],
+                                                   defines=('AW_EFX_TEST_RULE=0',), cflags=UBSAN)
+        self.assertIn("thrown_apart: Assertion `th_bar(AW_EFX_TEST_RULE)==0' failed", str(caught.exception))
+
+
+class ThrownApart(unittest.TestCase):
+    """LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72 (v0.0.72): the rows of the thrown designs (the lava sparks, the Sotha Sil
+    lights' sparks) are chosen, emitted and budgeted apart from the nearest 16 rows, so the steam, smoke and mist rows
+    keep their places and their sprites (the rules: tests/aga_efx_test.c thrown_apart; the game data: the replay of the
+    choice over every room map and outdoor cell). Fails before: one choice of 16 for every row, one 64 sprites."""
+
+    def test_the_game_chooses_the_thrown_rows_apart(self):
+        frame = body('aw_efx_world.c', 'static void efx_frame(void)')
+        self.assertIn('apart=aw_efx_apart.value!=0;', frame)
+        self.assertIn('if(r->design==EFX_DESIGN_UNKNOWN)r->design=AW_EfxDesignOf(efx_table,r->kind,r->variant);', frame)
+        self.assertIn('cand_thrown[cands]=(unsigned char)(apart && ds && ds->apart);', frame)
+        self.assertIn('found=AW_EfxChoose(cand_d,cand_thrown,cands,apart,near_rows,thrown_rows,&thrown);', frame)
+        # the thrown rows into their own sprites after the others', drawn by the two-part rule only when there are some
+        self.assertIn('m=efx_emit(&efx_rows[cand_row[thrown_rows[j]]],efx_sprites+k,n+AW_EFX_SPRITES_MAX-k);', frame)
+        self.assertIn('if(k>n)AW_EfxDrawApart(efx_table,efx_sprites,k,n,&v,AW_EfxWorldRule(),NULL,AW_EfxWorldPixels(),'
+                      '&efx_counts);', frame)
+        # a glint's row past the depth where its particles show nothing is not emitted (apart only)
+        self.assertIn('(deep=AW_EfxDotDepth(ds,r->scale,xscaleshrink,yscaleshrink))>0 && z>=deep', frame)
+        self.assertIn('efx_sprites=AW_TryMalloc(EFX_SPRITES*sizeof(aw_efx_sprite_t));',
+                      body('aw_efx_world.c', 'static int efx_designs(void)'))
+        world = code('aw_efx_world.c')
+        self.assertIn('#define EFX_SPRITES (2*AW_EFX_SPRITES_MAX)', world)
+        self.assertIn('r->design=EFX_DESIGN_UNKNOWN;', body('aw_efx_world.c', 'static void efx_keep(efx_row_t *r)'))
+        self.assertIn('Cvar_RegisterVariable(&aw_efx_apart);', body('aw_efx_world.c', 'void AW_EfxWorldInit(void)'))
+        self.assertIn('rows a frame emitting apart', body('aw_efx_world.c', 'void AW_EfxWorldStatus(void)'))
+        self.assertIn('aw_efx_apart 1', E.EFX_CONFIG)
+        # the thrown designs are the moving ones thrown all round: the rules set it from byte 39's ring
+        rules = body('aw_efx_rules.c', 'static void efx_thrown(aw_efx_design_t *d,const aw_efx_table_t *t)')
+        self.assertIn('d->apart=d->ring;', rules)
+        self.assertIn('efx_thrown(d,t);', body('aw_efx_rules.c', 'int AW_EfxParse('))
+        header = (SRC / 'aw_efx.h').read_text(encoding='utf-8')
+        self.assertIn('#define AW_EFX_DRAW_MAX 16', header)
+        self.assertIn('#define AW_EFX_APART_MAX 4', header)
+        # the setting and the rule on the page that lists the others
+        demowind = (ROOT / 'docs' / 'DEMOWIND.md').read_text(encoding='utf-8')
+        self.assertIn('| `aw_efx_apart` | 1 |', demowind)
+        self.assertIn('`aw_efx_apart 0`', demowind)
 
 
 class Wiring(unittest.TestCase):
@@ -903,8 +1080,8 @@ class Wiring(unittest.TestCase):
         status = body('aw_atmos.c', 'static void smoke_status(void)\n{')       # not its declaration above atmos_status
         self.assertIn('%lu waiting for their colour; %lu pixels visited and %lu written a frame', status)
         self.assertIn('smoke_status();', body('aw_atmos.c', 'static void atmos_status(void)'))
-        world = body('aw_efx_world.c', 'static void efx_frame(void)')
-        self.assertIn('if(ds->look==AW_EFX_PUFFS)m=efx_see_through(ds,efx_sprites+n,m);', world)
+        world = body('aw_efx_world.c', 'static int efx_emit(efx_row_t *r,aw_efx_sprite_t *out,int max)')
+        self.assertIn('if(ds->look==AW_EFX_PUFFS)m=efx_see_through(ds,out,m);', world)
         see = body('aw_efx_world.c', 'const unsigned char *AW_EfxSeeThrough(const unsigned char rgb[3],int level)')
         self.assertIn('for(k=0;k<3;k++){base=host_basepal[i*3+k];c[k]=base+(rgb[k]-base)*mix/256;}', see)
         self.assertIn('s->table[lv][i]=(unsigned char)AW_UIColor(c[0],c[1],c[2]);', see)

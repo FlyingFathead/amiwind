@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 8 December 2026, in v0.0.72-dev7 |
 | Last checked | 8 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72 (2f483908f, branch v0.0.72-magicparity at b3f1eecd5), 8 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 8 December 2026 at 01:23 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Where | every Paralyze on the player or on another character: the spells, the Lover's Kiss power, the scrolls, the potions and the weapons that carry it |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72 (2f483908f, branch v0.0.72-magicparity at b3f1eecd5) | 2026-12-08 | gate 17013 passed on b3f1eecd5; tests/aga_combat_test.c, tests/aga_jump_test.c, tests/aga_interact_test.c, tests/test_magic_parity.py ParalyzeTests | the player part only: a Paralyze on the living player (spell, scroll, potion or an always-active spell such as Witchwither) holds him: no walking, swimming, jumping or flight (a levitating player falls), no attack, casting, scroll from the inventory or activation; god mode exempts him. Still open: another person or creature under Paralyze moves and fights, a paralysed swimmer does not float up, the view still turns |
+| shipped | the v0.0.72-dev9 snapshot build | v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4) | 2026-12-08 13:37 +0200 | the delivered build's commit 31b8eb483 holds the fix commits 2f483908f, b3f1eecd5 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-08: reported in v0.0.72-dev7
 - 2026-12-08: fixed in source: a gated commit, v0.0.72 (2f483908f, branch v0.0.72-magicparity at b3f1eecd5); gate 17013 passed on b3f1eecd5; tests/aga_combat_test.c, tests/aga_jump_test.c, tests/aga_interact_test.c, tests/test_magic_parity.py ParalyzeTests: the player part only: a Paralyze on the living player (spell, scroll, potion or an always-active spell such as Witchwither) holds him: no walking, swimming, jumping or flight (a levitating player falls), no attack, casting, scroll from the ...
+- 2026-12-08 13:37 +0200: shipped: the v0.0.72-dev9 snapshot build, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4); the delivered build's commit 31b8eb483 holds the fix commits 2f483908f, b3f1eecd5 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

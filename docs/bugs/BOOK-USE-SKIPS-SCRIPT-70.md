@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 29 November 2026, in v0.0.70-dev2 |
-| Last checked | 29 November 2026, in v0.0.70-dev2, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7), 29 November 2026; not confirmed in play yet. |
+| Status | Fixed, since 8 December 2026, in v0.0.72-dev9 |
+| Last checked | 8 December 2026, in v0.0.72-dev9, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026. |
 | Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 8 December 2026 at 12:30 UTC, in v0.0.72-dev9; the maintainer was not asked; fixed (31b8eb4, gate 14161) |
 | Where | The inventory window's Read and a scroll's Use; the scripts of the sealed papers, the 3E 426 books, Sovngarde and the Scroll of the Wolf Ender |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 29 November 2026, in v0.0.70-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.70-dev2 (last seen) |
+| Persists in | fixed in v0.0.70-dev3 |
 | Severity | medium: Quest papers that must stay sealed are read at once; the council topics of the 3E 426 books and the werewolf cure do not happen when the book is read from the pack. |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Feature | Books, letters and notes to read (`books`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev3 (fc03c24f) | 2026-11-29 | gate 14161 | A book's or scroll's use from the inventory now asks its script first: the sealed papers ask about their seal, the council books start their topics. |
 | shipped | a development build | v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7) | 2026-11-29 | the fix commit fc03c24f is an ancestor of the delivered v0.0.70-dev3 head bcc18a79 (git merge-base --is-ancestor) and not of the v0.0.70-dev2 head c08e01c5 | a book or scroll used from the inventory asks its script first in the delivered v0.0.70-dev3 build; it stays open until a play check shows it |
+| confirmed in play | a test session | v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4) | 2026-12-08 | a test session at 32 MB Fast: a new character after the census, the sealed Treasury Report given, the inventory Books tab, E on the report; then Yes, then E again | E on the sealed Treasury Report in the inventory asks its script first: the question to break the seal comes up with Yes and No and the reader does not open; Yes breaks the seal (the quest global UnsealedEdryno1 goes from 0 to 1, with the game's message that the seal is broken), and the next E opens the reader. Note to Amaya read from the inventory opens the reader and leaves the journal as it was, as in the original, where a book used from the inventory never gets its activation; read where it lies it writes the journal (A2_4_MiloGone 1 to 10) with its notice |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev2
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev3 (fc03c24f); gate 14161: A book's or scroll's use from the inventory now asks its script first: the sealed papers ask about their seal, the council books start their topics.
 - 2026-11-29: shipped: a development build, v0.0.70-dev3 (bcc18a79, build 2026_11_29_v0.0.70-dev3_full-v0.0.70-dev3_bcc18a7); the fix commit fc03c24f is an ancestor of the delivered v0.0.70-dev3 head bcc18a79 (git merge-base --is-ancestor) and not of the v0.0.70-dev2 head c08e01c5: a book or scroll used from the inventory asks its script first in the delivered v0.0.70-dev3 build; it stays open until a play check shows it
+- 2026-12-08: confirmed in play: a test session, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4); a test session at 32 MB Fast: a new character after the census, the sealed Treasury Report given, the inventory Books tab, E on the report; then Yes, then E again: E on the sealed Treasury Report in the inventory asks its script first: the question to break the seal comes up with Yes and No and the reader does not open; Yes breaks the seal (the quest global UnsealedEdryno1 goes from 0 to 1, with the ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -429,5 +431,10 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WEREWOLF-TRANSFORM-RULES-PARTIAL-68](WEREWOLF-TRANSFORM-RULES-PARTIAL-68.md): Turning into a werewolf changes only the stats and takes the gear off: health, the readied spell, temporary effects, the closed windows and the witnesses of the change are not carried
 - [WORLD-BUTTONS-62](WORLD-BUTTONS-62.md): Buttons and levers that should act do nothing, for example the Ghostgate gate buttons on both sides
 - [WORLD-OBJECT-STATE-NOT-SAVED-59](WORLD-OBJECT-STATE-NOT-SAVED-59.md): World objects taken or moved are not remembered: they come back when the cell or room reloads, and saves do not keep them
+
+Related bugs in other categories:
+
+- [READER-ONE-VIEW-NO-SCROLL-WINDOW-72](READER-ONE-VIEW-NO-SCROLL-WINDOW-72.md): Every book, note, letter and scroll opens in the same plain one-page reader; the original opens notes and scrolls in a scroll window and books in a two-page book window
+- [REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72](REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72.md): The test state's screen value names the inventory or talk window under a message box instead of the box, so a test step that waits for or answers a box does not see a box raised over a window
 
 <!-- END GENERATED CATEGORY -->

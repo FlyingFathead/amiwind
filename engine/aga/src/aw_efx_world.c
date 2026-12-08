@@ -22,14 +22,22 @@
  * Settings (not saved; the image's default-game.cfg states them): aw_efx 1 on (0 off), aw_efx_rule 1 each kind its own
  * budget spread over its sprites (AW_EfxDrawKinds, the default) or 0 the frame's budget to the nearest first
  * (AW_EfxDraw, DemoWind's sessions s4 and s6), aw_efx_range 2048 (256 .. 8192), aw_efx_pixels 6000 (1000 .. 64000) the
- * frame's budget of pixels visited. dbg atmos status prints their lines. Resident: EFX_ROWS rows of 40 bytes; the
- * designs and the frame's sprites once loaded; the puffs' see-through colours (AW_EfxSeeThrough, 4 KB).
+ * frame's budget of pixels visited, aw_efx_apart 1 the thrown rows apart (below). dbg atmos status prints their lines.
+ * Resident: EFX_ROWS rows of 44 bytes; the designs and the frame's EFX_SPRITES sprites once loaded; the puffs'
+ * see-through colours (AW_EfxSeeThrough, 4 KB).
  * PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72 (v0.0.72): a row carries the variant of its look (a room row's fifth number,
  * an outdoor row's byte 19, 0 in every row before it), and is drawn with the design of its kind and variant
  * (AW_EfxDesignOf): the mist statics of tombs and caves, the censers and the kept steam have looks of their own; a row
  * whose design the table lacks is not drawn and is counted in the status.
  * SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72 (v0.0.72): the steam's and the smoke's puffs are drawn see-through in their design's
- * colour (aw_efx.h AW_EfxPuffLevel), as the smoke table's puffs (aw_atmos.c); the plumes and the bubbles as before. */
+ * colour (aw_efx.h AW_EfxPuffLevel), as the smoke table's puffs (aw_atmos.c); the plumes and the bubbles as before.
+ * LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72 (v0.0.72): the rows of the thrown designs (the lava sparks, the Sotha Sil lights'
+ * sparks: aw_efx.h aw_efx_design_t apart) are chosen apart (aw_efx_apart 1, AW_EfxChoose): their nearest
+ * AW_EFX_APART_MAX emit into AW_EFX_SPRITES_MAX sprites of their own after the others' and are budgeted on their own
+ * (AW_EfxDrawApart), so the nearest AW_EFX_DRAW_MAX of the other rows emit and draw as with no thrown row in view; a
+ * thrown row whose particles show nothing under a pixel is not emitted past the depth where they are (AW_EfxDotDepth).
+ * aw_efx_apart 0: every row among the nearest AW_EFX_DRAW_MAX, the rule of before. A row's design is looked up once
+ * (EFX_DESIGN_UNKNOWN until the designs are loaded). */
 #include "quakedef.h"
 #include "r_local.h"
 #include "d_local.h"
@@ -39,8 +47,9 @@
 #include "aw_efx.h"
 
 #define EFX_ROWS 128                 /* tools/chim/room_effects.py ROOM_ROWS_MAX; the outdoor cells' rows past it dropped */
-#define EFX_DRAW_MAX 16              /* rows emitting a frame, the nearest first */
 #define EFX_BEHIND 128.0f            /* local units: a row this far behind the view still emits (a plume's reach) */
+#define EFX_SPRITES (2*AW_EFX_SPRITES_MAX)    /* the nearest rows' sprites, then the thrown rows' (aw_efx_apart) */
+#define EFX_DESIGN_UNKNOWN (-2)      /* a row's design not looked up yet (-1: the table has none) */
 #define EFX_PLACES "world/efxplace.dat"
 #define EFX_PLACE_MAGIC "AWXP"       /* tools/effect_kinds.py PLACE_MAGIC */
 #define EFX_PLACE_ROW 26             /* tools/effect_kinds.py PLACE_ROW */
@@ -51,12 +60,13 @@ static cvar_t aw_efx={"aw_efx","1"};
 static cvar_t aw_efx_rule={"aw_efx_rule","1"};
 static cvar_t aw_efx_range={"aw_efx_range","2048"};
 static cvar_t aw_efx_pixels={"aw_efx_pixels","6000"};
+static cvar_t aw_efx_apart={"aw_efx_apart","1"};
 extern void (*aw_efx_draw)(void);              /* r_part.c: NULL, none */
 
 /* a row: its place (a room's local units, or outdoors the original's), its turn about the vertical, its scale, its
  * placement's reference (0 none), its kind and the variant of its look (PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72: 0 the
- * kind's own design; AW_EfxDesignOf) */
-typedef struct {float origin[3],c,s,scale;unsigned reference;int kind,variant,seed;} efx_row_t;
+ * kind's own design; AW_EfxDesignOf), and that design once looked up */
+typedef struct {float origin[3],c,s,scale;unsigned reference;int kind,variant,seed,design;} efx_row_t;
 static efx_row_t efx_rows[EFX_ROWS];
 static int efx_count,efx_dropped,efx_room,efx_cell_valid,efx_cell[2];
 static model_t *efx_world;
@@ -65,6 +75,9 @@ static unsigned char *efx_raw;static aw_efx_table_t *efx_table;static aw_efx_spr
 static int efx_state;static const char *efx_why;static unsigned long efx_bytes;
 /* since the last status (efx_undesigned: rows emitting whose kind and variant the table holds no design of) */
 static aw_efx_count_t efx_counts;static unsigned long efx_frames,efx_rows_used,efx_undesigned;static double efx_seconds;
+/* LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72: of the rows emitting, the thrown ones apart; the thrown rows not emitted past
+ * the depth where their particles show nothing */
+static unsigned long efx_thrown_used,efx_dots_past;
 
 /* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the see-through colours (aw_efx.h AW_EfxSeeThrough). Resident: AW_EFX_SEE_COLOURS
  * x 2 x 256 bytes. */
@@ -142,7 +155,7 @@ static int efx_designs(void)
     }
     efx_raw=AW_TryMalloc((unsigned long)size+(unsigned long)spr);
     efx_table=AW_TryMalloc(sizeof(aw_efx_table_t));
-    efx_sprites=AW_TryMalloc(AW_EFX_SPRITES_MAX*sizeof(aw_efx_sprite_t));
+    efx_sprites=AW_TryMalloc(EFX_SPRITES*sizeof(aw_efx_sprite_t));
     if(!efx_raw || !efx_table || !efx_sprites){
         fclose(f);fclose(g);efx_drop();efx_why="not enough memory for the effect table";return 0;
     }
@@ -152,7 +165,7 @@ static int efx_designs(void)
     fclose(f);fclose(g);
     if(!AW_EfxParse(efx_raw,(unsigned long)size,efx_raw+size,(unsigned long)spr,efx_table,&efx_why)){efx_drop();return 0;}
     efx_bytes=(unsigned long)size+(unsigned long)spr+(unsigned long)sizeof(aw_efx_table_t)+
-              (unsigned long)(AW_EFX_SPRITES_MAX*sizeof(aw_efx_sprite_t));
+              (unsigned long)(EFX_SPRITES*sizeof(aw_efx_sprite_t));
     efx_state=1;efx_why=NULL;
     return 1;
 }
@@ -170,6 +183,7 @@ static void efx_keep(efx_row_t *r)
     if(!efx_row_ok(r))return;
     if(efx_count>=EFX_ROWS){efx_dropped++;return;}
     r->seed=(int)((r->reference*7u+(unsigned)efx_count*13u)&0x7fffu);
+    r->design=EFX_DESIGN_UNKNOWN;
     efx_rows[efx_count++]=*r;
 }
 /* the variant of a row's fifth number V (N numbers read): an integer 1 to 255, else 0 the kind's own design (a row
@@ -240,11 +254,36 @@ static void efx_place_load(int cx,int cy)
     fclose(f);
 }
 
+/* the sprites of row R into OUT, at most MAX: its design's (looked up), a plume at its placement plus the design's
+ * centre, the others from its emitter along the design's direction, turned about the vertical and scaled by the
+ * placement; how many, or -1 for a row not emitting (no design of its kind and variant, or no place in the world) */
+static int efx_emit(efx_row_t *r,aw_efx_sprite_t *out,int max)
+{
+    float at[3],dir[3],turn[2],u,w;int m,design=r->design;const aw_efx_design_t *ds;
+    if(design<0){efx_undesigned++;return -1;}
+    ds=&efx_table->design[design];
+    if(efx_room){VectorCopy(r->origin,at);}    /* VectorCopy is a block: braced, so the else binds */
+    else if(!AW_SourceToWorld(sv.name,r->origin,at))return -1;
+    /* the design's direction and a plume's centre, turned about the vertical by the placement */
+    dir[0]=r->c*ds->dir[0]-r->s*ds->dir[1];dir[1]=r->s*ds->dir[0]+r->c*ds->dir[1];dir[2]=ds->dir[2];
+    if(ds->look==AW_EFX_PLUME){
+        u=ds->centre[0]*AW_EFX_LOCAL*r->scale;w=ds->centre[1]*AW_EFX_LOCAL*r->scale;
+        at[0]+=r->c*u-r->s*w;at[1]+=r->s*u+r->c*w;at[2]+=ds->centre[2]*AW_EFX_LOCAL*r->scale;
+    }
+    /* a design that moves turns its start box by the placement too (OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72) */
+    turn[0]=r->c;turn[1]=r->s;
+    m=AW_EfxEmitTurned(efx_table,design,at,dir,turn,r->scale,realtime,r->seed,out,max);
+    if(ds->look==AW_EFX_PUFFS)m=efx_see_through(ds,out,m);   /* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72 */
+    return m;
+}
+
 /* r_part.c R_DrawParticles, after the particles: the rows near the view emit, and their sprites are drawn */
 static void efx_frame(void)
 {
-    float view[3],src[3],at[3],dir[3],turn[2],d,best_d[EFX_DRAW_MAX],dx,dy,dz,range,unit,u,w;
-    int best[EFX_DRAW_MAX],found=0,i,j,n=0,m,design;double t0;
+    /* the frame's candidates: their squared distances, thrown or not, their rows (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72) */
+    static float cand_d[EFX_ROWS];static unsigned char cand_thrown[EFX_ROWS];static int cand_row[EFX_ROWS];
+    float view[3],src[3],d,dx,dy,dz,z,deep,range,unit;
+    int near_rows[AW_EFX_DRAW_MAX],thrown_rows[AW_EFX_APART_MAX],found,thrown=0,cands=0,apart,i,j,n=0,k,m;double t0;
     const aw_efx_design_t *ds;aw_efx_view_t v;
     if(!aw_efx.value || cls.state!=ca_connected || !cl.worldmodel || !d_viewbuffer)return;
     t0=Sys_FloatTime();
@@ -263,38 +302,40 @@ static void efx_frame(void)
     }
     if(!efx_count || !efx_designs())return;
     range=aw_efx_range.value;if(!(range>=256))range=256;if(range>8192)range=8192;
+    apart=aw_efx_apart.value!=0;
     for(i=0;i<efx_count;i++){
         efx_row_t *r=&efx_rows[i];
         dx=(r->origin[0]-src[0])*unit;dy=(r->origin[1]-src[1])*unit;dz=(r->origin[2]-src[2])*unit;
-        if(dx*vpn[0]+dy*vpn[1]+dz*vpn[2]<-EFX_BEHIND)continue;      /* wholly behind the view */
+        z=dx*vpn[0]+dy*vpn[1]+dz*vpn[2];
+        if(z<-EFX_BEHIND)continue;                                    /* wholly behind the view */
         d=dx*dx+dy*dy+dz*dz;
         if(!(d<range*range))continue;
         if(r->reference && AW_ObjectDisabled(r->reference))continue;  /* its activator taken or disabled */
-        for(j=found<EFX_DRAW_MAX?found++:EFX_DRAW_MAX;j>0 && best_d[j-1]>d;j--)
-            if(j<EFX_DRAW_MAX){best_d[j]=best_d[j-1];best[j]=best[j-1];}
-        if(j<EFX_DRAW_MAX){best_d[j]=d;best[j]=i;}
-    }
-    for(j=0;j<found && n<AW_EFX_SPRITES_MAX;j++){
-        efx_row_t *r=&efx_rows[best[j]];
-        design=AW_EfxDesignOf(efx_table,r->kind,r->variant);
-        if(design<0){efx_undesigned++;continue;}
-        ds=&efx_table->design[design];
-        if(efx_room){VectorCopy(r->origin,at);}    /* VectorCopy is a block: braced, so the else binds */
-        else if(!AW_SourceToWorld(sv.name,r->origin,at))continue;
-        /* the design's direction and a plume's centre, turned about the vertical by the placement */
-        dir[0]=r->c*ds->dir[0]-r->s*ds->dir[1];dir[1]=r->s*ds->dir[0]+r->c*ds->dir[1];dir[2]=ds->dir[2];
-        if(ds->look==AW_EFX_PLUME){
-            u=ds->centre[0]*AW_EFX_LOCAL*r->scale;w=ds->centre[1]*AW_EFX_LOCAL*r->scale;
-            at[0]+=r->c*u-r->s*w;at[1]+=r->s*u+r->c*w;at[2]+=ds->centre[2]*AW_EFX_LOCAL*r->scale;
+        if(r->design==EFX_DESIGN_UNKNOWN)r->design=AW_EfxDesignOf(efx_table,r->kind,r->variant);
+        ds=r->design>=0?&efx_table->design[r->design]:NULL;
+        cand_thrown[cands]=(unsigned char)(apart && ds && ds->apart);
+        /* LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72: a thrown row whose particles all show nothing from here: not emitted */
+        if(cand_thrown[cands] && (deep=AW_EfxDotDepth(ds,r->scale,xscaleshrink,yscaleshrink))>0 && z>=deep){
+            efx_dots_past++;continue;
         }
-        /* a design that moves turns its start box by the placement too (OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72) */
-        turn[0]=r->c;turn[1]=r->s;
-        m=AW_EfxEmitTurned(efx_table,design,at,dir,turn,r->scale,realtime,r->seed,efx_sprites+n,AW_EFX_SPRITES_MAX-n);
-        if(ds->look==AW_EFX_PUFFS)m=efx_see_through(ds,efx_sprites+n,m);   /* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72 */
+        cand_d[cands]=d;cand_row[cands++]=i;
+    }
+    /* the nearest AW_EFX_DRAW_MAX rows, and with aw_efx_apart the thrown rows' nearest AW_EFX_APART_MAX apart */
+    found=AW_EfxChoose(cand_d,cand_thrown,cands,apart,near_rows,thrown_rows,&thrown);
+    for(j=0;j<found && n<AW_EFX_SPRITES_MAX;j++){
+        m=efx_emit(&efx_rows[cand_row[near_rows[j]]],efx_sprites+n,AW_EFX_SPRITES_MAX-n);
+        if(m<0)continue;
         n+=m;
         efx_rows_used++;
     }
-    if(n>0){
+    /* the thrown rows into their own AW_EFX_SPRITES_MAX, after the others' N */
+    for(j=0,k=n;j<thrown && k<n+AW_EFX_SPRITES_MAX;j++){
+        m=efx_emit(&efx_rows[cand_row[thrown_rows[j]]],efx_sprites+k,n+AW_EFX_SPRITES_MAX-k);
+        if(m<0)continue;
+        k+=m;
+        efx_rows_used++;efx_thrown_used++;
+    }
+    if(k>0){
         memset(&v,0,sizeof v);
         v.buffer=(unsigned char *)d_viewbuffer;v.rowbytes=screenwidth;
         v.zbuffer=d_pzbuffer;v.zwidth=(int)d_zwidth;
@@ -302,7 +343,9 @@ static void efx_frame(void)
         VectorCopy(r_origin,v.origin);VectorCopy(r_pright,v.right_axis);VectorCopy(r_pup,v.up_axis);
         VectorCopy(r_ppn,v.forward);
         v.xcenter=xcenter;v.ycenter=ycenter;v.xscale=xscaleshrink;v.yscale=yscaleshrink;v.night=d_nightshade;
-        if(AW_EfxWorldRule())AW_EfxDrawKinds(efx_table,efx_sprites,n,&v,NULL,AW_EfxWorldPixels(),&efx_counts);
+        /* thrown sprites: the two parts, each its own budget (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72); none: as before */
+        if(k>n)AW_EfxDrawApart(efx_table,efx_sprites,k,n,&v,AW_EfxWorldRule(),NULL,AW_EfxWorldPixels(),&efx_counts);
+        else if(AW_EfxWorldRule())AW_EfxDrawKinds(efx_table,efx_sprites,n,&v,NULL,AW_EfxWorldPixels(),&efx_counts);
         else AW_EfxDraw(efx_table,efx_sprites,n,&v,AW_EfxWorldPixels(),&efx_counts);
     }
     efx_seconds+=Sys_FloatTime()-t0;efx_frames++;
@@ -322,11 +365,17 @@ void AW_EfxWorldStatus(void)
                efx_counts.thinned/f,efx_counts.over/f,efx_counts.hidden/f,efx_counts.visited/f,efx_counts.pixels/f);
     if(efx_undesigned)Con_Printf("Effect kinds: %lu rows a frame of a kind and variant the table holds no design of "
                                  "(not drawn)\n",efx_undesigned/f);
+    /* LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72 */
+    Con_Printf("Thrown particles (aw_efx_apart %d: %s): %lu rows a frame emitting apart (at most %d, their own %d "
+               "sprites), %lu a frame past the depth where they show nothing\n",(int)aw_efx_apart.value,
+               aw_efx_apart.value?"apart from the nearest rows":"among the nearest rows",efx_thrown_used/f,
+               AW_EFX_APART_MAX,AW_EFX_SPRITES_MAX,efx_dots_past/f);
     {int k,kept=0,ready=0;
      for(k=0;k<AW_EFX_SEE_COLOURS;k++){kept+=sees[k].used;ready+=sees[k].used && sees[k].built>=512;}
      Con_Printf("See-through colours of the puffs: %d kept of %d, %d ready; %lu puffs of the effect kinds left out while "
                 "their colour was built\n",kept,AW_EFX_SEE_COLOURS,ready,efx_waits);}
     efx_seconds=0;efx_frames=efx_rows_used=efx_undesigned=0;efx_waits=0;memset(&efx_counts,0,sizeof efx_counts);
+    efx_thrown_used=efx_dots_past=0;
 }
 
 void AW_EfxWorldInit(void)
@@ -335,5 +384,6 @@ void AW_EfxWorldInit(void)
     Cvar_RegisterVariable(&aw_efx_rule);
     Cvar_RegisterVariable(&aw_efx_range);
     Cvar_RegisterVariable(&aw_efx_pixels);
+    Cvar_RegisterVariable(&aw_efx_apart);
     aw_efx_draw=efx_frame;
 }

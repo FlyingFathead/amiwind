@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 8 December 2026, in v0.0.72-dev7 |
 | Last checked | 8 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72 (06cbbc1f0, branch v0.0.72-magicparity at 5f42517be), 8 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 8 December 2026 at 00:32 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | every Swift Swim on the player: the spells, the scroll, the potions and the ingredients that carry it |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72 (06cbbc1f0, branch v0.0.72-magicparity at 5f42517be) | 2026-12-08 | gate 17011 passed on 5f42517be; tests/test_magic_parity.py SwiftSwimTests | the player's swim speed reads his Swift Swim (active effects and always-active spells): the speed on foot x (1 + magnitude / 100) x the swim factor, the original's rule; an actor's own Swift Swim not yet |
+| shipped | the v0.0.72-dev9 snapshot build | v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4) | 2026-12-08 13:37 +0200 | the delivered build's commit 31b8eb483 holds the fix commits 06cbbc1f0, 5f42517be (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-08: reported in v0.0.72-dev7
 - 2026-12-08: fixed in source: a gated commit, v0.0.72 (06cbbc1f0, branch v0.0.72-magicparity at 5f42517be); gate 17011 passed on 5f42517be; tests/test_magic_parity.py SwiftSwimTests: the player's swim speed reads his Swift Swim (active effects and always-active spells): the speed on foot x (1 + magnitude / 100) x the swim factor, the original's rule; an actor's own Swift Swim not yet
+- 2026-12-08 13:37 +0200: shipped: the v0.0.72-dev9 snapshot build, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4); the delivered build's commit 31b8eb483 holds the fix commits 06cbbc1f0, 5f42517be (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

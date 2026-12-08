@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## Reported 3 times before the fix
 
 - Reported with v0.0.66-dev10 at 2026-11-16 09:47 +0200: Seen again (the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image): Keening given with dbg give keening (Now 1 carried), then player->getitemcount keening answered no such item id, while Sunder and Wraithguard counted 1. Keening is named by a script (ouch_keening, Player->GetItemCount), but the player's GetItemCount compiles to a count by name (tools/mwscript/codegen.py) and adds no row to the actor table's item list, the only list the console looks in; Keening lies in a cell and no actor carries it.
 - Reported with v0.0.66-dev10 at 2026-11-16 10:34 +0200: Seen again (the endgame session ENDGAME-HEART-SESSION-66, run2 on the v0.0.66-dev10 image): player->getitemcount keening, no such item id.
@@ -14,18 +14,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 15 November 2026, in v0.0.66-dev2 |
+| Status | Fixed, since 8 December 2026, in v0.0.72-dev9 |
 | Last checked | 8 December 2026, in v0.0.72-dev8, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52), 28 November 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
-| Closed | Not closed |
+| Closed | By the developer, on 8 December 2026 at 13:25 UTC, in v0.0.72-dev9; the maintainer was not asked; fixed (8a34799, gate 13620) |
 | Where | the console's MWScript lines (player->getitemcount, removeitem) for items no script names |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 15 November 2026, in v0.0.66-dev2 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.66-dev2, v0.0.66-dev10 (last seen) |
+| Persists in | fixed in v0.0.69-dev8 |
 | Severity | low: a console and test read only; the game itself is not affected |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Feature | MWScript functions (`mwscript-functions`) |
@@ -47,6 +47,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.69-dev8 (6f9b6181) | 2026-11-27 | gate 13620 | the console RemoveItem and GetItemCount on the player find an item no script names and no actor carries by its catalogue id, as AddItem gives it (in source) |
 | shipped | the v0.0.69-dev8 snapshot build | v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52) | 2026-11-28 05:46 +0200 | the delivered build's commit 2aa7b52aa holds the fix commit 6f9b6181 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 | confirmed in play | the whole-ending journey | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 | journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed: step 4 probe keening_count (the console's player->getitemcount keening) answered 1, its known-gap check passing | The console's GetItemCount on the player counts Keening, an item no actor carries, where the v0.0.66-dev10 endgame sessions got no such item id. A check in play on an image that holds the fix (shipped in v0.0.69-dev8). |
+| confirmed in play | the whole-ending journey | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 | journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed; the closing step of the confirmation in play of the same day: step 4 probe keening_count (the console count of Keening on the player) answered 1 | The console count of an item on the player finds an item no script names and no actor carries, by its catalogue id: Keening counts 1 where the v0.0.66-dev10 sessions found no such item. The fix (6f9b6181, gate 13620) first shipped in v0.0.69-dev8. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -57,6 +58,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-16 09:47 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | Seen again (the endgame session ENDGAME-HEART-SESSION-66, run1 on the v0.0.66-dev10 image): Keening given with dbg give keening (Now 1 carried), then player->getitemcount keening answered no such item id, while Sunder and Wraithguard ... |
 | 2026-11-16 10:34 +0200 | v0.0.66-dev10 | seen again | - | - | - | - | - | Seen again (the endgame session ENDGAME-HEART-SESSION-66, run2 on the v0.0.66-dev10 image): player->getitemcount keening, no such item id. |
 | 2026-11-27 21:26 +0200 | v0.0.69-dev5 | seen again | - | - | - | - | - | Seen again with the console's RemoveItem: the werewolf robe given by the debug command could not be taken away by it, the console answered that there is no such item id. |
+| 2026-12-08T13:25Z | v0.0.72-dev9 | fixed | 8a34799 | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -67,6 +69,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-27 21:26 +0200: seen again in v0.0.69-dev5: Seen again with the console's RemoveItem: the werewolf robe given by the debug command could not be taken away by it, the console answered that there is no such item id.
 - 2026-11-28 05:46 +0200: shipped: the v0.0.69-dev8 snapshot build, v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52); the delivered build's commit 2aa7b52aa holds the fix commit 6f9b6181 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-08: confirmed in play: the whole-ending journey, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed: step 4 probe keening_count (the console's player->getitemcount keening) answered 1, its known-gap check passing: The console's GetItemCount on the player counts Keening, an item no actor carries, where the v0.0.66-dev10 endgame sessions got no such item id.
+- 2026-12-08: confirmed in play: the whole-ending journey, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed; the closing step of the confirmation in play of the same day: step 4 probe keening_count (the console count of Keening on the player) answered 1: The console count of an item on the player finds an item no script names and no actor carries, by its catalogue id: Keening counts 1 where the v0.0.66-dev10 sessions found no such item.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -75,7 +78,7 @@ _Last updated with AmiWind v0.0.66-dev10 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [Reported 3 times before the fix](#reported-3-times-before-the-fix)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)

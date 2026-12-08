@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 December 2026, in v0.0.72-dev7 |
+| Status | Fixed, since 8 December 2026, in v0.0.72-dev9 |
 | Last checked | 8 December 2026, in v0.0.72-dev8, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 13:01 UTC, in v0.0.72-dev7 |
-| Closed | Not closed |
+| Closed | By the developer, on 8 December 2026 at 13:21 UTC, in v0.0.72-dev9; the maintainer was not asked; fixed (8a34799, gate 16881) |
 | Where | Akulakhan's Chamber (map rifa4ef181ed, Interior, Morrowind.esm), the arrival ledge at local XYZ -24 320 449, global XYZ N/A (interior), facing north 000, tilt 0, Wraithguard worn and Keening in the right hand, after the area change from the Facility Cavern; the script host's carried item scripts |
 | Map | `rifa4ef181ed` (interior, the base game; map file `Morrowind.esm`) |
 | Coordinates | local -24 320 449; facing N 000, tilt P:0; cell Akulakhan's Chamber; from a picture's debug HUD |
 | First noticed | 7 December 2026, in v0.0.72-dev7 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev7 (last seen) |
+| Persists in | fixed in v0.0.72-dev8 |
 | Severity | high: With Wraithguard worn, Keening or Sunder can take 50 to 124 health a second from the player during and after the final fight, as if Wraithguard were not worn. |
 | Family | Game logic (QuakeC) and saves (`game-logic`) |
 | Feature | Items whose script acts when taken, read or worn (`scripted-items`) |
@@ -37,6 +37,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | the development line | v0.0.72-endscene2 09bf7cce2, gate 16881; merged into v0.0.72-dev8line as 9b9c1651f | 2026-12-07 | engine/aga/src/aw_mwhost.c: the carried run leaves out items with their own worn instance; tests test_a_worn_item_s_script_runs_once and the endgame_full step 9 reads | a worn item's script also ran as the global carried run at every map change, so Wraithguard's state read wrong and Keening's wound message showed after the end script |
 | confirmed in play | the whole-ending journey | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 | journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed: step 14 probes wraith_end1, wraith_end2 and wraith_end3 (the global wraithguardEquipped read three times, two seconds apart, after the end script) all 1, the three known-gap checks passing; Wraithguard worn since step 4, the areas changed at steps 5 and 10 | With Wraithguard worn, its script's worn state stays set after two area changes and the end script, so the second run without the worn state is gone (on the v0.0.72-dev7 image the same global read 0 there). First check in play on an image that holds the fix (shipped in v0.0.72-dev8). |
+| confirmed in play | the whole-ending journey | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 | journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed; the closing step of the confirmation in play of the same day: step 14 probes wraith_end1 to wraith_end3 (the global wraithguardEquipped read three times, two seconds apart, after the end script) all 1; Wraithguard worn since step 4, the areas changed at steps 5 and 10 | With Wraithguard worn, its script's worn state stays set after two changes of area and the end script, so the second run without the worn state is gone (on the v0.0.72-dev7 image the same global read 0 there). The fix (the carried run leaves out items with their own worn instance, v0.0.72-endscene2 09bf7cce2, gate 16881) first shipped in v0.0.72-dev8. |
 | shipped | the v0.0.72-dev8 snapshot build | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 05:39 +0200 | the delivered build's commit 8a34799a8 holds the fix commits 09bf7cce2, 9b9c1651f (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
@@ -44,6 +45,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07: reported in v0.0.72-dev7
 - 2026-12-07: fixed in source: the development line, v0.0.72-endscene2 09bf7cce2, gate 16881; merged into v0.0.72-dev8line as 9b9c1651f; engine/aga/src/aw_mwhost.c: the carried run leaves out items with their own worn instance; tests test_a_worn_item_s_script_runs_once and the endgame_full step 9 reads: a worn item's script also ran as the global carried run at every map change, so Wraithguard's state read wrong and Keening's wound message showed after the end script
 - 2026-12-08: confirmed in play: the whole-ending journey, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed: step 14 probes wraith_end1, wraith_end2 and wraith_end3 (the global wraithguardEquipped read three times, two seconds apart, after the end script) all 1, the three known-gap checks passing; Wraithguard worn since step 4, the areas changed at steps 5 and 10: With Wraithguard worn, its script's worn state stays set after two area changes and the end script, so the second run without the worn state is gone (on the v0.0.72-dev7 image the same global read 0 there).
+- 2026-12-08: confirmed in play: the whole-ending journey, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); journey endgame-whole run1 at 32 MB Fast, 137 of 137 checks passed; the closing step of the confirmation in play of the same day: step 14 probes wraith_end1 to wraith_end3 (the global wraithguardEquipped read three times, two seconds apart, after the end script) all 1; Wraithguard worn since step 4, the areas changed at steps 5 and 10: With Wraithguard worn, its script's worn state stays set after two changes of area and the end script, so the second run without the worn state is gone (on the v0.0.72-dev7 image the same global read 0 there).
 - 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commits 09bf7cce2, 9b9c1651f (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->

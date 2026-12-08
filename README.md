@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.72-dev9 (8 December 2026)._
+_Last updated with AmiWind v0.0.72-dev10 (8 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -57,14 +57,18 @@ headlines:
 
 ## Current development version
 
-The development line is **v0.0.72-dev9**, the ninth snapshot of v0.0.72 (title to come), opened after the release.
-It carries the Bound spells giving the player their weapon or armour and their item to any person or creature that
-casts them, Detect Animal, Detect Key and Detect Enchantment marking creatures, keys and enchanted things on the local
-map, Night Eye brightening the view, Spell Absorption, Dispel, Swift Swim, Paralyze on the player, an Absorb that gives its
-caster what it takes, the elemental shields hurting an attacker and diseases passed on by a blow; the ash mires'
-bubbles, the Solstheim ritual parts, the Sotha Sil lights' sparks and the lava sparks moving as the original's
-particles, and the chimneys of Mournhold's districts smoking; the creature and NPC models are those of dev8
-([its notes](docs/releases/notes/RELEASE-v0.0.72-dev9.md)). The eighth snapshot
+The development line is **v0.0.72-dev10**, the tenth snapshot of v0.0.72 (title to come), opened after the release.
+It is the ninth snapshot's game with the lava river steam's sparks given their effect rows, and the rows that throw
+their particles all round chosen apart from the steam, smoke and mist, which keep their places and sprites (in the
+ninth snapshot the sparks could take them, the steam of the Dome of Serlyn among them); the creature and NPC models are
+those of dev8 ([its notes](docs/releases/notes/RELEASE-v0.0.72-dev10.md)). The ninth snapshot
+([its notes](docs/releases/notes/RELEASE-v0.0.72-dev9.md)) carried the Bound spells giving the player their weapon or
+armour and their item to any person or creature that casts them, Detect Animal, Detect Key and Detect Enchantment
+marking creatures, keys and enchanted things on the local map, Night Eye brightening the view, Spell Absorption,
+Dispel, Swift Swim, Paralyze on the player, an Absorb that gives its caster what it takes, the elemental shields
+hurting an attacker and diseases passed on by a blow; the ash mires' bubbles, the Solstheim ritual parts, the Sotha Sil
+lights' sparks and the lava sparks moving as the original's particles, and the chimneys of Mournhold's districts
+smoking. The eighth snapshot
 ([its notes](docs/releases/notes/RELEASE-v0.0.72-dev8.md)) carried a person's head drawn as one rigid piece by default,
 see-through smoke puffs in their emitter's own colour, the effects of the kept mist statics, censers and steaming pools
 and machines, each spell's look following its own effect again, a table of all 143 magic effects, the placed items of
@@ -90,9 +94,9 @@ of the Telvanni stronghold at Uvirith's Grave, a looted body that loses what was
 world behind them, the first-person arms and the carried weapon kept through every map change, Sotha Sil's hot oil pools
 as drifting, rippled layers, and the actor reduction methods compared in the gallery on real people. The detail of each
 snapshot is in the [changelog](docs/CHANGELOG.md) and its notes in `docs/releases/notes/`
-([the roadmap](docs/ROADMAP.md)). Nothing of dev9 has been seen in play on its own image yet; the Bound Dagger and Detect
-Animal were seen with their own engines on the v0.0.72-dev8 image. The emulator presets are
-`AmiWind-v0.0.72-dev9-FS-UAE.fs-uae` and `AmiWind-v0.0.72-dev9-WinUAE.uae`, both with 32 MB of Fast RAM.
+([the roadmap](docs/ROADMAP.md)). Nothing of dev10 has been seen in play on its own image yet; its effect rows were
+counted in a scripted session on a test build of dev9 with its changes. The emulator presets are
+`AmiWind-v0.0.72-dev10-FS-UAE.fs-uae` and `AmiWind-v0.0.72-dev10-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## Earlier releases
 
@@ -164,7 +168,7 @@ With the framework in place, the next work is playing it through:
   emulator.
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
-**The next version, v0.0.72 (in development as v0.0.72-dev9),** carries the expansions on to their finished content, taking the open entries of v0.0.71's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
+**The next version, v0.0.72 (in development as v0.0.72-dev10),** carries the expansions on to their finished content, taking the open entries of v0.0.71's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
 quests), with each feature's state, the way it follows and its open work, is the
 [road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap, which
 is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
@@ -214,8 +218,8 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.72-dev9-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.72-dev9-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.72-dev9-WinUAE.uae`](resources/emulators/AmiWind-v0.0.72-dev9-WinUAE.uae); both start with 32 MB of Fast
+[`AmiWind-v0.0.72-dev10-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.72-dev10-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.72-dev10-WinUAE.uae`](resources/emulators/AmiWind-v0.0.72-dev10-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement (the newest release's are `AmiWind-v0.0.71-FS-UAE.fs-uae` and `AmiWind-v0.0.71-WinUAE.uae`). The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

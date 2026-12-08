@@ -4,21 +4,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72-dev9 (df3b7ba7a), 8 December 2026; not in a release yet. |
+| Status | Open, since 8 December 2026, in v0.0.72-dev9 |
+| Last checked | 8 December 2026 14:31 UTC, in v0.0.72-dev9, a report |
+| Status reason | Fixed in source in v0.0.72-dev10 (f742f7bbb, after v0.0.72-dev9), 8 December 2026; not in a release yet. Came back 1 time; last between v0.0.72-dev9 and v0.0.72-dev9. |
 | Filed | By a worker, on 7 December 2026 at 18:13 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
+| Reopened | &bull; 8 December 2026, 14:31 UTC, version v0.0.72-dev9 |
 | Where | Outdoors: 78 ash mire bubblers (terrain_ashmire_02 reference 246358, exterior cell 7,15, at 59835.8 127467.6 1007.7, master placement), 6 lava spark statics (ex_lavaspark03 reference 396587, cell 8,0), the Skaal ritual activators of Solstheim, the fire lake of Lake Fjalding |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 7 December 2026, in v0.0.72-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev7 (last seen) |
-| Severity | low: The bubbling of the ash mires, the sparks over lava and the ritual effects are missing; the places themselves are drawn |
+| Persists in | v0.0.72-dev9 (last seen) |
+| Severity | medium: Regressed in v0.0.72-dev9 (was low): The bubbling of the ash mires, the sparks over lava and the ritual effects are missing; the places themselves are drawn |
 | Family | Content silently missing from a build (`build-content-missing`) |
 | Feature | World effects (`world-effects`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.72-dev9 (df3b7ba) and v0.0.72-dev9 (31b8eb4) |
 | Playtest version | v0.0.72-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -35,16 +38,34 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.72-dev9 (ea7e90a36) | 2026-12-08 | gate 16992 (tests/aga_efx_test.c version_two_rules, tests/test_effect_kinds.py Motion and Places) and a bake of the effect table on the game data | Part of the entry: the ash mires' bubbles (78 placements) and the rising particles of the five Solstheim ritual parts get rows of the outdoor effect table at their emitters, drawn by bubbles variants that move as the original's particles (effect table version 2: start box, pull, cone, speed spread, fade). Still open: the Sotha Sil lights' sparks, the lava sparks and the Karstaag fire sparks. Not seen in play. |
-| fixed in source | a gated commit | v0.0.72-dev9 (c9fcc860f) | 2026-12-08 | gate 16993 (tests/aga_efx_test.c version_two_rules, the ring; tests/test_effect_kinds.py Motion; tests/test_room_effects.py MovingTests) and a bake of the effect table on the game data | Part of the entry: the sparks of the Sotha Sil lights (l/light_sotha_sparks.nif, 49 in rooms, and its _hi model, 12) get one room row at each emitter, drawn by spray variants 3 and 4 that move as the original's particles: thrown all round 30 degrees off straight down, pulled down by the lights' winds, shrinking over the last 1 s of their 2.33 s life (the throw's ring flag, byte 39 of the version 2 row). The 15 designs of the version 1 table keep their first 32 bytes. Not seen in play. Still open: the lava sparks (written, not gated). |
-| fixed in source | a gated commit | v0.0.72-dev9 (df3b7ba7a) | 2026-12-08 | gate 16995 (all six parts; tests/aga_efx_test.c, test_effect_kinds.py, test_room_effects.py) and a bake on the game data | The lava sparks (ex_lavaspark03 and 01: 6 placements outdoors, one in Tel Uvirith, Tower Dungeon) get rows, thrown all round 72 and 88 degrees off their axis and pulled up by a wind. Their texture has 4,061 of 4,096 texels under alpha 16 and about 15 small dots, so a sprite cut on alpha is empty and a filled one would add about 300 times the original light; they are drawn as glints that keep each dot. Not measured in play. Still open here: the sparks of the lava rivers steam (20 placements) and of torches, braziers and fires. |
+| fixed in source | a gated commit | v0.0.72-dev10 (f742f7bbb, after v0.0.72-dev9) | 2026-12-08 | gate 17163 (tests/aga_efx_test.c thrown_apart, tests/test_effect_kinds.py ThrownApart) and a replay of the engine row choice over 4,165,248 views of the rooms and outdoor cells of the v0.0.72-dev8 and v0.0.72-dev9 builds and a test build with the lava river steam sparks | The lava sparks and the Sotha Sil lights sparks are chosen apart from the steam, smoke and mist rows (277bc8a18, aw_efx_apart 1): every other row is chosen, emits and is budgeted exactly as in a view without them. In the replay 0 rows are pushed out of the 16 nearest and 0 other rows get fewer sprites; the steam of the Dome of Serlyn, which had no sprite in 38.7 % of its views with the sparks among the 16, keeps its sprites, and no spark row of the v0.0.72-dev9 data loses one. Not yet built or seen in play. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-07 | v0.0.72-dev7 | noticed | v0.0.72-dev7 | - | - | - | audit | - |
+| 2026-12-07T18:13Z | v0.0.72-dev7 | filed | - | - | - | - | a worker | - |
+| 2026-12-08 16:31 +0200 | v0.0.72-dev9 | seen again | - | - | - | - | - | Found in v0.0.72-dev9 by replaying how the engine picks the effect rows of a frame (not yet seen in play). |
+| 2026-12-08T14:31Z | v0.0.72-dev9 | came back | 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4 | `ri2fc7e42bc8` (interior, Tribunal; map file `maps/ri2fc7e42bc8.chim`) | - | - | a worker | Came back between v0.0.72-dev9 (df3b7ba) and v0.0.72-dev9 (31b8eb4). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 8 December 2026, 14:31 UTC | v0.0.72-dev9 | Came back between v0.0.72-dev9 (df3b7ba) and v0.0.72-dev9 (31b8eb4) | `ri2fc7e42bc8` (interior, Tribunal; map file `maps/ri2fc7e42bc8.chim`) | Found in v0.0.72-dev9 by replaying how the engine picks the effect rows of a frame (not yet seen in play). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-07: reported in v0.0.72-dev7
-- 2026-12-08: fixed in source: a gated commit, v0.0.72-dev9 (ea7e90a36); gate 16992 (tests/aga_efx_test.c version_two_rules, tests/test_effect_kinds.py Motion and Places) and a bake of the effect table on the game data: Part of the entry: the ash mires' bubbles (78 placements) and the rising particles of the five Solstheim ritual parts get rows of the outdoor effect table at their emitters, drawn by bubbles variants that move as the original's particles ...
-- 2026-12-08: fixed in source: a gated commit, v0.0.72-dev9 (c9fcc860f); gate 16993 (tests/aga_efx_test.c version_two_rules, the ring; tests/test_effect_kinds.py Motion; tests/test_room_effects.py MovingTests) and a bake of the effect table on the game data: Part of the entry: the sparks of the Sotha Sil lights (l/light_sotha_sparks.nif, 49 in rooms, and its _hi model, 12) get one room row at each emitter, drawn by spray variants 3 and 4 that move as the original's particles: thrown all round ...
-- 2026-12-08: fixed in source: a gated commit, v0.0.72-dev9 (df3b7ba7a); gate 16995 (all six parts; tests/aga_efx_test.c, test_effect_kinds.py, test_room_effects.py) and a bake on the game data: The lava sparks (ex_lavaspark03 and 01: 6 placements outdoors, one in Tel Uvirith, Tower Dungeon) get rows, thrown all round 72 and 88 degrees off their axis and pulled up by a wind.
+- 2026-12-08: Before the regression: fixed in source, v0.0.72-dev9 (ea7e90a36) (a gated commit; gate 16992 (tests/aga_efx_test.c version_two_rules, tests/test_effect_kinds.py Motion and Places) and a bake of the effect table on the game data: Part of ...
+- 2026-12-08: Before the regression: fixed in source, v0.0.72-dev9 (c9fcc860f) (a gated commit; gate 16993 (tests/aga_efx_test.c version_two_rules, the ring; tests/test_effect_kinds.py Motion; tests/test_room_effects.py MovingTests) and a bake of the ...
+- 2026-12-08: Before the regression: fixed in source, v0.0.72-dev9 (df3b7ba7a) (a gated commit; gate 16995 (all six parts; tests/aga_efx_test.c, test_effect_kinds.py, test_room_effects.py) and a bake on the game data: The lava sparks (ex_lavaspark03 and ...
+- 2026-12-08: fixed in source: a gated commit, v0.0.72-dev10 (f742f7bbb, after v0.0.72-dev9); gate 17163 (tests/aga_efx_test.c thrown_apart, tests/test_effect_kinds.py ThrownApart) and a replay of the engine row choice over 4,165,248 views of the rooms and outdoor cells of the v0.0.72-dev8 and v0.0.72-dev9 builds and a test build with the lava river steam sparks: The lava sparks and the Sotha Sil lights sparks are chosen apart from the steam, smoke and mist rows (277bc8a18, aw_efx_apart 1): every other row is chosen, emits and is budgeted exactly as in a view without them.
+- 2026-12-08 13:37 +0200: Before the regression: shipped, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4) (the v0.0.72-dev9 snapshot build; the delivered build's commit 31b8eb483 holds the fix commits ea7e90a36, c9fcc860f ...
+- 2026-12-08 16:31 +0200: seen again in v0.0.72-dev9: Found in v0.0.72-dev9 by replaying how the engine picks the effect rows of a frame (not yet seen in play).
+- 2026-12-08 16:31 +0200: v0.0.72-dev9: Came back in v0.0.72-dev9 after its fix (v0.0.72-dev9, closed internally) did not hold: Found in v0.0.72-dev9 by replaying how the engine picks the effect rows of a frame (not yet seen in play).
+- 2026-12-08T14:31Z: came back in v0.0.72-dev9 (closed internally in v0.0.72-dev9 before): Found in v0.0.72-dev9 by replaying how the engine picks the effect rows of a frame (not yet seen in play).
 
 <!-- END GENERATED TIMELINE -->
 

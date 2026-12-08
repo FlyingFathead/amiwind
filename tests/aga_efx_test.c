@@ -652,6 +652,286 @@ static void version_two_rules(void)
     }
 }
 
+/* LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72 (v0.0.72): the thrown particles apart. A row of a design thrown all round (the
+ * lava sparks, the Sotha Sil lights' sparks: aw_efx_design_t apart) emits AW_EFX_RISING_MAX particles; chosen among the
+ * nearest 16 rows and emitting into the frame's 64 sprites with the others, such rows took the places and the sprites
+ * of the steam rows drawn before them. Here: the choice (AW_EfxChoose: with APART 0 the rule of before, which pushes
+ * the steam rows out; apart, the other rows are chosen and emit exactly as with no thrown row, and every thrown row that
+ * emitted before still emits), the drawing (AW_EfxDrawApart: each part budgeted as drawn alone, both far to near; FIRST
+ * = N is AW_EfxDrawKinds and AW_EfxDraw pixel for pixel), and the depth past which a glint design writes nothing
+ * (AW_EfxDotDepth, its particles' farthest way from the emitter bounded by TRAVEL). Fails on the old code: none of
+ * AW_EfxChoose, AW_EfxDrawApart, AW_EfxDotDepth existed. */
+#define TH_FRAME (AW_EFX_IDSP_FRAME+64)
+static unsigned char th_dat[AW_EFX_HEAD+3*AW_EFX_DESIGN],th_spr[AW_EFX_IDSP_HEAD+2*TH_FRAME];
+static aw_efx_table_t th;
+static aw_efx_sprite_t two[2*AW_EFX_SPRITES_MAX],alone[2*AW_EFX_SPRITES_MAX];
+static unsigned char seen_pixels[W*H];
+static unsigned long th_seed=12345;
+static int th_rand(int n){th_seed=(th_seed*1103515245UL+12345UL)&0x7fffffffUL;return (int)((th_seed>>8)%(unsigned long)n);}
+
+/* the table: 0 a lava spark (sparkle, thrown all round 72 degrees off straight down, pulled up; its 8 x 8 frame two
+ * dots off the middle and the quarters), 1 a Sotha Sil spark (spray, thrown all round, pulled down; a solid frame), 2
+ * steam's puffs (no motion) */
+static void thrown_table(void)
+{
+    unsigned char *p=th_spr+AW_EFX_IDSP_HEAD,*r;int i;
+    memset(th_spr,0,sizeof th_spr);memcpy(th_spr,"IDSP",4);put32(th_spr+4,1);put32(th_spr+16,8);put32(th_spr+20,8);
+    put32(th_spr+24,2);
+    put32(p,0);put32(p+4,(unsigned long)-4L);put32(p+8,4);put32(p+12,8);put32(p+16,8);
+    for(i=0;i<64;i++)p[AW_EFX_IDSP_FRAME+i]=AW_EFX_HOLE;
+    p[AW_EFX_IDSP_FRAME+1*8+1]=90;p[AW_EFX_IDSP_FRAME+3*8+5]=91;            /* (1,1) and (5,3): never sampled under 3 px */
+    p+=TH_FRAME;
+    put32(p,0);put32(p+4,(unsigned long)-4L);put32(p+8,4);put32(p+12,8);put32(p+16,8);
+    for(i=0;i<64;i++)p[AW_EFX_IDSP_FRAME+i]=80;
+    memset(th_dat,0,sizeof th_dat);memcpy(th_dat,AW_EFX_MAGIC,4);put16(th_dat+4,AW_EFX_VERSION);put16(th_dat+6,3);
+    put16(th_dat+8,2);put32(th_dat+12,sizeof th_spr);
+    r=th_dat+AW_EFX_HEAD;
+    design_row(r,AW_EFX_SPARKLE,AW_EFX_RISING,0,1,0,40,4,0,18,533,0,-127);
+    r[29]=1;put16(r+34,54);r[36]=204;r[39]=AW_EFX_RING|AW_EFX_WIDE;
+    r+=AW_EFX_DESIGN;
+    design_row(r,AW_EFX_SPRAY,AW_EFX_RISING,1,1,0,247,10,0,121,2333,0,-127);
+    r[29]=3;put16(r+34,(unsigned long)(-288&65535));r[36]=146;r[39]=AW_EFX_RING;
+    r+=AW_EFX_DESIGN;
+    design_row(r,AW_EFX_STEAM,AW_EFX_PUFFS,1,1,0,3,75,0,234,1133,0,127);
+    assert(AW_EfxParse(th_dat,sizeof th_dat,th_spr,sizeof th_spr,&th,NULL));
+}
+
+/* the rows' sprites as efx_frame emits them: the nearest rows into one AW_EFX_SPRITES_MAX, the thrown rows apart into
+ * their own; COUNT each row's, GOT each row's (0 not emitting) */
+static void th_emit(const int *rows,int n,const int *count,int *got)
+{
+    int j,left=AW_EFX_SPRITES_MAX;
+    for(j=0;j<n && left>0;j++){got[rows[j]]=count[rows[j]]<left?count[rows[j]]:left;left-=got[rows[j]];}
+}
+
+/* the one choice of before, as efx_frame had it up to fa1317b49 (its best[] loop, word for word): the nearest
+ * AW_EFX_DRAW_MAX of COUNT candidates into BEST, nearest first, an earlier candidate ahead at the same distance */
+static int th_before(const float *d2,int count,int *best)
+{
+    float best_d[AW_EFX_DRAW_MAX],d;int found=0,i,j;
+    for(i=0;i<count;i++){
+        d=d2[i];
+        for(j=found<AW_EFX_DRAW_MAX?found++:AW_EFX_DRAW_MAX;j>0 && best_d[j-1]>d;j--)
+            if(j<AW_EFX_DRAW_MAX){best_d[j]=best_d[j-1];best[j]=best[j-1];}
+        if(j<AW_EFX_DRAW_MAX){best_d[j]=d;best[j]=i;}
+    }
+    return found;
+}
+
+/* THE BAR (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72): no row that is not thrown emits fewer sprites (0 = it lost its place)
+ * than in the same frame without the thrown rows. RULE 1 is the choice apart (AW_EfxChoose, aw_efx_apart 1, their own
+ * 64 sprites after the others'); RULE 0 the one choice of before (th_before, one 64). Over Akulakhan's Chamber in short
+ * (20 steam rows of 3 sprites 16 to 35 units away, 15 thrown rows of 16 nearer) and 2,000 frames of up to 128
+ * candidates (distances with ties, a third thrown); how many rows lose, summed over the frames */
+#ifndef AW_EFX_TEST_RULE
+#define AW_EFX_TEST_RULE 1           /* the rule the bar is held on; built with 0 the bar must fail (test_effect_kinds.py) */
+#endif
+static long th_bar(int rule)
+{
+    enum {ROWS=128};
+    static float d2[ROWS],kept_d2[ROWS];static unsigned char thrown[ROWS];
+    static int count[ROWS],ref[ROWS],got[ROWS],kept[ROWS];static const int counts[4]={1,3,10,16};
+    int nearest[AW_EFX_DRAW_MAX],chosen[AW_EFX_DRAW_MAX],rows[AW_EFX_APART_MAX],nf,nt,i,k,n,trial;long lost=0;
+    unsigned long seed=th_seed;      /* its own frames; the frames of the checks after it as they were */
+    th_seed=4242;
+    for(trial=0;trial<=2000;trial++){
+        n=trial?th_rand(ROWS+1):35;
+        for(i=0;i<n;i++){
+            if(trial){d2[i]=(float)th_rand(trial%3?400:40);thrown[i]=th_rand(3)==0;}
+            else{thrown[i]=i>=20;d2[i]=(float)(thrown[i]?(i-19)*(i-19):(16+i)*(16+i));}
+            count[i]=thrown[i]?AW_EFX_RISING_MAX:counts[trial?th_rand(4):1];
+        }
+        /* the frame without its thrown rows: what the view draws without them */
+        for(i=k=0;i<n;i++)if(!thrown[i]){kept_d2[k]=d2[i];kept[k++]=i;}
+        nf=th_before(kept_d2,k,chosen);
+        for(i=0;i<nf;i++)nearest[i]=kept[chosen[i]];
+        memset(ref,0,sizeof ref);th_emit(nearest,nf,count,ref);
+        /* the same frame with them, under RULE */
+        memset(got,0,sizeof got);
+        if(rule){nf=AW_EfxChoose(d2,thrown,n,1,nearest,rows,&nt);th_emit(nearest,nf,count,got);th_emit(rows,nt,count,got);}
+        else{nf=th_before(d2,n,nearest);th_emit(nearest,nf,count,got);}
+        for(i=0;i<n;i++)lost+=!thrown[i] && got[i]<ref[i];
+    }
+    th_seed=seed;
+    return lost;
+}
+
+static void thrown_apart(void)
+{
+    enum {ROWS=128};
+    static float d2[ROWS],kept_d2[ROWS];static unsigned char thrown[ROWS];
+    static int count[ROWS],before[ROWS],after[ROWS],kept[ROWS];
+    int nearest[AW_EFX_DRAW_MAX],ref[AW_EFX_DRAW_MAX],rows[AW_EFX_APART_MAX],nf,nt,nr,i,j,k,c,seed,n,trial,steam;
+    aw_efx_view_t v;aw_efx_count_t a,b;const aw_efx_design_t *d;float deep,x;unsigned long w0,w1,lit_far,lit_near;
+
+    /* THE BAR, first: held on the rule built (1, apart); with the rule of before rows lose (built with
+     * AW_EFX_TEST_RULE 0 this assertion fails: test_effect_kinds.py Native.test_the_bar_fails_on_the_rule_of_before) */
+    assert(th_bar(AW_EFX_TEST_RULE)==0);
+    assert(th_bar(0)>0);
+
+    /* THE CHOICE. Akulakhan's Chamber in short: 20 steam rows 16 to 35 units away, 15 thrown rows nearer (1 to 15) */
+    for(i=0;i<20;i++){d2[i]=(float)((16+i)*(16+i));thrown[i]=0;}
+    for(i=0;i<15;i++){d2[20+i]=(float)((1+i)*(1+i));thrown[20+i]=1;}
+    /* the rule of before: the 15 thrown rows and one steam row take the 16 places; 19 steam rows drawn alone are out */
+    nf=AW_EfxChoose(d2,thrown,35,0,nearest,rows,&nt);
+    for(i=0,steam=0;i<nf;i++)steam+=!thrown[nearest[i]];
+    assert(nf==16 && nt==0 && steam==1);
+    /* apart: the 16 nearest steam rows, nearest first; the 4 nearest thrown rows in their own places */
+    nf=AW_EfxChoose(d2,thrown,35,1,nearest,rows,&nt);
+    assert(nf==16 && nt==4);
+    for(i=0;i<16;i++)assert(nearest[i]==i);
+    for(i=0;i<4;i++)assert(rows[i]==20+i);
+    /* no thrown list given: the thrown rows are dropped, the others as above; no candidates: none */
+    assert(AW_EfxChoose(d2,thrown,35,1,nearest,NULL,NULL)==16 && nearest[0]==0);
+    assert(AW_EfxChoose(d2,NULL,35,1,nearest,rows,&nt)==16 && nt==0 && nearest[0]==20);
+    assert(AW_EfxChoose(d2,thrown,0,1,nearest,rows,&nt)==0 && nt==0);
+
+    /* 20,000 frames of up to 128 candidates (distances with ties, a third thrown, each row's sprites as its design
+     * gives them: a plume 1, puffs 3, bubbles 10 or 16, a thrown row 16): apart, (1) the other rows are exactly the
+     * choice with no thrown row there, (2) none of them loses its place or a sprite against the rule of before, (3) every
+     * thrown row that emitted a sprite before emits, all its sprites */
+    for(trial=0;trial<20000;trial++){
+        static const int counts[4]={1,3,10,16};
+        n=th_rand(ROWS+1);
+        for(i=0;i<n;i++){
+            d2[i]=(float)th_rand(trial%3?400:40);thrown[i]=th_rand(3)==0;
+            count[i]=thrown[i]?AW_EFX_RISING_MAX:counts[th_rand(4)];
+        }
+        for(i=k=0;i<n;i++)if(!thrown[i]){kept_d2[k]=d2[i];kept[k++]=i;}
+        nr=AW_EfxChoose(kept_d2,NULL,k,0,ref,NULL,NULL);
+        nf=AW_EfxChoose(d2,thrown,n,1,nearest,rows,&nt);
+        assert(nf==nr && nt<=AW_EFX_APART_MAX);
+        for(i=0;i<nf;i++)assert(nearest[i]==kept[ref[i]] && !thrown[nearest[i]]);
+        for(i=0;i<nt;i++)assert(thrown[rows[i]]);
+        memset(before,0,sizeof before);memset(after,0,sizeof after);
+        th_emit(nearest,nf,count,after);th_emit(rows,nt,count,after);
+        nf=AW_EfxChoose(d2,thrown,n,0,nearest,rows,&nt);
+        assert(nt==0);
+        /* apart 0 is efx_frame's loop of before, row for row */
+        assert(th_before(d2,n,ref)==nf);
+        for(i=0;i<nf;i++)assert(ref[i]==nearest[i]);
+        th_emit(nearest,nf,count,before);
+        for(i=0;i<n;i++){
+            if(!thrown[i])assert(after[i]>=before[i]);
+            else if(before[i]>0)assert(after[i]==count[i]);
+        }
+    }
+
+    /* THE DESIGNS: thrown all round = apart; its way from the emitter bounded by TRAVEL; DOT for the glints alone */
+    thrown_table();
+    assert(th.design[0].moves && th.design[0].apart && th.design[0].dot && th.design[0].tall==1.0f);
+    assert(th.design[1].moves && th.design[1].apart && !th.design[1].dot);
+    assert(!th.design[2].moves && !th.design[2].apart && !th.design[2].dot && th.design[2].travel==0);
+    for(k=0;k<2;k++){
+        static const float at[3]={0,0,0},quarter[2]={0,1},long_turn[2]={1.2f,0.2f};
+        static const float *turns[3]={NULL,quarter,long_turn};
+        float most=0,bound;int t;
+        d=&th.design[k];bound=d->travel*AW_EFX_LOCAL*2.0f;
+        for(t=0;t<3;t++)for(c=0;c<MOVE_CLOCKS;c++)for(seed=0;seed<MOVE_SEEDS;seed++){
+            n=AW_EfxEmitTurned(&th,k,at,NULL,turns[t],2.0f,move_clocks[c],seed,two,AW_EFX_SPRITES_MAX);
+            assert(n==AW_EFX_RISING_MAX);
+            for(i=0;i<n;i++){
+                x=two[i].org[0]*two[i].org[0]+two[i].org[1]*two[i].org[1]+two[i].org[2]*two[i].org[2];
+                assert(x<=bound*bound);
+                if(x>most)most=x;
+                assert(two[i].width<=d->width*AW_EFX_LOCAL*2.0f);
+            }
+        }
+        assert(most>0);
+    }
+    /* the depth: past it the glint's particles write nothing (every clock, seed and depth tried); nearer they do */
+    view(&v,0);
+    deep=AW_EfxDotDepth(&th.design[0],1.0f,v.xscale,v.yscale);
+    assert(deep>=4*AW_EFX_LOCAL*v.xscale && deep<4*AW_EFX_LOCAL*v.xscale+th.design[0].travel*AW_EFX_LOCAL+1e-3f);
+    assert(AW_EfxDotDepth(&th.design[1],1.0f,v.xscale,v.yscale)==0 && AW_EfxDotDepth(&th.design[2],1.0f,32,32)==0);
+    assert(AW_EfxDotDepth(&th.design[0],2.0f,v.xscale,v.yscale)==2*deep);
+    assert(AW_EfxDotDepth(&th.design[0],1.0f,v.xscale,64)>deep);         /* the taller scale the larger */
+    lit_far=lit_near=0;
+    for(k=0;k<4;k++)for(c=0;c<MOVE_CLOCKS;c++)for(seed=0;seed<MOVE_SEEDS;seed++){
+        static const float past[4]={1.0f,1.05f,1.5f,4.0f};
+        float at[3];at[0]=deep*past[k];at[1]=(float)(seed%5)-2;at[2]=(float)(seed%3)-1;
+        clear();n=AW_EfxEmit(&th,0,at,NULL,1.0f,move_clocks[c],seed,two,AW_EFX_SPRITES_MAX);
+        AW_EfxDrawKinds(&th,two,n,&v,NULL,0,NULL);
+        lit_far+=(unsigned long)lit();
+        at[0]=10;
+        clear();n=AW_EfxEmit(&th,0,at,NULL,1.0f,move_clocks[c],seed,two,AW_EFX_SPRITES_MAX);
+        AW_EfxDrawKinds(&th,two,n,&v,NULL,0,NULL);
+        lit_near+=(unsigned long)lit();
+    }
+    assert(lit_far==0 && lit_near>0);
+
+    /* THE DRAWING. FIRST = N: AW_EfxDrawKinds and AW_EfxDraw, pixel for pixel, count for count */
+    build();
+    AW_EfxParse(dat,dat_size,spr,spr_size,&table,NULL);
+    for(trial=0;trial<400;trial++){
+        int rule=trial&1;unsigned long budget[AW_EFX_KINDS],cap=(unsigned long)(trial%7==0?0:200+th_rand(4000));
+        n=1+th_rand(AW_EFX_SPRITES_MAX);
+        for(k=0;k<AW_EFX_KINDS;k++)budget[k]=(unsigned long)(50+th_rand(3000));
+        for(i=0;i<n;i++){
+            alone[i]=one((float)(8+th_rand(80)),(float)(th_rand(60)-30),(float)(th_rand(40)-20),(float)(2+th_rand(40)),
+                         th_rand(7));
+            alone[i].kind=th_rand(9)==0?0:1+th_rand(AW_EFX_KINDS);
+            two[i]=alone[i];
+        }
+        clear();view(&v,trial%3==0);
+        for(i=0;i<W*H;i++)depths[i]=(short)(th_rand(3)==0?th_rand(8000):0);
+        memset(&a,0,sizeof a);memset(&b,0,sizeof b);
+        w0=rule?AW_EfxDrawKinds(&table,alone,n,&v,trial%5?budget:NULL,cap,&a):AW_EfxDraw(&table,alone,n,&v,cap,&a);
+        memcpy(seen_pixels,pixels,sizeof pixels);
+        memset(pixels,10,sizeof pixels);
+        w1=AW_EfxDrawApart(&table,two,n,n,&v,rule,trial%5?budget:NULL,cap,&b);
+        assert(w0==w1 && !memcmp(seen_pixels,pixels,sizeof pixels) && !memcmp(&a,&b,sizeof a));
+        for(i=0;i<n;i++)assert(two[i].thin==alone[i].thin);
+    }
+    /* two parts: each part's levels are the levels it gets drawn alone, the thrown part added or not */
+    for(trial=0;trial<400;trial++){
+        int rule=trial&1,first;unsigned long cap=(unsigned long)(300+th_rand(6000));
+        n=2+th_rand(2*AW_EFX_SPRITES_MAX-2);first=th_rand(n);
+        if(first>AW_EFX_SPRITES_MAX)first=AW_EFX_SPRITES_MAX;
+        if(n-first>AW_EFX_SPRITES_MAX)n=first+AW_EFX_SPRITES_MAX;
+        for(i=0;i<n;i++){
+            two[i]=one((float)(8+th_rand(80)),(float)(th_rand(60)-30),(float)(th_rand(40)-20),(float)(2+th_rand(40)),
+                       th_rand(7));
+            two[i].kind=1+th_rand(AW_EFX_KINDS);
+        }
+        clear();view(&v,0);
+        AW_EfxDrawApart(&table,two,n,first,&v,rule,NULL,cap,NULL);
+        for(j=0;j<2;j++){
+            int lo=j?first:0,hi=j?n:first;
+            if(hi<=lo)continue;
+            for(i=lo;i<hi;i++)alone[i-lo]=two[i];
+            clear();
+            if(rule)AW_EfxDrawKinds(&table,alone,hi-lo,&v,NULL,cap,NULL);
+            else AW_EfxDraw(&table,alone,hi-lo,&v,cap,NULL);
+            for(i=lo;i<hi;i++)assert(alone[i-lo].thin==two[i].thin);
+        }
+    }
+    /* a view-filling mist plume and sixteen sparks nearer: in one call the sparks' want cuts the mist's share (it is
+     * thinned); apart, the mist keeps every pixel, and the sparks are drawn on their own budget over it */
+    {
+        unsigned long budget[AW_EFX_KINDS];
+        for(k=0;k<AW_EFX_KINDS;k++)budget[k]=W*H;
+        for(j=0;j<2;j++){
+            two[0]=one(10,0,0,40,1);two[0].kind=AW_EFX_MIST;
+            for(i=1;i<=16;i++){two[i]=one(9,(float)(i%4)-2,(float)(i/4)-2,2,6);two[i].kind=AW_EFX_SPARKLE;}
+            clear();view(&v,0);memset(&a,0,sizeof a);
+            if(j==0)AW_EfxDrawKinds(&table,two,17,&v,budget,W*H,&a);
+            else AW_EfxDrawApart(&table,two,17,1,&v,1,budget,W*H,&a);
+            assert(j==0?two[0].thin>0:two[0].thin==0);
+            assert(j==0?count_value(51)+count_value(70)<W*H:count_value(51)+count_value(70)==W*H && count_value(70)>0);
+            assert(a.sprites==17 && (j==0 || a.over==0));
+        }
+    }
+    /* far to near across the parts: the nearer covers the farther, whichever part each is in */
+    for(j=0;j<2;j++){
+        clear();view(&v,0);
+        two[j]=one(32,0,0,16,0);two[j].kind=AW_EFX_MIST;two[1-j]=one(64,0,0,32,1);two[1-j].kind=AW_EFX_MIST;
+        AW_EfxDrawApart(&table,two,2,1,&v,1,NULL,0,NULL);
+        assert(pixels[24*W+36]==50 && pixels[24*W+29]==51);
+    }
+    assert(AW_EfxDrawApart(NULL,two,2,1,&v,1,NULL,0,NULL)==0 && AW_EfxDrawApart(&table,two,0,0,&v,1,NULL,0,NULL)==0);
+}
+
 int main(void)
 {
     table_rules();
@@ -663,6 +943,7 @@ int main(void)
     see_through();
     a_whole_emitter_drawn();
     version_two_rules();
+    thrown_apart();
     printf("aga_efx_test: ok\n");
     return 0;
 }

@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 8 December 2026, in v0.0.72-dev9 |
-| Last checked | 8 December 2026, in v0.0.72-dev9, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev9. |
+| Last checked | 8 December 2026 14:41 UTC, in v0.0.72-dev9, a report |
+| Status reason | Fixed in source in v0.0.72-hairfix (8a22e3195, on the v0.0.72-dev9 push; not merged), 8 December 2026; not in a release yet. |
 | Filed | By the developer, on 8 December 2026 at 07:35 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Where | the model bake's whole-model check (people and creatures) |
@@ -26,6 +26,32 @@
 | Platform or emulator | not in game (a fault of the model bake's acceptance check) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-hairfix (8a22e3195, on the v0.0.72-dev9 push; not merged) | 2026-12-08 | gate 17181 | a limb's ends are read on the model's own surface of that limb, by the bake's shape tag, so another part's surface over an end no longer passes it; ends read by the nearest part alone are reported unverified, never a pass |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-08 | v0.0.72-dev9 | noticed | v0.0.72-hairfix (3bb8cea33) | - | - | - | developer | - |
+| 2026-12-08T07:35Z | v0.0.72-dev8 | filed | - | - | - | - | the developer | - |
+| 2026-12-08 16:41 +0200 | v0.0.72-dev9 | seen again | - | - | - | - | - | Seen again on a second part of the same model: the head's crown, under a reduced hair, reads as reaching its full length in every pose because the hair over it is counted as the head's end, while the head's own reduced surface falls about ... |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-08: reported in v0.0.72-dev9
+- 2026-12-08: fixed in source: a gated commit, v0.0.72-hairfix (8a22e3195, on the v0.0.72-dev9 push; not merged); gate 17181: a limb's ends are read on the model's own surface of that limb, by the bake's shape tag, so another part's surface over an end no longer passes it; ends read by the nearest part alone are reported unverified, never a pass
+- 2026-12-08 16:41 +0200: seen again in v0.0.72-dev9: Seen again on a second part of the same model: the head's crown, under a reduced hair, reads as reaching its full length in every pose because the hair over it is counted as the head's end, while the head's own reduced surface falls about ...
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -112,7 +138,9 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [VERDICT-EMBEDDED-LIMB-BODY-RING-72](VERDICT-EMBEDDED-LIMB-BODY-RING-72.md): The actor verdict's width and depth at a cut measure the body's ring, not the limb's, where the limb's faces are a patch of one closed skin
 - [VERDICT-END-LIMIT-ABSOLUTE-72](VERDICT-END-LIMIT-ABSOLUTE-72.md): Actor geometry verdict: a part's end may fall up to 1.0 unit short whatever the part's length, so a small claw can lose a fifth of its length and pass
 - [VERDICT-FLAT-LIMB-GIRTH-UNJUDGED-72](VERDICT-FLAT-LIMB-GIRTH-UNJUDGED-72.md): Actor geometry verdict: a limb part whose every cut reads flat on both cross axes has no width or depth judged, and the verdict still counts it as passing
+- [VERDICT-IDENTITY-OWN-POSE-BOX-72](VERDICT-IDENTITY-OWN-POSE-BOX-72.md): Model checks: the identity calibration rounds the unreduced source on its own vertex grid, not on the model's, so a thin part can read thinned on the model and kept on the identity by rounding alone
 - [VERDICT-INPUTS-UNREAD-MODELS-72](VERDICT-INPUTS-UNREAD-MODELS-72.md): Actor geometry verdict: 51 of a build's actor models cannot be read and stay unverified (33 creatures with an appended humanoid animation table, 13 corpse death poses, a creature without a keyframe file, three residents without a standard skeleton, a person whose hair has no geometry)
+- [VERDICT-LIMITED-IGNORES-MAGNITUDE-72](VERDICT-LIMITED-IGNORES-MAGNITUDE-72.md): Whole-model check: a failure the identity calibration also fails at the same measure is called encoding-limited however far below the identity the model is, so a part that is gone reads as the encoding's limit
 - [VERDICT-RATIO-ROUNDED-BEFORE-LINE-72](VERDICT-RATIO-ROUNDED-BEFORE-LINE-72.md): Actor geometry verdict: a part kept at 79.96 to 79.99 % of the original's width or depth passes the 80 % line, because the share is rounded to three decimals before the comparison
 - [VERDICT-RING-SELECTION-DROPS-SMALL-PART-72](VERDICT-RING-SELECTION-DROPS-SMALL-PART-72.md): Actor geometry verdict: at a cut through a part under about two grid steps across, the drawn outline selection drops segments the encoder's rounding moved toward a neighbouring surface, so the unreduced model fails its own measure there
 - [VERDICT-WINDOW-PLANE-PICKED-BY-CANDIDATE-72](VERDICT-WINDOW-PLANE-PICKED-BY-CANDIDATE-72.md): Actor geometry verdict: each candidate's cut is compared with the original at whichever of nine nearby planes suits it best, so a thinned cut on a tapering part can pass

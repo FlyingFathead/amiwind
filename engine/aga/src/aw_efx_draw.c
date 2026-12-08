@@ -6,7 +6,9 @@
  * rules (aw_efx.h): AW_EfxDraw gives the pixels visited to the nearest sprites first, one past them at full thinned
  * (every other pixel, then every fourth: a screen door, the 8-bit view's see-through) and past that left out;
  * AW_EfxDrawKinds gives each kind its own budget, spread over all its sprites at up to seven screen doors. Both draw
- * far to near, so a nearer one covers a farther. A sprite with a see-through table (SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72:
+ * far to near, so a nearer one covers a farther. AW_EfxDrawApart (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72) budgets two
+ * parts, the nearest rows' sprites and the thrown rows', each by either rule as if drawn alone, and draws them together
+ * far to near. A sprite with a see-through table (SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72:
  * the smoke's and the steam's puffs) writes, where its frame has a texel, the table's entry for the colour behind it:
  * the same pixels visited, one more read each. No engine state: the view, the table and the budget come in. */
 #include <string.h>
@@ -175,6 +177,86 @@ unsigned long AW_EfxDrawKinds(const aw_efx_table_t *t,aw_efx_sprite_t *s,int n,c
         written+=w;
     }
     if(out){out->sprites+=(unsigned long)n;out->drawn+=drawn;out->thinned+=thinned;out->over+=over;out->hidden+=hidden;
+            out->visited+=visited;out->pixels+=written;}
+    return written;
+}
+
+/* LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72: AW_EfxDraw's levels for the placed sprites ORDER (M, nearest first) whose index
+ * is in [LO, HI): PIXELS to the nearest first, a level of thinning past them, past that left out */
+static void nearest_levels(aw_efx_sprite_t *s,const int *order,int m,int lo,int hi,unsigned long pixels)
+{
+    int k;long left=(long)pixels;
+    for(k=0;k<m;k++){
+        aw_efx_sprite_t *p=&s[order[k]];
+        if(order[k]<lo || order[k]>=hi)continue;
+        if(p->area<=left){p->thin=0;left-=p->area;}
+        else if(p->area/2<=left){p->thin=1;left-=p->area/2;}
+        else if(p->area/4<=left){p->thin=2;left-=p->area/4;}
+        else p->thin=-1;
+    }
+}
+/* AW_EfxDrawKinds' levels for the placed sprites ORDER (M, nearest first, each of a kind) whose index is in [LO, HI) */
+static void kind_levels(aw_efx_sprite_t *s,const int *order,int m,int lo,int hi,const unsigned long *budget,
+                        unsigned long pixels)
+{
+    int group[AW_EFX_SPRITES_MAX],g,i,j,k,level;
+    unsigned long need[AW_EFX_KINDS],want[AW_EFX_KINDS],total=0,left,share,cost=0;
+    memset(need,0,sizeof need);
+    for(i=0;i<m;i++)if(order[i]>=lo && order[i]<hi)need[s[order[i]].kind-1]+=(unsigned long)s[order[i]].area;
+    for(k=0;k<AW_EFX_KINDS;k++){want[k]=need[k]<budget[k]?need[k]:budget[k];total+=want[k];}
+    for(k=0;k<AW_EFX_KINDS;k++){
+        if(!want[k])continue;
+        left=total>pixels?(unsigned long)((float)want[k]*(float)pixels/(float)total):want[k];
+        /* the kind's sprites, the smallest first (the nearest first among equals) */
+        for(g=0,i=0;i<m;i++){
+            int at=order[i];
+            if(at<lo || at>=hi || s[at].kind!=k+1)continue;
+            for(j=g;j>0 && s[group[j-1]].area>s[at].area;j--)group[j]=group[j-1];
+            group[j]=at;g++;
+        }
+        for(i=0;i<g;i++){
+            aw_efx_sprite_t *p=&s[group[i]];
+            share=left/(unsigned long)(g-i);
+            for(level=0;level<AW_EFX_LEVELS;level++){cost=(unsigned long)p->area>>level;if(cost<=share)break;}
+            if(level==AW_EFX_LEVELS){level=AW_EFX_LEVELS-1;cost=(unsigned long)p->area>>level;if(cost>left)continue;}
+            p->thin=level;left-=cost;
+        }
+    }
+}
+unsigned long AW_EfxDrawApart(const aw_efx_table_t *t,aw_efx_sprite_t *s,int n,int first,const aw_efx_view_t *v,
+                              int rule,const unsigned long *budget,unsigned long pixels,aw_efx_count_t *out)
+{
+    int order[2*AW_EFX_SPRITES_MAX],m=0,part,lo[2],hi[2],i,j,k;
+    unsigned long written=0,visited=0,drawn=0,thinned=0,over=0,hidden=0,asked=0,w;
+    if(!t || !s || !v || !v->buffer || n<1)return 0;
+    if(first<0)first=0;
+    if(first>n)first=n;
+    /* the two parts, each at most AW_EFX_SPRITES_MAX */
+    lo[0]=0;hi[0]=first<AW_EFX_SPRITES_MAX?first:AW_EFX_SPRITES_MAX;
+    lo[1]=first;hi[1]=n-first<AW_EFX_SPRITES_MAX?n:first+AW_EFX_SPRITES_MAX;
+    if(!budget)budget=kind_budget;
+    if(!pixels)pixels=AW_EFX_PIXELS;
+    for(part=0;part<2;part++)for(i=lo[part];i<hi[part];i++){
+        asked++;
+        if(rule && (s[i].kind<1 || s[i].kind>AW_EFX_KINDS)){s[i].thin=-1;over++;continue;}
+        if(!place(t,&s[i],v)){hidden++;continue;}
+        s[i].thin=-1;
+        /* nearest first: the larger 1/z first (of equals the earlier: each part's sprites in the order they have alone) */
+        for(j=m;j>0 && s[order[j-1]].zi<s[i].zi;j--)order[j]=order[j-1];
+        order[j]=i;m++;
+    }
+    for(part=0;part<2;part++){
+        if(rule)kind_levels(s,order,m,lo[part],hi[part],budget,pixels);
+        else nearest_levels(s,order,m,lo[part],hi[part],pixels);
+    }
+    for(k=m-1;k>=0;k--){                                    /* far to near, both parts together */
+        aw_efx_sprite_t *p=&s[order[k]];
+        if(p->thin<0){over++;continue;}
+        w=blit(t,p,v,&visited);
+        if(w){drawn++;if(p->thin)thinned++;}else hidden++;
+        written+=w;
+    }
+    if(out){out->sprites+=asked;out->drawn+=drawn;out->thinned+=thinned;out->over+=over;out->hidden+=hidden;
             out->visited+=visited;out->pixels+=written;}
     return written;
 }

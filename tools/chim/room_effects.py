@@ -96,6 +96,12 @@ EMITTER_KINDS = ('smoke', 'steam', 'spray', 'lava', 'blight', 'mist', 'bubble', 
 # and, for a model that MOVES, its sparks too (the lava sparks' emitters draw tx_lavaspark, a 'spark' emitter: no flame
 # row draws them); the other rooms' rows stay as they were
 MOVING_EMITTER_KINDS = EMITTER_KINDS + ('spark',)
+# LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72 (v0.0.72): the models some of whose particle systems their kind's rows leave out,
+# {model: {system index (ghostfence_effects.particle_systems' order): (kind, variant)}} (tools/effect_kinds.py
+# EMITTER_VARIANTS, the same map): the lava river steam (an activator: its kind steam by its id, its steam rows at its
+# three steam emitters) gets one row more at each of its three spark systems' emitters, each a sparkle variant of its
+# own, as a MOVING model's rows (system_points)
+EMITTER_VARIANTS = {'steam_lavariver.nif': {0: ('sparkle', 3), 1: ('sparkle', 4), 2: ('sparkle', 5)}}
 SCALE = 0.25                     # chim.interior SCALE: local units an original unit
 ROOM_ROWS_MAX = 128              # engine aw_efx_world.c AW_EFX_ROOM_ROWS: a room's rows past it are left out, named
 CLASSNAME = 'aw_efx'             # engine/aga/qc/world.qc: removed at spawn; the engine reads the rows itself
@@ -234,14 +240,40 @@ def model_points(data_files, models):
     return points, textures
 
 
+def system_points(data_files, models):
+    """{model: [(kind, variant, model-frame point)]} of the MODELS of EMITTER_VARIANTS: each listed particle system's
+    emitter place (ghostfence_effects.particle_systems: the scenery root rule of emitter_points) with its kind and
+    variant, in the order of their systems; a system the model does not hold, or a model the game data does not hold,
+    gives none."""
+    from ghostfence_effects import particle_systems
+    from particle_emitters import _read, _sources
+    from prepare_scenery import nif_reader
+    _, files = _sources(data_files)
+    N = nif_reader()
+    out = {}
+    for model in sorted(set(models)):
+        picks = EMITTER_VARIANTS.get(_norm(model))
+        if not picks:
+            continue
+        source = files.get('meshes/' + _norm(model))
+        raw = _read(source) if source is not None else b''
+        systems = particle_systems(raw, N) if raw else []
+        out[model] = [(kind, variant, tuple(float(v) for v in systems[index]['emitter'][3][:3]))
+                      for index, (kind, variant) in sorted(picks.items()) if index < len(systems)]
+    return out
+
+
 def room_rows(data_files, effects):
     """({room: [rows]}, report): the effect rows of every room of EFFECTS ({room: {'offset', 'refs'}}: its effect
     activators as read from the game data and its recentring, chim.room_dressing.room_references), at most ROOM_ROWS_MAX
     a room (the nearest the room's middle kept; the rest named in the report). The report: rows and placements by
-    kind, the references with no kind or no emitter, the rooms over the cap."""
+    kind, the references with no kind or no emitter, the rooms over the cap. A model of EMITTER_VARIANTS gets, beside
+    its kind's rows, one row at each listed system's emitter, of that system's kind and variant (system_points)."""
     from collections import Counter
     models = {r['model'] for room in effects.values() for r in room['refs']}
     points, textures = model_points(data_files, models) if models else ({}, {})
+    listed = [m for m in models if _norm(m) in EMITTER_VARIANTS]
+    systems = system_points(data_files, listed) if listed else {}
     out, by_kind, placed, none, over = {}, Counter(), Counter(), [], {}
     for room in sorted(effects):
         rows = []
@@ -249,12 +281,15 @@ def room_rows(data_files, effects):
             kind = kind_of(ref.get('id'), textures.get(ref['model'], ()), ref['model'])
             got = rows_of(ref, effects[room]['offset'], points.get(ref['model'], ()), kind, variant_of(ref['model']),
                           at_emitters=_norm(ref['model']) in MOVING)
-            if not got:
+            more = [row for k, v, p in systems.get(ref['model'], ())
+                    for row in rows_of(ref, effects[room]['offset'], [('spark', p)], k, v, at_emitters=True)]
+            if not got and not more:
                 none.append({'room': room, 'reference': ref['number'], 'id': ref.get('id'), 'model': ref['model'],
                              'why': 'no effect kind' if kind not in KINDS else 'no particle emitter in its model'})
                 continue
-            placed[kind] += 1
-            rows += got
+            for k in sorted(({kind} if got else set()) | {r['kind'] for r in more}):
+                placed[k] += 1
+            rows += got + more
         if len(rows) > ROOM_ROWS_MAX:
             mid = [sum(r['origin'][k] for r in rows) / len(rows) for k in range(3)]
             rows.sort(key=lambda r: sum((r['origin'][k] - mid[k]) ** 2 for k in range(3)))

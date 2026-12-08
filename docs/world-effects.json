@@ -641,7 +641,19 @@
     "needle": "LIT_MODELS = frozenset({",
     "since": "v0.0.72",
     "commit": "488d00c88",
-    "note": "a throw past 45 degrees keeps its angle, the effect table's wide flag; the sparks of torches, braziers and fires and of the lava rivers' steam still have no route",
+    "note": "a throw past 45 degrees keeps its angle, the effect table's wide flag; the sparks of torches, braziers and fires and of the lava rivers' steam had no route then; the lava river steam's sparks: the next method",
+    "seen": null
+   },
+   {
+    "method": "outdoor effect table rows and room effect rows of the lava river steam's three spark systems (steam_lavariver, nine placements outdoors and eleven in six rooms; its steam drawn as before): a row at each spark system's emitter, each system a sparkle variant of its own made from that system, thrown all round far off its axis (72 and 84 degrees off straight down, 88 off straight up), no wind, its additive dots drawn as glints",
+    "code": [
+     "tools/effect_kinds.py",
+     "tools/chim/room_effects.py"
+    ],
+    "needle": "EMITTER_VARIANTS = {'steam_lavariver.nif'",
+    "since": "v0.0.72",
+    "commit": "b66c07a49",
+    "note": "the sparks of torches, braziers and fires still have no route",
     "seen": null
    }
   ],

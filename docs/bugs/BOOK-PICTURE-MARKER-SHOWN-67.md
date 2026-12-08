@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
-| Last checked | 20 November 2026, in v0.0.67, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: first noticed, 20 November 2026. |
+| Status | Open, since 20 November 2026, in v0.0.67 |
+| Last checked | 8 December 2026 11:54 UTC, in v0.0.72-dev9, a report |
+| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev9. |
 | Filed | By the maintainer, on 20 November 2026, time not recorded, in v0.0.68-dev1 |
 | Closed | Not closed |
 | Where | The book reader; the book text stage of the builder, where the book texts are prepared for the image |
@@ -26,6 +26,25 @@
 | Platform or emulator | unknown (seen in the maintainer's playtest of the v0.0.67 release image; the emulator was not named) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-20 | v0.0.68-dev1 | filed | - | - | - | - | the maintainer | - |
+| 2026-11-20 | v0.0.67 | noticed | v0.0.67 | - | - | - | maintainer | - |
+| 2026-12-08 13:54 +0200 | v0.0.72-dev9 | seen again | v0.0.72-dev9 (31b8eb483) | - | - | - | review | Seen again in v0.0.72-dev9 by reading the build: a picture in a book is still replaced by a marker line. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-20: reported in v0.0.67
+- 2026-12-08 13:54 +0200: seen again in v0.0.72-dev9: Seen again in v0.0.72-dev9 by reading the build: a picture in a book is still replaced by a marker line.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -141,6 +160,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - QUICKSAVE-NO-PROFILE-SILENT-57 (no report page): Quicksave says nothing when no character profile is chosen (a game started from the console with map), while quickload says why
 - [RACE-MENU-OK-HIGHLIGHT-65](RACE-MENU-OK-HIGHLIGHT-65.md): The OK box of the character windows shows no highlight when the keys reach it
 - RAM-WARNING-BOX-52 (no report page): Requested: under 32 MB of Fast RAM a WARNING message box for a few seconds before the AmiWind logo
+- [READER-ONE-VIEW-NO-SCROLL-WINDOW-72](READER-ONE-VIEW-NO-SCROLL-WINDOW-72.md): Every book, note, letter and scroll opens in the same plain one-page reader; the original opens notes and scrolls in a scroll window and books in a two-page book window
 - [REST-ENEMIES-MESSAGE-WORDING-72](REST-ENEMIES-MESSAGE-WORDING-72.md): The message that refuses a rest with enemies near reads as one run-on sentence; the original's exact wording and punctuation are not yet compared
 - [ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72](ROPE-BRIDGE-NAME-SHOWN-HEART-CHAMBER-72.md): In Akulakhan's Chamber a rope bridge shows its name when looked at, although nothing can be done with it; whether the original shows it is not yet checked
 - [SHIP-PROMPTS-WORLD-NOT-HELD-72](SHIP-PROMPTS-WORLD-NOT-HELD-72.md): The world keeps running behind the name window and the guard's movement box on the prison ship

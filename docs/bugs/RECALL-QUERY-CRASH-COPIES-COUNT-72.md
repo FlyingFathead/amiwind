@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 6 December 2026, in v0.0.72-dev7 |
-| Last checked | 6 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev7. |
+| Last checked | 8 December 2026 10:21 UTC, in v0.0.72-dev9, a report |
+| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev9. |
 | Filed | By the developer, on 6 December 2026, time not recorded, in v0.0.72-dev6 |
 | Closed | Not closed |
 | Where | the private search index of the project tooling (recall.py, the copies count of a hit) |
@@ -25,6 +25,25 @@
 | Unknown because | a fault of the private search tooling, not of a game build |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-06 | v0.0.72-dev6 | filed | - | - | - | - | the developer | - |
+| 2026-12-06 | v0.0.72-dev7 | noticed | the project tooling, no game build | - | - | - | developer | - |
+| 2026-12-08 12:21 +0200 | v0.0.72-dev9 | seen again | v0.0.72-dev9 (31b8eb483) | - | - | - | developer | Seen again: a query of the project's search index stopped with an interrupted database error at the copies count while the index was being rescanned during a build. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-06: reported in v0.0.72-dev7
+- 2026-12-08 12:21 +0200: seen again in v0.0.72-dev9: Seen again: a query of the project's search index stopped with an interrupted database error at the copies count while the index was being rescanned during a build.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

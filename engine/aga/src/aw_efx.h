@@ -72,7 +72,21 @@
 #define AW_EFX_WIDE 2
 #define AW_EFX_WIDE_STEP 0.0061599855f   /* a quarter turn / 255 */
 #define AW_EFX_QUARTER 1.5707963f
-#define AW_EFX_SPRITES_MAX 64         /* sprites drawn in one call */
+#define AW_EFX_SPRITES_MAX 64         /* sprites drawn in one call (AW_EfxDrawApart: each of its two parts) */
+/* THE ROWS OF A FRAME (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72, v0.0.72): the nearest AW_EFX_DRAW_MAX rows emit, nearest
+ * first, into the frame's AW_EFX_SPRITES_MAX sprites. A row of a thrown design (aw_efx_design_t apart) emits
+ * AW_EFX_RISING_MAX particles, so the rows of the lava sparks and the Sotha Sil lights' sparks took the places and the
+ * sprites of the steam, smoke and mist rows drawn before them (measured 8 December 2026 on the game data: the lava river
+ * steam's sparks left rows out in 47.7 % of the views of Akulakhan's Chamber; the Sotha Sil sparks left the Dome of
+ * Serlyn's steam without a sprite in 38.7 %). Apart (aw_efx_apart 1, AW_EfxChoose), the thrown rows have
+ * AW_EFX_APART_MAX places of their own, AW_EFX_SPRITES_MAX sprites of their own and their own budget
+ * (AW_EfxDrawApart): the other rows are chosen, emit and are budgeted exactly as with no thrown row in view. Four
+ * places: AW_EFX_SPRITES_MAX / AW_EFX_RISING_MAX, so every thrown row that emitted a sprite under the one choice (at
+ * most four can: each takes 16 of the 64) is among the four nearest. */
+#define AW_EFX_DRAW_MAX 16
+#define AW_EFX_APART_MAX 4
+#define AW_EFX_TURN_MAX 1.25f         /* a placement's turn (cos, sin) at most this long (aw_efx_world.c efx_row_ok: its
+                                         square under 1.5) */
 #define AW_EFX_PIXELS 6000            /* the pixels visited a frame (9.4 % of a 320 x 200 view): the plan's budget */
 #define AW_EFX_Z_CLIP 8.0f            /* d_iface.h PARTICLE_Z_CLIP */
 /* AW_EfxDrawKinds: the screen doors (a sprite's level: 0 every pixel, 1 a checker of half, 2 every other row's half, 3
@@ -120,6 +134,16 @@ typedef struct {
      * a WIDE design's (byte 39's AW_EFX_WIDE) the cosine of its angle, its CONE then the sine (the speed across). */
     int moves,ring;
     float box[2],pull,cone,spread,fade,speed,shown,along;
+    /* THE THROWN PARTICLES (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72, v0.0.72), set by AW_EfxParse for a design that moves
+     * (all 0 otherwise). APART: thrown all round (MOVES and RING: the lava sparks and the Sotha Sil lights' sparks), a
+     * row of it chosen and drawn apart from the nearest rows (AW_EfxChoose, AW_EfxDrawApart). TRAVEL: the farthest a
+     * particle of it gets from its emitter, original units, at most (half its start box's two sides, its fastest throw
+     * over its shown life and the pull's half t x t, for a placement turned by a turn up to AW_EFX_TURN_MAX). TALL: its
+     * frames' greatest height / width. DOT: 1 when each of its frames draws nothing on a square of one or two pixels a
+     * side (the texels such a square samples, aw_efx_draw.c place and blit: the middle and the quarters, all holes: the
+     * lava sparks' glints), so a particle of it under a pixel each way shows nothing (AW_EfxDotDepth). */
+    int apart,dot;
+    float travel,tall;
 } aw_efx_design_t;
 
 typedef struct {
@@ -213,6 +237,20 @@ int AW_EfxEmit(const aw_efx_table_t *t,int design,const float at[3],const float 
  * design that moves (aw_efx_design_t moves) turns its start box by; AW_EfxEmit is this with no turn */
 int AW_EfxEmitTurned(const aw_efx_table_t *t,int design,const float at[3],const float dir[3],const float turn[2],
                      float scale,double clock,int seed,aw_efx_sprite_t *out,int max);
+/* LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72: the rows that emit in a frame, of COUNT candidates (each in front of the view,
+ * within its range and not disabled: the caller's tests) in the rows' order, D2 each one's squared distance and THROWN
+ * (may be NULL: none) 1 for a row of a thrown design (aw_efx_design_t apart). With APART 0 the rule of before: the
+ * nearest AW_EFX_DRAW_MAX of all into NEAREST; with APART the thrown ones are left out of those and their nearest
+ * AW_EFX_APART_MAX go into THROWN_ROWS (*NTHROWN; 0 with APART 0). Candidate numbers, nearest first, of equals the
+ * earlier first. Returns how many are in NEAREST. */
+int AW_EfxChoose(const float *d2,const unsigned char *thrown,int count,int apart,int *nearest,int *thrown_rows,
+                 int *nthrown);
+/* LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72: the depth along the view (local units) at and past which no particle of the
+ * design D, scaled SCALE, writes a pixel in a view of XSCALE and YSCALE (pixels a unit at a depth of one, across and
+ * up): its widest particle, its TRAVEL nearer to the eye at most, is under a pixel each way there, and its frames draw
+ * nothing on such a square (DOT). 0 when there is no such depth (a design that does not move, or whose frames show a
+ * texel at a pixel or two). */
+float AW_EfxDotDepth(const aw_efx_design_t *d,float scale,float xscale,float yscale);
 
 /* ---- the drawing (aw_efx_draw.c) ---- */
 /* N sprites of T over the view V, the budget of PIXELS visited (0: AW_EFX_PIXELS) to the nearest first, drawn far to
@@ -225,6 +263,14 @@ unsigned long AW_EfxDraw(const aw_efx_table_t *t,aw_efx_sprite_t *s,int n,const 
  * returns the pixels written */
 unsigned long AW_EfxDrawKinds(const aw_efx_table_t *t,aw_efx_sprite_t *s,int n,const aw_efx_view_t *v,
                               const unsigned long *budget,unsigned long pixels,aw_efx_count_t *out);
+/* LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72: two parts, S[0 .. FIRST) the nearest rows' sprites and S[FIRST .. N) the
+ * thrown rows' (AW_EfxChoose), each at most AW_EFX_SPRITES_MAX, each under its own budget by the rule RULE (1
+ * AW_EfxDrawKinds': each kind its BUDGET, NULL the AW_EFX_BUDGET_* numbers, their sum capped at PIXELS; 0 AW_EfxDraw's:
+ * PIXELS to the nearest first; PIXELS 0: AW_EFX_PIXELS), so each part's sprites get the levels they get drawn alone;
+ * all drawn together far to near (a nearer covers a farther, whichever part it is in); the counts added to OUT (may be
+ * NULL); returns the pixels written. FIRST = N is AW_EfxDrawKinds (RULE 1) or AW_EfxDraw (RULE 0), pixel for pixel. */
+unsigned long AW_EfxDrawApart(const aw_efx_table_t *t,aw_efx_sprite_t *s,int n,int first,const aw_efx_view_t *v,
+                              int rule,const unsigned long *budget,unsigned long pixels,aw_efx_count_t *out);
 
 /* ---- the game (aw_efx_world.c; the engine only) ---- */
 int AW_EfxWorldRule(void);                     /* aw_efx_rule: 1 AW_EfxDrawKinds (the default), 0 AW_EfxDraw */

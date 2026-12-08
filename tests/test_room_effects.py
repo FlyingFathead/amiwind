@@ -327,6 +327,64 @@ class MovingTests(unittest.TestCase):
         plume = R.rows_of(sotha, [600.0, 2000.0, 1600.0], points[SOTHA], 'spray', 3)
         self.assertEqual(plume[0]['origin'], [10.0, 44.0, 16.0])
 
+    def test_the_lava_river_steam_gets_a_row_at_each_spark(self):
+        # LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72: the lava river steam (an activator, its kind steam by its id) keeps its
+        # steam rows at its three steam emitters and gets one row more at each of its three spark systems' emitters,
+        # sparkle variants 3, 4 and 5 (EMITTER_VARIANTS, the effect kinds' map). Fails before: its spark emitters drew
+        # nothing (EMITTER_KINDS leaves them out) and there was no such map.
+        import numpy as np
+        import ghostfence_effects
+        import particle_emitters
+        self.assertEqual(R.EMITTER_VARIANTS, E.EMITTER_VARIANTS)
+        self.assertEqual(R.EMITTER_VARIANTS,
+                         {'steam_lavariver.nif': {0: ('sparkle', 3), 1: ('sparkle', 4), 2: ('sparkle', 5)}})
+        # its first four systems as read (three tx_lavaspark sprays, a steam one): each listed system's emitter place
+        places = [(47.077, 1.125, -84.692), (-140.749, -3.699, -86.475), (72.138, 116.504, -84.692), (60.751, 1.892, 0.0)]
+
+        def systems(raw, N):
+            out = []
+            for p in places:
+                m = np.eye(4)
+                m[3, :3] = p
+                out.append({'texture': 'tx_lavaspark', 'emitter': m})
+            return out
+        with mock.patch.object(particle_emitters, '_sources', return_value=(None, {'meshes/steam_lavariver.nif': 'a'})), \
+                mock.patch.object(particle_emitters, '_read', return_value=b'nif'), \
+                mock.patch.object(ghostfence_effects, 'particle_systems', side_effect=systems), \
+                mock.patch('prepare_scenery.nif_reader', return_value=None):
+            found = R.system_points(Path('data'), ['Steam_LavaRiver.NIF', 'x\\other.nif'])
+        self.assertEqual(found, {'Steam_LavaRiver.NIF': [('sparkle', 3, places[0]), ('sparkle', 4, places[1]),
+                                                         ('sparkle', 5, places[2])]})
+        steam = kept(282505, 'steam_lavariver', 'Steam_LavaRiver.NIF', 'ACTI', 4367.8, 526.4, -1537.6)
+        points = {'Steam_LavaRiver.NIF': [('smoke', p) for p in ((60.751, 1.892, 0.0), (-70.723, 1.892, 0.0),
+                                                                 (-32.589, 12.206, 0.0))]}
+        textures = {'Steam_LavaRiver.NIF': ['tx_particlesmoke.tga'] * 3}
+        effects = {'tel uvirith, tower dungeon': {'offset': [4000.0, 700.0, -1500.0], 'refs': [steam]}}
+        with mock.patch.object(R, 'model_points', return_value=(points, textures)), \
+                mock.patch.object(R, 'system_points', return_value=found) as asked:
+            rows, report = R.room_rows(Path('data'), effects)
+        self.assertEqual(asked.call_args.args[1], ['Steam_LavaRiver.NIF'])
+        got = rows['tel uvirith, tower dungeon']
+        self.assertEqual([(r['kind'], r.get('variant'), r['reference']) for r in got],
+                         [('steam', None, 282505)] * 3 + [('sparkle', 3, 282505), ('sparkle', 4, 282505),
+                                                          ('sparkle', 5, 282505)])
+        # each spark's row at its emitter, less the recentring, a quarter of an original unit
+        for row, p in zip(got[3:], places):
+            want = [(4367.8 + p[0] - 4000.0) * 0.25, (526.4 + p[1] - 700.0) * 0.25, (-1537.6 + p[2] + 1500.0) * 0.25]
+            for a, b in zip(row['origin'], want):
+                self.assertAlmostEqual(a, b, places=2)
+        self.assertEqual((report['rows_by_kind'], report['placements_by_kind']),
+                         ({'sparkle': 3, 'steam': 3}, {'sparkle': 1, 'steam': 1}))
+        self.assertEqual(report['not_drawn'], [])
+        self.assertEqual([e['_aw_efx'].split()[0::4] for e in R.entity_rows(got[3:])],
+                         [['6', '3'], ['6', '4'], ['6', '5']])
+        # a room without such a model reads no systems (the other rooms' rows as before)
+        with mock.patch.object(R, 'model_points', return_value=(points, textures)), \
+                mock.patch.object(R, 'system_points') as unasked:
+            R.room_rows(Path('data'), {'a room': {'offset': [0.0, 0.0, 0.0],
+                                                  'refs': [kept(9, 'steam_vent', 'x\\other.nif', 'ACTI')]}})
+        unasked.assert_not_called()
+
 
 class RowTests(unittest.TestCase):
     def test_a_plume_is_one_row_at_its_placement(self):

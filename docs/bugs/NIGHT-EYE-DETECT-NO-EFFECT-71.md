@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 1 December 2026, in v0.0.71-dev4 |
 | Last checked | 8 December 2026 04:17 UTC, in v0.0.72-dev9, a report |
-| Status reason | Fixed in source in v0.0.72 (fe59d54af, branch v0.0.72-magicparity at cc946251d), 8 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 1 December 2026, time not recorded, in v0.0.71-dev5 |
 | Closed | Not closed |
 | Where | the player's magic effects Night Eye, Detect Animal, Detect Enchantment and Detect Key (potions, spells, enchantments, the werewolf form) |
@@ -35,6 +35,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72 (fe59d54af, branch v0.0.72-magicparity at cc946251d) | 2026-12-08 | tests/test_magic_parity.py NightEyeTests in gate 17010 (passed, suite 10,718 tests) | The Night Eye part only: the player's Night Eye adds 0.7 of full light times its magnitude over 100 (cut to a whole number, at most 100) to the light of every lit surface, model and the hands. Detect Animal, Detect Enchantment and Detect Key still do nothing: the entry stays open for them. Not seen in play. |
+| shipped | the v0.0.72-dev9 snapshot build | v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4) | 2026-12-08 13:37 +0200 | the delivered build's commit 31b8eb483 holds the fix commits fe59d54af, cc946251d (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -49,6 +50,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-01: reported in v0.0.71-dev4
 - 2026-12-08: fixed in source: a gated commit, v0.0.72 (fe59d54af, branch v0.0.72-magicparity at cc946251d); tests/test_magic_parity.py NightEyeTests in gate 17010 (passed, suite 10,718 tests): The Night Eye part only: the player's Night Eye adds 0.7 of full light times its magnitude over 100 (cut to a whole number, at most 100) to the light of every lit surface, model and the hands.
 - 2026-12-08 06:17 +0200: seen again in v0.0.72-dev9: Seen in play on the Detect Animal change: the effect landed and its list was rebuilt, but it marked none of the creatures beside the player.
+- 2026-12-08 13:37 +0200: shipped: the v0.0.72-dev9 snapshot build, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4); the delivered build's commit 31b8eb483 holds the fix commits fe59d54af, cc946251d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

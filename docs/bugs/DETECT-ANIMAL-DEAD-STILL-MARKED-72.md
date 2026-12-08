@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 8 December 2026, in v0.0.72-dev8 |
 | Last checked | 8 December 2026 06:12 UTC, in v0.0.72-dev9, in play, the fault not seen |
-| Status reason | Fixed in source in v0.0.72-dev9 (1c54291ea), 8 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 8 December 2026 at 05:27 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Where | Seyda Neen exterior, the Detect Animal effect's list of marked creatures |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev9 (1c54291ea) | 2026-12-08 | tests/aga_detect_marks_test.c: a killed scrib with no record, a killed person, a creature still fighting; failed on 2ad36b759 (gate 17103), passes on 1c54291ea (gate 17104) | the list's dead test also reads the fight slot's dead state, so a killed actor is no longer marked, as in the original |
 | confirmed in play | a test session | v0.0.72-dev9 (1c54291ea) | 2026-12-08 08:12 +0200 | scripted session magicparity2-detect2 (FS-UAE, 32 MB Fast) on the v0.0.72-dev8 image with the engine of 1c54291ea (gate 17104), Seyda Neen exterior: two scribs spawned about 250 and 400 units north of the player, Detect Animal 100 cast, the farther one killed | after the kill the list holds only the living scrib (2 marked before, 1 after) and the map shows one red mark where it showed two |
+| shipped | the v0.0.72-dev9 snapshot build | v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4) | 2026-12-08 13:37 +0200 | the delivered build's commit 31b8eb483 holds the fix commit 1c54291ea (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-08: reported in v0.0.72-dev8
 - 2026-12-08: fixed in source: a gated commit, v0.0.72-dev9 (1c54291ea); tests/aga_detect_marks_test.c: a killed scrib with no record, a killed person, a creature still fighting; failed on 2ad36b759 (gate 17103), passes on 1c54291ea (gate 17104): the list's dead test also reads the fight slot's dead state, so a killed actor is no longer marked, as in the original
 - 2026-12-08 08:12 +0200: confirmed in play: a test session, v0.0.72-dev9 (1c54291ea); scripted session magicparity2-detect2 (FS-UAE, 32 MB Fast) on the v0.0.72-dev8 image with the engine of 1c54291ea (gate 17104), Seyda Neen exterior: two scribs spawned about 250 and 400 units north of the player, Detect Animal 100 cast, the farther one killed: after the kill the list holds only the living scrib (2 marked before, 1 after) and the map shows one red mark where it showed two
+- 2026-12-08 13:37 +0200: shipped: the v0.0.72-dev9 snapshot build, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4); the delivered build's commit 31b8eb483 holds the fix commit 1c54291ea (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

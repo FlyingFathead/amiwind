@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
-| Last checked | 7 November 2026, in v0.0.61, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.61 (10 releases); the last look: first noticed, 7 November 2026. |
+| Status | Open, since 7 November 2026, in v0.0.61 |
+| Last checked | 8 December 2026 10:02 UTC, in v0.0.72-dev8, a report |
+| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev8. |
 | Filed | By the developer, on 7 November 2026, time not recorded, in v0.0.62-dev1 |
 | Closed | Not closed |
 | Where | Creature records of Tribunal.esm (63) and Bloodmoon.esm (73), their placements and lists |
@@ -27,11 +27,31 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-07 | v0.0.62-dev1 | filed | - | - | - | - | the developer | - |
+| 2026-11-07 | v0.0.61 | noticed | v0.0.61 | - | - | - | developer | - |
+| 2026-12-08 12:02 +0200 | v0.0.72-dev8 | seen again | v0.0.72-dev8 (8a34799a8) | - | - | - | build | Seen again in v0.0.72-dev8: the expansion actor list of the build leaves 864 Bloodmoon levelled creature points of 32 lists unplaced, while every expansion person is placed. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-07: reported in v0.0.61
+- 2026-12-08 12:02 +0200: seen again in v0.0.72-dev8: Seen again in v0.0.72-dev8: the expansion actor list of the build leaves 864 Bloodmoon levelled creature points of 32 lists unplaced, while every expansion person is placed.
+
+<!-- END GENERATED TIMELINE -->
+
 _Last updated with AmiWind v0.0.62-dev1 (7 November 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [Timeline](#timeline)
 - [Status: 7 November 2026](#status-7-november-2026)
 - [Symptom](#symptom)
 - [Where](#where)

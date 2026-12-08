@@ -82,14 +82,26 @@ From v0.0.72-dev5 the game draws the effect kinds wherever the original places t
 | Where | What | From |
 | --- | --- | --- |
 | Rooms | the waterfall mist, the bubbles, the steam of the steam activators and the Dwemer pipes, the smoke of the lava vents: one row a plume, or one an emitter of the model | the room map's effect rows ([the rooms' effects](chim/INTERIOR_STORE.md#the-rooms-effects-v0072)), read with the map: nothing is opened on room entry |
-| Rooms, from v0.0.72 | the mist statics of tombs and caves, the censer lights, the steam of the cave pools and of the Dwemer pipes and machines (models the rooms keep as scenery): each look a variant of its kind, a design of its own; the falling sparks of the Sotha Sil lights, a variant of the spray whose design moves as the original's particles (thrown all round 30 degrees off straight down, pulled down, shrinking over their last second) | the same effect rows, the variant a fifth number (the Sotha Sil sparks' rows at their emitters); DemoWind and a row without a variant draw the kind's own design |
+| Rooms, from v0.0.72 | the mist statics of tombs and caves, the censer lights, the steam of the cave pools and of the Dwemer pipes and machines (models the rooms keep as scenery): each look a variant of its kind, a design of its own; the falling sparks of the Sotha Sil lights, a variant of the spray whose design moves as the original's particles (thrown all round 30 degrees off straight down, pulled down, shrinking over their last second); the lava river steam's three spark systems, the same sparkle variants as outdoors (below) | the same effect rows, the variant a fifth number (the Sotha Sil sparks' and the lava river steam's sparks' rows at their emitters); DemoWind and a row without a variant draw the kind's own design |
 | Outdoors | the waterfalls' mist, the Mournhold pavilion's spray (effects of particles only) | the image's effect placement table (`id1/world/efxplace.dat`), the cells around the view, read when the view enters a cell |
-| Outdoors, from v0.0.72 | the ash mires' bubbles and the rising particles of the five Solstheim ritual parts: each a variant of the bubbles, a design of its own that moves as the original's particles (born across the system's start box, thrown up at its speed give or take its spread, pulled by its winds, shrinking over its fade; a mire's bubbles stop drawing once they fall back below their birth height, under the mud); the lava sparks (statics), two variants of the sparkle thrown all round far off their axis (72 degrees off straight down, 88 off straight up), pulled up by a wind, their additive dots drawn as glints: each dot of the texture bright enough is a texel of the frame, in its own colour | the same placement table, a row at each placement's emitter carrying its variant (the mires' mud stays their drawn model); the effect table's version 2 holds the motion (version 1 is still read, its designs without motion; a throw past 45 degrees keeps its angle, byte 39's wide flag) |
+| Outdoors, from v0.0.72 | the ash mires' bubbles and the rising particles of the five Solstheim ritual parts: each a variant of the bubbles, a design of its own that moves as the original's particles (born across the system's start box, thrown up at its speed give or take its spread, pulled by its winds, shrinking over its fade; a mire's bubbles stop drawing once they fall back below their birth height, under the mud); the lava sparks (statics), two variants of the sparkle thrown all round far off their axis (72 degrees off straight down, 88 off straight up), pulled up by a wind, their additive dots drawn as glints: each dot of the texture bright enough is a texel of the frame, in its own colour; the lava river steam's three spark systems (its steam the smoke table's), three more sparkle variants each made from its own system, with no wind | the same placement table, a row at each placement's emitter carrying its variant (the mires' mud stays their drawn model; the lava river steam a row at each of its spark emitters); the effect table's version 2 holds the motion (version 1 is still read, its designs without motion; a throw past 45 degrees keeps its angle, byte 39's wide flag) |
 | Outdoors | the volcanoes' steam, the chimneys' smoke | their own smoke table: the same puff rule, the smoke's own frames, drawn see-through in each emitter's colour by the same drawing from v0.0.72 |
 
 Each frame the 16 nearest rows in front of the view within the range emit, and a script that disables or removes an
 activator takes its effect with it. A room's waterfall sheets, lava vents and steam pipes (their models have a drawn
 shape) come back with the rooms' fine dressing, within each room's headroom.
+
+The thrown particles (from v0.0.72): the rows whose design throws its particles all round its direction, the lava sparks
+and the Sotha Sil lights' sparks, emit 16 particles each. Chosen among the 16 nearest rows they took the places and the
+frame's 64 sprites of the steam, smoke and mist drawn before them: measured over every view of the rooms and outdoor
+cells where more than 16 rows or 64 sprites can be in range, a row was left out in about half of the views of Akulakhan's
+Chamber, and the steam of the Dome of Serlyn had no sprite in about two views of five. So they are chosen apart
+(`aw_efx_apart 1`, the default): their 4 nearest rows emit into 64 sprites of their own (every thrown row that emitted
+under the one choice is among those 4, since each takes 16 of the 64) and are drawn under a budget of their own, and
+every other row is chosen, emits and is budgeted exactly as in a view without thrown rows; both are drawn together far to
+near. A thrown design whose frames show nothing in a sprite of one or two pixels is not emitted past the depth where its
+particles are that small (none of today's designs: their frames light a texel such a sprite samples). `aw_efx_apart 0`
+keeps the one choice of before.
 
 The budget, one rule per kind (the default, `aw_efx_rule 1`). DemoWind's sessions measured the first rule (the frame's
 budget to the nearest sprites first): steam at arm's length visited 5,880 pixels against its 3,000, the spray at 96 units
@@ -108,10 +120,13 @@ view is thinned as a whole, never cut to its nearest sprite. The first rule stay
 | `aw_efx_rule` | 1 | each kind its own share (0 the frame's budget to the nearest first) |
 | `aw_efx_range` | 2048 | the range in the game's units (256 to 8192) |
 | `aw_efx_pixels` | 6000 | the frame's budget of pixels visited (1000 to 64000) |
+| `aw_efx_apart` | 1 | the thrown particles' rows chosen apart, with their own 4 places, 64 sprites and budget (0 among the nearest 16, as before) |
 
-They are not saved; the image's default configuration states them. `dbg atmos status` prints two lines: the settings,
-the rows where the view is and the designs, then since the last status the frames, the time a frame, the rows emitting,
-the sprites drawn, thinned, left out and hidden, and the pixels visited and written a frame.
+They are not saved; the image's default configuration states them. `dbg atmos status` prints the settings, the rows
+where the view is and the designs, then since the last status the frames, the time a frame, the rows emitting, the
+sprites drawn, thinned, left out and hidden, and the pixels visited and written a frame; then the thrown particles' line
+(the setting, the rows a frame emitting apart, the rows a frame past the depth where they show nothing) and the puffs'
+see-through colours.
 
 The textures are drawn by the engine from seeded noise when DemoWind starts: our own, no picture from any game.
 A distance step bakes the new palette into the two layer tiles once, so the frame work of both effects is the same;

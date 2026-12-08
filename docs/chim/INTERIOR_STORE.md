@@ -411,7 +411,10 @@ pulled down by their winds, shrinking over their last second): their rows stand 
 Uvirith, Tower Dungeon (`x/ex_lavaspark03.nif`, a static; the sparkle's variant 1, also placed outdoors): thrown all
 round 72 degrees off straight down, pulled up by a wind, their additive dots drawn as glints. Their emitter draws
 `tx_lavaspark`, a spark emitter, which the rooms' rows otherwise leave out (`EMITTER_KINDS`); a model of `MOVING` reads
-its spark emitters too (`MOVING_EMITTER_KINDS`).
+its spark emitters too (`MOVING_EMITTER_KINDS`). The lava river steam (`steam_lavariver.nif`, an activator: 11
+placements in six rooms; LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72) keeps its steam rows at its three steam emitters and gets
+one row more at each of its three spark systems' emitters, sparkle variants 3, 4 and 5, each made from its own system
+(`EMITTER_VARIANTS`, the same map as `tools/effect_kinds.py`'s; `system_points`): no wind pulls these sparks.
 
 Measured on the inputs of the v0.0.72-dev4 build (1,321 room works, the three masters): 845 effect placements in 101
 rooms give 556 rows (mist 324, steam 93, bubbles 94, smoke 45; no room over its 128), every one of the 101 rooms a CHIM

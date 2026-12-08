@@ -2,10 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.72-dev8 at 2026-12-08 02:11 +0200: The early-reads scheduler test failed once more in a gate under load, this time because the actor library started before a town that runs in the same build had ended.
 - Reported with v0.0.72-dev8 at 2026-12-08 07:20 +0200: Seen again in a gate run on a branch that does not touch the scheduler or the actor library: the subtest where a town runs in the build failed with the actor library started early on both towns' files.
+- Reported with v0.0.72-dev9 at 2026-12-08 18:09 +0200: Failed again in a gate on a busy machine, on a branch whose change touches only the effect kinds tests: the actor library step recorded early inputs in the subtest where a town runs in this build. The same module passed on the parent commit an hour earlier.
+- Reported with v0.0.72-dev9 at 2026-12-08 18:28 +0200: Failed again in the next gate on the same busy machine, on the same tree: the actor library step recorded early inputs in the subtest where a town runs in this build.
+- Reported with v0.0.72-dev9 at 2026-12-08 18:41 +0200: Seen again on a branch that does not touch the scheduler, in two test runs under a heavy load: once the stage carried the early inputs, once it started about 0.1 s before the last town ended.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,8 +17,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 8 December 2026 05:20 UTC, in v0.0.72-dev8, a report |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev8. |
+| Last checked | 8 December 2026 16:41 UTC, in v0.0.72-dev9, a report |
+| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev9. |
 | Filed | By a worker, on 7 December 2026 at 19:59 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | tests/test_build_early_reads.py Scheduler.test_a_damaged_copy_or_a_town_that_runs_keeps_the_library_waiting (subtest: a town runs in this build) |
@@ -48,19 +51,25 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-07T19:59Z | v0.0.72-dev7 | filed | - | - | - | - | a worker | - |
 | 2026-12-08 02:11 +0200 | v0.0.72-dev8 | seen again | - | - | - | - | - | The early-reads scheduler test failed once more in a gate under load, this time because the actor library started before a town that runs in the same build had ended. |
 | 2026-12-08 07:20 +0200 | v0.0.72-dev8 | seen again | aw gate 17082 | - | - | - | gate | Seen again in a gate run on a branch that does not touch the scheduler or the actor library: the subtest where a town runs in the build failed with the actor library started early on both towns' files. |
+| 2026-12-08 18:09 +0200 | v0.0.72-dev9 | seen again | gate 17164 | - | - | - | gate | Failed again in a gate on a busy machine, on a branch whose change touches only the effect kinds tests: the actor library step recorded early inputs in the subtest where a town runs in this build. |
+| 2026-12-08 18:28 +0200 | v0.0.72-dev9 | seen again | gate 17166 | - | - | - | gate | Failed again in the next gate on the same busy machine, on the same tree: the actor library step recorded early inputs in the subtest where a town runs in this build. |
+| 2026-12-08 18:41 +0200 | v0.0.72-dev9 | seen again | - | - | - | - | - | Seen again on a branch that does not touch the scheduler, in two test runs under a heavy load: once the stage carried the early inputs, once it started about 0.1 s before the last town ended. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-07: reported in v0.0.72-dev7
 - 2026-12-08 02:11 +0200: seen again in v0.0.72-dev8: The early-reads scheduler test failed once more in a gate under load, this time because the actor library started before a town that runs in the same build had ended.
 - 2026-12-08 07:20 +0200: seen again in v0.0.72-dev8: Seen again in a gate run on a branch that does not touch the scheduler or the actor library: the subtest where a town runs in the build failed with the actor library started early on both towns' files.
+- 2026-12-08 18:09 +0200: seen again in v0.0.72-dev9: Failed again in a gate on a busy machine, on a branch whose change touches only the effect kinds tests: the actor library step recorded early inputs in the subtest where a town runs in this build.
+- 2026-12-08 18:28 +0200: seen again in v0.0.72-dev9: Failed again in the next gate on the same busy machine, on the same tree: the actor library step recorded early inputs in the subtest where a town runs in this build.
+- 2026-12-08 18:41 +0200: seen again in v0.0.72-dev9: Seen again on a branch that does not touch the scheduler, in two test runs under a heavy load: once the stage carried the early inputs, once it started about 0.1 s before the last town ended.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -189,6 +198,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [RELEASE-LAVA-IMAGE-ALLOWLIST-38](RELEASE-LAVA-IMAGE-ALLOWLIST-38.md): Lava documentation images were listed without image-type approval
 - [RELEASE-PATCH-SIZE-33](RELEASE-PATCH-SIZE-33.md): The release preflight refuses the whitespace baseline of v0.0.33-dev1 as oversized text
 - [RELEASE-PATCH-TARGET-VERSION-39](RELEASE-PATCH-TARGET-VERSION-39.md): RC1 publication baseline lacks its target version
+- [REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72](REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72.md): The test state's screen value names the inventory or talk window under a message box instead of the box, so a test step that waits for or answers a box does not see a box raised over a window
 - [ROOM-TRACE-VISIT-GUARD-48](ROOM-TRACE-VISIT-GUARD-48.md): Long downward traces on the Hall of Processing's collision raise the trace visit guard (Cyclic or excessive collision tree)
 - [ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67](ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67.md): The release route's final preflight stops on the proof sessions of its own release image
 - [SESSION-AIM-STALE-FACE-POINT-70](SESSION-AIM-STALE-FACE-POINT-70.md): A test session's aim step turns to the point of an earlier face step after the script has moved the view or the player elsewhere
@@ -256,6 +266,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TEST-PROFILE-TIMELINE-SUM-33](TEST-PROFILE-TIMELINE-SUM-33.md): The build profile test's sampled-timeline check fails on a loaded machine (timeline CPU above the stage's own CPU)
 - [TEST-RC1-INTEGRATION-CONTRACTS-39](TEST-RC1-INTEGRATION-CONTRACTS-39.md): RC1 regression tests assume the old fingerprint location and a separate class cache unit
 - [TEST-ROUTE-TESTS-FAIL-ON-RELEASE-68](TEST-ROUTE-TESTS-FAIL-ON-RELEASE-68.md): Tests of the Solstheim test route stop the gate when the version is a release
+- [TEST-RUNS-ALONE-TIMING-FLAKY-72](TEST-RUNS-ALONE-TIMING-FLAKY-72.md): The resource-plan scheduler test (a stage that runs alone) failed once in a gate on a busy machine: the light stage started about a second after the survey stage ended, where the test expects it beside
 - [TEST-SAVED-EQUIPMENT-NATIVE-FLAKY-64](TEST-SAVED-EQUIPMENT-NATIVE-FLAKY-64.md): The saved equipment native test errors once in a full suite run while the machine is busy and passes when run alone
 - [TEST-SKEL-NATIVE-FLAKY-UNDER-LOAD-60](TEST-SKEL-NATIVE-FLAKY-UNDER-LOAD-60.md): Native test test_skel_native (left_arm_takes_the_layer_frame) fails once under host load
 - [TEST-SPAWN-SCAN-DOCSTRING-KEY-48](TEST-SPAWN-SCAN-DOCSTRING-KEY-48.md): The spawn contract scan read a docstring example in hand_metadata.py as a map key named key

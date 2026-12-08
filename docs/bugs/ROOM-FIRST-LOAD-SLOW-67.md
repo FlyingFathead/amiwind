@@ -1,12 +1,21 @@
 # ROOM-FIRST-LOAD-SLOW-67: The first load of a large room takes about ten seconds on the loading screen
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.72-dev6 at 2026-12-06 19:18 +0200: Seen again on v0.0.72-dev6 in a test session: entering Akulakhan's Chamber took about 79 seconds, nearly all of it spent reading the disk; at the 60 second mark the console printed load failed, yet the room finished and was ready right after.
+- Reported with v0.0.72-dev9 at 2026-12-08 19:13 +0200: Entering Akulakhan's Chamber is still very slow. In a test session on a v0.0.72-dev9 build the teleport into the chamber took one frame of 132.6 seconds, 129.3 of them waiting on disk reads while the room was read from the interiors store (the room adds about 7 MB to the heap). The emulator ran at about a sixth of its normal speed in that session, so the time is longer than usual, but the maintainer also sees a very long load in play.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 20 November 2026, in v0.0.67 |
-| Last checked | 6 December 2026 17:18 UTC, in v0.0.72-dev6, a report |
-| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev6. |
+| Last checked | 8 December 2026 17:13 UTC, in v0.0.72-dev9, a report |
+| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev9. |
 | Filed | By a build check, on 20 November 2026, time not recorded, in v0.0.68-dev1 |
 | Closed | Not closed |
 | Where | Room load, reading the interiors store |
@@ -38,11 +47,13 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-20 | v0.0.68-dev1 | filed | - | - | - | - | a build check | - |
 | 2026-11-20 | v0.0.67 | noticed | a test session on the v0.0.67 line | - | - | - | test | - |
 | 2026-12-06 19:18 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen again on v0.0.72-dev6 in a test session: entering Akulakhan's Chamber took about 79 seconds, nearly all of it spent reading the disk; at the 60 second mark the console printed load failed, yet the room finished and was ready right ... |
+| 2026-12-08 19:13 +0200 | v0.0.72-dev9 | seen again | 2026_12_08_v0.0.72-dev9_full-sparkslots-test_f742f7b | `rifa4ef181ed` (interior, the base game; map file `maps/rifa4ef181ed.chim`) | global -24 320 449; local -24 320 449; cell Akulakhan's Chamber; Red Mountain; from a session report | - | maintainer | Entering Akulakhan's Chamber is still very slow. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-20: reported in v0.0.67
 - 2026-12-06 19:18 +0200: seen again in v0.0.72-dev6: Seen again on v0.0.72-dev6 in a test session: entering Akulakhan's Chamber took about 79 seconds, nearly all of it spent reading the disk; at the 60 second mark the console printed load failed, yet the room finished and was ready right ...
+- 2026-12-08 19:13 +0200: seen again in v0.0.72-dev9: Entering Akulakhan's Chamber is still very slow.
 
 <!-- END GENERATED TIMELINE -->
 

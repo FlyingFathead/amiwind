@@ -48,6 +48,38 @@ static float efx_sine(float x)
     return x*(1-x2/6*(1-x2/20*(1-x2/42*(1-x2/72))));
 }
 
+static float efx_abs(float x) {return x<0?-x:x;}
+/* the texel a square of PIXELS pixels samples for its pixel K along a frame side of SIZE texels (aw_efx_draw.c blit:
+ * the step SIZE / PIXELS in 16.16, half a step in, the last texel at most) */
+static int efx_sample(int size,int pixels,int k)
+{
+    long step=((long)size<<16)/pixels,sv=(long)k*step+(step>>1);
+    return (int)(sv>>16)<size?(int)(sv>>16):size-1;
+}
+/* LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72: a moving design's APART, TRAVEL, TALL and DOT (aw_efx.h aw_efx_design_t). Its
+ * frames are T's. TRAVEL bounds the particle's way from its emitter (efx_moving below): the start box's place, at most
+ * half of each side (their sum bounds its length), turned by the placement's turn; the throw, at most the speed and its
+ * spread along DIR (its sum of sides bounds its length) and the cone across it (sixteen ways of length 1.0001 at most),
+ * turned the same way, over the shown life; the pull's half t x t; a hundredth and a unit more for the rounding. DOT
+ * looks at every texel a square of one or two pixels a side samples, both ways, in every frame of the design. */
+static void efx_thrown(aw_efx_design_t *d,const aw_efx_table_t *t)
+{
+    float sp,way,tall=0;int f,w,h,x,y,solid=0;
+    d->apart=d->ring;
+    sp=d->speed*(1.0f+d->spread);
+    way=sp*(efx_abs(d->along)*(efx_abs(d->dir[0])+efx_abs(d->dir[1])+efx_abs(d->dir[2]))+efx_abs(d->cone)*1.0001f);
+    d->travel=(AW_EFX_TURN_MAX*(0.5f*(d->box[0]+d->box[1])+way*d->shown)+0.5f*efx_abs(d->pull)*d->shown*d->shown)*
+              1.01f+1.0f;
+    for(f=d->frame0;f<d->frame0+d->frames && f<t->frames;f++){
+        const aw_efx_frame_t *fr=&t->frame[f];
+        if(fr->width<1 || fr->height<1 || !fr->pixels){solid=1;continue;}
+        if((float)fr->height/(float)fr->width>tall)tall=(float)fr->height/(float)fr->width;
+        for(w=1;w<=2;w++)for(h=1;h<=2;h++)for(x=0;x<w;x++)for(y=0;y<h;y++)
+            if(fr->pixels[efx_sample(fr->height,h,y)*fr->width+efx_sample(fr->width,w,x)]!=AW_EFX_HOLE)solid=1;
+    }
+    d->tall=tall;d->dot=!solid;
+}
+
 int AW_EfxParse(const unsigned char *raw,unsigned long size,const unsigned char *spr,unsigned long spr_size,
                 aw_efx_table_t *t,const char **why)
 {
@@ -103,6 +135,7 @@ int AW_EfxParse(const unsigned char *raw,unsigned long size,const unsigned char 
                 float back=-2.0f*d->speed*d->along*d->dir[2]/d->pull;
                 if(back>0 && back<d->shown)d->shown=back;
             }
+            efx_thrown(d,t);                /* LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72 */
         }
     }
     t->designs=(int)designs;t->frames=(int)frames;t->bytes=size+spr_size;
@@ -263,4 +296,36 @@ int AW_EfxEmitTurned(const aw_efx_table_t *t,int design,const float at[3],const 
         if(w>0)n++;
     }
     return n;
+}
+
+/* LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72: the insertion of candidate I at D2 among the nearest MAX (FOUND so far, BEST
+ * their candidate numbers, BEST_D their squared distances): of equals the earlier first, as efx_frame chose before */
+static void efx_nearest(int i,float d2,int *best,float *best_d,int *found,int max)
+{
+    int j;
+    for(j=*found<max?(*found)++:max;j>0 && best_d[j-1]>d2;j--)
+        if(j<max){best_d[j]=best_d[j-1];best[j]=best[j-1];}
+    if(j<max){best_d[j]=d2;best[j]=i;}
+}
+int AW_EfxChoose(const float *d2,const unsigned char *thrown,int count,int apart,int *nearest,int *thrown_rows,
+                 int *nthrown)
+{
+    float nearest_d[AW_EFX_DRAW_MAX],thrown_d[AW_EFX_APART_MAX];int found=0,found_thrown=0,i;
+    for(i=0;i<count;i++){
+        if(apart && thrown && thrown[i]){
+            if(thrown_rows)efx_nearest(i,d2[i],thrown_rows,thrown_d,&found_thrown,AW_EFX_APART_MAX);
+            continue;
+        }
+        efx_nearest(i,d2[i],nearest,nearest_d,&found,AW_EFX_DRAW_MAX);
+    }
+    if(nthrown)*nthrown=found_thrown;
+    return found;
+}
+
+float AW_EfxDotDepth(const aw_efx_design_t *d,float scale,float xscale,float yscale)
+{
+    float across;
+    if(!d || !d->moves || !d->dot || !(scale>0))return 0;
+    across=xscale>yscale*d->tall?xscale:yscale*d->tall;
+    return (d->width*across+d->travel)*AW_EFX_LOCAL*scale;
 }

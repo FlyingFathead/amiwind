@@ -2,10 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.68-dev3 at 2026-11-21 10:27 +0200: Seen on a second test image of the same line: the image step again used one core for about six minutes.
 - Reported with v0.0.68-dev4 at 2026-11-21 13:19 +0200: Seen again in the v0.0.68-dev4 build: the image step's finalize section, right after its optimizer check, ran on one core for more than six minutes.
+- Reported with v0.0.72-dev9 at 2026-12-08 16:07 +0200: Seen again in a test build of the v0.0.72-dev9 line: the image step used 6.8 of 24 cores on average over 701 s; after the optimizer check its work ran as several short one-core stretches (the actor census 46 s, the disk partitions about 27 s at 1.4 cores) rather than one long one.
+- Reported with v0.0.72-dev9 at 2026-12-08 18:06 +0200: The image step of a test build that rebuilt only the engine and the image again used under a third of its planned cores for several minutes.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -13,9 +15,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 21 November 2026 11:19 UTC, in v0.0.68-dev4, a report |
-| Status reason | Not seen or checked since v0.0.68-dev4 (3 releases); the last look: a sighting, 21 November 2026. |
+| Status | Open, since 21 November 2026, in v0.0.68-dev3 |
+| Last checked | 8 December 2026 16:06 UTC, in v0.0.72-dev9, a report |
+| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev9. |
 | Filed | By a build check, on 21 November 2026, time not recorded, in v0.0.68-dev4 |
 | Closed | Not closed |
 | Where | the builder's image step, after the optimizer check |
@@ -48,19 +50,23 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-21 | v0.0.68-dev3 | noticed | v0.0.68-dev3 glacier test image | - | - | - | build | - |
 | 2026-11-21 10:27 +0200 | v0.0.68-dev3 | seen again | - | - | - | - | - | Seen on a second test image of the same line: the image step again used one core for about six minutes. |
 | 2026-11-21 13:19 +0200 | v0.0.68-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.68-dev4 build: the image step's finalize section, right after its optimizer check, ran on one core for more than six minutes. |
+| 2026-12-08 16:07 +0200 | v0.0.72-dev9 | seen again | - | - | - | - | - | Seen again in a test build of the v0.0.72-dev9 line: the image step used 6.8 of 24 cores on average over 701 s; after the optimizer check its work ran as several short one-core stretches (the actor census 46 s, the disk partitions about 27 ... |
+| 2026-12-08 18:06 +0200 | v0.0.72-dev9 | seen again | - | - | - | - | - | The image step of a test build that rebuilt only the engine and the image again used under a third of its planned cores for several minutes. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-21: reported in v0.0.68-dev3
 - 2026-11-21 10:27 +0200: seen again in v0.0.68-dev3: Seen on a second test image of the same line: the image step again used one core for about six minutes.
 - 2026-11-21 13:19 +0200: seen again in v0.0.68-dev4: Seen again in the v0.0.68-dev4 build: the image step's finalize section, right after its optimizer check, ran on one core for more than six minutes.
+- 2026-12-08 16:07 +0200: seen again in v0.0.72-dev9: Seen again in a test build of the v0.0.72-dev9 line: the image step used 6.8 of 24 cores on average over 701 s; after the optimizer check its work ran as several short one-core stretches (the actor census 46 s, the disk partitions about 27 ...
+- 2026-12-08 18:06 +0200: seen again in v0.0.72-dev9: The image step of a test build that rebuilt only the engine and the image again used under a third of its planned cores for several minutes.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

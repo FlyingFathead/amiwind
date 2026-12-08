@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 27 November 2026, in v0.0.69-dev5 |
 | Last checked | 27 November 2026, in v0.0.69-dev5, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72 (5f42517be, branch v0.0.72-magicparity at 5f42517be), 8 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026; not confirmed in play yet. |
 | Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | melee blows of disease carriers on the player and on other actors |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72 (5f42517be, branch v0.0.72-magicparity at 5f42517be) | 2026-12-08 | gate 17011 passed on 5f42517be; tests/test_magic_parity.py DiseaseContactTests | every melee blow of a diseased person or creature past the hit chance rolls each of its diseases the one struck lacks, by fDiseaseXferChance and the resist and weakness pair of the disease kind; the caught disease acts at once and the player is told; not yet the looping particles and catching one from a searched body |
+| shipped | the v0.0.72-dev9 snapshot build | v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4) | 2026-12-08 13:37 +0200 | the delivered build's commit 31b8eb483 holds the fix commit 5f42517be (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-27: reported in v0.0.69-dev5
 - 2026-12-08: fixed in source: a gated commit, v0.0.72 (5f42517be, branch v0.0.72-magicparity at 5f42517be); gate 17011 passed on 5f42517be; tests/test_magic_parity.py DiseaseContactTests: every melee blow of a diseased person or creature past the hit chance rolls each of its diseases the one struck lacks, by fDiseaseXferChance and the resist and weakness pair of the disease kind; the caught disease acts at once and the ...
+- 2026-12-08 13:37 +0200: shipped: the v0.0.72-dev9 snapshot build, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4); the delivered build's commit 31b8eb483 holds the fix commit 5f42517be (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

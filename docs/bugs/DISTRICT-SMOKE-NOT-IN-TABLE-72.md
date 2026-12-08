@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72 (9154f3389, branch v0.0.72-effects2-smoketable), 8 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 7 December 2026 at 18:19 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Mournhold, Great Bazaar: the chimney smoke active_chimney_smoke02_ovis1 (reference 1056516) and one more; the smoke table of the image (world/smoke.aws) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72 (9154f3389, branch v0.0.72-effects2-smoketable) | 2026-12-08 | gate 16991: tests/test_particle_emitters.py DistrictSmokeTests, tests/test_image_finalize_speed.py WorldUiTests; the smoke table baked on the game data | The image step hands the districts it presents as exterior cells to the smoke table, which places their chimneys at the moved positions: the table holds 531 rows (smoke 333, steam 198) with those chimneys. Not yet seen in play. |
+| shipped | the v0.0.72-dev9 snapshot build | v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4) | 2026-12-08 13:37 +0200 | the delivered build's commit 31b8eb483 holds the fix commit 9154f3389 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-07: reported in v0.0.72-dev7
 - 2026-12-08: fixed in source: a gated commit, v0.0.72 (9154f3389, branch v0.0.72-effects2-smoketable); gate 16991: tests/test_particle_emitters.py DistrictSmokeTests, tests/test_image_finalize_speed.py WorldUiTests; the smoke table baked on the game data: The image step hands the districts it presents as exterior cells to the smoke table, which places their chimneys at the moved positions: the table holds 531 rows (smoke 333, steam 198) with those chimneys.
+- 2026-12-08 13:37 +0200: shipped: the v0.0.72-dev9 snapshot build, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4); the delivered build's commit 31b8eb483 holds the fix commit 9154f3389 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 27 November 2026, in v0.0.69-dev5 |
 | Last checked | 27 November 2026, in v0.0.69-dev5, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.72 (ffdfc8218, branch v0.0.72-magicparity at cc946251d), 8 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4), 8 December 2026; not confirmed in play yet. |
 | Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | melee blows on a target with an elemental shield effect |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72 (ffdfc8218, branch v0.0.72-magicparity at cc946251d) | 2026-12-08 | tests/aga_combat_rules_test.c (elemental shields return ok, against the reference numbers) and tests/test_magic_parity.py ElementalShieldTests in gate 17010 (passed, suite 10,718 tests) | Every melee blow and every shot that lands on a person or creature under a Fire, Lightning or Frost Shield costs the attacker health, in the original's order, after the attacker's save and resistance to the element, scaled by the difficulty; none to a player in god mode. Not seen in play. |
+| shipped | the v0.0.72-dev9 snapshot build | v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4) | 2026-12-08 13:37 +0200 | the delivered build's commit 31b8eb483 holds the fix commits ffdfc8218, cc946251d (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-27: reported in v0.0.69-dev5
 - 2026-12-08: fixed in source: a gated commit, v0.0.72 (ffdfc8218, branch v0.0.72-magicparity at cc946251d); tests/aga_combat_rules_test.c (elemental shields return ok, against the reference numbers) and tests/test_magic_parity.py ElementalShieldTests in gate 17010 (passed, suite 10,718 tests): Every melee blow and every shot that lands on a person or creature under a Fire, Lightning or Frost Shield costs the attacker health, in the original's order, after the attacker's save and resistance to the element, scaled by the ...
+- 2026-12-08 13:37 +0200: shipped: the v0.0.72-dev9 snapshot build, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4); the delivered build's commit 31b8eb483 holds the fix commits ffdfc8218, cc946251d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
