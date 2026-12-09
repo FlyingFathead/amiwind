@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
 | Last checked | 12 November 2026, in v0.0.65-rc1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.65-rc1 (6 releases); the last look: first noticed, 12 November 2026. |
+| Status reason | Not seen or checked since v0.0.65-rc1 (7 releases); the last look: first noticed, 12 November 2026. |
 | Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
 | Closed | Not closed |
 | Where | Message boxes of the opening and the engine hints (aw_msgbox.c, aw_textdef.c) |

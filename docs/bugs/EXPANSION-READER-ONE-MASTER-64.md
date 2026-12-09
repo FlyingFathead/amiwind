@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 17 November 2026 13:57 UTC, in v0.0.67-dev1, a report |
-| Status reason | Not seen or checked since v0.0.67-dev1 (4 releases); the last look: a sighting, 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev1 (5 releases); the last look: a sighting, 17 November 2026. |
 | Filed | By someone not recorded, on 12 November 2026, time not recorded, in v0.0.65 |
 | Closed | Not closed |
 | Where | src/mwad/audit.py load_esm and about 45 call sites in tools/ that name the base game file |

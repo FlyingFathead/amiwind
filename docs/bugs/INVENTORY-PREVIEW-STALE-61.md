@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
 | Last checked | 6 November 2026 10:49 UTC, in v0.0.61-dev2, a report |
-| Status reason | Not seen or checked since v0.0.61-dev2 (10 releases); the last look: a sighting, 6 November 2026. Its last fix step: fixed in source, v0.0.61-dev2 (58874652), 3 December 2026. |
+| Status reason | Not seen or checked since v0.0.61-dev2 (11 releases); the last look: a sighting, 6 November 2026. Its last fix step: fixed in source, v0.0.61-dev2 (58874652), 3 December 2026. |
 | Filed | By a build check, on 6 November 2026, time not recorded, in v0.0.61-dev2 |
 | Closed | Not closed |
 | Where | inventory window, character preview (Equip/Unequip on a row) |

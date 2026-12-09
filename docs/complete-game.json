@@ -1,6 +1,6 @@
 {
  "schema": "complete-game 1",
- "updated": "2026-12-05",
+ "updated": "2026-12-09",
  "reconciled": "2026-11-28",
  "intro": "Each line is one feature: its state, the way it follows, what is missing and the open work that moves it. The states are those of the trackers each area names, so the road cannot drift from them; the next versions below are drawn from it.",
  "areas": [
@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.71 (09788840) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.72-dev9 (31b8eb48) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -106,7 +106,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.71 (09788840) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.72-dev9 (31b8eb48) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "1 open fault found in play (ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72).",
    "bugs": [
     "ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72"
@@ -135,7 +135,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.71 (09788840) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.72-dev9 (31b8eb48) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -162,7 +162,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.71 (09788840) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.72-dev9 (31b8eb48) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -189,7 +189,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.71 (09788840) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.72-dev9 (31b8eb48) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -216,7 +216,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.71 (09788840) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.72-dev9 (31b8eb48) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -249,8 +249,8 @@
    "measured": {},
    "todo": {
     "P0": 1,
-    "P1": 1,
-    "P2": 2,
+    "P1": 3,
+    "P2": 5,
     "P3": 0
    }
   },
@@ -276,8 +276,8 @@
    "measured": {},
    "todo": {
     "P0": 2,
-    "P1": 6,
-    "P2": 5,
+    "P1": 8,
+    "P2": 6,
     "P3": 2
    }
   },
@@ -309,9 +309,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 4,
-    "P1": 11,
-    "P2": 5,
+    "P0": 3,
+    "P1": 13,
+    "P2": 9,
     "P3": 0
    }
   },
@@ -336,7 +336,7 @@
    "measured": {},
    "todo": {
     "P0": 1,
-    "P1": 2,
+    "P1": 3,
     "P2": 3,
     "P3": 0
    }
@@ -411,8 +411,8 @@
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 1,
-    "P2": 0,
+    "P1": 0,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -441,7 +441,7 @@
    "measured": {},
    "todo": {
     "P0": 1,
-    "P1": 0,
+    "P1": 1,
     "P2": 2,
     "P3": 0
    }
@@ -467,9 +467,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 7,
-    "P1": 8,
-    "P2": 10,
+    "P0": 6,
+    "P1": 9,
+    "P2": 11,
     "P3": 1
    }
   },
@@ -496,7 +496,7 @@
     "P0": 1,
     "P1": 0,
     "P2": 1,
-    "P3": 0
+    "P3": 1
    }
   },
   {
@@ -519,7 +519,7 @@
    "todo": {
     "P0": 1,
     "P1": 0,
-    "P2": 1,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -541,9 +541,9 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 9,
+    "P0": 8,
     "P1": 8,
-    "P2": 16,
+    "P2": 18,
     "P3": 5
    }
   },
@@ -569,8 +569,8 @@
    "measured": {},
    "todo": {
     "P0": 5,
-    "P1": 9,
-    "P2": 4,
+    "P1": 12,
+    "P2": 5,
     "P3": 0
    }
   },
@@ -621,9 +621,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 3,
+    "P0": 4,
     "P1": 1,
-    "P2": 7,
+    "P2": 6,
     "P3": 1
    }
   },
@@ -674,9 +674,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 6,
+    "P0": 5,
     "P1": 9,
-    "P2": 4,
+    "P2": 5,
     "P3": 1
    }
   },
@@ -702,9 +702,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 3,
-    "P1": 2,
-    "P2": 4,
+    "P0": 2,
+    "P1": 3,
+    "P2": 5,
     "P3": 4
    }
   },
@@ -722,12 +722,12 @@
     "ref": "movement"
    },
    "evidence": "tests/aga_move_rules_test.c, tests/aga_step_rules_test.c, docs/PLAYER_MOVEMENT.md.",
-   "missing": "Gravity is still Quake's, so jumps and falls are several times faster than the original, and the jump height, the control in the air and the stepping follow Quake's rules instead of the original's. The player still gets stuck on some stairs, slopes and walkways: in Pelagiad, near Seyda Neen, at the Vivec Hlaalu dock, at Tel Uvirith, in a Khuul shack and in the Ashlands. Collision is larger and deeper than the drawn models in many places: some rooms are filled by one piece, so a few trapdoors and a hut door cannot be reached, a dark plane stands across a staircase in Balmora, and the two icebergs of the Mortrag Glacier cannot be converted. In third person there is no jump animation, the player cannot move with fists drawn, and a fast walker plays the run animation.",
+   "missing": "Since v0.0.72-dev6 the player's jump, the control in the air, the fall and Levitate follow the original's rules, checked by tests and not yet seen in play. People, creatures and dropped items still fall by Quake's gravity, several times faster than the original, and the stepping follows Quake's rules instead of the original's. The player still gets stuck on some stairs, slopes and walkways: in Pelagiad, near Seyda Neen, at the Vivec Hlaalu dock, at Tel Uvirith, in a Khuul shack and in the Ashlands. Collision is larger and deeper than the drawn models in many places: some rooms are filled by one piece, so a few trapdoors and a hut door cannot be reached, a dark plane stands across a staircase in Balmora, and the two icebergs of the Mortrag Glacier cannot be converted. In third person there is no jump animation, the player cannot move with fists drawn, and a fast walker plays the run animation.",
    "bugs": [],
    "measured": {},
    "todo": {
     "P0": 3,
-    "P1": 5,
+    "P1": 7,
     "P2": 7,
     "P3": 0
    }
@@ -752,7 +752,7 @@
    "todo": {
     "P0": 0,
     "P1": 1,
-    "P2": 1,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -806,7 +806,7 @@
     "P0": 0,
     "P1": 1,
     "P2": 0,
-    "P3": 0
+    "P3": 2
    }
   },
   {
@@ -827,8 +827,8 @@
    "measured": {},
    "todo": {
     "P0": 2,
-    "P1": 0,
-    "P2": 5,
+    "P1": 1,
+    "P2": 6,
     "P3": 0
    }
   },
@@ -854,9 +854,9 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 3,
+    "P0": 2,
     "P1": 6,
-    "P2": 9,
+    "P2": 10,
     "P3": 4
    }
   },
@@ -882,7 +882,7 @@
    "measured": {},
    "todo": {
     "P0": 1,
-    "P1": 5,
+    "P1": 4,
     "P2": 1,
     "P3": 1
    }
@@ -957,9 +957,9 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 2,
-    "P1": 4,
-    "P2": 7,
+    "P0": 3,
+    "P1": 9,
+    "P2": 11,
     "P3": 0
    }
   },
@@ -981,9 +981,9 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 1,
-    "P1": 1,
-    "P2": 2,
+    "P0": 0,
+    "P1": 2,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -1078,8 +1078,8 @@
    "measured": {},
    "todo": {
     "P0": 2,
-    "P1": 6,
-    "P2": 10,
+    "P1": 5,
+    "P2": 9,
     "P3": 0
    }
   },
@@ -1127,7 +1127,7 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 2,
+    "P0": 1,
     "P1": 1,
     "P2": 0,
     "P3": 2
@@ -1199,8 +1199,8 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 4,
-    "P1": 5,
+    "P0": 2,
+    "P1": 6,
     "P2": 6,
     "P3": 0
    }
@@ -1225,7 +1225,7 @@
    "todo": {
     "P0": 0,
     "P1": 3,
-    "P2": 2,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -1303,7 +1303,7 @@
     "P0": 0,
     "P1": 0,
     "P2": 0,
-    "P3": 1
+    "P3": 0
    }
   },
   {
@@ -1325,7 +1325,7 @@
    "todo": {
     "P0": 0,
     "P1": 2,
-    "P2": 3,
+    "P2": 4,
     "P3": 0
    }
   },
@@ -1349,8 +1349,8 @@
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 3,
-    "P2": 3,
+    "P1": 4,
+    "P2": 7,
     "P3": 0
    }
   },
@@ -1374,7 +1374,7 @@
     "P0": 1,
     "P1": 1,
     "P2": 5,
-    "P3": 0
+    "P3": 1
    }
   },
   {
@@ -1419,9 +1419,9 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 1,
+    "P0": 2,
     "P1": 1,
-    "P2": 2,
+    "P2": 3,
     "P3": 0
    }
   },
@@ -1494,10 +1494,10 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 1,
+    "P0": 0,
     "P1": 10,
     "P2": 11,
-    "P3": 2
+    "P3": 3
    }
   },
   {
@@ -1632,7 +1632,7 @@
     "in_play": 7
    },
    "todo": {
-    "P0": 2,
+    "P0": 1,
     "P1": 0,
     "P2": 0,
     "P3": 0
@@ -2248,7 +2248,7 @@
    "todo": {
     "P0": 0,
     "P1": 0,
-    "P2": 1,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -2357,9 +2357,9 @@
     "placed": 25695
    },
    "todo": {
-    "P0": 2,
+    "P0": 1,
     "P1": 0,
-    "P2": 3,
+    "P2": 4,
     "P3": 0
    }
   },
@@ -2494,7 +2494,7 @@
    "todo": {
     "P0": 0,
     "P1": 0,
-    "P2": 1,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -2522,7 +2522,7 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 0,
+    "P1": 1,
     "P2": 2,
     "P3": 0
    }
@@ -2628,7 +2628,7 @@
    "measured": {},
    "todo": {
     "P0": 0,
-    "P1": 0,
+    "P1": 1,
     "P2": 1,
     "P3": 0
    }
@@ -2653,7 +2653,7 @@
     "placed": 1
    },
    "todo": {
-    "P0": 1,
+    "P0": 0,
     "P1": 0,
     "P2": 0,
     "P3": 0
@@ -2706,10 +2706,10 @@
     "stages": 366
    },
    "todo": {
-    "P0": 1,
-    "P1": 0,
+    "P0": 4,
+    "P1": 3,
     "P2": 3,
-    "P3": 0
+    "P3": 2
    }
   },
   {
@@ -3197,49 +3197,49 @@
   }
  ],
  "todo_measured": {
-  "date": "2026-12-05",
-  "live": 955,
-  "placed": 437,
+  "date": "2026-12-09",
+  "live": 1049,
+  "placed": 493,
   "outside": {
    "builder": {
-    "P0": 26,
-    "P1": 46,
-    "P2": 51,
-    "P3": 20
+    "P0": 19,
+    "P1": 66,
+    "P2": 71,
+    "P3": 24
    },
    "tooling": {
-    "P0": 16,
-    "P1": 73,
-    "P2": 62,
-    "P3": 25
+    "P0": 23,
+    "P1": 85,
+    "P2": 78,
+    "P3": 36
    },
    "docs": {
     "P0": 1,
-    "P1": 14,
-    "P2": 7,
+    "P1": 17,
+    "P2": 8,
     "P3": 0
    },
    "release": {
-    "P0": 20,
-    "P1": 21,
-    "P2": 18,
+    "P0": 11,
+    "P1": 24,
+    "P2": 22,
     "P3": 0
    },
    "performance": {
-    "P0": 10,
-    "P1": 11,
-    "P2": 13,
+    "P0": 9,
+    "P1": 13,
+    "P2": 16,
     "P3": 7
    },
    "platform": {
     "P0": 3,
-    "P1": 2,
-    "P2": 7,
+    "P1": 4,
+    "P2": 12,
     "P3": 0
    },
    "extras": {
     "P0": 0,
-    "P1": 1,
+    "P1": 2,
     "P2": 4,
     "P3": 1
    }
@@ -3258,8 +3258,8 @@
   },
   {
    "version": "v0.0.72",
-   "title": "title to come, in development, tenth snapshot v0.0.72-dev10 on 8 December 2026",
-   "text": "Opened on 3 December 2026, after the v0.0.71 release. Snapshot [dev1](releases/notes/RELEASE-v0.0.72-dev1.md): far less build memory, no stall in towns, saves that keep all state, the class choice. Snapshot [dev2](releases/notes/RELEASE-v0.0.72-dev2.md): the rooms' small decorations, the Telvanni stronghold, looted bodies, windows that hold the world. Snapshot [dev3](releases/notes/RELEASE-v0.0.72-dev3.md): the arms through map changes, drifting hot oil, the reduction methods gallery. Snapshot [dev4](releases/notes/RELEASE-v0.0.72-dev4.md): dev3's game, with the bug register updated. Snapshot [dev5](releases/notes/RELEASE-v0.0.72-dev5.md): the end of the main quest fixed, nine room actors, the five effect kinds drawn, the item information box, an area corner crossed without a stall. Snapshot [dev6](releases/notes/RELEASE-v0.0.72-dev6.md): the player's jump, air movement, fall and Levitate by the original's rules, the Heart chamber's dark red, a debug start at the end of the main quest, the end scene's parts in source (falling bodies, the spinning ring, the cut-up Akulakhan and bridge, the Heart's death and the sparkles), a builder stop on the cliff racer's model. Snapshot [dev7](releases/notes/RELEASE-v0.0.72-dev7.md): the dark red kept in Akulakhan's Chamber only, the first step of per-area palette sets, Akulakhan drawn from the ledge, the way out through the turning spheres, a bug register that shows each entry's status. Snapshot [dev8](releases/notes/RELEASE-v0.0.72-dev8.md): a person's head drawn as one rigid piece, see-through smoke puffs in their emitter's colour, the mist, censer and steam effects of kept statics and lights, each spell's look following its own effect again, a table of all 143 magic effects with Shield and Charm counted and the Fight and Flee effects working, the placed items of 268 rooms back in their places, build units keyed by the data each one reads. Snapshot [dev9](releases/notes/RELEASE-v0.0.72-dev9.md): the Bound spells' items for the player and for any person or creature that casts them, Detect Animal, Detect Key and Detect Enchantment on the local map, Night Eye, Spell Absorption, Dispel, Swift Swim, Paralyze on the player, an Absorb's gain for its caster, the elemental shields, diseases passed on by a blow, effects that move as the original's particles (the ash mires, the ritual parts, the Sotha Sil lights' and the lava sparks), the districts' chimney smoke. Snapshot [dev10](releases/notes/RELEASE-v0.0.72-dev10.md): the lava river steam's sparks, and the rows that throw their particles chosen apart, so the steam, smoke and mist keep their places and sprites. Most of it has not been seen in play on its snapshot's image yet; lava and god mode were checked in play on dev1, Levitate and Restore Health on dev7, the Bound Dagger and Detect Animal with their own engines on the dev8 image, and a book read from the inventory asking its script first on the dev9 image. Next: the open entries of v0.0.71's list, the game rules first (the werewolf's view, the refusal sounds, the quick keys), the expansion quests played through, the lights of Mournhold's districts and the effect objects of other kinds. Per-interior and per-area colour palettes are investigated, so places with a colour scheme of their own, such as the glowing propylon chambers, can use their own palette, switched without a visible seam (interiors first). No dates."
+   "title": "On The Roadmap Again, released on 9 December 2026",
+   "text": "Released on 9 December 2026, made from the tenth snapshot with faster first loads of large rooms, and built with the verified parts of earlier builds reused ([release notes](releases/notes/RELEASE-v0.0.72.md); snapshots [dev1](releases/notes/RELEASE-v0.0.72-dev1.md) to [dev10](releases/notes/RELEASE-v0.0.72-dev10.md)). The Bound spells, Detect Animal, Detect Key and Detect Enchantment, Night Eye, Spell Absorption, Dispel, Swift Swim, Paralyze, the Absorb effects, the shields and the effects on Fight and Flee act by the original's rules, and each spell shows its own look again. The player jumps, falls and levitates by the original's rules. The end of the main quest no longer stops the game, the Heart of Lorkhan stays out of the fight, and Akulakhan is drawn from the ledge of his dark red chamber. The original's mist, spray, steam, smoke and bubbles are drawn where the original places them, the rooms carry their small decorations, Uvirith's Grave every stage of the stronghold, a person's head is drawn as one rigid piece, character creation offers the original's class choice, and every open window holds the world. The character and creature models ship as they are, as an exception: they do not pass the model shape check yet. Moved to v0.0.73: the character and creature models kept to the original's outer measurements with a build that stops on a model that is not, the werewolf's view, refusal sounds and quick keys, the torches' sparks and ash, the lights of Mournhold's districts, the area palettes, the expansion quests played through, and the rest of the open entries."
   }
  ],
  "reconcile": [

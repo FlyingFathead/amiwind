@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 4 December 2026, in v0.0.72-dev1 |
+| Status | Closed, since 9 December 2026, in v0.0.72 |
 | Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Status reason | Closed: outdated, what it was about was replaced or removed. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
-| Closed | Not closed |
+| Closed | By the maintainer, on 9 December 2026 at 02:53 UTC, in v0.0.72; outdated, what it was about was replaced or removed |
 | Where | First and third person, a torch or other light carried with a weapon drawn |
 | Map | not recorded |
 | Coordinates | not recorded |

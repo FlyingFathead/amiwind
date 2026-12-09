@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 October 2026, in v0.0.55 |
 | Last checked | 26 October 2026, in v0.0.52, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.52 (19 releases); the last look: first noticed, 26 October 2026. |
+| Status reason | Not seen or checked since v0.0.52 (20 releases); the last look: first noticed, 26 October 2026. |
 | Filed | By the maintainer, on 27 October 2026, time not recorded, in v0.0.53 |
 | Closed | Not closed |
 | Where | dbg halloween (aw_halloween.c), tools/halloween_cast.py, --miniwind-halloween |

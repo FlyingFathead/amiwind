@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 20 November 2026 14:39 UTC, in v0.0.67, a report |
-| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.70-dev6 (07c03de9, build 2026_11_29_v0.0.70-dev6_full-v0.0.70-dev6_07c03de), 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.67 (5 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.70-dev6 (07c03de9, build 2026_11_29_v0.0.70-dev6_full-v0.0.70-dev6_07c03de), 29 November 2026. |
 | Filed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | the inventory window's action for arrows and bolts (the ammunition slot in the original), lockpicks and probes (the right hand) and repair tools (the repair window): tools/prepare_inventory.py gives them no Equip, engine/aga/src/aw_inventory.c AW_InventoryItemAction offers none |

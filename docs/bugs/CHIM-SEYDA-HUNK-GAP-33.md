@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 17 October 2026, in v0.0.42 |
 | Last checked | 13 October 2026, in v0.0.39-rc2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.39-rc2 (32 releases); the last look: a sighting, 13 October 2026. |
+| Status reason | Not seen or checked since v0.0.39-rc2 (33 releases); the last look: a sighting, 13 October 2026. |
 | Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
 | Closed | Not closed |
 | Where | CHIM frame map of Seyda Neen (tools/chim/frame_map.py) and the engine's CHIM zone (chim_world.c) |

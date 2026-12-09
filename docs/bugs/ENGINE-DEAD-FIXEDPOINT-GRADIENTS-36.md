@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
 | Last checked | 10 October 2026, in v0.0.36-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.36-dev3 (35 releases); the last look: first noticed, 10 October 2026. |
+| Status reason | Not seen or checked since v0.0.36-dev3 (36 releases); the last look: first noticed, 10 October 2026. |
 | Filed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | d_scan.c D_SetupFixedPointGradients, called from d_edge.c for every drawn surface |

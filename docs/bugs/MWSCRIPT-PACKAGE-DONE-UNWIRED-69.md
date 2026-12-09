@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 28 November 2026, in v0.0.69-dev8 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 28 November 2026, in v0.0.69-dev8, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.69-dev9 (b2848f2b2, build 2026_11_28_v0.0.69-dev9_full-v0.0.69-dev9_b2848f2), 28 November 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.69-dev8 (3 releases); the last look: first noticed, 28 November 2026. Its last fix step: shipped, v0.0.69-dev9 (b2848f2b2, build 2026_11_28_v0.0.69-dev9_full-v0.0.69-dev9_b2848f2), 28 November 2026. |
 | Filed | By a build check, on 28 November 2026, time not recorded, in v0.0.69-dev9 |
 | Closed | Not closed |
 | Where | the script engine: every script that waits for an actor's package to end or reads its current package (Fargoth's night walk to his hiding place, escort and follower scripts, freed slaves) |

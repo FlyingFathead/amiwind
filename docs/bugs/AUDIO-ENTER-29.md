@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.32 (date not recorded) |
 | Last checked | 6 October 2026, in v0.0.29-rc1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.29-rc1 (42 releases); the last look: first noticed, 6 October 2026. |
+| Status reason | Not seen or checked since v0.0.29-rc1 (43 releases); the last look: first noticed, 6 October 2026. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Enter to follow the guard, prison ship (music) |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (branch v0.0.67-dialvars), 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: first noticed, 18 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (branch v0.0.67-dialvars), 18 November 2026. |
 | Filed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | every window that draws game text in the console font (the dialogue window, its topic list and the speaker's name, the journal's console-font pages, lists, the container strip): the game's texts are Windows-1252, the console fonts have ASCII only and the high bit was cut, so a letter past 127 became the character its low seven bits name. In the dialogue texts of the three masters: the right single quote 41 times (Tribunal), e acute twice (Bloodmoon), u acute once (Morrowind.esm, a smith's name in the Services answers); names with such letters as well |

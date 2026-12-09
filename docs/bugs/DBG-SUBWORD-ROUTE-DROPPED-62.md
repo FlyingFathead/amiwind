@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
 | Last checked | 8 November 2026, in v0.0.62-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.62-dev2 (9 releases); the last look: first noticed, 8 November 2026. |
+| Status reason | Not seen or checked since v0.0.62-dev2 (10 releases); the last look: first noticed, 8 November 2026. |
 | Filed | By someone not recorded, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | Debug catalogue routes of the camera and cast commands (engine/aga/src/aw_console.c) |

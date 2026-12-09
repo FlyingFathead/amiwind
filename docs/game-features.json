@@ -1,6 +1,6 @@
 {
   "schema": "game-features 1",
-  "updated": "2026-12-07",
+  "updated": "2026-12-09",
   "intro": "One row per system of the base game: what state AmiWind has it in, which reference decides how it should behave, where the proof is, and which work items and register entries carry the rest. The states are taken from the work lists and the bug register; a row is marked done only when it names a proof. Every row is a line of the [road to a feature-complete game](ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap, with the same state, beside the worlds, the scripts, the interactive things and the quests.",
   "mwscript": {
     "source": "tools/mwscript/functions.py (the compiler's own table, counted in the builder container on 20 November 2026) and the builder's script measurement (docs/MWSCRIPT_BYTECODE.md)",
@@ -134,7 +134,7 @@
      "what": "Walking, running, jumping, swimming, steps and collision on the original's movement rules.",
      "reference": "OpenMW 0.51 player movement; UESP Morrowind:Movement",
      "proof": "tests/aga_move_rules_test.c, tests/aga_step_rules_test.c, docs/PLAYER_MOVEMENT.md.",
-     "missing": "Gravity is still Quake's, so jumps and falls are several times faster than the original, and the jump height, the control in the air and the stepping follow Quake's rules instead of the original's. The player still gets stuck on some stairs, slopes and walkways: in Pelagiad, near Seyda Neen, at the Vivec Hlaalu dock, at Tel Uvirith, in a Khuul shack and in the Ashlands. Collision is larger and deeper than the drawn models in many places: some rooms are filled by one piece, so a few trapdoors and a hut door cannot be reached, a dark plane stands across a staircase in Balmora, and the two icebergs of the Mortrag Glacier cannot be converted. In third person there is no jump animation, the player cannot move with fists drawn, and a fast walker plays the run animation.",
+     "missing": "Since v0.0.72-dev6 the player's jump, the control in the air, the fall and Levitate follow the original's rules, checked by tests and not yet seen in play. People, creatures and dropped items still fall by Quake's gravity, several times faster than the original, and the stepping follows Quake's rules instead of the original's. The player still gets stuck on some stairs, slopes and walkways: in Pelagiad, near Seyda Neen, at the Vivec Hlaalu dock, at Tel Uvirith, in a Khuul shack and in the Ashlands. Collision is larger and deeper than the drawn models in many places: some rooms are filled by one piece, so a few trapdoors and a hut door cannot be reached, a dark plane stands across a staircase in Balmora, and the two icebergs of the Mortrag Glacier cannot be converted. In third person there is no jump animation, the player cannot move with fists drawn, and a fast walker plays the run animation.",
      "bugs": [], "todo": []},
     {"id": "stats-skills", "name": "Attributes and skills", "area": "player", "state": "partial",
      "what": "The stat sheet with attributes, skills, health, magicka and fatigue, and the race and class numbers.",

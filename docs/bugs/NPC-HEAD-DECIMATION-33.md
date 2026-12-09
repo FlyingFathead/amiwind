@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 October 2026, in v0.0.47 |
 | Last checked | 19 October 2026 08:30 UTC, in v0.0.44-dev1, a report |
-| Status reason | Not seen or checked since v0.0.44-dev1 (27 releases); the last look: a sighting, 19 October 2026. |
+| Status reason | Not seen or checked since v0.0.44-dev1 (28 releases); the last look: a sighting, 19 October 2026. |
 | Filed | By the maintainer, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | Whole-model NPC bake (tools/npc_geometry.py), every humanoid head |
@@ -475,5 +475,9 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [WEREWOLF-FIGHT-RULES-LEFT-68](WEREWOLF-FIGHT-RULES-LEFT-68.md): In a fight with a werewolf, silver weapons do no extra damage, the werewolf's own sounds are missing and nobody is readier to attack it
 - [WEREWOLF-FORM-NO-REACTION-71](WEREWOLF-FORM-NO-REACTION-71.md): The werewolf form draws neither fight nor flight from townsfolk and guards; a guard starts talking to it, and its bounty never reaches the crime level
 - [WEREWOLF-RACE-SCALE-68](WEREWOLF-RACE-SCALE-68.md): A werewolf is drawn at one size whatever the race of the player or the character turned
+
+Related bugs in other categories:
+
+- [NPC-HEAD-FLOOR-DROPPED-SILENTLY-72](NPC-HEAD-FLOOR-DROPPED-SILENTLY-72.md): Character bake: when a head's minimum share does not fit beside a hair kept whole, the bake splits the budget again without the minimum and the head falls to a few dozen triangles, with no message
 
 <!-- END GENERATED CATEGORY -->

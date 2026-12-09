@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
 | Last checked | 11 October 2026, in v0.0.36, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.36 (35 releases); the last look: first noticed, 11 October 2026. |
+| Status reason | Not seen or checked since v0.0.36 (36 releases); the last look: first noticed, 11 October 2026. |
 | Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
 | Closed | Not closed |
 | Where | CHIM coast regions; exact cells and references pending reproduction |

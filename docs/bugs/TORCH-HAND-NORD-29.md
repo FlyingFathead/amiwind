@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.32 (date not recorded) |
+| Status | Closed, since 9 December 2026, in v0.0.72 |
 | Last checked | 6 October 2026, in v0.0.29-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.29-dev4 (42 releases); the last look: first noticed, 6 October 2026. |
+| Status reason | Closed: outdated, what it was about was replaced or removed. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
-| Closed | Not closed |
+| Closed | By the maintainer, on 9 December 2026 at 02:31 UTC, in v0.0.72; outdated, what it was about was replaced or removed |
 | Where | First-person left hand and torch grip (Nord) |
 | Map | not recorded |
 | Coordinates | not recorded |

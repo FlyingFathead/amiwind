@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 19 November 2026 20:38 UTC, in v0.0.67, a report |
-| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 19 November 2026. |
+| Status reason | Not seen or checked since v0.0.67 (5 releases); the last look: a sighting, 19 November 2026. |
 | Filed | By the developer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | the image step's actor tables for the districts' outdoor frames (Godsreach, the Great Bazaar, Plaza Brindisi Dorom, the Royal Palace courtyard, the Temple courtyard) |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026, in v0.0.68-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev6 (3 releases); the last look: first noticed, 22 November 2026. Its last fix step: shipped, v0.0.68-dev7 (fc2260ea), 23 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev6 (4 releases); the last look: first noticed, 22 November 2026. Its last fix step: shipped, v0.0.68-dev7 (fc2260ea), 23 November 2026. |
 | Filed | By the developer, on 22 November 2026, time not recorded, in v0.0.68-dev7 |
 | Closed | Not closed |
 | Where | Census and Excise Office, the back room, after going out to the courtyard and back in |

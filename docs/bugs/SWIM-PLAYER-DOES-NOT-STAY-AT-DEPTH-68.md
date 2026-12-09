@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 23 November 2026, in v0.0.68-dev8, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev8 (3 releases); the last look: first noticed, 23 November 2026. Its last fix step: shipped, v0.0.68-dev9 (32bffc952, build 2026_11_23_v0.0.68-dev9_full-v0.0.68-dev9_32bffc9), 23 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev8 (4 releases); the last look: first noticed, 23 November 2026. Its last fix step: shipped, v0.0.68-dev9 (32bffc952, build 2026_11_23_v0.0.68-dev9_full-v0.0.68-dev9_32bffc9), 23 November 2026. |
 | Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
 | Closed | Not closed |
 | Where | Solstheim and the West Gash under water (Stahlman's Gorge, the Caves of Fjalding, the Unmarked Shipwreck); the player's swimming and the Position command |

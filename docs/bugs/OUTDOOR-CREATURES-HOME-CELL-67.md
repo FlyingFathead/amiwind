@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 17 November 2026, in v0.0.66, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: first noticed, 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.66 (6 releases); the last look: first noticed, 17 November 2026. |
 | Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | The open world: the cell of the region frame the game loads (after a teleport, a load, a door out of a room or a town, a level change) |

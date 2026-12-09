@@ -29,7 +29,7 @@
 | Severity | critical: the island has no wildlife: no creatures to fight, a core part of the game gone |
 | Family | Actors and NPCs (`actors-npc`) |
 | Feature | Creatures (`creatures`) |
-| Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
+| Deferred by the maintainer | 2026-12-09: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
 | Regression guard | test `tests/test_aw_actors_native.py::ActorsNativeTests.test_home_cell_joins_its_levelled_points` ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Regression window | Came back between v0.0.67-dev2 (0d6f7ab) and v0.0.70-dev7 (commit not recorded) |
 | Playtest version | v0.0.65 |
@@ -80,8 +80,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-28: Before the regression: confirmed in play, v0.0.69 (d70955cf9, build 2026_11_28_v0.0.69_full-v0.0.69-release_494c872) (the maintainer's playtest and the opening journeys; in the v0.0.67 release playtest of 2026-11-20 the maintainer fought ...
 - 2026-11-30T10:07Z: came back in v0.0.70-dev7 (fixed in v0.0.67-dev2 before): Reported again on the v0.0.70-dev7 image: while roaming outdoors no wandering creatures were met; to be measured with a creature count near the places visited.
 - 2026-12-01 02:04 +0200: shipped: the v0.0.71-dev2 snapshot build, v0.0.71-dev2 (17a33250f, build 2026_11_30_v0.0.71-dev2_full-v0.0.71-dev2_17a3325); the delivered build's commit 17a33250f holds the fix commit c21a2cbd (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
-- 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
 - 2026-12-04: fixed in source: a gated commit, v0.0.71-dev2 (c21a2cbd); gate 14794: the item that carried the fix is finished
+- 2026-12-09: deferred by the maintainer: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

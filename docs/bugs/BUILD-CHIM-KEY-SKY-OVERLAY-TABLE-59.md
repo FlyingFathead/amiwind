@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
 | Last checked | 3 November 2026, in v0.0.59-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.59-dev6 (12 releases); the last look: first noticed, 3 November 2026. |
+| Status reason | Not seen or checked since v0.0.59-dev6 (13 releases); the last look: first noticed, 3 November 2026. |
 | Filed | By the developer, on 4 November 2026, time not recorded, in v0.0.59 |
 | Closed | Not closed |
 | Where | tools/sky_palette_overlay.py OPAQUE; chim stage key; tools/chim/units.py ocean TOOLS |

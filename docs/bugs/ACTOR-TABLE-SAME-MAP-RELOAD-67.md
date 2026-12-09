@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 17 November 2026 21:59 UTC, in v0.0.67-dev1, a report |
-| Status reason | Not seen or checked since v0.0.67-dev1 (4 releases); the last look: a sighting, 17 November 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev1 (5 releases); the last look: a sighting, 17 November 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
 | Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | A map loaded again while it is the map in play: the test character preset (dbg aw hors 0) in Seyda Neen; to be checked: a load of a save made in the same map, a map command for the map in play |

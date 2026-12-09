@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
 | Last checked | 30 October 2026, in v0.0.57-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.57-dev3 (14 releases); the last look: a sighting, 30 October 2026. |
+| Status reason | Not seen or checked since v0.0.57-dev3 (15 releases); the last look: a sighting, 30 October 2026. |
 | Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.31 |
 | Closed | Not closed |
 | Where | far culling and distant land fill (Balmora, Vivec Arena) |

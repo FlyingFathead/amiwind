@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.35 (date not recorded) |
 | Last checked | 8 October 2026, in v0.0.32-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.32-dev3 (39 releases); the last look: first noticed, 8 October 2026. |
+| Status reason | Not seen or checked since v0.0.32-dev3 (40 releases); the last look: first noticed, 8 October 2026. |
 | Filed | By the maintainer, on 6 December 2026, time not recorded, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Vivec, Ascadian Isles Region, exterior: St. Olms (global 40623 -90317 639), St. Delyn (global 32225 -93454 2106), south of the city (global 42527 -94856 794) and east of it (global 49804 -84005 1015) |

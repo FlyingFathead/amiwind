@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026 19:50 UTC, in v0.0.69-dev7, a report |
-| Status reason | Seen within the last 3 releases: last seen 27 November 2026, in v0.0.69-dev7. |
+| Status reason | Not seen or checked since v0.0.69-dev7 (3 releases); the last look: a sighting, 27 November 2026. |
 | Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | Adanumuran (a cave), a nix-hound (source ref 350848, model progs/c_0c237b100ae8_k.mdl) in a fight with the player; the combat line reads "chop, swing", a weapon attack type, where a creature has creature attacks |

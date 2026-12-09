@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.36 (date not recorded) |
 | Last checked | 9 October 2026, in v0.0.33-rc1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.33-rc1 (38 releases); the last look: first noticed, 9 October 2026. |
+| Status reason | Not seen or checked since v0.0.33-rc1 (39 releases); the last look: first noticed, 9 October 2026. |
 | Filed | By someone not recorded, on 9 October 2026, time not recorded, in v0.0.33 |
 | Closed | Not closed |
 | Where | engine/aga/src/aw_combat.c (player strike) |

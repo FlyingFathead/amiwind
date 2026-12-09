@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026 01:45 UTC, in v0.0.68-dev3, a report |
-| Status reason | Not seen or checked since v0.0.68-dev3 (3 releases); the last look: a sighting, 21 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev3 (4 releases); the last look: a sighting, 21 November 2026. |
 | Filed | By someone not recorded, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Where | tools/stair_mesh.py collision_pieces_mesh; config/stair-check-known.json |

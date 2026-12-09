@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 15 November 2026, in v0.0.66-dev9, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev9 (5 releases); the last look: a sighting, 15 November 2026. Its last fix step: shipped, v0.0.66 (ad5e9a0, build 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev9 (6 releases); the last look: a sighting, 15 November 2026. Its last fix step: shipped, v0.0.66 (ad5e9a0, build 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0), 5 December 2026. |
 | Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev10 |
 | Closed | Not closed |
 | Where | Seyda Neen, the street door of the census office (113833) and its arrival point |

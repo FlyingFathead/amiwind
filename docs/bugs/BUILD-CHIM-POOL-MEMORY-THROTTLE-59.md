@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
 | Last checked | 3 November 2026 14:50 UTC, in v0.0.59-dev6, a report |
-| Status reason | Not seen or checked since v0.0.59-dev6 (12 releases); the last look: a sighting, 3 November 2026. |
+| Status reason | Not seen or checked since v0.0.59-dev6 (13 releases); the last look: a sighting, 3 November 2026. |
 | Filed | By a build check, on 4 November 2026, time not recorded, in v0.0.59 |
 | Closed | Not closed |
 | Where | tools/build.py chim stage, its pool allowance (dev6 full build on 95a5bdb) |

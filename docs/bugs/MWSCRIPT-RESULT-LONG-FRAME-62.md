@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 17 November 2026 11:30 UTC, in v0.0.66, a report |
-| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: a sighting, 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.66 (6 releases); the last look: a sighting, 17 November 2026. |
 | Filed | By a build check, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | Engine: dialogue result scripts, read from the compiled script file |

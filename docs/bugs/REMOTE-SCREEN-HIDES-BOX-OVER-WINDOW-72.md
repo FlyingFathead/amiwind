@@ -149,6 +149,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [RELEASE-LAVA-IMAGE-ALLOWLIST-38](RELEASE-LAVA-IMAGE-ALLOWLIST-38.md): Lava documentation images were listed without image-type approval
 - [RELEASE-PATCH-SIZE-33](RELEASE-PATCH-SIZE-33.md): The release preflight refuses the whitespace baseline of v0.0.33-dev1 as oversized text
 - [RELEASE-PATCH-TARGET-VERSION-39](RELEASE-PATCH-TARGET-VERSION-39.md): RC1 publication baseline lacks its target version
+- [RELEASE-PREFLIGHT-FAILWATCH-SCAN-BUSY-72](RELEASE-PREFLIGHT-FAILWATCH-SCAN-BUSY-72.md): The release pre-check stops a release when a failure watcher scan happens to run at the same moment
 - [ROOM-TRACE-VISIT-GUARD-48](ROOM-TRACE-VISIT-GUARD-48.md): Long downward traces on the Hall of Processing's collision raise the trace visit guard (Cyclic or excessive collision tree)
 - [ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67](ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67.md): The release route's final preflight stops on the proof sessions of its own release image
 - [SESSION-AIM-STALE-FACE-POINT-70](SESSION-AIM-STALE-FACE-POINT-70.md): A test session's aim step turns to the point of an earlier face step after the script has moved the view or the player elsewhere

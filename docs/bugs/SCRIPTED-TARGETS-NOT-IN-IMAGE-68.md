@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026 05:15 UTC, in v0.0.68, a report |
-| Status reason | Not seen or checked since v0.0.68 (3 releases); the last look: a sighting, 21 November 2026. Its last fix step: shipped, v0.0.68-dev4 (9b63c3c4b), 21 November 2026. |
+| Status reason | Not seen or checked since v0.0.68 (4 releases); the last look: a sighting, 21 November 2026. Its last fix step: shipped, v0.0.68-dev4 (9b63c3c4b), 21 November 2026. |
 | Filed | By someone not recorded, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
 | Closed | Not closed |
 | Where | the CHIM exterior world build (placements of activators a script switches) |

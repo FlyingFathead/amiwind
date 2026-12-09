@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026 16:11 UTC, in v0.0.67-dev2, a report |
-| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: a sighting, 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: a sighting, 18 November 2026. |
 | Filed | By a build check, on 17 November 2026, time not recorded, in v0.0.66 |
 | Closed | Not closed |
 | Where | src/mwad/masters.py master_path (the merged master's default folder is out/scratch/merged-masters/ of the source tree), first reached by tools/build_preflight.py room_grounding_problems through tools/actor_grounding_census.py room_problems |

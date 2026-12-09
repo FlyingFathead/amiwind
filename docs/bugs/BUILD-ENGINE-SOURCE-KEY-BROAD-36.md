@@ -33,6 +33,7 @@
 | Severity | critical: Regressed in v0.0.62 (was high): Regressed in v0.0.59-dev6 (was medium): An engine-only edit reruns the CHIM world stages again (came back in v0.0.54-dev1),... |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
+| Deferred by the maintainer | 2026-12-09: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.54-dev1 (commit not recorded) and v0.0.59-dev6 (commit not recorded)<br>Came back between v0.0.59-dev7 (commit not recorded) and v0.0.62 (commit not recorded)<br>Came back between v0.0.63 (commit not recorded) and v0.0.72-dev5 (commit not recorded) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
@@ -84,6 +85,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-09 07:19 +0200: seen again in v0.0.63-dev1: aw_combat.c edits re-keyed chim, chim-town-balmora, chim-town-seyda, chim-town-vivec_city and world-flora
 - 2026-11-11 00:29 +0200: seen again in v0.0.64-dev4: The chim stage key moved between v0.0.64-dev3 and dev4 although no converted area changed: the engine memory census added a free() wrapper macro and prototypes in the target-only branch of aw_tryalloc.h, kept because the word "free" ...
 - 2026-12-05T09:37Z: came back in v0.0.72-dev5 (fixed in v0.0.63 before): Seen again in v0.0.72-dev5: one new QuakeC spawn function for the room effect rows was enough to rebuild the CHIM world, the CHIM towns, Mournhold, Solstheim and the world flora in the reuse plan.
+- 2026-12-09: deferred by the maintainer: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

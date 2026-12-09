@@ -14,9 +14,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 9 October 2026, in v0.0.33-dev |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 28 November 2026, in v0.0.69, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c), 27 November 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.69 (3 releases); the last look: a confirmation (confirmed in play), 28 November 2026. Its last fix step: shipped, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c), 27 November 2026. |
 | Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
 | Closed | Not closed |
 | Where | tools/prepare_area.py and mwad/npc.py outfit (shields and weapons skipped), every converted NPC |

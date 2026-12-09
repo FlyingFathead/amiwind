@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 15 November 2026, in v0.0.66-dev2 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 28 November 2026 16:52 UTC, in v0.0.69, a report |
-| Status reason | The fix shipped in v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.69 (3 releases); the last look: a sighting, 28 November 2026. Its last fix step: shipped, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8), 5 December 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | Seyda Neen, the census courtyard (maps/sncourt-chim.chim), the arrival from door 119665 |

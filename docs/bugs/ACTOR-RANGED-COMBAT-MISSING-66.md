@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
 | Last checked | 13 November 2026, in v0.0.65, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: first noticed, 13 November 2026. |
+| Status reason | Not seen or checked since v0.0.65 (7 releases); the last look: first noticed, 13 November 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | Engine combat (no ranged attack) and the builder's equipment choice (prepare_combat.equipment skips weapon types 9 to 13) |

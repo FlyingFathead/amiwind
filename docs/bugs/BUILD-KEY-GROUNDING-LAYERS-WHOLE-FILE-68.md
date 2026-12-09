@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 20 November 2026, in v0.0.68-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev1 (3 releases); the last look: first noticed, 20 November 2026. Its last fix step: shipped, v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6), 21 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev1 (4 releases); the last look: first noticed, 20 November 2026. Its last fix step: shipped, v0.0.68-dev2 (ef709f6be, build 2026_11_21_v0.0.68-dev2_full-dev2_ef709f6), 21 November 2026. |
 | Filed | By the developer, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
 | Closed | Not closed |
 | Where | tools/build_cache.py stage keys; config/actor_grounding_layers.json |

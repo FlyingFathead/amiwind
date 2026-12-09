@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 23 November 2026, in v0.0.68-dev9 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026 05:04 UTC, in v0.0.69-dev5, a report |
-| Status reason | Seen within the last 3 releases: last seen 27 November 2026, in v0.0.69-dev5. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (3 releases); the last look: a sighting, 27 November 2026. |
 | Filed | By the developer, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
 | Closed | Not closed |
 | Where | Combat: the damage of a silver weapon on a werewolf, the swing and hit sounds of a werewolf, the aggression check against a werewolf |

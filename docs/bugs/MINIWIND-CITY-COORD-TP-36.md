@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
 | Last checked | 11 October 2026, in v0.0.36-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.36-dev5 (35 releases); the last look: first noticed, 11 October 2026. |
+| Status reason | Not seen or checked since v0.0.36-dev5 (36 releases); the last look: first noticed, 11 October 2026. |
 | Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | engine aw_scene.c teleport_command / AW_MapTeleportAt in a one-frame MiniWind |

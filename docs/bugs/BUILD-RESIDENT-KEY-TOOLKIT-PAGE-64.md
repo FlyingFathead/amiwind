@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 10 November 2026, in v0.0.64-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.64-dev4 (7 releases); the last look: first noticed, 10 November 2026. |
+| Status reason | Not seen or checked since v0.0.64-dev4 (8 releases); the last look: first noticed, 10 November 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
 | Closed | Not closed |
 | Where | tools/prepare_area.py build_resident and publish_resident key reach; tools/mesh_seam_check.py |

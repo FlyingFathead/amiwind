@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
 | Last checked | 7 November 2026 01:39 UTC, in v0.0.61, a report |
-| Status reason | Not seen or checked since v0.0.61 (10 releases); the last look: a sighting, 7 November 2026. |
+| Status reason | Not seen or checked since v0.0.61 (11 releases); the last look: a sighting, 7 November 2026. |
 | Filed | By the maintainer, on 6 November 2026, time not recorded, in v0.0.61-dev2 |
 | Closed | Not closed |
 | Where | aw_combat.c / aw_combat_rules.c: the swing damage has no Resist Normal Weapons step |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.36 (date not recorded) |
 | Last checked | 10 October 2026, in v0.0.33, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.33 (38 releases); the last look: a sighting, 10 October 2026. |
+| Status reason | Not seen or checked since v0.0.33 (39 releases); the last look: a sighting, 10 October 2026. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Bitter Coast cluster 266620-266622 (map vf0850 and its neighbours); aw_harvest_runtime.c target() |

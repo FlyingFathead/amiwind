@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 23 November 2026, in v0.0.68-dev11, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev11 (3 releases); the last look: first noticed, 23 November 2026. Its last fix step: shipped, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c), 24 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev11 (4 releases); the last look: first noticed, 23 November 2026. Its last fix step: shipped, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c), 24 November 2026. |
 | Filed | By someone not recorded, on 24 November 2026, time not recorded, in v0.0.68-dev12 |
 | Closed | Not closed |
 | Where | the build garbage collector (tools/build_gc.py) |

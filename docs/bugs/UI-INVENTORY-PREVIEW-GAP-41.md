@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 October 2026, in v0.0.44 |
 | Last checked | 17 October 2026, in v0.0.41, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.41 (30 releases); the last look: first noticed, 17 October 2026. |
+| Status reason | Not seen or checked since v0.0.41 (31 releases); the last look: first noticed, 17 October 2026. |
 | Filed | By the maintainer, on 17 October 2026, time not recorded, in v0.0.42-dev1 |
 | Closed | Not closed |
 | Where | Inventory character preview (aw_view.c AW_ViewInventoryBody) |

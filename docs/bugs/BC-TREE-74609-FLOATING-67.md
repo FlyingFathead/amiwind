@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 19 November 2026, in v0.0.67, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: first noticed, 19 November 2026. |
+| Status reason | Not seen or checked since v0.0.67 (5 releases); the last look: first noticed, 19 November 2026. |
 | Filed | By the maintainer, on 20 November 2026, time not recorded, in v0.0.67 |
 | Closed | Not closed |
 | Where | Bitter Coast, cell -2,-8: CHIM placement 74609, flora_bc_tree_02 (model 7378) |

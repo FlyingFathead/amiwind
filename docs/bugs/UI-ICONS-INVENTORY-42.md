@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
 | Last checked | 27 October 2026 15:17 UTC, in v0.0.54-dev1, a report |
-| Status reason | Not seen or checked since v0.0.54-dev1 (17 releases); the last look: a sighting, 27 October 2026. |
+| Status reason | Not seen or checked since v0.0.54-dev1 (18 releases); the last look: a sighting, 27 October 2026. |
 | Filed | By the maintainer, on 17 October 2026, time not recorded, in v0.0.42-dev1 |
 | Closed | Not closed |
 | Where | Inventory screen (aw_worldui.c inventory_icon, tools/prepare_inventory.py icon staging) |

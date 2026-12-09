@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
 | Last checked | 7 November 2026, in v0.0.62-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: first noticed, 7 November 2026. |
+| Status reason | Not seen or checked since v0.0.62-dev1 (10 releases); the last look: first noticed, 7 November 2026. |
 | Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | aw_mwhost.c summon_spawn: the first summon of a session in the Seyda Neen MiniWind |

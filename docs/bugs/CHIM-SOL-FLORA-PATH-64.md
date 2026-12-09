@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 11 November 2026, in v0.0.64, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.64 (7 releases); the last look: first noticed, 11 November 2026. |
+| Status reason | Not seen or checked since v0.0.64 (8 releases); the last look: first noticed, 11 November 2026. |
 | Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
 | Closed | Not closed |
 | Where | tools/build.py chim-sol stage (tools/chim_build.py without --flora) |

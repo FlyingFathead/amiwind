@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026, in v0.0.68-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev3 (3 releases); the last look: first noticed, 21 November 2026. Its last fix step: shipped, v0.0.68-dev4 (9b63c3c4b), 21 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev3 (4 releases); the last look: first noticed, 21 November 2026. Its last fix step: shipped, v0.0.68-dev4 (9b63c3c4b), 21 November 2026. |
 | Filed | By a build check, on 21 November 2026, time not recorded, in v0.0.68-dev4 |
 | Closed | Not closed |
 | Where | the build's --chim-sol-test stages (chim-sol), tools/solstheim_test_world.py |

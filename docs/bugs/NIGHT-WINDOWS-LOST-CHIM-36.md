@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
 | Last checked | 20 October 2026 17:09 UTC, in v0.0.46, a report |
-| Status reason | Not seen or checked since v0.0.46 (25 releases); the last look: a sighting, 20 October 2026. |
+| Status reason | Not seen or checked since v0.0.46 (26 releases); the last look: a sighting, 20 October 2026. |
 | Filed | By someone not recorded, on 17 October 2026, time not recorded, in v0.0.42-dev1 |
 | Closed | Not closed |
 | Where | tools/night_lighting.py night_windows (legacy town maps only); CHIM frame maps get no rows |

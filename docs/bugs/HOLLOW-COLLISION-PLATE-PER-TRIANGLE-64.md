@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
 | Last checked | 13 November 2026 01:45 UTC, in v0.0.65, a report |
-| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: a sighting, 13 November 2026. |
+| Status reason | Not seen or checked since v0.0.65 (7 releases); the last look: a sighting, 13 November 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64 |
 | Closed | Not closed |
 | Where | tools/mesh_geometry.py shell_collision_parts (hollow_collision); prepare_mesh_bsp._prepare_model |

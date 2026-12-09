@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 26 November 2026, in v0.0.69-dev5 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 28 November 2026 04:07 UTC, in v0.0.69-dev8, a report |
-| Status reason | The fix shipped in v0.0.69-dev7 (e7a15c7c3, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7), 27 November 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.69-dev8 (3 releases); the last look: a sighting, 28 November 2026. Its last fix step: fixed in source, v0.0.69-dev9 (31f1e273), 28 November 2026. |
 | Filed | By someone not recorded, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | Seyda Neen (-2,-9): the hollow treestump flora_treestump_unique (reference 479183) in the mud pool behind Teruise Girvayne's house; the use table treats every organic container as a plant to pick (tools/prepare_focus.py) |

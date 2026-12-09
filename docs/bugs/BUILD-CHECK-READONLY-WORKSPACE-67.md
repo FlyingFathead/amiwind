@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: first noticed, 18 November 2026. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | tools/build_preflight.py run (the cache folder check) as tools/build.py --check runs it before the reuse plan; src/mwad/masters.py master_path (the merged master in the checkout) |

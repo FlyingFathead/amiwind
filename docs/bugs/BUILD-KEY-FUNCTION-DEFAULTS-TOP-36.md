@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.48 |
 | Last checked | 19 October 2026 18:24 UTC, in v0.0.45, a report |
-| Status reason | Not seen or checked since v0.0.45 (26 releases); the last look: a sighting, 19 October 2026. |
+| Status reason | Not seen or checked since v0.0.45 (27 releases); the last look: a sighting, 19 October 2026. |
 | Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | Stage fingerprints, scope units: the import-time code of a module (tools/build_cache.py unit_texts) |

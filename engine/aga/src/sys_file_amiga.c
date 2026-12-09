@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "quakedef.h"
 #include "errno.h"
 #include "aw_spike.h"
+#include <proto/dos.h>
 
 
 #define MAX_HANDLES             10
@@ -64,6 +65,29 @@ int filelength (FILE *f)
 	fseek (f, pos, SEEK_SET);
 
 	return end;
+}
+
+/*
+================
+Sys_FileSize
+
+ROOM-FIRST-LOAD-SLOW-67: a file's length from its header block (Lock, Examine), without the walk of its extension
+chain that filelength's seek to the end makes on FFS (one block per 36 KiB). -1 when the file system does not say.
+================
+*/
+long Sys_FileSize (char *path)
+{
+	static struct FileInfoBlock	info __attribute__ ((aligned (4)));	/* Examine needs a longword-aligned block */
+	BPTR	lock;
+	long	bytes = -1;
+
+	lock = Lock (path, ACCESS_READ);
+	if (!lock)
+		return -1;
+	if (Examine (lock, &info) && info.fib_DirEntryType < 0)
+		bytes = info.fib_Size;
+	UnLock (lock);
+	return bytes;
 }
 
 int Sys_FileOpenRead (char *path, int *hndl)

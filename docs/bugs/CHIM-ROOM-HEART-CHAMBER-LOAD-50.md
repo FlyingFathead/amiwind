@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 16 November 2026 07:47 UTC, in v0.0.66-dev10, a report |
-| Status reason | Not seen or checked since v0.0.66-dev10 (5 releases); the last look: a sighting, 16 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev10 (6 releases); the last look: a sighting, 16 November 2026. |
 | Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.50 |
 | Closed | Not closed |
 | Where | engine/aga/src/chim room load (room rifa4ef181ed); the CHIM chunk zone |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 12 November 2026, in v0.0.66-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev1 (5 releases); the last look: first noticed, 12 November 2026. Its last fix step: shipped, v0.0.67-dev2 (0d6f7ab7b, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab), 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev1 (6 releases); the last look: first noticed, 12 November 2026. Its last fix step: shipped, v0.0.67-dev2 (0d6f7ab7b, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab), 18 November 2026. |
 | Filed | By the developer, on 17 November 2026, time not recorded, in v0.0.67-dev1 |
 | Closed | Not closed |
 | Where | tools/aw_service.py submit_chimport (the result status of a chimport-region request) |
@@ -132,6 +132,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [PLAYTEST-KNOWN-ISSUES-STALE-54](PLAYTEST-KNOWN-ISSUES-STALE-54.md): The v0.0.54 playtest package's KNOWN-ISSUES list was made from the register of the build commit, older than the release's register
 - PREFLIGHT-DISK-FIGURE-53 (no report page): The release preflight does not check the shipped disk figure, so the final commit failed its gate on it (gate 4078)
 - PREFLIGHT-PERSISTING-PARSE-53 (no report page): The release preflight counted only persisting bugs whose line ended in NOT SCHEDULED, so lapsed deferrals printed 0 bugs and half a list
+- [PROGRESS-NEWEST-BUILD-TIE-WRONG-72](PROGRESS-NEWEST-BUILD-TIE-WRONG-72.md): The CHIM progress page names an older development build as the newest ingested one when several builds reuse the same world
 - [PROGRESS-SNAPSHOT-TAKES-RAW-RUN-DATA-68](PROGRESS-SNAPSHOT-TAKES-RAW-RUN-DATA-68.md): The public progress snapshot accepts a build's raw tracker data without readiness counts and writes rooms 0 of 0 and no build history
 - [PUBLIC-REFERENCE-SCREENSHOT-40](PUBLIC-REFERENCE-SCREENSHOT-40.md): Original-game reference screenshot included in the public source list
 - [README-STATUS-STALE-SCATTERED-68](README-STATUS-STALE-SCATTERED-68.md): The main page's status section is stuck at the previous release and several of its claims no longer match the bug tracker

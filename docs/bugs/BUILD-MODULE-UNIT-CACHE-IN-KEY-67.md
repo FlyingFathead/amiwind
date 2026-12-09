@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026 14:54 UTC, in v0.0.68-dev4, a report |
-| Status reason | Not seen or checked since v0.0.68-dev4 (3 releases); the last look: a sighting, 21 November 2026. Its last fix step: fixed in source, v0.0.67-dev2 (tools/build_cache.py CONTENT_ADDRESSED, CONTENT_ADDRESSED_FROM_THE_START), 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev4 (4 releases); the last look: a sighting, 21 November 2026. Its last fix step: fixed in source, v0.0.67-dev2 (tools/build_cache.py CONTENT_ADDRESSED, CONTENT_ADDRESSED_FROM_THE_START), 18 November 2026. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | tools/build_cache.py external_inputs and CONTENT_ADDRESSED; the stage tribunal-mournhold's --unit-cache folder |

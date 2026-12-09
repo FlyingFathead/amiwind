@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 17 November 2026, in v0.0.66, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: a sighting, 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.66 (6 releases); the last look: a sighting, 17 November 2026. |
 | Filed | By the developer, on 7 November 2026, time not recorded, in v0.0.62-dev1 |
 | Closed | Not closed |
 | Where | Bitter Coast trees (Bungler's Bane and Hypha Facia), 813 placements: 724 outdoors, 89 indoors |

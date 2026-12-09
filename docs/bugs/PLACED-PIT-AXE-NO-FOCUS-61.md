@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 14 November 2026 00:10 UTC, in v0.0.66-dev1, a report |
-| Status reason | Not seen or checked since v0.0.66-dev1 (5 releases); the last look: a sighting, 14 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev1 (6 releases); the last look: a sighting, 14 November 2026. |
 | Filed | By a build check, on 6 November 2026, time not recorded, in v0.0.61-dev2 |
 | Closed | Not closed |
 | Where | Seyda Neen (-2, -10), reference 480636 at -13088 -74893 102 |

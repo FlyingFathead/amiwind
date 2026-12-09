@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 5 December 2026, in v0.0.67, in play, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a confirmation (confirmed in play), 5 December 2026. Its last fix step: shipped, v0.0.67 (ca71149, build 2026_11_20_v0.0.67_full-v0.0.67-release_ca71149), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.67 (5 releases); the last look: a confirmation (confirmed in play), 5 December 2026. Its last fix step: shipped, v0.0.67 (ca71149, build 2026_11_20_v0.0.67_full-v0.0.67-release_ca71149), 5 December 2026. |
 | Filed | By a build check, on 20 November 2026, time not recorded, in v0.0.67 |
 | Closed | Not closed |
 | Where | The engine's room arrival search; seen in the first flooded hall of the Clockwork City (Tribunal); 140 room arrivals in all |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
 | Last checked | 7 November 2026, in v0.0.62-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: first noticed, 7 November 2026. |
+| Status reason | Not seen or checked since v0.0.62-dev1 (10 releases); the last look: first noticed, 7 November 2026. |
 | Filed | By someone not recorded, on 7 November 2026, time not recorded, in v0.0.62-dev1 |
 | Closed | Not closed |
 | Where | MWScript: PlaceAtPC, PlaceAtMe, PlaceItem and PlaceItemCell of an actor (builder and engine) |

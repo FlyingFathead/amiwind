@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026 09:53 UTC, in v0.0.68-dev6, a report |
-| Status reason | Not seen or checked since v0.0.68-dev6 (3 releases); the last look: a sighting, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev6 (4 releases); the last look: a sighting, 22 November 2026. |
 | Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | Engine: the crime rules' table of people (aw_crime.c) and the saved game's actor block (aw_mwhost.c) |

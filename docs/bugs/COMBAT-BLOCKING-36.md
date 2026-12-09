@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 October 2026, in v0.0.43 |
 | Last checked | 14 October 2026, in v0.0.40-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.40-dev1 (31 releases); the last look: a sighting, 14 October 2026. |
+| Status reason | Not seen or checked since v0.0.40-dev1 (32 releases); the last look: a sighting, 14 October 2026. |
 | Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | Engine and QuakeC: combat blocking, block animations, input bindings |

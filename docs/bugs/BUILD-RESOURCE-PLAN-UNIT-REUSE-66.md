@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026 19:36 UTC, in v0.0.68-dev4, a report |
-| Status reason | Not seen or checked since v0.0.68-dev4 (3 releases); the last look: a sighting, 21 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev4 (4 releases); the last look: a sighting, 21 November 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | The start of a full build: the resource plan and the reuse preflight |

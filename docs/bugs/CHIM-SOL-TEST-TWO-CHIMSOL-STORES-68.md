@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026 07:08 UTC, in v0.0.68-dev3, a report |
-| Status reason | Not seen or checked since v0.0.68-dev3 (3 releases); the last look: a sighting, 21 November 2026. Its last fix step: shipped, v0.0.68-dev8 (08793a6, build 2026_11_22_v0.0.68-dev8_full-v0.0.68-dev8_08793a6), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev3 (4 releases); the last look: a sighting, 21 November 2026. Its last fix step: shipped, v0.0.68-dev8 (08793a6, build 2026_11_22_v0.0.68-dev8_full-v0.0.68-dev8_08793a6), 5 December 2026. |
 | Filed | By a build check, on 21 November 2026, time not recorded, in v0.0.68-dev4 |
 | Closed | Not closed |
 | Where | the build's --chim-sol-test route (tools/build.py) and the Solstheim build module (tools/bloodmoon_solstheim_module.py) |

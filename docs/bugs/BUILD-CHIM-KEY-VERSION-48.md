@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
 | Last checked | 1 November 2026 09:02 UTC, in v0.0.58-dev5, a report |
-| Status reason | Not seen or checked since v0.0.58-dev5 (13 releases); the last look: a sighting, 1 November 2026. |
+| Status reason | Not seen or checked since v0.0.58-dev5 (14 releases); the last look: a sighting, 1 November 2026. |
 | Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Where | stage fingerprints of chim and cell-progress (VERSION read as a source) |

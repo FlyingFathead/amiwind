@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
 | Last checked | 7 November 2026 10:13 UTC, in v0.0.62-dev1, a report |
-| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: a sighting, 7 November 2026. |
+| Status reason | Not seen or checked since v0.0.62-dev1 (10 releases); the last look: a sighting, 7 November 2026. |
 | Filed | By the maintainer, on 14 October 2026, time not recorded, in v0.0.39 |
 | Closed | Not closed |
 | Where | Player body: Nord leg geometry and pose |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026, in v0.0.68-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev6 (3 releases); the last look: first noticed, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev6 (4 releases); the last look: first noticed, 22 November 2026. |
 | Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev8 |
 | Closed | Not closed |
 | Where | engine: the script interpreter's host (`engine/aga/src/aw_mwhost.c` and what it calls) |

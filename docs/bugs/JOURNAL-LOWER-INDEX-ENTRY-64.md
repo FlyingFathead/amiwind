@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 10 November 2026, in v0.0.64-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.64-dev2 (7 releases); the last look: first noticed, 10 November 2026. |
+| Status reason | Not seen or checked since v0.0.64-dev2 (8 releases); the last look: first noticed, 10 November 2026. |
 | Filed | By someone not recorded, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
 | Closed | Not closed |
 | Where | engine journal (aw_mwhost.c host_journal_set) |

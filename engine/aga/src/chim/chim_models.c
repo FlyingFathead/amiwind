@@ -13,6 +13,7 @@
 #include "r_local.h"
 #include "d_local.h"
 #include "chim_local.h"
+#include "chim_handles.h"
 #include "chim_terc.h"
 #include "chim_thgt.h"
 
@@ -57,7 +58,8 @@ static texture_t *LoadTexture (unsigned id)
 	if (id >= chim_world.textures)
 		return NULL;
 	e = &chim_world.texture[id];
-	if (e->bytes < sizeof(miptex_t) || !(pack = Chim_File (e->file)) ||
+	/* ROOM-FIRST-LOAD-SLOW-67: in a room load, the handle of its pack nearest before it, never the stream's */
+	if (e->bytes < sizeof(miptex_t) || !(pack = Chim_FileAt (e->file, (long)e->offset)) ||
 		!Chim_PackRead (pack, e->offset, raw, sizeof(raw)))
 		return NULL;
 	mt->width = LittleLong (mt->width);
@@ -85,7 +87,7 @@ static texture_t *LoadTexture (unsigned id)
 	{
 		/* A small turbulent texture is tiled to the 64 x 64 that Turbulent8 reads (chim_format.h). */
 		static byte small[CHIM_TURB_PIXELS];
-		if (pixels > (int)sizeof(small) || !(pack = Chim_File (e->file)) ||
+		if (pixels > (int)sizeof(small) || !(pack = Chim_FileAt (e->file, (long)e->offset + (long)sizeof(miptex_t))) ||
 			!Chim_PackRead (pack, e->offset + sizeof(miptex_t), small, pixels))
 			return NULL;
 		tx = ChimZone_Alloc (NULL, sizeof(texture_t) + CHIM_TURB_PIXELS, CHIM_KIND_TEXTURE, id);
@@ -109,7 +111,8 @@ static texture_t *LoadTexture (unsigned id)
 	tx->height = mt->height;
 	for (j=0 ; j<MIPLEVELS ; j++)
 		tx->offsets[j] = mt->offsets[j] + sizeof(texture_t) - sizeof(miptex_t);
-	if (!(pack = Chim_File (e->file)) || !Chim_PackRead (pack, e->offset + sizeof(miptex_t), tx+1, pixels))
+	if (!(pack = Chim_FileAt (e->file, (long)e->offset + (long)sizeof(miptex_t))) ||
+		!Chim_PackRead (pack, e->offset + sizeof(miptex_t), tx+1, pixels))
 	{
 		ChimZone_FreeData (tx);
 		return NULL;
@@ -435,7 +438,8 @@ int ChimModels_Step (unsigned id, long *budget)
 		return -1;
 	}
 	e = &chim_world.model[id];
-	if (!(pack = Chim_File (e->file)))
+	/* ROOM-FIRST-LOAD-SLOW-67: in a room load, the handle of its pack that walks least to it (or one more) */
+	if (!(pack = Chim_FileAt (e->file, (long)e->offset)))
 		return -1;
 	r = Begin (CHIM_KIND_MODEL, id, NULL, pack, e->offset, e->bytes, budget);
 	if (r < 0)

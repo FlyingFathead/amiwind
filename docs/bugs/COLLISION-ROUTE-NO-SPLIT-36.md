@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 20 November 2026 19:44 UTC, in v0.0.68-dev1, a report |
-| Status reason | Not seen or checked since v0.0.68-dev1 (3 releases); the last look: a sighting, 20 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev1 (4 releases); the last look: a sighting, 20 November 2026. |
 | Filed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | tools/routed_hull.py nested routing of placed models; CHIMport hull audit |

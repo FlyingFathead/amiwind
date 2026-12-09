@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 16 November 2026, in v0.0.66-dev11, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev11 (5 releases); the last look: a sighting, 16 November 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev11 (6 releases); the last look: a sighting, 16 November 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
 | Filed | By someone not recorded, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | engine/aga/src/aw_mwvm.h:13 AW_MWVM_INSTANCES (placed scripted objects of the loaded map plus running global scripts) |

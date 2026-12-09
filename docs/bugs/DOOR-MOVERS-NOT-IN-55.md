@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 1 November 2026, in v0.0.58 |
 | Last checked | 29 October 2026, in v0.0.55, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.55 (16 releases); the last look: first noticed, 29 October 2026. |
+| Status reason | Not seen or checked since v0.0.55 (17 releases); the last look: first noticed, 29 October 2026. |
 | Filed | By the maintainer, on 30 October 2026, time not recorded, in v0.0.56 |
 | Closed | Not closed |
 | Where | Gates, trapdoors, hatches and tavern, inn and club counter flaps, island-wide |

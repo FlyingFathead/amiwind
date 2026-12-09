@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 17 October 2026, in v0.0.42 |
 | Last checked | 13 October 2026, in v0.0.39-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.39-dev1 (32 releases); the last look: first noticed, 13 October 2026. |
+| Status reason | Not seen or checked since v0.0.39-dev1 (33 releases); the last look: first noticed, 13 October 2026. |
 | Filed | By someone not recorded, on 14 October 2026, time not recorded, in v0.0.39 |
 | Closed | Not closed |
 | Where | AmiQuake entity sound cancellation in snd_dma.c |

@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
 | Last checked | 2 November 2026 13:23 UTC, in v0.0.59-dev4, a report |
-| Status reason | Not seen or checked since v0.0.59-dev4 (12 releases); the last look: a sighting, 2 November 2026. |
+| Status reason | Not seen or checked since v0.0.59-dev4 (13 releases); the last look: a sighting, 2 November 2026. |
 | Filed | By a build check, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Seyda Neen region load, music stream read (aw_music refill) |

@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
-| Last checked | 11 November 2026, in v0.0.64, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.64 (7 releases); the last look: first noticed, 11 November 2026. Its last fix step: shipped, v0.0.65 (9bd80ee, build 2026_11_12_v0.0.65_full-v0.0.65-release-try2_9bd80ee), 5 December 2026. |
+| Status | Fixed, since 9 December 2026, in v0.0.72 |
+| Last checked | 9 December 2026, in v0.0.72, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.72 (9a6902907), 9 December 2026. |
 | Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
-| Closed | Not closed |
+| Closed | By the maintainer, on 9 December 2026 at 02:25 UTC, in v0.0.72; fixed (9a69029) |
 | Where | First person with a light equipped (aw_hands.c, aw_torch.c) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 11 November 2026, in v0.0.64 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.64 (last seen) |
+| Persists in | fixed in v0.0.65 |
 | Severity | high: No hand-to-hand fighting while a torch is equipped, which the original allows. |
 | Family | First-person hands and torch (`torch-hands`) |
 | Feature | Lights that can be carried (`carried-lights`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.65-dev1 (06e9c4a77) | 2026-12-05 | gate 10005 passed on 64ebcb1c, which holds it | Fists fight with a torch lit: F raises the fists, V alone switches the torch. |
 | shipped | a numbered build | v0.0.65 (9bd80ee, build 2026_11_12_v0.0.65_full-v0.0.65-release-try2_9bd80ee) | 2026-12-05 | the fix commit 06e9c4a77 is an ancestor of the delivered v0.0.65 build head 9bd80ee (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.65-dev1 (ad080ce), with no delivery record | The delivered v0.0.65 build holds the fix; it stays open until a fist fight with a lit torch is seen in play. |
+| confirmed by the maintainer | the maintainer | v0.0.72 (9a6902907) | 2026-12-09 | his play of the v0.0.72 builds | the carried lantern and torch work in play: held, drawn, lit and put away |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-11: reported in v0.0.64
 - 2026-12-05: fixed in source: a gated commit, v0.0.65-dev1 (06e9c4a77); gate 10005 passed on 64ebcb1c, which holds it: Fists fight with a torch lit: F raises the fists, V alone switches the torch.
 - 2026-12-05: shipped: a numbered build, v0.0.65 (9bd80ee, build 2026_11_12_v0.0.65_full-v0.0.65-release-try2_9bd80ee); the fix commit 06e9c4a77 is an ancestor of the delivered v0.0.65 build head 9bd80ee (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.65-dev1 (ad080ce), with no delivery record: The delivered v0.0.65 build holds the fix; it stays open until a fist fight with a lit torch is seen in play.
+- 2026-12-09: confirmed by the maintainer: the maintainer, v0.0.72 (9a6902907); his play of the v0.0.72 builds: the carried lantern and torch work in play: held, drawn, lit and put away
 
 <!-- END GENERATED TIMELINE -->
 

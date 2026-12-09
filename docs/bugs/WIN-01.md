@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 7 October 2026, in v0.0.30 |
 | Last checked | 2 October 2026, in an unknown version, a report (time not recorded) |
-| Status reason | Not seen or checked since 2 October 2026 (35 releases); the last look: first noticed, 2 October 2026. |
+| Status reason | Not seen or checked since 2 October 2026 (36 releases); the last look: first noticed, 2 October 2026. |
 | Filed | By a build check, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Native Windows build, Python geometry-worker queue |

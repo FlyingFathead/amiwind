@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
-| Last checked | 11 November 2026, in v0.0.64, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.64 (7 releases); the last look: first noticed, 11 November 2026. Its last fix step: shipped, v0.0.65 (9bd80ee, build 2026_11_12_v0.0.65_full-v0.0.65-release-try2_9bd80ee), 5 December 2026. |
+| Status | Fixed, since 9 December 2026, in v0.0.72 |
+| Last checked | 9 December 2026, in v0.0.72, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.72 (9a6902907), 9 December 2026. |
 | Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
-| Closed | Not closed |
+| Closed | By the maintainer, on 9 December 2026 at 02:25 UTC, in v0.0.72; fixed (9a69029) |
 | Where | V with hands raised in play (aw_torch.c, aw_debug_torch.c) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 11 November 2026, in v0.0.64 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.64 (last seen) |
+| Persists in | fixed in v0.0.65 |
 | Severity | medium: The test light of the preview builds could not be lit the way its message describes; dark places were hard to test. |
 | Family | First-person hands and torch (`torch-hands`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.65-dev1 (32d063fe0) | 2026-12-05 | gate 10005 passed on 64ebcb1c, which holds it | The debug torch lights with V again: F then V equips the carried debug torch, or gives one while the debug torch switch is on. |
 | shipped | a numbered build | v0.0.65 (9bd80ee, build 2026_11_12_v0.0.65_full-v0.0.65-release-try2_9bd80ee) | 2026-12-05 | the fix commit 32d063fe0 is an ancestor of the delivered v0.0.65 build head 9bd80ee (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.65-dev1 (ad080ce), with no delivery record | The delivered v0.0.65 build holds the fix; it stays open until the torch is lit with V in play. |
+| confirmed by the maintainer | the maintainer | v0.0.72 (9a6902907) | 2026-12-09 | his play of the v0.0.72 builds | the carried lantern and torch work in play: held, drawn, lit and put away |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-11: reported in v0.0.64
 - 2026-12-05: fixed in source: a gated commit, v0.0.65-dev1 (32d063fe0); gate 10005 passed on 64ebcb1c, which holds it: The debug torch lights with V again: F then V equips the carried debug torch, or gives one while the debug torch switch is on.
 - 2026-12-05: shipped: a numbered build, v0.0.65 (9bd80ee, build 2026_11_12_v0.0.65_full-v0.0.65-release-try2_9bd80ee); the fix commit 32d063fe0 is an ancestor of the delivered v0.0.65 build head 9bd80ee (git merge-base --is-ancestor, checked 2026-12-05); the earliest passed build holding it is v0.0.65-dev1 (ad080ce), with no delivery record: The delivered v0.0.65 build holds the fix; it stays open until the torch is lit with V in play.
+- 2026-12-09: confirmed by the maintainer: the maintainer, v0.0.72 (9a6902907); his play of the v0.0.72 builds: the carried lantern and torch work in play: held, drawn, lit and put away
 
 <!-- END GENERATED TIMELINE -->
 

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 27 November 2026, in v0.0.69-dev5 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026 23:55 UTC, in v0.0.69-dev8, a report |
-| Status reason | Seen within the last 3 releases: last seen 28 November 2026, in v0.0.69-dev8. |
+| Status reason | Not seen or checked since v0.0.69-dev8 (3 releases); the last look: a sighting, 27 November 2026. |
 | Filed | By a build check, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | the development snapshot route (the chain that gates, builds and delivers a snapshot) |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
 | Last checked | 23 October 2026, in v0.0.48-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.48-dev2 (23 releases); the last look: first noticed, 23 October 2026. Its last fix step: shipped, v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.48-dev2 (24 releases); the last look: first noticed, 23 October 2026. Its last fix step: shipped, v0.0.54 (00023b2, build 2026_10_28_v0.0.54_full-final-try2_00023b2), 5 December 2026. |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Where | engine/aga/src/aw_region.c town region streaming, aw_town.h, chim_world.c chim_towns |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.37 (date not recorded) |
 | Last checked | 10 October 2026, in v0.0.34, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.34 (37 releases); the last look: first noticed, 10 October 2026. |
+| Status reason | Not seen or checked since v0.0.34 (38 releases); the last look: first noticed, 10 October 2026. |
 | Filed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | engine/aga/src (Sys_Error, Host_Error, PR_RunError, allocation failures, unbounded copies) |

@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
 | Last checked | 7 November 2026, in v0.0.61, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.61 (10 releases); the last look: a sighting, 7 November 2026. |
+| Status reason | Not seen or checked since v0.0.61 (11 releases); the last look: a sighting, 7 November 2026. |
 | Filed | By the maintainer, on 26 October 2026, time not recorded, in v0.0.52 |
 | Closed | Not closed |
 | Where | region creature, source ref 114090, entity 4, progs/c_534ffbf3e184.mdl, cell 14,9 |

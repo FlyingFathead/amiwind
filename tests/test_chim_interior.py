@@ -117,5 +117,70 @@ class RoomRecordTests(unittest.TestCase):
             I.read_room_record(data[:4] + b'SECT' + data[8:])
 
 
+class PackSizeTests(unittest.TestCase):
+    """ROOM-FIRST-LOAD-SLOW-67 (the store side): a room load seeks inside the store's packs, and on the Fast File System
+    a seek walks the pack's extension blocks, one per 36 KiB, from the handle's block forward or from the file's start
+    backward. A pack is closed at a room's start once it holds PACK_BYTES (8 MiB), so a seek inside it walks at most
+    about 230 blocks plus one room's own bytes; with 64 MiB packs (66-71 MB each) it walked up to about 1,970. The
+    engine keeps at most CHIM_PATH_KEPT pack paths per store index (chim_world.c CompactRow: a path of another form
+    than the outdoor frames' is kept, and the index is refused past that count), so the store refuses more packs."""
+
+    def store(self, model_bytes):
+        store = I.Store()
+        blob = bytes(model_bytes)
+
+        def model_id(variant, textures):
+            mid = len(store.model_records)
+            store.model_records.append((variant['name'] + str(mid), blob, None))
+            store._homed(b'MODL', mid, blob)
+            return mid
+        store.model_id = model_id
+        return store
+
+    def room(self, n):
+        variants = {(k,): {'name': 'm%d' % k, 'lo': (-8.0, -8.0, 0.0), 'hi': (8.0, 8.0, 64.0)} for k in range(3)}
+        placements = [{'ref': 10 * n + k, 'variant': (k,), 'origin': (16.0 * k, 0.0, 0.0), 'yaw': 0.0}
+                      for k in range(3)]
+        return {'room': 'ri%010d' % n, 'cell': 'Room %d' % n, 'bounds': ((-64, -64, -64), (64, 64, 64)),
+                'spec': {'placements': placements, 'variants': variants, 'textures': {}},
+                'levels': {}, 'tints': {}, 'fallbacks': []}
+
+    def test_a_pack_closes_past_eight_mib_at_a_room_start(self):
+        store = self.store(1 << 20)                      # three models of 1 MiB a room
+        for n in range(10):
+            store.add_room(self.room(n))
+        store.close_pack()
+        sizes = [sum(len(data) for _, _, data in pack) for pack in store.packs]
+        # 30 MiB of rooms: the 4th, 7th and 10th rooms start new packs (9 MiB each before them); one 30 MiB pack with
+        # 64 MiB packs
+        self.assertEqual([s >> 20 for s in sizes], [9, 9, 9, 3])
+        ext = 72 * 512
+        self.assertLess(max(sizes) // ext, 300)          # extension blocks a seek in the largest pack walks at most
+        self.assertEqual(I.PACK_BYTES, 8 << 20)
+
+    def test_the_dressing_counts_its_packs_by_the_same_size(self):
+        source = (ROOT / 'tools' / 'chim' / 'room_dressing.py').read_text(encoding='utf-8')
+        self.assertIn('math.ceil(tail_bytes / PACK_BYTES)', source)
+        self.assertNotIn('64 << 20', source)
+
+    def test_the_store_refuses_more_packs_than_the_engine_keeps_paths_for(self):
+        import tempfile
+        from engine_limits import define
+        kept = define('chim/chim_local.h', 'CHIM_PATH_KEPT')
+        for count in (kept, kept + 1):
+            store = I.Store()
+            store.packs = [[(b'MODL', n, bytes(16))] for n in range(count)]
+            with tempfile.TemporaryDirectory() as out:
+                if count > kept:
+                    with self.assertRaisesRegex(ValueError, 'CHIM_PATH_KEPT'):
+                        store.write(out)
+                    self.assertFalse((Path(out) / I.STORE).exists())
+                else:
+                    store.write(out)
+                    self.assertEqual(len(list((Path(out) / I.STORE).glob('p*.ccs'))), kept)
+        # the builder's copy of the engine's limit, kept in step here (the store's key never reads the engine header)
+        self.assertEqual(I.ENGINE_PATHS_KEPT, kept)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 19 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 19 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: first noticed, 19 November 2026. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | the builder: the chim-town-vivec_city and chim-town-balmora stages, step build_resident |

@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
 | Last checked | 7 November 2026, in v0.0.61, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.61 (10 releases); the last look: a return, 7 November 2026. Came back 1 time; last between a version not recorded and v0.0.61. |
+| Status reason | Not seen or checked since v0.0.61 (11 releases); the last look: a return, 7 November 2026. Came back 1 time; last between a version not recorded and v0.0.61. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Reopened | &bull; 7 November 2026, time not recorded, version v0.0.61 |
@@ -29,7 +29,7 @@
 | Severity | medium: Regressed in v0.0.61 (was low): Angular jagged shoreline in terrain and water; visual only, cause unconfirmed. |
 | Family | Mesh converter geometry (`converter-geometry`) |
 | Feature | Vvardenfell exteriors (`exterior-world`) |
-| Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
+| Deferred by the maintainer | 2026-12-09: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between a version not recorded (commit not recorded) and v0.0.61 (commit not recorded) |
 
@@ -63,7 +63,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-05: INLAND-SHORE-29: angular inland shoreline reported (OPEN): Observed version: v0.0.29-dev1.
 - 2026-11-07: seen again in v0.0.61: Seen again on the v0.0.61 release image: saw-tooth water edges in Suran (cell 6,-7) and at ponds across the map.
 - 2026-11-07: came back in v0.0.61 (closed before): Seen on the v0.0.61 release image: the water edge at shores and ponds runs in saw-tooth steps, in Suran (cell 6,-7) and at ponds across the map (tracker COASTLINE-JAGGED-62).
-- 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
+- 2026-12-09: deferred by the maintainer: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -187,6 +187,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [MESH-VIVEC-CAP-GAP-38](MESH-VIVEC-CAP-GAP-38.md): Vivec giant mushroom cap has a visible opening
 - [NPC-GALLERY-SPIKE-33](NPC-GALLERY-SPIKE-33.md): One gallery model has a vertex 12 units outside its source shape (simplifier spike)
 - [NPC-HAIR-STRAND-BYTE-GRID-72](NPC-HAIR-STRAND-BYTE-GRID-72.md): Resident models: a hair strand thinner than one step of the model's vertex grid loses part of its outline after the encoding, even unreduced, because the rounding turns some of its triangles over
+- [NPC-HEAD-FLOOR-DROPPED-SILENTLY-72](NPC-HEAD-FLOOR-DROPPED-SILENTLY-72.md): Character bake: when a head's minimum share does not fit beside a hair kept whole, the bake splits the budget again without the minimum and the head falls to a few dozen triangles, with no message
 - [NPC-JOINT-GAPS-33](NPC-JOINT-GAPS-33.md): NPC bodies open at the joints: each body part is reduced on its own and pulls back from the part it meets
 - [NPC-WAIST-GEOMETRY-69](NPC-WAIST-GEOMETRY-69.md): Sugar-Lips Habasi's hip and waist are drawn as a stiff flat many-sided plate instead of the body and clothing shape
 - [OUTER-HULL-DEAD-POSE-AGAINST-STANDING-72](OUTER-HULL-DEAD-POSE-AGAINST-STANDING-72.md): The actor model check after a stage measures a body that starts dead, baked lying in its death pose, against the original standing, so every such body fails on the check's own fault

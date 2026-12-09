@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
 | Last checked | 31 October 2026 12:42 UTC, in v0.0.57, a report |
-| Status reason | Not seen or checked since v0.0.57 (14 releases); the last look: a sighting, 31 October 2026. |
+| Status reason | Not seen or checked since v0.0.57 (15 releases); the last look: a sighting, 31 October 2026. |
 | Filed | By the developer, on 28 October 2026, time not recorded, in v0.0.54 |
 | Closed | Not closed |
 | Where | creature actors: sound generators of the animation data |

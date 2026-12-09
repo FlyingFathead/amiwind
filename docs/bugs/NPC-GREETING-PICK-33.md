@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.36 (date not recorded) |
 | Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.33-dev (38 releases); the last look: first noticed, 9 October 2026. Its last fix step: shipped, v0.0.58-dev2 (25a8ddb, build 2026_10_31_v0.0.58-dev2_full-v0.0.58-dev2_25a8ddb), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.33-dev (39 releases); the last look: first noticed, 9 October 2026. Its last fix step: shipped, v0.0.58-dev2 (25a8ddb, build 2026_10_31_v0.0.58-dev2_full-v0.0.58-dev2_25a8ddb), 5 December 2026. |
 | Filed | By a build check, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | src/mwad/npc.py greeting_fixture |

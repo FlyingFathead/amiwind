@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026, in v0.0.68-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev4 (3 releases); the last look: first noticed, 21 November 2026. Its last fix step: shipped, v0.0.68-dev6 (95a3d6e3, build 2026_11_22_v0.0.68-dev6_full-v0.0.68-dev6_95a3d6e), 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev4 (4 releases); the last look: first noticed, 21 November 2026. Its last fix step: shipped, v0.0.68-dev6 (95a3d6e3, build 2026_11_22_v0.0.68-dev6_full-v0.0.68-dev6_95a3d6e), 22 November 2026. |
 | Filed | By a build check, on 22 November 2026, time not recorded, in v0.0.68-dev6 |
 | Closed | Not closed |
 | Where | the engine's load door pick; seen in the tables for Skaal Village (Rigmor's Hut and The Blodskaal's House share one doorway) and for the Raven Rock colony's stage doors |

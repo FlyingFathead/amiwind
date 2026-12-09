@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 20 October 2026, in v0.0.45 |
 | Last checked | 17 October 2026 09:15 UTC, in v0.0.42-dev1, a report |
-| Status reason | Not seen or checked since v0.0.42-dev1 (29 releases); the last look: a sighting, 17 October 2026. |
+| Status reason | Not seen or checked since v0.0.42-dev1 (30 releases); the last look: a sighting, 17 October 2026. |
 | Filed | By the maintainer, on 17 October 2026, time not recorded, in v0.0.42 |
 | Closed | Not closed |
 | Where | engine view bob in noclip (aw_noclipwobble, Quake cl_bob / cl_rollangle) |

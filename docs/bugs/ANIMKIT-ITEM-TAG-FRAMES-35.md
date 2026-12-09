@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: a sighting, 18 November 2026. Its last fix step: shipped, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c), 27 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: a sighting, 18 November 2026. Its last fix step: shipped, v0.0.69-dev6 (317c49c0c, build 2026_11_27_v0.0.69-dev6_full-v0.0.69-dev6_317c49c), 27 November 2026. |
 | Filed | By a build check, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | tools/prepare_area.py, tools/npc_items.py, engine/aga/src/aw_items.c |

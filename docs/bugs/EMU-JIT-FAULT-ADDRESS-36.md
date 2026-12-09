@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
 | Last checked | 27 October 2026 21:25 UTC, in v0.0.54-dev1, a report |
-| Status reason | Not seen or checked since v0.0.54-dev1 (17 releases); the last look: a sighting, 27 October 2026. |
+| Status reason | Not seen or checked since v0.0.54-dev1 (18 releases); the last look: a sighting, 27 October 2026. |
 | Filed | By a build check, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | FS-UAE 3.1.66 JIT, Vivec stage A MiniWind boot smoke |

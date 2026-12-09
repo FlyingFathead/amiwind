@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 24 November 2026 12:26 UTC, in v0.0.68-dev12, a report |
-| Status reason | Not seen or checked since v0.0.68-dev12 (3 releases); the last look: a sighting, 24 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev12 (4 releases); the last look: a sighting, 24 November 2026. |
 | Filed | By the maintainer, on 26 October 2026, time not recorded, in v0.0.52 |
 | Closed | Not closed |
 | Where | engine/aga/src/vid_amiga.c: VID_Init mode choice, VID_Update (#if 0) |

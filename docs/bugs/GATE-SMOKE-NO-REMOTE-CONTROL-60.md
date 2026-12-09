@@ -36,7 +36,7 @@
 | Severity | high: Regressed in v0.0.64-dev3 (was medium): Seen in gates 6858 and 6866 on the corpseaim branch; the reruns passed, so each hit costs a gate rerun |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
+| Deferred by the maintainer | 2026-12-09: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.61-dev1 (commit not recorded) and v0.0.64-dev3 (commit not recorded) |
 | Playtest version | unknown |
@@ -87,9 +87,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: v0.0.67-dev2: Correction to the report of 2026-11-18 (a journey session at 32 MB Fast with the engine of gate 11561): that run was not this bug.
 - 2026-11-19 01:04 +0200: seen again in v0.0.67-dev2: Seen again in an emulator session (not a gate) on the v0.0.67-dev3 line test image, 32 MB Fast, JIT, started with map balmora while a 24-core build ran: no remote control after boot (22 s); the stall examination found the game running ...
 - 2026-11-30 16:17 +0200: seen again in v0.0.71-dev1: Seen again in the v0.0.71-dev1 delivery: the smoke at 16 MB, below the game's 32 MB requirement, got no remote control after boot; the 32 MB smoke passed.
-- 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
 - 2026-12-04 23:12 +0200: seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 delivery: the boot smoke at 16 MB Fast, below the game's 32 MB requirement, got no remote control after boot, as in the v0.0.72-dev2 and dev3 deliveries; at 16 MB it now happens every time.
 - 2026-12-05 02:55 +0200: seen again in v0.0.72-dev4: Seen again in a scripted session on a MiniWind effects test build: the game ran but the remote control did not answer within 20 seconds of the boot; the same build answered after 15 seconds in the two runs before.
+- 2026-12-09: deferred by the maintainer: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -275,6 +275,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [RELEASE-LAVA-IMAGE-ALLOWLIST-38](RELEASE-LAVA-IMAGE-ALLOWLIST-38.md): Lava documentation images were listed without image-type approval
 - [RELEASE-PATCH-SIZE-33](RELEASE-PATCH-SIZE-33.md): The release preflight refuses the whitespace baseline of v0.0.33-dev1 as oversized text
 - [RELEASE-PATCH-TARGET-VERSION-39](RELEASE-PATCH-TARGET-VERSION-39.md): RC1 publication baseline lacks its target version
+- [RELEASE-PREFLIGHT-FAILWATCH-SCAN-BUSY-72](RELEASE-PREFLIGHT-FAILWATCH-SCAN-BUSY-72.md): The release pre-check stops a release when a failure watcher scan happens to run at the same moment
 - [REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72](REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72.md): The test state's screen value names the inventory or talk window under a message box instead of the box, so a test step that waits for or answers a box does not see a box raised over a window
 - [ROOM-TRACE-VISIT-GUARD-48](ROOM-TRACE-VISIT-GUARD-48.md): Long downward traces on the Hall of Processing's collision raise the trace visit guard (Cyclic or excessive collision tree)
 - [ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67](ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67.md): The release route's final preflight stops on the proof sessions of its own release image

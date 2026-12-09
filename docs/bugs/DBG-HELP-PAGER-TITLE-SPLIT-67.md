@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: first noticed, 18 November 2026. |
 | Filed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | the console pager of dbg help (engine/aga/src/aw_console.c pager_page): it ends a page at any line, so where the pages fall decides it; two new debug commands moved the breaks so that the AUDIO title stood alone at the bottom of a page |

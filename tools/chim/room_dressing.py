@@ -512,6 +512,7 @@ def fit(store, out, method, parts, rows, sdk=None, sizes=None, jobs=1, written=F
     report (written to OUT/REPORT by write_report): the method, every record's class before, per record what it
     carries and leaves."""
     import math
+    from chim.interior import PACK_BYTES
     report = {'format': FORMAT, 'method': method, 'rule': RULE, 'reserve_bytes': ROOM_MAP_RESERVE, 'records': {},
               'classes_before': {}, 'status': 'carried'}
     if sizes is None and sdk is not None:
@@ -532,7 +533,7 @@ def fit(store, out, method, parts, rows, sdk=None, sizes=None, jobs=1, written=F
                  for k in parts[name]['variants']] for name in sorted(parts)}
     tail_bytes = sum(len(r[1]) for r in trial.model_records[len(store.model_records):]) + \
         sum(len(r[1]) for r in trial.texture_records[len(store.texture_records):])
-    growth_bound = index_growth_bound(store, trial, max(1, math.ceil(tail_bytes / (64 << 20)))) if parts else 0
+    growth_bound = index_growth_bound(store, trial, max(1, math.ceil(tail_bytes / PACK_BYTES))) if parts else 0
     report['index_growth_bound_bytes'] = growth_bound
     chosen, records, status = choose(method, items_of, measured, sizes, growth_bound)
     report['records'].update(records)

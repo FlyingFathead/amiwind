@@ -1,6 +1,6 @@
 # CHIM engine: shared models, chunk placements and the ring loader
 
-_Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
+_Last updated with AmiWind v0.0.72-dev10 (8 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -286,6 +286,37 @@ requirement](../WORLD_STREAMER.md#memory-placement-requirement)):
   bytes, the largest section slice). Images up to this size are read whole;
   larger ones are streamed through it. CHIM never uses `Hunk_TempAlloc`, so
   loading does not move or evict Quake's cache (actors, sounds).
+- **Pack opens.** A file of the index's file table of `chim_open_examine_kib`
+  or more (default 1024 KiB) takes its length from the file system when it
+  opens (its header block), checked against the size the index records; the
+  open measures the length by a seek to the file's end only when the two
+  disagree. On the Fast File System that seek walks the file's whole list of
+  extension blocks, one per 36 KiB: about 1,850 block reads for a 66 MB pack,
+  on every open. `-1` keeps the seek on every open, `0` asks the file system
+  for every file of the table.
+- **Room load handles.** Four files of the file table stay open at once, one
+  handle each. While a room loads, up to `chim_room_handles` handles (default
+  12, at most 16) may be open, several to one pack: a model or texture read
+  takes the handle of its pack whose position walks the fewest extension
+  blocks to it (a handle in the same 36 KiB span or before it), never the
+  handle a streamed model holds, or one more handle of the pack. A room reads
+  its models in its record's order and each model's textures in the middle of
+  its stream; with one handle to a pack every jump back walked the pack's
+  extension blocks from its start. The extra handles close when the try ends,
+  loaded or failed (a streamed model's handle when its stream ends), and the
+  console says how many opened and the Fast RAM their opens took. An extra
+  handle opens only while the largest free Fast RAM block is at least 512 KiB
+  (its 16 KiB read buffer comes from a 32,760-byte block of the C library's
+  allocator). `4` or less keeps one handle to a file.
+- **Seeks to the same place.** The engine's C library drops its 16 KiB read
+  buffer and asks the file system on every seek, a seek to the place the
+  stream already stands at included (a streamed model's next lump, a
+  texture's pixels after its header). With `aw_seek_same 1` (the default)
+  such a seek on a stream opened for reading only is kept: the read goes on
+  from the buffer. A stream at its end, with an error or with a pushed-back
+  byte, and every other seek, go to the library as before. The console
+  states, when a scene is ready, how many seeks went to the file system and
+  how many were kept since the last one. `0` passes every seek on.
 - **Cache banks (automatic).** At start-up the free Fast RAM beyond a margin
   (2 MiB plus an eighth of all Fast RAM) is taken as one or more banks that
   survive map changes, largest free block first, each under 2 GiB

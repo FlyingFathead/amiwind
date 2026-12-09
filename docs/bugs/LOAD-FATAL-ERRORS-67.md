@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 17 November 2026, in v0.0.67-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev1 (4 releases); the last look: first noticed, 17 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (6d1f09df), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev1 (5 releases); the last look: first noticed, 17 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (6d1f09df), 4 December 2026. |
 | Filed | By someone not recorded, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | engine/aga/src/zone.c Hunk_AllocName, Cache_Alloc and Z_Malloc, and the brush map loader (model.c AW_BrushError), during any map load: a door, travel, a script, a teleport, a saved game |

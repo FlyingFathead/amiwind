@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 13 November 2026, in v0.0.66-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev2 (5 releases); the last look: first noticed, 13 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev2 (6 releases); the last look: first noticed, 13 November 2026. |
 | Filed | By the developer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | tools/build.py --check: it predicted only the stages of the reuse run's own command and never ran the unit-cache report and reuse stop of the build's first minute (build_cache.minute_one) |

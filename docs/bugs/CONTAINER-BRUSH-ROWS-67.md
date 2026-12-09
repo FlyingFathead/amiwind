@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 17 November 2026 10:00 UTC, in v0.0.65, a report |
-| Status reason | Not seen or checked since v0.0.65 (5 releases); the last look: a sighting, 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: a sighting, 17 November 2026. |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | The opening's compiled room maps (the census office's 12 containers; the Imperial Prison Ship's 46 are drawn the same way); engine aw_inventory.c focus_load |

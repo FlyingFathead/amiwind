@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 16 November 2026, in v0.0.66 |
 | Last checked | 9 November 2026, in v0.0.63, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.63 (8 releases); the last look: first noticed, 9 November 2026. Its last fix step: shipped, v0.0.69-dev8 (2aa7b52, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52), 28 November 2026. |
+| Status reason | Not seen or checked since v0.0.63 (9 releases); the last look: first noticed, 9 November 2026. Its last fix step: shipped, v0.0.69-dev8 (2aa7b52, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52), 28 November 2026. |
 | Filed | By someone not recorded, on 9 November 2026, time not recorded, in v0.0.63-dev1 |
 | Closed | Not closed |
 | Where | Movement: the player's run speed in werewolf form (engine) |

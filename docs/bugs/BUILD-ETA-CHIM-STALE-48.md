@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
 | Last checked | 23 October 2026, in v0.0.48-rc1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.48-rc1 (23 releases); the last look: first noticed, 23 October 2026. |
+| Status reason | Not seen or checked since v0.0.48-rc1 (24 releases); the last look: first noticed, 23 October 2026. |
 | Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Where | build ETA line for the chim stage (history-based estimate) |

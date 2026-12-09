@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 27 November 2026, in v0.0.69-dev5 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026, in v0.0.69-dev5, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (3 releases); the last look: first noticed, 27 November 2026. Its last fix step: shipped, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026. |
 | Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | any actor whose equipment changes in play, and actors that share one model |

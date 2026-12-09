@@ -151,11 +151,14 @@ static inline size_t AW_DiskFread(void *p,size_t size,size_t n,FILE *f)
     if(lt)AW_LoadTraceEnd(lt,(long)(got*size),f);
     return got;
 }
+/* ROOM-FIRST-LOAD-SLOW-67 (fix 3): a seek to the place a read-only stream already stands at is kept (AW_SeekKept, its
+ * one body below, out of line: one call per seek, not its test at each of the engine's fseek sites) */
+int AW_SeekKept(FILE *f,long offset,int whence);
 static inline int AW_DiskFseek(FILE *f,long offset,int whence)
 {
     double t0; int r; unsigned long lt=0;
     if(aw_loadtrace_on)lt=AW_LoadTraceBegin(AW_LT_OP_SEEK,f,0,offset);
-    AW_DISK_BEGIN(t0); r=(fseek)(f,offset,whence); AW_DISK_END(t0);
+    AW_DISK_BEGIN(t0); r=AW_SeekKept(f,offset,whence)?0:(fseek)(f,offset,whence); AW_DISK_END(t0);
     if(lt)AW_LoadTraceEnd(lt,r,f);
     return r;
 }
@@ -175,4 +178,34 @@ static inline int AW_DiskFclose(FILE *f)
 #define fread(p,s,n,f) AW_DiskFread((p),(s),(n),(f))
 #define fseek(f,o,w) AW_DiskFseek((f),(o),(w))
 #define fclose(f) AW_DiskFclose((f))
+#endif
+
+/* ROOM-FIRST-LOAD-SLOW-67 (fix 3): AW_SeekKept, 1 when AW_DiskFseek keeps a seek instead of passing it on. The C library
+ * the engine links (newlib 3.0 for AmigaOS) has a stub fstat, so its fseek never takes its in-buffer path: every fseek
+ * drops the 16 KiB buffer and asks AmigaDOS, the place the stream stands at included, and the next read fills the
+ * buffer again. A streamed model's next lump, a texture's pixels after its header, a read on from the last one all
+ * asked for the place they stood at: 1,389 of the 1,660 seeks of Akulakhan's Chamber's first load on v0.0.72-dev9.
+ * Kept only when AW_SEEK_KNOWN (the stream was opened read-only, the library knows its position without asking, __SOFF,
+ * and holds no pushed-back byte), SEEK_SET, neither end of file nor an error, and ftell is the place asked: then fseek
+ * would only have read the same bytes again. aw_seek_same 0 (aw_loadtrace.c): every seek passed on, the method up to
+ * v0.0.72-dev9. Counted: aw_seeks_kept, aw_seeks_asked. Its one body is compiled where AW_SEEK_SAME_BODY is defined
+ * (aw_loadtrace.c; a host test, with its own AW_SEEK_KNOWN), after <stdio.h>. */
+#if defined(AW_SEEK_SAME_BODY) && !defined(AW_SEEK_SAME_DONE)
+#define AW_SEEK_SAME_DONE
+#ifndef AW_SEEK_KNOWN
+#if defined(__SOFF) && defined(__SWR) && defined(__SRW)
+#define AW_SEEK_KNOWN(f)	(((f)->_flags & (__SOFF | __SWR | __SRW)) == __SOFF && !(f)->_ub._base)
+#else
+#define AW_SEEK_KNOWN(f)	0
+#endif
+#endif
+extern int aw_seek_same;
+extern unsigned long aw_seeks_asked, aw_seeks_kept;
+int AW_SeekKept(FILE *f,long offset,int whence);
+int AW_SeekKept(FILE *f,long offset,int whence)
+{
+    if(aw_seek_same && whence==SEEK_SET && AW_SEEK_KNOWN(f) && !feof(f) && !ferror(f) && ftell(f)==offset){aw_seeks_kept++;return 1;}
+    aw_seeks_asked++;
+    return 0;
+}
 #endif

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
 | Last checked | 11 October 2026 02:32 UTC, in v0.0.36-dev4, a report |
-| Status reason | Not seen or checked since v0.0.36-dev4 (35 releases); the last look: a sighting, 11 October 2026. |
+| Status reason | Not seen or checked since v0.0.36-dev4 (36 releases); the last look: a sighting, 11 October 2026. |
 | Filed | By the developer, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | CHIM unit cache (tools/chim/units.py UnitCache.put); no build preflight before the stages |

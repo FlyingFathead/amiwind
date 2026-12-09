@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
 | Last checked | 1 November 2026, in v0.0.58-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.58-dev6 (13 releases); the last look: first noticed, 1 November 2026. |
+| Status reason | Not seen or checked since v0.0.58-dev6 (14 releases); the last look: first noticed, 1 November 2026. |
 | Filed | By the developer, on 2 November 2026, time not recorded, in v0.0.59-dev4 |
 | Closed | Not closed |
 | Where | Game start with the CHIM cache off; MWScript instance table |

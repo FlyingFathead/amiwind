@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.41 (date not recorded) |
 | Last checked | 13 October 2026, in v0.0.38-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.38-dev2 (33 releases); the last look: first noticed, 13 October 2026. |
+| Status reason | Not seen or checked since v0.0.38-dev2 (34 releases); the last look: first noticed, 13 October 2026. |
 | Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
 | Closed | Not closed |
 | Where | Tel Uvirith exterior (10,1): raised walkway step and stairs to doors |

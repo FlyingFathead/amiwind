@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
 | Last checked | 7 November 2026, in v0.0.61, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.61 (10 releases); the last look: first noticed, 7 November 2026. |
+| Status reason | Not seen or checked since v0.0.61 (11 releases); the last look: first noticed, 7 November 2026. |
 | Filed | By the developer, on 7 November 2026, time not recorded, in v0.0.62-dev1 |
 | Closed | Not closed |
 | Where | Falls: the landing of the player and of NPCs and creatures (engine/aga/src/aw_move.c, aw_fall.c) |

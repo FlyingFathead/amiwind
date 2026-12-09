@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 13 November 2026, in v0.0.65 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026 05:14 UTC, in v0.0.69-dev5, a report |
-| Status reason | Seen within the last 3 releases: last seen 27 November 2026, in v0.0.69-dev5. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (3 releases); the last look: a sighting, 27 November 2026. |
 | Filed | By someone not recorded, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | Engine: the fighters' fatigue costs and speed (aw_combat.c, aw_move_rules.c, aw_actorstate.c) |

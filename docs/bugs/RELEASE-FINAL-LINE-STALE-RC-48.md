@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
 | Last checked | 24 October 2026, in v0.0.48, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.48 (23 releases); the last look: first noticed, 24 October 2026. |
+| Status reason | Not seen or checked since v0.0.48 (24 releases); the last look: first noticed, 24 October 2026. |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.49 |
 | Closed | Not closed |
 | Where | release flow: the final commit (VERSION, notes, changelog) against the release image source commit |

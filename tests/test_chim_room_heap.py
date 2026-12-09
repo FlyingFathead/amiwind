@@ -78,6 +78,10 @@ class EngineBlocks(unittest.TestCase):
         room = (SRC / 'chim/chim_room.c').read_text(encoding='utf-8')
         self.assertIn('size = ((pack.bytes + 3) & ~3L) + (long)h.count*(long)sizeof(chim_place_t) + '
                       '9L*h.count*(long)sizeof(float) +\n\t\t(long)room.models*(long)sizeof(chim_model_t *);', room)
+        # a 64-bit host aligns the placements and the model pointers within a slack that is 0 where a pointer is a
+        # float's size (the Amiga), so the count above is the block's whole size there
+        self.assertIn('\tsize += 2*ROOM_HOST_SLACK;', room)
+        self.assertIn('#define ROOM_HOST_SLACK\t\t((long)sizeof(void *) > (long)sizeof(float) ? \\\n', room)
 
 
 class RoomGrowthModel(unittest.TestCase):

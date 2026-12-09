@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 15 October 2026, in v0.0.40 |
 | Last checked | 5 October 2026, in an unknown version, a report (time not recorded) |
-| Status reason | Not seen or checked since 5 October 2026 (33 releases); the last look: first noticed, 5 October 2026. |
+| Status reason | Not seen or checked since 5 October 2026 (34 releases); the last look: first noticed, 5 October 2026. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Guard torch during night cycle |

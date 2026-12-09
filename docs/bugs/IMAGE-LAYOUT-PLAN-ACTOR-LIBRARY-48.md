@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
 | Last checked | 22 October 2026, in v0.0.48-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.48-dev2 (23 releases); the last look: first noticed, 22 October 2026. |
+| Status reason | Not seen or checked since v0.0.48-dev2 (24 releases); the last look: first noticed, 22 October 2026. |
 | Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Where | tools/payload_preflight.py check_disk_layout: DH0 plan without the installed actor library |

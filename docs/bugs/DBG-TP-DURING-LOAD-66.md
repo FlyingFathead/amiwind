@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 15 November 2026, in v0.0.66-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev2 (5 releases); the last look: first noticed, 15 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (6d1f09df), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev2 (6 releases); the last look: first noticed, 15 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (6d1f09df), 4 December 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | dbg tp (aw_teleport) and dbg scene (aw_scene) in engine/aga/src/aw_scene.c, typed while a map load is pending or the client is not yet in play |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 13 November 2026 13:04 UTC, in v0.0.66-dev1, a report |
-| Status reason | Not seen or checked since v0.0.66-dev1 (5 releases); the last look: a sighting, 13 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev1 (6 releases); the last look: a sighting, 13 November 2026. |
 | Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | Engine: the essential death message (engine/aga/src/aw_combat.c, aw_actorstate.c, aw_mwhost.c) |

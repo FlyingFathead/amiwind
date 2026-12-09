@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 20 November 2026 12:47 UTC, in v0.0.67, a report |
-| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a return, 20 November 2026. Came back 1 time; last between v0.0.61 and v0.0.67. |
+| Status reason | Not seen or checked since v0.0.67 (5 releases); the last look: a return, 20 November 2026. Came back 1 time; last between v0.0.61 and v0.0.67. |
 | Filed | By the maintainer, on 5 November 2026, time not recorded, in v0.0.61-dev1 |
 | Closed | Not closed |
 | Reopened | &bull; 20 November 2026, 12:47 UTC, version v0.0.67 |
@@ -20,7 +20,7 @@
 | Severity | medium: Regressed in v0.0.67 (was low): readable but cramped; the key help line is cut off at the bottom |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
 | Feature | Death and bodies (`death-corpses`) |
-| Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
+| Deferred by the maintainer | 2026-12-09: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.61 (commit not recorded) and v0.0.67 (commit not recorded) |
 | Playtest version | v0.0.61-dev1 |
@@ -54,7 +54,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-05: reported in v0.0.61-dev1
 - 2026-11-20T12:47Z: came back in v0.0.67 (fixed in v0.0.61 before): Seen again in the v0.0.67 release: the container window's Take All and Close buttons have too little room above and below them; the room to their sides is right.
-- 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
+- 2026-12-09: deferred by the maintainer: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

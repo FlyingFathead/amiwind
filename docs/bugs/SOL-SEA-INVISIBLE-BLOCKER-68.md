@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 24 November 2026, in v0.0.68, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68 (3 releases); the last look: first noticed, 24 November 2026. Its last fix step: shipped, v0.0.69-dev7 (e7a15c7, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.68 (4 releases); the last look: first noticed, 24 November 2026. Its last fix step: shipped, v0.0.69-dev7 (e7a15c7, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7), 5 December 2026. |
 | Filed | By the developer, on 24 November 2026, time not recorded, in v0.0.68 |
 | Closed | Not closed |
 | Where | Solstheim's eastern waters, cell (-19, 17), on the way across the open sea from Khuul |

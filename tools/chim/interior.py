@@ -41,7 +41,16 @@ from chim.room_records import (FLAGS_AT, FORMAT_VERSION, ROOM_BLOCK, ROOM_KIND, 
 from map_files import ROOM_KEY  # noqa: E402
 
 STORE = 'chimi'
-PACK_BYTES = 64 << 20                        # a pack is closed past this size (classic FFS: files well under 1 GiB)
+# A pack is closed at a room's start once it holds PACK_BYTES (ROOM-FIRST-LOAD-SLOW-67). On the Fast File System a seek
+# walks the file's extension blocks, one for every 36 KiB, forward from where the handle stands or from the file's start
+# when it goes back: in packs of 64 MiB (66-71 MB as built up to v0.0.72-dev10) a room load's seek walked up to about
+# 1,970 blocks, in packs of 8 MiB at most about 230 plus one room's own bytes (the v0.0.72-dev9 store re-cut so: 55
+# packs instead of 10). The engine keeps at most ENGINE_PATHS_KEPT pack paths for one store index (chim_local.h
+# CHIM_PATH_KEPT: chim_world.c CompactRow keeps every path not of the outdoor frames' form, and refuses the index past
+# that count); Store.write refuses more packs. A test keeps the copy equal to the engine's, so this module's key never
+# reads the engine header.
+PACK_BYTES = 8 << 20
+ENGINE_PATHS_KEPT = 64
 SCALE = 0.25
 
 
@@ -1043,8 +1052,13 @@ class Store:
                       'light_tints': {str(t): n for t, n in sorted(Counter(room.get('tints', {}).values()).items())}}
 
     def write(self, out):
-        """Write OUT/chimi/: the index and the packs."""
+        """Write OUT/chimi/: the index and the packs (refused, before anything is written, past the pack paths the
+        engine keeps for an index)."""
         self.close_pack()
+        if len(self.packs) > ENGINE_PATHS_KEPT:
+            raise ValueError('Interior store: %d packs, past the %d pack paths the engine keeps for a store index '
+                             '(CHIM_PATH_KEPT in chim_local.h): a larger PACK_BYTES or a larger engine limit'
+                             % (len(self.packs), ENGINE_PATHS_KEPT))
         root = Path(out) / STORE
         root.mkdir(parents=True, exist_ok=True)
         files, at = [], {}

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 23 November 2026, in v0.0.68-dev8, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev8 (3 releases); the last look: first noticed, 23 November 2026. Its last fix step: shipped, v0.0.68-dev9 (32bffc952, build 2026_11_23_v0.0.68-dev9_full-v0.0.68-dev9_32bffc9), 23 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev8 (4 releases); the last look: first noticed, 23 November 2026. Its last fix step: shipped, v0.0.68-dev9 (32bffc952, build 2026_11_23_v0.0.68-dev9_full-v0.0.68-dev9_32bffc9), 23 November 2026. |
 | Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
 | Closed | Not closed |
 | Where | the image step's effect links (the hide rows of the outdoor placements a script can switch off) for the stores of frames of Solstheim and Mournhold; the engine's hide by reference |

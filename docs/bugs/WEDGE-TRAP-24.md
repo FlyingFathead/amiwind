@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 3 October 2026, in v0.0.27 |
 | Last checked | 30 September 2026, in v0.0.24-rc1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.24-rc1 (47 releases); the last look: first noticed, 30 September 2026. |
+| Status reason | Not seen or checked since v0.0.24-rc1 (48 releases); the last look: first noticed, 30 September 2026. |
 | Filed | By the maintainer, on 17 November 2026, time not recorded, in v0.0.66 |
 | Closed | Not closed |
 | Where | Seyda Neen: wedge1 at -225,348,131 |

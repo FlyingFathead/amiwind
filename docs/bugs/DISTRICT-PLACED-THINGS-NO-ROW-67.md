@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. Its last fix step: shipped, v0.0.67-dev3 (a375b13f, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13), 19 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: first noticed, 18 November 2026. Its last fix step: shipped, v0.0.67-dev3 (a375b13f, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13), 19 November 2026. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | Mournhold: Godsreach, the Great Bazaar, Plaza Brindisi Dorom, the Royal Palace courtyard and the Temple courtyard; the focus table, the areas' levelled creatures and the placed item list (`tools/prepare_focus.py`, `tools/actor_stats.py`, `tools/prepare_item_models.py`) |

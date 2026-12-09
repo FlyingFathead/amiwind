@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.72-dev10 (8 December 2026)._
+_Last updated with AmiWind v0.0.72 (9 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.72: On The Roadmap Again, 9 December 2026](#v0072-on-the-roadmap-again-9-december-2026)
 - [v0.0.72-dev10: tenth snapshot of v0.0.72, 8 December 2026](#v0072-dev10-tenth-snapshot-of-v0072-8-december-2026)
 - [v0.0.72-dev9: ninth snapshot of v0.0.72, 8 December 2026](#v0072-dev9-ninth-snapshot-of-v0072-8-december-2026)
 - [v0.0.72-dev8: eighth snapshot of v0.0.72, 8 December 2026](#v0072-dev8-eighth-snapshot-of-v0072-8-december-2026)
@@ -256,6 +257,113 @@ _Last updated with AmiWind v0.0.72-dev10 (8 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.72: On The Roadmap Again, 9 December 2026
+
+v0.0.72 is made from the tenth development snapshot with faster first loads of large rooms, the bug register brought up
+to date, the version and its documents on top ([release notes](releases/notes/RELEASE-v0.0.72.md)). The release image is
+built with the verified parts of earlier builds reused: the stages of the v0.0.72-dev10 build whose inputs did not
+change are reused, every reused file checked against its recorded SHA-256, and the engine, the image and the two stages
+the release's own changes touch are built again; it is not built from an empty workspace. The version is titled On The
+Roadmap Again. It carries every snapshot of the line, each with its own notes:
+[dev1](releases/notes/RELEASE-v0.0.72-dev1.md), [dev2](releases/notes/RELEASE-v0.0.72-dev2.md),
+[dev3](releases/notes/RELEASE-v0.0.72-dev3.md), [dev4](releases/notes/RELEASE-v0.0.72-dev4.md),
+[dev5](releases/notes/RELEASE-v0.0.72-dev5.md), [dev6](releases/notes/RELEASE-v0.0.72-dev6.md),
+[dev7](releases/notes/RELEASE-v0.0.72-dev7.md), [dev8](releases/notes/RELEASE-v0.0.72-dev8.md),
+[dev9](releases/notes/RELEASE-v0.0.72-dev9.md) and [dev10](releases/notes/RELEASE-v0.0.72-dev10.md). It runs on CHIM
+Engine v0.2.2 and needs 32 MB of Fast RAM; emulator presets `AmiWind-v0.0.72-FS-UAE.fs-uae` and
+`AmiWind-v0.0.72-WinUAE.uae`. The version adds no new space: every room of the three game files stays in the game (1,134
+of 1,134 of Morrowind, 96 of 96 of Tribunal, 98 of 98 of Bloodmoon), and the build carries more of what the original
+places in them. Lava's harm and god mode, the class choice, the held light, Levitate, Restore Health and Water Walking,
+the Bound Dagger, Detect Animal, the end of the main quest's fixes and Akulakhan seen from the ledge were seen working
+in play or in scripted sessions; the rest is fixed in the source, covered by tests and the gates of its commits, and the
+[bug tracker](BUGS.md) keeps its entries open until they are seen in play.
+
+**New**
+
+- Magic: each spell's look follows its effect again (dev8; ENGINE-FLOAT-INT-STORE-CLOBBER-72). The Bound spells give
+  their weapon or armour to the player and their item to any person or creature that casts them (dev9;
+  MAGIC-BOUND-ITEMS-NOT-GIVEN-72); Detect Animal, Detect Key and Detect Enchantment mark the local map and Night Eye
+  brightens the view (dev9; NIGHT-EYE-DETECT-NO-EFFECT-71); Spell Absorption, Dispel, Swift Swim, Paralyze, the Absorb
+  effects' gain for their caster and the elemental shields act (dev9); a Shield lowers the blows its bearer takes
+  (dev8; COMBAT-SHIELD-EFFECT-NO-ARMOR-61); Calm, Frenzy, Demoralize, Rally and Turn Undead change Fight and Flee and a
+  Charm counts in the disposition (dev8); a diseased blow passes its disease on (dev9). A table of all 143 magic effects:
+  works 3, in the engine but not checked in play 80, partial 46, missing 14 ([magic
+  effects](MAGIC_EFFECTS.md#every-effect)).
+- Movement: the player's jump, air movement, fall and Levitate follow the original's rules (dev6; `aw_jump_rules 0` for
+  the earlier jump; `dbg jump`, dev8).
+- The end of the main quest: striking down Dagoth Ur's first form no longer stops the game, a reset in play no longer
+  carries the last game's place, and the Heart of Lorkhan stays out of the fight (dev5; CRASH-BMODEL-NO-EDGES-CAVERN-72,
+  DAGOTH-UR-CAVERN-VANISHES-72, HEART-SWINGS-AFTER-DAGOTH-DEAD-72). Dead bodies fall, the Ring of Azura spins, Akulakhan
+  and the rope bridge are cut into parts for the collapse, the Heart has its own rate and death spin, the way out
+  through the turning spheres is open, a worn item's script runs once, and a gain past the script queue starts its
+  carried script (dev6 to dev8). Akulakhan is drawn from the ledge (dev7; CHAMBER-FOG-HIDES-AKULAKHAN-72) and his
+  chamber keeps its dark red, in that chamber only (dev6, dev7; HEART-CHAMBER-COLOURS-TURN-BROWN-72,
+  RED-TINT-FLOOR-ALL-ROOMS-72). `dbg aw nerevarine` starts a level 30 character at the door of the first chamber (dev6).
+- Rooms and loading: a room load takes a large pack's length from the file system, reads its packs through more
+  handles of its own and skips a seek to where the handle already stands (`chim_open_examine_kib` 1024,
+  `chim_room_handles` 12, `aw_seek_same` 1 by default; -1, 4 and 0 give the methods before). Measured on a test build,
+  at 32 MB of Fast RAM, from Seyda Neen, with the three fixes off and then on in the same build: Akulakhan's Chamber 43.4
+  s to 17.6 s, the Ashunartes Shrine 27.0 s to 6.3 s, Tel Uvirith's Tower Dungeon 18.5 s to 12.5 s, with the same
+  content loaded (ROOM-FIRST-LOAD-SLOW-67). The interior store's packs close at 8 MiB instead of 64 MiB, so a seek
+  inside a pack walks fewer extension blocks: on two test builds with the three fixes on in both, two pairs of runs, the
+  room's read time fell to about a third and the first load went from 19.3-23.1 s to 8.4-10.0 s in Akulakhan's Chamber,
+  7.9-8.4 s to 4.0-6.8 s in the Ashunartes Shrine and 4.2-10.1 s to 2.5-2.6 s in Tel Uvirith's Tower Dungeon, with the
+  same content loaded and the same Fast RAM free; read together, the two sets of runs take the chamber from about 43 s
+  with neither change to about 8-10 s with both (no single pair of runs measured that whole step), the times varying
+  with the emulator's speed. Arriving in a town no longer stalls (dev1), and
+  an area corner is crossed without a read in the crossing frame (dev5; CHIM-CROSSING-SLUGGISH-43). The rooms carry their
+  small decorations, 5,224 in 491 rooms and 79 in the prison ship's hold (dev2, dev3); Uvirith's Grave every stage of
+  the stronghold, Seyda Neen its lanterns and signs (dev2); nine room actors their rows (dev5;
+  ROOM-ACTORS-NO-ROW-72); and 268 room maps their placed items in place (dev8; ROOM-SHIFT-ACTOR-ANCHOR-72). Every open
+  window holds the world behind it (dev2; LOOT-WINDOW-GAME-NOT-PAUSED-72).
+- Effects: the original's five effect kinds, waterfall mist, water spray, steam, smoke and bubbles, are drawn where the
+  original places them (dev5; EFFECT-ACTIVATORS-NOT-DRAWN-72); smoke puffs are see-through in their emitter's colour and
+  the mist, censers and steam of kept statics and lights are drawn (dev8); the ash mires' bubbles, the ritual parts,
+  the Sotha Sil lights' sparks, the lava sparks and the lava river steam's sparks move as the original's particles, chosen
+  apart from the steam, smoke and mist (dev9, dev10; OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72); Mournhold's district chimneys
+  smoke (dev9); Sotha Sil's hot oil pools drift in layers (dev3). Per-area palette sets are read, both still the shared
+  palette (dev7; [the area palette study](PALETTE_PER_AREA.md)).
+- People and bodies: a person's head is drawn as one rigid piece (dev8; NPC-FACE-POINTS-WOBBLE-IN-IDLE-72;
+  `aw_rigidhead`); a looted body loses what was taken from it, by the body method 2 (dev1, dev2;
+  CORPSE-CLOTHES-NOT-UPDATED-62); a weapon, shield or light no longer carried leaves the hand (dev1); an equipped light is
+  held in the left hand (dev1; HELD-LIGHT-NOT-IN-HAND-65); the first-person arms are kept through map changes and a
+  speaker turns to face the player (dev3); the guar family takes the reduction methods picked from the gallery (dev5).
+- Character creation offers the original's class choice, with the officer's questions read from the game's own
+  Morrowind.ini (dev1, dev2; CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71). A save keeps more: no fixed tables of change
+  entries, and moved objects keep their place (dev1; SAVE-CHANGE-ENTRIES-FIXED-TABLES-72). The item information box
+  follows the original's tooltip, and one action rule serves every inventory item (dev5; INVENTORY-ITEM-INFO-67).
+  `dbg vanish` makes the player unseen for clean shots (dev5).
+
+**Builder and tools**
+
+- Building the game needs far less memory: the outdoor world stage keeps one frame at a time, and every build checks its
+  memory in its first minute from the newest measurements (dev1, dev7; BUILD-TESTER-32GB-OOM-67,
+  BUILD-MEMNEED-STALE-HISTORY-72).
+- Build units are keyed by the data each one reads (dev2, dev3, dev8; BUILD-UNIT-KEYS-REACH-64); faster stair units,
+  actor ground check, guard torches and reuse hashing, and an actor library that starts once the census has passed (dev5,
+  dev7).
+- Every placed object of the three game files is counted against the build with a reason for each one left out (dev2 to
+  dev8; [world object parity](performance/WORLD_PARITY.md)).
+- Actor models: an outer hull check after each stage that makes them, a gallery stage for the reduction methods, and a
+  stop on the cliff racer's whole model in every frame of its table (dev3, dev6;
+  LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72).
+- The bug register shows each entry's status and since when, and every entry names the part of the game it belongs to
+  (dev7).
+- Against the v0.0.72-dev10 build and with that build's settings, four of 55 stages rebuild for the release: the engine,
+  the image, the CHIM interiors (the 8 MiB packs) and the actors' ground contact stage, whose key reads the same interior store code.
+
+**Known**
+
+- The character and creature models are today's and do not pass the model shape check; they ship as an exception by the
+  maintainer's decision (ACTOR-BAKE-GATE-WARN-ONLY-72, MESH-REDUCTION-SEAMS-62). The character bake can drop a head's
+  minimum share without a message (NPC-HEAD-FLOOR-DROPPED-SILENTLY-72), and a flat dark panel stands beside an Imperial
+  woman's ear in the model gallery (NPC-FLAT-PANEL-BESIDE-HEAD-72).
+- The opening journey test now and then counts an autosave held by a fight on arrival as a failure: a fault of the
+  test, not of the game (JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72).
+- The open items are listed with their entries in the [release
+  notes](releases/notes/RELEASE-v0.0.72.md#known-in-this-build), and the Known lists of the snapshots stand, except
+  what is fixed above.
 
 ## v0.0.72-dev10: tenth snapshot of v0.0.72, 8 December 2026
 

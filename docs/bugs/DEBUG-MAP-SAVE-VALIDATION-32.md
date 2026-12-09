@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
 | Last checked | 7 November 2026 01:39 UTC, in v0.0.61, a report |
-| Status reason | Not seen or checked since v0.0.61 (10 releases); the last look: a sighting, 7 November 2026. |
+| Status reason | Not seen or checked since v0.0.61 (11 releases); the last look: a sighting, 7 November 2026. |
 | Filed | By the developer, on 8 October 2026, time not recorded, in v0.0.32 |
 | Closed | Not closed |
 | Where | Autosave after debug map load of open-world maps (aw_save.c) |

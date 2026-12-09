@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
 | Last checked | 30 October 2026 06:18 UTC, in v0.0.57-dev1, a report |
-| Status reason | Not seen or checked since v0.0.57-dev1 (14 releases); the last look: a sighting, 30 October 2026. |
+| Status reason | Not seen or checked since v0.0.57-dev1 (15 releases); the last look: a sighting, 30 October 2026. |
 | Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | Image step exterior sky pass: shared sky installed only with legacy exteriors |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
 | Last checked | 1 November 2026, in v0.0.58-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.58-dev3 (13 releases); the last look: first noticed, 1 November 2026. |
+| Status reason | Not seen or checked since v0.0.58-dev3 (14 releases); the last look: first noticed, 1 November 2026. |
 | Filed | By the maintainer, on 1 November 2026, time not recorded, in v0.0.58 |
 | Closed | Not closed |
 | Where | Census and Excise Office back room: table furn_com_rm_table_04, reference 119574 (map census) |

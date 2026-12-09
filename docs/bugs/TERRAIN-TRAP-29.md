@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 October 2026, in v0.0.47 |
 | Last checked | 19 October 2026 12:01 UTC, in v0.0.44-dev1, a report |
-| Status reason | Not seen or checked since v0.0.44-dev1 (27 releases); the last look: a sighting, 19 October 2026. |
+| Status reason | Not seen or checked since v0.0.44-dev1 (28 releases); the last look: a sighting, 19 October 2026. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | exterior rocks beside structures near global -21794,-17467,545 |

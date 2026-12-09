@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026 22:34 UTC, in v0.0.68-dev4, a report |
-| Status reason | Not seen or checked since v0.0.68-dev4 (3 releases); the last look: a sighting, 21 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev4 (4 releases); the last look: a sighting, 21 November 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64 |
 | Closed | Not closed |
 | Where | tools/chim/build.py prepare_areas_parallel (the CHIM world areas, 24 workers) |

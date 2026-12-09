@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 October 2026, in v0.0.54 |
 | Last checked | 25 October 2026, in v0.0.51, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.51 (20 releases); the last look: first noticed, 25 October 2026. |
+| Status reason | Not seen or checked since v0.0.51 (21 releases); the last look: first noticed, 25 October 2026. |
 | Filed | By the maintainer, on 25 October 2026, time not recorded, in v0.0.51 |
 | Closed | Not closed |
 | Where | tools/prepare_world_ui.py (weather stops: sky, fog only); the exterior light in the engine |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 October 2026, in v0.0.55 |
 | Last checked | 26 October 2026, in v0.0.52-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.52-dev1 (19 releases); the last look: first noticed, 26 October 2026. |
+| Status reason | Not seen or checked since v0.0.52-dev1 (20 releases); the last look: first noticed, 26 October 2026. |
 | Filed | By a build check, on 26 October 2026, time not recorded, in v0.0.52 |
 | Closed | Not closed |
 | Where | tools/build_cache.py stage keys (function-level units); tools/chim_room_batches.py residents |

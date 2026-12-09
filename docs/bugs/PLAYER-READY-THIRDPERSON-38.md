@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 17 October 2026, in v0.0.42 |
 | Last checked | 13 October 2026, in v0.0.39-rc1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.39-rc1 (32 releases); the last look: a sighting, 13 October 2026. |
+| Status reason | Not seen or checked since v0.0.39-rc1 (33 releases); the last look: a sighting, 13 October 2026. |
 | Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
 | Closed | Not closed |
 | Where | Third-person player body and equipment |

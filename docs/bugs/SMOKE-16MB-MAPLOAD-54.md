@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
 | Last checked | 28 October 2026, in v0.0.54-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.54-dev2 (17 releases); the last look: first noticed, 28 October 2026. |
+| Status reason | Not seen or checked since v0.0.54-dev2 (18 releases); the last look: first noticed, 28 October 2026. |
 | Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
 | Closed | Not closed |
 | Where | FS-UAE boot smoke, JIT, 16 MB Fast RAM: dbg tp -21800 -12300 after boot |

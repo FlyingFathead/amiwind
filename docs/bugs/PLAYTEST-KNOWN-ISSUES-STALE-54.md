@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
 | Last checked | 28 October 2026, in v0.0.54, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.54 (17 releases); the last look: first noticed, 28 October 2026. |
+| Status reason | Not seen or checked since v0.0.54 (18 releases); the last look: first noticed, 28 October 2026. |
 | Filed | By someone not recorded, on 28 October 2026, time not recorded, in v0.0.55-dev1 |
 | Closed | Not closed |
 | Where | the playtest package's KNOWN-ISSUES.md (the packaging step) |
@@ -112,6 +112,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [PKG-STALE-RUNTIME-32](PKG-STALE-RUNTIME-32.md): The sealed v0.0.31 playtest contains a stale launcher preset folder
 - PREFLIGHT-DISK-FIGURE-53 (no report page): The release preflight does not check the shipped disk figure, so the final commit failed its gate on it (gate 4078)
 - PREFLIGHT-PERSISTING-PARSE-53 (no report page): The release preflight counted only persisting bugs whose line ended in NOT SCHEDULED, so lapsed deferrals printed 0 bugs and half a list
+- [PROGRESS-NEWEST-BUILD-TIE-WRONG-72](PROGRESS-NEWEST-BUILD-TIE-WRONG-72.md): The CHIM progress page names an older development build as the newest ingested one when several builds reuse the same world
 - [PROGRESS-SNAPSHOT-TAKES-RAW-RUN-DATA-68](PROGRESS-SNAPSHOT-TAKES-RAW-RUN-DATA-68.md): The public progress snapshot accepts a build's raw tracker data without readiness counts and writes rooms 0 of 0 and no build history
 - [PUBLIC-REFERENCE-SCREENSHOT-40](PUBLIC-REFERENCE-SCREENSHOT-40.md): Original-game reference screenshot included in the public source list
 - [README-STATUS-STALE-SCATTERED-68](README-STATUS-STALE-SCATTERED-68.md): The main page's status section is stuck at the previous release and several of its claims no longer match the bug tracker

@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 28 November 2026 15:52 UTC, in v0.0.68, a report |
-| Status reason | Not seen or checked since v0.0.68 (3 releases); the last look: a sighting, 28 November 2026. Its last fix step: shipped, v0.0.66-dev2 (3988c6e4, build 2026_11_14_v0.0.66-dev2_full), 15 November 2026. Came back 1 time; last between v0.0.48-dev2 and v0.0.62. |
+| Status reason | Not seen or checked since v0.0.68 (4 releases); the last look: a sighting, 28 November 2026. Its last fix step: shipped, v0.0.66-dev2 (3988c6e4, build 2026_11_14_v0.0.66-dev2_full), 15 November 2026. Came back 1 time; last between v0.0.48-dev2 and v0.0.62. |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Reopened | &bull; 8 November 2026, time not recorded, version v0.0.62 |
@@ -30,7 +30,7 @@
 | Severity | high: Regressed in v0.0.62 (was medium): two minutes of every image step; the project rule is every core busy |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
+| Deferred by the maintainer | 2026-12-09: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.48-dev2 (commit not recorded) and v0.0.62 (commit not recorded) |
 | Playtest version | 2026_10_22_v0.0.48-dev2_miniwind-balmora-rooms-bsp_1336ba94 |
@@ -78,7 +78,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-09: fixed in source: a gated commit, v0.0.63 (dc440813, branch v0.0.63-speed); tools/player_view_schedule.py: one flow, each torch body after its own body, the fitting tries of a body as units over idle workers; tests/test_player_view_schedule.py: on the v0.0.62 release build's unit times the stage falls from 95 to about 44 minutes once the fitted tries are known
 - 2026-11-15: shipped: the v0.0.66-dev2 release build, v0.0.66-dev2 (3988c6e4, build 2026_11_14_v0.0.66-dev2_full); the delivered dev2 build holds the commit: a numbered build carries the fix
 - 2026-11-28 17:52 +0200: seen again in v0.0.68: Seen again after the fix: in the v0.0.68 from-scratch build the player view stage baked the player bodies in 3 h 37 min at 6.9 of 24 cores, and in a v0.0.68-dev4 test build in 2 h 44 min at 9.1 cores, longer than the 95 minutes of the ...
-- 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
+- 2026-12-09: deferred by the maintainer: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

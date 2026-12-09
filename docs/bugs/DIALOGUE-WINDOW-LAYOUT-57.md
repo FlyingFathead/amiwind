@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 23 November 2026 20:14 UTC, in v0.0.68-dev11, a report |
-| Status reason | Not seen or checked since v0.0.68-dev11 (3 releases); the last look: a sighting, 23 November 2026. Its last fix step: shipped, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c), 24 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev11 (4 releases); the last look: a sighting, 23 November 2026. Its last fix step: shipped, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c), 24 November 2026. |
 | Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.57 |
 | Closed | Not closed |
 | Where | engine/aga/src/aw_dialwin.c (DIALOGUE-57 step 3 window) |

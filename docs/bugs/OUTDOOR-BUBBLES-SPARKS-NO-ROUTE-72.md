@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 8 December 2026, in v0.0.72-dev9 |
 | Last checked | 8 December 2026 14:31 UTC, in v0.0.72-dev9, a report |
-| Status reason | Fixed in source in v0.0.72-dev10 (f742f7bbb, after v0.0.72-dev9), 8 December 2026; not in a release yet. Came back 1 time; last between v0.0.72-dev9 and v0.0.72-dev9. |
+| Status reason | The fix shipped in v0.0.72-dev10 (3fc6217e9, build 2026_12_08_v0.0.72-dev10_full-v0.0.72-dev10_3fc6217), 8 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.72-dev9 and v0.0.72-dev9. |
 | Filed | By a worker, on 7 December 2026 at 18:13 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Reopened | &bull; 8 December 2026, 14:31 UTC, version v0.0.72-dev9 |
@@ -39,6 +39,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.72-dev10 (f742f7bbb, after v0.0.72-dev9) | 2026-12-08 | gate 17163 (tests/aga_efx_test.c thrown_apart, tests/test_effect_kinds.py ThrownApart) and a replay of the engine row choice over 4,165,248 views of the rooms and outdoor cells of the v0.0.72-dev8 and v0.0.72-dev9 builds and a test build with the lava river steam sparks | The lava sparks and the Sotha Sil lights sparks are chosen apart from the steam, smoke and mist rows (277bc8a18, aw_efx_apart 1): every other row is chosen, emits and is budgeted exactly as in a view without them. In the replay 0 rows are pushed out of the 16 nearest and 0 other rows get fewer sprites; the steam of the Dome of Serlyn, which had no sprite in 38.7 % of its views with the sparks among the 16, keeps its sprites, and no spark row of the v0.0.72-dev9 data loses one. Not yet built or seen in play. |
+| shipped | the v0.0.72-dev10 snapshot build | v0.0.72-dev10 (3fc6217e9, build 2026_12_08_v0.0.72-dev10_full-v0.0.72-dev10_3fc6217) | 2026-12-08 22:21 +0200 | the delivered build's commit 3fc6217e9 holds the fix commit f742f7bbb (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -65,6 +66,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-08 13:37 +0200: Before the regression: shipped, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4) (the v0.0.72-dev9 snapshot build; the delivered build's commit 31b8eb483 holds the fix commits ea7e90a36, c9fcc860f ...
 - 2026-12-08 16:31 +0200: seen again in v0.0.72-dev9: Found in v0.0.72-dev9 by replaying how the engine picks the effect rows of a frame (not yet seen in play).
 - 2026-12-08 16:31 +0200: v0.0.72-dev9: Came back in v0.0.72-dev9 after its fix (v0.0.72-dev9, closed internally) did not hold: Found in v0.0.72-dev9 by replaying how the engine picks the effect rows of a frame (not yet seen in play).
+- 2026-12-08 22:21 +0200: shipped: the v0.0.72-dev10 snapshot build, v0.0.72-dev10 (3fc6217e9, build 2026_12_08_v0.0.72-dev10_full-v0.0.72-dev10_3fc6217); the delivered build's commit 3fc6217e9 holds the fix commit f742f7bbb (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-08T14:31Z: came back in v0.0.72-dev9 (closed internally in v0.0.72-dev9 before): Found in v0.0.72-dev9 by replaying how the engine picks the effect rows of a frame (not yet seen in play).
 
 <!-- END GENERATED TIMELINE -->

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
 | Last checked | 24 October 2026 01:12 UTC, in v0.0.48-rc1, a report |
-| Status reason | Not seen or checked since v0.0.48-rc1 (23 releases); the last look: a sighting, 24 October 2026. |
+| Status reason | Not seen or checked since v0.0.48-rc1 (24 releases); the last look: a sighting, 24 October 2026. |
 | Filed | By the maintainer, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | Image step (tools/build_aga.py image/finalize_image) and stages without unit caches |

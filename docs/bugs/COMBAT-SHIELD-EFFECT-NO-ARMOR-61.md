@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 6 November 2026, in v0.0.61-dev1 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026 05:01 UTC, in v0.0.69-dev5, a report |
-| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (3 releases); the last look: a sighting, 27 November 2026. Its last fix step: shipped, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026. |
 | Filed | By someone not recorded, on 7 November 2026, time not recorded, in v0.0.61 |
 | Closed | Not closed |
 | Where | Combat: the player hit in melee while a Shield spell or enchantment is active |

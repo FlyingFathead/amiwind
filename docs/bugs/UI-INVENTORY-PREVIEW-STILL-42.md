@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 20 October 2026, in v0.0.45 |
 | Last checked | 17 October 2026, in v0.0.42-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.42-dev1 (29 releases); the last look: first noticed, 17 October 2026. |
+| Status reason | Not seen or checked since v0.0.42-dev1 (30 releases); the last look: first noticed, 17 October 2026. |
 | Filed | By the maintainer, on 17 October 2026, time not recorded, in v0.0.42-dev1 |
 | Closed | Not closed |
 | Where | Inventory character preview (aw_worldui.c, aw_head.c AW_InventoryPreviewDraw) |

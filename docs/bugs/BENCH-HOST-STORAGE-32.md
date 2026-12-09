@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.36 (date not recorded) |
 | Last checked | 8 October 2026, in v0.0.33-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.33-dev (38 releases); the last look: first noticed, 8 October 2026. |
+| Status reason | Not seen or checked since v0.0.33-dev (39 releases); the last look: first noticed, 8 October 2026. |
 | Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | Emulator disk timings with hard files in a Windows folder |

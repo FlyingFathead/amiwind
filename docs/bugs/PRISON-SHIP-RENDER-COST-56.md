@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
 | Last checked | 13 November 2026 01:45 UTC, in v0.0.65, a report |
-| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: a sighting, 13 November 2026. |
+| Status reason | Not seen or checked since v0.0.65 (7 releases); the last look: a sighting, 13 November 2026. |
 | Filed | By the maintainer, on 30 October 2026, time not recorded, in v0.0.56 |
 | Closed | Not closed |
 | Where | The opening: the prison ship's hold |

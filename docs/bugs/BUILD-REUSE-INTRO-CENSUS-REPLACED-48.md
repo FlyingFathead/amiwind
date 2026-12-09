@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 10 November 2026 22:59 UTC, in v0.0.64-dev4, a report |
-| Status reason | Not seen or checked since v0.0.64-dev4 (7 releases); the last look: a sighting, 10 November 2026. |
+| Status reason | Not seen or checked since v0.0.64-dev4 (8 releases); the last look: a sighting, 10 November 2026. |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Where | tools/build_cache.py reuse plan; stages intro, census, balmora-interiors |

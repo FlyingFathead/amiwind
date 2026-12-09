@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 23 November 2026, in v0.0.68-dev11, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev11 (3 releases); the last look: first noticed, 23 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev11 (4 releases); the last look: first noticed, 23 November 2026. |
 | Filed | By someone not recorded, on 24 November 2026, time not recorded, in v0.0.68-dev12 |
 | Closed | Not closed |
 | Where | the build cache (tools/file_cache.py) |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 24 November 2026, in v0.0.68, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68 (3 releases); the last look: first noticed, 24 November 2026. |
+| Status reason | Not seen or checked since v0.0.68 (4 releases); the last look: first noticed, 24 November 2026. |
 | Filed | By a build check, on 24 November 2026, time not recorded, in v0.0.68 |
 | Closed | Not closed |
 | Where | the builder's image step (the door check) |

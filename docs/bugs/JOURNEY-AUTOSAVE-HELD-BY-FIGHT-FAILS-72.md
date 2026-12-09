@@ -1,12 +1,21 @@
 # JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72: The opening journey test fails its autosave check when a fight on arrival in Seyda Neen holds the autosave
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.72-dev8 at 2026-12-08 05:30 +0200: Seen again in the v0.0.72-dev8 delivery: a small slaughterfish resumed its fight on arrival in Seyda Neen, the autosave was held while it lasted and written at later map changes, and the journey test counted the held save as a failure.
+- Reported with v0.0.72-dev10 at 2026-12-08 22:16 +0200: In the v0.0.72-dev10 test run of the opening, no autosave was written when the player left the census office: a small slaughterfish attacked right after the release and the autosave waited for the fight to end. Later autosaves were written. The v0.0.72-dev7 to dev9 runs did not meet the fish at that moment and passed.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 6 December 2026, in v0.0.72-dev6 |
-| Last checked | 8 December 2026 03:30 UTC, in v0.0.72-dev8, a report |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev8. |
+| Last checked | 8 December 2026 20:16 UTC, in v0.0.72-dev10, a report |
+| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev10. |
 | Filed | By a build check, on 6 December 2026, time not recorded, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | The automated opening journey test (the census office exit into Seyda Neen); found on a v0.0.72-dev6 delivery |
@@ -38,13 +47,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-06 | v0.0.72-dev7 | filed | - | - | - | - | a build check | - |
 | 2026-12-06 | v0.0.72-dev6 | noticed | 2026_12_06_v0.0.72-dev6_full-v0.0.72-dev6-try2_03147db | - | - | - | test | - |
 | 2026-12-08 05:30 +0200 | v0.0.72-dev8 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev8 delivery: a small slaughterfish resumed its fight on arrival in Seyda Neen, the autosave was held while it lasted and written at later map changes, and the journey test counted the held save as a failure. |
+| 2026-12-08 22:16 +0200 | v0.0.72-dev10 | seen again | 2026_12_08_v0.0.72-dev10_full-v0.0.72-dev10_3fc6217 | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | - | - | build | In the v0.0.72-dev10 test run of the opening, no autosave was written when the player left the census office: a small slaughterfish attacked right after the release and the autosave waited for the fight to end. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-06: reported in v0.0.72-dev6
 - 2026-12-08 05:30 +0200: seen again in v0.0.72-dev8: Seen again in the v0.0.72-dev8 delivery: a small slaughterfish resumed its fight on arrival in Seyda Neen, the autosave was held while it lasted and written at later map changes, and the journey test counted the held save as a failure.
+- 2026-12-08 22:16 +0200: seen again in v0.0.72-dev10: In the v0.0.72-dev10 test run of the opening, no autosave was written when the player left the census office: a small slaughterfish attacked right after the release and the autosave waited for the fight to end.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -168,6 +188,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [RELEASE-LAVA-IMAGE-ALLOWLIST-38](RELEASE-LAVA-IMAGE-ALLOWLIST-38.md): Lava documentation images were listed without image-type approval
 - [RELEASE-PATCH-SIZE-33](RELEASE-PATCH-SIZE-33.md): The release preflight refuses the whitespace baseline of v0.0.33-dev1 as oversized text
 - [RELEASE-PATCH-TARGET-VERSION-39](RELEASE-PATCH-TARGET-VERSION-39.md): RC1 publication baseline lacks its target version
+- [RELEASE-PREFLIGHT-FAILWATCH-SCAN-BUSY-72](RELEASE-PREFLIGHT-FAILWATCH-SCAN-BUSY-72.md): The release pre-check stops a release when a failure watcher scan happens to run at the same moment
 - [REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72](REMOTE-SCREEN-HIDES-BOX-OVER-WINDOW-72.md): The test state's screen value names the inventory or talk window under a message box instead of the box, so a test step that waits for or answers a box does not see a box raised over a window
 - [ROOM-TRACE-VISIT-GUARD-48](ROOM-TRACE-VISIT-GUARD-48.md): Long downward traces on the Hall of Processing's collision raise the trace visit guard (Cyclic or excessive collision tree)
 - [ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67](ROUTE-PREFLIGHT-OWN-PROOFS-STOP-67.md): The release route's final preflight stops on the proof sessions of its own release image

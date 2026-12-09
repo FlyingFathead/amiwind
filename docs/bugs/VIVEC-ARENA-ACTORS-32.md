@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.35 (date not recorded) |
 | Last checked | 8 October 2026, in v0.0.32-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.32-dev1 (39 releases); the last look: first noticed, 8 October 2026. |
+| Status reason | Not seen or checked since v0.0.32-dev1 (40 releases); the last look: first noticed, 8 October 2026. |
 | Filed | By a build check, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | Vivec Arena preview, five residents and canton collision |

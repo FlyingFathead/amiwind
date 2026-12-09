@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
 | Last checked | 31 October 2026, in v0.0.57-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.57-dev5 (14 releases); the last look: a sighting, 31 October 2026. |
+| Status reason | Not seen or checked since v0.0.57-dev5 (15 releases); the last look: a sighting, 31 October 2026. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Opening: post-movie load into the Jiub ship scene (WinUAE) |

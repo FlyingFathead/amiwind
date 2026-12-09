@@ -1705,13 +1705,23 @@ static int COM_FindFileIn (char *filename, int *handle, FILE **file)
 			if (file && !com_cachedir[0])
 			{
 				extern int filelength (FILE *f);	/* sys_file_amiga.c */
+				extern long Sys_FileSize (char *path);	/* sys_file_amiga.c */
+				extern long com_fopen_expect;		/* chim/chim_world.c */
 				*file = fopen (netpath, "rb");
 				if (!*file)
 					continue;
 				/* SEYDA-READ-SLOW-31, as below; before any read. A caller that reads small rows at random places
 				 * (a binary search on disk) asks for a small buffer: com_fopen_buffer (every refill reads it whole) */
 				setvbuf (*file, NULL, _IOFBF, com_fopen_buffer > 0 ? com_fopen_buffer : 16384);
-				com_filesize = filelength (*file);
+				/* ROOM-FIRST-LOAD-SLOW-67: a caller that knows the size it expects (a large CHIM pack: its index
+				 * row, chim_world.c Chim_File) gets the length from the file system (the file's header block);
+				 * the seek to the end, which walks the file's whole extension chain on FFS, only when the two
+				 * disagree or the file system does not say */
+				com_filesize = -1;
+				if (com_fopen_expect >= 0 && Sys_FileSize (netpath) == com_fopen_expect)
+					com_filesize = (int)com_fopen_expect;
+				if (com_filesize < 0)
+					com_filesize = filelength (*file);
 				return com_filesize;
 			}
 #endif

@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: a sighting, 18 November 2026. Its last fix step: shipped, v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13), 19 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: a sighting, 18 November 2026. Its last fix step: shipped, v0.0.67-dev3 (a375b13f2, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13), 19 November 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | tools/ref_identity.py stable_ref, called by the focus, item index, item model and effect stages |

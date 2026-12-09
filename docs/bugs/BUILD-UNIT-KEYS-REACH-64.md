@@ -34,7 +34,7 @@
 | Severity | high: The v0.0.64-dev5 build stopped at its reuse check: about 3 hours of bakes would have run again; no effect on the game. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
+| Deferred by the maintainer | 2026-12-09: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 8a36dfa |
 | CHIM engine version | none: legacy engine |
@@ -77,12 +77,12 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-13 16:20 +0200: seen again in v0.0.66-dev2: the v0.0.66-dev2 build stopped at its reuse stop on 16 stages (resident-bake 0 of 2147, interior-room 0 of 198, interior-room-chim 0 of 1059, player-parts 0 of 2158 and more): module-level lines and signature defaults count as import-time ...
 - 2026-11-18 06:12 +0200: seen again in v0.0.67-dev2: the v0.0.67-dev3 line checked against the v0.0.67-dev2 build: all 2,342 room actor fits would have run again.
 - 2026-11-23 01:27 +0200: seen again in v0.0.68-dev8: Seen on 23 November 2026 from the other side: the player parts, first-person parts and animation table caches key their tool files' import-time code only, so a change inside a bake function leaves the stored units in use, while a change to ...
-- 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
 - 2026-12-04 17:08 +0200: seen again in v0.0.72-dev3: The seam method test code added for the third development snapshot of v0.0.72 changes the cache keys of every actor model and resident, so a build would bake all of them again although the default method is unchanged.
 - 2026-12-07: fixed in source: a gated commit, v0.0.72-dev8 line (875fe7b87, merged as cc0dc10d4); gate 16782 and its tests, which fail on the earlier keys; a lookup against the v0.0.72-dev7 run: the gallery quality profile table no longer re-keys a unit or stage that reads none of it, and a creature model unit carries its own row: with one creature's row changed, only that model re-keys; three more per-model tables and two ...
 - 2026-12-07: fixed in source: the development line, v0.0.72-dev8 (2c417edf4); unit keys now count only what each unit reads: tests/test_row_keyed_tables.py and tests/test_entry_keyed_tables.py, plus a lookup-only proof against the v0.0.72-dev7 build's stored units (commit 8583979e8, gate 16901): an unrelated change to a shared table or tool file no longer gives every unit a new key, so stored units are reused; a real v0.0.72-dev8 build still has to show it finds every stored unit
 - 2026-12-07 16:34 +0200: seen again in v0.0.72-meshguard: With the actor verdict off, the creature, NPC appearance and resident unit keys and the stage keys that bake them still counted 57 of the verdict's code units, so an edit of the verdict would re-key about 2,950 bakes that never ran it.
 - 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commits 875fe7b87, cc0dc10d4, 2c417edf4 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-09: deferred by the maintainer: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

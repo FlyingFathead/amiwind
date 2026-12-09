@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 28 November 2026, in v0.0.69 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 28 November 2026, in v0.0.69, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.70-dev2 (c08e01c5, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c), 29 November 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.69 (3 releases); the last look: first noticed, 28 November 2026. Its last fix step: shipped, v0.0.70-dev2 (c08e01c5, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c), 29 November 2026. |
 | Filed | By the developer, on 28 November 2026, time not recorded, in v0.0.70-dev2 |
 | Closed | Not closed |
 | Where | the model gallery (dbg npcgallery, NPC Gallery v2.0), with the HUD hidden (Ctrl+Alt+H) or in photo mode |

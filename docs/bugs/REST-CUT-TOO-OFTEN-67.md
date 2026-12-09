@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 20 November 2026 11:59 UTC, in v0.0.67, a report |
-| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.67 (560b93333), 20 November 2026. |
+| Status reason | Not seen or checked since v0.0.67 (5 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.67 (560b93333), 20 November 2026. |
 | Filed | By a build check, on 20 November 2026, time not recorded, in v0.0.67 |
 | Closed | Not closed |
 | Where | Resting outdoors in a region with a sleep list (the Bitter Coast at level 40) |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.50 |
 | Last checked | 21 October 2026, in v0.0.47-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.47-dev (24 releases); the last look: first noticed, 21 October 2026. |
+| Status reason | Not seen or checked since v0.0.47-dev (25 releases); the last look: first noticed, 21 October 2026. |
 | Filed | By the developer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | Not closed |
 | Where | Stage keys: tools/build_cache.py (path defaults, loop values) |

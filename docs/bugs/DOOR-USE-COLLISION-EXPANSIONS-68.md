@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026 23:38 UTC, in v0.0.68-dev8, a report |
-| Status reason | Not seen or checked since v0.0.68-dev8 (3 releases); the last look: a sighting, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev8 (4 releases); the last look: a sighting, 22 November 2026. |
 | Filed | By a build check, on 22 November 2026, time not recorded, in v0.0.68-dev6 |
 | Closed | Not closed |
 | Where | Solstheim: seven ice cave doors, Castle Karstaag's Throne Room door, Glenschul's Tomb, Rimhull's trapdoor, two Raven Rock houses (Factor's Estate, Uryn Maren's House); Mournhold: the ladder to Bamz-Amschend, Hearthfire Hall |

@@ -1,11 +1,12 @@
 # AmiWind releases
 
-_Generated from `docs/releases/` with AmiWind v0.0.72-dev10._
+_Generated from `docs/releases/` with AmiWind v0.0.72._
 
 Every release line, newest first: its release notes (docs/releases/notes/) and the whitespace baseline of the published release it was built on (docs/releases/patches/). Until v0.0.54 these files sat at the docs/ root; the table at the end maps every old path to the new one. Links into an old release tag (https://github.com/FlyingFathead/amiwind/blob/v0.0.37/docs/releases/notes/RELEASE-v0.0.37.md) keep working, because every tag keeps its own tree.
 
 | Version | Kind | Title | Notes | Whitespace baseline | GitHub |
 | --- | --- | --- | --- | --- | --- |
+| v0.0.72 | final | AmiWind v0.0.72: On The Roadmap Again | [RELEASE-v0.0.72.md](notes/RELEASE-v0.0.72.md) | [PATCH-v0.0.72.json](patches/PATCH-v0.0.72.json) | [tag v0.0.72](https://github.com/FlyingFathead/amiwind/releases/tag/v0.0.72) |
 | v0.0.72-dev10 | dev | AmiWind v0.0.72-dev10 (in development) | [RELEASE-v0.0.72-dev10.md](notes/RELEASE-v0.0.72-dev10.md) | none | - |
 | v0.0.72-dev9 | dev | AmiWind v0.0.72-dev9 (in development) | [RELEASE-v0.0.72-dev9.md](notes/RELEASE-v0.0.72-dev9.md) | none | - |
 | v0.0.72-dev8 | dev | AmiWind v0.0.72-dev8 (in development) | [RELEASE-v0.0.72-dev8.md](notes/RELEASE-v0.0.72-dev8.md) | none | - |

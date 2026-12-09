@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
 | Last checked | 2 November 2026, in v0.0.59-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.59-dev5 (12 releases); the last look: first noticed, 2 November 2026. |
+| Status reason | Not seen or checked since v0.0.59-dev5 (13 releases); the last look: first noticed, 2 November 2026. |
 | Filed | By a build check, on 4 November 2026, time not recorded, in v0.0.59 |
 | Closed | Not closed |
 | Where | Census and Excise Office during character creation (CharGenStuffRoom, CharGenDagger) |

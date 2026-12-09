@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
 | Last checked | 7 November 2026 05:30 UTC, in v0.0.62-dev1, a report |
-| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: a sighting, 7 November 2026. |
+| Status reason | Not seen or checked since v0.0.62-dev1 (10 releases); the last look: a sighting, 7 November 2026. |
 | Filed | By a build check, on 2 November 2026, time not recorded, in v0.0.59-dev4 |
 | Closed | Not closed |
 | Where | aw_sweep (engine/aga/src/aw_sweep.c) on maps/seyda-chim.chim |

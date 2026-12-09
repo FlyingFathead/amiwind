@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.31 (date not recorded) |
 | Last checked | 3 October 2026, in v0.0.28-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.28-dev (43 releases); the last look: first noticed, 3 October 2026. |
+| Status reason | Not seen or checked since v0.0.28-dev (44 releases); the last look: first noticed, 3 October 2026. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | dbg tp console command and map teleport |

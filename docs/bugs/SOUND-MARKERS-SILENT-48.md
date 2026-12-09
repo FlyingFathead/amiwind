@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
 | Last checked | 23 October 2026, in v0.0.48-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.48-dev2 (23 releases); the last look: first noticed, 23 October 2026. Its last fix step: shipped, v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213), 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.48-dev2 (24 releases); the last look: first noticed, 23 October 2026. Its last fix step: shipped, v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213), 29 November 2026. |
 | Filed | By the maintainer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Where | the invisible deferred marker placements (tools/editor_markers.py); their scripts were never run |

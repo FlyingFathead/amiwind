@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
 | Last checked | 20 October 2026, in v0.0.46, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.46 (25 releases); the last look: first noticed, 20 October 2026. |
+| Status reason | Not seen or checked since v0.0.46 (26 releases); the last look: first noticed, 20 October 2026. |
 | Filed | By the maintainer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | Not closed |
 | Where | tools/build.py --stair-walk; chim.collision.require_stairs; tools/build_aga.py image stair walk |

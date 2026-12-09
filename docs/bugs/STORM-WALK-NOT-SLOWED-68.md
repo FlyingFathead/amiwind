@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 23 November 2026, in v0.0.68-dev10, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev10 (3 releases); the last look: first noticed, 23 November 2026. Its last fix step: shipped, v0.0.70-dev1 (e4940a4, build 2026_11_28_v0.0.70-dev1_full-v0.0.70-dev1_e4940a4), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev10 (4 releases); the last look: first noticed, 23 November 2026. Its last fix step: shipped, v0.0.70-dev1 (e4940a4, build 2026_11_28_v0.0.70-dev1_full-v0.0.70-dev1_e4940a4), 5 December 2026. |
 | Filed | By someone not recorded, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
 | Closed | Not closed |
 | Where | engine movement, weather sound and the guards' torches |

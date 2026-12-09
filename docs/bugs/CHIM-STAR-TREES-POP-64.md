@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 10 November 2026, in v0.0.64-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.64-dev3 (7 releases); the last look: first noticed, 10 November 2026. |
+| Status reason | Not seen or checked since v0.0.64-dev3 (8 releases); the last look: first noticed, 10 November 2026. |
 | Filed | By the maintainer, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
 | Closed | Not closed |
 | Where | tools/chim_tree_star.py (the star tree copies); the engine brush model passes |

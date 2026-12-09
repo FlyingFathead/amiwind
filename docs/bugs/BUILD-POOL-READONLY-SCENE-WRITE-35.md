@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
 | Last checked | 11 October 2026 03:38 UTC, in v0.0.36-dev4, a report |
-| Status reason | Not seen or checked since v0.0.36-dev4 (35 releases); the last look: a sighting, 11 October 2026. |
+| Status reason | Not seen or checked since v0.0.36-dev4 (36 releases); the last look: a sighting, 11 October 2026. |
 | Filed | By the developer, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | tools/prepare_npcs.py and every stage that copies an inherited folder (shutil.copytree / copy2) |

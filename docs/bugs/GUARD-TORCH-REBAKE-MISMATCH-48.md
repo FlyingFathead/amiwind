@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 16 November 2026, in v0.0.66 |
 | Last checked | 9 November 2026 11:57 UTC, in v0.0.63-dev2, a report |
-| Status reason | Not seen or checked since v0.0.63-dev2 (8 releases); the last look: a sighting, 9 November 2026. |
+| Status reason | Not seen or checked since v0.0.63-dev2 (9 releases); the last look: a sighting, 9 November 2026. |
 | Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Where | tools/prepare_guard_torches.py _reproduce_base, check_skips |

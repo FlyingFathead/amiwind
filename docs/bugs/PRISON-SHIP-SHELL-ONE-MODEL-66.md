@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
 | Last checked | 13 November 2026 04:42 UTC, in v0.0.65, a report |
-| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: a sighting, 13 November 2026. |
+| Status reason | Not seen or checked since v0.0.65 (7 releases); the last look: a sighting, 13 November 2026. |
 | Filed | By someone not recorded, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | The opening: the prison ship's hold (prison.bsp, the shell in_prison_ship) |

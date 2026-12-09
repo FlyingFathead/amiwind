@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 27 October 2026, in v0.0.53 |
 | Last checked | 26 October 2026, in v0.0.50, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.50 (21 releases); the last look: first noticed, 26 October 2026. |
+| Status reason | Not seen or checked since v0.0.50 (22 releases); the last look: first noticed, 26 October 2026. |
 | Filed | By the maintainer, on 26 October 2026, time not recorded, in v0.0.52 |
 | Closed | Not closed |
 | Where | tools/build_preflight.py free_space_problems (fixed 20 GiB), tools/build.py |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
 | Last checked | 5 November 2026 22:02 UTC, in v0.0.61-dev1, a report |
-| Status reason | Not seen or checked since v0.0.61-dev1 (10 releases); the last look: a sighting, 5 November 2026. |
+| Status reason | Not seen or checked since v0.0.61-dev1 (11 releases); the last look: a sighting, 5 November 2026. |
 | Filed | By the developer, on 6 November 2026, time not recorded, in v0.0.61-dev2 |
 | Closed | Not closed |
 | Where | Character creation and the player record: the Magic window lists them, casting does not see them |

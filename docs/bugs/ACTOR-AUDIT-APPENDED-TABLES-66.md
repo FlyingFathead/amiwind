@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 17 November 2026, in v0.0.66, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: first noticed, 17 November 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.66 (6 releases); the last look: first noticed, 17 November 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | builder: the actor record audit's reader of animation tables (tools/anim_coverage.py table_groups, tools/actor_record_audit.py read_anim_build), used by the image step's actor spec check |

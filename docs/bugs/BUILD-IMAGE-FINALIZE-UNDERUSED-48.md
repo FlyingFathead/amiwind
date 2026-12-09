@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.59-dev3 at 2026-11-02 02:43 +0200: Seen again in 2026_11_02_v0.0.59-dev3_full-v0.0.59-dev3_0ce2752: the image step ran 17m19s at 16.4 of 24 cores, under half its cores with units queued twice, longest 2m10s.
 - Reported with v0.0.67-dev2 at 2026-11-18 (time not recorded): Seen again in the v0.0.67-dev2 build of 0d6f7ab7: the image step's finalize phase took 9 min 54 s at 3.9 of 24 cores, with the underuse warning at 7.8 to 8.5 cores while 23 pool workers ran at about 60 percent each. The v0.0.67-dev1 image step took 875 s at 4.2 cores on average.
 - Reported with v0.0.72-dev9 at 2026-12-08 12:31 +0200: Seen again in v0.0.72-dev8 and v0.0.72-dev9: the image step spent several minutes on about 1 to 6 of 24 cores (the partitions written one volume per worker, then the finalize phase).
+- Reported with v0.0.72-dev10 at 2026-12-08 21:01 +0200: In a v0.0.72-dev10 build the image step again ran on about 3 to 5 of its 24 cores for five minutes. Most of its sections each run on one or two cores: the payload check (31 s, and again 37 s in the final pass), the player view (26 s), the world interface (32 s), the player body parts (38 s) and the first-person parts (23 s), with gaps between sections where nothing is logged. Only the plant support check used many cores.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -15,7 +16,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 8 December 2026 10:31 UTC, in v0.0.72-dev9, a report |
+| Last checked | 8 December 2026 19:01 UTC, in v0.0.72-dev10, a report |
 | Status reason | Came back (reopened 2 times; last between v0.0.57 and v0.0.72-dev7). |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
@@ -30,6 +31,7 @@
 | Severity | critical: Regressed in v0.0.72-dev7 (was high): The image finalize runs on one core again (54 s on 8 allowed cores in v0.0.54-dev1). |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
+| Deferred by the maintainer | 2026-12-09: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.48 (commit not recorded) and v0.0.54-dev1 (commit not recorded)<br>Came back between v0.0.57 (commit not recorded) and v0.0.72-dev7 (a7fbc68) |
 | Playtest version | 2026_10_22_v0.0.48-dev2_miniwind-balmora-rooms-bsp_1336ba94 |
@@ -55,6 +57,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again in the v0.0.67-dev2 build of 0d6f7ab7: the image step's finalize phase took 9 min 54 s at 3.9 of 24 cores, with the underuse warning at 7.8 to 8.5 cores while 23 pool workers ran at about 60 percent each. |
 | 2026-12-07T09:14Z | v0.0.72-dev7 | came back | 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68 | - | - | - | a build check | Came back between v0.0.57 (commit not recorded) and v0.0.72-dev7 (a7fbc68). |
 | 2026-12-08 12:31 +0200 | v0.0.72-dev9 | seen again | v0.0.72-dev9 (31b8eb483) | - | - | - | build | Seen again in v0.0.72-dev8 and v0.0.72-dev9: the image step spent several minutes on about 1 to 6 of 24 cores (the partitions written one volume per worker, then the finalize phase). |
+| 2026-12-08 21:01 +0200 | v0.0.72-dev10 | seen again | 2026_12_08_v0.0.72-dev10_full-v0.0.72-dev10_3fc6217 | - | - | - | build | In a v0.0.72-dev10 build the image step again ran on about 3 to 5 of its 24 cores for five minutes. |
 | unknown | v0.0.48 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -72,6 +75,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: seen again in v0.0.67-dev2: Seen again in the v0.0.67-dev2 build of 0d6f7ab7: the image step's finalize phase took 9 min 54 s at 3.9 of 24 cores, with the underuse warning at 7.8 to 8.5 cores while 23 pool workers ran at about 60 percent each.
 - 2026-12-07T09:14Z: came back in v0.0.72-dev7 (fixed in v0.0.57 before): Came back in the v0.0.72-dev7 build for about a minute and a half: during the serial steps that open the finalize phase, under a quarter of the allowed cores were busy while 1321 units waited.
 - 2026-12-08 12:31 +0200: seen again in v0.0.72-dev9: Seen again in v0.0.72-dev8 and v0.0.72-dev9: the image step spent several minutes on about 1 to 6 of 24 cores (the partitions written one volume per worker, then the finalize phase).
+- 2026-12-08 21:01 +0200: seen again in v0.0.72-dev10: In a v0.0.72-dev10 build the image step again ran on about 3 to 5 of its 24 cores for five minutes.
+- 2026-12-09: deferred by the maintainer: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -80,7 +85,7 @@ _Last updated with AmiWind v0.0.48 (23 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 27 October 2026](#status-27-october-2026)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)

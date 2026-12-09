@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 16 November 2026, in v0.0.66 |
 | Last checked | 10 November 2026, in v0.0.63, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.63 (8 releases); the last look: first noticed, 10 November 2026. |
+| Status reason | Not seen or checked since v0.0.63 (9 releases); the last look: first noticed, 10 November 2026. |
 | Filed | By the developer, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
 | Closed | Not closed |
 | Where | tools/build_cache.py stage_components (the game_inputs part of every --data-files stage key) |

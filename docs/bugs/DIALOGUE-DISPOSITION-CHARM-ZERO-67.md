@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev (4 releases); the last look: first noticed, 18 November 2026. Its last fix step: shipped, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev (5 releases); the last look: first noticed, 18 November 2026. Its last fix step: shipped, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026. |
 | Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | Dialogue disposition: aw_dial.c, aw_mwhost.c (the disposition terms) |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
 | Last checked | 5 November 2026 18:50 UTC, in v0.0.61-dev1, a report |
-| Status reason | Not seen or checked since v0.0.61-dev1 (10 releases); the last look: a sighting, 5 November 2026. Its last fix step: shipped, v0.0.62-dev1 build 2026_11_07_v0.0.62-dev1_full-v0.0.62-dev1_089421b, 7 November 2026. |
+| Status reason | Not seen or checked since v0.0.61-dev1 (11 releases); the last look: a sighting, 5 November 2026. Its last fix step: shipped, v0.0.62-dev1 build 2026_11_07_v0.0.62-dev1_full-v0.0.62-dev1_089421b, 7 November 2026. |
 | Filed | By the maintainer, on 5 November 2026, time not recorded, in v0.0.61-dev1 |
 | Closed | Not closed |
 | Where | Samarys Ancestral Tomb (interior 740, local -228 253 16) |

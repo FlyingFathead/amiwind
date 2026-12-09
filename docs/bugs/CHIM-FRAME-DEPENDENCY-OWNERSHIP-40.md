@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 October 2026, in v0.0.43 |
 | Last checked | 15 October 2026, in v0.0.40-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.40-dev2 (31 releases); the last look: first noticed, 15 October 2026. |
+| Status reason | Not seen or checked since v0.0.40-dev2 (32 releases); the last look: first noticed, 15 October 2026. |
 | Filed | By a build check, on 15 October 2026, time not recorded, in v0.0.40 |
 | Closed | Not closed |
 | Where | CHIM combined-world frame placement ownership validation |

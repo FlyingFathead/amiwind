@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.41 (date not recorded) |
 | Last checked | 12 October 2026, in v0.0.38-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.38-dev (33 releases); the last look: first noticed, 12 October 2026. |
+| Status reason | Not seen or checked since v0.0.38-dev (34 releases); the last look: first noticed, 12 October 2026. |
 | Filed | By the maintainer, on 13 October 2026, time not recorded, in v0.0.38 |
 | Closed | Not closed |
 | Where | Prison ship and deck before character race selection |

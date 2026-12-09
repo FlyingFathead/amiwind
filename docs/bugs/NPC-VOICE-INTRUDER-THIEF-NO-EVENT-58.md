@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
 | Last checked | 31 October 2026, in v0.0.57, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.57 (14 releases); the last look: first noticed, 31 October 2026. |
+| Status reason | Not seen or checked since v0.0.57 (15 releases); the last look: first noticed, 31 October 2026. |
 | Filed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.58-dev2 |
 | Closed | Not closed |
 | Where | aw_anim.c AW_VoiceSay (attack, hit, flee, idle only); no trespass or theft event |

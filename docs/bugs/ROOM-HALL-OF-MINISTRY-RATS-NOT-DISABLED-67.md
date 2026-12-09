@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 20 November 2026 11:25 UTC, in v0.0.67, a report |
-| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 20 November 2026. |
+| Status reason | Not seen or checked since v0.0.67 (5 releases); the last look: a sighting, 20 November 2026. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | Mournhold Temple: Hall of Ministry; the Infected Rats `rat_plague_hall1` and `rat_plague_hall1a` (references 4219741, 4219742, 4219744, 4219745, 4219747, 4219992, 4220609), script `PlagueHallRat1` |

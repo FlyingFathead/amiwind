@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.48 |
 | Last checked | 19 October 2026, in v0.0.45, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.45 (26 releases); the last look: first noticed, 19 October 2026. |
+| Status reason | Not seen or checked since v0.0.45 (27 releases); the last look: first noticed, 19 October 2026. |
 | Filed | By a build check, on 20 October 2026, time not recorded, in v0.0.45 |
 | Closed | Not closed |
 | Where | v0.0.45 release build: npc-gallery, CHIM stair gate, world-terrain |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026 06:13 UTC, in v0.0.68-dev3, a report |
-| Status reason | Not seen or checked since v0.0.68-dev3 (3 releases); the last look: a sighting, 21 November 2026. Its last fix step: fixed in source, v0.0.67-dev2 (tools/door_engine_check.py job_lines, tools/expansion_preflight.py module_frame_maps), 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev3 (4 releases); the last look: a sighting, 21 November 2026. Its last fix step: fixed in source, v0.0.67-dev2 (tools/door_engine_check.py job_lines, tools/expansion_preflight.py module_frame_maps), 18 November 2026. |
 | Filed | By a build check, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | tools/door_engine_check.py neighbour_walks and job_lines, called by the image step's last part (tools/build_aga.py write_door_check) |

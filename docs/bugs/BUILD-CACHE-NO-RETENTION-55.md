@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 23 November 2026 18:37 UTC, in v0.0.68-dev11, a report |
-| Status reason | Not seen or checked since v0.0.68-dev11 (3 releases); the last look: a sighting, 23 November 2026. Its last fix step: shipped, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c), 24 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev11 (4 releases); the last look: a sighting, 23 November 2026. Its last fix step: shipped, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c), 24 November 2026. |
 | Filed | By the maintainer, on 29 October 2026, time not recorded, in v0.0.55 |
 | Closed | Not closed |
 | Where | the build volume's shared cache; tools/build_gc.py exists but nothing runs it |

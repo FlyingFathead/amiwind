@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, in play, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: a confirmation (confirmed by the maintainer), 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: a confirmation (confirmed by the maintainer), 18 November 2026. |
 | Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | Player parts stage: the third-person chest part of c_m_robe_extrav_1t |

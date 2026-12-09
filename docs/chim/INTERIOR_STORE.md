@@ -210,6 +210,14 @@ draw better with the floor.
 directory, id table, texture directory) with no frame rows; models and textures in pack files as MODL and TEXR
 records. Written by the same writer functions as the exterior world.
 
+A pack is closed at a room's start once it holds 8 MiB (`PACK_BYTES` in `tools/chim/interior.py`), so a room's models
+and textures lie in one pack, or in the pack before and the next. A seek on the Fast File System walks the file's
+extension blocks, one for every 36 KiB, forward from where the handle stands or from the file's start when it goes
+back: in the 64 MiB packs built up to v0.0.72-dev10 (66 to 71 MB each) one seek of a room load walked up to about
+1,970 blocks, in 8 MiB packs at most about 230 plus one room's own bytes (the v0.0.72-dev9 store re-cut so has 55 packs
+instead of 10). The engine keeps at most 64 pack paths for a store index (`CHIM_PATH_KEPT` in
+`engine/aga/src/chim/chim_local.h`) and refuses an index with more; the store refuses to write more packs than that.
+
 ### The room record
 
 `chimi/rooms/<room>.crm`, big-endian as every CHIM structure:
@@ -228,7 +236,8 @@ stand actors on (`tools/chim/room_scene.py`) import them from `room_records.py` 
 this small module, not the conversion and the room settings (BUILD-ROOM-ACTOR-REKEY-67: a new room conversion setting
 re-keyed all 2,342 room actor fits).
 
-`store_model_images` reads every pack a room's models are in whole (about 68 MB each) to take a few kilobytes of
+`store_model_images` reads every pack a room's models are in whole (about 9 MB each; about 68 MB each in the 64 MiB
+packs before) to take a few kilobytes of
 models from it; `store_model_ranges` gives the same bytes and errors, each model read at its own offset. The room
 actor bake's unit inputs read through it, with the store index read once a bake: in the v0.0.70-dev6 build the
 image step read about 807 GB in all, and the bake's inputs took about 110 s on one core with every resident cached

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.50 |
 | Last checked | 21 October 2026, in v0.0.47-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.47-dev2 (24 releases); the last look: first noticed, 21 October 2026. |
+| Status reason | Not seen or checked since v0.0.47-dev2 (25 releases); the last look: first noticed, 21 October 2026. |
 | Filed | By a build check, on 22 October 2026, time not recorded, in v0.0.48-dev1 |
 | Closed | Not closed |
 | Where | image step: load_world / _read_frames_task (tools/chim/validate.py) |

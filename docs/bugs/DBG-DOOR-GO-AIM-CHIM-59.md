@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
 | Last checked | 2 November 2026, in v0.0.59-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.59-dev4 (12 releases); the last look: first noticed, 2 November 2026. |
+| Status reason | Not seen or checked since v0.0.59-dev4 (13 releases); the last look: first noticed, 2 November 2026. |
 | Filed | By a build check, on 2 November 2026, time not recorded, in v0.0.59-dev5 |
 | Closed | Not closed |
 | Where | Engine debug command aw_hinged_door go (test-session helper) |

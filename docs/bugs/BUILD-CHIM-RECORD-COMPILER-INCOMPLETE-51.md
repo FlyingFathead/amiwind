@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 27 October 2026, in v0.0.53 |
 | Last checked | 24 October 2026, in v0.0.50, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.50 (21 releases); the last look: first noticed, 24 October 2026. |
+| Status reason | Not seen or checked since v0.0.50 (22 releases); the last look: first noticed, 24 October 2026. |
 | Filed | By a build check, on 25 October 2026, time not recorded, in v0.0.51 |
 | Closed | Not closed |
 | Where | tools/chim/zone_sim.py build_library and check_world_map_heap's ABI probe (gcc with checkout paths) |

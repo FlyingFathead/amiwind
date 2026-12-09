@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
 | Last checked | 31 October 2026, in v0.0.58-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.58-dev2 (13 releases); the last look: first noticed, 31 October 2026. |
+| Status reason | Not seen or checked since v0.0.58-dev2 (14 releases); the last look: first noticed, 31 October 2026. |
 | Filed | By the developer, on 1 November 2026, time not recorded, in v0.0.58 |
 | Closed | Not closed |
 | Where | converted netch bull model (creature library bake) |

@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
 | Last checked | 18 October 2026 17:44 UTC, in v0.0.43-dev2, a report |
-| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: a sighting, 18 October 2026. |
+| Status reason | Not seen or checked since v0.0.43-dev2 (29 releases); the last look: a sighting, 18 October 2026. |
 | Filed | By the maintainer, on 18 October 2026, time not recorded, in v0.0.43-dev3 |
 | Closed | Not closed |
 | Where | Vivec, Hlaalu canton dock, cell 2,-11 (local -2198 1067 164); ex_v_dock_01 (ref 278930) |

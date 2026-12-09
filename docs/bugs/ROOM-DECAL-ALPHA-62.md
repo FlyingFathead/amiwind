@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
 | Last checked | 7 November 2026 15:50 UTC, in v0.0.62-dev1, a report |
-| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: a sighting, 7 November 2026. Its last fix step: fixed in source, v0.0.64-dev4 (05e60666), 3 December 2026. |
+| Status reason | Not seen or checked since v0.0.62-dev1 (10 releases); the last look: a sighting, 7 November 2026. Its last fix step: fixed in source, v0.0.64-dev4 (05e60666), 3 December 2026. |
 | Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | Room conversion: see-through textures of meshes built into rooms (Andrano Ancestral Tomb) |

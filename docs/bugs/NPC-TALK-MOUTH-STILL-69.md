@@ -20,6 +20,7 @@
 | Severity | high: Regressed in v0.0.72-dev2 (was medium): A regression in the opening: the first character the player talks to at length speaks with a still face; other voiced... |
 | Family | Actors and NPCs (`actors-npc`) |
 | Feature | Dialogue (`dialogue`) |
+| Deferred by the maintainer | 2026-12-09: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.69-dev6 (317c49c) and v0.0.72-dev2 (commit not recorded) |
 | Playtest version | v0.0.69-dev5 |
@@ -67,6 +68,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev2 (86acc38e0, the merge of 3f64e16b0 into the dev2 line); gate 15280 on 3f64e16b0; tests/aga_talkpack_test.c (a composed copy of a speaker moves its mouth with the voice) fails on the code before: the fix is merged into the dev2 line, so it ships in v0.0.72-dev2, not dev3 as the earlier step said
 - 2026-12-04 15:39 +0200: shipped: the v0.0.72-dev2 snapshot build, v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132); the delivered build's commit 15f8132db holds the fix commits 3f64e16b0, 86acc38e0 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-04T07:19Z: came back in v0.0.72-dev2 (fixed in v0.0.69-dev6 before): Under the body method that redraws a character from its parts after an item is taken, the redrawn character's mouth no longer moved with its voice: the talk shapes were applied only to the character's own model, not to the body drawn in ...
+- 2026-12-09: deferred by the maintainer: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

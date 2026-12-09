@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026 10:20 UTC, in v0.0.68-dev6, a report |
-| Status reason | Not seen or checked since v0.0.68-dev6 (3 releases); the last look: a sighting, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev6 (4 releases); the last look: a sighting, 22 November 2026. |
 | Filed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66 |
 | Closed | Not closed |
 | Where | tools/mwscript/plan.py PLANNED_COPIES (the copies the scripts' Place calls can make, per scripted Place row, in one map) |

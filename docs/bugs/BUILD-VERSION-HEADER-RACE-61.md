@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
 | Last checked | 6 November 2026, in v0.0.61-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.61-dev2 (10 releases); the last look: first noticed, 6 November 2026. |
+| Status reason | Not seen or checked since v0.0.61-dev2 (11 releases); the last look: first noticed, 6 November 2026. |
 | Filed | By a build check, on 7 November 2026, time not recorded, in v0.0.61 |
 | Closed | Not closed |
 | Where | engine/aga/Makefile and tools/project_version.py: the version headers during a parallel make |

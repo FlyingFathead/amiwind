@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
+| Status | Closed, since 9 December 2026, in v0.0.72 |
 | Last checked | 7 November 2026, in v0.0.62-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: first noticed, 7 November 2026. |
+| Status reason | Closed: outdated, what it was about was replaced or removed. |
 | Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
-| Closed | Not closed |
+| Closed | By the maintainer, on 9 December 2026 at 03:01 UTC, in v0.0.72; outdated, what it was about was replaced or removed |
 | Where | Engine: held light and worn gear on the player body (third person, inventory figure) |
 | Map | not recorded |
 | Coordinates | not recorded |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 25 November 2026, in v0.0.68, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68 (3 releases); the last look: first noticed, 25 November 2026. Its last fix step: shipped, v0.0.69-dev2 (7dfbbe60f, build 2026_11_25_v0.0.69-dev2_full-v0.0.69-dev2_7dfbbe6), 25 November 2026. |
+| Status reason | Not seen or checked since v0.0.68 (4 releases); the last look: first noticed, 25 November 2026. Its last fix step: shipped, v0.0.69-dev2 (7dfbbe60f, build 2026_11_25_v0.0.69-dev2_full-v0.0.69-dev2_7dfbbe6), 25 November 2026. |
 | Filed | By a build check, on 25 November 2026, time not recorded, in v0.0.69-dev2 |
 | Closed | Not closed |
 | Where | start-up, screen mode choice on graphics cards (RTG) |

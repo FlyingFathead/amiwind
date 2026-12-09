@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 20 November 2026 23:04 UTC, in v0.0.68-dev2, a report |
-| Status reason | Not seen or checked since v0.0.68-dev2 (3 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev2 (4 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | The image step: the CHIM room heap check (tools/chim/heap.py require_room_map_heap) |

@@ -15,9 +15,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 10 November 2026, in v0.0.64-dev2 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 28 November 2026 17:34 UTC, in v0.0.69-dev8, a report |
-| Status reason | Came back (reopened 1 time; last between v0.0.63 and v0.0.64-dev2). |
+| Status reason | Not seen or checked since v0.0.69-dev8 (3 releases); the last look: a sighting, 28 November 2026. Came back 1 time; last between v0.0.63 and v0.0.64-dev2. |
 | Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.63-dev2 |
 | Closed | Not closed |
 | Reopened | &bull; 10 November 2026, 05:40 UTC, version v0.0.64-dev2 |
@@ -31,7 +31,7 @@
 | Severity | critical: Regressed in v0.0.64-dev2 (was high): each refused reuse of the stage costs 2,600 to 2,750 s re-baking 418 appearances and 57 creature models whose own input... |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
+| Deferred by the maintainer | 2026-12-09: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.63 (commit not recorded) and v0.0.64-dev2 (commit not recorded) |
 | Playtest version | 2026_11_09_v0.0.63-dev1_full-v0.0.63-dev1_dc356e3 |
@@ -74,7 +74,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-10T05:40Z: came back in v0.0.64-dev2 (fixed in v0.0.63 before): The v0.0.64-dev2 build (d031c7b5, reusing the dev1 run) took 0 of 418 NPC appearances and 0 of 48 creature models from their unit caches and baked them all, about 20 minutes; the dev1 build had taken 418 of 418 from the cache.
 - 2026-11-16: v0.0.66-dev11: The v0.0.66-dev11 chain build took the actor library from its unit caches (the stage took 2.0 s on 4 cores); the rebakes after a change outside the actors' own inputs are BUILD-UNIT-KEYS-REACH-64.
 - 2026-11-28 19:34 +0200: seen again in v0.0.69-dev8: Seen again for the creature models: the v0.0.69-dev7 and v0.0.69-dev8 builds took all 530 NPC appearances from their unit cache but none of the 98 creature models, which were baked again in each build; a v0.0.69-dev6 build baked all 530 ...
-- 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
+- 2026-12-09: deferred by the maintainer: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

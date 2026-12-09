@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 4 October 2026, in v0.0.28 |
+| Status | Closed, since 9 December 2026, in v0.0.72 |
 | Last checked | 2 October 2026, in v0.0.25-rc7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.25-rc7 (46 releases); the last look: first noticed, 2 October 2026. |
+| Status reason | Closed: outdated, what it was about was replaced or removed. |
 | Filed | By the maintainer, on 17 November 2026, time not recorded, in v0.0.66 |
-| Closed | Not closed |
+| Closed | By the maintainer, on 9 December 2026 at 02:48 UTC, in v0.0.72; outdated, what it was about was replaced or removed |
 | Where | renderer: dynamic lights on brush models (R_MarkLights) |
 | Map | not recorded |
 | Coordinates | not recorded |

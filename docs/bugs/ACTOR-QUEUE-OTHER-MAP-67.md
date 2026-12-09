@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 17 November 2026, in v0.0.66, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: first noticed, 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.66 (6 releases); the last look: first noticed, 17 November 2026. |
 | Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | Any map change soon after an arrival: in the v0.0.66 delivery smoke, 16 of Seyda Neen's 53 queued creatures were still waiting when Balmora started |

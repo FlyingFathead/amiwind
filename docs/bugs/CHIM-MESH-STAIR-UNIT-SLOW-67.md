@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026 01:43 UTC, in v0.0.68-dev5, a report |
-| Status reason | Not seen or checked since v0.0.68-dev5 (3 releases); the last look: a sighting, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev5 (4 releases); the last look: a sighting, 22 November 2026. |
 | Filed | By a build check, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | tools/stair_mesh.py mesh_unit_stair (stair collision method 1), CHIM import of cell -26,26 (Mortrag Glacier) |

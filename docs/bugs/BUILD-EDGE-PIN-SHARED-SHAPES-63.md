@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 16 November 2026, in v0.0.66 |
 | Last checked | 9 November 2026, in v0.0.63-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.63-dev1 (8 releases); the last look: first noticed, 9 November 2026. |
+| Status reason | Not seen or checked since v0.0.63-dev1 (9 releases); the last look: first noticed, 9 November 2026. |
 | Filed | By someone not recorded, on 9 November 2026, time not recorded, in v0.0.63-dev1 |
 | Closed | Not closed |
 | Where | tools/edge_cache_heap.py, the CHIM build stages |

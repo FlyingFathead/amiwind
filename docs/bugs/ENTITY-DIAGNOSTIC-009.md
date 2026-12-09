@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.19 (date not recorded) |
 | Last checked | Not checked since it was reported |
-| Status reason | Not seen or checked since it was reported (54 releases); the last look: none recorded. |
+| Status reason | Not seen or checked since it was reported (55 releases); the last look: none recorded. |
 | Filed | By the developer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Entity-exhaustion warning text (engine) |

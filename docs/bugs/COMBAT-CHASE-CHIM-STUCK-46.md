@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 21 October 2026, in v0.0.46 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 26 November 2026 20:05 UTC, in v0.0.69-dev5, a report |
-| Status reason | Seen within the last 3 releases: last seen 26 November 2026, in v0.0.69-dev5. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (3 releases); the last look: a sighting, 26 November 2026. |
 | Filed | By the developer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | Not closed |
 | Where | aw_scene.c AW_NPCFloor (the spawn floor snap) against CHIM collision streamed with the player |

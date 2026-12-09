@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 10 November 2026 17:13 UTC, in v0.0.64-dev3, a report |
-| Status reason | Not seen or checked since v0.0.64-dev3 (7 releases); the last look: a sighting, 10 November 2026. |
+| Status reason | Not seen or checked since v0.0.64-dev3 (8 releases); the last look: a sighting, 10 November 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
 | Closed | Not closed |
 | Where | the engine's map change from a CHIM town into a CHIM room (chim_world.c room load, the CHIM cache) |

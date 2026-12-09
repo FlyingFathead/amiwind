@@ -70,8 +70,8 @@ Entries that are probably the same fault seen another way, or that may share its
 - Probable variant of the same fault: [NPC-BOW-RIGHT-HAND-69](NPC-BOW-RIGHT-HAND-69.md) (open): A bow carried by a person or creature is placed on the right hand: the original attaches a bow to the left hand's weapon bone. Why: Both place a held weapon away from the bone the original attaches it to.
 - Possibly related: [ACTOR-ATTACK-ONE-CLOCK-69](ACTOR-ATTACK-ONE-CLOCK-69.md) (open): Every weapon swing, shot and hit reaction of a person is timed by one hand-to-hand clip, so the blow lands off the moment the shown weapon strikes. Why: Both are about the weapon and the body agreeing during an attack: there the place of the weapon, here the moment of the blow.
 - Possibly related: [NPC-WEAPON-MESH-33](NPC-WEAPON-MESH-33.md) (open): NPCs hold no weapons or shields; combat uses them unseen. Why: The held weapon models of people come from the work of that entry.
-- Possibly related: [TORCH-HAND-NORD-29](TORCH-HAND-NORD-29.md) (open): Detached-looking left grip fragment in dev4. Why: A held item drawn apart from the hand that grips it, there for the torch of a Nord.
-- Possibly related: [TORCH-HAND-SEPARATION-29](TORCH-HAND-SEPARATION-29.md) (open): Torch grip and hand appear to break during idle and running. Why: A held item drawn apart from the hand that grips it, there for the torch.
+- Possibly related: [TORCH-HAND-NORD-29](TORCH-HAND-NORD-29.md) (closed): Detached-looking left grip fragment in dev4. Why: A held item drawn apart from the hand that grips it, there for the torch of a Nord.
+- Possibly related: [TORCH-HAND-SEPARATION-29](TORCH-HAND-SEPARATION-29.md) (closed): Torch grip and hand appear to break during idle and running. Why: A held item drawn apart from the hand that grips it, there for the torch.
 
 ## Bugs in the same category
 

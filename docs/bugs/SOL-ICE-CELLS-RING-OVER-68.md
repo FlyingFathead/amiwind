@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 20 November 2026 19:20 UTC, in v0.0.68-dev1, a report |
-| Status reason | Not seen or checked since v0.0.68-dev1 (3 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.68-dev8 (26490365), 23 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev1 (4 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.68-dev8 (26490365), 23 November 2026. |
 | Filed | By the developer, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
 | Closed | Not closed |
 | Where | CHIM import of Solstheim cells -25,26, -27,26 and -26,27: the memory ring check (chim heap gate) |

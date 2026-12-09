@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
 | Last checked | 2 November 2026, in v0.0.59-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.59-dev4 (12 releases); the last look: first noticed, 2 November 2026. |
+| Status reason | Not seen or checked since v0.0.59-dev4 (13 releases); the last look: first noticed, 2 November 2026. |
 | Filed | By someone not recorded, on 2 November 2026, time not recorded, in v0.0.59-dev5 |
 | Closed | Not closed |
 | Where | tools/prepare_player_parts.py, the image step's player parts phase |

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 26 November 2026, in v0.0.69-dev5 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.69-dev7 (e7a15c7c3, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7), 27 November 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (3 releases); the last look: first noticed, 26 November 2026. Its last fix step: shipped, v0.0.69-dev7 (e7a15c7c3, build 2026_11_27_v0.0.69-dev7_full-v0.0.69-dev7_e7a15c7), 27 November 2026. |
 | Filed | By someone not recorded, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | fights of people and of creatures on the humanoid skeleton, every weapon class |

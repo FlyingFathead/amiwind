@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: first noticed, 18 November 2026. |
 | Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | the debug console: dbg tp ghostgate typed gives a not-found message and a load of Balmora; dbg tp with the list box and Ghostgate chosen arrives at Ghostgate and still prints the not-found line. The typed names of Skaal and Mournhold fail the same way on this image (DBG-TP-EXPANSION-ARRIVALS-66 in the plan) |

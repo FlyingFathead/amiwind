@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 20 November 2026 23:38 UTC, in v0.0.68-dev2, a report |
-| Status reason | Not seen or checked since v0.0.68-dev2 (3 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.68-dev8 (26490365), 23 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev2 (4 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.68-dev8 (26490365), 23 November 2026. |
 | Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | tools/hull_surface_survey.py on Solstheim's exterior cells: meshes/x/bm_ex_iceberg.nif and meshes/x/bm_ex_iceberg_collapsed.nif (one placement each) |

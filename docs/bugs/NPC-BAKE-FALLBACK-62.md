@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
 | Last checked | 8 November 2026 18:50 UTC, in v0.0.62, a report |
-| Status reason | Not seen or checked since v0.0.62 (9 releases); the last look: a sighting, 8 November 2026. |
+| Status reason | Not seen or checked since v0.0.62 (10 releases); the last look: a sighting, 8 November 2026. |
 | Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | Character bake: the BAKE-FALLBACK path (room batches, actor library, Vivec, Balmora) |

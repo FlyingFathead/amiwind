@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
 | Last checked | 3 November 2026 13:52 UTC, in v0.0.59-dev6, a report |
-| Status reason | Not seen or checked since v0.0.59-dev6 (12 releases); the last look: a sighting, 3 November 2026. |
+| Status reason | Not seen or checked since v0.0.59-dev6 (13 releases); the last look: a sighting, 3 November 2026. |
 | Filed | By a build check, on 4 November 2026, time not recorded, in v0.0.59 |
 | Closed | Not closed |
 | Where | engine/aga aw_view.c player parts at arrival; tools/engine_smoke.py stall check |

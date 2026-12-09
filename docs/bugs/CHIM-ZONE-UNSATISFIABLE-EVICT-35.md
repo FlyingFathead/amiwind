@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.38 (date not recorded) |
 | Last checked | 10 October 2026, in v0.0.35, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.35 (36 releases); the last look: first noticed, 10 October 2026. |
+| Status reason | Not seen or checked since v0.0.35 (37 releases); the last look: first noticed, 10 October 2026. |
 | Filed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | CHIM engine chim_zone.c ChimZone_Alloc |

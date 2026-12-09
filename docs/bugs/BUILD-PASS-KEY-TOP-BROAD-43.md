@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
 | Last checked | 18 October 2026, in v0.0.43-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: first noticed, 18 October 2026. |
+| Status reason | Not seen or checked since v0.0.43-dev2 (29 releases); the last look: first noticed, 18 October 2026. |
 | Filed | By a build check, on 18 October 2026, time not recorded, in v0.0.43-dev3 |
 | Closed | Not closed |
 | Where | tools/build_cache.py SourceIndex entry_digest: the <top> unit of every module a pass worker reaches |

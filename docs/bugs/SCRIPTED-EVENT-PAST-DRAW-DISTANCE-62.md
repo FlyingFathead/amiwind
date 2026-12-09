@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
 | Last checked | 7 November 2026, in v0.0.62-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.62-dev1 (9 releases); the last look: first noticed, 7 November 2026. |
+| Status reason | Not seen or checked since v0.0.62-dev1 (10 releases); the last look: first noticed, 7 November 2026. |
 | Filed | By the developer, on 7 November 2026, time not recorded, in v0.0.62-dev1 |
 | Closed | Not closed |
 | Where | Seyda Neen, the falling mage: default draw distance 300 and far cut (aw_fog.c) |

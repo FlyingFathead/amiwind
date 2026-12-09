@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 11 November 2026 00:54 UTC, in v0.0.64-dev4, a report |
-| Status reason | Not seen or checked since v0.0.64-dev4 (7 releases); the last look: a sighting, 11 November 2026. |
+| Status reason | Not seen or checked since v0.0.64-dev4 (8 releases); the last look: a sighting, 11 November 2026. |
 | Filed | By the developer, on 25 October 2026, time not recorded, in v0.0.51 |
 | Closed | Not closed |
 | Where | engine/aga/src/aw_scene.c door use (only the opening's story locks a load door); the door table |

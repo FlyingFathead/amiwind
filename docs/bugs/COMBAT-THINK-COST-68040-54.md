@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
 | Last checked | 27 October 2026, in v0.0.54-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.54-dev1 (17 releases); the last look: first noticed, 27 October 2026. |
+| Status reason | Not seen or checked since v0.0.54-dev1 (18 releases); the last look: first noticed, 27 October 2026. |
 | Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
 | Closed | Not closed |
 | Where | combat decision step (think) of the actor engine on the slow 68040 preset |

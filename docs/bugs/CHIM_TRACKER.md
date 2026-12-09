@@ -1,6 +1,6 @@
 # CHIM Engine tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.72-dev10._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.72._
 
 <!-- Generated whole by tools/bug_register.py render from docs/bugs/bugs.json; do not edit by hand. -->
 
@@ -62,6 +62,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Newest first: the last 10 dated events of CHIM bugs, from their entries (reports, history, closure steps).
 
+- 2026-12-09 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): deferred by the maintainer: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 - 2026-12-07 [BUILD-REGION-KEY-NO-LEGACY-64](BUILD-REGION-KEY-NO-LEGACY-64.md): seen again in v0.0.72-dev8: Seen again on the v0.0.72 dev8 line: under today's keys the world flora and scenery region stores find none of their 1,174 stored regions; the newest stored region dates from mid-October.
 - 2026-12-07 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev7: Seen again in the v0.0.72-dev7 build: the actor methods stage ran on about 2 of its 24 allowed cores for 95 seconds with one unit queued and none in work, while it baked six creature models; the build carried on.
 - 2026-12-07 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev7: Seen again in v0.0.72-dev7, in a test build that re-baked a single creature model: the actor library's surface check of 31 creature models ran on about 11 of the 24 allowed cores for over three minutes, with 31 units queued and none ...
@@ -71,7 +72,6 @@ Newest first: the last 10 dated events of CHIM bugs, from their entries (reports
 - 2026-12-06 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev6: The actor methods stage again ran on about a fifth of its allowed cores for about three minutes with units queued and none running.
 - 2026-12-05 [HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47](HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47.md): shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the delivered build's commit ea483f8a5 holds the fix commit b556dee9 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-05 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the delivered build's commit ea483f8a5 holds the fix commit bb0388e6 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
-- 2026-12-05 [BUILD-RESIDENT-BAKE-SLOWER-52](BUILD-RESIDENT-BAKE-SLOWER-52.md): seen again in v0.0.72-dev5: The town stages' resident bake took about 5 to 17 times more processor time per resident than its baseline with the same residents.
 
 ## Engine streaming and memory
 

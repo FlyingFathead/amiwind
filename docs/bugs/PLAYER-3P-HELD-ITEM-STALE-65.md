@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
+| Status | Closed, since 9 December 2026, in v0.0.72 |
 | Last checked | 13 November 2026, in v0.0.65, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: first noticed, 13 November 2026. |
+| Status reason | Closed: outdated, what it was about was replaced or removed. |
 | Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
-| Closed | Not closed |
+| Closed | By the maintainer, on 9 December 2026 at 02:50 UTC, in v0.0.72; outdated, what it was about was replaced or removed |
 | Where | Akulakhan's Chamber: dbg give of a weapon while a candle was equipped, third-person view |
 | Map | not recorded |
 | Coordinates | not recorded |

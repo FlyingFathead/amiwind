@@ -16,8 +16,10 @@
  */
 #include "quakedef.h"
 #include "chim_local.h"
+#include "chim_handles.h"
 #include "aw_activate.h"
 #include "aw_water.h"
+#include <stdint.h>
 
 extern efrag_t	**lastlink;
 extern vec3_t	r_emins, r_emaxs;
@@ -522,7 +524,7 @@ static int Fail (const char *why)
 	return 0;
 }
 
-static int RoomLoad (const char *name);
+static int RoomLoadWide (const char *name);
 
 /* The room whole, under the loading plaque (RoomLoad). A try that finds the
  * zone full (its record, a model or one of their textures got no room: the
@@ -544,7 +546,7 @@ int ChimRoom_Begin (const char *name)
 		failures = ChimZone_Failures (NULL);
 		room_why = NULL;
 		room_tries++;
-		ok = RoomLoad (name);
+		ok = RoomLoadWide (name);
 		full = ChimZone_Failures (NULL) != failures;
 		if (ok && (!full || settle))
 			return 1;
@@ -612,6 +614,16 @@ static void RoomPreGrow (const char *name, const byte *file, long directory)
 	}
 }
 
+/* The room's block: the record, the placements on a float's boundary after it, their matrices, the model pointers
+ * (tools/chim/heap.py room_blocks counts the same). A host whose pointers are wider than a float (the native tests on
+ * a 64-bit machine) aligns the placements and the model pointers up to a pointer's boundary, within this slack each: a
+ * record of 4 mod 8 bytes left them misaligned there. On the Amiga a pointer is a float's size, so the slack is 0 and
+ * the block is laid out and sized as before. */
+#define ROOM_HOST_SLACK		((long)sizeof(void *) > (long)sizeof(float) ? \
+				 (long)sizeof(void *) - (long)sizeof(float) : 0L)
+#define ROOM_HOST_ALIGN(p)	(ROOM_HOST_SLACK ? (byte *)(((uintptr_t)(p) + sizeof(void *) - 1) & \
+				 ~(uintptr_t)(sizeof(void *) - 1)) : (byte *)(p))
+
 static int RoomLoad (const char *name)
 {
 	char path[CHIM_PATH_CHARS+1];
@@ -647,6 +659,7 @@ static int RoomLoad (const char *name)
 	room.models = (int)ChimFormat_U32 (head + CHIM_HEADER_BYTES + 24);
 	size = ((pack.bytes + 3) & ~3L) + (long)h.count*(long)sizeof(chim_place_t) + 9L*h.count*(long)sizeof(float) +
 		(long)room.models*(long)sizeof(chim_model_t *);
+	size += 2*ROOM_HOST_SLACK;	/* 0 on the Amiga */
 	if (h.count > 65535 || room.models < 0 || room.models > 65535 || size > 0x7fffff00L ||
 		!ChimZone_Alloc (&room.block, (int)size, CHIM_KIND_CHUNK, 0x7f10))
 	{
@@ -700,9 +713,9 @@ static int RoomLoad (const char *name)
 	/* The placements after the record's own bytes (room.bytes), never pack.bytes: the track file's open above clears
 	 * the pack (Chim_PackOpen), so a room without a track file put its placements over its own record and failed its
 	 * next placement check (ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72: every room in v0.0.72-dev6). */
-	room.places = (chim_place_t *)(file + ((room.bytes + 3) & ~3L));
+	room.places = (chim_place_t *)ROOM_HOST_ALIGN (file + ((room.bytes + 3) & ~3L));
 	room.rot = (float *)(room.places + room.count);
-	room.model = (chim_model_t **)(room.rot + 9*room.count);
+	room.model = (chim_model_t **)ROOM_HOST_ALIGN (room.rot + 9*room.count);
 	room.records = file + h.data;
 	if (room_tries == 1)
 		RoomPreGrow (room.name, file, (long)h.directory);
@@ -792,6 +805,18 @@ static int RoomLoad (const char *name)
 		Con_Printf ("CHIM: room %s: %ld placements, %ld models (%ld KiB), record %ld bytes, %ld ms\n", room.name,
 			(long)room.count, (long)room.models, room.model_bytes/1024, room.bytes, (long)(room.seconds*1000));
 	return 1;
+}
+
+/* ROOM-FIRST-LOAD-SLOW-67: one try of the room, with more handles of the store's packs while it loads (chim_world.c
+ * Chim_FilesWiden, chim_room_handles), back to the usual few when it ends, loaded or failed (Chim_FilesNarrow), so the
+ * room's growth between two tries sizes its bank with them closed. */
+static int RoomLoadWide (const char *name)
+{
+	int ok;
+	Chim_FilesWiden ();
+	ok = RoomLoad (name);
+	Chim_FilesNarrow (ChimFormat_RoomNameValid (name) ? name : "?");
+	return ok;
 }
 
 /* Client side, once per frame: once per client map, every placement linked

@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
+| Status | Closed, since 9 December 2026, in v0.0.72 |
 | Last checked | 18 October 2026 13:43 UTC, in v0.0.43-dev2, a report |
-| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: a sighting, 18 October 2026. |
+| Status reason | Closed: outdated, what it was about was replaced or removed. |
 | Filed | By someone not recorded, on a date not recorded, in a version not recorded |
-| Closed | Not closed |
+| Closed | By the maintainer, on 9 December 2026 at 02:45 UTC, in v0.0.72; outdated, what it was about was replaced or removed |
 | Where | First-person F (raise hands) and V (torch) keys, world map metadata |
 | Map | not recorded |
 | Coordinates | not recorded |
@@ -31,6 +31,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-10-18 16:43 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | maintainer: with the torch equipped in the inventory, F (ready) still cycles to bare fists instead of the torch |
+| 2026-12-09T02:45Z | v0.0.72 | closed | - | - | - | - | the maintainer | outdated, what it was about was replaced or removed; approved by the maintainer |
 | unknown | unknown | filed | - | - | - | - | someone not recorded | - |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):

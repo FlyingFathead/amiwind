@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 16 November 2026, in v0.0.66 |
 | Last checked | 9 November 2026, in v0.0.63-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.63-dev3 (8 releases); the last look: first noticed, 9 November 2026. |
+| Status reason | Not seen or checked since v0.0.63-dev3 (9 releases); the last look: first noticed, 9 November 2026. |
 | Filed | By the developer, on 9 November 2026, time not recorded, in v0.0.63-dev4 |
 | Closed | Not closed |
 | Where | MWScript console functions Show, ShowVars, ToggleScripts (engine aw_mwhost.c console_group_call) |

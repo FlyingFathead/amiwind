@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 7 October 2026, in v0.0.30 |
 | Last checked | 2 October 2026, in an unknown version, a report (time not recorded) |
-| Status reason | Not seen or checked since 2 October 2026 (35 releases); the last look: first noticed, 2 October 2026. |
+| Status reason | Not seen or checked since 2 October 2026 (36 releases); the last look: first noticed, 2 October 2026. |
 | Filed | By the developer, on 17 November 2026, time not recorded, in v0.0.66 |
 | Closed | Not closed |
 | Where | renderer: dynamic light marking and accumulation on transformed brush models |

@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 8 December 2026, in v0.0.72-dev7 |
-| Last checked | 8 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev7. |
+| Last checked | 8 December 2026 18:45 UTC, in v0.0.72-dev9, a report |
+| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev9. |
 | Filed | By a worker, on 8 December 2026 at 04:49 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Where | the skeletal resident bake's vertex encoding (tools/skeletal_actor.py) and the hair verdict of the decoded model (tools/hair_verdict.py) |
@@ -25,6 +25,25 @@
 | Unknown because | measured with probe bakes of the resident path on the v0.0.72-dev7 run's game data with the hairfix branch's code; the encoding is the same in every build, no engine or world commit is involved in the measure |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-08 | v0.0.72-dev7 | noticed | v0.0.72-hairfix branch (not in a build) | - | - | - | review | - |
+| 2026-12-08T04:49Z | v0.0.72-dev8 | filed | - | - | - | - | a worker | - |
+| 2026-12-08 20:45 +0200 | v0.0.72-dev9 | seen again | v0.0.72-hairfix | - | - | - | audit | On 201 resident head-and-hair pairings of the v0.0.72-dev9 data, with the unreduced source read on each model's own vertex grid, 48 stop at the hair check. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-08: reported in v0.0.72-dev7
+- 2026-12-08 20:45 +0200: seen again in v0.0.72-dev9: On 201 resident head-and-hair pairings of the v0.0.72-dev9 data, with the unreduced source read on each model's own vertex grid, 48 stop at the hair check.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -90,6 +109,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [MESH-REDUCTION-SEAMS-62](MESH-REDUCTION-SEAMS-62.md): Reduced actor models lose seams and thin their limbs, and nothing compared them with the original
 - [MESH-VIVEC-CAP-GAP-38](MESH-VIVEC-CAP-GAP-38.md): Vivec giant mushroom cap has a visible opening
 - [NPC-GALLERY-SPIKE-33](NPC-GALLERY-SPIKE-33.md): One gallery model has a vertex 12 units outside its source shape (simplifier spike)
+- [NPC-HEAD-FLOOR-DROPPED-SILENTLY-72](NPC-HEAD-FLOOR-DROPPED-SILENTLY-72.md): Character bake: when a head's minimum share does not fit beside a hair kept whole, the bake splits the budget again without the minimum and the head falls to a few dozen triangles, with no message
 - [NPC-JOINT-GAPS-33](NPC-JOINT-GAPS-33.md): NPC bodies open at the joints: each body part is reduced on its own and pulls back from the part it meets
 - [NPC-WAIST-GEOMETRY-69](NPC-WAIST-GEOMETRY-69.md): Sugar-Lips Habasi's hip and waist are drawn as a stiff flat many-sided plate instead of the body and clothing shape
 - [OUTER-HULL-DEAD-POSE-AGAINST-STANDING-72](OUTER-HULL-DEAD-POSE-AGAINST-STANDING-72.md): The actor model check after a stage measures a body that starts dead, baked lying in its death pose, against the original standing, so every such body fails on the check's own fault

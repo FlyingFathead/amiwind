@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 28 November 2026, in v0.0.68-dev10, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev10 (3 releases); the last look: first noticed, 28 November 2026. Its last fix step: shipped, v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213), 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev10 (4 releases); the last look: first noticed, 28 November 2026. Its last fix step: shipped, v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213), 29 November 2026. |
 | Filed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1 |
 | Closed | Not closed |
 | Where | the engine's weather and sound; the builder stages no weather sound |

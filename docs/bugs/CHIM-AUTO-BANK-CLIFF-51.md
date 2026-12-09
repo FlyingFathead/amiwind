@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
 | Last checked | 3 November 2026 05:01 UTC, in v0.0.59-dev5, a report |
-| Status reason | Not seen or checked since v0.0.59-dev5 (12 releases); the last look: a sighting, 3 November 2026. |
+| Status reason | Not seen or checked since v0.0.59-dev5 (13 releases); the last look: a sighting, 3 November 2026. |
 | Filed | By a build check, on 25 October 2026, time not recorded, in v0.0.51 |
 | Closed | Not closed |
 | Where | engine/aga/src/chim/chim_zone.h CHIM_AUTO_FIRST; Chim_MemoryStart at start-up |

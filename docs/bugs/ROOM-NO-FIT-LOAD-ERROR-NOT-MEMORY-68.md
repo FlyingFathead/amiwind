@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 24 November 2026, in v0.0.68-dev12, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev12 (3 releases); the last look: first noticed, 24 November 2026. Its last fix step: shipped, v0.0.68 (ac711cc, build 2026_11_24_v0.0.68_full-v0.0.68-from-scratch-try2_ac711cc), 24 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev12 (4 releases); the last look: first noticed, 24 November 2026. Its last fix step: shipped, v0.0.68 (ac711cc, build 2026_11_24_v0.0.68_full-v0.0.68-from-scratch-try2_ac711cc), 24 November 2026. |
 | Filed | By the developer, on 24 November 2026, time not recorded, in v0.0.68 |
 | Closed | Not closed |
 | Where | the engine's room loader (CHIM rooms), the failed-load box |

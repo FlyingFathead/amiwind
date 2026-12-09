@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.19 (date not recorded) |
+| Status | Closed, since 9 December 2026, in v0.0.72 |
 | Last checked | Not checked since it was reported |
-| Status reason | Not seen or checked since it was reported (54 releases); the last look: none recorded. |
+| Status reason | Closed: outdated, what it was about was replaced or removed. |
 | Filed | By someone not recorded, on a date not recorded, in a version not recorded |
-| Closed | Not closed |
+| Closed | By the maintainer, on 9 December 2026 at 02:40 UTC, in v0.0.72; outdated, what it was about was replaced or removed |
 | Where | Carried torch flame (first-person) |
 | Map | not recorded |
 | Coordinates | not recorded |

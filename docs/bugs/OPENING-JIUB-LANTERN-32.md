@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
 | Last checked | 18 October 2026 13:32 UTC, in v0.0.43-dev2, a report |
-| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: a sighting, 18 October 2026. |
+| Status reason | Not seen or checked since v0.0.43-dev2 (29 releases); the last look: a sighting, 18 October 2026. |
 | Filed | By the maintainer, on 9 October 2026, time not recorded, in v0.0.33 |
 | Closed | Not closed |
 | Where | Prison ship lantern (light_com_lantern_02_200_Boat): converter bake and renderer colour table |

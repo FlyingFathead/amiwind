@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 20 November 2026 11:57 UTC, in v0.0.67, a report |
-| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.62-dev1 build 2026_11_07_v0.0.62-dev1_full-v0.0.62-dev1_089421b, 7 November 2026. |
+| Status reason | Not seen or checked since v0.0.67 (5 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.62-dev1 build 2026_11_07_v0.0.62-dev1_full-v0.0.62-dev1_089421b, 7 November 2026. |
 | Filed | By the maintainer, on 20 October 2026, time not recorded, in v0.0.46 |
 | Closed | Not closed |
 | Where | resident placement: Startup script disables and journal re-enables not applied |

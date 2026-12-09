@@ -20,6 +20,7 @@
 #include "aw_links.h"
 #include "aw_rcount.h"
 #include "chim_local.h"
+#include "chim_handles.h"
 #include "aw_town.h"
 #include "aw_mappath.h"
 #include "aw_spike.h"
@@ -56,6 +57,22 @@ static cvar_t	aw_vivec_arena_pit_type = {"aw_vivec_arena_pit_type", "-1", true};
  * (AKULAKHAN-CHAMBER-32MB-STALL-53; one setting, the resident registry budget). */
 static cvar_t	chim_read_kib = {"chim_read_kib", "32"};
 static cvar_t	chim_buffer_kib = {"chim_buffer_kib", "32"};
+/* ROOM-FIRST-LOAD-SLOW-67: a file of the index's file table this large or larger (KiB) takes its length from the file
+ * system when it opens (its header block: common.c COM_FindFileIn on the Amiga, Lock and Examine), checked against
+ * the index's size; the open measures it by a seek to its end only when the two disagree. That seek walks the file's
+ * whole extension chain on FFS, one block per 36 KiB: about 1,850 blocks for a 66 MB pack of the interiors store, on
+ * every open (23 opens in Akulakhan's Chamber's load on v0.0.72-dev9). -1: every open measures by a seek to the end
+ * (the method up to v0.0.72-dev9); 0: every file of the table asks the file system. Small files keep the seek: it
+ * walks a block or two, less than a second name lookup. */
+static cvar_t	chim_open_examine_kib = {"chim_open_examine_kib", "1024"};
+/* ROOM-FIRST-LOAD-SLOW-67: the handles of the index's files a room load may keep open at once (Chim_FilesWiden, at most
+ * CHIM_HANDLES_MAX). A room reads its models in the record's order and each model's textures in the middle of its
+ * stream, all from a few 64 MiB packs: through CHIM_OPEN_FILES handles, one to a file, every jump back (the stream's
+ * next lump after a texture past it, the next model before the last texture) walked the pack's extension blocks from
+ * its start on FFS. A read now takes the handle of its file that walks least to it, or one more handle of the file;
+ * the extra handles close when the try ends, whatever its outcome (Chim_FilesNarrow). CHIM_OPEN_FILES (4) or less:
+ * one handle to a file, the method up to v0.0.72-dev9. */
+static cvar_t	chim_room_handles = {"chim_room_handles", "12"};
 /* 0: towns use their region maps: LEGACY TOWN REGIONS, the A/B of a historical regression only (an image that ships
  * region maps, an engine built with AW_LEGACY_TOWN_REGIONS 1: aw_town.h, BUILD-LEGACY-ENGINE-PATHS-48) */
 static cvar_t	chim_towns = {"chim_towns", "1"};
@@ -162,9 +179,14 @@ void		(*chim_fast_free)(void *memory, unsigned long bytes);
  * skeletal actors' animation tables and posed frames first, aw_skel_release.c; SKEL-ROOM-AFTER-TOWN-52). */
 static void MemoryLine (void);
 static chim_user_t	buffer_user, index_user;
-static chim_pack_t	open_files[CHIM_OPEN_FILES];
-static int			open_rows[CHIM_OPEN_FILES];
-static unsigned long	open_stamp[CHIM_OPEN_FILES], open_clock;
+static chim_pack_t	open_files[CHIM_HANDLES_MAX];
+static int			open_rows[CHIM_HANDLES_MAX];
+static unsigned long	open_stamp[CHIM_HANDLES_MAX], open_clock;
+/* ROOM-FIRST-LOAD-SLOW-67: the handles that may be open (CHIM_OPEN_FILES, chim_room_handles while a room loads); this
+ * load's extra handles: opened, the most open at once, the Fast RAM exec counted them taking (each open's own
+ * difference, the stdio buffer, the FILE and the DOS handle) and what it counted coming back at the narrowing. */
+static int			open_limit = CHIM_OPEN_FILES, wide_opened, wide_most;
+static unsigned long	wide_taken, wide_given;
 static char		failure[64];
 static int		hunk_mark = -1;
 /* The whole-map Hunk rule (CHIM-ZONE-RESERVE-EARLY-33): the zone is taken
@@ -221,6 +243,11 @@ static int		work_framecount = -1;
 
 /* The store folder of every pack path (Chim_StoreSelect). */
 static char		store_name[CHIM_STORE_CHARS+1] = CHIM_STORE_DEFAULT;
+/* ROOM-FIRST-LOAD-SLOW-67: the size the next COM_FOpenFile expects (Chim_File: the index's size of a large file-table
+ * file, chim_open_examine_kib), else -1. The Amiga's COM_FindFileIn (common.c) then asks the file system for the
+ * length and seeks to the end only when it disagrees. Defined here so the host tests that link chim_world.c without
+ * common.c need no stub of it. */
+long			com_fopen_expect = -1;
 
 const char *Chim_Store (void)
 {
@@ -311,35 +338,19 @@ int Chim_PackRead (chim_pack_t *pack, long offset, void *out, long bytes)
 	return ok;
 }
 
-/* A file of the index's file table, opened on demand; a few stay open (the
- * least recently used closes), and every open checks the recorded size. */
-chim_pack_t *Chim_File (int row)
+/* Open file ROW into SLOT (closing what it held), its size checked against the index. */
+static chim_pack_t *OpenSlot (int slot, int row)
 {
-	int i, slot;
-	if (row < 0 || row >= chim_world.files)
-		return NULL;
-	for (i=0 ; i<CHIM_OPEN_FILES ; i++)
-		if (open_files[i].file && open_rows[i] == row)
-		{
-			open_stamp[i] = ++open_clock;
-			return &open_files[i];
-		}
-	/* The least recently used file that no load holds; none free: the
-	 * open fails (the asking load waits), never a pinned handle closes. */
-	slot = -1;
-	for (i=0 ; i<CHIM_OPEN_FILES ; i++)
-		if (!open_files[i].file)
-		{
-			slot = i;
-			break;
-		}
-		else if (!open_files[i].pins && (slot < 0 || open_stamp[i] < open_stamp[slot]))
-			slot = i;
-	if (slot < 0)
-		return NULL;
+	int opened;
+	long expect;
 	if (open_files[slot].file)
 		Chim_PackClose (&open_files[slot]);
-	if (!Chim_PackOpen (&open_files[slot], Chim_FilePath (row)))
+	/* ROOM-FIRST-LOAD-SLOW-67: a large file takes its length from the file system, not a seek to its end */
+	expect = (long)chim_world.file[row].bytes;
+	com_fopen_expect = chim_open_examine_kib.value >= 0 && expect >= (long)chim_open_examine_kib.value * 1024 ? expect : -1;
+	opened = Chim_PackOpen (&open_files[slot], Chim_FilePath (row));
+	com_fopen_expect = -1;
+	if (!opened)
 		return NULL;
 	if ((unsigned long)open_files[slot].bytes != chim_world.file[row].bytes)
 	{
@@ -353,14 +364,166 @@ chim_pack_t *Chim_File (int row)
 	return &open_files[slot];
 }
 
+/* ROOM-FIRST-LOAD-SLOW-67: past a room load (open_limit back at CHIM_OPEN_FILES) the handles in the slots past it
+ * close; one a stream still holds stays until the stream lets go (the next Chim_File closes it). Returns how many
+ * stay. */
+static int FilesTrim (void)
+{
+	int i, left = 0;
+	for (i=CHIM_OPEN_FILES ; i<CHIM_HANDLES_MAX ; i++)
+		if (open_files[i].file)
+		{
+			if (open_files[i].pins)
+				left++;
+			else
+				Chim_PackClose (&open_files[i]);
+		}
+	return left;
+}
+
+/* A file of the index's file table, opened on demand; a few stay open (the
+ * least recently used closes), and every open checks the recorded size. */
+chim_pack_t *Chim_File (int row)
+{
+	int i, slot;
+	if (row < 0 || row >= chim_world.files)
+		return NULL;
+	if (open_limit <= CHIM_OPEN_FILES)
+		FilesTrim ();
+	for (i=0 ; i<CHIM_HANDLES_MAX ; i++)
+		if (open_files[i].file && open_rows[i] == row)
+		{
+			open_stamp[i] = ++open_clock;
+			return &open_files[i];
+		}
+	/* The least recently used file that no load holds; none free: the
+	 * open fails (the asking load waits), never a pinned handle closes. */
+	slot = -1;
+	for (i=0 ; i<open_limit ; i++)
+		if (!open_files[i].file)
+		{
+			slot = i;
+			break;
+		}
+		else if (!open_files[i].pins && (slot < 0 || open_stamp[i] < open_stamp[slot]))
+			slot = i;
+	if (slot < 0)
+		return NULL;
+	return OpenSlot (slot, row);
+}
+
+/* ROOM-FIRST-LOAD-SLOW-67: the largest free Fast RAM block an extra handle of a room load needs before it opens. Its
+ * 16 KiB stdio buffer (common.c setvbuf) and its FILE come from the C library's own malloc, which takes 32,760-byte
+ * blocks from exec and stops the game when AllocMem fails (SDK-MALLOC-TRAPS-52, aw_tryalloc.h; no AW_TryMalloc covers
+ * the library's own buffers). An extra handle is a speed-up: it opens only while a quarter of the 2 MiB a room's
+ * growth keeps (CHIM_ROOM_KEEP) is still free in one block, and a read without one uses the handles there are. */
+#define CHIM_HANDLE_FLOOR	(512UL*1024)
+
+chim_pack_t *Chim_FileAt (int row, long offset)
+{
+	int i, best = -1, count = 0, slot;
+	long at, walk, best_walk = 0, best_gap = 0, gap;
+	unsigned long before, after;
+	chim_pack_t *pack;
+	if (open_limit <= CHIM_OPEN_FILES || row < 0 || row >= chim_world.files || offset < 0)
+		return Chim_File (row);
+	/* The handle of the file that walks the fewest extension blocks to OFFSET: a seek forward walks from the handle's
+	 * block, a seek back past its block from the file's start (none of those counts); a stream's own handle is never
+	 * moved (its next lump follows). */
+	for (i=0 ; i<open_limit ; i++)
+	{
+		if (!open_files[i].file)
+			continue;
+		count++;
+		if (open_rows[i] != row || open_files[i].pins || (at = ftell (open_files[i].file) - open_files[i].base) < 0)
+			continue;
+		walk = offset / CHIM_FFS_SPAN - at / CHIM_FFS_SPAN;
+		gap = offset >= at ? offset - at : at - offset;
+		if (walk >= 0 && (best < 0 || walk < best_walk || (walk == best_walk && gap < best_gap)))
+		{
+			best = i;
+			best_walk = walk;
+			best_gap = gap;
+		}
+	}
+	if (best >= 0)
+	{
+		open_stamp[best] = ++open_clock;
+		return &open_files[best];
+	}
+	/* None: one more handle of the file while the load allows it and the Fast RAM has room, so the others keep their
+	 * places; else the least recently used (Chim_File: the file's handle when it has one, a stream's included). */
+	if (count < open_limit && (!chim_fast_avail || chim_fast_avail (1) >= CHIM_HANDLE_FLOOR))
+	{
+		for (slot=0 ; slot<open_limit && open_files[slot].file ; slot++)
+			;
+		before = chim_fast_avail ? chim_fast_avail (0) : 0;
+		pack = slot < open_limit ? OpenSlot (slot, row) : NULL;
+		if (pack)
+		{
+			after = chim_fast_avail ? chim_fast_avail (0) : 0;
+			wide_taken += before > after ? before - after : 0;
+			wide_opened++;
+			if (count + 1 > wide_most)
+				wide_most = count + 1;
+			return pack;
+		}
+	}
+	return Chim_File (row);
+}
+
+void Chim_FilesWiden (void)
+{
+	int n = (int)chim_room_handles.value;
+	open_limit = n > CHIM_HANDLES_MAX ? CHIM_HANDLES_MAX : n > CHIM_OPEN_FILES ? n : CHIM_OPEN_FILES;
+	wide_opened = wide_most = 0;
+	wide_taken = wide_given = 0;
+}
+
+/* The end of a room load's try, whatever its outcome: back to CHIM_OPEN_FILES handles, the extra ones closed (a
+ * stream's when it lets go), with a console line of what they took. */
+void Chim_FilesNarrow (const char *room)
+{
+	unsigned long before;
+	int left;
+	if (open_limit <= CHIM_OPEN_FILES)
+		return;
+	open_limit = CHIM_OPEN_FILES;
+	before = chim_fast_avail ? chim_fast_avail (0) : 0;
+	left = FilesTrim ();
+	if (chim_fast_avail && chim_fast_avail (0) > before)
+		wide_given = chim_fast_avail (0) - before;
+	if (wide_opened)
+		Con_Printf ("CHIM: room %s: %ld more pack handles opened, %ld open at most; Fast RAM %lu bytes taken by their"
+			" opens, %lu given back; %ld still held by a stream\n", room ? room : "?", (long)wide_opened, (long)wide_most,
+			wide_taken, wide_given, (long)left);
+}
+
+/* The handles open now; EXTRA: how many of them are past CHIM_OPEN_FILES (the host tests). */
+int Chim_FilesOpen (int *extra)
+{
+	int i, n = 0;
+	if (extra)
+		*extra = 0;
+	for (i=0 ; i<CHIM_HANDLES_MAX ; i++)
+		if (open_files[i].file)
+		{
+			n++;
+			if (extra && i >= CHIM_OPEN_FILES)
+				(*extra)++;
+		}
+	return n;
+}
+
 void Chim_FilesClose (void)
 {
 	int i;
-	for (i=0 ; i<CHIM_OPEN_FILES ; i++)
+	for (i=0 ; i<CHIM_HANDLES_MAX ; i++)
 	{
 		Chim_PackClose (&open_files[i]);
 		open_files[i].pins = 0;
 	}
+	open_limit = CHIM_OPEN_FILES;
 }
 
 /* The builder's name for a file row: frames/x+04/y-12/frame.ccf,
@@ -2281,6 +2444,8 @@ void Chim_Init (void)
 	Cvar_RegisterVariable (&aw_vivec_arena_pit_type);
 	Cvar_RegisterVariable (&chim_read_kib);
 	Cvar_RegisterVariable (&chim_buffer_kib);
+	Cvar_RegisterVariable (&chim_open_examine_kib);
+	Cvar_RegisterVariable (&chim_room_handles);
 	Cvar_RegisterVariable (&chim_debug);
 	Cvar_RegisterVariable (&chim_towns);
 	Cvar_RegisterVariable (&chim_pool_kib);

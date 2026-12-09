@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 October 2026, in v0.0.56 |
 | Last checked | 26 October 2026, in v0.0.53-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.53-dev2 (18 releases); the last look: first noticed, 26 October 2026. |
+| Status reason | Not seen or checked since v0.0.53-dev2 (19 releases); the last look: first noticed, 26 October 2026. |
 | Filed | By the maintainer, on 27 October 2026, time not recorded, in v0.0.53 |
 | Closed | Not closed |
 | Where | --custom-ost (tools/halloween_cast.py, build_aga), aw music custom (aw_music.c) |

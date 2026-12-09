@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 17 November 2026 10:00 UTC, in v0.0.65, a report |
-| Status reason | Not seen or checked since v0.0.65 (5 releases); the last look: a sighting, 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.65 (6 releases); the last look: a sighting, 17 November 2026. |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | Seyda Neen and the coast south of it: 14 containers in cells -2,-9, -2,-10, -1,-9, -1,-11 and 0,-10 (the character creation crates and barrels, a wooden chest, three chests and two sacks on the shore, a cloth sack of gold); the Seyda Neen frame's scenery selection (tools/scenery_selection.py) |

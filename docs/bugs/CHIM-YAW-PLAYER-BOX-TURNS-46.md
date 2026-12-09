@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
 | Last checked | 20 October 2026, in v0.0.46, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.46 (25 releases); the last look: first noticed, 20 October 2026. |
+| Status reason | Not seen or checked since v0.0.46 (26 releases); the last look: first noticed, 20 October 2026. |
 | Filed | By a build check, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | Not closed |
 | Where | engine/aga/src/world.c SV_ClipMoveToEntity, hull 1 of yawed CHIM placements |

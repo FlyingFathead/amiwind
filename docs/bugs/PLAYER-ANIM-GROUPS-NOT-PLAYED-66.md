@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 12 November 2026, in v0.0.66-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev1 (5 releases); the last look: first noticed, 12 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev1 (6 releases); the last look: first noticed, 12 November 2026. |
 | Filed | By someone not recorded, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | third and first person, the player body (aw_view.c); audit: tools/anim_coverage.py --player |

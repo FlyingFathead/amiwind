@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 23 November 2026 19:49 UTC, in v0.0.68-dev11, a report |
-| Status reason | Not seen or checked since v0.0.68-dev11 (3 releases); the last look: a sighting, 23 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev11 (4 releases); the last look: a sighting, 23 November 2026. |
 | Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.55-dev1 |
 | Closed | Not closed |
 | Where | the CHIM unit cache, chim-units/.provenance |

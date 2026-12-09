@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.36 (date not recorded) |
 | Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.33-dev (38 releases); the last look: first noticed, 9 October 2026. |
+| Status reason | Not seen or checked since v0.0.33-dev (39 releases); the last look: first noticed, 9 October 2026. |
 | Filed | By the developer, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | worldspawn sets only style 0; R_BuildLightMap dims styles below 32; light_sources.quake_style |

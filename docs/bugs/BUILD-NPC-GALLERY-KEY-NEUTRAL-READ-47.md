@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.50 |
 | Last checked | 21 October 2026, in v0.0.47, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.47 (24 releases); the last look: first noticed, 21 October 2026. |
+| Status reason | Not seen or checked since v0.0.47 (25 releases); the last look: first noticed, 21 October 2026. |
 | Filed | By a build check, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Where | Builder stage npc-gallery: read trace vs fingerprint (tools/code_key.py key-neutral stop) |

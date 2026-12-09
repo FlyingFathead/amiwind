@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 October 2026, in v0.0.55 |
 | Last checked | 25 October 2026, in v0.0.52-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.52-dev1 (19 releases); the last look: first noticed, 25 October 2026. |
+| Status reason | Not seen or checked since v0.0.52-dev1 (20 releases); the last look: first noticed, 25 October 2026. |
 | Filed | By the maintainer, on 26 October 2026, time not recorded, in v0.0.52 |
 | Closed | Not closed |
 | Where | tools/build.py --miniwind-animkit (the animation kit sandbox) and dbg animkit |

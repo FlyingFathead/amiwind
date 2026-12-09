@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 10 November 2026 06:49 UTC, in v0.0.64-dev2, a report |
-| Status reason | Not seen or checked since v0.0.64-dev2 (7 releases); the last look: a sighting, 10 November 2026. |
+| Status reason | Not seen or checked since v0.0.64-dev2 (8 releases); the last look: a sighting, 10 November 2026. |
 | Filed | By a build check, on 6 November 2026, time not recorded, in v0.0.61-dev2 |
 | Closed | Not closed |
 | Where | tools/perf guard, image step parallel map comparison |

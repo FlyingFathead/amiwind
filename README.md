@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.72-dev10 (8 December 2026)._
+_Last updated with AmiWind v0.0.72 (9 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -33,84 +33,47 @@ Morrowind, Tribunal and Bloodmoon, AmiWind builds the three game files into one 
 Vvardenfell, take the road from Ebonheart into Tribunal's Mournhold, and cross the sea to Bloodmoon's Solstheim, with
 their people, creatures, doors and scripts around you. It runs on CHIM Engine v0.2.2 with 32 MB of Fast RAM.
 
-**The newest release is v0.0.71: The Wolf Is Loose.** It mends the faults found by playing v0.0.70 and finishes the
-werewolf's dealings with people, with no new world of its own. It is built from scratch, from an empty workspace with
-nothing reused from earlier builds, as the check that the whole builder still produces the game end to end. The
-headlines:
+**The newest release is v0.0.72: On The Roadmap Again.** It brings magic by the original's rules, the end of the main
+quest mended, the original's effects drawn and the rooms filled in, with no new space of its own. It is built with the
+verified parts of earlier builds reused, not from an empty workspace. Its character and creature models do not pass the
+model shape check yet and ship as an exception (the release notes' Known list). The headlines:
 
 *New*
 
-- People attack a werewolf on sight, the weaker ones flee, and no guard arrests it or talks to it.
-- In werewolf form you are refused what the original refuses (taking, reading, opening, searching, talking, sleeping
-  and readying magic), with the game's own line; doors open.
-- A dead body rests on the ground where its death is drawn, on a slope too, and a knocked-out person lies where it falls
-  and gets up there.
-- Your hands, gloves and gauntlets meet the wrists in third person, and your body walks, runs, sneaks and jumps with a
-  weapon drawn instead of gliding.
-- The hammocks' cloth, the see-through parts of tapestries and lanterns and the cobwebs are drawn in rooms.
+- Magic: the Bound spells give their weapon or armour, Detect Animal, Detect Key and Detect Enchantment mark the local
+  map, Night Eye brightens the view, and Spell Absorption, Dispel, Swift Swim, Paralyze, the Absorb effects, the
+  elemental shields, Shield, Charm and the effects on Fight and Flee act; a diseased blow passes its disease on.
+- You jump, move in the air, fall and levitate by the original's rules.
+- The original's waterfall mist, water spray, steam, smoke and bubbles are drawn where the original places them, with
+  see-through smoke, moving particles and sparks.
+- The rooms carry their small decorations, Seyda Neen its lanterns and signs, Uvirith's Grave every stage of the
+  stronghold, and nine room actors that were missing are in their rooms.
+- Character creation offers the original's class choice, a person's head is drawn as one rigid piece, and a looted body
+  loses what was taken from it.
 
 *Fixed*
 
-- A fighter swings in a busy town, so the opening journey's summoned guard strikes you again in its fight.
-- A body's search shows what the person carried in play, the combat readout shows what each blow takes, and the wild's
-  creature points that rolled nothing roll again.
-
-## Current development version
-
-The development line is **v0.0.72-dev10**, the tenth snapshot of v0.0.72 (title to come), opened after the release.
-It is the ninth snapshot's game with the lava river steam's sparks given their effect rows, and the rows that throw
-their particles all round chosen apart from the steam, smoke and mist, which keep their places and sprites (in the
-ninth snapshot the sparks could take them, the steam of the Dome of Serlyn among them); the creature and NPC models are
-those of dev8 ([its notes](docs/releases/notes/RELEASE-v0.0.72-dev10.md)). The ninth snapshot
-([its notes](docs/releases/notes/RELEASE-v0.0.72-dev9.md)) carried the Bound spells giving the player their weapon or
-armour and their item to any person or creature that casts them, Detect Animal, Detect Key and Detect Enchantment
-marking creatures, keys and enchanted things on the local map, Night Eye brightening the view, Spell Absorption,
-Dispel, Swift Swim, Paralyze on the player, an Absorb that gives its caster what it takes, the elemental shields
-hurting an attacker and diseases passed on by a blow; the ash mires' bubbles, the Solstheim ritual parts, the Sotha Sil
-lights' sparks and the lava sparks moving as the original's particles, and the chimneys of Mournhold's districts
-smoking. The eighth snapshot
-([its notes](docs/releases/notes/RELEASE-v0.0.72-dev8.md)) carried a person's head drawn as one rigid piece by default,
-see-through smoke puffs in their emitter's own colour, the effects of the kept mist statics, censers and steaming pools
-and machines, each spell's look following its own effect again, a table of all 143 magic effects, the placed items of
-268 rooms back in their places, a worn item's script run once, and build units keyed by the data each one reads. The
-seventh snapshot
-([its notes](docs/releases/notes/RELEASE-v0.0.72-dev7.md)) carried the dark red of Akulakhan's Chamber kept in that
-chamber only, the first step of per-area palette sets, Akulakhan drawn from the ledge of his chamber, fixes to the end
-of the main quest, faster and more reusable build steps, and a bug register that shows each entry's status, since when,
-and the part of the game it belongs to. The sixth snapshot
-([its notes](docs/releases/notes/RELEASE-v0.0.72-dev6.md)) carried the player's jump, air movement, fall and Levitate by
-the original's rules, `dbg aw nerevarine` (a fully equipped character at the end of the main quest), and a builder stop
-on the cliff racer's model; the creature and NPC models are the same as in dev5 and their outer measurements are not
-enforced in this line yet. The fifth snapshot ([its notes](docs/releases/notes/RELEASE-v0.0.72-dev5.md)) carried the fixes of the end of the main
-quest (the game no longer stops when Dagoth Ur is struck down, he stays in the Facility Cavern after a reset in play,
-and the Heart of Lorkhan no longer fights), nine room actors the build had left out, the original's five kinds of
-effect (waterfall mist, water spray, steam, smoke and bubbles) drawn where the original places them, the item
-information box laid out as the original's, `dbg vanish` for clean shots, the census office's hearth and candles after
-New Game, crossing an area corner without a stall, and the guar by the reduction method picked from the gallery; the
-builder's slow steps run faster. Earlier in the line, the four snapshots before it brought a build that needs far less memory (a 32 GB computer builds
-every stage), no stall on arriving in a town, saves that keep all state in longer games, the class choice of character
-creation as in the original, people's bodies that follow what they carry, the rooms' small decorations and every stage
-of the Telvanni stronghold at Uvirith's Grave, a looted body that loses what was taken from it, windows that hold the
-world behind them, the first-person arms and the carried weapon kept through every map change, Sotha Sil's hot oil pools
-as drifting, rippled layers, and the actor reduction methods compared in the gallery on real people. The detail of each
-snapshot is in the [changelog](docs/CHANGELOG.md) and its notes in `docs/releases/notes/`
-([the roadmap](docs/ROADMAP.md)). Nothing of dev10 has been seen in play on its own image yet; its effect rows were
-counted in a scripted session on a test build of dev9 with its changes. The emulator presets are
-`AmiWind-v0.0.72-dev10-FS-UAE.fs-uae` and `AmiWind-v0.0.72-dev10-WinUAE.uae`, both with 32 MB of Fast RAM.
+- The end of the main quest: the game no longer stops when Dagoth Ur is struck down, the Heart of Lorkhan stays out of
+  the fight, Akulakhan is drawn from the ledge of his chamber, which keeps its dark red, and the way out is open.
+- Each spell shows its own look again, a worn item's script runs once, and every open window holds the world behind it.
+- Large rooms load faster (measured on test builds, not yet seen on the release image), arriving in a town or crossing
+  an area corner no longer stalls, and a long game no longer refuses its saves.
 
 ## Earlier releases
 
-The detail of v0.0.71: the [v0.0.71 release notes](docs/releases/notes/RELEASE-v0.0.71.md), with its seven development
-snapshots in the [changelog](docs/CHANGELOG.md). The release before it, **v0.0.70: Weather The Storm**, gave the world its weather
+The detail of v0.0.72: the [v0.0.72 release notes](docs/releases/notes/RELEASE-v0.0.72.md), with its ten development
+snapshots in the [changelog](docs/CHANGELOG.md). The release before it, **v0.0.71: The Wolf Is Loose**, mended the
+faults found by playing v0.0.70 and finished the werewolf's dealings with people
+([its notes](docs/releases/notes/RELEASE-v0.0.71.md)); **v0.0.70: Weather The Storm** gave the world its weather
 and its sounds and brought the fighting, the locks and the magic closer to the original's rules
 ([its notes](docs/releases/notes/RELEASE-v0.0.70.md)); **v0.0.69: Fix The World After You Put It Together** mended
 the world that v0.0.68 put together ([its notes](docs/releases/notes/RELEASE-v0.0.69.md)); **v0.0.68: Solstheim Is Here**
 brought Bloodmoon's island into the game ([its notes](docs/releases/notes/RELEASE-v0.0.68.md)), and **v0.0.67: Tribunal
 Introduced** brought Tribunal and Mournhold ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)). The emulator presets of
-this version are `AmiWind-v0.0.71-FS-UAE.fs-uae` and `AmiWind-v0.0.71-WinUAE.uae`, both with 32 MB of Fast RAM. The
-hammocks' cloth, a body resting on a slope and the gloves and gauntlets at the wrists have been seen in play, and so
-have the people's reactions to a werewolf in scripted game sessions and the opening journey's fight; the rest is still to
-be seen in play ([the roadmap](docs/ROADMAP.md)).
+this version are `AmiWind-v0.0.72-FS-UAE.fs-uae` and `AmiWind-v0.0.72-WinUAE.uae`, both with 32 MB of Fast RAM. Lava's
+harm and god mode, the class choice, the held light, Levitate, Restore Health and Water Walking, the Bound Dagger,
+Detect Animal, the end of the main quest's fixes and Akulakhan seen from the ledge have been seen working in play or in
+scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROADMAP.md)).
 
 ## What already works
 
@@ -157,7 +120,9 @@ With the framework in place, the next work is playing it through:
 - **Weapons and the werewolf:** the last of every character's and creature's weapon use (a fighter changing its weapon
   in a fight, what a person holds following what it carries, a shown hit outside a fight, a creature's hit travel), the
   measured frame cost of the carried lights, and the rest of the werewolf form (its refusal sounds, the quick keys, its
-  view and screen and its icon), with Night Eye and the Detect effects.
+  view and screen and its icon).
+- **Character and creature models:** each reduced model keeping the original's outer measurements, its surfaces closed
+  and its parts joined, with a build that stops on a model that does not.
 - **Storms:** the storm sprites' cost measured on the Pi 4B, and the falling rain, snow and ash, which are off until
   measured.
 - **Quests:** playing Tribunal's and Bloodmoon's quests through from start to finish.
@@ -168,7 +133,7 @@ With the framework in place, the next work is playing it through:
   emulator.
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
-**The next version, v0.0.72 (in development as v0.0.72-dev10),** carries the expansions on to their finished content, taking the open entries of v0.0.71's list first, the game rules first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
+**The next version, v0.0.73,** carries the expansions on to their finished content, taking the open entries of v0.0.72's list first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
 quests), with each feature's state, the way it follows and its open work, is the
 [road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap, which
 is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
@@ -218,9 +183,9 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.72-dev10-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.72-dev10-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.72-dev10-WinUAE.uae`](resources/emulators/AmiWind-v0.0.72-dev10-WinUAE.uae); both start with 32 MB of Fast
-RAM, the requirement (the newest release's are `AmiWind-v0.0.71-FS-UAE.fs-uae` and `AmiWind-v0.0.71-WinUAE.uae`). The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
+[`AmiWind-v0.0.72-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.72-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.72-WinUAE.uae`](resources/emulators/AmiWind-v0.0.72-WinUAE.uae); both start with 32 MB of Fast
+RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).
 

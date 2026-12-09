@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 19 November 2026 09:26 UTC, in v0.0.67-dev3, a report |
-| Status reason | Not seen or checked since v0.0.67-dev3 (4 releases); the last look: a sighting, 19 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev3 (5 releases); the last look: a sighting, 19 November 2026. |
 | Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | Plaza Brindisi Dorom, the arrival in front of the palace gate (frame-local -1024 789 in the frame of cell -3,-30, exactly on the border between the Plaza's two cells), looking south |

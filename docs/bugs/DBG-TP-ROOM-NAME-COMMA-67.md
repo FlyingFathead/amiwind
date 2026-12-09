@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 17 November 2026, in v0.0.67-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev1 (4 releases); the last look: first noticed, 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev1 (5 releases); the last look: first noticed, 17 November 2026. |
 | Filed | By a build check, on 20 November 2026, time not recorded, in v0.0.67 |
 | Closed | Not closed |
 | Where | The console: dbg tp Bamz-Amschend, Hall of Wails (a Tribunal room; the teleport place list names it so) |

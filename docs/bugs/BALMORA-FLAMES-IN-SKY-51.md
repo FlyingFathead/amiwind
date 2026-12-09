@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 October 2026, in v0.0.54 |
 | Last checked | 25 October 2026, in v0.0.51, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.51 (20 releases); the last look: first noticed, 25 October 2026. |
+| Status reason | Not seen or checked since v0.0.51 (21 releases); the last look: first noticed, 25 October 2026. |
 | Filed | By the maintainer, on 26 October 2026, time not recorded, in v0.0.52 |
 | Closed | Not closed |
 | Where | Balmora CHIM frame, cell -3,-2, near global -19669 -15819 (exterior static flames) |

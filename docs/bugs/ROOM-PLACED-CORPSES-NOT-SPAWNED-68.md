@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026, in v0.0.68-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev3 (3 releases); the last look: first noticed, 21 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev3 (4 releases); the last look: first noticed, 21 November 2026. |
 | Filed | By someone not recorded, on 22 November 2026, time not recorded, in v0.0.68-dev6 |
 | Closed | Not closed |
 | Where | 26 rooms of the three game files, among them Mournhold Temple: Hall of Ministry, Sotha Sil, Outer Flooded Halls, Bthuand and the Sixth House bases |

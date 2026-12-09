@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 20 November 2026 20:26 UTC, in v0.0.68-dev1, a report |
-| Status reason | Not seen or checked since v0.0.68-dev1 (3 releases); the last look: a sighting, 20 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev1 (4 releases); the last look: a sighting, 20 November 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | The builder's tables made from the game data: the focus boxes of named objects, the teleport place list, and others still to be counted |

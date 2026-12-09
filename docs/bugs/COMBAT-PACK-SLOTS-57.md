@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
 | Last checked | 30 October 2026, in v0.0.57-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.57-dev4 (14 releases); the last look: first noticed, 30 October 2026. |
+| Status reason | Not seen or checked since v0.0.57-dev4 (15 releases); the last look: first noticed, 30 October 2026. |
 | Filed | By someone not recorded, on 31 October 2026, time not recorded, in v0.0.57 |
 | Closed | Not closed |
 | Where | aw_combat.c AW_CombatEngage (4 slots): every hostile creature pack in the world |

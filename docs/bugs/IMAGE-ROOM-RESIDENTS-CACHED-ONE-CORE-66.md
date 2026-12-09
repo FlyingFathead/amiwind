@@ -18,9 +18,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 15 November 2026, in v0.0.66-dev4 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 28 November 2026 08:02 UTC, in v0.0.69-dev9, a report |
-| Status reason | The fix shipped in v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.69-dev9 (3 releases); the last look: a sighting, 28 November 2026. Its last fix step: shipped, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026. |
 | Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev10 |
 | Closed | Not closed |
 | Where | the image step: the CHIM room actor bake (reading the cached room resident fits) |

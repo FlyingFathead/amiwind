@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 16 November 2026, in v0.0.66 |
 | Last checked | 9 November 2026 15:26 UTC, in v0.0.63-dev4, a report |
-| Status reason | Not seen or checked since v0.0.63-dev4 (8 releases); the last look: a sighting, 9 November 2026. |
+| Status reason | Not seen or checked since v0.0.63-dev4 (9 releases); the last look: a sighting, 9 November 2026. |
 | Filed | By a build check, on 9 November 2026, time not recorded, in v0.0.63-dev4 |
 | Closed | Not closed |
 | Where | image stage: dialogue-table, npc-voice-table unit caches; actor_grounding.py bake_ground |

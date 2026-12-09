@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
 | Last checked | 5 November 2026, in v0.0.61-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.61-dev1 (10 releases); the last look: first noticed, 5 November 2026. Its last fix step: fixed in source, v0.0.61-dev2 (58874652), 3 December 2026. |
+| Status reason | Not seen or checked since v0.0.61-dev1 (11 releases); the last look: first noticed, 5 November 2026. Its last fix step: fixed in source, v0.0.61-dev2 (58874652), 3 December 2026. |
 | Filed | By a build check, on 6 November 2026, time not recorded, in v0.0.61-dev2 |
 | Closed | Not closed |
 | Where | inventory equip (aw_inventory equip, the same rule as the window), Seyda Neen |

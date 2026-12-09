@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 7 October 2026, in v0.0.30 |
 | Last checked | 3 October 2026, in v0.0.27-rc3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.27-rc3 (44 releases); the last look: first noticed, 3 October 2026. |
+| Status reason | Not seen or checked since v0.0.27-rc3 (45 releases); the last look: first noticed, 3 October 2026. |
 | Filed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66 |
 | Closed | Not closed |
 | Where | engine: the streaming map loader and the world-volume search paths |

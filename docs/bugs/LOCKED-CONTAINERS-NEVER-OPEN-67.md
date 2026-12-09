@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: a sighting, 18 November 2026. Its last fix step: shipped, v0.0.70-dev2 (c08e01c54, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c), 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: a sighting, 18 November 2026. Its last fix step: shipped, v0.0.70-dev2 (c08e01c54, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c), 29 November 2026. |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | Every locked container: 1,287 of the 16,349 containers that open in the original (Morrowind 1,041, Tribunal 88, Bloodmoon 158); of the 1,275 the engine can aim at, 136 have a key in the game data; engine aw_inventory.c container_open |

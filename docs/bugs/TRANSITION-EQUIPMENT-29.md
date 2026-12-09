@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 15 October 2026, in v0.0.40 |
+| Status | Closed, since 9 December 2026, in v0.0.72 |
 | Last checked | 5 October 2026, in an unknown version, a report (time not recorded) |
-| Status reason | Not seen or checked since 5 October 2026 (33 releases); the last look: first noticed, 5 October 2026. |
+| Status reason | Closed: outdated, what it was about was replaced or removed. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
-| Closed | Not closed |
+| Closed | By the maintainer, on 9 December 2026 at 02:42 UTC, in v0.0.72; outdated, what it was about was replaced or removed |
 | Where | Seyda Neen cell/sub-cell arrival (carried torch) |
 | Map | not recorded |
 | Coordinates | not recorded |

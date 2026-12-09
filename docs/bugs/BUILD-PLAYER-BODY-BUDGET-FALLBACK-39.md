@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 October 2026, in v0.0.43 |
 | Last checked | 15 October 2026, in v0.0.40-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.40-dev2 (31 releases); the last look: a sighting, 15 October 2026. |
+| Status reason | Not seen or checked since v0.0.40-dev2 (32 releases); the last look: a sighting, 15 October 2026. |
 | Filed | By someone not recorded, on 14 October 2026, time not recorded, in v0.0.39 |
 | Closed | Not closed |
 | Where | Player-body converter mesh and animation byte-budget selection |

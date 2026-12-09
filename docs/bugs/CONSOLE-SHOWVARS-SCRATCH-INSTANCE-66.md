@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 16 November 2026, in v0.0.66-dev10, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev10 (5 releases); the last look: first noticed, 16 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev10 (6 releases); the last look: first noticed, 16 November 2026. |
 | Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
 | Where | the console's ShowVars on a reference (aw_mwhost.c console_begin, console_group_call object_instance) |

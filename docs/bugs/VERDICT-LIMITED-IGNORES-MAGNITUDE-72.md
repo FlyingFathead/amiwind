@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 8 December 2026, in v0.0.72-dev9 |
 | Last checked | 8 December 2026 17:03 UTC, in v0.0.72-dev9, a report |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev9. |
+| Status reason | Fixed in source in v0.0.72-hairfix (323b0102b, on the v0.0.72-dev9 push; not merged), 8 December 2026; not in a release yet. |
 | Filed | By a worker, on 8 December 2026 at 16:58 UTC, in v0.0.72-dev9 |
 | Closed | Not closed |
 | Where | the whole-model check of the skeletal actor bake (the label of a failure the identity calibration shares) |
@@ -30,6 +30,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-hairfix (323b0102b, on the v0.0.72-dev9 push; not merged) | 2026-12-08 | tests/test_actor_verdict.py LimitedOnlyWithinTheEncodingsOwnLoss, written first and failing on the code before (eae603c0a, gate 17191); gate 17192 passed on 323b0102b | A failure the identity calibration also fails is called encoding-limited only when the model falls past the identity on that measure by no more than the lesser of one step of the vertex grid and the identity's own loss there; further past it is the model's own failure, with the identity's value named. A claw drawn flat (depth 0.00 against the identity's 0.68) now reads as a failure. Both labels stop the model. |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -41,6 +47,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-08: reported in v0.0.72-dev9
+- 2026-12-08: fixed in source: a gated commit, v0.0.72-hairfix (323b0102b, on the v0.0.72-dev9 push; not merged); tests/test_actor_verdict.py LimitedOnlyWithinTheEncodingsOwnLoss, written first and failing on the code before (eae603c0a, gate 17191); gate 17192 passed on 323b0102b: A failure the identity calibration also fails is called encoding-limited only when the model falls past the identity on that measure by no more than the lesser of one step of the vertex grid and the identity's own loss there; further past ...
 - 2026-12-08 19:03 +0200: seen again in v0.0.72-dev9: Seen on the latest development build's models with each model's identity on its own grid: on the black bear 358 of the 428 failures relabelled as encoding-limited lie more than 0.2 below the identity's own reading there, 270 of them at ...
 
 <!-- END GENERATED TIMELINE -->
@@ -110,6 +117,7 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 - [MESH-VIVEC-CAP-GAP-38](MESH-VIVEC-CAP-GAP-38.md): Vivec giant mushroom cap has a visible opening
 - [NPC-GALLERY-SPIKE-33](NPC-GALLERY-SPIKE-33.md): One gallery model has a vertex 12 units outside its source shape (simplifier spike)
 - [NPC-HAIR-STRAND-BYTE-GRID-72](NPC-HAIR-STRAND-BYTE-GRID-72.md): Resident models: a hair strand thinner than one step of the model's vertex grid loses part of its outline after the encoding, even unreduced, because the rounding turns some of its triangles over
+- [NPC-HEAD-FLOOR-DROPPED-SILENTLY-72](NPC-HEAD-FLOOR-DROPPED-SILENTLY-72.md): Character bake: when a head's minimum share does not fit beside a hair kept whole, the bake splits the budget again without the minimum and the head falls to a few dozen triangles, with no message
 - [NPC-JOINT-GAPS-33](NPC-JOINT-GAPS-33.md): NPC bodies open at the joints: each body part is reduced on its own and pulls back from the part it meets
 - [NPC-WAIST-GEOMETRY-69](NPC-WAIST-GEOMETRY-69.md): Sugar-Lips Habasi's hip and waist are drawn as a stiff flat many-sided plate instead of the body and clothing shape
 - [OUTER-HULL-DEAD-POSE-AGAINST-STANDING-72](OUTER-HULL-DEAD-POSE-AGAINST-STANDING-72.md): The actor model check after a stage measures a body that starts dead, baked lying in its death pose, against the original standing, so every such body fails on the check's own fault

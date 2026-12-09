@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 10 November 2026 04:01 UTC, in v0.0.64-dev1, a report |
-| Status reason | Not seen or checked since v0.0.64-dev1 (7 releases); the last look: a sighting, 10 November 2026. |
+| Status reason | Not seen or checked since v0.0.64-dev1 (8 releases); the last look: a sighting, 10 November 2026. |
 | Filed | By a build check, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
 | Closed | Not closed |
 | Where | dbg tp ROOM for Balmora and Seyda Neen rooms |

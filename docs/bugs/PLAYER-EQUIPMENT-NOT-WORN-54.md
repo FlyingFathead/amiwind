@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
 | Last checked | 27 October 2026, in v0.0.54-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.54-dev1 (17 releases); the last look: first noticed, 27 October 2026. |
+| Status reason | Not seen or checked since v0.0.54-dev1 (18 releases); the last look: first noticed, 27 October 2026. |
 | Filed | By someone not recorded, on 28 October 2026, time not recorded, in v0.0.54 |
 | Closed | Not closed |
 | Where | tools/prepare_player_view.py; the player body bake |

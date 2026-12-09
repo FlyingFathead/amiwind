@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 November 2026, in v0.0.68 |
 | Last checked | 12 November 2026, in v0.0.65-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.65-dev1 (6 releases); the last look: first noticed, 12 November 2026. Its last fix step: shipped, v0.0.65 (9bd80ee, build 2026_11_12_v0.0.65_full-v0.0.65-release-try2_9bd80ee), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.65-dev1 (7 releases); the last look: first noticed, 12 November 2026. Its last fix step: shipped, v0.0.65 (9bd80ee, build 2026_11_12_v0.0.65_full-v0.0.65-release-try2_9bd80ee), 5 December 2026. |
 | Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
 | Closed | Not closed |
 | Where | Census office courtyard, the barrel; the map, stats and magic windows (aw_worldui.c) |

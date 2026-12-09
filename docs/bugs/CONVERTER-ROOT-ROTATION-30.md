@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.33 (date not recorded) |
 | Last checked | 7 October 2026, in v0.0.30-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.30-dev (41 releases); the last look: first noticed, 7 October 2026. |
+| Status reason | Not seen or checked since v0.0.30-dev (42 releases); the last look: first noticed, 7 October 2026. |
 | Filed | By the developer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Scenery converter (tools/prepare_scenery.py), placed meshes |

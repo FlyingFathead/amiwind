@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 16 November 2026, in v0.0.66-dev11, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev11 (5 releases); the last look: first noticed, 16 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev11 (6 releases); the last look: first noticed, 16 November 2026. |
 | Filed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66 |
 | Closed | Not closed |
 | Where | engine/aga/src/aw_mwvm.c member (the GETM, SETM and SETMS operations), find_parked, AW_MwvmAttach |

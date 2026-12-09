@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Open, since 20 November 2026, in v0.0.67 |
 | Last checked | 8 December 2026 17:13 UTC, in v0.0.72-dev9, a report |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev9. |
+| Status reason | The fix shipped in v0.0.72 (9a6902907, build 2026_12_09_v0.0.72_full-v0.0.72-release_9a69029), 9 December 2026; not confirmed in play yet. |
 | Filed | By a build check, on 20 November 2026, time not recorded, in v0.0.68-dev1 |
 | Closed | Not closed |
 | Where | Room load, reading the interiors store |
@@ -40,6 +40,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.72-chamberload (fa0c8b1b3 and 81b382bc0, on the v0.0.72-dev10 line; not merged) | 2026-12-08 | gates 17227 and 17228: the counted room load tests (opens, length seeks, seeks, extension blocks walked) and the store's pack size tests | A room load takes a pack's length from one examine instead of a seek to its end, reads its packs through handles of its own, and skips a seek to where the handle already stands; the store closes a pack at 8 MiB, so a seek walks far fewer of the file system's extension blocks. Not yet measured on a built image. |
+| shipped | the v0.0.72 release build | v0.0.72 (9a6902907, build 2026_12_09_v0.0.72_full-v0.0.72-release_9a69029) | 2026-12-09 04:31 +0200 | the delivered build's commit 9a6902907 holds the fix commits fa0c8b1b3, 81b382bc0 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -53,7 +60,9 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 - 2026-11-20: reported in v0.0.67
 - 2026-12-06 19:18 +0200: seen again in v0.0.72-dev6: Seen again on v0.0.72-dev6 in a test session: entering Akulakhan's Chamber took about 79 seconds, nearly all of it spent reading the disk; at the 60 second mark the console printed load failed, yet the room finished and was ready right ...
+- 2026-12-08: fixed in source: a gated commit, v0.0.72-chamberload (fa0c8b1b3 and 81b382bc0, on the v0.0.72-dev10 line; not merged); gates 17227 and 17228: the counted room load tests (opens, length seeks, seeks, extension blocks walked) and the store's pack size tests: A room load takes a pack's length from one examine instead of a seek to its end, reads its packs through handles of its own, and skips a seek to where the handle already stands; the store closes a pack at 8 MiB, so a seek walks far fewer ...
 - 2026-12-08 19:13 +0200: seen again in v0.0.72-dev9: Entering Akulakhan's Chamber is still very slow.
+- 2026-12-09 04:31 +0200: shipped: the v0.0.72 release build, v0.0.72 (9a6902907, build 2026_12_09_v0.0.72_full-v0.0.72-release_9a69029); the delivered build's commit 9a6902907 holds the fix commits fa0c8b1b3, 81b382bc0 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

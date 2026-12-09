@@ -21,7 +21,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.48 |
 | Last checked | 19 October 2026 23:30 UTC, in v0.0.45, a report |
-| Status reason | Not seen or checked since v0.0.45 (26 releases); the last look: a sighting, 19 October 2026. |
+| Status reason | Not seen or checked since v0.0.45 (27 releases); the last look: a sighting, 19 October 2026. |
 | Filed | By the developer, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | Stage reuse planning and the NPC gallery model cache key (tools/build_cache.py, gallery_cache.py) |

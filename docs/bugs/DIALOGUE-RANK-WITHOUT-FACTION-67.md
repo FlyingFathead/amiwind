@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (4 releases); the last look: first noticed, 18 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (branch v0.0.67-dialvars), 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: first noticed, 18 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (branch v0.0.67-dialvars), 18 November 2026. |
 | Filed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | the builder's speaker filter for the dialogue and voice tables (src/mwad/dialogue.py): an answer with a rank requirement and no faction is meant for members of the speaker's own faction (the original and OpenMW 0.51 test the speaker's rank in its faction, -1 without one); the filter read the NPC record's rank field, which is 0 for all 1,926 NPC records of Morrowind.esm without a faction, so the test passed for them. 10 such answers in the three masters; seen in Background ("I am %Name, %Class and %Rank of the %Faction.", and its Khajiit form), also wrongly listed for them: a Greeting 6 and a Service Refusal answer for the expelled (never said, the expelled test fails at run time) |

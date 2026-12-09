@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026 09:47 UTC, in v0.0.68-dev6, a report |
-| Status reason | Not seen or checked since v0.0.68-dev6 (3 releases); the last look: a sighting, 22 November 2026. Its last fix step: shipped, v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52), 28 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev6 (4 releases); the last look: a sighting, 22 November 2026. Its last fix step: shipped, v0.0.69-dev8 (2aa7b52aa, build 2026_11_28_v0.0.69-dev8_full-v0.0.69-dev8_2aa7b52), 28 November 2026. |
 | Filed | By someone not recorded, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
 | Closed | Not closed |
 | Where | the werewolf form the scripts' BecomeWerewolf and UndoWerewolf give the player |

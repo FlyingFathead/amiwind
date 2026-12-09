@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 21 November 2026, in v0.0.68-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev4 (3 releases); the last look: first noticed, 21 November 2026. Its last fix step: shipped, v0.0.68-dev5 (4d1da821, build 2026_11_22_v0.0.68-dev5_full-v0.0.68-dev5-try2_4d1da82), 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev4 (4 releases); the last look: first noticed, 21 November 2026. Its last fix step: shipped, v0.0.68-dev5 (4d1da821, build 2026_11_22_v0.0.68-dev5_full-v0.0.68-dev5-try2_4d1da82), 22 November 2026. |
 | Filed | By a build check, on 22 November 2026, time not recorded, in v0.0.68-dev6 |
 | Closed | Not closed |
 | Where | the image step's settlements table (tools/tp_places_lut.py); in game the list box of dbg tp |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 October 2026, in v0.0.55 |
 | Last checked | 26 October 2026, in v0.0.52-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.52-dev1 (19 releases); the last look: first noticed, 26 October 2026. |
+| Status reason | Not seen or checked since v0.0.52-dev1 (20 releases); the last look: first noticed, 26 October 2026. |
 | Filed | By the maintainer, on 6 December 2026, time not recorded, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | A rendered actor scene of 26 October (a row of actors in front of a ruin); the render route is not recorded |

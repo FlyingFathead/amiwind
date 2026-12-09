@@ -37,6 +37,7 @@
 #include "../engine/aga/src/model.c"
 #include "d_local.h"
 #include "chim/chim_local.h"
+#include "chim/chim_handles.h"
 #include "aw_horizon.h"
 #include "aw_water.h"
 
@@ -144,11 +145,78 @@ void COM_FileBase(char *in,char *out){
     char *slash=strrchr(in,'/'),*dot;const char *s=slash?slash+1:in;
     strncpy(out,s,31);out[31]=0;dot=strrchr(out,'.');if(dot)*dot=0;
 }
+/* ROOM-FIRST-LOAD-SLOW-67: the file work of a load as an FFS disk sees it, counted when the check is linked with
+ * -Wl,--wrap=fopen,--wrap=fclose,--wrap=fseek,--wrap=fread (tests/test_chim_engine_native.py PACK_WRAP; without them
+ * these are never called and the weak __real_ names stay unresolved). Every file under chim/: opens, seeks (backward
+ * ones apart), the extension blocks a seek walks (FFS keeps a file's block list in extension blocks of 72 entries, 36
+ * KiB on a disk: a seek forward walks from the handle's block, backward from the file's start, a seek to the end the
+ * whole chain; FFS_EXT sets the bytes a block covers, smaller than 36 KiB so the test world's small packs show it),
+ * reads and bytes. A file of the index's file table here lies under chim/frames/. */
+extern FILE *__real_fopen(const char *path,const char *mode) __attribute__((weak));
+extern int __real_fclose(FILE *f) __attribute__((weak));
+extern int __real_fseek(FILE *f,long offset,int whence) __attribute__((weak));
+extern size_t __real_fread(void *p,size_t size,size_t n,FILE *f) __attribute__((weak));
+typedef struct {FILE *f;long size,pos;int table;} ffs_file_t;
+#define FFS_FILES 64
+static ffs_file_t ffs_files[FFS_FILES];
+static long ffs_ext=36864;
+static struct {long opens,table_opens,seeks,back,walked,length_seeks,table_length_seeks,length_walked,reads,bytes,
+                open_now,open_most,table_seeks,table_back,table_walked,table_now,table_most;} fsc;
+static ffs_file_t *ffs_find(FILE *f){int i;for(i=0;f && i<FFS_FILES;i++)if(ffs_files[i].f==f)return &ffs_files[i];return NULL;}
+FILE *__wrap_fopen(const char *path,const char *mode);
+int __wrap_fclose(FILE *f);
+int __wrap_fseek(FILE *f,long offset,int whence);
+size_t __wrap_fread(void *p,size_t size,size_t n,FILE *f);
+FILE *__wrap_fopen(const char *path,const char *mode){
+    FILE *f=__real_fopen(path,mode);struct stat st;int i;
+    if(f && !strncmp(path,"chim/",5) && mode[0]=='r' && !stat(path,&st)){
+        for(i=0;i<FFS_FILES && ffs_files[i].f;i++);
+        assert(i<FFS_FILES);
+        ffs_files[i].f=f;ffs_files[i].size=(long)st.st_size;ffs_files[i].pos=0;ffs_files[i].table=strstr(path,"/frames/")!=NULL;
+        fsc.opens++;fsc.table_opens+=ffs_files[i].table;
+        if(++fsc.open_now>fsc.open_most)fsc.open_most=fsc.open_now;
+        if(ffs_files[i].table && ++fsc.table_now>fsc.table_most)fsc.table_most=fsc.table_now;
+    }
+    return f;
+}
+int __wrap_fclose(FILE *f){
+    ffs_file_t *h=ffs_find(f);
+    if(h){h->f=NULL;fsc.open_now--;fsc.table_now-=h->table;}
+    return __real_fclose(f);
+}
+int __wrap_fseek(FILE *f,long offset,int whence){
+    ffs_file_t *h=ffs_find(f);
+    if(h){
+        long to=whence==SEEK_SET?offset:whence==SEEK_CUR?h->pos+offset:h->size+offset,walk;
+        if(to/ffs_ext>=h->pos/ffs_ext)walk=to/ffs_ext-h->pos/ffs_ext;
+        else{walk=to/ffs_ext;fsc.back++;fsc.table_back+=h->table;}
+        fsc.seeks++;fsc.walked+=walk;
+        if(h->table){fsc.table_seeks++;fsc.table_walked+=walk;}
+        if(whence==SEEK_END){fsc.length_seeks++;fsc.table_length_seeks+=h->table;fsc.length_walked+=walk;}
+        h->pos=to;
+    }
+    return __real_fseek(f,offset,whence);
+}
+size_t __wrap_fread(void *p,size_t size,size_t n,FILE *f){
+    size_t got=__real_fread(p,size,n,f);ffs_file_t *h=ffs_find(f);
+    if(h){h->pos+=(long)(got*size);fsc.reads++;fsc.bytes+=(long)(got*size);}
+    return got;
+}
 static long opens;
+/* The Amiga's COM_FindFileIn (common.c, ROOM-FIRST-LOAD-SLOW-67): an open whose caller expects a size
+ * (com_fopen_expect, chim_world.c Chim_File) asks the file system for the length (here stat; Lock and Examine read
+ * the file's header block on the Amiga) and seeks to the end only when the two disagree; every other open measures
+ * the length by a seek to the end. Weak, so the check also links an engine from before it: every open then seeks. */
+extern long com_fopen_expect __attribute__((weak));
+static long length_asks;
 int COM_FOpenFile(char *name,FILE **file){
-    long size;
+    long size;struct stat st;
     *file=fopen(name,"rb");if(!*file)return -1;
     opens++;
+    if(&com_fopen_expect && com_fopen_expect>=0){
+        length_asks++;
+        if(!stat(name,&st) && (long)st.st_size==com_fopen_expect)return (int)st.st_size;
+    }
     fseek(*file,0,SEEK_END);size=ftell(*file);fseek(*file,0,SEEK_SET);return (int)size;
 }
 static cvar_t *cvars[48];static int numcvars;
@@ -1786,6 +1854,114 @@ static void roomdoor(void){
     printf("roomdoor ok%c",10);
 }
 
+/* ROOM-FIRST-LOAD-SLOW-67: a room's load opens the files of the index's file table it reads (here the test world's
+ * sector files). Each open used to measure the file's length by a seek to its end, which walks the file's whole
+ * extension chain on FFS (about 1,850 blocks for a 66 MB pack of the interiors store; 23 opens in Akulakhan's Chamber's
+ * load on v0.0.72-dev9). A file as large as chim_open_examine_kib now asks the file system for its length (0 here:
+ * the test world's files are small); -1 keeps the first method; the default 1024 leaves small files on the seek. The
+ * room loads and stands the same with each. Run with the FFS layer (PACK_WRAP) and FFS_EXT bytes a block. */
+static void packopen(void){
+    static const float kib[3]={-1,0,1024};
+    long table_opens[3],table_seeks[3],asks[3],walked[3];int k,i,known;
+    if(getenv("FFS_EXT"))ffs_ext=atol(getenv("FFS_EXT"));
+    assert(ffs_ext>0);
+    for(k=0;k<3;k++){
+        reset_engine();Chim_Init();
+        /* set when the engine has it; an engine from before it loads all three the first way, and the counts below
+         * show it (the check fails on them, not on a missing name) */
+        for(i=known=0;i<numcvars;i++)if(!strcmp(cvars[i]->name,"chim_open_examine_kib")){cvars[i]->value=kib[k];known=1;}
+        if(!known)printf("packopen: the engine has no chim_open_examine_kib%c",10);
+        memset(&fsc,0,sizeof(fsc));length_asks=0;
+        begin_map(room_map);assert(ChimRoom_Active());frame_at(64,64,40);
+        assert(door_solid(-100,-100));                               /* the room's plain box stands */
+        table_opens[k]=fsc.table_opens;table_seeks[k]=fsc.table_length_seeks;asks[k]=length_asks;walked[k]=fsc.walked;
+        printf("packopen kib %g: %ld opens (%ld of the file table), %ld length seeks (%ld of the file table, %ld blocks"
+               " walked), %ld lengths asked of the file system; %ld seeks (%ld backward), %ld blocks walked in all;"
+               " %ld reads, %ld bytes%c",kib[k],fsc.opens,fsc.table_opens,fsc.length_seeks,fsc.table_length_seeks,
+               fsc.length_walked,length_asks,fsc.seeks,fsc.back,fsc.walked,fsc.reads,fsc.bytes,10);
+        end_map();Chim_FilesClose();
+    }
+    /* the layer saw the load: it opened file-table files */
+    assert(table_opens[0]>0 && table_opens[1]==table_opens[0] && table_opens[2]==table_opens[0]);
+    /* the first method: every open of the file table measured its length by a seek to the end */
+    assert(table_seeks[0]==table_opens[0] && asks[0]==0);
+    /* the file system's length: no open of the file table seeks to its end, each asked once */
+    assert(table_seeks[1]==0 && asks[1]==table_opens[1] && walked[1]<walked[0]);
+    /* the default leaves files under 1 MiB on the seek (a block or two, less than a second name lookup) */
+    assert(table_seeks[2]==table_opens[2] && asks[2]==0);
+    printf("packopen ok%c",10);
+}
+
+/* ROOM-FIRST-LOAD-SLOW-67 (fix 2): a room reads its models in the record's order and each model's textures in the middle
+ * of its stream, from one pack. With one handle to a file every jump back (the next model before the last texture, a
+ * stream's next lump after its texture) walked the file's extension blocks from its start. With chim_room_handles a read
+ * takes the handle of its file that walks least to it, or one more (never the stream's), and the extra handles close
+ * when the try ends, loaded or failed; under CHIM_HANDLE_FLOOR of free Fast RAM no extra handle opens. Built with
+ * PACK_WRAP, -DCHIM_OPEN_FILES=1 (so an extra handle is one past it) and -DCHIM_FFS_SPAN=64, run with FFS_EXT=64, on
+ * the room with the streamed model (write_test_room stream): models 0, 1, 2 and then their textures in one pack. */
+extern int Chim_FilesOpen(int *extra) __attribute__((weak));
+static void damage_model(int m);
+static int handles_extra(void){int extra=0;if(Chim_FilesOpen)Chim_FilesOpen(&extra);return extra;}
+static void set_soft(const char *name,float value){
+    int i;for(i=0;i<numcvars;i++)if(!strcmp(cvars[i]->name,name)){cvars[i]->value=value;return;}
+    printf("roomhandles: the engine has no %s%c",name,10);
+}
+static void roomhandles_load(const char *what,float handles){
+    /* every open asks the file system for the length (fix 1), so the counts below are the reads' own */
+    reset_engine();Chim_Init();set_soft("chim_room_handles",handles);set_soft("chim_open_examine_kib",0);
+    memset(&fsc,0,sizeof(fsc));console_used=0;console[0]=0;console_capture=1;
+    begin_map(room_map);console_capture=0;
+    assert(ChimRoom_Active());frame_at(64,64,40);
+    /* the room stands whole: every model loaded (2 streamed), the boxes solid */
+    assert(ChimModels_Find(0) && ChimModels_Find(1) && ChimModels_Find(2));
+    assert(door_solid(-100,-100) && door_solid(100,-60));
+    printf("roomhandles %s (chim_room_handles %g): %ld opens of the file table, %ld open at most; %ld seeks (%ld backward),"
+           " %ld blocks walked; %ld open after the load, %d past CHIM_OPEN_FILES%c",what,handles,fsc.table_opens,
+           fsc.table_most,fsc.table_seeks,fsc.table_back,fsc.table_walked,fsc.table_now,handles_extra(),10);
+    /* the load's end: no more than CHIM_OPEN_FILES handles stay */
+    assert(fsc.table_now<=CHIM_OPEN_FILES && handles_extra()==0);
+}
+static void roomhandles(void){
+    long opens[2],most[2],back[2],walked[2],seeks[2];int k;
+    if(getenv("FFS_EXT"))ffs_ext=atol(getenv("FFS_EXT"));
+    assert(ffs_ext==CHIM_FFS_SPAN);
+    for(k=0;k<2;k++){
+        roomhandles_load(k?"default":"one handle to a file",k?12:1);
+        opens[k]=fsc.table_opens;most[k]=fsc.table_most;back[k]=fsc.table_back;walked[k]=fsc.table_walked;
+        seeks[k]=fsc.table_seeks;
+        if(k)assert(strstr(console,"more pack handles opened") && strstr(console,"0 still held by a stream"));
+        end_map();
+    }
+    /* one handle to a file: the one pack's handle went back for the second model and for the stream's lumps */
+    assert(most[0]==1 && back[0]>=2);
+    /* more handles: one more opened, the jumps back gone but the stream's header read again (AW_BrushStreamBegin), and
+     * fewer blocks walked; the load reads the same */
+    assert(most[1]>CHIM_OPEN_FILES && opens[1]>opens[0]);
+    assert(back[1]<back[0] && walked[1]<walked[0] && seeks[1]<=seeks[0]);
+    /* the largest free Fast RAM block under CHIM_HANDLE_FLOOR (512 KiB): no extra handle, the room loads as before */
+    chim_fast_avail=fake_avail;fake_machine(32,0,0);fake_region[0]=256*1024;
+    roomhandles_load("256 KiB largest block",12);
+    assert(fsc.table_most==1 && fsc.table_back==back[0]);
+    end_map();chim_fast_avail=NULL;
+    /* the failure path: model 2's stream fails past its textures (its first node names a plane far outside), the try
+     * had opened its extra handle, the room is refused, and the handle is closed */
+    roomhandles_load("before the damage",12);
+    damage_model(2);
+    end_map();
+    reset_engine();Chim_Init();set_soft("chim_room_handles",12);set_soft("chim_open_examine_kib",0);
+    memset(&fsc,0,sizeof(fsc));console_used=0;console[0]=0;console_capture=1;
+    expect_host_error=1;host_error_text[0]=0;
+    if(!setjmp(host_error_jump)){begin_map(room_map);assert(!"the room was not refused");}
+    expect_host_error=0;console_capture=0;
+    printf("roomhandles failed load: %ld opens of the file table, %ld open at most, %ld open after it, %d past"
+           " CHIM_OPEN_FILES%c",fsc.table_opens,fsc.table_most,fsc.table_now,handles_extra(),10);
+    assert(!ChimRoom_Active() && strstr(host_error_text,"its room record or models cannot be loaded"));
+    assert(fsc.table_most>CHIM_OPEN_FILES && strstr(console,"more pack handles opened"));
+    assert(fsc.table_now<=CHIM_OPEN_FILES && handles_extra()==0);
+    end_map();
+    printf("roomhandles ok%c",10);
+}
+
 /* ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72: a room loads whole with the track
  * hook set, as the game sets it (aw_trackplay.c AW_TrackInit). The test room
  * has no rooms/doorroom.awt: the hook hears (NULL, 0) at the load and at the
@@ -2924,6 +3100,8 @@ int main(int argc,char **argv){
     else if(!strcmp(argv[1],"story"))story();
     else if(!strcmp(argv[1],"door"))door();
     else if(!strcmp(argv[1],"roomdoor"))roomdoor();
+    else if(!strcmp(argv[1],"packopen"))packopen();
+    else if(!strcmp(argv[1],"roomhandles"))roomhandles();
     else if(!strcmp(argv[1],"roomtake"))roomtake();
     else if(!strcmp(argv[1],"roomtrack"))roomtrack();
     else if(!strcmp(argv[1],"sight"))sight();

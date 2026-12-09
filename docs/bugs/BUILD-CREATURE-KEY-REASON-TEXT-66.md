@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 15 November 2026, in v0.0.66-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev3 (5 releases); the last look: first noticed, 15 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev3 (6 releases); the last look: first noticed, 15 November 2026. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | tools/creature_library.py _unit (the creature-model unit key); config/interior_creatures.json |

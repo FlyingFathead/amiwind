@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 15 November 2026 04:12 UTC, in v0.0.66-dev3, a report |
-| Status reason | Not seen or checked since v0.0.66-dev3 (5 releases); the last look: a sighting, 15 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev3 (6 releases); the last look: a sighting, 15 November 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64 |
 | Closed | Not closed |
 | Where | tools/room_actor_bake.py (the room-actor unit cache key) and tools/reuse_all.py unit_cache_openers |

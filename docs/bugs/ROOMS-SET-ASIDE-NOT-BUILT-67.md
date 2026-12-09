@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 20 November 2026 11:52 UTC, in v0.0.67, a report |
-| Status reason | Not seen or checked since v0.0.67 (4 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.67 (bd761b8, build 2026_11_19_v0.0.67_full-v0.0.67-release_bd761b8), 19 November 2026. |
+| Status reason | Not seen or checked since v0.0.67 (5 releases); the last look: a sighting, 20 November 2026. Its last fix step: shipped, v0.0.67 (bd761b8, build 2026_11_19_v0.0.67_full-v0.0.67-release_bd761b8), 19 November 2026. |
 | Filed | By the maintainer, on 20 November 2026, time not recorded, in v0.0.67 |
 | Closed | Not closed |
 | Where | the builder's room selection and the progress tracker (rooms set aside: no entrance, teleport only) |

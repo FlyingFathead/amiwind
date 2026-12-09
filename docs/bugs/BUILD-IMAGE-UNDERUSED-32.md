@@ -66,7 +66,7 @@
 | Severity | high: Regressed in v0.0.62-dev1 (was medium): Several image passes run serially or leave most CPUs idle, slowing builds. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-02: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage) |
+| Deferred by the maintainer | 2026-12-09: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.48 (commit not recorded) and v0.0.62-dev1 (commit not recorded) |
 
@@ -170,13 +170,13 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-30 15:51 +0200: seen again in v0.0.71-dev1: Seen again in the v0.0.71-dev1 build: the image step ran on about half its cores for five minutes.
 - 2026-12-01 05:06 +0200: seen again in v0.0.71-dev3: In the v0.0.71-dev3 build the image stage ran on under two of its 24 cores for six minutes.
 - 2026-12-01 18:16 +0200: seen again in v0.0.71-dev5: Seen again in the v0.0.71-dev5 build: the image step ran on about 7 of 24 cores for 6 minutes, its player-parts table on 1.4 cores.
-- 2026-12-02: deferred by the maintainer: deferred by the maintainer to v0.0.72 (the v0.0.71 release triage)
 - 2026-12-02 01:23 +0200: seen again in v0.0.71-dev6: Seen again in the v0.0.71-dev6 build: the image step ran on about 6 of 24 cores for 6 minutes.
 - 2026-12-02 23:56 +0200: seen again in v0.0.71: On the v0.0.71 release build that reuses the seventh snapshot, the image step ran on 5 of its 24 cores for six minutes.
 - 2026-12-03 11:47 +0200: seen again in v0.0.71: On the v0.0.71 release build from scratch, the image step ran on 6 of its 24 cores for six minutes during its per-map memory check.
 - 2026-12-04 19:25 +0200: seen again in v0.0.72-dev3: The early image steps ran one after another again (world UI alone took 22 seconds on one core), keeping the image step on about 7 of 24 cores for six minutes.
 - 2026-12-04 22:36 +0200: seen again in v0.0.72-dev4: The image stage of a development snapshot build that changed only the version ran on about one of its 24 planned cores for six minutes while it reused the first-person parts.
 - 2026-12-05 09:28 +0200: seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 build: 746.5 s for the image step at an average of 5.75 cores.
+- 2026-12-09: deferred by the maintainer: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 
 <!-- END GENERATED TIMELINE -->
 

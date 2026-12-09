@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
 | Last checked | 30 October 2026 18:37 UTC, in v0.0.57-dev4, a report |
-| Status reason | Not seen or checked since v0.0.57-dev4 (14 releases); the last look: a sighting, 30 October 2026. |
+| Status reason | Not seen or checked since v0.0.57-dev4 (15 releases); the last look: a sighting, 30 October 2026. |
 | Filed | By a build check, on 31 October 2026, time not recorded, in v0.0.57 |
 | Closed | Not closed |
 | Where | renderer and streaming at those places |

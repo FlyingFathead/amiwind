@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
 | Last checked | 9 November 2026 00:30 UTC, in v0.0.62, a report |
-| Status reason | Not seen or checked since v0.0.62 (9 releases); the last look: a sighting, 9 November 2026. |
+| Status reason | Not seen or checked since v0.0.62 (10 releases); the last look: a sighting, 9 November 2026. |
 | Filed | By the maintainer, on 9 October 2026, time not recorded, in v0.0.33 |
 | Closed | Not closed |
 | Where | NPC gallery and resident stages (tools/npc_geometry.py, prepare_gallery.py) |

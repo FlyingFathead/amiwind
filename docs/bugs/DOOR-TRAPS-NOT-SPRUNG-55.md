@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 1 November 2026, in v0.0.58 |
 | Last checked | 29 October 2026, in v0.0.55, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.55 (16 releases); the last look: first noticed, 29 October 2026. Its last fix step: shipped, v0.0.70-dev6 (07c03de95, build 2026_11_29_v0.0.70-dev6_full-v0.0.70-dev6_07c03de), 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.55 (17 releases); the last look: first noticed, 29 October 2026. Its last fix step: shipped, v0.0.70-dev6 (07c03de95, build 2026_11_29_v0.0.70-dev6_full-v0.0.70-dev6_07c03de), 29 November 2026. |
 | Filed | By the maintainer, on 30 October 2026, time not recorded, in v0.0.56 |
 | Closed | Not closed |
 | Where | Every trapped door and container: 468 in the three masters (178 doors, 290 containers) |

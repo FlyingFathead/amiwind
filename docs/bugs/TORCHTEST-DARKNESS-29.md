@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.32 (date not recorded) |
+| Status | Closed, since 9 December 2026, in v0.0.72 |
 | Last checked | 6 October 2026, in v0.0.29-rc1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.29-rc1 (42 releases); the last look: first noticed, 6 October 2026. |
+| Status reason | Closed: outdated, what it was about was replaced or removed. |
 | Filed | By the developer, on a date not recorded, in a version not recorded |
-| Closed | Not closed |
+| Closed | By the maintainer, on 9 December 2026 at 02:58 UTC, in v0.0.72; outdated, what it was about was replaced or removed |
 | Where | Torch test (debug) room floor lighting |
 | Map | not recorded |
 | Coordinates | not recorded |

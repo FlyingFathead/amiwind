@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 24 November 2026, in v0.0.68-dev12, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev12 (3 releases); the last look: first noticed, 24 November 2026. Its last fix step: shipped, v0.0.70-dev1 (e4940a47d, build 2026_11_28_v0.0.70-dev1_full-v0.0.70-dev1_e4940a4), 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev12 (4 releases); the last look: first noticed, 24 November 2026. Its last fix step: shipped, v0.0.70-dev1 (e4940a47d, build 2026_11_28_v0.0.70-dev1_full-v0.0.70-dev1_e4940a4), 29 November 2026. |
 | Filed | By the maintainer, on 24 November 2026, time not recorded, in v0.0.68 |
 | Closed | Not closed |
 | Where | the journal, Topics view |

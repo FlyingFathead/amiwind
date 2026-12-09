@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 4 December 2026, in v0.0.66, in play, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: a confirmation (confirmed by a tester), 4 December 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.66 (6 releases); the last look: a confirmation (confirmed by a tester), 4 December 2026. Its last fix step: fixed in source, v0.0.71 (5fadedf2), 4 December 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
 | Closed | Not closed |
 | Where | tools/prepare_intro.py populate_intro_actors; tools/npc_geometry.py seam_stop (npc chargen class) |

@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026 21:47 UTC, in v0.0.68-dev8, a report |
-| Status reason | Not seen or checked since v0.0.68-dev8 (3 releases); the last look: a sighting, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev8 (4 releases); the last look: a sighting, 22 November 2026. |
 | Filed | By a build check, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | tools/reuse_report.py plan_main via build.py --reuse-plan |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 4 November 2026, in v0.0.60 |
 | Last checked | 30 October 2026 16:55 UTC, in v0.0.57-dev3, a report |
-| Status reason | Not seen or checked since v0.0.57-dev3 (14 releases); the last look: a sighting, 30 October 2026. |
+| Status reason | Not seen or checked since v0.0.57-dev3 (15 releases); the last look: a sighting, 30 October 2026. |
 | Filed | By the developer, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | engine aw_fog.c AW_FogDraw and r_sky.c R_DayNightSkyPixel, every exterior frame |

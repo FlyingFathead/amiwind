@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 October 2026, in v0.0.44 |
 | Last checked | 16 October 2026, in v0.0.41-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.41-dev5 (30 releases); the last look: first noticed, 16 October 2026. |
+| Status reason | Not seen or checked since v0.0.41-dev5 (31 releases); the last look: first noticed, 16 October 2026. |
 | Filed | By a build check, on 16 October 2026, time not recorded, in v0.0.41 |
 | Closed | Not closed |
 | Where | chimport.py plan; ocean statuses in docs/chim/cell-progress-reference.json |

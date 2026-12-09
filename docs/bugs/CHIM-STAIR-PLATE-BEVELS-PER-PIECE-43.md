@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
 | Last checked | 27 October 2026 14:37 UTC, in v0.0.54-dev1, a report |
-| Status reason | Not seen or checked since v0.0.54-dev1 (17 releases); the last look: a sighting, 27 October 2026. |
+| Status reason | Not seen or checked since v0.0.54-dev1 (18 releases); the last look: a sighting, 27 October 2026. |
 | Filed | By a build check, on 18 October 2026, time not recorded, in v0.0.43-dev3 |
 | Closed | Not closed |
 | Where | CHIM model variants (chim/build.py reads collision_bevels only) |

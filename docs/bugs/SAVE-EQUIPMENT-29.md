@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.32 (date not recorded) |
 | Last checked | 6 October 2026, in v0.0.29-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.29-dev4 (42 releases); the last look: first noticed, 6 October 2026. |
+| Status reason | Not seen or checked since v0.0.29-dev4 (43 releases); the last look: first noticed, 6 October 2026. |
 | Filed | By the developer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | quicksave/quickload equipment state (AWS3 saves) |

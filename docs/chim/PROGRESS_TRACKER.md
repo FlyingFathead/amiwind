@@ -1,6 +1,6 @@
 # CHIM Progress Tracker
 
-_Last updated with AmiWind v0.0.72-dev10 (8 December 2026)._
+_Last updated with AmiWind v0.0.72 (9 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -46,7 +46,7 @@ _Last updated with AmiWind v0.0.72-dev10 (8 December 2026)._
 
 <!-- BEGIN GENERATED CURRENT STATE: from docs/chim/progress-state.json and docs/mwscript-features.json; run python3 tools/cell_progress_state.py render -->
 
-_Counted from the tracker data generated 2026-12-04: newest ingested build **v0.0.71 (09788840)**, built 2026-12-03; the version in development, 0.0.72-dev10, has no ingested build yet, so these are the figures of the newest ingested one. Every number below is read from that data and from the MWScript tracker when this block is rendered; none is typed by hand._
+_Counted from the tracker data generated 2026-12-08: newest ingested build **v0.0.72-dev9 (31b8eb48)**, built 2026-12-06. Every number below is read from that data and from the MWScript tracker when this block is rendered; none is typed by hand._
 
 ### Ready, per land
 
@@ -94,7 +94,7 @@ Rooms that are in the game as room maps of our own, not as CHIM rooms: Imperial 
 
 ### Scripting
 
-Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 8 December 2026 for AmiWind v0.0.72-dev10 with the builder's own compiler: 1,073 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 7 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
+Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 9 December 2026 for AmiWind v0.0.72 with the builder's own compiler: 1,073 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 7 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
 
 | State | Scripts |
 | :-- | --: |
@@ -121,6 +121,15 @@ Cells on CHIM (land + sea) in each ingested build since v0.0.49, from the tracke
 
 | Build | Built | Vvardenfell | Solstheim | Mournhold | All cells on CHIM |
 | :-- | --: | --: | --: | --: | --: |
+| v0.0.72-dev9 (31b8eb48) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.72-dev8 (8a34799a) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.72-dev7 (a7fbc688) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.72-dev6 (03147db0) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.72-dev10 (3fc6217e) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.72-dev5 (ea483f8a) | 2026-12-05 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.72-dev4 (1d7ed40e) | 2026-12-04 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.72-dev3 (613d3e2c) | 2026-12-04 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.72-dev2 (15f8132d) | 2026-12-04 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.71 (09788840) | 2026-12-03 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.72-dev1 (d47fca20) | 2026-11-28 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.71-dev7 (ff15d75e) | 2026-11-28 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |

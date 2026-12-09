@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 14 November 2026, in v0.0.66-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev2 (5 releases); the last look: a sighting, 14 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev2 (6 releases); the last look: a sighting, 14 November 2026. |
 | Filed | By a build check, on 19 October 2026, time not recorded, in v0.0.44 |
 | Closed | Not closed |
 | Where | resource preflight of 2026_10_19_v0.0.44-dev1_full-batch5_27aff0d1 |

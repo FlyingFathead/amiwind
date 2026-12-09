@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
 | Last checked | 20 October 2026 15:11 UTC, in v0.0.46-dev1, a report |
-| Status reason | Not seen or checked since v0.0.46-dev1 (25 releases); the last look: a sighting, 20 October 2026. |
+| Status reason | Not seen or checked since v0.0.46-dev1 (26 releases); the last look: a sighting, 20 October 2026. |
 | Filed | By the maintainer, on 18 October 2026, time not recorded, in v0.0.43-dev3 |
 | Closed | Not closed |
 | Where | Image step stair walk (tools/stair_walk.py), section walk_unit |

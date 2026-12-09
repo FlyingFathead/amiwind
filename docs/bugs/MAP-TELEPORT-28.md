@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.31 (date not recorded) |
 | Last checked | 4 October 2026, in v0.0.28, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.28 (43 releases); the last look: first noticed, 4 October 2026. |
+| Status reason | Not seen or checked since v0.0.28 (44 releases); the last look: first noticed, 4 October 2026. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | F10 debug map teleport (dbg tp map) |

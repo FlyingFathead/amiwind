@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 October 2026, in v0.0.54 |
 | Last checked | 25 October 2026 01:53 UTC, in v0.0.51-dev2, a report |
-| Status reason | Not seen or checked since v0.0.51-dev2 (20 releases); the last look: a sighting, 25 October 2026. |
+| Status reason | Not seen or checked since v0.0.51-dev2 (21 releases); the last look: a sighting, 25 October 2026. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Music mixer during heavy loads (ship hull to deck, entering Census office) |

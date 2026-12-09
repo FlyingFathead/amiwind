@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 17 November 2026, in v0.0.66, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: first noticed, 17 November 2026. Its last fix step: shipped, v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13), 19 November 2026. |
+| Status reason | Not seen or checked since v0.0.66 (6 releases); the last look: first noticed, 17 November 2026. Its last fix step: shipped, v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13), 19 November 2026. |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | Engine: every framed screen (aw_character.c OK button defines, aw_levelup.c button defines, aw_ui.c AW_UIButton used at each screen's own positions) |

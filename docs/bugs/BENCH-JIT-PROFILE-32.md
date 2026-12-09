@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 8 October 2026, in v0.0.32-dev |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 26 November 2026 21:39 UTC, in v0.0.69-dev5, a report |
-| Status reason | Seen within the last 3 releases: last seen 26 November 2026, in v0.0.69-dev5. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (3 releases); the last look: a sighting, 26 November 2026. |
 | Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
 | Where | FS-UAE benchmark profile (JIT, unlimited CPU speed) |

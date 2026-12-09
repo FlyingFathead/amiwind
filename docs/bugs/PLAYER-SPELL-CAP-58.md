@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
 | Last checked | 31 October 2026, in v0.0.58-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.58-dev1 (13 releases); the last look: first noticed, 31 October 2026. |
+| Status reason | Not seen or checked since v0.0.58-dev1 (14 releases); the last look: first noticed, 31 October 2026. |
 | Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.58-dev2 |
 | Closed | Not closed |
 | Where | aw_actorstate.h AW_ACTOR_SPELLS (8 per actor record) |

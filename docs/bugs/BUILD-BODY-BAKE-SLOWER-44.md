@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.50 |
 | Last checked | 21 October 2026 11:44 UTC, in v0.0.47-dev1, a report |
-| Status reason | Not seen or checked since v0.0.47-dev1 (24 releases); the last look: a sighting, 21 October 2026. |
+| Status reason | Not seen or checked since v0.0.47-dev1 (25 releases); the last look: a sighting, 21 October 2026. |
 | Filed | By a build check, on 20 October 2026, time not recorded, in v0.0.45 |
 | Closed | Not closed |
 | Where | image step, parallel map bake_body (tools/prepare_player_view.py) |

@@ -24,6 +24,23 @@ class FrameWaitNativeTests(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
             self.assertIn('frame wait counters ok', run.stdout)
 
+    def test_a_seek_to_where_a_read_only_stream_stands_is_kept(self):
+        """ROOM-FIRST-LOAD-SLOW-67 (fix 3): the engine's C library drops its buffer and asks the file system on every
+        fseek, the place the stream stands at included. The wrapper keeps those (counted), passes every other seek on,
+        and with aw_seek_same 0 passes every one on; every read after a kept seek gets the file's own bytes."""
+        with tempfile.TemporaryDirectory() as scratch:
+            exe = Path(scratch) / 'seek-same-check'
+            built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-I' + str(SOURCE),
+                                    str(ROOT / 'tests/aga_seek_same_test.c'), '-o', str(exe)],
+                                   capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stderr)
+            run = subprocess.run([str(exe), str(Path(scratch) / 'seek-same.bin')], capture_output=True, text=True,
+                                 timeout=30)
+            self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            self.assertIn('switch on: 2 seeks reached the library, 2 asked, 4 kept', run.stdout)
+            self.assertIn('switch off: 3 seeks reached the library, 3 asked, 0 kept', run.stdout)
+            self.assertIn('seek same ok', run.stdout)
+
 
 class FrameWaitSourceTests(unittest.TestCase):
     def read(self, name):
@@ -39,6 +56,22 @@ class FrameWaitSourceTests(unittest.TestCase):
         wrapped = self.read('aw_spike.h').split('#if defined(AW_DISKWAIT_WRAPPED)', 1)[1]
         for name in ('fopen', 'fread', 'fseek'):
             self.assertIn('#define %s(' % name, wrapped)
+
+    def test_seek_same_asks_the_library_and_has_a_switch(self):
+        # ROOM-FIRST-LOAD-SLOW-67 (fix 3): on the Amiga only a stream the C library opened read-only, whose position it
+        # knows without asking and with no pushed-back byte, keeps a seek; aw_seek_same 0 passes every one on
+        header = self.read('aw_spike.h')
+        self.assertIn('#define AW_SEEK_KNOWN(f)\t(((f)->_flags & (__SOFF | __SWR | __SRW)) == __SOFF '
+                      '&& !(f)->_ub._base)', header)
+        self.assertIn('if(aw_seek_same && whence==SEEK_SET && AW_SEEK_KNOWN(f) && !feof(f) && !ferror(f) && '
+                      'ftell(f)==offset){aw_seeks_kept++;return 1;}', header)
+        wrapped = header.split('#if defined(AW_DISKWAIT_WRAPPED)', 1)[1]
+        self.assertIn('r=AW_SeekKept(f,offset,whence)?0:(fseek)(f,offset,whence);', wrapped)
+        trace = self.read('aw_loadtrace.c')
+        self.assertIn('#define AW_SEEK_SAME_BODY', trace)
+        self.assertIn('static cvar_t seeksame_cvar = {"aw_seek_same", "1"};', trace)
+        self.assertIn('Cvar_RegisterVariable (&seeksame_cvar);', trace)
+        self.assertIn('aw_seek_same = seeksame_cvar.value != 0;', trace)
 
     def test_lines_and_report_carry_the_waits(self):
         spike = self.read('aw_spike.c')

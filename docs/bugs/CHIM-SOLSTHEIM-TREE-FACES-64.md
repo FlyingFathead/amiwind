@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026 11:50 UTC, in v0.0.68-dev7, a report |
-| Status reason | Not seen or checked since v0.0.68-dev7 (3 releases); the last look: a sighting, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev7 (4 releases); the last look: a sighting, 22 November 2026. |
 | Filed | By a build check, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
 | Closed | Not closed |
 | Where | the Solstheim forests; tools/chim (tree models), docs/WORLD_TREE_SPRITES.md (tree type 2) |

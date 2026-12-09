@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026 09:56 UTC, in v0.0.68-dev6, a report |
-| Status reason | Not seen or checked since v0.0.68-dev6 (3 releases); the last look: a sighting, 22 November 2026. Its last fix step: shipped, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev6 (4 releases); the last look: a sighting, 22 November 2026. Its last fix step: shipped, v0.0.72-dev1 (d47fca208, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2), 4 December 2026. |
 | Filed | By the maintainer, on 2 November 2026, time not recorded, in v0.0.59-dev4 |
 | Closed | Not closed |
 | Where | Engine object state and the save: only harvest facts and dropped items are kept |

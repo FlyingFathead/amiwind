@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 10 November 2026 22:49 UTC, in v0.0.64-dev4, a report |
-| Status reason | Not seen or checked since v0.0.64-dev4 (7 releases); the last look: a sighting, 10 November 2026. |
+| Status reason | Not seen or checked since v0.0.64-dev4 (8 releases); the last look: a sighting, 10 November 2026. |
 | Filed | By the developer, on 9 October 2026, time not recorded, in v0.0.33 |
 | Closed | Not closed |
 | Where | Standing hulls of large placed models in legacy maps (prepare_mesh_bsp collider) |

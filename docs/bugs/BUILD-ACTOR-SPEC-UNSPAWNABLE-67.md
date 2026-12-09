@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 17 November 2026, in v0.0.66, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66 (5 releases); the last look: first noticed, 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.66 (6 releases); the last look: first noticed, 17 November 2026. |
 | Filed | By someone not recorded, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | The image step's actor spec check (outdoor rows: region and town cells, water) |

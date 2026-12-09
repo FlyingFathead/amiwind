@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 22 November 2026, in v0.0.68-dev6 |
+| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026 05:22 UTC, in v0.0.69-dev5, a report |
-| Status reason | The fix shipped in v0.0.68-dev8 (08793a6d5, build 2026_11_22_v0.0.68-dev8_full-v0.0.68-dev8_08793a6), 23 November 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (3 releases); the last look: a sighting, 27 November 2026. Its last fix step: shipped, v0.0.68-dev8 (08793a6d5, build 2026_11_22_v0.0.68-dev8_full-v0.0.68-dev8_08793a6), 23 November 2026. |
 | Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev8 |
 | Closed | Not closed |
 | Where | engine: the script interpreter's host (`engine/aga/src/aw_mwhost.c` and what it calls) |

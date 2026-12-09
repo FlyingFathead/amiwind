@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026, in v0.0.68-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev6 (3 releases); the last look: first noticed, 22 November 2026. Its last fix step: shipped, v0.0.68-dev8 (db15e97a), 23 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev6 (4 releases); the last look: first noticed, 22 November 2026. Its last fix step: shipped, v0.0.68-dev8 (db15e97a), 23 November 2026. |
 | Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev8 |
 | Closed | Not closed |
 | Where | engine: the combat debug command (`engine/aga/src/aw_combat.c`) and the fight mark on the actors' records the talk rule reads (`engine/aga/src/aw_talk.c`) |

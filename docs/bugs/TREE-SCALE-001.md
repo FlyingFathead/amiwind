@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 7 October 2026, in v0.0.30 |
 | Last checked | 3 October 2026, in v0.0.27, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.27 (44 releases); the last look: first noticed, 3 October 2026. |
+| Status reason | Not seen or checked since v0.0.27 (45 releases); the last look: first noticed, 3 October 2026. |
 | Filed | By the developer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Tree sprite converter (prepare_quake.py) |

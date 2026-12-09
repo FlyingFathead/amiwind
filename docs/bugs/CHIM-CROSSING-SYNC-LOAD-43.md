@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
 | Last checked | 18 October 2026, in v0.0.43-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.43-dev2 (28 releases); the last look: first noticed, 18 October 2026. |
+| Status reason | Not seen or checked since v0.0.43-dev2 (29 releases); the last look: first noticed, 18 October 2026. |
 | Filed | By the developer, on 20 October 2026, time not recorded, in v0.0.45 |
 | Closed | Not closed |
 | Where | chim_world.c MapBegin/ReadIndex, chim_chunks.c ChimChunks_Begin and the ring prime, every map change |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 20 November 2026 12:04 UTC, in v0.0.67-dev3, a report |
-| Status reason | Not seen or checked since v0.0.67-dev3 (4 releases); the last look: a sighting, 20 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev3 (5 releases); the last look: a sighting, 20 November 2026. |
 | Filed | By someone not recorded, on 10 November 2026, time not recorded, in v0.0.63 |
 | Closed | Not closed |
 | Where | the engine zone allocator across map loads |

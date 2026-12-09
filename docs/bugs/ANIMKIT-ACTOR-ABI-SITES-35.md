@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.38 (date not recorded) |
 | Last checked | 10 October 2026, in v0.0.35-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.35-dev1 (36 releases); the last look: first noticed, 10 October 2026. |
+| Status reason | Not seen or checked since v0.0.35-dev1 (37 releases); the last look: first noticed, 10 October 2026. |
 | Filed | By a build check, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | prepare_guard_torches.py, check_actor_ground.py, chim/frame_map.py; fix: tools/actor_frames.py |

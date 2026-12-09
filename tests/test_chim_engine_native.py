@@ -401,7 +401,7 @@ def write_test_world(root, first=0, story=(), rows=False, refs=False, placed=Fal
     return sum(len(r) for r in reach.values())
 
 
-def write_test_room(root, sight=False):
+def write_test_room(root, sight=False, stream=False):
     """chim/rooms/doorroom.crm on the test world's store, written by the builder's room record writer
     (tools/chim/interior.py room_record): placement 0 is a door (reference 1001, model 1 at 124 64, yaw 0),
     placement 1 a plain box (reference 1002, model 0 at -100 -100), placement 2 an expansion's box (REF-IDENTITY-
@@ -409,7 +409,9 @@ def write_test_room(root, sight=False):
     placement 3 another plain box (reference 1004, model 0 at 40 -100; an even count keeps the room's model pointers
     aligned on a 64-bit host, chim_room.c lays them after 9 floats a placement). sight (the sight world's store):
     placement 4 a solid sprite tree's collision (reference 1005, model 3 at 40 60) and placement 5 a collision-only wall
-    tile (reference 1006, model 4 at -30 -20). Returns the record's references."""
+    tile (reference 1006, model 4 at -30 -20). stream (ROOM-FIRST-LOAD-SLOW-67): two more placements, model 2 (larger
+    than the loading buffer, so it streams; reference 1007 at 100 -60) and model 0 (reference 1008 at 140 -100), the
+    record listing models 0, 1, 2 in that order. Returns the record's references."""
     import math
     from chim import placed as P
     from chim.interior import read_room_record, room_record
@@ -419,13 +421,17 @@ def write_test_room(root, sight=False):
             (2, (1 << 22) | 1003, 0, (-100.0, 60.0, 0.0)), (3, 1004, 0, (40.0, -100.0, 0.0))]
     if sight:
         rows += [(4, 1005, 3, (40.0, 60.0, 0.0)), (5, 1006, 4, (-30.0, -20.0, 0.0))]
+    if stream:
+        # and a plain box (reference 1008, model 0 at 140 -100) to keep the count even
+        rows += [(len(rows), 1007, 2, (100.0, -60.0, 0.0)), (len(rows) + 1, 1008, 0, (140.0, -100.0, 0.0))]
     for pid, ref, model, origin in rows:
         angles = (0.0, 0.0, 0.0)
         lo, hi = P.placed_box(origin, angles, *boxes_of[model][0])
         box = ([math.floor(v - 1) for v in lo], [math.ceil(v + 1) for v in hi])
         records.append(P.placement(pid, ref, model, origin, angles, 0, 0, 0, box, 1))
         refs.append(ref)
-    data = room_record(((-140.0, -140.0, -1.0), (180.0, 120.0, 70.0)), [0, 1] + ([3, 4] if sight else []), records)
+    data = room_record(((-140.0, -140.0, -1.0), (180.0, 120.0, 70.0)),
+                       [0, 1] + ([3, 4] if sight else []) + ([2] if stream else []), records)
     (Path(root) / 'chim/rooms').mkdir(parents=True, exist_ok=True)
     (Path(root) / 'chim/rooms/doorroom.crm').write_bytes(data)
     return [p['ref'] for p in read_room_record(data)['placements']]
@@ -516,7 +522,7 @@ class ChimWorldTests(unittest.TestCase):
 
     def run_world(self, modes, with_data=True, env=None, big=False, seam=False, first=0, story=(), rows=False,
                   far=False, extra=(), refs=False, region=None, placed=False, reach=False, terc=False, room=False,
-                  sight=False):
+                  sight=False, stream=False):
         with tempfile.TemporaryDirectory(prefix='amiwind-chim-world-') as tmp:
             if region:
                 from chim_fixture import write_region_world
@@ -537,8 +543,9 @@ class ChimWorldTests(unittest.TestCase):
                 self.assertGreater(write_test_world(tmp, first, story, rows, refs, placed, reach, sight), 0)
                 if room:
                     # the record keeps each placement's reference: the door's is what the hinged door table keys
-                    self.assertEqual(write_test_room(tmp, sight),
-                                     [1001, 1002, (1 << 22) | 1003, 1004] + ([1005, 1006] if sight else []))
+                    self.assertEqual(write_test_room(tmp, sight, stream),
+                                     [1001, 1002, (1 << 22) | 1003, 1004] + ([1005, 1006] if sight else []) +
+                                     ([1007, 1008] if stream else []))
                 if rows:
                     self.assertTrue(list(Path(tmp).glob('chim/frames/*/*/r*/s*.ccs')))
             old = dict(os.environ)
@@ -906,6 +913,57 @@ class ChimWorldTests(unittest.TestCase):
         # track file still loads whole and its placements stand (v0.0.72-dev6 failed every such room).
         out = self.run_world(['roomtrack'], placed=True, room=True)[0]
         self.assertIn('roomtrack ok', out)
+
+    # ROOM-FIRST-LOAD-SLOW-67: the file work of a load counted as an FFS disk sees it (aga_chim_world_test.c's layer
+    # over fopen, fclose, fseek and fread, linked by name; fortified stdio inlines would hide calls from it).
+    PACK_WRAP = ('-U_FORTIFY_SOURCE', '-Wl,--wrap=fopen', '-Wl,--wrap=fclose', '-Wl,--wrap=fseek', '-Wl,--wrap=fread')
+
+    def test_large_packs_open_without_a_seek_to_their_end(self):
+        # ROOM-FIRST-LOAD-SLOW-67: every open of a CHIM pack measured its length by a seek to its end, which walks the
+        # file's whole extension chain on FFS (about 1,850 blocks for a 66 MB pack of the interiors store; 23 opens in
+        # Akulakhan's Chamber's load on v0.0.72-dev9, 36,527 of its 94,509 blocks walked). A file of the index's file
+        # table as large as chim_open_examine_kib now takes its length from the file system, checked against the
+        # index; -1 keeps the first method; the room loads and stands the same.
+        out = self.run_world(['packopen'], placed=True, room=True, extra=self.PACK_WRAP, env={'FFS_EXT': '64'})[0]
+        print('\n'.join(line for line in out.splitlines() if line.startswith('packopen')))
+        self.assertIn('packopen ok', out)
+        # the Amiga's side, which no host check runs: the open asks the file system first when a size is expected
+        # and falls back to the seek to the end; the file system's answer is the file's header block
+        common = (SRC / 'common.c').read_text(encoding='latin-1')
+        amiga = common[common.index('if (file && !com_cachedir[0])'):]
+        amiga = amiga[:amiga.index('return com_filesize;')]
+        self.assertLess(amiga.index('Sys_FileSize (netpath) == com_fopen_expect'),
+                        amiga.index('com_filesize = filelength (*file);'))
+        files = (SRC / 'sys_file_amiga.c').read_text(encoding='latin-1')
+        size = files[files.index('long Sys_FileSize (char *path)'):]
+        size = size[:size.index('\n}\n')]
+        for call in ('Lock (path, ACCESS_READ)', 'Examine (lock, &info)', 'info.fib_Size', 'UnLock (lock)'):
+            self.assertIn(call, size)
+        self.assertNotIn('fseek', size)
+        world = (SRC / 'chim' / 'chim_world.c').read_text(encoding='latin-1')
+        self.assertIn('static cvar_t\tchim_open_examine_kib = {"chim_open_examine_kib", "1024"};', world)
+        self.assertIn('com_fopen_expect = -1;\n\tif (!opened)', world)
+
+    def test_a_room_load_reads_each_pack_through_handles_that_keep_their_places(self):
+        # ROOM-FIRST-LOAD-SLOW-67 (fix 2): a room reads its models in the record's order and each model's textures in
+        # the middle of its stream, from a few 64 MiB packs; with one handle to a pack every jump back (the next model
+        # before the last texture, a stream's next lump after its texture) walked the pack's extension blocks from its
+        # start (Akulakhan's Chamber's load simulated on the v0.0.72-dev9 store: its reads' 1,660 seeks walked 57,982
+        # blocks). While a
+        # room loads, chim_room_handles (default 12) handles may be open: a read takes the handle of its pack that walks
+        # least to it, or one more, never a stream's; the extra ones close when the try ends, loaded or failed; under
+        # 512 KiB of free Fast RAM in one block none opens. Counted with the FFS layer; CHIM_OPEN_FILES 1 here, so an
+        # extra handle is one past it.
+        out = self.run_world(['roomhandles'], placed=True, room=True, stream=True,
+                             extra=self.PACK_WRAP + ('-DCHIM_OPEN_FILES=1', '-DCHIM_FFS_SPAN=64'),
+                             env={'FFS_EXT': '64'})[0]
+        print('\n'.join(line for line in out.splitlines() if line.startswith('roomhandles')))
+        self.assertIn('roomhandles ok', out)
+        world = (SRC / 'chim' / 'chim_world.c').read_text(encoding='latin-1')
+        self.assertIn('static cvar_t\tchim_room_handles = {"chim_room_handles", "12"};', world)
+        room = (SRC / 'chim' / 'chim_room.c').read_text(encoding='latin-1')
+        self.assertIn('Chim_FilesWiden ();\n\tok = RoomLoad (name);\n\tChim_FilesNarrow (', room)
+        self.assertIn('\t\tok = RoomLoadWide (name);\n', room[room.index('int ChimRoom_Begin (const char *name)'):])
 
     def test_the_plant_aim_sees_past_a_sprite_tree_collision_and_not_past_a_wall(self):
         # TREES-DEPTH-56 (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47): with the eye's sight set (aw_scenery.c aw_sight, as

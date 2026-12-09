@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 8 November 2026, in v0.0.62 |
 | Last checked | 2 November 2026, in v0.0.59-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.59-dev2 (12 releases); the last look: first noticed, 2 November 2026. |
+| Status reason | Not seen or checked since v0.0.59-dev2 (13 releases); the last look: first noticed, 2 November 2026. |
 | Filed | By someone not recorded, on 2 November 2026, time not recorded, in v0.0.59-dev4 |
 | Closed | Not closed |
 | Where | Engine save: the actor block size vs aw_actorstate.c record pool (aw_actorstate.c:174-180) |

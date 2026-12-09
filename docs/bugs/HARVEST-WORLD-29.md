@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.32 (date not recorded) |
 | Last checked | date not recorded, in v0.0.29-dev4, a report |
-| Status reason | Not seen or checked since v0.0.29-dev4 (42 releases); the last look: first noticed, date not recorded. |
+| Status reason | Not seen or checked since v0.0.29-dev4 (43 releases); the last look: first noticed, date not recorded. |
 | Filed | By the developer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Mushroom placement and picking across world maps |

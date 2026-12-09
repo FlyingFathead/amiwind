@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 20 November 2026, in v0.0.68-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev1 (3 releases); the last look: first noticed, 20 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev1 (4 releases); the last look: first noticed, 20 November 2026. |
 | Filed | By the developer, on 20 November 2026, time not recorded, in v0.0.68-dev1 |
 | Closed | Not closed |
 | Where | tools/chimport.py: the frame settings of a cell, and runs through the master builder without the growing world |

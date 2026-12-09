@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 October 2026, in v0.0.54 |
 | Last checked | 25 October 2026, in v0.0.51-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.51-dev2 (20 releases); the last look: first noticed, 25 October 2026. |
+| Status reason | Not seen or checked since v0.0.51-dev2 (21 releases); the last look: first noticed, 25 October 2026. |
 | Filed | By a build check, on 25 October 2026, time not recorded, in v0.0.51 |
 | Closed | Not closed |
 | Where | engine/aga/src/pr_edict.c ED_ParseEdict (the CHIM frame map fire rows) |

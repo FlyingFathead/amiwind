@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.32 (date not recorded) |
 | Last checked | date not recorded, in v0.0.29-dev, a report |
-| Status reason | Not seen or checked since v0.0.29-dev (42 releases); the last look: first noticed, date not recorded. |
+| Status reason | Not seen or checked since v0.0.29-dev (43 releases); the last look: first noticed, date not recorded. |
 | Filed | By someone not recorded, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | engine renderer metadata fields read by QuakeC |

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 17 November 2026 12:56 UTC, in v0.0.67-dev1, a report |
-| Status reason | Not seen or checked since v0.0.67-dev1 (4 releases); the last look: a sighting, 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev1 (5 releases); the last look: a sighting, 17 November 2026. |
 | Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | tools/actor_grounding_census.py census against config/actor_grounding.json, base game exterior cells |
