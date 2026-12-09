@@ -1,6 +1,6 @@
 # Light sources: Morrowind lights mapped onto Quake's light machinery
 
-_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
+_Last updated with AmiWind v0.0.73 (9 December 2026)._
 
 Status: the census and the mapping were done on 7 October 2026 and the converters were wired in v0.0.31, when the
 original street lamps, lanterns, wall torches and fires began to light Balmora and Seyda Neen at night. The section
@@ -127,6 +127,10 @@ Related: [LIGHT-FALLOFF-31](bugs/LIGHT-FALLOFF-31.md),
   ([DROPPED-LIGHT-NO-EFFECTS-61](bugs/DROPPED-LIGHT-NO-EFFECTS-61.md)). The baked light of a room stays when a light in
   it is taken (`TAKEN-LIGHT-BAKED-LIGHT-61`). Seyda Neen's carriable lanterns are
   missing from the open world ([SEYDA-LANTERNS-MISSING-31](bugs/SEYDA-LANTERNS-MISSING-31.md)). A lantern hangs below the
-  hand, so in first person only its handle shows; the light's colour is one shade off the original; burn time is not
-  counted; the light is not in the inventory picture. The Ebonheart lantern after a save and load, and the candle in
+  hand, so in first person only its handle shows; the light's colour is one shade off the original; the light is not
+  in the inventory picture.
+- **A held light burns down (v0.0.73).** The light the player holds burns for its record's time while it is lit and
+  the game runs (not while paused, waiting or resting) and goes out at zero: one copy is taken from the inventory and
+  the left hand is empty, as in the original. The time left is kept through a save and a load. People's carried lights
+  do not burn, as in the original ([TORCH.md](TORCH.md) "TORCH-FUEL-29"; [INVENTORY.md](INVENTORY.md)). The Ebonheart lantern after a save and load, and the candle in
   Arrille's Tradehouse, are not yet seen taken on the dev3 image.

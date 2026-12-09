@@ -373,6 +373,246 @@ void AW_RegionLoadingToggle(void){Cvar_SetValue(region_loading.name,!AW_RegionLo
 int AW_LoadingFrozen(void){
     return loading_active && loading_frozen && (int)vid.width==loading_width && (int)vid.height==loading_height;
 }
+/* LOADING-PROGRESS-BAR-73: the loading screen's bar, so that a long load is seen to move and a stopped one names its
+ * step. The load's steps (aw_load_phase, set by sv_main.c, cl_parse.c and host_cmd.c; snd_dma.c passes each one here)
+ * each own a part of the bar up to their end in loadbar_steps; inside a step the load's own work moves it: a room's
+ * models one by one (chim/chim_room.c, AW_LoadBarCount) and every read slice, file call (a lookup, an open, a read, a
+ * seek: aw_spike.h aw_load_disk_tick) and parsed entity (the load's ticks, snd_dma.c S_LoadingUpdate), which inch it
+ * on, inside the model being read or by a share of what is left of the step.
+ * It never goes back. While the plaque is up screen.c SCR_LoadingUpdate draws the loading screen again when the bar has
+ * moved, at most every LOADBAR_REDRAW seconds. Each step that ends writes one console line (its name, its count done of
+ * its total or its ticks, its time), the load's end one more (the time, the redraws and their cost, the longest time
+ * the bar stood still); with dbg hud on the step's name shows under the bar. The state of one load only: begun and
+ * ended with the loading style (no game state, nothing for New Game to reset). aw_loading_bar 0 (saved): the box
+ * without the bar, no redraws and no lines, the loading screen of before. */
+static cvar_t loading_bar={"aw_loading_bar","1",true};
+/* declared here and by their callers (snd_dma.c through screen.c, chim/chim_room.c through screen.c, screen.c), not in
+ * a header a CHIM stage keys */
+void AW_LoadBarWork(const char *phase,int work);
+void AW_LoadBarCount(long done,long total);
+int AW_LoadBarDue(void);
+void AW_LoadBarDrawn(double seconds);
+void AW_UILoadingBox(int top,int *x,int *y,int *w,int *h);
+#define LOADBAR_REDRAW 0.5      /* the most redraws: two a second while it moves */
+/* the redraw check asks the clock (a timer call) only while the bar has something new to show or the load has ticked,
+ * and on the load's ticks (thousands a second) once LOADBAR_CLOCK_TICKS ticks or LOADBAR_CLOCK_DISK seconds of file work
+ * have passed since its last read; a check between ticks (a frame's) reads it. With a read on every tick, Akulakhan's
+ * Chamber's first load took 6.10 and 6.16 s with the bar on and 5.65 and 5.60 s with it off (gate 17343's engine, off
+ * and on alternated); with these reads (about 600 for its 18,700 ticks) 5.44 and 5.67 s with it on (gate 17344). */
+#define LOADBAR_CLOCK_TICKS 32
+#define LOADBAR_CLOCK_DISK .02
+/* the ticks (4 KiB reads, entities) that move an uncounted step half of what is left of its part: 1024, so a step of a
+ * few thousand ticks still moves the bar to its end (the Seyda Neen start: 4367 entity ticks in 2.5 s) */
+#define LOADBAR_CREEP 1024
+/* the parts follow each step's time on the longest load it was measured in (gate 17342's engine at 32 MB): a room's
+ * scenery (5.4 of Akulakhan's Chamber's 6.1 s first load) 50 %; of the Seyda Neen start's 6.7 s the entities (2.4 s)
+ * 18 %, the first settle frame (1.0 s) 8 %, the first frame after the local connect (0.7 s) 6 % and the sign-on (1.7 s)
+ * 10.5 %; the steps of a few milliseconds a sliver each. An uncounted step's ticks move it by a share of what is left
+ * (LOADBAR_CREEP), so a step's last pixel comes before its end: at 2 % (7 pixels) the first settle frame's 3926 ticks
+ * gave their last pixel at tick 2327, and the bar stood still 0.58 s, 1.07 s on a busier host, until the next step. */
+static const struct {const char *name;float end;} loadbar_steps[]={
+    {"plaque",0},{"server: progs",.01f},{"server: world model",.015f},{"server: inline models",.02f},
+    {"server: scenery",.52f},{"server: entities",.70f},{"server: settle frame 1",.78f},{"server: settle frame 2",.785f},
+    {"server: baseline",.79f},{"after the server spawn",.795f},{"client: connect local",.80f},
+    {"after connect local",.86f},{"client: server info",.865f},{"client: models",.87f},{"client: sounds",.88f},
+    {"client: new map",.885f},{"client: signon",.99f}};
+#define LOADBAR_STEPS ((int)(sizeof(loadbar_steps)/sizeof(loadbar_steps[0])))
+static struct {
+    int on,step,steps,drawn,drawn_px,drawn_w,drawn_step,moved_step,still_from,still_to;
+    const char *seen;           /* the last step name passed: a new pointer is looked up in loadbar_steps */
+    float fill,from,creep;      /* the bar (0..1), where the step began, the share of the model being read */
+    long done,total,ticks,drawn_done,redraws;
+    double began,step_began,drawn_at,moved_at,still,redraw_seconds;
+    double step_disk;unsigned long step_finds;     /* the disk wait and the file lookups when the step began */
+    /* the load's ticks; at the redraw check before, at its last clock read; the clock reads; the disk wait then */
+    unsigned long work,asked_work,clock_work,clock_reads;double clock_disk;
+} loadbar;
+/* the disk wait (file lookups, opens, reads and seeks) and the file lookups since the start (aw_spike.h, the frames'
+ * counters), so each step's line says how much of its time went to file calls and how many files it looked up: a step
+ * without ticks is then named as disk or processor work; 0 in the host tests (no frame counters) */
+#ifdef AMIGA
+static double loadbar_disk(void){return aw_disk_total+aw_wait_time[AW_WAIT_DISK];}
+static unsigned long loadbar_finds(void){return aw_file_finds;}
+#else
+static double loadbar_disk(void){return 0;}
+static unsigned long loadbar_finds(void){return 0;}
+#endif
+static float loadbar_end(void){
+    float end=loadbar_steps[loadbar.step].end;
+    return end>loadbar.from?end:loadbar.from;
+}
+static void loadbar_to(float fill){if(fill>loadbar.fill)loadbar.fill=fill<1?fill:1;}
+static long loadbar_percent(float fill){return (long)(fill*100+.5f);}
+/* the fill of a bar W pixels wide: its frame takes one pixel at each end */
+static int loadbar_px(int w){
+    int px=(int)(loadbar.fill*(float)(w-2));
+    return px<0?0:px>w-2?w-2:px;
+}
+/* the step that ends: its line, and the bar to its end */
+static void loadbar_close(double now){
+    float was=loadbar.fill;long ms=(long)((now-loadbar.step_began)*1000+.5);
+    long disk=(long)((loadbar_disk()-loadbar.step_disk)*1000+.5),finds=(long)(loadbar_finds()-loadbar.step_finds);
+    char count[48];
+    loadbar_to(loadbar_end());loadbar.steps++;
+    count[0]=0;
+    if(loadbar.total>0)Q_snprintf(count,sizeof(count),"%ld of %ld, ",loadbar.done,loadbar.total);
+    Con_Printf("Loading step: %s: %s%ld ticks, %ld ms (disk %ld ms, %ld lookups), bar %ld%% to %ld%%\n",
+        loadbar_steps[loadbar.step].name,count,loadbar.ticks,ms,disk,finds,loadbar_percent(was),
+        loadbar_percent(loadbar.fill));
+}
+static void loadbar_step_start(double now){
+    loadbar.step_began=now;loadbar.step_disk=loadbar_disk();loadbar.step_finds=loadbar_finds();
+}
+static void loadbar_phase(const char *phase){
+    int i;double now;
+    loadbar.seen=phase;
+    if(!phase)return;
+    for(i=0;i<LOADBAR_STEPS && strcmp(phase,loadbar_steps[i].name);i++){}
+    if(i==LOADBAR_STEPS || i==loadbar.step)return;     /* not a step of the bar (a frame's part, a command): the same step */
+    now=Sys_FloatTime();loadbar_close(now);
+    loadbar.step=i;loadbar.from=loadbar.fill;loadbar.creep=0;loadbar.done=loadbar.total=loadbar.ticks=0;
+    loadbar_step_start(now);
+}
+/* snd_dma.c: PHASE is the step now running (aw_load_phase); WORK 1 for a tick of the load (a read slice, an entity),
+ * 0 for a step reached (S_LoadingMark) */
+void AW_LoadBarWork(const char *phase,int work){
+    float end;
+    if(!loadbar.on)return;
+    if(phase!=loadbar.seen)loadbar_phase(phase);
+    if(!work)return;
+    loadbar.ticks++;loadbar.work++;end=loadbar_end();
+    if(loadbar.total>0){
+        if(loadbar.done>=loadbar.total)return;
+        loadbar.creep+=(1-loadbar.creep)/8;     /* inside the model being read, never up to the next one's mark */
+        loadbar_to(loadbar.from+(end-loadbar.from)*((float)loadbar.done+.9f*loadbar.creep)/(float)loadbar.total);
+    }else loadbar_to(loadbar.from+(end-loadbar.from)*(float)loadbar.ticks/(float)(loadbar.ticks+LOADBAR_CREEP));
+}
+/* chim/chim_room.c: DONE of the room's TOTAL models loaded. A count that starts (a new total, or the room loaded again
+ * from its first model) counts from where the bar is: the reads before it (the room's own file) have moved the bar
+ * already, and counting from the step's start held it still until the count caught up (1.56 s on Akulakhan's Chamber's
+ * first load, the first test clip). */
+void AW_LoadBarCount(long done,long total){
+    if(!loadbar.on || total<=0)return;
+    if(done<0)done=0;
+    if(done>total)done=total;
+    if(total!=loadbar.total || done<loadbar.done)loadbar.from=loadbar.fill;
+    loadbar.done=done;loadbar.total=total;loadbar.creep=0;
+    loadbar_to(loadbar.from+(loadbar_end()-loadbar.from)*(float)done/(float)total);
+}
+/* the bar can be seen: a loading screen with a box is up (not black, not a short crossing's wait, not a movie) */
+static int loadbar_visible(void){
+    return loadbar.on && loading_active && !(loading_blank && !loading_region) && !AW_LoadingDelayed() &&
+        !AW_MovieActive();
+}
+/* the load still ticks, but its ticks no longer move a pixel: an uncounted step's share of what is left shrinks with
+ * every tick, and the last of a step's work can be a few slow file calls (the Seyda Neen start's first settle frame:
+ * 3926 ticks, most of them early; its last pixel came half a second before the step ended, 1.19 s before the next move
+ * on a busy run). One pixel on, at most half of what is left up to the step's end, or for a counted step up to the next
+ * model's mark, so the bar never reaches a mark its work has not. 1 when it moved a pixel. */
+static int loadbar_nudge(void){
+    float limit=loadbar_end(),target;int w=loadbar.drawn_w-2;
+    if(w<=0)return 0;
+    if(loadbar.total>0)limit=loadbar.from+(limit-loadbar.from)*(float)(loadbar.done+1)/(float)loadbar.total;
+    target=((float)loadbar_px(loadbar.drawn_w)+1.01f)/(float)w;
+    if(target>loadbar.fill+(limit-loadbar.fill)/2)return 0;
+    loadbar_to(target);
+    return loadbar_px(loadbar.drawn_w)!=loadbar.drawn_px;
+}
+/* screen.c SCR_LoadingUpdate: draw the loading screen again now (the bar moved, or with dbg hud on its step or count
+ * changed), at most every LOADBAR_REDRAW seconds; when the load has ticked on and the bar has not moved for
+ * LOADBAR_REDRAW seconds, a pixel on (loadbar_nudge) */
+int AW_LoadBarDue(void){
+    int tick,wanted;double disk,now;
+    if(!loadbar_visible())return 0;
+    if(!loadbar.drawn)return 1;
+    tick=loadbar.work!=loadbar.asked_work;loadbar.asked_work=loadbar.work;
+    wanted=loadbar_px(loadbar.drawn_w)!=loadbar.drawn_px ||
+        (AW_DebugOverlaysEnabled() && (loadbar.step!=loadbar.drawn_step || loadbar.done!=loadbar.drawn_done));
+    if(!wanted && !tick)return 0;
+    disk=loadbar_disk();
+    if(tick && loadbar.work-loadbar.clock_work<LOADBAR_CLOCK_TICKS && disk-loadbar.clock_disk<LOADBAR_CLOCK_DISK)return 0;
+    loadbar.clock_work=loadbar.work;loadbar.clock_disk=disk;loadbar.clock_reads++;
+    now=Sys_FloatTime();
+    if(now-loadbar.drawn_at<LOADBAR_REDRAW)return 0;
+    if(!wanted && tick && now-loadbar.moved_at>=LOADBAR_REDRAW)wanted=loadbar_nudge();
+    return wanted;
+}
+/* screen.c SCR_LoadingUpdate: a redraw the bar asked for, and what it cost (the box, the palette, the copy to the
+ * screen) */
+void AW_LoadBarDrawn(double seconds){loadbar.redraws++;loadbar.redraw_seconds+=seconds;}
+static void loadbar_still(double now){
+    if(now-loadbar.moved_at>loadbar.still){
+        loadbar.still=now-loadbar.moved_at;loadbar.still_from=loadbar.moved_step;loadbar.still_to=loadbar.step;
+    }
+}
+/* the box drew the bar PX pixels long of W: a move when PX changed */
+static void loadbar_mark(int px,int w){
+    double now=Sys_FloatTime();
+    if(!loadbar.drawn || px!=loadbar.drawn_px || w!=loadbar.drawn_w){
+        if(loadbar.drawn)loadbar_still(now);
+        loadbar.moved_at=now;loadbar.moved_step=loadbar.step;
+    }
+    loadbar.drawn=1;loadbar.drawn_at=now;loadbar.drawn_px=px;loadbar.drawn_w=w;
+    loadbar.drawn_step=loadbar.step;loadbar.drawn_done=loadbar.done;
+}
+static void loadbar_begin(void){
+    memset(&loadbar,0,sizeof(loadbar));
+    loadbar.on=loading_bar.value!=0;
+    if(loadbar.on){loadbar.began=Sys_FloatTime();loadbar_step_start(loadbar.began);}
+}
+static void loadbar_finish(void){
+    double now;
+    if(!loadbar.on)return;
+    now=Sys_FloatTime();loadbar_close(now);
+    if(loadbar.drawn){
+        loadbar_still(now);
+        Con_Printf("Loading bar: %ld ms, %ld steps, %ld redraws (%ld ms), %lu ticks, %lu clock reads, longest without a "
+            "move %ld ms (%s to %s)\n",
+            (long)((now-loadbar.began)*1000+.5),(long)loadbar.steps,loadbar.redraws,(long)(loadbar.redraw_seconds*1000+.5),
+            loadbar.work,loadbar.clock_reads,(long)(loadbar.still*1000+.5),loadbar_steps[loadbar.still_from].name,
+            loadbar_steps[loadbar.still_to].name);
+    }else Con_Printf("Loading bar: %ld ms, %ld steps, not shown (a black loading screen or a short crossing)\n",
+            (long)((now-loadbar.began)*1000+.5),(long)loadbar.steps);
+    loadbar.on=0;
+}
+/* The loading box: TOP the small one over a held or black view (6 pixels from the top, centred), else the one over the
+ * loading art (its bottom at 190, where the box always was). With the bar (aw_loading_bar 1, from the load's start) the
+ * bar is under the word and, with dbg hud on, the step under the bar; without it the box of before. */
+void AW_UILoadingBox(int top,int *x,int *y,int *w,int *h){
+    int hud=loadbar.on && AW_DebugOverlaysEnabled();
+    if(!loadbar.on){
+        if(top){*w=AW_UIWidth("Loading...")+20;*h=AW_UIHeight()+8;*x=((int)vid.width-*w)/2;*y=6;}
+        else {*x=70;*y=160;*w=180;*h=30;}
+        return;
+    }
+    *w=top?AW_UIWidth("Loading...")+20:180;
+    if(*w<(hud?180:120))*w=hud?180:120;
+    *h=AW_UIHeight()+20+(hud?14:0);
+    *x=top?((int)vid.width-*w)/2:70;*y=top?6:190-*h;
+}
+static void loading_box(int top){
+    int x,y,w,h,label=AW_UIHeight()+2,bar,px;char line[64];
+    AW_UILoadingBox(top,&x,&y,&w,&h);
+    AW_UIBox(x,y,w,h);
+    if(!loadbar.on){
+        if(top)AW_UITextBox(x+4,y+4,w-8,h-8,"Loading...",-1);
+        else AW_UITextBox(74,164,172,22,"Loading...",-1);
+        return;
+    }
+    AW_UITextBox(x+4,y+4,w-8,label,"Loading...",-1);
+    /* the bar in the menus' colours (the scroll bar's gold; colours the loading art keeps, tools/prepare_ui.py): a
+     * frame, a dark track and the gold fill with a bright top line */
+    bar=w-16;px=loadbar_px(bar);
+    AW_UIFill(x+8,y+label+5,bar,8,AW_UIColor(151,131,87));
+    AW_UIFill(x+9,y+label+6,bar-2,6,AW_UIColor(22,20,18));
+    if(px){AW_UIFill(x+9,y+label+6,px,6,AW_UIColor(210,184,121));AW_UIFill(x+9,y+label+6,px,1,AW_UIColor(223,199,144));}
+    if(AW_DebugOverlaysEnabled()){
+        if(loadbar.total>0)Q_snprintf(line,sizeof(line),"%s %ld/%ld",loadbar_steps[loadbar.step].name,loadbar.done,loadbar.total);
+        else Q_snprintf(line,sizeof(line),"%s",loadbar_steps[loadbar.step].name);
+        AW_UISmallBegin();AW_UITextBox(x+4,y+label+14,w-8,14,line,-1);AW_UISmallEnd();
+    }
+    loadbar_mark(px,bar);
+}
 void AW_BeginLoadingStyle(void) {
     int row;
     /* Reconnect also begins a plaque: do not consume the one-shot override twice. */
@@ -394,28 +634,28 @@ void AW_BeginLoadingStyle(void) {
     loading_delay=next_loading_delay;next_loading_delay=0;
     loading_started=loading_delay>0?Sys_FloatTime():0;
     next_loading_style=-1;loading_active=1;loading_state=0;
+    loadbar_begin();
 }
 void AW_EndLoadingStyle(void) {
+    loadbar_finish();
     loading_active=loading_blank=loading_state=loading_frozen=0;
     loading_delay=loading_started=next_loading_delay=0;next_loading_style=-1;
     loading_region=next_loading_region=0;
 }
 void AW_UILoading(void) {
-    int row,n,w,h,x;char path[40];
+    int row,n;char path[40];
     if(AW_LoadingDelayed())return;
     if(loading_frozen && !AW_LoadingFrozen()){loading_frozen=0;loading_blank=1;}
     if(loading_frozen){
         for(row=0;row<(int)vid.height;row++)memcpy(vid.buffer+row*vid.rowbytes,
             loading_background+776+row*vid.width,vid.width);
-        w=AW_UIWidth("Loading...")+20;h=AW_UIHeight()+8;x=(vid.width-w)/2;
-        AW_UIBox(x,6,w,h);AW_UITextBox(x+4,10,w-8,h-8,"Loading...",-1);
+        loading_box(1);
         return;
     }
     if(loading_blank){
         AW_UIFill(0,0,vid.width,vid.height,loading_region?AW_UIColor(0,0,0):0);
         if(loading_region){
-            w=AW_UIWidth("Loading...")+20;h=AW_UIHeight()+8;x=(vid.width-w)/2;
-            AW_UIBox(x,6,w,h);AW_UITextBox(x+4,10,w-8,h-8,"Loading...",-1);
+            loading_box(1);
         }
         return;
     }
@@ -430,7 +670,7 @@ void AW_UILoading(void) {
     if(loading_state==1 && vid.width==320 && vid.height==200){
         for(row=0;row<200;row++)memcpy(vid.buffer+row*vid.rowbytes,loading_background+776+row*320,320);
     }else if(!AW_UIBackground())AW_UIFill(0,0,vid.width,vid.height,AW_UIColor(0,0,0));
-    AW_UIBox(70,160,180,30);AW_UITextBox(74,164,172,22,"Loading...",-1);
+    loading_box(0);
 }
 /* A CHIM room this start's Fast RAM cannot hold (aw_scene.c AW_SceneRoomRefuse, CHIM-ROOM-16MB-REFUSAL-48): the
  * loading art the level change shows (gfx/loading00.awb; the menu art or black without it) and one box in the
@@ -1326,6 +1566,7 @@ void AW_UIInit(void) {
     Cvar_RegisterVariable(&loading_style);
     Cvar_RegisterVariable(&region_loading);
     Cvar_RegisterVariable(&region_loading_delay);
+    Cvar_RegisterVariable(&loading_bar);   /* LOADING-PROGRESS-BAR-73 */
     Cvar_RegisterVariable(&dialogue_method);Cvar_RegisterVariable(&dialogue_layout);
     Cvar_RegisterVariable(&voice_names);
     Cvar_RegisterVariable(&voice_style);

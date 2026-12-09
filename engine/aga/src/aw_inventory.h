@@ -122,6 +122,22 @@ int AW_InventorySlotSetCondition(aw_state_t *,int slot,float condition);
  * (AW_LIGHT_INFINITE stays infinite; else it counts down to 0, as OpenMW's held light); and the
  * one-time grant: 1 = given now, 0 = switched off, given before, or no room (state unchanged). */
 float AW_LightBurn(const aw_inventory_item_t *,float remaining,float seconds);
+/* TORCH-FUEL-29: the light held in the left hand burns down while it is lit, as the original's (OpenMW 0.53
+ * apps/openmw/mwmechanics/actors.cpp updateEquippedLight: the player's light only, while it is shown in the hand and the
+ * game is not paused; at 0 one is taken from the inventory and the hand is empty; a time of -1 never runs out). Its time
+ * left is the worn copy's condition mark as a share of the record's burn time (OpenMW keeps it in the same field as a
+ * weapon's health, CellRef charge; no mark = the record's full time), so it is saved, dropped and picked up with the
+ * light, and the kind's other copies keep theirs (SAVE-ITEM-INSTANCES-ONE-PER-KIND-66). Pure (a state pointer, the
+ * catalogue row given).
+ * AW_InventoryLightLeft: the seconds ITEM, held in the left hand, has left (AW_LIGHT_INFINITE when it never runs out),
+ * 0 when it is not the light held there.
+ * AW_InventoryLightBurn: SECONDS of it burnt: 1 it still burns (or never runs out), 0 it burnt out now (that copy
+ * taken from the inventory, the left hand emptied, its script told as an unequip), -1 it is not the light held there. */
+float AW_InventoryLightLeft(const aw_state_t *,const aw_inventory_item_t *item);
+int AW_InventoryLightBurn(aw_state_t *,const aw_inventory_item_t *item,float seconds);
+/* aw_debug_torch.c: 1 while the light held in the left hand is lit now (aw_torch.c AW_TorchHeldLit: shown in the hand,
+ * not put out with V, not put away by magic or a two-handed weapon); NULL in fixtures */
+extern int (*aw_inventory_light_lit)(void);
 int AW_DebugTorchGrant(aw_state_t *,int enabled);
 /* aw_debug_torch.c: the aw_debug_torch switch, the census-exit grant and the lit torch. */
 void AW_DebugTorchInit(void);

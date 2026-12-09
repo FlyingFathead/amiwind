@@ -386,13 +386,27 @@ class PublicTextTests(unittest.TestCase):
 
 
 class ShippedFigures(unittest.TestCase):
-    def test_the_outdoor_world_holds_its_memory_in_its_workers_now(self):
-        # BUILD-CHIM-MAIN-MEMORY-46 / BUILD-TESTER-32GB-OOM-67: its main process 6.7 GiB of a 26.2 GiB peak in the
-        # v0.0.72-dev1 whole-world build, so a stop for memory there advises fewer workers; with the v0.0.71 figures
-        # (25.5 of 38.2 GiB) fewer workers did not help
+    def test_the_one_process_rule_on_explicit_rows_and_the_shipped_main_process_bound(self):
+        # The share rule (ONE_PROCESS_SHARE) is pinned on explicit rows, not on whichever figures are shipped: the share
+        # also depends on how many workers the reference build ran (BUILD-OOM-TIP-WIDTH-BLIND-73: the v0.0.72
+        # from-scratch build ran the stage at 11 workers, not 22, so its main process is a larger share of the peak).
+        GiB = 1 << 30
+
+        def row(peak, largest, workers):
+            return {'schema': build_failure.MEMORY_SCHEMA,
+                    'stages': {'chim': {'peak_bytes': int(peak * GiB), 'largest_process_bytes': int(largest * GiB),
+                                        'workers': workers}}}
+        # (a) the v0.0.72-dev1 rerun: main process 6.7 GiB of a 26.2 GiB peak, 22 workers: fewer workers help
+        self.assertFalse(build_failure.stage_memory(None, 'chim', None, row(26.2, 6.7, 22))['one_process'])
+        # (b) the v0.0.71 build: 25.5 GiB of 38.2 GiB: fewer workers did not help
+        self.assertTrue(build_failure.stage_memory(None, 'chim', None, row(38.2, 25.5, 22))['one_process'])
+        # (c) the shipped figures: the main process stays under 8 GiB (BUILD-CHIM-MAIN-MEMORY-46), and the verdict is
+        # the rule's own on the shipped row, so the test holds when the figures are shipped again
         shipped = build_failure._load_state(ROOT / 'config' / 'build-memory.json')
-        self.assertFalse(build_failure.stage_memory(None, 'chim', None, shipped)['one_process'])
-        self.assertTrue(build_failure.stage_memory(None, 'chim', None, build_failure.reference_memory())['one_process'])
+        found = build_failure.stage_memory(None, 'chim', None, shipped)
+        self.assertLess(found['largest'], 8 * GiB)
+        self.assertEqual(found['one_process'], (found['workers'] or 1) <= 1
+                         or found['largest'] >= build_failure.ONE_PROCESS_SHARE * found['peak'])
 
 
 if __name__ == '__main__':

@@ -364,6 +364,16 @@ void SCR_Init (void)
     scr_net = Draw_PicFromWad ("net");
     scr_turtle = Draw_PicFromWad ("turtle");
 
+    {   /* LOADING-PROGRESS-BAR-73: the load's steps and ticks (snd_dma.c) and a room's models (chim/chim_room.c) move
+         * the loading screen's bar (aw_ui.c). Declared here, not in a header a CHIM stage keys */
+        extern void (*aw_load_bar)(const char *phase,int work);
+        extern void (*chim_room_progress)(long done,long total);
+        void AW_LoadBarWork(const char *phase,int work);
+        void AW_LoadBarCount(long done,long total);
+        aw_load_bar = AW_LoadBarWork;
+        chim_room_progress = AW_LoadBarCount;
+    }
+
     scr_initialized = true;
 }
 
@@ -697,20 +707,31 @@ SCR_BeginLoadingPlaque
 ================
 */
 /* Progress callbacks can run inside model/hunk loading. Draw only the
- * retained pixels/UI here: never reenter SCR_UpdateScreen or the 3D renderer. */
+ * retained pixels/UI here: never reenter SCR_UpdateScreen or the 3D renderer.
+ * A short crossing's delayed screen draws once its delay has passed; while the
+ * plaque is up the loading bar has the screen drawn again when it has moved
+ * (aw_ui.c AW_LoadBarDue, at most twice a second; LOADING-PROGRESS-BAR-73), and
+ * the redraw's cost goes into the load's "Loading bar" line. Declared here, not
+ * in a header a CHIM stage keys. */
+int AW_LoadBarDue(void);
+void AW_LoadBarDrawn(double seconds);
 void SCR_LoadingUpdate (void)
 {
     vrect_t vrect;
     qboolean was_loading;
-    if(!AW_LoadingDelayed() || scr_skipupdate || block_drawing ||
+    double started;
+    if(scr_skipupdate || block_drawing ||
        cls.state==ca_dedicated || !scr_initialized || !con_initialized)return;
-    if(!AW_LoadingDelayExpired())return;
+    if(AW_LoadingDelayed()){if(!AW_LoadingDelayExpired())return;}
+    else if(!scr_disabled_for_loading || !AW_LoadBarDue())return;
+    started=Sys_FloatTime();
     was_loading=scr_drawloading;scr_drawloading=true;
     D_EnableBackBufferAccess();AW_UILoading();D_DisableBackBufferAccess();
     V_UpdatePalette();
     vrect.x=vrect.y=0;vrect.width=vid.width;vrect.height=vid.height;vrect.pnext=NULL;
     VID_Update(&vrect);scr_fullupdate=0;
     scr_drawloading=was_loading;
+    AW_LoadBarDrawn(Sys_FloatTime()-started);
 }
 
 void SCR_BeginLoadingPlaque (void)

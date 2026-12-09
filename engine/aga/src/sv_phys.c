@@ -1758,6 +1758,9 @@ void SV_Physics (void)
 	/* Enchanted items recharge with unpaused time (OpenMW Engine::frame rechargeItems). */
 	if (svs.maxclients == 1 && aw_magic_frame)
 		AW_SPIKE_STAGE (AW_SP_MAGIC, aw_magic_frame ((float)host_frametime));
+	/* TORCH-FUEL-29: the player's lit held light burns down with the same unpaused time (OpenMW updateEquippedLight) */
+	if (svs.maxclients == 1 && aw_light_frame)
+		AW_SPIKE_STAGE (AW_SP_ITEMS, aw_light_frame ((float)host_frametime));
 	/* Lava damage (aw_lava.c), after combat: the player's health as combat left it; then the breath under water and
 	 * drowning (aw_breath.c, UNDERWATER-BREATH-62), timed with the lava in the same spike stage. */
 	AW_SPIKE_STAGE (AW_SP_LAVA, (AW_LavaPhysics (), AW_BreathPhysics ()));

@@ -1,6 +1,6 @@
 # AmiWind documentation
 
-_Generated from `docs/README.topics.json` with AmiWind v0.0.72._
+_Generated from `docs/README.topics.json` with AmiWind v0.0.73-dev1._
 
 Every document of the project, by topic, with the version and date of its last update. A document marked "needs a refresh" predates the current state of its subject and is due for a review; its facts may be out of date. Release notes and whitespace baselines are listed in [releases](releases/README.md); one-off records and replaced documents in [history](history/README.md).
 
@@ -77,11 +77,11 @@ Every document of the project, by topic, with the version and date of its last u
 | [ENGINE_PROFILES.md](ENGINE_PROFILES.md) | Engine profiles | v0.0.46 (20 October 2026) |
 | [EXPERIMENTAL_FLAGS.md](EXPERIMENTAL_FLAGS.md) | Experimental flags | v0.0.67-dev2 (18 November 2026) |
 | [CRASH_REPORTING.md](CRASH_REPORTING.md) | Fatal error reports | v0.0.28 (4 October 2026), needs a refresh |
-| [DEBUG_OVERLAYS.md](DEBUG_OVERLAYS.md) | Development overlays | v0.0.72-dev1 (4 December 2026) |
+| [DEBUG_OVERLAYS.md](DEBUG_OVERLAYS.md) | Development overlays | v0.0.73-dev1 (9 December 2026) |
 | [GAME_RECORDER.md](GAME_RECORDER.md) | Gameplay recorder | v0.0.72-dev5 (5 December 2026) |
 | [ITEM_CYCLING.md](ITEM_CYCLING.md) | The light test and the item tester (dbg lighttest, dbg cycleitems) | v0.0.70-dev3 (29 November 2026) |
 | [LOOKBOOK.md](LOOKBOOK.md) | The confirmed look book | v0.0.71-dev2 (30 November 2026) |
-| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.72) |
+| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.73-dev1) |
 | [CONSOLE_COMMANDS_MORROWIND.md](CONSOLE_COMMANDS_MORROWIND.md) | The original game's console commands in AmiWind | v0.0.68-dev4 (21 November 2026) |
 | [GAME_STATE_RESET.md](GAME_STATE_RESET.md) | Game state reset and failed loads | v0.0.72-dev5 (5 December 2026) |
 | [LOAD_ERRORS.md](LOAD_ERRORS.md) | When a place cannot be loaded | v0.0.72-dev5 (5 December 2026) |
@@ -129,9 +129,9 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.72 (9 December 2026) |
+| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.73-dev1 (9 December 2026) |
 | [game-features.json](game-features.json) | game-features.json | data file |
-| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.72 (9 December 2026) |
+| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.73-dev1 (9 December 2026) |
 | [WORLD_MECHANISMS.md](WORLD_MECHANISMS.md) | World mechanisms | v0.0.64-dev1 (10 November 2026) |
 | [OPENING_SEQUENCE.md](OPENING_SEQUENCE.md) | The opening, step by step | v0.0.72-dev2 (4 December 2026) |
 | [mwscript-features.json](mwscript-features.json) | mwscript-features.json | data file |
@@ -162,9 +162,9 @@ Every document of the project, by topic, with the version and date of its last u
 | [DAY_NIGHT_AND_SKY.md](DAY_NIGHT_AND_SKY.md) | Trees and Grass, Day and Night | v0.0.72-dev7 (6 December 2026) |
 | [WEATHER_AND_BLIGHT_STUDY.md](WEATHER_AND_BLIGHT_STUDY.md) | Weather, ashstorms, blight and NPC reactions: OpenMW source study | v0.0.29-dev4 (6 October 2026), needs a refresh |
 | [HALLOWEEN.md](HALLOWEEN.md) | The Halloween scene | v0.0.62-dev1 (6 November 2026) |
-| [LIGHT_SOURCES.md](LIGHT_SOURCES.md) | Light sources: Morrowind lights mapped onto Quake's light machinery | v0.0.72-dev1 (4 December 2026), needs a refresh |
+| [LIGHT_SOURCES.md](LIGHT_SOURCES.md) | Light sources: Morrowind lights mapped onto Quake's light machinery | v0.0.73 (9 December 2026), needs a refresh |
 | [PALETTE_PER_AREA.md](PALETTE_PER_AREA.md) | Palettes per area: interiors and exterior areas (design study) | v0.0.72-dev7 (6 December 2026) |
-| [TORCH.md](TORCH.md) | Carried torch | v0.0.69 (28 November 2026), needs a refresh |
+| [TORCH.md](TORCH.md) | Carried torch | v0.0.73 (9 December 2026), needs a refresh |
 | [TORCH_PARTICLES.md](TORCH_PARTICLES.md) | Torch particles and light reach | v0.0.29-dev4 (6 October 2026), needs a refresh |
 | [WORLD_EFFECTS.md](WORLD_EFFECTS.md) | World effects | v0.0.72-dev7 (7 December 2026) |
 | [world-effects.json](world-effects.json) | world-effects.json | data file |
@@ -202,7 +202,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md) | Magic effects | v0.0.72-dev7 (7 December 2026) |
 | [magic-parity.json](magic-parity.json) | magic-parity.json | data file |
 | [ALCHEMY.md](ALCHEMY.md) | Alchemy | v0.0.62-dev1 (2026-11-07) |
-| [INVENTORY.md](INVENTORY.md) | Inventory | v0.0.72-dev4 (5 December 2026) |
+| [INVENTORY.md](INVENTORY.md) | Inventory | v0.0.73 (9 December 2026) |
 | [HUNTER_STUDY.md](HUNTER_STUDY.md) | Hunter as an optimization study | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [FACE_VALIDATION.md](FACE_VALIDATION.md) | Face validation | v0.0.32-dev1 (8 October 2026), needs a refresh |
 | [MESH_TIPS_AND_TRICKS.md](MESH_TIPS_AND_TRICKS.md) | Mesh tips and tricks: expensive scenery | v0.0.42-dev1 (17 October 2026), needs a refresh |
@@ -221,7 +221,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [VOICED_DIALOGUE.md](VOICED_DIALOGUE.md) | Voiced dialogue: event lookup and runtime plan | v0.0.66-dev12 (16 November 2026) |
 | [DIALOGUE_AND_WAIT.md](DIALOGUE_AND_WAIT.md) | Dialogue, character confirmation and waiting — v0.0.23-dev4 | v0.0.69-dev7 (27 November 2026), needs a refresh |
 | [DIALOGUE_DESIGN.md](DIALOGUE_DESIGN.md) | Dialogue: design (topics, conditions, choices, disposition, journal) | v0.0.72-dev7 (7 December 2026) |
-| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.72 (8 December 2026) |
+| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.73-dev1 (8 December 2026) |
 | [dialogue-features.json](dialogue-features.json) | dialogue-features.json | data file |
 | [dialogue-choices.json](dialogue-choices.json) | dialogue-choices.json | data file |
 | [VOICE_FEATURES.md](VOICE_FEATURES.md) | Voices and sounds | v0.0.67-dev2 (19 November 2026) |
@@ -273,14 +273,14 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.72) |
+| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.73-dev1) |
 
 ## Releases
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.72 (9 December 2026) |
-| [ROADMAP.md](ROADMAP.md) | Roadmap | v0.0.72 (9 December 2026) |
+| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.73-dev1 (9 December 2026) |
+| [ROADMAP.md](ROADMAP.md) | Roadmap | v0.0.73-dev1 (9 December 2026) |
 | [complete-game.json](complete-game.json) | complete-game.json | data file |
 | [complete-game.schema.json](complete-game.schema.json) | complete-game.schema.json | data file |
 | [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md) | AmiWind release workflow | v0.0.71-dev2 (30 November 2026) |

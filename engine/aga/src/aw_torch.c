@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Temporary carried torch: one bounded, monochrome software dynamic light and
- * owned source model, grip and emitter-aligned flame. No inventory or fuel.
+ * owned source model, grip and emitter-aligned flame. The light itself is an inventory
+ * item in the left hand; its burn time is counted in aw_inventory.c (TORCH-FUEL-29),
+ * which asks AW_TorchHeldLit here whether it is lit.
  */
 #include "quakedef.h"
 #include "r_local.h"
@@ -207,6 +209,8 @@ static int light_lit(void)
     if(aw_torch_item_lit && !aw_torch_item_lit() && !AW_TorchTestActive())return 0;
     return v && v->_float==1;
 }
+/* TORCH-FUEL-29 (aw_torch.h): the light in the left hand is lit now, whatever its model (the torch or its own) */
+int AW_TorchHeldLit(void){return light_lit();}
 /* the torch: lit, and the left hand holds no light of its own (HELD-LIGHT-OWN-MODEL-61) */
 int AW_TorchEquipped(void)
 {

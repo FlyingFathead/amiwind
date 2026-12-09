@@ -251,7 +251,8 @@ void CL_ParseServerInfo (void)
 	char	sound_precache[MAX_SOUNDS][MAX_QPATH];
 
 	Con_DPrintf ("Serverinfo packet received.\n");
-	aw_load_phase = "client: server info";
+	/* each step marks itself: the loading bar's steps begin there (LOADING-PROGRESS-BAR-73) */
+	aw_load_phase = "client: server info";S_LoadingMark ();
 //
 // wipe the client_state_t struct
 //
@@ -323,7 +324,7 @@ void CL_ParseServerInfo (void)
 // now we try to load everything else until a cache allocation fails
 //
 
-	aw_load_phase = "client: models";
+	aw_load_phase = "client: models";S_LoadingMark ();
 	after_lists = msg_readcount;
 	for (i=1 ; i<nummodels ; i++)
 	{
@@ -344,7 +345,7 @@ void CL_ParseServerInfo (void)
 	}
 	msg_readcount = after_lists;
 
-	aw_load_phase = "client: sounds";
+	aw_load_phase = "client: sounds";S_LoadingMark ();
 	S_BeginPrecaching ();
 	for (i=1 ; i<numsounds ; i++)
 	{
@@ -363,9 +364,9 @@ void CL_ParseServerInfo (void)
 	if (cls.demoplayback && !sv.active && aw_demo_map_begin)
 		aw_demo_map_begin ();
 
-	aw_load_phase = "client: new map";
+	aw_load_phase = "client: new map";S_LoadingMark ();
 	R_NewMap ();
-	aw_load_phase = "client: signon";
+	aw_load_phase = "client: signon";S_LoadingMark ();
 
 	Hunk_Check ();		// make sure nothing is hurt
 

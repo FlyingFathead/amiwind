@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
+_Last updated with AmiWind v0.0.73-dev1 (9 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -20,6 +20,7 @@ _Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 - [Live exterior fog/draw distance (checkpoint-017)](#live-exterior-fogdraw-distance-checkpoint-017)
 - [FPS display](#fps-display)
 - [Loading presentation](#loading-presentation)
+  - [Loading bar](#loading-bar)
 - [Dialogue, target names and time](#dialogue-target-names-and-time)
 - [dev4 layout and opening quote](#dev4-layout-and-opening-quote)
 - [dev5 playtest controls](#dev5-playtest-controls)
@@ -429,6 +430,52 @@ latency or enables background streaming.
 black loading frame with no artwork or text for subsequent loads. Other values
 fall back to normal. This setting lasts for the session. The opening movie uses
 a one-transition blank override; ordinary doors return to the selected default.
+
+### Loading bar
+
+The loading box has a bar under its word, in the menus' colours, so that a long
+load is seen to move and a load that stops shows where. Morrowind and OpenMW show
+a bar on their longer loading screens too; this one is AmiWind's own. Each step of
+a map load owns a part of the bar (the server's program, the world model, the
+scenery, the entities, the settle frames, the client's models and sounds, the
+sign-on), sized by that step's time on the longest load it was measured in: a
+room's scenery half of the bar, the start's entities, first settle frame, first
+frame after connecting and sign-on 18, 8, 6 and 10.5 per cent, the steps of a few
+milliseconds a sliver each; inside a step the load's own work moves it: a room's
+models one by one, and every 4 KiB read, every file looked up, opened or sought and every parsed
+entity inch it on toward the step's end (each of them services the loading music
+too). When a room's model count starts, it counts on from where its own file's
+reads have taken the bar. It never goes back. While the plaque is up the screen
+is drawn again when the bar has moved, at most twice a second, so a long room
+load moves about every half second. When the load keeps ticking but its ticks no
+longer move a pixel (near the end of a step's part each tick moves it less, and a
+step can end in a few slow file calls), the bar moves one pixel on half a second
+after its last move, never past half of what is left of the step's part, nor for
+a room's models past the next model's mark.
+The black loading screen (the opening movie, `aw_loading_style blank`) shows no
+bar; the small top box of an area crossing has one.
+
+Each step that ends writes one console line: its name, its count done of its total
+(a room's models) and its ticks (reads, file calls and entities), its time, how
+much of that time went to file calls and how many files it looked up, and the bar
+before and after
+(`Loading step: NAME: DONE of TOTAL, TICKS ticks, MS ms (disk MS ms, N lookups), bar A% to B%`,
+without `DONE of TOTAL, ` for a step without a count).
+The load's end writes one more: its time, its steps, the redraws the bar asked for
+and what they cost, the load's ticks and how often the bar read the clock, and the
+longest time the bar stood still with the steps at both ends (`Loading bar: MS ms,
+N steps, N redraws (MS ms), N ticks, N clock reads, longest without a move MS ms
+(FROM to TO)`). A clock read is a timer call and a load ticks thousands of times a
+second, so the bar asks the clock only while it has something new to show or the
+load has ticked, and on the ticks once 32 ticks or 20 ms of file work have passed
+since its last read. With `dbg hud on` the step's
+name, and a room's model count, show under the bar, so a picture of a stopped
+load names its step. A step that makes no file call and parses no entity gives no
+tick, so the bar stands still through it; its line gives its time, and its disk
+time says whether that time was file work or the processor's.
+
+`aw_loading_bar 0` (also `dbg ui loadingbar 0`; saved) shows the box of before,
+without the bar, with no redraws and no lines; `1` is the default.
 
 Loading style controls presentation only. Map loads preserve the selected music
 track and buffered samples, and service playback between bounded reads and

@@ -183,6 +183,8 @@ int32_t AW_GoldCap(const char *folded_id,int32_t value);
 const char *AW_ItemRefusalText(const aw_state_t *state,int reason);
 /* Enchantment recharge for unpaused or waited seconds (aw_inventory.c sets it). */
 extern void (*aw_magic_frame)(float seconds);
+/* TORCH-FUEL-29: the held light's burn for unpaused seconds only, never for waited ones (aw_inventory.c sets it). */
+extern void (*aw_light_frame)(float seconds);
 int AW_CaptainDuties(void);
 int AW_CourtyardRingAvailable(void);
 int AW_CourtyardTakeRing(void);

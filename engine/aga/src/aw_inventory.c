@@ -233,6 +233,37 @@ int AW_InventorySlotSetCondition(aw_state_t *s,int slot,float value){
     if(value>=1)AW_ItemUnmark(s,index,AW_ITEM_CONDITION);else AW_ItemMark(s,index,AW_ITEM_CONDITION,value);
     return 1;
 }
+/* TORCH-FUEL-29 (aw_inventory.h): the held light's time left, the worn copy's condition share of its burn time */
+float AW_InventoryLightLeft(const aw_state_t *s,const aw_inventory_item_t *item){
+    if(!s || !item || !(item->flags&AW_INV_LIGHT) || !inv_id(item->id,64) ||
+       strcmp(s->inventory.equipped[AW_SLOT_LEFT],item->id))return 0;
+    if(item->light_time==AW_LIGHT_INFINITE)return AW_LIGHT_INFINITE;
+    if(item->light_time<1)return 0;
+    return AW_InventorySlotCondition(s,AW_SLOT_LEFT)*(float)item->light_time;
+}
+int AW_InventoryLightBurn(aw_state_t *s,const aw_inventory_item_t *item,float seconds){
+    float left;int index,k;int32_t old;
+    if(!s || !item || !(item->flags&AW_INV_LIGHT) || !inv_id(item->id,64) ||
+       strcmp(s->inventory.equipped[AW_SLOT_LEFT],item->id))return -1;
+    if(item->light_time==AW_LIGHT_INFINITE || !(seconds>0))return 1;
+    left=AW_LightBurn(item,AW_InventoryLightLeft(s,item),seconds);
+    if(left>0 && item->light_time>=1){
+        float share=left/(float)item->light_time;
+        AW_InventorySlotSetCondition(s,AW_SLOT_LEFT,share>1?1:share);return 1;
+    }
+    /* burnt out (OpenMW: inventoryStore.remove(*heldIter, 1)): the worn copy itself goes, then one of the kind */
+    index=inv_item_index(s,item->id);old=AW_StateGet(s,AW_ITEM,item->id);
+    if(index<0 || old<1)return -1;
+    k=AW_ItemInstFind(s,s->inventory.equipped_serial[AW_SLOT_LEFT]);
+    if(k>=0)AW_ItemInstRemove(s,k);
+    if(!AW_ItemAdd(s,item->id,-1))return -1;
+    /* the hand is empty, as unequipSlot leaves it (no other copy is taken up: the player's slots are never refilled);
+     * the last copy's slot went with it, and its script is told as a drop tells it (AW_InventoryDrop) */
+    if(!strcmp(s->inventory.equipped[AW_SLOT_LEFT],item->id))slot_clear(s,AW_SLOT_LEFT);
+    else if(old==1 && aw_inventory_slot_left)aw_inventory_slot_left(s,item->id);
+    s->inventory.initialized=1;
+    return 0;
+}
 int AW_InventoryDrop(aw_state_t *s,const aw_inventory_item_t *item,int32_t count,
                      const char *scene,const float position[3],float yaw){
     aw_dropped_item_t drop;int i,j,item_index,worn;int32_t old;
@@ -1373,6 +1404,15 @@ void AW_InventoryGrantCommand(void){
         Con_Printf("  right hand: %s\n  left hand: %s\n",aw_state.inventory.equipped[AW_SLOT_RIGHT][0]?
             aw_state.inventory.equipped[AW_SLOT_RIGHT]:"-",aw_state.inventory.equipped[AW_SLOT_LEFT][0]?
             aw_state.inventory.equipped[AW_SLOT_LEFT]:"-");
+        /* TORCH-FUEL-29: the held light's time left of its record's time, and whether it burns now (lit) */
+        {
+            aw_inventory_item_t light;
+            if(AW_InventoryEquippedItem(AW_SLOT_LEFT,&light) && (light.flags&AW_INV_LIGHT)){
+                if(light.light_time==AW_LIGHT_INFINITE)Con_Printf("  held light: never runs out\n");
+                else Con_Printf("  held light: %.1f s of %d s left, %s\n",AW_InventoryLightLeft(&aw_state,&light),
+                                light.light_time,aw_inventory_light_lit && aw_inventory_light_lit()?"burning":"not burning");
+            }
+        }
         /* INVENTORY-EQUIP-KINDS-NOT-YET-67: the ammunition slot, with its stack's count */
         if(aw_state.inventory.equipped[AW_SLOT_AMMUNITION][0])
             Con_Printf("  ammunition: %s, %ld carried\n",aw_state.inventory.equipped[AW_SLOT_AMMUNITION],
@@ -1432,6 +1472,23 @@ static int inv_weight(const char *id,float *weight){
     if(!AW_InventoryRead(id,&item))return 0;
     *weight=item.weight;return 1;
 }
+/* TORCH-FUEL-29 (aw_inventory.h): the light held in the left hand burns with unpaused single-player time (SV_Physics,
+ * aw_light_frame), only while it is lit; never while waiting or resting (OpenMW 0.53 Actors::rest runs no
+ * updateEquippedLight) nor in a menu, the console or a window (the world is still then). Burnt out: a console line;
+ * OpenMW says nothing on screen (its "torch out" sound is the water's alone). */
+int (*aw_inventory_light_lit)(void);
+static void inv_light_frame(float seconds){
+    aw_inventory_item_t item;
+    if(!(seconds>0) || !aw_inventory_light_lit || !aw_state.inventory.equipped[AW_SLOT_LEFT][0] ||
+       !aw_inventory_light_lit() || !AW_InventoryEquippedItem(AW_SLOT_LEFT,&item) || !(item.flags&AW_INV_LIGHT) ||
+       item.light_time==AW_LIGHT_INFINITE)return;
+    if(AW_InventoryLightLeft(&aw_state,&item)>seconds){AW_InventoryLightBurn(&aw_state,&item,seconds);return;}
+    AW_CombatEquipmentStore();   /* the hand changes now: the gear's state kept first, as every unequip keeps it */
+    if(!AW_InventoryLightBurn(&aw_state,&item,seconds)){
+        AW_CombatEquipmentChanged();
+        Con_Printf("%s burnt out (%d s of light used up).\n",item.name,item.light_time);
+    }
+}
 static unsigned long area_cache_release(void);    /* the cached area tables' releaser (below, with the area cache) */
 void AW_InventoryInit(void){
     AW_FastReleaseRegister("cached area tables",area_cache_release);
@@ -1440,6 +1497,7 @@ void AW_InventoryInit(void){
     AW_InventoryRoundsBind();   /* INVENTORY-EQUIP-KINDS-NOT-YET-67: the shot's round */
     aw_inventory_hand_item=AW_InventoryEquippedItem;
     aw_magic_frame=AW_MagicFrame;aw_item_weight=inv_weight;aw_inventory_carried=AW_InventoryCarried;aw_inventory_read_row=AW_InventoryReadRow;
+    aw_light_frame=inv_light_frame;     /* TORCH-FUEL-29 */
     aw_save_items_loaded=inv_items_loaded;
     aw_worldui_condition=inv_condition_share;   /* INVENTORY-ITEM-INFO-67 */
     {extern void (*chim_slot_joined)(void);

@@ -5,6 +5,7 @@
 #include "aw_story.h"
 aw_character_t aw_character;
 #include <assert.h>
+#include <stdarg.h>
 #include <sys/stat.h>
 #include <unistd.h>
 viddef_t vid;refdef_t r_refdef;keydest_t key_dest;double realtime;double host_frametime=.02;
@@ -52,10 +53,22 @@ int AW_MusicStartTrack(int track){assert(track==4);return 1;}
 void AW_MusicHold(void){}
 void Cbuf_AddText(char *text){assert(!strcmp(text,"map prison\n"));queued_prison=1;}
 int COM_FOpenFile(char *name,FILE **f){char p[1024];int n;file_reads++;sprintf(p,"%s/%s",directory,name);*f=fopen(p,"rb");if(!*f)return -1;fseek(*f,0,SEEK_END);n=ftell(*f);rewind(*f);return n;}
-void Con_Printf(char *fmt,...){}
+/* LOADING-PROGRESS-BAR-73: the loading bar's console lines are kept to be read (the last one and their count) */
+static char last_line[256];static int log_lines;
+void Con_Printf(char *fmt,...){va_list a;va_start(a,fmt);vsnprintf(last_line,sizeof(last_line),fmt,a);va_end(a);
+ if(!strncmp(last_line,"Loading step: ",14) || !strncmp(last_line,"Loading bar: ",13))log_lines++;}
 void CDAudio_Update(void){}
 void S_ExtraUpdate(void){}
-void Cvar_RegisterVariable(cvar_t *c){c->value=atof(c->string);if(!strcmp(c->name,"aw_loading_style"))loading_parameter=c;else if(!strcmp(c->name,"aw_region_loading"))region_parameter=c;else if(!strcmp(c->name,"aw_region_loading_delay"))delay_parameter=c;else if(!strcmp(c->name,"aw_ui_hud"))hud_parameter=c;else if(!strcmp(c->name,"aw_cursor_type"))cursor_parameter=c;}
+static cvar_t *bar_parameter;
+static int debug_hud,movie_active;
+int AW_DebugOverlaysEnabled(void){return debug_hud;}   /* aw_hud.c: dbg hud on */
+int AW_MovieActive(void){return movie_active;}
+void AW_UILoadingBox(int top,int *x,int *y,int *w,int *h);   /* aw_ui.c, declared there and here */
+void AW_LoadBarWork(const char *phase,int work);
+void AW_LoadBarCount(long done,long total);
+int AW_LoadBarDue(void);
+void AW_LoadBarDrawn(double seconds);
+void Cvar_RegisterVariable(cvar_t *c){c->value=atof(c->string);if(!strcmp(c->name,"aw_loading_style"))loading_parameter=c;else if(!strcmp(c->name,"aw_region_loading"))region_parameter=c;else if(!strcmp(c->name,"aw_region_loading_delay"))delay_parameter=c;else if(!strcmp(c->name,"aw_ui_hud"))hud_parameter=c;else if(!strcmp(c->name,"aw_cursor_type"))cursor_parameter=c;else if(!strcmp(c->name,"aw_loading_bar"))bar_parameter=c;}
 int AW_LoadingScreen(void){return 1;}
 int AW_MenuFrontEnd(void){return 0;}
 void Cvar_SetValue(char *s,float v){if(region_parameter && !strcmp(s,region_parameter->name))region_parameter->value=v;
@@ -106,6 +119,8 @@ static void check_hud_bars(int health,int magicka,int fatigue) {
   assert(n==expected[row]);
  }
 }
+/* LOADING-PROGRESS-BAR-73: the pixels of COLOUR on N pixels of the screen from ROW + X0 */
+static int bar_pixels(int row,int x0,int n,int colour){int i,k=0;for(i=0;i<n;i++)if(vid.buffer[row+x0+i]==colour)k++;return k;}
 int main(int argc,char **argv){
  byte raw[2057],before[3];const char *p;char line[9],temporary[]="aw-ui-XXXXXX",path[128];int i;FILE *f;
  directory=argc>1?argv[1]:".";
@@ -386,7 +401,7 @@ int main(int argc,char **argv){
  /* Only the small top box changes; padded rows and repeated reconnect plaques
   * preserve the original pixels after the live buffer has been overwritten. */
  {
-  byte padded[64804];int x,y,left,w,h;
+  byte padded[64804];int x,y,left,top,w,h;
   assert(region_parameter && region_parameter->archive && AW_RegionLoadingFrozen());
   AW_RegionLoadingToggle();assert(!AW_RegionLoadingFrozen());AW_RegionLoadingToggle();
   memset(padded,137,sizeof(padded));vid.buffer=padded+2;vid.rowbytes=324;
@@ -394,10 +409,13 @@ int main(int argc,char **argv){
   AW_SetNextLoadingStyle(AW_LOADING_FROZEN);AW_BeginLoadingStyle();assert(AW_LoadingFrozen());
   for(y=0;y<200;y++)memset(vid.buffer+y*324,0,320);
   AW_BeginLoadingStyle();AW_UILoading();assert(!AW_UIMenuPalette());
-  w=AW_UIWidth("Loading...")+20;h=AW_UIHeight()+8;left=(320-w)/2;
+  /* the small top box, with the loading bar under its word (LOADING-PROGRESS-BAR-73): at least 120 wide, centred */
+  AW_UILoadingBox(1,&left,&top,&w,&h);
+  assert(top==6 && h==AW_UIHeight()+20 && w==(AW_UIWidth("Loading...")+20>120?AW_UIWidth("Loading...")+20:120) &&
+         left==(320-w)/2);
   for(y=0;y<200;y++)for(x=0;x<324;x++){
    if(x>=320)assert(vid.buffer[y*324+x]==137);
-   else if(y<6 || y>=6+h || x<left || x>=left+w)assert(vid.buffer[y*324+x]==(x+y)%251+1);
+   else if(y<top || y>=top+h || x<left || x>=left+w)assert(vid.buffer[y*324+x]==(x+y)%251+1);
   }
   AW_UILoading();assert(vid.buffer[150*324+88]==(150+88)%251+1);
   assert(padded[0]==137 && padded[64803]==137);
@@ -407,6 +425,116 @@ int main(int argc,char **argv){
   vid.buffer=NULL;AW_SetNextLoadingStyle(AW_LOADING_FROZEN);AW_BeginLoadingStyle();
   assert(!AW_LoadingFrozen());AW_EndLoadingStyle();
   vid.buffer=frame+2;vid.rowbytes=320;vid.height=200;
+ }
+ /* LOADING-PROGRESS-BAR-73: the loading screen's bar. The load's steps own parts of it, its reads and a room's models
+  * move it inside them and it never goes back; it is drawn again at most twice a second and only when it moved (with
+  * dbg hud on also when its step or count changed); one console line per step that ends and one at the load's end;
+  * a black loading screen and a movie show no bar; aw_loading_bar 0 is the box of before, no redraws and no lines */
+ {
+  int bx,by,bw,bh,label,track,edge,dark,gold,bright,x,filled,before;float from;
+  assert(bar_parameter && bar_parameter->archive && bar_parameter->value==1);
+  edge=AW_UIColor(151,131,87);dark=AW_UIColor(22,20,18);gold=AW_UIColor(210,184,121);bright=AW_UIColor(223,199,144);
+  assert(edge!=dark && edge!=gold && dark!=gold && gold!=bright && dark!=bright);
+  loading_clock=300;log_lines=0;
+  AW_SetNextLoadingStyle(AW_LOADING_NORMAL);AW_BeginLoadingStyle();
+  AW_UILoadingBox(0,&bx,&by,&bw,&bh);label=AW_UIHeight()+2;track=(by+label+8)*320;
+  assert(bx==70 && bw==180 && bh==AW_UIHeight()+20 && by+bh==190);    /* its bottom where the box always was */
+  assert(AW_LoadBarDue());                                              /* never drawn yet */
+  memset(vid.buffer,137,64000);AW_UILoading();
+  assert(vid.buffer[(by+label+5)*320+bx+8]==edge && vid.buffer[(by+label+12)*320+bx+8+163]==edge);   /* the frame */
+  assert(bar_pixels(track,bx+9,162,dark)==162);                         /* empty: the dark track all along */
+  assert(!AW_LoadBarDue());                                             /* drawn and not moved */
+  /* a name the bar knows starts its part and ends the one before with a line; a frame's part or a command does not */
+  AW_LoadBarWork("plaque",1);AW_LoadBarWork("frame: commands",0);AW_LoadBarWork("command: map prison",1);
+  assert(!log_lines);
+  AW_LoadBarWork("server: progs",0);
+  /* the disk wait and the lookups of a step: the frame counters, none in this test */
+  assert(log_lines==1 && !strcmp(last_line,"Loading step: plaque: 2 ticks, 0 ms (disk 0 ms, 0 lookups), bar 0% to 0%\n"));
+  loading_clock=300.25;AW_LoadBarWork("server: scenery",0);
+  assert(log_lines==2 && !strcmp(last_line,"Loading step: server: progs: 0 ticks, 250 ms (disk 0 ms, 0 lookups), bar 0% "
+                                         "to 1%\n"));
+  /* the room's own file, read before its models are counted: uncounted ticks move the bar by a share of what is left
+   * of the step's part (100 ticks of 100 + 1024) */
+  for(x=0;x<100;x++)AW_LoadBarWork("server: scenery",1);
+  assert(!AW_LoadBarDue());                                             /* moved, but drawn a quarter second ago */
+  loading_clock=300.5;assert(AW_LoadBarDue());
+  AW_UILoading();before=bar_pixels(track,bx+9,162,gold);
+  from=.01f+(.52f-.01f)*100.f/1124.f;
+  assert(before==(int)(from*162));
+  assert(vid.buffer[(by+label+6)*320+bx+9]==bright && vid.buffer[track+bx+9+before]==dark);
+  assert(!AW_LoadBarDue());
+  /* the room's models, 0 of 10: the count starts where the bar is (counted from the step's start, the bar held still
+   * 1.56 s on the first test clip until the count caught up), and the first model's reads move it inside that model's
+   * part, never to its mark */
+  AW_LoadBarCount(0,10);
+  for(x=0;x<200;x++)AW_LoadBarWork("server: scenery",1);
+  loading_clock=301;assert(AW_LoadBarDue());
+  AW_UILoading();filled=bar_pixels(track,bx+9,162,gold);
+  assert(filled>before && filled<(int)((from+(.52f-from)/10)*162));
+  /* 5 of 10 models: half of what was left of the step's part; drawn again half a second after the last draw */
+  AW_LoadBarCount(5,10);loading_clock=301.25;assert(!AW_LoadBarDue());
+  loading_clock=301.5;assert(AW_LoadBarDue());AW_UILoading();
+  filled=bar_pixels(track,bx+9,162,gold);assert(filled==(int)((from+(.52f-from)*.5f)*162));
+  /* the room loaded again (its retry) counts from 0: it goes on from where the bar is, never back, so nothing to draw
+   * yet; with dbg hud on the count under the bar changed, so it is drawn, in the taller box */
+  AW_LoadBarCount(0,10);loading_clock=302;assert(!AW_LoadBarDue());
+  debug_hud=1;assert(AW_LoadBarDue());
+  AW_UILoadingBox(0,&bx,&by,&bw,&bh);assert(bw==180 && bh==AW_UIHeight()+34 && by+bh==190);
+  AW_UILoading();assert(!AW_LoadBarDue());
+  assert(bar_pixels((by+label+8)*320,bx+9,162,gold)==filled);
+  debug_hud=0;AW_UILoadingBox(0,&bx,&by,&bw,&bh);
+  /* on the load's ticks the clock is asked 32 ticks after its last read: half a second after the last draw, 31 ticks
+   * move the bar and ask no clock (not drawn yet), the 32nd asks it and is drawn */
+  loading_clock=302.5;
+  for(x=0;x<31;x++){AW_LoadBarWork("server: scenery",1);assert(!AW_LoadBarDue());}
+  AW_LoadBarWork("server: scenery",1);assert(AW_LoadBarDue());
+  AW_LoadBarDrawn(.004);
+  AW_LoadBarCount(10,10);AW_LoadBarWork("server: entities",0);
+  assert(log_lines==3 && !strcmp(last_line,"Loading step: server: scenery: 10 of 10, 332 ticks, 2250 ms (disk 0 ms, 0 "
+                                         "lookups), bar 52% to 52%\n"));
+  loading_clock=302.5;AW_EndLoadingStyle();
+  /* the load's 334 ticks asked the clock 7 times: the checks between ticks, and a tick's check 32 or more ticks after
+   * the last read */
+  assert(log_lines==5 && !strcmp(last_line,"Loading bar: 2500 ms, 4 steps, 1 redraws (4 ms), 334 ticks, 7 clock reads, "
+                                         "longest without a move 1000 ms (server: scenery to server: entities)\n"));
+  assert(!AW_LoadBarDue());
+  /* ticks that no longer move a pixel (the last of an uncounted step's part; the Seyda Neen start's first settle frame
+   * stood 1.19 s on a busy run): half a second after the bar last moved, a tick moves it one pixel on, never past half
+   * of what is left of the step's part, so it never reaches the step's end; no tick, no move */
+  {
+   int y;
+   loading_clock=400;AW_SetNextLoadingStyle(AW_LOADING_NORMAL);AW_BeginLoadingStyle();
+   AW_UILoadingBox(0,&bx,&by,&bw,&bh);track=(by+label+8)*320;
+   AW_LoadBarWork("server: settle frame 1",0);
+   for(x=0;x<20000;x++)AW_LoadBarWork("server: settle frame 1",1);
+   AW_UILoading();assert(bar_pixels(track,bx+9,162,gold)==120);       /* .78 x 20000 / 21024 of 162 */
+   loading_clock=400.25;for(x=0;x<40;x++)AW_LoadBarWork("server: settle frame 1",1);
+   assert(!AW_LoadBarDue());                                          /* no pixel, and too soon */
+   loading_clock=400.5;for(x=0;x<40;x++)AW_LoadBarWork("server: settle frame 1",1);
+   assert(AW_LoadBarDue());AW_UILoading();assert(bar_pixels(track,bx+9,162,gold)==121);
+   for(x=1;x<8;x++){
+    loading_clock=400.5+.5*x;
+    for(y=0;y<40;y++)AW_LoadBarWork("server: settle frame 1",1);
+    if(AW_LoadBarDue())AW_UILoading();
+   }
+   assert(bar_pixels(track,bx+9,162,gold)==125);                      /* the part ends at 126 */
+   loading_clock=405;assert(!AW_LoadBarDue());
+   AW_EndLoadingStyle();
+  }
+  /* a black loading screen (the intro, aw_loading_style blank) shows no bar: never due, and its end line says so */
+  log_lines=0;AW_SetNextLoadingStyle(AW_LOADING_BLANK);AW_BeginLoadingStyle();AW_UILoading();
+  assert(!AW_LoadBarDue());AW_EndLoadingStyle();
+  assert(log_lines==2 && strstr(last_line,"not shown"));
+  /* nor under a movie */
+  movie_active=1;AW_SetNextLoadingStyle(AW_LOADING_NORMAL);AW_BeginLoadingStyle();
+  assert(!AW_LoadBarDue());movie_active=0;assert(AW_LoadBarDue());
+  AW_EndLoadingStyle();
+  /* aw_loading_bar 0: the boxes of before, no redraw and no line */
+  bar_parameter->value=0;log_lines=0;AW_SetNextLoadingStyle(AW_LOADING_NORMAL);AW_BeginLoadingStyle();
+  AW_UILoadingBox(0,&bx,&by,&bw,&bh);assert(bx==70 && by==160 && bw==180 && bh==30);
+  AW_UILoadingBox(1,&bx,&by,&bw,&bh);assert(by==6 && bw==AW_UIWidth("Loading...")+20 && bh==AW_UIHeight()+8);
+  AW_LoadBarWork("server: progs",1);AW_LoadBarCount(1,2);AW_UILoading();assert(!AW_LoadBarDue());
+  AW_EndLoadingStyle();assert(!log_lines);bar_parameter->value=1;
  }
  /* Short automatic crossings leave every live framebuffer byte untouched.
   * Reconnect cannot restart the clock; completion cancels a pending display. */

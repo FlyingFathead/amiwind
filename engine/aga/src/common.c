@@ -1617,6 +1617,10 @@ int COM_FindFile (char *filename, int *handle, FILE **file)
 		if (S_ExtraUpdateHook)
 			S_ExtraUpdateHook ();
 	}
+	/* LOADING-PROGRESS-BAR-73: under the loading plaque a lookup (a Lock on each search path) is a tick of the load,
+	 * as its opens, reads and seeks are (aw_spike.h aw_load_disk_tick) */
+	if (aw_load_disk_tick)
+		aw_load_disk_tick ();
 #endif
 	if (found < 0 && !com_find_quiet) {
 		Sys_Printf ("FindFile: can't find %s\n", filename);

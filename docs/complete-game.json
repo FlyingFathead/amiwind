@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.72-dev9 (31b8eb48) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.72 (9a690290) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -106,7 +106,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.72-dev9 (31b8eb48) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.72 (9a690290) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "1 open fault found in play (ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72).",
    "bugs": [
     "ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72"
@@ -135,7 +135,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.72-dev9 (31b8eb48) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.72 (9a690290) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -162,7 +162,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.72-dev9 (31b8eb48) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.72 (9a690290) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -189,7 +189,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.72-dev9 (31b8eb48) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.72 (9a690290) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -216,7 +216,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.72-dev9 (31b8eb48) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.72 (9a690290) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -826,7 +826,7 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 2,
+    "P0": 3,
     "P1": 1,
     "P2": 6,
     "P3": 0
@@ -1371,7 +1371,7 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 1,
+    "P0": 2,
     "P1": 1,
     "P2": 5,
     "P3": 1
@@ -2492,9 +2492,9 @@
     "placed": 2572
    },
    "todo": {
-    "P0": 0,
+    "P0": 2,
     "P1": 0,
-    "P2": 2,
+    "P2": 1,
     "P3": 0
    }
   },
@@ -3198,20 +3198,20 @@
  ],
  "todo_measured": {
   "date": "2026-12-09",
-  "live": 1049,
-  "placed": 493,
+  "live": 1057,
+  "placed": 496,
   "outside": {
    "builder": {
     "P0": 19,
-    "P1": 66,
+    "P1": 67,
     "P2": 71,
     "P3": 24
    },
    "tooling": {
     "P0": 23,
-    "P1": 85,
-    "P2": 78,
-    "P3": 36
+    "P1": 86,
+    "P2": 79,
+    "P3": 37
    },
    "docs": {
     "P0": 1,
@@ -3222,7 +3222,7 @@
    "release": {
     "P0": 11,
     "P1": 24,
-    "P2": 22,
+    "P2": 23,
     "P3": 0
    },
    "performance": {
@@ -3260,6 +3260,11 @@
    "version": "v0.0.72",
    "title": "On The Roadmap Again, released on 9 December 2026",
    "text": "Released on 9 December 2026, made from the tenth snapshot with faster first loads of large rooms, and built with the verified parts of earlier builds reused ([release notes](releases/notes/RELEASE-v0.0.72.md); snapshots [dev1](releases/notes/RELEASE-v0.0.72-dev1.md) to [dev10](releases/notes/RELEASE-v0.0.72-dev10.md)). The Bound spells, Detect Animal, Detect Key and Detect Enchantment, Night Eye, Spell Absorption, Dispel, Swift Swim, Paralyze, the Absorb effects, the shields and the effects on Fight and Flee act by the original's rules, and each spell shows its own look again. The player jumps, falls and levitates by the original's rules. The end of the main quest no longer stops the game, the Heart of Lorkhan stays out of the fight, and Akulakhan is drawn from the ledge of his dark red chamber. The original's mist, spray, steam, smoke and bubbles are drawn where the original places them, the rooms carry their small decorations, Uvirith's Grave every stage of the stronghold, a person's head is drawn as one rigid piece, character creation offers the original's class choice, and every open window holds the world. The character and creature models ship as they are, as an exception: they do not pass the model shape check yet. Moved to v0.0.73: the character and creature models kept to the original's outer measurements with a build that stops on a model that is not, the werewolf's view, refusal sounds and quick keys, the torches' sparks and ash, the lights of Mournhold's districts, the area palettes, the expansion quests played through, and the rest of the open entries."
+  },
+  {
+   "version": "v0.0.73",
+   "title": "title to come, in development, first snapshot v0.0.73-dev1 on 9 December 2026",
+   "text": "Opened on 9 December 2026, after the v0.0.72 release, and in development: nothing is merged into the line yet, and what follows is planned, not done. Torches and lanterns that burn down and go out by the original's rules; a saved game that keeps the light held in hand; a progress bar on the longer loading screens; and the character and creature models, which shipped in v0.0.72 as an exception, brought to the model shape check. After them the open entries of v0.0.72's list: the werewolf's view, refusal sounds and quick keys, the torches' sparks and ash, the lights of Mournhold's districts, the area palettes, the expansion quests played through, and the rest. No dates."
   }
  ],
  "reconcile": [

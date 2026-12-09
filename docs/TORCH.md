@@ -1,6 +1,6 @@
 # Carried torch
 
-_Last updated with AmiWind v0.0.69 (28 November 2026)._
+_Last updated with AmiWind v0.0.73 (9 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -86,15 +86,23 @@ a verified photometric equivalence to daylight. Preserve the accepted default
 NPC response and test surface contribution separately. Radius, flame appearance,
 light strength and admitted light count must remain independently understandable.
 
-**TORCH-FUEL-29: missing unlit/fuel state.** RC1 draws a lit torch and does not
-consume fuel or burn out. Track held/equipped state separately from burning state;
-retain original item identity and only a compact fuel/state override for changed
-items. Prototype bounded integer remaining-time units plus packed flags, then
-measure alignment, inventory/save overhead and update cost before choosing a
-format. Source light duration and zero/negative semantics still need verification;
-do not invent duration from appearance or implement one full entity per item.
-Test equip, extinguish, relight if supported, burnout, save/reload and area changes.
-Pending design/implementation; first fixed release none.
+**TORCH-FUEL-29: a held light burns down (v0.0.73).** Until v0.0.72 a torch, lantern
+or candle held in the hand never burnt down. Now the light the player holds burns by
+the original's rule (OpenMW 0.53 `updateEquippedLight`; the original's light records):
+its time is the record's (a torch 210 seconds, the glass lantern 150), counted only
+while it is lit in the hand and the game runs, never while the game is paused, a
+window or the console is open, or the player waits or rests. A light put out with V,
+or put away by readied magic or a drawn two-handed weapon, does not burn. At zero it
+goes out: one copy is taken from the inventory and the left hand is empty; the other
+copies keep their full time. A light whose record time is -1 (the debug torch) never
+runs out. People's carried lights do not burn, as in the original. The time left is
+kept on the held copy (its condition share, its own copy when more are carried), so
+it stays through taking the light off and on, a drop and a pick-up, and a save and a
+load. `aw_inventory worn` prints the held light's time left. Rules:
+`tests/aga_inventory_test.c`; wiring: `tests/test_torch_fuel.py`. Not yet: a light
+held in water goes out in the original (`PLAYER-LIGHT-WATER-NOT-OUT-73`); the time
+left is not shown in the item's information box; a light whose record time is 0 (a
+burnt-out light, Bloodmoon's candles) is treated as one that never runs out.
 
 **Dark torch inspection requested:** `dbg torchtest` should use an absolutely
 dark, separate space with no daylight or ambient contribution, nearby surfaces
@@ -240,6 +248,8 @@ retains its draw-distance shortcut. Personal bindings can override V.
 rc9 converts the original `torch` equipment mesh and an animated holding pose
 from the maintainer's installation. The old independent screen-space wooden shaft
 is removed. This remains temporary equipment: no inventory, fuel or durability.
+(History: the torch has since become an inventory light held in the left hand, and
+since v0.0.73 a held light burns down; see TORCH-FUEL-29 above.)
 
 ## Secrets of the original torch
 

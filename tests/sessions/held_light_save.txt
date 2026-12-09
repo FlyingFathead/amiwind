@@ -1,0 +1,151 @@
+# The held light across a quick save and a quick load (SAVE-EQUIPMENT-29, TORCH-FUEL-29; docs/LIGHT_SOURCES.md).
+# A full image, FS-UAE at 32 MB Fast, started with --map seyda. Hors after the census at Seyda Neen (aw_debug_hors 0:
+# menus and controls on, released, so a save may be taken), the debug HUD on (the place and the camera in every shot).
+# Four cases, each: equip, read what is held (aw_inventory worn: "left hand: ID"; aw_hands: "torch 1" = lit), a shot,
+# quick save, quick load, the same readings and a shot again; the lantern (light_de_lantern_02) and the torch (torch),
+# each in first and in third person, with the hands raised; then the torch with the hands down (an equipped light is
+# held and lit with nothing readied, HELD-LIGHT-NOT-IN-HAND-65). The light must come back in the left hand and lit, in
+# the same view. aw_camera prints the view ("View: ...") before every shot.
+emu deterministic=1
+wait 8
+cmd developer 1
+cmd dbg all on
+cmd dbg headlamp off
+mark
+cmd aw_debug_hors 0
+saw 30 Created Hors
+wait 20
+waitfor screen 60 game
+cmd aw_camera first
+cmd aw_camera vanity off
+cmd dbg hud on
+wait 2
+cmd aw_inventory grant "light_de_lantern_02" 1
+cmd aw_inventory grant "torch" 1
+wait 2
+# 1. the lantern, first person, the hands raised
+key f
+wait 3
+cmd aw_inventory equip light_de_lantern_02
+wait 3
+cmd aw_aim 0 30
+wait 2
+cmd aw_camera
+cmd aw_inventory worn
+cmd aw_hands
+cmd aw_camera held
+shot h1-lantern-first-before
+mark
+cmd aw_quicksave
+saw 30 bytes, generation
+wait 4
+cmd aw_quickload
+key Return
+key Return
+until loaded 90
+wait 10
+cmd aw_aim 0 30
+wait 2
+cmd aw_camera
+cmd aw_inventory worn
+cmd aw_hands
+cmd aw_camera held
+shot h2-lantern-first-after
+# 2. the lantern, third person
+cmd aw_camera third
+wait 3
+cmd aw_camera
+cmd aw_inventory worn
+cmd aw_hands
+cmd aw_camera held
+shot h3-lantern-third-before
+mark
+cmd aw_quicksave
+saw 30 bytes, generation
+wait 4
+cmd aw_quickload
+key Return
+key Return
+until loaded 90
+wait 10
+cmd aw_camera
+cmd aw_inventory worn
+cmd aw_hands
+cmd aw_camera held
+shot h4-lantern-third-after
+# 3. the torch, first person, the hands raised
+cmd aw_camera first
+wait 2
+cmd aw_inventory equip torch
+wait 3
+cmd aw_aim 0 30
+wait 2
+cmd aw_camera
+cmd aw_inventory worn
+cmd aw_hands
+cmd aw_camera held
+shot h5-torch-first-before
+mark
+cmd aw_quicksave
+saw 30 bytes, generation
+wait 4
+cmd aw_quickload
+key Return
+key Return
+until loaded 90
+wait 10
+cmd aw_aim 0 30
+wait 2
+cmd aw_camera
+cmd aw_inventory worn
+cmd aw_hands
+cmd aw_camera held
+shot h6-torch-first-after
+# 4. the torch, third person
+cmd aw_camera third
+wait 3
+cmd aw_camera
+cmd aw_inventory worn
+cmd aw_hands
+cmd aw_camera held
+shot h7-torch-third-before
+mark
+cmd aw_quicksave
+saw 30 bytes, generation
+wait 4
+cmd aw_quickload
+key Return
+key Return
+until loaded 90
+wait 10
+cmd aw_camera
+cmd aw_inventory worn
+cmd aw_hands
+cmd aw_camera held
+shot h8-torch-third-after
+# 5. the torch, first person, the hands down
+cmd aw_camera first
+wait 2
+key f
+wait 3
+cmd aw_aim 0 30
+wait 2
+cmd aw_camera
+cmd aw_inventory worn
+cmd aw_hands
+shot h9-torch-down-before
+mark
+cmd aw_quicksave
+saw 30 bytes, generation
+wait 4
+cmd aw_quickload
+key Return
+key Return
+until loaded 90
+wait 10
+cmd aw_aim 0 30
+wait 2
+cmd aw_camera
+cmd aw_inventory worn
+cmd aw_hands
+shot h10-torch-down-after

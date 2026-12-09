@@ -624,6 +624,10 @@ static void RoomPreGrow (const char *name, const byte *file, long directory)
 #define ROOM_HOST_ALIGN(p)	(ROOM_HOST_SLACK ? (byte *)(((uintptr_t)(p) + sizeof(void *) - 1) & \
 				 ~(uintptr_t)(sizeof(void *) - 1)) : (byte *)(p))
 
+/* LOADING-PROGRESS-BAR-73: the loading screen's bar counts the room's models as they load (aw_ui.c AW_LoadBarCount, set
+ * by screen.c SCR_Init; NULL without it): DONE of TOTAL, the reads inside each model move it on in between */
+void (*chim_room_progress) (long, long);
+
 static int RoomLoad (const char *name)
 {
 	char path[CHIM_PATH_CHARS+1];
@@ -721,6 +725,8 @@ static int RoomLoad (const char *name)
 		RoomPreGrow (room.name, file, (long)h.directory);
 	/* Every model whole, now: the plaque is up and nothing else loads. Each
 	 * stays locked (its textures with it) until the next map. */
+	if (chim_room_progress)
+		chim_room_progress (0, room.models);
 	for (i=0 ; i<room.models ; i++)
 	{
 		unsigned id = ChimFormat_U32 (file + h.directory + 4*i);
@@ -741,6 +747,8 @@ static int RoomLoad (const char *name)
 		ChimZone_Lock (cm);
 		room.model[i] = cm;
 		room.model_bytes += ChimZone_Size (cm);
+		if (chim_room_progress)
+			chim_room_progress (i + 1, room.models);
 	}
 	room.mins[0] = room.mins[1] = room.mins[2] = 1e30f;
 	room.maxs[0] = room.maxs[1] = room.maxs[2] = -1e30f;

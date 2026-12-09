@@ -154,6 +154,57 @@ int main(void){
         assert(AW_LightBurn(&lamp,210,10)==200 && AW_LightBurn(&lamp,5,10)==0 && AW_LightBurn(&lamp,0,1)==0);
         lamp.flags=0;assert(AW_LightBurn(&lamp,210,10)==0);   /* not a light */
     }
+    {   /* TORCH-FUEL-29: the held light burns down (OpenMW 0.53 actors.cpp updateEquippedLight): its time left is the worn
+         * copy's condition share of the record's time; at 0 that copy goes and the hand is empty (no other copy taken
+         * up); the kind's other copies keep their full time; a light of -1 never runs out; a light not held is not
+         * touched. Before it, nothing burnt: these functions did not exist and a held light lasted for ever. */
+        static aw_inventory_item_t lantern,torch2,forever;static aw_state_t before;int k;
+        memset(&state,0,sizeof(state));
+        memset(&lantern,0,sizeof(lantern));strcpy(lantern.id,"light_de_lantern_02");lantern.category=AW_INV_MISC;
+        lantern.flags=AW_INV_EQUIP|AW_INV_EQUIP_SUPPORTED|AW_INV_DROP|AW_INV_LIGHT;lantern.slots=1U<<AW_SLOT_LEFT;
+        lantern.light_time=150;
+        torch2=lantern;strcpy(torch2.id,"torch");torch2.light_time=210;
+        forever=lantern;strcpy(forever.id,AW_DEBUG_TORCH_ID);forever.light_time=AW_LIGHT_INFINITE;
+        /* carried, not held: nothing burns */
+        assert(AW_ItemAdd(&state,lantern.id,1));
+        before=state;assert(AW_InventoryLightBurn(&state,&lantern,10)==-1 && AW_InventoryLightLeft(&state,&lantern)==0);
+        assert(!memcmp(&state.inventory,&before.inventory,sizeof(state.inventory)));
+        /* the one lantern held: its record's 150 s; after 50 s, 100 s left, on the kind (its one copy) */
+        assert(AW_InventoryEquip(&state,&lantern) && AW_InventoryLightLeft(&state,&lantern)==150);
+        assert(AW_InventoryLightBurn(&state,&lantern,50)==1);
+        assert(fabsf(AW_InventoryLightLeft(&state,&lantern)-100)<.01f);
+        assert(AW_ITEM_HAS(&state,AW_ItemIndex(&state,lantern.id),AW_ITEM_CONDITION));
+        assert(!AW_ITEM_HAS(&state,AW_ItemIndex(&state,lantern.id),AW_ITEM_CHARGE));   /* never an enchantment's charge */
+        assert(AW_InventoryLightBurn(&state,&lantern,0)==1 && AW_InventoryLightBurn(&state,&lantern,-5)==1);
+        assert(fabsf(AW_InventoryLightLeft(&state,&lantern)-100)<.01f);   /* no time, no burn */
+        /* taken off and held again: the time it had */
+        assert(AW_InventoryUnequip(&state,lantern.id)==1 && AW_InventoryLightBurn(&state,&lantern,10)==-1);
+        assert(AW_InventoryEquip(&state,&lantern) && fabsf(AW_InventoryLightLeft(&state,&lantern)-100)<.01f);
+        /* it burns out: gone from the inventory, the left hand empty, nothing left to burn */
+        assert(AW_InventoryLightBurn(&state,&lantern,99.5f)==1);
+        assert(AW_InventoryLightBurn(&state,&lantern,1)==0);
+        assert(AW_StateGet(&state,AW_ITEM,lantern.id)==0 && !state.inventory.equipped[AW_SLOT_LEFT][0]);
+        assert(!AW_ITEM_HAS(&state,AW_ItemIndex(&state,lantern.id),AW_ITEM_CONDITION));
+        assert(AW_InventoryLightBurn(&state,&lantern,1)==-1);
+        /* three torches: the held one is its own copy and burns alone; the other two keep their full time; at 0 the held
+         * one goes, two stay, and the hand is empty (the player's slot is never refilled) */
+        assert(AW_ItemAdd(&state,torch2.id,3) && AW_InventoryEquip(&state,&torch2));
+        assert(AW_InventoryLightBurn(&state,&torch2,200)==1);
+        k=AW_ItemIndex(&state,torch2.id);
+        assert(AW_ItemPlain(&state,k)==2 && !AW_ITEM_HAS(&state,k,AW_ITEM_CONDITION) && AW_ItemInstCount(&state)==1);
+        assert(fabsf(AW_InventoryLightLeft(&state,&torch2)-10)<.01f);
+        assert(AW_InventoryLightBurn(&state,&torch2,10.5f)==0);
+        assert(AW_StateGet(&state,AW_ITEM,torch2.id)==2 && !state.inventory.equipped[AW_SLOT_LEFT][0]);
+        assert(AW_ItemInstCount(&state)==0 && !AW_ITEM_HAS(&state,k,AW_ITEM_CONDITION));
+        /* the next one held has its full time */
+        assert(AW_InventoryEquip(&state,&torch2) && AW_InventoryLightLeft(&state,&torch2)==210);
+        /* a light that never runs out is never touched */
+        assert(AW_ItemAdd(&state,forever.id,1) && AW_InventoryEquip(&state,&forever));
+        assert(!strcmp(state.inventory.equipped[AW_SLOT_LEFT],forever.id) && AW_InventoryLightLeft(&state,&forever)==AW_LIGHT_INFINITE);
+        before=state;assert(AW_InventoryLightBurn(&state,&forever,1e9f)==1);
+        assert(!memcmp(&before.inventory,&state.inventory,sizeof(state.inventory)) && AW_StateGet(&state,AW_ITEM,forever.id)==1);
+        memset(&state,0,sizeof(state));
+    }
     {   /* worn armour and the hands (OpenMW armor.cpp getEquipmentSlots and canBeEquipped, weapon.cpp, actionequip.cpp) */
         static aw_inventory_item_t claymore,sword,shield,helm,bracer;
         assert(AW_InventoryArmourSlot(0)==AW_SLOT_HELMET && AW_InventoryArmourSlot(1)==AW_SLOT_CUIRASS &&

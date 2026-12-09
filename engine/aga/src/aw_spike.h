@@ -83,6 +83,12 @@ void AW_SpikeFileRead (long bytes);
 enum {AW_WAIT_DISK, AW_WAIT_C2P, AW_WAIT_VBL, AW_WAITS};
 extern double aw_wait_time[AW_WAITS];
 extern int aw_disk_depth;
+/* LOADING-PROGRESS-BAR-73: called after every file lookup (COM_FindFile) and every open, read and seek (the wrappers
+ * below): under the loading plaque one tick of the load (snd_dma.c S_LoadingDiskTick: the music serviced and the
+ * loading bar moved, as a read slice does), nothing otherwise; NULL until the sound starts. The Seyda Neen start's first
+ * settle frame and its first server frame (1.0 and 0.7 s, in a frame that was 95 % disk wait) gave no tick at all: the
+ * bar stood still and the music waited. Defined in aw_spike.c. */
+extern void (*aw_load_disk_tick)(void);
 /* BENCH-RESULT-FILE-62: running totals since the start (one add per frame, one per file call): the disk wait of
  * every finished frame (the frame in progress is still in aw_wait_time[AW_WAIT_DISK]), the files looked up by name
  * and the file reads; a caller takes the difference between two moments (aw_halloween.c: per benchmark frame). */
@@ -135,12 +141,14 @@ extern int aw_loadtrace_on;
 unsigned long AW_LoadTraceBegin(int op,const void *file,const char *name,long bytes);
 void AW_LoadTraceEnd(unsigned long seq,long result,const void *file);
 enum {AW_LT_OP_OPEN = 1, AW_LT_OP_READ, AW_LT_OP_SEEK, AW_LT_OP_CLOSE, AW_LT_OP_WRITE};   /* write: the remote console's append (aw_remote.c) */
+extern void (*aw_load_disk_tick)(void);     /* LOADING-PROGRESS-BAR-73: a tick of the load after each call (above) */
 static inline FILE *AW_DiskFopen(const char *path,const char *mode)
 {
     double t0; FILE *f; unsigned long lt=0;
     if(aw_loadtrace_on)lt=AW_LoadTraceBegin(AW_LT_OP_OPEN,0,path,0);
     AW_DISK_BEGIN(t0); f=(fopen)(path,mode); AW_DISK_END(t0);
     if(lt)AW_LoadTraceEnd(lt,f?0:-1,f);
+    if(aw_load_disk_tick)aw_load_disk_tick();
     return f;
 }
 static inline size_t AW_DiskFread(void *p,size_t size,size_t n,FILE *f)
@@ -149,6 +157,7 @@ static inline size_t AW_DiskFread(void *p,size_t size,size_t n,FILE *f)
     if(aw_loadtrace_on)lt=AW_LoadTraceBegin(AW_LT_OP_READ,f,0,(long)(size*n));
     AW_DISK_BEGIN(t0); got=(fread)(p,size,n,f); AW_DISK_END(t0);
     if(lt)AW_LoadTraceEnd(lt,(long)(got*size),f);
+    if(aw_load_disk_tick)aw_load_disk_tick();
     return got;
 }
 /* ROOM-FIRST-LOAD-SLOW-67 (fix 3): a seek to the place a read-only stream already stands at is kept (AW_SeekKept, its
@@ -160,6 +169,7 @@ static inline int AW_DiskFseek(FILE *f,long offset,int whence)
     if(aw_loadtrace_on)lt=AW_LoadTraceBegin(AW_LT_OP_SEEK,f,0,offset);
     AW_DISK_BEGIN(t0); r=AW_SeekKept(f,offset,whence)?0:(fseek)(f,offset,whence); AW_DISK_END(t0);
     if(lt)AW_LoadTraceEnd(lt,r,f);
+    if(aw_load_disk_tick)aw_load_disk_tick();
     return r;
 }
 static inline int AW_DiskFclose(FILE *f)

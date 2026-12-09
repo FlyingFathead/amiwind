@@ -1675,7 +1675,9 @@ void SV_SpawnServer (char *server)
 #endif
 
 // load progs to get entity field count
-    aw_load_phase = "server: progs";
+    /* every step also marks itself (S_LoadingMark): the loading bar's steps begin there, also the ones that read
+     * nothing and so give no tick (the settle frames, the baseline; LOADING-PROGRESS-BAR-73) */
+    aw_load_phase = "server: progs";S_LoadingMark ();
     PR_LoadProgs ();
 
 // allocate server memory
@@ -1722,7 +1724,7 @@ void SV_SpawnServer (char *server)
             AW_MapPath (server, sv.modelname, sizeof(sv.modelname));
     }
     AW_HeapAuditPhase(sv.modelname,"before-bsp");
-    aw_load_phase = "server: world model";
+    aw_load_phase = "server: world model";S_LoadingMark ();
     AW_StreamLoadBegin(sv.modelname);aw_world_start=Sys_FloatTime();
     {
         double spike_t0;
@@ -1779,7 +1781,7 @@ void SV_SpawnServer (char *server)
 //
 // clear world interaction links
 //
-    aw_load_phase = "server: inline models";
+    aw_load_phase = "server: inline models";S_LoadingMark ();
     SV_ClearWorld ();
 
     sv.sound_precache[0] = pr_strings;
@@ -1816,8 +1818,10 @@ void SV_SpawnServer (char *server)
 // serverflags are for cross level information (sigils)
     pr_global_struct->serverflags = svs.serverflags;
 
-    aw_load_phase = "server: entities";
+    /* the scenery (a CHIM room's models, a frame map's chunks) is its own step, before the entities' spawn */
+    aw_load_phase = "server: scenery";S_LoadingMark ();
     AW_SceneryBegin(sv.worldmodel->entities);
+    aw_load_phase = "server: entities";S_LoadingMark ();
     aw_actors_start=Sys_FloatTime();
     ED_LoadFromFile (sv.worldmodel->entities);
     AW_GalleryEntities();
@@ -1831,13 +1835,13 @@ void SV_SpawnServer (char *server)
 
 // run two frames to allow everything to settle
     host_frametime = 0.1;
-    aw_load_phase = "server: settle frame 1";
+    aw_load_phase = "server: settle frame 1";S_LoadingMark ();
     SV_Physics ();
-    aw_load_phase = "server: settle frame 2";
+    aw_load_phase = "server: settle frame 2";S_LoadingMark ();
     SV_Physics ();
 
 // create a baseline for more efficient communications
-    aw_load_phase = "server: baseline";
+    aw_load_phase = "server: baseline";S_LoadingMark ();
     SV_CreateBaseline ();
     /* a sign-on (the map's statics and baselines) past its buffer was cleared partway: this load ends (the way back
      * and the box), never a client that reads a sign-on from its middle (NET-VIVEC-ENTITY-PACKET-OVERFLOW-66) */
@@ -1851,5 +1855,5 @@ void SV_SpawnServer (char *server)
 
     Con_DPrintf ("Server spawned.\n");
     AW_StreamLoadEnd(sv.modelname,aw_world_time,aw_actors_time,Sys_FloatTime()-aw_load_start);
-    aw_load_phase = "after the server spawn";
+    aw_load_phase = "after the server spawn";S_LoadingMark ();
 }

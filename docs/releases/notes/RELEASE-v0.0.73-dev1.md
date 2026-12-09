@@ -1,0 +1,110 @@
+# AmiWind v0.0.73-dev1 (in development)
+
+_Last updated with AmiWind v0.0.73-dev1 (9 December 2026)._
+
+Development snapshot, 9 December 2026, in development. Running on CHIM Engine v0.2.2. Previous release:
+[v0.0.72: On The Roadmap Again](RELEASE-v0.0.72.md).
+
+The first development line of v0.0.73 (title to come), opened after the v0.0.72 release. Nothing is merged into it yet:
+the line holds only its version, and these notes say where it is going and what is still open. As each change is made,
+tested and gated, it comes in and these notes list it, and the snapshot of this line rewrites them with the changes in
+it. Its emulator presets, `AmiWind-v0.0.73-dev1-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev1-WinUAE.uae`, both start with
+32 MB of Fast RAM, which the game needs.
+
+## New since v0.0.72
+
+Nothing yet: no change is merged into this line.
+
+### Work in progress
+
+These are plans, not changes; none of them is in the game.
+
+- **Torches and lanterns burn down and go out by the original's rules.** A carried or placed light is to last as long as
+  the original's light does and then go out, instead of burning for ever.
+- **A saved game keeps the light held in hand.** A light the player holds when saving is to be held, and lit, again
+  after the load.
+- **A progress bar on the longer loading screens.** A loading screen that takes a while is to show how far the load has
+  come.
+- **The character and creature models brought to the model shape check.** The models that shipped in v0.0.72 as an
+  exception are to be reduced so that each keeps the original's outer measurements, its surfaces closed and its parts
+  joined, with a build that stops on a model that does not
+  ([ACTOR-BAKE-GATE-WARN-ONLY-72](../../bugs/ACTOR-BAKE-GATE-WARN-ONLY-72.md),
+  [MESH-REDUCTION-SEAMS-62](../../bugs/MESH-REDUCTION-SEAMS-62.md),
+  [ACTOR-MODELS-WORSE-THAN-V067-72](../../bugs/ACTOR-MODELS-WORSE-THAN-V067-72.md)).
+
+The rest of the open plan follows the [roadmap](../../ROADMAP.md).
+
+## Needs 32 MB Fast RAM
+
+The game needs 32 MB of Fast RAM. At 16 MB parts run and over-limit interiors show the warning box.
+
+## In-game checklist for this snapshot
+
+There is nothing new to look at yet. The [checklist of v0.0.72](RELEASE-v0.0.72.md#in-game-checklist-for-this-release)
+stands, with the checklists of its snapshots. Each change that comes into this line adds its part here.
+
+## Known in this build
+
+The Known list of v0.0.72 stands, carried here whole, as nothing is fixed on this line yet. Each is open in the register
+until it is seen:
+
+- **The character and creature models are today's and do not pass the model shape check; they ship as an exception, by
+  the maintainer's decision.** No reduction, geometry check or stop of the bake changed since v0.0.72-dev8. The check of
+  a reduced model's outer measurements against the original failed 102 of the 106 models it measured in the v0.0.72-dev7
+  build; the pack guar fails it too, measured on the model it ships (v0.0.72-dev7). The builder stops on a model in two
+  cases only, the cliff racer's whole-model check and a model that measures worse than its recorded outer-hull row; the
+  bake's seam stop and the character body check report without stopping the build, so models with openings, broken
+  joins or thinned limbs reach the game. Two open items carry the work: a normal build stops on an actor model whose
+  geometry fails its checks, and a warning or a recorded baseline is never the default acceptance; and the actor model
+  reduction keeps every surface closed and every neighbouring part joined, picks the cheapest result that does so, and
+  reports a model whose budget cannot be met that way instead of loosening either rule
+  ([ACTOR-BAKE-GATE-WARN-ONLY-72](../../bugs/ACTOR-BAKE-GATE-WARN-ONLY-72.md),
+  [MESH-REDUCTION-SEAMS-62](../../bugs/MESH-REDUCTION-SEAMS-62.md),
+  [ACTOR-MODELS-WORSE-THAN-V067-72](../../bugs/ACTOR-MODELS-WORSE-THAN-V067-72.md)).
+- **The character bake can drop a head's minimum share without a message:** when it does not fit beside a hair kept
+  whole, the budget is split again without the minimum and the head falls to a few dozen triangles. Seen in a branch's
+  count; its effect on the shipped characters is not measured yet
+  ([NPC-HEAD-FLOOR-DROPPED-SILENTLY-72](../../bugs/NPC-HEAD-FLOOR-DROPPED-SILENTLY-72.md)).
+- **A flat dark panel stands beside an Imperial woman's ear** in a close view of her face in the model gallery
+  ([NPC-FLAT-PANEL-BESIDE-HEAD-72](../../bugs/NPC-FLAT-PANEL-BESIDE-HEAD-72.md)).
+- **The opening journey test fails its autosave check now and then:** when a small slaughterfish resumes its fight on
+  arrival in Seyda Neen, the game holds the autosave while the fight lasts and writes it at a later map change, as its
+  rule says, and the test counts the held save as a failure. It is a fault of the test, not of the game
+  ([JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](../../bugs/JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md)).
+- **Large rooms still take seconds to load,** and the faster loads of v0.0.72 are measured on test builds, not yet in
+  play on a release image; the entry stays open until they are seen
+  ([ROOM-FIRST-LOAD-SLOW-67](../../bugs/ROOM-FIRST-LOAD-SLOW-67.md)).
+- **Magic not finished:** a spell cast by a person or creature keeps acting after the caster dies, only an Absorb ends
+  ([MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72](../../bugs/MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72.md)); a game saved while
+  an Absorb with its caster is active cannot be read whole by an earlier build
+  ([SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72](../../bugs/SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72.md)); a person or creature
+  carries a bound armour piece without wearing it; the Detect marks are plain squares, not the game's icons; and the
+  werewolf form's refusal sounds, quick keys and view are still missing
+  ([WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](../../bugs/WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md)).
+- **The end of the main quest:** Azura's spirit is drawn solid, without her fade
+  ([AZURA-SPIRIT-NO-FADE-72](../../bugs/AZURA-SPIRIT-NO-FADE-72.md)); in the fight with Dagoth Ur's first form two sprites
+  of his spell are left out, and his death effect is drawn unlike the original's
+  ([SPRITE-BAD-TYPE-THREADED-56](../../bugs/SPRITE-BAD-TYPE-THREADED-56.md),
+  [FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72](../../bugs/FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72.md)); the collapse's entry
+  stays open until its fix is seen in play
+  ([ENDGAME-CHAMBER-COLLAPSE-63](../../bugs/ENDGAME-CHAMBER-COLLAPSE-63.md)).
+- **Effects not finished:** the sparks and ash of torches, sconces, braziers and fire pits are not drawn, nor their smoke
+  indoors ([TORCH-PARTICLES-NOT-DRAWN-72](../../bugs/TORCH-PARTICLES-NOT-DRAWN-72.md)); the steam's sprites beside the
+  thrown sparks are shown by a replay and a test, not yet in play; the smoke puffs may be hard to see against a grey sky.
+- **Only the player gets the original's jump and fall;** people, creatures and dropped items still fall at the earlier
+  speed ([PHYSICS-GRAVITY-SCALE-36](../../bugs/PHYSICS-GRAVITY-SCALE-36.md)).
+- **The palette sets change no colour yet,** and **Mournhold's districts give no light from their lamps, lanterns and
+  light sources** ([DISTRICT-LIGHTS-NOT-IN-LIGHT-TABLE-72](../../bugs/DISTRICT-LIGHTS-NOT-IN-LIGHT-TABLE-72.md)).
+- **Every book, note, letter and scroll opens in one plain one-page reader,** where the original has a scroll window and
+  a two-page book window ([READER-ONE-VIEW-NO-SCROLL-WINDOW-72](../../bugs/READER-ONE-VIEW-NO-SCROLL-WINDOW-72.md)).
+- **Found in v0.0.72 and still open,** among others: lines of the race window's stats box drawn close enough to touch
+  with the image's own fonts ([CHARGEN-LINES-TOUCH-IMAGE-FONT-72](../../bugs/CHARGEN-LINES-TOUCH-IMAGE-FONT-72.md)); a
+  person fighting the player shows the greeting subtitle
+  ([COMBAT-NPC-GREETING-SUBTITLE-72](../../bugs/COMBAT-NPC-GREETING-SUBTITLE-72.md)); an item put into a container loses
+  its own condition and charge ([CONTAINER-ITEM-OWN-STATE-LOST-72](../../bugs/CONTAINER-ITEM-OWN-STATE-LOST-72.md)); the
+  carried load rises while items are dropped
+  ([INVENTORY-LOAD-RISES-ON-DROP-72](../../bugs/INVENTORY-LOAD-RISES-ON-DROP-72.md)); a body's loot window stays open
+  after a save and a load ([LOOT-WINDOW-OPEN-AFTER-LOAD-72](../../bugs/LOOT-WINDOW-OPEN-AFTER-LOAD-72.md)); and GetPos on
+  a person reads the old place after Position has moved them
+  ([MWSCRIPT-GETPOS-STALE-AFTER-POSITION-72](../../bugs/MWSCRIPT-GETPOS-STALE-AFTER-POSITION-72.md)).
+- Every other open entry is in the [bug tracker](../../BUGS.md).

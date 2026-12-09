@@ -177,6 +177,9 @@ void S_Startup (void)
 }
 
 
+#ifdef AMIGA
+static void S_LoadingDiskTick(void);
+#endif
 /*
 ================
 S_Init
@@ -187,6 +190,9 @@ void S_Init (void)
 
     /* Presentation progress must also run with -nosound or failed DMA. */
     aw_load_audio_tick = S_LoadingUpdate;
+#ifdef AMIGA
+    aw_load_disk_tick = S_LoadingDiskTick;   /* every file call of a load ticks it too (LOADING-PROGRESS-BAR-73) */
+#endif
 	Con_Printf("\nSound Initialization\n");
 
 	if (COM_CheckParm("-nosound"))
@@ -993,13 +999,18 @@ void S_ExtraUpdate (void)
  * Never load an SFX cache here:
  * that could replace a model's live temporary hunk allocation. */
 static void load_trace(char why);
+/* LOADING-PROGRESS-BAR-73: the loading screen's bar (aw_ui.c AW_LoadBarWork, set by screen.c SCR_Init; NULL without
+ * it): the step now running and one tick of the load's own work (a read slice, an entity) per call, 0 for a step
+ * reached (S_LoadingMark) */
+void (*aw_load_bar)(const char *phase,int work);
+static int servicing;   /* inside S_LoadingUpdate: the music's own reads and the redraw tick nothing */
 void S_LoadingUpdate(void)
 {
     static double previous;
-    static int servicing;
     double now;
     if(!aw_loading_music || servicing)load_trace(!aw_loading_music?'m':'s');
     if(!aw_loading_music || servicing)return;
+    if(aw_load_bar)aw_load_bar(aw_load_phase,1);
     if(!sound_started || snd_blocked)load_trace('b');
     servicing=1;
     if(sound_started && !snd_blocked){
@@ -1013,6 +1024,12 @@ void S_LoadingUpdate(void)
     SCR_LoadingUpdate();
     servicing=0;
 }
+#ifdef AMIGA
+/* LOADING-PROGRESS-BAR-73 (aw_spike.h aw_load_disk_tick): a file lookup, open, read or seek under the loading plaque is
+ * one tick of the load, as a read slice is; outside S_LoadingUpdate only (not the music's own reads), and nothing out of
+ * a load */
+static void S_LoadingDiskTick(void){if(aw_loading_music && !servicing)S_LoadingUpdate();}
+#endif
 
 /* AUDIO-LOAD-29: the mixer during a load (the music must never crackle through
  * one). From SCR_BeginLoadingPlaque to SCR_EndLoadingPlaque: the updates, the
@@ -1051,8 +1068,9 @@ static void load_keep_gap(double gap_start)
         if(load_ring[i%LOAD_TRACE].at>=gap_start-0.0005)load_gap_copy[load_gap_n++]=load_ring[i%LOAD_TRACE];
 }
 static void load_trace(char why);
-/* A step of the frame reached (host.c): a trace line 'p' with the step now set, without feeding the mixer. */
-void S_LoadingMark(void){load_trace('p');}
+/* A step of the frame or of the map load reached (host.c, sv_main.c, cl_parse.c, host_cmd.c): a trace line 'p' with
+ * the step now set, without feeding the mixer; the loading bar's step starts there too (LOADING-PROGRESS-BAR-73). */
+void S_LoadingMark(void){load_trace('p');if(aw_load_bar)aw_load_bar(aw_load_phase,0);}
 static void load_trace(char why)
 {
     if(!load_open)return;

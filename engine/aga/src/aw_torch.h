@@ -80,6 +80,10 @@ int AW_HeldLightParse(const char *text,int size,const char *model,aw_held_light_
 float AW_HeldLightRadius(float torch_light,int item_radius,int torch_record);
 /* The held light now when one is held lit (hands raised, V or the equip) and it is not the torch; NULL otherwise. */
 const aw_held_light_t *AW_HeldLight(void);
+/* TORCH-FUEL-29: 1 while the light in the left hand is lit (the torch or a light of its own: held and burning, with
+ * the hands up or down, not put out with V, not put away), so it burns down (aw_inventory.c, through
+ * aw_inventory_light_lit, which aw_debug_torch.c sets) */
+int AW_TorchHeldLit(void);
 /* LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67: the held light drawn in the left hand (the hands up, drawing, ready or
  * striking, and not put away), lit or put out by V; NULL otherwise. Its model and the left arm's pose follow this, its
  * flames and light AW_HeldLight. HELD-LIGHT-NOT-IN-HAND-65: with nothing readied (the hands down or going down) an

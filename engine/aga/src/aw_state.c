@@ -17,6 +17,7 @@ aw_state_t aw_state;
 #define AW_ITEM_KIND_BYTES 56
 AW_RESIDENT_GROWS("the item table: kinds carried (INVENTORY-ORIGINAL-LIMITS-61)",AW_ITEM_KINDS_WORST,AW_ITEM_KIND_BYTES);
 void (*aw_magic_frame)(float seconds);
+void (*aw_light_frame)(float seconds);
 int (*aw_item_weight)(const char *id,float *weight);
 void (*aw_save_items_loaded)(void);
 static int key(char out[64],const char *id)

@@ -97,7 +97,9 @@ static void light_notice(int lit)
 }
 void AW_DebugTorchInit(void)
 {
+    extern int AW_TorchHeldLit(void);   /* aw_torch.h (its inline helpers need the renderer's headers) */
     Cvar_RegisterVariable(&aw_debug_torch);
     aw_scene_census_exit=census_exit;aw_torch_item_lit=item_lit;aw_held_light_item=held_item;
     aw_torch_debug_equip=debug_equip;aw_torch_notice=light_notice;
+    aw_inventory_light_lit=AW_TorchHeldLit;   /* TORCH-FUEL-29: the held light burns while it is lit (aw_inventory.c) */
 }

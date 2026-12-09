@@ -361,9 +361,9 @@ void Host_Map_f (void)
 	if (cls.state != ca_dedicated && !AW_LoadFailTestHang ())
 	{
 		/* cls.spawnparms was joined (bounded) before the old game was left. */
-		aw_load_phase = "client: connect local";
+		aw_load_phase = "client: connect local";S_LoadingMark ();	/* the loading bar's step (LOADING-PROGRESS-BAR-73) */
 		Cmd_ExecuteString ("connect local", src_command);
-		aw_load_phase = "after connect local";
+		aw_load_phase = "after connect local";S_LoadingMark ();
 	}
 }
 

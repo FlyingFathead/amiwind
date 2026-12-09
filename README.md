@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.72 (9 December 2026)._
+_Last updated with AmiWind v0.0.73-dev1 (9 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -75,6 +75,15 @@ harm and god mode, the class choice, the held light, Levitate, Restore Health an
 Detect Animal, the end of the main quest's fixes and Akulakhan seen from the ledge have been seen working in play or in
 scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROADMAP.md)).
 
+## Current development version
+
+The development line is **v0.0.73-dev1**, the first of v0.0.73 (title to come), opened after the release. Nothing is
+merged into it yet; the work planned for it is torches and lanterns that burn down and go out by the original's rules, a
+saved game that keeps the light held in hand, a progress bar on the longer loading screens, and the character and
+creature models brought to the model shape check ([its notes](docs/releases/notes/RELEASE-v0.0.73-dev1.md); [the
+roadmap](docs/ROADMAP.md)). The emulator presets are `AmiWind-v0.0.73-dev1-FS-UAE.fs-uae` and
+`AmiWind-v0.0.73-dev1-WinUAE.uae`, both with 32 MB of Fast RAM.
+
 ## What already works
 
 - **Vvardenfell.** All 1,409 exterior cells of the main island on CHIM (1,292 land and 117 sea), streamed as you walk;
@@ -133,7 +142,7 @@ With the framework in place, the next work is playing it through:
   emulator.
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
-**The next version, v0.0.73,** carries the expansions on to their finished content, taking the open entries of v0.0.72's list first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
+**The next version, v0.0.73 (in development as v0.0.73-dev1),** carries the expansions on to their finished content, taking the open entries of v0.0.72's list first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
 quests), with each feature's state, the way it follows and its open work, is the
 [road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap, which
 is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
@@ -183,9 +192,9 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.72-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.72-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.72-WinUAE.uae`](resources/emulators/AmiWind-v0.0.72-WinUAE.uae); both start with 32 MB of Fast
-RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
+[`AmiWind-v0.0.73-dev1-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.73-dev1-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.73-dev1-WinUAE.uae`](resources/emulators/AmiWind-v0.0.73-dev1-WinUAE.uae); both start with 32 MB of Fast
+RAM, the requirement (the newest release's are `AmiWind-v0.0.72-FS-UAE.fs-uae` and `AmiWind-v0.0.72-WinUAE.uae`). The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).
 

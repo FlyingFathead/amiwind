@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.72 (9 December 2026)._
+_Last updated with AmiWind v0.0.73-dev1 (9 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.73-dev1: first snapshot of v0.0.73, 9 December 2026](#v0073-dev1-first-snapshot-of-v0073-9-december-2026)
 - [v0.0.72: On The Roadmap Again, 9 December 2026](#v0072-on-the-roadmap-again-9-december-2026)
 - [v0.0.72-dev10: tenth snapshot of v0.0.72, 8 December 2026](#v0072-dev10-tenth-snapshot-of-v0072-8-december-2026)
 - [v0.0.72-dev9: ninth snapshot of v0.0.72, 8 December 2026](#v0072-dev9-ninth-snapshot-of-v0072-8-december-2026)
@@ -257,6 +258,26 @@ _Last updated with AmiWind v0.0.72 (9 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.73-dev1: first snapshot of v0.0.73, 9 December 2026
+
+The first development line of v0.0.73, title to come, in development ([release
+notes](releases/notes/RELEASE-v0.0.73-dev1.md)). It opens after the v0.0.72 release and holds only its version so far:
+no change is merged into it yet. Emulator presets: `AmiWind-v0.0.73-dev1-FS-UAE.fs-uae` and
+`AmiWind-v0.0.73-dev1-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+**Planned, not yet in the game**
+
+- Torches and lanterns that burn down and go out by the original's rules.
+- A saved game that keeps the light held in hand.
+- A progress bar on the longer loading screens.
+- The character and creature models brought to the model shape check (ACTOR-BAKE-GATE-WARN-ONLY-72,
+  MESH-REDUCTION-SEAMS-62).
+
+**Known**
+
+- The Known list of [v0.0.72](releases/notes/RELEASE-v0.0.72.md#known-in-this-build) stands whole, as nothing is fixed on
+  this line yet.
 
 ## v0.0.72: On The Roadmap Again, 9 December 2026
 

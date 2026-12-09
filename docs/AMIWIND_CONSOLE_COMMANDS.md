@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.72._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.73-dev1._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -247,6 +247,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg ui ink` | - | original/readable |
 | `dbg ui labels` | - | below/topright/hudleft |
 | `dbg ui layout` | - | 1 legacy / 2 full width / 3 padded content (default) |
+| `dbg ui loadingbar` | - | [1/0] the bar on the loading screens (default 1, saved): moved by the load's own reads and a room's models, drawn again when it moves, one console line per load step and one at the end, the step under the bar with dbg hud on; 0 the box without it, as before |
 | `dbg ui namelabels` | - | amiwind/morrowind (amiwind: name and action only below the view, the default; morrowind: also the framed box over the view) |
 | `dbg ui palette` | - | (no argument) the palette the screen is drawn through now: game palette (with its colour shifts), game palette (unshifted), title art palette (the title menu only), loading art palette or black palette; a menu of a running game always reads game palette |
 | `dbg ui paused` | - | [1/0] the Paused caption on the menu Escape opens in play (default 1, saved): 0 shows the AmiWind logo there, as on the title menu (the original game has no caption) |

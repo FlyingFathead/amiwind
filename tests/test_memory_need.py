@@ -67,13 +67,18 @@ class FigureTests(unittest.TestCase):
     """The shipped figures are the newest from-scratch measurement of the whole game."""
 
     def test_the_figures_are_the_v0_0_71_from_scratch_measurement_or_newer(self):
-        for ref in (mn.reference(), mn.reference(FIXTURE)):
+        for ref, is_fixture in ((mn.reference(), False), (mn.reference(FIXTURE), True)):
             self.assertEqual(ref['schema'], mn.SCHEMA)
             chim = ref['stages']['chim']
             # the CHIM world's workers (about 0.5-0.6 GiB each, 22 of them): the old figures (the v0.0.66 build) said
             # about 0.1 GiB a worker, so a plan let it run at full width on 32 GiB
             self.assertGreater((chim['peak_bytes'] - chim['largest_process_bytes']) / chim['workers'], 0.4 * GIB)
-            self.assertGreater(ref['build_peak_bytes'], 42 * GIB)
+            # the v0.0.71 fixture peaked above 42 GiB; the shipped build's own peak (v0.0.72: 36.11 GiB, the CHIM main
+            # process now 6.75 GiB) is only held to be consistent with its stages
+            if is_fixture:
+                self.assertGreater(ref['build_peak_bytes'], 42 * GIB)
+            else:
+                self.assertGreaterEqual(ref['build_peak_bytes'], max(r['peak_bytes'] for r in ref['stages'].values()))
             for row in ref['stages'].values():
                 self.assertLessEqual(row['largest_process_bytes'], row['peak_bytes'])
                 self.assertGreaterEqual(row['peak_bytes'], mn.MIN_STAGE_BYTES)
@@ -91,10 +96,16 @@ class FigureTests(unittest.TestCase):
         chim = ref['stages']['chim']
         self.assertLess(chim['largest_process_bytes'], 8 * GIB)
         self.assertEqual(mn.assess(mn.stage_figures(ref), got(16), 22, ref)['verdict'], 'low-memory')
-        self.assertTrue(re.fullmatch(r'\d{4}_\d{2}_\d{2}_v0\.0\.7\d-dev\d+_full-.+_[0-9a-f]{7,}', chim['memory_from']))
-        self.assertTrue(re.fullmatch(r'the v0\.0\.7\d-dev\d+ rerun of chim', chim['memory_in_short']))
-        # its time figures stay the from-scratch build's
-        self.assertEqual(chim['wall_seconds'], mn.reference(FIXTURE)['stages']['chim']['wall_seconds'])
+        if 'memory_from' in chim:
+            self.assertTrue(re.fullmatch(r'\d{4}_\d{2}_\d{2}_v0\.0\.7\d-dev\d+_full-.+_[0-9a-f]{7,}', chim['memory_from']))
+            self.assertTrue(re.fullmatch(r'the v0\.0\.7\d-dev\d+ rerun of chim', chim['memory_in_short']))
+            # its time figures stay the from-scratch build's
+            self.assertEqual(chim['wall_seconds'], mn.reference(FIXTURE)['stages']['chim']['wall_seconds'])
+        else:
+            # a from-scratch build of v0.0.72 or later, which already holds the change: no overlay row
+            self.assertGreaterEqual(tuple(int(n) for n in ref['version'].split('.')), (0, 0, 72))
+            self.assertIn('from-scratch build', ref['measured_in_short'])
+            self.assertTrue(re.fullmatch(r'\d{4}_\d{2}_\d{2}_v%s_.+_[0-9a-f]{7,}' % re.escape(ref['version']), ref['build']))
         doc = mn.assess(mn.stage_figures(ref), got(32), 22, ref)
         self.assertNotEqual(doc['verdict'], 'short')
 

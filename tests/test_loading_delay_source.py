@@ -118,8 +118,13 @@ class LoadingDelaySourceTests(unittest.TestCase):
 
     def test_progress_draws_only_ui_and_has_no_allocation_or_renderer(self):
         update = body(source('screen.c'), 'SCR_LoadingUpdate')
-        self.assertLess(update.index('if(!AW_LoadingDelayed()'), update.index('AW_LoadingDelayExpired()'))
+        # a delayed short crossing draws once its delay has passed; otherwise only the loading bar's redraw while the
+        # plaque is up (LOADING-PROGRESS-BAR-73: aw_ui.c AW_LoadBarDue, at most twice a second, only when it moved)
+        self.assertIn('if(AW_LoadingDelayed()){if(!AW_LoadingDelayExpired())return;}', update)
+        self.assertIn('else if(!scr_disabled_for_loading || !AW_LoadBarDue())return;', update)
         self.assertLess(update.index('if(!AW_LoadingDelayExpired())return;'), update.index('AW_UILoading();'))
+        self.assertLess(update.index('AW_LoadBarDue()'), update.index('AW_UILoading();'))
+        self.assertLess(update.index('VID_Update(&vrect)'), update.index('AW_LoadBarDrawn(Sys_FloatTime()-started);'))
         self.assertIn('V_UpdatePalette();', update)
         self.assertIn('VID_Update(&vrect)', update)
         self.assertIn('scr_drawloading=was_loading;', update)
@@ -140,6 +145,62 @@ class LoadingDelaySourceTests(unittest.TestCase):
         self.assertLess(update.index('servicing=1;'), update.index('CDAudio_Update();S_Update_();'))
         self.assertLess(update.index('CDAudio_Update();S_Update_();'), update.index('SCR_LoadingUpdate();'))
         self.assertRegex(update, r'\}\s*\}\s*SCR_LoadingUpdate\(\);\s*servicing=0;')
+
+    def test_loading_bar_is_moved_by_the_loads_own_work(self):
+        # LOADING-PROGRESS-BAR-73: every tick of the load (a read slice, an entity) and every step reached reach the bar
+        # (snd_dma.c, set by screen.c), the room's models are counted as they load (chim/chim_room.c), and every step
+        # the bar knows marks itself where it is set, also the steps that read nothing (the native checks of the bar
+        # itself: tests/aga_ui_test.c)
+        sound = source('snd_dma.c')
+        update = body(sound, 'S_LoadingUpdate')
+        self.assertLess(update.index('if(!aw_loading_music || servicing)return;'),
+                        update.index('if(aw_load_bar)aw_load_bar(aw_load_phase,1);'))
+        self.assertIn('if(aw_load_bar)aw_load_bar(aw_load_phase,0);', body(sound, 'S_LoadingMark'))
+        self.assertIn('aw_load_phase="plaque";', body(sound, 'S_LoadingBegin'))
+        init = body(source('screen.c'), 'SCR_Init')
+        self.assertIn('aw_load_bar = AW_LoadBarWork;', init)
+        self.assertIn('chim_room_progress = AW_LoadBarCount;', init)
+        load = body(source('chim/chim_room.c'), 'RoomLoad')
+        self.assertLess(load.index('chim_room_progress (0, room.models);'), load.index('ChimModels_Step (id, &budget);'))
+        self.assertLess(load.index('ChimModels_Step (id, &budget);'), load.index('chim_room_progress (i + 1, room.models);'))
+        ui = source('aw_ui.c')
+        table = ui[ui.index('loadbar_steps[]='):ui.index('#define LOADBAR_STEPS')]
+        steps = re.findall(r'\{"([^"]+)",([.0-9]+)f?\}', table)
+        ends = [float(end) for _, end in steps]
+        self.assertEqual(ends, sorted(ends))
+        self.assertTrue(0 <= ends[0] and ends[-1] < 1)
+        marked = set()
+        for name in ('sv_main.c', 'cl_parse.c', 'host_cmd.c'):
+            marked.update(re.findall(r'aw_load_phase = "([^"]+)";S_LoadingMark \(\);', source(name)))
+        self.assertEqual(sorted(name for name, _ in steps if name != 'plaque'), sorted(marked))
+        spawn = source('sv_main.c')
+        self.assertLess(spawn.index('aw_load_phase = "server: scenery";'), spawn.index('AW_SceneryBegin(sv.worldmodel->entities);'))
+        self.assertLess(spawn.index('AW_SceneryBegin(sv.worldmodel->entities);'), spawn.index('aw_load_phase = "server: entities";'))
+        self.assertLess(spawn.index('aw_load_phase = "server: entities";'), spawn.index('ED_LoadFromFile (sv.worldmodel->entities);'))
+        # aw_loading_bar 1 (saved) by default; 0 is the loading screen of before
+        self.assertIn('static cvar_t loading_bar={"aw_loading_bar","1",true};', ui)
+        self.assertIn('Cvar_RegisterVariable(&loading_bar);', body(ui, 'AW_UIInit'))
+        self.assertIn('loadbar_begin();', body(ui, 'AW_BeginLoadingStyle'))
+        self.assertIn('loadbar_finish();', body(ui, 'AW_EndLoadingStyle'))
+
+    def test_every_file_call_of_a_load_ticks_the_bar(self):
+        # LOADING-PROGRESS-BAR-73: the Seyda Neen start's first settle frame and its first server frame (1.0 and 0.7 s,
+        # in a frame that was 95 % disk wait) gave no tick: every file lookup, open, read and seek ticks the load now
+        # (aw_spike.h aw_load_disk_tick), under the plaque only and never from inside the service itself (the music's
+        # own reads), and every step's line says its disk wait and lookups
+        spike = source('aw_spike.h')
+        bodies = spike[spike.index('#define AW_DISKWAIT_BODIES'):]
+        for wrapper in ('AW_DiskFopen', 'AW_DiskFread', 'AW_DiskFseek'):
+            code = bodies[bodies.index(wrapper + '('):]
+            code = code[:code.index('return ')]
+            self.assertLess(code.index('AW_DISK_END(t0);'), code.index('if(aw_load_disk_tick)aw_load_disk_tick();'))
+        self.assertRegex(source('aw_spike.c'), r'\bvoid\s+\(\*aw_load_disk_tick\)\(void\);')
+        find = body(source('common.c'), 'COM_FindFile')
+        self.assertLess(find.index('AW_DISK_END (disk_t0);'), find.index('aw_load_disk_tick ();'))
+        sound = source('snd_dma.c')
+        self.assertIn('static void S_LoadingDiskTick(void){if(aw_loading_music && !servicing)S_LoadingUpdate();}', sound)
+        self.assertIn('aw_load_disk_tick = S_LoadingDiskTick;', body(sound, 'S_Init'))
+        self.assertIn('(disk %ld ms, %ld lookups)', body(source('aw_ui.c'), 'loadbar_close'))
 
     def test_automatic_black_indicator_keeps_font_palette_and_intro_black(self):
         ui = source('aw_ui.c')

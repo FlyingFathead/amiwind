@@ -1,0 +1,68 @@
+# A held light burns down (TORCH-FUEL-29; docs/TORCH.md, docs/INVENTORY.md). Run with an engine that has the burn
+# (fsuae_session.py --engine, the gate's engine) on a full image, FS-UAE at 32 MB Fast, --map seyda, warp off.
+# The glass lantern (light_de_lantern_02, 150 s by its record) is held lit with the hands raised; aw_inventory worn
+# prints "held light: N s of 150 s left, burning" (or "not burning"). Expected: N falls with the game's time while it is
+# lit; put out with V it stays; a quick save and a quick load keep it; at zero the console says it burnt out, the left
+# hand is empty ("left hand: -") and the held-light line is gone.
+emu deterministic=1
+wait 8
+cmd developer 1
+cmd dbg all on
+cmd dbg headlamp off
+mark
+cmd aw_debug_hors 0
+saw 30 Created Hors
+wait 20
+waitfor screen 60 game
+cmd aw_camera first
+cmd aw_camera vanity off
+cmd dbg hud on
+wait 2
+cmd aw_inventory grant "light_de_lantern_02" 1
+wait 2
+key f
+wait 3
+cmd aw_inventory equip light_de_lantern_02
+wait 2
+cmd aw_aim 0 30
+wait 1
+# 1. lit: the time falls
+cmd aw_inventory worn
+cmd aw_hands
+shot b1-lantern-lit
+wait 40
+cmd aw_inventory worn
+# 2. put out with V: the time stays
+key v
+wait 3
+cmd aw_hands
+cmd aw_inventory worn
+wait 30
+cmd aw_inventory worn
+shot b2-lantern-put-out
+# 3. lit again, then a quick save and a quick load: the time is kept
+key v
+wait 3
+cmd aw_hands
+cmd aw_inventory worn
+mark
+cmd aw_quicksave
+saw 30 bytes, generation
+cmd aw_inventory worn
+wait 4
+cmd aw_quickload
+key Return
+key Return
+until loaded 90
+wait 5
+cmd aw_aim 0 30
+cmd aw_inventory worn
+cmd aw_hands
+shot b3-lantern-after-load
+# 4. it burns out: the console line, the left hand empty
+mark
+saw 150 burnt out (150 s of light used up)
+wait 3
+cmd aw_inventory worn
+cmd aw_hands
+shot b4-lantern-burnt-out

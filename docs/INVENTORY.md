@@ -1,6 +1,6 @@
 # Inventory
 
-_Last updated with AmiWind v0.0.72-dev4 (5 December 2026)._
+_Last updated with AmiWind v0.0.73 (9 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -497,8 +497,19 @@ it in the original's torch pose (the first-person table's light stance); in thir
 arm takes the same pose. The torch itself is drawn and lit as before. Beside the light's item model the image holds
 one small file (`progs/items/m<hex>.hld`, `tools/held_lights.py`: the place on the hand and the flame points), read
 once when the light is equipped; catalogue byte 511 holds the record's flicker and fire flags. Not yet: the light's
-colour (the dynamic light is one shade), its burn time counting down, the Bloodmoon and Tribunal lights (the
-catalogue reads Morrowind's records), and the light in the inventory picture.
+colour (the dynamic light is one shade), the Bloodmoon and Tribunal lights (the catalogue reads Morrowind's records),
+and the light in the inventory picture.
+
+Since v0.0.73 the light the player holds burns down, by the original's rule (TORCH-FUEL-29; OpenMW 0.53
+`updateEquippedLight`): its record's burn time (a torch 210 seconds, the glass lantern 150) is counted while it is lit
+in the left hand and the game runs, never while paused, in a window or the console, or while waiting or resting; a
+light put out with V or put away does not burn. At zero one copy is taken from the inventory and the left hand is
+empty (no other copy is taken up); the other copies keep their full time. A record time of -1 never runs out (the
+debug torch). The time left is the held copy's condition share of its record's time: its own copy when more are
+carried, so it is kept when the light is taken off and held again, dropped and picked up, saved and loaded. People's
+carried lights do not burn. `aw_inventory worn` prints `held light: N s of T s left, burning` (or `not burning`, or
+`never runs out`). Tests: `tests/aga_inventory_test.c` (the rule), `tests/test_torch_fuel.py` (where it runs and
+where it does not).
 
 ## Item pictures, slots and the house button style
 
@@ -653,8 +664,8 @@ request while AmiWind was a preview, so a tester got a torch to use. The rest of
   `tools/prepare_inventory.py` from the original torch (the LIGH record `torch`: its model, icon, weight, value,
   light radius and colour). Its burn time is -1, the value OpenMW treats as a light that never runs out
   (`apps/openmw/mwmechanics/actors.cpp`); the original record's own time (210 seconds) stays in the build report.
-  No other light is an inventory item yet, and nothing burns down in AmiWind yet; the carried torch (V with hands
-  raised) has never had a burn time.
+  When it was made no other light was an inventory item and nothing burnt down; since v0.0.73 every other held
+  light burns down by its record's time (see the held lights above), and this one still never runs out.
 - **When:** once, when the player goes through the census office's exit door to the courtyard (the point where
   the opening hands over control). A saved mark (`amiwind:debug_torch:granted`) keeps it from being given again:
   not on a reload, not when leaving the office again, not after it was dropped. A quick-start character

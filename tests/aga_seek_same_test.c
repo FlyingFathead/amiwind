@@ -26,6 +26,7 @@ double aw_wait_time[AW_WAITS];
 int aw_disk_depth;
 double Sys_FloatTime (void) { return 0.0; }
 int aw_loadtrace_on;
+void (*aw_load_disk_tick)(void);	/* LOADING-PROGRESS-BAR-73: no load here */
 unsigned long AW_LoadTraceBegin (int op, const void *file, const char *name, long bytes)
 {
 	(void)op; (void)file; (void)name; (void)bytes;

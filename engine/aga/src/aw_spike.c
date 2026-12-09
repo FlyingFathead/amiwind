@@ -55,6 +55,7 @@ static double		frame_start;
 /* FRAME-WAIT-COUNTERS-59: this frame's waits (aw_spike.h AW_WAIT_*), their sums since the last report */
 double				aw_wait_time[AW_WAITS];
 int					aw_disk_depth;
+void				(*aw_load_disk_tick)(void);	/* LOADING-PROGRESS-BAR-73 (aw_spike.h; set by snd_dma.c S_Init) */
 static double		wait_sum[AW_WAITS], wait_frames_time;
 static double		slot_total[AW_SP_SLOTS];	/* MWSCRIPT-TICK-SHARE-66: every frame's slot time since the last report */
 static unsigned long	wait_frames;

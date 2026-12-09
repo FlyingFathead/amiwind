@@ -264,6 +264,7 @@ UI / CONSOLE|ui font|aw_ui_select|16/14/12/fallback
 UI / CONSOLE|ui ink|aw_ui_ink|original/readable
 UI / CONSOLE|ui labels|aw_label_style|below/topright/hudleft
 UI / CONSOLE|ui layout|aw_dialogue_layout|1 legacy / 2 full width / 3 padded content (default)
+UI / CONSOLE|ui loadingbar|aw_loading_bar|[1/0] the bar on the loading screens (default 1, saved): moved by the load's own reads and a room's models, drawn again when it moves, one console line per load step and one at the end, the step under the bar with dbg hud on; 0 the box without it, as before
 UI / CONSOLE|ui namelabels|aw_name_labels_set|amiwind/morrowind (amiwind: name and action only below the view, the default; morrowind: also the framed box over the view)
 UI / CONSOLE|ui palette|aw_ui_palette|(no argument) the palette the screen is drawn through now: game palette (with its colour shifts), game palette (unshifted), title art palette (the title menu only), loading art palette or black palette; a menu of a running game always reads game palette
 UI / CONSOLE|ui paused|aw_menu_paused_caption|[1/0] the Paused caption on the menu Escape opens in play (default 1, saved): 0 shows the AmiWind logo there, as on the title menu (the original game has no caption)
