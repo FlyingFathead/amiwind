@@ -98,11 +98,16 @@ copies keep their full time. A light whose record time is -1 (the debug torch) n
 runs out. People's carried lights do not burn, as in the original. The time left is
 kept on the held copy (its condition share, its own copy when more are carried), so
 it stays through taking the light off and on, a drop and a pick-up, and a save and a
-load. `aw_inventory worn` prints the held light's time left. Rules:
-`tests/aga_inventory_test.c`; wiring: `tests/test_torch_fuel.py`. Not yet: a light
-held in water goes out in the original (`PLAYER-LIGHT-WATER-NOT-OUT-73`); the time
-left is not shown in the item's information box; a light whose record time is 0 (a
-burnt-out light, Bloodmoon's candles) is treated as one that never runs out.
+load. `aw_inventory worn` prints the held light's time left. A light whose record
+time is 0 is one already burnt out (Morrowind's Burned out Torch, a Silver
+Candlestick and the Bamboo Candlestick): held, it goes out at once (`LIGHT-TIME-ZERO-BURNT-OUT-73`; before it,
+such a light never ran out). A lit light held in the hand goes out when the player
+swims (`PLAYER-LIGHT-WATER-NOT-OUT-73`, the original's rule, the same water test as
+the people who carry lights): the copy leaves the inventory and the hand is empty,
+whatever time it had left. Rules: `tests/aga_inventory_test.c`; wiring:
+`tests/test_torch_fuel.py`. Not yet: the time left is not shown in the item's
+information box; the original's "torch out" sound in the water
+(`PLAYER-LIGHT-WATER-SOUND-73`).
 
 **Dark torch inspection requested:** `dbg torchtest` should use an absolutely
 dark, separate space with no daylight or ambient contribution, nearby surfaces

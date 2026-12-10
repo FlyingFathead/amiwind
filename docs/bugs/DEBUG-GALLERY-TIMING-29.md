@@ -39,6 +39,17 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 _Last updated with AmiWind v0.0.39 (14 October 2026)._
 
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Explicit test-room input restriction, 2026-10-06T18:59:52+03:00](#explicit-test-room-input-restriction-2026-10-06t1859520300)
+- [Native follow-up: 2026-10-06T18:49:45+03:00](#native-follow-up-2026-10-06t1849450300)
+- [Separate issue: TORCHTEST-DARKNESS-29](#separate-issue-torchtest-darkness-29)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 ## Explicit test-room input restriction, 2026-10-06T18:59:52+03:00
 
 Native follow-up identified a separate control failure: after appearance
@@ -104,6 +115,7 @@ Family: First-person hands and torch (`torch-hands`). First-person hands, punche
 
 - [AW-20260928-18](AW-20260928-18.md): Punch blocked after Census office exit
 - [DEBUG-TORCH-64](DEBUG-TORCH-64.md): The debug torch no longer lights with V: the console says no light is equipped
+- [DEBUG-TORCH-OUT-IN-WATER-73](DEBUG-TORCH-OUT-IN-WATER-73.md): The debug torch goes out in water and is removed from the inventory
 - FIRST-PERSON-BLOCK-ITEM-TABLE-59 (no report page): The first-person shield block refuses a shield whose model comes from the shared item model table
 - [FIRST-PERSON-WEAPON-SETS-MISSING-54](FIRST-PERSON-WEAPON-SETS-MISSING-54.md): First-person hands have only 4 of the 103 original animation groups: no weapon stance or attack, spellcast, hit, swim or storm
 - [FP-ARMS-CUT-62](FP-ARMS-CUT-62.md): In first person, looking down shows the forearms ending in mid-air, with no upper arms or shoulders behind them
@@ -121,6 +133,7 @@ Family: First-person hands and torch (`torch-hands`). First-person hands, punche
 - [HELD-LIGHT-NOT-IN-HAND-65](HELD-LIGHT-NOT-IN-HAND-65.md): An equipped candlestick is not held in the hand; readying shows only the fists
 - [LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67](LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67.md): With a light and a one-handed weapon equipped together, the two held items replace each other and the light shines from no visible model
 - [LIGHT-NOT-PUT-AWAY-BY-KEY-72](LIGHT-NOT-PUT-AWAY-BY-KEY-72.md): A carried light that was put out stays in the hand; only the inventory puts it away
+- [LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73](LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73.md): A held Iron Candlestick goes out at once, which fails the look book's held-light page
 - [PICKPROBE-DRAWN-EMPTY-HAND-70](PICKPROBE-DRAWN-EMPTY-HAND-70.md): A lockpick or probe held in the hand is drawn as the empty hand and the hands play the punch
 - [PLAYER-3P-HELD-ITEM-STALE-65](PLAYER-3P-HELD-ITEM-STALE-65.md): After a new weapon is given and readied, the third-person body still holds the light that was equipped before
 - [PLAYER-BODY-LEG-SHAPE-39](PLAYER-BODY-LEG-SHAPE-39.md): Nord player legs appear abnormally thin in RC1

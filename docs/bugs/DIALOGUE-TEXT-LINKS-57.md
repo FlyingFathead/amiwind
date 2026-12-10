@@ -381,6 +381,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 Related bugs in other categories:
 
 - DIALOGUE-HEADER-OVERREAD-58 (no report page): Dialogue table header check read past a buffer shorter than the header
+- [DIALOGUE-HOVER-COLOURS-MISSING-73](DIALOGUE-HOVER-COLOURS-MISSING-73.md): The dialogue window shows no hover or pressed colour on topics, links and choices under the pointer, which the original has
 - PREGATE-GLOBAL-SHADOW-58 (no report page): Pregate C check misses global shadowing; the engine build fails on it
 
 <!-- END GENERATED CATEGORY -->

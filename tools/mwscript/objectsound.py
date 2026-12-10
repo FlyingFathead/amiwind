@@ -175,6 +175,11 @@ def scan(read, models):
 # idle2's start (4.333 s), hearthit2 at idle3's (8.667 s), hearthit3 at idle4's (13.0 s), hearthit4 at idle5's (17.333 s)
 # and heartdead at death1's (21.667 s), the Heart of Lorkhan's.
 ACTOR_KEY_SOUNDS = ('hearthit1', 'hearthit2', 'hearthit3', 'hearthit4', 'heartdead')
+# PLAYER-LIGHT-WATER-SOUND-73: the sounds the engine itself plays by their SOUN id, which no script and no record field
+# names, interned likewise so the engine finds the row by its id (aw_mwhost.c AW_MwscriptKeySound). 'Torch Out'
+# (Fx\envrn\trch_out.wav, Morrowind.esm): the player's held light put out by the water (OpenMW 0.53
+# mwmechanics/actors.cpp updateEquippedLight 1137-1146: playSound "torch out" for the player only; read, not copied).
+ENGINE_SOUNDS = ('torch out',)
 
 
 def actor_key_sounds(program, ids=ACTOR_KEY_SOUNDS):
@@ -187,5 +192,5 @@ def actor_key_sounds(program, ids=ACTOR_KEY_SOUNDS):
     return report
 
 
-__all__ = ['ANIMATED', 'SHIPPED', 'ROW_BYTES', 'ACTOR_KEY_SOUNDS', 'centis', 'object_sound_order', 'object_sounds',
-           'object_sound_section', 'idle_schedule', 'scan', 'actor_key_sounds']
+__all__ = ['ANIMATED', 'SHIPPED', 'ROW_BYTES', 'ACTOR_KEY_SOUNDS', 'ENGINE_SOUNDS', 'centis', 'object_sound_order',
+           'object_sounds', 'object_sound_section', 'idle_schedule', 'scan', 'actor_key_sounds']

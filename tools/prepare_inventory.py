@@ -174,10 +174,13 @@ def source_items(data):
         if kind=='LIGH':
             if len(raw)!=24:continue
             # A carried light (LHDT flag 2, "can carry"): weight, value, burn time, radius, colour, as the torch
-            # above. A burn time below 1 is a light that never runs out (OpenMW: time -1). Fixed lights stay scenery.
+            # above. Fixed lights stay scenery. LIGHT-TIME-ZERO-BURNT-OUT-73: only -1 never runs out; 0 is a light
+            # that is already burnt out (UESP Morrowind:Lights), and so is any other time below 1 (OpenMW 0.53
+            # mwmechanics/actors.cpp updateEquippedLight: "Other negative values are treated as 0"; a held one is
+            # taken at the next update). Before it, every time below 1 was made -1 here (a light that never runs out).
             weight,value,time,radius=struct.unpack_from('<fiii',raw)
             if not struct.unpack_from('<I',raw,20)[0]&2:continue
-            light=dict(source=identifier,time=LIGHT_INFINITE if time<1 else min(time,1000000),source_time=time,
+            light=dict(source=identifier,time=LIGHT_INFINITE if time==LIGHT_INFINITE else max(0,min(time,1000000)),source_time=time,
                        radius=max(1,min(65535,radius)),colour=list(raw[16:19]),flags=struct.unpack_from('<I',raw,20)[0])
             if not (math.isfinite(weight) and weight>=0 and value>=0):raise ValueError('Invalid item weight/value '+identifier)
             result[identifier]=dict(id=identifier,name=name,category=KINDS[kind],kind=kind,subtype=light['radius'],

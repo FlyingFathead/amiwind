@@ -1,12 +1,21 @@
 # DEV-KIT-REGISTER-DOCS-STALE-72: A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.73-dev1 at 2026-12-10 01:10 +0200: The v0.0.73-dev1 delivery went out without the day's register and feature-table updates; two fixes it carries still show as open there. They follow in the next development build.
+- Reported with v0.0.73-dev1 at 2026-12-10 01:26 +0200: The v0.0.73-dev1 release notes and front page went out with the development line's opening text, saying nothing was merged, although the snapshot carries three changes. Corrected in a documentation update.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 4 December 2026, in v0.0.72-dev3 |
-| Last checked | 4 December 2026, in v0.0.72-dev3, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev3. |
+| Last checked | 9 December 2026 23:26 UTC, in v0.0.73-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 10 December 2026, in v0.0.73-dev1. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | the development snapshot delivery chain, before the source hand-over |
@@ -25,6 +34,36 @@
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | v0.0.72-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-04 | v0.0.72-dev3 | noticed | v0.0.72-dev3 | - | - | - | maintainer | - |
+| 2026-12-10 01:10 +0200 | v0.0.73-dev1 | seen again | - | - | - | - | - | The v0.0.73-dev1 delivery went out without the day's register and feature-table updates; two fixes it carries still show as open there. |
+| 2026-12-10 01:26 +0200 | v0.0.73-dev1 | seen again | - | - | - | - | - | The v0.0.73-dev1 release notes and front page went out with the development line's opening text, saying nothing was merged, although the snapshot carries three changes. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-04: reported in v0.0.72-dev3
+- 2026-12-10 01:10 +0200: seen again in v0.0.73-dev1: The v0.0.73-dev1 delivery went out without the day's register and feature-table updates; two fixes it carries still show as open there.
+- 2026-12-10 01:26 +0200: seen again in v0.0.73-dev1: The v0.0.73-dev1 release notes and front page went out with the development line's opening text, saying nothing was merged, although the snapshot carries three changes.
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

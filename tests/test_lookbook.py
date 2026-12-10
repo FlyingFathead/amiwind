@@ -31,7 +31,7 @@ def answers_for(journey, overrides=None):
         if cmd.startswith('aw_inventory worn') and name.startswith('worn_'):
             good[name] = ['  right hand: -', '  left hand: aw_debug_torch']
         elif cmd.startswith('aw_inventory worn'):
-            item = {'torch': 'aw_debug_torch', 'lantern': 'light_de_lantern_02', 'candle': 'light_com_candle_01_64',
+            item = {'torch': 'aw_debug_torch', 'lantern': 'light_de_lantern_02', 'candle': 'light_com_candle_05_64',
                     'robe': 'common_shirt_01 common_robe_01'}[name.split('_')[0]]
             good[name] = ['  worn slot 9: %s' % item if name.startswith('robe') else '  right hand: -',
                           '  left hand: %s' % item]

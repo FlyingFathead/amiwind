@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 6 October 2026, in v0.0.29-rc1 |
 | Last checked | 9 December 2026, in v0.0.73-dev2, a test, the fault not seen (time not recorded) |
-| Status reason | Fixed in source in v0.0.73-dev2 (841f1f31, after v0.0.73-dev1), 9 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.73-dev1 (7a8e8c4d8, build 2026_12_09_v0.0.73-dev1_full-v0.0.73-dev1_7a8e8c4), 9 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Carried torch item state (fuel, burn-out) |
@@ -32,6 +32,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | confirmed by a test | an in-game session | v0.0.73-dev2 (841f1f319, the gate 17321 engine on the v0.0.72 release image) | 2026-12-09 | sessions burn1 (tests/sessions/held_light_burn.txt) and burn2-torch, FS-UAE at 32 MB Fast, warp off, Seyda Neen cell -2,-9, global XYZ -11264 -71680 228, facing E 090, pitch 29 | The glass lantern (150 s) and the torch (210 s) burn only while lit, keep their time left through a quick save and load, and burn out in game with the console line; after it the left hand is empty, one of two torches is gone, and the next torch held starts at its full time. |
 | fixed in source | a gated commit | v0.0.73-dev2 (841f1f31, after v0.0.73-dev1) | 2026-12-09 | gate 17321 | Lights burn out by their record's time while lit, pause while put out, keep their time left through a save, and on running out leave the hand empty with a burnt-out line; seen in game for the glass lantern (150 s) and the torch (210 s) |
+| shipped | the v0.0.73-dev1 snapshot build | v0.0.73-dev1 (7a8e8c4d8, build 2026_12_09_v0.0.73-dev1_full-v0.0.73-dev1_7a8e8c4) | 2026-12-09 23:27 +0200 | the delivered build's commit 7a8e8c4d8 holds the fix commit 841f1f31 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -41,6 +42,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-06: RC1 the maintainer torch follow-up: TORCH-FUEL-29: missing unlit/fuel state.
 - 2026-12-09: confirmed by a test: an in-game session, v0.0.73-dev2 (841f1f319, the gate 17321 engine on the v0.0.72 release image); sessions burn1 (tests/sessions/held_light_burn.txt) and burn2-torch, FS-UAE at 32 MB Fast, warp off, Seyda Neen cell -2,-9, global XYZ -11264 -71680 228, facing E 090, pitch 29: The glass lantern (150 s) and the torch (210 s) burn only while lit, keep their time left through a quick save and load, and burn out in game with the console line; after it the left hand is empty, one of two torches is gone, and the next ...
 - 2026-12-09: fixed in source: a gated commit, v0.0.73-dev2 (841f1f31, after v0.0.73-dev1); gate 17321: Lights burn out by their record's time while lit, pause while put out, keep their time left through a save, and on running out leave the hand empty with a burnt-out line; seen in game for the glass lantern (150 s) and the torch (210 s)
+- 2026-12-09 23:27 +0200: shipped: the v0.0.73-dev1 snapshot build, v0.0.73-dev1 (7a8e8c4d8, build 2026_12_09_v0.0.73-dev1_full-v0.0.73-dev1_7a8e8c4); the delivered build's commit 7a8e8c4d8 holds the fix commit 841f1f31 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -53,6 +55,7 @@ Family: First-person hands and torch (`torch-hands`). First-person hands, punche
 - [AW-20260928-18](AW-20260928-18.md): Punch blocked after Census office exit
 - [DEBUG-GALLERY-TIMING-29](DEBUG-GALLERY-TIMING-29.md): Hands unavailable in the combat and torch test rooms
 - [DEBUG-TORCH-64](DEBUG-TORCH-64.md): The debug torch no longer lights with V: the console says no light is equipped
+- [DEBUG-TORCH-OUT-IN-WATER-73](DEBUG-TORCH-OUT-IN-WATER-73.md): The debug torch goes out in water and is removed from the inventory
 - FIRST-PERSON-BLOCK-ITEM-TABLE-59 (no report page): The first-person shield block refuses a shield whose model comes from the shared item model table
 - [FIRST-PERSON-WEAPON-SETS-MISSING-54](FIRST-PERSON-WEAPON-SETS-MISSING-54.md): First-person hands have only 4 of the 103 original animation groups: no weapon stance or attack, spellcast, hit, swim or storm
 - [FP-ARMS-CUT-62](FP-ARMS-CUT-62.md): In first person, looking down shows the forearms ending in mid-air, with no upper arms or shoulders behind them
@@ -70,6 +73,7 @@ Family: First-person hands and torch (`torch-hands`). First-person hands, punche
 - [HELD-LIGHT-NOT-IN-HAND-65](HELD-LIGHT-NOT-IN-HAND-65.md): An equipped candlestick is not held in the hand; readying shows only the fists
 - [LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67](LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67.md): With a light and a one-handed weapon equipped together, the two held items replace each other and the light shines from no visible model
 - [LIGHT-NOT-PUT-AWAY-BY-KEY-72](LIGHT-NOT-PUT-AWAY-BY-KEY-72.md): A carried light that was put out stays in the hand; only the inventory puts it away
+- [LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73](LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73.md): A held Iron Candlestick goes out at once, which fails the look book's held-light page
 - [PICKPROBE-DRAWN-EMPTY-HAND-70](PICKPROBE-DRAWN-EMPTY-HAND-70.md): A lockpick or probe held in the hand is drawn as the empty hand and the hands play the punch
 - [PLAYER-3P-HELD-ITEM-STALE-65](PLAYER-3P-HELD-ITEM-STALE-65.md): After a new weapon is given and readied, the third-person body still holds the light that was equipped before
 - [PLAYER-BODY-LEG-SHAPE-39](PLAYER-BODY-LEG-SHAPE-39.md): Nord player legs appear abnormally thin in RC1

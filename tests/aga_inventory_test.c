@@ -205,6 +205,57 @@ int main(void){
         assert(!memcmp(&before.inventory,&state.inventory,sizeof(state.inventory)) && AW_StateGet(&state,AW_ITEM,forever.id)==1);
         memset(&state,0,sizeof(state));
     }
+    {   /* LIGHT-TIME-ZERO-BURNT-OUT-73: a light whose record time is 0 is already burnt out (UESP Morrowind:Lights; OpenMW
+         * 0.53 actors.cpp updateEquippedLight: only -1 never runs out, 0 is taken at the next update): held, it has 0 left
+         * and goes at its first burn, the hand empty, the kind's other copy kept. Before it, the catalogue made it -1.
+         * PLAYER-LIGHT-WATER-NOT-OUT-73: the held light goes out in the water (actors.cpp 1137-1146): AW_InventoryLightOut
+         * takes its copy whatever time it has left, a light of -1 too; a light not held is never touched. Before it, the
+         * player's light stayed lit and carried in the water. */
+        static aw_inventory_item_t dead,lamp,endless,debugtorch,sword;static aw_state_t before;
+        memset(&state,0,sizeof(state));
+        memset(&dead,0,sizeof(dead));strcpy(dead.id,"light_com_torch_burnedout_01");dead.category=AW_INV_MISC;
+        dead.flags=AW_INV_EQUIP|AW_INV_EQUIP_SUPPORTED|AW_INV_DROP|AW_INV_LIGHT;dead.slots=1U<<AW_SLOT_LEFT;dead.light_time=0;
+        lamp=dead;strcpy(lamp.id,"light_de_lantern_02");lamp.light_time=150;
+        endless=dead;strcpy(endless.id,"light_com_candle_03_64");endless.light_time=AW_LIGHT_INFINITE;
+        debugtorch=endless;strcpy(debugtorch.id,AW_DEBUG_TORCH_ID);
+        /* time 0, two carried, one held: nothing left; no time passed, nothing happens; the first burn takes it */
+        assert(AW_ItemAdd(&state,dead.id,2) && AW_InventoryEquip(&state,&dead));
+        assert(AW_InventoryLightLeft(&state,&dead)==0);
+        assert(AW_InventoryLightBurn(&state,&dead,0)==1 && AW_StateGet(&state,AW_ITEM,dead.id)==2);
+        assert(AW_InventoryLightBurn(&state,&dead,.02f)==0);
+        assert(AW_StateGet(&state,AW_ITEM,dead.id)==1 && !state.inventory.equipped[AW_SLOT_LEFT][0]);
+        assert(AW_InventoryLightBurn(&state,&dead,.02f)==-1 && AW_StateGet(&state,AW_ITEM,dead.id)==1);   /* not held now */
+        /* the last one held: gone at once, nothing of the kind left */
+        assert(AW_InventoryEquip(&state,&dead) && AW_InventoryLightBurn(&state,&dead,1)==0);
+        assert(AW_StateGet(&state,AW_ITEM,dead.id)==0 && !state.inventory.equipped[AW_SLOT_LEFT][0]);
+        /* the water: the held lantern goes out with time left (its own copy, burnt to 100 s), the other one keeps its full
+         * time and is not taken up */
+        assert(AW_ItemAdd(&state,lamp.id,2) && AW_InventoryEquip(&state,&lamp));
+        assert(AW_InventoryLightBurn(&state,&lamp,50)==1 && AW_ItemInstCount(&state)==1);
+        assert(AW_InventoryLightOut(&state,&lamp)==0);
+        assert(AW_StateGet(&state,AW_ITEM,lamp.id)==1 && !state.inventory.equipped[AW_SLOT_LEFT][0]);
+        assert(AW_ItemInstCount(&state)==0 && !AW_ITEM_HAS(&state,AW_ItemIndex(&state,lamp.id),AW_ITEM_CONDITION));
+        /* not held: never touched */
+        before=state;assert(AW_InventoryLightOut(&state,&lamp)==-1);
+        assert(!memcmp(&before.inventory,&state.inventory,sizeof(state.inventory)));
+        /* a game light that never runs out goes out in the water too */
+        assert(AW_ItemAdd(&state,endless.id,1) && AW_InventoryEquip(&state,&endless));
+        assert(AW_InventoryLightOut(&state,&endless)==0);
+        assert(AW_StateGet(&state,AW_ITEM,endless.id)==0 && !state.inventory.equipped[AW_SLOT_LEFT][0]);
+        /* DEBUG-TORCH-OUT-IN-WATER-73: the debug torch never goes out: held and counted after the water, nothing changed
+         * (before it, this test made the debug torch go out like any light of -1) */
+        assert(AW_ItemAdd(&state,debugtorch.id,1) && AW_InventoryEquip(&state,&debugtorch));
+        before=state;assert(AW_InventoryLightOut(&state,&debugtorch)==1);
+        assert(AW_StateGet(&state,AW_ITEM,debugtorch.id)==1 && !strcmp(state.inventory.equipped[AW_SLOT_LEFT],debugtorch.id));
+        assert(!memcmp(&before.inventory,&state.inventory,sizeof(state.inventory)));
+        assert(AW_InventoryLightBurn(&state,&debugtorch,1000)==1 && AW_StateGet(&state,AW_ITEM,debugtorch.id)==1);
+        assert(AW_InventoryUnequip(&state,debugtorch.id) && !state.inventory.equipped[AW_SLOT_LEFT][0]);
+        /* not a light, and no item: refused, nothing changed */
+        sword=dead;strcpy(sword.id,"steel longsword");sword.flags&=~AW_INV_LIGHT;
+        before=state;assert(AW_InventoryLightOut(&state,&sword)==-1 && AW_InventoryLightOut(&state,NULL)==-1);
+        assert(AW_InventoryLightOut(NULL,&lamp)==-1 && !memcmp(&before.inventory,&state.inventory,sizeof(state.inventory)));
+        memset(&state,0,sizeof(state));
+    }
     {   /* worn armour and the hands (OpenMW armor.cpp getEquipmentSlots and canBeEquipped, weapon.cpp, actionequip.cpp) */
         static aw_inventory_item_t claymore,sword,shield,helm,bracer;
         assert(AW_InventoryArmourSlot(0)==AW_SLOT_HELMET && AW_InventoryArmourSlot(1)==AW_SLOT_CUIRASS &&

@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.73-dev1._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.73-dev2._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -261,7 +261,9 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 
 | Command | Also | Arguments and notes |
 | --- | --- | --- |
+| `dbg dialrows` | - | (no argument) the open conversation's visible topic rows: each row's screen rectangle (x y width height) and label, the list's layout generation, and what is lit under the pointer (a topic row, a link or a choice; over or pressed), for a scripted click |
 | `dbg input trace` | `dbg inputtrace` | on/off true/false 1/0 (alias; default off) |
+| `dbg pointer` | - | move DX DY / to X Y / down / up / where: moves the open window's pointer and presses or releases the left button through the mouse's own input path, as a real mouse does; each step prints a Pointer line, and in a conversation what is lit under the pointer (for scripted play tests) |
 | `dbg sensitivity` | - | [0.1..20, one decimal; no argument prints it] mouse sensitivity, Quake's sensitivity setting (saved; default 3, unchanged; also Options > Controls > Mouse sensitivity, 0.5..10 in steps of 0.5) |
 
 ## Diagnostics

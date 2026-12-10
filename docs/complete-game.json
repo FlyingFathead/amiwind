@@ -1,6 +1,6 @@
 {
  "schema": "complete-game 1",
- "updated": "2026-12-09",
+ "updated": "2026-12-10",
  "reconciled": "2026-11-28",
  "intro": "Each line is one feature: its state, the way it follows, what is missing and the open work that moves it. The states are those of the trackers each area names, so the road cannot drift from them; the next versions below are drawn from it.",
  "areas": [
@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.72 (9a690290) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.73-dev1 (7a8e8c4d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -106,7 +106,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.72 (9a690290) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.73-dev1 (7a8e8c4d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "1 open fault found in play (ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72).",
    "bugs": [
     "ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72"
@@ -135,7 +135,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.72 (9a690290) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.73-dev1 (7a8e8c4d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -162,7 +162,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.72 (9a690290) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.73-dev1 (7a8e8c4d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -189,7 +189,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.72 (9a690290) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.73-dev1 (7a8e8c4d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -216,7 +216,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.72 (9a690290) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.73-dev1 (7a8e8c4d) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -359,7 +359,7 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 1,
+    "P0": 2,
     "P1": 0,
     "P2": 0,
     "P3": 0
@@ -727,7 +727,7 @@
    "measured": {},
    "todo": {
     "P0": 3,
-    "P1": 7,
+    "P1": 8,
     "P2": 7,
     "P3": 0
    }
@@ -776,7 +776,7 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 1,
+    "P0": 6,
     "P1": 0,
     "P2": 2,
     "P3": 0
@@ -803,7 +803,7 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 0,
+    "P0": 1,
     "P1": 1,
     "P2": 0,
     "P3": 2
@@ -827,7 +827,7 @@
    "measured": {},
    "todo": {
     "P0": 3,
-    "P1": 1,
+    "P1": 2,
     "P2": 6,
     "P3": 0
    }
@@ -854,7 +854,7 @@
    ],
    "measured": {},
    "todo": {
-    "P0": 2,
+    "P0": 4,
     "P1": 6,
     "P2": 10,
     "P3": 4
@@ -957,8 +957,8 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 3,
-    "P1": 9,
+    "P0": 4,
+    "P1": 10,
     "P2": 11,
     "P3": 0
    }
@@ -1053,9 +1053,9 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 0,
+    "P0": 1,
     "P1": 0,
-    "P2": 2,
+    "P2": 1,
     "P3": 1
    }
   },
@@ -1077,7 +1077,7 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 2,
+    "P0": 3,
     "P1": 5,
     "P2": 9,
     "P3": 0
@@ -1247,7 +1247,7 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 0,
+    "P0": 1,
     "P1": 2,
     "P2": 2,
     "P3": 0
@@ -1371,8 +1371,8 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 2,
-    "P1": 1,
+    "P0": 1,
+    "P1": 2,
     "P2": 5,
     "P3": 1
    }
@@ -1443,7 +1443,7 @@
    "bugs": [],
    "measured": {},
    "todo": {
-    "P0": 0,
+    "P0": 1,
     "P1": 0,
     "P2": 0,
     "P3": 0
@@ -2492,9 +2492,9 @@
     "placed": 2572
    },
    "todo": {
-    "P0": 2,
+    "P0": 1,
     "P1": 0,
-    "P2": 1,
+    "P2": 2,
     "P3": 0
    }
   },
@@ -2706,8 +2706,8 @@
     "stages": 366
    },
    "todo": {
-    "P0": 4,
-    "P1": 3,
+    "P0": 6,
+    "P1": 6,
     "P2": 3,
     "P3": 2
    }
@@ -3071,7 +3071,7 @@
    },
    "todo": {
     "P0": 0,
-    "P1": 0,
+    "P1": 1,
     "P2": 0,
     "P3": 0
    }
@@ -3197,38 +3197,38 @@
   }
  ],
  "todo_measured": {
-  "date": "2026-12-09",
-  "live": 1057,
-  "placed": 496,
+  "date": "2026-12-10",
+  "live": 1100,
+  "placed": 518,
   "outside": {
    "builder": {
     "P0": 19,
     "P1": 67,
     "P2": 71,
-    "P3": 24
+    "P3": 26
    },
    "tooling": {
-    "P0": 23,
-    "P1": 86,
-    "P2": 79,
+    "P0": 33,
+    "P1": 89,
+    "P2": 81,
     "P3": 37
    },
    "docs": {
     "P0": 1,
-    "P1": 17,
+    "P1": 18,
     "P2": 8,
     "P3": 0
    },
    "release": {
-    "P0": 11,
-    "P1": 24,
+    "P0": 12,
+    "P1": 25,
     "P2": 23,
     "P3": 0
    },
    "performance": {
     "P0": 9,
     "P1": 13,
-    "P2": 16,
+    "P2": 17,
     "P3": 7
    },
    "platform": {
@@ -3263,8 +3263,8 @@
   },
   {
    "version": "v0.0.73",
-   "title": "title to come, in development, first snapshot v0.0.73-dev1 on 9 December 2026",
-   "text": "Opened on 9 December 2026, after the v0.0.72 release, and in development. In the first snapshot, v0.0.73-dev1 ([release notes](releases/notes/RELEASE-v0.0.73-dev1.md)): torches and lanterns burn down and go out by the original's rules, a saved game keeps the light held in hand, and the longer loading screens show a progress bar. In progress: a training area for testing, reached from the debug console and left back to the same place with everything gained kept. It has small levels for the skills (a track, slopes and ledges, a pool, a target, a locked and trapped box), an automatic mode that works them through the normal game rules at high speed, and a log of every attempt and every skill gain. Each skill's gain per use, the level progress, rest and recovery, and their keeping in the save are compared with the original's rules, with debug commands to rest or wait a number of hours and to use a consumable item beside it. Lockpicking and disarming traps come first. A workout that has passed joins a smoke test stack with the main quest and the Tribunal and Bloodmoon quests played through end to end, and runs again only when a change touches what it covers. Also planned: the character and creature models, which shipped in v0.0.72 as an exception, brought to the model shape check; enchanting completed, the remaining spell effects (Mark and Recall among them), repairs checked in play and the cutscene videos checked where the game plays them; and the open entries of v0.0.72's list: the werewolf's view, refusal sounds and quick keys, the torches' sparks and ash, the lights of Mournhold's districts, the area palettes, the expansion quests played through, and the rest. No dates."
+   "title": "title to come, in development, second snapshot v0.0.73-dev2 on 10 December 2026",
+   "text": "Opened on 9 December 2026, after the v0.0.72 release, and in development. The first snapshot, v0.0.73-dev1 ([release notes](releases/notes/RELEASE-v0.0.73-dev1.md)): torches and lanterns burn down and go out by the original's rules, a saved game keeps the light held in hand, and the longer loading screens show a progress bar. The second, v0.0.73-dev2 ([release notes](releases/notes/RELEASE-v0.0.73-dev2.md)): a burnt-out light goes out at once and a held light goes out in water, the dialogue window lights up the topic, link or choice under the pointer in the original's hover colours, and two debug console commands, dbg pointer and dbg dialrows, serve scripted play tests. In progress: a scripted dialogue test that clicks through topics and choices and checks the journal, and every game window reporting what can be clicked, the inventory first. A training area for testing, reached from the debug console and left back to the same place with everything gained kept. It has small levels for the skills (a track, slopes and ledges, a pool, a target, a locked and trapped box), an automatic mode that works them through the normal game rules at high speed, and a log of every attempt and every skill gain. Each skill's gain per use, the level progress, rest and recovery, and their keeping in the save are compared with the original's rules, with debug commands to rest or wait a number of hours and to use a consumable item beside it. Lockpicking and disarming traps come first. A workout that has passed joins a smoke test stack with the main quest and the Tribunal and Bloodmoon quests played through end to end, and runs again only when a change touches what it covers. Also planned: the character and creature models, which shipped in v0.0.72 as an exception, brought to the model shape check; enchanting completed, the remaining spell effects (Mark and Recall among them), repairs checked in play and the cutscene videos checked where the game plays them; and the open entries of v0.0.72's list: the werewolf's view, refusal sounds and quick keys, the torches' sparks and ash, the lights of Mournhold's districts, the area palettes, the expansion quests played through, and the rest. No dates."
   }
  ],
  "reconcile": [

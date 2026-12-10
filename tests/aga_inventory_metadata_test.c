@@ -64,7 +64,11 @@ int main(void){
         assert(AW_InventoryRead("fixture_sword",&out));
         assert(out.light_time==AW_LIGHT_INFINITE && out.light_radius==256 && out.light_colour[1]==140 && (out.flags&AW_INV_LIGHT));
         u32(row+504,210);assert(AW_InventoryRead("fixture_sword",&out) && out.light_time==210);
-        u32(row+504,0);assert(!AW_InventoryRead("fixture_sword",&out));
+        /* LIGHT-TIME-ZERO-BURNT-OUT-73: 0 is a light already burnt out (read as it is); below 0 only -1, the endless one
+         * (before it the row check refused 0, and the catalogue wrote every time below 1 as -1) */
+        u32(row+504,0);assert(AW_InventoryRead("fixture_sword",&out) && out.light_time==0);
+        u32(row+504,1000000);assert(AW_InventoryRead("fixture_sword",&out) && out.light_time==1000000);
+        u32(row+504,1000001);assert(!AW_InventoryRead("fixture_sword",&out));
         u32(row+504,(unsigned)-2);assert(!AW_InventoryRead("fixture_sword",&out));u32(row+504,(unsigned)AW_LIGHT_INFINITE);
         row[511]=1;assert(!AW_InventoryRead("fixture_sword",&out));row[511]=0;
         /* byte 511 (HELD-LIGHT-OWN-MODEL-61): 0 (older catalogue) or 0x80 | flicker 1 | fire 2; anything else refused */

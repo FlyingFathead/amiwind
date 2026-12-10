@@ -70,6 +70,34 @@ class InventoryAssetsTests(unittest.TestCase):
                 report=inv.prepare(base,base/'id1',palette=b'\0'*768,models=False)
             self.assertIsNone(report['debug_torch'])   # no original torch: no row, nothing invented
 
+    def test_carried_light_times_keep_burnt_out_lights(self):
+        # LIGHT-TIME-ZERO-BURNT-OUT-73: a carried light's record time goes into its row (bytes 504..507) as the original
+        # reads it: -1 never runs out; 0 is a light already burnt out (UESP Morrowind:Lights; Morrowind.esm's carried
+        # lights of time 0: light_com_torch_burnedout_01, light_com_candle_03, light_de_candle_ivory_dead; its six of -1
+        # the Iron Candlestick, the Bug Lamp and their kin), and so is any other time below 1 (OpenMW 0.53 actors.cpp
+        # updateEquippedLight: other negative values are treated as 0); a time over 1000000 is held at that (the
+        # engine's row check). Before it, every time below 1 was written as -1, so those lights never ran out.
+        def light(name,time):
+            lhdt=struct.pack('<fiii4Bi',1.,2,time,16,255,200,100,0,2)
+            return record('LIGH',[('NAME',text(name)),('FNAM',text(name.title())),('LHDT',lhdt)])
+        times={'light_endless':-1,'light_burnt_out':0,'light_negative':-5,'light_one':1,'light_torch_like':210,
+               'light_long':2000000}
+        raw=b''.join(light(name,time) for name,time in times.items())
+        with tempfile.TemporaryDirectory() as tmp:
+            base=Path(tmp);(base/'Morrowind.esm').write_bytes(raw)
+            with patch.object(inv,'resolve_data_files',return_value=base):
+                inv.prepare(base,base/'id1',palette=b'\0'*768,models=False)
+            items=base.joinpath('id1/inventory/items.awi').read_bytes()
+        count=struct.unpack_from('<I',items,4)[0]
+        rows={items[8+i*512:8+i*512+64].split(b'\0')[0].decode():items[8+i*512:8+(i+1)*512] for i in range(count)}
+        self.assertEqual(set(rows),set(times))
+        got={name:struct.unpack_from('<i',row,504)[0] for name,row in rows.items()}
+        self.assertEqual(got,{'light_endless':-1,'light_burnt_out':0,'light_negative':0,'light_one':1,
+                              'light_torch_like':210,'light_long':1000000})
+        # every one of them a carried light in the left hand (flag 32, slot 17), whatever its time
+        for name,row in rows.items():
+            self.assertEqual(struct.unpack_from('<II',row,176),(1<<17,1|4|32),name)
+
     def test_tools_are_catalogued_with_weight_value_and_kind(self):
         # APPA, LOCK, PROB, REPA (ITEM-WORLD-MODELS-58): weight and value from their own data layouts.
         raw=record('APPA',[('NAME',text('apparatus_a_mortar_01')),('MODL',text('m\\apparatus_a_mortar_01.nif')),

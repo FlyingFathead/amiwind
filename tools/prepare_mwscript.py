@@ -162,8 +162,10 @@ def build(data_files, media, music, out, config=CONFIG, addons=None, presented=N
     mover_sounds = intern_mover_sounds(program)
     # HEART-OF-LORKHAN-LOOK-62: the scripted actors' animation sound keys (no section: the engine finds the SNDS row by
     # its id when a PlayGroup passes the key), interned in SNDS likewise
-    from mwscript.objectsound import actor_key_sounds
+    from mwscript.objectsound import actor_key_sounds, ENGINE_SOUNDS
     key_sound_report = actor_key_sounds(program)
+    # PLAYER-LIGHT-WATER-SOUND-73: the sounds the engine plays by their id (objectsound.ENGINE_SOUNDS), interned likewise
+    engine_sound_report = actor_key_sounds(program, ENGINE_SOUNDS)
     raw, sizes = awms.write(program, compiled, binds, conf)
     awms.read(raw)   # the output schema: the file reads back
     for row in awms.scripts(awms.read(raw)):
@@ -197,6 +199,8 @@ def build(data_files, media, music, out, config=CONFIG, addons=None, presented=N
               'object_mover_sounds': mover_sounds,
               # HEART-OF-LORKHAN-LOOK-62: the scripted actors' animation sound keys, and those without a converted file
               'actor_key_sounds': key_sound_report,
+              # PLAYER-LIGHT-WATER-SOUND-73: the sounds the engine plays by their id, and those without a converted file
+              'engine_sounds': engine_sound_report,
               # EXPANSION-SCRIPT-LIMITS-66: the script engine's tables as the file plans them, and how they were counted
               'tables': {k: sizes_plan[k] for k in ('instances', 'cells', 'parked', 'park_cells')},
               'tables_counted': sizes_plan['report'],

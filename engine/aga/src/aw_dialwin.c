@@ -406,8 +406,10 @@ static int topic_spent(int topic){
     for(i=0;i<n;i++)if(!AW_DialKnows(&table,known,spans[i].topic) && answers_topic(spans[i].topic))return 0;
     return TOPIC_SPENT;
 }
+static unsigned long layout_gen;   /* DBG-AUTODIALOGUE-73: the list's layout generation, one more at every refresh */
 static void refresh(void){
     int keep=AW_ListBoxSelected(&box),at=keep>=0 && keep<listed?list[keep]:-99,i,j,topics_at=-1;
+    layout_gen++;
     /* DIALOGUE-CHOICES-62: an open Choice keeps the topic list where it is (drawn dim, refused); its rows are in the
      * text (history_lines) */
     if(active)aw_worldui_panel_holds_escape=choice_count>0;
@@ -617,6 +619,33 @@ static int span_at(const para_t *p,int at){
         if(at>=p->span[k].offset && at<p->span[k].offset+p->span[k].length)return link_on(p->span[k].topic)?k:-1;
     return -1;
 }
+/* DIALOGUE-HOVER-COLOURS-MISSING-73: the original's hover and pressed colours (Morrowind.ini [FontColor]: each text kind
+ * has a colour, an _over colour under the pointer and a _pressed colour while the button is held; OpenMW 0.51
+ * dialogue.cpp createHotStyle link/linkOver/linkPressed). What the pointer is on is found by hover_find (before draw)
+ * with the SAME tests, in the same order, as a click (key / choice_key K_MOUSE1), so the row that lights up is the row
+ * a click picks. */
+#define HOVER_NONE 0
+#define HOVER_LINK 1                /* a link of the text: every run of that link (paragraph, span) lights up */
+#define HOVER_CHOICE 2              /* a Choice row */
+#define HOVER_LIST 3                /* a row of the topic list (its index in the shown rows) */
+static int hover_kind,hover_index,hover_para=-1,hover_span=-1,hover_pressed,hover_link_col,hover_normal_col;
+/* The game palette may hold no entry near an _over or _pressed colour: measured off the stills (r4-g17310), the link
+ * blue 112,126,207, its _over 143,155,218 and the blue topic row all fall on the same entry (drawn 144,170,206), so the
+ * hover was reported and not seen. The colour is stepped toward white until it is a different entry from the one
+ * under it (normal -> over -> pressed), so every state shows. */
+static int lit(int below,int r,int g,int b){
+    int t,c=AW_UIColor(r,g,b);
+    for(t=1;c==below && t<=4;t++)c=AW_UIColor(r+(255-r)*t/4,g+(255-g)*t/4,b+(255-b)*t/4);
+    return c;
+}
+/* once a frame (hover_find): LINK = color_link_over 143,155,218 / _pressed 175,184,228 (links, Choice rows and the
+ * blue topic rows); else color_normal_over 223,201,159 / _pressed 243,237,221 (color_disabled has the same two) */
+static void hover_colours(void){
+    int link=lit(AW_UIColor(112,126,207),143,155,218),normal=lit(AW_UIColor(202,165,96),223,201,159);
+    hover_link_col=hover_pressed?lit(link,175,184,228):link;
+    hover_normal_col=hover_pressed?lit(normal,243,237,221):normal;
+}
+static int hover_colour(int link){return link?hover_link_col:hover_normal_col;}
 /* the lines of the conversation that fit, newest at the bottom (SCROLL lines up): one pass over the wrapped lines,
  * counting them (DRAW 0) or drawing those from line FIRST on, the links in link blue (the focused one on a band) and
  * each visible run of a link recorded in hits[] for the mouse and Tab */
@@ -654,7 +683,7 @@ static int history_lines(int draw,int first){
                     h->para=(short)i;h->span=(short)k;
                     if(focus==nhits-1)AW_UIFill(x,y-1,h->w,row_h(),AW_UIColor(46,46,92));
                 }
-                char_in(x,y,(unsigned char)out[j],blue);
+                char_in(x,y,(unsigned char)out[j],hover_kind==HOVER_LINK && hover_para==i && hover_span==k?hover_colour(1):blue);
             }
             y+=row_h();
         }
@@ -677,7 +706,7 @@ static int history_lines(int draw,int first){
             for(j=0;out[j];j++){
                 int x=x0+j*char_w();
                 if(x+char_w()>list_x()-6)break;
-                char_in(x,y,(unsigned char)out[j],blue);
+                char_in(x,y,(unsigned char)out[j],hover_kind==HOVER_CHOICE && hover_index==i?hover_colour(1):blue);
             }
             y+=row_h();
         }
@@ -744,9 +773,41 @@ static void draw_history(void){
     first=total-rows-scroll;
     history_lines(1,first<0?0:first);
 }
+/* DIALOGUE-HOVER-COLOURS-MISSING-73: what the pointer is on, as a click would find it: a Choice open = a bar, Goodbye,
+ * else a Choice row (choice_key); otherwise Goodbye, a bar, a link of the text (the hits the last frame drew: the array
+ * a click reads), a row of the topic list (key). A bar, Goodbye, a link that asks nothing and the divider row: none. */
+extern qboolean keydown[256];
+int AW_WorldUIActive(void);
+void AW_WorldUIPointer(int *x,int *y);
+static int on_goodbye(int mouse_x,int mouse_y);
+static void hover_find(void){
+    int mx=-1,my=-1,hit,lineno,lr;
+    hover_kind=HOVER_NONE;hover_index=hover_para=hover_span=-1;hover_pressed=keydown[K_MOUSE1]!=0;
+    if(!active || !AW_WorldUIActive())return;
+    hover_colours();
+    AW_WorldUIPointer(&mx,&my);
+    if(on_goodbye(mx,my) || bar_at(mx,my)>=0)return;
+    if(choice_count){
+        if((hit=AW_DialChoiceAt(hits,nhits,mx,my,row_h()))>=0){hover_kind=HOVER_CHOICE;hover_index=hit;}
+        return;
+    }
+    if((hit=AW_DialLinkHit(hits,nhits,mx,my,row_h()))>=0){
+        if(hits[hit].para>=0 && !goodbye_only && link_on(hits[hit].topic)){
+            hover_kind=HOVER_LINK;hover_index=hit;hover_para=hits[hit].para;hover_span=hits[hit].span;}
+        return;
+    }
+    if(mx>=list_x() && mx<list_x()+LIST_W && my>=list_y()-1 && my<list_y()-1+list_rows()*row_h()){
+        lineno=(my-(list_y()-1))/row_h();
+        if(box.top+lineno>=box.shown_count)return;
+        lr=box.shown?box.shown[box.top+lineno]:box.top+lineno;
+        if(lr<listed && list[lr]==CODE_SEPARATOR)return;
+        hover_kind=HOVER_LIST;hover_index=box.top+lineno;
+    }
+}
 static void draw(void){
     char line[64];int i,y,rows=list_rows(),right=BOX_X+BOX_W-PAD,dark=AW_UIColor(29,23,17),pick=AW_UIColor(62,53,36);
     const char *who=speaker?pr_strings+speaker->v.netname:"";
+    hover_find();
     AW_ListBoxSetVisible(&box,rows);
     AW_UIBox(BOX_X,BOX_Y,BOX_W,BOX_H);
     /* DIALOGUE-WINDOW-LAYOUT-57: the speaker's name is the window's header, as the title of the inventory, map and
@@ -788,7 +849,11 @@ static void draw(void){
             continue;
         }
         if(box.top+i==box.selection)AW_UIFill(list_x(),y-1,LIST_W,row_h(),pane==PANE_LIST?pick:AW_UIColor(44,38,28));
-        if(greyed(box.shown[box.top+i]) || (box.shown[box.top+i]<listed && spent[box.shown[box.top+i]])){
+        if(hover_kind==HOVER_LIST && hover_index==box.top+i){   /* DIALOGUE-HOVER-COLOURS-MISSING-73: under the pointer */
+            int lr=box.shown[box.top+i],x=list_x()+2,c;const char *s=label(NULL,lr);
+            c=hover_colour(lr<listed && spent[lr]==TOPIC_SPECIFIC && !greyed(lr));
+            for(;*s && x+char_w()<=right;s++,x+=char_w())char_in(x,y,(unsigned char)*s,c);
+        }else if(greyed(box.shown[box.top+i]) || (box.shown[box.top+i]<listed && spent[box.shown[box.top+i]])){
             /* OpenMW's colours: specific 0.45 0.5 0.8, exhausted 0.3 0.3 0.3; a greyed-out row as before */
             int kind=box.shown[box.top+i]<listed?spent[box.shown[box.top+i]]:0;
             const char *s=label(NULL,box.shown[box.top+i]);int x=list_x()+2,
@@ -932,7 +997,10 @@ static void answer_with(int topic,int answer,const char *heading,int journal){
     refresh();
 }
 static void answer_of(int topic,const char *heading){
-    answer_with(topic,AW_DialFind(&conv,topic)<0?-1:AW_DialAnswer(&conv,topic,&state),heading,1);
+    int a=AW_DialFind(&conv,topic)<0?-1:AW_DialAnswer(&conv,topic,&state);
+    /* DBG-AUTODIALOGUE-73: the answer picked, as the file's INFO entry index (the receipt's response id) */
+    Con_DPrintf("Dial answer: topic %d, answer %d, INFO entry %ld\n",topic,a,a>=0 && a<conv.answers?(long)conv.answer[a].entry:-1L);
+    answer_with(topic,a,heading,1);
 }
 static void ask_topic(int topic){answer_of(topic,NULL);}
 /* Training (OpenMW TrainingWindow): the speaker's three best skills, each at iTrainingMod x the player's base
@@ -1436,6 +1504,7 @@ static int key(int k,int mouse_x,int mouse_y){
             if(h>=0){ask_link(h);return 1;}}
         if(mouse_x>=list_x() && mouse_x<list_x()+LIST_W && mouse_y>=list_y()-1 && mouse_y<list_y()-1+list_rows()*row_h()){
             int was=box.selection;
+            Con_DPrintf("Dial click at %d %d: list line %d (generation %lu)\n",mouse_x,mouse_y,(mouse_y-(list_y()-1))/row_h(),layout_gen);
             pane=PANE_LIST;focus=-1;r=AW_ListBoxClick(&box,(mouse_y-(list_y()-1))/row_h());
             {int s=AW_ListBoxSelected(&box);   /* the divider row is no choice: the selection stays where it was */
              if(s>=0 && s<listed && list[s]==CODE_SEPARATOR){box.selection=was;r=AW_LB_NONE;}}}
@@ -1823,7 +1892,63 @@ static void topic_colours_command(void){
     Con_Printf("Topic colours (specific, exhausted): %s\n",AW_DialTopicColours()?"on":"off");
     if(active)refresh();
 }
-void AW_DialWindowInit(void){   /* the journal book's topic pages read through these (aw_worldui.c) */
+/* DIALOGUE-HOVER-COLOURS-MISSING-73: what lights up under the pointer, found as draw finds it, for a scripted check */
+static void hover_report(void){
+    static const char *kind[]={"none","link","choice","list"};
+    hover_find();
+    if(hover_kind==HOVER_LIST){
+        int lr=box.shown?box.shown[hover_index]:hover_index;
+        Con_Printf("Dial hover: list row %d %s (%s)\n",lr,label(NULL,lr),hover_pressed?"pressed":"over");}
+    else if(hover_kind==HOVER_LINK)
+        Con_Printf("Dial hover: link topic %d (%s)\n",hits[hover_index].topic,hover_pressed?"pressed":"over");
+    else if(hover_kind==HOVER_CHOICE)Con_Printf("Dial hover: choice %d (%s)\n",hover_index,hover_pressed?"pressed":"over");
+    else Con_Printf("Dial hover: %s\n",kind[0]);
+}
+/* DBG-AUTODIALOGUE-73, the first slice: the window reports what it draws for a click: the generation, then each visible
+ * topic row with its screen rectangle (x y w h) and its label, then what lights up under the pointer, so a scripted
+ * click aims at the drawn row */
+static void rows_command(void){
+    int i,idx,listrow,n=list_rows();
+    if(!active){Con_Printf("Dial rows: no conversation open\n");return;}
+    Con_Printf("Dial rows: generation %lu, %d shown, top %d, selection %d\n",layout_gen,box.shown_count,box.top,AW_ListBoxSelected(&box));
+    for(i=0;i<n;i++){
+        idx=box.top+i;if(idx>=box.shown_count)break;
+        listrow=box.shown?box.shown[idx]:idx;
+        Con_Printf("Dial row %d: %d %d %d %d %s\n",listrow,list_x(),list_y()-1+i*row_h(),LIST_W,row_h(),label(NULL,listrow));
+    }
+    hover_report();
+}
+/* DBG-AUTODIALOGUE-73, the first slice: the pointer moved and the left button pressed by a command through the SAME
+ * entry points the Intuition handler calls (sys_amiga.c: IDCMP_MOUSEMOVE -> IN_AWMouseEvent, IECODE_LBUTTON ->
+ * Key_Event(K_MOUSE1)), so a world window's own pointer, hit-test and click run exactly as for a real mouse (every world
+ * window, not only this one; kept here, outside the files the host mouse tests link and the world build's keys). Each
+ * step prints a "Pointer" line (the event trace of a run's receipt). */
+void IN_AWMouseEvent(int dx,int dy);
+static void pointer_report(void){
+    int x=-1,y=-1;
+    if(AW_WorldUIActive())AW_WorldUIPointer(&x,&y);
+    Con_Printf("Pointer at %d %d (window %s, key_dest %d)\n",x,y,AW_WorldUIActive()?"open":"none",(int)key_dest);
+    if(active)hover_report();
+}
+static void pointer_command(void){
+    char *w=Cmd_Argc()>1?Cmd_Argv(1):"";
+    int x,y,dx,dy;
+    if(!Q_strcasecmp(w,"move") && Cmd_Argc()>3){
+        dx=Q_atoi(Cmd_Argv(2));dy=Q_atoi(Cmd_Argv(3));
+        Con_Printf("Pointer injected move %d %d\n",dx,dy);IN_AWMouseEvent(dx,dy);pointer_report();return;
+    }
+    if(!Q_strcasecmp(w,"to") && Cmd_Argc()>3){   /* the delta from where the window's pointer is now */
+        if(!AW_WorldUIActive()){Con_Printf("Pointer: no window open\n");return;}
+        AW_WorldUIPointer(&x,&y);dx=Q_atoi(Cmd_Argv(2))-x;dy=Q_atoi(Cmd_Argv(3))-y;
+        Con_Printf("Pointer injected move %d %d\n",dx,dy);IN_AWMouseEvent(dx,dy);pointer_report();return;
+    }
+    if(!Q_strcasecmp(w,"down")){Con_Printf("Pointer injected press\n");Key_Event(K_MOUSE1,true);return;}
+    if(!Q_strcasecmp(w,"up")){Con_Printf("Pointer injected release\n");Key_Event(K_MOUSE1,false);return;}
+    if(!Q_strcasecmp(w,"where")){pointer_report();return;}
+    Con_Printf("aw_pointer move DX DY | to X Y | down | up | where\n");
+}
+void AW_DialWindowInit(void){
+    Cmd_AddCommand("aw_dial_rows",rows_command);Cmd_AddCommand("aw_pointer",pointer_command);   /* the journal book's topic pages read through these (aw_worldui.c) */
     aw_journal_heard_count=AW_DialHeardCount;aw_journal_heard_at=AW_DialHeardAt;
     aw_journal_topic_name=AW_DialWindowTopicName;aw_journal_entry_text=journal_entry_filled;
     aw_journal_entry_marked=journal_entry_marked;aw_journal_updated=journal_updated;

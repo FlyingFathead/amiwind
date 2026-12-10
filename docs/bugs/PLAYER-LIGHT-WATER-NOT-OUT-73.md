@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 9 December 2026, in v0.0.72 |
 | Last checked | 9 December 2026, in v0.0.72, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 9 December 2026, in v0.0.72. |
+| Status reason | The fix shipped in v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28), 10 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 9 December 2026 at 10:33 UTC, in v0.0.72 |
 | Closed | Not closed |
 | Where | the player swimming or under water with a torch, lantern or candle in the left hand |
@@ -26,6 +26,25 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.73-dev1 (dbb7005b) | 2026-12-10 | gate 17360 | A lit light held in the hand goes out when the player swims and one is taken from the inventory, as in the original (merged into the v0.0.73-dev2 line at 3b9b7c057, gate 17307); its sound is a separate item |
+| shipped | the v0.0.73-dev2 snapshot build | v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28) | 2026-12-10 12:53 +0200 | the delivered build's commit 6cd8f28b8 holds the fix commit dbb7005b (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-09: reported in v0.0.72
+- 2026-12-10: fixed in source: a gated commit, v0.0.73-dev1 (dbb7005b); gate 17360: A lit light held in the hand goes out when the player swims and one is taken from the inventory, as in the original (merged into the v0.0.73-dev2 line at 3b9b7c057, gate 17307); its sound is a separate item
+- 2026-12-10 12:53 +0200: shipped: the v0.0.73-dev2 snapshot build, v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28); the delivered build's commit 6cd8f28b8 holds the fix commit dbb7005b (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -35,6 +54,7 @@ Family: First-person hands and torch (`torch-hands`). First-person hands, punche
 - [AW-20260928-18](AW-20260928-18.md): Punch blocked after Census office exit
 - [DEBUG-GALLERY-TIMING-29](DEBUG-GALLERY-TIMING-29.md): Hands unavailable in the combat and torch test rooms
 - [DEBUG-TORCH-64](DEBUG-TORCH-64.md): The debug torch no longer lights with V: the console says no light is equipped
+- [DEBUG-TORCH-OUT-IN-WATER-73](DEBUG-TORCH-OUT-IN-WATER-73.md): The debug torch goes out in water and is removed from the inventory
 - FIRST-PERSON-BLOCK-ITEM-TABLE-59 (no report page): The first-person shield block refuses a shield whose model comes from the shared item model table
 - [FIRST-PERSON-WEAPON-SETS-MISSING-54](FIRST-PERSON-WEAPON-SETS-MISSING-54.md): First-person hands have only 4 of the 103 original animation groups: no weapon stance or attack, spellcast, hit, swim or storm
 - [FP-ARMS-CUT-62](FP-ARMS-CUT-62.md): In first person, looking down shows the forearms ending in mid-air, with no upper arms or shoulders behind them
@@ -52,6 +72,7 @@ Family: First-person hands and torch (`torch-hands`). First-person hands, punche
 - [HELD-LIGHT-NOT-IN-HAND-65](HELD-LIGHT-NOT-IN-HAND-65.md): An equipped candlestick is not held in the hand; readying shows only the fists
 - [LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67](LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67.md): With a light and a one-handed weapon equipped together, the two held items replace each other and the light shines from no visible model
 - [LIGHT-NOT-PUT-AWAY-BY-KEY-72](LIGHT-NOT-PUT-AWAY-BY-KEY-72.md): A carried light that was put out stays in the hand; only the inventory puts it away
+- [LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73](LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73.md): A held Iron Candlestick goes out at once, which fails the look book's held-light page
 - [PICKPROBE-DRAWN-EMPTY-HAND-70](PICKPROBE-DRAWN-EMPTY-HAND-70.md): A lockpick or probe held in the hand is drawn as the empty hand and the hands play the punch
 - [PLAYER-3P-HELD-ITEM-STALE-65](PLAYER-3P-HELD-ITEM-STALE-65.md): After a new weapon is given and readied, the third-person body still holds the light that was equipped before
 - [PLAYER-BODY-LEG-SHAPE-39](PLAYER-BODY-LEG-SHAPE-39.md): Nord player legs appear abnormally thin in RC1

@@ -8542,8 +8542,11 @@ static void script_cause(int instance,const aw_actor_t *a){
             a?(unsigned long)a->reference:0UL);
     AW_CombatEngageCause(why);
 }
+extern void (*aw_inventory_light_out_sound)(void);   /* aw_inventory.c; not in aw_inventory.h (PLAYER-LIGHT-WATER-SOUND-73) */
+static void light_out_sound(void);
 void AW_MwscriptInit(void){
     Cvar_RegisterVariable(&mwscript);
+    aw_inventory_light_out_sound=light_out_sound;   /* "torch out" in the water (PLAYER-LIGHT-WATER-SOUND-73) */
     stats_hooks();
     aw_actors_ref_flags=actors_ref_flags;aw_actors_forget=actor_forget;aw_save_notice=save_notice;
     /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (aw_spellstore.h): a record's own list acts on it from its spawn, Corprus
@@ -9459,6 +9462,25 @@ int AW_MwscriptKeySound(edict_t *e,const char *id){
     attenuation=far_units<=0?0:1000.0f/((float)far_units*0.25f);
     S_StartSound(NUM_FOR_EDICT(e),CHAN_SCRIPT,s,e->v.origin,gain,attenuation);
     return 1;
+}
+/* PLAYER-LIGHT-WATER-SOUND-73: "torch out" when the water puts out the player's held light (aw_inventory.c
+ * inv_light_frame through aw_inventory_light_out_sound), as OpenMW 0.53 mwmechanics/actors.cpp updateEquippedLight
+ * 1142-1145 plays it for the player alone: playSound on the listener (no place, no falloff), at volume 1 with the
+ * record's own volume (read, not copied). The row is the one tools/mwscript/objectsound.py ENGINE_SOUNDS interns in
+ * SNDS, found by its id once and kept; channel 0 never cuts another of the player's sounds. No row or no converted
+ * file: a sound not played (aw_mwscript_status). */
+static int light_out_row=-2;
+static void light_out_sound(void){
+    unsigned char hash[8];int centis,vol,near_units,far_units;sfx_t *s;float gain;
+    if(!AW_MwvmScriptCount()){sounds_missed++;return;}
+    if(light_out_row==-2)light_out_row=console_sound_row("torch out");
+    if(light_out_row<0 || !AW_MwvmSound(light_out_row,hash,&centis,&vol,&near_units,&far_units) || !(s=pool_sound(hash))){
+        sounds_missed++;return;}
+    (void)centis;(void)near_units;(void)far_units;
+    gain=vol/255.0f;
+    if(gain>1)gain=1;
+    S_StartSound(cl.viewentity,0,s,r_origin,gain,0);
+    sounds_played++;
 }
 static void console_sound(int k,int who,edict_t *e,int command,const aw_mwcon_line_t *l,char *answer,int capacity){
     const char *name=AW_MwConsoleCommandName(command,NULL);int row,i,track,playing,entity;float gain=1,pitch=1;

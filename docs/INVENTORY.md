@@ -505,11 +505,21 @@ Since v0.0.73 the light the player holds burns down, by the original's rule (TOR
 in the left hand and the game runs, never while paused, in a window or the console, or while waiting or resting; a
 light put out with V or put away does not burn. At zero one copy is taken from the inventory and the left hand is
 empty (no other copy is taken up); the other copies keep their full time. A record time of -1 never runs out (the
-debug torch). The time left is the held copy's condition share of its record's time: its own copy when more are
+debug torch). A record time of 0 is a light that is already burnt out (Morrowind's Burned out Torch
+`light_com_torch_burnedout_01`, a Silver Candlestick `light_com_candle_03` and the Bamboo Candlestick
+`light_de_candle_ivory_dead`): held, it goes out at once (LIGHT-TIME-ZERO-BURNT-OUT-73; until then the catalogue wrote
+every time below 1 as -1, so such a light never ran out). The time left is the held copy's condition share of its record's time: its own copy when more are
 carried, so it is kept when the light is taken off and held again, dropped and picked up, saved and loaded. People's
 carried lights do not burn. `aw_inventory worn` prints `held light: N s of T s left, burning` (or `not burning`, or
 `never runs out`). Tests: `tests/aga_inventory_test.c` (the rule), `tests/test_torch_fuel.py` (where it runs and
 where it does not).
+
+A lit light held in the hand goes out when the player swims, as in the original (PLAYER-LIGHT-WATER-NOT-OUT-73; OpenMW
+0.53 `updateEquippedLight`): once a second the game looks whether the player is in the water by the same test as the
+people who carry lights (deep enough to swim, or the chest under the surface); then the held copy leaves the inventory
+and the left hand is empty, whatever time it had left, a light that never runs out included. A light put out with V or
+put away is not touched. The console says `<light> went out in the water.` Not yet: the original's "torch out" sound
+(PLAYER-LIGHT-WATER-SOUND-73).
 
 ## Item pictures, slots and the house button style
 

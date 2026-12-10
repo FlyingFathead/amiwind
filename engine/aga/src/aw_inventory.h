@@ -75,7 +75,8 @@ typedef struct {
      * maximum charge (OpenMW getEnchantmentCharge, computed by the builder). */
     int enchant_kind;
     float charge_max;
-    /* AW_INV_LIGHT rows: burn time in seconds (AW_LIGHT_INFINITE = never runs out), radius, colour. */
+    /* AW_INV_LIGHT rows: burn time in seconds (AW_LIGHT_INFINITE = never runs out; 0 = a light already burnt out,
+     * LIGHT-TIME-ZERO-BURNT-OUT-73), radius, colour. */
     int light_time,light_radius;
     /* the record's enchantment points (bytes 504..505 of a row that is not a light): what Enchanting can put on it */
     int enchant_capacity;
@@ -132,9 +133,16 @@ float AW_LightBurn(const aw_inventory_item_t *,float remaining,float seconds);
  * AW_InventoryLightLeft: the seconds ITEM, held in the left hand, has left (AW_LIGHT_INFINITE when it never runs out),
  * 0 when it is not the light held there.
  * AW_InventoryLightBurn: SECONDS of it burnt: 1 it still burns (or never runs out), 0 it burnt out now (that copy
- * taken from the inventory, the left hand emptied, its script told as an unequip), -1 it is not the light held there. */
+ * taken from the inventory, the left hand emptied, its script told as an unequip), -1 it is not the light held there.
+ * A record time of 0 is a light already burnt out (LIGHT-TIME-ZERO-BURNT-OUT-73; UESP Morrowind:Lights, OpenMW: only -1
+ * never runs out): it has 0 left and goes at its first burn.
+ * AW_InventoryLightOut (PLAYER-LIGHT-WATER-NOT-OUT-73): ITEM, held in the left hand, goes out now (the water, or burnt
+ * out): its copy taken from the inventory and the left hand emptied as above, whatever its time (a light of -1 too: the
+ * original's water check is outside the time's); 0 done, -1 it is not the light held there, 1 it is the debug torch,
+ * which never goes out (DEBUG-TORCH-OUT-IN-WATER-73: not by its time, not in the water; nothing changed). */
 float AW_InventoryLightLeft(const aw_state_t *,const aw_inventory_item_t *item);
 int AW_InventoryLightBurn(aw_state_t *,const aw_inventory_item_t *item,float seconds);
+int AW_InventoryLightOut(aw_state_t *,const aw_inventory_item_t *item);
 /* aw_debug_torch.c: 1 while the light held in the left hand is lit now (aw_torch.c AW_TorchHeldLit: shown in the hand,
  * not put out with V, not put away by magic or a two-handed weapon); NULL in fixtures */
 extern int (*aw_inventory_light_lit)(void);

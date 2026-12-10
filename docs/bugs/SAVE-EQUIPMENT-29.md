@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 6 October 2026, in v0.0.29-dev4 |
 | Last checked | 9 December 2026, in v0.0.72, a test, the fault not seen (time not recorded) |
-| Status reason | Fixed in source in v0.0.73-dev2 (841f1f31, after v0.0.73-dev1), 9 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.73-dev1 (7a8e8c4d8, build 2026_12_09_v0.0.73-dev1_full-v0.0.73-dev1_7a8e8c4), 9 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | quicksave/quickload equipment state (AWS3 saves) |
@@ -32,6 +32,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | confirmed by a test | a test session | v0.0.72 (the release image, build 9a69029) | 2026-12-09 | tests/sessions/held_light_save.txt on FS-UAE at 32 MB Fast, warp off, map seyda: five cases (the glass lantern in first and third person, the torch in first and third person with the hands raised, the torch with the hands down), each read before a quick save and after the quick load | after every quick load the same light is in the left hand (aw_inventory worn), the hands state and the lit flag are as before (hands state 2 torch 1 with the hands raised; hands state 0 torch 0 with them down, the light held as before), the view is the same, the held-light grip is the same to 0.1 unit, and the stills before and after match; the quick load did not put the hands or the light away |
 | fixed in source | a gated commit | v0.0.73-dev2 (841f1f31, after v0.0.73-dev1) | 2026-12-09 | gate 17321 | Not reproduced in v0.0.72: the save session keeps the held lantern or torch, its lit state and the hands' state through quickload in five cases; the session is now its test |
+| shipped | the v0.0.73-dev1 snapshot build | v0.0.73-dev1 (7a8e8c4d8, build 2026_12_09_v0.0.73-dev1_full-v0.0.73-dev1_7a8e8c4) | 2026-12-09 23:27 +0200 | the delivered build's commit 7a8e8c4d8 holds the fix commit 841f1f31 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -39,6 +40,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-06: SAVE-EQUIPMENT-29: quickload returns with hands and torch put away: Category/status: Save/load state / Open observation, 6 October 2026.
 - 2026-12-09: confirmed by a test: a test session, v0.0.72 (the release image, build 9a69029); tests/sessions/held_light_save.txt on FS-UAE at 32 MB Fast, warp off, map seyda: five cases (the glass lantern in first and third person, the torch in first and third person with the hands raised, the torch with the hands down), each read before a quick save and after the quick load: after every quick load the same light is in the left hand (aw_inventory worn), the hands state and the lit flag are as before (hands state 2 torch 1 with the hands raised; hands state 0 torch 0 with them down, the light held as before) ...
 - 2026-12-09: fixed in source: a gated commit, v0.0.73-dev2 (841f1f31, after v0.0.73-dev1); gate 17321: Not reproduced in v0.0.72: the save session keeps the held lantern or torch, its lit state and the hands' state through quickload in five cases; the session is now its test
+- 2026-12-09 23:27 +0200: shipped: the v0.0.73-dev1 snapshot build, v0.0.73-dev1 (7a8e8c4d8, build 2026_12_09_v0.0.73-dev1_full-v0.0.73-dev1_7a8e8c4); the delivered build's commit 7a8e8c4d8 holds the fix commit 841f1f31 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

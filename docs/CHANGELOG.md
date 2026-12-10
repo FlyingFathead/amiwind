@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.73-dev1 (9 December 2026)._
+_Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.73-dev2: second snapshot of v0.0.73, 10 December 2026](#v0073-dev2-second-snapshot-of-v0073-10-december-2026)
 - [v0.0.73-dev1: first snapshot of v0.0.73, 9 December 2026](#v0073-dev1-first-snapshot-of-v0073-9-december-2026)
 - [v0.0.72: On The Roadmap Again, 9 December 2026](#v0072-on-the-roadmap-again-9-december-2026)
 - [v0.0.72-dev10: tenth snapshot of v0.0.72, 8 December 2026](#v0072-dev10-tenth-snapshot-of-v0072-8-december-2026)
@@ -258,6 +259,35 @@ _Last updated with AmiWind v0.0.73-dev1 (9 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.73-dev2: second snapshot of v0.0.73, 10 December 2026
+
+The second development snapshot of v0.0.73, title to come, in development ([release
+notes](releases/notes/RELEASE-v0.0.73-dev2.md)). It carries the three changes of
+[v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) and adds three. Emulator presets:
+`AmiWind-v0.0.73-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev2-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+**New**
+
+- A burnt-out light goes out at once, and a lit light the player holds goes out when the player swims, with the
+  original's sound of a torch going out, as in the original (PLAYER-LIGHT-WATER-NOT-OUT-73); the Iron Candlestick, which Bloodmoon gives no burning time, is one of them
+  (LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73). The debug torch never goes out, in water neither
+  (DEBUG-TORCH-OUT-IN-WATER-73).
+- The dialogue window lights up the topic, link or answer choice under the pointer in the original's hover colour, on a
+  palette entry of its own so the change shows (DIALOGUE-HOVER-COLOURS-MISSING-73).
+- The debug console commands `dbg pointer` and `dbg dialrows`, for scripted play tests of windows and conversations.
+
+**Planned, not yet in the game**
+
+- A scripted dialogue test that clicks through topics and choices and checks the journal; every game window reporting
+  what can be clicked; a training area for testing.
+- The character and creature models brought to the model shape check (ACTOR-BAKE-GATE-WARN-ONLY-72,
+  MESH-REDUCTION-SEAMS-62).
+
+**Known**
+
+- The Known list of [v0.0.72](releases/notes/RELEASE-v0.0.72.md#known-in-this-build) stands whole: none of its entries is
+  fixed by these changes.
 
 ## v0.0.73-dev1: first snapshot of v0.0.73, 9 December 2026
 

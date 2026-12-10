@@ -241,17 +241,14 @@ float AW_InventoryLightLeft(const aw_state_t *s,const aw_inventory_item_t *item)
     if(item->light_time<1)return 0;
     return AW_InventorySlotCondition(s,AW_SLOT_LEFT)*(float)item->light_time;
 }
-int AW_InventoryLightBurn(aw_state_t *s,const aw_inventory_item_t *item,float seconds){
-    float left;int index,k;int32_t old;
+/* PLAYER-LIGHT-WATER-NOT-OUT-73 (aw_inventory.h): the held light goes out now, burnt out or in the water (OpenMW 0.53
+ * actors.cpp updateEquippedLight: inventoryStore.remove(*heldIter, 1) in both places): the worn copy itself goes, then
+ * one of the kind */
+int AW_InventoryLightOut(aw_state_t *s,const aw_inventory_item_t *item){
+    int index,k;int32_t old;
     if(!s || !item || !(item->flags&AW_INV_LIGHT) || !inv_id(item->id,64) ||
        strcmp(s->inventory.equipped[AW_SLOT_LEFT],item->id))return -1;
-    if(item->light_time==AW_LIGHT_INFINITE || !(seconds>0))return 1;
-    left=AW_LightBurn(item,AW_InventoryLightLeft(s,item),seconds);
-    if(left>0 && item->light_time>=1){
-        float share=left/(float)item->light_time;
-        AW_InventorySlotSetCondition(s,AW_SLOT_LEFT,share>1?1:share);return 1;
-    }
-    /* burnt out (OpenMW: inventoryStore.remove(*heldIter, 1)): the worn copy itself goes, then one of the kind */
+    if(!strcmp(item->id,AW_DEBUG_TORCH_ID))return 1;   /* DEBUG-TORCH-OUT-IN-WATER-73: the debug torch never goes out */
     index=inv_item_index(s,item->id);old=AW_StateGet(s,AW_ITEM,item->id);
     if(index<0 || old<1)return -1;
     k=AW_ItemInstFind(s,s->inventory.equipped_serial[AW_SLOT_LEFT]);
@@ -263,6 +260,20 @@ int AW_InventoryLightBurn(aw_state_t *s,const aw_inventory_item_t *item,float se
     else if(old==1 && aw_inventory_slot_left)aw_inventory_slot_left(s,item->id);
     s->inventory.initialized=1;
     return 0;
+}
+int AW_InventoryLightBurn(aw_state_t *s,const aw_inventory_item_t *item,float seconds){
+    float left;
+    if(!s || !item || !(item->flags&AW_INV_LIGHT) || !inv_id(item->id,64) ||
+       strcmp(s->inventory.equipped[AW_SLOT_LEFT],item->id))return -1;
+    if(item->light_time==AW_LIGHT_INFINITE || !(seconds>0))return 1;
+    left=AW_LightBurn(item,AW_InventoryLightLeft(s,item),seconds);
+    if(left>0 && item->light_time>=1){
+        float share=left/(float)item->light_time;
+        AW_InventorySlotSetCondition(s,AW_SLOT_LEFT,share>1?1:share);return 1;
+    }
+    /* burnt out (OpenMW: inventoryStore.remove(*heldIter, 1)); LIGHT-TIME-ZERO-BURNT-OUT-73: a light whose record time
+     * is 0 has nothing left (AW_InventoryLightLeft) and goes at its first burn */
+    return AW_InventoryLightOut(s,item);
 }
 int AW_InventoryDrop(aw_state_t *s,const aw_inventory_item_t *item,int32_t count,
                      const char *scene,const float position[3],float yaw){
@@ -669,14 +680,15 @@ static int inv_parse_row(const byte *row,aw_inventory_item_t *out){
                !(value.charge_max>=0 && value.charge_max<=1000000) ||
                (!value.enchant_kind && value.charge_max!=0) || (value.enchant_kind && !value.enchantment[0]))return 0;
             if(value.flags&AW_INV_LIGHT){
-                /* A carried light: burn time (AW_LIGHT_INFINITE or 1..), colour, radius in subtype. */
+                /* A carried light: burn time (AW_LIGHT_INFINITE, or 0..: 0 a light already burnt out,
+                 * LIGHT-TIME-ZERO-BURNT-OUT-73), colour, radius in subtype. */
                 value.light_time=(int)(int32_t)inv_u32(row+504);value.light_radius=value.subtype;
                 memcpy(value.light_colour,row+508,3);
                 /* byte 511 (HELD-LIGHT-OWN-MODEL-61): 0 an older catalogue, else AW_LIGHT_FLAGS_SET | flicker | fire */
                 value.light_flags=row[511];
                 if((row[511] && (!(row[511]&AW_LIGHT_FLAGS_SET) || (row[511]&~(AW_LIGHT_FLAGS_SET|AW_LIGHT_FLICKER|AW_LIGHT_FIRE)))) ||
                    value.category!=AW_INV_MISC || value.light_radius<1 || value.light_radius>65535 ||
-                   (value.light_time!=AW_LIGHT_INFINITE && (value.light_time<1 || value.light_time>1000000)))return 0;
+                   (value.light_time!=AW_LIGHT_INFINITE && (value.light_time<0 || value.light_time>1000000)))return 0;
             }else{int n;value.enchant_capacity=row[504]|(row[505]<<8);   /* the record's enchantment points */
                   /* byte 506: a weapon's magical (1) and silver (2) flags (RESIST-NORMAL-WEAPONS-61) */
                   value.weapon_flags=row[506];
@@ -1477,11 +1489,41 @@ static int inv_weight(const char *id,float *weight){
  * updateEquippedLight) nor in a menu, the console or a window (the world is still then). Burnt out: a console line;
  * OpenMW says nothing on screen (its "torch out" sound is the water's alone). */
 int (*aw_inventory_light_lit)(void);
+/* PLAYER-LIGHT-WATER-NOT-OUT-73: a lit held light goes out when the player swims, as the original's (OpenMW 0.53
+ * actors.cpp updateEquippedLight 1137-1146: the light shown in the hand, the player's and the people's alike, at its
+ * once-a-second update, a light of -1 included): the swimming test is the people carriers' own (aw_items.c
+ * AW_ItemsCarriedUpdate: waterlevel 2, or the point 16 units above the origin in water), looked at once a second
+ * (sv.time; a new map's clock, which starts again, never holds it back more than that second). Its copy leaves the
+ * inventory and the hand is empty, as a burnt-out one; a console line says so, and the original's "torch out" sound
+ * plays (PLAYER-LIGHT-WATER-SOUND-73: the player's alone, as OpenMW's 1142-1145; aw_mwhost.c light_out_sound through
+ * the hook below, kept out of aw_inventory.h). Cost: one compare a frame while a lit light is held, one point test a
+ * second while not at waterlevel 2. */
+void (*aw_inventory_light_out_sound)(void);
+static double light_water_at;
+static int inv_light_wet(void){
+    edict_t *a;vec3_t torso;
+    if(sv.time<light_water_at && light_water_at-sv.time<=1)return 0;
+    light_water_at=sv.time+1;
+    if(!svs.clients || !(a=svs.clients[0].edict))return 0;
+    VectorCopy(a->v.origin,torso);torso[2]+=16;
+    return a->v.waterlevel>=2 || SV_PointContents(torso)<=CONTENTS_WATER;
+}
 static void inv_light_frame(float seconds){
     aw_inventory_item_t item;
     if(!(seconds>0) || !aw_inventory_light_lit || !aw_state.inventory.equipped[AW_SLOT_LEFT][0] ||
-       !aw_inventory_light_lit() || !AW_InventoryEquippedItem(AW_SLOT_LEFT,&item) || !(item.flags&AW_INV_LIGHT) ||
-       item.light_time==AW_LIGHT_INFINITE)return;
+       !aw_inventory_light_lit() || !AW_InventoryEquippedItem(AW_SLOT_LEFT,&item) || !(item.flags&AW_INV_LIGHT))return;
+    /* DEBUG-TORCH-OUT-IN-WATER-73: the debug torch never goes out, in the water neither; the game's lights still do */
+    if(!strcmp(item.id,AW_DEBUG_TORCH_ID))return;
+    if(inv_light_wet()){
+        AW_CombatEquipmentStore();   /* the hand changes now: the gear's state kept first, as every unequip keeps it */
+        if(!AW_InventoryLightOut(&aw_state,&item)){
+            AW_CombatEquipmentChanged();
+            Con_Printf("%s went out in the water.\n",item.name);
+            if(aw_inventory_light_out_sound)aw_inventory_light_out_sound();   /* "torch out" (PLAYER-LIGHT-WATER-SOUND-73) */
+        }
+        return;
+    }
+    if(item.light_time==AW_LIGHT_INFINITE)return;
     if(AW_InventoryLightLeft(&aw_state,&item)>seconds){AW_InventoryLightBurn(&aw_state,&item,seconds);return;}
     AW_CombatEquipmentStore();   /* the hand changes now: the gear's state kept first, as every unequip keeps it */
     if(!AW_InventoryLightBurn(&aw_state,&item,seconds)){

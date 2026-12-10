@@ -2256,6 +2256,9 @@ void AW_WorldUIInit(void){aw_journal_entry_exists=journal_entry_exists;AW_Invent
     Cvar_RegisterVariable(&aw_map_version);   /* MAP-VERSION-2-DEFAULT-68 */
     Cmd_AddCommand("aw_map_debug",map_debug_command);Cmd_AddCommand("aw_map_type",map_type_command);
     Cmd_AddCommand("aw_teleport_map",open_teleport_map);Cmd_AddCommand("aw_worldmap",open_normal_map);Cmd_AddCommand("aw_journal",open_journal);Cmd_AddCommand("aw_inventory",inventory_command);}
+/* DBG-AUTODIALOGUE-73: where the open window's pointer is (in_amiga.c aw_pointer reports it and moves it by deltas) */
+void AW_WorldUIPointer(int *x,int *y);
+void AW_WorldUIPointer(int *x,int *y){*x=mouse_x;*y=mouse_y;}
 void AW_WorldUIMouse(int dx,int dy){
     int top;
     if(!modal || key_dest!=key_menu)return;
