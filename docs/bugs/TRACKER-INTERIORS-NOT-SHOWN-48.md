@@ -208,6 +208,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [RELEASE-WORKING-VERSION-ISOLATION-39](RELEASE-WORKING-VERSION-ISOLATION-39.md): Publishing an earlier release reads the next development version record
 - [RELEASE-WS-BASELINE-VERSION-33](RELEASE-WS-BASELINE-VERSION-33.md): Every new VERSION failed the whitespace preflight until a docs/PATCH-v<VERSION>.json was made by hand
 - [ROADMAP-HEADLINE-SPACES-DROPPED-ON-FAULT-72](ROADMAP-HEADLINE-SPACES-DROPPED-ON-FAULT-72.md): The road's first line stops saying that every space is in the game when an open fault holds a land row at partial
+- [ROADMAP-WORLDS-ROWS-OVERLAP-73](ROADMAP-WORLDS-ROWS-OVERLAP-73.md): The roadmap's world rows count the same places twice and call five of them finished while their faults sit on the other rows
 - [ROOM-RESIDENTS-NOT-CACHED-48](ROOM-RESIDENTS-NOT-CACHED-48.md): The room stages bake every resident again on every run: 26 s of a 39 s rerun with every room unit reused
 - [ROUTE-UPLOAD-AFTER-PUSH-67](ROUTE-UPLOAD-AFTER-PUSH-67.md): The release route's upload to the download site is refused when the release was published on the code host first
 - [SESSION-AW-VIEW-IN-SOLID-54](SESSION-AW-VIEW-IN-SOLID-54.md): The session tooling's aw_view puts the camera outside the room or inside a wall without a warning

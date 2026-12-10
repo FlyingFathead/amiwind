@@ -77,11 +77,12 @@ scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROAD
 
 ## Current development version
 
-The development line is **v0.0.73-dev1**, the first of v0.0.73 (title to come), opened after the release. Nothing is
-merged into it yet; the work planned for it is torches and lanterns that burn down and go out by the original's rules, a
-saved game that keeps the light held in hand, a progress bar on the longer loading screens, and the character and
-creature models brought to the model shape check ([its notes](docs/releases/notes/RELEASE-v0.0.73-dev1.md); [the
-roadmap](docs/ROADMAP.md)). The emulator presets are `AmiWind-v0.0.73-dev1-FS-UAE.fs-uae` and
+The development snapshot is **v0.0.73-dev1**, the first of v0.0.73 (title to come), made after the release. It carries
+three changes: carried torches and lanterns burn out after their time and leave the hand empty, a quick load keeps the
+held light lit in the left hand, and the longer loading screens show a progress bar
+([its notes](docs/releases/notes/RELEASE-v0.0.73-dev1.md)). Being made: the character and creature models brought to the
+model shape check, and a training area for testing that measures the skills, levelling and resting in play against the
+original's rules ([the roadmap](docs/ROADMAP.md)). The emulator presets are `AmiWind-v0.0.73-dev1-FS-UAE.fs-uae` and
 `AmiWind-v0.0.73-dev1-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## What already works

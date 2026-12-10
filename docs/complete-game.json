@@ -770,7 +770,7 @@
     "ref": "levelling"
    },
    "evidence": "tests/aga_levelup_rules_test.c, tests/test_levelup.py (the rules); the level-up box after a rest was seen in game on v0.0.61-dev1; on the v0.0.67-dev3 image (19 November 2026) a full 12-hour rest opened the box and the character went from level 40 to 41 (Strength 60 to 65, Speed 50 to 51, Endurance 50 to 51, health 250 to 255), the same after a map change, a save and a load.",
-   "missing": "Skills trained at a trainer do not yet count toward the level; the Stats window draws a raised attribute almost black and the birthsign icons brown until a save is loaded (the numbers are right).",
+   "missing": "In: the level-up rules, and skills trained at a trainer count toward the level (the trainer's raise goes through the level progress). Not in: a check of the trainer route in play. Known wrong: the Stats window draws a raised attribute almost black and the birthsign icons brown until a save is loaded (the numbers are right). In progress: a training area for testing, where each skill's gain per use, the level progress and their keeping in the save are measured in play against the original's rules.",
    "bugs": [
     "STATS-WINDOW-COLOURS-UNTIL-LOAD-67"
    ],
@@ -796,7 +796,7 @@
     "ref": "rest-wait"
    },
    "evidence": "tests/aga_rest_rules_test.c, tests/aga_wait_test.c, docs/RESTING.md; on the v0.0.67-dev3 image (19 November 2026) 14 twelve-hour rests on the Bitter Coast: 2 were cut after 9 hours as the rule gives, a full one opened the level-up box.",
-   "missing": "A cut rest places no creature; the Dark Brotherhood's attack in sleep never comes, because the game's script host does not carry out the sleep test (ten rests at level 40 brought none); Until Healed after damage is not yet seen; the in-game behaviour near enemies is not yet proven end to end.",
+   "missing": "In: the scripts that wait for the player's sleep run, so the Dark Brotherhood attacks a resting player and Tribunal's main quest starts (seen in play on v0.0.67; the debug console's dbg dbattack makes the attack's roll sure for one rest to test it). Not in: a cut rest places no creature. Not yet seen in play: Until Healed after damage, and the behaviour near enemies end to end.",
    "bugs": [
     "REST-CUT-NO-CREATURE-67",
     "GETPCSLEEP-NOT-CARRIED-OUT-67"
@@ -927,7 +927,7 @@
     "ref": "stealth"
    },
    "evidence": "tests/aga_move_rules_test.c, tests/aga_crime_rules_test.c; docs/GAME_FORMULAS.md (crime, sneaking, locks and detection).",
-   "missing": "Pickpocketing (no pickpocket window yet; lockpicking and trap disarming with probes are in since v0.0.70), the sneak indicator, and detection by the beings that walk past a sneaking player.",
+   "missing": "In: the slower sneaking walk and its fatigue cost, the awareness check on the witnesses of a theft, the sneak indicator beside the weapon and magic boxes while the player sneaks, and lockpicking and trap disarming with probes (since v0.0.70). Not in: pickpocketing (the rules exist, but there is no pickpocket window), the indicator hiding when the player is seen, and detection by the beings that walk past a sneaking player. The indicator is checked by the source and not yet seen in play.",
    "bugs": [
     "DOOR-LOAD-LOCKS-MISSING-51"
    ],
@@ -1039,7 +1039,7 @@
    "key": "enchanting",
    "area": "systems",
    "name": "Enchanting",
-   "state": "missing",
+   "state": "partial",
    "way": [
     "original",
     "openmw"
@@ -1049,7 +1049,7 @@
     "ref": "enchanting"
    },
    "evidence": "tests/aga_dial_test.c (the services row of docs/DIALOGUE_FEATURES.md).",
-   "missing": "Ranged and thrown weapons cannot be enchanted (the item catalogue holds melee weapons only), soul trapping and recharging are not in, and the window is checked by tests and not yet seen in play.",
+   "missing": "In: the enchanting window at an enchanter, enchanted items that cast, their charge coming back over time, and filled soul gems kept in the save (filled today only by a script's AddSoulGem). Not in: the Soultrap effect does not fill a gem when its target dies, an item cannot be recharged from a filled soul gem, and ranged and thrown weapons cannot be enchanted (the item catalogue holds melee weapons only). The window is checked by tests and not yet seen in play.",
    "bugs": [],
    "measured": {},
    "todo": {
@@ -1171,7 +1171,7 @@
     "ref": "training"
    },
    "evidence": "tests/aga_dial_test.c (the services row of docs/DIALOGUE_FEATURES.md).",
-   "missing": "A trained skill does not yet count toward the level.",
+   "missing": "In: the training page, the price, the limit by the governing attribute, two hours passing, and a trained skill counting toward the level. Not in: a check in play.",
    "bugs": [],
    "measured": {},
    "todo": {
@@ -1243,7 +1243,7 @@
     "ref": "journal-quests"
    },
    "evidence": "tests/aga_journal_state_test.c, tests/aga_questbook_test.c, tests/aga_jhist_test.c.",
-   "missing": "Topic names in quest entries are not links yet; quests run only as far as the scripts do.",
+   "missing": "In: the journal's pages with the topic names of an entry marked as links to their topic pages, built from the entry's own text. Not in: a check of the links in play; quests run only as far as the scripts do.",
    "bugs": [],
    "measured": {},
    "todo": {
@@ -1294,7 +1294,7 @@
     "ref": "music"
    },
    "evidence": "tests/test_music.py, tests/music_player_test.c, tests/aga_loading_audio_test.c.",
-   "missing": "No music plays when the player dies, a clip of another track plays while the opening scene loads, a random world track plays under the startup logo, and there is no setting that switches the soundtrack off.",
+   "missing": "In: the soundtrack by region and situation, the death track when the player dies, the title music after the main menu, a Music volume in Options > Audio, and a console setting that turns the combat music off (aw_combat_music). Not in: a check in play of the death track and of the Music volume at zero. Known wrong: a clip of another track plays while the opening scene loads, and a random world track plays under the startup logo.",
    "bugs": [
     "AUDIO-LOAD-29"
    ],
@@ -3264,7 +3264,7 @@
   {
    "version": "v0.0.73",
    "title": "title to come, in development, first snapshot v0.0.73-dev1 on 9 December 2026",
-   "text": "Opened on 9 December 2026, after the v0.0.72 release, and in development: nothing is merged into the line yet, and what follows is planned, not done. Torches and lanterns that burn down and go out by the original's rules; a saved game that keeps the light held in hand; a progress bar on the longer loading screens; and the character and creature models, which shipped in v0.0.72 as an exception, brought to the model shape check. After them the open entries of v0.0.72's list: the werewolf's view, refusal sounds and quick keys, the torches' sparks and ash, the lights of Mournhold's districts, the area palettes, the expansion quests played through, and the rest. No dates."
+   "text": "Opened on 9 December 2026, after the v0.0.72 release, and in development. In the first snapshot, v0.0.73-dev1 ([release notes](releases/notes/RELEASE-v0.0.73-dev1.md)): torches and lanterns burn down and go out by the original's rules, a saved game keeps the light held in hand, and the longer loading screens show a progress bar. In progress: a training area for testing, reached from the debug console and left back to the same place with everything gained kept. It has small levels for the skills (a track, slopes and ledges, a pool, a target, a locked and trapped box), an automatic mode that works them through the normal game rules at high speed, and a log of every attempt and every skill gain. Each skill's gain per use, the level progress, rest and recovery, and their keeping in the save are compared with the original's rules, with debug commands to rest or wait a number of hours and to use a consumable item beside it. Lockpicking and disarming traps come first. A workout that has passed joins a smoke test stack with the main quest and the Tribunal and Bloodmoon quests played through end to end, and runs again only when a change touches what it covers. Also planned: the character and creature models, which shipped in v0.0.72 as an exception, brought to the model shape check; enchanting completed, the remaining spell effects (Mark and Recall among them), repairs checked in play and the cutscene videos checked where the game plays them; and the open entries of v0.0.72's list: the werewolf's view, refusal sounds and quick keys, the torches' sparks and ash, the lights of Mournhold's districts, the area palettes, the expansion quests played through, and the rest. No dates."
   }
  ],
  "reconcile": [

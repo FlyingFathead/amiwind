@@ -140,5 +140,6 @@ Related bugs in other categories:
 
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers
 - [BUILD-MEMPLAN-CHIM-5-OF-22-68](BUILD-MEMPLAN-CHIM-5-OF-22-68.md): The build's memory plan runs the outdoor world stage on 5 of 22 workers, taking about an hour instead of about half that, because it counts a 25 GB parent process
+- [PREGATE-MISSES-MEMORY-FIGURES-PIN-73](PREGATE-MISSES-MEMORY-FIGURES-PIN-73.md): The quick pre-gate check passes while the full gate then fails on build memory figures older than the previous release; after a release built from cached results, every gate of the next version waits for that release's from-scratch build
 
 <!-- END GENERATED CATEGORY -->

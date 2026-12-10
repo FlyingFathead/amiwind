@@ -22,7 +22,7 @@ CHIM version: 0.2.2. 420 CHIM bugs: 207 open, 192 fixed, 21 closed.
 Bugs reported two or more times. Most reports first. Each has its report lines on its page.
 
 - [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): After the parallel world build the chim stage ran its validation, heap gate and zone walk on one core (about 10 minutes of the 270-frame coast build) (reported 20 times, open)
-- [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running (reported 15 times, open)
+- [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running (reported 16 times, open)
 - [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): The image step scans maps on about one core and runs the actor ground check under half the pool (reported 11 times, open)
 - [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers (reported 9 times, open)
 - [CHIM-AZURA-FLOATING-FLORA-43](CHIM-AZURA-FLOATING-FLORA-43.md): Plant or tree pieces hang in the air at Azura's Coast (cell 16,7) (reported 7 times, open)
@@ -62,6 +62,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Newest first: the last 10 dated events of CHIM bugs, from their entries (reports, history, closure steps).
 
+- 2026-12-09 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72: Seen again in the v0.0.72 from-scratch build: the actor methods stage ran on about 2 to 4 of its 11 allowed cores, baking six creature models and three people, the longest about two minutes each.
 - 2026-12-09 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): deferred by the maintainer: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 - 2026-12-07 [BUILD-REGION-KEY-NO-LEGACY-64](BUILD-REGION-KEY-NO-LEGACY-64.md): seen again in v0.0.72-dev8: Seen again on the v0.0.72 dev8 line: under today's keys the world flora and scenery region stores find none of their 1,174 stored regions; the newest stored region dates from mid-October.
 - 2026-12-07 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev7: Seen again in the v0.0.72-dev7 build: the actor methods stage ran on about 2 of its 24 allowed cores for 95 seconds with one unit queued and none in work, while it baked six creature models; the build carried on.
@@ -71,7 +72,6 @@ Newest first: the last 10 dated events of CHIM bugs, from their entries (reports
 - 2026-12-07 [BUILD-NO-STALL-ALERT-66](BUILD-NO-STALL-ALERT-66.md): confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); closing record: the test confirmation of 2026-12-05 (tests/test_stall_guard.py, 18 tests, and the start-up report tests of tests/test_build_report.py in the same gate 16142) read against the whole entry: both halves are covered: the build reports its numbers from its first second, before the first stage, and a stalled step raises the stall alert and is stopped with its resume command; nothing of the entry is left open
 - 2026-12-06 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev6: The actor methods stage again ran on about a fifth of its allowed cores for about three minutes with units queued and none running.
 - 2026-12-05 [HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47](HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47.md): shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the delivered build's commit ea483f8a5 holds the fix commit b556dee9 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
-- 2026-12-05 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the delivered build's commit ea483f8a5 holds the fix commit bb0388e6 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 ## Engine streaming and memory
 

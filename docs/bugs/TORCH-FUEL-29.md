@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.32 (date not recorded) |
-| Last checked | 6 October 2026, in v0.0.29-rc1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.29-rc1 (43 releases); the last look: first noticed, 6 October 2026. |
+| Status | Open, since 6 October 2026, in v0.0.29-rc1 |
+| Last checked | 9 December 2026, in v0.0.73-dev2, a test, the fault not seen (time not recorded) |
+| Status reason | Fixed in source in v0.0.73-dev2 (841f1f31, after v0.0.73-dev1), 9 December 2026; not in a release yet. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | Carried torch item state (fuel, burn-out) |
@@ -26,12 +26,21 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed by a test | an in-game session | v0.0.73-dev2 (841f1f319, the gate 17321 engine on the v0.0.72 release image) | 2026-12-09 | sessions burn1 (tests/sessions/held_light_burn.txt) and burn2-torch, FS-UAE at 32 MB Fast, warp off, Seyda Neen cell -2,-9, global XYZ -11264 -71680 228, facing E 090, pitch 29 | The glass lantern (150 s) and the torch (210 s) burn only while lit, keep their time left through a quick save and load, and burn out in game with the console line; after it the left hand is empty, one of two torches is gone, and the next torch held starts at its full time. |
+| fixed in source | a gated commit | v0.0.73-dev2 (841f1f31, after v0.0.73-dev1) | 2026-12-09 | gate 17321 | Lights burn out by their record's time while lit, pause while put out, keep their time left through a save, and on running out leave the hand empty with a burnt-out line; seen in game for the glass lantern (150 s) and the torch (210 s) |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-06: reported in v0.0.29-rc1
 - 2026-10-06: Follow-up evidence and open reports: Torch appearance: the maintainer approves the new appearance.
 - 2026-10-06: Post-RC1 combined gate: The next candidate passes 1,046 Linux Docker checks, zero failures/errors, and four documented skips: three Windows-only checks and the JavaScript inspector check requiring Node.js.
 - 2026-10-06: RC1 the maintainer torch follow-up: TORCH-FUEL-29: missing unlit/fuel state.
+- 2026-12-09: confirmed by a test: an in-game session, v0.0.73-dev2 (841f1f319, the gate 17321 engine on the v0.0.72 release image); sessions burn1 (tests/sessions/held_light_burn.txt) and burn2-torch, FS-UAE at 32 MB Fast, warp off, Seyda Neen cell -2,-9, global XYZ -11264 -71680 228, facing E 090, pitch 29: The glass lantern (150 s) and the torch (210 s) burn only while lit, keep their time left through a quick save and load, and burn out in game with the console line; after it the left hand is empty, one of two torches is gone, and the next ...
+- 2026-12-09: fixed in source: a gated commit, v0.0.73-dev2 (841f1f31, after v0.0.73-dev1); gate 17321: Lights burn out by their record's time while lit, pause while put out, keep their time left through a save, and on running out leave the hand empty with a burnt-out line; seen in game for the glass lantern (150 s) and the torch (210 s)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -65,6 +74,7 @@ Family: First-person hands and torch (`torch-hands`). First-person hands, punche
 - [PLAYER-3P-HELD-ITEM-STALE-65](PLAYER-3P-HELD-ITEM-STALE-65.md): After a new weapon is given and readied, the third-person body still holds the light that was equipped before
 - [PLAYER-BODY-LEG-SHAPE-39](PLAYER-BODY-LEG-SHAPE-39.md): Nord player legs appear abnormally thin in RC1
 - [PLAYER-EQUIPMENT-NOT-WORN-54](PLAYER-EQUIPMENT-NOT-WORN-54.md): The player body shows no chosen head or hair, no worn clothing or armour and no weapon: it is baked per race and sex with fixed new-game looks
+- [PLAYER-LIGHT-WATER-NOT-OUT-73](PLAYER-LIGHT-WATER-NOT-OUT-73.md): A light the player holds stays lit and is kept when the player swims; the original puts it out and takes it from the inventory
 - [PLAYER-MOVEMENT-FRAME-SKIP-39](PLAYER-MOVEMENT-FRAME-SKIP-39.md): Third-person Nord and Khajiit fast movement loses smooth foot animation
 - [PLAYER-PARTS-BAKE-REFUSED-59](PLAYER-PARTS-BAKE-REFUSED-59.md): Two body part meshes are refused by the assembled player body's parts library
 - [PLAYER-PARTS-HAIR-FALSE-STOP-67](PLAYER-PARTS-HAIR-FALSE-STOP-67.md): The player-view stage stops on two of Tribunal's own Dark Elf hairs, calling them another race's part: their mesh names write the race without its space

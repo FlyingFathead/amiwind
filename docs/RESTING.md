@@ -12,6 +12,7 @@ _Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
 - [What the hours do](#what-the-hours-do)
 - [The level-up after a rest](#the-level-up-after-a-rest)
 - [Interrupted in the wilderness](#interrupted-in-the-wilderness)
+- [The Dark Brotherhood in your sleep](#the-dark-brotherhood-in-your-sleep)
 - [Rules followed and what is not in yet](#rules-followed-and-what-is-not-in-yet)
 
 <!-- contents end -->
@@ -143,6 +144,21 @@ Since v0.0.67 (in source after that image, still to be seen in play):
 - a game recording and its replay still draw the same numbers: the recorder sets the generator every frame from the
   recording's own seed, and the scripts' Random from it at a load inside the recording.
 
+## The Dark Brotherhood in your sleep
+
+With Tribunal, the game's own script for it may send a Dark Brotherhood assassin while you sleep: the script waits for
+the player's sleep, rolls its chance, wakes you, places an assassin matched to your level beside you and marks the
+attack, and the journal entry that follows starts Tribunal's main quest. The scripts that wait for the player's sleep
+run since v0.0.67 (seen in play on v0.0.67, 19 November 2026;
+[GETPCSLEEP-NOT-CARRIED-OUT-67](bugs/GETPCSLEEP-NOT-CARRIED-OUT-67.md), closed in v0.0.72-dev2); before that the
+script's test never held and no attack came.
+
+To test it without waiting for the roll, `dbg dbattack` in the debug console, where the rest window offers Rest, starts
+an eight-hour rest on which the script attacks for certain: only its random roll is made sure for that one rest, and
+everything else is the script's own path. The console names each step and its number; a step that fails says FAILED
+and why, and the script's own exclusions (an attack already made, the Census and Excise Office, its odds spent after
+earlier attacks) are reported as the step where it stopped. Nothing of it is saved.
+
 ## Rules followed and what is not in yet
 
 The project follows OpenMW 0.51 where it settles a question the original leaves open: both refusals can show at once;
@@ -152,11 +168,7 @@ Not in yet:
 
 - the creature that interrupts a rest is not kept when you leave its area or load a save (the original keeps it);
 - seen in play on an image of this release: the creature of a cut rest (on the v0.0.67-dev3 image a cut rest placed
-  none, [REST-CUT-NO-CREATURE-67](bugs/REST-CUT-NO-CREATURE-67.md), open until then) and the Dark Brotherhood's attack
-  in sleep, which starts Tribunal (on the v0.0.67-dev3 image four 1-hour rests and six 12-hour rests at level 40 on the
-  Bitter Coast brought no attack, the game's attack counter stayed 0 against the script's own chance of 90 in 100 a
-  sleep, [GETPCSLEEP-NOT-CARRIED-OUT-67](bugs/GETPCSLEEP-NOT-CARRIED-OUT-67.md), open until then; `dbg dbattack` makes
-  its roll sure for one rest to test the path);
+  none, [REST-CUT-NO-CREATURE-67](bugs/REST-CUT-NO-CREATURE-67.md), open until then);
 - the enemy check counts actors already fighting you; actors within the active area that would attack on sight but
   have not engaged yet are not counted until the aggression rule runs for every actor;
 - NPCs do not yet walk on through the passed hours (they continue from where they stood);

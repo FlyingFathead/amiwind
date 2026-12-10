@@ -5,26 +5,28 @@ _Last updated with AmiWind v0.0.73-dev1 (9 December 2026)._
 Development snapshot, 9 December 2026, in development. Running on CHIM Engine v0.2.2. Previous release:
 [v0.0.72: On The Roadmap Again](RELEASE-v0.0.72.md).
 
-The first development line of v0.0.73 (title to come), opened after the v0.0.72 release. Nothing is merged into it yet:
-the line holds only its version, and these notes say where it is going and what is still open. As each change is made,
-tested and gated, it comes in and these notes list it, and the snapshot of this line rewrites them with the changes in
-it. Its emulator presets, `AmiWind-v0.0.73-dev1-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev1-WinUAE.uae`, both start with
-32 MB of Fast RAM, which the game needs.
+The first development snapshot of v0.0.73 (title to come), made after the v0.0.72 release. It carries three changes,
+each tested and gated, listed below. Its emulator presets, `AmiWind-v0.0.73-dev1-FS-UAE.fs-uae` and
+`AmiWind-v0.0.73-dev1-WinUAE.uae`, both start with 32 MB of Fast RAM, which the game needs.
 
 ## New since v0.0.72
 
-Nothing yet: no change is merged into this line.
+- **Carried torches and lanterns burn out.** A light held in the hand burns for the time its record gives it and then
+  goes out, leaving the hand empty, instead of burning for ever
+  ([TORCH-FUEL-29](../../bugs/TORCH-FUEL-29.md)).
+- **A quick load keeps the held light lit.** A light the player holds when saving is held, and lit, in the left hand
+  again after the load ([SAVE-EQUIPMENT-29](../../bugs/SAVE-EQUIPMENT-29.md)).
+- **The longer loading screens show a progress bar,** showing how far the load has come; it adds no time to the load.
 
 ### Work in progress
 
-These are plans, not changes; none of them is in the game.
+These are plans, not changes; none of them is in this snapshot.
 
-- **Torches and lanterns burn down and go out by the original's rules.** A carried or placed light is to last as long as
-  the original's light does and then go out, instead of burning for ever.
-- **A saved game keeps the light held in hand.** A light the player holds when saving is to be held, and lit, again
-  after the load.
-- **A progress bar on the longer loading screens.** A loading screen that takes a while is to show how far the load has
-  come.
+- **A burnt-out light goes out at once, and a held light goes out in water,** as in the original; done and gated, for
+  the next snapshot.
+- **A training area for testing,** reached from the debug console, where each skill's gain per use, the level progress
+  and their keeping in the save are measured in play against the original's rules, with debug commands to rest or wait
+  a number of hours, to use a consumable item and to set attributes; and Mark and Recall, the spells and a debug form.
 - **The character and creature models brought to the model shape check.** The models that shipped in v0.0.72 as an
   exception are to be reduced so that each keeps the original's outer measurements, its surfaces closed and its parts
   joined, with a build that stops on a model that does not
@@ -40,13 +42,17 @@ The game needs 32 MB of Fast RAM. At 16 MB parts run and over-limit interiors sh
 
 ## In-game checklist for this snapshot
 
-There is nothing new to look at yet. The [checklist of v0.0.72](RELEASE-v0.0.72.md#in-game-checklist-for-this-release)
-stands, with the checklists of its snapshots. Each change that comes into this line adds its part here.
+- Light a torch or a lantern and hold it: after its burning time it goes out and the hand is empty.
+- Save while holding a lit light, then quick load: the light is in the left hand and lit.
+- Start a new game, and enter a large room for the first time: the loading screen shows a progress bar that fills.
+
+The [checklist of v0.0.72](RELEASE-v0.0.72.md#in-game-checklist-for-this-release) stands for everything else, with the
+checklists of its snapshots.
 
 ## Known in this build
 
-The Known list of v0.0.72 stands, carried here whole, as nothing is fixed on this line yet. Each is open in the register
-until it is seen:
+The Known list of v0.0.72 stands, carried here whole: none of its entries is fixed by this snapshot's three changes. Each
+is open in the register until it is seen:
 
 - **The character and creature models are today's and do not pass the model shape check; they ship as an exception, by
   the maintainer's decision.** No reduction, geometry check or stop of the bake changed since v0.0.72-dev8. The check of

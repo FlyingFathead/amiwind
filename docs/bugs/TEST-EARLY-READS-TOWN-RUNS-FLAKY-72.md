@@ -2,13 +2,14 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 5 times; something has to be done
+## PERSISTING: reported 6 times; something has to be done
 
 - Reported with v0.0.72-dev8 at 2026-12-08 02:11 +0200: The early-reads scheduler test failed once more in a gate under load, this time because the actor library started before a town that runs in the same build had ended.
 - Reported with v0.0.72-dev8 at 2026-12-08 07:20 +0200: Seen again in a gate run on a branch that does not touch the scheduler or the actor library: the subtest where a town runs in the build failed with the actor library started early on both towns' files.
 - Reported with v0.0.72-dev9 at 2026-12-08 18:09 +0200: Failed again in a gate on a busy machine, on a branch whose change touches only the effect kinds tests: the actor library step recorded early inputs in the subtest where a town runs in this build. The same module passed on the parent commit an hour earlier.
 - Reported with v0.0.72-dev9 at 2026-12-08 18:28 +0200: Failed again in the next gate on the same busy machine, on the same tree: the actor library step recorded early inputs in the subtest where a town runs in this build.
 - Reported with v0.0.72-dev9 at 2026-12-08 18:41 +0200: Seen again on a branch that does not touch the scheduler, in two test runs under a heavy load: once the stage carried the early inputs, once it started about 0.1 s before the last town ended.
+- Reported with v0.0.73-dev1 at 2026-12-09 19:03 +0200: Seen again in a gate on a busy machine with two suites running: the library's step record named early inputs although a town ran in the same build and the library started after it.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -17,8 +18,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 8 December 2026 16:41 UTC, in v0.0.72-dev9, a report |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev9. |
+| Last checked | 9 December 2026 17:03 UTC, in v0.0.73-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 9 December 2026, in v0.0.73-dev1. |
 | Filed | By a worker, on 7 December 2026 at 19:59 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | tests/test_build_early_reads.py Scheduler.test_a_damaged_copy_or_a_town_that_runs_keeps_the_library_waiting (subtest: a town runs in this build) |
@@ -54,6 +55,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-08 18:09 +0200 | v0.0.72-dev9 | seen again | gate 17164 | - | - | - | gate | Failed again in a gate on a busy machine, on a branch whose change touches only the effect kinds tests: the actor library step recorded early inputs in the subtest where a town runs in this build. |
 | 2026-12-08 18:28 +0200 | v0.0.72-dev9 | seen again | gate 17166 | - | - | - | gate | Failed again in the next gate on the same busy machine, on the same tree: the actor library step recorded early inputs in the subtest where a town runs in this build. |
 | 2026-12-08 18:41 +0200 | v0.0.72-dev9 | seen again | - | - | - | - | - | Seen again on a branch that does not touch the scheduler, in two test runs under a heavy load: once the stage carried the early inputs, once it started about 0.1 s before the last town ended. |
+| 2026-12-09 19:03 +0200 | v0.0.73-dev1 | seen again | - | - | - | - | - | Seen again in a gate on a busy machine with two suites running: the library's step record named early inputs although a town ran in the same build and the library started after it. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -63,13 +65,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-08 18:09 +0200: seen again in v0.0.72-dev9: Failed again in a gate on a busy machine, on a branch whose change touches only the effect kinds tests: the actor library step recorded early inputs in the subtest where a town runs in this build.
 - 2026-12-08 18:28 +0200: seen again in v0.0.72-dev9: Failed again in the next gate on the same busy machine, on the same tree: the actor library step recorded early inputs in the subtest where a town runs in this build.
 - 2026-12-08 18:41 +0200: seen again in v0.0.72-dev9: Seen again on a branch that does not touch the scheduler, in two test runs under a heavy load: once the stage carried the early inputs, once it started about 0.1 s before the last town ended.
+- 2026-12-09 19:03 +0200: seen again in v0.0.73-dev1: Seen again in a gate on a busy machine with two suites running: the library's step record named early inputs although a town ran in the same build and the library started after it.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
+- [PERSISTING: reported 6 times; something has to be done](#persisting-reported-6-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -178,6 +181,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [OPS-GATE-UNLISTED-TESTS-36](OPS-GATE-UNLISTED-TESTS-36.md): The gate runs only the tests listed in the public file list, and nothing checked that every test file is listed
 - [PLAYTEST-SHIPPED-WITHOUT-SMOKE-36](PLAYTEST-SHIPPED-WITHOUT-SMOKE-36.md): The v0.0.36-dev3 private playtest package was published with an engine that dies on every map load: no ship step or gate booted it
 - PREGATE-GLOBAL-SHADOW-58 (no report page): Pregate C check misses global shadowing; the engine build fails on it
+- [PREGATE-MISSES-MEMORY-FIGURES-PIN-73](PREGATE-MISSES-MEMORY-FIGURES-PIN-73.md): The quick pre-gate check passes while the full gate then fails on build memory figures older than the previous release; after a release built from cached results, every gate of the next version waits for that release's from-scratch build
 - [PREGATE-NEW-SKIP-NOT-CHECKED-70](PREGATE-NEW-SKIP-NOT-CHECKED-70.md): A new test that skips in the gate fails the test run only after the whole suite has run: the quick pre-check does not look at new skips
 - PREGATE-SYNTAX-SKIP-SILENT-57 (no report page): The pre-gate C syntax check skipped itself without failing on worktrees in the per-version folder layout
 - [PREGATE-WORDING-ERRORS-HIDDEN-68](PREGATE-WORDING-ERRORS-HIDDEN-68.md): The pregate's public wording step refused a gate with four test errors and printed no error text; the same tests passed on a rerun

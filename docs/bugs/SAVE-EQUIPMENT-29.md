@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), in v0.0.32 (date not recorded) |
-| Last checked | 6 October 2026, in v0.0.29-dev4, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.29-dev4 (43 releases); the last look: first noticed, 6 October 2026. |
+| Status | Open, since 6 October 2026, in v0.0.29-dev4 |
+| Last checked | 9 December 2026, in v0.0.72, a test, the fault not seen (time not recorded) |
+| Status reason | Fixed in source in v0.0.73-dev2 (841f1f31, after v0.0.73-dev1), 9 December 2026; not in a release yet. |
 | Filed | By the developer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
 | Where | quicksave/quickload equipment state (AWS3 saves) |
@@ -26,10 +26,19 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed by a test | a test session | v0.0.72 (the release image, build 9a69029) | 2026-12-09 | tests/sessions/held_light_save.txt on FS-UAE at 32 MB Fast, warp off, map seyda: five cases (the glass lantern in first and third person, the torch in first and third person with the hands raised, the torch with the hands down), each read before a quick save and after the quick load | after every quick load the same light is in the left hand (aw_inventory worn), the hands state and the lit flag are as before (hands state 2 torch 1 with the hands raised; hands state 0 torch 0 with them down, the light held as before), the view is the same, the held-light grip is the same to 0.1 unit, and the stills before and after match; the quick load did not put the hands or the light away |
+| fixed in source | a gated commit | v0.0.73-dev2 (841f1f31, after v0.0.73-dev1) | 2026-12-09 | gate 17321 | Not reproduced in v0.0.72: the save session keeps the held lantern or torch, its lit state and the hands' state through quickload in five cases; the session is now its test |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-06: reported in v0.0.29-dev4
 - 2026-10-06: SAVE-EQUIPMENT-29: quickload returns with hands and torch put away: Category/status: Save/load state / Open observation, 6 October 2026.
+- 2026-12-09: confirmed by a test: a test session, v0.0.72 (the release image, build 9a69029); tests/sessions/held_light_save.txt on FS-UAE at 32 MB Fast, warp off, map seyda: five cases (the glass lantern in first and third person, the torch in first and third person with the hands raised, the torch with the hands down), each read before a quick save and after the quick load: after every quick load the same light is in the left hand (aw_inventory worn), the hands state and the lit flag are as before (hands state 2 torch 1 with the hands raised; hands state 0 torch 0 with them down, the light held as before) ...
+- 2026-12-09: fixed in source: a gated commit, v0.0.73-dev2 (841f1f31, after v0.0.73-dev1); gate 17321: Not reproduced in v0.0.72: the save session keeps the held lantern or torch, its lit state and the hands' state through quickload in five cases; the session is now its test
 
 <!-- END GENERATED TIMELINE -->
 
@@ -49,6 +58,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ALCHEMY-MISSING-61](ALCHEMY-MISSING-61.md): Alchemy is missing: no alchemy window, potions cannot be drunk and ingredients cannot be eaten
 - [ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70](ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70.md): A vampire's Sun Damage never hurts, Corprus never worsens, and the abilities in a character's own spell list in the game data do not change its attributes and skills
 - [ARENA-MERGE-54](ARENA-MERGE-54.md): Requested: one arena mode: the main game's arena minigame and the combat playground merged, with NPC against NPC fights to watch
+- [ARMOUR-PIECE-NO-WEAR-73](ARMOUR-PIECE-NO-WEAR-73.md): Worn armour pieces other than the shield never lose condition when the wearer is struck
 - [ATTACK-TYPE-ANIMS-62](ATTACK-TYPE-ANIMS-62.md): With a sword and best attack off, slash, chop and thrust play the same attack animation
 - [AW-20260928-10](AW-20260928-10.md): Interior door animation and sound missing
 - [AW-20260928-12](AW-20260928-12.md): Downstairs interior doors cannot open
