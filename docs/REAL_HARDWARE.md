@@ -1,6 +1,6 @@
 # Running AmiWind on real Amiga hardware
 
-_Last updated with AmiWind v0.0.66-dev8 (15 November 2026)._
+_Last updated with AmiWind v0.0.73 (10 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -31,6 +31,18 @@ _Last updated with AmiWind v0.0.66-dev8 (15 November 2026)._
 
 <!-- contents end -->
 
+> **Where AmiWind stands on speed.** AmiWind currently targets a 68040 with FPU run with a JIT: the setup of the
+> development emulators, of a Raspberry Pi 4B running Amiberry, and of PiStorm-class accelerators. On a Raspberry Pi 4B
+> with Amiberry it plays at about 10 to 50 frames a second depending on the scene (AmiWind v0.0.56-dev1, 29 October
+> 2026). Open places and plain walls are fast; the heaviest places, such as the prison ship's hold, Seyda Neen and the
+> Dwemer ruins, still dip. Making them cheaper is the current engine work
+> ([roadmap](ROADMAP.md#the-road-to-a-feature-complete-game),
+> [PRISON-SHIP-RENDER-COST-56](bugs/PRISON-SHIP-RENDER-COST-56.md)); an RTG display path may follow later
+> ([Warp3D research](ROADMAP.md#research-hardware-3d-through-warp3d-v0050-study-24-october-2026)). No run on a
+> PiStorm itself has been reported. The real-Amiga figures below (classic 68060 boards at 80 to 100 MHz, under 1 frame
+> a second, earlier builds from October 2026) are the floor check that the game starts, loads the world and fits in
+> memory. They are not the target.
+
 AmiWind is developed in emulators (FS-UAE: A1200, AGA, 68040 with FPU, 2 MiB Chip and 32 MiB Fast RAM,
 JIT; 16 MiB before 21 October 2026, 128 MiB until 23 October 2026). The first figure from a real Amiga came from a tester in October 2026: an earlier build on an A4000 with a
 68060 at 100 MHz ran at about 0.2 frames per second, about 0.1 above the same tester's emulator runs. The second,
@@ -38,7 +50,8 @@ on 23 October 2026, came from another tester who built the game from the public 
 desktop PC and a night) and ran it on an **A3000 with a 68060 at 80 MHz through RTG**, with RTG changes the tester
 made to their own build (the shipped build has not been run on RTG yet): the menus were quick and the music played,
 and a short timedemo with settings the tester also changed gave about 0.6 to 0.7 frames per second; a clean retest is
-planned. Neither is playable yet; making the frame cheaper is the main engine work now ([AmiWind on the 68060](68060.md)). An
+planned. Both figures are from earlier builds and from the floor-check class of machine; at those rates neither is
+playable, and making the frame cheaper is the main engine work now ([AmiWind on the 68060](68060.md)). An
 RTG screen does not draw the 3D for the CPU: the drawing stays on the 68k either way. Handing it to a 3D graphics card
 through Warp3D is a research item ([roadmap](ROADMAP.md#research-hardware-3d-through-warp3d-v0050-study-24-october-2026)). More real
 measurements, with the details listed under [what to send back](#what-to-send-back), are what turn emulator figures

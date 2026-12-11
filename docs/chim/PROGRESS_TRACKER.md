@@ -1,6 +1,6 @@
 # CHIM Progress Tracker
 
-_Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
+_Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -46,7 +46,7 @@ _Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
 
 <!-- BEGIN GENERATED CURRENT STATE: from docs/chim/progress-state.json and docs/mwscript-features.json; run python3 tools/cell_progress_state.py render -->
 
-_Counted from the tracker data generated 2026-12-09: newest ingested build **v0.0.73-dev1 (7a8e8c4d)**, built 2026-12-06. Every number below is read from that data and from the MWScript tracker when this block is rendered; none is typed by hand._
+_Counted from the tracker data generated 2026-12-10: newest ingested build **v0.0.73-dev2 (6cd8f28b)**, built 2026-12-06. Every number below is read from that data and from the MWScript tracker when this block is rendered; none is typed by hand._
 
 ### Ready, per land
 
@@ -94,7 +94,7 @@ Rooms that are in the game as room maps of our own, not as CHIM rooms: Imperial 
 
 ### Scripting
 
-Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 10 December 2026 for AmiWind v0.0.73-dev2 with the builder's own compiler: 1,073 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 7 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
+Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 11 December 2026 for AmiWind v0.0.73-dev3 with the builder's own compiler: 1,073 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 7 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
 
 | State | Scripts |
 | :-- | --: |
@@ -121,6 +121,7 @@ Cells on CHIM (land + sea) in each ingested build since v0.0.49, from the tracke
 
 | Build | Built | Vvardenfell | Solstheim | Mournhold | All cells on CHIM |
 | :-- | --: | --: | --: | --: | --: |
+| v0.0.73-dev2 (6cd8f28b) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.73-dev1 (7a8e8c4d) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.72 (9a690290) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.72-dev9 (31b8eb48) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |

@@ -2,10 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.72-dev1 at 2026-12-03 22:52 +0200: Filings still queue for minutes behind each other while every filing re-renders all register pages.
 - Reported with v0.0.72-dev7 at 2026-12-06 17:16 +0200: Several intake calls that queued behind single register writes were refused after waiting fifteen minutes, with nothing written, and had to be run again.
+- Reported with v0.0.73-dev3 at 2026-12-11 02:02 +0200: Under load, many filings wait their turn on the register; a form the register refuses is only refused after its wait, and the waiting filings are not served in the order they arrived.
+- Reported with v0.0.73-dev3 at 2026-12-11 03:16 +0200: Register writes queue for over an hour when the register working copy holds about a thousand uncommitted files: each write runs a full status check and a full page render over the mounted copy, and waiting writes are refused after their time limit.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,8 +16,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 27 November 2026, in v0.0.69-dev5 |
-| Last checked | 6 December 2026 15:16 UTC, in v0.0.72-dev7, a report |
-| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev7. |
+| Last checked | 11 December 2026 01:16 UTC, in v0.0.73-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev3. |
 | Filed | By the developer, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | the tracker intake and tools/bug_register.py (the register lock and its check) |
@@ -47,19 +49,23 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-27 | v0.0.69-dev5 | noticed | source | - | - | - | developer | - |
 | 2026-12-03 22:52 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Filings still queue for minutes behind each other while every filing re-renders all register pages. |
 | 2026-12-06 17:16 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Several intake calls that queued behind single register writes were refused after waiting fifteen minutes, with nothing written, and had to be run again. |
+| 2026-12-11 02:02 +0200 | v0.0.73-dev3 | seen again | - | - | - | - | developer | Under load, many filings wait their turn on the register; a form the register refuses is only refused after its wait, and the waiting filings are not served in the order they arrived. |
+| 2026-12-11 03:16 +0200 | v0.0.73-dev3 | seen again | - | - | - | - | audit | Register writes queue for over an hour when the register working copy holds about a thousand uncommitted files: each write runs a full status check and a full page render over the mounted copy, and waiting writes are refused after their ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-27: reported in v0.0.69-dev5
 - 2026-12-03 22:52 +0200: seen again in v0.0.72-dev1: Filings still queue for minutes behind each other while every filing re-renders all register pages.
 - 2026-12-06 17:16 +0200: seen again in v0.0.72-dev7: Several intake calls that queued behind single register writes were refused after waiting fifteen minutes, with nothing written, and had to be run again.
+- 2026-12-11 02:02 +0200: seen again in v0.0.73-dev3: Under load, many filings wait their turn on the register; a form the register refuses is only refused after its wait, and the waiting filings are not served in the order they arrived.
+- 2026-12-11 03:16 +0200: seen again in v0.0.73-dev3: Register writes queue for over an hour when the register working copy holds about a thousand uncommitted files: each write runs a full status check and a full page render over the mounted copy, and waiting writes are refused after their ...
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -156,6 +162,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [PROGRESS-SNAPSHOT-TAKES-RAW-RUN-DATA-68](PROGRESS-SNAPSHOT-TAKES-RAW-RUN-DATA-68.md): The public progress snapshot accepts a build's raw tracker data without readiness counts and writes rooms 0 of 0 and no build history
 - [PUBLIC-REFERENCE-SCREENSHOT-40](PUBLIC-REFERENCE-SCREENSHOT-40.md): Original-game reference screenshot included in the public source list
 - [README-STATUS-STALE-SCATTERED-68](README-STATUS-STALE-SCATTERED-68.md): The main page's status section is stuck at the previous release and several of its claims no longer match the bug tracker
+- [RECALL-BACKUP-BLOCKS-SCAN-73](RECALL-BACKUP-BLOCKS-SCAN-73.md): The private search index stops scanning for about half an hour while its 12-hourly backup is compressed
 - [RECALL-INDEX-REDACTS-PROSE-70](RECALL-INDEX-REDACTS-PROSE-70.md): The project's search index blanked ordinary words that followed words such as secret, token or password
 - [RECALL-QUERY-CRASH-COPIES-COUNT-72](RECALL-QUERY-CRASH-COPIES-COUNT-72.md): A query of the project's search index stopped once with an error while counting the copies of a hit; the same query answered when it was repeated
 - [REGISTER-ADD-NO-RELEASE-ROW-48](REGISTER-ADD-NO-RELEASE-ROW-48.md): bug_register.py add does not list a new report page in tools/release-files.json or write its contents list: the v0.0.48 final gate failed on both
@@ -189,6 +196,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [STUCK-WATCH-NIGHT-BY-HOUR-ONLY-68](STUCK-WATCH-NIGHT-BY-HOUR-ONLY-68.md): The stall watcher judged night only by the clock, so an alert the session had not yet acknowledged still reached the maintainer after night mode was switched on in the evening
 - [TEST-CHIMPORT-POOL-COPY-MODE-48](TEST-CHIMPORT-POOL-COPY-MODE-48.md): test_chimport_pool's copy-mode reuse test fails in the gate container: the units are computed again
 - TEST-TOOLKIT-LINE-TIED-VERSION-49 (no report page): The Toolkit fold test tied the Toolkit line (Last updated with AmiWind vX) to VERSION: the v0.0.50-dev1 bump failed gate 3840 although the Toolkit had not changed
+- [TICKET-RECEIPT-REPEATS-WORKER-TICKET-73](TICKET-RECEIPT-REPEATS-WORKER-TICKET-73.md): The internal ticket receipt kept listing one helper's filing again at every later step
 - [TODO-CHECK-SCRATCH-COPY-69](TODO-CHECK-SCRATCH-COPY-69.md): The work-list check kept the checked copy of a test list under the name of a real list, so a later check of a real list with that name would report items as lost
 - [TODO-SHIPPED-COUNTS-REVERTED-MERGE-72](TODO-SHIPPED-COUNTS-REVERTED-MERGE-72.md): The tracker step of a delivery marks an item shipped when its merge is in the range even though the merge was reverted
 - [TODO-STARTED-EMPTY-BLOCKS-START-72](TODO-STARTED-EMPTY-BLOCKS-START-72.md): Setting a work item in progress is refused when the item carries an empty start time
@@ -207,6 +215,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TOOLKIT-MONITOR-BLIND-PHASES-36](TOOLKIT-MONITOR-BLIND-PHASES-36.md): The Toolkit Monitor shows nothing during silent build phases: no activity, no phases, no time since the last log line
 - TOOLKIT-MONITOR-FOLLOW-NOT-DEFAULT-49 (no report page): The Toolkit Monitor did not follow the newest running build on a load or a reload: follow latest started off and the page link pinned the old run
 - TOOLKIT-MONITOR-NO-MEMORY-55 (no report page): Requested: the Toolkit build monitor shows the build's memory: RAM used and available, a memory curve beside the cores, the peak
+- [TOOLKIT-OWN-VERSION-NO-GIT-UNCHECKED-73](TOOLKIT-OWN-VERSION-NO-GIT-UNCHECKED-73.md): In a source tree without git history the checks do not judge the Toolkit's own version: a Toolkit change that left its own version at the previous release's passes the test suite
 - [TOOLKIT-PAINT-SEA-CELLS-48](TOOLKIT-PAINT-SEA-CELLS-48.md): Paint and the rectangle select on the World map skip sea cells, so their properties cannot be copied
 - [TOOLKIT-PROGRESS-FILE-REFETCHED-64](TOOLKIT-PROGRESS-FILE-REFETCHED-64.md): The World Map fetches and parses the whole 109 MB tracker file every 10 seconds
 - TOOLKIT-RELOAD-WORLD-55 (no report page): A reload of the Toolkit always opened the World tab instead of the tab that was open

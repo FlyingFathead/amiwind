@@ -132,6 +132,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-TP-WHILE-DEAD-NO-MAP-71](DBG-TP-WHILE-DEAD-NO-MAP-71.md): A debug teleport typed while the player is dead is refused with a message that no map holds the place, for places the image holds
 - DEBUG-ALIASES-29 (no report page): Discoverable video-player aliases and disk-backed help
 - [DEBUG-GOD-LOCKED-DOORS-51](DEBUG-GOD-LOCKED-DOORS-51.md): Requested: in god mode a locked door opens, with a framed notice God mode used to enter a locked door
+- [DEBUG-KILL-DEATH-LATE-TO-RECORD-73](DEBUG-KILL-DEATH-LATE-TO-RECORD-73.md): The debug kill of someone not fighting leaves their death unrecorded for scripts until a script reads that actor
 - [DEBUG-POSE-AFTER-RELOAD-52](DEBUG-POSE-AFTER-RELOAD-52.md): After a map reload a scripted check cannot return to the same view: aw_view does not take and dbg tp seyda lands on a different spot each time
 - [DEBUG-TP-CHIM-33](DEBUG-TP-CHIM-33.md): dbg tp to original coordinates fails in a CHIM town on a pure-CHIM disk, and its help offers towns the disk does not have
 - [DEBUG-TP-MINIWIND-36](DEBUG-TP-MINIWIND-36.md): dbg tp X Y does nothing in a MiniWind build: the coordinate teleport needs the open-world region table, which a MiniWind image leaves out

@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 28 November 2026, in v0.0.70-dev1 |
-| Last checked | 28 November 2026, in v0.0.70-dev1, a report (time not recorded) |
+| Last checked | 11 December 2026, in v0.0.73-dev2, in play, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.70-dev2 (c08e01c5, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c), 29 November 2026; not confirmed in play yet. |
 | Filed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev2 |
 | Closed | Not closed |
@@ -37,6 +37,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev2 (9ac6de0a) | 2026-11-28 | gate 14003 | The merchant's Repair list and the repair tools' list show a worn weapon or armour piece of a kind carried twice or more as its own row and mend that copy |
 | shipped | a development build | v0.0.70-dev2 (c08e01c5, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c) | 2026-11-29 | the fix commit 9ac6de0a is an ancestor of the delivered v0.0.70-dev2 head c08e01c5 (git merge-base --is-ancestor) and not of the v0.0.70-dev1 head e4940a47 | the merchant's and the repair tools' lists show and mend the worn copy in the delivered v0.0.70-dev2 build; it stays open until a play check shows it |
+| confirmed in play | a session | v0.0.73-dev2 image with the v0.0.73-repair engine (9954b58ea, gate 17543) | 2026-12-11 | a scripted play session in the emulator at 32 MB of Fast RAM, 2026-12-11: a 60 s fight in Seyda Neen, the item information, the repair window used by keys and quick clicks, the console log and the recorded audio | a worn Iron Cuirass at 1000/2000 and a carried one at 1800/2000 are two rows of the repair window, each mended apart; and the repair tools: a hammer used from the inventory opens the window, 14 tries by the original rule (chance 37.5 from Armorer 20, Strength 60, Luck 40), 6 repaired and 8 failed with both messages and sounds, a used-up hammer gives way to the next copy |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -44,6 +45,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-28: fixed in source: a gated commit, v0.0.70-dev2 (9ac6de0a); gate 14003: The merchant's Repair list and the repair tools' list show a worn weapon or armour piece of a kind carried twice or more as its own row and mend that copy
 - 2026-11-29: shipped: a development build, v0.0.70-dev2 (c08e01c5, build 2026_11_29_v0.0.70-dev2_full-v0.0.70-dev2_c08e01c); the fix commit 9ac6de0a is an ancestor of the delivered v0.0.70-dev2 head c08e01c5 (git merge-base --is-ancestor) and not of the v0.0.70-dev1 head e4940a47: the merchant's and the repair tools' lists show and mend the worn copy in the delivered v0.0.70-dev2 build; it stays open until a play check shows it
 - 2026-12-09: v0.0.73-dev1: The repair rule and its references, compared on 9 December 2026.
+- 2026-12-11: confirmed in play: a session, v0.0.73-dev2 image with the v0.0.73-repair engine (9954b58ea, gate 17543); a scripted play session in the emulator at 32 MB of Fast RAM, 2026-12-11: a 60 s fight in Seyda Neen, the item information, the repair window used by keys and quick clicks, the console log and the recorded audio: a worn Iron Cuirass at 1000/2000 and a carried one at 1800/2000 are two rows of the repair window, each mended apart; and the repair tools: a hammer used from the inventory opens the window, 14 tries by the original rule (chance 37.5 from ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -60,6 +62,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ACTOR-STATS-FAR-FALLBACK-61](ACTOR-STATS-FAR-FALLBACK-61.md): A being outside the loaded areas still reads its stats from the island-wide actor table
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats
 - ACTORS-TOWN-ROOM-RETURN-59 (no report page): A town resident killed before entering a room is alive again on the way back out
+- [ADDSOULGEM-FIRST-GEM-73](ADDSOULGEM-FIRST-GEM-73.md): The first AddSoulGem of a game adds the soul but no gem to the inventory
 - [ALCHEMY-MISSING-61](ALCHEMY-MISSING-61.md): Alchemy is missing: no alchemy window, potions cannot be drunk and ingredients cannot be eaten
 - [ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70](ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70.md): A vampire's Sun Damage never hurts, Corprus never worsens, and the abilities in a character's own spell list in the game data do not change its attributes and skills
 - [ARENA-MERGE-54](ARENA-MERGE-54.md): Requested: one arena mode: the main game's arena minigame and the combat playground merged, with NPC against NPC fights to watch
@@ -178,6 +181,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DROP-STACK-ONE-ROW-PER-UNIT-59](DROP-STACK-ONE-ROW-PER-UNIT-59.md): Dropping a stack drops one piece per key press, each its own ground item, so the map's ground item limit (32) fills with single coins
 - [DROPPED-LIGHT-NO-EFFECTS-61](DROPPED-LIGHT-NO-EFFECTS-61.md): A carriable light that is dropped shows no flame and gives no light where it lies
 - [DRUM-WAIT-UNSTUCK-REPEATED-72](DRUM-WAIT-UNSTUCK-REPEATED-72.md): In Akulakhan's Chamber the player standing inside the exit drum is moved out of a solid twelve times in about 17 seconds as its inner doors turn back
+- [EFFECT-FIXED-FLAGS-MISSING-73](EFFECT-FIXED-FLAGS-MISSING-73.md): Spellmaking and Enchanting offer every range for every effect and show magnitude or duration on effects that have none
 - [ENCUMBRANCE-INCOMPLETE-61](ENCUMBRANCE-INCOMPLETE-61.md): Carry weight is only half there: no burden shown, no message over the limit, Burden and Feather do nothing, and the kinds of item are capped
 - [ENDGAME-CHAMBER-COLLAPSE-63](ENDGAME-CHAMBER-COLLAPSE-63.md): The ending in the Heart Chamber cannot play: the heart cannot play its death animation and the chamber's collapse is not animated
 - [ENEMY-HEALTH-BAR-62](ENEMY-HEALTH-BAR-62.md): In a fight with a cliff racer the HUD shows no enemy health bar
@@ -298,6 +302,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [NEWGAME-OPENING-UNRESTRICTED-64](NEWGAME-OPENING-UNRESTRICTED-64.md): After New Game the opening runs as a free game: the dock guard stays idle on the pier, the race menu never opens, the pier and the census office hold nothing
 - [NEWGAME-STATE-RESET-62](NEWGAME-STATE-RESET-62.md): A New Game started from the menu after playing leaves the fireplace of the Census and Excise Office unlit
 - [NIGHT-EYE-DETECT-NO-EFFECT-71](NIGHT-EYE-DETECT-NO-EFFECT-71.md): Night Eye and the Detect effects have no effect: the view does not brighten and the map shows nothing detected, also for the werewolf's own vision
+- [NPC-GEAR-CONDITION-NOT-KEPT-73](NPC-GEAR-CONDITION-NOT-KEPT-73.md): Other characters' worn armour pieces never lose condition when struck, and their weapon and shield are back at full condition every time they are loaded for a fight
 - [OBJECT-ENABLE-NOT-DRAWN-65](OBJECT-ENABLE-NOT-DRAWN-65.md): Objects switched back on by a script stay invisible: the release papers in the census office can be read but are not drawn on the table
 - [ONPCEQUIP-NOT-RESET-OFF-SLOT-70](ONPCEQUIP-NOT-RESET-OFF-SLOT-70.md): A worn item's script still reads it as worn after another item takes its slot or it is dropped: only the Unequip action told it
 - [ONPCHITME-PEACEFUL-ACTOR-FIGHTS-BACK-68](ONPCHITME-PEACEFUL-ACTOR-FIGHTS-BACK-68.md): An actor whose script answers the player's blow and whose Fight is 0 fights back when struck, where the original leaves the answer to the script
@@ -432,5 +437,9 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WEREWOLF-TRANSFORM-RULES-PARTIAL-68](WEREWOLF-TRANSFORM-RULES-PARTIAL-68.md): Turning into a werewolf changes only the stats and takes the gear off: health, the readied spell, temporary effects, the closed windows and the witnesses of the change are not carried
 - [WORLD-BUTTONS-62](WORLD-BUTTONS-62.md): Buttons and levers that should act do nothing, for example the Ghostgate gate buttons on both sides
 - [WORLD-OBJECT-STATE-NOT-SAVED-59](WORLD-OBJECT-STATE-NOT-SAVED-59.md): World objects taken or moved are not remembered: they come back when the cell or room reloads, and saves do not keep them
+
+Related bugs in other categories:
+
+- [INVENTORY-WORN-COPY-SHARES-ROW-73](INVENTORY-WORN-COPY-SHARES-ROW-73.md): A worn piece and a carried copy of the same kind share one inventory row, and its information shows the carried copy's condition, so the worn piece's wear is not visible there
 
 <!-- END GENERATED CATEGORY -->

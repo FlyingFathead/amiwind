@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.73-dev2._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.73-dev3._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -263,7 +263,8 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | --- | --- | --- |
 | `dbg dialrows` | - | (no argument) the open conversation's visible topic rows: each row's screen rectangle (x y width height) and label, the list's layout generation, and what is lit under the pointer (a topic row, a link or a choice; over or pressed), for a scripted click |
 | `dbg input trace` | `dbg inputtrace` | on/off true/false 1/0 (alias; default off) |
-| `dbg pointer` | - | move DX DY / to X Y / down / up / where: moves the open window's pointer and presses or releases the left button through the mouse's own input path, as a real mouse does; each step prints a Pointer line, and in a conversation what is lit under the pointer (for scripted play tests) |
+| `dbg invrows` | - | (no argument) the open inventory's item rows for a scripted click: layout generation, category, sort, count, top, selection; each visible row's screen rectangle (x y w h), count, worn mark, record id and name; the row lit under the pointer (over, pressed or none and why); the last sound the window asked for (its id, played or not) |
+| `dbg pointer` | - | move DX DY / to X Y / down / up / where: moves the open window's pointer and presses or releases the left button through the mouse's own input path, as a real mouse does; each step prints a Pointer line, and in a conversation or the inventory what is lit under the pointer (for scripted play tests) |
 | `dbg sensitivity` | - | [0.1..20, one decimal; no argument prints it] mouse sensitivity, Quake's sensitivity setting (saved; default 3, unchanged; also Options > Controls > Mouse sensitivity, 0.5..10 in steps of 0.5) |
 
 ## Diagnostics
@@ -279,6 +280,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg creaturebox` | - | [on/off, true/false or 1/0; no argument toggles] creatures are aimed at and struck in the box of their own model (on in a default build; off: the person box for every actor); aw_aim actor prints the box and the melee contact height (not saved) |
 | `dbg dimensions` | - | - |
 | `dbg ent` | - | print and pin the current crosshair target; raw entity, source id/ref when retained, model and position. Snapshot, not live; merged scenery may have no source identity. |
+| `dbg events` | - | [on [KIND ...] / off / status; no argument: status] the game's changes as console lines with record ids (Event: Journal updated (id: QUEST, index N) and the like); KIND: journal, quest, topic, item, bounty, faction, spell, global (a script's set), death; none named: all. Off by default, not saved; the lines never change the game |
 | `dbg eyeheight` | - | [offset above player origin] |
 | `dbg fps` | - | on/off |
 | `dbg fpu` | - | (CPU and FPU support library status: 68040.library/68060.library resident or none) |

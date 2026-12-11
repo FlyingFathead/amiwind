@@ -42,4 +42,13 @@ int AW_StandingCrimeLast(void);                  /* the last paid crime's number
  * Import 1 or 0 for a bad block (then the standing is empty). */
 int AW_StandingExport(unsigned char *out,int capacity);
 int AW_StandingImport(const unsigned char *data,int bytes);
+/* DBG-GAME-EVENT-LINES-73 (aw_events.h): a setter above changed WHAT from BEFORE to AFTER (FACTION the faction's id as
+ * first given, NULL for the bounty and the reputation; the expelled mark 0 or 1, a rank -1 for not a member); NULL
+ * while dbg events is off (the native tests). Reset and Import (a new game, a load) change it without a line. */
+#define AW_STANDING_BOUNTY 0
+#define AW_STANDING_REPUTATION 1
+#define AW_STANDING_RANK 2
+#define AW_STANDING_EXPELLED 3
+#define AW_STANDING_FACTION_REPUTATION 4
+extern void (*aw_standing_changed)(int what,const char *faction,int before,int after);
 #endif

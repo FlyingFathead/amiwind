@@ -1,6 +1,6 @@
 # Architecture
 
-_Last updated with AmiWind v0.0.68 (24 November 2026)._
+_Last updated with AmiWind v0.0.73 (10 December 2026)._
 
 How AmiWind is put together today: a host-side builder that converts your own Morrowind files, and the CHIM Engine
 (the AmiQuake engine with a world streamer added) that runs the result on an Amiga. Each claim below points at the
@@ -124,9 +124,15 @@ the game logic are incomplete; the order of work is in the [roadmap](ROADMAP.md)
 
 ## Speed
 
-Speed on the target is not proven. Emulator figures are relative; the one real-hardware figure so far, from a tester
-in October 2026, is about 0.2 frames per second on an A4000 with a 68060 at 100 MHz with an earlier build
-([real hardware](REAL_HARDWARE.md), [68060 notes](68060.md)). Compact storage is not proof of fast rendering.
+AmiWind currently targets a 68040 with FPU run with a JIT: the setup of the development emulators, of a Raspberry Pi
+4B running Amiberry, and of PiStorm-class accelerators. On a Raspberry Pi 4B with Amiberry it plays at about 10 to 50
+frames a second depending on the scene (AmiWind v0.0.56-dev1, 29 October 2026). The heaviest places still dip.
+Making them cheaper is the current engine work ([roadmap](ROADMAP.md#the-road-to-a-feature-complete-game),
+[PRISON-SHIP-RENDER-COST-56](bugs/PRISON-SHIP-RENDER-COST-56.md)); an RTG display path may follow later. No run on a
+PiStorm itself has been reported. Emulator figures are relative. The real-Amiga figures from October 2026 (about 0.2
+frames per second on an A4000 with a 68060 at 100 MHz with an earlier build) are the floor check that the game starts,
+loads the world and fits in memory, not the target ([real hardware](REAL_HARDWARE.md), [68060 notes](68060.md)).
+Compact storage is not proof of fast rendering.
 
 ## Reference
 

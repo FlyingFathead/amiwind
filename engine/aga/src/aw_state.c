@@ -303,9 +303,10 @@ static void row_value(aw_items_t *t,aw_item_row_t *r,int32_t value)
     r->value=value;
     if(t->burden<0)t->burden=0;
 }
+void (*aw_item_count_changed)(const char *id,int32_t before,int32_t after);   /* aw_state.h, DBG-GAME-EVENT-LINES-73 */
 static int item_set(aw_state_t *s,const char *name,int32_t value)
 {
-    aw_items_t *t=&s->items;uint32_t hash=item_hash(name);int i=item_find(s,name,hash);aw_item_row_t *r;
+    aw_items_t *t=&s->items;uint32_t hash=item_hash(name);int i=item_find(s,name,hash);aw_item_row_t *r;int32_t before;
     if(value<0)return 0;
     value=AW_GoldCap(name,value);   /* DBG-GIVE-MONEY-62 */
     if(i<0){
@@ -318,7 +319,9 @@ static int item_set(aw_state_t *s,const char *name,int32_t value)
         memset(r,0,sizeof(*r));r->hash=hash;r->name=names_add(t,name);
         if(i==t->count)t->count++;
     }else r=&t->block[i/AW_ITEM_BLOCK][i%AW_ITEM_BLOCK];
+    before=r->value;
     row_value(t,r,value);
+    if(before!=value && s==&aw_state && aw_item_count_changed)aw_item_count_changed(name,before,value);   /* dbg events */
     return 1;
 }
 void AW_StateReset(void){AW_ItemsFree(&aw_state);memset(&aw_state,0,sizeof(aw_state));}

@@ -80,6 +80,55 @@ int AW_InventoryArmourSlot(int type){
         AW_SLOT_BOOTS,AW_SLOT_LGAUNTLET,AW_SLOT_RGAUNTLET,AW_SLOT_LEFT,AW_SLOT_LGAUNTLET,AW_SLOT_RGAUNTLET};
     return type>=0 && type<11?slot[type]:-1;
 }
+/* SOUND PARITY (DBG-WINDOW-TARGETS-73, v0.0.73): IT's up (UP 1) or down (UP 0) sound, the SOUN record id OpenMW 0.51
+ * names for it (read, not copied): a weapon's by its type (mwclass/weapon.cpp 123-135, getWeaponType()->mSoundIdUp and
+ * mSoundIdDown; the names mwworld/store.cpp 896-922 with components/esm3/loadweap.hpp 129-130, " Up" / " Down"; the
+ * catalogue's weapon is the type + 1), an armour piece's by its class (armor.cpp 193-220 with getEquipmentSkill 140-184;
+ * the catalogue's shield_class, tools/prepare_inventory.py: 0 light, 1 medium, 2 heavy), clothing a ring's (type 8) or
+ * the clothes' (clothing.cpp 118-140), a misc item the gold's for the five coin ids (misc.cpp 37-42, 109-126) else Item
+ * Misc, a light Item Misc (light.cpp 130-140), the apparatus, lockpick, probe and repair tool their own (apparatus.cpp
+ * 68-78, lockpick.cpp 80-90, probe.cpp 79-89, repair.cpp 69-79), books, potions and ingredients theirs (book.cpp 78-88,
+ * potion.cpp 70-80, ingredient.cpp 83-93). Every id is a Morrowind.esm SOUN record (its file in Fx\item). NULL when the row
+ * says too little (a weapon row without its type). Pure. */
+enum {IS_SHORTBLADE,IS_LONGBLADE,IS_BLUNT,IS_SPEAR,IS_BOW,IS_CROSSBOW,IS_AMMO,IS_ARMOR_LIGHT,IS_ARMOR_MEDIUM,
+      IS_ARMOR_HEAVY,IS_CLOTHES,IS_RING,IS_GOLD,IS_MISC,IS_BOOK,IS_POTION,IS_INGREDIENT,IS_APPARATUS,IS_LOCKPICK,
+      IS_PROBE,IS_REPAIR,IS_KINDS};
+static const char *const item_sounds[IS_KINDS][2]={
+    {"Item Weapon Shortblade Down","Item Weapon Shortblade Up"},{"Item Weapon Longblade Down","Item Weapon Longblade Up"},
+    {"Item Weapon Blunt Down","Item Weapon Blunt Up"},{"Item Weapon Spear Down","Item Weapon Spear Up"},
+    {"Item Weapon Bow Down","Item Weapon Bow Up"},{"Item Weapon Crossbow Down","Item Weapon Crossbow Up"},
+    {"Item Ammo Down","Item Ammo Up"},{"Item Armor Light Down","Item Armor Light Up"},
+    {"Item Armor Medium Down","Item Armor Medium Up"},{"Item Armor Heavy Down","Item Armor Heavy Up"},
+    {"Item Clothes Down","Item Clothes Up"},{"Item Ring Down","Item Ring Up"},{"Item Gold Down","Item Gold Up"},
+    {"Item Misc Down","Item Misc Up"},{"Item Book Down","Item Book Up"},{"Item Potion Down","Item Potion Up"},
+    {"Item Ingredient Down","Item Ingredient Up"},{"Item Apparatus Down","Item Apparatus Up"},
+    {"Item Lockpick Down","Item Lockpick Up"},{"Item Probe Down","Item Probe Up"},{"Item Repair Down","Item Repair Up"}};
+const char *AW_InventoryItemSound(const aw_inventory_item_t *it,int up){
+    /* the original weapon types 0..13 (short blade, long blade one and two hands, blunt one hand, two close, two wide,
+     * spear, axe one and two hands, bow, crossbow, thrown, arrow, bolt) */
+    static const signed char weapon[14]={IS_SHORTBLADE,IS_LONGBLADE,IS_LONGBLADE,IS_BLUNT,IS_BLUNT,IS_BLUNT,IS_SPEAR,
+        IS_BLUNT,IS_BLUNT,IS_BOW,IS_CROSSBOW,IS_BLUNT,IS_AMMO,IS_AMMO};
+    static const char *const gold[5]={"gold_001","gold_005","gold_010","gold_025","gold_100"};
+    int kind=-1,i;
+    if(!it)return NULL;
+    switch(it->category){
+    case AW_INV_WEAPON:if(it->weapon>=1 && it->weapon<=14)kind=weapon[it->weapon-1];break;
+    case AW_INV_ARMOUR:if(it->shield_class>=0 && it->shield_class<=2)kind=IS_ARMOR_LIGHT+it->shield_class;break;
+    case AW_INV_CLOTHING:kind=it->subtype==8?IS_RING:IS_CLOTHES;break;
+    case AW_INV_POTION:kind=IS_POTION;break;
+    case AW_INV_INGREDIENT:kind=IS_INGREDIENT;break;
+    case AW_INV_BOOK:kind=IS_BOOK;break;
+    case AW_INV_MISC:
+        if(it->tool_kind==AW_TOOL_PICK)kind=IS_LOCKPICK;
+        else if(it->tool_kind==AW_TOOL_PROBE)kind=IS_PROBE;
+        else if(it->tool_kind==AW_TOOL_REPAIR)kind=IS_REPAIR;
+        else if(it->alchemy_kind==AW_ALCHEMY_APPARATUS)kind=IS_APPARATUS;
+        else{kind=IS_MISC;for(i=0;i<5;i++)if(!AW_InventoryCompare(it->id,gold[i]))kind=IS_GOLD;}
+        break;
+    default:break;
+    }
+    return kind<0?NULL:item_sounds[kind][up?1:0];
+}
 /* The slot a new item clears (OpenMW mwclass/weapon.cpp and armor.cpp canBeEquipped with mwworld/actionequip.cpp):
  * a two-handed weapon takes the shield off the left hand; a shield takes a two-handed weapon out of the right hand.
  * RIGHT and LEFT: what those hands hold (NULL empty). -1 when nothing has to go. */

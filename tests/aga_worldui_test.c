@@ -42,8 +42,10 @@ char *Cmd_Argv(int i){return i>=0 && i<test_argc && i<3?test_argv[i]:"";}
 const char *AW_RegionNameAt(const float *p){region_calls++;return region_override?region_override:p[0]<0?"West test region":"East test region";}
 int AW_MapTeleport(const float *p){int i;for(i=0;i<3;i++)destination[i]=p[i];if(!jump_available)return 0;jumps++;return 1;}
 static void (*map_debug_command)(void),(*map_type_command)(void);
+static void (*inv_rows_command)(void);   /* DBG-WINDOW-TARGETS-73: dbg invrows (aga_inventory_ui_test.c) */
 void Cmd_AddCommand(char *name,void (*fn)(void)){if(!strcmp(name,"aw_teleport_map"))teleport_command=fn;else if(!strcmp(name,"aw_worldmap"))map_command=fn;else if(!strcmp(name,"aw_journal"))journal_command=fn;
-    else if(!strcmp(name,"aw_map_debug"))map_debug_command=fn;else if(!strcmp(name,"aw_map_type"))map_type_command=fn;}
+    else if(!strcmp(name,"aw_map_debug"))map_debug_command=fn;else if(!strcmp(name,"aw_map_type"))map_type_command=fn;
+    else if(!strcmp(name,"aw_inv_rows"))inv_rows_command=fn;}
 /* MAP-VERSION-2-DEFAULT-68: the player's cell as aw_hud.c answers (1 outdoors at cell_x,cell_y; 2 a room, cell_room) and
  * the cell's original name as aw_world.c answers (cell_name: NULL none) */
 static int cell_kind;static long cell_x,cell_y;static const char *cell_room="",*cell_name;static int cell_name_calls;
@@ -77,7 +79,14 @@ int AW_WorldToSource(const char *name,const float *local,float *world){
  for(i=0;i<3;i++)world[i]=local[i]*4;world[0]+=4096;world[2]+=2048;return 1;
 }
 static char console_message[256];
-void Con_Printf(char *s,...){strncpy(console_message,s,sizeof(console_message)-1);}
+/* DBG-WINDOW-TARGETS-73: the printed text as well (console_message keeps the format, as the tests above read it),
+ * appended until a test empties it (console_log[0]=0) */
+static char console_log[4096];
+void Con_Printf(char *s,...){
+    va_list a;size_t n=strlen(console_log);
+    strncpy(console_message,s,sizeof(console_message)-1);
+    if(n<sizeof(console_log)-1){va_start(a,s);vsnprintf(console_log+n,sizeof(console_log)-n,s,a);va_end(a);}
+}
 int AW_UIColor(int r,int g,int b){return (r+g+b)%256;}
 /* aw_ui.c's arrow from gfx/ui.awu (UI-MAP-PLAYER-ARROW-51): a test arrow when arrow_on, else none (the old cross) */
 static byte arrow_pixels[16*64];static int arrow_on;

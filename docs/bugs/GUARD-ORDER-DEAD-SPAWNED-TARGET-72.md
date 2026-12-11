@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
+| Last checked | 10 December 2026 23:53 UTC, in v0.0.73-dev2, a report |
+| Status reason | Fixed in source in v0.0.73-dev2 (305b21051, branch v0.0.73-enchant, gate 17526), 11 December 2026; not in a release yet. |
 | Filed | By a worker, on 7 December 2026 at 21:20 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | Seyda Neen, the guards near the census office, after a spawned mudcrab dies |
@@ -26,6 +26,32 @@
 | Platform or emulator | FS-UAE, JIT, A1200 68040, 2 MB Chip, 32 MB Fast (the test session runner) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.73-dev2 (305b21051, branch v0.0.73-enchant, gate 17526) | 2026-12-11 | a scripted test session on the gated engine: a guard kills a creature brought in by the debug spawn command outside the Seyda Neen census office, then the console log for the three minutes after | a fight death now reaches the actor record in the frame it happens, also when no hostile of the player is left; the guard ended its fight order at the death and took it up no more (before the fix it took it up again every few seconds), and the record counted the creature dead at once |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-07 | v0.0.72-dev7 | noticed | v0.0.72-dev7 | `seyda` (exterior, the base game) | global -11187 -71513 241; local 19 41 60; facing N 341, tilt P:26; cell -2,-9 Seyda Neen; Bitter Coast Region; from a picture's debug HUD | - | test | - |
+| 2026-12-07T21:20Z | v0.0.72-dev7 | filed | - | - | - | - | a worker | - |
+| 2026-12-11 01:53 +0200 | v0.0.73-dev2 | seen again | v0.0.73-dev2 image with the engine of gate 17523 (54d8c85af, branch v0.0.73-enchant) | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | global -11264 -71680 228; local 0 0 57; facing N 000, tilt P:43; cell -2,-9; Vvardenfell / Bitter Coast Region / Seyda Neen; aimed at Mudcrab (`mudcrab`, reference 14745600); from a picture's debug HUD | `mudcrab`, Mudcrab, reference 14745600; entity entity 74 / frame bounds pick; model `progs/c_f60026f23b07_k.mdl`; position -11264.0 -71560.0 167.9 | session | Seen again in a scripted test session on the v0.0.73 development line: a guard killed a creature brought in by the debug spawn command outside the Seyda Neen census office, then took up its fight order against the body again every few ... |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-07: reported in v0.0.72-dev7
+- 2026-12-11: fixed in source: a gated commit, v0.0.73-dev2 (305b21051, branch v0.0.73-enchant, gate 17526); a scripted test session on the gated engine: a guard kills a creature brought in by the debug spawn command outside the Seyda Neen census office, then the console log for the three minutes after: a fight death now reaches the actor record in the frame it happens, also when no hostile of the player is left; the guard ended its fight order at the death and took it up no more (before the fix it took it up again every few seconds), and ...
+- 2026-12-11 01:53 +0200: seen again in v0.0.73-dev2: Seen again in a scripted test session on the v0.0.73 development line: a guard killed a creature brought in by the debug spawn command outside the Seyda Neen census office, then took up its fight order against the body again every few ...
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -279,6 +305,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [SKEL-VERTEX-LIMIT-52](SKEL-VERTEX-LIMIT-52.md): A skeletal actor with the full-detail head (about 3,000 vertices) cannot be read: the skeletal block is read only by the alias stream, which takes at most 2,000 vertices
 - [SOL-COVENTINA-NO-GROUND-CLASS-68](SOL-COVENTINA-NO-GROUND-CLASS-68.md): A Solstheim cell stops converting because one person placed outdoors there has no grounding class yet
 - [SPELL-ABSORPTION-NOT-IN-ENGINE-72](SPELL-ABSORPTION-NOT-IN-ENGINE-72.md): Spell Absorption absorbs nothing: a spell lands in full on a target that carries it, and the target gains no magicka (The Atronach's birth sign included)
+- [SPELL-HIT-CHECKERBOARD-73](SPELL-HIT-CHECKERBOARD-73.md): A black-and-white checkerboard pattern shows around a mudcrab while a Soul Trap spell lands on it
 - [SUMMON-SPAWN-FRAME-62](SUMMON-SPAWN-FRAME-62.md): The frame a summoned creature appears in takes about 570 ms: its model files and the actor table are read in that frame
 - [SWEEP-SEYDA-EIGHT-FAIL-59](SWEEP-SEYDA-EIGHT-FAIL-59.md): dbg sweep reports 8 failing entities in Seyda Neen on a v0.0.59-dev3 MiniWind with the placed world items; the Census Office map reported 3 in v0.0.58 sessions
 - [SWIM-BAKED-CLOTHES-60](SWIM-BAKED-CLOTHES-60.md): Swimming in third-person view shows default clothes instead of the player's own

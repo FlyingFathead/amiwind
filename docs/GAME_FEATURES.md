@@ -1,6 +1,6 @@
 # Game features
 
-_Last updated with AmiWind v0.0.73-dev2 (9 December 2026)._
+_Last updated with AmiWind v0.0.73-dev3 (9 December 2026)._
 
 <!-- contents start -->
 ## Contents

@@ -65,6 +65,33 @@ static int test_book_script(const aw_inventory_item_t *it,int phase){
 }
 extern int (*aw_worldui_cast)(const aw_inventory_item_t *it);
 extern int (*aw_worldui_read)(const char *id);
+void AW_InventoryHoverReport(void);   /* aw_worldui.c, DBG-WINDOW-TARGETS-73 (aw_pointer prints it) */
+/* SOUND PARITY (DBG-WINDOW-TARGETS-73): the sounds the window asks for, in order, as aw_mwhost.c ui_sound receives them */
+static char sound_ids[16][32];static int sound_count,sound_answer=1;
+static int test_sound(const char *id){
+    assert(id && strlen(id)<sizeof(sound_ids[0]));
+    if(sound_count<16)strcpy(sound_ids[sound_count],id);
+    sound_count++;return sound_answer;
+}
+/* how many sounds the window has asked for since the start, from dbg invrows's "Inv sound" line (0: none asked) */
+static unsigned long sounds_asked(void){
+    const char *p;unsigned long n=0;
+    console_log[0]=0;inv_rows_command();
+    if(strstr(console_log,"Inv sound: none asked"))return 0;
+    p=strstr(console_log,"Inv sound: last ");assert(p);p=strstr(p,", ");assert(p && sscanf(p,", %lu asked",&n)==1);
+    return n;
+}
+/* the rectangle dbg invrows reports for ID's row (DBG-WINDOW-TARGETS-73); 1 when it is in view */
+static int rows_rect(const char *id,int *x,int *y,int *w,int *h){
+    char want[80];const char *p,*end,*hit;
+    snprintf(want,sizeof(want),"id \"%s\"",id);
+    console_log[0]=0;inv_rows_command();
+    for(p=console_log;(p=strstr(p,"Inv row "))!=NULL;p+=8){
+        end=strchr(p,'\n');hit=strstr(p,want);
+        if(hit && (!end || hit<end) && sscanf(p,"Inv row %*d: %d %d %d %d",x,y,w,h)==4)return 1;
+    }
+    return 0;
+}
 /* Controlled shared-helper results test modal routing, not a duplicate of the
  * scrollbar algorithm. aga_ui_test.c exercises the actual shared helper. */
 static int scroll_mode,scroll_target=-1,scroll_calls,scroll_top,scroll_total;
@@ -700,6 +727,139 @@ int main(void){
         assert(script_calls==4 && cast_calls==1 && !strcmp(cast_id,"d_scroll") && !AW_InventoryActive());
         aw_worldui_read=NULL;aw_worldui_cast=NULL;aw_worldui_equip_script=NULL;kinds_mode=0;
         puts("inventory book use: the item's script asked before Read and a scroll's Use; its PCSkipEquip keeps the window, else read or cast pass");
+    }
+    /* INVENTORY-ROW-NO-HOVER-73: the row under the pointer has its name drawn in the original's over colour for text
+     * (Morrowind.ini color_normal_over; OpenMW's text lists' highlighted state), in the pressed colour
+     * (color_normal_pressed) while the left button went down on it and is held there, and in the plain gold elsewhere;
+     * nothing is lit beside the list or under the right button's menu. DBG-WINDOW-TARGETS-73 (dbg invrows): the rows'
+     * rectangles, ids, counts and the lit row; the layout generation moves with the sort; a double-click at the centre
+     * of the rectangle it reports equips that row's item. */
+    {
+        const layout_text_t *t;const char *p;int i,x,y,w,h;unsigned long gen0,gen1,asked0;
+        int gold=AW_UIColor(223,199,144),over=AW_UIColor(223,201,159),pressed=AW_UIColor(243,237,221);
+        assert(gold!=over && over!=pressed && inv_rows_command);   /* the fixture's palette tells the three apart */
+        kinds_fill();kinds_mode=1;layout_capture=1;layout_mode=sorting=scroll_mode=0;test_clock=700;
+        kinds[0].subtype=kinds[1].subtype=8;                           /* the rings are rings (clothing type 8) */
+        aw_worldui_sound=test_sound;sound_count=0;sound_answer=1;
+        asked0=sounds_asked();                    /* the window's count runs from the start: the blocks above asked too */
+        memset(&aw_state,0,sizeof(aw_state));
+        for(i=0;i<7;i++)assert(AW_ItemAdd(&aw_state,kinds[i].id,1));
+        AW_InventoryOpen();
+        layout_point(200,54+16+8);layout_draw();                       /* the middle of row 1, B Ring */
+        t=layout_find("B Ring");assert(t && t->color==over);
+        t=layout_find("A Ring");assert(t && t->color==gold);t=layout_find("C Potion");assert(t && t->color==gold);
+        console_log[0]=0;inv_rows_command();
+        assert(strstr(console_log,"Inv rows: generation ") && strstr(console_log,"category 0 All, sort name, 7 items, top 0, selection 0"));
+        assert(strstr(console_log,"Inv row 0: 130 54 172 16 count 1 worn 0 id \"a_ring\" name \"A Ring\""));
+        assert(strstr(console_log,"Inv row 5: 130 134 172 16 count 1 worn 0 id \"f_rock\" name \"F Rock\""));
+        assert(!strstr(console_log,"Inv row 6:"));                    /* six rows in view */
+        assert(strstr(console_log,"Inv hover: row 1 id \"b_ring\" (over)"));
+        AW_WorldUIKey(K_MOUSE1,1);layout_draw();                       /* the button down on it: pressed */
+        assert(layout_find("B Ring")->color==pressed && layout_find("A Ring")->color==gold);
+        console_log[0]=0;inv_rows_command();
+        assert(strstr(console_log,"selection 1") && strstr(console_log,"Inv hover: row 1 id \"b_ring\" (pressed)"));
+        AW_WorldUIKey(K_MOUSE1,0);layout_draw();assert(layout_find("B Ring")->color==over);   /* released: over */
+        test_clock+=1;
+        layout_point(60,78);layout_draw();                             /* beside the list (the picture): none */
+        for(i=0;i<6;i++)assert(layout_find(kinds[i].name)->color==gold);
+        console_log[0]=0;AW_InventoryHoverReport();assert(strstr(console_log,"Inv hover: none (off the list)"));
+        layout_point(200,54+8);AW_WorldUIKey(K_MOUSE1,1);              /* down on row 0, held, moved to row 2 */
+        layout_point(200,54+32+8);layout_draw();
+        assert(layout_find("C Potion")->color==over && layout_find("A Ring")->color==gold);
+        AW_WorldUIKey(K_MOUSE1,0);test_clock+=1;
+        layout_point(200,54+8);AW_WorldUIKey(K_MOUSE3,1);layout_draw();  /* the right button's menu over the list */
+        assert(layout_find("A Ring")->color==gold && layout_find("Equip"));
+        console_log[0]=0;AW_InventoryHoverReport();assert(strstr(console_log,"Inv hover: none (menu open)"));
+        AW_WorldUIKey(K_ESCAPE,1);assert(!AW_InventoryActive());
+        console_log[0]=0;inv_rows_command();assert(strstr(console_log,"Inv rows: no inventory open"));
+        /* the generation: the sort moves it (the rows stand elsewhere), a draw alone does not */
+        AW_InventoryOpen();layout_draw();
+        console_log[0]=0;inv_rows_command();p=strstr(console_log,"generation ");assert(p && sscanf(p,"generation %lu",&gen0)==1);
+        layout_draw();console_log[0]=0;inv_rows_command();p=strstr(console_log,"generation ");
+        assert(p && sscanf(p,"generation %lu",&gen1)==1 && gen1==gen0);
+        AW_WorldUIKey('o',1);console_log[0]=0;inv_rows_command();p=strstr(console_log,"generation ");
+        assert(p && sscanf(p,"generation %lu",&gen1)==1 && gen1!=gen0 && strstr(console_log,"sort value"));
+        AW_WorldUIKey('o',1);AW_WorldUIKey('o',1);test_clock+=1;
+        /* the scripted click: a double-click at the centre of the rectangle reported for row 1 equips B Ring */
+        console_log[0]=0;inv_rows_command();p=strstr(console_log,"Inv row 1: ");
+        assert(p && sscanf(p,"Inv row 1: %d %d %d %d",&x,&y,&w,&h)==4 && strstr(p,"id \"b_ring\""));
+        layout_point(x+w/2,y+h/2);click();click();
+        assert(AW_InventoryEquipped(&aw_state,"b_ring")==1 && AW_InventoryActive());
+        layout_draw();assert(layout_notice("Equipped B Ring"));
+        console_log[0]=0;inv_rows_command();assert(strstr(console_log,"worn 1 id \"b_ring\""));
+        /* SOUND PARITY: the hover, the presses and the select clicks above asked for no sound (a click on a row selects
+         * it; the original's picks the item up, which this window does not do: INVENTORY-NO-DRAG-TO-DOLL-OR-WORLD-73);
+         * the equip asked for the ring's up sound (OpenMW clothing.cpp 233-235, getUpSoundId 118-128) */
+        assert(sound_count==1 && !strcmp(sound_ids[0],"Item Ring Up"));
+        assert(strstr(console_log,"Inv sound: last \"Item Ring Up\" played, ") && sounds_asked()==asked0+1);
+        /* taken off by the same double-click: its down sound (inventorywindow.cpp equipItem 467-484) */
+        test_clock+=1;assert(rows_rect("b_ring",&x,&y,&w,&h));layout_point(x+w/2,y+h/2);click();click();
+        assert(!AW_InventoryEquipped(&aw_state,"b_ring") && sound_count==2 && !strcmp(sound_ids[1],"Item Ring Down"));
+        /* the player's table without the row: asked, not played, and the report says so */
+        sound_answer=0;test_clock+=1;assert(rows_rect("a_ring",&x,&y,&w,&h));layout_point(x+w/2,y+h/2);click();click();
+        assert(AW_InventoryEquipped(&aw_state,"a_ring")==1 && sound_count==3 && !strcmp(sound_ids[2],"Item Ring Up"));
+        console_log[0]=0;inv_rows_command();
+        assert(strstr(console_log,"Inv sound: last \"Item Ring Up\" not played (not in this build's sound table"));
+        sound_answer=1;
+        /* a category tab is a button: Menu Click (mousemanager.cpp 178-185); the Tab key's switch too (OpenMW's pad
+         * switches its filter with Menu Click, inventorywindow.cpp 1059-1086) */
+        layout_point(140,26);click();assert(sound_count==4 && !strcmp(sound_ids[3],"Menu Click"));
+        AW_WorldUIKey(K_TAB,1);assert(sound_count==5 && !strcmp(sound_ids[4],"Menu Click"));
+        for(i=0;i<7;i++)AW_WorldUIKey(K_TAB,1);                        /* round to All again */
+        assert(sound_count==12 && !strcmp(sound_ids[11],"Menu Click"));
+        /* the right button's menu: Menu Click on the entry, then its action's sound (none for Info) */
+        test_clock+=1;menu_choose("Info");assert(sound_count==13 && !strcmp(sound_ids[12],"Menu Click"));
+        AW_WorldUIKey(K_ESCAPE,1);assert(AW_InventoryActive());
+        /* a drop in one step: the pick's up sound, then the drop's down sound (dropItem 454-465); a refused drop none */
+        test_clock+=1;assert(rows_rect("f_rock",&x,&y,&w,&h));layout_point(x+w/2,y+h/2);click();
+        placement=0;AW_WorldUIKey('d',1);assert(sound_count==13 && AW_StateGet(&aw_state,AW_ITEM,"f_rock")==1);
+        placement=1;AW_WorldUIKey('d',1);assert(AW_StateGet(&aw_state,AW_ITEM,"f_rock")==0);
+        assert(sound_count==15 && !strcmp(sound_ids[13],"Item Misc Up") && !strcmp(sound_ids[14],"Item Misc Down"));
+        console_log[0]=0;inv_rows_command();assert(strstr(console_log,"Inv sound: last \"Item Misc Down\" played, "));
+        assert(sounds_asked()==asked0+15);
+        AW_WorldUIKey('i',1);assert(!AW_InventoryActive());
+        console_log[0]=0;inv_rows_command();
+        assert(strstr(console_log,"Inv rows: no inventory open") && strstr(console_log,"Inv sound: last \"Item Misc Down\""));
+        aw_worldui_sound=NULL;kinds_mode=layout_capture=0;
+        puts("inventory row under the pointer: over, pressed while held, none beside the list or under the menu; dbg invrows rectangles, ids, generation and a double-click at a reported row's centre pass");
+        puts("inventory sounds: equip up, unequip down, a one-step drop up then down, Menu Click on a tab and a menu entry, none on a select click or a refusal; dbg invrows names the last pass");
+    }
+    /* SOUND PARITY (DBG-WINDOW-TARGETS-73): every kind's up and down sound, the ids OpenMW 0.51 names (aw_inventory.c) */
+    {
+        aw_inventory_item_t it;
+        static const struct {int weapon;const char *up;} weapons[]={{1,"Item Weapon Shortblade Up"},
+            {2,"Item Weapon Longblade Up"},{3,"Item Weapon Longblade Up"},{4,"Item Weapon Blunt Up"},{6,"Item Weapon Blunt Up"},
+            {7,"Item Weapon Spear Up"},{8,"Item Weapon Blunt Up"},{9,"Item Weapon Blunt Up"},{10,"Item Weapon Bow Up"},
+            {11,"Item Weapon Crossbow Up"},{12,"Item Weapon Blunt Up"},{13,"Item Ammo Up"},{14,"Item Ammo Up"}};
+        size_t k;
+        assert(!AW_InventoryItemSound(NULL,1));
+        memset(&it,0,sizeof(it));it.category=AW_INV_WEAPON;
+        assert(!AW_InventoryItemSound(&it,1));                         /* a weapon row without its type */
+        for(k=0;k<sizeof(weapons)/sizeof(weapons[0]);k++){it.weapon=weapons[k].weapon;assert(!strcmp(AW_InventoryItemSound(&it,1),weapons[k].up));}
+        it.weapon=1;assert(!strcmp(AW_InventoryItemSound(&it,0),"Item Weapon Shortblade Down"));
+        memset(&it,0,sizeof(it));it.category=AW_INV_ARMOUR;
+        it.shield_class=0;assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Armor Light Up"));
+        it.shield_class=1;assert(!strcmp(AW_InventoryItemSound(&it,0),"Item Armor Medium Down"));
+        it.shield_class=2;assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Armor Heavy Up"));
+        memset(&it,0,sizeof(it));it.category=AW_INV_CLOTHING;it.subtype=2;
+        assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Clothes Up") && !strcmp(AW_InventoryItemSound(&it,0),"Item Clothes Down"));
+        it.subtype=8;assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Ring Up"));
+        it.subtype=9;assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Clothes Up"));   /* an amulet: the clothes' */
+        memset(&it,0,sizeof(it));it.category=AW_INV_MISC;strcpy(it.id,"misc_rock");
+        assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Misc Up"));
+        strcpy(it.id,"Gold_025");assert(!strcmp(AW_InventoryItemSound(&it,0),"Item Gold Down"));
+        strcpy(it.id,"gold_dae_cursed_001");assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Misc Up"));   /* misc.cpp isGold */
+        strcpy(it.id,"torch");it.flags=AW_INV_LIGHT;assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Misc Up"));
+        it.flags=AW_INV_TOOL;it.tool_kind=AW_TOOL_PICK;assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Lockpick Up"));
+        it.tool_kind=AW_TOOL_PROBE;assert(!strcmp(AW_InventoryItemSound(&it,0),"Item Probe Down"));
+        it.tool_kind=AW_TOOL_REPAIR;assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Repair Up"));
+        it.flags=AW_INV_ALCHEMY;it.tool_kind=AW_TOOL_NONE;it.alchemy_kind=AW_ALCHEMY_APPARATUS;
+        assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Apparatus Up"));
+        memset(&it,0,sizeof(it));it.category=AW_INV_BOOK;assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Book Up"));
+        it.category=AW_INV_POTION;assert(!strcmp(AW_InventoryItemSound(&it,0),"Item Potion Down"));
+        it.category=AW_INV_INGREDIENT;assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Ingredient Up"));
+        it.category=AW_INV_ALL;assert(!AW_InventoryItemSound(&it,1));
+        puts("inventory item sounds: every kind's up and down id as OpenMW names it passes");
     }
     return 0;
 }

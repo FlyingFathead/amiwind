@@ -396,6 +396,14 @@ extern int (*aw_worldui_read)(const char *id);
  * read then: the window says the game's sInventoryMessage4 and stays open (OpenMW 0.53 mwworld/actionread.cpp 30-38);
  * a book that lies in the world is still read (its reader is aw_reader.c book_open, which does not ask). */
 extern int (*aw_worldui_in_combat)(void);
+/* SOUND PARITY (DBG-WINDOW-TARGETS-73, v0.0.73): IT's up (UP 1) or down (UP 0) sound, the SOUN record id OpenMW 0.51
+ * plays for it (mwclass/<kind>.cpp getUpSoundId and getDownSoundId; aw_inventory.c names the lines); NULL when the row
+ * says too little (a weapon row without its type). Pure. */
+const char *AW_InventoryItemSound(const aw_inventory_item_t *it,int up);
+/* the inventory window's sound by its SOUN id, as OpenMW's WindowManager::playSound (aw_mwhost.c sets it: the row the
+ * script stage interned, tools/mwscript/objectsound.py ENGINE_SOUNDS; aw_worldui.c defines it, NULL in the fixtures):
+ * 1 played, 0 not (no such row in this build's table, no converted file, the scripts not loaded) */
+extern int (*aw_worldui_sound)(const char *id);
 /* BOOK-READER-58: the placed book's record id (FOCUS id, 33 bytes) and ownership; 1 when it is in the focus table. */
 int AW_PlacedBook(unsigned reference,char *id,int *owned);
 /* BOOK-READER-58: take the placed item REFERENCE as E on it would (owned: stolen); 1 when taken or refused. */

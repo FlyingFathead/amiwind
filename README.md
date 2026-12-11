@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
+_Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -77,16 +77,21 @@ scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROAD
 
 ## Current development version
 
-The development snapshot is **v0.0.73-dev2**, the second of v0.0.73 (title to come). It carries the three changes of
-v0.0.73-dev1 (carried torches and lanterns burn out after their time, a quick load keeps the held light lit, and the
-longer loading screens show a progress bar) and three more: a burnt-out light goes out at once and a held light goes out
-in water with the original's sound (the debug torch never does), the dialogue window lights up the topic, link or choice under the pointer in the original's colours, and two
-debug console commands for scripted play tests
-([its notes](docs/releases/notes/RELEASE-v0.0.73-dev2.md)). Being made: a scripted dialogue test, every window reporting
-what can be clicked, the character and creature models brought to the model shape check, and a training area for
-testing that measures the skills, levelling and resting in play against the original's rules
-([the roadmap](docs/ROADMAP.md)). The emulator presets are `AmiWind-v0.0.73-dev2-FS-UAE.fs-uae` and
-`AmiWind-v0.0.73-dev2-WinUAE.uae`, both with 32 MB of Fast RAM.
+The development snapshot is **v0.0.73-dev3**, the third of v0.0.73 (title to come). Beside the changes of the two
+snapshots before it, it adds the original's sounds in the inventory window (putting items on, taking them off, dropping
+them, its tabs and buttons), the inventory row under the pointer lit in the original's hover colour, and the debug
+console commands `dbg invrows` and `dbg events` for scripted play tests
+([its notes](docs/releases/notes/RELEASE-v0.0.73-dev3.md)). The snapshot before it, **v0.0.73-dev2**, carries the three
+changes of v0.0.73-dev1 (carried torches and lanterns burn out after their time, a quick load keeps the held light lit,
+and the longer loading screens show a progress bar) and three more: a burnt-out light goes out at once and a held light
+goes out in water with the original's sound (the debug torch never does), the dialogue window lights up the topic, link
+or choice under the pointer in the original's colours, and two debug console commands for scripted play tests
+([its notes](docs/releases/notes/RELEASE-v0.0.73-dev2.md)). Being made: every action playing the original's sounds,
+enchanting and repair completed, Mark and Recall, a training area for testing that measures the skills, levelling and
+resting in play against the original's rules, the other windows reporting what can be clicked for scripted play
+tests, and the character and creature models brought to the model shape check ([the roadmap](docs/ROADMAP.md)). The
+emulator presets are `AmiWind-v0.0.73-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev3-WinUAE.uae`, both with 32 MB of
+Fast RAM.
 
 ## What already works
 
@@ -123,8 +128,11 @@ testing that measures the skills, levelling and resting in play against the orig
   AmiWind's own code does every step of the script; of the 259 functions they call, 166 have the original's effect in
   play in full so far and 87 in part ([the MWScript tracker](docs/MWSCRIPT_FEATURES.md)).
 - **Hardware:** the target is an A1200-class machine with AGA, a 68040 with FPU, 2 MiB Chip and 32 MiB Fast RAM, in
-  emulators with JIT; accelerators such as the PiStorm are a route to real hardware. The figures so far come from
-  emulators and the Raspberry Pi 4B ([real hardware](docs/REAL_HARDWARE.md)).
+  emulators with JIT; accelerators such as the PiStorm are a route to real hardware. On a Raspberry Pi 4B with
+  Amiberry's JIT it plays at about 10 to 50 frames a second depending on the scene (AmiWind v0.0.56-dev1, 29 October
+  2026); the heaviest places still dip and optimising continues. No run on a PiStorm itself has been reported. The
+  October 2026 figures from classic 68060 boards (under 1 frame a second, earlier builds) are the floor check that the
+  game starts and fits in memory, not the target ([real hardware](docs/REAL_HARDWARE.md)).
 
 ## What comes next
 
@@ -143,10 +151,10 @@ With the framework in place, the next work is playing it through:
 - **The journal's dated quest entries:** they carry no link spans yet.
 - **Solstheim on the world map:** each of its sites with a marker of its own.
 - **Frame rate:** the heaviest places, Mournhold's districts above all, which run at 8 to 16 frames a second in the
-  emulator.
+  emulator. That is the emulator's slowest place, not the typical frame rate.
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
-**The next version, v0.0.73 (in development as v0.0.73-dev2),** carries the expansions on to their finished content, taking the open entries of v0.0.72's list first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
+**The next version, v0.0.73 (in development as v0.0.73-dev3),** carries the expansions on to their finished content, taking the open entries of v0.0.72's list first, and the rest of the open plan follows. How complete the game is, area by area (the worlds, the game systems, the scripts, the interactive things and the
 quests), with each feature's state, the way it follows and its open work, is the
 [road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap, which
 is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
@@ -196,8 +204,8 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.73-dev2-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.73-dev2-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.73-dev2-WinUAE.uae`](resources/emulators/AmiWind-v0.0.73-dev2-WinUAE.uae); both start with 32 MB of Fast
+[`AmiWind-v0.0.73-dev3-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.73-dev3-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.73-dev3-WinUAE.uae`](resources/emulators/AmiWind-v0.0.73-dev3-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement (the newest release's are `AmiWind-v0.0.72-FS-UAE.fs-uae` and `AmiWind-v0.0.72-WinUAE.uae`). The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

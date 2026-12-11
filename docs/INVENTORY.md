@@ -1,6 +1,6 @@
 # Inventory
 
-_Last updated with AmiWind v0.0.73 (9 December 2026)._
+_Last updated with AmiWind v0.0.73 (10 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -192,6 +192,28 @@ right button's menu. Since v0.0.70 a book's or scroll's Read and Use ask the ite
 does: a script that keeps the item shut takes the use and the window stays (the sealed papers ask whether to break
 their seal, the Scroll of the Wolf Ender cures a werewolf); otherwise the book is read or the scroll cast, and the
 script learns it was used (the council books of 3E 426 start their topics). Tests: `tests/aga_inventory_ui_test.c`.
+
+The row under the pointer (v0.0.73): the item row under the mouse pointer has its name and count drawn in the
+original's hover colour for text (the game's font colour "over", which OpenMW's text lists also use), and in its pressed
+colour while the left button is held on that row. The row is found with the same test a click on a row makes, so the row
+that lights up is the row a click picks. Nothing lights while the count box, the information box or the right button's
+menu is over the list. Where the original shows its item grid, the item under the pointer brings up the item's
+information (its tooltip); that box on hover is not in yet (P or the right button's Info opens it). For scripted play
+tests, `dbg invrows` lists the visible rows (screen rectangle, count, worn mark, record id and name, with the list's
+layout generation) and the row under the pointer, and `dbg pointer` moves the pointer and presses the button through
+the mouse's own input path.
+
+The window's sounds (v0.0.73): every action in the window plays the original's sound for it, by the game's own sound
+records. Putting an item on plays the item's "up" sound and taking it off its "down" sound; dropping one item plays the
+up sound and then the down sound (the original's pick and drop). The sound follows the item's kind as the original's:
+a weapon by its type (short blade, long blade, blunt and axe, spear, bow, crossbow, arrows and bolts), an armour piece by
+its weight class (light, medium, heavy), a ring or other clothing, gold, books, potions, ingredients, apparatus,
+lockpicks, probes, repair tools, and every other item (lights included) the misc sound. A click on a category tab, on an
+entry of the right button's menu or on the count box's OK or Cancel plays the menu click, and so does the next category
+by the Tab key. Drinking a potion and eating an
+ingredient keep their own sounds (see [ALCHEMY.md](ALCHEMY.md)); nothing plays when an action is refused. The sounds
+are in the compiled scripts' sound table from the build that carries this change; `dbg invrows` names the last sound the
+window asked for and whether it played.
 
 The equipment set is rings and amulets (a Constant Effect ring or amulet acts while worn and ends when taken off, also
 across a save; see [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md) "Magic items"), clothing, armour, and converted melee, ranged

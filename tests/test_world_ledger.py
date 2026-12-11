@@ -254,7 +254,9 @@ class ScriptStateWiringTests(unittest.TestCase):
         self.assertIn('AW_MwvmGlobalSetBits(g,bits);', imp)
         # the old 32-slot journal is migrated on load
         self.assertIn('if(story>topic_values[i])topic_values[i]=story;', imp)
-        self.assertIn('AW_MwscriptTopicLearn(i)', imp)
+        # the saved topics marked known (topic_mark: the bit alone, so a load prints no dbg events line,
+        # DBG-GAME-EVENT-LINES-73; AW_MwscriptTopicLearn until then)
+        self.assertIn('topic_mark(i)', imp)
         # the globals' names come from one table (the clash of two global_names layouts is gone)
         self.assertEqual(host.count('static char *global_names;'), 1)
 

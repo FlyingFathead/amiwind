@@ -1,12 +1,22 @@
 # ZONE-FREE-SHRINK-63: The largest free block of the small memory zone shrinks about 140 bytes with every load
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 3 times; something has to be done
+
+- Reported with v0.0.67-dev3 at 2026-11-20 14:04 +0200: Seen again on the third development snapshot of v0.0.67: the largest free block of the memory zone shrinks by 1,616 bytes per district load over the five districts.
+- Reported with v0.0.73-dev2 at 2026-12-11 03:20 +0200: Seen again in v0.0.73-dev2: over 11 loads in one session between Seyda Neen and the Royal Palace Reception Area, the largest free block of the small zone fell by 104 to 112 bytes at every load (19120 to 18040 bytes) while the zone's total free space stayed at 33280 bytes.
+- Reported with v0.0.73-dev2 at 2026-12-11 07:00 +0200: Seen again in v0.0.73-dev2 over 101 loads in one session (Seyda Neen and the Royal Palace Reception Area in turn): the largest free block of the small zone fell by 104 to 112 bytes at every load, from 19120 to 8176 bytes, while the zone's total free space stayed at 33280 bytes and the map, Chip and Fast memory did not grow.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
-| Last checked | 20 November 2026 12:04 UTC, in v0.0.67-dev3, a report |
-| Status reason | Not seen or checked since v0.0.67-dev3 (5 releases); the last look: a sighting, 20 November 2026. |
+| Status | Open, since 9 November 2026, in v0.0.63 |
+| Last checked | 11 December 2026 05:00 UTC, in v0.0.73-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev2. |
 | Filed | By someone not recorded, on 10 November 2026, time not recorded, in v0.0.63 |
 | Closed | Not closed |
 | Where | the engine zone allocator across map loads |
@@ -36,11 +46,15 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-09 | v0.0.63 | noticed | v0.0.63 | - | - | - | review | - |
 | 2026-11-10 | v0.0.63 | filed | - | - | - | - | someone not recorded | - |
 | 2026-11-20 14:04 +0200 | v0.0.67-dev3 | seen again | - | - | - | - | - | Seen again on the third development snapshot of v0.0.67: the largest free block of the memory zone shrinks by 1,616 bytes per district load over the five districts. |
+| 2026-12-11 03:20 +0200 | v0.0.73-dev2 | seen again | engine c7f31b944 (branch v0.0.73-markrecall) in image v0.0.73-dev2 | `seyda` (exterior, the base game) | - | - | session | Seen again in v0.0.73-dev2: over 11 loads in one session between Seyda Neen and the Royal Palace Reception Area, the largest free block of the small zone fell by 104 to 112 bytes at every load (19120 to 18040 bytes) while the zone's total ... |
+| 2026-12-11 07:00 +0200 | v0.0.73-dev2 | seen again | engine eb19ccc8d (branch v0.0.73-markrecall, gate 17464) in image v0.0.73-dev2 | `rid3587e40b7` (interior, Tribunal) | local 62 0 112; facing W 270, tilt P:0; from a picture's debug HUD | - | session | Seen again in v0.0.73-dev2 over 101 loads in one session (Seyda Neen and the Royal Palace Reception Area in turn): the largest free block of the small zone fell by 104 to 112 bytes at every load, from 19120 to 8176 bytes, while the zone's ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-09: reported in v0.0.63
 - 2026-11-20 14:04 +0200: seen again in v0.0.67-dev3: Seen again on the third development snapshot of v0.0.67: the largest free block of the memory zone shrinks by 1,616 bytes per district load over the five districts.
+- 2026-12-11 03:20 +0200: seen again in v0.0.73-dev2: Seen again in v0.0.73-dev2: over 11 loads in one session between Seyda Neen and the Royal Palace Reception Area, the largest free block of the small zone fell by 104 to 112 bytes at every load (19120 to 18040 bytes) while the zone's total ...
+- 2026-12-11 07:00 +0200: seen again in v0.0.73-dev2: Seen again in v0.0.73-dev2 over 101 loads in one session (Seyda Neen and the Royal Palace Reception Area in turn): the largest free block of the small zone fell by 104 to 112 bytes at every load, from 19120 to 8176 bytes, while the zone's ...
 
 <!-- END GENERATED TIMELINE -->
 

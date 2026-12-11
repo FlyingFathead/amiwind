@@ -119,6 +119,9 @@ unsigned AW_JournalNotices(void);   /* sJournalEntry notices owed so far (a risi
 int AW_ItemAdd(aw_state_t *state,const char *id,int32_t count);
 extern void (*aw_item_added)(const char *id,int32_t count);   /* the player's inventory gained ID (aw_mwhost.c) */
 extern void (*aw_item_removed)(const char *id);   /* the last ID left the player's inventory (aw_mwhost.c) */
+/* DBG-GAME-EVENT-LINES-73 (aw_events.h): the player's count of ID (folded) changed from BEFORE to AFTER, at the one
+ * place every count change of the player's items passes (item_set); NULL while dbg events is off (the native tests) */
+extern void (*aw_item_count_changed)(const char *id,int32_t before,int32_t after);
 /* The item table (INVENTORY-ORIGINAL-LIMITS-61). Count: rows in use; Index: the row of ID (any case), -1 none;
  * Reserve: room for N new kinds made now (rows at 0 count; blocks allocated), so the adds after it cannot fail for
  * room, 0 when memory says no (nothing changed); Append: a raw row at the end (the save decoder; 0 refused);

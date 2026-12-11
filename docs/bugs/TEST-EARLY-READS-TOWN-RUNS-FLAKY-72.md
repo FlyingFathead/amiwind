@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 7 times; something has to be done
+## PERSISTING: reported 10 times; something has to be done
 
 - Reported with v0.0.72-dev8 at 2026-12-08 02:11 +0200: The early-reads scheduler test failed once more in a gate under load, this time because the actor library started before a town that runs in the same build had ended.
 - Reported with v0.0.72-dev8 at 2026-12-08 07:20 +0200: Seen again in a gate run on a branch that does not touch the scheduler or the actor library: the subtest where a town runs in the build failed with the actor library started early on both towns' files.
@@ -11,6 +11,9 @@
 - Reported with v0.0.72-dev9 at 2026-12-08 18:41 +0200: Seen again on a branch that does not touch the scheduler, in two test runs under a heavy load: once the stage carried the early inputs, once it started about 0.1 s before the last town ended.
 - Reported with v0.0.73-dev1 at 2026-12-09 19:03 +0200: Seen again in a gate on a busy machine with two suites running: the library's step record named early inputs although a town ran in the same build and the library started after it.
 - Reported with v0.0.73-dev1 at 2026-12-10 04:38 +0200: Seen again on an unrelated change (the dialogue window only): the early-reads scheduler subtest where a town runs in the same build failed once; the parent tree passed it.
+- Reported with v0.0.73-dev2 at 2026-12-11 02:15 +0200: Seen again on a gate of an unrelated engine change: with a town running in the same build, the library's step record named early inputs and nothing waiting.
+- Reported with v0.0.73-dev3 at 2026-12-11 04:52 +0200: The early-reads scheduler test failed once more on a timing bound (1.177 against a lower limit of 1.18) under heavy machine load, on a change that touched only documentation; the same commit passed on a re-run.
+- Reported with v0.0.73-dev2 at 2026-12-11 05:48 +0200: Seen again in a gate of a branch that does not touch the build scheduler: the same subtest failed at the same assertion (the actor library's record carried early inputs of both towns).
 
 <!-- END GENERATED PERSISTING -->
 
@@ -19,8 +22,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 10 December 2026 02:38 UTC, in v0.0.73-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 10 December 2026, in v0.0.73-dev1. |
+| Last checked | 11 December 2026 03:48 UTC, in v0.0.73-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev2. |
 | Filed | By a worker, on 7 December 2026 at 19:59 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | tests/test_build_early_reads.py Scheduler.test_a_damaged_copy_or_a_town_that_runs_keeps_the_library_waiting (subtest: a town runs in this build) |
@@ -58,6 +61,9 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-08 18:41 +0200 | v0.0.72-dev9 | seen again | - | - | - | - | - | Seen again on a branch that does not touch the scheduler, in two test runs under a heavy load: once the stage carried the early inputs, once it started about 0.1 s before the last town ended. |
 | 2026-12-09 19:03 +0200 | v0.0.73-dev1 | seen again | - | - | - | - | - | Seen again in a gate on a busy machine with two suites running: the library's step record named early inputs although a town ran in the same build and the library started after it. |
 | 2026-12-10 04:38 +0200 | v0.0.73-dev1 | seen again | - | - | - | - | - | Seen again on an unrelated change (the dialogue window only): the early-reads scheduler subtest where a town runs in the same build failed once; the parent tree passed it. |
+| 2026-12-11 02:15 +0200 | v0.0.73-dev2 | seen again | - | - | - | - | - | Seen again on a gate of an unrelated engine change: with a town running in the same build, the library's step record named early inputs and nothing waiting. |
+| 2026-12-11 04:52 +0200 | v0.0.73-dev3 | seen again | 135182cac | - | - | - | gate | The early-reads scheduler test failed once more on a timing bound (1.177 against a lower limit of 1.18) under heavy machine load, on a change that touched only documentation; the same commit passed on a re-run. |
+| 2026-12-11 05:48 +0200 | v0.0.73-dev2 | seen again | - | - | - | - | - | Seen again in a gate of a branch that does not touch the build scheduler: the same subtest failed at the same assertion (the actor library's record carried early inputs of both towns). |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -69,13 +75,16 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-08 18:41 +0200: seen again in v0.0.72-dev9: Seen again on a branch that does not touch the scheduler, in two test runs under a heavy load: once the stage carried the early inputs, once it started about 0.1 s before the last town ended.
 - 2026-12-09 19:03 +0200: seen again in v0.0.73-dev1: Seen again in a gate on a busy machine with two suites running: the library's step record named early inputs although a town ran in the same build and the library started after it.
 - 2026-12-10 04:38 +0200: seen again in v0.0.73-dev1: Seen again on an unrelated change (the dialogue window only): the early-reads scheduler subtest where a town runs in the same build failed once; the parent tree passed it.
+- 2026-12-11 02:15 +0200: seen again in v0.0.73-dev2: Seen again on a gate of an unrelated engine change: with a town running in the same build, the library's step record named early inputs and nothing waiting.
+- 2026-12-11 04:52 +0200: seen again in v0.0.73-dev3: The early-reads scheduler test failed once more on a timing bound (1.177 against a lower limit of 1.18) under heavy machine load, on a change that touched only documentation; the same commit passed on a re-run.
+- 2026-12-11 05:48 +0200: seen again in v0.0.73-dev2: Seen again in a gate of a branch that does not touch the build scheduler: the same subtest failed at the same assertion (the actor library's record carried early inputs of both towns).
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
+- [PERSISTING: reported 10 times; something has to be done](#persisting-reported-10-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -125,6 +134,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [CI-SUITE-TWICE-33](CI-SUITE-TWICE-33.md): Hosted CI runs the full test suite twice per revision
 - CI-TAG-RUN-DUPLICATE-54 (no report page): The release tag push ran the whole CI test suite again on a commit main had already passed
 - [CI-TEST-SHARD-ONE-SLOW-53](CI-TEST-SHARD-ONE-SLOW-53.md): The first test shard of the v0.0.53 GitHub run took six times as long as the others
+- [CLIP-CAPTION-WALKING-WHILE-IDLE-73](CLIP-CAPTION-WALKING-WHILE-IDLE-73.md): A 10-second test clip captioned as a resident walking shows him standing; he walked in 10 of 65 sampled seconds
 - [COMPLETE-GAME-CHECK-MISSES-PRIVATE-IDS-70](COMPLETE-GAME-CHECK-MISSES-PRIVATE-IDS-70.md): The roadmap data's check passed a feature line that named an internal work item; only the gate's test caught it
 - [COMPLETENESS-PLAN-TOWN-CELLS-MISSING-68](COMPLETENESS-PLAN-TOWN-CELLS-MISSING-68.md): The plan-time completeness report counts the 61 cells inside the towns' frames and their 556 load doors as missing, which would refuse a release candidate
 - [CONTAINER-COUNT-LOOSE-ROOM-PATH-68](CONTAINER-COUNT-LOOSE-ROOM-PATH-68.md): The build's container count report stops on a room it looks for as a loose file, while the image keeps its rooms in the room store
@@ -139,6 +149,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [DOOR-CHECK-DOORWAY-STAGES-68](DOOR-CHECK-DOORWAY-STAGES-68.md): The door check lets the first door of a doorway answer for every door the scripts switch between there: three entrances counted as not usable both ways
 - [DOOR-CHECK-NO-SWIM-CASE-68](DOOR-CHECK-NO-SWIM-CASE-68.md): The build's door check has no case for an entrance reached by swimming: the Stahlman's Gorge entrance under the Mortrag Glacier stops the image stage
 - DOOR-ENTRANCE-AUDIT-51 (no report page): Requested: an entrance check in every build: each exterior entrance of the original must have a door that leads into its interior, found from the map, missing ones listed
+- [EMU-SLOT-NO-PRIORITY-73](EMU-SLOT-NO-PRIORITY-73.md): A priority gate's boot check waits behind other emulator sessions for a free emulator slot
 - EMULATOR-SESSION-BESIDE-SMOKE-53 (no report page): A scripted FS-UAE evidence session ran beside a gate boot smoke (one emulator at a time)
 - [ENGINE-O2-STRNCPY-WARNINGS-36](ENGINE-O2-STRNCPY-WARNINGS-36.md): At -O2 the engine build printed four -Wstringop-truncation warnings for bounded strncpy copies
 - ENGINE-SMOKE-PREP-KILLED-52 (no report page): The engine smoke's play-copy step is killed on and off: copying the 4 GiB boot disk through the page cache fills its 2 GiB container
@@ -174,6 +185,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [JOURNEY-STEP7-FIGHTER-NEAREST-66](JOURNEY-STEP7-FIGHTER-NEAREST-66.md): The opening journey's step 7 fights the nearest resident, which can be Fargoth, who fights unarmed, so the health may stay as it was
 - [JOURNEY-WALK-DIALOGUE-DESYNC-66](JOURNEY-WALK-DIALOGUE-DESYNC-66.md): The gameplay journey lost its way in the census office: its key presses talked to the clerk and chose Persuasion instead of taking the papers, and every later step ran in that window
 - KIT-CI-JOBS-SPLIT-53 (no report page): The release kit did not know the split CI workflow: its job check refused it and its publisher waited for the old job names
+- [KIT-ROAD-CHECK-NO-TESTS-73](KIT-ROAD-CHECK-NO-TESTS-73.md): The release kit's roadmap check reported the proof test files as missing
 - LINUX-VALID-02 (no report page): Linux test fixtures failed to link (missing stubs)
 - [LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68](LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68.md): The look book's journey page is not judged on the delivered development images, and the result still reads as a full pass
 - [LOOKBOOK-NO-COLOUR-CHECK-68](LOOKBOOK-NO-COLOUR-CHECK-68.md): The look book checks only numbers on its pages, so a palette change that alters the colours of every confirmed look cannot fail any page
@@ -246,6 +258,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TEST-CENSUS-CONTRACTS-40](TEST-CENSUS-CONTRACTS-40.md): Three quick-character expected failures lack reconciled contracts
 - [TEST-CHIM-BIG-FRAME-TIMEOUT-33](TEST-CHIM-BIG-FRAME-TIMEOUT-33.md): The Balmora-sized CHIM world test times out on a loaded machine
 - [TEST-CHIMPORT-POOL-COPY-REUSE-48](TEST-CHIMPORT-POOL-COPY-REUSE-48.md): test_chimport_pool test_copy_mode_reuses_by_verified_copy fails on the interiors branch head
+- [TEST-CONSOLE-FILE-POLL-SLOW-73](TEST-CONSOLE-FILE-POLL-SLOW-73.md): Test sessions send console commands through a file the game looks for twice a second, one command at a time, so each step waits about a second or more
 - [TEST-COST-ORDER-LOAD-33](TEST-COST-ORDER-LOAD-33.md): The scheduler cost-order test fails on a fully loaded machine (start times compared within a fraction of a second)
 - [TEST-EARLY-READS-TOWN-RACE-72](TEST-EARLY-READS-TOWN-RACE-72.md): A builder test of the actor library's early start fails when the town stage that runs in the build finishes before the reused one
 - [TEST-ENV-LEAK-HULL-33](TEST-ENV-LEAK-HULL-33.md): A sequential run of the suite fails the CHIM unit fingerprint test: an earlier in-process test leaves AMIWIND_MODEL_HULL set

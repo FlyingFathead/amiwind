@@ -179,7 +179,16 @@ ACTOR_KEY_SOUNDS = ('hearthit1', 'hearthit2', 'hearthit3', 'hearthit4', 'heartde
 # names, interned likewise so the engine finds the row by its id (aw_mwhost.c AW_MwscriptKeySound). 'Torch Out'
 # (Fx\envrn\trch_out.wav, Morrowind.esm): the player's held light put out by the water (OpenMW 0.53
 # mwmechanics/actors.cpp updateEquippedLight 1137-1146: playSound "torch out" for the player only; read, not copied).
-ENGINE_SOUNDS = ('torch out',)
+# SOUND PARITY (DBG-WINDOW-TARGETS-73): the inventory window's sounds (aw_inventory.c AW_InventoryItemSound, aw_worldui.c
+# inventory_sound, played by aw_mwhost.c ui_sound): every item kind's up and down sound as OpenMW 0.51 names them
+# (mwclass/<kind>.cpp getUpSoundId and getDownSoundId; the weapon types' mwworld/store.cpp 896-922), equipping (up),
+# taking off (down) and a drop (up, then down), and the buttons' Menu Click (mwinput/mousemanager.cpp 178-185). Each is a
+# Morrowind.esm SOUN record with a file under Fx\item (Menu Click: Fx\menu click.wav).
+INVENTORY_SOUNDS = tuple('Item %s %s' % (kind, way) for kind in (
+    'Weapon Shortblade', 'Weapon Longblade', 'Weapon Blunt', 'Weapon Spear', 'Weapon Bow', 'Weapon Crossbow', 'Ammo',
+    'Armor Light', 'Armor Medium', 'Armor Heavy', 'Clothes', 'Ring', 'Gold', 'Misc', 'Book', 'Potion', 'Ingredient',
+    'Apparatus', 'Lockpick', 'Probe', 'Repair') for way in ('Up', 'Down')) + ('Menu Click',)
+ENGINE_SOUNDS = ('torch out',) + INVENTORY_SOUNDS
 
 
 def actor_key_sounds(program, ids=ACTOR_KEY_SOUNDS):
@@ -192,5 +201,6 @@ def actor_key_sounds(program, ids=ACTOR_KEY_SOUNDS):
     return report
 
 
-__all__ = ['ANIMATED', 'SHIPPED', 'ROW_BYTES', 'ACTOR_KEY_SOUNDS', 'ENGINE_SOUNDS', 'centis', 'object_sound_order',
+__all__ = ['ANIMATED', 'SHIPPED', 'ROW_BYTES', 'ACTOR_KEY_SOUNDS', 'INVENTORY_SOUNDS', 'ENGINE_SOUNDS', 'centis',
+           'object_sound_order',
            'object_sounds', 'object_sound_section', 'idle_schedule', 'scan', 'actor_key_sounds']

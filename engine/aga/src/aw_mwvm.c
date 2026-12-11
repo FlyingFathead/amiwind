@@ -977,7 +977,11 @@ static int run(int k){
         case AWM_GETG:*sp++=vm.globals[U16(pc)];pc+=2;break;
         case AWM_SETG:case AWM_SETGS:{
             int32_t v=op==AWM_SETGS?short16(sp[-1].i):sp[-1].i;aw_mwcell_t *g=&vm.globals[U16(pc)];--sp;pc+=2;
-            if(g->i!=v){g->i=v;changed=1;vm.generation++;}
+            if(g->i!=v){
+                int32_t was=g->i;g->i=v;changed=1;vm.generation++;
+                if(aw_mwvm_global_changed)   /* dbg events' global line (DBG-GAME-EVENT-LINES-73) */
+                    aw_mwvm_global_changed((int)(g-vm.globals),was,v,AW_MwvmScriptName(in->script));
+            }
             break;}
         case AWM_GETM:{aw_mwcell_t *c=member(U16(pc),pc[2],0);sp->i=c?c->i:0;sp++;pc+=3;break;}
         case AWM_SETM:case AWM_SETMS:{
@@ -1182,6 +1186,7 @@ static int active(const aw_mwvm_instance_t *in,const float player[3]){
     return d[0]*d[0]+d[1]*d[1]+d[2]*d[2]<=r*r;
 }
 double (*aw_mwvm_clock)(void);
+void (*aw_mwvm_global_changed)(int global,int32_t before,int32_t after,int script_name);   /* aw_mwvm.h */
 void AW_MwvmTick(float dt,const float player[3]){
     int i,n,used=0,start,next=-1;double t0;
     if(!ON)return;

@@ -1924,11 +1924,13 @@ static void rows_command(void){
  * window, not only this one; kept here, outside the files the host mouse tests link and the world build's keys). Each
  * step prints a "Pointer" line (the event trace of a run's receipt). */
 void IN_AWMouseEvent(int dx,int dy);
+void AW_InventoryHoverReport(void);   /* aw_worldui.c, DBG-WINDOW-TARGETS-73: the inventory row under the pointer */
 static void pointer_report(void){
     int x=-1,y=-1;
     if(AW_WorldUIActive())AW_WorldUIPointer(&x,&y);
     Con_Printf("Pointer at %d %d (window %s, key_dest %d)\n",x,y,AW_WorldUIActive()?"open":"none",(int)key_dest);
     if(active)hover_report();
+    else if(AW_InventoryActive())AW_InventoryHoverReport();
 }
 static void pointer_command(void){
     char *w=Cmd_Argc()>1?Cmd_Argv(1):"";

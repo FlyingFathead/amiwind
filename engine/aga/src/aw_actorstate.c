@@ -484,6 +484,7 @@ float AW_ActorRatio(const aw_actor_t *a,int stat){
     return a->dyn_base[d]==0?1.0f:a->dyn_cur[d]/a->dyn_base[d];
 }
 void (*aw_actor_killed)(const aw_actor_t *a);
+void (*aw_actor_died)(const aw_actor_t *a);   /* aw_actorstate.h, DBG-GAME-EVENT-LINES-73 */
 void AW_ActorKill(aw_actor_t *a){
     if(!a || (a->flags&AWL_DEAD))return;
     a->flags|=AWL_DEAD|AWL_DIED;
@@ -492,6 +493,7 @@ void AW_ActorKill(aw_actor_t *a){
     if(a->base<st->nactors && st->dead[a->base]<0xFFFF)st->dead[a->base]++;
     changed(a);
     if(aw_actor_killed)aw_actor_killed(a);   /* ESSENTIAL-DEATH-MESSAGE-66: the host's death report */
+    if(aw_actor_died)aw_actor_died(a);       /* dbg events' death line */
 }
 int AW_ActorOnDeath(aw_actor_t *a){
     if(!a || !(a->flags&AWL_DIED))return 0;
@@ -775,7 +777,7 @@ int AW_ActorHasSpell(const aw_actor_t *a,int spell){
     for(i=0;i<a->nspells;i++)if(a->spells[i].spell==spell)return a->spells[i].change>0;
     return base_spell(a,spell);
 }
-static int spell_change(aw_actor_t *a,int spell,int has){
+static int spell_set(aw_actor_t *a,int spell,int has){
     int i,base;
     if(!st || !a || spell<0 || (uint32_t)spell>=st->aspt.rows)return 0;
     base=base_spell(a,spell);
@@ -790,6 +792,16 @@ static int spell_change(aw_actor_t *a,int spell,int has){
     a->spells[i].change=(int16_t)(has?1:-1);
     changed(a);
     return 1;
+}
+/* DBG-GAME-EVENT-LINES-73 (aw_actorstate.h): the change above, told when the actor's list really changed */
+void (*aw_actor_spell_changed)(const aw_actor_t *a,int spell,int has);
+static int spell_change(aw_actor_t *a,int spell,int has){
+    int had,r;
+    if(!aw_actor_spell_changed)return spell_set(a,spell,has);
+    had=st && a && spell>=0 && (uint32_t)spell<st->aspt.rows && AW_ActorHasSpell(a,spell);
+    r=spell_set(a,spell,has);
+    if(r && had!=(has!=0))aw_actor_spell_changed(a,spell,has!=0);
+    return r;
 }
 /* GetCommonDisease / GetBlightDisease: any spell of TYPE (the ASPT row's type: 2 blight, 3 disease) among the
  * actor's base list and its changes (rule from OpenMW apps/openmw/mwmechanics/spells.cpp hasCommonDisease and

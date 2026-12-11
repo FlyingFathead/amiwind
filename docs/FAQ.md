@@ -1,6 +1,6 @@
 # AmiWind FAQ
 
-_Last updated with AmiWind v0.0.69 (28 November 2026)._
+_Last updated with AmiWind v0.0.73 (10 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -633,9 +633,14 @@ ranged shots, schedules and the rest of the complete inventory and magic systems
 ([the game feature tracker](GAME_FEATURES.md) lists each system and its state). Wider settlements, world actors and
 interiors also need further work. Tribunal's Mournhold and Bloodmoon's Solstheim are in the game and can be walked; their quests are not played through yet.
 
-Speed on real hardware is the main open question. The first real-machine figure (an earlier
-build on an A4000 with a 68060 at 100 MHz) was about 0.2 frames per second, so frame cost is
-now the main engineering work; see [AmiWind on the 68060](68060.md) and the
+AmiWind currently targets a 68040 with FPU run with a JIT: the setup of the development emulators, of a Raspberry Pi
+4B running Amiberry, and of PiStorm-class accelerators. On a Raspberry Pi 4B with Amiberry it plays at about 10 to 50
+frames a second depending on the scene (AmiWind v0.0.56-dev1, 29 October 2026). The heaviest places still dip.
+Making them cheaper is the current engine work ([roadmap](ROADMAP.md#the-road-to-a-feature-complete-game),
+[PRISON-SHIP-RENDER-COST-56](bugs/PRISON-SHIP-RENDER-COST-56.md)); an RTG display path may follow later. No run on a
+PiStorm itself has been reported. The real-Amiga figures from October 2026 are the floor check that the game starts,
+loads the world and fits in memory, not the target: the first one (an earlier build on an A4000 with a 68060 at
+100 MHz) was about 0.2 frames per second, so frame cost is now the main engineering work; see [AmiWind on the 68060](68060.md) and the
 [comparisons](COMPARISONS.md) with other big PC games on the Amiga.
 
 Part of the answer on a 68060: the engine built for the 68040 uses instructions the 68060 leaves to its support

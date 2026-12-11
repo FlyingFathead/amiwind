@@ -75,6 +75,7 @@ extern void (*aw_cast_bound_report)(void);     /* aw_cast.c: and the other actor
 #include "aw_cstrip.h"      /* Companion Share: the strip's companion side (DIALOGUE-COMPANION-SHARE-MISSING-68, v0.0.70) */
 #include "aw_dial_links.h"  /* the share's entry rule (AW_DialCompanionOffer) */
 #include "aw_vanish.h"      /* dbg vanish: no greeting, no turn to the player, the health held (DBG-VANISH-72) */
+#include "aw_events.h"      /* dbg events: the journal's and the known topics' lines (DBG-GAME-EVENT-LINES-73) */
 
 #define FILE_NAME "mwscript.awm"
 #define MAX_RESIDENT (1024*1024)
@@ -517,6 +518,9 @@ void (*aw_journal_updated)(void);static int32_t host_journal_get(int topic){
     story=AW_StateGet(&aw_state,AW_JOURNAL,topic_names+topic_offsets[topic]);
     return story>topic_values[topic]?story:topic_values[topic];
 }
+/* DBG-GAME-EVENT-LINES-73 (aw_events.h): dbg events binds these while it is on; NULL: off (and the native tests) */
+void (*aw_event_journal)(const char *quest,int32_t index,int32_t was,int how);
+void (*aw_event_topic)(int row);
 static void host_journal_set(int topic,int32_t index,int advance){
     const char *name;
     if(topic<0 || topic>=AW_MwvmTopicCount() || !topic_values)return;
@@ -531,8 +535,11 @@ static void host_journal_set(int topic,int32_t index,int advance){
                           index<=current && aw_journal_entry_exists?aw_journal_entry_exists(name,index):index<=current?0:1,days,ms);
         if(r&AW_JH_RAISE){topic_values[topic]=index;AW_JournalAdd(&aw_state,name,index);}   /* the 32-slot copy, for older readers */
         if((r&AW_JH_NOTICE) && aw_journal_updated)aw_journal_updated();   /* "Your journal has been updated." */
+        if((r&AW_JH_NOTICE) && aw_event_journal)aw_event_journal(name,index,current,0);   /* dbg events, beside it */
     }else{
+        int32_t was=aw_event_journal?host_journal_get(topic):0;
         topic_values[topic]=index;AW_StateSet(&aw_state,AW_JOURNAL,name,index);
+        if(aw_event_journal && was!=index)aw_event_journal(name,index,was,1);   /* SetJournalIndex: dbg events */
     }
 }
 static void host_notyet(int name,int script){
@@ -2639,7 +2646,32 @@ int AW_MwscriptTopicKnown(int row){return row>=0 && row<topic_rows && known_topi
 static int topic_rows_now(void){return known_topics?topic_rows:0;}
 /* The dialogue window learns a topic (a link in an answer or greeting): it joins the saved set (DIALOGUE-COMPLETE-58) */
 void AW_MwscriptTopicLearn(int row);
-void AW_MwscriptTopicLearn(int row){if(row>=0 && row<topic_rows && known_topics)known_topics[row>>3]|=(unsigned char)(1<<(row&7));}
+/* a topic joins the known set: the window's learning above and AddTopic below; dbg events tells a row that was not
+ * known before (DBG-GAME-EVENT-LINES-73). The save's import marks its rows with topic_mark alone: a load, no line. */
+static void topic_mark(int row){known_topics[row>>3]|=(unsigned char)(1<<(row&7));}
+static void topic_know(int row){
+    if(aw_event_topic && !AW_MwscriptTopicKnown(row)){topic_mark(row);aw_event_topic(row);}
+    else topic_mark(row);
+}
+void AW_MwscriptTopicLearn(int row){if(row>=0 && row<topic_rows && known_topics)topic_know(row);}
+/* DBG-GAME-EVENT-LINES-73 (aw_events.h): the compiled scripts' string INDEX, and the name of TOPC row ROW (one seek and
+ * two reads of the kept handle, only while dbg events prints a topic) */
+int AW_MwscriptString(int index,char *out,int capacity){return out && capacity>1?read_string(index,out,capacity):0;}
+int AW_MwscriptTopicName(int row,char *out,int capacity){
+    uint32_t off,rows,bytes;unsigned char id[2];FILE *f=NULL;
+    if(!out || capacity<2)return 0;
+    out[0]=0;
+    if(row<0 || row>=topic_rows || !AW_MwvmSection("TOPC",&off,&rows,&bytes) || (uint32_t)row>=rows)return 0;
+    if(!str_cache_ready)string_cache_clear();
+    if(!str_file){   /* the kept handle, opened as read_string opens it */
+        extern int com_fopen_buffer;int got;
+        com_fopen_buffer=1024;got=COM_FOpenFile(FILE_NAME,&f);com_fopen_buffer=0;
+        if(got<=0 || !f){if(f)fclose(f);return 0;}
+        str_file=f;str_base=ftell(f);
+    }
+    if(fseek(str_file,str_base+(long)off+2L*(long)row,SEEK_SET) || fread(id,1,2,str_file)!=2)return 0;
+    return read_string((id[0]<<8)|id[1],out,capacity);
+}
 /* The name hash of every TOPC row (aw_dial.c AW_DialNameHash) into OUT (at most MAX): the rows, 0 without the file's
  * topics; OUT NULL: only the number of rows. One open of the file; for the dialogue window's map from its topics to these rows, made once. */
 int AW_MwscriptTopicHashes(unsigned long *out,int max);
@@ -5441,7 +5473,7 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         /* AddTopic (OpenMW dialogueextensions.cpp OpAddTopic: the topic joins the player's known list; the dialogue
          * window shows it, DIALOGUE-57): the compiler hands the topic's TOPC row as the number */
         if(count<1 || numbers[0].i<0 || numbers[0].i>=topic_rows || !known_topics)return 0;
-        known_topics[numbers[0].i>>3]|=(unsigned char)(1<<(numbers[0].i&7));topics_added++;
+        topic_know(numbers[0].i);topics_added++;
         return 1;
     case AWF_FORCEGREETING:{
         /* ForceGreeting (OpenMW dialogueextensions.cpp OpForceGreeting: the actor opens the dialogue with its
@@ -8217,7 +8249,7 @@ static void script_import(const aw_ledger_t *l){
     }
     if(l->value_count[AW_LEDGER_TOPICS] && (h=topic_hash_table())!=NULL){   /* else the actor block's AWKT stands */
         memset(known_topics,0,(size_t)topic_bytes);
-        for(i=0;i<topic_rows;i++)if(AW_LedgerValue(l,AW_LEDGER_TOPICS,h[i],NULL))AW_MwscriptTopicLearn(i);
+        for(i=0;i<topic_rows;i++)if(AW_LedgerValue(l,AW_LEDGER_TOPICS,h[i],NULL))topic_mark(i);   /* a load: no event line */
     }
     locals_import(l);
     AW_MwvmStateChanged();
@@ -8544,9 +8576,11 @@ static void script_cause(int instance,const aw_actor_t *a){
 }
 extern void (*aw_inventory_light_out_sound)(void);   /* aw_inventory.c; not in aw_inventory.h (PLAYER-LIGHT-WATER-SOUND-73) */
 static void light_out_sound(void);
+static int ui_sound(const char *id);
 void AW_MwscriptInit(void){
     Cvar_RegisterVariable(&mwscript);
     aw_inventory_light_out_sound=light_out_sound;   /* "torch out" in the water (PLAYER-LIGHT-WATER-SOUND-73) */
+    aw_worldui_sound=ui_sound;   /* the inventory window's item and button sounds (DBG-WINDOW-TARGETS-73) */
     stats_hooks();
     aw_actors_ref_flags=actors_ref_flags;aw_actors_forget=actor_forget;aw_save_notice=save_notice;
     /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (aw_spellstore.h): a record's own list acts on it from its spawn, Corprus
@@ -9481,6 +9515,31 @@ static void light_out_sound(void){
     if(gain>1)gain=1;
     S_StartSound(cl.viewentity,0,s,r_origin,gain,0);
     sounds_played++;
+}
+/* SOUND PARITY (DBG-WINDOW-TARGETS-73, aw_inventory.h aw_worldui_sound): the inventory window's sound by its SOUN id
+ * (an item's up or down sound, Menu Click), as OpenMW 0.51's WindowManager::playSound and an ActionEquip's sound on the
+ * player: on the listener at the record's volume, channel 0 (never cuts another of the player's sounds), as
+ * light_out_sound. The row is the one the script stage interned by its id (tools/mwscript/objectsound.py ENGINE_SOUNDS),
+ * the last few ids found kept (a linear search of the sound table at most once per new id). 1 played, 0 not. */
+#define UI_SOUND_IDS 8
+static struct {char id[32];int row;} ui_sound_ids[UI_SOUND_IDS];static int ui_sound_next;
+static int ui_sound(const char *id){
+    unsigned char hash[8];int i,row=-1,centis,vol,near_units,far_units;sfx_t *s;float gain;
+    if(!id || !*id || !AW_MwvmScriptCount()){sounds_missed++;return 0;}
+    for(i=0;i<UI_SOUND_IDS;i++)if(ui_sound_ids[i].id[0] && same_id(ui_sound_ids[i].id,id)){row=ui_sound_ids[i].row;break;}
+    if(i==UI_SOUND_IDS){
+        row=console_sound_row(id);
+        Q_strcpy_bounded(ui_sound_ids[ui_sound_next].id,id,sizeof(ui_sound_ids[0].id));ui_sound_ids[ui_sound_next].row=row;
+        ui_sound_next=(ui_sound_next+1)%UI_SOUND_IDS;
+    }
+    if(row<0 || !AW_MwvmSound(row,hash,&centis,&vol,&near_units,&far_units) || !(s=pool_sound(hash))){
+        sounds_missed++;return 0;}
+    (void)centis;(void)near_units;(void)far_units;
+    gain=vol/255.0f;
+    if(gain>1)gain=1;
+    S_StartSound(cl.viewentity,0,s,r_origin,gain,0);
+    sounds_played++;
+    return 1;
 }
 static void console_sound(int k,int who,edict_t *e,int command,const aw_mwcon_line_t *l,char *answer,int capacity){
     const char *name=AW_MwConsoleCommandName(command,NULL);int row,i,track,playing,entity;float gain=1,pitch=1;

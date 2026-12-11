@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 9 December 2026, in v0.0.73-dev1 |
-| Last checked | 9 December 2026, in v0.0.73-dev1, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 9 December 2026, in v0.0.73-dev1. |
+| Last checked | 11 December 2026, in v0.0.73-dev2, in play, the fault not seen (time not recorded) |
+| Status reason | Fixed in source in v0.0.73-repair (194adc461, gated with its fixes at 9954b58ea), 11 December 2026; not in a release yet. |
 | Filed | By the developer, on 9 December 2026 at 20:34 UTC, in v0.0.73-dev1 |
 | Closed | Not closed |
 | Where | melee and ranged hits on a wearer of armour |
@@ -30,10 +30,19 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.73-repair (194adc461, gated with its fixes at 9954b58ea) | 2026-12-11 | gate 17543 | the struck worn piece loses the points its armour took off, never below 0, and is taken off at 0; a native test of the wear and of the fight |
+| confirmed in play | a session | v0.0.73-dev2 image with the v0.0.73-repair engine (9954b58ea, gate 17543) | 2026-12-11 | a scripted play session in the emulator at 32 MB of Fast RAM, 2026-12-11: a 60 s fight in Seyda Neen, the item information, the repair window used by keys and quick clicks, the console log and the recorded audio | 15 blows on worn pieces in a 60 s fight: helmet 50 to 42, cuirass 2000 to 1980, greaves 150 to 143, the carried cuirass unchanged; the item information shows 143/150 and 42/50; each blow heard with its armour class |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-09: reported in v0.0.73-dev1
 - 2026-12-09: v0.0.73-dev1: Found by reading the engine on 9 December 2026.
+- 2026-12-11: fixed in source: a gated commit, v0.0.73-repair (194adc461, gated with its fixes at 9954b58ea); gate 17543: the struck worn piece loses the points its armour took off, never below 0, and is taken off at 0; a native test of the wear and of the fight
+- 2026-12-11: confirmed in play: a session, v0.0.73-dev2 image with the v0.0.73-repair engine (9954b58ea, gate 17543); a scripted play session in the emulator at 32 MB of Fast RAM, 2026-12-11: a 60 s fight in Seyda Neen, the item information, the repair window used by keys and quick clicks, the console log and the recorded audio: 15 blows on worn pieces in a 60 s fight: helmet 50 to 42, cuirass 2000 to 1980, greaves 150 to 143, the carried cuirass unchanged; the item information shows 143/150 and 42/50; each blow heard with its armour class
 
 <!-- END GENERATED TIMELINE -->
 
@@ -50,6 +59,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [ACTOR-STATS-FAR-FALLBACK-61](ACTOR-STATS-FAR-FALLBACK-61.md): A being outside the loaded areas still reads its stats from the island-wide actor table
 - [ACTOR-STATS-SCATTERED-61](ACTOR-STATS-SCATTERED-61.md): Actor stats are kept in five separate copies, each covering only some beings and some stats
 - ACTORS-TOWN-ROOM-RETURN-59 (no report page): A town resident killed before entering a room is alive again on the way back out
+- [ADDSOULGEM-FIRST-GEM-73](ADDSOULGEM-FIRST-GEM-73.md): The first AddSoulGem of a game adds the soul but no gem to the inventory
 - [ALCHEMY-MISSING-61](ALCHEMY-MISSING-61.md): Alchemy is missing: no alchemy window, potions cannot be drunk and ingredients cannot be eaten
 - [ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70](ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70.md): A vampire's Sun Damage never hurts, Corprus never worsens, and the abilities in a character's own spell list in the game data do not change its attributes and skills
 - [ARENA-MERGE-54](ARENA-MERGE-54.md): Requested: one arena mode: the main game's arena minigame and the combat playground merged, with NPC against NPC fights to watch
@@ -167,6 +177,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [DROP-STACK-ONE-ROW-PER-UNIT-59](DROP-STACK-ONE-ROW-PER-UNIT-59.md): Dropping a stack drops one piece per key press, each its own ground item, so the map's ground item limit (32) fills with single coins
 - [DROPPED-LIGHT-NO-EFFECTS-61](DROPPED-LIGHT-NO-EFFECTS-61.md): A carriable light that is dropped shows no flame and gives no light where it lies
 - [DRUM-WAIT-UNSTUCK-REPEATED-72](DRUM-WAIT-UNSTUCK-REPEATED-72.md): In Akulakhan's Chamber the player standing inside the exit drum is moved out of a solid twelve times in about 17 seconds as its inner doors turn back
+- [EFFECT-FIXED-FLAGS-MISSING-73](EFFECT-FIXED-FLAGS-MISSING-73.md): Spellmaking and Enchanting offer every range for every effect and show magnitude or duration on effects that have none
 - [ENCUMBRANCE-INCOMPLETE-61](ENCUMBRANCE-INCOMPLETE-61.md): Carry weight is only half there: no burden shown, no message over the limit, Burden and Feather do nothing, and the kinds of item are capped
 - [ENDGAME-CHAMBER-COLLAPSE-63](ENDGAME-CHAMBER-COLLAPSE-63.md): The ending in the Heart Chamber cannot play: the heart cannot play its death animation and the chamber's collapse is not animated
 - [ENEMY-HEALTH-BAR-62](ENEMY-HEALTH-BAR-62.md): In a fight with a cliff racer the HUD shows no enemy health bar
@@ -287,6 +298,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [NEWGAME-OPENING-UNRESTRICTED-64](NEWGAME-OPENING-UNRESTRICTED-64.md): After New Game the opening runs as a free game: the dock guard stays idle on the pier, the race menu never opens, the pier and the census office hold nothing
 - [NEWGAME-STATE-RESET-62](NEWGAME-STATE-RESET-62.md): A New Game started from the menu after playing leaves the fireplace of the Census and Excise Office unlit
 - [NIGHT-EYE-DETECT-NO-EFFECT-71](NIGHT-EYE-DETECT-NO-EFFECT-71.md): Night Eye and the Detect effects have no effect: the view does not brighten and the map shows nothing detected, also for the werewolf's own vision
+- [NPC-GEAR-CONDITION-NOT-KEPT-73](NPC-GEAR-CONDITION-NOT-KEPT-73.md): Other characters' worn armour pieces never lose condition when struck, and their weapon and shield are back at full condition every time they are loaded for a fight
 - [OBJECT-ENABLE-NOT-DRAWN-65](OBJECT-ENABLE-NOT-DRAWN-65.md): Objects switched back on by a script stay invisible: the release papers in the census office can be read but are not drawn on the table
 - [ONPCEQUIP-NOT-RESET-OFF-SLOT-70](ONPCEQUIP-NOT-RESET-OFF-SLOT-70.md): A worn item's script still reads it as worn after another item takes its slot or it is dropped: only the Unequip action told it
 - [ONPCHITME-PEACEFUL-ACTOR-FIGHTS-BACK-68](ONPCHITME-PEACEFUL-ACTOR-FIGHTS-BACK-68.md): An actor whose script answers the player's blow and whose Fight is 0 fights back when struck, where the original leaves the answer to the script

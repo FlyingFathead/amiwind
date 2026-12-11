@@ -1,6 +1,16 @@
 # Comparisons: other big PC games on the Amiga
 
-_Last updated with AmiWind v0.0.59-dev6 (3 November 2026)._
+_Last updated with AmiWind v0.0.73 (10 December 2026)._
+
+> **Where AmiWind stands on speed.** AmiWind currently targets a 68040 with FPU run with a JIT: the setup of the
+> development emulators, of a Raspberry Pi 4B running Amiberry, and of PiStorm-class accelerators. On a Raspberry Pi 4B
+> with Amiberry it plays at about 10 to 50 frames a second depending on the scene (AmiWind v0.0.56-dev1, 29 October
+> 2026). The heaviest places still dip. Making them cheaper is the current engine work
+> ([roadmap](ROADMAP.md#the-road-to-a-feature-complete-game),
+> [PRISON-SHIP-RENDER-COST-56](bugs/PRISON-SHIP-RENDER-COST-56.md)); an RTG display path may follow later. No run on a
+> PiStorm itself has been reported. The 68060 at 100 MHz used below as the shared reference point, with AmiWind's
+> October 2026 figure from an earlier build (under 1 frame a second), is the floor check that the game starts, loads
+> the world and fits in memory. It is not the target.
 
 Other projects that bring 3D games, and games never released for the Amiga, to the platform: what they run on and
 how they get there. Figures are as published by their authors or sellers, with the date they were read; AmiWind's

@@ -14,6 +14,7 @@
 #include "aw_tryalloc.h"
 #include "aw_textdef.h"
 #include "aw_questbook.h"
+#include "aw_events.h"      /* AW_JournalEntryFlags (dbg events, DBG-GAME-EVENT-LINES-73) */
 #include "aw_jhist.h"
 #include "aw_save.h"
 #include "aw_listnav.h"
@@ -115,6 +116,9 @@ typedef struct {
     double message_until;int message_row;
     /* INVENTORY-ITEM-INFO-67: the item information box over the window (aw_iteminfo.c), NULL while closed */
     aw_iteminfo_t *info;
+    /* INVENTORY-ROW-NO-HOVER-73: the list row the left button went down on (-1 none), for its pressed colour while the
+     * button is held and the pointer stays on it */
+    int held_row;
     byte preview[INV_PREVIEW_W*INV_PREVIEW_H];
 } inventory_panel_t;
 #define INV_CONFIRM_X 140
@@ -337,6 +341,7 @@ void AW_InventoryOpen(void){
     if(!inventory){Con_Printf("Inventory: not enough memory.\n");return;}
     for(i=0;i<INV_VISIBLE;i++)inventory->icon_row[i]=-1;
     inventory->click_row=-1;   /* INVENTORY-DOUBLECLICK-62: no click yet */
+    inventory->held_row=-1;    /* INVENTORY-ROW-NO-HOVER-73: no button held */
     inventory->angle=(float)M_PI;opened(3);
     inventory->message_row=-1;inventory->message_until=1e30;   /* the window's own faults stay said */
     if(!AW_InventoryBootstrap())strcpy(inventory->message,"Initial item catalogue unavailable.");
@@ -427,10 +432,24 @@ static void inventory_refresh(void){
     inventory_filter();
     inventory_seen();
 }
+/* DBG-WINDOW-TARGETS-73: the list's layout generation, for a scripted click (dbg invrows): it moves whenever what row
+ * stands where may have changed (a read or filter of the list, a scroll, the category, the sort), so a click aimed at
+ * rows read before it is refused and the rows read again. Never reset: a read from before a close and reopen shows too.
+ * DEBUG COSTS NOTHING BY DEFAULT (DEBUG-ZERO-COST-DEFAULT-73): worked out only when dbg invrows reads it (against what
+ * the last read saw), never in the frame; play pays one counter step per filter of the list (an event, not a frame). */
+static unsigned long inv_gen,inv_filters,inv_seen_filters;
+static int inv_seen_top=-1,inv_seen_count=-1,inv_seen_category=-1,inv_seen_sort=-1;
+static void inventory_layout(void){
+    if(inventory->top==inv_seen_top && inventory->count==inv_seen_count && inventory->category==inv_seen_category &&
+       inventory->sort==inv_seen_sort && inv_filters==inv_seen_filters)return;
+    inv_gen++;inv_seen_top=inventory->top;inv_seen_count=inventory->count;inv_seen_category=inventory->category;
+    inv_seen_sort=inventory->sort;inv_seen_filters=inv_filters;
+}
 /* the category's rows of the keys, sorted (Tab, the sort key and the category tabs: no record read again) */
 static void inventory_filter(void){
     int i,n;
     if(!inventory)return;
+    inv_filters++;   /* DBG-WINDOW-TARGETS-73: the rows may stand elsewhere now */
     inventory->page_first=-1;inventory->one_row=-1;
     for(i=n=0;i<inventory->nkeys;i++)
         if(!inventory->category || inventory->keys[i].category==inventory->category)inventory->rows[n++]=i;
@@ -485,6 +504,18 @@ static int inventory_usable(const aw_inventory_item_t *item){return item && aw_w
 /* EQUIP-ACTION-REGRESSION-62 (item classes): a book or scroll offers Read (OpenMW mwclass/book.cpp: ActionRead) */
 int (*aw_worldui_read)(const char *id);
 int (*aw_worldui_in_combat)(void);   /* BOOK-READ-IN-COMBAT-70 (aw_inventory.h) */
+/* SOUND PARITY (DBG-WINDOW-TARGETS-73, aw_inventory.h): the window's sounds by their SOUN id. The last one asked, what
+ * became of it and how many were asked, for dbg invrows (a scripted check reads that the action asked for its sound).
+ * DEBUG COSTS NOTHING BY DEFAULT: three stores per sound asked (an action, never a frame), the id kept as its pointer
+ * (every id is a constant: aw_inventory.c's table or a literal here): a pointer, an int and a counter, 12 bytes on
+ * the Amiga. */
+int (*aw_worldui_sound)(const char *id);
+static const char *inv_sound_last;static int inv_sound_played=-1;static unsigned long inv_sounds_asked;
+static void inventory_sound(const char *id){
+    if(!id)return;
+    inv_sound_last=id;inv_sounds_asked++;
+    inv_sound_played=aw_worldui_sound?aw_worldui_sound(id):-1;
+}
 /* the game's own lines by key (aw_levelup.c AW_LevelupGameText; NULL in the fixtures) */
 int (*aw_worldui_game_text)(const char *key,char *out,int size);
 static int inventory_readable(const aw_inventory_item_t *item){return item && aw_worldui_read && item->category==AW_INV_BOOK;}
@@ -645,7 +676,12 @@ static void inventory_action(int action){
     inventory->preview_state=0;   /* equipment may change: one new still picture */
     inventory->armor_state=0;     /* and the armour rating again */
     if(action==1 && inventory_equippable(item)){
-        int worn=AW_InventoryEquipped(&aw_state,item->id);
+        /* SOUND PARITY (DBG-WINDOW-TARGETS-73): put on, the item's up sound (OpenMW 0.51 ActionEquip with
+         * setSound(getUpSoundId): mwclass/weapon.cpp 311-313, armor.cpp 402-404, clothing.cpp 233-235, light.cpp
+         * 196-198, lockpick.cpp 130-132, probe.cpp 129-131); taken off, its down sound (mwgui/inventorywindow.cpp
+         * equipItem 467-484, the one-step use of a worn item: the drop back into the list, draganddrop.cpp 100-105).
+         * None on a refusal or when its script takes the equipping (useItem 610-622, 679: no sound without the equip). */
+        int worn=AW_InventoryEquipped(&aw_state,item->id);const char *sound=AW_InventoryItemSound(item,!worn);
         if(!worn && !AW_InventoryCanEquip(item)){
             /* the original's own line when it has one (a beast race: sNotifyMessage13/14/15) */
             const char *key=AW_InventoryEquipRefusal();
@@ -664,7 +700,7 @@ static void inventory_action(int action){
             ok=AW_InventoryEquip(&aw_state,item);
             if(ok && aw_worldui_equip_script)aw_worldui_equip_script(item,1);
         }
-        if(ok){AW_CombatEquipmentChanged();inventory_did(worn?"Unequipped":"Equipped",1,name);}
+        if(ok){AW_CombatEquipmentChanged();inventory_sound(sound);inventory_did(worn?"Unequipped":"Equipped",1,name);}
         else inventory_result(worn?"Cannot unequip this item.":"Cannot equip this item.");
     }else if(action==3 && inventory_usable(item)){
         /* ALCHEMY-61: a potion drunk, an ingredient eaten (aw_alchemy.c), an apparatus opens the alchemy window once
@@ -694,8 +730,13 @@ static void inventory_action(int action){
         return;
     }else if(action==2 && inventory_droppable(item)){
         /* First stage drops one real item; repeated actions preserve stack count.
-         * No deletion occurs when the world placement/model/entity is refused. */
+         * No deletion occurs when the world placement/model/entity is refused. SOUND PARITY (DBG-WINDOW-TARGETS-73): a
+         * drop in one step sounds as OpenMW's (mwgui/inventorywindow.cpp dropItem 454-465): the pick, its up sound
+         * (draganddrop.cpp startDrag 67-70), and the drop into the world, its down sound (hud.cpp dropDraggedItem
+         * 167-176, draganddrop.cpp drop 100-105); none on a refusal. */
+        const char *up=AW_InventoryItemSound(item,1),*down=AW_InventoryItemSound(item,0);
         ok=AW_InventoryDropHere(item,1);
+        if(ok){inventory_sound(up);inventory_sound(down);}
         /* DROP-REFUSED-CENSUS-ROOM-67: the refusal's reason (which check, "kept.") only with the debug HUD on (dbg all);
          * the player reads a plain line (the console's aw_inventory drop always prints the reason); a bound item's
          * refusal is the original's own line (MAGIC-BOUND-ITEMS-NOT-GIVEN-72: sBarterDialog12) */
@@ -729,9 +770,12 @@ static void inventory_confirm_key(int key){
     int max=inventory->confirm_max,count=inventory->confirm_count,stack=max>1;
     if(key==K_ENTER){inventory_confirm_ok();return;}
     if(key==K_MOUSE1){
+        /* OK and Cancel are buttons: Menu Click on the press (OpenMW 0.51 mwinput/mousemanager.cpp 178-185) */
         if(mouse_y>=INV_CONFIRM_BUTTON_Y && mouse_y<INV_CONFIRM_BUTTON_Y+12){
-            if(mouse_x>=INV_CONFIRM_OK_X && mouse_x<INV_CONFIRM_OK_X+INV_CONFIRM_BUTTON_W){inventory_confirm_ok();return;}
-            if(mouse_x>=INV_CONFIRM_CANCEL_X && mouse_x<INV_CONFIRM_CANCEL_X+INV_CONFIRM_BUTTON_W){inventory_confirm_close();return;}
+            if(mouse_x>=INV_CONFIRM_OK_X && mouse_x<INV_CONFIRM_OK_X+INV_CONFIRM_BUTTON_W){
+                inventory_sound("Menu Click");inventory_confirm_ok();return;}
+            if(mouse_x>=INV_CONFIRM_CANCEL_X && mouse_x<INV_CONFIRM_CANCEL_X+INV_CONFIRM_BUTTON_W){
+                inventory_sound("Menu Click");inventory_confirm_close();return;}
         }
         if(stack && mouse_y>=INV_CONFIRM_RAIL_Y-4 && mouse_y<INV_CONFIRM_RAIL_Y+8 &&
            mouse_x>=INV_CONFIRM_RAIL_X-2 && mouse_x<INV_CONFIRM_RAIL_X+INV_CONFIRM_RAIL_W+2){
@@ -813,6 +857,32 @@ static void inventory_notice_draw(int gold){
 static int inventory_list_right(void){
     return inventory->count>INV_VISIBLE?INV_SCROLL_X-2:312;
 }
+/* INVENTORY-ROW-NO-HOVER-73: the list row under the pointer, found with the SAME test a left click on a row makes
+ * (inventory_key K_MOUSE1), so the row that lights up is the row a click picks; -1 when none. WHY says why none: off
+ * the list (beside it, above, below, past the last row) or a box over the window that takes the click first (the count
+ * box, the information box, the right button's menu). */
+static int inventory_hover(const char **why){
+    const char *none=NULL;int row=-1;
+    if(modal!=3 || !inventory)none="no inventory open";
+    else if(inventory->confirm)none="count box open";
+    else if(inventory->info)none="information box open";
+    else if(inventory->context)none="menu open";
+    else if(mouse_x<128 || mouse_x>=inventory_list_right() || mouse_y<INV_LIST_Y || mouse_y>=INV_LIST_Y+INV_VISIBLE*INV_ROW_H)
+        none="off the list";
+    else if((row=inventory->top+(mouse_y-INV_LIST_Y)/INV_ROW_H)>=inventory->count){none="past the last row";row=-1;}
+    if(why)*why=none;
+    return row;
+}
+/* The original's hover and pressed colours for text (Morrowind.ini [FontColor] color_normal_over 223,201,159 and
+ * color_normal_pressed 243,237,221; OpenMW 0.51 openmw_text.skin.xml SandTextButton, the skin of its text lists:
+ * highlighted = normal_over, pushed = normal_pressed). The game palette may hold no entry near them (DIALOGUE-HOVER-
+ * COLOURS-MISSING-73, measured off the stills): each is stepped toward white until it is a different entry from the
+ * colour under it (the row's own gold -> over -> pressed), so every state shows on the screen. */
+static int inventory_lit(int below,int r,int g,int b){
+    int t,c=AW_UIColor(r,g,b);
+    for(t=1;c==below && t<=4;t++)c=AW_UIColor(r+(255-r)*t/4,g+(255-g)*t/4,b+(255-b)*t/4);
+    return c;
+}
 static void inventory_scroll(int top){
     inventory->top=minmax(top,0,inventory->count>INV_VISIBLE?inventory->count-INV_VISIBLE:0);
     inventory->selected=minmax(inventory->selected,inventory->top,
@@ -876,7 +946,12 @@ static void inventory_key(int key){
     if(key==K_RIGHTARROW){if(AW_ViewInventoryLive())inventory->angle+=.25f;return;}
     /* the one list rule (aw_listnav.h, INVENTORY-ARROWS-SCROLL-62): Up/Down, pages, ends; the list follows */
     if(AW_ListNavKey(key,&inventory->selected,&inventory->top,inventory->count,INV_VISIBLE)){inventory->context=0;return;}
-    if(key==K_TAB){inventory->category=(inventory->category+1)%8;inventory->selected=inventory->top=0;inventory_filter();}
+    /* the next category without the mouse: Menu Click, as OpenMW's pad switches its filter (mwgui/inventorywindow.cpp
+     * 1059-1086, the shoulder buttons) */
+    if(key==K_TAB){
+        inventory_sound("Menu Click");
+        inventory->category=(inventory->category+1)%8;inventory->selected=inventory->top=0;inventory_filter();
+    }
     if(key=='o'){inventory->sort=(inventory->sort+1)%3;inventory_filter();}
     /* INVENTORY-EQUIP-HINTS-67: the use key does the item's one action (Equip, Unequip, Use, a scroll's cast, Read), the
      * double-click's call (INVENTORY-USE-NO-RESULT-NOTICE-72) */
@@ -900,8 +975,11 @@ static void inventory_key(int key){
             int what[INV_MENU],n;const char *words[INV_MENU];
             x=inventory->context_x;y=inventory->context_y;
             n=item?inventory_menu(item,what,words):0;
+            /* SOUND PARITY (DBG-WINDOW-TARGETS-73): an entry is a button: Menu Click on its press (OpenMW 0.51
+             * mwinput/mousemanager.cpp 178-185, a left press on an enabled button), then the action's own sound */
             for(row=0;row<n;row++)
-                if(mouse_x>=x && mouse_x<x+110 && mouse_y>=y+row*16 && mouse_y<y+(row+1)*16){inventory_action(what[row]);return;}
+                if(mouse_x>=x && mouse_x<x+110 && mouse_y>=y+row*16 && mouse_y<y+(row+1)*16){
+                    inventory_sound("Menu Click");inventory_action(what[row]);return;}
             inventory->context=0;return;
         }
         top=AW_UIScrollHit(mouse_x,mouse_y,INV_SCROLL_X,INV_LIST_Y,
@@ -916,7 +994,12 @@ static void inventory_key(int key){
             row=(mouse_y-20)/12;x=130;
             for(i=row*4;i<row*4+4;i++){
                 int width=i==0?28:i==1?48:i==2?48:i==3?60:i==4?44:i==5?66:i==6?40:30;
-                if(mouse_x>=x && mouse_x<x+width){inventory->category=i;inventory->selected=inventory->top=0;inventory_filter();return;}x+=width;
+                /* a category tab is a button (OpenMW's filter buttons, inventorywindow.cpp): Menu Click on its press
+                 * (mousemanager.cpp 178-185); the Tab key plays it too (above) */
+                if(mouse_x>=x && mouse_x<x+width){
+                    inventory_sound("Menu Click");
+                    inventory->category=i;inventory->selected=inventory->top=0;inventory_filter();return;}
+                x+=width;
             }
         }
         if(mouse_x>=128 && mouse_x<inventory_list_right() && mouse_y>=INV_LIST_Y && mouse_y<INV_LIST_Y+INV_VISIBLE*INV_ROW_H){
@@ -1127,9 +1210,12 @@ static void inventory_keyline(const aw_inventory_item_t *item,int gold){
 }
 static void inventory_draw(void){
     int i,j,x,row,index,right=inventory_list_right();aw_inventory_item_t *item;char line[160];
-    int gold=AW_UIColor(223,199,144),muted=AW_UIColor(150,135,104);
+    int gold=AW_UIColor(223,199,144),muted=AW_UIColor(150,135,104),hover,over,lit;
     inventory_watch();
     right=inventory_list_right();   /* the list may have changed its length */
+    /* INVENTORY-ROW-NO-HOVER-73: the row under the pointer in the over colour, pressed while the button held on it */
+    hover=inventory_hover(NULL);over=inventory_lit(gold,223,201,159);
+    lit=hover>=0 && hover==inventory->held_row?inventory_lit(over,243,237,221):over;
     AW_UIFill(0,0,320,200,AW_UIColor(0,0,0));AW_UIBox(2,2,316,196);
     AW_UIBox(4,18,122,178);AW_UIBox(128,18,188,178);
     AW_UISmallBegin();
@@ -1157,12 +1243,12 @@ static void inventory_draw(void){
         inventory_icon(i,row,132,INV_LIST_Y+i*INV_ROW_H);
         /* INVENTORY-EQUIPPED-LABEL-67: a worn or held item says "Equipped" in the highlight colour at the end of its
          * name's column (the name gives it the room; it was a "* " before the name) */
-        inventory_text(151,INV_LIST_Y+i*INV_ROW_H,right-24-151-(worn?INV_EQUIPPED_W:0),11,item->name,gold);
+        inventory_text(151,INV_LIST_Y+i*INV_ROW_H,right-24-151-(worn?INV_EQUIPPED_W:0),11,item->name,row==hover?lit:gold);
         if(worn)inventory_text(right-24-INV_EQUIPPED_W+4,INV_LIST_Y+i*INV_ROW_H,INV_EQUIPPED_W-4,11,"Equipped",
                                INV_EQUIPPED_COLOUR);
         /* DBG-GIVE-MONEY-62: four characters at most (1000000 gold: "1m"), the column holds five */
         AW_InventoryCountText((long)AW_StateGet(&aw_state,AW_ITEM,item->id),line,sizeof(line));
-        inventory_text(right-22,INV_LIST_Y+i*INV_ROW_H,22,11,line,gold);
+        inventory_text(right-22,INV_LIST_Y+i*INV_ROW_H,22,11,line,row==hover?lit:gold);
     }
     if(inventory->count>INV_VISIBLE)
         AW_UIScrollbar(INV_SCROLL_X,INV_LIST_Y,INV_SCROLL_H,inventory->count,INV_VISIBLE,inventory->top);
@@ -2142,12 +2228,59 @@ static void open_journal(void){
 static void inventory_command(void){
     if(Cmd_Argc()==1)AW_InventoryOpen();else AW_InventoryGrantCommand();
 }
+/* DBG-WINDOW-TARGETS-73 / INVENTORY-ROW-NO-HOVER-73: what lights up under the pointer in the inventory, found as the
+ * draw and a click find it (aw_dialwin.c aw_pointer prints it after each move while the inventory is open) */
+void AW_InventoryHoverReport(void);
+void AW_InventoryHoverReport(void){
+    const char *why;int row=inventory_hover(&why);aw_inventory_item_t *it;
+    if(row<0){Con_Printf("Inv hover: none (%s)\n",why?why:"off the list");return;}
+    it=inventory_item(row,NULL);
+    Con_Printf("Inv hover: row %d id \"%s\" (%s)\n",row,it?it->id:"",row==inventory->held_row?"pressed":"over");
+}
+/* DBG-WINDOW-TARGETS-73 (dbg invrows): the inventory reports what it draws for a click, as the dialogue window's
+ * aw_dial_rows: the layout generation, the category, sort, count, top and selection, then each visible row with its
+ * screen rectangle (x y w h: the band the selected row's fill covers; a left click in it picks the row, a second one on
+ * the same row within half a second does the item's action), its item's count, worn mark, record id and name, then
+ * what lights up under the pointer, and the last sound the window asked for (SOUND PARITY: its SOUN id; played, or not:
+ * no such row in this build's sound table, no converted file or the scripts not loaded). Reads only; nothing in the game
+ * changes. */
+static void inventory_sound_report(void){
+    if(!inv_sounds_asked){Con_Printf("Inv sound: none asked\n");return;}
+    Con_Printf("Inv sound: last \"%s\" %s, %lu asked\n",inv_sound_last,inv_sound_played>0?"played":inv_sound_played==0?
+               "not played (not in this build's sound table, no converted file or the scripts not loaded)":"no sound player",
+               inv_sounds_asked);
+}
+static void inventory_rows_command(void){
+    static const char *const sorts[]={"name","value","weight"};
+    int i,row,right;aw_inventory_item_t *it;
+    if(modal!=3 || !inventory){Con_Printf("Inv rows: no inventory open\n");inventory_sound_report();return;}
+    inventory_layout();right=inventory_list_right();
+    Con_Printf("Inv rows: generation %lu, category %d %s, sort %s, %d items, top %d, selection %d\n",inv_gen,
+               inventory->category,inventory_categories[inventory->category&7],sorts[inventory->sort>=0 && inventory->sort<3?inventory->sort:0],
+               inventory->count,inventory->top,inventory->count?inventory->selected:-1);
+    for(i=0;i<INV_VISIBLE && (row=inventory->top+i)<inventory->count;i++){
+        if(!(it=inventory_item(row,NULL)))break;
+        Con_Printf("Inv row %d: %d %d %d %d count %ld worn %d id \"%s\" name \"%s\"\n",row,130,INV_LIST_Y+i*INV_ROW_H,
+                   right-130,INV_ROW_H,(long)AW_StateGet(&aw_state,AW_ITEM,it->id),AW_InventoryEquipped(&aw_state,it->id)>0,
+                   it->id,it->name);
+    }
+    AW_InventoryHoverReport();
+    inventory_sound_report();
+}
 /* aw_dial.h aw_journal_entry_exists: the journal table has (ID, INDEX) (JOURNAL-LOWER-INDEX-ENTRY-64) */
 static int journal_entry_exists(const char *id,int32_t index){
     uint32_t offset,length,flags;char low[AW_QB_ID];int i;
     for(i=0;i<AW_QB_ID-1 && id[i];i++)low[i]=(char)(id[i]>='A' && id[i]<='Z'?id[i]-'A'+'a':id[i]);
     low[i]=0;
     return journal_row(low,(int)index,&offset,&length,&flags);
+}
+/* aw_events.h (DBG-GAME-EVENT-LINES-73): the table's marks of (ID, INDEX), as the book reads them (quest_status) */
+int AW_JournalEntryFlags(const char *id,int32_t index){
+    char low[AW_QB_ID];int i;
+    if(!id)return 0;
+    for(i=0;i<AW_QB_ID-1 && id[i];i++)low[i]=(char)(id[i]>='A' && id[i]<='Z'?id[i]-'A'+'a':id[i]);
+    low[i]=0;
+    return quest_status(low,index,NULL);
 }
 /* the console's marker commands (MAP-MULTI-MARKERS-66), in the style of dbg tp and dbg item's searches */
 static int mm_player_point(float *point){
@@ -2255,7 +2388,8 @@ void AW_WorldUIInit(void){aw_journal_entry_exists=journal_entry_exists;AW_Invent
     Cvar_RegisterVariable(&aw_map_markers_max);Cvar_RegisterVariable(&aw_compass);    /* MAP-MULTI-MARKERS-66 */
     Cvar_RegisterVariable(&aw_map_version);   /* MAP-VERSION-2-DEFAULT-68 */
     Cmd_AddCommand("aw_map_debug",map_debug_command);Cmd_AddCommand("aw_map_type",map_type_command);
-    Cmd_AddCommand("aw_teleport_map",open_teleport_map);Cmd_AddCommand("aw_worldmap",open_normal_map);Cmd_AddCommand("aw_journal",open_journal);Cmd_AddCommand("aw_inventory",inventory_command);}
+    Cmd_AddCommand("aw_teleport_map",open_teleport_map);Cmd_AddCommand("aw_worldmap",open_normal_map);Cmd_AddCommand("aw_journal",open_journal);Cmd_AddCommand("aw_inventory",inventory_command);
+    Cmd_AddCommand("aw_inv_rows",inventory_rows_command);}   /* DBG-WINDOW-TARGETS-73 */
 /* DBG-AUTODIALOGUE-73: where the open window's pointer is (in_amiga.c aw_pointer reports it and moves it by deltas) */
 void AW_WorldUIPointer(int *x,int *y);
 void AW_WorldUIPointer(int *x,int *y){*x=mouse_x;*y=mouse_y;}
@@ -2307,6 +2441,7 @@ int AW_WorldUIKey(int key,int down){
         if(modal==1 && key==K_MOUSE1 && marker_click)marker_click=0;
         if((modal==1 && key==drag) || (modal==4 && key==K_MOUSE1) || (modal==2 && (key==K_MOUSE1 || key==K_MOUSE2)) || (modal==3 && key==K_MOUSE1))drag=0;
         if(modal==3 && key==K_MOUSE1 && inventory && inventory->info)inventory->info->drag=0;
+        if(modal==3 && key==K_MOUSE1 && inventory)inventory->held_row=-1;   /* INVENTORY-ROW-NO-HOVER-73 */
         return 1;
     }
     if(key==K_F10 || key=='`'){close_panel();return 0;}
@@ -2318,7 +2453,11 @@ int AW_WorldUIKey(int key,int down){
     /* INVENTORY-ITEM-INFO-67: Esc (or I) in the information box is its OK: back to the window */
     if(modal==3 && inventory && inventory->info && (key==K_ESCAPE || key=='i' || key=='I')){inventory_info_close();return 1;}
     if(key==K_ESCAPE || (modal==1 && (key=='m' || key=='M' || map_own_key(key))) || (modal==2 && (key=='j' || key=='J')) || (modal==3 && (key=='i' || key=='I'))){close_panel();return 1;}
-    if(modal==3){inventory_key(key);return 1;}
+    /* INVENTORY-ROW-NO-HOVER-73: the row the button goes down on, before the click acts (it may scroll or read the list) */
+    if(modal==3){
+        if(key==K_MOUSE1 && inventory){inventory->held_row=inventory_hover(NULL);}
+        inventory_key(key);return 1;
+    }
     if(modal==4){if(key==K_MOUSE1)drag=K_MOUSE1;if(!panel_key(key,mouse_x,mouse_y))close_panel();return 1;}
     if(modal==1){
         if(key!=K_MOUSE1 && key!=K_MOUSE2 && key!=K_MOUSE3)marker_click=0;

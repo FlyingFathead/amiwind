@@ -47,6 +47,7 @@
 #include "aw_aimat.h"         /* aw_aim actor / follow: the view to an actor (PARADE-CAMERA-FACES-FIGHTER-69) */
 #include "aw_corpse_rest.h"   /* a dead body rests on the ground where it lies (CORPSE-SINKS-INTO-GROUND-70) */
 #include "aw_vanish.h"        /* dbg vanish, through aw_godmode vanish (DBG-VANISH-72) */
+#include "aw_events.h"        /* dbg events, the game's changes as console lines (DBG-GAME-EVENT-LINES-73) */
 void AW_CamInit(void);
 extern trace_t SV_ClipMoveToEntity(edict_t *,vec3_t,vec3_t,vec3_t,vec3_t);
 static edict_t *player(void) {
@@ -426,6 +427,7 @@ void AW_DebugInit(void) {
     AW_ResetRegister("god mode across maps",godmode_reset,godmode_digest);
     AW_AimAtInit();   /* aw_aim follow's New Game reset (PARADE-CAMERA-FACES-FIGHTER-69) */
     AW_VanishInit();  /* dbg vanish: its New Game reset, the load's end of it, the HUD mark (DBG-VANISH-72) */
+    AW_EventsInit();  /* dbg events: the command; every hook NULL until it is on (DBG-GAME-EVENT-LINES-73) */
     AW_GalleryInit();AW_SweepInit();AW_WorldUIInit();AW_PlacedInit();AW_StatsWindowInit();AW_FxRowInit();AW_SpellListInit();AW_TextDefineInit();AW_AlchemyInit();AW_DebugTorchInit();AW_CycleItemsInit();    AW_StreamInit();AW_PhotoInit();AW_SpikeInit();Chim_Init();
     /* CHIM's window (type 1 crossings) names a cell's region map through the world directory. */
     {extern int (*chim_cell_map)(int,int,char *,int);chim_cell_map=AW_CellMap;}

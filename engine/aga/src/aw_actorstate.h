@@ -197,6 +197,11 @@ int AW_ActorHealthDeath(aw_actor_t *a,int was_dead,float before);
 /* ESSENTIAL-DEATH-MESSAGE-66: called once per death by AW_ActorKill (NULL: none; aw_mwhost.c binds it: the
  * essential death box for a record flagged AWR_ESSENTIAL, OpenMW 0.51 actors.cpp sKilledEssential on any death) */
 extern void (*aw_actor_killed)(const aw_actor_t *a);
+/* DBG-GAME-EVENT-LINES-73 (aw_events.h): once per death, after the one above (AW_ActorKill, every path), and a real
+ * change of an actor's spell list (AddSpell, RemoveSpell, a cure: SPELL an ASPT row, HAS its new state); NULL while dbg
+ * events is off (the native tests) */
+extern void (*aw_actor_died)(const aw_actor_t *a);
+extern void (*aw_actor_spell_changed)(const aw_actor_t *a,int spell,int has);
 int AW_ActorDeadCount(int row);                                   /* GetDeadCount of an actor id */
 /* The fight orders (AWL_COMBAT above). Order: A is to fight TARGET (a placed reference, AW_ACTOR_PLAYER_REF the
  * player); the record counts as changed, so it is kept and saved. TARGET 0: the order ends. Orders: the living records

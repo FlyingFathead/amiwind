@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
+_Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.73-dev3: third snapshot of v0.0.73, 11 December 2026](#v0073-dev3-third-snapshot-of-v0073-11-december-2026)
 - [v0.0.73-dev2: second snapshot of v0.0.73, 10 December 2026](#v0073-dev2-second-snapshot-of-v0073-10-december-2026)
 - [v0.0.73-dev1: first snapshot of v0.0.73, 9 December 2026](#v0073-dev1-first-snapshot-of-v0073-9-december-2026)
 - [v0.0.72: On The Roadmap Again, 9 December 2026](#v0072-on-the-roadmap-again-9-december-2026)
@@ -259,6 +260,77 @@ _Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.73-dev3: third snapshot of v0.0.73, 11 December 2026
+
+The third development snapshot of v0.0.73, title to come, in development ([release
+notes](releases/notes/RELEASE-v0.0.73-dev3.md)). It carries the changes of
+[v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) and [v0.0.73-dev2](releases/notes/RELEASE-v0.0.73-dev2.md),
+and adds the changes below. Emulator presets:
+`AmiWind-v0.0.73-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev3-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+**New**
+
+- The inventory window plays the original's sounds: putting an item on plays its up sound, taking it off its down
+  sound, a one-step drop the up and then the down sound, each by the item's kind (a weapon by its type, an armour piece
+  by its weight class, rings and clothing, gold, books, potions, ingredients, apparatus, lockpicks, probes, repair
+  tools, the misc sound for the rest); the category tabs, the Tab key's next category, the right button's menu entries
+  and the count box's buttons play the menu click. Nothing plays on a refusal; drinking and eating keep their own
+  sounds. The compiled scripts' sound table carries the 42 item sounds and the menu click by their record ids.
+- The inventory row under the pointer is drawn in the original's hover colour for text, and in the pressed colour while
+  the left button is held on it; the lit row is the row a click picks.
+- The debug console commands `dbg invrows` (the open inventory's visible rows with their rectangles, record ids, the
+  lit row and the last sound asked for) and `dbg events` (the game's changes as console lines with the masters' record
+  ids: journal, quest marks, topics, the player's items, bounty and reputation, faction standing, spells, a script's
+  global sets and deaths; off by default, not saved); `dbg pointer` also reports the inventory's lit row.
+
+**Documents**
+
+- The front page, the FAQ, the architecture, comparison, real hardware and 68060 pages and the slow frame breakdown say
+  where AmiWind stands on speed before the classic 68060 figures: the target is a 68040 with FPU run with a JIT, the
+  Raspberry Pi 4B with Amiberry plays at about 10 to 50 frames a second depending on the scene (v0.0.56-dev1), and the
+  October 2026 68060 figures are the floor check, not the target.
+
+**Register**
+
+- The reports filed while this snapshot was made: sounds of the original the game does not play yet, on taking an
+  item from the world, books, scrolls and the journal, the dialogue's services, enchanting, a creature's animation, lava,
+  the Sound spell effect, six schools' cast sounds, the rest window's and message boxes' buttons, and a short sound
+  started in a long frame (ITEM-UP-DOWN-SOUNDS-SILENT-73, BOOK-OPEN-SOUND-SILENT-73, BOOK-JOURNAL-SOUNDS-SILENT-73,
+  DIALOGUE-SERVICE-SOUNDS-SILENT-73, ENCHANT-SOUNDS-SILENT-73, CREATURE-SOUND-KEYS-SILENT-73,
+  LAVA-HURT-SOUND-SILENT-73, MAGIC-SOUND-EFFECT-SILENT-73, MAGIC-SCHOOL-CAST-SOUNDS-NOT-IN-IMAGE-73,
+  MENU-CLICK-SOUND-MISSING-73, SOUND-LOST-IN-LONG-FRAME-73), and the menus opening without their sound
+  (MENU-SIZE-SOUND-SILENT-73); a frame held for seconds while a sound file was read (SOUND-READ-FIVE-SECOND-FRAME-73);
+  no drag in the inventory (INVENTORY-NO-DRAG-TO-DOLL-OR-WORLD-73); no item information on hover
+  (INVENTORY-HOVER-NO-ITEM-INFO-73); a worn piece sharing a row with a carried copy
+  (INVENTORY-WORN-COPY-SHARES-ROW-73); other characters' gear not keeping its wear (NPC-GEAR-CONDITION-NOT-KEPT-73);
+  the Daedric letters of books and scrolls drawn in the book font (BOOK-DAEDRIC-FACE-DRAWN-LATIN-73); the console
+  slowing the game and its help and paged listings in the default mode (CONSOLE-UP-FRAME-RATE-LOW-73,
+  CONSOLE-PAGER-KEYS-TERMINAL-73); a
+  checkerboard around a creature hit by Soul Trap, every range offered for every effect in Spellmaking and Enchanting,
+  a spell cast just after a load dropped, the first AddSoulGem adding no gem, a debug kill recorded late for scripts
+  (SPELL-HIT-CHECKERBOARD-73, EFFECT-FIXED-FLAGS-MISSING-73, CAST-DROPPED-AFTER-LOAD-73, ADDSOULGEM-FIRST-GEM-73,
+  DEBUG-KILL-DEATH-LATE-TO-RECORD-73); and findings about the builder and the test tools.
+- The inventory's sounds and its lit row, fixed in the source, ship in this snapshot (INVENTORY-ACTIONS-NO-SOUND-73,
+  INVENTORY-ROW-NO-HOVER-73).
+- One more report on the open entry about the development snapshots' deliveries: the v0.0.73-dev2 delivery's first
+  source hand-over was built before the register held the snapshot's own fixes, and was replaced
+  (DEV-KIT-REGISTER-DOCS-STALE-72).
+
+**Planned, not yet in the game**
+
+- Every action playing the original's sounds, from one checked table of the original's sounds.
+- Enchanting and repair completed; Mark and Recall.
+- A training area for testing, with debug commands to rest, wait, use an item, set attributes and give a set of gear.
+- Scripted play tests: the other game windows reporting what can be clicked, a quicker way for the test sessions to
+  send their commands, and a command that turns the engine's debug text off.
+- The character and creature models brought to the model shape check (ACTOR-BAKE-GATE-WARN-ONLY-72,
+  MESH-REDUCTION-SEAMS-62).
+
+**Known**
+
+- The Known list of [v0.0.72](releases/notes/RELEASE-v0.0.72.md#known-in-this-build) stands whole: none of its entries is
+  fixed by these changes.
 
 ## v0.0.73-dev2: second snapshot of v0.0.73, 10 December 2026
 

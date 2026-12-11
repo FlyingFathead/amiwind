@@ -36,32 +36,50 @@ static faction_t *find(const char *id,int create){
     return &factions[nfactions++];
 }
 
+/* DBG-GAME-EVENT-LINES-73 (aw_pcstanding.h): a real change, told after it is made (the setters' rules unchanged) */
+void (*aw_standing_changed)(int what,const char *faction,int before,int after);
+static void told(int what,const char *faction,int before,int after){
+    if(before!=after && aw_standing_changed)aw_standing_changed(what,faction,before,after);
+}
+
 int AW_StandingCrime(void){return bounty;}
-void AW_StandingSetCrime(int value){bounty=value;}
-void AW_StandingModCrime(int change){bounty+=change;if(bounty<0)bounty=0;}
+void AW_StandingSetCrime(int value){int was=bounty;bounty=value;told(AW_STANDING_BOUNTY,NULL,was,bounty);}
+void AW_StandingModCrime(int change){int was=bounty;bounty+=change;if(bounty<0)bounty=0;told(AW_STANDING_BOUNTY,NULL,was,bounty);}
 int AW_StandingReputation(void){return reputation;}
-void AW_StandingSetReputation(int value){reputation=value<0?0:value>255?255:value;}
+void AW_StandingSetReputation(int value){
+    int was=reputation;reputation=value<0?0:value>255?255:value;told(AW_STANDING_REPUTATION,NULL,was,reputation);
+}
 
 int AW_StandingRank(const char *id){faction_t *f=find(id,0);return f?f->rank:-1;}
-void AW_StandingJoin(const char *id){faction_t *f=find(id,1);if(f && f->rank<0)f->rank=0;}
+void AW_StandingJoin(const char *id){faction_t *f=find(id,1);if(f && f->rank<0){f->rank=0;told(AW_STANDING_RANK,f->id,-1,0);}}
 void AW_StandingRaise(const char *id){
-    faction_t *f=find(id,1);
+    faction_t *f=find(id,1);int was;
     if(!f)return;
+    was=f->rank;
     if(f->rank<0)f->rank=0;
     else if(f->rank+1<AW_STANDING_RANKS)f->rank++;
+    told(AW_STANDING_RANK,f->id,was,f->rank);
 }
 void AW_StandingLower(const char *id){
-    faction_t *f=find(id,0);
+    faction_t *f=find(id,0);int was,expelled;
     if(!f || f->rank<0)return;            /* not a member: nothing (OpenMW setFactionRank only changes a member) */
+    was=f->rank;expelled=f->expelled;
     if(--f->rank<0)f->expelled=0;
+    told(AW_STANDING_RANK,f->id,was,f->rank);told(AW_STANDING_EXPELLED,f->id,expelled,f->expelled);
 }
 int AW_StandingExpelled(const char *id){faction_t *f=find(id,0);return f?f->expelled:0;}
 void AW_StandingSetExpelled(const char *id,int expelled){
-    faction_t *f=find(id,expelled!=0);
-    if(f)f->expelled=(unsigned char)(expelled!=0);
+    faction_t *f=find(id,expelled!=0);int was;
+    if(!f)return;
+    was=f->expelled;f->expelled=(unsigned char)(expelled!=0);
+    told(AW_STANDING_EXPELLED,f->id,was,f->expelled);
 }
 int AW_StandingFactionReputation(const char *id){faction_t *f=find(id,0);return f?f->reputation:0;}
-void AW_StandingSetFactionReputation(const char *id,int value){faction_t *f=find(id,1);if(f)f->reputation=value;}
+void AW_StandingSetFactionReputation(const char *id,int value){
+    faction_t *f=find(id,1);int was;
+    if(!f)return;
+    was=f->reputation;f->reputation=value;told(AW_STANDING_FACTION_REPUTATION,f->id,was,value);
+}
 int AW_StandingFull(void){return full;}
 int AW_StandingCount(void){return nfactions;}
 const char *AW_StandingAt(int i){return i>=0 && i<nfactions?factions[i].id:NULL;}

@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 50 times; something has to be done
+## PERSISTING: reported 51 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -54,6 +54,7 @@
 - Reported with v0.0.72-dev7 at 2026-12-06 17:18 +0200: A register write in the build container stopped once with an out-of-memory read error while plenty of memory was free; running it again succeeded.
 - Reported with v0.0.72-dev6 at 2026-12-06 18:29 +0200: Seen again: a build-key check reading a source file in the shell container stopped with a memory error while a parallel table bake ran beside it; a second run follows.
 - Reported with v0.0.72-dev7 at 2026-12-07 02:19 +0200: Reads in the development containers failed again with out-of-memory errors while analysis jobs without a memory limit held most of the container memory; the analysis jobs now run with an explicit memory limit.
+- Reported with v0.0.73-dev2 at 2026-12-11 04:35 +0200: A gate's engine step stopped with a Cannot allocate memory error while three gates ran at once; the change under test touched no engine file, so the smoke behind it did not run.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -62,8 +63,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 November 2026, in v0.0.66-dev10 |
-| Last checked | 7 December 2026 00:19 UTC, in v0.0.72-dev7, a report |
-| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
+| Last checked | 11 December 2026 02:35 UTC, in v0.0.73-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev2. |
 | Filed | By the developer, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
 | Where | the development container: file reads of the register tool, the pregate and the native tests |
@@ -144,6 +145,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-06 17:18 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | A register write in the build container stopped once with an out-of-memory read error while plenty of memory was free; running it again succeeded. |
 | 2026-12-06 18:29 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen again: a build-key check reading a source file in the shell container stopped with a memory error while a parallel table bake ran beside it; a second run follows. |
 | 2026-12-07 02:19 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Reads in the development containers failed again with out-of-memory errors while analysis jobs without a memory limit held most of the container memory; the analysis jobs now run with an explicit memory limit. |
+| 2026-12-11 04:35 +0200 | v0.0.73-dev2 | seen again | - | - | - | - | - | A gate's engine step stopped with a Cannot allocate memory error while three gates ran at once; the change under test touched no engine file, so the smoke behind it did not run. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -199,6 +201,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-06 17:18 +0200: seen again in v0.0.72-dev7: A register write in the build container stopped once with an out-of-memory read error while plenty of memory was free; running it again succeeded.
 - 2026-12-06 18:29 +0200: seen again in v0.0.72-dev6: Seen again: a build-key check reading a source file in the shell container stopped with a memory error while a parallel table bake ran beside it; a second run follows.
 - 2026-12-07 02:19 +0200: seen again in v0.0.72-dev7: Reads in the development containers failed again with out-of-memory errors while analysis jobs without a memory limit held most of the container memory; the analysis jobs now run with an explicit memory limit.
+- 2026-12-11 04:35 +0200: seen again in v0.0.73-dev2: A gate's engine step stopped with a Cannot allocate memory error while three gates ran at once; the change under test touched no engine file, so the smoke behind it did not run.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -207,7 +210,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 50 times; something has to be done](#persisting-reported-50-times-something-has-to-be-done)
+- [PERSISTING: reported 51 times; something has to be done](#persisting-reported-51-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -319,6 +322,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [CI-SUITE-TWICE-33](CI-SUITE-TWICE-33.md): Hosted CI runs the full test suite twice per revision
 - CI-TAG-RUN-DUPLICATE-54 (no report page): The release tag push ran the whole CI test suite again on a commit main had already passed
 - [CI-TEST-SHARD-ONE-SLOW-53](CI-TEST-SHARD-ONE-SLOW-53.md): The first test shard of the v0.0.53 GitHub run took six times as long as the others
+- [CLIP-CAPTION-WALKING-WHILE-IDLE-73](CLIP-CAPTION-WALKING-WHILE-IDLE-73.md): A 10-second test clip captioned as a resident walking shows him standing; he walked in 10 of 65 sampled seconds
 - [COMPLETE-GAME-CHECK-MISSES-PRIVATE-IDS-70](COMPLETE-GAME-CHECK-MISSES-PRIVATE-IDS-70.md): The roadmap data's check passed a feature line that named an internal work item; only the gate's test caught it
 - [COMPLETENESS-PLAN-TOWN-CELLS-MISSING-68](COMPLETENESS-PLAN-TOWN-CELLS-MISSING-68.md): The plan-time completeness report counts the 61 cells inside the towns' frames and their 556 load doors as missing, which would refuse a release candidate
 - [CONTAINER-COUNT-LOOSE-ROOM-PATH-68](CONTAINER-COUNT-LOOSE-ROOM-PATH-68.md): The build's container count report stops on a room it looks for as a loose file, while the image keeps its rooms in the room store
@@ -332,6 +336,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [DOOR-CHECK-DOORWAY-STAGES-68](DOOR-CHECK-DOORWAY-STAGES-68.md): The door check lets the first door of a doorway answer for every door the scripts switch between there: three entrances counted as not usable both ways
 - [DOOR-CHECK-NO-SWIM-CASE-68](DOOR-CHECK-NO-SWIM-CASE-68.md): The build's door check has no case for an entrance reached by swimming: the Stahlman's Gorge entrance under the Mortrag Glacier stops the image stage
 - DOOR-ENTRANCE-AUDIT-51 (no report page): Requested: an entrance check in every build: each exterior entrance of the original must have a door that leads into its interior, found from the map, missing ones listed
+- [EMU-SLOT-NO-PRIORITY-73](EMU-SLOT-NO-PRIORITY-73.md): A priority gate's boot check waits behind other emulator sessions for a free emulator slot
 - EMULATOR-SESSION-BESIDE-SMOKE-53 (no report page): A scripted FS-UAE evidence session ran beside a gate boot smoke (one emulator at a time)
 - [ENGINE-O2-STRNCPY-WARNINGS-36](ENGINE-O2-STRNCPY-WARNINGS-36.md): At -O2 the engine build printed four -Wstringop-truncation warnings for bounded strncpy copies
 - ENGINE-SMOKE-PREP-KILLED-52 (no report page): The engine smoke's play-copy step is killed on and off: copying the 4 GiB boot disk through the page cache fills its 2 GiB container
@@ -367,6 +372,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [JOURNEY-STEP7-FIGHTER-NEAREST-66](JOURNEY-STEP7-FIGHTER-NEAREST-66.md): The opening journey's step 7 fights the nearest resident, which can be Fargoth, who fights unarmed, so the health may stay as it was
 - [JOURNEY-WALK-DIALOGUE-DESYNC-66](JOURNEY-WALK-DIALOGUE-DESYNC-66.md): The gameplay journey lost its way in the census office: its key presses talked to the clerk and chose Persuasion instead of taking the papers, and every later step ran in that window
 - KIT-CI-JOBS-SPLIT-53 (no report page): The release kit did not know the split CI workflow: its job check refused it and its publisher waited for the old job names
+- [KIT-ROAD-CHECK-NO-TESTS-73](KIT-ROAD-CHECK-NO-TESTS-73.md): The release kit's roadmap check reported the proof test files as missing
 - LINUX-VALID-02 (no report page): Linux test fixtures failed to link (missing stubs)
 - [LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68](LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68.md): The look book's journey page is not judged on the delivered development images, and the result still reads as a full pass
 - [LOOKBOOK-NO-COLOUR-CHECK-68](LOOKBOOK-NO-COLOUR-CHECK-68.md): The look book checks only numbers on its pages, so a palette change that alters the colours of every confirmed look cannot fail any page
@@ -439,6 +445,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TEST-CENSUS-CONTRACTS-40](TEST-CENSUS-CONTRACTS-40.md): Three quick-character expected failures lack reconciled contracts
 - [TEST-CHIM-BIG-FRAME-TIMEOUT-33](TEST-CHIM-BIG-FRAME-TIMEOUT-33.md): The Balmora-sized CHIM world test times out on a loaded machine
 - [TEST-CHIMPORT-POOL-COPY-REUSE-48](TEST-CHIMPORT-POOL-COPY-REUSE-48.md): test_chimport_pool test_copy_mode_reuses_by_verified_copy fails on the interiors branch head
+- [TEST-CONSOLE-FILE-POLL-SLOW-73](TEST-CONSOLE-FILE-POLL-SLOW-73.md): Test sessions send console commands through a file the game looks for twice a second, one command at a time, so each step waits about a second or more
 - [TEST-COST-ORDER-LOAD-33](TEST-COST-ORDER-LOAD-33.md): The scheduler cost-order test fails on a fully loaded machine (start times compared within a fraction of a second)
 - [TEST-EARLY-READS-TOWN-RACE-72](TEST-EARLY-READS-TOWN-RACE-72.md): A builder test of the actor library's early start fails when the town stage that runs in the build finishes before the reused one
 - [TEST-EARLY-READS-TOWN-RUNS-FLAKY-72](TEST-EARLY-READS-TOWN-RUNS-FLAKY-72.md): The early-reads scheduler test (a town that runs in this build keeps the library waiting) failed once in a gate on a busy machine: the library's step record named early copies of both towns, while the same commit passed the test in the gate before
@@ -485,5 +492,6 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 Related bugs in other categories:
 
 - [DELIVER-RESUME-OWN-OUTPUT-66](DELIVER-RESUME-OWN-OUTPUT-66.md): A resumed delivery stopped on the package outputs of its own failed try
+- [PERF-SAMPLER-READS-WHOLE-HWINFO-LOG-73](PERF-SAMPLER-READS-WHOLE-HWINFO-LOG-73.md): The private performance sampler read the whole hardware log every 30 seconds, taking up to 7 GB of memory once the log had grown large
 
 <!-- END GENERATED CATEGORY -->

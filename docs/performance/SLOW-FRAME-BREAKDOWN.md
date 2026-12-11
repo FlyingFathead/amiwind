@@ -1,6 +1,15 @@
 # Where a slow frame goes (October 2026)
 
-_Last updated with AmiWind v0.0.42-dev1 (17 October 2026)._
+_Last updated with AmiWind v0.0.73 (10 December 2026)._
+
+> **Where AmiWind stands on speed.** AmiWind currently targets a 68040 with FPU run with a JIT: the setup of the
+> development emulators, of a Raspberry Pi 4B running Amiberry, and of PiStorm-class accelerators. On a Raspberry Pi 4B
+> with Amiberry it plays at about 10 to 50 frames a second depending on the scene (AmiWind v0.0.56-dev1, 29 October
+> 2026). The heaviest places still dip. Making them cheaper is the current engine work
+> ([roadmap](../ROADMAP.md#the-road-to-a-feature-complete-game),
+> [PRISON-SHIP-RENDER-COST-56](../bugs/PRISON-SHIP-RENDER-COST-56.md)); an RTG display path may follow later. No run
+> on a PiStorm itself has been reported. This page is an October 2026 study on a deliberately slow emulated 68040 at
+> about 50 MHz, closer to the floor check (the game starts, loads the world and fits in memory) than to the target.
 
 What a frame in Balmora costs on a slow accelerated Amiga, part by part, and what that means for the speed work.
 These are emulator measurements: FS-UAE, cycle-exact 68040 with FPU at about 50 MHz (the slow accelerator preset of

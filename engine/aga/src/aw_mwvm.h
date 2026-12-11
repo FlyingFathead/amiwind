@@ -140,6 +140,10 @@ void AW_MwvmForceRandom(int script);
 int AW_MwvmForcedRandom(void);
 /* the clock the two times use (seconds; the host sets it, NULL: not timed) */
 extern double (*aw_mwvm_clock)(void);
+/* DBG-GAME-EVENT-LINES-73 (aw_events.h): a script's set changed GLOBAL from BEFORE to AFTER (the cell's bits: a float
+ * global's float), SCRIPT_NAME the setting script's name string; NULL while dbg events is off (the native tests). The
+ * host's own sets (AW_MwvmGlobalSetBits: the clock, a load) are not script sets and are not told. */
+extern void (*aw_mwvm_global_changed)(int global,int32_t before,int32_t after,int script_name);
 /* The import route's counters: NOTYET calls run per function number (AWM_FUNCTIONS of them), and the string index
  * of each function's name (-1: no script calls it). */
 unsigned long AW_MwvmFunctionCalls(int function);
