@@ -39,7 +39,9 @@
  * Their samples are held (AW_AreaLoopHold: the name kept, the sample read then) and released (AW_AreaLoopRelease: freed
  * once no channel plays it), so a weather's samples are in memory only while it is heard: unload the previous set on
  * every swap. Resident: AW_AREALOOP_FLAT * 8 + AW_AREALOOP_ONCE * 12 + AW_AREALOOP_HELD * 12 bytes, 4 more a mix channel
- * and the choice's scratch 6 rows more (20 bytes a row): 304 bytes in all.
+ * and the choice's scratch 6 rows more (20 bytes a row): 304 bytes in all as written for v0.0.70. Each 2D loop costs 28
+ * bytes (its 8 and its row of 20 in the choice's scratch, AW_AreaLoopUpdate's heard[]): the third and fourth, v0.0.73,
+ * 56 bytes more.
  *
  * The one-shots at a place and the timed one-shots (v0.0.70, ACTIVATOR-OWN-SOUND-SILENT-70): a one-shot may have a place
  * (AW_AreaLoopOnceAt): then it is heard as a placed source is (OpenMW's falloff from its place, Quake's stereo), its
@@ -58,7 +60,9 @@
 #define AW_AREALOOP_SOURCES 192   /* a map's sources: the scripts' loops (aw_mwhost.c LOOPS) and its lights */
 #define AW_AREALOOP_MIX 6         /* different sounds mixed at once; the busiest room has 12 different sounds */
 #define AW_AREALOOP_FADE 4.0f     /* full scale per second: a quarter of a second in or out */
-#define AW_AREALOOP_FLAT 2        /* 2D loops: the weather's ambient loop and its rain loop */
+/* 2D loops: the weather's ambient loop (0) and its rain loop (1, aw_weathersnd.c), the camera's underwater loop (2,
+ * aw_breath.c, UNDERWATER-SOUND-SILENT-70), the near-water loop (3, aw_breath.c, NEAR-WATER-SOUND-SILENT-70) */
+#define AW_AREALOOP_FLAT 4
 /* one-shots playing at once: the thunder (two while one plays out), the region's sound, the objects' keys (a Clockwork
  * City spike trap: four in 2.5 s); at most 15 (a token keeps the slot in 4 bits) */
 #define AW_AREALOOP_ONCE 8

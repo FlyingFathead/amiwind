@@ -60,11 +60,16 @@ class Counterparts(unittest.TestCase):
         first['steps'][0]['verdict'] = 'different'
         self.assertTrue(any('an AmiWind adaptation has no open step' in p for p in F.counterpart_problems(bad)))
         self.assertFalse(F.is_adaptation(first))
-        # Main: its every-frame roll of Random100 is not done, so it is a gap, with that step named
+        # Main: its every-frame roll of Random100 was its one open step until v0.0.73 (MWSCRIPT-MAIN-RANDOM100-NOT-
+        # ROLLED-69); the script host makes it now (aw_mwhost.c random100_roll, aw_mwvm.c AW_MwvmMainRoll; run by
+        # tests/test_mwscript_main_random100.py), so every step is the same and Main is an AmiWind adaptation
         main = entries['main']
-        self.assertEqual([s['step'] for s in F.open_steps(main)], ['every frame'])
-        self.assertNotIn('random100', (ROOT / 'engine/aga/src/aw_mwvm.c').read_text(encoding='utf-8').casefold())
-        self.assertEqual(F.state_of(by_id['main'])[0], 'adaptation-gap')
+        self.assertEqual(F.open_steps(main), [])
+        self.assertEqual([s['step'] for s in main['steps']], ['every frame', 'a new game', 'character creation'])
+        self.assertIn('random100_roll();', (ROOT / 'engine/aga/src/aw_mwhost.c').read_text(encoding='utf-8'))
+        self.assertIn('int AW_MwvmMainRoll(int global,int32_t limit){',
+                      (ROOT / 'engine/aga/src/aw_mwvm.c').read_text(encoding='utf-8'))
+        self.assertEqual(F.state_of(by_id['main'])[0], 'carried')
         # the counts that count as done leave the gap out
         self.assertEqual(F.DONE_STATES, ('runs', 'carried'))
         summary = F.script_summary(doc)
@@ -115,8 +120,8 @@ class Counterparts(unittest.TestCase):
         conv = (ROOT / 'tools/prepare_character.py').read_text(encoding='utf-8')
         self.assertIn("barriers(master, SHIP_CELL)", conv)
         self.assertIn('id1/intro/barriers-ship.awb', (ROOT / 'config/release-features.json').read_text(encoding='utf-8'))
-        # every opening row the same (Main is not the opening's: its roll of Random100 is open)
-        self.assertTrue(all(e['verdict'] == 'same' for e in self.doc['entries'] if e['script'] != 'Main'))
+        # every row the same: the opening's, and Main's since v0.0.73 (its roll of Random100)
+        self.assertTrue(all(e['verdict'] == 'same' for e in self.doc['entries']))
 
     def test_the_page_shows_the_section_and_the_count(self):
         page = (ROOT / 'docs' / 'MWSCRIPT_FEATURES.md').read_text(encoding='utf-8')

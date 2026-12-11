@@ -1,11 +1,13 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
+_Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [Engine boot and map-load smoke](#engine-boot-and-map-load-smoke)
+  - [Batches](#batches)
+  - [Scripts](#scripts)
 - [Which interface does what?](#which-interface-does-what)
 - [Start with an isolated development configuration](#start-with-an-isolated-development-configuration)
 - [Inspect guest state before automating mutations](#inspect-guest-state-before-automating-mutations)
@@ -108,6 +110,10 @@ shots and replays. It takes one step per line:
   map that does not get there in SECS seconds is examined like any other stop.
 - `until journal QUEST N SECS`: wait until the quest's journal index is N or more (the game is asked about once a
   second).
+- `batch ID [onerror stop|continue] [timeout S] [hang S] [expect K=STATE ...]`, then the steps one a line, then
+  `end`: one batch of steps that the game runs itself on its own frames ([Batches](#batches) below).
+- `rtt folder|batch N TAG` and `bulk folder|batch N TAG`: the console channel's benchmark ([Batches](#batches)
+  below).
 - `emu KEY=VALUE`: an extra line for the emulator's configuration, as `--emu-option` gives one (below), so that a
   session script asks for the emulator setting it needs itself. It is read before the emulator starts, checked in
   the emulator's start-up log, and refused for a key the smoke sets itself (warp among them, below).
@@ -116,6 +122,98 @@ Any other line is a comment. The run passes if the game survives the whole scrip
 fails, its error is kept in `logs/stall-errors.txt` and the emulator is resumed all the same. The `until` steps wait
 only as long as the game needs: a fixed `wait` counts the host's seconds, which are too many on a quiet machine and too
 few on a loaded one.
+
+### Batches
+
+Since v0.0.73 the steps of a `batch` go to the game once, as one command file, and the game runs them itself, one
+after the other on its own frames. Before, the probe sent each command alone and waited for the game to take it: on
+the test sessions of 1 to 10 December 2026 the gap between two commands sent back to back was 1.63 s on average. A
+step is a console line as typed, or one of two words of the game's own:
+
+- `sleep S`: a timed wait of S seconds of the game's clock. Quake's `wait` keeps its meaning of one frame.
+- `waitfor loaded`, `waitfor map NAME`, `waitfor screen NAME`, `waitfor line TEXT` and `waitfor clock HH:MM`, each
+  with an optional `timeout S` at the end (60 s when none):
+  - `loaded` holds once the map is in play (its world loaded, the game or a message box on the screen, no load and no
+    saved game waiting) for a second and five frames.
+  - `map NAME` is the same, on a map or scene whose name holds NAME.
+  - `screen NAME` reads the same screen names as the state file.
+  - `line TEXT` finds TEXT in the console's lines printed while the step before it and this one ran, so the reply of
+    the command just before it counts.
+  - `clock HH:MM` holds once the game's clock has reached that time.
+  - The game's state, only what a player can see or learn in the game: `health OP N`, `magicka OP N` and `fatigue OP N`
+    (the character's current bars), `bounty OP N`, `item ID OP N` (how many the player carries), `journal QUEST OP N`
+    (the quest's stage), with OP one of `<`, `<=`, `=`, `!=`, `>=`, `>`; `dead ID` and `alive ID` (an actor by its
+    record id), `hostile` (someone fights the player) and `target NAME` (the actor under the crosshair, whose name
+    holds NAME). An id with spaces is written in quotes. The step's line names the value it saw (`health 40 of 100`).
+    A state the game cannot read at that moment (no character yet, no such actor) fails an `if`, `assert` or `until`
+    step and names it; it is never taken as false. A `waitfor` keeps waiting on it until its time runs out.
+
+A step is one command. `|` and `>>` are refused in a step (they are kept for a one-line form of a batch typed in the
+game), and so is `;` outside quotes. In the command file, the first line is `awbatch begin ID steps N`, with the
+optional settings `onerror stop|continue` (stop by default), `timeout S` (600), `hang S` (120) and `frame N` (1).
+Then come the N steps (blank lines and lines starting with `//` are left out), then `awbatch end ID`. A batch holds up
+to 64 steps of up to 255 characters, 4096 bytes in all. A larger or incomplete file is refused whole, and nothing of
+it runs.
+
+`frame N` (2 to 8) lets one frame run up to N command steps in a row: when a command step ends, the next one starts
+at once if it is a command too. The run stops for that frame when the command left text of its own in the command
+buffer, when the game is not in play on the game screen, or when the map or scene changed since the frame's first
+step; the next step then starts in the next frame. A `sleep`, `waitfor`, `if`, `assert`, a repeat's next try and the
+batch's end always start in the next frame. Each step keeps its own lines. With the default of 1, steps run one a
+frame. The test session's `bulk ... batch` measurement sends its steps with `frame 8`
+([the measurements](performance/CONSOLE-CHANNEL.md)).
+
+Each step ends in one state:
+
+- `completed`.
+- `failed`: an unknown command, or a `Host_Error` while it ran. A command that runs and prints its own refusal
+  completes; a `waitfor line` after it can check its reply.
+- `timed-out`: a `waitfor` that did not hold within its time while frames went on, or the step running when the
+  batch's own time ran out.
+- `hang`: no frame for the hang limit, or a command whose end did not come within it while frames went on. Both count
+  the game's own time, so a warp run does not trip it.
+- `cancelled` (`dbg batch cancel`), or `not-run` (after the batch stopped).
+
+A batch is `accepted` or `refused`. One batch runs at a time, and a batch whose name already ran is refused, so nothing
+runs twice. A failed, timed-out or hung step stops the batch unless it was sent with `onerror continue`, and the batch
+ends in the worst state of its steps.
+
+The game writes a console line when it takes the batch, one per step with its state, time and detail, and
+`batch ID done: STATE (counts) in T s`. The state file's `batch` line reads `ID STATE K N` (K of N steps ended). In the
+remote folder, `exec-trace.txt` gets one line when a step starts and one when it ends, each written at once, so after
+a crash it shows the last step that started and the last that ended. The game keeps the file open while the batch
+runs (opened when it takes the batch, closed at its end) and writes each line unbuffered; opening and closing it for
+every line made a 60-step batch about three times slower per frame. In a build with the screen report, each screen
+change while a batch runs is one more line with the word `screen` in place of a state, under the step running then
+(`0/N` between steps) and the report's one-line summary as its text; it is never a step's result:
+
+```
+awx1 ID K/N STATE t=SECONDS f=FRAME took=SECONDS | STEP | DETAIL | SOUNDS
+```
+
+K is the step (0 for the batch's own lines). `t` is the game's clock in seconds and `f` its frame count at that moment,
+and `took` is the step's length. DETAIL is the reason, or what a `waitfor` saw (`-` when none). SOUNDS lists the
+sounds the game started during the step, each once (`-` when none). The probe copies a batch's lines to
+`logs/batch-ID.trace`. It fails the run when the batch is refused, a step ends in a state other than `completed` (or
+the one an `expect K=STATE` names), a step ran twice, or the batch has no end within its timeout and a minute.
+
+The trace follows the batch: it is written for a batch taken while `aw_remote` was on, to its end, even after one of
+its steps switched `aw_remote` off. A batch run with the remote console off writes no file at all.
+
+Every way of sending commands to the game is measured the same way, with two steps of the probe:
+
+- `rtt folder|batch N TAG` sends N harmless commands one at a time, each once the game took the one before, and
+  times each from the moment its file is in place to its acknowledgement. The host's clock is read in milliseconds
+  and the acknowledgement looked for every 20 ms. For `folder` (a plain command file) the acknowledgement is the
+  command's echo in `console.log`, which the game appends at its next poll; for `batch` (a one-step batch each) it is
+  the step's end line in the trace, appended as the step ends.
+- `bulk folder|batch N TAG` sends N commands in one submission and times it to the last acknowledgement: a plain file
+  runs its lines in one frame, a batch runs one step a frame.
+
+The times go to `logs/rtt-TAG.txt` and `logs/bulk-TAG.txt`. `tools/console_step_gaps.py channel` turns them into the
+median, 90th percentile and worst round trip and the commands a second, and writes them for the performance database.
+The game looks for the command file twice a second, so a single command waits a quarter of a second on average before
+the game sees it, whatever the transport; a batch gains by running several commands from one look.
 
 **Warp mode is never a measurement** (decided for the project, 17 November 2026). FS-UAE's warp mode runs the
 emulated machine without frame pacing and without sound. Checks that read the game's state (the inventory, the
@@ -185,6 +283,85 @@ smoke sets itself (memory, disks, Kickstart, processor, JIT) are refused. `--alt
 with `--runs N` runs N rounds of the two variants in turn (remote console on, then off; or without, then with the
 extra lines) and writes the counts of passes, stops and other failures to `counts.tsv`. All runs use 32 MB of Fast
 RAM and the IDE port, as the plain smoke does.
+
+### Scripts
+
+Since v0.0.73 the steps of a batch can also be typed in the game or kept in a file, with the console command
+`dbgscript` (also `dbg script`). It hands them to the same step executor as a batch: the same steps, states, console
+lines and trace, never a second interpreter.
+
+- `dbgscript STEP | STEP | ...` runs the steps of one line at once. `|` goes between them, never `;`, which ends a
+  console command.
+- `dbgscript` alone opens the script entry: each line typed in the console then becomes a step (shown with its number,
+  or refused with the reason), `run` runs them and `cancel` drops them.
+- `dbgscript loadfile NAME` (or `dbgscript run NAME`) runs the file NAME, with `.awdbg` added when the name has no dot:
+  one step a line, blank lines and lines starting with `#` or `//` left out. `--quiet` and `--silent` set the console's
+  level (`aw_consolestream` 1 or 0) while it runs, and `--continue` goes on after a step that did not complete.
+- `dbgscript status`, `dbgscript list` (the script files of both folders) and `dbgscript stop` (or `cancel`).
+
+A step can also be `assert CONDITION`, with the conditions of `waitfor`. It looks once, as the step starts, and fails
+with what it saw (`assert failed: ...`) when the condition does not hold; `loaded` and `map` hold as soon as the map is
+in play, without the second of settling that `waitfor` waits. A script inside a script is refused.
+
+Steps can branch: `if CONDITION` (the conditions of `waitfor`, looked at once like `assert`), then the steps for a true
+condition, optionally `else` and the steps for a false one, then `end` (or `endif`, needed inside a session script's
+`batch` block, which itself ends at a bare `end`). The if step's line says which branch was taken and what was seen,
+for example `if map seyda (true, then: map seyda, scene seyda, screen game, in play)`. The steps of the branch not
+taken are not run: each gets its own line with the state `skipped`, which is not a failure, and the batch's counts end
+with `, N skipped` when there are any. Blocks nest up to eight deep and must close inside their batch; an open block
+refuses the batch, naming the step. A script file is sent in parts of up to 64 steps, and a part never cuts a block:
+it ends before the block's first step, and a block longer than one part is refused by its line.
+
+Steps can repeat. `retry N STEP` runs one step up to N times in all (2 to 99) until it completes: a try that does not
+complete writes its own line ending `, again`, and the step starts again in the next frame. `until CONDITION [tries N]`
+... `end` runs the steps between, then looks at the condition at its end: true ends the block (`true after T of N
+tries: ...`), false runs the steps again (`false after try T of N, again: ...`), and after the last try the end step
+fails, naming the condition and what was seen; N is 10 when not given. From the second try on, a step's lines read
+`try T/N: TEXT`; every try stays in the trace, and a step's last line is its result. One repeat at a time: no until
+inside an until and no retry inside an until, and retry takes one plain step. A session script's `batch` step lets a
+repeated step run more than once only when it is a `retry` line or inside an `until` block; any other step that runs
+twice fails the run.
+
+A script file can call macros. `call NAME [WORD ...]` puts the script file NAME (from the same folders, `.awdbg` added
+when the name has no dot) in its place: its lines become steps there, with each `$1` to `$9` replaced by the call's
+words (a word in quotes keeps its spaces). A macro can call other macros with its own words, up to four deep, but never
+one already in its chain or the script itself. A macro closes the blocks it opens and cannot end its caller's. Its
+steps report the line of the call in the script, and a part never cuts a call: a call that does not fit starts the next
+part, and one longer than a part is refused. Macros are read when the file is checked, so a missing macro or a word
+the call does not give refuses the script before anything runs. `call` works in script files only.
+
+A script file can answer events. `on EVENT call NAME [WORD ...]` names a macro to run when EVENT comes: `messagebox`,
+`levelup` or `dialogue` (that box or window opens), `death` (the player dies) or `arrest` (a guard reaches the player
+and opens the arrest talk). It is not a step: it holds for the whole script wherever it is written, one handler an
+event, and the check before the run reads each handler's macro once (a missing one refuses the script). Events are
+looked for each frame while a `waitfor` or `sleep` step runs; a command, `assert`, `if` or `end` is never interrupted,
+and an event that came during one is seen at the next `waitfor` or `sleep`. So a step that may open a box or a
+conversation is followed by a `waitfor` or `sleep`, where its handler answers it. When one comes and has a handler, the
+waiting step is suspended with its clock stopped, the handler's steps run as their own batch (named `ID.on-EVENT-R`,
+within what is left of the batch's time), and then the step resumes where it stopped, its timeout going on from there
+and judged by its own condition again: a handler that passed never makes the step pass. A handler step that does not
+complete fails the waiting step, naming the handler and its step, and stops the batch and the script, even with
+`--continue`. One handler runs at a time: an event that comes while one runs is written to the trace as ignored, never
+queued, and an event without a handler is written to the trace as such, with the step going on as before. Death is
+looked at first, then an arrest (when the arrest has a handler, the dialogue it opened is not a second event), then
+the screens. The console and the trace show `event EVENT: handler NAME` and `resume step K/N: TEXT` under the waiting
+step; the trace's word for these lines is `event`, which is never a step's result.
+
+A script file's name is relative to the script folders: letters, digits, `_`, `-`, `.` and `/` between folder names,
+with no device, no absolute path and no `..`. It is looked for first in `awdbg/` of the remote folder (only while the
+remote console is on, since a player's game has no such folder), then in the game folder's own `awdbg/` (the image
+ships none yet). A file holds at most 64 KiB and a line at most 255 characters. The whole file is checked before
+anything of it runs, and a bad line refuses it, named by its line number. It then runs in parts of up to 64 steps (the
+batch limit), each part read from where the last one stopped, and the console line of each step ends with
+`at NAME:LINE`. One script or batch runs at a time. A step that does not complete stops the script unless `--continue`
+was given, and nothing is ever sent again.
+
+With the remote console on, `NAME.result` in the remote folder (a `/` in the name written as `-`) gets the script's
+start line, the line of every step whatever the console's level, the end line of each part, the script's end line
+`dbgscript NAME done: STATE (K of N steps ended, M not completed) in T s`, and `end`. It is appended once a part, as the
+part ends. The console's level from before the script is put back when the script ends, fails or is stopped.
+
+With no script running the command costs nothing: no work on the frames, one test in the console's Enter key.
 
 ## Which interface does what?
 

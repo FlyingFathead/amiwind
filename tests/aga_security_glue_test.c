@@ -68,9 +68,9 @@ int COM_FOpenFile(char *path,FILE **f){
     *f=tmpfile();fputs(settings,*f);rewind(*f);return (int)strlen(settings);
 }
 int Q_strcasecmp(char *a,char *b){return strcasecmp(a,b);}
-static char *argv1,*argv2;
-char *Cmd_Argv(int i){return i==1 && argv1?argv1:i==2 && argv2?argv2:"";}
-int Cmd_Argc(void){return argv2?3:argv1?2:1;}
+static char *argv1,*argv2,*argv3;
+char *Cmd_Argv(int i){return i==1 && argv1?argv1:i==2 && argv2?argv2:i==3 && argv3?argv3:"";}
+int Cmd_Argc(void){return argv3?4:argv2?3:argv1?2:1;}
 static char cbuf[128];static int cbufs;
 void Cbuf_AddText(char *text){snprintf(cbuf,sizeof(cbuf),"%s",text);cbufs++;}
 static char local_sound[64];static int local_sounds;
@@ -98,13 +98,20 @@ int AW_InventorySetCondition(const char *id,float share){
     if(!strcmp(id,hammer.id)){hammer_condition=share;return 1;}
     assert(0);return 0;
 }
+/* the things below their full condition (the list's rule): a mended copy keeps its new condition, a full one leaves */
 int AW_MwscriptRepairables(aw_dial_ware_t *out,int *maximum,int *durability,int max){
-    int i;assert(max>=2);
-    for(i=0;i<wares_given;i++){out[i]=ware_rows[i];maximum[i]=ware_max[i];durability[i]=ware_now[i];}
-    return wares_given;
+    int i,n=0;assert(max>=2);
+    for(i=0;i<wares_given;i++)if(ware_now[i]<ware_max[i]){
+        out[n]=ware_rows[i];maximum[n]=ware_max[i];durability[n]=ware_now[i];n++;
+    }
+    return n;
 }
 int AW_MwscriptMendCopy(const char *id,int row,float share){
-    snprintf(mend_id,sizeof(mend_id),"%s",id);mend_row=row;mend_share=share;mends++;return 1;
+    int i;
+    snprintf(mend_id,sizeof(mend_id),"%s",id);mend_row=row;mend_share=share;mends++;
+    for(i=0;i<wares_given;i++)if(!strcmp(ware_rows[i].id,id) && ware_rows[i].row==row)
+        ware_now[i]=(int)(share*(float)ware_max[i]+.5f);
+    return 1;
 }
 static aw_listbox_spec_t box;static int boxes;static char box_title[128],box_labels[4][64];
 int AW_ListBoxActive(void){return 0;}
@@ -113,6 +120,9 @@ int AW_ListBoxOpen(const aw_listbox_spec_t *spec){
     for(i=0;i<spec->count && i<4;i++)snprintf(box_labels[i],sizeof(box_labels[i]),"%s",spec->label(spec->ctx,i));
     return 1;
 }
+/* GEAR-DURABILITY-REPAIR-PLAY-73: the open box told its rows' count after a try (0: it closes) */
+static int box_rows=-1,box_rows_calls;
+void AW_ListBoxRows(int count){box_rows=count;box_rows_calls++;}
 void Con_Printf(char *fmt,...){va_list ap;va_start(ap,fmt);vprintf(fmt,ap);va_end(ap);}
 static sfx_t sample;static char sound_path[64];static int sounds;static vec3_t sound_origin;static float sound_attenuation;
 sfx_t *S_PrecacheSound(char *name){snprintf(sound_path,sizeof(sound_path),"%s",name);return &sample;}
@@ -379,40 +389,88 @@ int main(void){
     memset(ware_rows,0,sizeof(ware_rows));strcpy(ware_rows[0].id,"iron_cuirass");strcpy(ware_rows[0].name,"Iron Cuirass");
     ware_rows[0].row=-1;strcpy(ware_rows[1].id,"steel dagger");strcpy(ware_rows[1].name,"Steel Dagger");ware_rows[1].row=16;
     wares_given=2;
-    /* the inventory window's Use: the window closes first (2), then the list opens */
+    /* the inventory window's Use: the window closes first (2), then the list opens with Item Repair Up (mwgui/repair.cpp
+     * setPtr: the sound as the window gets its tool, on the console's use too) */
     n=local_sounds;
-    assert(aw_worldui_use(&hammer)==2 && alch_worldui_uses==1 && local_sounds==n+1 && !strcmp(local_sound,"security/repair_up.wav"));
+    assert(aw_worldui_use(&hammer)==2 && alch_worldui_uses==1 && local_sounds==n);
     aw_worldui_alchemy_open();
+    assert(local_sounds==n+1 && !strcmp(local_sound,"security/repair_up.wav"));
     assert(alch_opens==1 && boxes==1 && box.count==2 && !strcmp(box_labels[0],"Iron Cuirass\t40/80"));
     assert(!strcmp(box_labels[1],"Steel Dagger (worn)\t10/20"));
     assert(!strcmp(box_title,"Repair: Apprentice's Armorer's Hammer  Uses 10  Quality 1.50"));
-    /* a roll at most the chance (0.1 x 50 + 0.1 x 40 + 30) x 1.25 = 48.75 repairs: 3 x 1.5 x the roll points, at most 80 */
-    {unsigned seed=seed_at_most(48);int r,points;srand(seed);r=AW_Roll(100);srand(seed);
+    /* GEAR-DURABILITY-REPAIR-PLAY-73: the window stays between tries, and its line says what decides one: Armorer 30,
+     * Strength 50, Luck 40, fatigue full; the chance (0.1 x 50 + 0.1 x 40 + 30) x 1.25 = 48.75: the rolls 0..48, 49 %;
+     * the most one success restores 3 x 1.5 x 48 = 216 */
+    assert(box.stays==1 && box.detail);
+    assert(!strcmp(box.detail(box.ctx,0),"Armorer 30 Str 50 Luck 40 Fatigue 100%\tchance 49%, up to 216"));
+    assert(strlen(box.detail(box.ctx,0))<=64);
+    /* a roll at most the chance repairs: 3 x 1.5 x the roll points, at most 80 */
+    {unsigned seed=seed_at_most(48);int r,points;char want[64];srand(seed);r=AW_Roll(100);srand(seed);
      points=40+(int)(3*1.5f*(float)r);if(points<41)points=41;if(points>80)points=80;
-     trained=0;cbufs=0;box.chosen(box.ctx,0);
+     trained=0;cbufs=0;n=box_rows_calls;box.chosen(box.ctx,0);
      assert(mends==1 && !strcmp(mend_id,"iron_cuirass") && mend_row==-1 && fabsf(mend_share-(float)points/80)<1e-4f);
      assert(!strcmp(line,"Your repair succeeded!") && !strcmp(local_sound,"security/repair.wav"));
      assert(trained==1 && trained_skill==1 && trained_use==0 && fabsf(hammer_condition-.9f)<1e-4f);   /* one use spent */
-     assert(cbufs==1 && !strcmp(cbuf,"aw_inventory repair \"hammer_repair\"\n"));}
-    /* the list again through the console, the worn dagger's row; a roll above the chance fails, a use spent */
-    argv1="repair";argv2="hammer_repair";assert(aw_inventory_command() && boxes==2 && alch_commands==1);argv1=argv2=NULL;
-    srand(seed_above(49));box.chosen(box.ctx,1);
-    assert(mends==1 && !strcmp(line,"Your repair failed!") && !strcmp(local_sound,"security/repair_fail.wav"));
-    assert(fabsf(hammer_condition-.8f)<1e-4f && trained==1);
-    /* the last use: that hammer goes, the line names it, the next hammer goes on (full) and the list opens again */
-    hammer_condition=AW_SecurityUsesShare(1,10);cbufs=0;n=taken;box.chosen(box.ctx,0);
+     /* no closing and opening again: the same box, its rows, the uses and the line written again */
+     assert(cbufs==0 && boxes==1 && box_rows_calls==n+1);
+     assert(!strcmp(box_title,"Repair: Apprentice's Armorer's Hammer  Uses 10  Quality 1.50"));   /* the copy at open */
+     assert(!strcmp(box.title,"Repair: Apprentice's Armorer's Hammer  Uses 9  Quality 1.50"));    /* drawn now */
+     if(points<80){
+         assert(box_rows==2);snprintf(want,sizeof(want),"Iron Cuirass\t%d/80",points);
+         assert(!strcmp(box.label(box.ctx,0),want) && !strcmp(box.label(box.ctx,1),"Steel Dagger (worn)\t10/20"));
+     }else assert(box_rows==1 && !strcmp(box.label(box.ctx,0),"Steel Dagger (worn)\t10/20"));}
+    /* the next click on the same box: the worn dagger's row; a roll above the chance fails, a use spent */
+    {int dagger=box_rows==2?1:0;
+     srand(seed_above(49));box.chosen(box.ctx,dagger);
+     assert(mends==1 && !strcmp(line,"Your repair failed!") && !strcmp(local_sound,"security/repair_fail.wav"));
+     assert(fabsf(hammer_condition-.8f)<1e-4f && trained==1 && boxes==1);
+     assert(!strcmp(box.title,"Repair: Apprentice's Armorer's Hammer  Uses 8  Quality 1.50"));}
+    /* the console names the open window: its title and line, for a session's log */
+    argv1="repair";assert(aw_inventory_command());argv1=NULL;
+    /* the last use: that hammer goes, the line names it, the next hammer goes on (full) and the window stays */
+    /* (failing rolls from here: row 0 stays a piece to repair, never the row that says there is nothing) */
+    hammer_condition=AW_SecurityUsesShare(1,10);cbufs=0;n=taken;srand(seed_above(49));box.chosen(box.ctx,0);
     assert(taken==n+1 && !strcmp(taken_id,"hammer_repair") && hammers==1 && hammer_condition==1);
     assert(!strcmp(line,"The Apprentice's Armorer's Hammer has been used up.") && !strcmp(local_sound,"security/repair_up.wav"));
-    assert(cbufs==1);
-    /* the last hammer's last use: no list again */
-    hammer_condition=AW_SecurityUsesShare(1,10);cbufs=0;box.chosen(box.ctx,0);
-    assert(hammers==0 && cbufs==0);
+    assert(cbufs==0 && box_rows>0 && boxes==1);
+    /* the last hammer's last use: the window closes after it */
+    hammer_condition=AW_SecurityUsesShare(1,10);cbufs=0;srand(seed_above(49));box.chosen(box.ctx,0);
+    assert(hammers==0 && cbufs==0 && box_rows==0);
+    box.closed(box.ctx);
+    /* the console's use opens it with the same sound */
+    hammers=1;hammer_condition=1;n=local_sounds;
+    assert(aw_inventory_use(&hammer) && boxes==2 && local_sounds==n+1 && !strcmp(local_sound,"security/repair_up.wav"));
+    box.closed(box.ctx);hammers=0;
     /* no hammer carried: nothing opens; nothing to repair: one row says so, and choosing it spends nothing */
     n=boxes;assert(!aw_inventory_use(&hammer) && boxes==n);
     hammers=1;hammer_condition=1;wares_given=0;
     assert(aw_inventory_use(&hammer) && boxes==n+1 && box.count==1 && !strcmp(box_labels[0],"Nothing to repair."));
     box.chosen(box.ctx,0);assert(hammer_condition==1);
     box.closed(box.ctx);
+    /* dbg condition (aw_inventory condition SLOT/ID PERCENT): the worn piece of a slot or the carried copies of an item
+     * set to that share of its full condition, the sheet read again; nothing else spent or moved */
+    {int was=changes,t=taken,u=unequipped;
+     hold_pick(1,25,1);argv1="condition";argv2="weapon";argv3="40";
+     assert(aw_inventory_command() && fabsf(condition-.4f)<1e-6f && changes==was+1 && holding);
+     argv2="hammer_repair";argv3="50";assert(aw_inventory_command() && fabsf(hammer_condition-.5f)<1e-6f && changes==was+2);
+     argv3="0";assert(aw_inventory_command() && hammer_condition==0 && changes==was+3);
+     /* refused, nothing changed: an empty slot, a thing not carried, a share outside 0..100, a word, a missing value */
+     argv2="cuirass";argv3="10";assert(aw_inventory_command() && changes==was+3);
+     argv2="nothing_here";assert(aw_inventory_command() && changes==was+3);
+     argv2="weapon";argv3="101";assert(aw_inventory_command() && fabsf(condition-.4f)<1e-6f);
+     argv3="-1";assert(aw_inventory_command() && fabsf(condition-.4f)<1e-6f);
+     argv3="half";assert(aw_inventory_command() && fabsf(condition-.4f)<1e-6f);
+     /* a whole percent only (the engine parses digits, no strtod: the library's reaches 68040-unimplemented FPU code) */
+     argv3="12.5";assert(aw_inventory_command() && fabsf(condition-.4f)<1e-6f);
+     argv3="1000";assert(aw_inventory_command() && fabsf(condition-.4f)<1e-6f);
+     argv3="";assert(aw_inventory_command() && fabsf(condition-.4f)<1e-6f);
+     argv3="100";assert(aw_inventory_command() && fabsf(condition-1)<1e-6f);
+     argv3="40";assert(aw_inventory_command() && fabsf(condition-.4f)<1e-6f);
+     /* the reads change nothing: one piece (no value), every worn piece (no slot) */
+     argv3=NULL;assert(aw_inventory_command() && changes==was+5 && fabsf(condition-.4f)<1e-6f);
+     argv2=NULL;assert(aw_inventory_command() && changes==was+5 && fabsf(condition-.4f)<1e-6f);
+     assert(taken==t && unequipped==u && holding && hammers==1);
+     argv1=argv2=argv3=NULL;holding=0;hammer_condition=1;}
     /* the console: the status, and the pick as the strike key would make it */
     hold_pick(5,25,1);focus=AW_FOCUS_HINGED;door_level=20;lock_calls=0;
     argv1="security";AW_SecurityCommand(1);assert(lock_calls==0);

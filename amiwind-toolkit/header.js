@@ -28,17 +28,72 @@
       ['Click a cell to select it; shift-click or shift-drag selects several.', 'Drag pans; + / - / fit / reset zoom; the wheel scrolls the page (turn on "wheel zoom", or hold Ctrl or Alt, to zoom the map with it).',
         'Colour by, Layers and the colour legend choose what the cells show; Controls and Collapse all fold the control blocks.',
         'Ready, in the headline: in the game on CHIM, the same for every land. Open terrain counts the land\'s exterior cells of land or empty sea (open ocean and cells beyond the world\'s edge are not counted); rooms count every interior cell for the land of its master, and a district the land presents as open terrain is counted once, under open terrain. Everything else is not ready, with its reason; a room no door leads to is a room still to build. The approval and lighting audit figures are on the line under each land.',
-        'Completion per game (under the view switch): for Tribunal, Bloodmoon and Morrowind, the cells and rooms, the scripts by state, the start scripts, the things placed by kind and the load doors; every count opens the list behind it, and what nothing measures yet says "not measured yet".'], 'AMIWIND_TOOLKIT.md'],
+        'The headline\'s top row is the Full Morrowind Game of the Year Edition (Morrowind + Tribunal + Bloodmoon): all three lands together; Vvardenfell, Mournhold and Solstheim hang under it. The arrow at its side folds the block to that one row and back, each land\'s arrow folds its own lines, and the browser remembers both.',
+        'The view switch above the map starts with the Full Morrowind GOTY Edition (the whole Game of the Year edition: Morrowind with the Tribunal and Bloodmoon expansions): its figures are the three games\' cells and rooms added up, its view the whole map with the expansions\' rooms under it; then Vvardenfell, Solstheim and Mournhold.',
+        'Completion by part of the game (under the view switch): the Full GOTY Edition first, then Morrowind, Tribunal and Bloodmoon: the cells and rooms, the scripts by state, the start scripts, the things placed by kind and the load doors; every count opens the list behind it, and what nothing measures yet says "not measured yet".',
+        'Every big section (the view switch, the completion, the rooms, the interiors table) folds to its title with the arrow at its side; the browser remembers each.'], 'AMIWIND_TOOLKIT.md'],
     local: ['Local view', 'One cell and the places it reaches, with its map, rooms and counts.',
       ['Pick a cell on the World tab, then open Local.', 'Show in 3D opens the CHIM frame that holds the cell (or its map) in the 3D Inspector, or says why there is nothing to open.'], 'AMIWIND_TOOLKIT.md'],
     inspector: ['3D Map Inspector (Polycount inspector)', 'A compiled map, a CHIM world or a CHIM room in 3D, with its faces, drawing and collision figures.',
       ['Open BSP / CHIM / JSON, or pick a map, or name a room (?room=NAME) on a served build.', 'Fly or orbit the camera; the heat switch colours by faces or collision.', 'Copy JSON exports the view; its "program.version" is the AmiWind version.'], 'POLYCOUNT_INSPECTOR.md'],
-    monitor: ['Monitor', 'A build as it runs: stages, cores in use, logs and recent results, read only.',
+    monitor: ['Build Monitor', 'A build as it runs: stages, cores in use, logs and recent results, read only.',
       ['Pick a run to follow its stages and logs.', 'The machine view lists the jobs using the cores.'], 'AMIWIND_TOOLKIT.md'],
     meshes: ['Mesh Compare', 'Two exports of the same mesh side by side (original and converted).',
       ['Pick two exports from the list.', 'Both views turn together.'], 'AMIWIND_TOOLKIT.md'],
-    seam: ['Seam Check', 'The seams where neighbouring cells join, checked on a map.', ['Open a map or a cell pair to inspect its joins.'], 'AMIWIND_TOOLKIT.md']};
-  const KEYS = {'World Map': 'world', 'Local': 'local', '3D Map Inspector': 'inspector', 'Monitor': 'monitor', 'Mesh Compare': 'meshes', 'Seam Check': 'seam'};
+    seam: ['Seam Check', 'The seams where neighbouring cells join, checked on a map.', ['Open a map or a cell pair to inspect its joins.'], 'AMIWIND_TOOLKIT.md'],
+    gallery: ['Gallery', 'Your own stills and clips as a table, newest or oldest first: a description, who took it, when, version and commit; what, where, why and links in the details. It updates by itself.',
+      ['Click a thumbnail: the still full size, or the clip played with seeking; the arrow keys step through the rows.',
+        'In that view, Download (or D) saves the file, Open file shows it in a tab of its own, and the file name under it links to it; opened on your own machine, Copy path (or P) copies where the file is, for an upload dialog.',
+        'View All, Images or Videos (with their counts); Sort newest or oldest first by the time taken; Unindexed on top keeps the files without an entry first. The browser remembers these.',
+        'Filter by task or bug ID, by who, run or macro, by version, by how it was indexed (written, auto-filler, unindexed), or by any words.',
+        'Rows marked Unindexed are files without an entry yet; a row an auto-filler indexed says so and how it found each field; a red row is an entry that breaks the format.',
+        'No gallery found: start the server with --gallery INDEX --gallery-media DIR.'], 'GALLERY_INDEX.md'],
+    game: ['Game', 'The game as a tree of its features: the Game of the Year Edition first, with Morrowind, Tribunal and Bloodmoon as branches, each feature with its state.',
+      ['A version of the Toolkit or a build without the game data says so on the page; the other pages keep working.'], 'AMIWIND_TOOLKIT.md'],
+    live: ['Live Feed', 'Automated playtests as they run, one tile per running session; a run that ends files its recording and result in the Gallery.',
+      ['Live feeds start with the automated playtests; until one runs, the page says that none is running.'], 'AMIWIND_TOOLKIT.md']};
+  const KEYS = {'Game': 'game', 'World Map': 'world', 'Local': 'local', '3D Map Inspector': 'inspector', 'Build Monitor': 'monitor', 'Monitor': 'monitor',
+    'Mesh Compare': 'meshes', 'Seam Check': 'seam', 'Gallery': 'gallery', 'Live Feed': 'live'};
+  // Every page of the Toolkit, in the order of the main page's buttons: a page opened on its own shows this list under its header,
+  // so every page reaches every other page and the main page (index.html; a page that is a tab of it opens there by its #name).
+  // tests/test_toolkit_gallery.py checks that each page here exists and mounts this header, and that index.html has a button for each.
+  const PAGES = [['Main page', 'index.html', null], ['Game', 'game.html', 'game'], ['World', 'index.html#world', 'world'], ['Local', 'index.html#local', 'local'],
+    ['3D Inspector', 'map-inspector.html', 'inspector'], ['Build Monitor', 'monitor.html', 'monitor'], ['Mesh Compare', 'mesh-compare.html', 'meshes'],
+    ['Seam Check', 'seam-check.html', 'seam'], ['Gallery', 'gallery.html', 'gallery'], ['Live Feed', 'live.html', 'live']];
+  // In a narrow window (NARROW) the list folds behind a three-line menu button that opens it as a column; the main page's
+  // own buttons fold the same way (burger(), used by index.html).
+  const NARROW = 760;
+  const BURGER_CSS = '.awburger{display:none;background:#203346;color:#edf3fa;border:1px solid #456;border-radius:5px;padding:2px 10px;' +
+    'font-size:18px;line-height:1.2;cursor:pointer}.awburger:hover,.awburger[aria-expanded="true"]{border-color:#ffe28a;color:#ffe28a}' +
+    '@media (max-width:' + NARROW + 'px){.awburger{display:inline-block}.awfold:not(.awopen) .awlinks{display:none!important}' +
+    '.awfold.awopen .awlinks{display:flex!important;flex-direction:column;align-items:stretch;width:100%}}';
+  const NAV_CSS = '.awnav{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:5px 16px;border-bottom:1px solid #345;background:#13202d;font:13px system-ui,sans-serif}' +
+    '.awnav .awlinks{display:flex;flex-wrap:wrap;gap:4px 6px}' +
+    '.awnav a{color:#edf3fa;background:#203346;border:1px solid #456;border-radius:5px;padding:3px 10px;text-decoration:none}' +
+    '.awnav a:hover{border-color:#9fb3c8}.awnav a[aria-current="page"]{border-color:#ffe28a;color:#ffe28a}' + BURGER_CSS;
+  const BURGER = '<button type="button" class="awburger" aria-label="Toolkit pages" aria-expanded="false" title="Toolkit pages">&#9776;</button>';
+  // nav(key, search): the menu button and the links of PAGES, the page KEY marked as the current one; the server's ?served=1
+  // is carried along.
+  function nav(key, search) {
+    const served = /(?:^|[?&])served=1(?:&|$)/.test(search || '') ? '?served=1' : '';
+    return BURGER + '<span class="awlinks">' + PAGES.map(([label, href, k]) => {
+      const hash = href.indexOf('#'), url = hash < 0 ? href + served : href.slice(0, hash) + served + href.slice(hash);
+      return '<a href="' + esc(url) + '"' + (k && k === key ? ' aria-current="page"' : '') + '>' + esc(label) + '</a>';
+    }).join('') + '</span>';
+  }
+  // burger(box, button): the three-line button opens and closes the list in BOX (class awfold; its list is .awlinks); a choice
+  // in the list, Escape or a click outside closes it. The CSS is added once per page.
+  function burger(box, button) {
+    const doc = root.document;
+    if (!doc.getElementById('aw-burger-css')) { const st = doc.createElement('style'); st.id = 'aw-burger-css'; st.textContent = BURGER_CSS; doc.head.appendChild(st); }
+    box.classList.add('awfold');
+    const set = open => { box.classList.toggle('awopen', open); button.setAttribute('aria-expanded', open ? 'true' : 'false'); };
+    button.addEventListener('click', e => { e.stopPropagation(); set(!box.classList.contains('awopen')); });
+    box.addEventListener('click', e => { if (e.target !== button && e.target.closest && e.target.closest('.awlinks a, .awlinks button')) set(false); });
+    doc.addEventListener('keydown', e => { if (e.key === 'Escape') set(false); });
+    doc.addEventListener('click', e => { if (!box.contains(e.target)) set(false); });
+    return set;
+  }
   const HELP_CSS = '.awhelp{position:fixed;top:64px;right:16px;z-index:2147483000;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 80px);overflow:auto;' +
     'background:#162433;color:#edf3fa;border:1px solid #6a85a3;border-radius:8px;padding:12px 16px;box-shadow:0 6px 24px #000a;font:14px/1.5 system-ui,sans-serif}' +
     '.awhelp h2{font-size:16px;margin:0 0 6px;color:#ffe28a}.awhelp p{margin:0 0 6px}.awhelp ul{margin:0 0 8px;padding-left:18px}.awhelp a{color:#8bd5ff}' +
@@ -80,12 +135,16 @@
   function mount(subtitle, hide) {
     if (root.parent !== root || !root.document) return false;      // embedded: the index header is above
     if (!root.document.body) { root.document.addEventListener('DOMContentLoaded', () => mount(subtitle, hide)); return true; }
-    const style = root.document.createElement('style'); style.textContent = CSS; root.document.head.appendChild(style);
+    const style = root.document.createElement('style'); style.textContent = CSS + NAV_CSS; root.document.head.appendChild(style);
     const bar = root.document.createElement('div'); bar.className = 'awhead'; bar.innerHTML = markup(subtitle);
-    root.document.body.insertBefore(bar, root.document.body.firstChild);
+    const links = root.document.createElement('nav'); links.className = 'awnav'; links.setAttribute('aria-label', 'Toolkit pages');
+    links.innerHTML = nav(KEYS[subtitle], root.location && root.location.search);
+    root.document.body.insertBefore(links, root.document.body.firstChild);
+    root.document.body.insertBefore(bar, links);
+    burger(links, links.querySelector('.awburger'));
     const helpBtn = bar.querySelector('.awnote');
     if (helpBtn) helpBtn.onclick = () => help(KEYS[subtitle] || 'world', helpBtn);       // a button: click, Enter and Space all arrive here
-    root.document.documentElement.style.setProperty('--awh', bar.offsetHeight + 'px');       // pages that size to the window subtract it
+    root.document.documentElement.style.setProperty('--awh', (bar.offsetHeight + links.offsetHeight) + 'px');       // pages that size to the window subtract it
     for (const sel of [].concat(hide || [])) for (const el of root.document.querySelectorAll(sel)) el.style.display = 'none';
     return true;
   }
@@ -93,7 +152,7 @@
   //   <script src="header.js" data-subtitle="3D Map Inspector" data-hide="header h1"></script>
   const tag = typeof document !== 'undefined' && document.currentScript;
   if (tag && tag.dataset && tag.dataset.subtitle) mount(tag.dataset.subtitle, tag.dataset.hide || '');
-  const api = {VERSION_TEXT, LOGO, NOTE, markup, mount, help, HELP, KEYS};
+  const api = {VERSION_TEXT, LOGO, NOTE, markup, mount, help, nav, burger, HELP, KEYS, PAGES, NARROW, BURGER_CSS};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AmiWindToolkitHeader = api;
 })(typeof window !== 'undefined' ? window : this);

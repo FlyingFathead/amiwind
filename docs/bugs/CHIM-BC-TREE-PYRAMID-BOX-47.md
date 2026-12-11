@@ -1,12 +1,21 @@
 # CHIM-BC-TREE-PYRAMID-BOX-47: Bitter Coast trees look like a pyramid trunk with a flat box floating above it
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.62-dev1 at 2026-11-07 17:30 +0200: Seen in v0.0.62-dev1: a Bitter Coast tree with fungi on it (flora_bc_tree_08) is drawn as a dome-like stand-in from its collision-only model, and the fungus beside it floats in the air.
+- Reported with v0.0.73-dev4 at 2026-12-11 17:33 +0200: Seen again in v0.0.73-dev4, next to the Seyda Neen office wall: the drawn trunk ends abruptly at one height and its crown hangs apart above, so it reads as floating. Every flat-drawn tree of the world shows this; a gradual fade there would look better than the hard edge.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 12 November 2026, in v0.0.65 |
-| Last checked | 7 November 2026 15:30 UTC, in v0.0.62-dev1, a report |
-| Status reason | Not seen or checked since v0.0.62-dev1 (10 releases); the last look: a sighting, 7 November 2026. |
+| Status | Open, since 21 October 2026, in v0.0.47-dev1 |
+| Last checked | 11 December 2026 15:33 UTC, in v0.0.73-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev4. |
 | Filed | By the maintainer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | Not closed |
 | Where | Bitter Coast: f/flora_bc_tree_01, _04 (and the family), cells -6,-7, -7,-6, -6,-5 |
@@ -38,11 +47,13 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-21 | v0.0.47-dev3 | filed | - | - | - | - | the maintainer | - |
 | 2026-10-21 | v0.0.47-dev1 | noticed | 2026_10_21_v0.0.47-dev1_dev1-try2_4a2d42b9 | - | - | - | maintainer | - |
 | 2026-11-07 17:30 +0200 | v0.0.62-dev1 | seen again | - | - | - | - | - | Seen in v0.0.62-dev1: a Bitter Coast tree with fungi on it (flora_bc_tree_08) is drawn as a dome-like stand-in from its collision-only model, and the fungus beside it floats in the air. |
+| 2026-12-11 17:33 +0200 | v0.0.73-dev4 | seen again | 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7 | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | global -9712 -72535 157; local 387 -213 39; facing SW 229, tilt P:-1; cell -2,-9 Seyda Neen; Bitter Coast Region; from a picture's debug HUD | `unavailable`, flora_bc_tree_02, reference unavailable; entity CHIM placement 74022 / collision pick; model `f/flora_bc_tree_02.nif#collision_only@s1.37 (model 7483)` | maintainer | Seen again in v0.0.73-dev4, next to the Seyda Neen office wall: the drawn trunk ends abruptly at one height and its crown hangs apart above, so it reads as floating. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-21: reported in v0.0.47-dev1
 - 2026-11-07 17:30 +0200: seen again in v0.0.62-dev1: Seen in v0.0.62-dev1: a Bitter Coast tree with fungi on it (flora_bc_tree_08) is drawn as a dome-like stand-in from its collision-only model, and the fungus beside it floats in the air.
+- 2026-12-11 17:33 +0200: seen again in v0.0.73-dev4: Seen again in v0.0.73-dev4, next to the Seyda Neen office wall: the drawn trunk ends abruptly at one height and its crown hangs apart above, so it reads as floating.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -51,6 +62,7 @@ _Last updated with AmiWind v0.0.56 (30 October 2026)._
 <!-- contents start -->
 ## Contents
 
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 21 October 2026](#status-21-october-2026)
 - [Symptom](#symptom)

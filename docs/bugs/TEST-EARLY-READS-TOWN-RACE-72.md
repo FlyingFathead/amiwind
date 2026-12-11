@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
 | Last checked | 7 December 2026, in v0.0.72-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
+| Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 7 December 2026 at 20:09 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | tests/test_build_early_reads.py, the scheduler case where one town runs in the build and the other is reused |
@@ -25,6 +25,25 @@
 | Build note | a gate run of the test suite on the branch head; no game build is involved |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.73-dev3 (9dc89d9c, after v0.0.73-dev2) | 2026-12-11 | gate 17618 | the test asserts the scheduler's rule (never before the town that runs in this build has ended) instead of an order, and forces the early start in its own case |
+| shipped | the v0.0.73-dev4 snapshot build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 15:32 +0200 | the delivered build's commit 3cbaec7ae holds the fix commit 9dc89d9c (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-07: reported in v0.0.72-dev7
+- 2026-12-11: fixed in source: a gated commit, v0.0.73-dev3 (9dc89d9c, after v0.0.73-dev2); gate 17618: the test asserts the scheduler's rule (never before the town that runs in this build has ended) instead of an order, and forces the early start in its own case
+- 2026-12-11 15:32 +0200: shipped: the v0.0.73-dev4 snapshot build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the delivered build's commit 3cbaec7ae holds the fix commit 9dc89d9c (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -92,6 +111,8 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [ENGINE-STRICT-WARNINGS-36](ENGINE-STRICT-WARNINGS-36.md): The engine builds warning-free only under -Wall -Wno-unused; stricter flags show 482 warnings
 - ENGINE-WARNING-ROOM-PREGROW-54 (no report page): RoomPreGrow in chim_room.c compares signed with unsigned and broke the warning-free engine build
 - [ENTITY-TRACKER-CELL-CHECK-LAYERS-66](ENTITY-TRACKER-CELL-CHECK-LAYERS-66.md): With the expansions selected, the entity tracker's per-cell loss check is skipped without a word
+- [EXEC-DEATH-EVENT-ON-MAP-LOAD-73](EXEC-DEATH-EVENT-ON-MAP-LOAD-73.md): In the first frames after a map loads, before the player has spawned, a test batch reports the player's death
+- [EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73](EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73.md): A test batch step that waits for the reply of a command which loads a map misses the reply when the load prints more than about 2 KB after it
 - [GATE-EMBERS-31](GATE-EMBERS-31.md): Ember commit broke native torch tests and a header format check
 - [GATE-HOSTPARITY-TEMP-RACE-33](GATE-HOSTPARITY-TEMP-RACE-33.md): Two gates running at once share the host-parity step's log file, so one gate can report the other's error
 - [GATE-NODE-MISSING-31](GATE-NODE-MISSING-31.md): The local gate never runs the inspector JavaScript tests (no Node.js in the Docker images)
@@ -131,6 +152,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [OPENING-SWEEP-BEFORE-STAMP-69](OPENING-SWEEP-BEFORE-STAMP-69.md): The image step's opening item check read the prison ship's room maps before their room numbers were written and stopped the build on 79 items the game can take
 - [OPS-GATE-UNLISTED-TESTS-36](OPS-GATE-UNLISTED-TESTS-36.md): The gate runs only the tests listed in the public file list, and nothing checked that every test file is listed
 - [PLAYTEST-SHIPPED-WITHOUT-SMOKE-36](PLAYTEST-SHIPPED-WITHOUT-SMOKE-36.md): The v0.0.36-dev3 private playtest package was published with an engine that dies on every map load: no ship step or gate booted it
+- [PREGATE-C-CHECK-PARTIAL-73](PREGATE-C-CHECK-PARTIAL-73.md): The quick check before a full test run skips engine files past the first forty and never compiles the native test programs
 - PREGATE-GLOBAL-SHADOW-58 (no report page): Pregate C check misses global shadowing; the engine build fails on it
 - [PREGATE-MISSES-MEMORY-FIGURES-PIN-73](PREGATE-MISSES-MEMORY-FIGURES-PIN-73.md): The quick pre-gate check passes while the full gate then fails on build memory figures older than the previous release; after a release built from cached results, every gate of the next version waits for that release's from-scratch build
 - [PREGATE-NEW-SKIP-NOT-CHECKED-70](PREGATE-NEW-SKIP-NOT-CHECKED-70.md): A new test that skips in the gate fails the test run only after the whole suite has run: the quick pre-check does not look at new skips

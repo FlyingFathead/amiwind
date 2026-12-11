@@ -57,9 +57,13 @@ class EngineWiringTests(unittest.TestCase):
         box = code('aw_msgbox.c')
         self.assertIn('aw_msgbox_mouse=AW_MsgBoxMouse;', box)
         self.assertIn('AW_UICursor(mouse_x,mouse_y)', box)
-        # UI-TEXT-BOX-CLEARANCE-64: the same rectangles for the click and the drawing, each button sized to its label
-        self.assertIn('AW_MsgBoxButtonAtSized(box.count,frame,w,px,py)', box)
-        self.assertIn('AW_MsgBoxButtonRectSized(box.count,i,f,w,r);', box)
+        # UI-TEXT-BOX-CLEARANCE-64: the same rectangles for the click and the drawing, each button sized to its label;
+        # SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72: both from the box's one plan (aw_msgbox_rules.c AW_MsgBoxPlan)
+        self.assertIn('box_frame(&plan,NULL);\n    return AW_MsgBoxPlanButtonAt(&plan,px,py);', box)
+        self.assertIn('lines=box_frame(&plan,&shown);f=plan.frame;', box)
+        self.assertIn('button_draw(&plan,i,box.button[i],i==box.selection);', box)
+        self.assertIn('AW_MsgBoxPlan(p,box.count,labels,AW_UIWidth,lh,widest,n,vid.width,vid.height);', box)
+        self.assertNotIn('AW_MsgBoxButtonRectSized', box)
         view = code('aw_view.c')
         self.assertIn('aw_death_mouse=AW_ViewDeathMouse;', view)
         self.assertIn('AW_UICursor(death_mouse_x,death_mouse_y)', view)

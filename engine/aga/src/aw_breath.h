@@ -33,6 +33,24 @@ void AW_BreathSettingsDefault(aw_breath_settings_t *s);
 int AW_BreathSettingSet(aw_breath_settings_t *s,const char *name,float value);
 /* 1 when the head is under water: the eyes in a water (or slime) volume; lava is not water to hold the breath in */
 int AW_BreathSubmerged(int watertype,int waterlevel);
+/* UNDERWATER-SOUND-SILENT-70: 1 when the listener (the camera) is under water. OpenMW 0.53 plays the "Underwater" sound
+ * record looped, outside the sound environment, while the camera is under water (mwworld/worldimp.cpp: isUnderwater on
+ * the camera's position: below its cell's water level) and ends it when the camera leaves the water
+ * (mwsound/soundmanagerimp.cpp). Here: the camera point in a water or slime volume (CONTENTS), or outdoors (INTERIOR 0)
+ * below the sea level, Z < 0 (the exterior water height; a CHIM world's sea is a drawn surface over a thin water
+ * volume, aw_ambient.c AW_AmbientInWater). Lava is not water. */
+int AW_BreathListenerUnder(int contents,int interior,float z);
+/* NEAR-WATER-SOUND-SILENT-70 (v0.0.73): the near-water sound's volume (0..1, before the record's own volume), as OpenMW
+ * 0.53 mwsound/watersoundupdater.cpp getVolume gives it: 1 while the listener is UNDER water; else 0 in a cell without
+ * water (HAS_WATER 0); outdoors (INTERIOR 0) with the player's feet FEET_Z within OUTDOOR_TOL of the water level
+ * WATER_Z, the share of the POINTS x POINTS terrain points around him that lie under water, SEA_POINTS of them, twice
+ * over (min 1; with POINTS 1 or less the depth's own ramp instead); indoors within INDOOR_TOL, (INDOOR_TOL - distance)
+ * / INDOOR_TOL; else 0. Heights and tolerances in one unit, whichever. */
+float AW_BreathNearWaterVolume(int under,int interior,int has_water,float water_z,float feet_z,int sea_points,int points,
+                               float indoor_tol,float outdoor_tol);
+/* The offset of terrain point I (0..POINTS-1) along one axis from the player: -RADIUS + I x (2 RADIUS / (POINTS-1)),
+ * OpenMW's grid (0 with POINTS 1 or less) */
+float AW_BreathNearWaterOffset(int i,int points,float radius);
 /* the breath left after DT seconds: falling while SUBMERGED and not BREATHING (Water Breathing), never below 0;
  * else HOLD (full at once). LEFT < 0 means "full" (not yet set). */
 float AW_BreathStep(float left,float hold,int submerged,int breathing,float dt);

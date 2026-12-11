@@ -145,8 +145,9 @@ class CannotFightTests(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         self.assertIn('f->health=a->dyn_cur[0];f->health_max=a->dyn_base[0];',
                       function(self.h, 'static void to_fighter(const aw_actor_t *a,aw_fighter_t *f){'))
-        # its health and death reach its record while no one fights the player
-        self.assertIn('if((!AW_CombatHostiles() && !AW_CombatPassives()) || !AW_ActorStateReady())return;',
+        # its health and death reach its record while no one fights the player (since ENCHANTING-61 the line also lets
+        # through a death no hostile is left to carry: tests/test_soulgem.py)
+        self.assertIn('if(!AW_CombatHostiles() && !AW_CombatPassives() && !fights_dead_unread())return;',
                       function(self.h, 'static void actors_from_fights(void){'))
 
     def test_the_world_stage_header_is_untouched(self):

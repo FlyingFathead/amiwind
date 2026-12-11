@@ -48,6 +48,7 @@
 #include "aw_corpse_rest.h"   /* a dead body rests on the ground where it lies (CORPSE-SINKS-INTO-GROUND-70) */
 #include "aw_vanish.h"        /* dbg vanish, through aw_godmode vanish (DBG-VANISH-72) */
 #include "aw_events.h"        /* dbg events, the game's changes as console lines (DBG-GAME-EVENT-LINES-73) */
+#include "aw_dbgmark.h"       /* dbg mark / dbg recall, the numbered debug marks (DBG-MARK-RECALL-73) */
 void AW_CamInit(void);
 extern trace_t SV_ClipMoveToEntity(edict_t *,vec3_t,vec3_t,vec3_t,vec3_t);
 static edict_t *player(void) {
@@ -427,6 +428,7 @@ void AW_DebugInit(void) {
     AW_ResetRegister("god mode across maps",godmode_reset,godmode_digest);
     AW_AimAtInit();   /* aw_aim follow's New Game reset (PARADE-CAMERA-FACES-FIGHTER-69) */
     AW_VanishInit();  /* dbg vanish: its New Game reset, the load's end of it, the HUD mark (DBG-VANISH-72) */
+    {void AW_ScreenInit(void);AW_ScreenInit();}   /* dbg screen: the screen report, nothing runs until asked (DBG-SCREEN-REPORT-73) */
     AW_EventsInit();  /* dbg events: the command; every hook NULL until it is on (DBG-GAME-EVENT-LINES-73) */
     AW_GalleryInit();AW_SweepInit();AW_WorldUIInit();AW_PlacedInit();AW_StatsWindowInit();AW_FxRowInit();AW_SpellListInit();AW_TextDefineInit();AW_AlchemyInit();AW_DebugTorchInit();AW_CycleItemsInit();    AW_StreamInit();AW_PhotoInit();AW_SpikeInit();Chim_Init();
     /* CHIM's window (type 1 crossings) names a cell's region map through the world directory. */
@@ -439,6 +441,8 @@ void AW_DebugInit(void) {
     {extern void (*aw_session_shift)(const float *);aw_session_shift=AW_SessionShift;}
     AW_MiniwindInit();AW_QuickCharInit();AW_TestBoxInit();
     {extern void AW_LoadTraceInit(void);AW_LoadTraceInit();}   /* dbg loadtrace, aw_loadtrace (LOAD-HANG-WATCHDOG-62) */
+    {extern void AW_ExecInit(void);AW_ExecInit();}   /* dbg batch, aw_batch: the step executor (CONSOLE-HOST-CHANNEL-FAST-73) */
+    {extern void AW_ScriptInit(void);AW_ScriptInit();}   /* dbgscript, dbg script: steps on the executor (DBG-SCRIPT-LOADFILE-73) */
     Cvar_RegisterVariable(&aw_census_type);aw_intro_census_legacy=AW_CensusLegacy;   /* CENSUS-INTRO-SCRIPTS-62 */
     Cmd_AddCommand("aw_census_type_set",AW_CensusTypeCommand);       /* census type amiwind|legacy|original */
     Cmd_AddCommand("aw_census_legacy",AW_CensusLegacyCommand);       /* the older alias (OPENING-REGRESSION-64) */
@@ -446,7 +450,7 @@ void AW_DebugInit(void) {
     aw_inventory_allowed=AW_StoryInventoryAllowed;   /* no take, no container until EnableInventoryMenu (PRISON-SHIP-ITEMS-TAKEABLE-65) */
     aw_object_labels=AW_StoryObjectLabels;           /* no name or action line on placed objects before the papers */
     AW_NpcPartsInit();     /* aw_npc_tables_areas (NPC-RECIPES-PER-AREA-59) */
-    AW_CamInit();AW_InputDebugInit();AW_BoundsInit();AW_ActorClipInit();AW_DoorAudioInit();AW_HingedDoorInit();aw_hinged_story=AW_OpeningHingedStory;AW_TalkInit();AW_MwscriptInit();AW_CompanionInit();AW_CombatInit();AW_AmbientInit();AW_MoveInit();AW_ActorsInit();AW_ViewInit();AW_LavaInit();AW_BreathInit();AW_MagicInit();AW_AnimInit();AW_GlutInit();AW_DialWindowInit();AW_AnimKitInit();AW_CorpseRestInit();AW_HalloweenInit();AW_DemoWindInit();AW_WaitInit();AW_LevelupInit();AW_ConsoleInit();AW_SceneInit();AW_TpPlacesInit();AW_LoadFailInit();AW_CensusInit();AW_UIInit();AW_IconsInit();AW_IntroInit();AW_SaveInit();AW_RecorderInit();
+    AW_CamInit();AW_DbgMarkInit();AW_InputDebugInit();AW_BoundsInit();AW_ActorClipInit();AW_DoorAudioInit();AW_HingedDoorInit();aw_hinged_story=AW_OpeningHingedStory;AW_TalkInit();AW_MwscriptInit();AW_CompanionInit();AW_CombatInit();AW_AmbientInit();AW_MoveInit();AW_ActorsInit();AW_ViewInit();AW_LavaInit();AW_BreathInit();AW_MagicInit();AW_AnimInit();AW_GlutInit();AW_DialWindowInit();AW_AnimKitInit();AW_CorpseRestInit();AW_HalloweenInit();AW_DemoWindInit();AW_WaitInit();AW_LevelupInit();AW_ConsoleInit();AW_SceneInit();AW_TpPlacesInit();AW_LoadFailInit();AW_CensusInit();AW_UIInit();AW_IconsInit();AW_IntroInit();AW_SaveInit();AW_RecorderInit();
     aw_save_entry_refuse=AW_SceneSaveEntryRefuse;   /* a save in a 32 MB place on less Fast RAM (CHIM-32MB-SAVE-ENTRY-48) */
     /* a bad sprite (r_sprite.c) names the CHIM streamed static it belongs to (SPRITE-BAD-TYPE-THREADED-56) */
     {extern const char *(*aw_sprite_describe)(const entity_t *,char *,int);

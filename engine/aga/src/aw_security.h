@@ -76,6 +76,12 @@ float AW_SecurityUsesShare(int left,int uses);
 float AW_SecurityRepairChance(float strength,float luck,float armorer,float fatigue_term);
 int AW_SecurityRepairAmount(const aw_security_settings_t *s,float quality,int roll);
 int AW_SecurityRepaired(int now,int amount,int max);
+/* GEAR-DURABILITY-REPAIR-PLAY-73, the repair window's line: the chance in percent (the share of the rolls 0..99 at or
+ * below CHANCE: its whole part + 1, 0 below 0, 100 from 99 on); the most one success restores (the amount of the
+ * highest such roll, 0 when none succeeds); the fatigue share in percent (rounded; a maximum of 0 counts as full) */
+int AW_SecurityRepairPercent(float chance);
+int AW_SecurityRepairMost(const aw_security_settings_t *s,float quality,float chance);
+int AW_SecurityFatiguePercent(float current,float maximum);
 
 /* ---- the engine (aw_security.c) ---- */
 void AW_SecurityInit(void);           /* AW_HingedDoorInit calls it */

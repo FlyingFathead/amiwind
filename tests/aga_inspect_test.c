@@ -22,6 +22,9 @@ int (*aw_inspect_strip)(char lines[][AW_INSPECT_LINE],int max,int width);
 int (*aw_inspect_key)(int key);
 int con_notify_quiet;
 static int quiet_prints;
+/* console.c: a reply asked for prints with the console stream off too (DEBUG-TEXT-STREAM-SWITCH-73) */
+int con_asked_reply;static int asked_prints;
+void AW_InspectOff(void);
 static edict_t entities[5];
 static model_t alias,world;
 static struct {aliashdr_t header;maliasframedesc_t extra;mdl_t mdl;} model_cache;
@@ -44,7 +47,7 @@ eval_t *GetEdictFieldValue(edict_t *e,char *field){
 int Cmd_Argc(void){return argc;}
 char *Cmd_Argv(int i){return i?arg:"aw_debug_hud";}
 int Q_strcasecmp(char *a,char *b){return strcasecmp(a,b);}
-void Con_Printf(char *fmt,...){va_list args;size_t n=strlen(output);quiet_prints+=con_notify_quiet;va_start(args,fmt);vsnprintf(output+n,sizeof(output)-n,fmt,args);va_end(args);}
+void Con_Printf(char *fmt,...){va_list args;size_t n=strlen(output);quiet_prints+=con_notify_quiet;asked_prints+=con_asked_reply>0;va_start(args,fmt);vsnprintf(output+n,sizeof(output)-n,fmt,args);va_end(args);}
 void Cmd_AddCommand(char *name,void (*fn)(void)){
  if(!strcmp(name,"aw_debug_hud"))hud=fn;else if(!strcmp(name,"aw_inspect"))ent=fn;else assert(0);
 }
@@ -124,6 +127,10 @@ int main(void){
  {int n=strip_lines(3,76);assert(n>=1 && n<=3 && strstr(lines[0],"entity 2") && traces==prior); /* drawing does not trace */
   n=strip_lines(1,76);assert(n==1 && strstr(lines[0],"...") && strlen(lines[0])<=76);}
  assert(quiet_prints>0); /* the pin's console rows are no notify lines over the view */
+ /* the click asked for them: an asked reply, kept with the console stream off (DEBUG-TEXT-STREAM-SWITCH-73) */
+ assert(asked_prints==quiet_prints && !con_asked_reply);
+ /* dbg all off turns the debug HUD off (aw_hud.c); off already: nothing more */
+ AW_InspectOff();assert(!aw_inspect_crosshair() && !overlay);AW_InspectOff();assert(!aw_inspect_crosshair());command("on");
  /* Off during a held click must not punch until release and a fresh press. */
  command("off");assert(aw_inspect_buttons(3)==2);aw_inspect_buttons(0);assert(aw_inspect_buttons(3)==3);
  aw_inspect_buttons(0);command("TRUE");click();command("false");assert(!aw_inspect_crosshair());

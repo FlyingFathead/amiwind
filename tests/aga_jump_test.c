@@ -79,6 +79,11 @@ float AW_CombatPlayerFatigue(float *maximum) { if (maximum) *maximum = 200; retu
 void AW_CombatPlayerFatigueLoss(float loss) { if (!fatigue_kept) fatigue = AW_MoveFatigueAfter(fatigue, loss); }
 void AW_CombatPlayerFatigueFill(void) { fatigue = 200; }
 int AW_CombatHurtPlayer(float damage, const char *cause) { assert(!strcmp(cause, "a fall")); hurt_total += damage; hurts++; return 0; }
+/* the landing's sounds (LANDING-SOUND-SILENT-70): aw_glut.c AW_GlutLand (DefaultLand, DefaultLandWater) and aw_combat.c's
+ * Health Damage (key 0, aw_combat.h AW_SND_HEALTH) */
+static int lands, lands_water, health_sounds;
+int AW_GlutLand(edict_t *e, int water) { assert(e == sv_player); if (water) lands_water++; else lands++; return 1; }
+int AW_CombatSoundPlay(int key) { assert(key == 0); health_sounds++; return 1; }
 static int jumps_reported, falls_reported;
 int AW_LevelupUse(int skill_index, int use, float scale) { (void)skill_index; (void)scale; if (use) falls_reported++; else jumps_reported++; return 0; }
 void AW_LevelupMoveSeconds(int running, int swimming, float seconds) { (void)running; (void)swimming; (void)seconds; }
@@ -307,6 +312,12 @@ int main(void)
         assert(hurts == 0);                               /* 78 units is under fFallDamageDistanceMin 400 */
     }
     assert(jumps_reported == 5 && near(fatigue, 195, .001f));   /* one Acrobatics use and 5 fatigue a jump */
+    /* the landings (LANDING-SOUND-SILENT-70): each of the five, seen by the next frame's after-move step, played
+     * DefaultLand once; no Health Damage (no fall damage). Before the change: none. */
+    frame(.05f, 0, 0);
+    printf("landing sounds after five jumps: %d on the ground, %d in water, %d Health Damage\n", lands, lands_water,
+           health_sounds);
+    assert(lands == 5 && lands_water == 0 && health_sounds == 0);
     /* the method before: the game code's 150 units/s (600 original), Quake's gravity: 14 units (56 original) for
      * 0.375 s. It misses every number above. */
     rules(0); fatigue = 200;
@@ -373,12 +384,14 @@ int main(void)
     assert(aw_character.skills[ACRO] == 1035);
     {aw_move_inputs_t in; AW_MovePlayerInputs(&in); assert(near(AW_MoveJumpVelocity(&s, &in), V1035, .05f));}
     {float height_cont = V1035*V1035/(2*G), cap = -4005.5f, t_cap, fall_cap, air_cont, landed, term, expected;
-     unsigned long jumps; float v; int knockdown;
+     unsigned long jumps; float v; int knockdown, lands0 = lands, health0 = health_sounds;
      t_cap = -cap/G; fall_cap = cap*cap/(2*G);
      air_cont = V1035/G + t_cap + (height_cont - fall_cap)/-cap;
      /* the jump frame starts a fresh flight; the forward key in the air from the second frame */
      f = jump_once(.05f, 0, 1, 40);
      frame(.05f, 0, 0);       /* the landing's damage is dealt in the next frame's after-move step (player_fall) */
+     /* LANDING-SOUND-SILENT-70: the landing that costs health plays DefaultLand and Health Damage, once each */
+     assert(lands == lands0 + 1 && health_sounds == health0 + 1);
      AW_MoveJumpStatus(&jumps, &v, &landed, NULL);
      printf("Icarian Flight: take-off %.2f orig/s, height %.1f orig (%.1f continuous), lowest up speed %.2f orig/s, "
             "landed after %.3f s (%.3f continuous), air move %.4f of the walk\n", f.takeoff[2]/AW_MOVE_UNIT_SCALE,
@@ -432,7 +445,7 @@ int main(void)
     fatigue = 200; hurts = 0;
     stand(0); frame(.05f, 0, 0);
     assert(AW_EffectsLand(&rec, AW_EFFECT_LEVITATE, AW_EFFECT_NO_ARG, 20, 60, AW_EFFECT_SOURCE_ITEM) == 1);
-    {float fly = 211.5f*AW_MOVE_UNIT_SCALE, x0, z0, d; aw_move_inputs_t in;
+    {float fly = 211.5f*AW_MOVE_UNIT_SCALE, x0, z0, d; aw_move_inputs_t in; int lands0 = lands;
      AW_MovePlayerInputs(&in); assert(in.levitate == 20 && in.levitation_enabled && near(AW_MoveMaxSpeed(&s, &in), 211.5f, .01f));
      p.v.v_angle[0] = -45;                                              /* looking up 45 degrees */
      x0 = p.v.origin[0]; z0 = p.v.origin[2];
@@ -453,6 +466,7 @@ int main(void)
      for (i = 0; i < 4; i++) frame(.05f, 0, 0);
      z0 = feet(); assert(z0 > 5 && !grounded());
      assert(hurts == 0);
+     assert(lands == lands0);              /* flying down onto the floor and up again: no landing (character.cpp !flying) */
      /* the method before: Levitate does not fly, the forward key walks on the floor */
      rules(0); p.v.v_angle[0] = -45;
      for (i = 0; i < 20; i++) frame(.05f, 120, 0);
@@ -474,6 +488,8 @@ int main(void)
       assert(removed == 1 && subtitles == 1 && !strcmp(subtitle, "Levitation magic does not work here."));
       assert(AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF, AW_EFFECT_LEVITATE, AW_EFFECT_NO_ARG) == 0);
       assert(t >= expected_t - .05f && t <= expected_t + .1f);
+      /* the fall once the Levitate is gone ends in a landing: DefaultLand, seen in the next frame */
+      frame(.05f, 0, 0); assert(lands == lands0 + 1);
       levitation_allowed = 1;
       assert(AW_EffectsLand(&rec, AW_EFFECT_LEVITATE, AW_EFFECT_NO_ARG, 20, 60, AW_EFFECT_SOURCE_ITEM) == 1);
       p.v.v_angle[0] = -90; for (i = 0; i < 3; i++) frame(.05f, 120, 0);
@@ -515,6 +531,29 @@ int main(void)
      AW_EffectsEnd(NULL, AW_ACTOR_PLAYER_REF, AW_EFFECT_LEVITATE);
      p.v.v_angle[0] = 0;
      for (i = 0; !grounded(); i++) { frame(.05f, 0, 0); assert(i < 60); }}
+
+    /* 8. The landing's sounds in water (LANDING-SOUND-SILENT-70; OpenMW 0.53 character.cpp 2198-2290): a jump that comes
+     * down with the feet in the water plays DefaultLandWater; one that comes down into water deep enough to swim lands
+     * there (no longer in a jump) and plays it too; walking on the floor plays none. The water level is set by hand as
+     * the walk would set it (this floor has no water). */
+    {int l0, w0;
+     fatigue = 200;
+     f = jump_once(.05f, 0, 0, 3);
+     l0 = lands; w0 = lands_water;
+     p.v.waterlevel = 1;
+     frame(.05f, 0, 0);
+     assert(lands == l0 && lands_water == w0 + 1);
+     p.v.waterlevel = 0;
+     for (i = 0; i < 20; i++) frame(.05f, 120, 0);
+     assert(lands == l0 && lands_water == w0 + 1);
+     stand(0); frame(.05f, 0, 0);
+     for (i = 0; i < 5 && grounded(); i++) frame(.05f, 0, 1);
+     frame(.05f, 0, 0); frame(.05f, 0, 0);
+     assert(!grounded() && lands == l0 && lands_water == w0 + 1);
+     p.v.waterlevel = 2;
+     frame(.05f, 0, 0);
+     printf("landing sounds in water: %d (a shallow landing and a dive), on the ground %d\n", lands_water - w0, lands - l0);
+     assert(lands == l0 && lands_water == w0 + 2);}
 
     puts("jump rules: getJump from the live Acrobatics (307.6 at 35, 7753.7 under Icarian Flight), the original's gravity "
          "in 1/60 s steps with MaxFallSpeed, the air move x 0.675 / 1, the running jump's 0.707 shares and inertia, the fall "

@@ -8,8 +8,9 @@ the stored copies of the towns' residents.json while the CHIM world still runs; 
 starts, its output record is not reusable) until the towns pass; towns that write the same files release it; a town
 that writes other residents ends it or drops its result, moves its output aside and runs it again on the town's own
 file, and the checks after it judge the new output; a check problem the towns' files cannot change (a creature model)
-stops the build at once, one they can change (an NPC model) waits for them; a stored copy that is damaged, or a town
-that runs in this build, keeps the library waiting as before. And: the reader's own route to the copies
+stops the build at once, one they can change (an NPC model) waits for them; a stored copy that is damaged keeps the
+library waiting as before, and a town that runs in this build keeps it waiting for that town (once that town has
+passed, it may start on the other town's stored copy: early_plan). And: the reader's own route to the copies
 (actor_library.town_cast), the real plan's dependencies against the table, and that the towns' files choose only the
 NPC records (the creature models come from the master alone). Synthetic data only.
 """
@@ -19,6 +20,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -80,13 +82,15 @@ class Scheduler(unittest.TestCase):
     def command(self, code, name):
         return [sys.executable, '-c', code, '--out', str(self.run / name)]
 
-    def steps(self, written=None, chim_after=.5, slow_early=False, early_exit=0, wait=15):
+    def steps(self, written=None, chim_after=.5, slow_early=False, early_exit=0, wait=15, hold=()):
         """The plan: CHIM waits until the scheduler has taken in the library's finished run (its output record is
         written), or until the library made its start mark (SLOW_EARLY: it then sleeps a minute; EARLY_EXIT: it then
         ends with that code), at most WAIT seconds, then CHIM_AFTER seconds; WRITTEN {town: residents text} what each
-        town writes (default: its stored file)."""
+        town writes (default: its stored file); the towns in HOLD write theirs only once the library has made its
+        start mark on stored copies (at most 15 seconds), so the library starts before them on purpose."""
         written = dict(self.stored, **(written or {}))
-        marked = bool(slow_early or early_exit)
+        marked = bool(slow_early or early_exit or hold)
+        mark = self.run / STAGE / 'started'
         reader = (OUT + 'sys.path.insert(0, %r)\n' % str(STAGE_TOOLS) + 'import actor_library\n'
                   'early = os.environ.get("AMIWIND_EARLY_INPUTS")\n'
                   'out.mkdir(parents=True, exist_ok=True)\n'
@@ -98,13 +102,14 @@ class Scheduler(unittest.TestCase):
                   '    time.sleep(60)\n'
                   'ids, refs = actor_library.town_cast(out.parent)\n'
                   '(out / "cast.json").write_text(json.dumps(sorted(ids)))\n')
-        flag = (self.run / STAGE / 'started') if marked else (self.run / 'profile' / 'manifests' / (STAGE + '.json'))
+        flag = mark if marked else (self.run / 'profile' / 'manifests' / (STAGE + '.json'))
         return [('census', self.command(OUT + 'out.mkdir(parents=True, exist_ok=True)\n'
                                         '(out / "palette").write_text("p")\n', 'census')),
                 ('chim', self.command(OUT + wait_for(flag, wait) + 'time.sleep(%r)\n' % chim_after +
                                       'out.mkdir(parents=True, exist_ok=True)\n(out / "world").write_text("w")\n',
                                       'chim')),
-                *[(town, self.command(OUT + 'out.mkdir(parents=True, exist_ok=True)\n'
+                *[(town, self.command(OUT + (wait_for(mark, 15) if town in hold else '') +
+                                      'out.mkdir(parents=True, exist_ok=True)\n'
                                       '(out / "residents.json").write_text(%r)\n' % written[town], town))
                   for town in TOWNS],
                 (STAGE, self.command(reader, STAGE)),
@@ -299,20 +304,50 @@ class Scheduler(unittest.TestCase):
 
     @unittest.skipUnless(MANIFESTS, 'stage wrapper and manifests are exercised on POSIX')
     def test_a_damaged_copy_or_a_town_that_runs_keeps_the_library_waiting(self):
-        for name, options in (('damaged stored file', {'damaged': ['chim-town-b']}),
-                              ('a town runs in this build', {'reused': ['chim-town-a']})):
+        """A damaged stored copy keeps the library waiting for both towns. A town that runs in this build (chim-town-b;
+        chim-town-a is reused) keeps it waiting for that town, always; once chim-town-b has passed, the library may
+        start on chim-town-a's stored copy (early_plan), and whether chim-town-b passes before chim-town-a does is
+        decided by the machine's load (TEST-EARLY-READS-TOWN-RUNS-FLAKY-72). So the invariant is asserted, never the
+        order of the two towns; the last case holds chim-town-a until the library has started, so the early start
+        happens on purpose and is checked the same way."""
+        runs = {'reused': ['chim-town-a']}
+        for name, options, hold in (('damaged stored file', {'damaged': ['chim-town-b']}, ()),
+                                    ('a town runs in this build', runs, ()),
+                                    ('a town runs in this build, the reused town ends after the library started',
+                                     runs, ('chim-town-a',))):
             with self.subTest(name=name):
                 self.tearDown()
                 self.setUp()
-                steps = self.steps(chim_after=.2, wait=0)
+                steps = self.steps(chim_after=.2, wait=0, hold=hold)
                 state, seen, error, printed = self.build(steps, self.metadata(steps, **options))
                 self.assertIsNone(error, printed)
                 steps = self.by_name(state)
-                self.assertGreaterEqual(steps[STAGE]['started_seconds'],
-                                        max(self.end(steps[t]) for t in TOWNS) - .01)
-                self.assertNotIn('early_inputs', steps[STAGE])
+                library = steps[STAGE]
+                after_both = max(self.end(steps[t]) for t in TOWNS) - .01
                 if 'damaged' in options:
+                    self.assertGreaterEqual(library['started_seconds'], after_both)
+                    self.assertNotIn('early_inputs', library)
                     self.assertIn('their stored files are not usable', printed)
+                    continue
+                # the town that runs in this build: the library never starts before it has ended, never on its files
+                self.assertGreaterEqual(library['started_seconds'], self.end(steps['chim-town-b']) - .01)
+                starts = [line for line in printed.splitlines() if ' starts before ' in line]
+                waited = [found for line in starts for found in
+                          re.findall(r'Scheduler: %s starts before (.+?) on the stored copies' % STAGE, line)]
+                self.assertEqual(len(waited), len(starts), printed)
+                self.assertFalse([w for w in waited if 'chim-town-b' in w], printed)
+                if hold:
+                    self.assertIn('early_inputs', library, printed)
+                if 'early_inputs' in library:
+                    # started on chim-town-a's stored copy alone, after chim-town-b had passed
+                    self.assertEqual(waited, ['chim-town-a'], printed)
+                    self.assertEqual(library['early_inputs'],
+                                     {t + '/residents.json': sha(self.stored[t])[:16] for t in TOWNS})
+                else:
+                    self.assertGreaterEqual(library['started_seconds'], after_both)
+                    self.assertEqual(waited, [], printed)
+                self.assertEqual(library['status'], 'passed')
+                self.assertEqual(json.loads((self.run / 'after' / 'seen.json').read_text()), ['guard b', 'villager a'])
 
 
 class Plan(unittest.TestCase):

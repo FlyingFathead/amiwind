@@ -333,16 +333,22 @@ static void container_locked(const float *origin){load();locked_chest++;sound_at
  * repairs it once by the original's rule (one use spent first; the chance (0.1 Strength + 0.1 Luck + Armorer) x the
  * fatigue term; a roll 0..99 at or below it adds the larger of 1 and fRepairAmountMult x quality x the roll points, up
  * to the full condition, Armorer trained, the Repair sound and sRepairSuccess; else Repair Fail and sRepairFailed), and
- * the list opens again for the next. A tool's last use: the copy goes, sNotifyMessage51 says so, and the next copy of
- * the same tool goes on (Item Repair Up). The uses of the copy in use are the tool's condition (saved). Cost: the rows
- * (64 x 104 bytes) while the list is open, freed when it closes; nothing per frame. */
+ * the list stays open for the next (GEAR-DURABILITY-REPAIR-PLAY-73: one try per click or Enter, as OpenMW's window
+ * stays between tries, Repair::onRepairItem; its rows, the title's uses and the line under the rows written again after
+ * every try; before, the list closed and opened again a frame later, so a quick second click fell on the world). The
+ * window opens with Item Repair Up (mwgui/repair.cpp setPtr). A tool's last use: the copy goes, sNotifyMessage51 says
+ * so, and the next copy of the same tool goes on (Item Repair Up); with none left the window closes. The line under the
+ * rows is AmiWind's (the maintainer's ask of 9 December 2026; the original's window does not show it): Armorer,
+ * Strength, Luck and the fatigue share now, the chance in percent and the most one success restores. The uses of the
+ * copy in use are the tool's condition (saved). Cost: the rows (64 x 104 bytes) while the list is open, freed when it
+ * closes; per try one read of the list (AW_MwscriptRepairables); nothing per frame. */
 #define SKILL_ARMORER 1
 #define USE_REPAIR 0                /* ESM::Skill::Armorer_Repair */
 #define REPAIR_ROWS 64
 #define REPAIR_LABEL 64
 typedef struct {aw_dial_ware_t ware;int max,now;char label[REPAIR_LABEL];} repair_row_t;
 static repair_row_t *repair_rows;static int repair_count;
-static char repair_tool[64],repair_title[128],repair_pending[64];
+static char repair_tool[64],repair_title[128],repair_line[96],repair_pending[64];
 static unsigned long repairs,repaired,repair_tools_used_up;
 static void player_body(float *strength,float *luck,float *armorer){
     aw_actor_t *p=AW_MwscriptPlayerRecord();
@@ -366,8 +372,42 @@ static int repair_tool_read(const char *id,aw_inventory_item_t *it,int *left){
     return 1;
 }
 static const char *repair_label(void *ctx,int row){(void)ctx;return repair_rows && row>=0 && row<repair_count?repair_rows[row].label:"";}
+static const char *repair_detail(void *ctx,int row){(void)ctx;(void)row;return repair_line;}
 static void repair_closed(void *ctx){(void)ctx;free(repair_rows);repair_rows=NULL;repair_count=0;}
-static int repair_open(const char *id);
+/* the rows: the player's weapons and armour below their full condition (aw_mwhost.c AW_MwscriptRepairables, a worn
+ * copy its own row), or the one row that says there is nothing to repair; 0 without the memory for the read */
+static int repair_fill(void){
+    aw_dial_ware_t *wares;int *max,*now,n,i;
+    if(!repair_rows)return 0;
+    /* the list's own arrays on the heap for the read (not on the 68k stack) */
+    wares=(aw_dial_ware_t *)AW_TryCalloc(REPAIR_ROWS,sizeof(*wares));max=(int *)AW_TryCalloc(2*REPAIR_ROWS,sizeof(int));
+    if(!wares || !max){free(wares);free(max);return 0;}
+    now=max+REPAIR_ROWS;
+    n=AW_MwscriptRepairables(wares,max,now,REPAIR_ROWS);
+    memset(repair_rows,0,REPAIR_ROWS*sizeof(*repair_rows));
+    for(i=0;i<n;i++){
+        repair_rows[i].ware=wares[i];repair_rows[i].max=max[i];repair_rows[i].now=now[i];
+        snprintf(repair_rows[i].label,REPAIR_LABEL,"%.40s%s\t%d/%d",wares[i].name[0]?wares[i].name:wares[i].id,
+                 wares[i].row>=0?" (worn)":"",now[i],max[i]);
+    }
+    free(wares);free(max);
+    if(n<=0){snprintf(repair_rows[0].label,REPAIR_LABEL,"Nothing to repair.");n=1;}   /* AmiWind's words: the list is empty */
+    return repair_count=n;
+}
+/* the title (the tool, its uses left, its quality: OpenMW's window) and the line under the rows from the same values a
+ * try uses (player_body, the fatigue term, AW_SecurityRepairChance): "Armorer 30 Str 50 Luck 40 Fatigue 100%", then
+ * in the dimmer ink "chance 49%, up to 216" (the share of the rolls that succeed, the most one success restores);
+ * 64 characters at most with three-figure values, the box's width in the console's small font */
+static void repair_lines(const aw_inventory_item_t *tool,int left){
+    float strength,luck,armorer,maximum=0,fatigue=AW_CombatPlayerFatigue(&maximum),chance;
+    snprintf(repair_title,sizeof(repair_title),"%.20s: %.48s  %.16s %d  %.16s %.2f",data.text[T_REPAIR],
+             tool->name[0]?tool->name:tool->id,data.text[T_USES],left,data.text[T_QUALITY],tool->tool_quality);
+    player_body(&strength,&luck,&armorer);
+    chance=AW_SecurityRepairChance(strength,luck,armorer,AW_SecurityFatigueTerm(&data.set,fatigue,maximum));
+    snprintf(repair_line,sizeof(repair_line),"Armorer %d Str %d Luck %d Fatigue %d%%\tchance %d%%, up to %d",
+             (int)armorer,(int)strength,(int)luck,AW_SecurityFatiguePercent(fatigue,maximum),
+             AW_SecurityRepairPercent(chance),AW_SecurityRepairMost(&data.set,tool->tool_quality,chance));
+}
 /* Repair::repair on row ROW with the tool of the list */
 static void repair_chosen(void *ctx,int row){
     aw_inventory_item_t tool;int left,uses,r,points;float strength,luck,armorer,chance;repair_row_t *x;
@@ -379,50 +419,45 @@ static void repair_chosen(void *ctx,int row){
     AW_InventorySetCondition(tool.id,AW_SecurityUsesShare(left,uses));
     player_body(&strength,&luck,&armorer);
     chance=AW_SecurityRepairChance(strength,luck,armorer,fatigue_term());
-    r=AW_Roll(100);repairs++;
+    r=AW_Roll(100);repairs++;points=x->now;
     if((float)r<=chance){
         points=AW_SecurityRepaired(x->now,AW_SecurityRepairAmount(&data.set,tool.tool_quality,r),x->max);
         AW_MwscriptMendCopy(x->ware.id,x->ware.row,(float)points/(float)x->max);
         repaired++;ui_sound(S_REPAIR);say(T_REPAIR_SUCCESS);
         AW_LevelupUse(SKILL_ARMORER,USE_REPAIR,1);
     }else{ui_sound(S_REPAIR_FAIL);say(T_REPAIR_FAILED);}
+    /* each try for a session's log: the roll against the chance, the condition after, the uses left */
+    Con_Printf("Repair: %s%s roll %d, chance %.2f: %s, %d/%d; %s %d uses left.\n",x->ware.id,x->ware.row>=0?" (worn)":"",
+               r,chance,(float)r<=chance?"repaired":"failed",points,x->max,tool.id,left);
     if(left<=0){                                           /* used up: the copy goes, the next one goes on (95-111) */
         AW_ItemAdd(&aw_state,tool.id,-1);repair_tools_used_up++;
         say_used_up(tool.name[0]?tool.name:tool.id);
         if(AW_StateGet(&aw_state,AW_ITEM,tool.id)>0){AW_InventorySetCondition(tool.id,1);ui_sound(S_REPAIR_UP);}
-        else return;                                       /* no tool left: the list stays closed */
+        else{AW_ListBoxRows(0);return;}                    /* no tool left: the window closes after this try */
     }
-    /* the list again for the next (the window stays open in the original); one box at a time: once this one closed */
-    {char line[96];snprintf(line,sizeof(line),"aw_inventory repair \"%s\"\n",tool.id);Cbuf_AddText(line);}
+    /* the window stays for the next try (Repair::onRepairItem: updateRepairView): the rows, the uses, the line now */
+    if(!repair_tool_read(repair_tool,&tool,&left) || !repair_fill()){AW_ListBoxRows(0);return;}
+    repair_lines(&tool,left);
+    AW_ListBoxRows(repair_count);
 }
-/* the repair list of the tool ID; 1 opened */
+/* the repair window of the tool ID (mwgui/repair.cpp setPtr: Item Repair Up as it opens); 1 opened */
 static int repair_open(const char *id){
-    aw_inventory_item_t tool;aw_listbox_spec_t s;aw_dial_ware_t *wares;int *max,*now,n,i,left;
+    aw_inventory_item_t tool;aw_listbox_spec_t s;int left;
     load();
     if(AW_ListBoxActive())return 1;
     if(!repair_tool_read(id,&tool,&left) || left<=0){Con_Printf("Repair: no repair tool %s carried.\n",id);return 0;}
     repair_closed(NULL);
-    /* the rows and the list's own arrays on the heap while it is open (not on the 68k stack) */
-    repair_rows=(repair_row_t *)AW_TryCalloc(REPAIR_ROWS,sizeof(*repair_rows));
-    wares=(aw_dial_ware_t *)AW_TryCalloc(REPAIR_ROWS,sizeof(*wares));max=(int *)AW_TryCalloc(2*REPAIR_ROWS,sizeof(int));
-    if(!repair_rows || !wares || !max){free(wares);free(max);repair_closed(NULL);return 0;}
-    now=max+REPAIR_ROWS;
-    snprintf(repair_tool,sizeof(repair_tool),"%s",tool.id);
-    n=AW_MwscriptRepairables(wares,max,now,REPAIR_ROWS);
-    for(i=0;i<n;i++){
-        repair_rows[i].ware=wares[i];repair_rows[i].max=max[i];repair_rows[i].now=now[i];
-        snprintf(repair_rows[i].label,REPAIR_LABEL,"%.40s%s\t%d/%d",wares[i].name[0]?wares[i].name:wares[i].id,
-                 wares[i].row>=0?" (worn)":"",now[i],max[i]);
+    /* the rows on the heap while the window is open (not on the 68k stack) */
+    if(!(repair_rows=(repair_row_t *)AW_TryCalloc(REPAIR_ROWS,sizeof(*repair_rows))) || !repair_fill()){
+        repair_closed(NULL);return 0;
     }
-    free(wares);free(max);
-    if(!n){snprintf(repair_rows[0].label,REPAIR_LABEL,"Nothing to repair.");n=1;}   /* AmiWind's words: the list is empty */
-    repair_count=n;
-    snprintf(repair_title,sizeof(repair_title),"%.20s: %.48s  %.16s %d  %.16s %.2f",data.text[T_REPAIR],
-             tool.name[0]?tool.name:tool.id,data.text[T_USES],left,data.text[T_QUALITY],tool.tool_quality);
+    snprintf(repair_tool,sizeof(repair_tool),"%s",tool.id);
+    repair_lines(&tool,left);
     memset(&s,0,sizeof(s));
     s.title=repair_title;s.count=repair_count;s.label=repair_label;s.chosen=repair_chosen;s.closed=repair_closed;
+    s.detail=repair_detail;s.stays=1;
     if(!AW_ListBoxOpen(&s)){repair_closed(NULL);return 0;}
-    return 1;
+    ui_sound(S_REPAIR_UP);return 1;                        /* Item Repair Up as the window opens */
 }
 /* the hooks the inventory's use goes through (aw_alchemy.c set them first: kept, and asked for every other item) */
 static int (*use_before)(const aw_inventory_item_t *it);
@@ -439,18 +474,75 @@ static int inventory_use(const aw_inventory_item_t *it){
 }
 /* the inventory window's Use: 2 = the list opens once the window has closed (as the alchemy window does) */
 static int worldui_use(const aw_inventory_item_t *it){
-    if(is_repair_tool(it)){snprintf(repair_pending,sizeof(repair_pending),"%s",it->id);ui_sound(S_REPAIR_UP);return 2;}
+    if(is_repair_tool(it)){snprintf(repair_pending,sizeof(repair_pending),"%s",it->id);return 2;}   /* its sound as it opens */
     return worldui_use_before?worldui_use_before(it):0;
 }
 static void window_open(void){
     if(repair_pending[0]){char id[64];snprintf(id,sizeof(id),"%s",repair_pending);repair_pending[0]=0;repair_open(id);return;}
     if(window_open_before)window_open_before();
 }
-/* aw_inventory repair "ID": the list of that tool (the next round of the list, and for tests) */
+/* aw_inventory condition <slot / "ID"> <percent> (dbg condition; GEAR-DURABILITY-REPAIR-PLAY-73, for tests and scripted
+ * sessions): the condition of the piece worn in that slot (that copy alone, AW_InventorySlotSetCondition) or of the
+ * carried copies of ID (AW_InventorySetCondition) set to PERCENT of its full condition, and the combat sheet's rating
+ * read again; nothing else (no break, no unequip, no use spent). A worn copy and a carried copy of one kind: the slot
+ * first, then the ID. */
+static const char *const condition_words[10]={"helmet","cuirass","greaves","lpauldron","rpauldron","lgauntlet",
+    "rgauntlet","boots","weapon","shield"};
+static const int condition_slots[10]={AW_SLOT_HELMET,AW_SLOT_CUIRASS,AW_SLOT_GREAVES,AW_SLOT_LPAULDRON,AW_SLOT_RPAULDRON,
+    AW_SLOT_LGAUNTLET,AW_SLOT_RGAUNTLET,AW_SLOT_BOOTS,AW_SLOT_RIGHT,AW_SLOT_LEFT};
+static void condition_command(void){
+    const char *what=Cmd_Argv(2),*value=Cmd_Argv(3),*c;int percent=0;float before,share=0;int slot=-1,i,ok;
+    aw_inventory_item_t it;
+    if(Cmd_Argc()<2 || Cmd_Argc()>4){
+        Con_Printf("Usage: aw_inventory condition [<helmet/cuirass/greaves/lpauldron/rpauldron/lgauntlet/rgauntlet/boots/"
+                   "weapon/shield / \"item id\"> [percent 0-100]]\n");
+        return;
+    }
+    /* alone: every worn piece with a condition, now and full (a session's log) */
+    if(Cmd_Argc()==2){
+        for(i=0;i<10;i++)if(AW_InventoryEquippedItem(condition_slots[i],&it) && it.health>0)
+            Con_Printf("Condition: %s %s %d/%d\n",condition_words[i],it.id,
+                       (int)(AW_InventorySlotCondition(&aw_state,condition_slots[i])*it.health+.5f),(int)it.health);
+        return;
+    }
+    /* a whole percent, digits only (no strtod: the C library's reaches 68040-unimplemented FPU instructions, which the
+     * engine build refuses, fpu-unimplemented.json) */
+    if(Cmd_Argc()==4){
+        for(c=value;*c>='0' && *c<='9' && percent<=100;c++)percent=percent*10+(*c-'0');
+        if(c==value || *c || percent>100){Con_Printf("Condition: %s is not a whole percent from 0 to 100.\n",value);return;}
+        share=(float)percent/100.0f;
+    }
+    for(i=0;i<10;i++)if(!Q_strcasecmp((char *)what,(char *)condition_words[i]))slot=condition_slots[i];
+    if(slot>=0){
+        if(!AW_InventoryEquippedItem(slot,&it) || !(it.health>0)){Con_Printf("Condition: nothing with a condition worn as %s.\n",what);return;}
+        before=AW_InventorySlotCondition(&aw_state,slot);
+        ok=Cmd_Argc()==3 || AW_InventorySlotSetCondition(&aw_state,slot,share);
+    }else{
+        if(AW_StateGet(&aw_state,AW_ITEM,what)<1 || !AW_InventoryRead(what,&it) || !(it.health>0)){
+            Con_Printf("Condition: no %s with a condition carried.\n",what);return;
+        }
+        before=AW_InventoryCondition(what);
+        ok=Cmd_Argc()==3 || AW_InventorySetCondition(what,share);
+    }
+    /* one piece: its condition now (the carried copies' when an ID names it) */
+    if(Cmd_Argc()==3){
+        Con_Printf("Condition: %s%s %d/%d\n",it.id,slot>=0?" (worn)":"",(int)(before*it.health+.5f),(int)it.health);
+        return;
+    }
+    if(!ok){Con_Printf("Condition: %s could not be set.\n",what);return;}
+    AW_CombatEquipmentChanged();   /* the rating and the sheet's weapon and shield as they are now */
+    Con_Printf("Condition: %s%s %d/%d -> %d/%d\n",it.id,slot>=0?" (worn)":"",(int)(before*it.health+.5f),(int)it.health,
+               (int)(share*it.health+.5f),(int)it.health);
+}
+/* aw_inventory repair "ID": the window of that tool (for tests and scripted sessions) */
 static int inventory_command(void){
+    if(!Q_strcasecmp(Cmd_Argv(1),"condition")){condition_command();return 1;}
     if(!Q_strcasecmp(Cmd_Argv(1),"repair")){
-        if(Cmd_Argc()<3)Con_Printf("Usage: aw_inventory repair <repair tool id>  (%lu repairs, %lu repaired, %lu tools used up)\n",
-                                   repairs,repaired,repair_tools_used_up);
+        if(Cmd_Argc()<3){
+            Con_Printf("Usage: aw_inventory repair <repair tool id>  (%lu repairs, %lu repaired, %lu tools used up)\n",
+                       repairs,repaired,repair_tools_used_up);
+            if(repair_rows)Con_Printf("Repair window: %s / %s / %d rows\n",repair_title,repair_line,repair_count);
+        }
         else repair_open(Cmd_Argv(2));
         return 1;
     }

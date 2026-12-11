@@ -1039,18 +1039,21 @@ def enchant_chance(table, effects, constant, enchant_skill, intelligence, luck, 
     return int(x)
 
 
-ENCHANT_WORN, ENCHANT_WEAPON, ENCHANT_BOOK = 0, 1, 2
+ENCHANT_WORN, ENCHANT_WEAPON, ENCHANT_BOOK, ENCHANT_RANGED, ENCHANT_PROJECTILE = 0, 1, 2, 3, 4
 
 
 def next_cast_style(table, item, style, soul):
-    """OpenMW Enchanting::nextCastStyle for the items the engine carries (melee weapons only): armour and clothing
-    when used then constant, a weapon when strikes, when used, constant, a book cast once; constant only with a soul
-    of at least iSoulAmountForConstantEffect."""
+    """OpenMW Enchanting::nextCastStyle (mwmechanics/enchanting.cpp) by the item's kind: armour and clothing when used
+    then constant; a melee weapon when strikes, when used, constant; a bow or crossbow (weapon class Ranged) when used,
+    constant, never when strikes; a thrown weapon, an arrow or a bolt (Thrown, Ammo) when strikes only; a book cast
+    once; constant only with a soul of at least iSoulAmountForConstantEffect."""
     powerful = soul >= table['settings']['iSoulAmountForConstantEffect']
-    if item == ENCHANT_WORN:
+    if item in (ENCHANT_WORN, ENCHANT_RANGED):
         return 3 if style == 2 and powerful else 2
     if item == ENCHANT_WEAPON:
         return 2 if style == 1 else (3 if powerful else 1) if style == 2 else 1
+    if item == ENCHANT_PROJECTILE:
+        return 1
     return 0
 
 

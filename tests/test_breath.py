@@ -53,11 +53,130 @@ class BreathWiringTests(unittest.TestCase):
         text = (ROOT / 'tools' / 'prepare_combat.py').read_text(encoding='utf-8')
         self.assertIn("lines += [f'breath {name} {settings[name]:.6g}' for name in BREATH_SETTINGS]", text)
         self.assertIn("lines.append(f'breath sound combat/{key}.wav {seconds:.3f}')", text)
+        # UNDERWATER-SOUND-SILENT-70: the "Underwater" record's file and volume byte, read by the engine's breath loader
+        self.assertEqual(prepare_combat.UNDERWATER_SOUND, ('underwater', 'Underwater'))
+        self.assertIn("lines.append(f'breath underwater combat/{key}.wav {first(fields, \"DATA\")[0]}')", text)
+        self.assertIn('Q_sscanf(line+7,"underwater %63s %d",path,&volume_byte)==2', code('aw_breath.c'))
         header = (SRC / 'aw_breath.h').read_text(encoding='utf-8')
         self.assertIn('#define AW_BREATH_SETTING_COUNT %d' % len(prepare_combat.BREATH_SETTINGS), header)
         rules = code('aw_breath_rules.c')
         for name in prepare_combat.BREATH_SETTINGS:
             self.assertIn('"%s"' % name, rules)
+
+    def test_the_underwater_loop_follows_the_camera(self):
+        """UNDERWATER-SOUND-SILENT-70: OpenMW 0.53 plays the "Underwater" record looped while the camera is under water
+        and ends it when the camera comes up (mwsound/soundmanagerimp.cpp, worldimp.cpp isUnderwater on the camera's
+        position). Here: the view's place each frame before the breath, on the area sounds' third 2D loop (never one of
+        the eight entity channels), its sample held for the dive and released at the surface."""
+        breath = code('aw_breath.c')
+        loop = breath[breath.index('static void underwater_loop(void) {'):]
+        loop = loop[:loop.index('\n}\n')]
+        self.assertIn('VectorCopy(r_refdef.vieworg,at);', loop)
+        self.assertIn('listener_under=AW_BreathListenerUnder(SV_PointContents(at),AW_Interior(),at[2]);', loop)
+        self.assertIn('under=listener_under && under_path[0];', loop)
+        self.assertIn('AW_AreaLoopOn()', loop)
+        self.assertIn('if(under_sfx){AW_AreaLoopFlat(UNDER_SLOT,NULL,0);AW_AreaLoopRelease(under_sfx);under_sfx=NULL;}', loop)
+        self.assertIn('!AW_AreaLoopHold(under_sfx)', loop)
+        self.assertIn('AW_AreaLoopFlat(UNDER_SLOT,under_sfx,AW_AreaLoopRecordVolume(under_volume));', loop)
+        self.assertNotIn('S_StartSound', loop)
+        physics = breath[breath.index('void AW_BreathPhysics(void) {'):]
+        physics = physics[:physics.index('\n}\n')]
+        self.assertLess(physics.index('underwater_loop();'), physics.index('breath_player();'))
+        self.assertIn('#define UNDER_SLOT 2', breath)
+        arealoop = (SRC / 'aw_arealoop.h').read_text(encoding='utf-8')
+        self.assertIn('#define AW_AREALOOP_FLAT 4', arealoop)    # with the near-water loop, 3
+        # the weather keeps its two 2D loops, 0 and 1
+        self.assertIn('static wsound_t loops[2]={{-1,NULL,0},{-1,NULL,0}};', code('aw_weathersnd.c'))
+
+    def test_the_near_water_loop_follows_the_original(self):
+        """NEAR-WATER-SOUND-SILENT-70: OpenMW 0.53 loops the [Water] NearWaterOutdoorID / NearWaterIndoorID record at the
+        record's volume times the near-water volume (mwsound/watersoundupdater.cpp getVolume, soundmanagerimp.cpp
+        updateWaterSound): 1 with the camera under water; outdoors the share of an 8 x 8 grid of terrain points within
+        1000 units of the player whose ground is under water, twice over, while his feet are within 1024 of the water
+        level; indoors (512 - distance) / 512. Here: the CHIM far layer's ground (the water surface, 0, where the ground
+        is under water) and the room's water plane, on the area sounds' fourth 2D loop."""
+        breath = code('aw_breath.c')
+        volume = breath[breath.index('static float near_water_volume(const edict_t *p,int inside) {'):]
+        volume = volume[:volume.index('\n}\n')]
+        self.assertIn('float feet=p->v.origin[2]+p->v.mins[2]', volume)
+        self.assertIn('if(listener_under)return 1;', volume)
+        self.assertIn('if(inside)has=AW_WaterPlaneHere(&water_z);', volume)
+        self.assertIn('at[0]=p->v.origin[0]+AW_BreathNearWaterOffset(i,near_points,radius);', volume)
+        self.assertIn('if(aw_chim_floor(at,&lowest,&surface) && surface<=0)sea++;', volume)
+        self.assertIn('return AW_BreathNearWaterVolume(0,inside,has,water_z,feet,sea,near_points,near_indoor*NEAR_SCALE,',
+                      volume)
+        loop = breath[breath.index('static void near_water_loop(void) {'):]
+        loop = loop[:loop.index('\n}\n')]
+        self.assertIn('near_next=realtime+0.1;near_place=inside;near_level=near_water_volume(p,inside);', loop)
+        self.assertIn('AW_AreaLoopOn()', loop)
+        self.assertIn('AW_AreaLoopFlat(NEAR_SLOT,near_sfx,level*AW_AreaLoopRecordVolume(near_volume[which]));', loop)
+        self.assertIn('else if(realtime-near_silent>=NEAR_KEEP){AW_AreaLoopRelease(near_sfx);near_sfx=NULL;near_silent=-1;}',
+                      loop)
+        self.assertNotIn('S_StartSound', loop)
+        physics = breath[breath.index('void AW_BreathPhysics(void) {'):]
+        physics = physics[:physics.index('\n}\n')]
+        self.assertLess(physics.index('underwater_loop();'), physics.index('near_water_loop();'))
+        self.assertLess(physics.index('near_water_loop();'), physics.index('breath_player();'))
+        self.assertIn('#define NEAR_SLOT 3', breath)
+        self.assertIn('#define NEAR_SCALE 0.25f', breath)
+        self.assertIn('Q_sscanf(line+7,"nearwater %3s %63s %d",place,path,&volume_byte)==3', breath)
+        self.assertIn('Q_sscanf(line+7,"nearrules %f %d %f %f",&radius,&points,&indoor,&outdoor)==4', breath)
+        self.assertIn('int AW_WaterPlaneHere(float *z)', code('aw_water.c'))
+        # the far layer keeps the water surface, 0, where the ground is under water and where there is no land
+        self.assertRegex((SRC / 'chim' / 'chim_far.c').read_text(encoding='utf-8'), r'#define FLOOR_WATER\s+0\s')
+        far = (ROOT / 'tools' / 'chim' / 'far.py').read_text(encoding='utf-8')
+        self.assertIn('WATER_LEVEL = 0.0', far)
+        self.assertIn('z = WATER_LEVEL if h is None else max(WATER_LEVEL, h * SCALE)', far)
+
+    def test_the_near_water_lines_come_from_the_ini_and_the_records(self):
+        import io
+        import tempfile
+        import wave
+        import prepare_combat
+        shipped = ('[Water]\nNearWaterRadius=1000\nNearWaterPoints=8\nNearWaterIndoorTolerance=512.0\n'
+                   'NearWaterOutdoorTolerance=1024.0\nNearWaterIndoorID=Water Layer\nNearWaterOutdoorID=Water Layer\n')
+        values, notes = prepare_combat.near_water_settings(ini_text=shipped)
+        self.assertEqual((values, notes), (prepare_combat.NEAR_WATER_FALLBACK, []))
+        values, notes = prepare_combat.near_water_settings(
+            ini_text='[Water]\nNearWaterRadius=600\nNearWaterPoints=99\n;NearWaterOutdoorTolerance=5\n'
+                     '[Other]\nNearWaterIndoorTolerance=5\n')
+        self.assertEqual(values['nearwaterradius'], 600.0)
+        self.assertEqual(values['nearwaterpoints'], 8)                  # out of range: the shipped value
+        self.assertEqual(values['nearwaterindoortolerance'], 512.0)     # only [Water] counts
+        self.assertEqual(values['nearwateroutdoortolerance'], 1024.0)   # a comment is no value
+        self.assertIn('nearwaterpoints', notes)
+        buffer = io.BytesIO()
+        with wave.open(buffer, 'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(b'\0\0' * 64)
+
+        class Assets:
+            def __init__(self):
+                self.read_paths = []
+
+            def read(self, source):
+                self.read_paths.append(source)
+                return buffer.getvalue()
+
+        layer = [('NAME', b'Water Layer\0'), ('FNAM', b'Fx\\envrn\\watr_wave.wav\0'), ('DATA', bytes([102, 1, 15]))]
+        other = [('NAME', b'Other Water\0'), ('FNAM', b'Fx\\envrn\\other.wav\0'), ('DATA', bytes([200, 0, 0]))]
+        kinds = {'SOUN': {'water layer': layer, 'other water': other}}
+        with tempfile.TemporaryDirectory() as folder:
+            id1 = Path(folder)
+            (id1 / 'sound/combat').mkdir(parents=True)
+            assets = Assets()
+            lines, records = prepare_combat.near_water_lines(kinds, assets, id1, prepare_combat.NEAR_WATER_FALLBACK)
+            self.assertEqual(lines, ['breath nearwater out combat/nearwater.wav 102',
+                                     'breath nearwater in combat/nearwater.wav 102',
+                                     'breath nearrules 1000 8 512 1024'])
+            self.assertEqual(records, {'out': 'Water Layer', 'in': 'Water Layer'})
+            self.assertEqual(assets.read_paths, ['sound/fx/envrn/watr_wave.wav'])   # one record, read once
+            self.assertTrue((id1 / 'sound/combat/nearwater.wav').is_file())
+            indoor = dict(prepare_combat.NEAR_WATER_FALLBACK, nearwaterindoorid='Other Water')
+            lines, records = prepare_combat.near_water_lines(kinds, Assets(), id1, indoor)
+            self.assertEqual(lines[:2], ['breath nearwater out combat/nearwater.wav 102',
+                                         'breath nearwater in combat/nearwater_in.wav 200'])
+            missing = dict(prepare_combat.NEAR_WATER_FALLBACK, nearwateroutdoorid='No Such', nearwaterindoorid='No Such')
+            self.assertEqual(prepare_combat.near_water_lines(kinds, Assets(), id1, missing), ([], {}))
 
     def test_the_command_is_listed(self):
         catalogue = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8')

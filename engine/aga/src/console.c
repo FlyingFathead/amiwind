@@ -35,6 +35,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_mwconsole.h"
 #include "aw_remote.h"
 #include "aw_testbox.h"
+#include "aw_exec.h"
 
 void Con_Linefeed (void);
 
@@ -54,6 +55,8 @@ int			con_x;				// offset in current line for next print
 char		*con_text=0;
 
 cvar_t		con_notifytime = {"con_notifytime","3"};		//seconds
+int con_asked_reply;	/* > 0: a reply a script asked for (dbg screen, the executor's lines) still prints with the debug text off (DEBUG-TEXT-STREAM-SWITCH-73) */
+int (*aw_exec_step_running)(void);
 
 #define	NUM_CON_TIMES 4
 float		con_times[NUM_CON_TIMES];	// realtime time the line was generated
@@ -63,6 +66,29 @@ int		con_notify_quiet;	// lines printed while set never show as notify lines (aw
 int			con_vislines;
 
 qboolean	con_debuglog;
+
+/* DEBUG-TEXT-STREAM-SWITCH-73: the console stream, dbg consolestream on|off|silent|status (dbg verbose, dbg consoleout
+ * and dbg consolelog the same), one setting saved in config.cfg, aw_consolestream 2 on (the default), 1 off, 0 silent
+ * (Options > Prefs > Console stream).
+ * Off: the console text nobody asked for is not formatted, printed, logged or drawn over the view. Still printed: the
+ * replies at the open console (what the player types), replies a script asked for (con_asked_reply), a remote command
+ * file's lines (aw_remote.c's marks, aw_remote_asked), a batch step's lines (aw_exec_step_running, the step
+ * executor's), the test mailbox's capture, and the lines a player must act on
+ * (con_must_show: a load error's block, Host_Error's line, the start-up notice box, this switch's own replies).
+ * Silent: the replies are not shown either: only the lines to act on reach the screen. A reply a script or the remote
+ * console asked for still goes to its result file (the test mailbox) and to the remote log while that is on.
+ * The original game's own messages are boxes (aw_msgbox.c), never console lines, so they show at every level. */
+#define	CON_STREAM_ON		2
+#define	CON_STREAM_OFF		1
+#define	CON_STREAM_SILENT	0
+cvar_t		aw_consolestream = {"aw_consolestream","2",true};
+int			con_must_show;		// > 0: a line the player must act on prints at every level
+static int	con_stream_ready;	// the setting is registered (before it every line prints)
+static unsigned long	con_stream_prints[3];	// Con_Printf calls since start: [0] printed, [1] not formatted, [2] to the asker only
+static double	con_stream_since;	// when the counting started (Sys_FloatTime)
+static int	con_remote_asked;	// between the remote console's marks (aw_remote.c): a command file's lines run
+int AW_TestBoxCapturing (void);		// aw_testbox.c: a mailbox command's reply is being collected
+void Con_StreamInit (void);
 
 #define		MAXCMDLINE	256
 extern	char	key_lines[32][MAXCMDLINE];
@@ -254,6 +280,7 @@ void Con_Init (void)
 // register our commands
 //
 	Cvar_RegisterVariable (&con_notifytime);
+	Con_StreamInit ();	// aw_consolestream and dbg consolestream (DEBUG-TEXT-STREAM-SWITCH-73)
 
 	Cmd_AddCommand ("toggleconsole", Con_ToggleConsole_f);
     Cmd_AddCommand ("aw_console_cycle", Con_CycleConsole_f);
@@ -398,6 +425,36 @@ void Con_DebugLog(char *file, char *fmt, ...)
 }
 
 
+/* a reply somebody asked for: a script's (con_asked_reply), a remote command file's, a batch step's (the step
+ * executor), the test mailbox's */
+static int Con_Asked (void)
+{
+	if (con_asked_reply > 0 || con_remote_asked)
+		return 1;
+	if (aw_exec_step_running && aw_exec_step_running ())
+		return 1;
+	return AW_TestBoxCapturing ();
+}
+
+/*
+================
+Con_StreamWanted
+
+DEBUG-TEXT-STREAM-SWITCH-73: where a print goes. 2: everywhere, as always (the console, DEBUG.TXT, the remote log, the
+test mailbox, the notify lines); 1: silent, a reply somebody asked for: to the test mailbox and the remote log only;
+0: nowhere (not even formatted). With the stream on (the default) this is one test.
+================
+*/
+static int Con_StreamWanted (void)
+{
+	if (aw_consolestream.value >= CON_STREAM_ON || !con_stream_ready || con_must_show > 0)
+		return 2;
+	if (aw_consolestream.value >= CON_STREAM_OFF)
+		return key_dest == key_console || Con_Asked () ? 2 : 0;
+	return Con_Asked () ? 1 : 0;	// silent
+}
+
+
 /*
 ================
 Con_Printf
@@ -412,14 +469,32 @@ void Con_Printf (char *fmt, ...)
 	va_list		argptr;
 	char		msg[MAXPRINTMSG];
 	static qboolean	inupdate;
+	int			quiet, want = Con_StreamWanted ();
+
+	if (!want)
+	{
+		con_stream_prints[1]++;
+		return;		// the stream is off and nobody asked: not formatted, printed, logged or drawn
+	}
 
 	va_start (argptr,fmt);
 	vsnprintf (msg, sizeof(msg),fmt,argptr);
 	va_end (argptr);
 
+	if (want == 1)
+	{	// silent: a reply asked for goes to its result file and the remote log, never to the screen
+		con_stream_prints[2]++;
+		AW_TestBoxPrint (msg);
+		if (AW_RemoteLogging ())
+			AW_RemoteLog (msg);
+		return;
+	}
+	con_stream_prints[0]++;
+
 // also echo to debugging console
 	Sys_Printf ("%s", msg);
 	AW_TestBoxPrint (msg);	// the test mailbox's result (aw_testbox.c), while a command runs
+	AW_ExecConsole (msg);	// a batch's "waitfor line" (aw_exec.c)
 
 // log all messages to file
 	if (con_debuglog)
@@ -434,7 +509,11 @@ void Con_Printf (char *fmt, ...)
 		return;		// no graphics mode
 
 // write it to the scrollable buffer
+	quiet = con_notify_quiet;
+	if (con_stream_ready && aw_consolestream.value < CON_STREAM_ON && con_must_show <= 0)
+		con_notify_quiet = 1;	// with the stream off nothing but a line to act on goes over the view
 	Con_Print (msg);
+	con_notify_quiet = quiet;
 
 // update the screen if the console is displayed
 	if (cls.signon != SIGNONS && !scr_disabled_for_loading )
@@ -464,6 +543,11 @@ void Con_DPrintf (char *fmt, ...)
 
 	if (!developer.value)
 		return;			// don't confuse non-developers with techie stuff...
+	if (!Con_StreamWanted ())
+	{
+		con_stream_prints[1]++;
+		return;		// the console stream is off (DEBUG-TEXT-STREAM-SWITCH-73)
+	}
 
 	va_start (argptr,fmt);
 	vsnprintf (msg, sizeof(msg),fmt,argptr);
@@ -486,6 +570,11 @@ void Con_SafePrintf (char *fmt, ...)
 	char		msg[1024];
 	int			temp;
 
+	if (!Con_StreamWanted ())
+	{
+		con_stream_prints[1]++;
+		return;		// the console stream is off (DEBUG-TEXT-STREAM-SWITCH-73)
+	}
 	va_start (argptr,fmt);
 	vsnprintf (msg, sizeof(msg),fmt,argptr);
 	va_end (argptr);
@@ -657,6 +746,9 @@ Draws the console with the solid background
 The typing input line at the bottom should only be drawn if typing is allowed
 ================
 */
+/* the console help window (DBG-HELP-WINDOW-73, aw_helpwin.c; aw_console.c sets it): while it is open it is drawn in the
+ * console's place and returns 1; NULL in fixtures without it */
+int (*aw_console_help_draw)(void);
 void Con_DrawConsole (int lines, qboolean drawinput)
 {
 	int				i, x, y;
@@ -665,6 +757,8 @@ void Con_DrawConsole (int lines, qboolean drawinput)
 	int				j;
 
 	if (lines <= 0)
+		return;
+	if (aw_console_help_draw && aw_console_help_draw ())
 		return;
 
 // draw the background
@@ -703,12 +797,14 @@ void Con_NotifyBox (char *text)
 	double		t1, t2;
 
 // during startup for sound / cd warnings
+	con_must_show++;	// a box the player must answer: printed with the console stream off too
 	Con_Printf("\n\n\35\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\37\n");
 
 	Con_Printf ("%s", text);
 
 	Con_Printf ("Press a key.\n");
 	Con_Printf("\35\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\36\37\n");
+	con_must_show--;
 
 	key_count = -2;		// wait for a key down and up
 	key_dest = key_console;
@@ -725,4 +821,206 @@ void Con_NotifyBox (char *text)
 	Con_Printf ("\n");
 	key_dest = key_game;
 	realtime = 0;				// put the cursor back to invisible
+}
+
+
+/*
+==============================================================================
+
+THE CONSOLE STREAM (DEBUG-TEXT-STREAM-SWITCH-73)
+
+==============================================================================
+*/
+
+/* the level for the Options menu (aw_menu.c) and dbg all (aw_hud.c): 2 on, 1 off, 0 silent; the setting's name stays here */
+int Con_StreamLevel (void);
+int Con_StreamLevel (void)
+{
+	return aw_consolestream.value >= CON_STREAM_ON ? CON_STREAM_ON :
+		aw_consolestream.value >= CON_STREAM_OFF ? CON_STREAM_OFF : CON_STREAM_SILENT;
+}
+void Con_StreamSet (int level);
+void Con_StreamSet (int level)
+{
+	Cvar_SetValue (aw_consolestream.name, level >= CON_STREAM_ON ? CON_STREAM_ON :
+		level >= CON_STREAM_OFF ? CON_STREAM_OFF : CON_STREAM_SILENT);
+}
+static const char *Con_StreamName (int level)
+{
+	return level >= CON_STREAM_ON ? "on" : level >= CON_STREAM_OFF ? "off" : "silent";
+}
+
+/* the bench's line, timed N times at a level; asked > 0: as a reply a script asked for */
+static double Con_StreamTime (int n, float level, int asked)
+{
+	double	t;
+	int		i;
+
+	aw_consolestream.value = level;
+	con_asked_reply += asked;
+	t = Sys_FloatTime ();
+	for (i=0 ; i<n ; i++)
+		Con_Printf ("Console bench %d: entity %d at %.1f %.1f %.1f\n", i, i*7, i*1.5, i*2.25, i*0.5);
+	t = Sys_FloatTime () - t;
+	con_asked_reply -= asked;
+	return t*1000000.0/n;
+}
+
+/* dbg consolestream bench [N]: one line timed N times at each level: on (formatted, DEBUG.TXT, the remote log, the
+ * scrollback; no notify line), off and silent (not formatted), and a reply a script asked for at silent (formatted, to
+ * its result file and the remote log only); then Con_DrawNotify N times with four notify lines shown and with none:
+ * the cost of a line and of the lines over the view, a frame. The bench's own lines stay in the scrollback and the
+ * logs (and in the test mailbox's result when it runs from there); the counts of dbg consolestream status leave them
+ * out. The results print at every level. */
+static void Con_StreamBench (int n)
+{
+	keydest_t	dest = key_dest;
+	int			(*step) (void) = aw_exec_step_running;
+	unsigned long	kept[3];
+	float		value = aw_consolestream.value, times[NUM_CON_TIMES];
+	double		t, on, off, silent, reply, shown, none;
+	int			i, quiet = con_notify_quiet, asked = con_asked_reply, remote = con_remote_asked, measurable;
+
+	if (n < 10)
+		n = 10;
+	if (n > 1000)
+		n = 1000;
+	memcpy (kept, con_stream_prints, sizeof(kept));
+	memcpy (times, con_times, sizeof(times));
+	con_notify_quiet = 1;
+	on = Con_StreamTime (n, CON_STREAM_ON, 0);
+	key_dest = key_game;
+	aw_exec_step_running = NULL;
+	con_asked_reply = 0;
+	con_remote_asked = 0;	// from the remote console too: its log only gets what the level lets through
+	aw_consolestream.value = CON_STREAM_OFF;
+	measurable = !Con_StreamWanted ();	// not from the test mailbox: it collects every line of its command
+	off = Con_StreamTime (n, CON_STREAM_OFF, 0);
+	silent = Con_StreamTime (n, CON_STREAM_SILENT, 0);
+	reply = Con_StreamTime (n, CON_STREAM_SILENT, 1);
+	key_dest = dest;
+	aw_exec_step_running = step;
+	con_asked_reply = asked;
+	con_remote_asked = remote;
+	aw_consolestream.value = value;
+	con_notify_quiet = quiet;
+	for (i=0 ; i<NUM_CON_TIMES ; i++)
+		con_times[i] = realtime > 0 ? realtime : 1;
+	t = Sys_FloatTime ();
+	for (i=0 ; i<n ; i++)
+		Con_DrawNotify ();
+	shown = Sys_FloatTime () - t;
+	memset (con_times, 0, sizeof(con_times));
+	t = Sys_FloatTime ();
+	for (i=0 ; i<n ; i++)
+		Con_DrawNotify ();
+	none = Sys_FloatTime () - t;
+	memcpy (con_times, times, sizeof(times));
+	memcpy (con_stream_prints, kept, sizeof(kept));
+	con_must_show++;
+	Con_Printf ("Console stream bench, %d each: a line %.1f us on; ", n, on);
+	if (measurable)
+		Con_Printf ("%.2f us off, %.2f us silent (not formatted); ", off, silent);
+	else
+		Con_Printf ("off and silent not measured here (the test mailbox collects this command's lines); ");
+	Con_Printf ("a reply at silent %.1f us (its result file and the remote log only)\n", reply);
+	Con_Printf ("Notify lines over the view: %.1f us a frame with 4 shown, %.1f us with none\n",
+		shown*1000000.0/n, none*1000000.0/n);
+	con_must_show--;
+}
+
+/* aw_consolestream_set on|off|silent|status|bench [N] (dbg consolestream, dbg verbose, dbg consoleout, dbg consolelog);
+ * its own replies show at every level (a player who made it silent sees what he switched) */
+static void Con_ConsoleStream_f (void)
+{
+	char	*a = Cmd_Argc () > 1 ? Cmd_Argv (1) : "status";
+	double	minutes;
+	int		level = -1;
+
+	if (Cmd_Argc () <= 3 && !Q_strcasecmp (a, "bench"))
+	{
+		Con_StreamBench (Cmd_Argc () > 2 ? Q_atoi (Cmd_Argv (2)) : 200);
+		return;
+	}
+	if (Cmd_Argc () > 2)
+		a = "";
+	if (!Q_strcasecmp (a, "on") || !Q_strcasecmp (a, "true"))
+		level = CON_STREAM_ON;
+	else if (!Q_strcasecmp (a, "off") || !Q_strcasecmp (a, "false"))
+		level = CON_STREAM_OFF;
+	else if (!Q_strcasecmp (a, "silent"))
+		level = CON_STREAM_SILENT;
+	con_must_show++;
+	if (level >= 0)
+	{
+		Con_StreamSet (level);
+		if (level == CON_STREAM_ON)
+			Con_Printf ("Console stream on (saved).\n");
+		else if (level == CON_STREAM_OFF)
+			Con_Printf ("Console stream off (saved): only what you type here, what a script asks for, the game's own"
+				" messages and errors to act on. dbg consolestream on or dbg all on brings it back; turn it on before"
+				" reproducing a bug for a report. Results printed later with the console closed (dbg bench) are in"
+				" their files, not on screen.\n");
+		else
+			Con_Printf ("Console stream silent (saved): only errors to act on and the game's own messages; replies"
+				" a script asks for go to its result file and the remote log only. dbg consolestream on or dbg all on"
+				" brings it back; turn it on before reproducing a bug for a report.\n");
+	}
+	else if (Q_strcasecmp (a, "status"))
+		Con_Printf ("Usage: dbg consolestream on/off/silent/status/bench [N]\n");
+	else
+	{
+		minutes = (Sys_FloatTime () - con_stream_since) / 60;
+		Con_Printf ("Console stream: %s (aw_consolestream %d; saved; Options > Prefs > Console stream)\n",
+			Con_StreamName (Con_StreamLevel ()), Con_StreamLevel ());
+		Con_Printf ("Off, you still get the replies here at the console, replies a script asked for, the game's own"
+			" messages and errors to act on. Silent, only the errors and the game's messages: a script's replies go"
+			" to its result file and the remote log only\n");
+		Con_Printf ("For a bug report: dbg consolestream on before reproducing (off or silent, the other lines are not"
+			" in DEBUG.TXT or the remote log either); dbg all on brings it back too. Results printed later with the"
+			" console closed (dbg bench) are in their files, not on screen.\n");
+		Con_Printf ("Since start: %lu prints shown, %lu not formatted, %lu to the asker only, %.1f a minute\n",
+			con_stream_prints[0], con_stream_prints[1], con_stream_prints[2], minutes > 0 ?
+			(con_stream_prints[0] + con_stream_prints[1] + con_stream_prints[2]) / minutes : 0.0);
+	}
+	con_must_show--;
+}
+
+/* aw_remote_asked 1|0: the marks aw_remote.c puts around a command file's lines in the command buffer */
+static void Con_RemoteAsked_f (void)
+{
+	con_remote_asked = Cmd_Argc () > 1 && Q_atoi (Cmd_Argv (1)) != 0;
+}
+
+/* a line the player must act on (aw_scene.c: a load error's block), printed at every level */
+static void Con_PrintMust (const char *text)
+{
+	con_must_show++;
+	Con_Printf ("%s", text);
+	con_must_show--;
+}
+
+/* Host_Error's own line (host.c prints it plainly before aw_scene.c's AW_SceneHostError): when the level dropped it,
+ * printed again as a line to act on, so it shows once at every level */
+static void Con_HostErrorLine (const char *why)
+{
+	if (Con_StreamWanted () == 2)
+		return;		// host.c's line went out
+	con_must_show++;
+	Con_Printf ("Host_Error: %s\n", why);
+	con_must_show--;
+}
+
+void Con_StreamInit (void)
+{
+	extern void (*aw_scene_error_console) (const char *block);
+	extern void (*aw_scene_host_error_line) (const char *why);
+
+	Cvar_RegisterVariable (&aw_consolestream);
+	con_stream_ready = 1;
+	con_stream_since = Sys_FloatTime ();
+	Cmd_AddCommand ("aw_consolestream_set", Con_ConsoleStream_f);
+	Cmd_AddCommand ("aw_remote_asked", Con_RemoteAsked_f);
+	aw_scene_error_console = Con_PrintMust;
+	aw_scene_host_error_line = Con_HostErrorLine;
 }

@@ -94,7 +94,9 @@ int AW_ItemInfoCompose(const aw_inventory_item_t *it,const aw_iteminfo_extra_t *
 void AW_ItemInfoCaption(const aw_inventory_item_t *it,int count,char *out,int size);
 
 typedef struct {
-    char title[112],action[16];  /* the caption; the action button's word (empty: OK alone) */
+    /* the caption; the action button's words (empty: OK alone), up to 31 characters: "Use to repair items" and
+     * "Equip to pick locks" whole (GEAR-DURABILITY-REPAIR-PLAY-73; 15 cut them to "Use to repair i") */
+    char title[112],action[32];
     char *text;                  /* the box's text (heap) */
     int *line;unsigned char *len;int lines;   /* each wrapped line's start and length (heap) */
     unsigned char *mark;         /* each wrapped line: 0 a line, 1 + i the first row of effect i's line (its icon
@@ -147,6 +149,8 @@ extern int (*aw_worldui_condition)(const char *id,float *condition);
 extern int (*aw_worldui_enchant_lines)(const aw_inventory_item_t *it,char *out,int size,short *effects,int max);
 extern int (*aw_worldui_effect_icons)(const short *effects,int n,unsigned char (*out)[AW_ITEMINFO_FX_PIXELS],unsigned char *ok);
 extern int (*aw_worldui_alchemy_lines)(const aw_inventory_item_t *it,char *out,int size);
+/* ENCHANTING-61: a soul gem's lines, the soul of each filled copy with its value and the empty copies (aw_soulgem.c) */
+extern int (*aw_worldui_soul_lines)(const aw_inventory_item_t *it,char *out,int size);
 extern char *(*aw_worldui_book_text)(const char *id);
 extern int (*aw_worldui_item_picture)(const char *id,int *w,int *h,unsigned char *pixels,int max);
 extern int (*aw_worldui_player_skill)(int which);

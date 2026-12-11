@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 10 times; something has to be done
+## PERSISTING: reported 12 times; something has to be done
 
 - Reported with v0.0.72-dev8 at 2026-12-08 02:11 +0200: The early-reads scheduler test failed once more in a gate under load, this time because the actor library started before a town that runs in the same build had ended.
 - Reported with v0.0.72-dev8 at 2026-12-08 07:20 +0200: Seen again in a gate run on a branch that does not touch the scheduler or the actor library: the subtest where a town runs in the build failed with the actor library started early on both towns' files.
@@ -14,6 +14,8 @@
 - Reported with v0.0.73-dev2 at 2026-12-11 02:15 +0200: Seen again on a gate of an unrelated engine change: with a town running in the same build, the library's step record named early inputs and nothing waiting.
 - Reported with v0.0.73-dev3 at 2026-12-11 04:52 +0200: The early-reads scheduler test failed once more on a timing bound (1.177 against a lower limit of 1.18) under heavy machine load, on a change that touched only documentation; the same commit passed on a re-run.
 - Reported with v0.0.73-dev2 at 2026-12-11 05:48 +0200: Seen again in a gate of a branch that does not touch the build scheduler: the same subtest failed at the same assertion (the actor library's record carried early inputs of both towns).
+- Reported with v0.0.73-dev2 at 2026-12-11 07:22 +0200: Seen again in a gate on a branch with no builder change: the library's step record named the two town inputs as read early in the subtest where a town runs in the build.
+- Reported with v0.0.73-dev2 at 2026-12-11 08:00 +0200: A gate on a branch that does not touch the builder stopped again in the same subtest: the library's step record named early copies of both towns.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -22,8 +24,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 11 December 2026 03:48 UTC, in v0.0.73-dev2, a report |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev2. |
+| Last checked | 11 December 2026 06:00 UTC, in v0.0.73-dev2, a report |
+| Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 7 December 2026 at 19:59 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
 | Where | tests/test_build_early_reads.py Scheduler.test_a_damaged_copy_or_a_town_that_runs_keeps_the_library_waiting (subtest: a town runs in this build) |
@@ -48,6 +50,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.73-dev3 (9dc89d9c, after v0.0.73-dev2) | 2026-12-11 | gate 17618 | the test asserts the scheduler's rule (never before the town that runs in this build has ended) instead of an order, and forces the early start in its own case |
+| shipped | the v0.0.73-dev4 snapshot build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 15:32 +0200 | the delivered build's commit 3cbaec7ae holds the fix commit 9dc89d9c (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -64,6 +73,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-11 02:15 +0200 | v0.0.73-dev2 | seen again | - | - | - | - | - | Seen again on a gate of an unrelated engine change: with a town running in the same build, the library's step record named early inputs and nothing waiting. |
 | 2026-12-11 04:52 +0200 | v0.0.73-dev3 | seen again | 135182cac | - | - | - | gate | The early-reads scheduler test failed once more on a timing bound (1.177 against a lower limit of 1.18) under heavy machine load, on a change that touched only documentation; the same commit passed on a re-run. |
 | 2026-12-11 05:48 +0200 | v0.0.73-dev2 | seen again | - | - | - | - | - | Seen again in a gate of a branch that does not touch the build scheduler: the same subtest failed at the same assertion (the actor library's record carried early inputs of both towns). |
+| 2026-12-11 07:22 +0200 | v0.0.73-dev2 | seen again | gate 17615 | - | - | - | gate | Seen again in a gate on a branch with no builder change: the library's step record named the two town inputs as read early in the subtest where a town runs in the build. |
+| 2026-12-11 08:00 +0200 | v0.0.73-dev2 | seen again | gate 17617 | - | - | - | gate | A gate on a branch that does not touch the builder stopped again in the same subtest: the library's step record named early copies of both towns. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -75,16 +86,20 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-08 18:41 +0200: seen again in v0.0.72-dev9: Seen again on a branch that does not touch the scheduler, in two test runs under a heavy load: once the stage carried the early inputs, once it started about 0.1 s before the last town ended.
 - 2026-12-09 19:03 +0200: seen again in v0.0.73-dev1: Seen again in a gate on a busy machine with two suites running: the library's step record named early inputs although a town ran in the same build and the library started after it.
 - 2026-12-10 04:38 +0200: seen again in v0.0.73-dev1: Seen again on an unrelated change (the dialogue window only): the early-reads scheduler subtest where a town runs in the same build failed once; the parent tree passed it.
+- 2026-12-11: fixed in source: a gated commit, v0.0.73-dev3 (9dc89d9c, after v0.0.73-dev2); gate 17618: the test asserts the scheduler's rule (never before the town that runs in this build has ended) instead of an order, and forces the early start in its own case
 - 2026-12-11 02:15 +0200: seen again in v0.0.73-dev2: Seen again on a gate of an unrelated engine change: with a town running in the same build, the library's step record named early inputs and nothing waiting.
 - 2026-12-11 04:52 +0200: seen again in v0.0.73-dev3: The early-reads scheduler test failed once more on a timing bound (1.177 against a lower limit of 1.18) under heavy machine load, on a change that touched only documentation; the same commit passed on a re-run.
 - 2026-12-11 05:48 +0200: seen again in v0.0.73-dev2: Seen again in a gate of a branch that does not touch the build scheduler: the same subtest failed at the same assertion (the actor library's record carried early inputs of both towns).
+- 2026-12-11 07:22 +0200: seen again in v0.0.73-dev2: Seen again in a gate on a branch with no builder change: the library's step record named the two town inputs as read early in the subtest where a town runs in the build.
+- 2026-12-11 08:00 +0200: seen again in v0.0.73-dev2: A gate on a branch that does not touch the builder stopped again in the same subtest: the library's step record named early copies of both towns.
+- 2026-12-11 15:32 +0200: shipped: the v0.0.73-dev4 snapshot build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the delivered build's commit 3cbaec7ae holds the fix commit 9dc89d9c (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 10 times; something has to be done](#persisting-reported-10-times-something-has-to-be-done)
+- [PERSISTING: reported 12 times; something has to be done](#persisting-reported-12-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -156,6 +171,8 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [ENGINE-STRICT-WARNINGS-36](ENGINE-STRICT-WARNINGS-36.md): The engine builds warning-free only under -Wall -Wno-unused; stricter flags show 482 warnings
 - ENGINE-WARNING-ROOM-PREGROW-54 (no report page): RoomPreGrow in chim_room.c compares signed with unsigned and broke the warning-free engine build
 - [ENTITY-TRACKER-CELL-CHECK-LAYERS-66](ENTITY-TRACKER-CELL-CHECK-LAYERS-66.md): With the expansions selected, the entity tracker's per-cell loss check is skipped without a word
+- [EXEC-DEATH-EVENT-ON-MAP-LOAD-73](EXEC-DEATH-EVENT-ON-MAP-LOAD-73.md): In the first frames after a map loads, before the player has spawned, a test batch reports the player's death
+- [EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73](EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73.md): A test batch step that waits for the reply of a command which loads a map misses the reply when the load prints more than about 2 KB after it
 - [GATE-EMBERS-31](GATE-EMBERS-31.md): Ember commit broke native torch tests and a header format check
 - [GATE-HOSTPARITY-TEMP-RACE-33](GATE-HOSTPARITY-TEMP-RACE-33.md): Two gates running at once share the host-parity step's log file, so one gate can report the other's error
 - [GATE-NODE-MISSING-31](GATE-NODE-MISSING-31.md): The local gate never runs the inspector JavaScript tests (no Node.js in the Docker images)
@@ -195,6 +212,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [OPENING-SWEEP-BEFORE-STAMP-69](OPENING-SWEEP-BEFORE-STAMP-69.md): The image step's opening item check read the prison ship's room maps before their room numbers were written and stopped the build on 79 items the game can take
 - [OPS-GATE-UNLISTED-TESTS-36](OPS-GATE-UNLISTED-TESTS-36.md): The gate runs only the tests listed in the public file list, and nothing checked that every test file is listed
 - [PLAYTEST-SHIPPED-WITHOUT-SMOKE-36](PLAYTEST-SHIPPED-WITHOUT-SMOKE-36.md): The v0.0.36-dev3 private playtest package was published with an engine that dies on every map load: no ship step or gate booted it
+- [PREGATE-C-CHECK-PARTIAL-73](PREGATE-C-CHECK-PARTIAL-73.md): The quick check before a full test run skips engine files past the first forty and never compiles the native test programs
 - PREGATE-GLOBAL-SHADOW-58 (no report page): Pregate C check misses global shadowing; the engine build fails on it
 - [PREGATE-MISSES-MEMORY-FIGURES-PIN-73](PREGATE-MISSES-MEMORY-FIGURES-PIN-73.md): The quick pre-gate check passes while the full gate then fails on build memory figures older than the previous release; after a release built from cached results, every gate of the next version waits for that release's from-scratch build
 - [PREGATE-NEW-SKIP-NOT-CHECKED-70](PREGATE-NEW-SKIP-NOT-CHECKED-70.md): A new test that skips in the gate fails the test run only after the whole suite has run: the quick pre-check does not look at new skips

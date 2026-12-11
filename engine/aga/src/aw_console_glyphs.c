@@ -124,6 +124,13 @@ int AW_ConsoleCharWidth(void) {return small?4:8;}
 int AW_ConsoleCharHeight(void) {return small?6:8;}
 void AW_SmallString(int x,int y,const char *text) {
     int r,col,c,bits;byte *p;
+    /* DBG-SCREEN-REPORT-73: the characters that start on the screen, as drawn (the HUD's lines in the screen report) */
+    if(AW_LayoutRecording){
+        char shown[128];int n=0;
+        for(;text[n] && x+4*n<(int)vid.width && n<(int)sizeof(shown)-1;n++)shown[n]=text[n];
+        shown[n]=0;
+        if(n>0)AW_LayoutRecord(AW_LAYOUT_TEXT,x,y,4*n-1,5,shown);
+    }
     for(;*text && x<(int)vid.width;text++,x+=4){
         c=AW_ConsoleTextGlyph((unsigned char)*text);if(c<32 || c>126)continue;
         for(r=0;r<5;r++){
@@ -139,7 +146,13 @@ void AW_SmallStringColor(int x,int y,int width,const char *text,int color) {
     int r,col,c,bits,right=x+width;byte *p;
     if(width<4 || !text)return;
     /* UI-NO-SHARED-LAYOUT-67: the line as the layout check measures it (the 3x5 letters of the characters that fit) */
-    if(AW_LayoutRecording){int n=(int)strlen(text);if(n>width/4)n=width/4;if(n>0)AW_LayoutRecord(AW_LAYOUT_TEXT,x,y,4*n-1,5,text);}
+    /* DBG-SCREEN-REPORT-73: the characters that fit, as drawn (the screen report reads the label whole) */
+    if(AW_LayoutRecording){
+        char shown[128];int n=(int)strlen(text);
+        if(n>width/4)n=width/4;
+        if(n>(int)sizeof(shown)-1)n=(int)sizeof(shown)-1;
+        if(n>0){memcpy(shown,text,(size_t)n);shown[n]=0;AW_LayoutRecord(AW_LAYOUT_TEXT,x,y,4*n-1,5,shown);}
+    }
     for(;*text && x+4<=right;text++,x+=4){
         c=AW_ConsoleTextGlyph((unsigned char)*text);if(c<32 || c>126)c='?';
         for(r=0;r<5;r++){

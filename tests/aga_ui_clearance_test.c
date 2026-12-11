@@ -154,22 +154,23 @@ int main(void){
         AW_DeathBoxButtonRect(2,0,320,200,r);
         assert(y+4+AW_DEATHBOX_H-40<=r[1] && y+AW_DEATHBOX_H-AW_UI_FRAME_EDGE-(r[1]+r[3])==6);
     }
-    /* the message box's buttons sized to their labels (UI-TEXT-BOX-CLEARANCE-64): one Ok button is no longer stretched
-     * across the box; it is centred, its label plus the padding wide (at least the minimum) */
-    {int f[4],r[4],w1[1],w3[3],i;
-     AW_MsgBoxLayout(1,320,200,32,f);w1[0]=AW_UIWidth("Ok");
+    /* the message box's buttons sized to their labels (UI-TEXT-BOX-CLEARANCE-64), laid out by the box's plan
+     * (SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72): one Ok button is no longer stretched across the box; it is centred, its
+     * label plus the padding wide (at least the minimum) */
+    {int f[4],r[4],i;aw_msgbox_plan_t p;static const char *const ok[1]={"Ok"},*const three[3]={"Yes","No","A longer answer to it"};
+     AW_MsgBoxLayout(1,320,200,32,f);
      AW_MsgBoxButtonRect(1,0,f,r);assert(r[2]==f[2]-16);                     /* before: the whole row */
-     AW_MsgBoxButtonRectSized(1,0,f,w1,r);
-     assert(r[2]==AW_MSGBOX_BUTTON_MIN && r[0]==f[0]+(f[2]-r[2])/2);
-     assert(AW_MsgBoxButtonAtSized(1,f,w1,r[0]+1,r[1]+1)==0 && AW_MsgBoxButtonAtSized(1,f,w1,f[0]+9,r[1]+1)==-1);
-     AW_MsgBoxLayout(3,320,200,32,f);
-     w3[0]=AW_UIWidth("Yes");w3[1]=AW_UIWidth("No");w3[2]=AW_UIWidth("A longer answer to it");
-     for(i=0;i<3;i++){int share[4];AW_MsgBoxButtonRect(3,i,f,share);AW_MsgBoxButtonRectSized(3,i,f,w3,r);
-         /* as wide as its label, never wider than its share of the row (a longer label stays in its share, as before) */
-         assert(r[2]>=AW_MSGBOX_BUTTON_MIN && r[2]<=share[2] && (r[2]>=w3[i] || r[2]==share[2]));
-         assert(r[0]>=f[0]+8 && r[0]+r[2]<=f[0]+f[2]-8);}
+     AW_MsgBoxPlan(&p,1,ok,AW_UIWidth,AW_UIHeight(),200,2,320,200);memcpy(r,p.rect[0],sizeof(r));
+     assert(r[2]==AW_MSGBOX_BUTTON_MIN && r[0]==p.frame[0]+(p.frame[2]-r[2])/2);
+     assert(AW_MsgBoxPlanButtonAt(&p,r[0]+1,r[1]+1)==0 && AW_MsgBoxPlanButtonAt(&p,p.frame[0]+9,r[1]+1)==-1);
+     AW_MsgBoxPlan(&p,3,three,AW_UIWidth,AW_UIHeight(),200,2,320,200);
+     for(i=0;i<3;i++){
+         /* as wide as its label and the padding (before: never wider than a third of the row, and the longer label ran
+          * over the frames), inside the box */
+         assert(p.rect[i][2]>=AW_MSGBOX_BUTTON_MIN && p.rect[i][2]>=AW_UIWidth(three[i])+2*AW_MSGBOX_BUTTON_PAD);
+         assert(p.rect[i][0]>=p.frame[0]+8 && p.rect[i][0]+p.rect[i][2]<=p.frame[0]+p.frame[2]-8);}
      /* drawn: the label inside its button with room on both sides */
-     memset(frame,0x5a,sizeof(frame));AW_MsgBoxLayout(1,320,200,32,f);AW_MsgBoxButtonRectSized(1,0,f,w1,r);
+     memset(frame,0x5a,sizeof(frame));AW_MsgBoxPlan(&p,1,ok,AW_UIWidth,AW_UIHeight(),200,2,320,200);memcpy(r,p.rect[0],sizeof(r));
      AW_UIBox(r[0],r[1],r[2],r[3]);AW_UITextBox(r[0],r[1],r[2],r[3],"Ok",-1);
      picture("ok_button_after");}
     /* OPENING-TUTORIAL-KEYS-65: the tutorial boxes in the maintainer's layout, drawn as aw_msgbox.c draws them (frame,
@@ -178,16 +179,18 @@ int main(void){
     {static const unsigned long boxes[2]={0xc2ddd5caUL,0x85f66d2bUL};static const char *names[2]={"tutorial_dagger_box","tutorial_map_box"};
      int b;
      for(b=0;b<2;b++){
-        char text[512],line[160];const char *rest;int f[4],r[4],w1[1],n=0,lh=AW_UIHeight(),gap=0,y,first=-1,last=-1,
-            rowsink=0,x,w=300-12;
+        char text[512],line[160];const char *rest;int f[4],r[4],n=0,lh=AW_UIHeight(),gap=0,y,first=-1,last=-1,
+            rowsink=0,x,w=300-12,widest=0;aw_msgbox_plan_t p;static const char *const ok[1]={"Ok"};
         assert(AW_TutorialFill(AW_TutorialFind(boxes[b]),"",tutorial_key,text,sizeof(text))>0);
-        /* the pipeline as aw_msgbox.c runs it: the wrapped lines counted (empty rows too), the frame from them, the
-         * lines centred in it, a tab line in the key column */
-        for(rest=text;rest && *rest && n<AW_MSGBOX_LINES;n++)rest=AW_UILine(rest,w-12-16,line,sizeof(line));
-        AW_MsgBoxLayout(1,320,200,n*lh,f);assert(f[3]<=200-8);
+        /* the pipeline as aw_msgbox.c runs it: the wrapped lines counted (empty rows too), the box's plan from them,
+         * the lines centred in it, a tab line in the key column */
+        for(rest=text;rest && *rest && n<AW_MSGBOX_LINES;n++){rest=AW_UILine(rest,w-12-16,line,sizeof(line));
+            if(AW_UIWidth(line)>widest)widest=AW_UIWidth(line);}
+        AW_MsgBoxPlan(&p,1,ok,AW_UIWidth,lh,widest,n,320,200);memcpy(f,p.frame,sizeof(f));memcpy(r,p.rect[0],sizeof(r));
+        assert(f[3]<=200-8 && p.lines==n && f[2]==300);
         memset(frame,0x5a,sizeof(frame));AW_UIBox(f[0],f[1],f[2],f[3]);
         AW_UICenteredLinesUpTo(f[0]+6,f[1]+4,f[2]-12,n*lh+8,text,n);
-        w1[0]=AW_UIWidth("Ok");AW_MsgBoxButtonRectSized(1,0,f,w1,r);AW_UIBox(r[0],r[1],r[2],r[3]);AW_UITextBox(r[0],r[1],r[2],r[3],"Ok",-1);
+        AW_UIBox(r[0],r[1],r[2],r[3]);AW_UITextBox(r[0],r[1],r[2],r[3],"Ok",-1);
         picture(names[b]);
         /* the text's ink between the frame and the button: at least the clearance from the frame's inner edge, a gap of
          * at least the clearance before the button */

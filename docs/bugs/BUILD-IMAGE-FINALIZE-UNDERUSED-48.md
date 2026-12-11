@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.59-dev3 at 2026-11-02 02:43 +0200: Seen again in 2026_11_02_v0.0.59-dev3_full-v0.0.59-dev3_0ce2752: the image step ran 17m19s at 16.4 of 24 cores, under half its cores with units queued twice, longest 2m10s.
 - Reported with v0.0.67-dev2 at 2026-11-18 (time not recorded): Seen again in the v0.0.67-dev2 build of 0d6f7ab7: the image step's finalize phase took 9 min 54 s at 3.9 of 24 cores, with the underuse warning at 7.8 to 8.5 cores while 23 pool workers ran at about 60 percent each. The v0.0.67-dev1 image step took 875 s at 4.2 cores on average.
 - Reported with v0.0.72-dev9 at 2026-12-08 12:31 +0200: Seen again in v0.0.72-dev8 and v0.0.72-dev9: the image step spent several minutes on about 1 to 6 of 24 cores (the partitions written one volume per worker, then the finalize phase).
 - Reported with v0.0.72-dev10 at 2026-12-08 21:01 +0200: In a v0.0.72-dev10 build the image step again ran on about 3 to 5 of its 24 cores for five minutes. Most of its sections each run on one or two cores: the payload check (31 s, and again 37 s in the final pass), the player view (26 s), the world interface (32 s), the player body parts (38 s) and the first-person parts (23 s), with gaps between sections where nothing is logged. Only the plant support check used many cores.
+- Reported with v0.0.73-dev4 at 2026-12-11 13:40 +0200: Seen again in the v0.0.73-dev4 build: the image step's finalize phase took 11 min 6 s at 5 of 24 cores, then the hard-disk file was written by a single-threaded tool for several minutes at under one core.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -16,7 +17,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 8 December 2026 19:01 UTC, in v0.0.72-dev10, a report |
+| Last checked | 11 December 2026 11:40 UTC, in v0.0.73-dev4, a report |
 | Status reason | Came back (reopened 2 times; last between v0.0.57 and v0.0.72-dev7). |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
@@ -58,6 +59,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-07T09:14Z | v0.0.72-dev7 | came back | 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68 | - | - | - | a build check | Came back between v0.0.57 (commit not recorded) and v0.0.72-dev7 (a7fbc68). |
 | 2026-12-08 12:31 +0200 | v0.0.72-dev9 | seen again | v0.0.72-dev9 (31b8eb483) | - | - | - | build | Seen again in v0.0.72-dev8 and v0.0.72-dev9: the image step spent several minutes on about 1 to 6 of 24 cores (the partitions written one volume per worker, then the finalize phase). |
 | 2026-12-08 21:01 +0200 | v0.0.72-dev10 | seen again | 2026_12_08_v0.0.72-dev10_full-v0.0.72-dev10_3fc6217 | - | - | - | build | In a v0.0.72-dev10 build the image step again ran on about 3 to 5 of its 24 cores for five minutes. |
+| 2026-12-11 13:40 +0200 | v0.0.73-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.73-dev4 build: the image step's finalize phase took 11 min 6 s at 5 of 24 cores, then the hard-disk file was written by a single-threaded tool for several minutes at under one core. |
 | unknown | v0.0.48 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -77,6 +79,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-08 12:31 +0200: seen again in v0.0.72-dev9: Seen again in v0.0.72-dev8 and v0.0.72-dev9: the image step spent several minutes on about 1 to 6 of 24 cores (the partitions written one volume per worker, then the finalize phase).
 - 2026-12-08 21:01 +0200: seen again in v0.0.72-dev10: In a v0.0.72-dev10 build the image step again ran on about 3 to 5 of its 24 cores for five minutes.
 - 2026-12-09: deferred by the maintainer: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
+- 2026-12-11 13:40 +0200: seen again in v0.0.73-dev4: Seen again in the v0.0.73-dev4 build: the image step's finalize phase took 11 min 6 s at 5 of 24 cores, then the hard-disk file was written by a single-threaded tool for several minutes at under one core.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -85,7 +88,7 @@ _Last updated with AmiWind v0.0.48 (23 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 27 October 2026](#status-27-october-2026)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)

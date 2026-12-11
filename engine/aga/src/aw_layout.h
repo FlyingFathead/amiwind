@@ -35,13 +35,26 @@ typedef struct {
     int content[4];     /* what is left between the title and the button row */
     int buttons;        /* the number of buttons in the row (0: none) */
     int button[8][4];
+    int small;          /* UI-TEXT-FIT-ALL-BOXES-73: 1 when the labels are laid out in the console font (AW_LayoutBoxFit) */
 } aw_layout_t;
 #define AW_LAYOUT_BUTTONS 8
 
 /* Lay out a box at X Y W H: TITLE_H the title row's height (0 none), COUNT buttons whose labels are LABEL_W pixels wide
  * (NULL: the narrowest), BUTTON_H their height (0: the table's). The buttons are centred in one row, sized to their
- * labels, the bottom margin above the frame's inner edge; the content takes what is left. */
+ * labels, the bottom margin above the frame's inner edge; the content takes what is left. A row wider than the box
+ * gives every button an equal share (a label wider than its share overflows: AW_LayoutBoxFit is the fitting form). */
 void AW_LayoutBox(aw_layout_t *l,int x,int y,int w,int h,int title_h,int count,const int *label_w,int button_h);
+/* UI-TEXT-FIT-ALL-BOXES-73 (the maintainer, 11 December 2026: a text in a box or button widens its box, else wraps,
+ * else, if all else fails, is drawn in the console font so it fits; never cut, never over the edge): AW_LayoutBox,
+ * and when the row of labels LABEL_W is wider than the box, the row laid out again from SMALL_W (the same labels' widths
+ * in the console font) with SMALL set, the caller drawing them so (AW_UIButtonSmall, which breaks a label at its spaces
+ * when even that is wider than its button). The caller widens the box first, as far as the screen lets it. */
+void AW_LayoutBoxFit(aw_layout_t *l,int x,int y,int w,int h,int title_h,int count,const int *label_w,
+                     const int *small_w,int button_h);
+/* A button's width for a label LABEL_W pixels wide: the label and button_pad on each side, at least button_min. The one
+ * rule AW_LayoutBox and the message box's plan (aw_msgbox_rules.c AW_MsgBoxPlan, SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72)
+ * size their buttons by. */
+int AW_LayoutButtonWidth(int label_w);
 /* The height a box needs for CONTENT_H pixels of content under a TITLE_H title and over a row of buttons (none when
  * BUTTONS is 0) */
 int AW_LayoutBoxHeight(int content_h,int title_h,int buttons,int button_h);
@@ -73,6 +86,9 @@ typedef struct {int kind,x,y,w,h;char label[40];} aw_layout_rect_t;
 typedef struct {int count,dropped;aw_layout_rect_t rect[AW_LAYOUT_RECORDS];} aw_layout_record_t;
 extern aw_layout_record_t *AW_LayoutRecording;   /* NULL: nothing is recorded (the game) */
 void AW_LayoutRecord(int kind,int x,int y,int w,int h,const char *label);
+/* DBG-SCREEN-REPORT-73 (aw_screen.c): while set (only while a screen report records a frame), every record goes to it
+ * first, its LABEL whole; 1: taken, not kept in the record */
+extern int (*AW_LayoutTap)(int kind,int x,int y,int w,int h,const char *label);
 /* The faults in RECORD: a text, picture or button that touches or leaves the box it starts in (the last box drawn
  * before it that holds its top left corner), a button closer than the bottom margin to that box's inner bottom edge,
  * two texts or pictures on top of one another (no box drawn between them covering the first). Each fault is a line in

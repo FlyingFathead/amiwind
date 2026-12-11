@@ -47,6 +47,12 @@
 #include "aw_pcstanding.h"
 #include "aw_roll.h"
 #include "aw_cstrip.h"       /* Companion Share opens the strip's share (DIALOGUE-COMPANION-SHARE-MISSING-68) */
+#include "aw_screen.h"       /* DBG-SCREEN-REPORT-73: the window's part of the screen report */
+#include "aw_soulgem.h"      /* the self-enchant page's sounds, words, gem and stats (ENCHANTING-61) */
+#include "aw_effects.h"      /* the effects' fixed flags (EFFECT-FIXED-FLAGS-MISSING-73) */
+#include "aw_spelllist.h"    /* an effect's line (AW_SpellEffectText) for the Enchanting window */
+#include "aw_enchwin.h"      /* the Enchanting window (ENCHANT-WINDOW-73) */
+#include "aw_fxrow.h"        /* its effect pictures and descriptions */
 
 #define BOX_X 8
 #define BOX_Y 6
@@ -114,6 +120,7 @@ static const char *const skill_names[AW_DIAL_SKILLS]={"Block","Armorer","Medium 
 static int train_count,train_skill[3],train_price[3];static float train_npc[AW_DIAL_SKILLS];
 static char train_label[3][48];
 static int leave_after;
+static int self_enchant;   /* ENCHANTING-61: the enchant page opened from a filled gem, the player the enchanter */
 #define SERVICE_SPELLS 1
 #define SERVICE_BARTER 0
 #define SERVICE_REPAIR 6
@@ -172,6 +179,12 @@ static aw_made_item_t *en;static int en_item=-1,en_gem=-1,en_edit=-1,en_items,en
 static aw_dial_ware_t *en_wares;static char (*en_label)[64];   /* 0 name 1 item 2 gem 3 style 4..11 effects 12..16 fields
                                                                 * 17 buy 18 info 20.. items 44.. gems */
 #define EN_LABELS (44+64)
+/* ENCHANT-WINDOW-73: the Enchanting window (aw_enchwin.c) over page 9: it draws the page full screen and takes its input;
+ * what the player chose is carried out here by the page's own logic (en_*). Its pickers take the place of pages 10 to
+ * 12, which stay as the page's fallback when the window's memory is not there. */
+static aw_enchwin_t *ew;static aw_ew_view_t *ew_view;static struct ew_pics_s *ew_pics;
+static int ew_on(void);static void ew_draw(void);static int ew_key(int k,int mouse_x,int mouse_y);
+static void ew_dragged(int mouse_x,int mouse_y);static void en_view(void);static void ew_open(void);
 #define WARE_ROWS 32
 #define CODE_SWITCH (-4)             /* the barter pages' Buy / Sell switch */
 #define CODE_WARE(k) (-100-(k))      /* a ware row: k an index of wares[] */
@@ -413,6 +426,8 @@ static void refresh(void){
     /* DIALOGUE-CHOICES-62: an open Choice keeps the topic list where it is (drawn dim, refused); its rows are in the
      * text (history_lines) */
     if(active)aw_worldui_panel_holds_escape=choice_count>0;
+    /* ENCHANT-WINDOW-73: the Enchanting window takes Esc too (its picker or editor closes, then the window) */
+    if(active && ew_on())aw_worldui_panel_holds_escape=1;
     if(goodbye_only){listed=0;}
     else if(mode==1){
         for(i=0;i<AW_PERSUADE_KINDS;i++)list[i]=CODE_ACTION(i);
@@ -583,8 +598,9 @@ static void release(void){
     free(wares);wares=NULL;free(ware_label);ware_label=NULL;ware_count=0;
     free(sm);sm=NULL;free(sm_known);sm_known=NULL;free(sm_label);sm_label=NULL;sm_known_count=0;
     free(en);en=NULL;free(en_wares);en_wares=NULL;free(en_label);en_label=NULL;en_items=0;en_item=en_gem=en_edit=-1;
+    free(ew);ew=NULL;free(ew_view);ew_view=NULL;free(ew_pics);ew_pics=NULL;   /* ENCHANT-WINDOW-73 */
     memset(&conv,0,sizeof(conv));active=0;speaker=NULL;listed=0;history_len=0;nparas=0;nhits=0;focus=-1;
-    choice_count=0;choice_focus=-1;hint_until=0;
+    choice_count=0;choice_focus=-1;hint_until=0;self_enchant=0;
 }
 static void closed(void){
     edict_t *e=speaker;int travel=travel_after,dispo=disposition,fighting=fight_started,share=share_after;
@@ -646,14 +662,28 @@ static void hover_colours(void){
     hover_normal_col=hover_pressed?lit(normal,243,237,221):normal;
 }
 static int hover_colour(int link){return link?hover_link_col:hover_normal_col;}
+/* DBG-SCREEN-REPORT-73: while a screen report is made (AW_DialScreen), where the window's texts go */
+static const aw_screen_sink_t *report_sink;
+/* one console-letter text of the window as text() and the conversation's lines draw it: the characters that fit left of
+ * RIGHT, its rectangle the letters' cells */
+static void report_text(const char *kind,int x,int y,const char *s,int right){
+    char fits[AW_SCREEN_TEXT];int n=0,cw=char_w(),r[4];
+    if(!report_sink)return;
+    for(;s && s[n] && n<(int)sizeof(fits)-1 && x+(n+1)*cw<=right;n++)fits[n]=s[n];
+    fits[n]=0;
+    if(!n)return;
+    r[0]=x;r[1]=y;r[2]=n*cw;r[3]=char_h();
+    report_sink->text(report_sink->report,"dialogue",kind,r,fits);
+}
 /* the lines of the conversation that fit, newest at the bottom (SCROLL lines up): one pass over the wrapped lines,
  * counting them (DRAW 0) or drawing those from line FIRST on, the links in link blue (the focused one on a band) and
- * each visible run of a link recorded in hits[] for the mouse and Tab */
+ * each visible run of a link recorded in hits[] for the mouse and Tab; DRAW 2 (DBG-SCREEN-REPORT-73): the lines a
+ * DRAW 1 pass drew, given to the screen report instead (nothing drawn, hits[] kept) */
 static int history_lines(int draw,int first){
     int cols=text_cols(),rows=text_rows(),line=0,y=text_y(),i,j,k,x0,blue=AW_UIColor(112,126,207);
     char text_[1100],out[64];const char *q;
     if(cols>(int)sizeof(out)-2)cols=(int)sizeof(out)-2;
-    if(draw)nhits=0;
+    if(draw==1)nhits=0;
     for(i=0;i<nparas;i++){
         const para_t *p=&paras[i];int n=p->len<(int)sizeof(text_)-1?p->len:(int)sizeof(text_)-1,indent=p->heading==1;
         /* a message box: the game's notify colour (Morrowind.ini FontColor color_notify 223,201,159) */
@@ -664,6 +694,8 @@ static int history_lines(int draw,int first){
             if(!AW_DialWrapNext(&q,cols-indent*2,out,sizeof(out)))break;
             if(!draw || line<first || line>=first+rows)continue;
             x0=BOX_X+PAD+indent*char_w();
+            if(draw==2){report_text(p->heading==1?"heading":p->heading==PARA_MESSAGE?"message":"line",x0,y,out,list_x()-6);
+                        y+=row_h();continue;}
             if(p->heading==1)AW_UIFill(BOX_X+PAD,y-1,cols*char_w(),row_h(),AW_UIColor(62,53,36));
             len=(int)strlen(out);
             for(j=0;j<len;j++){
@@ -697,6 +729,7 @@ static int history_lines(int draw,int first){
             if(!AW_DialWrapNext(&rest,cols-2,out,sizeof(out)))break;
             if(!draw || line<first || line>=first+rows)continue;
             x0=BOX_X+PAD+char_w();
+            if(draw==2){report_text("choice",x0,y,out,list_x()-6);y+=row_h();continue;}
             if(nhits<HITS){
                 hit_t *h=&hits[nhits++];
                 h->x=(short)x0;h->y=(short)y;h->w=(short)((int)strlen(out)*char_w());h->topic=0;
@@ -765,7 +798,10 @@ static int bar_at(int mouse_x,int mouse_y){
            mouse_y<sbar_y(which)+bar_h(which))return which;
     return -1;
 }
-static void bar_dragged(int mouse_x,int mouse_y){(void)mouse_x;if(active && bar_drag>=0)bar_move(bar_drag,mouse_y);}
+static void bar_dragged(int mouse_x,int mouse_y){
+    if(active && ew_on()){ew_dragged(mouse_x,mouse_y);return;}   /* ENCHANT-WINDOW-73: the window's bars */
+    if(active && bar_drag>=0)bar_move(bar_drag,mouse_y);
+}
 static void draw_history(void){
     int rows=text_rows(),total=history_lines(0,0),first;
     if(scroll>total-rows)scroll=total-rows;
@@ -807,6 +843,7 @@ static void hover_find(void){
 static void draw(void){
     char line[64];int i,y,rows=list_rows(),right=BOX_X+BOX_W-PAD,dark=AW_UIColor(29,23,17),pick=AW_UIColor(62,53,36);
     const char *who=speaker?pr_strings+speaker->v.netname:"";
+    if(ew_on()){ew_draw();return;}   /* ENCHANT-WINDOW-73: the Enchanting window fills the screen */
     hover_find();
     AW_ListBoxSetVisible(&box,rows);
     AW_UIBox(BOX_X,BOX_Y,BOX_W,BOX_H);
@@ -1094,6 +1131,9 @@ static int sm_effect_info(int effect,aw_mgef_t *m,char *name,int capacity){
     int ok=AW_ActorMagicEffect(effect,m);
     Q_snprintf(name,capacity,"%s",ok && m->name[0]?m->name:"Effect");
     if(!ok){memset(m,0,sizeof(*m));Q_snprintf(name,capacity,"Effect %d",effect);}
+    /* EFFECT-FIXED-FLAGS-MISSING-73: the record holds only Spellmaking, Enchanting and Negative; the ranges, no magnitude,
+     * no duration, skill and attribute are the original engine's fixed flags */
+    m->flags|=AW_EffectFixedFlags(effect);
     return ok;
 }
 /* the ranges an effect allows (MGEF CastSelf 0x40, CastTouch 0x80, CastTarget 0x100); the first allowed */
@@ -1168,7 +1208,9 @@ static void sm_add(int k){
     if(!sm || k<0 || k>=sm_known_count || sm->effects>=AW_MADE_EFFECTS)return;
     x=&sm->effect[sm->effects];*x=sm_known[k];
     sm_effect_info(x->effect,&m,name,sizeof(name));
-    x->magnitude_min=x->magnitude_max=1;x->duration=(m.flags&AW_DIAL_MGEF_NO_DURATION)?0:1;x->area=0;x->range=0;
+    /* OpenMW EditEffectDialog::newEffect (spellcreationdialog.cpp 140-143): 1, 1, 1 second, no area, whatever the effect
+     * shows (EFFECT-FIXED-FLAGS-MISSING-73: with the fixed flags read, a duration of 0 would change the cost) */
+    x->magnitude_min=x->magnitude_max=1;x->duration=1;x->area=0;x->range=0;
     while(x->range<2 && !sm_range_ok(&m,x->range))x->range++;
     sm_edit=sm->effects++;
     sm_labels();mode=7;refresh();
@@ -1202,14 +1244,23 @@ static const char *en_style_word(int s){
     return s==0?T(AW_DIAL_TEXT_CAST_ONCE,"Cast Once"):s==1?T(AW_DIAL_TEXT_CAST_STRIKES,"Cast When Strikes"):
            s==2?T(AW_DIAL_TEXT_CAST_USED,"Cast When Used"):T(AW_DIAL_TEXT_CAST_CONSTANT,"Constant Effect");
 }
+/* a filled gem as the player reads it: the gem's name, its soul's creature and the soul's size, "Common Soul Gem (Scamp)
+ * 100" (ENCHANTING-61: the record ids "misc_soulgem_common (100)" were shown, seen in play 2026-12-11) */
+static int en_gem_label(int i,char *out,int size){
+    char gem[40],soul[40];int creature;aw_inventory_item_t it;
+    if(!AW_GemAt(i,gem,sizeof(gem),&creature))return 0;
+    if(!AW_SoulGemSoulName(creature,soul,sizeof(soul)))Q_snprintf(soul,sizeof(soul),"?");
+    Q_snprintf(out,size,"%.28s (%.20s) %d",AW_InventoryRead(gem,&it) && it.name[0]?it.name:gem,soul,AW_GemSoul(i));
+    return 1;
+}
 static void en_labels(void){
     aw_dial_person_t player,npc;int fight,flee,i,cost,price,chance,capacity;aw_dial_effect_t e[AW_MADE_EFFECTS];
     aw_mgef_t m;char name[32];float points;
     Q_snprintf(en_label[0],64,"%s: %s_",T(AW_DIAL_TEXT_NAME,"Name"),en->name);
     capacity=en_item>=0?AW_DialEnchantCapacity(&table,(float)en_points[en_item]):0;
     Q_snprintf(en_label[1],64,"%s: %s (%d)",T(AW_DIAL_TEXT_ITEM,"Item"),en_item>=0?en_wares[en_item].name:"-",capacity);
-    {char gem[40];int creature;
-     if(en_gem>=0 && AW_GemAt(en_gem,gem,sizeof(gem),&creature))Q_snprintf(en_label[2],64,"%s: %s (%d)",T(AW_DIAL_TEXT_SOUL,"Soul"),gem,en_soul());
+    {char gem[56];
+     if(en_gem>=0 && en_gem_label(en_gem,gem,sizeof(gem)))Q_snprintf(en_label[2],64,"%s: %s",T(AW_DIAL_TEXT_SOUL,"Soul"),gem);
      else Q_snprintf(en_label[2],64,"%s: -",T(AW_DIAL_TEXT_SOUL,"Soul"));}
     Q_snprintf(en_label[3],64,"%s",en_style_word(en->cast_type));
     for(i=0;i<en->effects;i++){
@@ -1230,15 +1281,20 @@ static void en_labels(void){
     AW_MwscriptPersons(speaker_record,speaker_reference,&player,&npc,&fight,&flee);
     points=AW_DialEnchantPoints(&table,e,en->effects,en_constant(),0);
     cost=AW_DialEnchantCastCost(&table,e,en->effects,en_constant(),AW_MwscriptPlayerSkill(9,0));
-    price=AW_DialEnchantPrice(&table,e,en->effects,en_constant(),&player,&npc,disposition);
-    chance=AW_DialEnchantChance(&table,e,en->effects,en_constant(),AW_MwscriptSpeakerStat(speaker_record,speaker_reference,AWA_SKILL+9),
-                                AW_MwscriptSpeakerStat(speaker_record,speaker_reference,AWA_ATTRIBUTE+1),npc.luck,npc.fatigue);
-    Q_snprintf(en_label[17],64,"%s (%s %d/%d, %s %d, %s %d, %d%s)",T(AW_DIAL_TEXT_BUY,"Buy"),T(AW_DIAL_TEXT_POINT_COST,"Point Cost"),
-               (int)points,capacity,T(AW_DIAL_TEXT_CAST_COST,"Cast Cost"),cost,T(AW_DIAL_TEXT_CHANCE,"Chance"),chance,price,
-               T(AW_DIAL_TEXT_GP,"gp"));
+    if(self_enchant)   /* OpenMW setPtr with a soul gem: Create, no price; the chance only with "show enchant chance" (off) */
+        Q_snprintf(en_label[17],64,"%.20s (%s %d/%d, %s %d)",AW_SoulGemWord(AW_SOULGEM_WORD_CREATE),
+                   T(AW_DIAL_TEXT_POINT_COST,"Point Cost"),(int)points,capacity,T(AW_DIAL_TEXT_CAST_COST,"Cast Cost"),cost);
+    else{
+        price=AW_DialEnchantPrice(&table,e,en->effects,en_constant(),&player,&npc,disposition);
+        chance=AW_DialEnchantChance(&table,e,en->effects,en_constant(),AW_MwscriptSpeakerStat(speaker_record,speaker_reference,AWA_SKILL+9),
+                                    AW_MwscriptSpeakerStat(speaker_record,speaker_reference,AWA_ATTRIBUTE+1),npc.luck,npc.fatigue);
+        Q_snprintf(en_label[17],64,"%s (%s %d/%d, %s %d, %s %d, %d%s)",T(AW_DIAL_TEXT_BUY,"Buy"),T(AW_DIAL_TEXT_POINT_COST,"Point Cost"),
+                   (int)points,capacity,T(AW_DIAL_TEXT_CAST_COST,"Cast Cost"),cost,T(AW_DIAL_TEXT_CHANCE,"Chance"),chance,price,
+                   T(AW_DIAL_TEXT_GP,"gp"));
+    }
     for(i=0;i<en_items;i++)Q_snprintf(en_label[20+i],64,"%s (%d)",en_wares[i].name,AW_DialEnchantCapacity(&table,(float)en_points[i]));
-    for(i=0;i<AW_GemCount() && i<64;i++){char gem[40];int creature;
-        AW_GemAt(i,gem,sizeof(gem),&creature);Q_snprintf(en_label[44+i],64,"%s (%d)",gem,AW_GemSoul(i));}
+    for(i=0;i<AW_GemCount() && i<64;i++)if(!en_gem_label(i,en_label[44+i],64))en_label[44+i][0]=0;
+    en_view();   /* ENCHANT-WINDOW-73: the window shows the same */
 }
 static void enchanting_open(void){
     if(!en && !(en=(aw_made_item_t *)AW_TryCalloc(1,sizeof(aw_made_item_t))))return;
@@ -1251,6 +1307,7 @@ static void enchanting_open(void){
     en_items=AW_MwscriptEnchantables(en_wares,en_points,en_kind,EN_ITEMS);
     if(en_item>=en_items)en_item=-1;
     if(en_gem>=AW_GemCount())en_gem=-1;
+    ew_open();   /* ENCHANT-WINDOW-73 */
     en_labels();mode=9;refresh();
 }
 static void en_change(int field,int step){
@@ -1260,6 +1317,12 @@ static void en_change(int field,int step){
     if(field==4){
         if(en_constant())return;                                   /* a constant effect is on the wearer */
         for(i=0;i<3;i++){x->range=(unsigned char)((x->range+(step>0?1:2))%3);if(sm_range_ok(&m,x->range))break;}
+        if(x->range==0)x->area=0;      /* on Self no area (OpenMW EditEffectDialog::onRangeButtonClicked) */
+    }else if(field==5){
+        /* ENCHANT-WINDOW-73: the skill (27) or the attribute (8) the effect names, one on (OpenMW picks it in its
+         * SelectSkillDialog / SelectAttributeDialog before the editor; here the editor's own row) */
+        if(m.flags&AW_EFFECT_FIXED_SKILL){v=(x->skill<0?0:x->skill)+(step>0?1:26);x->skill=(signed char)(v%27);}
+        else if(m.flags&AW_EFFECT_FIXED_ATTRIBUTE){v=(x->attribute<0?0:x->attribute)+(step>0?1:7);x->attribute=(signed char)(v%8);}
     }else{
         unsigned short *p=field==0?&x->magnitude_min:field==1?&x->magnitude_max:field==2?&x->duration:&x->area;
         if((field<2 && (m.flags&AW_DIAL_MGEF_NO_MAGNITUDE)) || (field==2 && ((m.flags&AW_DIAL_MGEF_NO_DURATION) || en_constant())))return;
@@ -1280,30 +1343,417 @@ static void en_add(int k){
     aw_spell_effect_t *x;aw_mgef_t m;char name[32];
     if(k<0 || k>=sm_known_count || en->effects>=AW_MADE_EFFECTS)return;
     x=&en->effect[en->effects];*x=sm_known[k];sm_effect_info(x->effect,&m,name,sizeof(name));
-    x->magnitude_min=x->magnitude_max=1;x->duration=(m.flags&AW_DIAL_MGEF_NO_DURATION)?0:1;x->area=0;x->range=0;
+    x->magnitude_min=x->magnitude_max=1;x->duration=1;x->area=0;x->range=0;   /* as sm_add (OpenMW newEffect 140-143) */
     while(!en_constant() && x->range<2 && !sm_range_ok(&m,x->range))x->range++;
     en_edit=en->effects++;en_labels();mode=9;refresh();
+}
+/* ENCHANT-WINDOW-73: effect K taken off, the others kept in their order (the effect editor's Delete and the Cancel of a
+ * new effect: OpenMW EffectEditorBase::onEffectRemoved) */
+static void en_remove(int k){
+    int i;
+    if(!en || k<0 || k>=en->effects)return;
+    for(i=k;i<en->effects-1;i++)en->effect[i]=en->effect[i+1];
+    en->effects--;en_edit=-1;
+}
+/* ENCHANT-WINDOW-73: a line for the player in the Enchanting window's box (a refusal, a failed enchantment), shown for a
+ * message's time (AW_MsgBoxSeconds) or until the next key; and the same line in the conversation as before */
+static void ew_status(const char *s){if(ew && s)AW_EnchWinStatus(ew,s,realtime+AW_MsgBoxSeconds(s));}
+static void en_say(const char *s){append(s,0);ew_status(s);}
+/* ENCHANTING-61: Create on the self-enchant page (OpenMW Enchanting::create with the player as the enchanter, and
+ * onBuyButtonClicked): the gem is spent whatever comes (Azura's Star stays, emptied), then the player's chance (his
+ * Enchant, Intelligence and Luck and fatigue term, AW_DialEnchantChance) against a roll 0..99. Made: the item, the
+ * Enchant skill's create use (2), "enchant success", sEnchantmentMenu12 and the page closes. Failed: "enchant fail",
+ * sNotifyMessage34, the item kept, the page stays with the next gem of that kind and soul (else none, the cast style
+ * stepped again as OpenMW does when the gem goes) */
+static void en_self_create(const aw_dial_effect_t *e){
+    aw_dial_person_t player,npc;int fight,flee,chance,roll,creature;float enchant,intelligence,luck;char gem[40];
+    AW_MwscriptPersons("",0,&player,&npc,&fight,&flee);
+    AW_SoulGemPlayerStats(&enchant,&intelligence,&luck);
+    chance=AW_DialEnchantChance(&table,e,en->effects,en_constant(),enchant,intelligence,luck,player.fatigue);
+    roll=AW_Roll(100);
+    Con_DPrintf("Enchanting: self, chance %d, roll %d: %s\n",chance,roll,AW_SoulGemSelfSucceeds(chance,roll)?"made":"failed");
+    if(AW_SoulGemSelfSucceeds(chance,roll)){
+        Q_snprintf(en->base,sizeof(en->base),"%s",en_wares[en_item].id);
+        en->charge=en->charge_max=en_constant()?0:(float)en_soul();
+        if(!AW_MwscriptEnchant(en,en_gem)){en_say("(No room for another enchanted item in this build.)");return;}
+        AW_LevelupUse(9,2,1);
+        AW_SoulGemPlay(AW_SOULGEM_SOUND_SUCCESS);
+        AW_MsgBoxShow(AW_SoulGemWord(AW_SOULGEM_WORD_DONE),NULL,0);
+        leave_after=1;return;
+    }
+    if(!AW_GemAt(en_gem,gem,sizeof(gem),&creature))return;
+    AW_SoulGemSpend(en_gem);
+    AW_SoulGemPlay(AW_SOULGEM_SOUND_FAIL);
+    append(AW_SoulGemWord(AW_SOULGEM_WORD_FAILED),0);
+    ew_status(AW_SoulGemWord(AW_SOULGEM_WORD_FAILED));   /* ENCHANT-WINDOW-73: the window covers the conversation */
+    if((en_gem=AW_SoulGemEntry(gem,creature))<0 && en_item>=0)
+        en->cast_type=(unsigned char)AW_DialNextCastStyle(en_kind[en_item],en->cast_type,0,&table);
+    en_labels();refresh();
 }
 /* Buy (OpenMW onBuyButtonClicked): an effect, a name, a soul, an item, the points within the item, the gold; at an
  * enchanter it always succeeds (OpenMW Enchanting::create: only self-enchanting rolls the chance) */
 static void en_buy(void){
     aw_dial_person_t player,npc;int fight,flee,price;aw_dial_effect_t e[AW_MADE_EFFECTS];
-    if(!en->effects){append(T(AW_DIAL_TEXT_NEED_ENCH_EFFECT,"You must add at least one effect to an enchantment"),0);return;}
-    if(!en->name[0]){append(T(AW_DIAL_TEXT_NEED_NAME,"You have to name the spell before buying it."),0);return;}
-    if(en_gem<0){append(T(AW_DIAL_TEXT_NEED_SOUL,"You must have a soul gem with a soul to make an Enchanted Item"),0);return;}
-    if(en_item<0){append(T(AW_DIAL_TEXT_NEED_ITEM,"You have to have an item to enchant."),0);return;}
+    /* the refusals go to the conversation and, while the Enchanting window covers it, to the window's box too */
+    if(!en->effects){en_say(T(AW_DIAL_TEXT_NEED_ENCH_EFFECT,"You must add at least one effect to an enchantment"));return;}
+    if(!en->name[0]){en_say(T(AW_DIAL_TEXT_NEED_NAME,"You have to name the spell before buying it."));return;}
+    if(en_gem<0){en_say(T(AW_DIAL_TEXT_NEED_SOUL,"You must have a soul gem with a soul to make an Enchanted Item"));return;}
+    if(en_item<0){en_say(T(AW_DIAL_TEXT_NEED_ITEM,"You have to have an item to enchant."));return;}
     en_effects(e);
     if((int)AW_DialEnchantPoints(&table,e,en->effects,en_constant(),0)>AW_DialEnchantCapacity(&table,(float)en_points[en_item])){
-        append(T(AW_DIAL_TEXT_TOO_MUCH,"You cannot add more enchantment to an object than it can hold."),0);return;}
+        en_say(T(AW_DIAL_TEXT_TOO_MUCH,"You cannot add more enchantment to an object than it can hold."));return;}
+    if(self_enchant){en_self_create(e);return;}
     AW_MwscriptPersons(speaker_record,speaker_reference,&player,&npc,&fight,&flee);
     price=AW_DialEnchantPrice(&table,e,en->effects,en_constant(),&player,&npc,disposition);
-    if(AW_MwscriptPlayerGold(0)<price){append(T(AW_DIAL_TEXT_NO_GOLD_SPELL,"You do not have enough gold."),0);return;}
+    if(AW_MwscriptPlayerGold(0)<price){en_say(T(AW_DIAL_TEXT_NO_GOLD_SPELL,"You do not have enough gold."));return;}
     Q_snprintf(en->base,sizeof(en->base),"%s",en_wares[en_item].id);
     en->charge=en->charge_max=en_constant()?0:(float)en_soul();
-    if(!AW_MwscriptEnchant(en,en_gem)){append("(No room for another enchanted item in this build.)",0);return;}
+    if(!AW_MwscriptEnchant(en,en_gem)){en_say("(No room for another enchanted item in this build.)");return;}
     AW_MwscriptPlayerGold(-price);
+    AW_SoulGemPlay(AW_SOULGEM_SOUND_SUCCESS);   /* "enchant success" (OpenMW onBuyButtonClicked; ENCHANTING-61) */
     append(T(AW_DIAL_TEXT_ENCHANT_DONE,"You have successfully created an enchanted item"),0);
     memset(en,0,sizeof(*en));en_item=en_gem=en_edit=-1;mode=0;refresh();
+}
+/* ---- ENCHANT-WINDOW-73: the Enchanting window over page 9 (aw_enchwin.h, docs/ENCHANTING_WINDOW.md) ----
+ * The view is filled from the page's own state (en, en_item, en_gem, en_edit) every time the page's labels are made
+ * (en_labels), and what the player does in the window is carried out by the page's own functions (en_add, en_change,
+ * en_set_style, en_buy). The pictures: the items' from the inventory window's own picture slots (aw_icons.c
+ * inventory_row_icon), the effects' small and large icons and descriptions from gfx/effects.awe (aw_fxrow.c), read once
+ * and kept while the window is open. */
+#define EW_ALLOW_ENCHANTING 0x400u      /* MGEF AllowEnchanting (components/esm3/loadmgef.hpp) */
+#define EW_ITEM_KINDS 8
+static const char *const ew_item_kind[EW_ITEM_KINDS]={"Item","Weapon","Armor","Clothing","Potion","Ingredient","Book","Misc"};
+static const signed char ew_school_skill[6]={11,13,10,12,14,15};   /* the schools' skills: Alteration .. Restoration */
+static int ew_row_ref[AW_EW_ROWS];      /* a picker row's thing: en_wares index, filled-gem entry or sm_known index */
+static int ew_new;                      /* the effect in the editor was added there (Cancel takes it off again) */
+static aw_spell_effect_t ew_saved;      /* the edited effect as it was (Cancel puts it back: OpenMW EditEffectDialog::exit) */
+struct ew_pics_s {
+    unsigned char fx[AW_FX_EFFECTS][AW_FX_HUD_ICON*AW_FX_HUD_ICON],fx_state[AW_FX_EFFECTS];   /* 1 read, 2 none */
+    short big_effect;int big_state;unsigned char big[AW_FX_LIST_ICON*AW_FX_LIST_ICON];char desc[640];
+};
+static int ew_on(void){return ew && ew_view && en && mode==9;}
+static const char *ew_skill(int i){return i>=0 && i<27?T(AW_DIAL_TEXT_SKILL0+i,skill_names[i]):"";}
+static const char *ew_school(int school){return school>=0 && school<6?ew_skill(ew_school_skill[school]):"";}
+static void ew_open(void){
+    if(!ew && !(ew=(aw_enchwin_t *)AW_TryCalloc(1,sizeof(aw_enchwin_t))))return;
+    if(!ew_view && !(ew_view=(aw_ew_view_t *)AW_TryCalloc(1,sizeof(aw_ew_view_t)))){free(ew);ew=NULL;return;}
+    /* no pictures without their memory: the window draws empty frames in their places */
+    if(!ew_pics && (ew_pics=(struct ew_pics_s *)AW_TryCalloc(1,sizeof(struct ew_pics_s)))!=NULL)ew_pics->big_effect=-1;
+    memset(ew_view,0,sizeof(*ew_view));ew_new=0;
+    AW_EnchWinOpen(ew,ew_view);
+}
+/* the small icons of EFFECTS not read yet, eight to an open of the effect file */
+static void ew_fx_want(const short *effects,int n){
+    short e[8];unsigned char ok[8],px[8][AW_FX_HUD_ICON*AW_FX_HUD_ICON];int i,j,k=0,x;
+    if(!ew_pics)return;
+    for(i=0;i<=n;i++){
+        if(i<n){
+            x=effects[i];
+            if(x<0 || x>=AW_FX_EFFECTS || ew_pics->fx_state[x])continue;
+            for(j=0;j<k && e[j]!=x;j++);
+            if(j<k)continue;
+            e[k++]=(short)x;
+        }
+        if(k==8 || (i==n && k)){
+            memset(ok,0,sizeof(ok));
+            AW_FxSmallIcons(e,k,px,ok);
+            for(j=0;j<k;j++){
+                if(ok[j])memcpy(ew_pics->fx[e[j]],px[j],sizeof(px[j]));
+                ew_pics->fx_state[e[j]]=(unsigned char)(ok[j]?1:2);
+            }
+            k=0;
+        }
+    }
+}
+/* the large icon and the description of EFFECT, read when it changes */
+static void ew_big(int effect){
+    if(ew_pics->big_effect==effect)return;
+    ew_pics->big_effect=(short)effect;ew_pics->desc[0]=0;
+    ew_pics->big_state=AW_FxEffectInfo(effect,ew_pics->big,ew_pics->desc,(int)sizeof(ew_pics->desc));
+}
+static void ew_blit(const unsigned char *px,int size,int x,int y){
+    int r;
+    if(x<0 || y<0 || x+size>(int)vid.width || y+size>(int)vid.height)return;
+    for(r=0;r<size;r++)memcpy(vid.buffer+(y+r)*vid.rowbytes+x,px+r*size,(size_t)size);
+}
+static void ew_empty(int size,int x,int y){   /* a picture that is not there: an empty framed place */
+    AW_UIFill(x,y,size,size,AW_UIColor(150,135,104));AW_UIFill(x+1,y+1,size-2,size-2,AW_UIColor(0,0,0));
+}
+static void ew_item_icon(void *ctx,int slot,const char *id,int x,int y){
+    (void)ctx;
+    if(!id || !id[0] || !aw_inventory_row_icon || !aw_inventory_row_icon(slot,id,0,x,y))ew_empty(16,x,y);
+}
+static void ew_effect_icon(void *ctx,int effect,int large,int x,int y){
+    int size=large?AW_FX_LIST_ICON:AW_FX_HUD_ICON;
+    (void)ctx;
+    if(!ew_pics || effect<0 || effect>=AW_FX_EFFECTS){ew_empty(size,x,y);return;}
+    if(large){
+        ew_big(effect);
+        if(ew_pics->big_state&1)ew_blit(ew_pics->big,size,x,y);else ew_empty(size,x,y);
+        return;
+    }
+    if(!ew_pics->fx_state[effect]){short e=(short)effect;ew_fx_want(&e,1);}
+    if(ew_pics->fx_state[effect]==1)ew_blit(ew_pics->fx[effect],size,x,y);else ew_empty(size,x,y);
+}
+static const char *ew_describe(void *ctx,int effect){
+    (void)ctx;
+    if(!ew_pics || effect<0 || effect>=AW_FX_EFFECTS)return NULL;
+    ew_big(effect);
+    return (ew_pics->big_state&2) && ew_pics->desc[0]?ew_pics->desc:NULL;
+}
+/* an effect of the item as the spell list words it (OpenMW MWSpellEffect): its record's flags with the fixed ones, the
+ * skill or attribute it names */
+static void ew_line(const aw_spell_effect_t *x,const aw_mgef_t *m,const char *name,aw_sl_effect_t *s){
+    memset(s,0,sizeof(*s));
+    s->effect=x->effect;s->range=x->range;s->area=x->area;s->duration=x->duration;
+    s->min=x->magnitude_min;s->max=x->magnitude_max;s->flags=m->flags;
+    Q_snprintf(s->name,sizeof(s->name),"%s",name);
+    if((m->flags&AW_EFFECT_FIXED_ATTRIBUTE) && x->attribute>=0)Q_snprintf(s->arg,sizeof(s->arg),"%s",AW_StatsAttributeName(x->attribute));
+    else if((m->flags&AW_EFFECT_FIXED_SKILL) && x->skill>=0)Q_snprintf(s->arg,sizeof(s->arg),"%s",ew_skill(x->skill));
+}
+static void ew_field(aw_ew_custom_t *c,int f,int value,int low,int high,const char *unit,int percent){
+    c->shown[f]=1;c->value[f]=value;c->low[f]=low;c->high[f]=high>low?high:low;
+    if(percent)Q_snprintf(c->text[f],sizeof(c->text[f]),"%d%%",value);
+    else if(unit && unit[0])Q_snprintf(c->text[f],sizeof(c->text[f]),"%d %s",value,unit);
+    else Q_snprintf(c->text[f],sizeof(c->text[f]),"%d",value);
+}
+/* the effect editor's rows (OpenMW EditEffectDialog: setMagicEffect and updateBoxes): Range always, its choices the
+ * ranges the effect allows (Self only on a constant effect); the skill or attribute it names; Magnitude unless it has
+ * none (the Max never below the Min: onMagnitudeMaxChanged); Duration unless it has none or the effect is constant;
+ * Area unless the range is Self. The limits of the original's sliders (as en_change). */
+static void ew_custom(const float *costs){
+    aw_ew_custom_t *c=&ew_view->custom;const aw_spell_effect_t *x;aw_mgef_t m;char name[32];int r,kind,constant=en_constant();
+    memset(c,0,sizeof(*c));c->effect=-1;
+    if(en_edit<0 || en_edit>=en->effects)return;
+    x=&en->effect[en_edit];sm_effect_info(x->effect,&m,name,sizeof(name));
+    c->effect=x->effect;c->editing=!ew_new;c->cost=(int)costs[en_edit];
+    Q_snprintf(c->name,sizeof(c->name),"%s",name);Q_snprintf(c->school,sizeof(c->school),"%s",ew_school(m.school));
+    c->shown[AW_EW_F_RANGE]=1;
+    for(r=0;r<3;r++)if(constant?r==0:sm_range_ok(&m,r))c->steps[AW_EW_F_RANGE]++;
+    c->value[AW_EW_F_RANGE]=x->range;Q_snprintf(c->text[AW_EW_F_RANGE],sizeof(c->text[0]),"%s",sm_range_word(x->range));
+    if(m.flags&(AW_EFFECT_FIXED_SKILL|AW_EFFECT_FIXED_ATTRIBUTE)){
+        c->arg_is_skill=(m.flags&AW_EFFECT_FIXED_SKILL)!=0;
+        c->shown[AW_EW_F_ARG]=1;c->steps[AW_EW_F_ARG]=c->arg_is_skill?27:8;
+        c->value[AW_EW_F_ARG]=c->arg_is_skill?x->skill:x->attribute;
+        Q_snprintf(c->text[AW_EW_F_ARG],sizeof(c->text[0]),"%s",c->arg_is_skill?ew_skill(x->skill):AW_StatsAttributeName(x->attribute));
+    }
+    if(!(m.flags&AW_DIAL_MGEF_NO_MAGNITUDE)){
+        const char *unit;
+        kind=AW_SpellMagnitudeKind(x->effect,m.flags);
+        unit=kind==AW_SL_MAG_POINTS?T(AW_DIAL_TEXT_POINTS,"pts"):kind==AW_SL_MAG_FEET?T(AW_DIAL_TEXT_FEET,"ft"):"";
+        ew_field(c,AW_EW_F_MIN,x->magnitude_min,1,100,unit,kind==AW_SL_MAG_PERCENT);
+        ew_field(c,AW_EW_F_MAX,x->magnitude_max,x->magnitude_min,100,unit,kind==AW_SL_MAG_PERCENT);
+    }
+    if(!(m.flags&AW_DIAL_MGEF_NO_DURATION) && !constant)
+        ew_field(c,AW_EW_F_DURATION,x->duration,1,1440,T(AW_DIAL_TEXT_SECONDS,"secs"),0);
+    if(x->range!=0)ew_field(c,AW_EW_F_AREA,x->area,0,50,T(AW_DIAL_TEXT_FEET,"ft"),0);
+}
+/* how many cast types the item takes in turn (OpenMW Enchanting::nextCastStyle from the one set) */
+static int ew_styles(void){
+    int s=en->cast_type,n=1,i;
+    if(en_item<0)return 1;
+    for(i=0;i<4;i++){s=AW_DialNextCastStyle(en_kind[en_item],s,en_soul(),&table);if(s==en->cast_type)break;n++;}
+    return n;
+}
+/* the window's words: the game's where the table or the enchant settings have them, else the window's own */
+static void ew_words(void){
+    const char **w=ew_view->word;
+    w[AW_EW_W_TITLE]=T(AW_DIAL_TEXT_ENCHANTING,NULL);w[AW_EW_W_ITEMS]=AW_SoulGemWord(AW_SOULGEM_WORD_SELECT_ITEM);
+    w[AW_EW_W_SOULS]=AW_SoulGemWord(AW_SOULGEM_WORD_WITH_SOULS);w[AW_EW_W_PICK_EFFECT]=AW_SoulGemWord(AW_SOULGEM_WORD_MAGIC_EFFECTS);
+    w[AW_EW_W_NAME]=T(AW_DIAL_TEXT_NAME,NULL);w[AW_EW_W_ITEM]=T(AW_DIAL_TEXT_ITEM,NULL);w[AW_EW_W_SOUL]=T(AW_DIAL_TEXT_SOUL,NULL);
+    w[AW_EW_W_EFFECTS]=T(AW_DIAL_TEXT_EFFECTS,NULL);w[AW_EW_W_CAST_COST]=T(AW_DIAL_TEXT_CAST_COST,NULL);
+    w[AW_EW_W_CHANCE]=T(AW_DIAL_TEXT_CHANCE,NULL);w[AW_EW_W_BUY]=T(AW_DIAL_TEXT_BUY,NULL);
+    w[AW_EW_W_CREATE]=AW_SoulGemWord(AW_SOULGEM_WORD_CREATE);w[AW_EW_W_CANCEL]=AW_SoulGemWord(AW_SOULGEM_WORD_CANCEL);
+    w[AW_EW_W_OK]=AW_SoulGemWord(AW_SOULGEM_WORD_OK);w[AW_EW_W_DELETE]=AW_SoulGemWord(AW_SOULGEM_WORD_DELETE);
+    w[AW_EW_W_RANGE]=T(AW_DIAL_TEXT_RANGE,NULL);w[AW_EW_W_DURATION]=T(AW_DIAL_TEXT_DURATION,NULL);
+    w[AW_EW_W_AREA]=T(AW_DIAL_TEXT_AREA,NULL);
+}
+static void en_view(void){
+    aw_ew_view_t *v=ew_view;aw_dial_effect_t e[AW_MADE_EFFECTS];float costs[AW_MADE_EFFECTS];aw_dial_person_t player,npc;
+    int fight,flee,i,constant,group;aw_mgef_t m;char name[32];short fx[AW_MADE_EFFECTS];
+    if(!v || !en)return;
+    constant=en_constant();
+    v->service=!self_enchant;
+    Q_snprintf(v->name,sizeof(v->name),"%s",en->name);
+    v->item_id[0]=v->item_name[0]=0;v->capacity=0;
+    if(en_item>=0 && en_item<en_items){
+        Q_snprintf(v->item_id,sizeof(v->item_id),"%s",en_wares[en_item].id);
+        Q_snprintf(v->item_name,sizeof(v->item_name),"%s",en_wares[en_item].name);
+        v->capacity=AW_DialEnchantCapacity(&table,(float)en_points[en_item]);
+    }
+    if(en_gem<0 || !AW_GemAt(en_gem,v->gem_id,sizeof(v->gem_id),&group) || !en_gem_label(en_gem,v->gem_label,sizeof(v->gem_label)))
+        v->gem_id[0]=v->gem_label[0]=0;
+    Q_snprintf(v->cast,sizeof(v->cast),"%s",en_style_word(en->cast_type));
+    v->cast_steps=ew_styles();
+    /* the figures as OpenMW EnchantingDialog::updateLabels: the points used (whole) and the capacity, the cast cost, the
+     * gem's soul (its charge); at an enchanter the price and the player's gold; the chance never (OpenMW shows it only
+     * with its "show enchant chance" setting, off by default; the original none) */
+    en_effects(e);
+    memset(costs,0,sizeof(costs));
+    AW_DialEnchantCosts(&table,e,en->effects,constant,costs);
+    v->used=(int)AW_DialEnchantPoints(&table,e,en->effects,constant,0);
+    v->cast_cost=AW_DialEnchantCastCost(&table,e,en->effects,constant,AW_MwscriptPlayerSkill(9,0));
+    v->charge=en_soul();v->chance=-1;v->price=v->gold=0;
+    if(!self_enchant){
+        AW_MwscriptPersons(speaker_record,speaker_reference,&player,&npc,&fight,&flee);
+        v->price=AW_DialEnchantPrice(&table,e,en->effects,constant,&player,&npc,disposition);
+        v->gold=AW_MwscriptPlayerGold(0);
+    }
+    /* each effect: its icon, its line, and what it adds to the points used (the whole part of the running cost at that
+     * effect, as AW_DialEnchantPoints adds them: the column sums to the Enchantment figure) */
+    v->effects=en->effects<AW_EW_MOST_EFFECTS?en->effects:AW_EW_MOST_EFFECTS;
+    for(i=0;i<v->effects;i++){
+        const aw_spell_effect_t *x=&en->effect[i];aw_ew_effect_t *o=&v->effect[i];aw_sl_effect_t s;
+        sm_effect_info(x->effect,&m,name,sizeof(name));
+        ew_line(x,&m,name,&s);
+        AW_SpellEffectText(&s,constant,o->line,(int)sizeof(o->line));
+        o->effect=x->effect;Q_snprintf(o->name,sizeof(o->name),"%s",name);
+        o->cost=(int)costs[i];fx[i]=x->effect;
+    }
+    ew_fx_want(fx,v->effects);
+    ew_custom(costs);
+    ew_words();
+    if(ew)AW_EnchWinRefresh(ew);
+}
+/* a picker's rows: the things that take an enchantment (Name, Type, Enchant Pts, Count); the filled gems, one row for
+ * each gem and soul (the inventory's stack; the copies in the name); the effects the player knows from his spells that
+ * may go on an item (OpenMW EffectEditorBase::startEditing: AllowEnchanting, each effect once; the window sorts by name) */
+static void ew_rows(int screen){
+    aw_ew_view_t *v=ew_view;int i,j,n=0;aw_mgef_t m;char name[32];short fx[AW_EW_ROWS];
+    if(!v)return;
+    if(screen==AW_EW_ITEMS){
+        for(i=0;i<en_items && n<AW_EW_ROWS;i++){
+            aw_ew_row_t *r=&v->row[n];int kind=en_wares[i].category;
+            memset(r,0,sizeof(*r));r->effect=-1;
+            Q_snprintf(r->id,sizeof(r->id),"%s",en_wares[i].id);Q_snprintf(r->name,sizeof(r->name),"%s",en_wares[i].name);
+            Q_snprintf(r->text,sizeof(r->text),"%s",kind>=0 && kind<EW_ITEM_KINDS?ew_item_kind[kind]:"");
+            Q_snprintf(r->mid,sizeof(r->mid),"%d",AW_DialEnchantCapacity(&table,(float)en_points[i]));
+            Q_snprintf(r->right,sizeof(r->right),"%d",en_wares[i].count);
+            ew_row_ref[n++]=i;
+        }
+    }else if(screen==AW_EW_SOULS){
+        char gem[40],other[40],soul[40];int creature,c2,copies;aw_inventory_item_t it;
+        for(i=0;i<AW_GemCount() && n<AW_EW_ROWS;i++){
+            aw_ew_row_t *r=&v->row[n];
+            if(!AW_GemAt(i,gem,sizeof(gem),&creature))continue;
+            for(j=0;j<i;j++)if(AW_GemAt(j,other,sizeof(other),&c2) && c2==creature && !Q_strcasecmp(other,gem))break;
+            if(j<i)continue;
+            for(copies=1,j=i+1;j<AW_GemCount();j++)if(AW_GemAt(j,other,sizeof(other),&c2) && c2==creature && !Q_strcasecmp(other,gem))copies++;
+            if(!AW_SoulGemSoulName(creature,soul,sizeof(soul)))Q_snprintf(soul,sizeof(soul),"?");
+            memset(r,0,sizeof(*r));r->effect=-1;
+            Q_snprintf(r->id,sizeof(r->id),"%s",gem);
+            if(copies>1)Q_snprintf(r->name,sizeof(r->name),"%.40s (%d)",AW_InventoryRead(gem,&it) && it.name[0]?it.name:gem,copies);
+            else Q_snprintf(r->name,sizeof(r->name),"%s",AW_InventoryRead(gem,&it) && it.name[0]?it.name:gem);
+            Q_snprintf(r->text,sizeof(r->text),"%s",soul);
+            Q_snprintf(r->right,sizeof(r->right),"%d",AW_GemSoul(i));
+            ew_row_ref[n++]=i;
+        }
+    }else if(screen==AW_EW_EFFECTS){
+        for(i=0;i<sm_known_count && n<AW_EW_ROWS;i++){
+            aw_ew_row_t *r=&v->row[n];int ok=sm_effect_info(sm_known[i].effect,&m,name,sizeof(name)),c;
+            if(ok && !(m.flags&EW_ALLOW_ENCHANTING))continue;   /* (no effect table: every known effect is offered) */
+            for(j=0;j<n && v->row[j].effect!=sm_known[i].effect;j++);
+            if(j<n)continue;
+            memset(r,0,sizeof(*r));r->effect=sm_known[i].effect;
+            Q_snprintf(r->name,sizeof(r->name),"%s",name);
+            Q_snprintf(r->text,sizeof(r->text),"%s",ew_school(m.school));
+            c=(int)(m.base_cost*100+0.5f);
+            if(c%100==0)Q_snprintf(r->right,sizeof(r->right),"%d",c/100);
+            else if(c%10==0)Q_snprintf(r->right,sizeof(r->right),"%d.%d",c/100,c%100/10);
+            else Q_snprintf(r->right,sizeof(r->right),"%d.%02d",c/100,c%100);
+            fx[n]=r->effect;ew_row_ref[n++]=i;
+        }
+        ew_fx_want(fx,n);
+    }
+    v->rows=n;
+}
+/* Magic Effects' row ROW chosen (OpenMW EffectEditorBase::onAvailableEffectClicked): eight effects at most
+ * (sNotifyMessage28), an effect that allows no range here passed over (OpenMW returns without a word), the same effect
+ * twice only when it names a skill or an attribute (sOnetypeEffectMessage); then the new effect (en_add: 1, 1, 1 second,
+ * no area, the first range it allows) in the editor, the skill or attribute it names the first until chosen there */
+static void ew_add(int pick){
+    aw_mgef_t m;char name[32];int k,i,effect;
+    if(pick<0 || pick>=ew_view->rows)return;
+    k=ew_row_ref[pick];
+    if(k<0 || k>=sm_known_count)return;
+    effect=sm_known[k].effect;
+    if(en->effects>=AW_MADE_EFFECTS){ew_status(AW_SoulGemWord(AW_SOULGEM_WORD_TOO_MANY));return;}
+    sm_effect_info(effect,&m,name,sizeof(name));
+    if(!en_constant() && !sm_range_ok(&m,0) && !sm_range_ok(&m,1) && !sm_range_ok(&m,2))return;
+    if(!(m.flags&(AW_EFFECT_FIXED_SKILL|AW_EFFECT_FIXED_ATTRIBUTE)))
+        for(i=0;i<en->effects;i++)if(en->effect[i].effect==effect){ew_status(AW_SoulGemWord(AW_SOULGEM_WORD_ONE_TYPE));return;}
+    ew_new=1;
+    en_add(k);
+    if(en_edit>=0 && en_edit<en->effects){
+        aw_spell_effect_t *x=&en->effect[en_edit];
+        if((m.flags&AW_EFFECT_FIXED_SKILL) && x->skill<0)x->skill=0;
+        if((m.flags&AW_EFFECT_FIXED_ATTRIBUTE) && x->attribute<0)x->attribute=0;
+        en_labels();
+    }
+    AW_EnchWinShow(ew,AW_EW_CUSTOM);
+}
+/* what the player did in the window, carried out by the page's own logic; the window's keys' result */
+static int ew_act(aw_ew_action_t a){
+    static const signed char field_of[AW_EW_FIELDS]={4,5,0,1,2,3};   /* AW_EW_F_* -> en_change's field */
+    int k;
+    if(a.click)AW_SoulGemPlay(AW_SOULGEM_SOUND_CLICK);   /* "Menu Click", as the game's windows */
+    switch(a.kind){
+    case AW_EW_CLOSE:
+        if(self_enchant)return 0;          /* from a filled gem: the window closes (Back on the page did the same) */
+        mode=0;refresh();return 1;         /* at an enchanter: back to the conversation */
+    case AW_EW_OPEN_ITEMS:ew_rows(AW_EW_ITEMS);AW_EnchWinShow(ew,AW_EW_ITEMS);break;
+    case AW_EW_OPEN_SOULS:ew_rows(AW_EW_SOULS);AW_EnchWinShow(ew,AW_EW_SOULS);break;
+    case AW_EW_OPEN_EFFECTS:ew_rows(AW_EW_EFFECTS);AW_EnchWinShow(ew,AW_EW_EFFECTS);break;
+    case AW_EW_PICK_ITEM:   /* as page 10: the item, its first cast type; a constant one puts every effect on Self */
+        if(a.index<0 || a.index>=ew_view->rows)break;
+        en_item=ew_row_ref[a.index];
+        en->cast_type=(unsigned char)AW_DialNextCastStyle(en_kind[en_item],3,en_soul(),&table);
+        if(en_constant())for(k=0;k<en->effects;k++)en->effect[k].range=0;   /* OpenMW setConstantEffect */
+        en_labels();AW_EnchWinShow(ew,AW_EW_MAIN);break;
+    case AW_EW_PICK_SOUL:
+        if(a.index<0 || a.index>=ew_view->rows)break;
+        en_gem=ew_row_ref[a.index];en_labels();AW_EnchWinShow(ew,AW_EW_MAIN);break;
+    case AW_EW_ADD_EFFECT:ew_add(a.index);break;
+    case AW_EW_EDIT:
+        if(a.index<0 || a.index>=en->effects)break;
+        en_edit=a.index;ew_saved=en->effect[en_edit];ew_new=0;en_labels();AW_EnchWinShow(ew,AW_EW_CUSTOM);break;
+    case AW_EW_SET:{
+        aw_spell_effect_t *x;int now;
+        if(en_edit<0 || en_edit>=en->effects || a.field<AW_EW_F_MIN || a.field>=AW_EW_FIELDS)break;
+        x=&en->effect[en_edit];
+        now=a.field==AW_EW_F_MIN?x->magnitude_min:a.field==AW_EW_F_MAX?x->magnitude_max:
+            a.field==AW_EW_F_DURATION?x->duration:x->area;
+        if(a.value!=now)en_change(field_of[a.field],a.value-now);
+        break;}
+    case AW_EW_STEP:
+        if(a.field==AW_EW_F_RANGE || a.field==AW_EW_F_ARG)en_change(field_of[a.field],a.value);
+        break;
+    case AW_EW_OK:en_labels();AW_EnchWinShow(ew,AW_EW_MAIN);ew_new=0;break;
+    case AW_EW_CANCEL:      /* OpenMW EditEffectDialog::exit: a new effect goes again, an edited one is put back */
+        if(en_edit>=0 && en_edit<en->effects){if(ew_new)en_remove(en_edit);else en->effect[en_edit]=ew_saved;}
+        en_labels();AW_EnchWinShow(ew,AW_EW_MAIN);ew_new=0;break;
+    case AW_EW_DELETE:
+        if(en_edit>=0 && en_edit<en->effects)en_remove(en_edit);
+        en_labels();AW_EnchWinShow(ew,AW_EW_MAIN);ew_new=0;break;
+    case AW_EW_STYLE:en_set_style();break;
+    case AW_EW_CREATE:en_buy();break;
+    case AW_EW_NAME:{   /* typing names the enchanted item (as on the page) */
+        size_t n=strlen(en->name);
+        if(a.value<0){if(n)en->name[n-1]=0;}
+        else if(n<sizeof(en->name)-1 && a.value>=32 && a.value<127){en->name[n]=(char)a.value;en->name[n+1]=0;}
+        en_labels();break;}
+    }
+    return !fight_started && !travel_after && !leave_after && !share_after;
+}
+static int ew_key(int k,int mouse_x,int mouse_y){return ew_act(AW_EnchWinKey(ew,k,mouse_x,mouse_y));}
+static void ew_dragged(int mouse_x,int mouse_y){ew_act(AW_EnchWinDrag(ew,mouse_x,mouse_y));}
+static void ew_draw(void){
+    aw_ew_draw_t d;int x=-1,y=-1;
+    memset(&d,0,sizeof(d));
+    d.title=aw_title_bar;d.item_icon=ew_item_icon;d.effect_icon=ew_effect_icon;d.describe=ew_describe;
+    if(AW_WorldUIActive())AW_WorldUIPointer(&x,&y);
+    AW_EnchWinPointer(ew,x,y);
+    AW_EnchWinDraw(ew,&d,realtime);
 }
 /* Spells (OpenMW SpellBuyingWindow): the speaker's plain spells the player does not know, by name, each at
  * max(1, cost x fSpellValueMult) through the barter offer; what the player cannot pay is greyed out */
@@ -1368,6 +1818,7 @@ static void pick_choice(int k){
 static void ask(int r){
     if(r<0 || r>=listed || choice_count || list[r]==CODE_SEPARATOR)return;
     if(list[r]==CODE_PERSUASION){mode=1;refresh();return;}
+    if(list[r]==CODE_BACK && self_enchant && mode==9){leave_after=1;return;}   /* the self-enchant page: Back closes it */
     if(list[r]==CODE_BACK){mode=mode==8?7:mode>=10 && mode<=12?9:0;refresh();return;}
     if(list[r]==CODE_EN_ITEM){mode=10;refresh();return;}
     if(list[r]==CODE_EN_GEM){mode=11;refresh();return;}
@@ -1460,6 +1911,7 @@ static void step_over(int dir){
 }
 static int key(int k,int mouse_x,int mouse_y){
     int r=AW_LB_NONE;
+    if(ew_on())return ew_key(k,mouse_x,mouse_y);   /* ENCHANT-WINDOW-73: the Enchanting window takes every key */
     if(choice_count){int c=choice_key(k,mouse_x,mouse_y);if(c>=0)return c?!fight_started && !travel_after && !leave_after && !share_after:0;}
     if(k==K_ESCAPE)return 0;         /* aw_worldui.c gives the window Esc while a Choice is open; after it, Esc closes */
     switch(k){
@@ -1631,6 +2083,42 @@ int AW_DialWindowOpen(edict_t *e,const char *greeting,int again){
         Con_Printf("Dialogue: window open in %d ms, %lu script-file string reads; phases ms/reads:%s\n",
                    (int)((Sys_FloatTime()-t0)*1000),AW_MwscriptStringReads()-r0,line);
     }
+    return 1;
+}
+/* ENCHANTING-61: self-enchanting (OpenMW EnchantingDialog::setSoulGem: the player the enchanter, Create in place of
+ * Buy, no price): the window with the enchant page only, no speaker and no conversation; the table's settings and the
+ * game's words as at an enchanter; Back, Goodbye and Escape close it; a made item closes it too */
+int AW_DialEnchantSelfOpen(int gem){
+    keydest_t was=key_dest;
+    if(active)return 0;
+    if(!load()){Con_Printf("Enchanting: the dialogue table is not loaded.\n");return 0;}
+    if(COM_FOpenFile((char *)path,&file)<0 || !file){file=NULL;Con_Printf("Enchanting: %s does not open.\n",path);return 0;}
+    file_start=ftell(file);
+    if(!read_cache)read_cache=(aw_dial_cache_t *)AW_TryMalloc(sizeof(aw_dial_cache_t));
+    if(read_cache)AW_DialCacheInit(read_cache,read_disk,NULL,file_size);
+    if((ui_texts=(char *)AW_TryMalloc((size_t)AW_DIAL_UI_TEXT*AW_DIAL_TEXTS))!=NULL &&
+       !AW_DialUiTexts(&table,read_file,NULL,ui_texts)){free(ui_texts);ui_texts=NULL;}
+    if(!(history=(char *)AW_TryMalloc(HISTORY)) || !(paras=(para_t *)AW_TryMalloc(sizeof(para_t)*PARAS))){
+        Con_Printf("Enchanting: not enough memory.\n");release();return 0;
+    }
+    memset(&conv,0,sizeof(conv));speaker=NULL;person=0;speaker_record[0]=0;speaker_reference=0;disposition=0;
+    original_base=current_base=0;permanent_change=0;fight_started=travel_after=leave_after=share_after=0;
+    choice_count=0;choice_topic=-1;goodbye_only=0;train_count=sale_count=0;services=0;
+    history_len=0;nparas=0;nhits=0;focus=-1;scroll=0;pane=PANE_LIST;
+    self_enchant=1;
+    memset(&box,0,sizeof(box));
+    enchanting_open();
+    if(!en || !en_label){release();return 0;}
+    en_gem=gem>=0 && gem<AW_GemCount()?gem:-1;
+    en_labels();refresh();
+    if(key_dest==key_console)key_dest=key_game;
+    active=1;bar_drag=-1;
+    if(!AW_WorldUIOpenDialoguePanel(draw,key,closed)){
+        Con_Printf("Enchanting: the window cannot open now (another window, the console or a scene holds the screen).\n");
+        key_dest=was;release();return 0;
+    }
+    aw_worldui_panel_drag=bar_dragged;aw_worldui_panel_holds_escape=ew_on();   /* the window's Esc (ENCHANT-WINDOW-73) */
+    Con_DPrintf("Enchanting: self, gem entry %d, %d enchantable things\n",en_gem,en_items);
     return 1;
 }
 int AW_DialWindowActive(void){return active;}
@@ -1910,6 +2398,16 @@ static void hover_report(void){
 static void rows_command(void){
     int i,idx,listrow,n=list_rows();
     if(!active){Con_Printf("Dial rows: no conversation open\n");return;}
+    if(ew_on()){   /* ENCHANT-WINDOW-73: the Enchanting window's screen and its targets (the rectangles its clicks test) */
+        aw_ew_target_t *t=(aw_ew_target_t *)AW_TryMalloc(sizeof(aw_ew_target_t)*48);
+        int count=t?AW_EnchWinTargets(ew,t,48):0;
+        Con_Printf("Dial window: %s, %d targets\n",AW_EnchWinName(ew),count);
+        for(i=0;i<count;i++)
+            Con_Printf("Dial target %s: %d %d %d %d%s%s%s%s%s \"%s\"\n",t[i].id,t[i].rect[0],t[i].rect[1],t[i].rect[2],
+                       t[i].rect[3],t[i].on?"":" off",t[i].hover?" hover":"",t[i].sel?" sel":"",t[i].key[0]?" key ":"",
+                       t[i].key,t[i].label);
+        free(t);return;
+    }
     Con_Printf("Dial rows: generation %lu, %d shown, top %d, selection %d\n",layout_gen,box.shown_count,box.top,AW_ListBoxSelected(&box));
     for(i=0;i<n;i++){
         idx=box.top+i;if(idx>=box.shown_count)break;
@@ -1927,6 +2425,10 @@ void IN_AWMouseEvent(int dx,int dy);
 void AW_InventoryHoverReport(void);   /* aw_worldui.c, DBG-WINDOW-TARGETS-73: the inventory row under the pointer */
 static void pointer_report(void){
     int x=-1,y=-1;
+    /* DBG-SCREEN-REPORT-73: a message box takes the pointer first (in_amiga.c IN_AWMouseEvent): its own pointer */
+    if(AW_MsgBoxActive()){
+        AW_MsgBoxPointer(&x,&y);Con_Printf("Pointer at %d %d (window messagebox, key_dest %d)\n",x,y,(int)key_dest);return;
+    }
     if(AW_WorldUIActive())AW_WorldUIPointer(&x,&y);
     Con_Printf("Pointer at %d %d (window %s, key_dest %d)\n",x,y,AW_WorldUIActive()?"open":"none",(int)key_dest);
     if(active)hover_report();
@@ -1940,8 +2442,11 @@ static void pointer_command(void){
         Con_Printf("Pointer injected move %d %d\n",dx,dy);IN_AWMouseEvent(dx,dy);pointer_report();return;
     }
     if(!Q_strcasecmp(w,"to") && Cmd_Argc()>3){   /* the delta from where the window's pointer is now */
-        if(!AW_WorldUIActive()){Con_Printf("Pointer: no window open\n");return;}
-        AW_WorldUIPointer(&x,&y);dx=Q_atoi(Cmd_Argv(2))-x;dy=Q_atoi(Cmd_Argv(3))-y;
+        /* DBG-SCREEN-REPORT-73: over a message box (over play or a window), from the box's own pointer */
+        if(AW_MsgBoxActive())AW_MsgBoxPointer(&x,&y);
+        else if(!AW_WorldUIActive()){Con_Printf("Pointer: no window open\n");return;}
+        else AW_WorldUIPointer(&x,&y);
+        dx=Q_atoi(Cmd_Argv(2))-x;dy=Q_atoi(Cmd_Argv(3))-y;
         Con_Printf("Pointer injected move %d %d\n",dx,dy);IN_AWMouseEvent(dx,dy);pointer_report();return;
     }
     if(!Q_strcasecmp(w,"down")){Con_Printf("Pointer injected press\n");Key_Event(K_MOUSE1,true);return;}
@@ -1982,4 +2487,78 @@ float AW_DialwinMadeItemCost(const aw_spell_effect_t *e,int count,int constant){
         d[i].magnitude_max=e[i].magnitude_max;d[i].duration=e[i].duration;d[i].area=e[i].area;d[i].range=e[i].range;
     }
     return (float)(int)AW_DialEnchantPoints(&table,d,count,constant,0);
+}
+/* DBG-SCREEN-REPORT-73 (aw_screen.h, docs/DEBUG_SCREEN_REPORT.md): the conversation in the screen report, read after the
+ * frame drew it. The window and the texts in the console's letters as draw() draws them (the disposition, the
+ * conversation's lines from history_lines itself, the Find line, the rows, Goodbye; the title and the hint box come from
+ * what the frame drew); the targets with the rectangles a click takes: each topic row (rows_command's band, hover_find's
+ * test), each run of a link and each line of a Choice (hits[], the array a click reads), Goodbye (on_goodbye) and the two
+ * scroll bars (bar_at). Nothing in the game changes. */
+void AW_DialScreen(const aw_screen_sink_t *k){
+    static const int frame[4]={BOX_X,BOX_Y,BOX_W,BOX_H};
+    int i,r[4],rows=list_rows(),right=BOX_X+BOX_W-PAD,px=-1,py=-1,total,first,which;
+    char line[64],name[64];const char *who,*g;
+    if(!active || !AW_WorldUIActive())return;
+    who=speaker?pr_strings+speaker->v.netname:"";
+    if(k->window(k->report,"dialogue",who,1,frame)<0)return;
+    report_sink=k;
+    hover_find();
+    AW_WorldUIPointer(&px,&py);
+    k->pointer(k->report,"dialogue",px,py,keydown[K_MOUSE1]!=0);
+    if(person){
+        Q_snprintf(line,sizeof(line),"%d/100",disposition);
+        report_text("value",list_x()+(LIST_W-(int)strlen(line)*char_w())/2,bar_y(),line,right);
+    }
+    total=history_lines(0,0);first=total-text_rows()-scroll;   /* draw_history's first line (its scroll is clamped) */
+    history_lines(2,first<0?0:first);
+    Q_snprintf(line,sizeof(line),"Find: %s_",box.search);
+    report_text("label",list_x()+2,body_y(),line,right);
+    for(i=0;i<rows && box.top+i<box.shown_count;i++){
+        int lr=box.shown?box.shown[box.top+i]:box.top+i,topic;const char *l;
+        if(lr<listed && list[lr]==CODE_SEPARATOR)continue;
+        l=label(NULL,lr);topic=mode==0 && lr<listed && list[lr]>=0;
+        report_text("label",list_x()+2,list_y()+i*row_h(),l,right);
+        r[0]=list_x();r[1]=list_y()-1+i*row_h();r[2]=LIST_W;r[3]=row_h();
+        k->target(k->report,"dialogue",topic?"topic":mode==0?"service":"row",topic?"topic":mode==0?"service":"row",l,r,l,
+                  topic?l:NULL,!greyed(lr),hover_kind==HOVER_LIST && hover_index==box.top+i,
+                  box.top+i==box.selection && pane==PANE_LIST,NULL);
+    }
+    if(!box.shown_count)report_text("label",list_x()+2,list_y(),"(no topics)",right);
+    g=T(AW_DIAL_TEXT_GOODBYE,"Goodbye");
+    {int glyphs=(int)strlen(g);if(glyphs>LIST_W/char_w())glyphs=LIST_W/char_w();
+     report_text("label",list_x()+(LIST_W-glyphs*char_w())/2,button_y(),g,right);}
+    r[0]=list_x();r[1]=button_y()-1;r[2]=LIST_W;r[3]=row_h();
+    k->target(k->report,"dialogue","button","button","goodbye",r,g,NULL,!choice_count,on_goodbye(px,py),0,"Esc");
+    for(i=0;i<nhits;i++){
+        const hit_t *h=&hits[i];
+        r[0]=h->x;r[1]=h->y-1;r[2]=h->w;r[3]=row_h();
+        if(h->para==AW_DIAL_HIT_CHOICE){
+            Q_snprintf(line,sizeof(line),"%d",h->span+1);
+            k->target(k->report,"dialogue","choice","choice",line,r,h->span>=0 && h->span<CHOICES?choice_text[h->span]:"",
+                      NULL,1,hover_kind==HOVER_CHOICE && hover_index==h->span,choice_focus==h->span,NULL);
+        }else{
+            if(!AW_DialWindowTopicName(h->topic,name,sizeof(name)))name[0]=0;
+            k->target(k->report,"dialogue","link","link",name,r,name,name,!goodbye_only && link_on(h->topic),
+                      hover_kind==HOVER_LINK && hover_para==h->para && hover_span==h->span,focus==i && pane==PANE_TEXT,NULL);
+        }
+    }
+    for(which=BAR_TEXT;which<=BAR_LIST;which++){
+        int visible,pos,len;
+        bar_lines(which,&total,&visible,&first);
+        r[0]=bar_x(which)-1;r[1]=sbar_y(which);r[2]=AW_DIAL_BAR_W+2;r[3]=bar_h(which);
+        k->target(k->report,"dialogue","bar","bar",which==BAR_TEXT?"text":"list",r,"",NULL,
+                  AW_DialBar(total,visible,first,bar_h(which)-2*AW_DIAL_BAR_ARROW,&pos,&len),bar_at(px,py)==which,0,NULL);
+    }
+    report_sink=NULL;
+}
+/* its change mark for the push: what moves the window's texts or targets (never the pointer or the selection) */
+unsigned long AW_DialScreenMark(void){
+    unsigned long m=2166136261UL;const char *s;
+    if(!active)return 0;
+    m=(m^layout_gen)*16777619UL;m=(m^(unsigned long)history_len)*16777619UL;m=(m^(unsigned long)nparas)*16777619UL;
+    m=(m^(unsigned long)scroll)*16777619UL;m=(m^(unsigned long)choice_count)*16777619UL;m=(m^(unsigned long)box.top)*16777619UL;
+    m=(m^(unsigned long)mode)*16777619UL;m=(m^(unsigned long)disposition)*16777619UL;m=(m^(unsigned long)nhits)*16777619UL;
+    m=(m^(unsigned long)(hint_until>realtime))*16777619UL;m=(m^(unsigned long)goodbye_only)*16777619UL;
+    for(s=box.search;*s;s++)m=(m^(unsigned char)*s)*16777619UL;
+    return m|1UL;
 }

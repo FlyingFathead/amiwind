@@ -74,6 +74,59 @@ static void debug_all(void) {
     if(debug_toggle(&overlays,"amiwind_show_debug"))
         Cvar_SetValue(coords.name,overlays.value!=0);
 }
+/* DEBUG-TEXT-STREAM-SWITCH-73: dbg all and dbg status. dbg all off turns every debug display off at once: the console
+ * stream (console.c), the debug HUD (aw_inspect.c), the overlays and coordinates, the FPS counter, the RAM icon and the
+ * reports the engine pushes by itself (the settings below; the commands below where the build has them). The console
+ * stream goes to off (level 1), or stays silent when it is (never louder). dbg all on is dbg overlay on (the overlays
+ * and coordinates) with the console stream back on; the debug HUD and the pushed reports have their own commands.
+ * Bare: the other way, by the overlays. The map compass (aw_compass) is a player's setting and stays as it is. */
+int Con_StreamLevel(void);   /* console.c: 2 on, 1 off, 0 silent */
+void Con_StreamSet(int level);
+static const char *const stream_names[3]={"silent","off","on"};
+void AW_InspectOff(void);
+extern int con_asked_reply;
+static const char *const pushed[][2]={{"aw_rcount","rcount"},{"aw_fpucount","fpucount"},{"aw_input_trace","input trace"},
+    {"aw_loadtrace","loadtrace"},{"aw_combat_readout","combat readout"}};
+static const char *const pushed_off[][2]={{"aw_npclod","aw_npclod show off\n"},{"aw_events","aw_events off\n"}};
+static int switch_word(const char *s) {
+    return !Q_strcasecmp((char *)s,"on") || !Q_strcasecmp((char *)s,"true") || !strcmp(s,"1")?1:
+           !Q_strcasecmp((char *)s,"off") || !Q_strcasecmp((char *)s,"false") || !strcmp(s,"0")?0:-1;
+}
+static void debug_displays(void) {
+    int on=Cmd_Argc()==1?overlays.value==0:switch_word(Cmd_Argv(1)),i;
+    if(Cmd_Argc()>2 || on<0){Con_Printf("Usage: dbg all on/off\n");return;}
+    if(on){
+        Cvar_SetValue(overlays.name,1);Cvar_SetValue(coords.name,1);Con_StreamSet(2);vid.recalc_refdef=true;
+        Con_Printf("dbg all on: the overlays, coordinates and console stream on (dbg hud and the pushed reports by their own commands)\n");
+        return;
+    }
+    /* said first: with the console stream off the reply would not print */
+    Con_Printf("dbg all off: the console stream, debug HUD, overlays, coordinates, FPS counter, RAM icon and pushed reports off\n");
+    AW_InspectOff();
+    Cvar_SetValue(overlays.name,0);Cvar_SetValue(coords.name,0);Cvar_SetValue(fps.name,0);Cvar_SetValue(scr_showram.name,0);
+    for(i=0;i<(int)(sizeof(pushed)/sizeof(pushed[0]));i++)if(Cvar_FindVar((char *)pushed[i][0]))Cvar_SetValue((char *)pushed[i][0],0);
+    for(i=0;i<(int)(sizeof(pushed_off)/sizeof(pushed_off[0]));i++)
+        if(Cmd_Exists((char *)pushed_off[i][0]))Cbuf_InsertText((char *)pushed_off[i][1]);
+    if(Con_StreamLevel()>1)Con_StreamSet(1);
+    vid.recalc_refdef=true;scr_copyeverything=1;
+}
+/* dbg status: what of the debug displays is on, one short block (an asked reply: printed with the console stream off;
+ * silent, to the asker's result file and the remote log only) */
+static void debug_status(void) {
+    char pushes[96];int i;cvar_t *v;
+    pushes[0]=0;
+    for(i=0;i<(int)(sizeof(pushed)/sizeof(pushed[0]));i++)if((v=Cvar_FindVar((char *)pushed[i][0]))!=NULL && v->value){
+        if(pushes[0])strcat(pushes,", ");
+        strcat(pushes,pushed[i][1]);
+    }
+    con_asked_reply++;
+    Con_Printf("Debug displays (dbg all on/off):\n text: console stream %s (dbg consolestream)\n HUD: debug HUD %s (dbg hud)\n",
+               stream_names[Con_StreamLevel()<0?0:Con_StreamLevel()>2?2:Con_StreamLevel()],AW_InspectEnabled()?"on":"off");
+    Con_Printf(" overlays: %s, coordinates %s, FPS counter %s, RAM icon %s\n pushes: %s\n",overlays.value?"on":"off",
+               coords.value?"on":"off",fps.value?"on":fps_hud.value?"with the overlays":"off",scr_showram.value?"on":"off",
+               pushes[0]?pushes:"none");
+    con_asked_reply--;
+}
 static void debug_compass(void) {
     if(debug_toggle(&show_compass,"dbg compass"))scr_copyeverything=1;
 }
@@ -237,6 +290,7 @@ void Sbar_Init(void) {
     Cmd_AddCommand("amiwind_debug_sealevel",debug_sea);
     Cmd_AddCommand("amiwind_debug_fps",debug_fps);Cmd_AddCommand("amiwind_debug_showfps",debug_showfps);
     Cmd_AddCommand("aw_cell",debug_cell);
+    Cmd_AddCommand("aw_debug_displays",debug_displays);Cmd_AddCommand("aw_debug_status",debug_status);   /* dbg all, dbg status */
     aw_ui_hud_lift=AW_InspectHudLift;
 }
 void Sbar_Changed(void) {}

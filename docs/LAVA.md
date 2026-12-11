@@ -1,6 +1,6 @@
 # Lava
 
-_Last updated with AmiWind v0.0.72-dev2 (4 December 2026)._
+_Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -191,6 +191,11 @@ placement, so the pools still hurt the player alone, by the volume.
 In god mode (`dbg god`) neither hurts: until v0.0.62 the lava volume's damage skipped the god mode check and a
 player could die in a lava pool with god mode on. From v0.0.63 every world damage goes through one check that god
 mode holds back (GODMODE-LAVA-DEATH-62, [PLAYER_MOVEMENT.md "Breath and drowning"](PLAYER_MOVEMENT.md#breath-and-drowning)).
+
+From v0.0.73 the hurt is heard as in the original: while the player loses health to the lava volume or to a script's
+HurtStandingActor, the game's "Health Damage" sound plays, and again each time it has ended (never two at once). In
+god mode, where nothing is taken, it is silent. A script that hurts people or creatures standing on its object, and
+a script's HurtCollidingActor, do not play it yet (LAVA-HURT-SOUND-SILENT-73).
 
 The blood red is darker and more saturated than the damage flash (190, 20, 20) and far from the planned blight
 weather tint (a dusty brown red at low strength, [ROADMAP.md](ROADMAP.md#weather-ash-storms-and-blight-winds)), so

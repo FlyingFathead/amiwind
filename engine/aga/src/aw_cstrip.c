@@ -329,7 +329,7 @@ static int share_move(const char *id,int count,int put,const char **why){
     return aw_cstrip_share.move?aw_cstrip_share.move(strip->reference,id,count,put,why):0;
 }
 /* the closing question (companionwindow.cpp 193-216) through the box pipeline: the game's text and buttons, the frame
- * of aw_msgbox_rules.c AW_MsgBoxLayout for the text's lines, the buttons sized to their labels. Read when it opens. */
+ * of aw_msgbox_rules.c AW_MsgBoxPlan for the text's lines, the buttons sized to their labels. Read when it opens. */
 static void ask_open(void){
     static const char *const keys[3]={"sCompanionWarningMessage","sCompanionWarningButtonOne","sCompanionWarningButtonTwo"};
     static const char *const words[3]={"Your mercenary is poorer now than when he contracted with you. Your mercenary will "
@@ -345,19 +345,27 @@ static void ask_open(void){
     strip->ask->selection=1;                   /* the keys start on going back (no quitting by a stray Enter) */
     Con_DPrintf("Companion Share: closing with the profit at %d asks first\n",strip->profit);
 }
-static int ask_frame(int frame[4],int *shown){
-    char line[160];const char *rest;int lh,n=0,w=vid.width-16<300?(int)vid.width-16:300;
+/* SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72: the question's layout as a game box's (aw_msgbox.c box_frame): aw_msgbox_rules.c
+ * AW_MsgBoxPlan from the text as it is drawn and the labels in the UI font (its two long labels stand one under the
+ * other; before, each was held to half the row and drawn over the frames) */
+static int ask_frame(aw_msgbox_plan_t *p,int *shown){
+    char line[160];const char *rest,*labels[AW_MSGBOX_BUTTONS];int lh,n=0,i,lw,widest=0,w=vid.width-16<300?(int)vid.width-16:300;
     lh=AW_UIHeight();if(lh<8)lh=8;
-    for(rest=strip->ask->text;rest && *rest && n<AW_MSGBOX_LINES;n++)rest=AW_UILine(rest,w-12-16,line,sizeof(line));
-    n=AW_MsgBoxLinesShown(n,1,(int)vid.height,lh);
-    AW_MsgBoxLayout(strip->ask->count,vid.width,vid.height,n*lh,frame);
-    if(shown)*shown=n;
-    return n*lh;
+    for(rest=strip->ask->text;rest && *rest && n<AW_MSGBOX_LINES;n++){
+        rest=AW_UILine(rest,w-12-16,line,sizeof(line));
+        if((lw=AW_UIWidth(line))>widest)widest=lw;
+    }
+    for(i=0;i<strip->ask->count && i<AW_MSGBOX_BUTTONS;i++)labels[i]=strip->ask->button[i];
+    AW_MsgBoxPlan(p,strip->ask->count,labels,AW_UIWidth,lh,widest,n,vid.width,vid.height);
+    /* UI-TEXT-FIT-ALL-BOXES-73 (3): as aw_msgbox.c box_frame, the text in the console font when its lines do not fit */
+    if(p->lines<n){int small_widest,small_lines_n=AW_MsgBoxSmallText(strip->ask->text,w-12-16,&small_widest);
+        AW_MsgBoxPlanSmallText(p,strip->ask->count,labels,AW_UIWidth,lh,small_widest,small_lines_n,vid.width,vid.height);}
+    if(shown)*shown=p->lines;
+    return p->lines*p->line_h;
 }
-static void ask_widths(int *w){int i;for(i=0;i<strip->ask->count && i<AW_MSGBOX_BUTTONS;i++)w[i]=AW_UIWidth(strip->ask->button[i]);}
 /* a key while the question is up: button one closes the share, two (and Escape) goes back to it */
 static int ask_key(int key){
-    int k=0,f[4],w[AW_MSGBOX_BUTTONS],chosen;
+    int k=0,chosen;aw_msgbox_plan_t plan;
     if(key==K_ESCAPE){free(strip->ask);strip->ask=NULL;return 1;}
     if(key==K_LEFTARROW || key==K_UPARROW || key=='a' || key=='A' || key=='w' || key=='W')k=AW_MSGKEY_PREVIOUS;
     else if(key==K_RIGHTARROW || key==K_DOWNARROW || key==K_TAB || key=='d' || key=='D' || key=='s' || key=='S')
@@ -365,8 +373,8 @@ static int ask_key(int key){
     else if(key==K_ENTER || key==K_SPACE || key=='e' || key=='E')k=AW_MSGKEY_CHOOSE;
     else if(key=='1' || key=='2')k=AW_MSGKEY_DIGIT+(key-'0');
     else if(key==K_MOUSE1){
-        int i;ask_frame(f,NULL);ask_widths(w);
-        if((i=AW_MsgBoxButtonAtSized(strip->ask->count,f,w,mouse_x,mouse_y))<0)return 1;
+        int i;ask_frame(&plan,NULL);
+        if((i=AW_MsgBoxPlanButtonAt(&plan,mouse_x,mouse_y))<0)return 1;
         strip->ask->selection=i;k=AW_MSGKEY_CHOOSE;
     }
     if(!k || (chosen=AW_MsgBoxKey(strip->ask,k))<0)return 1;
@@ -376,16 +384,22 @@ static int ask_key(int key){
     return 1;
 }
 static void ask_draw(void){
-    int i,f[4],r[4],lines,shown,gold=AW_UIColor(223,199,144),grey=AW_UIColor(150,130,100),w[AW_MSGBOX_BUTTONS];
-    lines=ask_frame(f,&shown);
+    int i,*f,h,lines,shown,gold=AW_UIColor(223,199,144),grey=AW_UIColor(150,130,100),colour;aw_msgbox_plan_t plan;
+    char line[AW_MSGBOX_LABEL];
+    lines=ask_frame(&plan,&shown);f=plan.frame;
     AW_UIBox(f[0],f[1],f[2],f[3]);
-    AW_UICenteredLinesUpTo(f[0]+6,f[1]+4,f[2]-12,lines+8,strip->ask->text,shown);
-    ask_widths(w);
-    for(i=0;i<strip->ask->count;i++){
-        AW_MsgBoxButtonRectSized(strip->ask->count,i,f,w,r);
+    if(plan.text_small)AW_MsgBoxSmallTextDraw(f,strip->ask->text,(vid.width-16<300?(int)vid.width-16:300)-12-16,shown,gold);
+    else AW_UICenteredLinesUpTo(f[0]+6,f[1]+4,f[2]-12,lines+8,strip->ask->text,shown);
+    for(i=0;i<strip->ask->count;i++){   /* as aw_msgbox.c button_draw */
+        const int *r=plan.rect[i];
+        colour=i==strip->ask->selection?gold:grey;
         AW_UIBox(r[0],r[1],r[2],r[3]);
-        if(i==strip->ask->selection)AW_UIFill(r[0]+3,r[1]+3,r[2]-6,16,AW_UIColor(70,52,30));
-        AW_UITextBox(r[0],r[1],r[2],r[3],strip->ask->button[i],i==strip->ask->selection?gold:grey);
+        if(i==strip->ask->selection)AW_UIFill(r[0]+3,r[1]+3,r[2]-6,r[3]-6,AW_UIColor(70,52,30));
+        if(plan.small[i]){AW_MsgBoxSmallLabelDraw(r,strip->ask->button[i],colour);continue;}
+        if(!plan.split[i]){AW_UITextBox(r[0],r[1],r[2],r[3],strip->ask->button[i],colour);continue;}
+        h=(r[3]-8)/2;
+        AW_UITextBox(r[0],r[1]+4,r[2],h,AW_MsgBoxPlanLabelLine(&plan,i,strip->ask->button[i],0,line,sizeof(line)),colour);
+        AW_UITextBox(r[0],r[1]+4+h,r[2],h,AW_MsgBoxPlanLabelLine(&plan,i,strip->ask->button[i],1,line,sizeof(line)),colour);
     }
 }
 const char *AW_InventoryBoundLine(const char *id);   /* aw_inventory.c: a bound item's refusal line, NULL else */
@@ -447,9 +461,9 @@ int AW_CStripMouse(int dx,int dy){
     if(mouse_y<0)mouse_y=0;
     if(mouse_y>(int)vid.height-1)mouse_y=(int)vid.height-1;
     if(strip->ask && (dx || dy)){   /* the pointer over a button of the closing question chooses it (as a game box) */
-        int f[4],w[AW_MSGBOX_BUTTONS],i;
-        ask_frame(f,NULL);ask_widths(w);
-        if((i=AW_MsgBoxButtonAtSized(strip->ask->count,f,w,mouse_x,mouse_y))>=0)strip->ask->selection=i;
+        aw_msgbox_plan_t plan;int i;
+        ask_frame(&plan,NULL);
+        if((i=AW_MsgBoxPlanButtonAt(&plan,mouse_x,mouse_y))>=0)strip->ask->selection=i;
     }
     return 1;
 }

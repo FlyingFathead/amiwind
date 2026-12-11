@@ -65,7 +65,7 @@ def prepare_paper_font(data_files, scene, bitmap_paper_ink="filled"):
     ttf_error = None
     if magic["ttf_path"] is not None:
         try:
-            payload = pack_truetype(magic["ttf_path"], 12)
+            payload = pack_truetype(magic["ttf_path"], 12, magic["bitmap_path"] if magic["bitmap_ready"] else None)
         except (OSError, ValueError) as exc:
             ttf_error = str(exc)
             print(f"[warning] Preferred paper TTF could not be converted safely: {ttf_error}", flush=True)

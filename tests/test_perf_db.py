@@ -333,6 +333,33 @@ class PerfDbTests(unittest.TestCase):
             db.ingest_path(results / 'not-a-result.json')
         db.close()
 
+    def test_a_measurement_lands_as_a_run_its_metrics_and_its_inputs(self):
+        # aw-measure-1 (CONSOLE-HOST-CHANNEL-FAST-73): a number measured outside a build, with the files it came from
+        folder = self.root / 'measures'
+        name = '2026_12_10_v0.0.73-dev2_console-step-gaps-before'
+        write_json(folder / f'{name}.json', {
+            'schema': 'aw-measure-1', 'run': name, 'subject': 'console-step-gaps', 'phase': 'before',
+            'version': 'v0.0.73-dev2', 'commit': 'abcdef1', 'taken': '2026-12-10 21:00:00 +0200',
+            'method': 'start-to-start of back-to-back cmd lines',
+            'metrics': {'gaps': 3, 'mean_s': 1.5, 'histogram': {'1': 2, '2': 1}, 'clock': 'host seconds'},
+            'inputs': [{'path': 'a/steps.log', 'bytes': 120, 'sha256': 'ee' * 32, 'class': 'steps.log'}]})
+        write_json(folder / 'not-a-measure.json', {'schema': 'aw-measure-0'})
+        db = self.open()
+        self.assertEqual(db.ingest_path(folder), [(f'measures/{name}.json', 'new')])
+        self.assertEqual(db.db.execute('SELECT kind, version, purpose, label, result, started_utc FROM run_view '
+                                       'WHERE run=?', (name,)).fetchone(),
+                         ('measure', '0.0.73-dev2', 'console-step-gaps', 'before', 'measured', '2026-12-10T19:00:00Z'))
+        metrics = dict((r[0], (r[1], r[2])) for r in db.db.execute(
+            "SELECT name, value, value_text FROM metrics WHERE scope='console-step-gaps/before'"))
+        self.assertEqual(metrics, {'gaps': (3.0, None), 'mean_s': (1.5, None),
+                                   'histogram': (None, '{"1":2,"2":1}'), 'clock': (None, 'host seconds')})
+        self.assertEqual(db.db.execute('SELECT item, class, bytes FROM sizes WHERE run=?', (name,)).fetchall(),
+                         [('input/a/steps.log', 'steps.log', 120)])
+        self.assertEqual(db.ingest_path(folder / f'{name}.json'), [(f'measures/{name}.json', 'same')])
+        with self.assertRaises(perf_db.PerfDbError):
+            db.ingest_path(folder / 'not-a-measure.json')
+        db.close()
+
     def test_running_runs_wait_and_stale_running_states_are_read(self):
         run = make_run(self.runs, RUN_A, status='running')
         db = self.open()

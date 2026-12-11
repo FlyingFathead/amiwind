@@ -808,6 +808,12 @@ int AW_CrimeWerewolfRefuse(const char *what){
     return 1;
 }
 
+/* the guards' arrest talks so far (a guard that reached the player and opened the conversation, pursuers): the
+ * step executor's "arrest" event (aw_exec_values.c), declared there so this file's header stays as it is (it is part
+ * of the combat data's format) */
+unsigned long AW_CrimeArrests(void);
+unsigned long AW_CrimeArrests(void){return arrests;}
+
 /* aw_placed crime: the settings and the last crime (its witnesses: distance, line of sight, the awareness roll, Alarm,
  * Fight, the reaction) */
 static void status(void){

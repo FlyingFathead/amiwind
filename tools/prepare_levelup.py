@@ -46,11 +46,15 @@ SETTINGS = ('fMajorSkillBonus', 'fMinorSkillBonus', 'fMiscSkillBonus', 'fSpecial
 # carry them, Morrowind.esm does not: a build of the base game alone writes none (the engine's English then).
 # sLevitateDisabled: a Levitate effect taken off while a script disables levitation (aw_move.c, OpenMW 0.53
 # mwmechanics/spelleffects.cpp 965-977; JUMP-LEVITATE-ICARIAN-PHYSICS-72).
+# sInventoryMessage1: a broken weapon, shield or armour piece refused (aw_inventory.c AW_InventoryCanEquip, OpenMW 0.53
+# mwclass/weapon.cpp 293-294 and armor.cpp 351-352; ARMOUR-PIECE-NO-WEAR-73).
+# sTeleportDisabled: Mark or Recall refused while a script disables teleporting (aw_spellmark.c, OpenMW 0.53
+# mwmechanics/spelleffects.cpp 503-536; MARK-RECALL-73). Tribunal and Bloodmoon carry it, Morrowind.esm does not.
 TEXTS = ('sNotifyMessage39', 'sLevelUpMsg', 'sLevelUpMenu1', 'sLevelUpMenu2', 'sNotifyMessage36', 'sNotifyMessage59',
          'sNotifyMessage60', 'sNotifyMessage61', 'sNotifyMessage62', 'sNotifyMessage63', 'sBookSkillMessage',
          'sNotifyMessage13', 'sNotifyMessage14', 'sNotifyMessage15', 'sInventoryMessage4', 'sMagicCorprusWorsens',
          'sCompanionShare', 'sProfitValue', 'sCompanionWarningMessage', 'sCompanionWarningButtonOne',
-         'sCompanionWarningButtonTwo', 'sLevitateDisabled')
+         'sCompanionWarningButtonTwo', 'sLevitateDisabled', 'sInventoryMessage1', 'sTeleportDisabled')
 # Game settings other engine rules read from this file as "gmst NAME VALUE" lines (aw_levelup.c AW_LevelupGameValue),
 # apart from the levelling "set" lines: fMagicSunBlockedMult, the share of a vampire's Sun Damage that still lands
 # under clouds (OpenMW 0.53 mwmechanics/spelleffects.cpp 767-770; ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70).

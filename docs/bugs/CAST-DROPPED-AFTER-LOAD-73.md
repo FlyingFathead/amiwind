@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 10 December 2026, in v0.0.73-dev2 |
 | Last checked | 10 December 2026, in v0.0.73-dev2, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.73-dev3 (eb19ccc8, after v0.0.73-dev2), 11 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 10 December 2026 at 23:52 UTC, in v0.0.73-dev2 |
 | Closed | Not closed |
 | Where | casting right after arriving through a load (a door, a Recall, a teleport), when the new place's clock stands within one cast's length after the time of the last cast in the previous place |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev3 (eb19ccc8, after v0.0.73-dev2) | 2026-12-11 | gate 17464 | A cast just after a load goes off: the one-cast lock and a held cast end with the place they began in; 50 Recalls each cast 2 s after an arrival all went off in the confirming run |
+| shipped | the v0.0.73-dev4 snapshot build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 15:32 +0200 | the delivered build's commit 3cbaec7ae holds the fix commit eb19ccc8 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-10: reported in v0.0.73-dev2
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev3 (eb19ccc8, after v0.0.73-dev2); gate 17464: A cast just after a load goes off: the one-cast lock and a held cast end with the place they began in; 50 Recalls each cast 2 s after an arrival all went off in the confirming run
+- 2026-12-11 15:32 +0200: shipped: the v0.0.73-dev4 snapshot build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the delivered build's commit 3cbaec7ae holds the fix commit eb19ccc8 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

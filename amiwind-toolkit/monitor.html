@@ -130,7 +130,7 @@ td.passed{color:#7dffa6}td.failed{color:#ff7070}td.running{color:#8bd5ff}td.perf
 'use strict';
 // The AmiWind Toolkit Monitor: a build as it runs, read-only. Everything comes from the Toolkit server's /monitor/
 // endpoints (tools/toolkit_serve.py --builds or --builds-command, --results, --console-logs); nothing is sent back.
-if (window.AmiWindToolkitHeader) window.AmiWindToolkitHeader.mount('Monitor');
+if (window.AmiWindToolkitHeader) window.AmiWindToolkitHeader.mount('Build Monitor');
 // Every block of controls folds to its title (panel-fold.js); the choice is remembered in this browser. The status line and the
 // views (progress, stages, activity, log, timeline) stay.
 if (window.AmiWindFold) window.AmiWindFold.init({key: 'amiwind-monitor-folds-1', allButton: document.getElementById('foldall'), blocks: [

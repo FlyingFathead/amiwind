@@ -310,8 +310,10 @@ int AW_DialEnchantChance(const aw_dial_t *d,const aw_dial_effect_t *e,int count,
                          float intelligence,float luck,float fatigue);
 int AW_DialEnchantCapacity(const aw_dial_t *d,float item_points);
 /* OpenMW Enchanting::nextCastStyle (ENDT types 0 cast once, 1 when strikes, 2 when used, 3 constant): the style after
- * STYLE for an ITEM kind, a constant effect only with a soul of at least iSoulAmountForConstantEffect */
-enum {AW_DIAL_ENCHANT_WORN,AW_DIAL_ENCHANT_WEAPON,AW_DIAL_ENCHANT_BOOK};
+ * STYLE for an ITEM kind, a constant effect only with a soul of at least iSoulAmountForConstantEffect. The weapon kinds
+ * by OpenMW's weapon class (ENCHANTING-61): WEAPON a melee one, RANGED a bow or crossbow, PROJECTILE a thrown weapon,
+ * an arrow or a bolt */
+enum {AW_DIAL_ENCHANT_WORN,AW_DIAL_ENCHANT_WEAPON,AW_DIAL_ENCHANT_BOOK,AW_DIAL_ENCHANT_RANGED,AW_DIAL_ENCHANT_PROJECTILE};
 int AW_DialNextCastStyle(int item,int style,int soul,const aw_dial_t *d);
 int AW_DialTrainingPrice(const aw_dial_t *d,int skill,const aw_dial_person_t *player,const aw_dial_person_t *npc,
                          int disposition);
@@ -336,6 +338,10 @@ void AW_DialWindowReadCache(int on);   /* dbg npcs talkcache on|off: the convers
 /* dbg npcs talk [ID]: Talk with the nearest NPC that can be talked to (or record ID), the player turned to it. */
 void AW_DialWindowTalk(const char *id);
 int AW_DialWindowTalkTo(struct edict_s *e);   /* E's conversation with E (a script's Activate on an NPC); 1 opened */
+/* ENCHANTING-61: self-enchanting, the enchant page with the player as the enchanter (OpenMW EnchantingDialog opened
+ * from a filled soul gem: no speaker, no price, Create rolls the player's chance), the filled gem entry GEM preset
+ * (aw_actorstate.h AW_GemAt; -1 none). 1 when it opened. */
+int AW_DialEnchantSelfOpen(int gem);
 /* dbg mwscript result TOPIC NPC [N] (MWSCRIPT-PLAYER-CONTROL-62's test aid): the result script of the answer NPC (a
  * loaded actor's record id) gives on TOPIC now (N 0), or of its N-th answer on it (from 1, conditions not tested), run
  * as the window runs it but without opening the window. 1 when a result ran. */

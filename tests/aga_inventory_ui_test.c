@@ -18,6 +18,7 @@
 #undef COM_FOpenFile
 #include "aw_inventory.h"
 #include "aw_harvest.h"
+const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action);   /* aw_inventory.c */
 static aw_harvest_t h;
 #include "aga_harvest_fixture.h"
 typedef struct {int x,y,width,color;char value[160];} layout_text_t;
@@ -611,6 +612,24 @@ int main(void){
         assert(AW_InventoryItemAction(&kinds[6],0)==AW_INV_ACT_USE && AW_InventoryItemAction(NULL,0)==AW_INV_ACT_NONE);
         assert(!strcmp(AW_InventoryActionWord(AW_INV_ACT_EQUIP),"Equip") && !strcmp(AW_InventoryActionWord(AW_INV_ACT_UNEQUIP),"Unequip"));
         assert(!strcmp(AW_InventoryActionWord(AW_INV_ACT_CAST),"Use") && !AW_InventoryActionWord(AW_INV_ACT_NONE));
+        /* GEAR-DURABILITY-REPAIR-PLAY-73: a repair tool's Use and a lockpick's and a probe's Equip are named for what they
+         * do; a held tool's Unequip and every other item keep the plain words; each fits the key line after its keys
+         * (45 characters with "Up/Down select" first; a longer token would be left out) */
+        {aw_inventory_item_t tool;int k;
+         static const struct {int kind,flags,action;const char *word;} tools[4]={
+             {AW_TOOL_REPAIR,AW_INV_TOOL,AW_INV_ACT_USE,"Use to repair items"},
+             {AW_TOOL_PICK,AW_INV_TOOL|AW_INV_EQUIP,AW_INV_ACT_EQUIP,"Equip to pick locks"},
+             {AW_TOOL_PROBE,AW_INV_TOOL|AW_INV_EQUIP,AW_INV_ACT_EQUIP,"Equip to disarm"},
+             {AW_TOOL_PICK,AW_INV_TOOL|AW_INV_EQUIP,AW_INV_ACT_UNEQUIP,"Unequip"}};
+         for(k=0;k<4;k++){
+             memset(&tool,0,sizeof(tool));tool.flags=tools[k].flags;tool.tool_kind=tools[k].kind;
+             assert(AW_InventoryItemAction(&tool,tools[k].action==AW_INV_ACT_UNEQUIP)==tools[k].action);
+             assert(!strcmp(AW_InventoryItemActionWord(&tool,tools[k].action),tools[k].word));
+             assert(strlen("Up/Down select")+3+strlen("E/Enter ")+strlen(tools[k].word)<=45);
+         }
+         for(i=0;i<7;i++)assert(AW_InventoryItemActionWord(&kinds[i],AW_InventoryItemAction(&kinds[i],0))==
+                                AW_InventoryActionWord(AW_InventoryItemAction(&kinds[i],0)));
+         assert(!AW_InventoryItemActionWord(NULL,AW_INV_ACT_NONE));}
         AW_InventoryOpen();
         for(i=0;i<7;i++){   /* each row in turn: its own action, the drop key, no other row's action */
             if(i)AW_WorldUIKey(K_DOWNARROW,1);

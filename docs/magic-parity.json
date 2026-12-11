@@ -2,10 +2,10 @@
  "format": "aw-magic-parity-1",
  "effects": 143,
  "counts": {
-  "works": 3,
+  "works": 5,
   "engine": 80,
-  "partial": 46,
-  "missing": 14
+  "partial": 47,
+  "missing": 11
  },
  "rows": [
   {
@@ -4513,12 +4513,74 @@
     "resists": [],
     "resisted_by": [],
     "diseases": [],
-    "named": []
+    "named": [
+     {
+      "file": "aw_effects.c",
+      "function": "AW_EffectsImport",
+      "how": [
+       "compare"
+      ]
+     },
+     {
+      "file": "aw_effects.c",
+      "function": "AW_EffectsLandBy",
+      "how": [
+       "compare"
+      ]
+     },
+     {
+      "file": "aw_effects.c",
+      "function": "AW_EffectsTrapCasters",
+      "how": [
+       "compare"
+      ]
+     },
+     {
+      "file": "aw_mwhost.c",
+      "function": "AW_MwscriptLandFrom",
+      "how": [
+       "compare"
+      ]
+     },
+     {
+      "file": "aw_mwhost.c",
+      "function": "actor_killed",
+      "how": [
+       "read"
+      ]
+     },
+     {
+      "file": "aw_soulgem.c",
+      "function": "AW_SoulGemTrap",
+      "how": [
+       "read"
+      ]
+     }
+    ]
    },
-   "tests": [],
+   "tests": [
+    {
+     "file": "tests/test_soulgem.py",
+     "test": "test_engine_trap_at_death_invalid_target_and_lines"
+    },
+    {
+     "file": "tests/test_soulgem.py",
+     "test": "test_the_pool_keeps_a_soultraps_caster"
+    },
+    {
+     "file": "tests/test_soulgem.py",
+     "test": "test_every_death_reports_the_soul_before_its_spells_go"
+    },
+    {
+     "file": "tests/test_soulgem.py",
+     "test": "test_an_invalid_soultrap_does_not_land"
+    }
+   ],
    "play": [],
-   "state": "missing",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "a Soultrap cast by someone other than the player fills no gem of the caster's, and the trap's own visual (VFX_Soul_Trap) is not shown"
+   ]
   },
   {
    "effect": 59,
@@ -4627,11 +4689,65 @@
     "resists": [],
     "resisted_by": [],
     "diseases": [],
-    "named": []
+    "named": [
+     {
+      "file": "aw_mwhost.c",
+      "function": "AW_MwscriptLandFrom",
+      "how": [
+       "compare"
+      ]
+     },
+     {
+      "file": "aw_spellmark.c",
+      "function": "effect_name",
+      "how": [
+       "compare"
+      ]
+     },
+     {
+      "file": "aw_spellmark_rules.c",
+      "function": "AW_SpellMarkAction",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
-   "play": [],
-   "state": "missing",
+   "tests": [
+    {
+     "file": "tests/aga_spellmark_test.c",
+     "test": "AW_SpellMarkAction(AW_EFFECT_MARK,1,1,1)==AW_SPELLMARK_DO_MARK"
+    },
+    {
+     "file": "tests/test_spell_mark.py",
+     "test": "test_the_one_landing_carries_them_out_on_its_own_branch"
+    },
+    {
+     "file": "tests/test_spell_mark.py",
+     "test": "test_kept_in_the_named_facts_never_a_slot_never_held"
+    },
+    {
+     "file": "tests/test_spell_mark.py",
+     "test": "test_refused_while_teleporting_is_disabled_with_the_game_s_line"
+    },
+    {
+     "file": "tests/test_spell_mark.py",
+     "test": "test_a_successful_spell_is_one_use_of_its_school_a_failed_one_none"
+    }
+   ],
+   "play": [
+    {
+     "version": "v0.0.73-dev2",
+     "date": "2026-12-11",
+     "seen": "on the v0.0.73-dev2 image with the Mark and Recall branch's engine (c7f31b944), cast by the player: at a chance of 0 the cast failed, its 18 magicka paid, no mark kept, the Mysticism failure sound heard; at full chance in Seyda Neen the place was kept (outdoors, the original's coordinates and the facing) with the Mysticism hit sound heard; in the Royal Palace's Reception Area in Mournhold a second Mark replaced the first; a quick save made before that second Mark and loaded after it brought the first back; with teleporting disabled by the scripts the cast was refused with the game's line and the mark stayed"
+    },
+    {
+     "version": "v0.0.73-dev2",
+     "date": "2026-12-11",
+     "seen": "the same again with the branch's engine eb19ccc8d: every step as before; Mysticism, a misc skill at 40, gained one use (2 % of the next raise) with each successful Mark and none with the failed one; the debug marks (dbg mark, dbg recall from Balmora) left it unchanged"
+    }
+   ],
+   "state": "works",
    "missing": []
   },
   {
@@ -4690,11 +4806,62 @@
     "resists": [],
     "resisted_by": [],
     "diseases": [],
-    "named": []
+    "named": [
+     {
+      "file": "aw_mwhost.c",
+      "function": "AW_MwscriptLandFrom",
+      "how": [
+       "compare"
+      ]
+     },
+     {
+      "file": "aw_spellmark_rules.c",
+      "function": "AW_SpellMarkAction",
+      "how": [
+       "compare"
+      ]
+     }
+    ]
    },
-   "tests": [],
-   "play": [],
-   "state": "missing",
+   "tests": [
+    {
+     "file": "tests/aga_spellmark_test.c",
+     "test": "AW_SpellMarkAction(AW_EFFECT_RECALL,1,1,0)==AW_SPELLMARK_NO_MARK"
+    },
+    {
+     "file": "tests/test_spell_mark.py",
+     "test": "test_the_one_landing_carries_them_out_on_its_own_branch"
+    },
+    {
+     "file": "tests/test_spell_mark.py",
+     "test": "test_recall_takes_nobody_and_counts_as_a_script_s_load"
+    },
+    {
+     "file": "tests/test_spell_mark.py",
+     "test": "test_refused_while_teleporting_is_disabled_with_the_game_s_line"
+    },
+    {
+     "file": "tests/test_spell_mark.py",
+     "test": "test_recall_leaves_once_its_sounds_have_played"
+    },
+    {
+     "file": "tests/test_spell_mark.py",
+     "test": "test_a_successful_spell_is_one_use_of_its_school_a_failed_one_none"
+    }
+   ],
+   "play": [
+    {
+     "version": "v0.0.73-dev2",
+     "date": "2026-12-11",
+     "seen": "on the v0.0.73-dev2 image with the Mark and Recall branch's engine (eb19ccc8d), cast by the player: from Balmora into the Royal Palace's Reception Area in Mournhold, arriving at the mark's place and facing; after a quick load that brought back the mark kept in Seyda Neen, to Seyda Neen outdoors at the mark's place; the Mysticism hit sound heard before the loading screen each time (with the engine before the one-second wait it was not heard); with teleporting disabled by the scripts refused with the game's line, the player not moved; each successful cast one use of Mysticism"
+    },
+    {
+     "version": "v0.0.73-dev2",
+     "date": "2026-12-11",
+     "seen": "50 Recalls in one session with 32 MB of Fast memory and the same engine, each cast 2 s after arriving in the Royal Palace's Reception Area, alternating with debug recalls there: every cast went off and arrived in Seyda Neen; over the 101 loads the map memory, the Fast and the Chip memory stayed the same at each arrival of the same place (Fast memory 512 bytes lower once, at the 38th load, then unchanged), so Recall keeps nothing; the small zone's total free memory stayed the same while its largest free block fell by about 108 bytes at every load, as it does for every load"
+    }
+   ],
+   "state": "works",
    "missing": []
   },
   {

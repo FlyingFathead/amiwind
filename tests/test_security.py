@@ -208,8 +208,43 @@ class SecuritySourceContracts(unittest.TestCase):
         listed = listed[:listed.index('\n}\n')]
         self.assertIn('AW_InventorySlotCondition(&aw_state,s)', listed)
         self.assertIn('out[k].row=s;', listed)
+        # REPAIR-ROW-CONDITION-POINT-LOST-73: both readings in whole points, rounded as the information shows them (a cut
+        # of the float share listed 1800/2000 as 1799 and lost the point a repair added); never the cut again
+        self.assertIn('now=AW_InventoryConditionPoints(AW_InventorySlotCondition(&aw_state,s),it.health);', listed)
+        self.assertIn('now=AW_InventoryConditionPoints(AW_InventoryCondition(v->id),it.health);', listed)
+        self.assertNotIn('*it.health);', listed)
         self.assertIn('AW_InventorySlotSetCondition(&aw_state,row,share)', host)
         self.assertIn('AW_MwscriptMendCopy(wares[k].id,wares[k].row,1)', code('aw_dialwin.c'))
+
+    def test_the_repair_window_stays_and_each_try_asks_for_its_sound(self):
+        # GEAR-DURABILITY-REPAIR-PLAY-73: the window stays open between tries (one try per click; before, the list closed
+        # and was opened again a frame later through the console, so a quick second click fell on the world), with the
+        # line of what decides a try under the rows
+        security = code('aw_security.c')
+        opened = security[security.index('static int repair_open(const char *id){'):]
+        opened = opened[:opened.index('\n}\n')]
+        self.assertIn('s.detail=repair_detail;s.stays=1;', opened)
+        chosen = security[security.index('static void repair_chosen(void *ctx,int row){'):]
+        chosen = chosen[:chosen.index('\n}\n')]
+        self.assertNotIn('Cbuf_AddText', chosen)
+        self.assertIn('AW_ListBoxRows(repair_count);', chosen)
+        self.assertIn('else{AW_ListBoxRows(0);return;}', chosen)
+        listbox = code('aw_listbox.c')
+        choose = listbox[listbox.index('static int choose(void){'):]
+        self.assertIn('return spec.stays && active && box.count>0;', choose[:choose.index('\n}\n')])
+        # each action asks for its own sound key, and the image step maps each key to the game's sound record
+        # (OpenMW 0.53 mwmechanics/repair.cpp 75 and 80: Repair, Repair Fail; 107 and mwgui/repair.cpp 66: Item Repair Up)
+        self.assertIn('repaired++;ui_sound(S_REPAIR);say(T_REPAIR_SUCCESS);', chosen)
+        self.assertIn('}else{ui_sound(S_REPAIR_FAIL);say(T_REPAIR_FAILED);}', chosen)
+        self.assertIn('AW_InventorySetCondition(tool.id,1);ui_sound(S_REPAIR_UP);', chosen)
+        # one line with its return: the sound map's anchor (config/sound-parity.json plays_at) names it so
+        self.assertIn('ui_sound(S_REPAIR_UP);return 1;', opened)
+        self.assertIn('static const char *const sound_keys[S_COUNT]={"open","open_fail","disarm","disarm_fail",'
+                      '"locked_chest","repair",\n    "repair_fail","repair_up"};', security)
+        import prepare_security as sec
+        sounds = dict(sec.SOUNDS)
+        self.assertEqual((sounds['repair'], sounds['repair_fail'], sounds['repair_up']),
+                         ('Repair', 'Repair Fail', 'Item Repair Up'))
 
     def test_started_with_the_doors_and_built(self):
         self.assertIn('AW_SecurityInit();', code('aw_hinged_door.c'))

@@ -198,10 +198,12 @@ static int max_top(const aw_iteminfo_t *b,int h){
     while(k>0){r=AW_ItemInfoRowHeight(b,k-1);if(used+r>h)break;used+=r;k--;}
     return k==b->lines && k>0?k-1:k;
 }
-static int box_buttons(const aw_iteminfo_t *b,const char *labels[2],int w[2]){
+/* the buttons' labels, their widths in the game's font (W) and in the console glyphs (SMALL, NULL: not wanted) */
+static int box_buttons(const aw_iteminfo_t *b,const char *labels[2],int w[2],int small[2]){
     int n=0;
     labels[n]="OK";w[n++]=AW_UIWidth("OK");
     if(b->action[0]){labels[n]=b->action;w[n]=AW_UIWidth(b->action);n++;}
+    if(small){int i;for(i=0;i<n;i++)small[i]=(int)strlen(labels[i])*AW_ITEMINFO_CHAR-1;}
     return n;
 }
 /* the button row's width as the helper sizes its buttons (aw_layout.c AW_LayoutBox) */
@@ -217,11 +219,13 @@ static int row_width(const int *w,int n){
 static int left_aligned(const aw_iteminfo_t *b,int start){
     return (start>=b->left[0] && start<b->left[1]) || (start>=b->left[2] && start<b->left[3]);
 }
+/* UI-TEXT-FIT-ALL-BOXES-73: the button row as the helper lays it out; a row the widest box cannot hold in the game's
+ * font is laid out from the console glyphs' widths (l->small) and drawn so (AW_UIButtonSmall), never cut */
 void AW_ItemInfoLayout(const aw_iteminfo_t *b,aw_layout_t *l,int text[4],int *visible){
-    const char *labels[2];int w[2],n=box_buttons(b,labels,w),side=b->square?b->square+AW_ITEMINFO_SQUARE_GAP:0;
-    if(b->box[2]>0)AW_LayoutBox(l,b->box[0],b->box[1],b->box[2],b->box[3],b->title_h,n,w,0);
-    else AW_LayoutBox(l,AW_ITEMINFO_X,AW_ITEMINFO_Y,AW_ITEMINFO_W,AW_ITEMINFO_H,
-                      b->title_h>0?b->title_h:AW_ITEMINFO_TITLE_H,n,w,0);
+    const char *labels[2];int w[2],sw[2],n=box_buttons(b,labels,w,sw),side=b->square?b->square+AW_ITEMINFO_SQUARE_GAP:0;
+    if(b->box[2]>0)AW_LayoutBoxFit(l,b->box[0],b->box[1],b->box[2],b->box[3],b->title_h,n,w,sw,0);
+    else AW_LayoutBoxFit(l,AW_ITEMINFO_X,AW_ITEMINFO_Y,AW_ITEMINFO_W,AW_ITEMINFO_H,
+                         b->title_h>0?b->title_h:AW_ITEMINFO_TITLE_H,n,w,sw,0);
     /* the lines left of the picture's square, the scroll bar (when they scroll) between them */
     text[0]=l->content[0];text[1]=l->content[1];text[3]=l->content[3];
     text[2]=l->content[2]-side-(b->scroll?AW_ITEMINFO_BAR:0);
@@ -267,7 +271,7 @@ aw_iteminfo_t *AW_ItemInfoOpen(const aw_inventory_item_t *it,const aw_iteminfo_e
      * here also the button row), as high as its lines or its square, within the area; lines past the area scroll */
     most=AW_ITEMINFO_W-2*INSET;
     side=b->square?b->square+AW_ITEMINFO_SQUARE_GAP:0;
-    n=box_buttons(b,labels,w);
+    n=box_buttons(b,labels,w,NULL);
     r.from=b->left[0];r.to=b->left[1];r.effects=b->effects;
     inner=widest(b->text,&r)+side;
     if(b->title_w>inner)inner=b->title_w;
@@ -331,7 +335,7 @@ void AW_ItemInfoDraw(const aw_iteminfo_t *b,int mouse_x,int mouse_y){
     aw_layout_t l;const char *labels[2];int t[4],sq[4],visible,i,w[2],n,y,gold=AW_UIColor(223,199,144),hit;char row[256];
     if(!b)return;
     AW_ItemInfoLayout(b,&l,t,&visible);
-    n=box_buttons(b,labels,w);
+    n=box_buttons(b,labels,w,NULL);
     AW_UIBox(l.box[0],l.box[1],l.box[2],l.box[3]);
     AW_UISmallBegin();AW_UITextBox(l.title[0],l.title[1],l.title[2],l.title[3],b->title,gold);AW_UISmallEnd();
     AW_ItemInfoSquare(b,&l,sq);
@@ -351,7 +355,10 @@ void AW_ItemInfoDraw(const aw_iteminfo_t *b,int mouse_x,int mouse_y){
     }
     if(b->scroll)AW_UIScrollbar(t[0]+t[2]+2,t[1],t[3],b->lines,visible,b->top);
     hit=AW_LayoutButtonAt(&l,mouse_x,mouse_y);
-    for(i=0;i<n;i++)AW_UIButton(l.button[i][0],l.button[i][1],l.button[i][2],l.button[i][3],labels[i],hit==i,gold);
+    for(i=0;i<n;i++){
+        if(l.small)AW_UIButtonSmall(l.button[i][0],l.button[i][1],l.button[i][2],l.button[i][3],labels[i],hit==i,gold);
+        else AW_UIButton(l.button[i][0],l.button[i][1],l.button[i][2],l.button[i][3],labels[i],hit==i,gold);
+    }
 }
 int AW_ItemInfoKey(aw_iteminfo_t *b,int key,int mouse_x,int mouse_y,int use_key,int info_key){
     aw_layout_t l;int t[4],visible,top,hit,most;

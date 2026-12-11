@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.72-dev1 at 2026-12-04 16:20 +0200: Seen again in v0.0.72-dev1 in the book Fall of the Snow Prince: the subtitle at the top of the first page is framed by two ornament symbols where the text has ordinary characters.
 - Reported with v0.0.73-dev2 at 2026-12-11 04:36 +0200: Counted in the game data: curly quotation marks draw nothing in 123 books (about 7,000 uses), the right single quote draws nothing in 39 spoken lines and several dialogue lines, the soft hyphen and the ellipsis draw nothing, accented letters draw a missing-glyph box or nothing, and square brackets draw ornaments in 120 books, about 190 dialogue lines and 15 spell names.
+- Reported with v0.0.73-dev2 at 2026-12-11 07:39 +0200: Seen again in v0.0.73-dev2 in the book The War of the First Council: its opening paragraph is framed by two ornament symbols.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,7 +15,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 8 October 2026, in v0.0.32-dev |
-| Last checked | 11 December 2026 02:36 UTC, in v0.0.73-dev2, a report |
+| Last checked | 11 December 2026 05:39 UTC, in v0.0.73-dev2, a report |
 | Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev2. |
 | Filed | By someone not recorded, on 8 October 2026, time not recorded, in v0.0.32-dev1 |
 | Closed | Not closed |
@@ -43,12 +44,14 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-08 | v0.0.32-dev | noticed | - | - | - | - | audit | - |
 | 2026-12-04 16:20 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev1 in the book Fall of the Snow Prince: the subtitle at the top of the first page is framed by two ornament symbols where the text has ordinary characters. |
 | 2026-12-11 04:36 +0200 | v0.0.73-dev2 | seen again | ae9fbdade | - | - | - | audit | Counted in the game data: curly quotation marks draw nothing in 123 books (about 7,000 uses), the right single quote draws nothing in 39 spoken lines and several dialogue lines, the soft hyphen and the ellipsis draw nothing, accented ... |
+| 2026-12-11 07:39 +0200 | v0.0.73-dev2 | seen again | v0.0.73-dev2 | `bmcaius` (interior, the base game; map file `maps/bmcaius`) | local -9 -26 34; facing NW 315, tilt P:57; cell Balmora, Caius Cosades' House; West Gash Region; from a session report | `bk_WaroftheFirstCouncil`, The War of the First Council, reference 472798; position -24 -12 18 | maintainer | Seen again in v0.0.73-dev2 in the book The War of the First Council: its opening paragraph is framed by two ornament symbols. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-08: reported in v0.0.32-dev
 - 2026-12-04 16:20 +0200: seen again in v0.0.72-dev1: Seen again in v0.0.72-dev1 in the book Fall of the Snow Prince: the subtitle at the top of the first page is framed by two ornament symbols where the text has ordinary characters.
 - 2026-12-11 04:36 +0200: seen again in v0.0.73-dev2: Counted in the game data: curly quotation marks draw nothing in 123 books (about 7,000 uses), the right single quote draws nothing in 39 spoken lines and several dialogue lines, the soft hyphen and the ellipsis draw nothing, accented ...
+- 2026-12-11 07:39 +0200: seen again in v0.0.73-dev2: Seen again in v0.0.73-dev2 in the book The War of the First Council: its opening paragraph is framed by two ornament symbols.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -57,7 +60,7 @@ _Last updated with AmiWind v0.0.42 (17 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 8 October 2026](#status-8-october-2026)
 - [Symptom](#symptom)
@@ -126,7 +129,9 @@ Tests: bracket codes are never ornaments; every displayed byte has a real glyph 
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
+- Possibly related: [BOOK-DAEDRIC-FACE-DRAWN-LATIN-73](BOOK-DAEDRIC-FACE-DRAWN-LATIN-73.md) (open): Text marked for the Daedric font in 137 books and scrolls (the incantation line of most magic scrolls and two letters) is drawn in the ordinary book font. Why: Found by the same count of the drawn book text; the book font fix draws each letter right, but the text the data marks for the Daedric font is still drawn in the book font.
 - Possibly related: [BOOK-PICTURE-MARKER-SHOWN-67](BOOK-PICTURE-MARKER-SHOWN-67.md) (open): A book shows a line with a literal picture marker where the original draws an image (seen in a book on the stars, page 3 of 15). Why: The two ornaments around the picture line were the square brackets of the line the book converter writes for a picture, drawn by the book font; they are plain brackets after the font fix. The missing picture is this entry's own fault.
+- Possibly related: [DIALOGUE-ACCENTS-DROPPED-CONSOLE-FONT-73](DIALOGUE-ACCENTS-DROPPED-CONSOLE-FONT-73.md) (open): The dialogue window draws its answers in the console font, which shows an accented letter as its plain letter: the word protégé in a Bloodmoon answer reads protege. Why: The menu and book fonts draw accented letters with their accents since that fix; the dialogue window answers are drawn in the console font and do not.
 - Possibly related: [UI-ORNAMENT-GLYPHS-23](UI-ORNAMENT-GLYPHS-23.md) (fixed in v0.0.23-dev4): The name-entry caret drew as a ball and the rotation hints as a skull and a tree (ornamental font glyphs). Why: Both came from the same codes of the symbol-mapped menu font: its underscore is a ball and its square brackets are a skull and a tree. The font converter now draws those codes from the bitmap font, so no menu or book text can show the ornaments.
 
 ## Bugs in the same category
@@ -152,6 +157,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [CHIM-REGION-DOORS-NO-PROMPT-42](CHIM-REGION-DOORS-NO-PROMPT-42.md): Doors in CHIM region cells show no entrance at all (no prompt, not even Interior unavailable), e.g. every door in Khuul
 - [CLASS-LIST-LAYOUT-62](CLASS-LIST-LAYOUT-62.md): The class choice window runs its lists together without separating lines
 - [COMBAT-NPC-GREETING-SUBTITLE-72](COMBAT-NPC-GREETING-SUBTITLE-72.md): A person fighting the player shows the greeting subtitle "All right, I'm listening" during the fight
+- [CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73](CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73.md): The console's title lines at a map load (the game's name and version, the place's name) show scrambled letters, each one replaced by an unrelated plain letter
 - [CONTAINER-OWNED-PROMPT-WORDING-67](CONTAINER-OWNED-PROMPT-WORDING-67.md): An owned container's aim hint reads "E: Steal" instead of "E: Open" in red, and the container window's "E: Steal" is not red
 - CONTAINER-STRIP-REDRAW-COST-59 (no report page): The container strip redraws the whole screen every frame: about 17 fps while it is open
 - [CONTAINER-STRIP-TAKE-STALL-59](CONTAINER-STRIP-TAKE-STALL-59.md): A take or put in the container strip can hold the game for seconds
@@ -160,6 +166,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [DBG-HELP-PAGER-TITLE-SPLIT-67](DBG-HELP-PAGER-TITLE-SPLIT-67.md): The debug command list can end a page on a group's title, its separator line opening the next page
 - [DBG-MWSCRIPT-SILENT-56](DBG-MWSCRIPT-SILENT-56.md): dbg mwscript on prints nothing: the switch gives no answer, so it looks as if it did nothing
 - [DBG-TP-TYPED-PLACE-NOT-FOUND-67](DBG-TP-TYPED-PLACE-NOT-FOUND-67.md): dbg tp ghostgate says the place is not found and sends the player to Balmora; the list box reaches Ghostgate but also prints not found
+- [DIALOGUE-ACCENTS-DROPPED-CONSOLE-FONT-73](DIALOGUE-ACCENTS-DROPPED-CONSOLE-FONT-73.md): The dialogue window draws its answers in the console font, which shows an accented letter as its plain letter: the word protégé in a Bloodmoon answer reads protege
 - [DIALOGUE-ARROWS-MOVE-POINTER-60](DIALOGUE-ARROWS-MOVE-POINTER-60.md): In the dialogue window the Up and Down keys move the mouse pointer instead of the topic selection
 - [DIALOGUE-BACKDROP-HUD-60](DIALOGUE-BACKDROP-HUD-60.md): The status bars stay visible behind the dialogue screen
 - [DIALOGUE-CHOICE-LINE-UNMARKED-60](DIALOGUE-CHOICE-LINE-UNMARKED-60.md): An answer picked from a dialogue choice is printed like the NPC's text, not as the player's line
@@ -175,6 +182,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - DIALOGUE-OPEN-STALL-58 (no report page): Opening a conversation hangs the game for many seconds
 - [DIALOGUE-PADDING-UNEVEN-23](DIALOGUE-PADDING-UNEVEN-23.md): Two dialogue rows had uneven vertical spacing
 - [DOOR-LABEL-TOWN-PART-MISSING-72](DOOR-LABEL-TOWN-PART-MISSING-72.md): The census office's street door in Seyda Neen names its destination without the town's name that the original's destination cell carries
+- [ENCHANT-WINDOW-IN-DIALOGUE-LIST-73](ENCHANT-WINDOW-IN-DIALOGUE-LIST-73.md): Self-enchanting is shown as rows of text in the dialogue window's topic list instead of its own window
 - [EXTRAS-MENU-54](EXTRAS-MENU-54.md): Requested: an Extras choice on the main menu that opens what the game holds: the arena, the dance scenes, the in-game videos, later a library of every book
 - [FOCUS-BOX-TWO-AT-ONCE-59](FOCUS-BOX-TWO-AT-ONCE-59.md): Two item boxes at once: the box of the item aimed at before stays while the next item's box is drawn below the view
 - FOCUS-BOX-UNDRAWN-ITEMS-58 (no report page): The focus box showed for room items that the room does not draw, and the activate key then took nothing
@@ -182,6 +190,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [FOCUS-REACH-ITEM-ORIGIN-58](FOCUS-REACH-ITEM-ORIGIN-58.md): The focus box measures the reach to an item's origin, not to its nearer surface as the original does
 - [FOCUS-ROWS-WINDOW-OVERFLOW-66](FOCUS-ROWS-WINDOW-OVERFLOW-66.md): In the busiest outdoor places some placed things have no focus row
 - [FONT-BITMAP-INDEX-32](FONT-BITMAP-INDEX-32.md): Bitmap font path keeps the .fnt glyph order; the engine indexes by game byte (wrong characters)
+- [HELPWIN-EXTRA-THIN-RULE-73](HELPWIN-EXTRA-THIN-RULE-73.md): The console help window draws an extra thin line under the frame above its footer
 - [HUD-DEBUG-STRIP-OVER-BOXES-42](HUD-DEBUG-STRIP-OVER-BOXES-42.md): Debug coordinate strip's black fill and text cover the weapon and magic boxes
 - [HUD-ENEMY-BAR-COLOUR-33](HUD-ENEMY-BAR-COLOUR-33.md): The enemy health bar draws orange, not yellow
 - [HUD-FPS-NEEDS-DBG-HUD-56](HUD-FPS-NEEDS-DBG-HUD-56.md): dbg fps shows nothing unless dbg hud is on; with it, the box sits over the view near the top left
@@ -205,6 +214,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [INVENTORY-USE-NO-RESULT-NOTICE-72](INVENTORY-USE-NO-RESULT-NOTICE-72.md): Using a potion from the inventory with the use key gives no word on screen
 - [INVENTORY-WORN-COPY-SHARES-ROW-73](INVENTORY-WORN-COPY-SHARES-ROW-73.md): A worn piece and a carried copy of the same kind share one inventory row, and its information shows the carried copy's condition, so the worn piece's wear is not visible there
 - [ITEM-ICONS-MISSING-62](ITEM-ICONS-MISSING-62.md): The container window shows clothing, armour, books, scrolls and potions as text without a picture, and the pictures it does show are small and sit in the corner of the slot, on a brown background
+- [ITEM-INFO-ACTION-LABEL-CUT-73](ITEM-INFO-ACTION-LABEL-CUT-73.md): The item details box cuts its action button's label off mid-word: a repair hammer's "Use to repair items" shows as "Use to repair i"
 - [ITEM-VIEW-ENTER-UNEQUIPS-67](ITEM-VIEW-ENTER-UNEQUIPS-67.md): In the inventory's item information view, Enter unequips the item being viewed instead of only closing the view
 - [JOURNAL-HYPERLINKS-QUEST-ENTRIES-67](JOURNAL-HYPERLINKS-QUEST-ENTRIES-67.md): Incomplete: the journal hyperlinks work on topic pages only: the quest entries (the dated pages) carry no link spans
 - [JOURNAL-NOTICE-EMPTY-ENTRY-67](JOURNAL-NOTICE-EMPTY-ENTRY-67.md): Incomplete: the journal updated notice is shown for a new entry with empty text, where OpenMW skips it
@@ -260,6 +270,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [TOOLKIT-TEXT-ENCODING-38](TOOLKIT-TEXT-ENCODING-38.md): Toolkit labels contain corrupted Unicode characters
 - [TOOLKIT-WORLD-FORMAT-STALE-64](TOOLKIT-WORLD-FORMAT-STALE-64.md): The 3D Map Inspector cannot open a current CHIM open world (format 0.11)
 - [TRADEHOUSE-LONG-FRAME-59](TRADEHOUSE-LONG-FRAME-59.md): In Arrille's Tradehouse one frame can last about 10 seconds, with or without the container strip open
+- [TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73](TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73.md): The silt strider's destination list takes only the keyboard (no pointer, no hover highlight), and the status bars stay drawn below it
 - [TUTORIAL-BOX-SHOWN-TWICE-65](TUTORIAL-BOX-SHOWN-TWICE-65.md): After the papers the same tutorial box is shown twice in a row
 - [UI-ACCEPT-29](UI-ACCEPT-29.md): Character selection lacks a visible OK button
 - [UI-CHARGEN-CLASS-FONT-67](UI-CHARGEN-CLASS-FONT-67.md): Requested: the Make your own class window uses the console font for the attribute and skill rows (as the race stats screen does), keeps the heading in the game font, and gives its hint row and Cancel and OK buttons the regular frame

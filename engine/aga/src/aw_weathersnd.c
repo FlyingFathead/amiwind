@@ -37,7 +37,8 @@ static cvar_t weather_sounds={"aw_weather_sounds","1",true};
 static cvar_t weather_flash={"aw_weather_flash","1",true};
 /* a WSND row resolved: the SNDS row, its sample (held while set) and its record's volume through OpenMW's curve */
 typedef struct {int row;sfx_t *sfx;float record;} wsound_t;
-static wsound_t loops[AW_AREALOOP_FLAT]={{-1,NULL,0},{-1,NULL,0}};   /* the ambient loop (2D loop 0), the rain loop (1) */
+/* the ambient loop (2D loop 0), the rain loop (1); the third 2D loop is the camera's underwater loop (aw_breath.c) */
+static wsound_t loops[2]={{-1,NULL,0},{-1,NULL,0}};
 static wsound_t thunder={-1,NULL,0};                                /* the next strike's sound */
 static int next_distance=-1;                                        /* its number 0..3, -1 not rolled */
 static int playing_weather=-1;static float playing_level;           /* what plays now (dbg weather) */

@@ -12,6 +12,7 @@ import math
 import struct
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
+import font_slots
 
 
 # The map's player arrow in gfx/ui.awu (engine/aga/src/aw_worldui.c MAP_ARROW_*): 16x16 at 0,48.
@@ -134,7 +135,8 @@ class OriginalFont:
 
 
 def pack_font(path, size, *, paper_ink="original"):
-    glyphs = OriginalFont(path).bake(size, paper_ink=paper_ink)
+    """The bitmap font at SIZE, slot b holding the glyph the original draws for game byte b (font_slots)."""
+    glyphs = font_slots.bitmap_glyphs(OriginalFont(path).bake(size, paper_ink=paper_ink))
     return pack_glyphs(glyphs, size)
 
 
@@ -142,8 +144,9 @@ def bake_family(item, sizes=(16, 14, 12)):
     """Prefer the loose TTF; fall back to Bethesda FNT+TEX as one family."""
     ttf_error = None
     if item["ttf_path"]:
+        original = item["bitmap_path"] if item["bitmap_ready"] else None
         try:
-            return ({size: pack_truetype(item["ttf_path"], size) for size in sizes},
+            return ({size: pack_truetype(item["ttf_path"], size, original) for size in sizes},
                     "ttf", None)
         except (OSError, ValueError) as exc:
             ttf_error = str(exc)
@@ -155,8 +158,24 @@ def bake_family(item, sizes=(16, 14, 12)):
     raise ValueError(f"No usable source for {item['label']}")
 
 
-def pack_truetype(path, size):
-    """Rasterize a caller-supplied font to AWF1 on the host, never on Amiga."""
+def pack_truetype(path, size, original=None):
+    """Rasterize a caller-supplied font to AWF1 on the host, never on Amiga. Slot b holds the TrueType glyph only
+    where the font draws the sign the original shows for game byte b; elsewhere the original bitmap font's glyph
+    (ORIGINAL, its .fnt path; font_slots.truetype_glyphs), or nothing when there is no bitmap font."""
+    glyphs, unusable = rasterize_truetype(path, size)
+    base = OriginalFont(original).bake(size) if original is not None else None
+    glyphs, sources = font_slots.truetype_glyphs(glyphs, unusable, base)
+    missing = [b for b, source in enumerate(sources) if source == 'missing']
+    if missing:
+        print('Warning: %s at %d: no bitmap font for %d characters the TrueType font does not draw; they are drawn '
+              'as nothing: %s' % (Path(path).name, size, len(missing), ' '.join('%02X' % b for b in missing)),
+              flush=True)
+    return pack_glyphs(glyphs, size)
+
+
+def rasterize_truetype(path, size):
+    """(the TrueType glyphs by Windows-1252 byte, the bytes whose glyph is the font's missing-glyph box or has no ink;
+    the space and the control codes are never counted)."""
     if size not in (12, 14, 16):
         raise ValueError('Native font sizes are 12, 14 and 16')
     # Tiny hinted outlines can lose an entire hairline when reduced to the
@@ -176,11 +195,19 @@ def pack_truetype(path, size):
         raise ValueError('Font charmap does not provide distinct Latin glyphs')
     outline = ImageFont.truetype(str(path), size*oversample, encoding=encoding,
                                layout_engine=ImageFont.Layout.BASIC)
+    # The font's missing-glyph box: what a character no font maps draws (U+FFFF is never a character).
+    notdef = outline.getmask('\uffff')
+    notdef = (notdef.size, bytes(notdef))
     glyphs = []
+    unusable = set()
     for code in range(256):
         char = bytes([code]).decode('cp1252', errors='replace')
         if code < 32 or code == 127 or char == '\ufffd':
             char = ' '
+        if char != ' ':
+            drawn = outline.getmask(char)
+            if (drawn.size, bytes(drawn)) == notdef or drawn.getbbox() is None:
+                unusable.add(code)
         left, top, right, bottom = outline.getbbox(char)
         left, top = math.floor(left/oversample), math.floor(top/oversample)
         right, bottom = math.ceil(right/oversample), math.ceil(bottom/oversample)
@@ -191,7 +218,7 @@ def pack_truetype(path, size):
         mask = mask.point(lambda a: rounded(a/85)*85)
         glyphs.append(dict(code=code,width=width,height=height,left=left,top=top,
                            advance=rounded(font.getlength(char)),mask=mask if width and height else None))
-    return pack_glyphs(glyphs, size)
+    return glyphs, unusable
 
 
 def pack_glyphs(glyphs, size):

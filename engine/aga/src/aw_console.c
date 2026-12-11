@@ -6,7 +6,14 @@
 #include "quakedef.h"
 #include "aw_tryalloc.h"
 #include "aw_mwconsole.h"
+#include "aw_exec.h"
+#include "aw_remote.h"
+#include "aw_helpwin.h"
 static cvar_t colour={"_aw_console_colour","255",true};
+/* DBG-HELP-WINDOW-73: how dbg help shows the commands: 1 the list in the console a screen at a time (the pager), 2 the
+ * help window (aw_helpwin.c), the default; saved. dbg help type sets and prints it. */
+static cvar_t help_style={"aw_console_help_displaystyle","2",true};
+extern int (*aw_console_help_draw)(void);   /* console.c Con_DrawConsole: the help window in the console's place */
 extern int scr_copyeverything;
 extern byte *draw_chars;
 /* Command/help metadata belongs on disk, not in a permanently resident table.
@@ -14,7 +21,7 @@ extern byte *draw_chars;
  * Handler code and Quake's small registered-command list remain resident.
  * Honor COM_FOpenFile's member size: FILE may point inside a larger PAK. */
 #define DEBUG_LINE 384
-#define DEBUG_BYTES 65536
+#define DEBUG_BYTES AW_DEBUG_CATALOGUE_BYTES   /* aw_helpwin.h, DBG-CATALOGUE-HEADROOM-73 */
 extern int con_linewidth;
 typedef struct {char *group,*words,*command,*arguments;} route_t;
 static int catalogue_line(FILE *f,int *left,char *line) {
@@ -170,10 +177,12 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
     /* dbg camera fpview|hands|parts and dbg cast casting|now|ready|spell|start|strike (DBG-SUPERSPEED-62): the
      * command's own word goes with what follows; up to v0.0.62-dev2 the route dropped it ("aw_camera off") */
     /* dbg combat hit (PLAYER-READY-MOVEMENT-39): the test blow, aw_combat_cmd hit, a row of its own */
+    /* dbg help here|type|win|window (DBG-HELP-WINDOW-73): the help command's word, aw_console_help here ... */
     if((!strcmp(r->command,"aw_camera") && !strncmp(r->words,"camera ",7)) ||
        (!strcmp(r->command,"aw_magicfx") && !strncmp(r->words,"cast ",5)) ||
        (!strcmp(r->command,"aw_cam") && !strncmp(r->words,"cam ",4)) ||
-       (!strcmp(r->command,"aw_combat_cmd") && !strcmp(r->words,"combat hit"))){
+       (!strcmp(r->command,"aw_combat_cmd") && !strcmp(r->words,"combat hit")) ||
+       (!strcmp(r->command,"aw_console_help") && !strncmp(r->words,"help ",5))){
         const char *sub=strchr(r->words,' ');
         n=(int)strlen(sub);if(used+n+2>capacity)return 0;
         strcpy(out+used,sub);used+=n;
@@ -220,6 +229,14 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
         if(argc-j>(money?1:2) || used+12>capacity)return 0;
         strcpy(out+used,money?" give money":" give");used+=money?11:5;
     }
+    /* dbg repair ["tool id"] and dbg condition <slot / "item id"> <percent> (GEAR-DURABILITY-REPAIR-PLAY-73): the
+     * inventory command's repair and condition words (aw_security.c), no resident command of their own; before, dbg
+     * repair dropped its word and reached the inventory command bare (the inventory window, or an unknown word) */
+    if(!strcmp(r->command,"aw_inventory") && (!strcmp(r->words,"repair") || !strcmp(r->words,"condition"))){
+        int repair=r->words[0]=='r';
+        if(argc-j>(repair?1:2) || used+11>capacity)return 0;
+        strcpy(out+used,repair?" repair":" condition");used+=repair?7:10;
+    }
     /* dbg noburden / unburdened / noweight [on/off] (DBG-NOBURDEN-62): the inventory command's no-burden mode, no
      * resident command or setting of its own */
     if(!strcmp(r->command,"aw_inventory") && (!strcmp(r->words,"noburden") || !strcmp(r->words,"unburdened") ||
@@ -232,6 +249,11 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
     if(!strcmp(r->command,"aw_godmode") && !strcmp(r->words,"vanish")){
         if(argc-j>1 || used+8>capacity)return 0;
         strcpy(out+used," vanish");used+=7;
+    }
+    /* dbg quietconsole (DEBUG-TEXT-STREAM-SWITCH-73): dbg consolestream silent, an alias row, no resident command */
+    if(!strcmp(r->command,"aw_consolestream_set") && !strcmp(r->words,"quietconsole")){
+        if(argc!=j || used+8>capacity)return 0;
+        strcpy(out+used," silent");used+=7;
     }
     /* dbg setlvl|setlevel [N], dbg restorestats|restore stats|stats restore, dbg maxstats|maxstat
      * (DBG-STATS-COMMANDS-62): the levelling command's words, no resident command of their own */
@@ -390,6 +412,44 @@ int AW_DebugTranslate(int argc,char **argv,char *out,int capacity) {
 static const char *availability(int omitted,const route_t *r) {
     return omitted && !strcmp(r->command,"aw_charplane")?" (not in this build)":"";
 }
+/* DBG-HELP-WINDOW-73 (aw_helpwin.h): THE ONE WALK of the command table for every listing: the console listing (dbg help
+ * here, the pager), the help window, dbg help WORD and the tests read the catalogue's rows through it, in its order,
+ * with their availability mark; NOTES: the lines both show before the first row and after the last. Streamed from the
+ * disk file like every dbg command (nothing resident); the gallery marker is checked once per walk. */
+static const char *const help_notes_top[]={"Prefix: debug / dbg / amiwind debug"};
+static const char *const help_notes_end[]={"Old names still work","Toggle values: on/off true/false 1/0; none: the other way",
+                                           "Noclip: look+WASD, E/Q vertical, Shift"};
+int AW_ConsoleHelpWalk(aw_help_row_fn row,void *ctx,int notes) {
+    FILE *f;route_t r;int left,status,omitted,i;char line[DEBUG_LINE];
+    f=catalogue_open(&left,line);if(!f)return 0;
+    omitted=AW_GalleryOmitted();
+    for(i=0;notes && i<(int)(sizeof(help_notes_top)/sizeof(help_notes_top[0]));i++)row(ctx,NULL,NULL,help_notes_top[i],"");
+    while((status=catalogue_line(f,&left,line))>0){
+        if(!*line || *line=='#')continue;
+        if(!catalogue_route(line,&r)){status=-1;break;}
+        row(ctx,r.group,r.words,r.arguments,availability(omitted,&r));
+    }
+    fclose(f);
+    if(status<0)return 0;
+    for(i=0;notes && i<(int)(sizeof(help_notes_end)/sizeof(help_notes_end[0]));i++)row(ctx,NULL,NULL,help_notes_end[i],"");
+    return 1;
+}
+int AW_ConsoleHelpPrefix(const char *words,const char *word) {
+    int n=(int)strlen(word);
+    return n>0 && !Q_strncasecmp((char *)words,(char *)word,n) && (!words[n] || words[n]==' ');
+}
+int AW_ConsoleHelpGroup(const char *group,const char *word) {
+    int n=(int)strlen(word),m;const char *p=group;
+    if(!n)return 0;
+    if(!Q_strcasecmp((char *)group,(char *)word))return 1;
+    while(*p){
+        while(*p==' ' || *p=='/')p++;
+        m=(int)strcspn(p," /");
+        if(m==n && !Q_strncasecmp((char *)p,(char *)word,n))return 1;
+        p+=m;
+    }
+    return 0;
+}
 /* the console's characters per line for tables printed elsewhere (dbg give weapons, aw_inventory.c; declared in
  * aw_inventory.h) */
 int AW_ConsoleWidth(void);
@@ -432,7 +492,7 @@ static int pager_rule(const char *line,int n){
     return n>0;
 }
 static void pager_page(void) {
-    int rows=AW_ConsolePageRows(),width=AW_ConsoleWidth(),used=0,n,need,pair,next;char *line,*end,keep;
+    int rows=AW_ConsolePageRows(),width=AW_ConsoleWidth(),used=0,n,need,pair,next,third;char *line,*end,keep;
     while(pager_text && pager_pos<pager_used){
         line=pager_text+pager_pos;end=strchr(line,'\n');
         n=end?(int)(end-line):(int)strlen(line);
@@ -440,7 +500,12 @@ static void pager_page(void) {
         /* DBG-HELP-PAGER-TITLE-SPLIT-67: a group's title stays with its separator line: when the pair does not fit,
          * the page ends before the title (it ended between them: the title alone at the bottom of a page) */
         pair=need;
-        if(end && (next=(int)strcspn(end+1,"\n"))>0 && pager_rule(end+1,next))pair+=(next+width-1)/width;
+        if(end && (next=(int)strcspn(end+1,"\n"))>0 && pager_rule(end+1,next)){
+            pair+=(next+width-1)/width;
+            /* DBG-HELP-WINDOW-73: and with the group's first row, so a title never ends a page with its separator alone
+             * under it (the pair fitted on the page's last two rows) */
+            if(end[1+next]=='\n' && (third=(int)strcspn(end+2+next,"\n"))>0)pair+=(third+width-1)/width;
+        }
         if(used && used+pair>rows)break;
         keep=line[n];line[n]=0;Con_Printf("%s\n",line);line[n]=keep;
         used+=need;pager_pos+=n+(end?1:0);
@@ -480,10 +545,15 @@ void AW_MwConsoleHelp(void) {
     pager_end();mwhelp_at=0;mwhelp_page();
 }
 static void mw_help(void) {AW_MwConsoleHelp();}
-/* keys.c Key_Console, before the input line: 1 = the pager took the key */
+/* keys.c Key_Console, before the input line, and Key_Event's Esc in the console: 1 = the help window or the pager took
+ * the key */
 int AW_ConsolePagerKey(int key);
 int AW_ConsolePagerKey(int key) {
+    if(AW_HelpWinKey(key))return 1;   /* DBG-HELP-WINDOW-73: the window's while it is open (Esc closes it) */
     if(!pager_waiting)return 0;
+    /* Shift, Ctrl or Alt alone neither pages nor ends it (they reach here before the line editor in both console modes,
+     * CONSOLE-PAGER-KEYS-TERMINAL-73) */
+    if(key==K_SHIFT || key==K_CTRL || key==K_ALT)return 0;
     if(key==K_ENTER){pager_waiting=0;if(mwhelp_at>0)mwhelp_page();else pager_page();return 1;}
     if(key=='q' || key=='Q'){pager_end();mwhelp_at=-1;Con_Printf("(listing stopped)\n");return 1;}
     pager_end();mwhelp_at=-1;   /* any other key (Esc included) ends the listing and does what it always did */
@@ -493,57 +563,89 @@ static void catalogue_error(void) {
     Con_Printf("Debug catalogue missing/invalid: debug-commands.txt\n");
     Con_Printf("Restore the matching build's file; legacy command names still work.\n");
 }
-static void help(void) {
-    FILE *f;route_t r;int left,status,width=con_linewidth,omitted;
-    char line[DEBUG_LINE],group[32],separator[129];
-    f=catalogue_open(&left,line);if(!f){catalogue_error();return;}
-    omitted=AW_GalleryOmitted();
-    if(width<1)width=38;
-    if(width>128)width=128;
-    memset(separator,'-',width);separator[width]=0;group[0]=0;
-    pager_begin();
-    say("AmiWind debug commands (Enter: next page, q: stop)\n");
-    say("Prefix: debug / dbg / amiwind debug\n");
-    while((status=catalogue_line(f,&left,line))>0){
-        if(!*line || *line=='#')continue;
-        if(!catalogue_route(line,&r)){status=-1;break;}
-        if(strcmp(group,r.group)){
-            strcpy(group,r.group);say("\n%s\n%s\n",group,separator);
-        }
-        say(" %s %s%s\n",r.words,r.arguments,availability(omitted,&r));
-    }
-    fclose(f);if(status<0){pager_end();catalogue_error();return;}
-    say(" help: this list; old names still work\n");
-    say("Toggle values: on/off true/false 1/0; none: the other way\n");
-    say("Noclip: look+WASD, E/Q vertical, Shift\n");
-    pager_show();
+/* The list in the console, from THE ONE WALK (AW_ConsoleHelpWalk): every row under its group's title and separator, the
+ * notes around them, a screen at a time (the pager); dbg help WORD: the rows whose words start with WORD (" dbg words
+ * ..."), or, when none does, the group WORD names (dbg help audio). */
+typedef struct {char *word;int by_group,shown;char group[32],separator[129];} listing_t;
+static void listing_row(void *ctx,const char *group,const char *words,const char *arguments,const char *mark) {
+    listing_t *l=(listing_t *)ctx;
+    if(!group){say("%s\n",arguments);return;}
+    if(l->word && (l->by_group?!AW_ConsoleHelpGroup(group,l->word):!AW_ConsoleHelpPrefix(words,l->word)))return;
+    l->shown++;
+    if(l->word && !l->by_group){say(" dbg %s %s%s\n",words,arguments,mark);return;}
+    if(strcmp(l->group,group)){strcpy(l->group,group);say("\n%s\n%s\n",group,l->separator);}
+    say(" %s %s%s\n",words,arguments,mark);
 }
-/* dbg help <word>: only the catalogue lines whose command starts with that word,
- * streamed from the disk file like the full list. */
-static void help_for(char *word) {
-    FILE *f;route_t r;int left,status,n=strlen(word),shown=0,omitted;char line[DEBUG_LINE];
-    if(!Q_strcasecmp(word,"mw")){AW_MwConsoleHelp();return;}   /* dbg help mw: the original's console commands */
-    f=catalogue_open(&left,line);if(!f){catalogue_error();return;}
-    omitted=AW_GalleryOmitted();
+static void help_listing(char *word) {
+    listing_t l;int width=AW_ConsoleWidth();
+    memset(&l,0,sizeof(l));l.word=word;
+    memset(l.separator,'-',width);l.separator[width]=0;
+    AW_HelpWinClose();
     pager_begin();
-    while((status=catalogue_line(f,&left,line))>0){
-        if(!*line || *line=='#')continue;
-        if(!catalogue_route(line,&r)){status=-1;break;}
-        if(Q_strncasecmp(r.words,word,n) || (r.words[n] && r.words[n]!=' '))continue;
-        say(" dbg %s %s%s\n",r.words,r.arguments,availability(omitted,&r));shown++;
+    if(!word)say("AmiWind debug commands (Enter: next page, q: stop)\n");
+    if(!AW_ConsoleHelpWalk(listing_row,&l,!word)){pager_end();catalogue_error();return;}
+    if(word && !l.shown){
+        l.by_group=1;
+        if(!AW_ConsoleHelpWalk(listing_row,&l,0)){pager_end();catalogue_error();return;}
     }
-    fclose(f);if(status<0){pager_end();catalogue_error();return;}
     pager_show();
-    if(!shown)Con_Printf("No debug command starts with \"%s\"; use debug help\n",word);
+    if(word && !l.shown)Con_Printf("No debug command starts with \"%s\" and no group is named so; use debug help\n",word);
 }
+/* dbg help (DBG-HELP-WINDOW-73): HOW 0 as aw_console_help_displaystyle says (2 the help window, the default; 1 the list
+ * in the console), 1 the list in the console once (dbg help here), 2 the window once (dbg help win / window). A script,
+ * the executor's batches and the remote console read the console's text: while the remote console is on (every
+ * scripted session and every batch runs with it) the plain dbg help lists in the console whatever the style; an asked
+ * win still opens the window (it says so on the console). The window is drawn in the console: from play the console
+ * opens with it. Not enough memory for it: the list in the console. */
+static int help_style_now(void) {return (int)help_style.value==1?1:2;}
+static void help_show(char *word,int how) {
+    int r;
+    if(word){
+        AW_HelpWinClose();
+        if(!Q_strcasecmp(word,"mw")){AW_MwConsoleHelp();return;}   /* dbg help mw: the original's console commands */
+    }
+    if(how==2 || (how==0 && help_style_now()==2 && !AW_RemoteLogging())){
+        pager_end();mwhelp_at=-1;
+        r=AW_HelpWinOpen(word);
+        if(r>0){if(key_dest!=key_console)Con_ToggleConsole_f();return;}
+        if(!r){Con_Printf("No debug command starts with \"%s\" and no group is named so; use debug help\n",word);return;}
+    }
+    help_listing(word);
+}
+static void help_type(void) {
+    char *v=Cmd_Argc()>2?Cmd_Argv(2):NULL;
+    if(Cmd_Argc()>3 || (v && strcmp(v,"1") && strcmp(v,"2"))){
+        Con_Printf("Usage: dbg help type 1 / 2 (1 the list in the console, 2 the help window)\n");return;
+    }
+    if(v)Cvar_SetValue(help_style.name,(float)(v[0]-'0'));
+    Con_Printf("Help type %d: %s\n",help_style_now(),help_style_now()==1?"the list in the console, a screen at a time":
+               "the help window");
+}
+/* aw_console_help [here / win / window] [WORD], aw_console_help type [1 / 2]: the dbg help words reach it through the
+ * catalogue (route_format keeps the word after help) */
+static void help_command(void) {
+    int n=Cmd_Argc(),how=0,at=1;char *a=n>1?Cmd_Argv(1):"";
+    if(n>1 && !Q_strcasecmp(a,"type")){help_type();return;}
+    if(n>1 && !Q_strcasecmp(a,"here")){how=1;at=2;}
+    else if(n>1 && (!Q_strcasecmp(a,"win") || !Q_strcasecmp(a,"window"))){how=2;at=2;}
+    if(n>at+1){Con_Printf("Usage: dbg help [here / win] [WORD]; dbg help type [1 / 2]\n");return;}
+    help_show(n>at?Cmd_Argv(at):NULL,how);
+}
+void (*aw_dbg_script)(void);   /* aw_script.c: "dbg script ..." (NULL in the fixtures) */
 static void dispatch(void) {
     char *argv[12],out[160];int i,n=Cmd_Argc(),r;
+    /* dbg script: its words go to dbgscript as typed (a one-line script is longer than a route's 12 words and 160
+     * characters, and its '|' and quotes must stay as written); DBG-SCRIPT-LOADFILE-73 */
+    if(n>=2 && aw_dbg_script && !Q_strcasecmp(Cmd_Argv(1),"script")){aw_dbg_script();return;}
     if(n>12){Con_Printf("Too many arguments; use debug help\n");return;}
     for(i=0;i<n;i++)argv[i]=Cmd_Argv(i);
-    if(n==3 && Q_strcasecmp(argv[0],"amiwind") && !Q_strcasecmp(argv[1],"help")){help_for(argv[2]);return;}
     r=AW_DebugTranslate(n,argv,out,sizeof(out));
-    if(r<0)catalogue_error();else if(r==2)help();else if(r==1)Cbuf_InsertText(out);
-    else Con_Printf("Unknown debug command; use debug help\n");
+    if(r<0)catalogue_error();else if(r==2)help_show(NULL,0);else if(r==1)Cbuf_InsertText(out);
+    else{
+        Con_Printf("Unknown debug command; use debug help\n");
+        /* a batch's command step fails, named by its first two words (CONSOLE-HOST-CHANNEL-FAST-73) */
+        snprintf(out,sizeof(out),"%s%s%s",argv[0],n>1?" ":"",n>1?argv[1]:"");AW_ExecUnknown(out);
+    }
 }
 static int integer(char *s,int maximum,int *out) {
     int n=0;if(!*s)return 0;
@@ -610,6 +712,10 @@ void AW_ConsoleInit(void) {
     Cmd_AddCommand("amiwind",dispatch);
     Cmd_AddCommand("aw_mw_help",mw_help);   /* dbg mw help (MW-CONSOLE-COMMANDS-62) */
     aw_console_pager_key=AW_ConsolePagerKey;   /* keys.c Key_Console (DBG-HELP-PAGER-62) */
+    /* dbg help's window and its style (DBG-HELP-WINDOW-73) */
+    Cvar_RegisterVariable(&help_style);
+    Cmd_AddCommand("aw_console_help",help_command);
+    aw_console_help_draw=AW_HelpWinDraw;
     Cmd_AddCommand("aw_console_color",set_colour);
     Cmd_AddCommand("aw_console_font",set_font);
     Cmd_AddCommand("aw_console_size",set_size);

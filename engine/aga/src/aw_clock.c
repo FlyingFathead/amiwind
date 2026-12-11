@@ -42,6 +42,8 @@ int AW_ClockSetDays(int d){
     if(d<0 || d>MAX_DAYS || !AW_ClockEnsure())return 0;
     return AW_StateSet(&aw_state,AW_GLOBAL,days,d);
 }
+/* 1 when the game's clock has started (a read only: AW_ClockEnsure would start it; dbg mark's note, DBG-MARK-RECALL-73) */
+int AW_ClockReady(void) {return AW_StateGet(&aw_state,AW_GLOBAL,ready)==1;}
 void AW_ClockDate(int *year,int *month,int *day,int *hour,int *minute) {
     int d=227,t=32400000,m=0;
     if(AW_ClockEnsure()){d+=AW_StateGet(&aw_state,AW_GLOBAL,days);t=AW_StateGet(&aw_state,AW_GLOBAL,ms);}

@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
 #include "quakedef.h"
 #include "aw_mwconsole.h"
+#include "aw_exec.h"
 
 void Cmd_ForwardToServer (void);
 
@@ -672,6 +673,7 @@ void	Cmd_ExecuteString (char *text, cmd_source_t src)
 		// v0.0.63 (MW-CONSOLE-COMMANDS-62): the original game's console commands, aw_mwconsole.h
 		if (src == src_command && AW_MwConsoleLine (text))
 			return;
+		AW_ExecUnknown (Cmd_Argv(0));	// a batch's command step fails, named (CONSOLE-HOST-CHANNEL-FAST-73)
 		Con_Printf ("Unknown command \"%s\"\n", Cmd_Argv(0));
 	}
 

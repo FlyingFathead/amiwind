@@ -80,3 +80,18 @@ int AW_SecurityRepaired(int now,int amount,int max){
     sum=(long)now+(long)amount;
     return sum>max?max:(int)sum;
 }
+/* GEAR-DURABILITY-REPAIR-PLAY-73: what the repair window's line shows (aw_security.h) */
+static int highest_roll(float chance){        /* the highest roll 0..99 at or below CHANCE; -1: none */
+    if(!(chance>=0))return -1;                /* also not a number */
+    return chance>=99?99:(int)chance;         /* the whole part: a roll is a whole number */
+}
+int AW_SecurityRepairPercent(float chance){return highest_roll(chance)+1;}
+int AW_SecurityRepairMost(const aw_security_settings_t *s,float quality,float chance){
+    int r=highest_roll(chance);
+    return r<0?0:AW_SecurityRepairAmount(s,quality,r);
+}
+int AW_SecurityFatiguePercent(float current,float maximum){
+    float share=maximum>=1?current/maximum:1;   /* as AW_SecurityFatigueTerm: a maximum whose whole part is 0 is full */
+    if(!(share>0))return 0;
+    return share>=1?100:(int)(share*100+.5f);
+}

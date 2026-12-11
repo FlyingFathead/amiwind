@@ -126,7 +126,7 @@
   const bloodmoonRooms = doc => roomsOf(doc).filter(r => roomSet(r) === 'bloodmoon');
   const PANE_ISLAND = {vvardenfell: 1, solstheim: SOLSTHEIM};
   // Is a cell drawn and counted in a map pane (island 1 also takes the cells with no island, which the counts skip)?
-  const inPane = (c, pane) => pane === WORLD || (PANE_ISLAND[pane] === 1 ? !c.island || c.island === 1 : c.island === PANE_ISLAND[pane]);
+  const inPane = (c, pane) => pane === WORLD || pane === GOTY || (PANE_ISLAND[pane] === 1 ? !c.island || c.island === 1 : c.island === PANE_ISLAND[pane]);
   // The cell box [x0, y0, x1, y1] of a map pane, or null.
   function paneBounds(doc, pane) {
     let b = null;
@@ -156,7 +156,31 @@
         text: countText(rc) + ' of ' + num(rc.total) + ' rooms' + (rc.set_aside ? ' (' + num(rc.set_aside) + ' set aside, counted as missing)' : '') +
           (mc && mc.total ? ' · cells: ' + countText(mc) + ' of ' + num(mc.total) : '')});
     }
+    // TOOLKIT-COMPLETION-GOTY-73 (the maintainer, 2026-12-10): the whole Game of the Year edition first, and chosen when
+    // nothing else was: its figures are the sums of the three games' cells and rooms (completion() below, every room counted
+    // for the game of its master), its pane the whole map with the expansions' rooms under it. Offered when the data holds
+    // more than one game; data with one game has no such view.
+    if (out.length > 1) out.unshift(gotyView(doc));
     return out;
+  }
+  const GOTY = 'goty', GOTY_LABEL = 'Full Morrowind GOTY Edition',
+    GOTY_NOTE = 'the whole Game of the Year edition: Morrowind with the Tribunal and Bloodmoon expansions';
+  // The sum of the three games: {cells, rooms, counts (cells and rooms together)}, each {done, partial, missing, total, rate}.
+  function gotyCounts(doc) {
+    const cells = zero(), rooms = zero();
+    rooms.set_aside = 0;
+    for (const g of completion(doc)) {
+      for (const k of ['done', 'partial', 'missing']) { cells[k] += g.cells[k]; rooms[k] += g.rooms[k]; }
+      rooms.set_aside += g.rooms.set_aside || 0;
+    }
+    close(cells); close(rooms);
+    const both = close({done: cells.done + rooms.done, partial: cells.partial + rooms.partial, missing: cells.missing + rooms.missing});
+    return {cells, rooms, counts: both};
+  }
+  function gotyView(doc) {
+    const g = gotyCounts(doc);
+    return {id: GOTY, label: GOTY_LABEL, note: GOTY_NOTE, kind: 'cells', unit: 'cells and rooms', counts: g.counts, cells: g.cells, rooms: g.rooms,
+      text: 'cells: ' + countText(g.cells) + ' of ' + num(g.cells.total) + ' · rooms: ' + countText(g.rooms) + ' of ' + num(g.rooms.total)};
   }
   // The view to show: the wanted one when it exists in the data, else the first.
   function pick(list, want) { return (list.find(v => v.id === want) || list[0] || {}).id || null; }
@@ -285,7 +309,7 @@
       counts: Object.fromEntries(((ready && ready.lands) || []).map(l => [l.name, l.rooms]))};
   }
 
-  const api = {WORLD, MOURNHOLD, counted, cellClass, exteriorCounts, roomClass, roomCounts, roomSet, mournholdRooms, isDistrict, completion, bloodmoonRooms, inPane, paneBounds,
+  const api = {WORLD, MOURNHOLD, GOTY, GOTY_LABEL, GOTY_NOTE, gotyCounts, counted, cellClass, exteriorCounts, roomClass, roomCounts, roomSet, mournholdRooms, isDistrict, completion, bloodmoonRooms, inPane, paneBounds,
     countText, rateText, views, pick, mournholdLayout, hit, DISTRICT_W, DISTRICT_H, ROOM,
     READY_FORMAT, LANDS, READY_TEXT, READY_ROOM_STATES, SPECIAL_ROOM_STATES, SPECIAL_TEXT, landOfRoom, readiness, computeReadiness,
     readyPct, landGrouping};

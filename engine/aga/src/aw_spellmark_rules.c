@@ -1,0 +1,76 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * The game's own Mark in the saved game's named facts, and what Mark and Recall do as they land (aw_spellmark.h,
+ * MARK-RECALL-73). The facts, each a signed 32-bit value (a missing fact reads 0):
+ *
+ *   amiwind:mark        1 a room, 2 outdoors (0 or missing: no mark)
+ *   amiwind:markmap0..3 the map name, four letters each, the first in the high byte (a-z 0-9 _, 1..15 letters)
+ *   amiwind:markx y z   the point in tenths of a unit (a room: the origin in its own units; outdoors: the original
+ *                       coordinates of the feet)
+ *   amiwind:markview    the facing: yaw in tenths (0..3599) x 10000 + pitch in tenths (-800..800) + 1000, never 0
+ *
+ * No engine dependencies: host-tested (tests/aga_spellmark_test.c). */
+#include <math.h>
+#include <string.h>
+#include "aw_spellmark.h"
+
+static const char *const fact_names[AW_SPELLMARK_FACTS]={
+    "amiwind:mark","amiwind:markmap0","amiwind:markmap1","amiwind:markmap2","amiwind:markmap3",
+    "amiwind:markx","amiwind:marky","amiwind:markz","amiwind:markview"};
+const char *AW_SpellMarkFactName(int i){return i>=0 && i<AW_SPELLMARK_FACTS?fact_names[i]:"";}
+
+static int map_letter(int c){return (c>='a' && c<='z') || (c>='0' && c<='9') || c=='_';}
+static int tenths(float v,float bound,int32_t *out){
+    double t;
+    if(!(v>=-bound && v<=bound))return 0;   /* also refuses a NaN */
+    t=floor((double)v*10.0+0.5);
+    *out=(int32_t)t;return 1;
+}
+int AW_SpellMarkPack(const aw_spellmark_t *m,int32_t out[AW_SPELLMARK_FACTS]){
+    int i,n;int32_t yaw,pitch;float bound;
+    memset(out,0,sizeof(int32_t)*AW_SPELLMARK_FACTS);
+    if(!m || (m->kind!=AW_SPELLMARK_ROOM && m->kind!=AW_SPELLMARK_OUTDOORS))return 0;
+    for(n=0;n<AW_SPELLMARK_MAP && m->map[n];n++){}
+    if(n<1 || n>=AW_SPELLMARK_MAP)return 0;
+    for(i=0;i<n;i++)if(!map_letter((unsigned char)m->map[i]))return 0;
+    bound=m->kind==AW_SPELLMARK_OUTDOORS?AW_SPELLMARK_GLOBAL_BOUND:AW_SPELLMARK_LOCAL_BOUND;
+    for(i=0;i<3;i++)if(!tenths(m->point[i],bound,&out[5+i])){memset(out,0,sizeof(int32_t)*AW_SPELLMARK_FACTS);return 0;}
+    if(!tenths(m->yaw,360.0f,&yaw) || !tenths(m->pitch,80.0f,&pitch) || yaw<0){
+        memset(out,0,sizeof(int32_t)*AW_SPELLMARK_FACTS);return 0;}
+    if(yaw==3600)yaw=0;   /* 359.95 and up: a full turn */
+    out[0]=m->kind;
+    for(i=0;i<n;i++)out[1+i/4]|=(int32_t)((uint32_t)(unsigned char)m->map[i]<<(24-8*(i%4)));
+    out[8]=yaw*10000+pitch+1000;
+    return 1;
+}
+int AW_SpellMarkUnpack(const int32_t in[AW_SPELLMARK_FACTS],aw_spellmark_t *m){
+    int i,n=0,ended=0;int32_t yaw,pitch;float bound;
+    memset(m,0,sizeof(*m));
+    if(!in[0])return 0;
+    if(in[0]!=AW_SPELLMARK_ROOM && in[0]!=AW_SPELLMARK_OUTDOORS)return -1;
+    for(i=0;i<16;i++){
+        int c=(int)(((uint32_t)in[1+i/4]>>(24-8*(i%4)))&0xFF);
+        if(!c){ended=1;continue;}
+        if(ended || i>=AW_SPELLMARK_MAP-1 || !map_letter(c)){memset(m,0,sizeof(*m));return -1;}
+        m->map[n++]=(char)c;
+    }
+    m->map[n]=0;
+    if(!n){memset(m,0,sizeof(*m));return -1;}
+    bound=in[0]==AW_SPELLMARK_OUTDOORS?AW_SPELLMARK_GLOBAL_BOUND:AW_SPELLMARK_LOCAL_BOUND;
+    for(i=0;i<3;i++){
+        if(in[5+i]<-(int32_t)(bound*10.0f) || in[5+i]>(int32_t)(bound*10.0f)){memset(m,0,sizeof(*m));return -1;}
+        m->point[i]=(float)in[5+i]/10.0f;
+    }
+    if(in[8]<200 || in[8]>3599*10000+1800){memset(m,0,sizeof(*m));return -1;}
+    yaw=in[8]/10000;pitch=in[8]%10000-1000;
+    if(pitch<-800 || pitch>800){memset(m,0,sizeof(*m));return -1;}
+    m->yaw=(float)yaw/10.0f;m->pitch=(float)pitch/10.0f;
+    m->kind=in[0];
+    return 1;
+}
+int AW_SpellMarkAction(int effect,int on_player,int allowed,int has_mark){
+    if(effect!=AW_EFFECT_MARK && effect!=AW_EFFECT_RECALL)return AW_SPELLMARK_NOTHING;
+    if(!on_player)return AW_SPELLMARK_INVALID;          /* OpenMW: on anyone else, Flag_Invalid */
+    if(!allowed)return AW_SPELLMARK_REFUSED;            /* DisableTeleporting: neither Mark nor Recall acts */
+    if(effect==AW_EFFECT_MARK)return AW_SPELLMARK_DO_MARK;
+    return has_mark?AW_SPELLMARK_DO_RECALL:AW_SPELLMARK_NO_MARK;   /* no mark yet: nothing happens */
+}

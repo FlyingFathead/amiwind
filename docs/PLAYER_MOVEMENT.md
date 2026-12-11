@@ -1,6 +1,6 @@
 # Player scale, collision and camera motion
 
-_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
+_Last updated with AmiWind v0.0.73-dev3 (10 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -167,6 +167,15 @@ effect ends he falls from where he is. While a script has called DisableLevitati
 taken off at once with the game's own line (sLevitateDisabled from the master file), and an always-active Levitate
 does not lift him; EnableLevitation allows it again.
 
+**The landing's sounds** (v0.0.73). As in the original, every landing from a jump or a fall makes a sound at the
+player: DefaultLand on the ground, DefaultLandWater when his feet are in the water or he comes down into water deep
+enough to swim; a landing that costs health plays Health Damage as well (not in god mode). Flying (Levitate) down onto
+the ground is no landing. A person who falls (the held actors of [MWSCRIPT_BYTECODE.md "Held actors and
+falls"](MWSCRIPT_BYTECODE.md#held-actors-and-falls)) makes the same landing sound; a creature's landing is its own
+sound. The landing is a foot sound, at the footstep volume (`aw_player_footstep_volume`, `aw_npc_footstep_volume`), and
+it plays whether or not the player's own footsteps are switched on. Every sound of the original and where AmiWind
+plays it: [SOUND_PARITY.md](SOUND_PARITY.md).
+
 **The switch.** `aw_jump_rules 1` (the default, written into `id1/default-game.cfg`; not saved) uses these rules;
 `aw_jump_rules 0` gives back the method before (the game code's fixed jump, Quake's gravity and air control, no
 flight). Superspeed, noclip and `dbg vanish` keep the method before too. The speed kept from a jump is part of the game
@@ -182,7 +191,9 @@ so be set against the inputs it was made from.
 `tests/aga_jump_test.c` drives the engine's own frame (the move, the jump, the game code's pre-think and the walk) over
 a synthetic floor at several frame rates and checks the numbers above, the air control at 0.675 and 1, the running
 jump, the scroll's fall held at the limit and its landing damage, Levitate along the view, and DisableLevitation;
-`aw_jump_rules 0` misses each of them. It also checks the readout's terms (the scroll's jump speed 7753.7 from its
+`aw_jump_rules 0` misses each of them. It counts the landing's sounds too: one DefaultLand for each jump, one with
+Health Damage for the scroll's landing, none while flying, DefaultLandWater for a landing in shallow water and for a
+dive into deep water. It also checks the readout's terms (the scroll's jump speed 7753.7 from its
 skill term 12,071.457, load 1.5 and fatigue 1.25; 5,238.8 with half the carry limit carried) and that the readout's
 measured flight matches the flight it drove.
 
@@ -229,13 +240,26 @@ them in `mwmechanics/actors.cpp` updateDrowning and `mwgui/hud.cpp`, written ind
 | Water Breathing | no breath used at all while any magnitude of it is on the player: a spell once cast (the Argonians' racial spell Argonian Breathing among them), a potion, a worn Constant Effect item, a script's ModWaterBreathing |
 | The bar | a red bar at the top of the view, in the middle, while the breath is under its full time; it flashes once the breath is gone |
 | God mode | no drowning damage (the one world-damage check, below) |
+| The underwater sound (v0.0.73) | the game's "Underwater" sound loops while the camera is under water: in a water volume, or outdoors below the sea level; it ends when the camera comes up (the third-person camera counts by its own place, as in the original) |
+| The water's lapping (v0.0.73) | the game's "Water Layer" sound loops near water, as loud as the original makes it: under water, full; outdoors, while the player's feet are within 1024 units of the sea level, by how much of the ground within 1000 units around him lies under water (8 x 8 points; half of them or more: full); in a room with water, within 512 units of its surface, louder the nearer (Morrowind.ini's [Water] NearWater values) |
+
+The underwater sound and the water's lapping play on the world's area sounds (the route of the weather's and the
+scripts' loops), never on one of the eight sound channels of the characters, so they cut no voice, step or drowning
+sound; each plays at its record's volume, the underwater sound's sample is in memory only while the camera is under
+water, the lapping's while it is heard and ten seconds after. Outdoors the lapping reads the ground from the far
+terrain, the one copy of the land that is always loaded (it keeps the water's surface where the ground is under
+water); in a room, the room's water surface, where a script moves it too. A map that is no CHIM world and a room whose
+water is not one level surface (lava carved beside it) have no lapping yet. With the area sounds off
+(`dbg areasounds off`) both are silent.
 
 The two settings and the sound come from the player's own master file at build time (`combat/settings.txt`
 "breath" lines, `tools/prepare_combat.py`); an image without them uses the original's values. The breath is not
 kept in saved games: a load, a new map or New Game gives a full breath, and it stays full in noclip. Scripts read
 and change Water Breathing with GetWaterBreathing, SetWaterBreathing and ModWaterBreathing. `dbg breath` prints
-the breath left, whether the head is under water, the Water Breathing magnitude, the drowning damage taken and
-what god mode held back. Measured in game: not yet.
+the breath left, whether the head is under water, the Water Breathing magnitude, the drowning damage taken,
+what god mode held back, the underwater sound (its file and volume, whether it plays, the dives heard) and the
+water's lapping (its files, volumes and numbers, its volume now and the ground points under water).
+Measured in game: not yet.
 
 As in the original, an Argonian's water breathing is the race's spell Argonian Breathing (Water Breathing on self for
 120 seconds, cost 5, always succeeds), not an ability that is always on: the game data gives no race, birthsign or

@@ -133,6 +133,7 @@ typedef struct {
     /* EXPANSION-SCRIPT-LIMITS-66: refusals of each table the build planned (every one is also told to the host) */
     unsigned long full_instances,full_cells,full_parked,full_park_cells;
     unsigned long forced_rolls;     /* DBG-DBATTACK-67: Random calls a debug command made sure (AW_MwvmForceRandom) */
+    unsigned long main_rolls;       /* MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69: Main's rolls of Random100 (AW_MwvmMainRoll) */
 } aw_mwvm_stats_t;
 /* DBG-DBATTACK-67: SCRIPT's Random gives its lowest number (0) while set, so its roll succeeds; -1 ends it. A debug
  * command's guarantee (dbg dbattack: Tribunal's dbAttackScript attacks on that one rest), never set by the game. */
@@ -250,6 +251,13 @@ int AW_MwvmUse(uint32_t reference);
  * opcode reads it: 1 once after the player's use, and the object's next use goes to that script (OpenMW 0.51
  * mwworld/refdata.cpp onActivate sets Flag_SuppressActivate on any reference it is read on); its Activate gives it back. */
 float AW_MwvmRandom(int32_t n);
+/* MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69: the first step of the game's global script Main, "if ( MenuMode == 0 ) Set
+ * Random100 to Random, 101" (Morrowind.esm), for the global GLOBAL (the host finds Random100 by its name): unless the
+ * host's MenuMode reads 1, GLOBAL takes the next roll below LIMIT of the scripts' own generator (the Random a script line
+ * takes), stored by the global's type as a script's Set stores it. The write moves no state generation: a frame's roll
+ * wakes no quiet script (a reader runs every frame only when it is VOLATILE). The roll, or -1 when nothing was rolled (a
+ * menu open, no such global, no file loaded). */
+int AW_MwvmMainRoll(int global,int32_t limit);
 float AW_MwvmFrameSeconds(void);
 int AW_MwvmCellChanged(uint32_t reference);
 int AW_MwvmOnActivate(uint32_t reference);

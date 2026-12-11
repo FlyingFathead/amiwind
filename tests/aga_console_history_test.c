@@ -91,6 +91,7 @@ static const char *saved(void){
 static void history_section(void);
 static void terminal_section(void);
 static void latched_section(void);
+static void pager_section(void);
 int main(void){
  Key_Init();AW_ControlsMigrate(); /* the arrows carry +forward/+back in the game */
  remove("console-history.txt");
@@ -106,7 +107,32 @@ int main(void){
  set_mode("1");reset_console();history_section();
  terminal_section();
  latched_section();
+ pager_section();
  return 0;
+}
+/* CONSOLE-PAGER-KEYS-TERMINAL-73: the console help window and a waiting listing (aw_console.c's pager hook) get their keys
+ * before the line editor, in the default terminal mode and in classic mode alike; with neither open the hook takes no key
+ * and the line edits as before. The old order (the terminal editor first) fails here: the window saw no key. */
+static int hook_open,hook_count,hook_seen[8];
+static int pager_hook(int key){if(hook_count<8)hook_seen[hook_count]=key;hook_count++;return hook_open;}
+static void pager_section(void){
+ int m,edit;
+ for(m=0;m<2;m++){
+  set_mode(m?"1":"0");reset_console();remove("console-history.txt");Key_ClearStates();
+  aw_console_pager_key=pager_hook;hook_open=1;hook_count=0;edit=edit_line;
+  raw(RAW_DOWN,0);raw(RAW_UP,1);raw(RAW_DOWN,2);raw(0x71,0);raw(raw_for('q'),0);raw(RAW_RETURN,0);
+  Key_AmigaQualifiers(0);
+  /* Down; Shift goes down (a key of its own); Shift+Up and Shift+Down arrive as Page Up and Page Down; End, q, Enter */
+  if(hook_count!=7){fprintf(stderr,"mode %d: the hook saw %d keys, expected 7\n",m,hook_count);assert(0);}
+  assert(hook_seen[0]==K_DOWNARROW && hook_seen[1]==K_SHIFT && hook_seen[2]==K_PGUP && hook_seen[3]==K_PGDN);
+  assert(hook_seen[4]==K_END && hook_seen[5]=='q' && hook_seen[6]==K_ENTER);
+  line_is("]",1);assert(edit_line==edit && history_line==edit && con_backscroll==0);   /* the line and history untouched */
+  assert(!*saved());
+  hook_open=0;hook_count=0;                     /* nothing open: asked, takes nothing, the editor types */
+  raw(raw_for('q'),0);assert(hook_count==1 && hook_seen[0]=='q');
+  if(m)line_is("]q",2);else expect("]q");
+ }
+ aw_console_pager_key=NULL;set_mode("1");reset_console();
 }
 /* ENGINE-CRASH-EXIT-KEYBOARD-36: a Shift qualifier latched in the input stream before
  * the game started (no Shift key went down in this run) does not shift the typing; a real Shift

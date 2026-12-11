@@ -566,6 +566,26 @@ class EngineWiringTests(unittest.TestCase):
         walk = code('aw_walk.c')                                     # actors keep out (Morrowind's AvoidNode)
         self.assertIn('!(feet_in_lava(p,p->v.origin) && !feet_in_lava(p,origin))', walk)
 
+    def test_the_hurt_plays_health_damage_until_it_ends(self):
+        """LAVA-HURT-SOUND-SILENT-73: OpenMW 0.53 World::hurtStandingActors plays "Health Damage" on the hurt actor in
+        every frame it loses health, unless that sound plays on it already, and never in god mode. The lava volume's
+        damage and a script's HurtStandingActor on the player ask for it; again only once its sample has ended."""
+        lava = code('aw_lava.c')
+        physics = lava[lava.index('void AW_LavaPhysics(void) {'):]
+        physics = physics[:physics.index('\n}\n')]
+        self.assertIn('if(aw_lava_script_hurt!=script_hurt_seen){script_hurt_seen=aw_lava_script_hurt;hurt_sound(p);}',
+                      physics)
+        self.assertIn('before=p->v.health;', physics)
+        self.assertIn('if(p->v.health<before)hurt_sound(p);', physics)
+        self.assertLess(physics.index('AW_CombatHurtPlayer(AW_LavaDamage(lava_dps.value,dt),"lava");'),
+                        physics.index('if(p->v.health<before)hurt_sound(p);'))
+        sound = lava[lava.index('static void hurt_sound(edict_t *p) {'):]
+        sound = sound[:sound.index('\n}\n')]
+        self.assertIn('if(realtime<hurt_sound_next || ((int)p->v.flags&FL_GODMODE) || AW_Vanished(p))return;', sound)
+        self.assertIn('AW_CombatSoundPlay(AW_SND_HEALTH)', sound)
+        self.assertIn('hurt_sound_seconds=(float)sc->length/(float)sc->speed;', sound)
+        self.assertIn('hurt_sound_next=realtime+(hurt_sound_seconds>0?hurt_sound_seconds:1);', sound)
+
     def test_blood_red_default_is_the_documented_one(self):
         header = (SRC / 'aw_lava.h').read_text(encoding='utf-8')
         tint = re.search(r'#define AW_LAVA_DEFAULT_TINT "(\d+) (\d+) (\d+)"', header).groups()

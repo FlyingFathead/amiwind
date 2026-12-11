@@ -1,0 +1,557 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AmiWind Toolkit: Gallery</title>
+<style>
+:root{--bg:#101923;--panel:#162433;--ink:#edf3fa;--muted:#9fb3c8;--line:#345;--accent:#ffe28a;--err:#5a1e24;
+  /* the Toolkit's own blues (the maintainer, 2026-12-10): unindexed rows a lighter panel shade with a grey-blue
+     edge; rows the auto-filler indexed the same family, a dashed edge */
+  --unidx:#1c2b3b;--unidxedge:#6f8cab;--unidxtag:#b4c8dd;--auto:#182736;--autoedge:#56718e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
+.seg{display:inline-flex;border:1px solid #456;border-radius:6px;overflow:hidden}
+.seg button{background:#203346;color:var(--ink);border:0;border-right:1px solid #456;padding:4px 10px;font-size:13px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:#2e4a66;color:var(--accent)}
+/* a narrow window: the table scrolls sideways inside its own box (the column heads then stop staying on top), never the page */
+@media (max-width:760px){#tablewrap{overflow-x:auto}td.desc{min-width:14em}td.pv{width:auto}.pv img,.pv .ph{width:140px}#bar input[type=text]{width:9em}}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px;border-bottom:1px solid var(--line);background:#13202d;position:sticky;top:0;z-index:5}
+#bar label{color:var(--muted);font-size:13px}
+#bar input[type=text],#bar select{background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:4px 6px;font-size:13px}
+#bar input[type=text]{width:12em}
+#status{color:var(--muted);font-size:12px;margin-left:auto}
+#note{padding:14px 16px;color:var(--accent)}
+#note[hidden]{display:none}
+#setgal{padding:4px 16px 14px;display:flex;flex-direction:column;gap:8px;max-width:60em}
+#setgal[hidden]{display:none}
+#setgal pre{margin:0;background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:6px 9px;font-size:13px;font-family:ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+#sg-msg{font-size:13px;color:#ffb3b3}
+table{border-collapse:collapse;width:100%}
+th{position:sticky;top:var(--barh,44px);background:var(--panel);color:var(--muted);font-weight:600;text-align:left;font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line);z-index:4}
+td{vertical-align:top;padding:6px 8px;border-bottom:1px solid #22303e;font-size:13px;line-height:1.35}
+td.pv{width:252px}
+.pv .box{position:relative;display:inline-block;cursor:zoom-in;border:1px solid #2d3d4e;border-radius:4px;overflow:hidden;background:#000;line-height:0}
+.pv img{width:240px;height:auto;max-height:180px;object-fit:contain;display:block}
+/* a file whose preview picture is not made yet: a neutral box of the same size (the poster tool makes it) */
+.pv .ph{width:240px;height:135px;display:flex;align-items:center;justify-content:center;background:#1a2836;color:var(--muted);font-size:12px;line-height:1.3;text-align:center;padding:8px}
+.pv .ph.bad{color:#ffb3b3;background:#2a1c22}
+#morebar{padding:8px 16px}
+#morebar[hidden]{display:none}
+.pv .play{position:absolute;left:8px;bottom:8px;background:#000b;color:#fff;border-radius:4px;padding:2px 7px;font-size:13px;line-height:1.4}
+.pv .kind{color:var(--muted);font-size:11px}
+.small{color:var(--muted);font-size:11px}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.chip{display:inline-block;background:#203346;border:1px solid #456;border-radius:10px;padding:0 7px;margin:1px 2px 1px 0;font-size:12px}
+.chip.reg{border-color:#8a5a5a}
+.missing{color:var(--unidxtag);font-weight:600;font-style:italic}
+tr.err td{background:var(--err)}
+tr.err .errline{color:#ffb3b3;font-weight:600}
+tr.unidx td{background:var(--unidx)}
+tr.unidx td:first-child{box-shadow:inset 3px 0 0 var(--unidxedge)}
+tr.unidx .tag{color:var(--unidxtag);font-weight:600}
+tr.auto td{background:var(--auto)}
+tr.auto td:first-child{box-shadow:inset 3px 0 0 var(--autoedge)}
+.autonote{color:var(--unidxtag);font-size:12px;font-style:italic;margin-bottom:2px}
+.wholine{color:var(--muted);font-size:12px;margin:2px 0}
+a{color:#8bd5ff}
+.links div{margin:1px 0}
+td.desc{min-width:18em}
+.dtext{font-size:14px;margin-bottom:3px}
+details summary{cursor:pointer;color:#8bd5ff;font-size:12px}
+.drow{display:flex;gap:8px;margin:3px 0}
+.dlabel{color:var(--muted);font-size:12px;min-width:5.5em;flex:0 0 auto}
+.where div{margin:0 0 1px}
+.desc b{color:#fff}
+#viewer{position:fixed;inset:0;background:#000e;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#viewer[hidden]{display:none}
+#viewer img,#viewer video{max-width:96vw;max-height:84vh;background:#000}
+#viewer .cap{color:var(--ink);font-size:13px;max-width:96vw;text-align:center}
+#viewer button,#viewer .vbar a{background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:4px 12px;cursor:pointer;font-size:14px;text-decoration:none;font-family:inherit}
+#viewer .vbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+#viewer .vbar .vsmall{font-size:12px;padding:3px 9px}
+#viewer .cap a{color:var(--link, #8cc4ff)}
+#v-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#203346;color:var(--ink);border:1px solid var(--unidxedge);border-radius:5px;padding:5px 14px;font-size:13px;z-index:101}
+#v-toast[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="bar">
+  <span class="seg" id="f-type" role="group" aria-label="Media type"><button type="button" data-type="" aria-pressed="true">View All</button><button type="button" data-type="still" aria-pressed="false">Images</button><button type="button" data-type="clip" aria-pressed="false">Videos</button></span>
+  <label>Sort <select id="f-sort"><option value="new">Newest first</option><option value="old">Oldest first</option></select></label>
+  <label><input type="checkbox" id="f-unidx" checked autocomplete="off"> Unindexed on top</label>
+  <label>Item <input type="text" id="f-item" list="ids" placeholder="TODO or register ID" autocomplete="off"></label>
+  <datalist id="ids"></datalist>
+  <label>Who, run or macro <select id="f-who"><option value="">all</option></select></label>
+  <label>Version <select id="f-version"><option value="">all</option></select></label>
+  <label>Indexed <select id="f-indexed"><option value="">all</option><option value="written">written</option><option value="auto-filler">auto-filler</option><option value="unindexed">unindexed</option></select></label>
+  <label>Search <input type="text" id="f-text" placeholder="any words" autocomplete="off"></label>
+  <span id="status">Loading...</span>
+</div>
+<div id="note" hidden></div>
+<div id="setgal" hidden>
+  <span class="small">Run this in the AmiWind folder, with the full path of your gallery index file (a new one is made
+    there when the first still is added) and of the folder your stills and clips are in (repeat --media-root NAME=FOLDER
+    for more folders). This page opens the gallery by itself once it is set.</span>
+  <pre id="sg-cmd"></pre>
+  <span class="small" id="sg-where"></span>
+  <span id="sg-msg"></span>
+</div>
+<div id="tablewrap"><table>
+  <thead><tr><th>Preview</th><th>Date</th><th>Time</th><th>Description</th><th>Version</th><th>Commit</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table></div>
+<div id="morebar" hidden><button type="button" id="more">Show more</button> <span class="small" id="moreinfo"></span></div>
+<div id="viewer" hidden role="dialog" aria-label="Still or clip, full size">
+  <div class="vbar"><button type="button" id="v-prev" title="Previous (left arrow)">&#8592;</button><button type="button" id="v-close" title="Close (Esc)">Close</button><button type="button" id="v-next" title="Next (right arrow)">&#8594;</button>
+    <a id="v-download" class="vsmall" href="#" download title="Save this still or clip (D)">Download</a><a id="v-open" class="vsmall" href="#" target="_blank" rel="noopener" title="Open the file itself in a new tab">Open file</a><button type="button" id="v-copypath" class="vsmall" hidden title="Copy the file's path on this machine, for an upload dialog (P)">Copy path</button></div>
+  <div id="v-media"></div>
+  <div class="cap" id="v-cap"></div>
+</div>
+<div id="v-toast" hidden role="status"></div>
+<script src="header.js"></script>
+<script src="auto-refresh.js"></script>
+<script>
+// The progress gallery: one row per still or clip of an index (tools/toolkit_serve.py --gallery INDEX --gallery-media DIR),
+// newest first (or oldest first, remembered), the stills and clips without an entry ("unindexed") at the top unless that box
+// is cleared, View All / Images / Videos with their counts. The page asks /gallery/stamp.json every
+// POLL_MS and reads the rows again when the index or the media folder changed: no reload needed. Read only; nothing here
+// loads anything from outside this server.
+window.AmiWindToolkitHeader.mount('Gallery');
+const POLL_MS = 5000, PAGE = 200;
+const $ = id => document.getElementById(id);
+const S = {key: null, doc: null, list: [], at: -1, open: new Set(), limit: 200, posters: null};
+// who makes the missing previews: the server itself (config.json "posters"), or nothing on this server
+function makerNote() {
+  const m = S.posters;
+  if (!m) return '';
+  if (m.error) return ' (the server\'s preview maker: ' + m.error + ')';
+  return m.on ? ' (the server makes them, looking again every ' + m.every + ' s)' : ' (this server makes no previews: tools/gallery_index.py posters makes them)';
+}
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch])); }
+function url(kind, path) { return '/gallery/' + kind + '/' + String(path).split('/').map(encodeURIComponent).join('/'); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function when(epoch) {
+  if (typeof epoch !== 'number') return {date: '', time: '', utc: ''};
+  const d = new Date(epoch * 1000), off = -d.getTimezoneOffset();
+  const zone = (off >= 0 ? '+' : '-') + pad(Math.floor(Math.abs(off) / 60)) + pad(Math.abs(off) % 60);
+  return {date: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()),
+          time: pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()) + ' ' + zone,
+          utc: d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ' UTC'};
+}
+function xyz(v) { return Array.isArray(v) && v.length ? v.map(x => Math.round(x * 10) / 10).join(' ') : ''; }
+// The preview in the table is only ever a picture: the row's cached poster (a small JPEG the poster tool makes per still and
+// clip, kept by the browser for good), an older entry's thumbnail, or a neutral placeholder until the poster is made. A
+// clip plays only in the full-size viewer: a table of live video players decodes a frame only for the rows on screen and
+// drops it when they scroll away.
+function preview(r, key) {
+  if (!r.media) return '<span class="small">no media</span>';
+  const pic = r.poster ? url('thumb', r.poster) : r.thumb ? url('thumb', r.thumb) : '';
+  // no poster: either not made yet (the maker is behind), or the file cannot be read (an unfinished recording, a broken
+  // picture: the maker tried and keeps it in its failed list)
+  const shown = pic ? '<img loading="lazy" decoding="async" alt="" src="' + esc(pic) + '">'
+    : r.poster_failed ? '<span class="ph bad">' + (r.kind === 'clip' ? 'clip: cannot be read (an unfinished recording?)' : 'still: cannot be read') + '</span>'
+    : '<span class="ph">' + (r.kind === 'clip' ? 'clip' : 'still') + ': preview not made yet</span>';
+  return '<span class="box" data-key="' + esc(key) + '" title="Open full size">' + shown + (r.kind === 'clip' ? '<span class="play">&#9654; clip</span>' : '') + '</span>' +
+    '<div class="kind">' + esc(r.kind) + '</div>';
+}
+// Every place row is shown, "N/A" where the entry does not know it (the place rule: a missing row is visible, never hidden).
+function na(v) { return v == null || v === '' || (Array.isArray(v) && !v.length) ? 'N/A' : v; }
+function whereCell(w) {
+  w = w || {};
+  const out = [];
+  if (w.none) out.push('<div class="small">' + esc(w.none) + '</div>');
+  out.push('<div>map <b>' + esc(na(w.map || w.scene)) + '</b>' + (w.map_file ? ' <span class="small">' + esc(w.map_file) + '</span>' : '') + '</div>');
+  out.push('<div>' + esc(na(w.space)) + (w.master ? ', ' + esc(w.master) : '') + '</div>');
+  out.push('<div>cell ' + esc(na(w.cell)) + (w.region ? ', ' + esc(w.region) : '') + '</div>');
+  out.push('<div>global ' + esc(na(xyz(w.global))) + '</div><div>local ' + esc(na(xyz(w.local))) + '</div>');
+  out.push('<div>facing ' + esc(na(w.facing)) + ', tilt ' + esc(na(w.tilt)) + '</div>');
+  out.push('<div>clicked ' + esc(na(w.clicked)) + '</div>');
+  if (w.screen) out.push('<div class="small">screen ' + esc(w.screen) + '</div>');
+  if (w.from) out.push('<div class="small">from ' + esc(w.from) + '</div>');
+  return '<div class="where">' + out.join('') + '</div>';
+}
+function whoCell(r) {
+  const s = r.session || {}, p = r.provenance || {}, out = ['<div>' + esc(na(r.who)) + '</div>'];
+  if (p.by) out.push('<div class="small">catalogued by ' + esc(p.by) + (p.confidence ? ', confidence ' + esc(p.confidence) : '') + '</div>');
+  if ((p.flags || []).length) out.push('<div class="small">' + esc(p.flags.join(', ')) + '</div>');
+  if (r.run) out.push('<div class="small">run <span class="id">' + esc(r.run) + '</span></div>');
+  if (r.macro) out.push('<div class="small">macro <span class="id">' + esc(r.macro) + '</span></div>');
+  if (r.result) out.push('<div class="small">result <b>' + esc(r.result) + '</b></div>');
+  if (s.id || s.folder) out.push('<div class="small">session <span class="id">' + esc(s.id || s.folder) + '</span></div>');
+  if (r.public && r.public.publish) out.push('<div class="small" title="' + esc(r.public.caption || '') + '">marked for publishing</div>');
+  return out.join('');
+}
+function whyCell(w) {
+  if (!w || !((w.todo || []).length || (w.register || []).length || w.note)) return 'N/A';
+  return (w.todo || []).map(x => '<span class="chip id">' + esc(x) + '</span>').join('') +
+    (w.register || []).map(x => '<span class="chip reg id" title="register">' + esc(x) + '</span>').join('') +
+    (w.note ? '<div class="small">' + esc(w.note) + '</div>' : '');
+}
+function linksCell(r) {
+  const out = (r.links || []).map(l => l.path ? '<div><a target="_blank" rel="noopener" href="' + esc(url('text', l.path)) + '">' + esc(l.label) + '</a></div>'
+    : '<div>' + esc(l.label) + ': <span class="id">' + esc(l.ref) + '</span>' + (l.problem ? ' <span class="small">(' + esc(l.problem) + ')</span>' : '') + '</div>');
+  if (r.media) out.push('<div><a target="_blank" rel="noopener" href="' + esc(url('media', r.media)) + '">the ' + esc(r.kind || 'file') + '</a> <span class="small id">' + esc(r.media) + '</span></div>');
+  return '<div class="links">' + out.join('') + '</div>';
+}
+// The table: thumbnail, date, time, DESCRIPTION, version, commit. The description is the main text (what it shows, what it
+// was for, where in the game, which job or session made it); the structured fields of the entry (what, who, where, why,
+// run, macro, session, links) are behind its "Details", which stays open across the page's own updates.
+function detail(label, html) { return html ? '<div class="drow"><span class="dlabel">' + esc(label) + '</span><div>' + html + '</div></div>' : ''; }
+// The list the server sends is SLIM (what the table shows and filters by: tools/monitor_read.py slim_row); a row's full
+// entry (what, where, links, session, the sources of each field) is read from /gallery/entry/<id>.json when its details
+// or the viewer open, kept in FULL, and the row drawn again with it.
+const FULL = new Map();                      // entry id -> its full row (with _sources: where each field was read)
+const SRC = new Map();                       // entry id -> its sources only (a server whose list rows are already full)
+function slimOnly(r) { return !!(S.doc && S.doc.slim && r.id && !FULL.has(r.id)); }
+function withFull(r) {
+  const f = r.id && FULL.get(r.id);
+  if (f) return Object.assign({}, f, {poster: r.poster, poster_failed: r.poster_failed, thumb: r.thumb || f.thumb});
+  return r.id && SRC.has(r.id) ? Object.assign({}, r, {_sources: SRC.get(r.id)}) : r;
+}
+function details(r) {
+  const key = r.id || r.media || String(r.n);
+  const body = slimOnly(r) ? '<div class="small">Reading the entry...</div>'
+    : detail('What', esc(na(r.what))) + detail('Who', whoCell(r)) + detail('Where', whereCell(r.where)) + detail('Why', whyCell(r.why)) +
+    detail('Going on', esc(r.going_on || '')) + detail('Built', esc([(r.when || {}).build, (r.when || {}).commit_from ? 'commit from ' + r.when.commit_from : ''].filter(Boolean).join(', '))) +
+    detail('Stamp', esc((r.when || {}).stamp || '')) + detail('Links', linksCell(r)) + detail('Entry', '<span class="id">' + esc(r.id || '#' + r.n) + '</span>') +
+    (r._sources ? detail('Sources', Object.entries(r._sources).map(([k, v]) => '<div><b>' + esc(k) + '</b>: <span class="small">' + esc(v) + '</span></div>').join('')) : '');
+  return '<details data-key="' + esc(key) + '"' + (S.open.has(key) ? ' open' : '') + '><summary>Details</summary>' + body + '</details>';
+}
+// One entry in full, read once: the row as the server checks it on the disk, and where each field of an older record was read.
+async function fullEntry(id) {
+  if (!id || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(id)) return null;
+  if (FULL.has(id)) return FULL.get(id);
+  try {
+    const r = await getJSON('/gallery/entry/' + encodeURIComponent(id) + '.json');
+    if (!r.body.ok) return null;
+    const src = r.body.entry && r.body.entry.provenance && r.body.entry.provenance.sources;
+    if (!r.body.row) { SRC.set(id, src || null); return null; }   // an older server: its list rows are full already
+    const full = Object.assign({}, r.body.row, src ? {_sources: src} : {});
+    FULL.set(id, full);
+    return full;
+  } catch (_) { return null; }
+}
+function dateTime(epoch, extra) {
+  const t = when(epoch);
+  return '<td>' + esc(t.date) + '</td><td><div>' + esc(t.time) + '</div><div class="small">' + esc(t.utc) + (extra || '') + '</div></td>';
+}
+// How an entry was indexed (the auto-filler indexes only files that had no entry; a written entry later put over it keeps
+// that history): the note on the row, and the source kinds of its filled fields ("from the path", "from the session", ...).
+function autoKinds(r) {
+  if (Array.isArray((r.auto_filled || {}).kinds)) return r.auto_filled.kinds;      // the slim list names the kinds only
+  const s = ((r.auto_filled || {}).sources) || {};
+  return [...new Set(Object.values(s).map(v => String(v).split(':')[0].trim()).filter(Boolean))];
+}
+function indexedAs(r) { return r.unindexed ? 'unindexed' : r.indexed_by === 'auto-filler' ? 'auto-filler' : 'written'; }
+function autoNote(r) {
+  const a = r.auto_filled || {}, kinds = autoKinds(r), how = kinds.length ? ' (' + kinds.join(' / ') + ')' : '';
+  if (r.indexed_by === 'auto-filler') return '<div class="autonote">Was unindexed; indexed by the auto-filler' + (a.at ? ' on ' + esc(a.at) : '') + esc(how) + '</div>';
+  if (r.first_indexed_by === 'auto-filler') return '<div class="small">Written; first indexed by the auto-filler' + (a.at ? ' on ' + esc(a.at) : '') + esc(how) + '</div>';
+  return '';
+}
+// The who line on every row, with how it was found (the auto-filler's source, an older record's, or typed).
+function whoLine(r) {
+  const src = ((r.auto_filled || {}).sources || {}).who || ((r.provenance || {}).sources || {}).who || '';
+  const who = !r.who || String(r.who).toUpperCase().startsWith('N/A') ? 'unknown' : r.who;
+  return '<div class="wholine">who: <b>' + esc(who) + '</b>' + (src ? ' <span class="small">(' + esc(src) + ')</span>' : '') + '</div>';
+}
+// A row's key: the entry's ID (an error row without one, its place in the index), an unindexed file's path.
+function rowKey(r) { return r.unindexed ? 'u:' + r.media : r.id ? 'e:' + r.id : 'n:' + r.n; }
+function entryRow(r, key) {
+  r = withFull(r);
+  const w = r.when || {};
+  // an automated run that could not fill its fields: "description missing"; an entry catalogued from older records (its
+  // provenance names who catalogued it): the fields no record knows, shown as N/A
+  const inc = r.incomplete || [];
+  const missing = !inc.length ? '' : (r.provenance || {}).by && r.indexed_by !== 'auto-filler' ? '<div class="small">N/A in the records: ' + esc(inc.join(', ')) + '</div>'
+    : '<div class="missing">description missing (' + esc(inc.join(', ')) + ')</div>';
+  const desc = (r.error ? '<div class="errline">Error: ' + esc(r.error) + '</div>' : '') + autoNote(r) + missing +
+    (r.description ? '<div class="dtext">' + esc(r.description) + '</div>' : '') + whoLine(r) + details(r);
+  return '<tr class="' + (r.error ? 'err' : r.indexed_by === 'auto-filler' ? 'auto' : '') + '" data-key="' + esc(key) + '"><td class="pv">' + preview(r, key) + '</td>' +
+    dateTime(w.epoch) + '<td class="desc">' + desc + '</td>' +
+    '<td>' + esc(na(w.version)) + (w.version_from ? '<div class="small">' + esc(w.version_from) + '</div>' : '') + '</td>' +
+    '<td class="id">' + esc(w.commit && w.commit !== 'N/A' ? String(w.commit).slice(0, 12) : na(w.commit)) + '</td></tr>';
+}
+function unindexedRow(u, key) {
+  return '<tr class="unidx" data-key="' + esc(key) + '"><td class="pv">' + preview(u, key) + '</td>' + dateTime(u.mtime, ' (file time)') +
+    '<td class="desc"><div class="tag">Unindexed</div><div>No entry in the gallery index yet: what it shows, what it was for and where are not known.</div>' +
+    '<div class="wholine">who: <b>unknown</b> <span class="small">(no entry yet)</span></div>' +
+    linksCell({media: u.media, kind: u.kind}) + '</td><td></td><td></td></tr>';
+}
+// The media type buttons (View All / Images / Videos) and the sort, remembered in this browser like the Toolkit's other
+// settings; a link's kind=still|clip chooses the type for that visit.
+const TYPE_KEY = 'amiwind-gallery-type-1', SORT_KEY = 'amiwind-gallery-sort-1', TOP_KEY = 'amiwind-gallery-unidx-top-1';
+function setting(key, fallback) { try { const v = localStorage.getItem(key); return v == null ? fallback : v; } catch (_) { return fallback; } }
+function keep(key, v) { try { localStorage.setItem(key, v); } catch (_) { /* no storage: the choice lasts until the page closes */ } }
+S.type = ['', 'still', 'clip'].includes(setting(TYPE_KEY, '')) ? setting(TYPE_KEY, '') : '';
+$('f-sort').value = setting(SORT_KEY, 'new') === 'old' ? 'old' : 'new';
+$('f-unidx').checked = setting(TOP_KEY, 'on') !== 'off';
+function typeButtons(counts) {
+  for (const b of $('f-type').querySelectorAll('button')) {
+    const t = b.dataset.type, n = counts ? counts[t || 'all'] : null;
+    b.setAttribute('aria-pressed', String(t === S.type));
+    b.textContent = (t === 'still' ? 'Images' : t === 'clip' ? 'Videos' : 'View All') + (n == null ? '' : ' ' + n.toLocaleString('en-US'));
+  }
+}
+// The time a row's picture or clip was taken: an entry's when.epoch, an unindexed file's own time.
+function takenAt(r) { return r.unindexed ? (typeof r.mtime === 'number' ? r.mtime : 0) : (typeof (r.when || {}).epoch === 'number' ? r.when.epoch : 0); }
+// The rows in order: newest or oldest first by the time taken; with "Unindexed on top" the unindexed rows first (in that
+// order among themselves), else among the rest by their file time.
+function ordered(rows, sort, unidxTop) {
+  const dir = sort === 'old' ? 1 : -1;
+  return rows.map((r, n) => [r, n]).sort((a, b) => (unidxTop ? (b[0].unindexed ? 1 : 0) - (a[0].unindexed ? 1 : 0) : 0) ||
+    dir * (takenAt(a[0]) - takenAt(b[0])) || a[1] - b[1]).map(x => x[0]);
+}
+function matches(r, noType) {
+  const item = $('f-item').value.trim().toLowerCase(), who = $('f-who').value, version = $('f-version').value,
+    indexed = $('f-indexed').value, text = $('f-text').value.trim().toLowerCase();
+  if (!noType && S.type && r.kind !== S.type) return false;
+  if (indexed && indexedAs(r) !== indexed) return false;
+  if (r.unindexed) return !item && !who && !version && (!text || r.media.toLowerCase().includes(text));
+  if (who && r.who !== who && r.run !== who && r.macro !== who) return false;
+  if (version && (r.when || {}).version !== version) return false;
+  if (item && ![].concat((r.why || {}).todo || [], (r.why || {}).register || []).some(x => x.toLowerCase().includes(item))) return false;
+  if (text && !JSON.stringify(r).toLowerCase().includes(text)) return false;
+  return true;
+}
+function fillSelect(sel, values) {
+  const keep = sel.value, have = [...sel.options].slice(1).map(o => o.value).join('\n');
+  if (have === values.join('\n')) return;
+  sel.length = 1;
+  for (const v of values) { const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); }
+  sel.value = values.includes(keep) ? keep : '';
+}
+// The rows are drawn in place, keyed by entry ID or file path: a row whose markup is unchanged keeps its element (its
+// picture, its open details), a changed row is replaced, a new one added, a gone one removed. An update that came by itself
+// (the index or the media changed) waits while the viewer is open or the page is being scrolled, and runs after.
+const ROWS = new Map();                      // key -> {html, el}
+const tpl = document.createElement('template');
+function rowEl(html) { tpl.innerHTML = html; return tpl.content.firstElementChild; }
+function placeRows(rows) {
+  const body = $('rows'), keep = new Set();
+  let at = body.firstElementChild;
+  for (const [key, html] of rows) {
+    keep.add(key);
+    let got = ROWS.get(key);
+    if (!got || got.html !== html) {
+      const el = rowEl(html);
+      if (got && got.el.parentNode) got.el.replaceWith(el);
+      got = {html, el};
+      ROWS.set(key, got);
+    }
+    if (got.el === at) at = at.nextElementSibling;
+    else body.insertBefore(got.el, at);
+  }
+  for (const [key, got] of ROWS) if (!keep.has(key)) { got.el.remove(); ROWS.delete(key); }
+  while (at) { const next = at.nextElementSibling; if (!at.dataset.key || !keep.has(at.dataset.key)) at.remove(); at = next; }
+}
+const BUSY_MS = 1500;
+S.scrolled = 0; S.pending = false;
+window.addEventListener('scroll', () => { S.scrolled = Date.now(); }, {passive: true});
+function busy() { return !$('viewer').hidden || Date.now() - S.scrolled < BUSY_MS; }
+function renderSoon() {
+  if (!busy()) { S.pending = false; render(); return; }
+  if (S.pending) return;
+  S.pending = true;
+  const again = () => { if (busy()) setTimeout(again, 500); else { S.pending = false; render(); } };
+  setTimeout(again, 500);
+}
+function render() {
+  const d = S.doc;
+  if (!d) return;
+  const entries = d.entries || [], unidx = (d.unindexed && d.unindexed.files) || [];
+  fillSelect($('f-who'), [...new Set(entries.flatMap(r => [r.who, r.run, r.macro]).filter(Boolean))].sort());
+  fillSelect($('f-version'), [...new Set(entries.map(r => (r.when || {}).version).filter(Boolean))].sort().reverse());
+  if (S.want) {                                                   // the filters a link named, once their choices exist
+    if (S.want.who) $('f-who').value = S.want.who;
+    if (S.want.version) $('f-version').value = S.want.version;
+    S.want = null;
+  }
+  $('ids').innerHTML = [...new Set(entries.flatMap(r => [].concat((r.why || {}).todo || [], (r.why || {}).register || [])))].sort()
+    .map(x => '<option value="' + esc(x) + '">').join('');
+  // every row the other filters keep, counted per media type for the buttons, then the chosen type, in the chosen order
+  const all = unidx.map(u => Object.assign({unindexed: true}, u)).concat(entries).filter(r => matches(r, true));
+  typeButtons({all: all.length, still: all.filter(r => r.kind === 'still').length, clip: all.filter(r => r.kind === 'clip').length});
+  const list = ordered(all.filter(r => !S.type || r.kind === S.type), $('f-sort').value, $('f-unidx').checked);
+  S.list = list;
+  S.pos = new Map(list.map((r, i) => [rowKey(r), i]));
+  // a large gallery is drawn PAGE rows at a time ("Show more" under the table); the viewer's arrows still step through all rows
+  const shown = list.slice(0, S.limit);
+  placeRows(shown.length ? shown.map(r => { const key = rowKey(r); return [key, r.unindexed ? unindexedRow(r, key) : entryRow(r, key)]; })
+    : [['none', '<tr data-key="none"><td colspan="6" class="small">Nothing to show' + (entries.length || unidx.length ? ' with these filters' : ': the index has no entries yet') + '.</td></tr>']]);
+  $('morebar').hidden = list.length <= shown.length;
+  $('more').textContent = 'Show ' + Math.min(PAGE, Math.max(0, list.length - shown.length)) + ' more';
+  $('moreinfo').textContent = shown.length + ' of ' + list.length + ' rows shown';
+  const u = d.unindexed || {}, p = d.posters || {};
+  $('status').textContent = entries.length + ' entries' + (d.errors ? ', ' + d.errors + ' with errors' : '') +
+    (d.unindexed ? ', ' + (u.total || 0) + ' unindexed in the last ' + u.days + ' days' + (u.older ? ' (' + u.older + ' older not shown)' : '') : '') +
+    (p.missing ? ', ' + p.missing + ' previews not made yet' + makerNote() : '') + (p.failed ? ', ' + p.failed + ' files cannot be read' : '') +
+    (d.scanning ? ', scanning the media folder...' : '') + ' · read ' + when(Date.now() / 1000).time + ' · updates by itself every ' + POLL_MS / 1000 + ' s';
+  const note = $('note');
+  note.hidden = !d.problem && d.media !== false;
+  note.textContent = d.problem ? 'Gallery index: ' + d.problem + '.' : d.media === false ? 'No media folder: start the server with --gallery-media DIR to see the stills and clips.' : '';
+}
+async function getJSON(path, cache) { const r = await fetch(path, {cache: cache || 'no-store'}); return {status: r.status, body: await r.json()}; }
+async function load() {
+  // 'no-cache': the browser asks with the list's ETag and keeps its copy on a 304 (the list is made once per version)
+  const r = await getJSON('/gallery/index.json', 'no-cache');
+  if (!r.body.ok) { $('note').hidden = false; $('note').textContent = r.body.error || 'The gallery is not available.'; $('status').textContent = ''; return; }
+  // the server sends the list as last made at once, saying which version it is; while a newer one is being made the
+  // page keeps asking (a 304 each time) and redraws only when the version moves
+  if (r.body.version) { if (S.doc && S.doc.version === r.body.version) { S.key = r.body.version; return; } S.key = r.body.version; }
+  S.doc = r.body;
+  renderSoon();
+}
+async function poll() {
+  try {
+    const r = await getJSON('/gallery/stamp.json');
+    if (!r.body.ok) { if (S.key === null) { S.key = ''; await load(); } return; }
+    const key = r.body.version || (r.body.index + '|' + r.body.scan + '|' + r.body.posters);
+    if (key !== S.key) { S.key = key; await load(); }
+  } catch (_) { $('status').textContent = 'The server does not answer; trying again.'; }
+}
+function show(i) {
+  const r = S.list[i];
+  if (!r || !r.media) return;
+  S.at = i;
+  const m = $('v-media'), src = url('media', r.media);
+  m.innerHTML = r.kind === 'clip' ? '<video controls autoplay preload="auto" src="' + esc(src) + '"></video>' : '<img alt="" src="' + esc(src) + '">';
+  caption(i);
+  $('viewer').hidden = false;
+  if (slimOnly(r)) fullEntry(r.id).then(f => { if (f && S.at === i && !$('viewer').hidden) caption(i); });
+}
+// The viewer's caption: what it shows and what was going on (from the full entry once read; the short description until
+// then), the file, the time, the place, the position in the list.
+function caption(i) {
+  const r = withFull(S.list[i]);
+  const t = when(r.unindexed ? r.mtime : r.when && r.when.epoch);
+  const head = r.unindexed ? 'Unindexed' : [r.what, r.going_on].filter(Boolean).join(': ') || r.description || '';
+  const place = r.where && (r.where.map || r.where.scene);
+  $('v-cap').innerHTML = (head ? esc(head) + ' · ' : '') + fileLinks(r) + ' · ' + esc(t.date + ' ' + t.time) +
+    (place ? ' · ' + esc(place) : '') + ' · ' + (i + 1) + ' of ' + S.list.length;
+}
+// The viewer's file controls: Download saves the still or clip under its own name (the server sends it as an attachment
+// only for ?download=1), Open file shows the file itself in a new tab, the caption's file name links to it, and Copy path
+// (shown only when the page is opened from this machine) copies the file's path as this machine names it, for an upload
+// dialog. Keys: D downloads, P copies the path.
+const LOCAL = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(location.hostname);
+function baseName(p) { const s = String(p || ''); return s.slice(s.lastIndexOf('/') + 1); }
+function fileLinks(r) {
+  const src = url('media', r.media), name = baseName(r.media);
+  const d = $('v-download');
+  d.href = src + '?download=1'; d.setAttribute('download', name);
+  $('v-open').href = src;
+  const c = $('v-copypath');
+  c.hidden = !(LOCAL && r.local_path); c.dataset.path = r.local_path || '';
+  return '<a href="' + esc(src) + '" target="_blank" rel="noopener" title="Open the file itself">' + esc(r.unindexed ? r.media : name) + '</a>';
+}
+function toast(text) {
+  const t = $('v-toast');
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, 2000);
+}
+function copyText(text) {
+  const fallback = () => {                       // the older route: a hidden text field selected and copied
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+    ta.remove();
+    return ok;
+  };
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(() => true, () => fallback());
+  return Promise.resolve(fallback());
+}
+function copyPath() {
+  const c = $('v-copypath');
+  if (c.hidden || !c.dataset.path) return;
+  copyText(c.dataset.path).then(ok => toast(ok ? 'path copied' : 'could not copy; the path is ' + c.dataset.path));
+}
+function closeViewer() { $('viewer').hidden = true; $('v-media').innerHTML = ''; S.at = -1; }
+function step(d) { if (S.at < 0) return; for (let i = S.at + d; i >= 0 && i < S.list.length; i += d) if (S.list[i].media) return show(i); }
+$('rows').addEventListener('click', e => { const box = e.target.closest('.box'); if (box && S.pos && S.pos.has(box.dataset.key)) show(S.pos.get(box.dataset.key)); });
+$('more').onclick = () => { S.limit += PAGE; render(); };
+$('rows').addEventListener('toggle', e => {
+  const d = e.target;
+  if (d.tagName !== 'DETAILS' || !d.dataset.key) return;
+  if (d.open) { S.open.add(d.dataset.key); openDetails(d.dataset.key); } else S.open.delete(d.dataset.key);
+}, true);
+// Opened details: the entry in full (the slim list's row has no place, links or sources), then the row drawn again with it
+// (its details stay open: S.open).
+async function openDetails(id) {
+  if (FULL.has(id) || SRC.has(id)) return;
+  const f = await fullEntry(id);
+  if (f || SRC.get(id)) renderSoon();
+}
+$('v-close').onclick = closeViewer; $('v-prev').onclick = () => step(-1); $('v-next').onclick = () => step(1);
+$('v-copypath').onclick = copyPath;
+$('viewer').addEventListener('click', e => { if (e.target === $('viewer')) closeViewer(); });
+document.addEventListener('keydown', e => {
+  if ($('viewer').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === 'Escape') closeViewer(); else if (k === 'ArrowLeft') step(-1); else if (k === 'ArrowRight') step(1);
+  else if (k === 'd') { e.preventDefault(); $('v-download').click(); }
+  else if (k === 'p') { e.preventDefault(); copyPath(); }
+});
+for (const id of ['f-item', 'f-who', 'f-version', 'f-indexed', 'f-text', 'f-sort', 'f-unidx'])
+  $(id).addEventListener(id === 'f-item' || id === 'f-text' ? 'input' : 'change', () => {
+    if (id === 'f-sort') keep(SORT_KEY, $('f-sort').value);
+    if (id === 'f-unidx') keep(TOP_KEY, $('f-unidx').checked ? 'on' : 'off');
+    S.limit = PAGE; render();
+  });
+$('f-type').addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('button[data-type]');
+  if (!b) return;
+  S.type = b.dataset.type; keep(TYPE_KEY, S.type); S.limit = PAGE; typeButtons(null); render();
+});
+typeButtons(null);
+// a link may name the filters (gallery.html?item=ID&who=JOB&version=V&kind=clip&indexed=auto-filler): the trackers link an
+// item's stills this way
+{
+  const q = new URLSearchParams(location.search);
+  if (q.get('item')) $('f-item').value = q.get('item');
+  if (['still', 'clip'].includes(q.get('kind'))) { S.type = q.get('kind'); typeButtons(null); }
+  if (['written', 'auto-filler', 'unindexed'].includes(q.get('indexed'))) $('f-indexed').value = q.get('indexed');
+  if (q.get('q')) $('f-text').value = q.get('q');
+  S.want = {who: q.get('who') || '', version: q.get('version') || ''};
+}
+document.documentElement.style.setProperty('--barh', $('bar').offsetHeight + 'px');
+// No gallery yet on a Toolkit started without --gallery: the page shows the command that sets its location in the
+// settings file (tools/gallery_index.py settings). The server never writes that file, every endpoint is read only; it
+// reads the file again when it changes, so this page asks again every few seconds and opens the gallery once it is set.
+function showSettingsCommand(cfg) {
+  $('setgal').hidden = false;
+  $('sg-cmd').textContent = cfg.set_command || '';
+  $('sg-where').textContent = cfg.settings ? 'The settings file: ' + cfg.settings : '';
+  $('sg-msg').textContent = cfg.settings_error ? 'The gallery set there is not opened: ' + cfg.settings_error : '';
+  setTimeout(async () => {
+    try {
+      const c = await getJSON('/gallery/config.json');
+      if (c.body.ok && c.body.index) { location.reload(); return; }
+      showSettingsCommand(c.body);
+    } catch (_) { $('sg-msg').textContent = 'The Toolkit server does not answer.'; }
+  }, 3000);
+}
+(async () => {
+  if (!/^https?:$/.test(location.protocol)) { $('note').hidden = false; $('note').textContent = 'Open the Gallery through the Toolkit server (tools/toolkit_serve.py --gallery INDEX).'; $('status').textContent = ''; return; }
+  try {
+    const c = await getJSON('/gallery/config.json');
+    if (!c.body.ok || !c.body.index) {
+      $('note').hidden = false; $('status').textContent = '';
+      $('note').textContent = c.body.can_set ? 'No gallery is set yet. Set where your gallery index and its stills and clips are:'
+        : 'This server has no gallery index: start it with --gallery INDEX (and --gallery-media DIR for the stills and clips).';
+      if (c.body.can_set) showSettingsCommand(c.body);
+      return;
+    }
+    S.posters = c.body.posters || null;
+  } catch (_) { $('note').hidden = false; $('note').textContent = 'The Toolkit server does not answer.'; $('status').textContent = ''; return; }
+  await poll();
+  setInterval(poll, POLL_MS);
+})();
+</script>
+</body>
+</html>

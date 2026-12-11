@@ -23,10 +23,12 @@ def code(name):
 @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
 class LayoutCheckNativeTests(unittest.TestCase):
     def test_the_check_catches_the_faults_and_the_helper_shows_none(self):
-        # INVENTORY-ITEM-INFO-67: the item information box is measured too (aw_iteminfo.c, its lines in the console font)
+        # INVENTORY-ITEM-INFO-67: the item information box is measured too (aw_iteminfo.c, its lines in the console font);
+        # ENCHANT-WINDOW-73: the Enchanting window's five screens (aw_enchwin.c; its picker filter, aw_listbox_rules.c)
         native.NativeSourceTests().compile_run('aga_ui_layout_test.c',
                                                [SRC / 'aw_ui.c', SRC / 'aw_layout.c', SRC / 'aw_msgbox_rules.c',
-                                                SRC / 'aw_iteminfo.c', SRC / 'aw_console_glyphs.c'],
+                                                SRC / 'aw_iteminfo.c', SRC / 'aw_console_glyphs.c',
+                                                SRC / 'aw_enchwin.c', SRC / 'aw_listbox_rules.c'],
                                                cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'])
 
 
@@ -49,6 +51,32 @@ class LayoutSourceTests(unittest.TestCase):
         # UI-OK-BUTTON-THIN-FRAME-67: the thin outline (UI-THIN-BUTTON-62) stays as a saved setting
         self.assertIn('static cvar_t button_frame={"aw_ui_button_frame","1",true};', code('aw_ui.c'))
         self.assertIn('Cvar_RegisterVariable(&button_frame);', code('aw_ui.c'))
+
+    def test_every_action_label_of_the_item_box_is_measured(self):
+        # ITEM-INFO-ACTION-LABEL-CUT-73: the native fixture measures each label the item information box's action button
+        # can show; its table is every word aw_inventory.c gives the box (AW_InventoryActionWord and the tools' words of
+        # AW_InventoryItemActionWord), so a new word is measured before it ships, and one longer label than any of them
+        # (UI-TEXT-FIT-ALL-BOXES-73: too wide for the widest box in the game's font, drawn in the console glyphs)
+        inventory = (SRC / 'aw_inventory.c').read_text(encoding='utf-8')
+        words = set()
+        for name in ('const char *AW_InventoryActionWord(int action){',
+                     'const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action){'):
+            body = inventory[inventory.index(name):]
+            body = body[:body.index('\n}\n')]
+            words |= set(re.findall(r'return "([^"]+)"', body))
+        fixture = (ROOT / 'tests' / 'aga_ui_layout_test.c').read_text(encoding='utf-8')
+        table = fixture[fixture.index('static const char *const action_words[]={'):]
+        table = set(re.findall(r'"([^"]+)"', table[:table.index('};')]))
+        self.assertGreaterEqual(len(words), 7)
+        self.assertTrue(words <= table, sorted(words - table))
+        extra = table - words
+        self.assertEqual(len(extra), 1, sorted(extra))
+        self.assertGreater(len(next(iter(extra))), max(len(w) for w in words))
+        self.assertEqual(int(re.search(r'enum \{GAME_WORDS=(\d+)\};', fixture).group(1)), len(words))
+        # the box keeps the longest of them whole
+        header = (SRC / 'aw_iteminfo.h').read_text(encoding='utf-8')
+        size = int(re.search(r'char title\[112\],action\[(\d+)\];', header).group(1))
+        self.assertGreater(size, max(len(w) for w in table))
 
     def test_the_helper_is_built(self):
         self.assertIn('aw_layout.c', (ROOT / 'engine' / 'aga' / 'Makefile').read_text(encoding='utf-8'))

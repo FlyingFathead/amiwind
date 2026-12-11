@@ -20,6 +20,12 @@ int AW_MapTeleport(const float *);
 int AW_MapTeleportAt(const float *,int);
 int AW_SceneLoadRoom(const char *,const float *,float);
 int AW_SceneShot(int,const char *,const float *,int,float,float);
+/* dbg recall (DBG-MARK-RECALL-73): GLOBAL outdoors (dbg tp X Y Z's route) or MAP at POINT (a door's load), YAW, PITCH,
+ * the load's name; 1 loading, 0 unavailable. And the hold of a debug teleport typed during a load (1 held). */
+int AW_SceneDebugRecall(const float *global,const char *map,const float *point,float yaw,float pitch,const char *how);
+int AW_SceneTpHold(const char *command);
+/* The game's Recall (MARK-RECALL-73, aw_spellmark.c): the same routes, the load a script's (no followers). */
+int AW_SceneSpellRecall(const float *global,const char *map,const float *point,float yaw,float pitch);
 qboolean AW_MapPlaceBelow(edict_t *,const float *);
 qboolean AW_MapPlace(edict_t *,const float *);
 int AW_WorldContains(const char *,const float *);

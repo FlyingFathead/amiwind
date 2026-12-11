@@ -530,6 +530,8 @@ int (*aw_worldui_cast)(const aw_inventory_item_t *it);
 static int inventory_act(const aw_inventory_item_t *item){
     return item?AW_InventoryItemAction(item,AW_InventoryEquipped(&aw_state,item->id)>0):AW_INV_ACT_NONE;
 }
+/* GEAR-DURABILITY-REPAIR-PLAY-73 (aw_inventory.c): the action's words for this item ("Use to repair items") */
+const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action);
 static int inventory_castable(const aw_inventory_item_t *item){
     return aw_worldui_cast && inventory_act(item)==AW_INV_ACT_CAST;
 }
@@ -559,6 +561,7 @@ int (*aw_worldui_condition)(const char *id,float *condition);
 int (*aw_worldui_enchant_lines)(const aw_inventory_item_t *it,char *out,int size,short *effects,int max);
 int (*aw_worldui_effect_icons)(const short *effects,int n,unsigned char (*out)[AW_ITEMINFO_FX_PIXELS],unsigned char *ok);
 int (*aw_worldui_alchemy_lines)(const aw_inventory_item_t *it,char *out,int size);
+int (*aw_worldui_soul_lines)(const aw_inventory_item_t *it,char *out,int size);   /* ENCHANTING-61 */
 char *(*aw_worldui_book_text)(const char *id);
 int (*aw_worldui_item_picture)(const char *id,int *w,int *h,unsigned char *pixels,int max);
 int (*aw_worldui_player_skill)(int which);
@@ -584,11 +587,13 @@ static void inventory_info_open(void){
        aw_worldui_item_picture(aw_worldui_icon_id?aw_worldui_icon_id(item->id):item->id,&x.picture_w,&x.picture_h,picture,
                                AW_ITEMINFO_PICTURE))x.picture=picture;
     if(item->enchant_kind!=AW_ENCH_NONE && item->charge_max>0){x.charge_known=1;x.charge=AW_MagicCharge(&aw_state,item);}
-    if((aw_worldui_enchant_lines || aw_worldui_alchemy_lines) && (magic=(char *)AW_TryMalloc(INV_INFO_MAGIC))!=NULL){
+    if((aw_worldui_enchant_lines || aw_worldui_alchemy_lines || aw_worldui_soul_lines) &&
+       (magic=(char *)AW_TryMalloc(INV_INFO_MAGIC))!=NULL){
         magic[0]=0;
         if(item->enchant_kind!=AW_ENCH_NONE && aw_worldui_enchant_lines)
             x.effects=aw_worldui_enchant_lines(item,magic,INV_INFO_MAGIC,effect,AW_ITEMINFO_EFFECTS);
         else if((item->flags&AW_INV_ALCHEMY) && aw_worldui_alchemy_lines)aw_worldui_alchemy_lines(item,magic,INV_INFO_MAGIC);
+        else if(aw_worldui_soul_lines)aw_worldui_soul_lines(item,magic,INV_INFO_MAGIC);   /* a soul gem's souls */
         x.magic=magic;
     }
     /* the effects' icons, the character windows' own, in one read of the effect file */
@@ -600,7 +605,7 @@ static void inventory_info_open(void){
         x.effect_icon=icons;x.effect_ok=icon_ok;
     }
     if(item->category==AW_INV_BOOK && aw_worldui_book_text)x.body=body=aw_worldui_book_text(item->id);
-    act=inventory_act(item);word=inventory_primary(item)?AW_InventoryActionWord(act):NULL;
+    act=inventory_act(item);word=inventory_primary(item)?AW_InventoryItemActionWord(item,act):NULL;
     inventory->info=AW_ItemInfoOpen(item,&x,word);
     free(magic);free(body);free(picture);free(icons);
     if(!inventory->info){strcpy(inventory->message,"Not enough memory for the item's information.");inventory_said();}
@@ -815,10 +820,10 @@ static void inventory_double(int row){
 static int inventory_menu(const aw_inventory_item_t *item,int what[INV_MENU],const char *words[INV_MENU]){
     int n=0,act=inventory_act(item),primary=inventory_primary(item);
     if(primary==3){what[n]=3;words[n++]=item->alchemy_kind==AW_ALCHEMY_POTION?"Drink":
-                                       item->alchemy_kind==AW_ALCHEMY_INGREDIENT?"Eat":"Use";
+                                       item->alchemy_kind==AW_ALCHEMY_INGREDIENT?"Eat":AW_InventoryItemActionWord(item,act);
                    if(inventory_consumable(item) && AW_StateGet(&aw_state,AW_ITEM,item->id)>1){
                        what[n]=7;words[n++]=item->alchemy_kind==AW_ALCHEMY_POTION?"Drink...":"Eat...";}}
-    else if(primary==1 || primary==5){what[n]=primary;words[n++]=AW_InventoryActionWord(act);}
+    else if(primary==1 || primary==5){what[n]=primary;words[n++]=AW_InventoryItemActionWord(item,act);}
     if(inventory_readable(item)){what[n]=4;words[n++]="Read";}
     if(inventory_droppable(item)){what[n]=2;words[n++]="Drop one";}
     what[n]=6;words[n++]="Info";   /* INVENTORY-ITEM-INFO-67: the item information box (the original's sInfo) */
@@ -1189,7 +1194,7 @@ static void keyline_add(char *row,int size,const char *token){
 static void inventory_keyline(const aw_inventory_item_t *item,int gold){
     char row[96],keys[32],token[64];int a=item?inventory_primary(item):0,i;const char *word;
     row[0]=0;keyline_add(row,sizeof(row),"Up/Down select");
-    if(a && (word=AW_InventoryActionWord(inventory_act(item)))!=NULL){
+    if(a && (word=AW_InventoryItemActionWord(item,inventory_act(item)))!=NULL){
         win_key_words(aw_key_inv_use.string,keys,sizeof(keys));
         Q_snprintf(token,sizeof(token),"%s %s",keys,word);
         for(i=(int)strlen(keys)+1;token[i];i++)if(token[i]>='A' && token[i]<='Z')token[i]+='a'-'A';
@@ -1650,7 +1655,7 @@ static int map_source_at(float point[3]){
  * on the map sets a named marker at once (named after the region, else the nearest place); left click on a marker
  * opens its box (the name, OK / Cancel / Delete); left drag pans; H sets the hot marker at the pointer (H on it
  * clears it); K (or the MARKERS button) opens the Markers menu. The old single marker (globals
- * amiwind:map:marker:x/y/ready) becomes marker 1 once. Every box is laid out by the box pipeline (AW_MsgBoxLayout). */
+ * amiwind:map:marker:x/y/ready) becomes marker 1 once. Every box is laid out by the box pipeline (AW_MsgBoxPlan). */
 static cvar_t aw_map_markers_max={"aw_map_markers_max","256",true};
 static cvar_t aw_compass={"aw_compass","0",true};
 #define MM_ROWS 10
@@ -1792,23 +1797,24 @@ static void mm_edit_close(int button){   /* 0 OK, 1 Cancel, 2 Delete */
     if(mm_menu)mm_refresh();
 }
 static void mm_delete(int i){if(AW_MapMarkDelete(i) && mm_menu)mm_refresh();}
-/* the box pipeline: the frame of a box of COUNT buttons and LINES console lines, its buttons sized to their labels */
-static void mm_frame(int count,int lines,int frame[4]){AW_MsgBoxLayout(count,320,200,lines*10,frame);}
-static void mm_widths(const char *const *labels,int count,int *w){
-    int i;for(i=0;i<count;i++)w[i]=(int)strlen(labels[i])*AW_ConsoleCharWidth();
+/* the box pipeline (aw_msgbox_rules.c AW_MsgBoxPlan, SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72): a box of COUNT buttons in the
+ * console font over LINES console lines of its own rows, which use the box's whole text width */
+static int mm_measure(const char *label){return (int)strlen(label)*AW_ConsoleCharWidth();}
+static void mm_frame(const char *const *labels,int count,int lines,aw_msgbox_plan_t *p){
+    AW_MsgBoxPlan(p,count,labels,mm_measure,10,300-12-16,lines,320,200);
 }
 static int mm_button_at(const char *const *labels,int count,int lines){
-    int frame[4],w[AW_MSGBOX_BUTTONS];
-    mm_frame(count,lines,frame);mm_widths(labels,count,w);return AW_MsgBoxButtonAtSized(count,frame,w,mouse_x,mouse_y);
+    aw_msgbox_plan_t plan;
+    mm_frame(labels,count,lines,&plan);return AW_MsgBoxPlanButtonAt(&plan,mouse_x,mouse_y);
 }
 static void mm_box_draw(const char *const *labels,int count,int lines,int frame[4]){
-    int i,r[4],w[AW_MSGBOX_BUTTONS],edge=AW_UIColor(202,165,96);
-    mm_frame(count,lines,frame);mm_widths(labels,count,w);
+    int i,edge=AW_UIColor(202,165,96);aw_msgbox_plan_t plan;
+    mm_frame(labels,count,lines,&plan);memcpy(frame,plan.frame,sizeof(plan.frame));
     AW_UIFill(frame[0],frame[1],frame[2],frame[3],edge);AW_UIFill(frame[0]+1,frame[1]+1,frame[2]-2,frame[3]-2,AW_UIColor(15,20,23));
     for(i=0;i<count;i++){
-        AW_MsgBoxButtonRectSized(count,i,frame,w,r);
+        const int *r=plan.rect[i];
         AW_UIFill(r[0],r[1]+5,r[2],12,AW_UIColor(44,36,20));
-        text(r[0]+(r[2]-w[i])/2,r[1]+7,labels[i],r[0]+r[2]-1);
+        text(r[0]+(r[2]-mm_measure(labels[i]))/2,r[1]+7,labels[i],r[0]+r[2]-1);
     }
 }
 static void mm_draw(void){
@@ -1870,7 +1876,7 @@ static int mm_key(int key){
     else if(key==K_END)AW_ListBoxKey(&mm_box,AW_LBKEY_END);
     else if(key==K_BACKSPACE)AW_ListBoxKey(&mm_box,AW_LBKEY_BACKSPACE);
     else if(key==K_MOUSE1){
-        mm_frame(6,MM_ROWS+2,frame);
+        {aw_msgbox_plan_t plan;mm_frame(mm_menu_buttons,6,MM_ROWS+2,&plan);memcpy(frame,plan.frame,sizeof(frame));}
         if((b=mm_button_at(mm_menu_buttons,6,MM_ROWS+2))>=0){
             int i=mm_selected();
             if(b==5)mm_menu_close();
@@ -3154,4 +3160,75 @@ int AW_WorldUIDraw(void){
         if(map_y>2*map_h)map_y=2*map_h;
         map_draw();
     }else if(modal==3)inventory_draw();else if(modal==4)panel_draw();else journal_draw();cursor();scr_copyeverything=1;return 1;
+}
+/* DBG-SCREEN-REPORT-73 (aw_screen.h, docs/DEBUG_SCREEN_REPORT.md): the inventory window in the screen report, kept apart
+ * from the window's own code (it reads it, never changes it): the window, its pointer, and its targets with the
+ * rectangles inventory_key's left click takes, in the order that handler tests them: the count box holds the window
+ * (OK, Cancel, the slider); the right button's menu takes the click (anywhere else closes it); then the scroll bar, the
+ * category tabs, the item rows (inventory_hover's band: x from 128, as the click) and Close over its hint. While the
+ * item information box is open it takes the clicks: its controls are not reported yet. The texts come from what the
+ * frame drew. Read only when a report is made; nothing in the game changes. */
+#include "aw_screen.h"
+static int inv_screen_on(const int r[4]){return mouse_x>=r[0] && mouse_x<r[0]+r[2] && mouse_y>=r[1] && mouse_y<r[1]+r[3];}
+static void inv_screen_rect(int r[4],int x,int y,int w,int h){r[0]=x;r[1]=y;r[2]=w;r[3]=h;}
+void AW_InventoryScreen(const aw_screen_sink_t *k){
+    static const int frame[4]={2,2,316,196},tab_width[8]={28,48,48,60,44,66,40,30};
+    int i,r[4],row,right,hover,what[INV_MENU],n,x;const char *words[INV_MENU];aw_inventory_item_t *it;char count[16];
+    if(modal!=3 || !inventory || k->window(k->report,"inventory",inventory_title(),1,frame)<0)return;
+    k->pointer(k->report,"inventory",mouse_x,mouse_y,0);
+    if(inventory->info)return;
+    if(inventory->confirm){
+        inv_screen_rect(r,INV_CONFIRM_OK_X,INV_CONFIRM_BUTTON_Y,INV_CONFIRM_BUTTON_W,12);
+        k->target(k->report,"inventory","button","button","ok",r,"OK",NULL,1,inv_screen_on(r),0,"Enter");
+        inv_screen_rect(r,INV_CONFIRM_CANCEL_X,INV_CONFIRM_BUTTON_Y,INV_CONFIRM_BUTTON_W,12);
+        k->target(k->report,"inventory","button","button","cancel",r,"Cancel",NULL,1,inv_screen_on(r),0,NULL);
+        if(inventory->confirm_max>1){
+            inv_screen_rect(r,INV_CONFIRM_RAIL_X-2,INV_CONFIRM_RAIL_Y-4,INV_CONFIRM_RAIL_W+4,12);
+            Q_snprintf(count,sizeof(count),"%d",inventory->confirm_count);
+            k->target(k->report,"inventory","slider","slider","count",r,count,NULL,1,inv_screen_on(r),0,NULL);
+        }
+        return;
+    }
+    it=inventory->count?inventory_item(inventory->selected,NULL):NULL;
+    if(inventory->context && it){
+        n=inventory_menu(it,what,words);
+        for(i=0;i<n;i++){
+            inv_screen_rect(r,inventory->context_x,inventory->context_y+i*16,110,16);
+            k->target(k->report,"inventory","menu","menu",words[i],r,words[i],NULL,1,inv_screen_on(r),0,NULL);
+        }
+        return;
+    }
+    if(inventory->count>INV_VISIBLE){
+        inv_screen_rect(r,INV_SCROLL_X,INV_LIST_Y,10,INV_SCROLL_H);
+        k->target(k->report,"inventory","bar","bar","list",r,"",NULL,1,inv_screen_on(r),0,NULL);
+    }
+    for(row=0;row<2;row++)
+        for(x=130,i=row*4;i<row*4+4;x+=tab_width[i],i++){
+            inv_screen_rect(r,x,20+row*12,tab_width[i],12);
+            k->target(k->report,"inventory","tab","tab",inventory_categories[i],r,inventory_categories[i],NULL,1,
+                      inv_screen_on(r),i==inventory->category,NULL);
+        }
+    right=inventory_list_right();hover=inventory_hover(NULL);
+    for(i=0;i<INV_VISIBLE && (row=inventory->top+i)<inventory->count;i++){
+        if(!(it=inventory_item(row,NULL)))break;
+        inv_screen_rect(r,128,INV_LIST_Y+i*INV_ROW_H,right-128,INV_ROW_H);
+        k->target(k->report,"inventory","row","item",it->id,r,it->name[0]?it->name:it->id,it->id,1,row==hover,
+                  row==inventory->selected,NULL);
+    }
+    inv_screen_rect(r,INV_CLOSE_X,INV_CONTROLS_Y,INV_CLOSE_W,8);
+    k->target(k->report,"inventory","button","button","close",r,"I/Esc close",NULL,1,inv_screen_on(r),0,"Esc");
+}
+/* its change mark for the push: what moves the window's texts or targets (never the pointer alone) */
+unsigned long AW_InventoryScreenMark(void){
+    unsigned long m=2166136261UL;const char *s;int i;
+    int v[13];
+    if(modal!=3 || !inventory)return 0;
+    v[0]=(int)inv_filters;v[1]=inventory->count;v[2]=inventory->top;v[3]=inventory->category;v[4]=inventory->sort;
+    v[5]=inventory->selected;v[6]=inventory->context;v[7]=inventory->context_x;v[8]=inventory->context_y;
+    v[9]=inventory->confirm;v[10]=inventory->confirm_count;v[11]=inventory->info!=NULL;
+    v[12]=!inventory->confirm && inventory->notice[0] && Sys_FloatTime()<inventory->notice_until;
+    for(i=0;i<13;i++)m=(m^(unsigned long)v[i])*16777619UL;
+    for(s=inventory_message();s && *s;s++)m=(m^(unsigned char)*s)*16777619UL;
+    if(v[12])for(s=inventory->notice;*s;s++)m=(m^(unsigned char)*s)*16777619UL;
+    return m|1UL;
 }

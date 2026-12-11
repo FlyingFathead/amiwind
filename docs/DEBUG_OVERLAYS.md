@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.73-dev1 (9 December 2026)._
+_Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -13,6 +13,7 @@ _Last updated with AmiWind v0.0.73-dev1 (9 December 2026)._
 - [Sea-height visibility](#sea-height-visibility)
 - [Flight and recall](#flight-and-recall)
 - [Readable console and space-separated commands](#readable-console-and-space-separated-commands)
+- [The console stream and dbg all off (v0.0.73)](#the-console-stream-and-dbg-all-off-v0073)
 - [Compact console in checkpoint-016](#compact-console-in-checkpoint-016)
 - [Reproducing a reported view](#reproducing-a-reported-view)
 - [Teleport shortcuts and destination menu (v0.0.24-dev4)](#teleport-shortcuts-and-destination-menu-v0024-dev4)
@@ -223,7 +224,7 @@ id's classic editor); see [console line editing](KEYMAPS.md#console-line-editing
 | --- | --- |
 | `debug reset location 0` | Safe town recall and return to walking |
 | `debug coords on` | Show XYZ |
-| `debug all off` | Hide debug text/indicators |
+| `debug all off` | Every debug display off at once: the console stream (to off), the debug HUD, overlays, coordinates, FPS counter, RAM icon and the reports the engine pushes; `dbg all on` brings back the overlays, coordinates and the console stream ([the console stream](#the-console-stream-and-dbg-all-off-v0073)) |
 | `debug showram on` | Explicitly enable the cache indicator |
 | `debug sealevel off` | Hide temporary sea geometry |
 | `debug pos` / `debug blockers` | Position/collision diagnostics |
@@ -246,6 +247,45 @@ on disk; one 16 KiB atlas remains active. A validated font switch uses a tempora
 `dbg daynightcycle on/off` controls automatic game-time advancement; `dbg sky
 on/off` independently controls sky/fog presentation. Both are implemented and
 default on. See [day/night controls and limits](DAY_NIGHT_AND_SKY.md).
+
+## The console stream and dbg all off (v0.0.73)
+
+The engine prints a running feed of console lines by itself: load reports, counters, traces, script notes. They show
+over the view for a few seconds and are copied to DEBUG.TXT and, while it is on, the remote log. The console stream
+setting decides how much of that a player gets. It has three levels:
+
+| Level | Command | What a player gets |
+| --- | --- | --- |
+| On (the default) | `dbg consolestream on` | Every console line, as before. |
+| Off | `dbg consolestream off` | No running feed: lines nobody asked for are not printed, logged or drawn over the view. The replies to commands typed at the console, replies a script asks for, the game's own messages and errors to act on still show. |
+| Silent | `dbg consolestream silent` or `dbg quietconsole` | The replies are not shown either. Only errors to act on reach the screen (the load error's block, the start-up notice box) and the switch's own replies. A reply a script or the remote console asked for still goes to its result file and to the remote log while that is on, so automated tests lose nothing. |
+
+`dbg verbose`, `dbg consoleout` and `dbg consolelog` are the same command as `dbg consolestream`. `dbg consolestream
+status` (or the command alone) prints the level, what still shows, and how many lines were printed, left unformatted
+and sent to the asker only since the start, with the rate a minute. The setting is `aw_consolestream` (2 on, 1 off,
+0 silent), saved in config.cfg, and Options > Prefs > Console stream switches it too (Enter and Right step On, Off,
+Silent; Left the other way).
+
+The original game's own messages are message boxes, not console lines, so they show at every level. The crash log is
+written either way.
+
+For a bug report, turn the stream on (`dbg consolestream on`) before reproducing: off or silent, the lines left out are
+not in DEBUG.TXT or the remote log either. `dbg all on` restores it as well. Results printed later with the console
+closed, such as the result of `dbg bench`, are in their files, not on screen, when the stream is off.
+
+`dbg all off` turns every debug display off at once: the console stream (to off; silent stays silent), the debug HUD
+(`dbg hud`), the overlays and coordinates, the FPS counter, the RAM icon, and the reports the engine pushes by itself
+(rcount, fpucount, the input trace, the load trace, the combat readout, the NPC level labels and the game event lines).
+The map compass is a player's setting and stays. `dbg all on` brings back the overlays, the coordinates and the
+console stream; the debug HUD and the reports have their own commands. `dbg all` alone turns it the other way.
+`dbg status` lists in one short block which of these are on.
+
+`dbg consolestream bench [N]` measures the cost on the machine it runs on: one line printed N times (10 to 1000,
+default 200) at each level, a reply at silent, and the notify lines drawn over the view with four shown and with none.
+The numbers measured in the emulator are kept with the other debug costs under `docs/performance/` (DEBUG_COST.md).
+
+Older builds without the switch: `con_notifytime 0` in id1/autoexec.cfg keeps the lines off the view (they still go to
+the console and the logs).
 
 ## Compact console in checkpoint-016
 
@@ -777,7 +817,7 @@ code overlays, and the operating system may maintain its own disk cache.
 
 `dbg help` groups AUDIO, VIDEO, PLAYTESTING, WORLD / TRAVEL, SKY / LIGHTING,
 UI / CONSOLE, INPUT and DIAGNOSTICS, with a dashed line beneath each heading.
-The catalogue is limited to64 KiB and384 bytes per row including termination;
+The catalogue is limited to 96 KiB and 384 bytes per row including termination;
 malformed or missing metadata produces a diagnostic, while direct legacy
 handler names remain available. Both loose files and bounded packed members are
 supported. Normal image creation must include the matching catalogue.

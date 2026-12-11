@@ -1,6 +1,6 @@
 # MWScript compiled by the builder
 
-_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
+_Last updated with AmiWind v0.0.73-dev2 (11 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -619,6 +619,18 @@ reference number; the stage report lists the counts (`new_game` in `mwscript-rep
 7 November 2026: 3 scripts in the block (2 run, the character creation script is carried by hand), 102 disabled
 references, 78 of them actors, 101 placed once and every one bound, 1 placed twice (a plate, left as it is).
 `aw_mwscript_status` counts the new games and the scripts started. A save made before v0.0.62 keeps the world it had.
+
+Main's first step, `if ( MenuMode == 0 ) Set Random100 to Random, 101`, is done by the script host since v0.0.73
+([MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69](bugs/MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69.md)): on every frame, before any
+script runs, the global Random100 takes a roll of 0 to 100 from the scripts' own Random generator (aw_mwhost.c
+`random100_roll`, aw_mwvm.c `AW_MwvmMainRoll`), and none while the scripts' MenuMode reads 1 (a menu, the rest window,
+any window that holds the world; the original's rest window is a menu too, so the roll made just before it opens
+decides a whole sleep). The write does not move the state generation, so it wakes no script that waits for a change;
+the one script of the three masters that reads the global, Bloodmoon's totemScript, asks GetPCSleep and so runs on
+every frame. Until then Random100 read 0 for ever and the totem's bears came at every sleep, instead of about one
+sleep in nine (a roll of 10 or less, 11 in 101). Each roll takes the next value of that generator, so the rolls the
+other scripts take are not the ones an older build gave on the same frame. `aw_mwscript_status` shows the value and
+the count of rolls; tests/test_mwscript_main_random100.py runs the roll with the real interpreter.
 
 ### Held actors and falls
 

@@ -9,9 +9,13 @@ Usage:
 
 One row per system of the base game: its state (done, partial, missing), what it is, the reference that decides how
 it should behave (OpenMW 0.51, or a page of the UESP mirror), the proof (a test file, a document or an in-game
-session), what is missing, the work items that carry the rest and the register IDs. A done or partial row names its
-proof, and every tests/, docs/ or tools/ path in a proof must exist. The sub-trackers (dialogue) are read from their
-own JSON, so their numbers here cannot go stale.
+session) and what is missing. A done or partial row names its proof, and every tests/, docs/ or tools/ path in a proof
+must exist. The sub-trackers (dialogue) are read from their own JSON, so their numbers here cannot go stale.
+
+Since 10 December 2026 (ROADMAP-AUTO-SYNC-73) a row's state is written from its stage by tools/complete_game.py move
+(docs/feature-moves.json holds every move), and its work items and register entries are drawn from the trackers'
+own links (the items' area, counted in docs/complete-game.json; the open entries' feature field in
+docs/bugs/bugs.json); the typed "todo" and "bugs" lists stay empty and the check refuses ids typed into them.
 """
 import json
 import re
@@ -24,6 +28,8 @@ OUT = ROOT / 'docs' / 'GAME_FEATURES.md'
 BUGS = ROOT / 'docs' / 'bugs' / 'bugs.json'
 DIALOGUE = ROOT / 'docs' / 'dialogue-features.json'
 MWSCRIPT = ROOT / 'docs' / 'mwscript-features.json'
+ROAD = ROOT / 'docs' / 'complete-game.json'
+LINKS_SHOWN = 12        # the open register entries a row names on the page; the rest are counted
 SCHEMA = 'game-features 1'
 STATES = ('done', 'partial', 'missing')
 AREAS = [('world', 'World and interiors'), ('actors', 'Actors and behaviour'), ('player', 'The player'),
@@ -44,6 +50,40 @@ MW_INTS = ('table_functions', 'carried_out', 'used_by_game', 'scripts_total', 's
 
 def load(path=DATA):
     return json.loads(Path(path).read_text(encoding='utf-8'))
+
+
+def dumps(doc):
+    """The data in the file's own layout (a row's id, name, area and state on its first line, then one line per text,
+    its links on the last; a blank line between the areas), so a tool's write changes only the lines it changes."""
+    d = lambda v: json.dumps(v, ensure_ascii=False)
+    lines = ['{']
+    for k, v in doc.items():
+        if k == 'features':
+            continue
+        if isinstance(v, dict):
+            lines.append('  %s: {' % d(k))
+            lines += ['    %s: %s,' % (d(a), d(b)) for a, b in v.items()]
+            lines[-1] = lines[-1].rstrip(',')
+            lines.append('  },')
+        else:
+            lines.append('  %s: %s,' % (d(k), d(v)))
+    lines.append('  "features": [')
+    prev = None
+    for n, f in enumerate(doc['features']):
+        if prev is not None and f['area'] != prev:
+            lines.append('')
+        prev = f['area']
+        head = ', '.join('%s: %s' % (d(k), d(f[k])) for k in ('id', 'name', 'area', 'state'))
+        body = ['%s: %s' % (d(k), d(f[k])) for k in f if k not in ('id', 'name', 'area', 'state', 'bugs', 'todo')]
+        tail = ', '.join('%s: %s' % (d(k), d(f[k])) for k in ('bugs', 'todo') if k in f)
+        rows = ['    {' + head] + ['     ' + b for b in body] + (['     ' + tail] if tail else [])
+        lines += [r + ',' for r in rows[:-1]] + [rows[-1] + ('}' if n == len(doc['features']) - 1 else '},')]
+    lines += ['  ]', '}']
+    return '\n'.join(lines) + '\n'
+
+
+def save(doc, path=DATA):
+    Path(path).write_text(dumps(doc), encoding='utf-8', newline='\n')
 
 
 def version():
@@ -99,14 +139,15 @@ def problems(doc, bug_ids=None, root=ROOT):
         for p in PATH_RE.findall(f.get('proof') or ''):
             if not (root / p).exists():
                 out.append('%s: proof names %s, which does not exist' % (fid, p))
-        for t in f.get('todo', []):
-            if not BUG_RE.match(t):
-                out.append('%s: bad work item ID %s' % (fid, t))
-        for b in f.get('bugs', []):
-            if not BUG_RE.match(b):
-                out.append('%s: bad register ID %s' % (fid, b))
-            elif bug_ids is not None and b not in bug_ids:
-                out.append('%s: register ID %s is not in docs/bugs/bugs.json' % (fid, b))
+        # the links are the trackers' own (ROADMAP-AUTO-SYNC-73, 10 December 2026): a work item names its row by its
+        # area, a register entry by its feature field, and the page draws both from there; the typed lists went stale
+        # (47 of 115 typed work items were done, 23 of 56 typed entries fixed or closed), so they stay empty here (the
+        # keys are kept for the readers of older versions)
+        for field, what in (('todo', 'work item'), ('bugs', 'register entry')):
+            if f.get(field):
+                out.append('%s: %s lists %s ids by hand (%s); a %s names its row itself (its %s), and the page draws '
+                           'them from there' % (fid, field, what, ', '.join(map(str, f[field][:6])), what,
+                                                'area' if field == 'todo' else 'feature field'))
     if not doc.get('features'):
         out.append('no features')
     return out
@@ -114,6 +155,27 @@ def problems(doc, bug_ids=None, root=ROOT):
 
 def tally(feats):
     return {s: sum(1 for f in feats if f['state'] == s) for s in STATES}
+
+
+def links():
+    """({row: {P0..P3}}, {row: [open register ids]}): a row's open work items, counted by priority in the road's data
+    (tools/complete_game.py measure --todo counts them from the items' area, a part's counted with its feature), and its
+    open register entries by their feature field (a part's with the feature it belongs to)."""
+    road = json.loads(ROAD.read_text(encoding='utf-8')) if ROAD.is_file() else {'features': []}
+    work = {f['key']: f.get('todo') or {} for f in road['features']}
+    parent = {c['key']: c['parent'] for c in road.get('children') or []}
+    data = json.loads(BUGS.read_text(encoding='utf-8'))
+    rows = data if isinstance(data, list) else data.get('bugs', [])
+    faults = {}
+    for b in sorted((b for b in rows if isinstance(b, dict) and 'id' in b), key=lambda b: b['id']):
+        k, seen = b.get('feature'), set()
+        if not k or b.get('state') != 'open':
+            continue
+        while k in parent and k not in seen:
+            seen.add(k)
+            k = parent[k]
+        faults.setdefault(k, []).append(b['id'])
+    return work, faults
 
 
 def render(doc):
@@ -169,16 +231,26 @@ def render(doc):
               '| [Asset coverage](ASSET_COVERAGE.md) | what of the original\'s assets is integrated |',
               '| [Older trackers](trackers/README.md) | world progress, entities and points of interest, first versions |',
               '']
-    lines += ['## The systems', '']
+    work, faults = links()
+    lines += ['## The systems', '',
+              'The work items and register entries of a row are drawn from the trackers themselves: a work item names '
+              'its row (or a part of it) by its area and is counted here by priority, and an open register entry names '
+              'it by its feature field. The stage of each row, with every move and its evidence, is on the '
+              '[roadmap](ROADMAP.md#the-road-to-a-feature-complete-game).', '']
     for key, title in AREAS:
         rows = [f for f in feats if f['area'] == key]
-        lines += ['### ' + title, '', '| System | State | What | Reference | Proof | Missing | Work items | Register |',
-                  '| --- | --- | --- | --- | --- | --- | --- | --- |']
+        lines += ['### ' + title, '', '| System | State | What | Reference | Proof | Missing | Open work items | '
+                  'Open register entries |', '| --- | --- | --- | --- | --- | --- | --- | --- |']
         for f in rows:
-            bugs = ', '.join('[%s](bugs/%s.md)' % (b, b) if (ROOT / 'docs' / 'bugs' / ('%s.md' % b)).is_file()
-                             else b for b in f['bugs']) or '-'
+            ids = faults.get(f['id'], [])
+            shown = ', '.join('[%s](bugs/%s.md)' % (b, b) if (ROOT / 'docs' / 'bugs' / ('%s.md' % b)).is_file()
+                              else b for b in ids[:LINKS_SHOWN])
+            bugs = ('%d: %s%s' % (len(ids), shown, ' and %d more' % (len(ids) - LINKS_SHOWN)
+                                  if len(ids) > LINKS_SHOWN else '')) if ids else '-'
+            counts = work.get(f['id']) or {}
+            items = ', '.join('%s %d' % (p, counts[p]) for p in ('P0', 'P1', 'P2', 'P3') if counts.get(p)) or '-'
             cells = [f['name'], f['state'], f['what'], f['reference'], f.get('proof') or '-',
-                     f.get('missing') or '-', ', '.join(f['todo']) or '-', bugs]
+                     f.get('missing') or '-', items, bugs]
             lines.append('| ' + ' | '.join(x.replace('|', '/').replace('\n', ' ') for x in cells) + ' |')
         lines.append('')
     # the contents list doc_toc.py gives every page past its length (150 lines), so the two tools agree on the page

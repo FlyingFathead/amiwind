@@ -10,6 +10,7 @@
 #include "aw_msgbox.h"
 #include "aw_layout.h"
 #include "aw_iteminfo.h"
+#include "aw_enchwin.h"
 
 server_t sv;server_static_t svs;client_static_t cls;client_state_t cl;
 keydest_t key_dest=key_game;viddef_t vid;refdef_t r_refdef;aw_story_t aw_story;
@@ -63,14 +64,53 @@ static const char *text_of(int n){
     for(i=0;i<n;i++)strcat(out,i?"\nThe next line of the box.":"The first line of the box.");
     return out;
 }
-/* the message box as aw_msgbox.c AW_MsgBoxDraw draws it: the frame, the text, the buttons sized to their labels */
+/* the message box as aw_msgbox.c AW_MsgBoxDraw draws it: the frame, the text, the buttons laid out by the box's plan
+ * (SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72) */
 static void message_box(int lines,int count){
-    static const char *labels[3]={"Ok","Cancel","A longer answer"};int f[4],r[4],w[3],i,lh=AW_UIHeight();
-    for(i=0;i<count;i++)w[i]=AW_UIWidth(labels[i]);
-    AW_MsgBoxLayout(count,320,200,lines*lh,f);
+    static const char *const labels[3]={"Ok","Cancel","A longer answer"};int *f,i,lh=AW_UIHeight();aw_msgbox_plan_t p;
+    AW_MsgBoxPlan(&p,count,labels,AW_UIWidth,lh,AW_UIWidth("The first line of the box."),lines,320,200);f=p.frame;
+    assert(p.lines==lines);
     AW_UIBox(f[0],f[1],f[2],f[3]);
     AW_UICenteredLinesUpTo(f[0]+6,f[1]+4,f[2]-12,lines*lh+8,text_of(lines),lines);
-    for(i=0;i<count;i++){AW_MsgBoxButtonRectSized(count,i,f,w,r);AW_UIButton(r[0],r[1],r[2],r[3],labels[i],i==0,-1);}
+    for(i=0;i<count;i++)AW_UIButton(p.rect[i][0],p.rect[i][1],p.rect[i][2],p.rect[i][3],labels[i],i==0,-1);
+}
+
+/* ENCHANT-WINDOW-73: the Enchanting window's pictures as the caller draws them (plain squares here: what is checked is
+ * where they stand, recorded by the window), the title bar's art (aw_icons.c title_bar, its own test in
+ * aga_hud_icons_test.c: drawn by the art, the window's contents measured here), an effect's description */
+static void ew_item_pic(void *ctx,int slot,const char *id,int x,int y){(void)ctx;(void)slot;(void)id;AW_UIFill(x,y,16,16,AW_UIColor(90,80,60));}
+static void ew_fx_pic(void *ctx,int effect,int large,int x,int y){(void)ctx;(void)effect;AW_UIFill(x,y,large?16:12,large?16:12,AW_UIColor(60,90,120));}
+static const char *ew_describe(void *ctx,int effect){
+    (void)ctx;(void)effect;
+    return "This effect raises the subject's skill for the duration of the spell, and the line runs on, past what one row "
+           "of the box holds, through several more lines of the description, to see that the box grows with it and "
+           "that every word of it is shown.";
+}
+static int ew_title(int x,int y,int w,const char *t){(void)x;(void)y;(void)w;(void)t;return 1;}
+/* one screen of the window drawn and measured: no fault, no text cut */
+static void ew_screen(aw_enchwin_t *w,const aw_ew_draw_t *d,const char *what){
+    begin();AW_EnchWinDraw(w,d,1.0);
+    if(w->cut)printf("%s: %d texts cut\n",what,w->cut);
+    assert(faults(what)==0 && w->cut==0);
+}
+/* the target named ID on the screen shown; NULL none */
+static const aw_ew_target_t *ew_target(const aw_enchwin_t *w,const char *id){
+    static aw_ew_target_t t[48];int n=AW_EnchWinTargets(w,t,48),i;
+    for(i=0;i<n;i++)if(!strcmp(t[i].id,id))return &t[i];
+    return NULL;
+}
+/* the first box drawn after the text that starts with WORDS (the effect's description after the picker's hint) lies over
+ * no part of that text: a frame over all of a text hides it (the rows under the box), over a part of it cuts it (the
+ * hint under the box's lower edge, which the overlap rule does not see) */
+static void ew_box_leaves_whole(const char *words,const char *what){
+    int i,box=-1,text=-1;const aw_layout_rect_t *b,*t;
+    for(i=0;i<record.count && text<0;i++)
+        if(record.rect[i].kind==AW_LAYOUT_TEXT && !strncmp(record.rect[i].label,words,strlen(words)))text=i;
+    for(;i<record.count && box<0;i++)if(record.rect[i].kind==AW_LAYOUT_BOX)box=i;
+    assert(box>=0 && text>=0);
+    b=&record.rect[box];t=&record.rect[text];
+    printf("%s: the box at %d,%d %dx%d, the text at %d,%d %dx%d\n",what,b->x,b->y,b->w,b->h,t->x,t->y,t->w,t->h);
+    assert(b->x+b->w<=t->x || t->x+t->w<=b->x || b->y+b->h<=t->y || t->y+t->h<=b->y);
 }
 
 int main(void){
@@ -109,7 +149,14 @@ int main(void){
         assert(AW_LayoutButtonAt(&l,l.button[1][0],l.button[1][1])==1 && AW_LayoutButtonAt(&l,l.button[0][0]-1,l.button[0][1])==-1);
         /* a row wider than the box: equal shares inside it */
         {int wide[3]={200,200,200};AW_LayoutBox(&l,0,0,200,100,0,3,wide,0);
-         assert(l.button[0][0]>=0 && l.button[2][0]+l.button[2][2]<=200);}
+         assert(l.button[0][0]>=0 && l.button[2][0]+l.button[2][2]<=200 && !l.small);}
+        /* UI-TEXT-FIT-ALL-BOXES-73: the fitting form; a row that fits keeps the game's font, a row too wide for the box
+         * is laid out from the console glyphs' widths (SMALL), each button sized to its label so, centred */
+        {int game[2]={14,217},small[2]={7,123};
+         AW_LayoutBoxFit(&l,0,0,320,100,0,2,game,small,0);assert(!l.small && l.button[1][2]==217+2*aw_layout_metrics.button_pad);
+         AW_LayoutBoxFit(&l,26,0,268,100,0,2,game,small,0);
+         assert(l.small && l.button[0][2]==aw_layout_metrics.button_min && l.button[1][2]==123+2*aw_layout_metrics.button_pad);
+         n=(l.button[0][0]-26)-(26+268-(l.button[1][0]+l.button[1][2]));assert(n>=-1 && n<=1);}
         printf("the helper: box, title, content and a centred button row %d rows above the bottom edge ok\n",
                aw_layout_metrics.bottom_margin);
     }
@@ -396,6 +443,58 @@ int main(void){
         begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: armour, OK alone")==0);
         assert(AW_ItemInfoKey(b,'e',0,0,1,0)==AW_ITEMINFO_CLOSE);   /* no action: the use key is OK */
         AW_ItemInfoClose(b);
+        /* ITEM-INFO-ACTION-LABEL-CUT-73 (GEAR-DURABILITY-REPAIR-PLAY-73): EVERY action label the box can show (the
+         * words of aw_inventory.c AW_InventoryActionWord and AW_InventoryItemActionWord; tests/test_ui_layout.py holds
+         * this table to them) fits its button at the game's 320 x 200: the label kept whole, the button sized to it (its
+         * painted text inside the button's frame), the box widened sideways and centred to hold the row, on the screen.
+         * In play the hammer's button read "Use to repair i": the box kept 15 characters of the label. An item with a
+         * short name and no lines, so the button row alone sets the box's width; an item of its own (IT stays the
+         * armour for the rating below).
+         * UI-TEXT-FIT-ALL-BOXES-73 (the maintainer, 11 December 2026: widen, else wrap, else the console font; never
+         * cut): every one of them fits in the game's font (SMALL 0); the last, longer than any the game gives (the 31
+         * characters the box keeps), is too wide for the widest box in the game's font, so its row is laid out and drawn
+         * in the console glyphs, whole and inside its button (the equal shares cut it before). */
+        {static const char *const action_words[]={"Equip","Unequip","Use","Read","Use to repair items",
+                                                   "Equip to pick locks","Equip to disarm",
+                                                   "Use to repair armour and weapon"};
+         enum {GAME_WORDS=7};
+         aw_inventory_item_t tool;int widest_box=0,box_x=0;
+         for(k=0;k<(int)(sizeof(action_words)/sizeof(action_words[0]));k++){
+             const char *word=action_words[k];const aw_layout_rect_t *button=NULL,*label=NULL;
+             memset(&tool,0,sizeof(tool));strcpy(tool.id,"w");strcpy(tool.name,"W");tool.category=AW_INV_MISC;
+             b=AW_ItemInfoOpen(&tool,NULL,word);assert(b && !strcmp(b->action,word));   /* kept whole */
+             begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: an action label")==0);
+             for(n=0;n<record.count;n++){
+                 r=&record.rect[n];
+                 if(r->kind==AW_LAYOUT_BUTTON && !strcmp(r->label,word)){assert(!button);button=r;}
+                 if(r->kind==AW_LAYOUT_TEXT && !strcmp(r->label,word))label=r;
+             }
+             assert(button && label);
+             AW_ItemInfoLayout(b,&l,t,&visible);assert(l.buttons==2);
+             if(k<GAME_WORDS){
+                 assert(!l.small && l.button[1][2]>=AW_UIWidth(word)+2*aw_layout_metrics.button_pad);   /* sized to it */
+             }else{
+                 /* too wide for the widest box in the game's font: the row in the console glyphs, sized to them */
+                 assert(b->box[2]==AW_ITEMINFO_W);
+                 assert(AW_UIWidth("OK")+AW_UIWidth(word)+4*aw_layout_metrics.button_pad+aw_layout_metrics.button_gap>
+                        l.inner[2]);
+                 assert(l.small && l.button[1][2]>=(int)strlen(word)*aw_layout_metrics.console_char-1+
+                                                    2*aw_layout_metrics.button_pad);
+                 assert(label->h==5 && label->w==(int)strlen(word)*aw_layout_metrics.console_char-1);
+             }
+             assert(label->x>button->x && label->x+label->w<button->x+button->w);                     /* inside it */
+             assert(label->y>button->y && label->y+label->h<button->y+button->h);
+             assert(b->box[0]>=0 && b->box[0]+b->box[2]<=(int)vid.width);                              /* on screen */
+             first=2*b->box[0]+b->box[2]-(2*AW_ITEMINFO_X+AW_ITEMINFO_W);assert(first>=-1 && first<=1);   /* centred */
+             if(k<GAME_WORDS && b->box[2]>widest_box){widest_box=b->box[2];box_x=b->box[0];}
+             assert(AW_ItemInfoKey(b,'e',0,0,1,0)==AW_ITEMINFO_ACTION);
+             AW_ItemInfoClose(b);
+         }
+         printf("item information: %d action labels fit their buttons (the game's %d in its font, the widest box %d px "
+                "at x %d; a longer one in the console glyphs)\n",k,GAME_WORDS,widest_box,box_x);
+         /* the widest label widens the box past the plain one (sideways, not cut) */
+         memset(&tool,0,sizeof(tool));strcpy(tool.id,"w");strcpy(tool.name,"W");tool.category=AW_INV_MISC;
+         b=AW_ItemInfoOpen(&tool,NULL,"Use");assert(b && b->box[2]<widest_box);AW_ItemInfoClose(b);}
         /* the player's rating of it (mwclass/armor.cpp): 15 x a Heavy Armor of 45 / 30 = 22.5, its whole number; a
          * piece that weighs nothing keeps its own armour and has no weight line */
         memset(&x,0,sizeof(x));x.skill_known=1;x.skill=45;
@@ -419,6 +518,109 @@ int main(void){
         begin();AW_ItemInfoDraw(b,0,0);assert(faults("item information: no line, the caption and OK")==0);
         AW_ItemInfoClose(b);
         printf("item information box: the caption, the picture's square on the right, the effects beside their icons, the lines by kind, sized and centred, scroll bar, buttons on the helper ok\n");
+    }
+    /* ENCHANT-WINDOW-73: the Enchanting window (aw_enchwin.c), every screen as the game draws it, with the longest texts
+     * it shows: the main screen empty and full (eight effects and the scroll bar, an item name and a soul gem that need
+     * two lines, more used than the item holds), at an enchanter, a refusal in its box; the item, soul gem and effect
+     * pickers with their scroll bars, the effect's description under the pointer and over the last row the keys chose;
+     * the effect editor with its six rows and with three. No fault and no text cut on any. The titles fit the plaque in
+     * the game's font; the Effects list's line against the original's two panes side by side, in characters */
+    {
+        static aw_ew_view_t v;static aw_enchwin_t ew;static aw_ew_target_t tg[48];aw_ew_draw_t d;aw_layout_title_t tt;
+        static const char *const fx[8]={
+            "Fortify Attribute: Intelligence 1 to 100 pts for 120 secs in 50 ft on Target",
+            "Fortify Skill: Hand-to-hand 100 pts for 120 secs on Touch",
+            "Resist Normal Weapons 100% for 120 secs on Self",
+            "Restore Fatigue 1 to 100 pts for 120 secs in 50 ft on Target",
+            "Absorb Attribute: Personality 1 to 100 pts for 120 secs in 50 ft on Target",
+            "Drain Skill: Medium Armor 100 pts for 120 secs in 50 ft on Target",
+            "Fire Damage 1 to 100 pts for 120 secs in 50 ft on Target",
+            "Feather 100 pts for 120 secs on Self"};
+        static const char *const items[12]={"Exquisite Robe of Unreasonable Length","Common Shirt",
+            "Expensive Amulet","Glass Longsword","Daedric Tower Shield","Extravagant Ring","Silver Staff","Ebony Cuirass",
+            "Common Pants","Iron Dagger","Exquisite Belt","Imperial Silver Helmet"};
+        static const char *const titles[5]={"Enchanting","Select Item","Soul Gems with Souls","Magic Effects","Customize Effect"};
+        const aw_ew_target_t *t;int one,two,k,n;
+        memset(&d,0,sizeof(d));d.title=ew_title;d.item_icon=ew_item_pic;d.effect_icon=ew_fx_pic;d.describe=ew_describe;
+        for(k=0;k<5;k++)assert(AW_LayoutTitle(&tt,308,AW_UIWidth(titles[k]),(int)strlen(titles[k]))==AW_TITLE_GAME_FONT);
+        /* nothing chosen yet: the empty slots' hints, no effects */
+        memset(&v,0,sizeof(v));v.chance=-1;strcpy(v.cast,"Cast When Used");v.cast_steps=1;
+        AW_EnchWinOpen(&ew,&v);ew_screen(&ew,&d,"enchanting: nothing chosen yet");
+        /* everything at its longest */
+        strcpy(v.name,"A Name Typed To Its Last Letter");
+        strcpy(v.item_id,"exquisite_robe_01");strcpy(v.item_name,"Exquisite Robe of the Long Name Over Two Lines");
+        strcpy(v.gem_id,"misc_soulgem_grand");strcpy(v.gem_label,"Grand Soul Gem (3): Ascended Sleeper of the Sixth House");
+        v.capacity=450;v.used=1460;v.cast_cost=1460;v.charge=400;strcpy(v.cast,"Constant Effect");v.cast_steps=3;
+        for(k=0;k<8;k++){v.effect[k].effect=(short)k;v.effect[k].cost=99990+k;strcpy(v.effect[k].name,"Effect");strcpy(v.effect[k].line,fx[k]);}
+        v.effects=8;AW_EnchWinRefresh(&ew);
+        ew_screen(&ew,&d,"enchanting: eight effects, two-line names");
+        AW_EnchWinKey(&ew,K_END,0,0);assert(ew.sel==7 && ew.top==4 && ew.focus==AW_EW_FOCUS_LIST);
+        ew_screen(&ew,&d,"enchanting: the list at its end");
+        n=AW_EnchWinTargets(&ew,tg,48);
+        for(k=0;k<n && strcmp(tg[k].kind,"effect");k++);
+        assert(k+2<n && !strcmp(tg[k+2].kind,"effect"));
+        AW_EnchWinPointer(&ew,tg[k+2].rect[0]+4,tg[k+2].rect[1]+4);ew_screen(&ew,&d,"enchanting: a row under the pointer");
+        assert((t=ew_target(&ew,"button:create")) && !t->on);   /* more used than the item holds: Create refused */
+        v.service=1;v.price=123456;v.gold=99;ew_screen(&ew,&d,"enchanting at an enchanter: price and gold");
+        assert(ew_target(&ew,"button:buy"));
+        AW_EnchWinStatus(&ew,"You cannot put more than eight effects on one item. This line is long on purpose: it needs "
+                             "a second and a third line in its box, and every word of it is shown.",5.0);
+        ew_screen(&ew,&d,"enchanting: a refusal in its box");
+        AW_EnchWinStatus(&ew,"",0);v.service=0;
+        /* the item picker: twelve things, the scroll bar, a name in two lines */
+        for(k=0;k<12;k++){
+            memset(&v.row[k],0,sizeof(v.row[k]));strcpy(v.row[k].id,"item");strcpy(v.row[k].name,items[k]);
+            strcpy(v.row[k].text,k%2?"Clothing":"Weapon");sprintf(v.row[k].mid,"%d",120*k);sprintf(v.row[k].right,"%d",k+1);
+            v.row[k].effect=-1;
+        }
+        v.rows=12;AW_EnchWinShow(&ew,AW_EW_ITEMS);assert(ew.shown_count==12);
+        ew_screen(&ew,&d,"select item: twelve, a name in two lines");
+        AW_EnchWinKey(&ew,K_END,0,0);ew_screen(&ew,&d,"select item: at its end");
+        /* the soul gems: a soul's name in two lines */
+        for(k=0;k<9;k++){
+            memset(&v.row[k],0,sizeof(v.row[k]));strcpy(v.row[k].id,"misc_soulgem_grand");
+            sprintf(v.row[k].name,"Grand Soul Gem (%d)",k+1);strcpy(v.row[k].text,k?"Golden Saint":"Ascended Sleeper of the Sixth House");
+            strcpy(v.row[k].right,"400");v.row[k].effect=-1;
+        }
+        v.rows=9;AW_EnchWinShow(&ew,AW_EW_SOULS);ew_screen(&ew,&d,"select soul gem: a soul in two lines");
+        /* the known effects: twenty, the description under the pointer, and over the last row the keys chose */
+        for(k=0;k<20;k++){
+            memset(&v.row[k],0,sizeof(v.row[k]));strcpy(v.row[k].name,k%2?"Fortify Attribute":"Resist Normal Weapons");
+            strcpy(v.row[k].text,"Restoration");strcpy(v.row[k].right,"10.00");v.row[k].effect=(short)k;
+        }
+        v.rows=20;AW_EnchWinShow(&ew,AW_EW_EFFECTS);ew_screen(&ew,&d,"magic effects: twenty, the scroll bar");
+        n=AW_EnchWinTargets(&ew,tg,48);
+        for(k=0;k<n && strcmp(tg[k].kind,"effect");k++);
+        assert(k+2<n);
+        AW_EnchWinPointer(&ew,tg[k+2].rect[0]+4,tg[k+2].rect[1]+4);ew_screen(&ew,&d,"magic effects: the description under the pointer");
+        ew_box_leaves_whole("Type to filter","magic effects: the third row's box and the hint");
+        /* the fifth row: a box under it would reach the hint line, so it stands over the row and the hint stays whole */
+        assert(k+4<n && !strcmp(tg[k+4].kind,"effect"));
+        AW_EnchWinPointer(&ew,tg[k+4].rect[0]+4,tg[k+4].rect[1]+4);ew_screen(&ew,&d,"magic effects: the fifth row's description");
+        ew_box_leaves_whole("Type to filter","magic effects: the fifth row's box and the hint");
+        AW_EnchWinPointer(&ew,-1,-1);AW_EnchWinKey(&ew,K_PGDN,0,0);assert(ew.keys && ew.sel-ew.top==7);
+        ew_screen(&ew,&d,"magic effects: the description over the last row");
+        /* the effect editor: all six rows and Delete (an effect on the item), then a new one on Self with three */
+        memset(&v.custom,0,sizeof(v.custom));v.custom.effect=83;v.custom.editing=1;v.custom.cost=99999;
+        strcpy(v.custom.name,"Fortify Attribute");strcpy(v.custom.school,"Restoration");v.custom.arg_is_skill=1;
+        for(k=0;k<AW_EW_FIELDS;k++){
+            v.custom.shown[k]=1;v.custom.low[k]=k==AW_EW_F_AREA?0:1;
+            v.custom.high[k]=k==AW_EW_F_AREA?50:k==AW_EW_F_DURATION?120:100;v.custom.value[k]=v.custom.high[k];
+        }
+        v.custom.steps[AW_EW_F_RANGE]=3;v.custom.steps[AW_EW_F_ARG]=27;
+        strcpy(v.custom.text[AW_EW_F_RANGE],"Target");strcpy(v.custom.text[AW_EW_F_ARG],"Hand-to-hand");
+        strcpy(v.custom.text[AW_EW_F_MIN],"100 pts");strcpy(v.custom.text[AW_EW_F_MAX],"100 pts");
+        strcpy(v.custom.text[AW_EW_F_DURATION],"120 secs");strcpy(v.custom.text[AW_EW_F_AREA],"50 ft");
+        AW_EnchWinShow(&ew,AW_EW_CUSTOM);ew_screen(&ew,&d,"customize effect: six rows and Delete");
+        assert(ew_target(&ew,"button:delete") && (t=ew_target(&ew,"bar:duration")));
+        AW_EnchWinPointer(&ew,t->rect[0]+t->rect[2]/2,t->rect[1]+2);ew_screen(&ew,&d,"customize effect: a bar under the pointer");
+        v.custom.editing=0;v.custom.shown[AW_EW_F_ARG]=v.custom.shown[AW_EW_F_DURATION]=v.custom.shown[AW_EW_F_AREA]=0;
+        strcpy(v.custom.text[AW_EW_F_RANGE],"Self");AW_EnchWinRefresh(&ew);
+        ew_screen(&ew,&d,"customize effect: a new one, three rows");
+        assert(!ew_target(&ew,"button:delete") && !ew_target(&ew,"bar:area"));
+        AW_EnchWinPaneChars(&one,&two);assert(one==62 && two==31);
+        printf("enchanting window: five screens, no fault and no text cut; a line of the Effects list holds %d characters "
+               "as one list, %d in the original's two panes side by side ok\n",one,two);
     }
     /* the HUD with ONE focus title (HUD-TEXTS-OVERLAP-67: aw_scene.c AW_SceneDraw draws one) */
     begin();AW_UIObjectName("Sellus Gravius",1);assert(faults("after: one title under the view")==0);

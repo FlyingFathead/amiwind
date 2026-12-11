@@ -1,6 +1,6 @@
 # AmiWind Toolkit
 
-_Last updated with AmiWind v0.0.68-dev1 (20 November 2026)._
+_Last updated with AmiWind v0.0.73-dev2 (11 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -23,6 +23,7 @@ _Last updated with AmiWind v0.0.68-dev1 (20 November 2026)._
   - [One Toolkit, your data loaded locally](#one-toolkit-your-data-loaded-locally)
   - [Track your own build](#track-your-own-build)
 - [Monitor](#monitor)
+- [Gallery](#gallery)
 - [Mesh Compare](#mesh-compare)
 - [Seam Check](#seam-check)
 - [Using it for development](#using-it-for-development)
@@ -80,6 +81,41 @@ view (zoom, pan, selected tab) and shows a short note that a newer version was l
 not ask. By default the server follows its own checkout's HEAD, so pulling new commits into it is enough. With
 `--follow RECORD` (a JSON file with `head`, a commit of this repository, and `working_version`) it serves the Toolkit
 straight from that commit instead, and follows the record when it moves.
+
+**The whole server on the newest checkout.** `--follow RECORD --follow-checkout` goes one step further: the server
+itself (its pages, its tools and its endpoints) runs from the checkout of this repository that has the record's head
+checked out, found with `git worktree list`, and is started again there when the head moves. The record is read every
+`--follow-every` seconds (30). Of several checkouts at the head, the one the record's own `worktree` field names comes
+first, then the first whose folder name ends in a `--follow-prefer SUFFIX`, then the first listed; a checkout whose path
+contains a `--follow-skip TEXT` (throwaway copies, for example) is never served. While no checkout has the head, the
+checkout the command was started from serves. An option that the followed checkout's server does not know yet is left
+out with a note, so an older line can still be served. The process started this way only watches; the server it runs
+names it in `/amiwind-toolkit/server.json` (`supervisor`).
+
+```bash
+python3 tools/toolkit_serve.py --follow published.json --follow-checkout --follow-prefer line \
+    --require-contains origin/main --replace-running --instances ~/.amiwind-toolkit/servers --progress DIR --open
+```
+
+**Only a current checkout.** `--require-contains REF` serves a checkout only when its HEAD holds `REF` (for example
+`origin/main`) as a commit, or `REF`'s tree among its last 5000 commits (a release commit made again from a line
+commit's tree counts); otherwise the server refuses to start, and with `--follow-checkout` that checkout is not moved
+to.
+
+**One server per port.** Every server answers `/amiwind-toolkit/server.json`: its process id, port, checkout, start time
+and a key of the options that decide what it serves. `--reuse-running` exits at once, starting nothing, when a server of
+the same checkout with the same options already answers on the port. `--replace-running` first stops the Toolkit server
+that answers on the port (only a process that names itself there is stopped; any other program on the port is yours to
+stop) and waits until the port is free. With `--instances DIR` each server registers itself in `DIR` (`toolkit-PORT.json`,
+marked stopped when it ends), and `--replace-running` also stops every other registered server that still answers, so
+only one Toolkit runs. These act once, when you start the server; no page request can start or stop anything.
+
+**At start**, once the port is its own, the server removes a container it names after its port (the Monitor's reader
+`amiwind-toolkit-monitor-PORT`, the Mesh Compare export `aw-toolkit-mesh-export-PORT`) when an earlier server left one
+behind, since a leftover would keep the new reader from starting. With `--progress` and `--results` it warns when the
+tracker data is more than `--progress-stale-hours` (6; 0 turns it off) older than the newest build result: a delivered
+build was not ingested ([Making the data](#making-the-data)). A stop request (Ctrl+C, or SIGTERM where the system has
+it) stops its containers too.
 
 **Straight from disk.** Open `amiwind-toolkit/index.html` in a desktop browser
 and pick the files with the **Status**, **Island (local)** and **Maps folder
@@ -363,9 +399,13 @@ exterior cell, the interiors reached from it, what is converted, what each audit
 mapped there before, and the order to convert the rest in. It is built on the data the Toolkit already has (the
 World progress table for the legacy mapping quality, the Map metrics layer for risk and cost) and adds the CHIM side.
 
-A headline sits at the top of the Toolkit page, on every tab, one row per land, all in the same three columns:
-**open terrain ready**, **rooms ready** and **total ready**, then a row for **all lands** together and a last row for the
-build (how many cells are in the game and the newest ingested build). Ready means in the game on CHIM, the same for every
+A headline sits at the top of the Toolkit page, on every tab. Its top row is the **Full Morrowind Game of the Year
+Edition (Morrowind + Tribunal + Bloodmoon)**: all lands together in three columns, **open terrain ready**, **rooms
+ready** and **total ready**, and the game's scripts ready. Vvardenfell (Morrowind), Mournhold (Tribunal) and Solstheim
+(Bloodmoon) hang under it as branches of a tree, each in the same three columns with its own lines under it; the
+figures of the top row are the sums of the three. The arrow at the side of the block folds it to that one row (folded on
+a first visit) and each land's arrow folds its own lines; the browser remembers both. A last row, under the block, is for
+the build (how many cells are in the game and the newest ingested build). Ready means in the game on CHIM, the same for every
 land; a room in the game as a room map of our own is ready and named on the land's line as a special interior; a
 district a land presents as open terrain (Mournhold's five) is counted once, under open terrain, and everything not
 ready is named with its reason, a room no door leads to as a room still to build
@@ -386,11 +426,23 @@ not started) and a history line (passed cells per day). Click a number to highli
 
 Above the World map a view switch offers one pane per map: Vvardenfell (the base game), Solstheim (the Bloodmoon expansion, the same grid framed on the island, with its rooms under the map) and Mournhold (the Tribunal expansion, a screen of its own with its districts and rooms). Each pane shows its own done, partial and missing counts, and a line under the switch gives the completion rate of each. A data set without an expansion hides its pane. The headline's rows for Solstheim and Mournhold read the same figures as these cards: the rooms in the game (for example "rooms 89 of 96 in the game"), the cells in the game, and both together, so an expansion whose rooms are in the game never reads "not started". On the Mournhold screen a click on a tile picks the room, and **Open ... in 3D** under the screen opens it in the 3D Inspector; the rooms listed under the screen have the same **3D** buttons as the interior tracker. Details: [the expansion views](chim/PROGRESS_TRACKER.md#the-expansion-views-solstheim-and-mournhold).
 
-**Completion per game.** Under the view switch a panel gives Tribunal (Mournhold), Bloodmoon (Solstheim) and Morrowind
-(Vvardenfell) by number: the cells and rooms ready, the scripts by state, the variables, the things placed by kind, the
-start scripts and the load doors, every count opening the list behind it; what no source measures yet says "not
-measured yet". The room list groups each room under the land of that count, so a land's group and its count hold the
-same rooms. Details: [completion per game](chim/PROGRESS_TRACKER.md#completion-per-game-tribunal-bloodmoon-morrowind).
+The view switch starts with **Full Morrowind GOTY Edition**, chosen until you choose another: the whole Game of the Year
+edition, Morrowind with the Tribunal and Bloodmoon expansions. Its figures are the three games' cells and rooms added up
+(every room counted for the game of its master), and its view is the whole map with the expansions' rooms on the screen
+under it. A data set with one game has no such button.
+
+**Completion by part of the game.** Under the view switch a panel gives the **Full GOTY Edition** (first and chosen by
+default), then Morrowind (Vvardenfell), Tribunal (Mournhold) and Bloodmoon (Solstheim), by number: the cells and rooms
+ready, the scripts by state, the variables, the things placed by kind, the start scripts and the load doors, every count
+opening the list behind it; what no source measures yet says "not measured yet". For the whole edition the cells, rooms,
+placed things and load doors are the three lands' added up (each belongs to one land), and the scripts are given per game
+(a record a later game overrides counts in each, so they are not added up). The room list groups each room under the
+land of that count, so a land's group and its count hold the same rooms. Details: [completion by part of the
+game](chim/PROGRESS_TRACKER.md#completion-by-part-of-the-game-goty-morrowind-tribunal-bloodmoon).
+
+**Folding.** Every big section of the World page folds to its title with the arrow at its side, like the control blocks:
+the view switch, the completion panel, the rooms screen and the interiors table. The browser remembers each; they start
+open, and the headline block above them starts folded.
 
 **The rooms heatmap.** On the Mournhold screen (and under Solstheim's map) **Colour by** switches the room tiles from their
 state to their drawn faces in the served build: every placement counts its model's faces (the face lump of the model in the
@@ -507,6 +559,24 @@ with the built room of each interior cell (from the room maps' `_aw_cell_id` and
 opens any of the maps by name and the frame of a clicked cell; the inspector, opened with no `map`,
 `world` or `rooms` in its address, lists the maps and the rooms, opens the CHIM world, and
 `map-inspector.html?room=NAME` opens a room by name. `--maps` and `--chim-world` keep working beside it.
+
+**Making a served copy.** `tools/toolkit_served_copy.py` writes that layout from a build's run folder, so a server
+given the folder shows each new build by itself:
+
+```bash
+python3 tools/toolkit_served_copy.py copy --run RUN --out SERVED_DIR [--name NAME] [--label TEXT]
+python3 tools/toolkit_served_copy.py list --out SERVED_DIR
+```
+
+`--version V` and `--commit SHA` are kept in the copy's `SERVED-BUILD.json` beside the label.
+
+It copies `image/boot/id1/maps/` to `maps/`, `chim-world/chim/` to `chim/`, `chim-interiors/chimi/` to `chimi/` (the
+last two when the build made them) and the run's `chim-world/*.json` and `chim-interiors/*.json` records into
+`SERVED_DIR/NAME` (by default the run folder's name). The copy is written as `NAME.partial`, renamed when whole, and its
+`SERVED-BUILD.json` is written last; an earlier copy or an unfinished one of the same name is renamed aside
+(`NAME.old-TIME`), and `finish --name NAME` completes a copy whose run stopped after the files were copied. Nothing is
+ever removed: `list` and every copy name the copies older than the newest `--keep` (2), which are yours to remove. A
+rename the system refuses for a moment (a file scanner holding the new folder) is tried again for up to two minutes.
 
 **The "?" next to the word Toolkit** (on every Toolkit page) is a button: a click, Enter or Space opens a short help panel for
 the page that is open (what it shows, its controls, a link to its docs page); Escape or a click outside closes it.
@@ -844,6 +914,87 @@ Read-only by construction:
 
 `tests/test_toolkit_monitor.py` checks the reader, the endpoints, traversal and bad input being refused, log offsets,
 the fixed command and the page on a sample run folder.
+
+## Gallery
+
+The **Gallery** tab (`amiwind-toolkit/gallery.html`) shows a gallery of your own stills and clips as a table, newest
+first: a thumbnail (click it for the still full size, or the clip played with seeking), the date, the time, the
+description (what it shows, what it was for, where, which job or session made it), the version and the commit. A row's
+**Details** open the entry's structured fields: what it shows, who took it (with the run, macro and session of an
+automated run), where in the game (map, interior or exterior, cell, position, camera facing and tilt, the object
+clicked), why (task and bug IDs) and links (a receipt or log opens as text). Every row has a "who" line saying how that
+was found. At the top: **View All / Images / Videos** with their counts, **Sort** newest or oldest first by the time a
+picture or clip was taken, and **Unindexed on top** (cleared, the unindexed files sit among the rest by their file
+time); the browser remembers all three. Filters: task or bug ID, who, run or macro, version, **Indexed** (written,
+auto-filler, unindexed) and any words. A row an auto-filler indexed (a tool that makes entries for files that had none,
+from what is on disk) says "Was unindexed; indexed by the auto-filler on ..." with how its fields were found; when a
+written entry is put over it later, the row says it was first indexed by the auto-filler.
+
+The main page's buttons are **Game** (the game's features as a tree; in this version the page says the tree comes
+later), World, Local, 3D Inspector, **Build Monitor** (the Monitor above), Mesh Compare, Seam Check, Gallery and **Live
+Feed** (automated playtests as they run; until one runs, the page says none is running). A page opened on its own shows
+the same list of pages under its header, back to the main page. In a narrow window the list folds behind a three-line
+menu button that opens it.
+
+```sh
+python3 tools/toolkit_serve.py --gallery INDEX --gallery-media DIR
+```
+
+- `--gallery INDEX`: the gallery index, format `amiwind-gallery` schema 1 ([the format](GALLERY_INDEX.md), written by
+  `tools/gallery_index.py`). Without it the server serves the gallery its settings file names (`--settings FILE`, by
+  default `~/.amiwind-toolkit/settings.json`), and the Gallery page shows the command that sets it there:
+
+  ```sh
+  python3 tools/gallery_index.py settings --index /full/path/to/index.json --media-root /full/path/to/media
+  ```
+
+  The index file is a full path (it may not exist yet, its folder must); `--media-root` is the folder of its stills and
+  clips (repeat it as `NAME=FOLDER` for more; the first is the main one); `--settings FILE` names another settings file.
+  The command checks the paths, keeps the file's other settings as they were and refuses to touch a settings file it
+  cannot read. The server reads the file again when it changes, so a running server serves the new gallery within a few
+  seconds and the page opens it by itself; it opens it again at every start. The server never writes the file: every
+  endpoint is read only. A server started with `--gallery` keeps that gallery and does not read the file's. The other
+  tabs are unchanged.
+- `--gallery-media DIR`: the folder the stills and clips are in, served read only (no symbolic links followed, plain
+  file names only). Every still or clip there without an entry, changed in the last `--gallery-days` days (3), is listed
+  at the top as **Unindexed**, so nothing is missed. Repeat it as `NAME=DIR` for extra folders (files kept elsewhere),
+  which the index names `@NAME/path`.
+- `--gallery-posters SECONDS` (30), `--gallery-poster-jobs N` (half the cores), `--gallery-ffmpeg PATH`: the previews.
+  The server makes the missing ones itself on a thread of its own whenever a gallery is set, after the index or the
+  media folders change, into the `thumbs` folder beside the index (the cache, kept across restarts); `0` turns it off.
+  Also kept in the settings file as `"gallery_posters": {"every": S, "jobs": N}` or `false`; the command line wins.
+
+It updates by itself: the page asks the server every five seconds whether the index or the media folder changed and
+reads the rows again when they did (the server lists the folder again on a thread of its own every 20 seconds, re-reading
+only the folders that changed). An entry that breaks the format is shown as a red error row naming the problem. A gallery
+started late fills from what is there: `tools/gallery_index.py import` (records of older files) and `autofill` (entries
+for the files that have none, from their folders, sessions and times); `item`, `receipt` and `digest` look it up
+([filling it](GALLERY_INDEX.md#filling-it-from-what-is-there)).
+
+The table's previews are pictures only (a clip plays in the full-size view): each still and clip has a small cached
+JPEG, its poster, made by the server itself (above; or ahead of time by `tools/gallery_index.py posters`) and kept by the
+browser; a row without one yet shows a plain placeholder, and the status line says who makes them
+([the previews](GALLERY_INDEX.md#the-previews)). The rows are redrawn in place, never while the full-size
+view is open or the page is being scrolled.
+
+The full-size view has **Download** (key D: the file saved under its own name), **Open file** (the file itself in a new
+tab; the caption's file name links there too) and, when the page is opened from the same machine, **Copy path** (key P:
+the file's path on that machine, for an upload dialog).
+
+Endpoints, all read only (GET; any other method is refused): `/gallery/config.json` (with `posters`: the server's
+preview maker, on, its wait, its last round or its error; without `--gallery`, `set_command`, the settings file and why
+the gallery set there is not opened, if it is not),
+`/gallery/stamp.json` (what the page polls), `/gallery/index.json`
+(a slim list: per entry what the table shows and filters by, with each file's `local_path`, and the unindexed files;
+made once per version of the index, the media scan and the posters, by a thread of its own soon after a change, and sent
+at once as last made with its `version`, compressed, with an ETag; the page asks again while `/gallery/stamp.json` names
+a newer version; each entry's file is looked up in the server's background scan of the media folders, never read per
+request), `/gallery/entry/<id>.json`
+(one entry in full, and its row as the server checks it on the disk: what the row's details and the full-size view
+read), `/gallery/media/<path>` (byte ranges for video; with `?download=1` sent as an attachment under its own name; each
+row names its `poster` once it is made, and `/gallery/thumb/p-....jpg` sends it with a long cache time),
+`/gallery/text/<path>` (a text link beside the media), `/gallery/thumb/<name>.jpg`. `tests/test_toolkit_gallery.py`
+checks them with an index holding a still, a clip and a broken entry.
 
 ## Mesh Compare
 

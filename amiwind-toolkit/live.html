@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AmiWind Toolkit: Live Feed</title>
+<style>
+body{margin:0;background:#101923;color:#edf3fa;font:14px system-ui,sans-serif}
+main{padding:18px 22px;max-width:60em;line-height:1.5}
+h2{font-size:18px;color:#ffe28a;margin:0 0 8px}
+.none{background:#162433;border:1px solid #345;border-radius:6px;padding:12px 16px;margin:12px 0}
+.small{color:#9fb3c8;font-size:12px}
+a{color:#8bd5ff}
+</style>
+</head>
+<body>
+<main>
+  <h2>Live Feed</h2>
+  <p>Live feeds start with the automated playtests: each running scripted session will show here as a tile with its
+  macro, its current step and its last result. A run that ends files its recording and its result in the
+  <a href="gallery.html">Gallery</a>.</p>
+  <div class="none" id="feeds">No live feed is running: none of the automated playtests is running yet.</div>
+  <p class="small">Nothing on this page loads anything from outside the Toolkit server.</p>
+</main>
+<script src="header.js"></script>
+<script>window.AmiWindToolkitHeader.mount('Live Feed');</script>
+</body>
+</html>

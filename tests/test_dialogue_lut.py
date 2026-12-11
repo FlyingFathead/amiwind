@@ -847,7 +847,7 @@ class NativeDialogue(unittest.TestCase):
                                         disposition),
                         D.enchant_chance(t, effects, constant, 80, 60, 50, 0.8),
                         int(D.enchant_points(t, effects, constant) * 100)))
-        for item in (0, 1, 2):
+        for item in (0, 1, 2, 3, 4):     # worn, melee, book, ranged, thrown and ammunition (ENCHANTING-61)
             for style in (0, 1, 2, 3):
                 for soul in (0, 399, 400, 1000):
                     lines.append('caststyle\t%d\t%d\t%d\t%d' % (item, style, soul, D.next_cast_style(t, item, style, soul)))

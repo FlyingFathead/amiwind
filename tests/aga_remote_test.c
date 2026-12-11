@@ -8,6 +8,7 @@ client_static_t cls;client_state_t cl;server_t sv;refdef_t r_refdef;keydest_t ke
 double realtime,host_frametime=.02;int r_daylight=200;
 static char buffer[8192];static cvar_t *vars[4];static int nvars;
 void Cbuf_AddText(char *t){strcat(buffer,t);}
+void Cbuf_InsertText(char *t){char was[8192];strcpy(was,buffer);strcpy(buffer,t);strcat(buffer,was);}
 void Cvar_RegisterVariable(cvar_t *v){vars[nvars++]=v;v->value=(float)atof(v->string);}
 void Cvar_Set(char *n,char *v){int i;for(i=0;i<nvars;i++)if(!strcmp(vars[i]->name,n)){vars[i]->string=v;vars[i]->value=(float)atof(v);}}
 #ifndef AW_FRAME_MAP
@@ -61,7 +62,8 @@ int main(void){
     f=fopen(cmd,"w");fputs("dbg time 0119",f);fclose(f);
     realtime=1;AW_RemotePoll();assert(!buffer[0] && exists(cmd) && !exists(state)); /* off by default */
     Cvar_Set("aw_remote","1");assert(AW_RemoteLogging());
-    AW_RemotePoll();assert(!strcmp(buffer,"dbg time 0119\n") && !exists(cmd) && exists(state));
+    /* the file's lines between console.c's two marks: their replies are asked for (DEBUG-TEXT-STREAM-SWITCH-73) */
+    AW_RemotePoll();assert(!strcmp(buffer,"aw_remote_asked 1\ndbg time 0119\naw_remote_asked 0\n") && !exists(cmd) && exists(state));
     f=fopen(state,"r");n=fread(text,1,sizeof text-1,f);fclose(f);text[n]=0;
     assert(strstr(text,"commands 1\n") && strstr(text,"time 01:19\n") && strstr(text,"lamps_lit 2\n") && strstr(text,"daylight 200\n") && strstr(text,"guard_night 1\n") && strstr(text,"efrags_bad 3\n") && strstr(text,"screen game\n") && strstr(text,"world_leafs 0\n") && strstr(text,"end\n"));
     assert(strstr(text,"daynight on\n") && !strstr(text,"daynight off\n"));
@@ -69,9 +71,10 @@ int main(void){
     assert(strstr(text,"scene vf0573\n"));   /* the scene the player stands in (type 1 crossings) */
     f=fopen(cmd,"w");fputs("aw_aim 113 -3\n",f);fclose(f);
     realtime=1.2;AW_RemotePoll();assert(exists(cmd)); /* within the period: not yet */
-    realtime=1.6;AW_RemotePoll();assert(!exists(cmd) && strstr(buffer,"aw_aim 113 -3\n"));
-    /* dbg daynight off is visible to the remote harness. */
-    held=1;realtime=2.2;AW_RemotePoll();
+    buffer[0]=0;   /* the game ran the first file's lines */
+    realtime=1.6;AW_RemotePoll();assert(!exists(cmd) && !strcmp(buffer,"aw_remote_asked 1\naw_aim 113 -3\naw_remote_asked 0\n"));
+    /* dbg daynight off is visible to the remote harness. A poll without a command file adds no marks. */
+    n=strlen(buffer);held=1;realtime=2.2;AW_RemotePoll();assert(strlen(buffer)==n);
     f=fopen(state,"r");n=fread(text,1,sizeof text-1,f);fclose(f);text[n]=0;assert(strstr(text,"daynight off\n"));
     assert(strstr(AW_RemoteConsoleLog(),"console.log"));
     /* LOAD-STALL-SESSIONS-59: a window names itself; long work inside one frame (realtime standing)

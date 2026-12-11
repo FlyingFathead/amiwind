@@ -741,6 +741,22 @@ int AW_MwvmTakesUse(uint32_t reference){
 }
 /* MW-CONSOLE-COMMANDS-62 (v0.0.68, family 7): the console's readings of the opcodes, by the opcodes' own rules (aw_mwvm.h) */
 float AW_MwvmRandom(int32_t n){return ON?roll(n):0.0f;}
+/* MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69 (aw_mwvm.h): Main's "if ( MenuMode == 0 ) Set Random100 to Random, 101". The
+ * MenuMode test as AWM_MENUMODE reads it, the roll as AWM_RANDOM takes it (OpenMW 0.51 miscextensions.cpp OpRandom:
+ * rollDice(limit), [0, limit)), the store as AWM_SETG / AWM_SETGS make it from the float the roll gives (a short global
+ * keeps 16 bits). No generation move: a quiet script reading the global would otherwise run again every frame. */
+int AW_MwvmMainRoll(int global,int32_t limit){
+    const aw_mwvm_host_t *h;aw_mwcell_t *g;float r;int type;
+    if(!ON || global<0 || global>=vm.nglob)return -1;
+    h=vm.host;
+    if(h && h->menu_mode && h->menu_mode())return -1;
+    r=roll(limit);
+    g=&vm.globals[global];type=vm.glob[8*global];
+    if(type==2)g->f=r;
+    else g->i=type==0?short16((int32_t)r):(int32_t)r;
+    vm.stats.main_rolls++;
+    return (int)r;
+}
 float AW_MwvmFrameSeconds(void){return ON?vm.dt:0.0f;}
 int AW_MwvmCellChanged(uint32_t reference){
     int k=ON && reference?attached_instance(reference):-1;

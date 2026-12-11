@@ -27,6 +27,9 @@ float AW_CombatShotReleaseShare(int from,int release,int to,int frames) __attrib
 /* COMBAT-DIFFICULTY-NOT-SCALED-69 (aw_combat_rules.c, not in aw_combat.h); weak as above */
 float AW_CombatDifficultyFactor(int difficulty,float mult,int attacker_player,int victim_player) __attribute__((weak));
 extern float aw_combat_difficulty __attribute__((weak));
+/* ARMOUR-PIECE-NO-WEAR-73: the struck piece's wear and the blow's health damage before armour (declared where used) */
+int AW_CombatArmorWear(const aw_combat_settings_t *s,float health,float rating) __attribute__((weak));
+extern float aw_combat_unarmoured __attribute__((weak));
 /* SHOT-UNAWARE-MELEE-CRITICAL-70 (aw_combat_rules.c, not in aw_combat.h); weak as above */
 void AW_CombatShotSwing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,float strength,aw_combat_rng_t *r,
                         aw_swing_t *out) __attribute__((weak));
@@ -903,6 +906,46 @@ int main(void) {
      assert(near(b[3].damage,15.68f*15.68f/45.68f));
      assert(near(b[4].damage,15.68f*s.fCombatArmorMinMult));
      assert(near(b[5].damage,b[0].damage));}
+
+    {   /* ARMOUR-PIECE-NO-WEAR-73: the piece a blow lands on loses the damage its armour took off (OpenMW 0.53 local.lua
+         * applyArmor 20-35: diff = floor(adjusted - healthDamage), adjusted before its floor of 1; globalcontroller.lua
+         * onModifyItemCondition: condition + diff, never below 0). It never wore before: the function was not there. */
+        aw_fighter_t m,w,w0;aw_swing_t b;aw_combat_rng_t rr;
+        if(!AW_CombatArmorWear || !&aw_combat_unarmoured){printf("FAIL: no armour wear\n");assert(!"armour wear missing");}
+        assert(AW_CombatArmorWear(&s,10,0)==0);                 /* no armour: nothing taken off, nothing worn */
+        assert(AW_CombatArmorWear(&s,10,10)==5);                /* x = 0.5: 5 off */
+        assert(AW_CombatArmorWear(&s,10,5)==4);                 /* 6.67 after: -3.33 floors to -4 */
+        assert(AW_CombatArmorWear(&s,10,1000)==8);              /* x under fCombatArmorMinMult (0.25): 2.5 after, -7.5: 8 */
+        assert(AW_CombatArmorWear(&s,3,1)==1 && AW_CombatArmorWear(&s,1,1)==1);   /* 2.25 after (-0.75: 1); 0.5 after */
+        assert(AW_CombatArmorWear(&s,0,50)==0 && AW_CombatArmorWear(&s,-4,50)==0 && AW_CombatArmorWear(NULL,10,10)==0);
+        assert(AW_CombatArmorWear(&s,10,-3)==0);                /* a negative rating counts as none */
+        /* every swing sets the health damage before armour: Mevil's full chop (15.68, dice off) on worn armour 20 */
+        w0=mevil();w0.shield=0;w0.aware=1;w0.health=w0.health_max=1000;w0.attributes[AW_AGI]=255;
+        AW_CombatSeed(&rr,5);aw_combat_dice=0;
+        m=mevil();w=w0;w.armor=20;
+        AW_CombatSwing(&s,&m,&w,AW_ATTACK_CHOP,1,0,1,&rr,&b);
+        assert(b.outcome==AW_HIT_HEALTH && near(aw_combat_unarmoured,15.68f) && near(b.damage,15.68f*15.68f/35.68f));
+        assert(AW_CombatArmorWear(&s,aw_combat_unarmoured,w.armor)==9);   /* 15.68 - 6.89 = 8.79 off: floor(-8.79) = -9 */
+        /* an unaware victim: the critical multiplier counts before armour (4 x 15.68) */
+        m=mevil();w=w0;w.armor=20;w.aware=0;
+        AW_CombatSwing(&s,&m,&w,AW_ATTACK_CHOP,1,0,1,&rr,&b);
+        assert(b.critical && near(aw_combat_unarmoured,4*15.68f));
+        /* a fatigue blow (fists on a standing victim) and a block set none */
+        m=player();w=w0;AW_CombatSwing(&s,&m,&w,AW_ATTACK_CHOP,1,0,1,&rr,&b);
+        assert(b.outcome==AW_HIT_FATIGUE && aw_combat_unarmoured==0);
+        aw_combat_dice=1;
+        /* a blocker that is easy to hit (no evasion) and blocks at iBlockMaxChance: a block and a miss set none */
+        {int k,blocked=0,missed=0;
+         for(k=0;k<80 && !(blocked && missed);k++){
+             m=mevil();w=w0;w.shield=1;w.skills[AW_SK_BLOCK]=255;w.attributes[AW_AGI]=0;w.attributes[AW_LUC]=0;
+             AW_CombatSwing(&s,&m,&w,AW_ATTACK_CHOP,1,0,1,&rr,&b);
+             if(b.outcome==AW_HIT_BLOCKED){blocked=1;assert(aw_combat_unarmoured==0);}
+             else if(b.outcome==AW_HIT_MISS){missed=1;assert(aw_combat_unarmoured==0);}
+             else assert(b.outcome==AW_HIT_HEALTH && aw_combat_unarmoured>0);}
+         assert(blocked && missed);}
+        printf("armour wear ok: 10 on 10 -> 5, on 5 -> 4, on 1000 -> 8; Mevil's chop on armour 20 wears %d\n",
+               AW_CombatArmorWear(&s,15.68f,20));
+    }
 
     /* a fighter sheet stays small (bytes per actor) */
     assert(sizeof(aw_fighter_t)<=192);   /* +4 since v0.0.63: the hit chance's effect terms (HIT-CHANCE-CHECK-62); +4 since

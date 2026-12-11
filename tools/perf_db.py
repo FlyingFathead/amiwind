@@ -78,7 +78,8 @@ LEDGERS = {
 RANK = {'build-state': 10, 'build-summary': 11, 'build-profile': 12, 'build-progress': 13,
         'chim-heap': 20, 'image-heap': 21, 'chim-stairs': 20, 'image-stairs': 21, 'chim-validate': 22,
         'chim-receipt': 23, 'world-partitions': 24, 'chim-timing': 25, 'heap-watcher': 26,
-        'aw-result': 30, 'aw-request': 31, 'trials': 40, 'ledger-build': 50, 'ledger-gate': 50, 'ledger-reuse': 51,
+        'aw-result': 30, 'aw-request': 31, 'aw-measure': 35, 'trials': 40, 'ledger-build': 50, 'ledger-gate': 50,
+        'ledger-reuse': 51,
         'ledger-optimizer': 52, 'ledger-samples': 53}
 ARCHIVE_SUFFIXES = ('.tar.gz', '.tgz', '.tar')
 
@@ -523,7 +524,7 @@ class PerfDb:
                 if child.is_dir() and is_run_dir(child):
                     out += self.ingest_run_dir(child, ingested_at, keep_going=True)
                 elif child.is_file() and input_kind(child.name):
-                    if input_kind(child.name) == 'aw-result' and not is_aw_result(child):
+                    if input_kind(child.name) == 'aw-result' and json_schema(child) not in JSON_KINDS:
                         continue
                     try:
                         out += self.ingest_path(child, ingested_at)
@@ -544,10 +545,12 @@ class PerfDb:
         if kind in LEDGERS.values():
             logical = f'ledgers/{p.name}'
             return [(logical, self.ingest_ledger(logical, kind, data, ingested_at=ingested_at))]
-        if not is_aw_result(p):
-            raise PerfDbError(f'{path}: a JSON file but not an aw result (schema aw-result-1)')
-        logical = f'aw-results/{p.name}'
-        return [(logical, self.ingest_blob(logical, 'aw-result', data, run=p.name[:-5], ingested_at=ingested_at))]
+        kind = JSON_KINDS.get(json_schema(p))
+        if kind is None:
+            raise PerfDbError(f'{path}: a JSON file but not an aw result (schema aw-result-1) or a measurement '
+                              '(schema aw-measure-1)')
+        logical = f'{JSON_FOLDERS[kind]}/{p.name}'
+        return [(logical, self.ingest_blob(logical, kind, data, run=p.name[:-5], ingested_at=ingested_at))]
 
     def ingest_run_dir(self, folder, ingested_at=None, keep_going=False):
         """One run folder. keep_going: a file that changed since it was read is reported as a 'conflict' outcome and
@@ -658,6 +661,17 @@ def is_run_dir(path):
 def is_aw_result(path):
     value = read_json_quiet(path)
     return isinstance(value, dict) and value.get('schema') == 'aw-result-1'
+
+
+# JSON inputs by their "schema": the master builder's results, and measurements taken outside a build
+# (aw-measure-1: one subject measured once, its numbers and the files they were read from; CONSOLE-HOST-CHANNEL-FAST-73)
+JSON_KINDS = {'aw-result-1': 'aw-result', 'aw-measure-1': 'aw-measure'}
+JSON_FOLDERS = {'aw-result': 'aw-results', 'aw-measure': 'measures'}
+
+
+def json_schema(path):
+    value = read_json_quiet(path)
+    return value.get('schema') if isinstance(value, dict) else None
 
 
 def input_kind(filename):
@@ -1063,6 +1077,37 @@ def parse_aw_result(out, data, entry):
             out.add('metrics', 'aw-result', run=run, scope='aw-timings', name=key, value=num(timings[key]))
 
 
+def parse_aw_measure(out, data, entry):
+    """A measurement taken outside a build (aw-measure-1, e.g. tools/console_step_gaps.py): one runs row (kind
+    'measure', purpose = the subject, label = the phase, reason = the method), its numbers as metrics under
+    'SUBJECT/PHASE' (a value that is not a number as text), and every file it was read from as a sizes row 'input/PATH'
+    with its bytes and SHA-256."""
+    res = load(data)
+    if res.get('schema') != 'aw-measure-1':
+        raise ValueError(f'not a measurement (schema {res.get("schema")!r})')
+    run = text(res.get('run')) or entry.get('run')
+    subject, phase = text(res.get('subject')), text(res.get('phase'))
+    if not run or not subject:
+        raise ValueError('a measurement names its run and its subject')
+    version = text(res.get('version'))
+    out.add('runs', 'aw-measure', run=run, kind='measure', version=version.lstrip('v') if version else None,
+            commit_hash=text(res.get('commit')), purpose=subject, label=phase, reason=text(res.get('method')),
+            started=text(res.get('taken')), started_utc=to_utc(res.get('taken')), result='measured')
+    scope = subject + ('/' + phase if phase else '')
+    metrics = res.get('metrics') if isinstance(res.get('metrics'), dict) else {}
+    for name in sorted(metrics):
+        value = metrics[name]
+        if isinstance(value, bool) or num(value) is None:
+            out.add('metrics', 'aw-measure', run=run, scope=scope, name=name,
+                    value_text=value if isinstance(value, str) else canonical_json(value))
+        else:
+            out.add('metrics', 'aw-measure', run=run, scope=scope, name=name, value=num(value))
+    for item in res.get('inputs') or []:
+        if isinstance(item, dict) and text(item.get('path')):
+            out.add('sizes', 'aw-measure', run=run, item='input/' + item['path'], bytes=intv(item.get('bytes')),
+                    sha256=text(item.get('sha256')), **{'class': text(item.get('class')) or 'input'})
+
+
 def parse_ledger(out, data, entry):
     kind = entry['kind']
     handler = LEDGER_LINES.get(kind)
@@ -1181,7 +1226,8 @@ PARSERS = {'build-state': parse_build_state, 'build-profile': parse_build_profil
            'build-progress': parse_build_progress, 'build-summary': parse_build_summary, 'chim-heap': parse_chim_heap,
            'image-heap': parse_image_heap, 'chim-stairs': parse_stairs, 'image-stairs': parse_stairs,
            'chim-timing': parse_chim_timing, 'chim-validate': parse_chim_validate, 'chim-receipt': parse_chim_receipt,
-           'world-partitions': parse_partitions, 'heap-watcher': parse_heap_watcher, 'aw-result': parse_aw_result}
+           'world-partitions': parse_partitions, 'heap-watcher': parse_heap_watcher, 'aw-result': parse_aw_result,
+           'aw-measure': parse_aw_measure}
 PARSERS.update({kind: parse_ledger for kind in LEDGERS.values()})
 
 

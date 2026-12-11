@@ -340,9 +340,15 @@ float AW_MoveFallLoss(float height,float acrobatics,float jump,float fatigue,flo
  * costs the health of AW_MoveFallLoss (not in god mode, not in water). Slowfall slows the fall as OpenMW's physics
  * step does (the factor once each 1/60 s of falling). With aw_jump_rules 0 the engine's own gravity stays Quake's
  * (PHYSICS-GRAVITY-SCALE-36) and this function applies the factor itself.
- * Knockdown on a hard landing: not yet for the player (no knockdown entry outside a fight). */
-static float fall_height,fall_z,fall_landed_height;static int fall_air;
+ * Knockdown on a hard landing: not yet for the player (no knockdown entry outside a fight).
+ * THE LANDING'S SOUNDS (LANDING-SOUND-SILENT-70, SFX-ALL-MAPPED-73; OpenMW 0.53 character.cpp 2198-2290, read, not
+ * copied): the player is "in a jump" while off the ground, not swimming, not flying (levitating); the frame he no longer
+ * is, without flying, he has landed: on the ground, or in water deep enough to swim. That landing plays DefaultLandWater
+ * with his feet in the water, else DefaultLand (aw_glut.c AW_GlutLand); a landing that costs health plays Health Damage
+ * as well (the fall damage is applied in the same step, not in god mode). */
+static float fall_height,fall_z,fall_landed_height;static int fall_air,land_air;
 static unsigned long falls_hurt;static float fall_last;
+int AW_GlutLand(edict_t *e,int water);   /* aw_glut.c; declared here, not in aw_glut.h (the CHIM world stage keys it) */
 /* RULES (JUMP-LEVITATE-ICARIAN-PHYSICS-72): the original's gravity moves the player (aw_walk_fall below), which applies
  * Slowfall in its own steps; the fall height is the same either way. Levitate stops the fall's height only while the
  * scripts allow levitation then (without it the player falls, worldimp.cpp isFlying). */
@@ -352,8 +358,8 @@ static void player_fall(edict_t *p,float seconds,int ground_now,int rules) {
     static void *fall_map;
     /* a new map, a teleport or a door: no fall from where the player was (sv_maxvelocity 2000 units/s at most) */
     if(fall_map!=(void *)sv.worldmodel || fabs(z-fall_z)>64+2000*seconds){fall_map=(void *)sv.worldmodel;
-        fall_height=0;fall_air=0;fall_z=z;return;}
-    if(p->v.movetype!=MOVETYPE_WALK || p->v.health<=0){fall_height=0;fall_air=0;fall_z=z;return;}
+        fall_height=0;fall_air=0;land_air=0;fall_z=z;return;}
+    if(p->v.movetype!=MOVETYPE_WALK || p->v.health<=0){fall_height=0;fall_air=0;land_air=0;fall_z=z;return;}
     /* the effects are looked up only while any is active (a frame without: no look at the effect list) */
     if(rules){slow=AW_MoveSlowFallFactor(player_effect(p,AW_EFFECT_SLOWFALL));levitate=levitating(p);}
     else{
@@ -380,12 +386,17 @@ static void player_fall(edict_t *p,float seconds,int ground_now,int rules) {
                                  in.fatigue,in.fatigue_max,&knockdown);
             fall_landed_height=fall_height;
             if(loss>0){falls_hurt++;fall_last=loss;AW_CombatHurtPlayer(loss,"a fall");
+                AW_CombatSoundPlay(AW_SND_HEALTH);   /* character.cpp: Health Damage on the fall damage */
                 /* LEVEL-UP-INGAME-62: a hurting landing that does not knock the player down is an Acrobatics_Fall
                  * use (OpenMW 0.51 character.cpp, after the fall damage) */
                 if(!knockdown)AW_LevelupUse(AW_LU_ACROBATICS,AW_USE_FALL,1);}
         }
         fall_height=0;fall_air=0;
     }
+    /* the landing's sound (the header above): in a jump = off the ground, not swimming, not flying */
+    {int in_jump=!ground_now && p->v.waterlevel<2 && !levitate;
+        if(land_air && !in_jump && !levitate && p->v.health>0)AW_GlutLand(p,water);
+        land_air=in_jump;}
     fall_z=z;
 }
 /* JUMP-LEVITATE-ICARIAN-PHYSICS-72: the player's jump by the original's rules (aw_move.h; OpenMW 0.53 character.cpp

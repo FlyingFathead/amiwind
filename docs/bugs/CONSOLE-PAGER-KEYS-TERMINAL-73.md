@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev3 |
 | Last checked | 11 December 2026, in v0.0.73-dev3, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev3. |
+| Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 11 December 2026 at 03:39 UTC, in v0.0.73-dev3 |
 | Closed | Not closed |
 | Where | the debug console with the terminal line editor on (aw_console_mode 1, the default): the help window (dbg help win) and the paged command list |
@@ -26,6 +26,25 @@
 | Platform or emulator | fs-uae |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.73-dev4 (909ef313, after v0.0.73-dev3) | 2026-12-11 | gate 17781 | The console help window and a paged listing now take their keys before the line editor in both console editing modes, and Shift, Ctrl or Alt alone no longer end a waiting listing. |
+| shipped | the v0.0.73-dev4 snapshot build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 15:32 +0200 | the delivered build's commit 3cbaec7ae holds the fix commit 909ef313 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-11: reported in v0.0.73-dev3
+- 2026-12-11: fixed in source: a gated commit, v0.0.73-dev4 (909ef313, after v0.0.73-dev3); gate 17781: The console help window and a paged listing now take their keys before the line editor in both console editing modes, and Shift, Ctrl or Alt alone no longer end a waiting listing.
+- 2026-12-11 15:32 +0200: shipped: the v0.0.73-dev4 snapshot build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the delivered build's commit 3cbaec7ae holds the fix commit 909ef313 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

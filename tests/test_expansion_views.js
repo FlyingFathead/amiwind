@@ -50,13 +50,30 @@ assert.strictEqual(V.roomClass(room('Sotha Sil,', 'Mournhold', 'teleport_only', 
 
 // views: the map view is named after the islands the data holds; Mournhold is offered when Tribunal rooms are there
 let v = V.views(doc);
-assert.deepStrictEqual(v.map(x => x.id), ['vvardenfell', 'solstheim', 'mournhold']);
-assert.deepStrictEqual(v.map(x => x.label), ['Vvardenfell', 'Solstheim', 'Mournhold']);
-assert.strictEqual(v[0].text, 'done 3 · partial 1 · missing 1 of 5 cells');      // Vvardenfell's cells only
-assert.ok(v[1].text.startsWith('done 0 · partial 1 · missing 2 of 3 cells · rooms: done 0 · partial 0 · missing 1 of 1'), v[1].text);
-assert.ok(v[2].text.includes('of 5 rooms') && !v[2].text.includes('set aside'), v[2].text);
+// TOOLKIT-COMPLETION-GOTY-73: the whole Game of the Year edition first (chosen when nothing else was), then the three games
+assert.deepStrictEqual(v.map(x => x.id), ['goty', 'vvardenfell', 'solstheim', 'mournhold']);
+assert.deepStrictEqual(v.map(x => x.label), ['Full Morrowind GOTY Edition', 'Vvardenfell', 'Solstheim', 'Mournhold']);
+assert.strictEqual(v[0].note, 'the whole Game of the Year edition: Morrowind with the Tribunal and Bloodmoon expansions');
+assert.strictEqual(v[1].text, 'done 3 · partial 1 · missing 1 of 5 cells');      // Vvardenfell's cells only
+assert.ok(v[2].text.startsWith('done 0 · partial 1 · missing 2 of 3 cells · rooms: done 0 · partial 0 · missing 1 of 1'), v[2].text);
+assert.ok(v[3].text.includes('of 5 rooms') && !v[3].text.includes('set aside'), v[3].text);
+// its figures are the sums of the three games' cells and rooms (each room counted for the game of its master)
+{
+  const games = V.completion(doc), sum = (part, k) => games.reduce((n, g) => n + g[part][k], 0), g = v[0];
+  for (const part of ['cells', 'rooms']) for (const k of ['done', 'partial', 'missing', 'total'])
+    assert.strictEqual(g[part][k], sum(part, k), 'GOTY ' + part + ' ' + k + ' = the sum of the three games');
+  for (const k of ['done', 'partial', 'missing', 'total']) assert.strictEqual(g.counts[k], games.reduce((n, x) => n + x[k], 0), 'GOTY ' + k);
+  assert.deepStrictEqual([g.cells.done, g.cells.partial, g.cells.missing, g.cells.total], [3, 2, 3, 8]);
+  assert.deepStrictEqual([g.rooms.done, g.rooms.partial, g.rooms.missing, g.rooms.total], [2, 1, 5, 8]);
+  assert.strictEqual(g.text, 'cells: done 3 · partial 2 · missing 3 of 8 · rooms: done 2 · partial 1 · missing 5 of 8');
+  assert.deepStrictEqual(V.gotyCounts(doc).counts.total, 16);
+  // its pane is the whole map: every island's cells
+  assert.ok(V.inPane(cells['0,0'], 'goty') && V.inPane(cells['-23,20'], 'goty'));
+  assert.deepStrictEqual(V.paneBounds(doc, 'goty'), [-23, 0, 6, 20]);
+}
 assert.strictEqual(V.pick(v, 'mournhold'), 'mournhold');
-assert.strictEqual(V.pick(v, 'gone'), 'vvardenfell');
+assert.strictEqual(V.pick(v, 'gone'), 'goty');
+assert.strictEqual(V.pick(v, null), 'goty');
 // each map pane frames and draws its own island
 assert.deepStrictEqual(V.paneBounds(doc, 'vvardenfell'), [0, 0, 6, 0]);
 assert.deepStrictEqual(V.paneBounds(doc, 'solstheim'), [-23, 20, -21, 20]);
@@ -94,7 +111,7 @@ assert.ok(solRow.includes('cells ' + by.bloodmoon.cells.done + ' of ' + by.blood
 assert.ok(solRow.includes('together ' + by.bloodmoon.done + ' of ' + by.bloodmoon.total + ' (' + by.bloodmoon.rate.toFixed(1) + ' %)'), solRow);
 assert.ok(mhRow.includes('rooms ' + by.tribunal.rooms.done + ' of ' + by.tribunal.rooms.total + ' in the game (20.0 %)'), mhRow);
 assert.ok(mhRow.includes('no exterior cells in the tracker') && !mhRow.includes('set aside'), mhRow);
-assert.ok(V.views(doc)[2].text.includes('of ' + by.tribunal.rooms.total + ' rooms'), 'the Mournhold card counts the same rooms');
+assert.ok(V.views(doc).find(x => x.id === 'mournhold').text.includes('of ' + by.tribunal.rooms.total + ' rooms'), 'the Mournhold card counts the same rooms');
 // without the expansions' figures (an older page) the rows are the headline's own, as before
 assert.ok(H.headRows(head).map(r => strip(r.html)).find(t => t.startsWith('Mournhold')).includes('not started'));
 

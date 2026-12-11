@@ -282,6 +282,45 @@ int AW_InventorySlotSetCondition(aw_state_t *s,int slot,float value){
     if(value>=1)AW_ItemUnmark(s,index,AW_ITEM_CONDITION);else AW_ItemMark(s,index,AW_ITEM_CONDITION,value);
     return 1;
 }
+/* ARMOUR-PIECE-NO-WEAR-73: the copy worn in SLOT, of HEALTH points at its best (its record's), loses POINTS of its
+ * condition (below 0: all of it), never below 0 (OpenMW 0.53 data/scripts/omw/mechanics/globalcontroller.lua
+ * onModifyItemCondition 25-33: min(health, max(0, condition + amount))); at 0 it is taken off (the 'Unequip' there) and
+ * the copy is kept at 0, to be repaired. The worn copy alone: a kind carried twice keeps its other copy as it was. -1 when
+ * nothing is worn there or it has no health, 1 when it broke, else 0. Rules only (AW_InventoryGearWear reads the piece).
+ * Declared where it is used. The points before the blow are the whole points the information shows
+ * (AW_InventoryConditionPoints), so a piece at its last points reaches 0 exactly. */
+int AW_InventorySlotWear(aw_state_t *s,int slot,float health,int points);
+int AW_InventoryConditionPoints(float share,float health){
+    if(!(share>0) || !(health>0))return 0;
+    if(share>1)share=1;
+    return (int)(share*health+.5f);
+}
+int AW_InventorySlotWear(aw_state_t *s,int slot,float health,int points){
+    float left;char id[64];
+    if(!s || slot<0 || slot>=AW_INVENTORY_SLOTS || !s->inventory.equipped[slot][0] || !(health>0))return -1;
+    left=points<0?0:(float)AW_InventoryConditionPoints(AW_InventorySlotCondition(s,slot),health)-(float)points;
+    if(left<0)left=0;
+    if(left>health)left=health;
+    if(!AW_InventorySlotSetCondition(s,slot,left/health))return -1;
+    if(left>0)return 0;
+    memcpy(id,s->inventory.equipped[slot],sizeof(id));id[sizeof(id)-1]=0;
+    AW_InventoryUnequip(s,id);
+    return 1;
+}
+/* ARMOUR-PIECE-NO-WEAR-73: the condition share of the copy of kind ID that an equip would wear (slot_wear's choice: a
+ * plain copy first, with the kind's own mark, then the first instance no slot wears); 1 when nothing tells. A broken
+ * piece (0) is refused (AW_InventoryCanEquip: OpenMW 0.53 mwclass/armor.cpp canBeEquipped 351-352, weapon.cpp 293-294,
+ * sInventoryMessage1). Declared where it is used. */
+float AW_InventoryNextCopyCondition(aw_state_t *s,const char *id);
+float AW_InventoryNextCopyCondition(aw_state_t *s,const char *id){
+    int index,k;
+    if(!s || !id || (index=AW_ItemIndex(s,id))<0)return 1;
+    if(AW_ItemPlain(s,index)<=0)for(k=0;k<AW_ItemInstCount(s);k++){
+        const aw_item_inst_t *x=AW_ItemInst(s,k);
+        if(x->row==index && !AW_ItemInstNamed(s,x->serial))return (x->flags&AW_ITEM_CONDITION)?x->condition:1;
+    }
+    return AW_ITEM_HAS(s,index,AW_ITEM_CONDITION)?COND(s,index):1;
+}
 /* TORCH-FUEL-29 (aw_inventory.h): the held light's time left, the worn copy's condition share of its burn time */
 float AW_InventoryLightLeft(const aw_state_t *s,const aw_inventory_item_t *item){
     if(!s || !item || !(item->flags&AW_INV_LIGHT) || !inv_id(item->id,64) ||
@@ -624,6 +663,23 @@ const char *AW_InventoryActionWord(int action){
     }
     return NULL;
 }
+/* GEAR-DURABILITY-REPAIR-PLAY-73: the words of IT's ACTION where the window shows them (the key line, the right
+ * button's menu, the information box's button): a repair tool's Use says what it opens, "Use to repair items" (the
+ * maintainer's wording of 9 December 2026), a lockpick's and a probe's Equip what they are held for, "Equip to pick
+ * locks" and "Equip to disarm"; any other item, and a held tool's Unequip, AW_InventoryActionWord's. AmiWind's words:
+ * the original names no action (an item is dropped on the character picture, OpenMW inventorywindow.cpp
+ * onAvatarClicked). Each fits the key line after its keys "E/Enter " (20 characters at most: "Equip to disarm traps"
+ * would not, and the key line leaves out a token that does not fit). Declared here and by its callers (aw_worldui.c),
+ * not in aw_inventory.h. */
+const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action);
+const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action){
+    if(it && (it->flags&AW_INV_TOOL)){
+        if(action==AW_INV_ACT_USE && it->tool_kind==AW_TOOL_REPAIR)return "Use to repair items";
+        if(action==AW_INV_ACT_EQUIP && it->tool_kind==AW_TOOL_PICK)return "Equip to pick locks";
+        if(action==AW_INV_ACT_EQUIP && it->tool_kind==AW_TOOL_PROBE)return "Equip to disarm";
+    }
+    return AW_InventoryActionWord(action);
+}
 
 #ifndef AW_INVENTORY_RULES_ONLY
 #include "aw_ledger.h"
@@ -683,6 +739,12 @@ int (*aw_inventory_use)(const aw_inventory_item_t *it);
 int (*aw_inventory_command)(void);
 int AW_InventoryUsable(const aw_inventory_item_t *it){return it && aw_inventory_use && AW_INV_USABLE_KIND(it);}
 static FILE *inv_batch_file;static int inv_batch_size;static long inv_batch_base,inv_batch_wanted;   /* AW_InventoryBatchBegin */
+/* ENCHANTING-61: a soul gem's id (OpenMW 0.53 mwclass/misc.cpp isSoulGem: it starts with "misc_soulgem", any case) */
+static int inv_soul_gem(const char *id){
+    static const char prefix[]="misc_soulgem";int i;
+    for(i=0;prefix[i];i++){int c=(unsigned char)id[i];if(c>='A' && c<='Z')c+=32;if(c!=prefix[i])return 0;}
+    return 1;
+}
 /* One items.awi row (512 bytes) into OUT; 0 when it is not a row this engine reads. Shared by the file's search and the
  * area tables' item records (AREA-TABLES-59, area_item). */
 static int inv_parse_row(const byte *row,aw_inventory_item_t *out){
@@ -784,6 +846,9 @@ static int inv_parse_row(const byte *row,aw_inventory_item_t *out){
             if((value.model[0] && ((strncmp(value.model,"progs/inv/",10) && strncmp(value.model,"progs/items/",12)) ||
                                    strstr(value.model,".."))) ||
                (value.icon[0] && (strncmp(value.icon,"gfx/inv/",8) || strstr(value.icon,".."))))return 0;
+            /* ENCHANTING-61 (aw_inventory.h AW_INV_SOUL_GEM): from the id, after the catalogue's own flags were checked */
+            if(value.category==AW_INV_MISC && !(value.flags&(AW_INV_TOOL|AW_INV_ALCHEMY|AW_INV_LIGHT)) &&
+               inv_soul_gem(value.id))value.flags|=AW_INV_SOUL_GEM;
     *out=value;return 1;
 }
 /* AREA-TABLES-59: the item records already read (from the area tables, or from items.awi while an area loads): the
@@ -1078,13 +1143,19 @@ int AW_InventoryCanEquip(const aw_inventory_item_t *item){
      * 62-68 and canBeEquipped 293-306: the Ammo class has no health) */
     if(item->category==AW_INV_WEAPON && INV_AMMO(item->weapon))return AW_StateGet(&aw_state,AW_ITEM,item->id)>0;
     if(item->category==AW_INV_WEAPON || (item->category==AW_INV_ARMOUR && item->subtype==8)){
-        int index=inv_item_index(&aw_state,item->id),count=AW_StateGet(&aw_state,AW_ITEM,item->id);
+        int count=AW_StateGet(&aw_state,AW_ITEM,item->id);
         /* one copy of the kind is worn (SAVE-ITEM-INSTANCES-ONE-PER-KIND-66: it becomes its own instance when the kind
          * has more, so a blow lands on it alone; before, a weapon or shield could be equipped only when exactly one
-         * was carried); thrown weapons are held as their stack (OpenMW: the stack is the equipped item) */
-        if(count<1 || item->health<=0 ||
-           (index>=0 && AW_ITEM_HAS(&aw_state,index,AW_ITEM_CONDITION) && COND(&aw_state,index)<=0 && AW_ItemPlain(&aw_state,index)>0))return 0;
+         * was carried); thrown weapons are held as their stack (OpenMW: the stack is the equipped item). The copy it
+         * would take broken (ARMOUR-PIECE-NO-WEAR-73: also when only a broken copy is left beside a worn one): refused
+         * with the original's line (weapon.cpp 293-294, armor.cpp 351-352: sInventoryMessage1) */
+        if(count<1 || item->health<=0)return 0;
+        if(AW_InventoryNextCopyCondition(&aw_state,item->id)<=0){equip_refusal="sInventoryMessage1";return 0;}
         return AW_ViewEquipmentReady();
+    }
+    /* ARMOUR-PIECE-NO-WEAR-73: an armour piece at 0 now that pieces wear (armor.cpp canBeEquipped 351-352) */
+    if(item->category==AW_INV_ARMOUR && item->health>0 && AW_InventoryNextCopyCondition(&aw_state,item->id)<=0){
+        equip_refusal="sInventoryMessage1";return 0;
     }
     return 1;
 }
@@ -1580,6 +1651,26 @@ static void inv_light_frame(float seconds){
         Con_Printf("%s burnt out (%d s of light used up).\n",item.name,item.light_time);
     }
 }
+/* ARMOUR-PIECE-NO-WEAR-73 (aw_combat.c aw_combat_gear_wear, declared there): the player's worn piece of combat slot HIT
+ * (aw_combat.h AW_CombatArmorHitSlot order: cuirass, helmet, greaves, boots, left and right pauldron, left and right
+ * gauntlet, the shield; 9 the right hand's weapon) loses POINTS of its condition (below 0: all of it), never below 0
+ * (OpenMW 0.53 data/scripts/omw/mechanics/globalcontroller.lua onModifyItemCondition 25-33); a piece at 0 is taken off,
+ * the copy kept at 0 to be repaired (its 'Unequip' there; combat.cpp reduceWeaponCondition 446-448 for the weapon). The
+ * worn copy's own condition (SAVE-ITEM-INSTANCES-ONE-PER-KIND-66). -1 when nothing with a condition is worn there, 1
+ * when it broke, else 0. The caller keeps the fight's sheet first and reads it again after (AW_CombatEquipmentStore,
+ * AW_CombatEquipmentChanged). */
+int AW_InventoryGearWear(int hit,int points);
+int AW_InventoryGearWear(int hit,int points){
+    static const unsigned char equip[10]={AW_SLOT_CUIRASS,AW_SLOT_HELMET,AW_SLOT_GREAVES,AW_SLOT_BOOTS,AW_SLOT_LPAULDRON,
+        AW_SLOT_RPAULDRON,AW_SLOT_LGAUNTLET,AW_SLOT_RGAUNTLET,AW_SLOT_LEFT,AW_SLOT_RIGHT};
+    aw_inventory_item_t item;int slot;
+    if(hit<0 || hit>9)return -1;
+    slot=equip[hit];
+    if(!AW_InventoryEquippedItem(slot,&item) || !(item.health>0) ||
+       (hit<9?item.category!=AW_INV_ARMOUR || AW_InventoryHitSlot(AW_InventoryArmourSlot(item.subtype))!=hit:
+              item.category!=AW_INV_WEAPON))return -1;
+    return AW_InventorySlotWear(&aw_state,slot,item.health,points);
+}
 static unsigned long area_cache_release(void);    /* the cached area tables' releaser (below, with the area cache) */
 void AW_InventoryInit(void){
     AW_FastReleaseRegister("cached area tables",area_cache_release);
@@ -1591,6 +1682,7 @@ void AW_InventoryInit(void){
     aw_light_frame=inv_light_frame;     /* TORCH-FUEL-29 */
     aw_save_items_loaded=inv_items_loaded;
     aw_worldui_condition=inv_condition_share;   /* INVENTORY-ITEM-INFO-67 */
+    {extern int (*aw_combat_gear_wear)(int slot,int points);aw_combat_gear_wear=AW_InventoryGearWear;}   /* ARMOUR-PIECE-NO-WEAR-73 */
     {extern void (*chim_slot_joined)(void);
      chim_slot_joined=AW_AreaEffectsApply;      /* CHIM-GONE-LIST-64-CAP-68: a window's joined frame gets its gone bits */}
 }

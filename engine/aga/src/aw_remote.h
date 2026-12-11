@@ -14,4 +14,6 @@ int AW_LampLitCount(void);
 int AW_LampCachedCount(void);
 int AW_LampDroppedCount(void);
 void AW_FogLocationInit(void);
+/* 1 when the command buffer holds only a command file's marks (aw_remote_asked 1 / 0 lines): aw_exec.c's chain */
+int AW_RemoteOnlyAskedMarks(void);
 #endif

@@ -9,7 +9,8 @@
  *   | 1 of 214    Enter: go   Esc: close |
  *   +------------------------------------+
  * Typing filters (letters and digits; Backspace), Up/Down/PgUp/PgDn/Home/End and the wheel move, Enter or a click
- * on a row chooses, the scroll bar scrolls, Escape / F10 close. A box with categories (TP-MENU-CATEGORY-FILTER-66) has a
+ * on a row chooses (and closes the box, except a box that stays: the repair window, GEAR-DURABILITY-REPAIR-PLAY-73),
+ * the scroll bar scrolls, Escape / F10 close. A box with categories (TP-MENU-CATEGORY-FILTER-66) has a
  * row of buttons under the title (Left/Right or a click choose one; the search filters within it). While open it holds only the shown-row list (one
  * int per row, freed on close); the rows themselves stay with the caller.
  */
@@ -28,9 +29,17 @@
 
 static aw_listbox_t box;
 static aw_listbox_spec_t spec;
-static int *shown,active;
+static int *shown,active,opened_count;   /* opened_count: the room of the shown list (the count the box opened with) */
 
 int AW_ListBoxActive(void){return active;}
+/* GEAR-DURABILITY-REPAIR-PLAY-73 (aw_listbox.h): the caller's rows changed while the box is open */
+void AW_ListBoxRows(int count){
+    if(!active)return;
+    if(count>opened_count)count=opened_count;
+    box.count=spec.count=count<0?0:count;
+    if(box.count)AW_ListBoxFilter(&box);
+    else box.shown_count=0;
+}
 /* The view behind the box (aw_ui.c AW_ModalWorldHidden, screen.c; set at the first box). The world waits while a
  * box is open, so its view does not change: the first frame renders it and the box keeps a copy (one byte per
  * pixel, only while open); every later frame restores the copy instead of rendering the world again
@@ -143,7 +152,8 @@ static void draw(void){
 static int choose(void){
     int row=AW_ListBoxSelected(&box);
     if(row>=0 && spec.chosen)spec.chosen(spec.ctx,row);
-    return 0;                                   /* the modal closes the box (closed() runs) */
+    /* a box that stays is open for the next choice while it has rows; else the modal closes it (closed() runs) */
+    return spec.stays && active && box.count>0;
 }
 static int key(int k,int mouse_x,int mouse_y){
     int r=AW_LB_NONE,top;
@@ -188,7 +198,7 @@ int AW_ListBoxOpen(const aw_listbox_spec_t *s){
     keydest_t was=key_dest;
     if(active || !s || !s->label || s->count<1)return 0;
     if(!(shown=(int *)AW_TryCalloc((size_t)s->count,sizeof(int)))){Con_Printf("List: not enough memory.\n");return 0;}
-    spec=*s;active=1;aw_listbox_over_world=over_world;aw_listbox_restore=restore;
+    spec=*s;active=1;opened_count=s->count;aw_listbox_over_world=over_world;aw_listbox_restore=restore;
     backdrop_bytes=(long)vid.width*(long)vid.height;backdrop_held=0;
     if(!(backdrop=(byte *)AW_TryMalloc((unsigned long)backdrop_bytes)))backdrop_bytes=0;
     AW_ListBoxReset(&box,s->count,s->label,s->ctx,shown,list_rows());

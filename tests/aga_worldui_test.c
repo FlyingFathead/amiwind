@@ -230,6 +230,8 @@ int COM_FOpenFile(char *name,FILE **out){
 static void draw(void){title_game[0]=title_console[0]=0;title_console_x=-1;tabs_lit=0;squares_n=0;door_fills=0;door_x=door_y=-1;cyan_pixels=red_pixels=0;cyan_left=cyan_top=1000;cyan_right=cyan_bottom=-1;button_x=button_y=-1;drawn[0]=footer[0]=0;heading_rows=0;marker_x=marker_y=-1;assert(AW_WorldUIDraw());}
 /* Exercise physical right/middle virtual keys through the real panel.
  * Map-marker movement proves pan state; host pointer transport is separate. */
+/* the map marker boxes' labels in the console font (aw_worldui.c mm_measure) */
+static int menu_label_width(const char *t){return (int)strlen(t)*AW_ConsoleCharWidth();}
 static void drag_test_require(int good,const char *reason)
 {
     if(!good){fprintf(stderr,"FAIL %s\n",reason);exit(1);}
@@ -441,9 +443,9 @@ static void custom_marker_test(void)
     /* Remove all behind its Yes/No box: No keeps them, Yes removes them */
     {   /* the Remove all button is the fifth of the menu's six, laid out by the box pipeline */
         static const char *const labels[6]={"Centre","Rename","Follow","Delete","Remove all","Close"};
-        int frame[4],w[6],r[4],k;
-        for(k=0;k<6;k++)w[k]=(int)strlen(labels[k])*AW_ConsoleCharWidth();
-        AW_MsgBoxLayout(6,320,200,12*10,frame);AW_MsgBoxButtonRectSized(6,4,frame,w,r);
+        aw_msgbox_plan_t plan;const int *r;
+        AW_MsgBoxPlan(&plan,6,labels,menu_label_width,10,300-12-16,12,320,200);r=plan.rect[4];
+        assert(plan.rows==2 && plan.per_row==3);   /* two rows of three, as before the plan */
         AW_WorldUIKey('k',1);drag_test_point(r[0]+r[2]/2,r[1]+r[3]/2);map_click(K_MOUSE1);draw();
         assert(strstr(drawn,"Remove all 2 markers?"));
         AW_WorldUIKey('n',1);assert(AW_MapMarksCount()==2);

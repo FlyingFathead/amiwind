@@ -48,6 +48,21 @@ class FoldTests(unittest.TestCase):
         self.assertNotIn('id="chimfold"', html)                       # one toggle style: the shared triangle button
         self.assertIn("n.classList.contains('chimtitle')", html)     # the headline title stays; the chips move to the legend
 
+    def test_world_page_big_sections_fold_with_the_same_helper(self):
+        # TOOLKIT-COMPLETION-GOTY-73 (the maintainer, 2026-12-10): the view switch, the completion panel, the rooms screen and
+        # the interiors table fold to their title with the shared helper (one helper, its own remembered key), and start open
+        html = page('world-map.html')
+        start = html.index("window.AmiWindFold.init({key: 'amiwind-map-sections-1'")
+        call = html[start:html.index('}) : null;', start)]
+        for block in ('viewbar', 'completionpanel', 'mournholdview', 'interiorsview'):
+            self.assertIn("el: $('%s')" % block, call, block)
+        self.assertNotIn('closed: true', call)                                     # every one starts open
+        # a section that keeps its own heading keeps it in view when folded
+        self.assertIn('<h2 id="cptitle" class="foldkeep">Completion by part of the game</h2>', html)
+        self.assertIn('<h2 class="foldkeep">Interiors: estimated limits per interior map</h2>', html)
+        self.assertEqual(html.count('AmiWindFold.init('), 3)                       # the control blocks, the interiors tracker, the sections
+        self.assertNotIn('Completion per game</h2>', html)
+
     def test_monitor_page_blocks_and_summary(self):
         html = page('monitor.html')
         for block in ('runblock', 'logbar', 'tlbar'):

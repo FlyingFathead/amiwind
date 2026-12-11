@@ -1,6 +1,6 @@
 # CHIM Engine tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.73-dev3._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.73-dev4._
 
 <!-- Generated whole by tools/bug_register.py render from docs/bugs/bugs.json; do not edit by hand. -->
 
@@ -50,6 +50,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 - [BUILD-RESIDENT-BAKE-SLOWER-52](BUILD-RESIDENT-BAKE-SLOWER-52.md): The skeletal resident bake of the town stages is 74 to 149 % slower than its baseline with the same residents (reported 2 times, open)
 - [BUILD-SILENT-PHASES-36](BUILD-SILENT-PHASES-36.md): Builder phases run silent: no start/end timing, no progress, no heartbeat; the CHIM stats step is a single-core tail (reported 2 times, open)
 - [BUILD-STAIR-WALK-BRUTE-FORCE-46](BUILD-STAIR-WALK-BRUTE-FORCE-46.md): The builder walks every step of the island to find out whether its own collision can be walked, an answer the game data already holds (reported 2 times, open)
+- [CHIM-BC-TREE-PYRAMID-BOX-47](CHIM-BC-TREE-PYRAMID-BOX-47.md): Bitter Coast trees (flora_bc_tree family) look like a pyramid trunk with a flat box floating above it (reported 2 times, open)
 - [CHIM-COLLISION-UNION-FALLBACK-41](CHIM-COLLISION-UNION-FALLBACK-41.md): Daedric ruin collision falls back to raw piece chains and puts Hla Oad's frames over the CHIM memory budget (reported 2 times, open)
 - [CHIM-MESHLESS-LIGHTS-33](CHIM-MESHLESS-LIGHTS-33.md): Exterior lights without a mesh have no CHIM light path: 2,284 placed lights give no light in a CHIM frame (reported 2 times, open)
 - [CHIM-TERRAIN-TEXTURE-BLOCKY-43](CHIM-TERRAIN-TEXTURE-BLOCKY-43.md): Roads and paths on the ground look blocky: each texture square is drawn with hard edges instead of blending into its neighbours (reported 2 times, open)
@@ -62,6 +63,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Newest first: the last 10 dated events of CHIM bugs, from their entries (reports, history, closure steps).
 
+- 2026-12-11 [CHIM-BC-TREE-PYRAMID-BOX-47](CHIM-BC-TREE-PYRAMID-BOX-47.md): seen again in v0.0.73-dev4: Seen again in v0.0.73-dev4, next to the Seyda Neen office wall: the drawn trunk ends abruptly at one height and its crown hangs apart above, so it reads as floating.
 - 2026-12-09 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72: Seen again in the v0.0.72 from-scratch build: the actor methods stage ran on about 2 to 4 of its 11 allowed cores, baking six creature models and three people, the longest about two minutes each.
 - 2026-12-09 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): deferred by the maintainer: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 - 2026-12-07 [BUILD-REGION-KEY-NO-LEGACY-64](BUILD-REGION-KEY-NO-LEGACY-64.md): seen again in v0.0.72-dev8: Seen again on the v0.0.72 dev8 line: under today's keys the world flora and scenery region stores find none of their 1,174 stored regions; the newest stored region dates from mid-October.
@@ -71,7 +73,6 @@ Newest first: the last 10 dated events of CHIM bugs, from their entries (reports
 - 2026-12-07 [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): seen again in v0.0.72-dev7: The CHIM world stage of the v0.0.72-dev7 build again ran its aprons, visibility rows and pack sections on about one core while its unit pool waited, for about 12 minutes, about two and a half times the same stage in the previous build.
 - 2026-12-07 [BUILD-NO-STALL-ALERT-66](BUILD-NO-STALL-ALERT-66.md): confirmed by a test: a test, v0.0.72-dev5 line (07affb6a6, gate 16142); closing record: the test confirmation of 2026-12-05 (tests/test_stall_guard.py, 18 tests, and the start-up report tests of tests/test_build_report.py in the same gate 16142) read against the whole entry: both halves are covered: the build reports its numbers from its first second, before the first stage, and a stalled step raises the stall alert and is stopped with its resume command; nothing of the entry is left open
 - 2026-12-06 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev6: The actor methods stage again ran on about a fifth of its allowed cores for about three minutes with units queued and none running.
-- 2026-12-05 [HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47](HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47.md): shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the delivered build's commit ea483f8a5 holds the fix commit b556dee9 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 ## Engine streaming and memory
 

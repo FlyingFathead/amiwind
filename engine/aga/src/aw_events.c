@@ -14,6 +14,7 @@
 #include "aw_questbook.h"
 
 unsigned aw_events_mask;
+extern int con_asked_reply;   /* console.c: > 0, a reply somebody asked for */
 static unsigned long counts[AW_EV_KINDS];
 static const char *const kind_names[AW_EV_KINDS]=
     {"journal","quest","topic","item","bounty","faction","spell","global","death"};
@@ -32,7 +33,11 @@ static void line(unsigned kind,const char *fmt,...){
     for(k=0;k<AW_EV_KINDS && !(kind&(1u<<k));k++);
     if(k<AW_EV_KINDS)counts[k]++;
     va_start(ap,fmt);vsnprintf(text,sizeof(text),fmt,ap);va_end(ap);
+    /* asked for (dbg events on): printed with the console stream off, to the asker's file when silent (console.c,
+     * DEBUG-TEXT-STREAM-SWITCH-73) */
+    con_asked_reply++;
     Con_Printf("Event: %s\n",text);
+    con_asked_reply--;
 }
 /* the actor's record id, "player" for the player's own */
 static const char *actor_id(const aw_actor_t *a,char *out,int capacity){

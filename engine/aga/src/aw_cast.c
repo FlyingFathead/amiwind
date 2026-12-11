@@ -662,12 +662,23 @@ static int cast_allowed(aw_actor_t *p,int god){
     return 1;
 }
 static void cast_release(void);
+static void looks_release(int ok);
+/* CAST-DROPPED-AFTER-LOAD-73: the cast lock and a held cast belong to the map they began on. A map load starts the
+ * server clock again, so a clock below the last one seen is a new map and both go: a lock alone could still hold when
+ * the new map's clock happened to stand within CAST_SECONDS after the old map's cast (seen 2026-12-11 in the Recall
+ * leak run: a cast typed 2 s after an arrival was dropped without a word). The clamp stays as well: a lock from the
+ * last map never holds past one cast's length (seen in game 6 November 2026: after a teleport across maps no cast
+ * went off for minutes). Called by every cast and every frame; one comparison. */
+static float lock_clock_seen;
+static void lock_new_map(void){
+    if((float)sv.time<lock_clock_seen){lock_until=0;if(pending){pending=0;looks_release(-1);}}
+    lock_clock_seen=(float)sv.time;
+    if(lock_until>(float)sv.time+CAST_SECONDS)lock_until=0;
+}
 static void cast_now(void){
     aw_actor_t *p;float delay;
     if(!cast_on || !sv.active || !sv_player || sv_player->v.health<=0)return;
-    /* a map load starts the server clock again: a lock from the last map never holds past one cast's length (seen
-     * in game 6 November 2026: after a teleport across maps no cast went off for minutes) */
-    if(lock_until>(float)sv.time+CAST_SECONDS)lock_until=0;
+    lock_new_map();
     if(sv.time<lock_until || pending)return;
     if(sel_index<0 || !spell.valid){
         aw_inventory_item_t it;
@@ -750,7 +761,7 @@ static int inventory_cast(const aw_inventory_item_t *it){
      * isParalyzed; dbg vanish counts as god). The cast button is taken by the input lock (aw_combat.c). */
     if(!(AW_VanishFlags(sv_player)&FL_GODMODE) && aw_combat_effect_magnitude &&
        aw_combat_effect_magnitude(sv_player,AW_EFFECT_PARALYZE)>0){paralysed_refused++;return 0;}
-    if(lock_until>(float)sv.time+CAST_SECONDS)lock_until=0;
+    lock_new_map();
     if(sv.time<lock_until || pending)return 0;
     return use_item(it);
 }
@@ -855,6 +866,7 @@ void AW_CastFrame(void){
         }
     }
     /* a cast between its start and its release (a map load restarts the clock: one never waits past a cast's length) */
+    lock_new_map();
     if(pending && (release_at>(float)sv.time+CAST_SECONDS || p->v.health<=0)){pending=0;looks_release(-1);}
     if(pending && sv.time>=release_at)cast_release();
     if(!ready || !cast_on)return;
@@ -972,8 +984,18 @@ static void spell_command(int A){
         if(spell.valid)Con_Printf("Selected %s (m%d): cost %d, chance %.0f %%.\n",spell.name,k,spell.cost,AW_CastChanceNow());
         return;
     }
-    if(ARG(0)[0]=='m')AW_CastSelect(1,Q_atoi(ARG(0)+1));
-    else AW_CastSelect(0,Q_atoi(ARG(0)));
+    {   /* N a row, mN a made spell; MARK-RECALL-73: any other word a known spell by its record id ("dbg cast spell
+         * mark"), searched in the player's own list only (at most 64 rows, never the whole table); before, a word was
+         * read as row 0 and "mark" as made spell 0 */
+        char *w=ARG(0),id[40];
+        if(w[0]>='0' && w[0]<='9')AW_CastSelect(0,Q_atoi(w));
+        else if(w[0]=='m' && w[1]>='0' && w[1]<='9')AW_CastSelect(1,Q_atoi(w+1));
+        else{
+            for(i=0;i<n;i++)if(AW_ActorSpellId(known[i],id,sizeof(id)) && !Q_strcasecmp(id,w))break;
+            if(i==n){Con_Printf("dbg cast spell: you know no spell %s (dbg cast spell list).\n",w);return;}
+            AW_CastSelect(0,known[i]);
+        }
+    }
     if(spell.valid)Con_Printf("Selected %s: cost %d, chance %.0f %%.\n",spell.name,spell.cost,AW_CastChanceNow());
 }
 #undef ARG

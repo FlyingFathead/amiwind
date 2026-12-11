@@ -1,6 +1,6 @@
 # Camera marks
 
-_Last updated with AmiWind v0.0.70-dev3 (29 November 2026)._
+_Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -12,6 +12,7 @@ _Last updated with AmiWind v0.0.70-dev3 (29 November 2026)._
 - [Pan](#pan)
 - [Track](#track)
 - [Pan and track together](#pan-and-track-together)
+- [Debug marks](#debug-marks)
 
 <!-- contents end -->
 
@@ -20,7 +21,8 @@ time of day, the headlamp and the fog distance. One console command saves the sh
 brings you back to exactly that shot, so speed measurements, bug reports and before/after screenshots can name a
 mark instead of repeating coordinates.
 
-The commands live under `dbg cam`, because Mark and Recall are spells of the game:
+The commands live under `dbg cam`; `dbg mark` and `dbg recall` are the numbered [debug marks](#debug-marks), places
+to return to without a camera shot's time, headlamp and fog:
 
 | Command | What it does |
 | --- | --- |
@@ -217,3 +219,59 @@ recstop
 The shot is a function of its own clock: frame times that add up to the same time give the same frame, and a slow
 frame moves further, never a fixed step per frame. A frame longer than a quarter of a second (a load) counts as a
 quarter of a second, so a hitch never makes the camera jump.
+
+## Debug marks
+
+A debug mark is a numbered place the player stood, to come back to from anywhere: a test, a quest macro or a bug
+report starts from it instead of repeating coordinates. It is the debug tool beside the game's own Mark and Recall
+spells, and it is independent of them:
+
+| Command | What it does |
+| --- | --- |
+| `dbg mark` | marks the place you stand as the next number (1, 2, 3 ...) |
+| `dbg mark NAME` | the same with a name; a name used before is set here again and keeps its number |
+| `dbg mark list` | every mark: its number and name, the place, the map, the position and the view |
+| `dbg mark del N` or `dbg mark del NAME` | removes that mark; the others keep their numbers |
+| `dbg mark clear` | says how many marks there are; `dbg mark clear yes` removes them all, and numbering starts at 1 again |
+| `dbg mark spell` | shows the game's own mark (the one the Mark spell keeps in the saved game), whether the scripts allow teleporting now, and the counts of Marks and Recalls since the start; it changes nothing |
+| `dbg recall N` or `dbg recall NAME` | back to that mark (alone: the list) |
+
+`NAME` is 1 to 31 letters, digits, `_`, `-` or `.`, starting with a letter, matched without regard to case; `list`,
+`del`, `clear`, `spell` and `yes` are the commands' own words and cannot be names. A number or name that is not in the
+file is refused and nothing moves.
+
+What a debug mark is not:
+
+- It is never in a saved game and never in memory between commands: the marks live in `saves/debug-marks.txt` in the
+  game folder, which each command reads and, when it changes, writes again in one go. They outlast saving, loading and
+  New Game, cost no memory while playing, and the file can be edited, kept or sent with a test.
+- A recall casts nothing, uses no magicka and gives no skill progress, takes no companion along, and never touches the
+  game's own Mark (the spell's), the scripts' switch that forbids teleporting, the clock, the headlamp or the fog.
+- It has no counterpart in the original game, so it plays no sound and shows no spell look; the game's own Mark and
+  Recall play the original's (docs/MAGIC_EFFECTS.md "Mark and Recall").
+
+The travel:
+
+- outdoors the mark keeps the original Morrowind position of the feet, and the recall travels as `dbg tp X Y Z` does:
+  the map that holds the point, the first floor at or below it, the same checks;
+- in a room (or a place whose map has no original position) the recall loads that map as a door loads it and puts
+  the player at the marked point in the map's own units.
+
+The heading and pitch are set once the place has loaded. A recall typed while a load is still running waits for the
+load and then runs, as `dbg tp` does. Each recall loads the place again, even when you are already there.
+
+The file, plain ASCII with LF line ends, at most 32768 bytes:
+
+```
+AWDM1
+1|-|seyda|1234.5 -2.5 40|90 0|-9876.5 -71234 152|CELL -2,-9 Bitter Coast Region|AmiWind v0.0.73-dev2, game day 16.8.427 09:12
+2|office|census|-68.6 -1.5 38.8|266.7 0|-|INT Seyda Neen, Census and Excise Office|AmiWind v0.0.73-dev2, game day 16.8.427 09:20
+```
+
+- The first line is `AWDM1`; lines starting with `#` and empty lines are comments. At most 383 characters a line.
+- The fields: the number (1 to 9999), the name or `-`, the map, the player's position in the map's own units, the
+  yaw (0 up to 360, not included) and pitch (-80 to 80), the original position of the feet or `-` in a room, the place
+  as the HUD names it, and a note (the game version and the game's own date and time when the mark was set). The
+  place and the note are free printable text without `|`, at most 95 characters each.
+- The engine reads and writes this format (`engine/aga/src/aw_dbgmark_rules.c`); a file it cannot read is left as it
+  is and the command says so.

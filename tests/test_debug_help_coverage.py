@@ -92,12 +92,23 @@ class DebugHelpCoverage(unittest.TestCase):
         page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
         for _, w, _, _ in rows:
             self.assertIn('`dbg ' + w + '`', page, w)
-        # the in-game help prints every row: AW_DebugTranslate's catalogue walk, no filter but availability notes
+        # the in-game help shows every row: ONE walk of the catalogue (DBG-HELP-WINDOW-73), no filter but availability
+        # notes, for the console list and the help window alike (tests/aga_console_test.c compares the two row by row)
         console = (SRC / 'aw_console.c').read_text(encoding='utf-8')
-        help_body = console[console.index('static void help(void)'):console.index('static void help_for')]
-        # through the console pager since DBG-HELP-PAGER-62 (say() collects, pager_show() pages)
-        self.assertIn('say(" %s %s%s\\n",r.words,r.arguments,availability(omitted,&r));', help_body)
-        self.assertIn('pager_show();', help_body)
+        walk = console[console.index('int AW_ConsoleHelpWalk('):console.index('int AW_ConsoleHelpPrefix(')]
+        self.assertIn('f=catalogue_open(&left,line);', walk)
+        self.assertIn('row(ctx,r.group,r.words,r.arguments,availability(omitted,&r));', walk)
+        # the console list through the pager since DBG-HELP-PAGER-62 (say() collects, pager_show() pages)
+        listing = console[console.index('static void listing_row('):console.index('static int help_style_now(')]
+        self.assertIn('say(" %s %s%s\\n",words,arguments,mark);', listing)
+        self.assertIn('AW_ConsoleHelpWalk(listing_row,&l,!word)', listing)
+        self.assertIn('pager_show();', listing)
+        # the window's rows from the same walk, no command text of its own
+        window = (SRC / 'aw_helpwin.c').read_text(encoding='utf-8')
+        self.assertIn('AW_ConsoleHelpWalk(collect,w,mode!=1)', window)
+        for _, w, _, help_text in rows:
+            if len(help_text) > 12:
+                self.assertNotIn(help_text, window, w)
 
     def test_aliases_are_catalogue_rows_read_from_disk(self):
         """Project rule: aliases live as rows in the on-disk catalogue, read only when a dbg command is submitted;

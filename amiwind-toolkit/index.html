@@ -17,7 +17,10 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:8px 
 header img{height:46px;width:auto}
 header h1{font-size:24px;margin:0 6px 0 -4px;font-weight:700;color:#e8c46a;letter-spacing:.5px;line-height:1.1}
 header h1 small{display:block;font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0}
-nav{display:flex;gap:6px}
+/* the page buttons wrap instead of widening the page (a page wider than the window scrolled sideways and cut the headline and
+   the open tab at the left edge, TOOLKIT-PROGRESS-GALLERY-73); in a narrow window they fold behind the menu button (header.js) */
+nav{display:flex;flex-wrap:wrap;gap:6px}
+#pages{min-width:0;max-width:100%}
 nav button{background:#203346;color:var(--ink);border:1px solid #456;border-radius:6px;padding:8px 14px;font-size:14px;cursor:pointer}
 nav button[aria-selected="true"]{background:#2e4a66;border-color:var(--accent);color:var(--accent)}
 .note{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border:1px solid #6f8193;border-radius:50%;color:#8a9bad;font-size:12px;font-weight:700;cursor:pointer;user-select:none;flex:0 0 auto}
@@ -43,13 +46,18 @@ iframe.active{display:block}
 <header>
   <img src="../resources/media/AmiWind_logo_name_only.png" alt="AmiWind">
   <h1>Toolkit<button type="button" class="note" id="helpbtn" title="Help for this page. Everything here runs in your browser. Views of the world are made from your own Morrowind files and build output on your machine; nothing is uploaded." aria-label="Help for this page" aria-haspopup="dialog" aria-expanded="false">?</button><small id="toolkit-version" title="Set by hand when the Toolkit is next updated">Last updated with AmiWind v0.0.73</small></h1>
-  <nav role="tablist">
+  <div id="pages"><button type="button" class="awburger" id="navburger" aria-label="Toolkit pages" aria-expanded="false" title="Toolkit pages">&#9776;</button>
+  <nav role="tablist" class="awlinks">
+    <button role="tab" id="tab-game" aria-selected="false">Game</button>
     <button role="tab" id="tab-world" aria-selected="true">World</button>
     <button role="tab" id="tab-local" aria-selected="false">Local</button>
     <button role="tab" id="tab-inspector" aria-selected="false">3D Inspector</button>
-    <button role="tab" id="tab-monitor" aria-selected="false">Monitor</button>
+    <button role="tab" id="tab-monitor" aria-selected="false">Build Monitor</button>
     <button role="tab" id="tab-meshes" aria-selected="false">Mesh Compare</button>
-  </nav>
+    <button role="tab" id="tab-seam" aria-selected="false">Seam Check</button>
+    <button role="tab" id="tab-gallery" aria-selected="false">Gallery</button>
+    <button role="tab" id="tab-live" aria-selected="false">Live Feed</button>
+  </nav></div>
 </header>
 <div id="chimhead" hidden aria-label="CHIM Progress Tracker headline"></div>
 <main>
@@ -57,6 +65,10 @@ iframe.active{display:block}
   <iframe id="inspector" title="3D Map Inspector"></iframe>
   <iframe id="monitor" title="Monitor: follow a build"></iframe>
   <iframe id="meshes" title="Mesh Compare: two meshes side by side"></iframe>
+  <iframe id="game" title="Game: the features of the game"></iframe>
+  <iframe id="seam" title="Seam Check: where neighbouring cells join"></iframe>
+  <iframe id="gallery" title="Gallery: your stills and clips"></iframe>
+  <iframe id="live" title="Live Feed: automated playtests as they run"></iframe>
 </main>
 <script src="header.js"></script>
 <script src="chim-head.js"></script>
@@ -65,18 +77,26 @@ iframe.active{display:block}
 // World / Local, like the game's map menu, both in world-map.html; the 3D Map
 // Inspector has its own tab and full-size frame, loaded on first use. "Show in
 // 3D" in the Local view hands its map file here and switches to the inspector. The Monitor (a build as it runs,
-// read-only) and Mesh Compare (two .OBJ files side by side) are their own tabs too, loaded on first use.
+// read-only), Mesh Compare (two .OBJ files side by side), Seam Check, the Gallery (your stills and clips, from a gallery
+// index the server was given) and the Live Feed (automated playtests as they run) are their own tabs too, loaded on first
+// use. Every page opened on its own carries the same list of pages (header.js PAGES), back to this one.
 const frame = document.getElementById('world'), inspector = document.getElementById('inspector'),
-  monitorFrame = document.getElementById('monitor'), meshFrame = document.getElementById('meshes');
+  monitorFrame = document.getElementById('monitor'), meshFrame = document.getElementById('meshes'),
+  seamFrame = document.getElementById('seam'), galleryFrame = document.getElementById('gallery'), liveFrame = document.getElementById('live'),
+  gameFrame = document.getElementById('game');
+const TABS = ['game', 'world', 'local', 'inspector', 'monitor', 'meshes', 'seam', 'gallery', 'live'];
+const SIMPLE = {game: [gameFrame, 'game.html'], seam: [seamFrame, 'seam-check.html'], gallery: [galleryFrame, 'gallery.html'],
+  live: [liveFrame, 'live.html']};
 frame.src = 'world-map.html' + location.search;  // ?served=1 from tools/toolkit_serve.py
 let inspectorReady = false, inspectorQueue = null, lastChim = null;
 function mark(m) {
-  for (const t of ['world', 'local', 'inspector', 'monitor', 'meshes'])
+  for (const t of TABS)
     document.getElementById('tab-' + t).setAttribute('aria-selected', m === t ? 'true' : 'false');
-  frame.classList.toggle('active', m !== 'inspector' && m !== 'monitor' && m !== 'meshes');
+  frame.classList.toggle('active', m === 'world' || m === 'local');
   inspector.classList.toggle('active', m === 'inspector');
   monitorFrame.classList.toggle('active', m === 'monitor');
   meshFrame.classList.toggle('active', m === 'meshes');
+  for (const [t, [f]] of Object.entries(SIMPLE)) f.classList.toggle('active', m === t);
   // the tab in the address (#monitor ...), so a reload opens it again instead of the World tab (TOOLKIT-RELOAD-WORLD-55)
   if (location.hash !== '#' + m) history.replaceState(null, '', location.pathname + location.search + '#' + m);
 }
@@ -114,6 +134,10 @@ document.getElementById('tab-local').onclick = () => { mark('local'); frame.cont
 document.getElementById('tab-inspector').onclick = () => showInspector(null);
 document.getElementById('tab-monitor').onclick = () => { mark('monitor'); if (!monitorFrame.src) monitorFrame.src = 'monitor.html' + location.search; };
 document.getElementById('tab-meshes').onclick = () => { mark('meshes'); if (!meshFrame.src) meshFrame.src = 'mesh-compare.html'; };
+for (const [t, [f, page]] of Object.entries(SIMPLE))
+  document.getElementById('tab-' + t).onclick = () => { mark(t); if (!f.src) f.src = page + location.search; };
+// In a narrow window the buttons fold behind the three-line menu button (header.js burger, the same as every other page).
+window.AmiWindToolkitHeader.burger(document.getElementById('pages'), document.getElementById('navburger'));
 // CHIM Progress Tracker headline: the World Map page sends its numbers; a click on one asks it to highlight those cells.
 let chimPicked = null;
 function chimHead(m) {
@@ -128,15 +152,14 @@ function chimHead(m) {
 }
 // The round "?" opens the help panel of the tab that is open (header.js: click, Enter or Space; Esc or a click outside closes it).
 document.getElementById('helpbtn').onclick = () => {
-  const tab = ['world', 'local', 'inspector', 'monitor', 'meshes'].find(t => document.getElementById('tab-' + t).getAttribute('aria-selected') === 'true');
+  const tab = TABS.find(t => document.getElementById('tab-' + t).getAttribute('aria-selected') === 'true');
   window.AmiWindToolkitHeader.help(tab || 'world', document.getElementById('helpbtn'));
 };
 window.addEventListener('message', e => {
   if (e.source === frame.contentWindow && e.data && e.data.type === 'amiwind-summary-fold') { window.ChimHead.setSummary(document.getElementById('chimhead'), !!e.data.folded); return; }
   if (e.source !== frame.contentWindow || !e.data) return;
   if (e.data.type === 'amiwind-chim-head') { lastChim = e.data; chimHead(e.data); return; }
-  if (e.data.type === 'amiwind-mode' && !inspector.classList.contains('active') && !monitorFrame.classList.contains('active') &&
-      !meshFrame.classList.contains('active')) mark(e.data.mode);
+  if (e.data.type === 'amiwind-mode' && frame.classList.contains('active')) mark(e.data.mode);
   if (e.data.type === 'amiwind-open-inspector' && e.data.file instanceof File) showInspector(e.data.file);
   else if (e.data.type === 'amiwind-open-inspector' && e.data.link && typeof e.data.link === 'object') showInspectorLink(e.data.link);
 });

@@ -777,6 +777,9 @@ void AW_UIThinBox(int x,int y,int w,int h,int lit);
 void AW_UIButton(int x,int y,int w,int h,const char *text,int lit,int colour);   /* the house button style (UI-THIN-BUTTON-62) */
 /* the same with the keyboard focus shown as the menus' rows show it (RACE-MENU-OK-HIGHLIGHT-65) */
 void AW_UIButtonFocus(int x,int y,int w,int h,const char *text,int focused,int colour);
+/* UI-TEXT-FIT-ALL-BOXES-73: the same with the label in the console glyphs, broken at its spaces when it is wider than the
+ * button (a row aw_layout.c AW_LayoutBoxFit laid out SMALL) */
+void AW_UIButtonSmall(int x,int y,int w,int h,const char *text,int lit,int colour);
 /* UI-OK-BUTTON-THIN-FRAME-67: 1 when buttons get the regular thick frame (aw_ui_button_frame, the default), 0 the thin
  * outline; the text area inside the button's frame, whichever is set */
 int AW_UIButtonThick(void);

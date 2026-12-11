@@ -66,6 +66,24 @@ int main(void){
     /* up to the full condition */
     assert(AW_SecurityRepaired(45,180,80)==80 && AW_SecurityRepaired(10,5,80)==15 && AW_SecurityRepaired(-3,5,80)==5);
     assert(AW_SecurityRepaired(80,1,80)==80);
+    /* GEAR-DURABILITY-REPAIR-PLAY-73, the repair window's line: the chance in percent is the share of the rolls 0..99 at
+     * or below it (48.75: the rolls 0..48, 49 %; exactly 48: 49 too, the roll 48 succeeds); none below 0, all from 99 on */
+    assert(AW_SecurityRepairPercent(48.75f)==49 && AW_SecurityRepairPercent(48)==49 && AW_SecurityRepairPercent(0)==1);
+    assert(AW_SecurityRepairPercent(-.5f)==0 && AW_SecurityRepairPercent(99)==100 && AW_SecurityRepairPercent(250)==100);
+    assert(AW_SecurityRepairPercent(98.9f)==99 && AW_SecurityRepairPercent(NAN)==0);
+    /* each percent against the roll itself: the rolls that pass AW_SecurityRoll's rule (at or below the chance) */
+    {float c;int r,pass;
+     for(c=-2;c<=102;c+=.25f){
+         for(r=0,pass=0;r<100;r++)pass+=(float)r<=c;
+         assert(AW_SecurityRepairPercent(c)==pass);
+     }}
+    /* the most one success restores: the amount of the highest roll that succeeds (3 x 1.5 x 48 = 216), 0 when none can */
+    assert(AW_SecurityRepairMost(&s,1.5f,48.75f)==216 && AW_SecurityRepairMost(&s,1.5f,250)==AW_SecurityRepairAmount(&s,1.5f,99));
+    assert(AW_SecurityRepairMost(&s,1,0)==1 && AW_SecurityRepairMost(&s,1,-1)==0 && AW_SecurityRepairMost(&s,2,NAN)==0);
+    /* the fatigue share: rounded; empty 0, a maximum of 0 counts as full, never above 100 */
+    assert(AW_SecurityFatiguePercent(100,100)==100 && AW_SecurityFatiguePercent(50,100)==50 && AW_SecurityFatiguePercent(0,100)==0);
+    assert(AW_SecurityFatiguePercent(2,3)==67 && AW_SecurityFatiguePercent(0,0)==100 && AW_SecurityFatiguePercent(150,100)==100);
+    assert(AW_SecurityFatiguePercent(-5,100)==0 && AW_SecurityFatiguePercent(NAN,100)==0);
     /* OPEN-SPELL-TARGET-BOLT-LOCKS-70: a Target bolt reaches the lock 300 units along its line when its step takes it
      * there, or when the world stops it at most AW_SEC_BOLT_SLACK (12) short of it; never well short, never before */
     assert(AW_SEC_BOLT_SLACK==12);

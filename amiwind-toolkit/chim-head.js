@@ -65,7 +65,16 @@
     '.chimrows .chimrule{position:absolute;left:0;right:0;height:0;border-top:1px solid var(--line,#345)}' +
     '.chimgroups{display:flex;flex-direction:column;gap:4px;width:100%}.chimgroup{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}' +
     '.chimgh{font-size:12px;font-weight:600;color:#9fb3c8;min-width:13em}.chimgh b{color:#edf3fa}.chimmore .chimmorebtn{background:none;border:0;color:#9fb3c8;padding:2px 5px}' +
-    '.chimmore .chimparts[hidden]{display:none!important}.chimgroup[data-group="settled"] button i{opacity:.55}';
+    '.chimmore .chimparts[hidden]{display:none!important}.chimgroup[data-group="settled"] button i{opacity:.55}' +
+    // the Game of the Year block: a plain arrow at the side of each row that folds (over the pages' own button look), the
+    // tree's connecting lines (a trunk down the left, a branch line to each land, the last one ending at its land)
+    '#chimhead .chimrows .chimfold{background:none;border:0;border-radius:3px;color:var(--muted,#9fb3c8);font-size:13px;line-height:1;padding:1px 5px 1px 1px;margin:0 2px 0 0;cursor:pointer;vertical-align:1px}' +
+    '#chimhead .chimrows .chimfold:hover,#chimhead .chimrows .chimfold:focus-visible{color:var(--ink,#edf3fa);background:#203346}' +
+    '.chimrows .chimtree{margin-left:.4em}.chimrows .chimtree[hidden],.chimrows .chimlines[hidden]{display:none!important}' +
+    '.chimrows .chimtree>.chimlines{border-left:1px solid #4d6479;padding:1px 0 3px}' +
+    '.chimrows .chimbranch{position:relative;padding-left:1.3em}' +
+    '.chimrows .chimbranch::before{content:"";position:absolute;left:0;top:0;width:1em;height:.8em;border-left:1px solid #4d6479;border-bottom:1px solid #4d6479}' +
+    '.chimrows .chimbranch:not(:last-child)::after{content:"";position:absolute;left:0;top:.8em;bottom:0;border-left:1px solid #4d6479}';
   const fmt = n => (n || 0).toLocaleString();
   function chip(k, n, picked, extra) {
     const [t, c, tip] = STATE_PARTS[k] || [k, '#3a4f66', ''];
@@ -165,21 +174,24 @@
       (asT.length ? ' · ' + fmt(asT.length) + ' district' + (asT.length === 1 ? '' : 's') + ' counted once, as open terrain' : '') +
       (special.length ? ' · ' + SPECIAL_TEXT + ': ' + special.join('; ') : '');
   }
+  // A land's row: its heading (the land and its three columns) and its lines (the audits and what is not ready).
   function readinessRow(land, isl, release) {
     const audit = isl && isl.cells ? '<span class="chimdetail">audits (open terrain): ' + FULL_CELLS + ' ' + fmt(isl.complete) + ' · ' + FULL_TERRAIN + ' ' + fmt(isl.terrain_complete) +
       ' · awaiting lighting ' + fmt((isl.complete_unlit || 0) + (isl.terrain_complete_unlit || 0)) + ' · passed, something deferred ' + fmt(isl.audits_passed) +
       (isl.eligible != null ? ' · eligible for ' + esc(release || 'the next release') + ': ' + fmt(isl.eligible) : '') + '</span>' : '';
-    return {html: esc(READY_LABELS[land.id] || land.name) + ': ' + readyCounts(land) + audit + '<span class="chimdetail">' + esc(notReadyText(land)) + '</span>', title: null};
+    const head = esc(READY_LABELS[land.id] || land.name) + ': ' + readyCounts(land), lines = audit + '<span class="chimdetail">' + esc(notReadyText(land)) + '</span>';
+    return {head, lines, html: head + lines, title: null};
   }
   // TOOLKIT-PROGRESS-MWSCRIPT-MASTERS-69: the game's scripts in each land's block, in the same style, from the data's
   // completion.script_summary (tools/master_completion.py, counted from the MWScript tracker at the ingest): used in the
   // original, run, AmiWind adaptation (feature complete only), not yet; the scripts the original never runs on their own
   // line, never counted toward completion; and, on the All lands row, the functions' effect in play.
   const UNUSED_TEXT = 'not used in the original game (never runs there either)';
-  function scriptsLine(s) {
+  const scriptFig = s => fmt(s.done) + ' of ' + fmt(s.used) + (s.used ? ' (' + (Math.round(1000 * s.done / s.used) / 10).toFixed(1) + ' %)' : '');
+  // onRow: the figure "scripts ready" already stands on the row above (the Game of the Year row), so the line starts with the parts
+  function scriptsLine(s, onRow) {
     if (!s) return '';
-    const pct = s.used ? (Math.round(1000 * s.done / s.used) / 10).toFixed(1) + ' %' : '';
-    return '<span class="chimdetail">scripts ready <b>' + fmt(s.done) + ' of ' + fmt(s.used) + (pct ? ' (' + pct + ')' : '') + '</b> · used in the original ' + fmt(s.used) +
+    return '<span class="chimdetail">' + (onRow ? 'scripts: ' : 'scripts ready <b>' + scriptFig(s) + '</b> · ') + 'used in the original ' + fmt(s.used) +
       ' · run ' + fmt(s.run) + ' · AmiWind adaptation ' + fmt(s.adaptation) + ' · not yet ' + fmt(s.not_yet) + '</span>' +
       '<span class="chimdetail">' + UNUSED_TEXT + ': ' + fmt(s.unused) + ' · not counted</span>';
   }
@@ -188,15 +200,66 @@
     return '<span class="chimdetail">script functions, effect in play: full <b>' + fmt(f.full) + ' of ' + fmt(f.called) + '</b> · in part ' + fmt(f.part) +
       ' · none ' + fmt(f.none) + ' · seen in play ' + fmt(f.seen_in_play) + '</span>';
   }
+  // THE GAME OF THE YEAR TREE (TOOLKIT-COMPLETION-GOTY-73; the maintainer, 10 December 2026: the whole game on top, the
+  // rest as its branches, neat, and foldable so it does not always take the space). The data's all-lands figures (never
+  // recounted here; tools/master_completion.py writes them as the sums of the three lands) lead as the Full Morrowind Game
+  // of the Year Edition: one row with open terrain, rooms, total and scripts ready, its script lines under it, then the
+  // lands as branches in the order of the games (Morrowind, Tribunal, Bloodmoon), each with its own lines.
+  const GOTY_LABEL = 'Full Morrowind Game of the Year Edition (Morrowind + Tribunal + Bloodmoon)';
+  const GOTY_ORDER = ['vvardenfell', 'mournhold', 'solstheim'];
   function readinessRows(h, ready, scripts) {
     const isl = h.islands || [], title = ready.definition || '';
     const lands = (scripts && scripts.lands) || {}, help = scripts && scripts.definition ? title + ' ' + scripts.definition : title;
-    const rows = ready.lands.map(l => {
-      const r = readinessRow(l, isl.find(i => i.island === l.island), h.eligible_release);
-      return Object.assign(r, {html: r.html + scriptsLine(lands[l.id]), title: help});
+    const rank = l => { const i = GOTY_ORDER.indexOf(l.id); return i < 0 ? GOTY_ORDER.length : i; };
+    const rows = ready.lands.slice().sort((a, b) => rank(a) - rank(b)).map(l => {
+      const r = readinessRow(l, isl.find(i => i.island === l.island), h.eligible_release), lines = r.lines + scriptsLine(lands[l.id]);
+      return {kind: 'land', id: String(l.id), head: r.head, lines, html: r.head + lines, title: help};
     });
-    rows.push({html: '<b>All lands</b>: ' + readyCounts(ready.all) + (scripts ? scriptsLine(scripts.all) + functionsLine(scripts.functions) : ''), title: help});
+    const s = scripts && scripts.all;
+    const head = '<b>' + esc(GOTY_LABEL) + '</b>: ' + readyCounts(ready.all) + (s ? ' · scripts ready <b>' + scriptFig(s) + '</b>' : '');
+    const lines = scripts ? scriptsLine(s, true) + functionsLine(scripts.functions) : '';
+    rows.unshift({kind: 'goty', head, lines, html: head + lines, title: help});
     return rows;
+  }
+  // The fold of the tree, kept per browser (localStorage, every access guarded): the whole block starts folded to its one
+  // Game of the Year row on a first visit; a land's lines are open until that land is folded.
+  const TREE_KEY = 'amiwind-chim-goty-1';
+  let memTree = null;
+  function treeState() {
+    if (memTree) return memTree;
+    let saved = null;
+    try { saved = JSON.parse(root.localStorage.getItem(TREE_KEY)); } catch (_) { saved = null; }
+    const lands = saved && saved.lands && typeof saved.lands === 'object' ? saved.lands : {};
+    memTree = {open: !!(saved && saved.open === true), lands: Object.assign({}, lands)};
+    return memTree;
+  }
+  const treeOpen = key => key === 'goty' ? treeState().open : treeState().lands[key] !== false;
+  function setTree(el, key, open) {
+    key = String(key);
+    if (!/^[\w-]+$/.test(key)) return;
+    const st = treeState();
+    if (key === 'goty') st.open = !!open; else st.lands[key] = !!open;
+    try { root.localStorage.setItem(TREE_KEY, JSON.stringify(st)); } catch (_) { /* no storage: lasts until the page closes */ }
+    const btn = el && el.querySelector('button[data-fold="' + key + '"]'), body = el && el.querySelector('[data-foldbody="' + key + '"]');
+    if (body) body.hidden = !open;
+    if (btn) { btn.setAttribute('aria-expanded', open ? 'true' : 'false'); btn.textContent = open ? OPEN : CLOSED; }
+  }
+  const foldBtn = (key, open, what) => '<button type="button" class="chimfold" data-fold="' + esc(key) + '" aria-expanded="' + open +
+    '" title="' + esc('Fold or unfold ' + what) + '" aria-label="' + esc('Fold or unfold ' + what) + '">' + (open ? OPEN : CLOSED) + '</button>';
+  const rowDiv = r => '<div class="chimrow"' + (r.title ? ' title="' + esc(r.title) + '"' : '') + '>' + r.html + '</div>';
+  // the block: the Game of the Year row with the arrow at its side, then (unfolded) its lines and the lands as branches
+  // with connecting lines; the rows that are not part of it (the build) follow under the block
+  function treeHtml(rows) {
+    const goty = rows.find(r => r.kind === 'goty'), lands = rows.filter(r => r.kind === 'land'), rest = rows.filter(r => !r.kind);
+    const tip = r => r.title ? ' title="' + esc(r.title) + '"' : '', open = treeOpen('goty');
+    const branch = l => {
+      const o = treeOpen(l.id), name = l.head.split(':')[0];
+      return '<div class="chimbranch" data-land="' + esc(l.id) + '"><div class="chimrow"' + tip(l) + '>' + foldBtn(l.id, o, name + ', its lines') + l.head + '</div>' +
+        '<div class="chimlines" data-foldbody="' + esc(l.id) + '"' + (o ? '' : ' hidden') + '>' + l.lines + '</div></div>';
+    };
+    return '<div class="chimgoty"><div class="chimrow chimgotyrow"' + tip(goty) + '>' + foldBtn('goty', open, 'the Game of the Year block (the lands under it)') + goty.head + '</div>' +
+      '<div class="chimtree" data-foldbody="goty"' + (open ? '' : ' hidden') + '>' + (goty.lines ? '<div class="chimlines">' + goty.lines + '</div>' : '') +
+      lands.map(branch).join('') + '</div></div>' + rest.map(rowDiv).join('');
   }
   // expansions: expansion-views.js completion(doc) (the World Map page sends it with the headline), or nothing (older pages):
   // then the expansion rows are made from the headline's cells alone, as before. readiness: the unified count (above), which
@@ -220,7 +283,8 @@
   // full-width <div class="chimrows chimtitle"> (chimtitle keeps the group at the top of the World Map's page header); the layout
   // CSS is injected with the script, so every page that draws the headline gets it.
   function rowsHtml(h, expansions, ready, scripts) {
-    return '<div class="chimrows chimtitle">' + headRows(h, expansions, ready, scripts).map(r => '<div class="chimrow"' + (r.title ? ' title="' + esc(r.title) + '"' : '') + '>' + r.html + '</div>').join('') + '<div class="chimrule"></div></div>';
+    const rows = headRows(h, expansions, ready, scripts);
+    return '<div class="chimrows chimtitle">' + (rows.some(r => r.kind === 'goty') ? treeHtml(rows) : rows.map(rowDiv).join('')) + '<div class="chimrule"></div></div>';
   }
   const FULL_CELLS = 'Fully approved cells:', FULL_TERRAIN = 'Fully approved terrain:';
   // The fold state of the summary block, kept per browser in localStorage (every access guarded; without storage it lasts until reload).
@@ -262,6 +326,7 @@
     const sumBtn = el.querySelector('.chimsumbtn');
     if (sumBtn) sumBtn.onclick = () => setSummary(el, sumBtn.getAttribute('aria-expanded') === 'true');
     for (const b of el.querySelectorAll('button[data-bucket]')) b.onclick = () => onPick && onPick(b.dataset.bucket);
+    for (const b of el.querySelectorAll('button[data-fold]')) b.onclick = () => setTree(el, b.getAttribute('data-fold'), b.getAttribute('aria-expanded') !== 'true');
     const more = el.querySelector('.chimmorebtn');
     if (more) more.onclick = () => {
       const open = more.getAttribute('aria-expanded') !== 'true';
@@ -271,7 +336,8 @@
       more.nextElementSibling.hidden = !open;
     };
   }
-  const api = {render, setSummary, summaryFolded, SUM_KEY, rowsHtml, headRows, expansionRow, readinessRows, scriptsLine, functionsLine, UNUSED_TEXT, CSS, PARTS, STATE_PARTS, GROUPS, SETTLED_TEXT, SETTLED_GREY, layout, groupsHtml, MORE_KEY};
+  const api = {render, setSummary, summaryFolded, SUM_KEY, rowsHtml, headRows, expansionRow, readinessRows, scriptsLine, functionsLine, UNUSED_TEXT, CSS, PARTS, STATE_PARTS, GROUPS, SETTLED_TEXT, SETTLED_GREY, layout, groupsHtml, MORE_KEY,
+    GOTY_LABEL, GOTY_ORDER, TREE_KEY, treeState, setTree, treeHtml};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ChimHead = api;
 })(typeof window !== 'undefined' ? window : this);

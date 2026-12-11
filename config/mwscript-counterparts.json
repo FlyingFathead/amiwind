@@ -104,10 +104,10 @@
        {"step": "every frame", "original": "CharGenState below 0: Disable, on each of its 23 placed references", "amiwind": "the blockers clip the player while CharGenState is 0 or over and stop after (the same rule); all 23 are converted: the 22 outdoor ones and, since v0.0.63, the one inside the prison ship (reference 481585, intro/barriers-ship.awb)", "verdict": "same"}],
      "ingame": "not yet", "register": ["OPENING-SHIP-BLOCKER-NOT-CONVERTED-63"]},
     {"script": "Main", "what": "the script the game always runs: it rolls the global Random100 every frame and starts the new game's scripts",
-     "counterpart": {"file": "engine/aga/src/aw_mwvm.c", "function": "AW_MwvmNewGame"},
-     "verdict": "partial",
+     "counterpart": {"file": "engine/aga/src/aw_mwvm.c", "function": "AW_MwvmNewGame (a new game's scripts) and AW_MwvmMainRoll (the every-frame roll, made by aw_mwhost.c random100_roll before any script runs)"},
+     "verdict": "same",
      "steps": [
-       {"step": "every frame", "original": "outside the menus: Random100 set to a roll of 0 to 100", "amiwind": "not done: a script that reads the global Random100 reads 0 (the dialogue rolls its own Random100 for each line it picks, aw_glut.c)", "verdict": "different"},
+       {"step": "every frame", "original": "outside the menus: Random100 set to a roll of 0 to 100", "amiwind": "on every frame, before any script runs, the global Random100 takes a roll of 0 to 100 from the scripts' own Random generator, none while the scripts' MenuMode reads 1 (the rest window included); the write wakes no script that waits for a change, and the one script of the three masters that reads it, Bloodmoon's totemScript, runs every frame (since v0.0.73; tests/test_mwscript_main_random100.py; the dialogue's Random100 condition is unchanged: it rolls its own for each line it picks, aw_glut.c)", "verdict": "same"},
        {"step": "a new game", "original": "CharGenState 1: StartScript Startup and VampireCheck", "amiwind": "both started once when a new game begins (the compiler's list of them, AW_MwvmNewGame)", "verdict": "same"},
        {"step": "character creation", "original": "StartScript CharGen unless it runs already", "amiwind": "CharGen is an AmiWind adaptation (its own entry)", "verdict": "same"}],
      "ingame": "not yet", "register": []}

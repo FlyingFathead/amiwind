@@ -477,6 +477,10 @@ def prepare(data_files,id1,selected=(),palette=None,models=True,jobs=None,model_
     # sounds (security/settings.txt, tools/prepare_security.py), in the same step
     from prepare_security import prepare as prepare_security
     report['security']=prepare_security(data,id1,items)
+    # ENCHANTING-61: the soul gems' and enchanting's settings, lines and sounds (enchant/settings.txt,
+    # tools/prepare_enchant.py), in the same step
+    from prepare_enchant import prepare as prepare_enchant
+    report['enchant']=prepare_enchant(data,id1,items)
     # dbg give weapons (DBG-GIVE-WEAPONS-59): one plain item of every weapon type and two shields, chosen from the
     # records by a rule (tools/prepare_weapon_kit.py), every one a row of the catalogue just written.
     from prepare_weapon_kit import write_kit

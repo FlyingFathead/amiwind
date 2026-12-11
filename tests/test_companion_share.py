@@ -110,9 +110,12 @@ class ShareWindow(unittest.TestCase):
         self.assertIn('if(strip->share && AW_CStripShareAsks(strip->has_profit,strip->profit)){ask_open();', key)
         ask = body(strip, 'static void ask_open(void){')
         self.assertIn('AW_MsgBoxOpen(strip->ask,text[0],buttons,2);', ask)
-        # the question goes through the box pipeline's layout, buttons sized to their labels
-        self.assertIn('AW_MsgBoxLayout(strip->ask->count,vid.width,vid.height,n*lh,frame);', strip)
-        self.assertIn('AW_MsgBoxButtonRectSized(strip->ask->count,i,f,w,r);', strip)
+        # the question goes through the box pipeline's layout, buttons sized to their labels (the box's plan,
+        # SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72: its two long labels one under the other, never over the frames)
+        self.assertIn('AW_MsgBoxPlan(p,strip->ask->count,labels,AW_UIWidth,lh,widest,n,vid.width,vid.height);', strip)
+        self.assertIn('lines=ask_frame(&plan,&shown);f=plan.frame;', strip)
+        self.assertIn('if((i=AW_MsgBoxPlanButtonAt(&plan,mouse_x,mouse_y))>=0)strip->ask->selection=i;', strip)
+        self.assertNotIn('AW_MsgBoxButtonRectSized', strip)
         # a share closes when its companion is no longer here alive
         self.assertIn('(strip->share && (!aw_cstrip_share.here || !aw_cstrip_share.here(strip->reference)))',
                       body(strip, 'static int strip_gone(void){'))

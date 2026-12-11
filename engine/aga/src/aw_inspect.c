@@ -217,14 +217,16 @@ static void pin_target(void) {
         snprintf(value,sizeof(value),"%.1f %.1f %.1f",global[0],global[1],global[2]);text_field(best && best!=sv.edicts?"server global XYZ":"global XYZ",value);
     }else text_field("global XYZ",NULL);
 }
+extern int con_asked_reply;
 static void print_pin(void) {
     int i;
     /* The lines under the stat bars show the snapshot; the console keeps the full rows
-     * without notify lines over the view. */
-    con_notify_quiet=1;
+     * without notify lines over the view. The click asked for them: they print with the
+     * console stream off too (console.c con_asked_reply, DEBUG-TEXT-STREAM-SWITCH-73). */
+    con_notify_quiet=1;con_asked_reply++;
     Con_Printf("Inspect snapshot (fixed at click; not live):\n");
     for(i=0;i<rows;i++)Con_Printf("%s\n",pinned[i]);
-    con_notify_quiet=0;
+    con_asked_reply--;con_notify_quiet=0;
 }
 static void reset(void) {
     /* Keep explicit mode choice through scene loads, discard old identities.
@@ -274,6 +276,9 @@ static void off(void) {
     Cvar_SetValue("_aw_debug_all",0);Cvar_SetValue("_aw_debug_coords",0);
     vid.recalc_refdef=true;scr_copyeverything=1;
 }
+/* dbg all off (aw_hud.c, DEBUG-TEXT-STREAM-SWITCH-73): the debug HUD off with the other debug displays, said by dbg all */
+void AW_InspectOff(void);
+void AW_InspectOff(void) {if(enabled)off();}
 /* keys.c: right (Amiga K_MOUSE3) or middle (K_MOUSE2) button = dbg hud off. */
 static int key(int k) {
     if(!enabled || (k!=K_MOUSE3 && k!=K_MOUSE2))return 0;

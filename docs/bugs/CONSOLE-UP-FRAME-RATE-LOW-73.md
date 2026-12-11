@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev3 |
-| Last checked | 11 December 2026, in v0.0.73-dev3, a report (time not recorded) |
+| Last checked | 11 December 2026 05:45 UTC, in v0.0.73-dev3, a report |
 | Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev3. |
 | Filed | By a worker, on 11 December 2026 at 04:14 UTC, in v0.0.73-dev3 |
 | Closed | Not closed |
@@ -27,6 +27,25 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-11 | v0.0.73-dev3 | noticed | v0.0.73-helpwin gate 17780 engine | `balmora` (exterior, the base game; map file `maps/balmora-chim.chim`) | global -21319 -18232 1214; local -210 -1486 303; facing E 090, tilt P:0; cell Balmora; from a session report | - | developer | - |
+| 2026-12-11T04:14Z | v0.0.73-dev3 | filed | - | - | - | - | a worker | - |
+| 2026-12-11 07:45 +0200 | v0.0.73-dev3 | seen again | v0.0.73-helpwin gate 17781 engine | `balmora` (exterior, the base game; map file `maps/balmora-chim.chim`) | global -21319 -18232 1214; local -210 -1486 303; facing E 090, tilt P:0; cell Balmora; from a session report | - | session | With a full page of text in the console, a frame took 0.5 to 0.67 seconds, of which the screen stage took 0.41 to 0.55 seconds; with the help window open over the console no long frame was reported. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-11: reported in v0.0.73-dev3
+- 2026-12-11 07:45 +0200: seen again in v0.0.73-dev3: With a full page of text in the console, a frame took 0.5 to 0.67 seconds, of which the screen stage took 0.41 to 0.55 seconds; with the help window open over the console no long frame was reported.
+
+<!-- END GENERATED TIMELINE -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 ## Bugs in the same category
@@ -35,6 +54,7 @@ Family: Rendering cost and visibility (`render-performance`). Read the visibilit
 
 - [AMBIENT-SOUND-READ-IN-FRAME-68](AMBIENT-SOUND-READ-IN-FRAME-68.md): In a fight, one play frame stalled for half a second while an ambient sound and fight data were read from disk
 - [AW-20260928-07](AW-20260928-07.md): Slow opening exterior / excessive residency
+- [CENSUS-FLOOR-CEILING-NOT-DRAWN-73](CENSUS-FLOOR-CEILING-NOT-DRAWN-73.md): In the Census and Excise Office parts of the floor, a wall and the ceiling are not drawn, though the player still stands on them
 - [CHIM-MODEL-FENCE-FACES-64](CHIM-MODEL-FENCE-FACES-64.md): CHIM model faces cannot be alpha-tested, so crossed tree panels cannot be drawn as model variants
 - [CHIM-SLOWCPU-FRAMETIME-33](CHIM-SLOWCPU-FRAMETIME-33.md): Balmora on CHIM runs at about 1 frame per second on a slow 68040 (cycle-exact emulation)
 - [CHIM-SOLSTHEIM-TREE-FACES-64](CHIM-SOLSTHEIM-TREE-FACES-64.md): A dense Solstheim forest frame draws about six times the faces of a median Vvardenfell view
@@ -66,6 +86,7 @@ Family: Rendering cost and visibility (`render-performance`). Read the visibilit
 - [POLYCOUNT-CAMPS-ALDRUHN-57](POLYCOUNT-CAMPS-ALDRUHN-57.md): The Ashlander camps and central Ald'ruhn are the hottest cells of the polycount heatmap: the yurts alone carry about half of a camp's faces
 - [PRISON-SHIP-RENDER-COST-56](PRISON-SHIP-RENDER-COST-56.md): The prison ship's hold draws slower than the Vivec Arena Pit: frame rate dips in the opening room
 - [PRISON-SHIP-SHELL-ONE-MODEL-66](PRISON-SHIP-SHELL-ONE-MODEL-66.md): The prison ship hold's shell is one brush model whose box is the whole room: all its 7,997 faces are tested at every heading, though at most headings a few hundred are on screen
+- [PRISON-SHIP-UPPER-DECK-WORLD-GONE-73](PRISON-SHIP-UPPER-DECK-WORLD-GONE-73.md): On the upper deck of the Imperial Prison Ship the ship's floors and walls are not drawn: only the placed objects and people show
 - [RENDER-BMODEL-FRAGMENTS-32](RENDER-BMODEL-FRAGMENTS-32.md): Brush models spanning many terrain leaves are clipped face by face down the terrain BSP
 - [RENDER-EDGECACHE-SEYDA-32](RENDER-EDGECACHE-SEYDA-32.md): No edges are reused between frames in Seyda Neen views
 - [RENDER-SURFACE-CAP-DROPS-FACES-64](RENDER-SURFACE-CAP-DROPS-FACES-64.md): The renderer posts at most 800 surfaces and 2,400 edges a frame and drops further faces silently, so a dense view such as a Solstheim forest loses most of its faces

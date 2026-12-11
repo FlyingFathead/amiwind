@@ -53,6 +53,9 @@ void AW_TestBoxPrint(const char *text){
     if(n<=0)return;
     memcpy(aw_cmdbox.result+result_used,text,n);result_used+=n;aw_cmdbox.result[result_used]=0;
 }
+/* DEBUG-TEXT-STREAM-SWITCH-73: a mailbox command's reply is asked for: console.c prints it with the console stream off */
+int AW_TestBoxCapturing(void);
+int AW_TestBoxCapturing(void){return capturing;}
 void AW_TestBoxFrame(void){
     unsigned long seq;int i;
     if(capturing){

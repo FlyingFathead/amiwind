@@ -1246,11 +1246,17 @@ class ReleaseUiTests(unittest.TestCase):
         # (TOOLKIT-RELOAD-WORLD-55); the header markup and its CSS are unchanged, the CSS fingerprint moves because it
         # spans the script up to the first closing brace, inside mark().
         # 2026-11-11 (maintainer, TOOLKIT-HELP-BUTTON-INERT-64): the round "?" is a real help button, placed next to the word Toolkit.
-        self.assertEqual(sha(header), 'd61ce52a61393c4e5f19f5402d2f7e6a87df5744d44e47ee355b6a4e4ce5887d')
+        # 2026-12-10 (maintainer, TOOLKIT-PROGRESS-GALLERY-73): "Monitor" is named "Build Monitor"; Seam Check, Gallery and Live
+        # Feed buttons after Mesh Compare; in a narrow window the buttons fold behind a three-line menu button (header.js
+        # burger), and a Game button first. The logo, the word Toolkit, the version line and the help button are unchanged.
+        self.assertEqual(sha(header), 'fbc0f9c34a4aeebc772ad5471094febf993b7ce46ee86cb82cd81b998d19e833')
         # 2026-11-10 (maintainer, TOOLKIT-DLC-VIEWS-64): auto-refresh.js loaded by every page; the CSS fingerprint moves with the
         # script tag, the header markup and its rules are unchanged.
         # 2026-11-11 (maintainer): the help button's rule and the frame comment; the header rules themselves are unchanged.
-        self.assertEqual(sha(css), '0b9b5d5e44bc1719e10dce08758a805482569dab54e5b96d33616f39c1151b2e')
+        # 2026-12-10 (maintainer, TOOLKIT-PROGRESS-GALLERY-73): moves with the new buttons and the menu button above (the
+        # fingerprint spans the header markup), and the page buttons wrap instead of widening the page (the comment above
+        # their rule names header.js); the header rules themselves are unchanged.
+        self.assertEqual(sha(css), 'e3da4ae5e7d70a5086e94538adf4bb4f59ed1d961ec58de786085ed11e43f771')
         head = (self.KIT / 'chim-head.js').read_bytes()
         # K-OCEAN (v0.0.36) added the open-sea row on purpose; TRACKER-OCEAN-COUNTED-DONE-36 (maintainer, 2026-10-11) made it silver and renamed it.
         # 2026-10-17: the approved row's label reads "maintainer-approved" (public wording); nothing else changed.
@@ -1271,7 +1277,10 @@ class ReleaseUiTests(unittest.TestCase):
         # game file in the same style (ready, used in the original, run, AmiWind adaptation, not yet), the scripts the
         # original never runs on a line of their own, never counted, and the All lands row the functions' effect in play;
         # drawn only when the data carries the script summary; the header block and its layout are unchanged.
-        self.assertEqual(hashlib.sha256(head).hexdigest(), 'd12a3340a7134d7bf62b2c072f12b7fb0848faf214c8cfb7fdb9243fa8347cfe')
+        # 2026-12-10 (maintainer, TOOLKIT-COMPLETION-GOTY-73): the all-lands row moves to the top as the Full Morrowind Game of
+        # the Year Edition, the three lands hang under it as a tree; an arrow folds the whole block to its one row (folded on
+        # the first visit, remembered), and each land folds on its own; the figures and the header block are unchanged.
+        self.assertEqual(hashlib.sha256(head).hexdigest(), 'dcfb0e99059b05828c05ed7a2d826bde099adb2653a9e7de8eae0d2dc9876abf')
 
     def test_one_header_for_every_toolkit_page(self):
         # The shared header (header.js) is the logo block of index.html: same logo file, same version line. Pages opened on their

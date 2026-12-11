@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "amiwind-gallery-1",
+  "title": "AmiWind gallery index (amiwind-gallery, schema 1)",
+  "description": "A gallery of your own AmiWind stills and clips: one entry per file with what it shows, who took it (a person, a job, an automated run and its macro), where in the game, why, when, and links. Read by the Toolkit's Gallery page (tools/toolkit_serve.py --gallery INDEX --gallery-media DIR); written by tools/gallery_index.py, which fills the automatic fields. See docs/GALLERY.md.",
+  "type": "object",
+  "required": ["format", "schema", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "amiwind-gallery"},
+    "schema": {"const": 1},
+    "entries": {"type": "array", "items": {"$ref": "#/$defs/entry"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$"},
+    "xyz": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "entry": {
+      "type": "object",
+      "required": ["id", "media", "kind", "description", "who", "where", "why", "when", "bytes", "sha256", "added_by"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$", "description": "Automatic: unique in the index, kept when the entry is replaced."},
+        "media": {"type": "string", "pattern": "^[^/\\\\:.][^/\\\\:]*(/[^/\\\\:.][^/\\\\:]*)*$", "description": "The still or clip, relative to the media folder: '/' separated names of letters, digits, spaces and . _ + = , @ ( ) [ ] ' ~ & - (tools/monitor_read.py GALLERY_PART), never '.' or '..'."},
+        "kind": {"enum": ["still", "clip"], "description": "Automatic, from the file's suffix: .png .jpg .jpeg .webp .gif are stills, .mp4 .webm .mkv .avi clips."},
+        "provenance": {
+          "type": "object", "additionalProperties": false,
+          "description": "For entries made from older records (a catalogue of files taken before the gallery existed): where each field was read.",
+          "properties": {
+            "by": {"type": "string", "description": "What catalogued it."},
+            "confidence": {"type": "string", "description": "How sure the catalogue is (its own scale, for example high, medium, low)."},
+            "group": {"type": "string", "description": "The group of files it belongs to (a session folder)."},
+            "flags": {"type": "array", "items": {"type": "string"}, "description": "Notes such as thumbnail, contact sheet or duplicate."},
+            "sources": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Field name to where its value was read."}
+          }
+        },
+        "indexed_by": {"enum": ["auto-filler", "written"], "description": "How the entry was made: by an auto-filler (a tool that makes entries for files that had none, from what is on disk) or written. An auto-filler only adds; a written entry put over its entry is 'written'."},
+        "first_indexed_by": {"enum": ["auto-filler", "written"], "description": "Automatic: kept when a written entry replaces an auto-filled one ('auto-filler')."},
+        "was_unindexed": {"type": "boolean", "description": "True when the file had no entry before the auto-filler indexed it; kept when a written entry replaces it."},
+        "auto_filled": {
+          "type": "object", "additionalProperties": false,
+          "description": "The auto-filler's run: its version, when it ran, and how each field it filled was found; kept when a written entry replaces it.",
+          "properties": {
+            "tagger": {"type": "string", "description": "The auto-filler and its version."},
+            "at": {"type": "string", "description": "When it ran (local with its offset and UTC)."},
+            "sources": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Field name to how it was found (from the path, from the session, inferred from the time, one of, from git)."}
+          }
+        },
+        "what": {"type": "string", "description": "What it shows: the feature or the action. Required unless listed in 'incomplete'."},
+        "who": {"type": "string", "minLength": 1, "description": "Who took it: a person, a job, a test run."},
+        "going_on": {"type": "string", "description": "What is going on in it, a line or two."},
+        "description": {"type": "string", "minLength": 1, "description": "The main text of the entry, one or two sentences in this order: what it shows; what it was for (the task or bug in words, with its ID); where in the game; which job, run or session made it. Example: 'Repair window listing a worn cuirass, taken to confirm repair in play for MY-REPAIR-CHECK; Seyda Neen, Arrille's Tradehouse; the repair run's session.' Without a typed one, tools/gallery_index.py writes it from the structured fields in this pattern."},
+        "description_composed": {"type": "boolean", "description": "Automatic: true when the description was written from the structured fields."},
+        "run": {"type": "string", "description": "The id of the automated run (a scripted session, a test) that took it."},
+        "macro": {"type": "string", "description": "The id of the macro or script the run played."},
+        "result": {"type": "string", "description": "The run's result as the run states it (pass, fail, ...)."},
+        "session": {
+          "type": "object", "additionalProperties": false,
+          "properties": {
+            "id": {"type": "string", "description": "The session it came from."},
+            "folder": {"type": "string", "description": "The session's folder, relative to the media folder when it is inside it."}
+          }
+        },
+        "where": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "The place in the game. At least one of map, cell, scene or none (the reason it has no place).",
+          "anyOf": [{"required": ["map"]}, {"required": ["cell"]}, {"required": ["scene"]}, {"required": ["none"]}],
+          "properties": {
+            "map": {"type": "string", "description": "The map id."},
+            "map_file": {"type": "string", "description": "The map file the engine loaded."},
+            "scene": {"type": "string", "description": "The scene or screen (a menu, a dialogue) when it is not in the world."},
+            "space": {"enum": ["interior", "exterior"]},
+            "master": {"type": "string", "description": "The game data the place belongs to (the base game or an expansion)."},
+            "cell": {"type": "string"},
+            "region": {"type": "string"},
+            "global": {"$ref": "#/$defs/xyz", "description": "The camera position in the game's own coordinates."},
+            "local": {"$ref": "#/$defs/xyz", "description": "The camera position in the map's coordinates."},
+            "facing": {"type": "number", "description": "The camera's facing (yaw), degrees."},
+            "tilt": {"type": "number", "description": "The camera's tilt (pitch), degrees."},
+            "clicked": {"type": "string", "description": "The object that was clicked or selected: its name, record id, reference, model."},
+            "screen": {"type": "string", "description": "The screen the game showed (game, menu, a dialog)."},
+            "none": {"type": "string", "description": "Why there is no place (a menu, a file taken outside the game)."},
+            "from": {"type": "string", "description": "Where the place was read (the on-screen readout, a session's log)."}
+          }
+        },
+        "why": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Why it was taken: at least one task or bug ID, unless 'why' is listed in 'incomplete'.",
+          "properties": {
+            "todo": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+            "register": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+            "note": {"type": "string"}
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false, "required": ["label"],
+            "oneOf": [{"required": ["path"]}, {"required": ["ref"]}],
+            "properties": {
+              "label": {"type": "string"},
+              "path": {"type": "string", "description": "A file inside the media folder (a receipt, a log): the page opens it."},
+              "ref": {"type": "string", "description": "Anything else: a source line, a reference, a page."}
+            }
+          }
+        },
+        "public": {
+          "type": "object", "additionalProperties": false, "required": ["caption", "publish"],
+          "description": "What an export of chosen entries carries: a clean caption and the mark. Nothing else of an entry is exported.",
+          "properties": {
+            "caption": {"type": "string"},
+            "publish": {"type": "boolean"}
+          }
+        },
+        "incomplete": {
+          "type": "array", "items": {"enum": ["what", "why", "where", "description"]},
+          "description": "Fields an automated run could not fill; the page shows 'description missing'."
+        },
+        "when": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["epoch", "stamp"],
+          "description": "Automatic, never typed.",
+          "properties": {
+            "epoch": {"type": "number", "description": "Seconds since 1970 (UTC) when it was taken: the time it was added, unless given (an entry added later, from older records)."},
+            "stamp": {"type": "string", "description": "The same time as text, local with its offset and UTC (or as an older record states it)."},
+            "added": {"type": "string", "description": "When the entry was written, when that differs from the time it was taken."},
+            "media_epoch": {"type": "number", "description": "The media file's modification time."},
+            "version": {"type": "string", "description": "The AmiWind version it shows."},
+            "version_from": {"type": "string", "description": "Where the version was read, when it is not the build's own record."},
+            "build": {"type": "string", "description": "The build it was taken on."},
+            "commit": {"type": "string", "description": "The commit of that build or checkout."},
+            "commit_from": {"type": "string", "description": "Where the commit was read."}
+          }
+        },
+        "bytes": {"type": "integer", "minimum": 0, "description": "Automatic: the file's size."},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Automatic: the file's SHA-256."},
+        "duration_s": {"type": "number", "minimum": 0, "description": "Automatic: a clip's length when it could be read."},
+        "thumb": {"type": ["string", "null"], "pattern": "^thumbs/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\\.jpg$", "description": "Automatic: a small JPEG beside the index, or null."},
+        "added_by": {"type": "string", "description": "Automatic: the tool that wrote the entry."}
+      }
+    }
+  }
+}

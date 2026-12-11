@@ -41,6 +41,11 @@ static float plant_pick=1;
 static float fog_indoors=300,fog_large_rooms=1;
 /* Prefs > Difficulty (aw_difficulty, aw_combat.c, COMBAT-DIFFICULTY-NOT-SCALED-69: -100 to 100, 0 by default). */
 static float difficulty;
+/* Prefs > Console stream (console.c, DEBUG-TEXT-STREAM-SWITCH-73: 2 on (the default), 1 off, 0 silent, the console's
+ * dbg consolestream). */
+static int console_stream=2,stream_sets;
+int Con_StreamLevel(void){return console_stream;}
+void Con_StreamSet(int level){assert(level>=0 && level<=2);console_stream=level;stream_sets++;}
 float Cvar_VariableValue(char *name){
     if(!strcmp(name,"aw_difficulty"))return difficulty;
     if(!strcmp(name,"aw_fog_distance_interior"))return fog_indoors;
@@ -110,7 +115,7 @@ int AW_UIScrollHit(int mx,int my,int x,int y,int h,int total,int visible,int top
 /* What the Options page drew: labels by their start, every tab and box. */
 static char crosshair_label[64],photo_label[64],far_label[64],colour_label[64],shape_label[64],invert_label[64],cursor_label[64],
             best_label[64],plants_label[64],room_fog_label[64],indoor_label[64],outdoor_label[64],fog_auto_label[64],
-            difficulty_label[64];
+            difficulty_label[64],stream_label[64];
 static int outdoor_colour;
 /* The mouse cursor (aw_ui.c, CURSOR-MW-58): aw_cursor_type 2 = Morrowind's pointer (drawn when the image has it), 1 = AmiWind's. */
 static int cursor_kind=2,cursor_calls,cursor_art=1;
@@ -128,6 +133,7 @@ void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(y>=0 && y+
  if(!strncmp(s,"Always use best attack",22)){strcpy(best_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Plant and mushroom picking",26)){strcpy(plants_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Difficulty",10)){strcpy(difficulty_label,s);assert(AW_UIWidth(s)<=w-4);}
+ if(!strncmp(s,"Console stream",14)){strcpy(stream_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Invert Y axis",13))strcpy(invert_label,s);
  if(x==252)strcpy(sens_value,s); /* the value beside the sensitivity rail */
  if(x==10 && y==176)strcpy(help,s);
@@ -228,8 +234,8 @@ static void check_prefs(void){
  M_Keydown(K_ENTER);M_Draw();assert(plant_pick==0 && !strcmp(plants_label,"Plant and mushroom picking: Original"));
  M_Keydown(K_RIGHTARROW);M_Draw();assert(plant_pick==1 && !strcmp(plants_label,"Plant and mushroom picking: AmiWind"));
  plant_pick=0;M_Draw();assert(!strcmp(plants_label,"Plant and mushroom picking: Original"));plant_pick=1;
- down(1);assert(scroll_total==18 && scroll_top==10 && highlight_y==150); /* Autosave history (18 rows: topic colours, name labels, best attack, plant picking, text box, difficulty) */
- /* Difficulty (COMBAT-DIFFICULTY-NOT-SCALED-69), the last row: 0 by default; Right / Left step 10 (Shift 1) within
+ down(1);assert(scroll_total==19 && scroll_top==10 && highlight_y==150); /* Autosave history (19 rows: topic colours, name labels, best attack, plant picking, text box, difficulty, console stream) */
+ /* Difficulty (COMBAT-DIFFICULTY-NOT-SCALED-69): 0 by default; Right / Left step 10 (Shift 1) within
   * -100 to 100, Enter back to 0; a console change (aw_difficulty, dbg difficulty) shows at once */
  down(1);assert(!strcmp(difficulty_label,"Difficulty: 0") && difficulty==0 && scroll_top==11 && highlight_y==150);
  M_Keydown(K_RIGHTARROW);M_Draw();assert(difficulty==10 && !strcmp(difficulty_label,"Difficulty: 10"));
@@ -239,6 +245,15 @@ static void check_prefs(void){
  M_Draw();assert(difficulty==-100 && !strcmp(difficulty_label,"Difficulty: -100"));
  M_Keydown(K_ENTER);M_Draw();assert(difficulty==0 && !strcmp(difficulty_label,"Difficulty: 0"));
  difficulty=-30;M_Draw();assert(!strcmp(difficulty_label,"Difficulty: -30"));difficulty=0;
+ /* Console stream (DEBUG-TEXT-STREAM-SWITCH-73), the last row: On by default; Enter or Right steps the one saved value
+  * (dbg consolestream) down, On, Off, Silent, On again; Left the other way; a console change shows at once */
+ down(1);assert(!strcmp(stream_label,"Console stream: On") && scroll_top==12 && highlight_y==150);
+ M_Keydown(K_ENTER);M_Draw();assert(console_stream==1 && stream_sets==1 && !strcmp(stream_label,"Console stream: Off"));
+ M_Keydown(K_RIGHTARROW);M_Draw();assert(console_stream==0 && !strcmp(stream_label,"Console stream: Silent"));
+ M_Keydown(K_ENTER);M_Draw();assert(console_stream==2 && !strcmp(stream_label,"Console stream: On"));
+ M_Keydown(K_LEFTARROW);assert(console_stream==0);M_Keydown(K_LEFTARROW);assert(console_stream==1);
+ M_Keydown(K_LEFTARROW);assert(console_stream==2 && stream_sets==6);
+ console_stream=1;M_Draw();assert(!strcmp(stream_label,"Console stream: Off"));console_stream=2;
  /* Past the last row: Back, which holds; Up returns to the last row, Up past the first to the tabs. */
  down(3);assert(highlight_y==179 && highlight_w==74 && !strcmp(help,"Enter: back to the menu"));
  up(1);assert(highlight_y==150 && highlight_w==280);

@@ -4,7 +4,8 @@
 The public marks file (config/camera-marks.txt) holds the ten emulator benchmark cameras exactly as
 docs/HARDWARE-BENCHMARK.md gives them and the Palace of Vivec comparison pose; the builder copies it onto the boot
 disk; the engine's reader (aw_cam_rules.c) and tools/camera_marks.py accept and refuse the same lines; the
-commands live under `dbg cam` (Mark and Recall are spells of the game) as one registered command."""
+commands live under `dbg cam` as one registered command (`dbg mark` / `dbg recall` are the numbered debug marks,
+tests/test_debug_marks.py)."""
 import os
 from pathlib import Path
 import re
@@ -118,8 +119,10 @@ class Command(unittest.TestCase):
         cam = [(words, handler) for _, words, handler, _ in rows if handler == 'aw_cam']
         # one command; the camera shots' own lines and the pan's alias route onto it (DBG-CAM-PAN-TRACK-68)
         self.assertEqual(cam, [('cam', 'aw_cam'), ('cam pan', 'aw_cam'), ('cam track', 'aw_cam'), ('pan cam', 'aw_cam')])
-        # Mark and Recall are spells of the game: never a bare dbg mark / dbg recall
-        self.assertFalse([w for _, w, _, _ in rows if w.split()[0] in ('mark', 'recall', 'marks')])
+        # dbg mark / dbg recall are the numbered debug marks (DBG-MARK-RECALL-73, tests/test_debug_marks.py), their own
+        # two commands: never a camera mark, never a spell, and no dbg marks
+        self.assertEqual(sorted((w, h) for _, w, h, _ in rows if w.split()[0] in ('mark', 'recall', 'marks')),
+                         [('mark', 'aw_dbgmark'), ('recall', 'aw_dbgrecall')])
         engine = ''.join(f.read_text(encoding='latin-1') for f in sorted(SRC.rglob('*.c')))
         self.assertEqual(engine.count('Cmd_AddCommand("aw_cam"'), 1)
         self.assertIn('Cmd_AddCommand("aw_cam",cam_command);', (SRC / 'aw_cam.c').read_text(encoding='utf-8'))

@@ -1116,6 +1116,25 @@ class NativeSourceTests(unittest.TestCase):
     def test_console_reflow_and_scrolled_log_anchor(self):
         self.compile_run("aga_console_buffer_test.c", [Path(SOURCE)/"src/console.c"])
 
+    def test_console_stream_switch_and_the_lines_that_still_show(self):
+        # DEBUG-TEXT-STREAM-SWITCH-73: dbg consolestream on/off/silent/status/bench, saved in config.cfg, on by default;
+        # per level what reaches the scrollback, DEBUG.TXT, the remote log and the mailbox's result file. Off, a line
+        # nobody asked for is not formatted, logged or drawn; silent, the replies reach only the asker's result file and
+        # the remote log; a line to act on prints at every level. The start-up notice box is such a line (Con_NotifyBox).
+        self.compile_run("aga_console_stream_test.c", [Path(SOURCE)/"src/console.c", Path(SOURCE)/"src/cvar.c"])
+        console = (Path(SOURCE)/"src/console.c").read_text(encoding="latin-1")
+        box = console[console.index("void Con_NotifyBox"):]
+        box = box[:box.index("\n}\n")]
+        self.assertLess(box.index("con_must_show++"), box.index("Con_Printf"))
+        self.assertGreater(box.index("con_must_show--"), box.index('Con_Printf ("Press a key.\\n");'))
+        # the game event lines are asked for (dbg events on): printed with the stream off, to the asker when silent
+        events = (Path(SOURCE)/"src/aw_events.c").read_text(encoding="latin-1")
+        self.assertIn('con_asked_reply++;\n    Con_Printf("Event: %s\\n",text);\n    con_asked_reply--;', events)
+        # a remote command file's lines run between console.c's marks (aw_remote.c)
+        remote = (Path(SOURCE)/"src/aw_remote.c").read_text(encoding="latin-1")
+        self.assertIn('Cbuf_InsertText("aw_remote_asked 1\\n");Cbuf_AddText("aw_remote_asked 0\\n");', remote)
+        self.assertIn('Cmd_AddCommand ("aw_remote_asked", Con_RemoteAsked_f);', console)
+
     def test_authored_door_audio_setting_and_catalogue_bounds(self):
         # AWSFX1 (earlier images), AWSFX2 (every load door, AW-20260928-10) and an AWSFX2 table with a bad pair row
         self.compile_run("aga_door_audio_test.c", [ROOT/"engine/aga/src/aw_door_audio.c"],
@@ -1204,7 +1223,9 @@ class NativeSourceTests(unittest.TestCase):
         self.compile_run("aga_mesh_spans_test.c", [ROOT/"engine/aga/src/r_edge.c"])
 
     def test_console_dispatch_background_and_palette(self):
-        self.compile_run("aga_console_test.c", [ROOT/"engine/aga/src/aw_console.c", ROOT/"engine/aga/src/aw_console_glyphs.c"],
+        # and the help window (DBG-HELP-WINDOW-73): its rows from the same walk as the console listing
+        self.compile_run("aga_console_test.c", [ROOT/"engine/aga/src/aw_console.c", ROOT/"engine/aga/src/aw_console_glyphs.c",
+                                                ROOT/"engine/aga/src/aw_helpwin.c"],
             arguments=[str(ROOT/"config/debug-commands.txt")],
             cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])
 

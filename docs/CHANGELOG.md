@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
+_Last updated with AmiWind v0.0.73-dev4 (11 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.73-dev4: fourth snapshot of v0.0.73, 11 December 2026](#v0073-dev4-fourth-snapshot-of-v0073-11-december-2026)
 - [v0.0.73-dev3: third snapshot of v0.0.73, 11 December 2026](#v0073-dev3-third-snapshot-of-v0073-11-december-2026)
 - [v0.0.73-dev2: second snapshot of v0.0.73, 10 December 2026](#v0073-dev2-second-snapshot-of-v0073-10-december-2026)
 - [v0.0.73-dev1: first snapshot of v0.0.73, 9 December 2026](#v0073-dev1-first-snapshot-of-v0073-9-december-2026)
@@ -260,6 +261,54 @@ _Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.73-dev4: fourth snapshot of v0.0.73, 11 December 2026
+
+The fourth development snapshot of v0.0.73, title to come, in development ([release
+notes](releases/notes/RELEASE-v0.0.73-dev4.md)). It carries the changes of
+[v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md), [v0.0.73-dev2](releases/notes/RELEASE-v0.0.73-dev2.md) and
+[v0.0.73-dev3](releases/notes/RELEASE-v0.0.73-dev3.md), and adds the changes below. Emulator presets:
+`AmiWind-v0.0.73-dev4-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev4-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+**New**
+
+- Enchanting with soul gems: a creature that dies under the player's Soultrap fills the smallest empty soul gem that
+  holds its soul; Soultrap on a person or a soulless creature does not land and says so; a filled soul gem used from
+  the inventory recharges an enchanted item or opens the enchanting window with the player as the enchanter. The
+  enchanting service and the player's own enchanting have a window of their own, and offer each effect only the ranges,
+  magnitude and duration its record allows (ENCHANT-WINDOW-IN-DIALOGUE-LIST-73, EFFECT-FIXED-FLAGS-MISSING-73).
+- Wear and repair: every worn armour piece of the player wears where a blow lands, and a piece at 0 is taken off until
+  repaired (ARMOUR-PIECE-NO-WEAR-73); the repair window stays open between tries and shows what decides a try; its rows
+  read whole points (REPAIR-ROW-CONDITION-POINT-LOST-73); the item box names a repair tool's action in full
+  (ITEM-INFO-ACTION-LABEL-CUT-73).
+- Message boxes fit every text: buttons sized to their labels and placed one under another when a row does not fit, a
+  box that grows to keep every line, the console font only as the last resort
+  (SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72).
+- Mark and Recall, the game's own spells, kept in the saved game and seen in play; a spell cast just after a load goes
+  off (CAST-DROPPED-AFTER-LOAD-73); numbered debug marks, `dbg mark` and `dbg recall`.
+- The original's landing sound on land and in water, the underwater loop, the water's lapping near the sea and Health
+  Damage in lava (LANDING-SOUND-SILENT-70, UNDERWATER-SOUND-SILENT-70, NEAR-WATER-SOUND-SILENT-70,
+  LAVA-HURT-SOUND-SILENT-73), and one checked table that maps every sound record of the original to the event that
+  plays it: of the 554 the game uses, 489 play, 10 in part and 55 not yet.
+- Each byte of the game's text is drawn with the glyph the original shows, and the accented letters of the TrueType face
+  carry the original's accent (FONT-TTF-COVERAGE-32, FONT-BITMAP-INDEX-32, BOOK-PICTURE-MARKER-SHOWN-67).
+- The global Random100 is rolled every frame outside the menus, as the game's Main script does
+  (MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69).
+- The debug console: `dbg help` opens a scrolling window of every debug command, and the help window and paged
+  listings take their keys in the default console mode (CONSOLE-PAGER-KEYS-TERMINAL-73); `dbg consolestream`,
+  `dbg all off` and `dbg status` turn the engine's debug text and overlays off; `dbg screen` describes the open windows,
+  their texts and click targets; script files answer events and run several command steps a frame.
+- The Toolkit keeps its own server running, serves a copy of a finished build and has a gallery of the pictures and
+  clips taken while the game is made; its server only reads.
+
+**Documents**
+
+- Networking notes for two Amigas; the road to a feature-complete game records each row's stage with its evidence; the
+  sound table, the enchanting window, the screen report, the debug cost and the console channel have pages of their own.
+
+**Register**
+
+- The reports filed while this snapshot was made are in the [bug tracker](BUGS.md).
 
 ## v0.0.73-dev3: third snapshot of v0.0.73, 11 December 2026
 

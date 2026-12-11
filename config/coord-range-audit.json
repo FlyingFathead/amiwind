@@ -99,6 +99,30 @@
    "note": "a size, count, buffer or flag value, not a position"
   },
   {
+   "file": "engine/aga/src/aw_exec_rules.c",
+   "contains": "the steps' text is over 4096 bytes",
+   "class": "unrelated",
+   "note": "the step executor's text pool of one batch (CONSOLE-HOST-CHANNEL-FAST-73): a size in bytes, not a position"
+  },
+  {
+   "file": "engine/aga/src/aw_exec_rules.c",
+   "contains": "the command file is larger than 4096 bytes",
+   "class": "unrelated",
+   "note": "the remote command file's size limit (REMOTE_CMD_MAX, aw_remote.c): a size in bytes, not a position"
+  },
+  {
+   "file": "engine/aga/src/aw_exec_rules.h",
+   "contains": "#define AW_EXEC_POOL 4096",
+   "class": "unrelated",
+   "note": "the step executor's text pool of one batch, the command file's size: a size in bytes, not a position"
+  },
+  {
+   "file": "engine/aga/src/aw_script.c",
+   "contains": "#define SCRIPT_RESULT 4096",
+   "class": "unrelated",
+   "note": "dbgscript's result lines kept for one append to the host's result file (DBG-SCRIPT-LOADFILE-73): a size in bytes, not a position"
+  },
+  {
    "file": "engine/aga/src/aw_fog.c",
    "contains": "limit_reason=\"Quake's coordinate range\"",
    "class": "kept",

@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.73-dev3._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.73-dev4._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -17,12 +17,40 @@ AmiQuake: VERSION 1.09
 Type: "dbg help" for help.
 ```
 
-Long listings (`dbg`, `dbg help`, `dbg help <word>`) are shown one console screen at a time, with the
+`dbg` and `dbg help` open the help window: every command below in its group, the command in one
+colour and what it does in another; the arrow keys, the mouse wheel and Page Up / Page Down (Shift and
+an arrow key) scroll it, Home and End jump to its ends, in either console editing mode;
+Esc closes it and the console is there again. `dbg help <word>` shows the commands that start with
+the word, or the whole list at the group it names (`dbg help audio`). `dbg help type 1` lists the
+commands in the console instead (`dbg help type 2`, the default, brings the window back; the choice
+is saved); `dbg help here` lists them in the console once and `dbg help win` opens the window once.
+Scripts and the remote console get the list in the console, unless they ask for the window.
+
+Long listings in the console are shown one console screen at a time, with the
 line `---------- [ more: ENTER | stop: q ] ----------` between the pages: Enter shows the next page, q
-stops the listing; any other key ends it and works as usual.
+stops the listing; Shift, Ctrl or Alt alone leave it waiting, and any other key ends it and works as
+usual. A group's title never ends a page.
 
 The original game's console commands (tgm, coc, SetStrength and the rest) also work, typed as in the
 original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
+
+The console stream has three levels (`dbg consolestream on|off|silent|status`, also `dbg verbose`,
+`dbg consoleout` and `dbg consolelog`; saved as `aw_consolestream` 2, 1 or 0; on by default; also
+Options > Prefs > Console stream):
+
+- on: every console line, as before.
+- off: the running feed of lines nobody asked for is not printed, logged or drawn over the view. The replies
+  to what you type, replies a script asks for, the game's own messages and errors to act on still show.
+- silent (also `dbg quietconsole`): the replies are not shown either; only errors to act on (and the switch's
+  own replies) reach the screen. A reply a script or the remote console asked for still goes to its result
+  file and to the remote log while that is on.
+
+For a bug report, turn it on (`dbg consolestream on`) before reproducing: off or silent, the other lines are
+not in DEBUG.TXT or the remote log either. `dbg all on` restores it, and `dbg all off` turns every debug
+display off at once, the console stream to off (`dbg status` lists what is on). Results printed later with
+the console closed (`dbg bench`) are in their files, not on screen. In a build without the switch,
+`con_notifytime 0` in id1/autoexec.cfg keeps the lines off the view (they still go to the console and the
+logs).
 
 ## Playtesting
 
@@ -34,12 +62,13 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg aw charplane` | `dbg gallery`, `dbg modelgallery`, `dbg npcgallery` | [number/name/ID; next/previous/body/exit; method N] the model gallery (docs/CHARACTER_MODEL_GALLERY.md): R turns the camera 360 degrees round the model on show (again or Esc ends it), - and + slower and faster, H hides and shows the HUD and the gallery's text; method N or keys 1 to 9: a test build's reduction method N |
 | `dbg aw hors` | - | [0] (alone: a new game, reset as New Game does, as Hors (Nord / Barbarian / Steed) who walked out of the census office: papers handed in, Sellus's package, directions and journal, the dagger and Fargoth's ring, menus and controls on, at the exit door facing out; 0: Hors after Census at Seyda Neen's centre; in play or from the main menu) |
 | `dbg aw nerevarine` | - | a new game, reset as New Game does: Hors at level 30, every attribute and skill 100, the main quest done up to its last step, Wraithguard worn, Sunder, Keening, the Moon-and-Star, orcish armour, potions, levitation; at the door of Dagoth Ur's first chamber, facing it; in play or from the main menu |
+| `dbg batch` | - | [status / list / cancel] the step executor's batch from the test harness's command file (docs/FS-UAE-DEVELOPMENT.md "Batches"): status (alone too) names the batch, its state and the step running; list gives each step's state and time; cancel stops the running batch, its remaining steps not run |
 | `dbg bench` | `dbg halloweenbench` | [halloween [skeletons]] the standard benchmark (docs/REAL_HARDWARE.md; also aw halloweenbench, dbg halloween bench): 600 fixed frames of the Halloween scene, FPS small at the bottom left, then the result (drawing and disk measured apart) on the console and in bench/halloween-BUILD-NNN.txt |
 | `dbg cast` | - | [NAME [target / touch / self / fail] [npc] [area FEET] [dur S] [shape egg/sphere] [repeat] / list / stop / orb 0-3 / shell egg/sphere / view tint/veil; no argument: status] a spell's look and sound (docs/MAGIC_EFFECTS.md, dbg magicfx 1/2); shell: egg (default) or sphere; view: your own shell in first person, tint (default) or veil |
 | `dbg cast casting` | - | [on/off; no argument toggles] the player's casting switch (default on): off lowers the magic and the attack button is the fight again |
 | `dbg cast now` | - | cast the selected spell once, as the attack button does with magic ready (docs/MAGIC_EFFECTS.md) |
 | `dbg cast ready` | - | raise or lower the magic (the R key): the hands come up as for a fight and the attack button casts the selected spell; a message says when no spell is selected |
-| `dbg cast spell` | - | [list / none / N / mN / grant N] your spells: no argument or list shows the known spells, the selected one, the counts of casts, magic items used and your active effects; N or mN selects a spell or a made spell; none clears it; grant N gives you spell row N and selects it (for tests) |
+| `dbg cast spell` | - | [list / none / N / mN / ID / grant N] your spells: no argument or list shows the known spells, the selected one, the counts of casts, magic items used and your active effects; N, mN or ID selects a spell, a made spell or a known spell by its id; none clears it; grant N gives you spell row N and selects it (for tests) |
 | `dbg cast start` | - | the starting spells chosen for the character: what the start gave and why (report) |
 | `dbg cast strike` | - | for tests: the held enchanted weapon's blow lands on the actor in reach and its enchantment casts; prints the count of strikes cast |
 | `dbg census legacy` | - | [0 / 1; no argument prints it] the older name of census type: 1 = legacy, 0 = original |
@@ -51,11 +80,12 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg combattest` | - | [opponent] same as arenapit; combattest gallery (or floor): the empty floor test, current hands, then idle/draw/lower/punch/center/help/exit |
 | `dbg companion` | - | [pick/choose/test/off/distance N/mimic speed on/off] NPC follower test (not saved): no argument = status and counters; pick = attack the NPC under the red crosshair; test = spawn one beside you; off = it goes home / is removed; distance 48..512 (default 96); mimic speed (default on) |
 | `dbg companiontest` | - | [on/off] same as companion test / companion off; no argument: status |
+| `dbg condition` | - | [helmet/cuirass/greaves/lpauldron/rpauldron/lgauntlet/rgauntlet/boots/weapon/shield / "item id" [0-100]] alone: the worn pieces' condition; a piece: its condition; with a percent, for tests: set it; nothing else changes |
 | `dbg creatures` | `dbg despawn`, `dbg kill`, `dbg spawn` | [on/off, true/false or 1/0; no argument toggles / near [RANGE]] the outdoor creatures (default on; not saved): off removes the wild ones alive (state kept) and spawns none, to compare frame rate, memory and behaviour; on brings them back as their cells join; near counts those alive within RANGE units (2048), sent and drawn (read only) |
 | `dbg cycleitems` | - | [start [N] / from N / kind KIND / here / status / stop] the item tester in the light test corridor (docs/ITEM_CYCLING.md): every item the hands can hold in turn: hands empty, held, the 20 s walk, its attack; the grip checked every frame; a console line per item, CYCLEITEMS RESULT at the end; its line at the top left |
 | `dbg daycycle gallery` | - | [here/off] (eight-stage camera tour; here keeps this view; Esc returns) |
 | `dbg dbattack` | - | (Tribunal; where Rest is offered) an 8-hour rest on which Tribunal's dbAttackScript attacks for certain: its roll made sure for that rest, the real path runs (asleep, its PlaceAtPC puts the Dark Brotherhood assassin by you, WakeUpPC, the fight, DBAttack 1); each step and any failure on the console |
-| `dbg dbgtorch` | `dbg debugtorch`, `dbg gear`, `dbg give dbgtorch`, `dbg give debugtorch`, `dbg give spell`, `dbg give weapons`, `dbg inventory grant`, `dbg repair`, `dbg torch`, `dbg weapon` | same as torch: one more debug torch in the inventory, with a message |
+| `dbg dbgtorch` | `dbg debugtorch`, `dbg gear`, `dbg give dbgtorch`, `dbg give debugtorch`, `dbg give spell`, `dbg give weapons`, `dbg inventory grant`, `dbg torch`, `dbg weapon` | same as torch: one more debug torch in the inventory, with a message |
 | `dbg demowind` | - | [on / off / next / prev / effect 1-14 / dist 0-7 / storm 0-2 / efx 1-5 / status] DemoWind (docs/DEMOWIND.md), no world, cost on screen: 1, 2 skies; 3, 4 Ghostfence curtain; 5-9 storm sprites (storm 0 ash, 1 blight, 2 blizzard); 10-14 effect kinds (efx 1 mist, 2 spray, 3 steam, 4 smoke, 5 bubbles); Left/Right effect, Up/Down step, Esc off |
 | `dbg difficulty` | - | [-100 to 100; no argument: query] the game's difficulty (default 0, saved; also Options > Prefs): above 0 the hits that strike you do more and yours less, below 0 the other way, by the game's fDifficultyMult (5); 0 as the hits are |
 | `dbg give money` | `dbg give coin`, `dbg give rich` | [N] N gold (default 1000000; at most 999999999, the gold limit, which every gold gain keeps to), saved like any grant, with a message |
@@ -77,8 +107,10 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg quest` | `dbg quests` | [ID/words [N [quiet] / menu] / list [all]] alone: a list box like dbg tp's of every quest, the started first with their stage; Enter: its stages (> now, + earned); Enter on one sets it as Journal does (Space: quiet, as SetJournalIndex); ID: every stage, its text, who sets it; N [quiet]: set it; list: the started (all: others counted) |
 | `dbg race` | - | [N / NAME] [m / f] swap the race (number or name) and sex in place (docs/PLAYER_BODY.md); no argument: the races with numbers, the current race and sex; stats, class, level kept; what the new race cannot wear goes back to the inventory, a line per item; old body and arm parts released; model table read back (a save keeps it) |
 | `dbg recorder` | - | [on/off / start / stop / play FILE / status] gameplay recorder (docs/GAME_RECORDER.md): no argument arms it; Ctrl+R records from a save taken at the start, (RECORDING) on the version line, and names the file at the stop; play 001 replays recordings/001.awr, (PLAYBACK), checkpoints compared, one RECORDER RESULT line |
+| `dbg repair` | - | ["tool id"] the repair window of a carried hammer or tongs, as its use opens it (alone: the open window's line); each Enter or click is one try (docs/INVENTORY.md) |
 | `dbg restartgame` | - | (ends the running game cleanly, memory back to the boot level, then the startup logo and the main menu, as at boot; also after a failed load) |
 | `dbg restorestats` | `dbg restore stats`, `dbg stats restore` | health, magicka and fatigue back to their maximum; the sheet before and after on the console |
+| `dbg script` | - | [steps / loadfile NAME [--quiet/--silent] [--continue] / run [NAME] / status / list / stop] debug steps on the frames (docs/FS-UAE-DEVELOPMENT.md "Scripts"): alone, the script entry; steps on one line, a bar between; NAME: a file in awdbg/; its on EVENT handlers run only during waitfor or sleep (a command or assert step is never interrupted) |
 | `dbg set playerrace` | `dbg set race` | [ID / NAME / list] zero-based race list; switch appearance in place; retain gender/class/name/equipment/level/stats; choose valid head and hair |
 | `dbg setlvl` | `dbg setlevel` | [1..83; no argument: a list box to type the level in] the level, as the game's SetLevel sets it, with the health each level-up between gives (Endurance x fLevelUpHealthEndMult a level; off again going down); no attribute is raised; the sheet before and after on the console |
 | `dbg shroompicker` | - | [1..10/list] (default 1; preserves inventory and picked state) |
@@ -158,7 +190,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | Command | Also | Arguments and notes |
 | --- | --- | --- |
 | `dbg aim` | - | [YAW PITCH / actor [NAME] / follow [NAME] / follow off] the view set once: YAW 0..359, PITCH -70..80 (down positive); actor: to an actor's chest (NAME its shown name or record id, any case; none: the nearest live actor); follow: kept on it every frame until follow off, or it is gone or dead; you stay in play (for clips of fights) |
-| `dbg breath` | - | (no argument) breath under water and drowning (docs/PLAYER_MOVEMENT.md): the breath left of fHoldBreathTime, head under water, Water Breathing, drowning damage taken, and what god mode held back (world damage, script and spell losses) |
+| `dbg breath` | - | (no argument) breath under water and drowning (docs/PLAYER_MOVEMENT.md): the breath left of fHoldBreathTime, head under water, Water Breathing, drowning damage taken, what god mode held back (world damage, script and spell losses); the underwater sound and the water's lapping near water (files, volumes, level now) |
 | `dbg dbgmap` | - | [on/off, true/false or 1/0; no argument toggles] the debug map (M), map version 1: its DEBUG / IN-GAME / WORLD / LOCAL buttons, lava colour and legend; off: map version 2, the default (the original's map in the menus' frame, the place in its title); saved as aw_map_version, from the next opening |
 | `dbg door` | `dbg doorlocks` | [status / list / security / pick; none: open or close the hinged door aimed at, locks ignored] hinged doors: status counts them, list prints each (reference, how far open, lock); security: the aimed door or container's lock, trap and owner, what a door's box says, the pick or probe in hand and the chance; pick: its attempt on it, as the attack's |
 | `dbg door roulette` | - | [SEED] one random interior: loads you straight into a room of this disk at the room's own start and prints which (name, map id, cell number) and the seed; the same SEED loads the same room again (random tests of interior loading) |
@@ -171,8 +203,10 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg map markers max` | - | 1-4096 how many named map markers can be set (default 256, saved); lowering it keeps the markers already set |
 | `dbg map tp` | `dbg tp map` | select a destination on the world map (alias) |
 | `dbg maptype` | - | [1 / 2; no argument prints it] the map's version (M): 2 the default (the original's map in the menus' frame, the place in its title, no debug buttons, no lava colour), 1 the debug map before it (also dbg dbgmap on/off); saved as aw_map_version, from the next opening |
+| `dbg mark` | - | [NAME / list / del N or NAME / clear [yes] / spell] numbered debug marks of where you stand, in saves/debug-marks.txt (never in a save); back with dbg recall; spell shows the game's own Mark (docs/CAMERA_MARKS.md) |
 | `dbg noburden` | `dbg noweight`, `dbg unburdened` | [on/off, true/false or 1/0; no argument toggles] no burden (not saved; off at New Game): the carried weight counts in no rule, no slower walk, run, swim or jump, no extra fatigue, never over-encumbered; the inventory's bar shows the load over 999999; a message says on or off (docs/INVENTORY.md) |
 | `dbg noclip` | - | - |
+| `dbg recall` | - | N or NAME: back to that dbg mark by dbg tp's route; no cast, nobody along; alone: the list |
 | `dbg recover` | - | - |
 | `dbg reset location` | - | 0 |
 | `dbg scene` | - | ship/town/balmora/<map name> |
@@ -239,6 +273,10 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg console font` | - | small/normal |
 | `dbg effects` | - | (no argument) the active effects on you (docs/HUD_ACTIVE_EFFECTS.md): each icon's effect and sources, the pictures held and read, the strip lines the debug HUD gives them |
 | `dbg font` | - | readable/retro |
+| `dbg help` | - | [WORD] these commands, in the help window (arrows, wheel, Page Up/Down scroll; Esc back to the console) or listed here, as help type says; WORD: the commands it starts or the group it names (help audio); help mw: the original's console commands; scripts and the remote console get the list |
+| `dbg help here` | - | [WORD] the list in the console once, whatever the help type (Enter: next page, q: stop) |
+| `dbg help type` | - | [1 / 2] how dbg help shows: 1 the list in the console, 2 the help window (default 2, saved: aw_console_help_displaystyle); no argument: which |
+| `dbg help win` | `dbg help window` | [WORD] the help window once, whatever the help type |
 | `dbg hudeffects` | - | [on/off, true/false or 1/0] the active-effect icons under the view and on the Stats window (default on, saved): up to three rows, the last place "+N" for the ones that do not fit; off hides them (V in the Stats window still lists every active effect) |
 | `dbg mw help` | - | the original game's console commands that work in AmiWind (tgm, coc, player->AddItem, SetStrength and the rest; docs/CONSOLE_COMMANDS_MORROWIND.md), page by page from the disk; also dbg help mw |
 | `dbg mw target` | - | [ID / clear; no argument: the finder] the target of the original's commands typed without id->: a list of this map's references with an id, nearest first (name, id, kind, distance), typed to filter; Enter sets it and the input line shows [id->]; clear: the player again |
@@ -261,10 +299,11 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 
 | Command | Also | Arguments and notes |
 | --- | --- | --- |
-| `dbg dialrows` | - | (no argument) the open conversation's visible topic rows: each row's screen rectangle (x y width height) and label, the list's layout generation, and what is lit under the pointer (a topic row, a link or a choice; over or pressed), for a scripted click |
+| `dbg dialrows` | - | (no argument) the open conversation's visible topic rows: each row's rectangle (x y width height) and label, the list's layout generation and what is lit under the pointer (a topic row, a link or a choice; over or pressed), for a scripted click; with the Enchanting window open, its screen's name and targets (id, rectangle, off, hover, sel, key, label) |
 | `dbg input trace` | `dbg inputtrace` | on/off true/false 1/0 (alias; default off) |
 | `dbg invrows` | - | (no argument) the open inventory's item rows for a scripted click: layout generation, category, sort, count, top, selection; each visible row's screen rectangle (x y w h), count, worn mark, record id and name; the row lit under the pointer (over, pressed or none and why); the last sound the window asked for (its id, played or not) |
 | `dbg pointer` | - | move DX DY / to X Y / down / up / where: moves the open window's pointer and presses or releases the left button through the mouse's own input path, as a real mouse does; each step prints a Pointer line, and in a conversation or the inventory what is lit under the pointer (for scripted play tests) |
+| `dbg screen` | - | [push on/off / status; no argument: one report of the next frame] the screen as lines of schema aw-screen 1 (docs/DEBUG_SCREEN_REPORT.md): windows top first, texts, clickable targets with rectangle, label and record id, pointer, generations; push: a report at each change. Off by default, costs nothing; push on 1 to 24 us a frame, a report 0.3 to 30 ms |
 | `dbg sensitivity` | - | [0.1..20, one decimal; no argument prints it] mouse sensitivity, Quake's sensitivity setting (saved; default 3, unchanged; also Options > Controls > Mouse sensitivity, 0.5..10 in steps of 0.5) |
 
 ## Diagnostics
@@ -272,10 +311,11 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | Command | Also | Arguments and notes |
 | --- | --- | --- |
 | `dbg actorclip` | - | [on/off, true/false or 1/0; no argument toggles] creatures collide only up to their drawn body, not in a person-sized box (on in a default build; off: the person box for every actor) (not saved) |
-| `dbg all` | `dbg overlay` | on/off |
+| `dbg all` | - | [on/off, true/false or 1/0; no argument toggles] every debug display: off = the console stream, debug HUD, overlays, coordinates, FPS, RAM icon and the pushed reports (rcount, fpucount, input trace, loadtrace, combat readout, npclod show, events); on = the overlays, coordinates and console stream back; the compass stays |
 | `dbg blockers` | - | - |
 | `dbg cell` | - | (original Morrowind cell here: exterior grid CELL x,y, or interior INT n with its full cell ID; the debug HUD shows the same at the end of its shorter row) |
 | `dbg compass` | - | on/off true/false 1/0 (default off) |
+| `dbg consolestream` | `dbg consolelog`, `dbg consoleout`, `dbg quietconsole`, `dbg verbose` | [on/off/silent/status/bench [N]; bare: status] console text (saved, default on, Options > Prefs). off: no running feed; replies, errors still show. silent (quietconsole): replies only to scripts' files, remote log. Bug report: on before reproducing; dbg all on restores it. dbg bench results, console closed: in their files |
 | `dbg coords` | - | on/off |
 | `dbg creaturebox` | - | [on/off, true/false or 1/0; no argument toggles] creatures are aimed at and struck in the box of their own model (on in a default build; off: the person box for every actor); aw_aim actor prints the box and the melee contact height (not saved) |
 | `dbg dimensions` | - | - |
@@ -293,6 +333,7 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg npcfloors` | - | (read-only ground-contact report) |
 | `dbg npclod` | - | [auto/0/1/2/3 / target <0..3/auto> / show on/off / bands <d0> <d1> <d2> / stats] NPC model levels (--npc-lod on builds): 0..3 forces a level on every NPC, auto = distance bands; target = the NPC under the crosshair; show labels level, triangles, KiB, distance; bands sets the edges live; stats (not saved) |
 | `dbg npcs` | - | [talk [ID]] the NPCs of the area with their positions; talk: open the dialogue window with the nearest NPC or talking creature that has topics (or record ID), turned to face it, as Talk (E) does |
+| `dbg overlay` | - | on/off true/false 1/0 |
 | `dbg pos` | - | - |
 | `dbg pose16` | - | [on/off, true/false or 1/0; no argument toggles] skeletal actors posed on the 16-bit grid (257 steps in each byte step: a claw or a finger keeps its width; faces: rigidhead) or on bytes (off, the default); 769 KiB of posed frames, 385 KiB when refused, bytes when both are; asked again at each map change, with a console line (not saved) |
 | `dbg probe` | - | (slow floor audit) |
@@ -304,4 +345,5 @@ original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).
 | `dbg show fps` | - | [on/off] |
 | `dbg showram` | - | on/off |
 | `dbg speech` | - | (the voice lines playing now: speaker, sound, where the mouth timing comes from (the .lip beside it or its samples), level and pose frame; then the talk pack's counts and memory. A/B, not saved: aw_speech_envelope 0 = baked .lip only; aw_talk_skeletal 0 = skeletal mouths shut) |
+| `dbg status` | - | (read only) which debug displays are on: the console stream, the debug HUD, the overlays and coordinates, the FPS counter and RAM icon, and the reports the engine pushes by itself; dbg all off turns them all off |
 | `dbg sweep` | - | [actors/plants/doors/lights/statics] each entity class of the loaded area: what the image ships (map entities, door bank, harvest catalogue) against what is live; names each failure (actor without model or animation, disabled but drawn, harvestable but not pickable, door without a link; hidden ones counted); last line SWEEP RESULT ok/FAIL (read only) |

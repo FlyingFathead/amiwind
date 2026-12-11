@@ -437,6 +437,9 @@ int AW_DialNextCastStyle(int item,int style,int soul,const aw_dial_t *d) {
         if(style==2)return powerful?3:1;
         return 1;
     }
+    /* a bow or crossbow: when used, constant (never when strikes); a thrown weapon, an arrow, a bolt: when strikes only */
+    if(item==AW_DIAL_ENCHANT_RANGED)return style==2 && powerful?3:2;
+    if(item==AW_DIAL_ENCHANT_PROJECTILE)return 1;
     return 0;                                                          /* a book (a scroll): cast once */
 }
 int AW_DialEnchantCapacity(const aw_dial_t *d,float item_points) {return (int)(item_points*AW_DialSetting(d,AW_DIAL_SET_ENCHANT_MULT));}

@@ -28,25 +28,46 @@ assert.deepStrictEqual(vv.rooms.special, ['Imperial Prison Ship', 'Seyda Neen, C
 assert(EV.READY_ROOM_STATES.includes('room_map') && EV.SPECIAL_ROOM_STATES.every(s => EV.READY_ROOM_STATES.includes(s)));
 const oldRule = Object.assign({}, two, {format: 'aw-land-readiness-1'});
 assert.notStrictEqual(EV.readiness({cells: {}, interior_rooms: {rooms: []}, readiness: oldRule}), oldRule, 'old-rule data is counted again');
-const vvRow = H.readinessRows({islands: []}, two)[0].html;
+const vvRow = H.readinessRows({islands: []}, two).find(r => r.id === 'vvardenfell').html;
 assert(vvRow.includes(EV.SPECIAL_TEXT + ': Imperial Prison Ship; Seyda Neen, Census and Excise Office'), 'the head row names them: ' + vvRow);
 assert(vvRow.includes('not ready: none'), 'and nothing of Vvardenfell is not ready: ' + vvRow);
 const vvPanel = CP.panelHtml(null, two, 'vvardenfell');
 assert(vvPanel.includes('special interiors (room maps of our own)') && vvPanel.includes('id="cp-vvardenfell-special"'), 'the panel names them');
 
-// the headline: one row per land with the same three columns, one for all lands, then the build
+// the headline (TOOLKIT-COMPLETION-GOTY-73): the Full Morrowind Game of the Year Edition first, drawn from the data's
+// all-lands figures, then one row per land in the order of the games with the same three columns, then the build
 const rows = H.headRows(doc.headline, null, doc.readiness);
-assert.strictEqual(rows.length, 5, 'three lands, all lands, the build: ' + rows.length);
+assert.strictEqual(rows.length, 5, 'the Game of the Year row, three lands, the build: ' + rows.length);
+assert.strictEqual(H.GOTY_LABEL, 'Full Morrowind Game of the Year Edition (Morrowind + Tribunal + Bloodmoon)');
+assert.strictEqual(rows[0].kind, 'goty', 'the Game of the Year row leads');
+assert.deepStrictEqual(rows.slice(1, 4).map(r => r.id), ['vvardenfell', 'mournhold', 'solstheim'], 'Morrowind, Tribunal, Bloodmoon');
+const fig = x => x.ready.toLocaleString() + ' of ' + x.total.toLocaleString() + ' (' + x.percent.toFixed(1) + ' %)';
 for (const l of doc.readiness.lands) {
-  const r = rows[doc.readiness.lands.indexOf(l)].html;
-  const f = x => x.ready.toLocaleString() + ' of ' + x.total.toLocaleString() + ' (' + x.percent.toFixed(1) + ' %)';
-  for (const part of ['terrain', 'rooms', 'total']) assert(r.includes(f(l[part])), l.id + ' ' + part + ': ' + r);
+  const r = rows.find(x => x.id === l.id).html;
+  for (const part of ['terrain', 'rooms', 'total']) assert(r.includes(fig(l[part])), l.id + ' ' + part + ': ' + r);
   assert(/open terrain ready <b>.*rooms ready <b>.*total ready <b>/.test(r), 'the same three columns for every land');
 }
-assert(/^<b>All lands<\/b>: open terrain ready/.test(rows[3].html), 'all lands together in the same three columns');
+// the Game of the Year figures are the sums of the three lands, in every column, both as the generator wrote them and as the
+// page counts them by itself from older data; the row draws exactly those figures
+for (const [what, ready] of [['the data', doc.readiness], ['the page\'s own count', counted]]) {
+  assert.strictEqual(ready.lands.length, 3, what + ': three lands');
+  for (const part of ['terrain', 'rooms', 'total']) {
+    const sum = k => ready.lands.reduce((n, l) => n + l[part][k], 0);
+    assert.strictEqual(ready.all[part].ready, sum('ready'), what + ': Game of the Year ' + part + ' ready = the sum of the three lands');
+    assert.strictEqual(ready.all[part].total, sum('total'), what + ': Game of the Year ' + part + ' total = the sum of the three lands');
+  }
+}
+assert(rows[0].html.startsWith('<b>' + H.GOTY_LABEL + '</b>: open terrain ready <b>' + fig(doc.readiness.all.terrain) + '</b> · rooms ready <b>' +
+  fig(doc.readiness.all.rooms) + '</b> · total ready <b>' + fig(doc.readiness.all.total) + '</b>'), 'the Game of the Year row: ' + rows[0].html);
+assert(!rows.some(r => /All lands/.test(r.html)), 'no separate all-lands row under the lands');
 assert(/In the game:/.test(rows[4].html), 'the build row stays last');
-assert(rows[0].title === doc.readiness.definition, 'the definition is the row\'s help text');
-assert(/audits \(open terrain\): Fully approved cells:/.test(rows[0].html), 'the approval and lighting audit figures stay, on their own line');
+assert(rows[1].title === doc.readiness.definition && rows[0].title === doc.readiness.definition, 'the definition is the rows\' help text');
+assert(/audits \(open terrain\): Fully approved cells:/.test(rows[1].html), 'the approval and lighting audit figures stay, on their own line');
+// drawn: the block holds the Game of the Year row with its arrow, and the three lands as branches, each with its own arrow and lines
+const block = H.rowsHtml(doc.headline, null, doc.readiness);
+assert(/^<div class="chimrows chimtitle"><div class="chimgoty"><div class="chimrow chimgotyrow"[^>]*><button type="button" class="chimfold" data-fold="goty"/.test(block), 'the arrow sits at the side of the Game of the Year row');
+assert.deepStrictEqual([...block.matchAll(/<div class="chimbranch" data-land="([^"]+)">/g)].map(m => m[1]), ['vvardenfell', 'mournhold', 'solstheim'], 'the lands hang under it');
+assert(block.indexOf('In the game:') > block.lastIndexOf('chimbranch'), 'the build row stays under the block');
 // without readiness the old rows are drawn (older pages)
 assert.strictEqual(H.headRows(doc.headline, null, null).length, 4);
 
@@ -59,22 +80,54 @@ const srows = H.headRows(doc.headline, null, doc.readiness, sum);
 assert.strictEqual(srows.length, 5, 'the same rows, with the scripts in them');
 const num = v => v.toLocaleString();
 for (const l of doc.readiness.lands) {
-  const r = srows[doc.readiness.lands.indexOf(l)].html, s = sum.lands[l.id];
+  const r = srows.find(x => x.id === l.id).html, s = sum.lands[l.id];
   assert(r.includes('scripts ready <b>' + num(s.done) + ' of ' + num(s.used)), l.id + ' scripts ready: ' + r);
   assert(r.includes('used in the original ' + num(s.used) + ' · run ' + num(s.run) + ' · AmiWind adaptation ' + num(s.adaptation) + ' · not yet ' + num(s.not_yet)), l.id + ': ' + r);
   assert(r.includes('not used in the original game (never runs there either): ' + num(s.unused) + ' · not counted'), l.id + ' unused on its own line: ' + r);
   assert.strictEqual(s.done, s.run + s.adaptation, 'the unused and the open ones are never counted as done');
   assert(/open terrain ready <b>.*rooms ready <b>.*total ready <b>.*scripts ready <b>/.test(r), 'after the land\'s three columns');
 }
-const allRow = srows[3].html, f = sum.functions;
-assert(allRow.includes('scripts ready <b>' + num(sum.all.done) + ' of ' + num(sum.all.used)), 'all lands: ' + allRow);
+const allRow = srows[0].html, f = sum.functions;
+assert(srows[0].head.includes('scripts ready <b>' + num(sum.all.done) + ' of ' + num(sum.all.used)), 'the Game of the Year row carries scripts ready: ' + srows[0].head);
+assert(allRow.includes('scripts: used in the original ' + num(sum.all.used) + ' · run ' + num(sum.all.run)), 'and its script lines under it: ' + allRow);
 assert(allRow.includes('script functions, effect in play: full <b>' + num(f.full) + ' of ' + num(f.called) + '</b> · in part ' + num(f.part) + ' · none ' + num(f.none) + ' · seen in play ' + num(f.seen_in_play)), 'the effect in play: ' + allRow);
-assert(srows[0].title.includes(sum.definition), 'the scripts\' definition is in the row\'s help text');
+assert(srows[1].title.includes(sum.definition), 'the scripts\' definition is in the row\'s help text');
 assert(/In the game:/.test(srows[4].html), 'the build row stays last');
 
-// the completion panel: Tribunal first, every count a link to its list, the gaps named
+// the completion panel by part of the game: the whole GOTY edition first and chosen by default (TOOLKIT-COMPLETION-GOTY-73),
+// then Morrowind, Tribunal, Bloodmoon; every count a link to its list, the gaps named
 const games = CP.masters(doc.completion, doc.readiness);
-assert.deepStrictEqual(games.map(g => g.id), ['mournhold', 'solstheim', 'vvardenfell']);
+assert.deepStrictEqual(games.map(g => g.id), ['goty', 'vvardenfell', 'mournhold', 'solstheim']);
+const sw = CP.switchHtml(games, games[0].id);
+assert(/^<button type="button" data-cp="goty" aria-pressed="true">Full Morrowind GOTY Edition<\/button>/.test(sw), sw.slice(0, 120));
+assert(sw.includes('>Morrowind (Vvardenfell)</button>') && sw.indexOf('Morrowind (Vvardenfell)') < sw.indexOf('Tribunal (Mournhold)') &&
+  sw.indexOf('Tribunal (Mournhold)') < sw.indexOf('Bloodmoon (Solstheim)'), 'the order of the tabs');
+// the GOTY panel: its heading, its figures the sums of the three lands, its not-ready lists the lands' merged
+{
+  const gp = CP.panelHtml(doc.completion, doc.readiness, 'goty');
+  assert(gp.startsWith('<h3>Full GOTY Edition: Morrowind + Tribunal + Bloodmoon</h3>'), gp.slice(0, 80));
+  assert(gp.includes('The whole Game of the Year edition: Morrowind with the Tribunal and Bloodmoon expansions.'));
+  const g = CP.gotyLand(doc.readiness), lands = doc.readiness.lands;
+  for (const part of ['terrain', 'rooms', 'total']) {
+    assert.strictEqual(g[part].ready, lands.reduce((n, l) => n + l[part].ready, 0), 'GOTY ' + part + ' ready = the sum');
+    assert.strictEqual(g[part].total, lands.reduce((n, l) => n + l[part].total, 0), 'GOTY ' + part + ' total = the sum');
+    // and the ingest's own all-lands figure (tools/master_completion.py) says the same
+    assert.deepStrictEqual([g[part].ready, g[part].total, g[part].percent], [doc.readiness.all[part].ready, doc.readiness.all[part].total, doc.readiness.all[part].percent], part);
+  }
+  for (const part of ['terrain', 'rooms']) {
+    const notReady = g[part].not_ready.reduce((n, r) => n + r.count, 0), own = lands.reduce((n, l) => n + l[part].not_ready.reduce((m, r) => m + r.count, 0), 0);
+    assert.strictEqual(notReady, own, 'GOTY ' + part + ' not ready = the lands\' together');
+  }
+  const gl = [...gp.matchAll(/data-cplist="([^"]+)"/g)].map(m => m[1]);
+  for (const id of gl) assert(gp.includes('<details class="cplist" id="' + id + '">'), 'every GOTY link has its list: ' + id);
+  assert(gp.includes('2. Scripts, per game'), 'the scripts per game, never added up');
+  // older data with no completion section: the GOTY count still draws
+  const og = CP.panelHtml(null, doc.readiness, 'goty');
+  assert(og.includes('Rooms (interiors) ready') && og.includes('not measured yet'));
+  // one game only: no GOTY tab
+  const one = Object.assign({}, doc.readiness, {lands: doc.readiness.lands.filter(l => l.id === 'vvardenfell')});
+  assert.deepStrictEqual(CP.masters(null, one).map(x => x.id), ['vvardenfell']);
+}
 const html = CP.panelHtml(doc.completion, doc.readiness, 'mournhold');
 const links = [...html.matchAll(/data-cplist="([^"]+)"/g)].map(m => m[1]);
 assert(links.length > 0, 'counts are links');

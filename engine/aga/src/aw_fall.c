@@ -49,6 +49,7 @@ aw_actor_t *AW_MwscriptActorOf(edict_t *e,int *row);
  * CHIM world stage keys aw_combat.h) */
 int AW_CombatBodyStill(edict_t *e);
 int AW_MoveBodyFalls(int ground_now,float at_now,float at_rest,float drop_min);
+int AW_GlutLand(edict_t *e,int water);   /* aw_glut.c (LANDING-SOUND-SILENT-70); declared here, as above */
 
 #define FALLS 8
 #define SKILL_ACROBATICS 20
@@ -113,6 +114,9 @@ static void landed(edict_t *e,fall_t *f,int water){
     f->state=LANDED;st.landed++;st.height=f->height;f->t_land=last_land=sv.time;
     e->v.flags=(float)((int)e->v.flags|FL_ONGROUND);
     SV_LinkEdict(e,false);
+    /* LANDING-SOUND-SILENT-70: an NPC's landing sound, DefaultLandWater in water, else DefaultLand (OpenMW 0.53
+     * character.cpp 2279-2290: NPCs only; a creature's landing is its sound generator's) */
+    if(e->v.classname && !strcmp(pr_strings+e->v.classname,"aw_npc"))AW_GlutLand(e,water);
     if(water){st.water++;return;}                     /* OpenMW: no fall damage landing in water */
     if(!(f->height>0) || AW_CombatSlotState(e,NULL)==2)return;
     if(!(a=AW_MwscriptActorOf(e,NULL))){st.no_record++;return;}

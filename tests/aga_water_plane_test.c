@@ -91,18 +91,21 @@ int main(void)
     /* aw_water_movable 0: the water stays as it is */
     water_cvar->value=0;
     assert(!AW_WaterPlaneMovable() && !AW_WaterPlaneSet(10) && AW_WaterPlaneZ()==199);
+    /* ... and the near-water sound still hears where it is (NEAR-WATER-SOUND-SILENT-70) */
+    {float z=0;assert(AW_WaterPlaneHere(&z) && z==199 && AW_WaterPlaneHere(NULL));}
     water_cvar->value=1;
     /* another map (a map change): the plane found for the old one is not touched */
-    {model_t other;memset(&other,0,sizeof(other));sv.worldmodel=&other;
+    {model_t other;float z=-1;memset(&other,0,sizeof(other));sv.worldmodel=&other;
      assert(!AW_WaterPlaneMovable() && !AW_WaterPlaneSet(10) && planes[0].dist==199);
+     assert(!AW_WaterPlaneHere(&z) && z==-1);
      sv.worldmodel=&model;}
     /* a map loaded again into the same model slot (a server spawn before the new attach): its memory is new */
     {mvertex_t again[4];mvertex_t *was=model.vertexes;memcpy(again,vertexes,sizeof(again));model.vertexes=again;
-     assert(!AW_WaterPlaneMovable() && !AW_WaterPlaneSet(10) && again[0].position[2]==199);
+     assert(!AW_WaterPlaneMovable() && !AW_WaterPlaneSet(10) && again[0].position[2]==199 && !AW_WaterPlaneHere(NULL));
      model.vertexes=was;assert(AW_WaterPlaneMovable());}
-    /* lava carved beside the water (the 4 rooms with both): kept as built */
+    /* lava carved beside the water (the 4 rooms with both): kept as built, and no near-water plane */
     room(0);leafs[2].contents=CONTENTS_LAVA;
-    assert(!AW_WaterPlaneFind() && !AW_WaterPlaneSet(50) && planes[0].dist==0);
+    assert(!AW_WaterPlaneFind() && !AW_WaterPlaneSet(50) && planes[0].dist==0 && !AW_WaterPlaneHere(NULL));
     /* no water face on the root (a room map whose water node is something else) */
     room(0);strcpy(texture.name,"*lava");
     assert(!AW_WaterPlaneFind());

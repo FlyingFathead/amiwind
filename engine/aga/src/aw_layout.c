@@ -25,8 +25,12 @@ const aw_layout_metrics_t aw_layout_metrics={
 #define M aw_layout_metrics
 
 static void set(int r[4],int x,int y,int w,int h){r[0]=x;r[1]=y;r[2]=w<0?0:w;r[3]=h<0?0:h;}
-static int sized(int label){int w=label+2*M.button_pad;return w<M.button_min?M.button_min:w;}
+int AW_LayoutButtonWidth(int label){int w=label+2*M.button_pad;return w<M.button_min?M.button_min:w;}
 void AW_LayoutBox(aw_layout_t *l,int x,int y,int w,int h,int title_h,int count,const int *label_w,int button_h) {
+    AW_LayoutBoxFit(l,x,y,w,h,title_h,count,label_w,NULL,button_h);
+}
+void AW_LayoutBoxFit(aw_layout_t *l,int x,int y,int w,int h,int title_h,int count,const int *label_w,
+                     const int *small_w,int button_h) {
     int in=M.edge+M.pad,i,total=0,row_y,top,bottom,width[AW_LAYOUT_BUTTONS],bx;
     memset(l,0,sizeof(*l));
     if(count<0)count=0;
@@ -39,8 +43,15 @@ void AW_LayoutBox(aw_layout_t *l,int x,int y,int w,int h,int title_h,int count,c
     l->buttons=count;
     if(count){
         row_y=y+h-M.edge-M.bottom_margin-button_h;
-        for(i=0;i<count;i++){width[i]=sized(label_w?label_w[i]:0);total+=width[i];}
+        for(i=0;i<count;i++){width[i]=AW_LayoutButtonWidth(label_w?label_w[i]:0);total+=width[i];}
         total+=(count-1)*M.button_gap;
+        /* UI-TEXT-FIT-ALL-BOXES-73: a row wider than the box, with the labels' console-font widths given: the row from
+         * those (the caller draws the labels in the console font) */
+        if(total>l->inner[2] && small_w){
+            l->small=1;
+            for(i=0,total=0;i<count;i++){width[i]=AW_LayoutButtonWidth(small_w[i]);total+=width[i];}
+            total+=(count-1)*M.button_gap;
+        }
         /* a row wider than the box: every button gets an equal share */
         if(total>l->inner[2]){
             int share=(l->inner[2]-(count-1)*M.button_gap)/count;
@@ -107,9 +118,11 @@ int AW_LayoutTitle(aw_layout_title_t *t,int bar_w,int game_w,int chars) {
 
 /* the recorder: aw_ui.c calls it for every box, button and line of text while a check records a screen */
 aw_layout_record_t *AW_LayoutRecording;
+int (*AW_LayoutTap)(int kind,int x,int y,int w,int h,const char *label);
 void AW_LayoutRecord(int kind,int x,int y,int w,int h,const char *label) {
     aw_layout_rect_t *r;
     if(!AW_LayoutRecording || w<=0 || h<=0)return;
+    if(AW_LayoutTap && AW_LayoutTap(kind,x,y,w,h,label))return;   /* DBG-SCREEN-REPORT-73: the screen report took it */
     if(AW_LayoutRecording->count>=AW_LAYOUT_RECORDS){AW_LayoutRecording->dropped++;return;}
     r=&AW_LayoutRecording->rect[AW_LayoutRecording->count++];
     r->kind=kind;r->x=x;r->y=y;r->w=w;r->h=h;

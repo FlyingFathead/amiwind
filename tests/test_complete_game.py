@@ -215,7 +215,17 @@ class FeatureTree(unittest.TestCase):
         bugs['TREE-TEST-ENTRY-72']['state'] = 'fixed'                  # a fixed entry does not hold the row back
         doc = copy.deepcopy(self.doc)
         doc['children'].append(dict(part))
-        self.assertEqual([p for p in C.problems(doc, bugs) if plays['key'] in p], [])
+        # a part of a feature that plays has its record begun at its parent's stage (ROADMAP-AUTO-SYNC-73: a feature
+        # plays only while every part of it is seen in play)
+        moves = C.load_moves()
+        if moves['moves']:
+            self.assertTrue(any(plays['key'] in p and 'is not seen in play' in p
+                                for p in C.problems(doc, bugs, moves=moves)))
+            recs, bad = C.plan_move(doc, moves, bugs, part['key'], 'plays', {'by': 'developer', 'commit': 'abc1234'},
+                                    'One step of it.', start='plays')
+            self.assertEqual(bad, [])
+            moves['moves'] += recs
+        self.assertEqual([p for p in C.problems(doc, bugs, moves=moves) if plays['key'] in p], [])
 
     def test_a_counted_row_reads_partial_while_an_open_fault_names_it(self):
         """A row the progress tracker counts (a land's open land or rooms) is computed: an open register entry that names
@@ -233,11 +243,16 @@ class FeatureTree(unittest.TestCase):
         self.assertEqual(got[row]['bugs'], ['ROW-TEST-ENTRY-72'])
         self.assertEqual(got[row]['missing'], '1 open fault found in play (ROW-TEST-ENTRY-72).')
         self.assertEqual({k: v for k, v in got.items() if k != row}, {k: v for k, v in base.items() if k != row})
-        # the data measured with it passes the check: no "plays while open", the ids of missing are in its bugs
+        # the data measured with it passes the check: no "plays while open", the ids of missing are in its bugs, and
+        # the measure records the row's move back with the entry that holds it (ROADMAP-AUTO-SYNC-73)
         doc = copy.deepcopy(self.doc)
         rec = next(f for f in doc['features'] if f['key'] == row)
         rec.update({k: got[row][k] for k in ('state', 'missing', 'bugs')})
-        self.assertEqual([p for p in C.problems(doc, bugs) if row in p], [])
+        moves = C.load_moves()
+        if moves['moves']:
+            self.assertTrue(any(row in p and 'records the move back' in p for p in C.problems(doc, bugs, moves=moves)))
+            self.assertEqual(C.auto_moves(doc, moves, bugs), (1, []))
+        self.assertEqual([p for p in C.problems(doc, bugs, moves=moves) if row in p], [])
         # the stored row still saying plays is refused, twice over
         found = C.problems(copy.deepcopy(self.doc), bugs)
         self.assertTrue(any(row in p and 'not what its tracker gives' in p for p in found), found[:5])
@@ -252,6 +267,54 @@ class FeatureTree(unittest.TestCase):
         bugs['ROW-TEST-ENTRY-72'].update(state='open', feature=row + '-step')
         self.assertEqual(C.tracker_records(bugs, doc)[row]['state'], 'partial')
         self.assertEqual(C.tracker_records(bugs, None)[row], base[row])     # without the tree only the row's own key
+
+    def test_a_move_back_needs_no_measure_first(self):
+        """ROADMAP-MOVE-MEASURE-LOOP-73: a fault filed on a game parity row that plays, and another filed on a second
+        row, left each command waiting for the other: measure refused while the first row played with an open fault, and
+        the move of that row back refused while the second row's entries were not measured. A move draws the rows again
+        from the trackers first, as the measure does, and then passes the check."""
+        moves0 = C.load_moves()
+        gf0 = json.loads(C.GAME_FEATURES.read_text(encoding='utf-8'))
+        rows = [f for f in self.doc['features'] if f['source']['tracker'] == 'game-features']
+        plays = next((f for f in rows if f['state'] == 'plays' and not C.linked_open(self.doc, self.bugs, f['key'])),
+                     None)
+        other = next((f for f in rows if plays and f['key'] != plays['key'] and f['state'] != 'plays'
+                      and plays['key'] not in C.parts_below(self.doc, f['key'])), None)
+        if not (plays and other and moves0['moves']):
+            self.skipTest('no game parity row plays today, or no move is recorded yet')
+        bugs = copy.deepcopy(self.bugs)
+        bugs['MOVE-TEST-HOLD-73'] = {'id': 'MOVE-TEST-HOLD-73', 'state': 'open', 'feature': plays['key']}
+        bugs['MOVE-TEST-OTHER-73'] = {'id': 'MOVE-TEST-OTHER-73', 'state': 'open', 'feature': other['key']}
+        ev = {'by': 'developer', 'commit': 'abc1234', 'entry': 'MOVE-TEST-HOLD-73'}
+        ours = (plays['key'], other['key'], 'MOVE-TEST')
+
+        def mine(found):
+            return [p for p in found if any(k in p for k in ours)]
+
+        def move(doc, moves, gf):
+            recs, bad = C.plan_move(doc, moves, bugs, plays['key'], 'seen', ev, 'An open fault holds it back.')
+            self.assertEqual(bad, [])
+            moves['moves'] += recs
+            self.assertEqual(C.apply_move(doc, moves, gf, plays['key'], 'seen', 'One thing does not work yet.'), [])
+            C.rebind_texts(moves, plays['key'], 'seen', hold=True)
+
+        with mock.patch.object(C, 'register', return_value=bugs):
+            # the measure refuses: the row plays with an open fault linked
+            doc = copy.deepcopy(self.doc)
+            doc['features'] = C.in_order(doc, C.redrawn(doc, bugs))
+            self.assertTrue(any(plays['key'] in p and 'rolled up from its links is open' in p
+                                for p in C.problems(doc, bugs, moves=copy.deepcopy(moves0))))
+            # the move as it was (no measure first): refused by the other row's entry, not yet measured
+            doc, moves, gf = copy.deepcopy(self.doc), copy.deepcopy(moves0), copy.deepcopy(gf0)
+            move(doc, moves, gf)
+            self.assertTrue(any(other['key'] in p and 'not what its tracker gives' in p
+                                for p in C.problems(doc, bugs, moves=moves, gf=gf)))
+            # the move now: the rows drawn again first, then nothing of either row or entry is refused
+            doc, moves, gf = copy.deepcopy(self.doc), copy.deepcopy(moves0), copy.deepcopy(gf0)
+            self.assertEqual(C.remeasured(doc, moves, bugs), [])
+            move(doc, moves, gf)
+            self.assertEqual(mine(C.problems(doc, bugs, moves=moves, gf=gf)), [])
+            self.assertEqual(next(g for g in gf['features'] if g['id'] == plays['source']['ref'])['state'], 'partial')
 
     def test_a_counted_rows_fault_line_names_six_and_counts_the_rest(self):
         ids = ['ROW-TEST-%d-72' % n for n in range(1, 9)]

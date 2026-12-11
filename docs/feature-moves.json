@@ -1,0 +1,1607 @@
+{
+ "schema": "feature-moves 1",
+ "stages": [
+  "missing",
+  "built",
+  "tested",
+  "seen",
+  "plays"
+ ],
+ "moves": [
+  {
+   "row": "vvardenfell-land",
+   "from": "plays",
+   "to": "plays",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "vvardenfell-rooms",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "mournhold-land",
+   "from": "plays",
+   "to": "plays",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "mournhold-rooms",
+   "from": "plays",
+   "to": "plays",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "solstheim-land",
+   "from": "plays",
+   "to": "plays",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "solstheim-rooms",
+   "from": "plays",
+   "to": "plays",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "exterior-world",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "interiors",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "expansions",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "doors-travel",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "travel",
+   "from": "plays",
+   "to": "plays",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "weather",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "day-night",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "water-lava",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "world-objects",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "sound-markers",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "npc-placement",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "npc-ai",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "creatures",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "followers",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "animation",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "spawning",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "chargen",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "player-body",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "movement",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "stats-skills",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "levelling",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "rest-wait",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "saves",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "melee-ranged",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "death-corpses",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "crime",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "stealth",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "spell-effects",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "casting",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "spellmaking",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "alchemy",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "enchanting",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "inventory",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "carry-weight",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "containers",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "barter",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "training",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "dialogue",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "voices",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "journal-quests",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "factions",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "music",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "sound-effects",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "hud",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "menus-options",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "map",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "world-effects",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "repair",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "mwscript-compiler",
+   "from": "plays",
+   "to": "plays",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "mwscript-functions",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "mwscript-scripts",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "scripts-morrowind",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "scripts-tribunal",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "scripts-bloodmoon",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "script-effects",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "dialogue-scripts",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "shrines-temple",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "shrines-pilgrimage",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "shrines-daedric",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "levers",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "water-levers",
+   "from": "plays",
+   "to": "plays",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "bar-flaps",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "puzzles",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "propylons",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "summon-on-use",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "blessing-stones",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "beds",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "signposts",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "named-objects",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "usable-objects",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "door-traps",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "clockwork-traps",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "lava-pools",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "mines-rugs",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "summon-on-pickup",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "approach-events",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "load-doors",
+   "from": "plays",
+   "to": "plays",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "hinged-doors",
+   "from": "plays",
+   "to": "plays",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "scripted-doors",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "locked-doors",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "organic-containers",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "locked-containers",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "owned-things",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "scripted-containers",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "loose-items",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "carried-lights",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "books",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "skill-books",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "scrolls",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "keys-tools",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "scripted-items",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "endgame-tools",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "scripted-actors",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-main",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-hlaalu",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-redoran",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-telvanni",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-fighters",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-mages",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-thieves",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-morag-tong",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-legion",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-imperial-cult",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-temple",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-daedric",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-vampires",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-side-vvardenfell",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-tribunal-main",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-tribunal-side",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-bloodmoon-main",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "quest-bloodmoon-colony",
+   "from": "built",
+   "to": "built",
+   "kind": "start",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:27 UTC",
+   "by": "developer",
+   "evidence": {},
+   "why": "The stage the feature stood at when its record began."
+  },
+  {
+   "row": "carried-lights",
+   "version": "v0.0.73-dev3",
+   "commit": "dbb7005b5",
+   "at": "2026-12-10 21:45 UTC",
+   "by": "developer",
+   "why": "A carried light burns out after its time, goes out at once when its record says it is burnt out, and goes out in water, as in the original; checked by tests.",
+   "gate": 17360,
+   "from": "built",
+   "to": "tested",
+   "kind": "forward",
+   "evidence": {
+    "test": "tests/test_torch_fuel.py"
+   }
+  },
+  {
+   "row": "travel",
+   "version": "v0.0.73-dev5",
+   "commit": "b368a9eb2",
+   "at": "2026-12-11 16:36 UTC",
+   "by": "developer",
+   "why": "Travel works, but the silt strider's destination list takes only the keyboard and the status bars stay drawn below it.",
+   "from": "plays",
+   "to": "seen",
+   "kind": "regression",
+   "evidence": {
+    "entry": "TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73"
+   }
+  }
+ ],
+ "works": [
+  {
+   "key": "vvardenfell",
+   "title": "Vvardenfell",
+   "text": "{vvardenfell-land.ready} of its {vvardenfell-land.total} outdoor cells of land and seabed and {vvardenfell-rooms.ready} of its {vvardenfell-rooms.total} rooms, caves and ruins are in the game on CHIM, streamed as you walk, with the people and creatures the game places in them ([CHIM progress tracker](docs/chim/PROGRESS_TRACKER.md), [the map's colours](docs/chim/CHIM_PROGRESS_MAP.md)); every load door of the base game leads in and back out, except the few that are one-way in the original.",
+   "rows": {
+    "vvardenfell-land": "plays",
+    "vvardenfell-rooms": "built",
+    "exterior-world": "built",
+    "interiors": "built",
+    "doors-travel": "built"
+   },
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:34 UTC"
+  },
+  {
+   "key": "tribunal",
+   "title": "Tribunal, Mournhold",
+   "text": "Its city districts ({mournhold-land.ready} of {mournhold-land.total} cells) and {mournhold-rooms.ready} of its {mournhold-rooms.total} rooms are in the game, reached from Ebonheart as in the original and walked from the palace to the Plaza, together with Tribunal's additions to Vvardenfell.",
+   "rows": {
+    "mournhold-land": "plays",
+    "mournhold-rooms": "plays",
+    "expansions": "built"
+   },
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:34 UTC"
+  },
+  {
+   "key": "bloodmoon",
+   "title": "Bloodmoon, Solstheim",
+   "text": "{solstheim-land.ready} of its {solstheim-land.total} outdoor cells of land and sea and {solstheim-rooms.ready} of its {solstheim-rooms.total} rooms are built; one open sea joins it to Vvardenfell, so you can take the boat from Khuul or swim across, its quest and underwater entrances can be used, and its werewolves, its weathers and its ice are in.",
+   "rows": {
+    "solstheim-land": "plays",
+    "solstheim-rooms": "plays",
+    "expansions": "built"
+   },
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:35 UTC"
+  },
+  {
+   "key": "play",
+   "title": "Play",
+   "text": "Character creation through the opening; the inventory, the journal and the map; saving and loading, with what you change staying changed; combat and casting by the original's rules, with bows, crossbows and thrown weapons shot by you and by the people and a difficulty setting; keys, lockpicks, probes, traps and repair tools; skill books; talking, persuasion, the services and a companion's share; crime with witnesses, guards, fines and jail; alchemy; containers and bodies to search and to rest where they fall; people who react to a werewolf; plants picked; torches and lanterns that burn out after their time and go out in water, also in the hands of the people who carry them; weather with its storms and sounds, music and travel by silt strider, boat, gondola and guild guide; levelling and resting as in the original ([game features](docs/GAME_FEATURES.md)).",
+   "rows": {
+    "chargen": "built",
+    "inventory": "built",
+    "map": "built",
+    "saves": "built",
+    "melee-ranged": "built",
+    "casting": "built",
+    "keys-tools": "built",
+    "skill-books": "built",
+    "dialogue": "built",
+    "followers": "built",
+    "crime": "built",
+    "alchemy": "built",
+    "containers": "built",
+    "death-corpses": "built",
+    "carried-lights": "tested",
+    "weather": "built",
+    "music": "built",
+    "travel": "seen",
+    "levelling": "built",
+    "rest-wait": "built"
+   },
+   "version": "v0.0.73-dev5",
+   "at": "2026-12-11 16:36 UTC"
+  },
+  {
+   "key": "dialogue",
+   "title": "Dialogue, the journal and the quests",
+   "text": "The clickable topic words in conversation, lit under the pointer in the original's colours; the journal with dated entries and the quest book, its indexes kept by the dialogue and the scripts so that quests progress, the entry of the ending each quest reaches, quests moving under the finished ones (success and failure alike), a restart entry that reopens a quest, and dates read as in the original; the topic pages of the journal carry working links.",
+   "rows": {
+    "dialogue": "built",
+    "journal-quests": "built"
+   },
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:36 UTC"
+  },
+  {
+   "key": "scripts",
+   "title": "The game's scripts",
+   "text": "Of Morrowind's {scripts-morrowind.doing} scripts that do something, {scripts-morrowind.runs} run whole and {scripts-morrowind.carried} more are carried out by AmiWind's own code, which does every step of the script; Tribunal's {scripts-tribunal.runs} of {scripts-tribunal.doing} and Bloodmoon's {scripts-bloodmoon.runs} of {scripts-bloodmoon.doing} run whole. Of the {script-effects.functions} functions they call, {script-effects.full} have the original's whole effect so far and {script-effects.part} a part of it ([the MWScript tracker](docs/MWSCRIPT_FEATURES.md)).",
+   "rows": {
+    "scripts-morrowind": "built",
+    "scripts-tribunal": "built",
+    "scripts-bloodmoon": "built",
+    "script-effects": "built"
+   },
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:36 UTC"
+  }
+ ],
+ "next": [
+  {
+   "row": "melee-ranged",
+   "text": "The last of every character's and creature's weapon use: a fighter changing its weapon in a fight, what a person holds following what it carries, a shown hit outside a fight, and a creature's hit travel.",
+   "stage": "built",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:36 UTC"
+  },
+  {
+   "row": "carried-lights",
+   "text": "Their frame cost on the Amiga, measured.",
+   "stage": "tested",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:45 UTC"
+  },
+  {
+   "row": "player-body",
+   "text": "The rest of the werewolf form: its refusal sounds, the quick keys, its view and screen, and its icon.",
+   "stage": "built",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:37 UTC"
+  },
+  {
+   "row": "builder",
+   "text": "Each reduced character and creature model keeps the original's outer measurements, its surfaces closed and its parts joined, and a build stops on a model that does not.",
+   "stage": null,
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:38 UTC"
+  },
+  {
+   "row": "weather",
+   "text": "The storm sprites' cost measured on the Raspberry Pi 4B, and the falling rain, snow and ash, which are off until measured.",
+   "stage": "built",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:38 UTC"
+  },
+  {
+   "row": "quest-tribunal-main",
+   "text": "Played through from its start to its finish.",
+   "stage": "built",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:39 UTC"
+  },
+  {
+   "row": "quest-bloodmoon-main",
+   "text": "Played through from its start to its finish.",
+   "stage": "built",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:39 UTC"
+  },
+  {
+   "row": "dialogue",
+   "text": "Conversation with the creatures that have lines.",
+   "stage": "built",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:39 UTC"
+  },
+  {
+   "row": "journal-quests",
+   "text": "Link spans in the journal's dated quest entries.",
+   "stage": "built",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:40 UTC"
+  },
+  {
+   "row": "map",
+   "text": "Each of Solstheim's sites with a marker of its own on the world map.",
+   "stage": "built",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:40 UTC"
+  },
+  {
+   "row": "stealth",
+   "text": "Pickpocketing.",
+   "stage": "built",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:40 UTC"
+  },
+  {
+   "row": "enchanting",
+   "text": "The Soultrap effect filling a gem when its target dies, recharging an item from a filled soul gem, and enchanting ranged and thrown weapons.",
+   "stage": "built",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:40 UTC"
+  },
+  {
+   "row": "npc-ai",
+   "text": "Schedules by the time of day.",
+   "stage": "built",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:40 UTC"
+  },
+  {
+   "row": "exterior-world",
+   "text": "Smoother shores.",
+   "stage": "built",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:41 UTC"
+  }
+ ],
+ "enhanced": [
+  {
+   "row": "melee-ranged",
+   "what": "An optional held block (Options > Controls): hold the right mouse button to raise the shield; whether the block holds is still decided by the original's formula.",
+   "compared": "Blocking is automatic whenever a shield is equipped; there is no block button.",
+   "evidence": {
+    "commit": "a81ad911d",
+    "test": "tests/test_combat.py"
+   },
+   "since": "v0.0.36",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:41 UTC",
+   "by": "developer",
+   "page": "docs/COMBAT.md"
+  },
+  {
+   "row": "melee-ranged",
+   "what": "A missed blow is shown: the defender raises its shield or steps aside, without a second roll (the AmiWind combat style; the original style is a switch in Options > Controls).",
+   "compared": "A failed roll is a swing through the air with the miss sound; there is no dodge.",
+   "evidence": {
+    "commit": "9cad7e3ad",
+    "test": "tests/test_combat.py"
+   },
+   "since": "v0.0.35",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:41 UTC",
+   "by": "developer",
+   "page": "docs/COMBAT.md"
+  },
+  {
+   "row": "melee-ranged",
+   "what": "An option to fight without dice rolls: every swing in reach hits, while damage, armour, fatigue and condition keep the original's rules.",
+   "compared": "Whether a swing hits is always a roll.",
+   "evidence": {
+    "commit": "9cad7e3ad",
+    "test": "tests/test_combat.py"
+   },
+   "since": "v0.0.35",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:41 UTC",
+   "by": "developer",
+   "page": "docs/COMBAT.md"
+  },
+  {
+   "row": "death-corpses",
+   "what": "After a lost fight the death question offers a third choice, Retry fight, which puts everyone back where the fight began, with the health and fatigue they had then.",
+   "compared": "The death question offers only to load the most recent save.",
+   "evidence": {
+    "commit": "a81ad911d",
+    "test": "tests/aga_msgbox_test.c"
+   },
+   "since": "v0.0.36",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:41 UTC",
+   "by": "developer",
+   "page": "docs/THIRD_PERSON.md"
+  },
+  {
+   "row": "map",
+   "what": "Named markers of your own on the map (256 by default), a Markers menu to find, rename and follow them, and a hot marker the compass points to.",
+   "compared": "The map has no markers of the player's own.",
+   "evidence": {
+    "commit": "b1934a1a6",
+    "test": "tests/aga_mapmarks_test.c"
+   },
+   "since": "v0.0.66",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:41 UTC",
+   "by": "developer",
+   "page": "docs/WORLD_MAP_AND_JOURNAL.md"
+  },
+  {
+   "row": "followers",
+   "what": "A companion can copy the player's speed (the mimic speed mode, on by default), so it runs when the player runs.",
+   "compared": "A follower runs only when it falls behind.",
+   "evidence": {
+    "commit": "9cad7e3ad",
+    "test": "tests/test_companion_native.py"
+   },
+   "since": "v0.0.35",
+   "version": "v0.0.73-dev3",
+   "at": "2026-12-10 21:41 UTC",
+   "by": "developer",
+   "page": "docs/ANIMKIT.md"
+  }
+ ]
+}

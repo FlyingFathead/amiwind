@@ -113,6 +113,18 @@ ROUTE_ALIASES[('aw_mwscript_status', 'quests')] = 'quest'
 OWN_ROUTES.add(('aw_combat_cmd', 'combat hit'))
 # the god command's vanish word (DBG-VANISH-72): aw_godmode vanish, a command of its own beside dbg god
 OWN_ROUTES.add(('aw_godmode', 'vanish'))
+# the console stream (DEBUG-TEXT-STREAM-SWITCH-73): dbg consolestream leads its row, its other names beside it
+# (dbg quietconsole is dbg consolestream silent)
+OWN_ROUTES.add(('aw_consolestream_set', 'consolestream'))
+ROUTE_ALIASES.update({('aw_consolestream_set', w): 'consolestream'
+                      for w in ('verbose', 'consoleout', 'consolelog', 'quietconsole')})
+# the help command's words (DBG-HELP-WINDOW-73): aw_console_help here / type / win, commands of their own beside dbg
+# help; dbg help window on the win row
+OWN_ROUTES |= {('aw_console_help', 'help here'), ('aw_console_help', 'help type'), ('aw_console_help', 'help win')}
+ROUTE_ALIASES[('aw_console_help', 'help window')] = 'help win'
+# the inventory command's repair and condition words (GEAR-DURABILITY-REPAIR-PLAY-73): commands of their own (before,
+# dbg repair showed as an alias of dbg torch)
+OWN_ROUTES |= {('aw_inventory', 'repair'), ('aw_inventory', 'condition')}
 
 
 def render(text, stamp=None):
@@ -139,11 +151,35 @@ def render(text, stamp=None):
            'AmiQuake line ends with `SERVER (<game code CRC>)`):', '',
            '```text', 'AmiWind v<version> / CHIM v<CHIM version>', 'AmiQuake: VERSION 1.09',
            'Type: "dbg help" for help.', '```', '',
-           'Long listings (`dbg`, `dbg help`, `dbg help <word>`) are shown one console screen at a time, with the',
+           '`dbg` and `dbg help` open the help window: every command below in its group, the command in one',
+           'colour and what it does in another; the arrow keys, the mouse wheel and Page Up / Page Down (Shift and',
+           'an arrow key) scroll it, Home and End jump to its ends, in either console editing mode;',
+           'Esc closes it and the console is there again. `dbg help <word>` shows the commands that start with',
+           'the word, or the whole list at the group it names (`dbg help audio`). `dbg help type 1` lists the',
+           'commands in the console instead (`dbg help type 2`, the default, brings the window back; the choice',
+           'is saved); `dbg help here` lists them in the console once and `dbg help win` opens the window once.',
+           'Scripts and the remote console get the list in the console, unless they ask for the window.', '',
+           'Long listings in the console are shown one console screen at a time, with the',
            'line `---------- [ more: ENTER | stop: q ] ----------` between the pages: Enter shows the next page, q',
-           'stops the listing; any other key ends it and works as usual.', '',
+           'stops the listing; Shift, Ctrl or Alt alone leave it waiting, and any other key ends it and works as',
+           'usual. A group\'s title never ends a page.', '',
            'The original game\'s console commands (tgm, coc, SetStrength and the rest) also work, typed as in the',
-           'original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).', '']
+           'original: [the table of them](CONSOLE_COMMANDS_MORROWIND.md).', '',
+           'The console stream has three levels (`dbg consolestream on|off|silent|status`, also `dbg verbose`,',
+           '`dbg consoleout` and `dbg consolelog`; saved as `aw_consolestream` 2, 1 or 0; on by default; also',
+           'Options > Prefs > Console stream):', '',
+           '- on: every console line, as before.',
+           '- off: the running feed of lines nobody asked for is not printed, logged or drawn over the view. The replies',
+           '  to what you type, replies a script asks for, the game\'s own messages and errors to act on still show.',
+           '- silent (also `dbg quietconsole`): the replies are not shown either; only errors to act on (and the switch\'s',
+           '  own replies) reach the screen. A reply a script or the remote console asked for still goes to its result',
+           '  file and to the remote log while that is on.', '',
+           'For a bug report, turn it on (`dbg consolestream on`) before reproducing: off or silent, the other lines are',
+           'not in DEBUG.TXT or the remote log either. `dbg all on` restores it, and `dbg all off` turns every debug',
+           'display off at once, the console stream to off (`dbg status` lists what is on). Results printed later with',
+           'the console closed (`dbg bench`) are in their files, not on screen. In a build without the switch,',
+           '`con_notifytime 0` in id1/autoexec.cfg keeps the lines off the view (they still go to the console and the',
+           'logs).', '']
     for group, cmds in groups.items():
         out += ['## ' + group.title(), '', '| Command | Also | Arguments and notes |', '| --- | --- | --- |']
         for cmd in cmds.values():

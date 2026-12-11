@@ -25,6 +25,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_harvest_runtime.h"
 #include "aw_save.h"
 #include "aw_remote.h"
+#include "aw_exec.h"
 #include "r_local.h"
 #include "aw_npc_lod.h"
 #include "aw_rcount.h"
@@ -163,6 +164,7 @@ void Host_Error (char *error, ...)
 
     inerror = false;
 
+    AW_ExecHostError (string);	// a batch's command step that ran into it fails, named (CONSOLE-HOST-CHANNEL-FAST-73)
     /* a scene load in flight goes back where it started (HEART-CHAMBER-LOAD-HANG-62); an error in play loads the
      * place again, the box says why (NET-VIVEC-ENTITY-PACKET-OVERFLOW-66) */
     AW_SceneHostError (string);
@@ -710,6 +712,7 @@ void _Host_Frame (float time)
 // process console commands
     /* the parts of a frame, for the "Loading audio" line (AUDIO-LOAD-29); a load step's own mark wins inside */
     aw_load_phase = "frame: commands";
+    AW_ExecFrame ();		// a batch's next step goes in front of the commands, or the one running is judged
     AW_SPIKE_STAGE (AW_SP_CBUF, Cbuf_Execute ());
     if (aw_load_phase[0] == 'f') aw_load_phase = "frame: after the commands";
 
@@ -777,6 +780,7 @@ void _Host_Frame (float time)
     aw_load_phase = "frame: screen";
     AW_SPIKE_STAGE (AW_SP_SCREEN, SCR_UpdateScreen ());
     aw_load_phase = "frame: after the screen";
+    {extern void (*aw_screen_after_frame)(void);if (aw_screen_after_frame) aw_screen_after_frame ();}   /* dbg screen (DBG-SCREEN-REPORT-73): NULL unless a report is wanted */
 
     AW_SPIKE_STAGE (AW_SP_AUDIOX, AW_StreamPresented());
 

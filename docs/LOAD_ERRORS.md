@@ -185,6 +185,7 @@ table complete: a new caller fails the test until it is listed here.
 | `scene_command` | `dbg tp NAME`, `dbg scene NAME` (towns, rooms, the ship, named places) |
 | `roulette_command` | `dbg door roulette` |
 | `AW_SceneShot` | `dbg cam recall` |
+| `recall_to` | the game's Recall into a room (a spell, a scroll, an enchanted item, a potion: counted as a script's load, nobody taken along), `dbg recall` of a debug mark in a room (counted as a debug teleport); outdoors both go by `map_teleport` |
 | `hors_command` | `dbg aw hors 0` |
 | `hors_census` | `dbg aw hors` (the census office's exit door into Seyda Neen) |
 | `nerevarine_start` | `dbg aw nerevarine` (the Facility Cavern's exit door into the Lower Facility, at the door of Dagoth Ur's first chamber) |
@@ -195,8 +196,10 @@ a demo (`cl_demo.c`) and the game code's changelevel (`pr_cmds.c`). There is no 
 in play the place the player was in loads again, then the chain above; with no game in play yet, the load menu opens
 with the error.
 
-Mark, Recall, Divine Intervention and Almsivi Intervention are not in the engine yet; when they come they move the
-player through `map_teleport` or `AW_SceneLoadRoom` like the scripts do.
+Recall moves the player through `recall_to`: outdoors by `map_teleport` to the original coordinates the Mark kept, into
+a room by `load_scene` (docs/MAGIC_EFFECTS.md "Mark and Recall"). Divine Intervention and Almsivi Intervention are not
+in the engine yet; when they come they move the player through `map_teleport` or `AW_SceneLoadRoom` like the scripts
+do.
 
 ## Testing it
 

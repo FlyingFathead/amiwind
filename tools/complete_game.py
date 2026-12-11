@@ -21,6 +21,29 @@ Usage:
   complete_game.py areas     print every key a TODO item's 'area' may name (features, their parts, then the outside
                              parts)
   complete_game.py tree      print the feature tree: the five areas, their features with their parts, the outside parts
+  complete_game.py move ROW --to STAGE --why TEXT --commit SHA [--gate N] [--test tests/...] [--gallery ID]
+        [--entry ID] [--from STAGE] [--missing TEXT] [--next TEXT | --texts-hold] [--by ROLE]
+        move a feature or a part to its next stage (missing, built, tested, seen, plays), one stage at a time with the
+        evidence of each (built: the commit and its gate; tested: a test of the tree; seen: a gallery entry of the still
+        or clip; plays: every part seen in play and no open register entry linked), or back (a regression: --entry, an
+        open register entry linked to the row); writes the row's state here and in docs/game-features.json, and the
+        texts that speak for the row (--next, --texts-hold); a part's first move names the stage it stands at (--from)
+  complete_game.py enhance ROW --what TEXT --compared TEXT --since vX.Y.Z [--page docs/...md] (--commit SHA --gate N |
+        --test tests/... | --gallery ID)    record what AmiWind adds beyond the original on ROW, with its evidence
+  complete_game.py text next ROW --text TEXT | --holds | --drop    the next work of a row (bound to its stage)
+  complete_game.py text works KEY --title T --text X --rows A,B | --holds | --drop    a line of the main page's What
+        already works, bound to the stages of the rows it speaks for; {row.field} is filled with the row's measured number
+  complete_game.py moves --version vX.Y.Z[-devN]    print the release notes' lines of the rows that moved in it (New,
+        Now playable, Regressed, Moved); the check refuses the version's notes when they do not name them
+  complete_game.py sync      after the register changed: draw the tracker rows again and write every page
+  complete_game.py begin     write docs/feature-moves.json for the first time (one start record per feature)
+
+THE STAGES (ROADMAP-AUTO-SYNC-73, 10 December 2026): docs/feature-moves.json (schema docs/feature-moves.schema.json) is
+the one source of a row's stage. A row's state here and in docs/game-features.json is written from it by `move`, and
+the check refuses a state that does not fit its stage, a move without its evidence, a skipped stage, a move back without
+its register entry, a next or works text whose rows moved since it was written, and a stale README.md, docs/ROADMAP.md
+or docs/GAME_FEATURES.md. The game parity tracker's rows no longer list work item or register ids by hand: its page
+draws them from the links (a work item's area, a register entry's feature field).
 
 THE FEATURE TREE (TRACKER-FEATURE-LINKING-72, 5 December 2026): a feature may have parts that are followed on their own
 ("children": the main quest's ending, and within it the first meeting, the chamber fight, the Heart, the collapse and
@@ -61,6 +84,38 @@ GAME_FEATURES = ROOT / 'docs' / 'game-features.json'
 MWSCRIPT = ROOT / 'docs' / 'mwscript-features.json'
 EFFECTS = ROOT / 'config' / 'mwscript-effects.json'
 PROGRESS = ROOT / 'docs' / 'chim' / 'progress-state.json'
+MOVES = ROOT / 'docs' / 'feature-moves.json'
+MOVES_SCHEMA = ROOT / 'docs' / 'feature-moves.schema.json'
+README = ROOT / 'README.md'
+NOTES = ROOT / 'docs' / 'releases' / 'notes'
+README_BLOCKS = ('README-WORKS', 'README-NEXT', 'README-VERSION')
+
+# THE STAGES OF A ROW (ROADMAP-AUTO-SYNC-73, 10 December 2026): every feature and every part of a feature moves through
+# these, forward one stage at a time, each move with its evidence; a move back is a regression and names its register
+# entry. docs/feature-moves.json holds every move and is the one source of a row's stage; the state of a row in this
+# data (and of a game parity row in docs/game-features.json) is written from its stage by `move` and refused by the
+# check when the two disagree. A row with no move recorded reads its stage from its state (stage_of_state), so data of
+# an older version, made before the moves file, reads as it always did.
+MOVE_STAGES = ('missing', 'built', 'tested', 'seen', 'plays')
+STAGE_LABEL = {'missing': 'missing', 'built': 'built', 'tested': 'checked by tests', 'seen': 'seen in play',
+               'plays': 'plays as the original'}
+MOVE_KINDS = ('start', 'forward', 'regression')
+ROLES = ('maintainer', 'developer', 'worker', 'build-check', 'tester')
+COMPUTED = ('progress', 'mwscript')          # trackers whose rows' state is computed from counts, never written by a move
+# the evidence a forward move to each stage carries (the move to plays carries the parts it checked)
+STAGE_EVIDENCE = {'built': 'the commit and the passed gate that built it (--commit, --gate)',
+                  'tested': 'the test that checks it (--test tests/...)',
+                  'seen': 'the gallery entry of the still or clip that shows it in play (--gallery ID)',
+                  'plays': 'every part of the row seen in play and no open register entry linked to it'}
+# BEYOND THE ORIGINAL (ROADMAP-AUTO-SYNC-73, 10 December 2026): a row may carry, apart from its stage, what AmiWind
+# adds beyond the original (and beyond OpenMW where that holds), in docs/feature-moves.json "enhanced": each entry with
+# the original's behaviour, its evidence (a commit and its gate, a test, or a gallery entry), the version it is in since
+# and the version and time it was recorded. Written by `enhance`; refused without evidence.
+# THE TEXTS THAT SPEAK FOR THE ROWS (the same day): the next work of a row ("next", the main page's What comes next and
+# the roadmap's next versions) and the main page's What already works ("works") are data too, each bound to the stage of
+# the rows it speaks for when it was written; a move of such a row makes it stale (the check refuses it) until it is
+# rewritten or confirmed (`text`, or `move --next` / `--texts-hold` in the same call). A row that plays has no next work.
+PLACEHOLDER = re.compile(r'\{([a-z0-9-]+)\.([a-z_]+)\}')
 
 AREAS = ('worlds', 'systems', 'scripts', 'interactions', 'quests')
 STATES = ('plays', 'partial', 'missing', 'not-checked')
@@ -106,6 +161,7 @@ END = '<!-- END GENERATED %s -->'
 BLOCKS = ('COMPLETE-GAME', 'NEXT-VERSIONS', 'ROADMAP-HISTORY')
 HISTORY_BLOCKS = ('RECONCILE',)
 NEXT_SHOWN = 8          # the open features named per area in the next versions (the rest are in the area's table)
+LINKS_SHOWN = 6         # the register entries a feature's row names on the road; the rest are counted
 BOX = re.compile(r'^(\s*)- \[([ x])\] (.*)$')
 MARK = re.compile(r' _\(Reconciled \d{1,2} [A-Z][a-z]+ \d{4}: .*\)_$')     # the mark ends its line; a note may hold ()
 # an id of the register or of the work list ("AREA-WHAT-70"): on a generated page only a register entry the data links
@@ -136,6 +192,22 @@ def version():
     return (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
 
 
+def next_version(v=None):
+    """The version a record written now ships in: the snapshot after the VERSION file's (the VERSION file names the
+    last snapshot until the next one is cut): 0.0.73-dev2 -> v0.0.73-dev3, 0.0.73-rc1 -> v0.0.73 (a candidate's fixes
+    go into the release), 0.0.73 -> v0.0.74-dev1."""
+    v = (v or version()).lstrip('v')
+    m = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)(\d+))?', v)
+    if not m:
+        return 'v' + v
+    a, b, c, kind, n = m.groups()
+    if kind == 'dev':
+        return 'v%s.%s.%s-dev%d' % (a, b, c, int(n) + 1)
+    if kind:
+        return 'v%s.%s.%s' % (a, b, c)
+    return 'v%s.%s.%d-dev1' % (a, b, int(c) + 1)
+
+
 def long_date(iso):
     y, m, d = (int(x) for x in iso.split('-'))
     return '%d %s %d' % (d, MONTHS[m - 1], y)
@@ -149,6 +221,103 @@ def register():
 
 def zero():
     return {p: 0 for p in PRIORITIES}
+
+
+# ---------------------------------------------------------------- the stages -------------------------------------------
+
+def empty_moves():
+    return {'schema': 'feature-moves 1', 'stages': list(MOVE_STAGES), 'moves': []}
+
+
+def load_moves(path=None):
+    """docs/feature-moves.json, or an empty record when the tree has none (a tree of a version before the moves file:
+    every row then reads its stage from its state)."""
+    p = Path(path or MOVES)
+    return json.loads(p.read_text(encoding='utf-8')) if p.is_file() else empty_moves()
+
+
+def save_moves(moves, path=None):
+    Path(path or MOVES).write_text(json.dumps(moves, ensure_ascii=False, indent=1) + '\n', encoding='utf-8',
+                                   newline='\n')
+
+
+def stage_of_state(state):
+    """The stage a row with no move recorded stands at, read from its state: missing and plays as they are, every other
+    state (partial, not checked in play) the first stage after missing, since nothing recorded says more."""
+    return {'missing': 'missing', 'plays': 'plays'}.get(state, 'built')
+
+
+def state_fits_stage(state, stage):
+    """True when a row's state (this data's enum) agrees with its stage: missing with missing, plays with plays, and
+    the stages between with partial or not checked in play (never not checked in play once seen in play)."""
+    if stage is None:
+        return True
+    if stage in ('missing', 'plays') or state in ('missing', 'plays'):
+        return state == stage
+    return not (stage == 'seen' and state == 'not-checked')
+
+
+def stages(doc, moves):
+    """{row key: (stage, its last move or None)} for every feature and part of the tree: the stage of its last move,
+    else the one read from the row's state (a part, which has no state, then stands at None: no stage recorded). An
+    outside part has no stage and is not in it."""
+    out = {f['key']: (stage_of_state(f['state']), None) for f in doc['features']}
+    out.update({c['key']: (None, None) for c in children(doc)})
+    for m in moves.get('moves', []):
+        if m.get('row') in out:
+            out[m['row']] = (m.get('to'), m)
+    return out
+
+
+def ensure_start(doc, moves, by='developer', force=False):
+    """A start record for every feature that has none yet (a feature added to the road): its stage read from its state.
+    Returns how many were written. Nothing is written into a record that does not exist yet (a tree before the moves
+    file keeps reading the stages from the states) unless FORCE (the `begin` command)."""
+    if not force and not moves['moves'] and not MOVES.is_file():
+        return 0
+    have = {m['row'] for m in moves['moves']}
+    n = 0
+    for f in doc['features']:
+        if f['key'] not in have:
+            s = stage_of_state(f['state'])
+            moves['moves'].append({'row': f['key'], 'from': s, 'to': s, 'kind': 'start', 'version': next_version(),
+                                   'at': utc_now(), 'by': by, 'evidence': {},
+                                   'why': 'The stage the feature stood at when its record began.'})
+            n += 1
+    return n
+
+
+def state_for(f, stage):
+    """The state a feature takes at STAGE: missing and plays as they are; between them its present state when that
+    fits (partial, or not checked in play before it is seen), else partial."""
+    if stage in ('missing', 'plays'):
+        return stage
+    return f['state'] if f['state'] in ('partial', 'not-checked') and state_fits_stage(f['state'], stage) else 'partial'
+
+
+def utc_now():
+    import datetime
+    return datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+
+
+def kids_of(doc, key):
+    return [c['key'] for c in children(doc) if c['parent'] == key]
+
+
+def parts_below(doc, key):
+    """Every part below KEY (its parts, their parts and so on), parents first."""
+    out, todo = [], kids_of(doc, key)
+    while todo:
+        k = todo.pop(0)
+        if k not in out:
+            out.append(k)
+            todo = kids_of(doc, k) + todo
+    return out
+
+
+def release_of(v):
+    """The release a version belongs to: v0.0.73-dev3 -> v0.0.73."""
+    return str(v).split('-')[0]
 
 
 # ---------------------------------------------------------------- the tree ---------------------------------------------
@@ -227,6 +396,191 @@ def tree_problems(doc, bugs):
     return out
 
 
+def moves_problems(doc, moves, bugs, root=None):
+    """Every reason docs/feature-moves.json is not valid, one line each (ROADMAP-AUTO-SYNC-73): its schema; a move on a
+    row that is no feature and no part of the tree; a move that does not start where the row stood after its move
+    before; a forward move that skips a stage or lacks its evidence; a move back without its register entry; a row
+    whose state and stage disagree; a row at plays with a part below seen in play; and a text that names an id a page
+    may not show."""
+    root = ROOT if root is None else Path(root)
+    schema = json.loads(MOVES_SCHEMA.read_text(encoding='utf-8'))
+    out = ['feature-moves: ' + p for p in validate(moves, schema)]
+    if out:
+        return out
+    feats = {f['key']: f for f in doc['features']}
+    kids = {c['key'] for c in children(doc)}
+    parent_of = {c['key']: c['parent'] for c in children(doc)}
+    now = {}
+    for n, m in enumerate(moves['moves']):
+        row, a, b, kind, ev = m['row'], m['from'], m['to'], m['kind'], m['evidence']
+        where = 'feature-moves %d (%s, %s)' % (n + 1, row, kind)
+        if row not in feats and row not in kids:
+            out.append('%s: %s is no feature and no part of the road (an outside part has no stage)' % (where, row))
+            continue
+        if kind == 'start':
+            if row in now or a != b:
+                out.append('%s: a start record is the first record of its row and keeps its stage' % where)
+            if row in kids:
+                pst = now.get(parent_of.get(row))
+                if pst is None or MOVE_STAGES.index(b) > MOVE_STAGES.index(pst):
+                    out.append('%s: a part\'s record begins at most at the stage of its parent %s (%s)'
+                               % (where, parent_of.get(row), pst or 'no record before it'))
+            now[row] = b
+            continue
+        if row in feats and row not in now:
+            out.append('%s: the first record of a feature is its start record' % where)
+        if row in kids and row not in now:
+            pst = now.get(parent_of.get(row))
+            if pst is None or MOVE_STAGES.index(a) > MOVE_STAGES.index(pst):
+                out.append('%s: a part\'s first move starts at most at the stage of its parent %s (%s)'
+                           % (where, parent_of.get(row), pst or 'no record before it'))
+        if row in now and now[row] != a:
+            out.append('%s: it starts at %s, but the row stood at %s after its move before' % (where, a, now[row]))
+        if kind == 'forward' and m['by'] != 'build-check' and not m.get('commit'):
+            out.append('%s: a forward move names the commit of the work that moved it' % where)
+        if m['by'] == 'build-check' and row not in {k for k, f in feats.items()
+                                                    if f['source']['tracker'] in COMPUTED}:
+            out.append('%s: only a row a tracker computes is moved by the measure itself (build-check)' % where)
+        i, j = MOVE_STAGES.index(a), MOVE_STAGES.index(b)
+        if kind == 'forward':
+            if j != i + 1:
+                out.append('%s: a forward move goes one stage at a time (%s to %s)' % (where, a, b))
+            elif b == 'built' and not (ev.get('gate') and ev.get('commit')):
+                out.append('%s: a move to built names %s' % (where, STAGE_EVIDENCE['built']))
+            elif b == 'tested' and not (ev.get('test') and (root / ev['test']).is_file()):
+                out.append('%s: a move to tested names %s, a file of the tree (%s)' % (where, STAGE_EVIDENCE['tested'],
+                                                                                      ev.get('test') or 'none named'))
+            elif b == 'seen' and not ev.get('gallery'):
+                out.append('%s: a move to seen names %s' % (where, STAGE_EVIDENCE['seen']))
+            elif b == 'plays':
+                low = [k for k in parts_below(doc, row) if now.get(k) not in ('seen', 'plays')]
+                if low:
+                    out.append('%s: a move to plays needs every part of the row seen in play: %s %s not' % (
+                        where, ', '.join(low), 'is' if len(low) == 1 else 'are'))
+        else:
+            if j >= i:
+                out.append('%s: a regression moves the row back (%s to %s)' % (where, a, b))
+            if not ev.get('entry') or ev['entry'] not in bugs:
+                out.append('%s: a move back is a regression and names its register entry (--entry ID of '
+                           'docs/bugs/bugs.json; %s)' % (where, ev.get('entry') or 'none named'))
+        now[row] = b
+    st = stages(doc, moves)
+    for k, f in feats.items():
+        stage, last = st[k]
+        if last is None:
+            if moves['moves']:
+                out.append('%s: a feature without a stage record (its start record is written by complete_game.py add '
+                           'or measure)' % k)
+            continue
+        if not state_fits_stage(f['state'], stage):
+            out.append('%s: its state is %s but its stage is %s (moved in %s): %s' % (
+                k, f['state'], stage, last['version'],
+                'its tracker computes the state: `complete_game.py measure` (or sync) records the move back with the '
+                'open register entry that holds it, or forward from seen in play' if f['source']['tracker'] in COMPUTED
+                else 'a state is changed by `complete_game.py move`, never by hand or by `set`'))
+        if stage == 'plays':
+            low = [c for c in parts_below(doc, k) if st[c][0] not in ('seen', 'plays')]
+            if low:
+                out.append('%s: plays as the original while its part%s %s %s not seen in play' % (
+                    k, '' if len(low) == 1 else 's', ', '.join(low), 'is' if len(low) == 1 else 'are'))
+    out += enhanced_problems(doc, moves, root)
+    out += texts_problems(doc, moves, st)
+    linked = {b for f in doc['features'] for b in f['bugs']} | {m['evidence'].get('entry') for m in moves['moves']}
+    for where, text in moves_texts(moves):
+        for word in sorted(set(ID_WORD.findall(text)) - linked):
+            out.append('feature-moves %s: names %s, which is not a register entry the data links; say it in plain words'
+                       % (where, word))
+    return out
+
+
+def moves_texts(moves):
+    """(where, text) for every text of the moves record a page shows."""
+    for n, m in enumerate(moves.get('moves', [])):
+        yield 'move %d (%s) why' % (n + 1, m['row']), m['why']
+    for e in moves.get('enhanced', []):
+        yield 'enhanced %s' % e['row'], e['what'] + ' ' + e['compared']
+    for e in moves.get('next', []):
+        yield 'next %s' % e['row'], e['text']
+    for e in moves.get('works', []):
+        yield 'works %s' % e['key'], e['title'] + ' ' + e['text']
+
+
+def enhanced_problems(doc, moves, root=None):
+    """Every reason an "enhanced" entry (what AmiWind adds beyond the original) is not valid, beyond the schema: it
+    names a feature of the road, its evidence (a commit with its passed gate, a test of the tree or a gallery entry),
+    and a test or page it names exists."""
+    root = ROOT if root is None else Path(root)
+    feats = {f['key'] for f in doc['features']} | {c['key'] for c in children(doc)}
+    out = []
+    for n, e in enumerate(moves.get('enhanced', [])):
+        ev = e['evidence']
+        where = 'feature-moves enhanced %d (%s)' % (n + 1, e['row'])
+        if e['row'] not in feats:
+            out.append('%s: %s is no feature and no part of the road' % (where, e['row']))
+        if not ((ev.get('commit') and ev.get('gate')) or ev.get('test') or ev.get('gallery')):
+            out.append('%s: names no evidence (a commit with its gate, a test, or a gallery entry)' % where)
+        if ev.get('test') and not (root / ev['test']).is_file():
+            out.append('%s: its test %s is not a file of the tree' % (where, ev['test']))
+        if e.get('page') and not (root / e['page']).is_file():
+            out.append('%s: its page %s is not a file of the tree' % (where, e['page']))
+    return out
+
+
+def measured_of(doc):
+    return {f['key']: f['measured'] for f in doc['features']}
+
+
+def fill(text, doc):
+    """TEXT with every {row.field} replaced by the row's measured number (1,234 style)."""
+    got = measured_of(doc)
+    return PLACEHOLDER.sub(lambda m: '{:,}'.format(got[m.group(1)][m.group(2)]), text)
+
+
+def texts_problems(doc, moves, st=None):
+    """Every reason a text that speaks for rows is stale or not valid (ROADMAP-AUTO-SYNC-73): a next or works text
+    whose row moved since it was written or confirmed, a next text of a row that plays as the original, a row named
+    that is no row of the tree, one next text per row, and a {row.field} that names no measured number."""
+    st = stages(doc, moves) if st is None else st
+    outside = {p['key'] for p in doc['outside']}
+    got = measured_of(doc)
+    out = []
+    seen = set()
+    for e in moves.get('next', []):
+        k = e['row']
+        where = 'feature-moves next %s' % k
+        if k in seen:
+            out.append('%s: one next text per row' % where)
+        seen.add(k)
+        if k not in st and k not in outside:
+            out.append('%s: %s is no row of the tree' % (where, k))
+            continue
+        now = st.get(k, (None, None))[0]
+        if now == 'plays':
+            out.append('%s: the row plays as the original, so it has no next work (drop the text: complete_game.py '
+                       'text next %s --drop)' % (where, k))
+        elif e['stage'] != now:
+            out.append('%s: written at the stage %s, the row is now at %s: rewrite it or confirm it still holds '
+                       '(complete_game.py text next %s --text ... | --holds)' % (where, e['stage'], now, k))
+    keys = set()
+    for e in moves.get('works', []):
+        where = 'feature-moves works %s' % e['key']
+        if e['key'] in keys:
+            out.append('%s: one works line per key' % where)
+        keys.add(e['key'])
+        for k, stage in sorted(e['rows'].items()):
+            if k not in st and k not in outside:
+                out.append('%s: %s is no row of the tree' % (where, k))
+            elif st.get(k, (None, None))[0] != stage:
+                out.append('%s: written with %s at the stage %s, it is now at %s: rewrite it or confirm it still holds '
+                           '(complete_game.py text works %s --text ... | --holds)' % (where, k, stage,
+                                                                                     st.get(k, (None, None))[0], e['key']))
+    for where, text in moves_texts(moves):
+        for row, field in PLACEHOLDER.findall(text):
+            if not isinstance(got.get(row, {}).get(field), int):
+                out.append('feature-moves %s: {%s.%s} names no measured number of the road' % (where, row, field))
+    return out
+
+
 # ---------------------------------------------------------------- the schema -------------------------------------------
 
 def _resolve(schema, root):
@@ -246,8 +600,12 @@ def validate(value, schema, root=None, where='$'):
     root = schema if root is None else root
     schema = _resolve(schema, root)
     out = []
+    if 'anyOf' in schema:                   # one of the branches must hold (feature-moves.schema.json: a stage or null)
+        tried = [validate(value, s, root, where) for s in schema['anyOf']]
+        if all(tried):
+            return ['%s: matches none of its allowed forms (%s)' % (where, '; '.join(t[0] for t in tried))]
     kind = schema.get('type')
-    types = {'object': dict, 'array': list, 'string': str, 'boolean': bool}
+    types = {'object': dict, 'array': list, 'string': str, 'boolean': bool, 'null': type(None)}
     if kind == 'integer':
         if not isinstance(value, int) or isinstance(value, bool):
             return ['%s: must be a whole number' % where]
@@ -278,6 +636,8 @@ def validate(value, schema, root=None, where='$'):
             for i, v in enumerate(value):
                 out += validate(v, schema['items'], root, '%s[%d]' % (where, i))
     if isinstance(value, dict):
+        if len(value) < schema.get('minProperties', 0):
+            out.append('%s: at least %d entries' % (where, schema['minProperties']))
         for k in schema.get('required', []):
             if k not in value:
                 out.append('%s: %s is required' % (where, k))
@@ -331,9 +691,10 @@ def faults_line(ids):
     return '%d open fault%s found in play (%s)' % (len(ids), '' if len(ids) == 1 else 's', named)
 
 
-def tracker_records(bugs=None, doc=None):
+def tracker_records(bugs=None, doc=None, gf=None):
     """The records the trackers give, by key: {key: (area, name, state, way, ref, tracker, evidence, missing, bugs,
-    measured)} as dicts, from the repository's own tracker files only (measure and check both use it).
+    measured)} as dicts, from the repository's own tracker files only (measure and check both use it). GF: the game
+    parity tracker's data when it is not the file's (a move checks its change before anything is written).
 
     A COMPUTED PROGRESS ROW (a land's open land or its rooms) never plays as the original while an open register entry
     names it in its typed feature field (or a part of it, with DOC): its state is then partial, its bugs those open
@@ -369,13 +730,15 @@ def tracker_records(bugs=None, doc=None):
                 evidence='%s of %s %s in the game on CHIM in %s (the progress tracker, docs/chim/PROGRESS_TRACKER.md)'
                          % ('{:,}'.format(ready), '{:,}'.format(total), what, build),
                 missing=missing, bugs=list(still), measured={'ready': ready, 'total': total})
-    gf = json.loads(GAME_FEATURES.read_text(encoding='utf-8'))
+    gf = json.loads(GAME_FEATURES.read_text(encoding='utf-8')) if gf is None else gf
     for f in gf['features']:
         area = 'worlds' if f['id'] in GF_WORLDS else 'scripts' if f['area'] == 'scripts' else 'systems'
         out[f['id']] = dict(area=area, name=f['name'], state=GF_STATE[f['state']], way=gf_way(f['reference']),
                             source={'tracker': 'game-features', 'ref': f['id']},
                             evidence=(f.get('proof') or f['what'])[:1200], missing=f.get('missing') or '',
-                            bugs=list(f['bugs']), measured={})
+                            # its open register entries by their feature field (ROADMAP-AUTO-SYNC-73: the parity
+                            # tracker's typed list went stale and is no longer kept)
+                            bugs=list(faults.get(f['id'], [])), measured={})
     mw = json.loads(MWSCRIPT.read_text(encoding='utf-8'))
     for master, title in zip(MASTERS, ('Morrowind', 'Tribunal', 'Bloodmoon')):
         rows = [s for s in mw['scripts'] if s['master'] == master]
@@ -495,13 +858,15 @@ def count_todo(files, keys):
 
 # ---------------------------------------------------------------- the checks -------------------------------------------
 
-def problems(doc, bugs=None, root=ROOT):
-    """Every reason the data is not valid or not backed by its trackers, one line each."""
+def problems(doc, bugs=None, root=ROOT, moves=None, gf=None):
+    """Every reason the data is not valid or not backed by its trackers, one line each. MOVES: the moves record
+    (default docs/feature-moves.json); GF: the game parity tracker's data (default docs/game-features.json)."""
     schema = json.loads(SCHEMA.read_text(encoding='utf-8'))
     out = validate(doc, schema)
     if out:
         return out
     bugs = register() if bugs is None else bugs
+    out += moves_problems(doc, load_moves() if moves is None else moves, bugs, root)
     keys = [f['key'] for f in doc['features']]
     parts = [p['key'] for p in doc['outside']]
     kids = [c['key'] for c in children(doc)]
@@ -513,7 +878,7 @@ def problems(doc, bugs=None, root=ROOT):
     out += tree_problems(doc, bugs)
     for k in sorted(set(doc['todo_measured']['outside']) - set(parts)):
         out.append('todo_measured.outside: %s is not an outside part' % k)
-    derived = tracker_records(bugs, doc)
+    derived = tracker_records(bugs, doc, gf)
     for f in doc['features']:
         k, src = f['key'], f['source']
         for b in f['bugs']:
@@ -527,7 +892,9 @@ def problems(doc, bugs=None, root=ROOT):
                 out.append('%s: source %s:%s names nothing its tracker gives (complete_game.py measure)'
                            % (k, src['tracker'], src['ref']))
                 continue
-            for field in ('area', 'state', 'measured', 'bugs'):
+            # the texts too (ROADMAP-AUTO-SYNC-73: a tracker's changed missing or evidence left the road's text behind
+            # without a refusal, since only the four fields were compared)
+            for field in ('area', 'state', 'measured', 'bugs', 'missing', 'evidence'):
                 if f[field] != want[field]:
                     out.append('%s: %s %r is not what its tracker gives (%r): complete_game.py measure'
                                % (k, field, f[field], want[field]))
@@ -591,10 +958,34 @@ def shown_texts(doc):
         yield 'reconcile %r note' % r['match'], r['note']
 
 
+def notes_problems(doc, moves, ver=None):
+    """The release notes of VERSION must name every feature or part that moved out of missing, to plays as the
+    original, or back (a regression) in it: a development snapshot's notes its own moves, a release's notes the moves
+    of all its versions. The lines to take are printed by `complete_game.py moves --version V`."""
+    ver = 'v' + (ver or version())
+    path = NOTES / ('RELEASE-%s.md' % ver)
+    if not path.is_file():
+        return []
+    text = path.read_text(encoding='utf-8').lower()
+    out = []
+    for head, name, _line in notes_lines(doc, moves, ver):
+        if head != 'Moved' and name.lower() not in text:
+            out.append('%s: the notes do not name %s (%s in %s; complete_game.py moves --version %s prints the line)'
+                       % (path.relative_to(ROOT).as_posix(), name, head.lower(), ver, ver))
+    return out
+
+
 def page_problems(doc):
     out = []
+    moves = load_moves()
     if not ROADMAP.is_file() or ROADMAP.read_text(encoding='utf-8') != render_roadmap(doc):
         out.append('docs/ROADMAP.md is stale: run tools/complete_game.py render')
+    if not README.is_file() or any(BEGIN % b not in README.read_text(encoding='utf-8') for b in README_BLOCKS):
+        out.append('README.md has no generated blocks %s (the main page\'s works, next work and version lines are '
+                   'drawn from the feature data)' % ', '.join(README_BLOCKS))
+    elif README.read_text(encoding='utf-8') != render_readme(doc, moves=moves):
+        out.append('README.md is stale: run tools/complete_game.py render')
+    out += notes_problems(doc, moves)
     if HISTORY.is_file():
         text = HISTORY.read_text(encoding='utf-8')
         try:
@@ -634,7 +1025,8 @@ def work_cell(f, bugs):
     # page, not here, so a register change alone never makes the roadmap stale (as on docs/GAME_FEATURES.md)
     if f['bugs']:
         parts.append('register: ' + ', '.join('[%s](bugs/%s.md)' % (b, b) if (ROOT / 'docs' / 'bugs' / (b + '.md'))
-                                              .is_file() else b for b in f['bugs']))
+                                              .is_file() else b for b in f['bugs'][:LINKS_SHOWN]) +
+                     (' and %d more' % (len(f['bugs']) - LINKS_SHOWN) if len(f['bugs']) > LINKS_SHOWN else ''))
     return '; '.join(parts) or 'none open'
 
 
@@ -642,8 +1034,9 @@ def cell(text):
     return (text or '-').replace('|', '/').replace('\n', ' ').strip() or '-'
 
 
-def headline(doc):
-    """The first line of the road: what works first, then the counts (the totals of every area together).
+def headline(doc, moves=None):
+    """The first line of the road: what works first, then the counts (the totals of every area together), and in how
+    many features AmiWind goes beyond the original (docs/feature-moves.json "enhanced").
 
     The lead (every space of the three masters is in the game) is read from the COUNTED spaces, every land row's ready
     against its total, never from the rows' states: an open fault found in play holds a land row at partial while every
@@ -654,12 +1047,105 @@ def headline(doc):
     spaces = sum(f['measured']['total'] for f in lands)
     lead = ('every one of the %s spaces of Vvardenfell, Mournhold and Solstheim is in the game, and ' % '{:,}'.format(spaces)
             if lands and all(f['measured']['ready'] == f['measured']['total'] for f in lands) else '')
+    beyond = beyond_count(doc, moves)
     return ('**How complete the game is (%s):** %sof the %d features in five areas **%d play as the original**, %d are '
-            'partial, %d are missing and %d are not checked in play yet.'
-            % (long_date(doc['updated']), lead, len(feats), t['plays'], t['partial'], t['missing'], t['not-checked']))
+            'partial, %d are missing and %d are not checked in play yet.%s'
+            % (long_date(doc['updated']), lead, len(feats), t['plays'], t['partial'], t['missing'], t['not-checked'],
+               ' In %d of them AmiWind goes beyond the original.' % beyond if beyond else ''))
 
 
-def block_complete(doc, bugs):
+def beyond_count(doc, moves):
+    """The features (a part counting for its feature) in which AmiWind goes beyond the original."""
+    return len({top_feature(doc, e['row']) for e in (moves or {}).get('enhanced', [])} - {None})
+
+
+def names_of(doc):
+    """{row key: its name} for the features, their parts and the outside parts."""
+    out = {f['key']: f['name'] for f in doc['features']}
+    out.update({c['key']: c['name'] for c in children(doc)})
+    out.update({p['key']: p['name'] for p in doc['outside']})
+    return out
+
+
+def state_cell(f, st):
+    """A row's state, and its stage with the version it moved in when a move is recorded."""
+    stage, last = st.get(f['key'], (None, None))
+    label = STATE_LABEL[f['state']]
+    if last is None or last['kind'] == 'start':
+        return label
+    if STAGE_LABEL[stage] == label:
+        return '%s since %s' % (label, last['version'])
+    return '%s: %s since %s' % (label, STAGE_LABEL[stage], last['version'])
+
+
+def name_cell(f, beyond=()):
+    return cell(f['name']) + (' *(beyond the original)*' if f['key'] in beyond else '')
+
+
+def block_beyond(doc, moves):
+    """Where AmiWind goes beyond the original: every "enhanced" entry, with the original's behaviour, in the road's
+    order of features."""
+    order = {f['key']: n for n, f in enumerate(doc['features'])}
+    names = names_of(doc)
+    rows = sorted(moves.get('enhanced', []), key=lambda e: order.get(top_feature(doc, e['row']), 999))
+    if not rows:
+        return []
+    lines = ['### Beyond the original', '',
+             'Where AmiWind already does more than the original game (and than OpenMW, where the line says so), each '
+             'with its evidence in the data; a feature can be partial and still go beyond the original in a part of '
+             'it.', '',
+             '| Feature | What AmiWind adds | The original | Since |', '| --- | --- | --- | --- |']
+    for e in rows:
+        lines.append('| %s | %s | %s | %s |' % (cell(names.get(e['row'], e['row'])), cell(e['what']), cell(e['compared']),
+                                               e['since']))
+    lines.append('')
+    return lines
+
+
+def moved_lines(doc, moves, release):
+    """The moves of RELEASE (every version of it: v0.0.73 takes v0.0.73-dev1 ... and v0.0.73), one plain line each,
+    in their order."""
+    names = names_of(doc)
+    out = []
+    for m in moves.get('moves', []):
+        if m['kind'] == 'start' or release_of(m['version']) != release:
+            continue
+        line = '**%s**: from %s to %s in %s' % (names.get(m['row'], m['row']), STAGE_LABEL[m['from']],
+                                               STAGE_LABEL[m['to']], m['version'])
+        if m['kind'] == 'regression':
+            line += ', a regression ([%s](bugs/%s.md))' % (m['evidence']['entry'], m['evidence']['entry'])
+        out.append('- ' + line + '. ' + sentence(m['why']))
+    return out
+
+
+def notes_lines(doc, moves, version):
+    """The release notes' lines of the moves of VERSION (an exact version such as v0.0.73-dev3, or a release such as
+    v0.0.73 for all its versions): New (a feature out of missing), Now playable (a feature at plays), Regressed (a move
+    back) and Moved (every other forward move)."""
+    names = names_of(doc)
+    exact = '-' in version
+    out = []
+    for m in moves.get('moves', []):
+        if m['kind'] == 'start' or (m['version'] != version if exact else release_of(m['version']) != version):
+            continue
+        name = names.get(m['row'], m['row'])
+        if m['kind'] == 'regression':
+            out.append(('Regressed', name, '%s, back from %s to %s (%s)' % (name, STAGE_LABEL[m['from']],
+                                                                            STAGE_LABEL[m['to']],
+                                                                            m['evidence']['entry'])))
+        elif m['from'] == 'missing':
+            out.append(('New', name, '%s: %s' % (name, sentence(m['why']))))
+        elif m['to'] == 'plays':
+            out.append(('Now playable', name, '%s: %s' % (name, sentence(m['why']))))
+        else:
+            out.append(('Moved', name, '%s, from %s to %s' % (name, STAGE_LABEL[m['from']], STAGE_LABEL[m['to']])))
+    return out
+
+
+def block_complete(doc, bugs, moves=None):
+    moves = empty_moves() if moves is None else moves
+    st = stages(doc, moves)
+    beyond = {top_feature(doc, e['row']) for e in moves.get('enhanced', [])}
     feats = doc['features']
     t = tally(feats)
     tm = doc['todo_measured']
@@ -667,7 +1153,7 @@ def block_complete(doc, bugs):
     top = sum(f['todo']['P0'] for f in feats)
     lines = ['## The road to a feature-complete game', '',
              '_Generated by tools/complete_game.py from docs/complete-game.json, AmiWind v%s._' % version(), '',
-             headline(doc), '', doc['intro'], '',
+             headline(doc, moves), '', doc['intro'], '',
              '| Area | Plays as the original | Partial | Missing | Not checked in play | Features | Open work items |',
              '| --- | ---: | ---: | ---: | ---: | ---: | ---: |']
     for a in doc['areas']:
@@ -687,7 +1173,12 @@ def block_complete(doc, bugs):
                                           len(gaps)), '',
               'The way says what a feature follows: **original** is the game\'s own data and rules, **OpenMW** is '
               'OpenMW\'s reading of those rules (read for the rules, nothing copied), and **AmiWind** is our own way, '
-              'where the Amiga needs it or it plays better.', '']
+              'where the Amiga needs it or it plays better.', '',
+              'Every feature moves through five stages, forward one at a time and each with its evidence: missing, '
+              'built (a commit and its passed gate), checked by tests (the test named), seen in play (a still or clip '
+              'of it) and plays as the original (every part of it seen in play, nothing missing, no open fault). A move '
+              'back is a regression and names its entry in the bug register. A feature whose move is recorded shows '
+              'its stage and the version it moved in beside its state.', '']
     for a in doc['areas']:
         rows = [f for f in feats if f['area'] == a['key']]
         c = tally(rows)
@@ -698,18 +1189,21 @@ def block_complete(doc, bugs):
         order = {s: n for n, s in enumerate(('plays', 'partial', 'not-checked', 'missing'))}
         for f in sorted(rows, key=lambda f: (order[f['state']], -f['todo']['P0'], -items_of(f))) \
                 if a['key'] in ('systems', 'interactions') else rows:
-            lines.append('| %s | %s | %s | %s | %s |' % (cell(f['name']), STATE_LABEL[f['state']],
+            lines.append('| %s | %s | %s | %s | %s |' % (name_cell(f, beyond), state_cell(f, st),
                                                          ', '.join(WAY_LABEL[w] for w in f['way']),
                                                          cell(f['missing']), work_cell(f, bugs)))
         lines.append('')
-        lines += block_parts(doc, {f['key'] for f in rows})
+        lines += block_parts(doc, {f['key'] for f in rows}, st)
+    lines += block_beyond(doc, moves)
     return lines
 
 
-def block_parts(doc, area_keys):
+def block_parts(doc, area_keys, st=None):
     """The parts of the area's features, each followed on its own (TRACKER-FEATURE-LINKING-72): a table of the part,
     the row it belongs to and what it covers, parents first. A part has no state of its own (it is rolled up from the
-    work items and register entries linked to it), so a register change never makes the page stale."""
+    work items and register entries linked to it), so a register change never makes the page stale; a part whose stage
+    is recorded (docs/feature-moves.json) shows it beside its name."""
+    st = st or {}
     names = {f['key']: f['name'] for f in doc['features']}
     names.update({c['key']: c['name'] for c in children(doc)})
     kids = []
@@ -729,7 +1223,10 @@ def block_parts(doc, area_keys):
              'a part is done only when everything linked to it is.', '',
              '| Part | Part of | What it covers |', '| --- | --- | --- |']
     for c in kids:
-        lines.append('| %s | %s | %s |' % (cell(c['name']), cell(names.get(c['parent'], c['parent'])), cell(c['about'])))
+        stage, last = st.get(c['key'], (None, None))
+        name = c['name'] + (' (%s since %s)' % (STAGE_LABEL[stage], last['version'])
+                            if last and last['kind'] != 'start' else '')
+        lines.append('| %s | %s | %s |' % (cell(name), cell(names.get(c['parent'], c['parent'])), cell(c['about'])))
     lines.append('')
     return lines
 
@@ -758,11 +1255,24 @@ def tree_lines(doc):
     return out
 
 
-def block_next(doc):
+def block_next(doc, moves=None):
     feats = doc['features']
     lines = ['## The next versions', '']
     for p in doc['plan']:
         lines += ['### %s: %s' % (p['version'], p['title']), '', p['text'], '']
+    release = release_of('v' + version())
+    moved = moved_lines(doc, empty_moves() if moves is None else moves, release)
+    lines += ['### Moved in %s' % release, '',
+              'The features and parts that moved a stage in %s, each with its version, read from the record of every '
+              'move (docs/feature-moves.json); the release notes take their new and now playable lines from it.'
+              % release, '']
+    lines += (moved or ['No feature or part has moved a stage in %s yet.' % release]) + ['']
+    work = block_next_work(doc, empty_moves() if moves is None else moves)
+    if work:
+        lines += ['### The next work, feature by feature', '',
+                  'Each line is kept with its feature in the data; when the feature moves a stage, its line is '
+                  'rewritten or confirmed in the same step, and a feature that plays as the original has none. The '
+                  'main page shows the same lines.', ''] + work + ['']
     lines += ['### After that: the open features, area by area', '',
               'Drawn from the road above: in each area the features that do not play as the original yet, those '
               'with the most top-priority work first. No dates are promised.', '']
@@ -856,15 +1366,85 @@ def replace_block(text, name, lines):
     return head + begin + '\n' + '\n'.join(lines).rstrip('\n') + '\n' + end + tail
 
 
-def render_roadmap(doc, text=None):
+def render_roadmap(doc, text=None, moves=None):
     text = ROADMAP.read_text(encoding='utf-8') if text is None else text
     bugs = register()
-    text = replace_block(text, 'COMPLETE-GAME', block_complete(doc, bugs))
-    text = replace_block(text, 'NEXT-VERSIONS', block_next(doc))
+    moves = load_moves() if moves is None else moves
+    text = replace_block(text, 'COMPLETE-GAME', block_complete(doc, bugs, moves))
+    text = replace_block(text, 'NEXT-VERSIONS', block_next(doc, moves))
     text = replace_block(text, 'ROADMAP-HISTORY', block_history(doc))
     sys.path.insert(0, str(ROOT / 'tools'))
     import doc_toc
     return doc_toc.render(text)
+
+
+def next_rows(doc, moves):
+    """[(row key, name, text)]: the next texts in the road's order: the features area by area, those with the most
+    top-priority work first, each feature's parts right after it, then the outside parts."""
+    texts = {e['row']: e['text'] for e in moves.get('next', [])}
+    names = names_of(doc)
+    order = []
+    for a in AREAS:
+        rows = [f for f in doc['features'] if f['area'] == a]
+        rows.sort(key=lambda f: (-f['todo']['P0'], -f['todo']['P1'], -items_of(f), f['name']))
+        for f in rows:
+            order.append(f['key'])
+            stack = kids_of(doc, f['key'])
+            while stack:
+                k = stack.pop(0)
+                order.append(k)
+                stack = kids_of(doc, k) + stack
+    order += [p['key'] for p in doc['outside']]
+    return [(k, names[k], fill(texts[k], doc)) for k in order if k in texts]
+
+
+def block_next_work(doc, moves, link='#'):
+    rows = next_rows(doc, moves)
+    if not rows:
+        return []
+    return ['- **%s:** %s' % (name, sentence(text)) for _, name, text in rows]
+
+
+def block_readme_works(doc, moves):
+    lines = [headline(doc, moves)]
+    works = ['- **%s.** %s' % (w['title'].rstrip('.:'), fill(w['text'], doc)) for w in moves.get('works', [])]
+    lines += [''] + works if works else []
+    rows = moves.get('enhanced', [])
+    if rows:
+        names = names_of(doc)
+        order = {f['key']: n for n, f in enumerate(doc['features'])}
+        lines += ['', '**Beyond the original.** In %d features AmiWind already does more than the original game:'
+                  % beyond_count(doc, moves), '']
+        for e in sorted(rows, key=lambda e: order.get(top_feature(doc, e['row']), 999)):
+            lines.append('- **%s:** %s (The original: %s)' % (names.get(e['row'], e['row']), sentence(e['what']),
+                                                              sentence(e['compared'])[:1].lower() +
+                                                              sentence(e['compared'])[1:]))
+    lines += ['', 'Every feature with its state, the way it follows and its open work, area by area: the '
+              '[road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game).']
+    return lines
+
+
+def block_readme_next(doc, moves):
+    return ['The next work, feature by feature, as the roadmap keeps it:', ''] + block_next_work(doc, moves)
+
+
+def block_readme_version(doc):
+    v = version()
+    rel = release_of('v' + v)
+    head = ('**The version being made is %s**, in development as the snapshot v%s' % (rel, v) if '-' in v else
+            '**The newest version is v%s**' % v)
+    return [head + '; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) '
+            'of the roadmap, which is also the order of record; no dates are promised. Every system with its state: '
+            '[game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).']
+
+
+def render_readme(doc, text=None, moves=None):
+    """The main page with its three generated blocks: what already works, the next work and the version being made."""
+    text = README.read_text(encoding='utf-8') if text is None else text
+    moves = load_moves() if moves is None else moves
+    text = replace_block(text, 'README-WORKS', block_readme_works(doc, moves))
+    text = replace_block(text, 'README-NEXT', block_readme_next(doc, moves))
+    return replace_block(text, 'README-VERSION', block_readme_version(doc))
 
 
 def reconcile_lines(doc, text):
@@ -906,9 +1486,10 @@ def render_history(doc, text=None):
 
 # ---------------------------------------------------------------- the commands -----------------------------------------
 
-def cmd_measure(args):
-    doc = load()
-    derived = tracker_records(register(), doc)
+def redrawn(doc, bugs):
+    """The rows by key, each one the trackers give drawn again from them (BUGS: the register by id) with its work counts,
+    its way and its name of our own kept; the measure's first step, and a move's (ROADMAP-MOVE-MEASURE-LOOP-73)."""
+    derived = tracker_records(bugs, doc)
     by_key = {f['key']: f for f in doc['features']}
     for k, want in derived.items():
         old = by_key.get(k)
@@ -917,6 +1498,20 @@ def cmd_measure(args):
             rec['way'] = old['way']
             rec['name'] = old['name']
         by_key[k] = rec
+    return by_key
+
+
+def in_order(doc, by_key):
+    """BY_KEY's rows in the order of the areas, and within one in DOC's order (a new row last)."""
+    order = {a: n for n, a in enumerate(AREAS)}
+    keep = [f['key'] for f in doc['features']]
+    return sorted(by_key.values(), key=lambda f: (order[f['area']], keep.index(f['key'])
+                                                  if f['key'] in keep else len(keep)))
+
+
+def cmd_measure(args):
+    doc = load()
+    by_key = redrawn(doc, register())
     if args.data_files:
         counts = measure_quests(args.data_files)
         groups = {k for k, _, _ in QUEST_GROUPS}
@@ -927,10 +1522,7 @@ def cmd_measure(args):
                                         measured={}, todo=zero())
             rec['measured'] = counts[k]
             by_key[k] = rec
-    order = {a: n for n, a in enumerate(AREAS)}
-    keep = [f['key'] for f in doc['features']]
-    doc['features'] = sorted(by_key.values(), key=lambda f: (order[f['area']], keep.index(f['key'])
-                                                             if f['key'] in keep else len(keep)))
+    doc['features'] = in_order(doc, by_key)
     if args.todo:
         keys = row_keys(doc)
         per, live, placed = count_todo(args.todo, keys)
@@ -942,12 +1534,21 @@ def cmd_measure(args):
                                 'outside': {p['key']: per[p['key']] for p in doc['outside']}}
     if args.date:
         doc['updated'] = args.date
-    bad = problems(doc)
+    moves = load_moves()
+    started = ensure_start(doc, moves)
+    bugs = register()
+    moved, bad = auto_moves(doc, moves, bugs) if moves['moves'] else (0, [])
+    bad += problems(doc, bugs, moves=moves)
     if bad:
         print('\n'.join('complete game: ' + b for b in bad))
         return 1
     save(doc)
-    print('complete game: %d features measured%s' % (len(doc['features']), ', work items counted' if args.todo else ''))
+    if started or moved:
+        save_moves(moves)
+    print('complete game: %d features measured%s%s%s' % (
+        len(doc['features']), ', work items counted' if args.todo else '',
+        ', %d start records written' % started if started else '',
+        ', %d counted rows moved (complete_game.py moves --version %s)' % (moved, next_version()) if moved else ''))
     return 0
 
 
@@ -980,11 +1581,22 @@ def cmd_add(args):
             doc['features'].append(rec)
     order = {a: n for n, a in enumerate(AREAS)}
     doc['features'].sort(key=lambda f: order.get(f.get('area'), 9))
-    bad = problems(doc)
+    moves = load_moves()
+    st = stages(doc, moves)
+    for rec in new:                         # a replaced record keeps its stage: its state is changed by move only
+        old = st.get(rec.get('key'), (None, None))
+        if old[1] is not None and isinstance(rec.get('state'), str) and not state_fits_stage(rec['state'], old[0]):
+            print('complete game: %s stands at %s: its state is changed by complete_game.py move, not by add'
+                  % (rec['key'], old[0]))
+            return 1
+    started = ensure_start(doc, moves)
+    bad = problems(doc, moves=moves)
     if bad:
         print('\n'.join('complete game: ' + b for b in bad))
         return 1
     save(doc)
+    if started:
+        save_moves(moves)
     print('complete game: %d records added or replaced' % len(new) + (', %d parts added or replaced' % parts
                                                                       if parts else ''))
     return 0
@@ -998,8 +1610,12 @@ def cmd_set(args):
         return 1
     for kv in args.pairs:
         k, eq, v = kv.partition('=')
-        if not eq or k not in ('name', 'way', 'state', 'evidence', 'missing', 'bugs'):
-            print('complete game: FIELD=VALUE with a field of name, way, state, evidence, missing, bugs')
+        if k == 'state':
+            print('complete game: a state is changed by complete_game.py move (its stage, with its evidence), never '
+                  'by set')
+            return 2
+        if not eq or k not in ('name', 'way', 'evidence', 'missing', 'bugs'):
+            print('complete game: FIELD=VALUE with a field of name, way, evidence, missing, bugs')
             return 2
         rec[k] = [x.strip() for x in v.split(',') if x.strip()] if k in ('way', 'bugs') else v
     bad = problems(doc)
@@ -1063,6 +1679,383 @@ def write_checked(doc, what):
     return 0
 
 
+# ---------------------------------------------------------------- the stages: the commands -----------------------------
+
+def gf_state_for(stage):
+    """The game parity tracker's state of a row at STAGE."""
+    return {'plays': 'done', 'missing': 'missing'}.get(stage, 'partial')
+
+
+def linked_open(doc, bugs, row):
+    """The open register entries linked to ROW or to a part below it (by their typed feature field)."""
+    out = []
+    for i, b in sorted(bugs.items()):
+        k, seen = b.get('feature'), set()
+        if b.get('state') not in OPEN_BUG or not k:
+            continue
+        while k is not None and k not in seen:
+            if k == row:
+                out.append(i)
+                break
+            seen.add(k)
+            k = next((c['parent'] for c in children(doc) if c['key'] == k), None)
+    return out
+
+
+def auto_moves(doc, moves, bugs):
+    """The moves of the rows a tracker computes (the lands' spaces, the scripts), recorded by the measure itself when the
+    computed state crosses the line of plays: back to seen in play, a regression naming the open register entry that
+    holds the row back (the first linked to it or a part of it), and forward again from seen to plays once its tracker
+    counts it complete with no open entry. The texts that cite such a row are carried along with it (its works lines
+    take its new stage, its next text is dropped at plays): their numbers are the tracker's own counts, filled in when
+    the page is drawn, so the move changes no word of them. Returns (records written, the reasons a row cannot move by
+    itself): a row that falls back with no open entry naming it needs its fault filed; a row that reaches plays below
+    seen needs its tested and seen moves with their evidence."""
+    st = stages(doc, moves)
+    n, bad = 0, []
+    for f in doc['features']:
+        k = f['key']
+        stage, last = st[k]
+        if f['source']['tracker'] not in COMPUTED or last is None or state_fits_stage(f['state'], stage):
+            continue
+        base = {'row': k, 'version': next_version(), 'at': utc_now(), 'by': 'build-check'}
+        held = linked_open(doc, bugs, k)
+        if stage == 'plays':
+            if not held:
+                bad.append('%s: its tracker now reads %s while it played as the original, and no open register entry '
+                           'names it: file the fault with its feature field %s (track.py new), then measure again'
+                           % (k, f['state'], k))
+                continue
+            moves['moves'].append(dict(base, **{'from': 'plays', 'to': 'seen', 'kind': 'regression',
+                                                'evidence': {'entry': held[0]},
+                                                'why': 'An open fault found in play holds it back.'}))
+        elif f['state'] == 'plays' and stage == 'seen' and not held:
+            parts = {c: st[c][0] for c in parts_below(doc, k)}
+            low = sorted(c for c, s in parts.items() if s not in ('seen', 'plays'))
+            if low:
+                bad.append('%s: its tracker counts it complete, but its part%s %s %s not seen in play'
+                           % (k, '' if len(low) == 1 else 's', ', '.join(low), 'is' if len(low) == 1 else 'are'))
+                continue
+            moves['moves'].append(dict(base, **{'from': 'seen', 'to': 'plays', 'kind': 'forward',
+                                                'evidence': {'parts': parts} if parts else {},
+                                                'why': 'Its tracker counts it complete, with no open fault.'}))
+        else:
+            continue                    # the check names what is needed (a move with its evidence)
+        rebind_texts(moves, k, moves['moves'][-1]['to'], hold=True)
+        n += 1
+    return n, bad
+
+
+def plan_move(doc, moves, bugs, row, to, ev, why, start=None, root=ROOT):
+    """The move records that take ROW to the stage TO, or (None, the reasons it is refused). EV: the evidence given
+    (commit, gate, test, gallery, entry); START: the stage a part with no move recorded starts from."""
+    feats = {f['key'] for f in doc['features']}
+    kids = {c['key'] for c in children(doc)}
+    if row not in feats and row not in kids:
+        return None, ['%s is no feature and no part of the road (an outside part has no stage; complete_game.py areas)'
+                      % row]
+    cur, last = stages(doc, moves)[row]
+    if cur is None or start:
+        if last is not None or (row in feats and start and start != cur):
+            return None, ['--from is only for the first move of a part (%s stands at %s)' % (row, cur)]
+        if not start:
+            return None, ['%s is a part with no stage recorded yet: name the stage it stands at now with --from' % row]
+        parent = next((c['parent'] for c in children(doc) if c['key'] == row), None)
+        pst = stages(doc, moves).get(parent, (None, None))[0]
+        if pst is None or MOVE_STAGES.index(start) > MOVE_STAGES.index(pst):
+            return None, ['a part\'s record begins at most at the stage of its parent %s (%s); a stage above it is '
+                          'reached by moves with their evidence' % (parent, pst or 'no stage recorded')]
+        if to == start:                 # a part's record begins where it stands (a feature's begins with the road)
+            return [{'row': row, 'from': start, 'to': start, 'kind': 'start', 'version': next_version(),
+                     'at': utc_now(), 'by': ev['by'], 'evidence': {}, 'why': why}], []
+        cur = start
+    if to == cur:
+        return None, ['%s is at %s already' % (row, to)]
+    i, j = MOVE_STAGES.index(cur), MOVE_STAGES.index(to)
+    base = {'row': row, 'version': next_version(), 'commit': ev['commit'], 'at': utc_now(), 'by': ev['by'],
+            'why': why}
+    if ev.get('gate'):
+        base['gate'] = ev['gate']
+    if j < i:
+        entry = ev.get('entry')
+        bad = []
+        if not entry:
+            bad.append('a move back is a regression: it names its register entry (--entry ID)')
+        elif entry not in bugs:
+            bad.append('--entry %s is not in docs/bugs/bugs.json' % entry)
+        elif bugs[entry].get('state') not in OPEN_BUG:
+            bad.append('--entry %s is not open' % entry)
+        elif entry not in linked_open(doc, bugs, row):
+            bad.append('--entry %s is not linked to %s or a part of it (its feature field names %s)'
+                       % (entry, row, bugs[entry].get('feature')))
+        if bad:
+            return None, bad
+        return [dict(base, **{'from': cur, 'to': to, 'kind': 'regression', 'evidence': {'entry': entry}})], []
+    recs, bad = [], []
+    for k in range(i + 1, j + 1):
+        stage = MOVE_STAGES[k]
+        e = {}
+        if stage == 'built':
+            if not (ev.get('commit') and ev.get('gate')):
+                bad.append('to built: %s' % STAGE_EVIDENCE['built'])
+            e = {'commit': ev['commit'], 'gate': ev.get('gate') or 0}
+        elif stage == 'tested':
+            if not ev.get('test') or not (root / ev['test']).is_file():
+                bad.append('to tested: %s, a file of the tree (%s)' % (STAGE_EVIDENCE['tested'],
+                                                                       ev.get('test') or 'none named'))
+            e = {'test': ev.get('test') or ''}
+        elif stage == 'seen':
+            if not ev.get('gallery'):
+                bad.append('to seen: %s' % STAGE_EVIDENCE['seen'])
+            e = {'gallery': ev.get('gallery') or ''}
+        elif stage == 'plays':
+            st = stages(doc, moves)
+            parts = {c: st[c][0] for c in parts_below(doc, row)}
+            low = sorted(c for c, s in parts.items() if s not in ('seen', 'plays'))
+            if low:
+                bad.append('to plays: every part of the row is seen in play first; not yet: %s' % ', '.join(low))
+            still = linked_open(doc, bugs, row)
+            if still:
+                bad.append('to plays: no open register entry may be linked to it; open: %s' % ', '.join(still[:8]))
+            e = {'parts': {c: s for c, s in parts.items() if s}} if parts else {}
+        recs.append(dict(base, **{'from': MOVE_STAGES[k - 1], 'to': stage, 'kind': 'forward', 'evidence': e}))
+    return (None, bad) if bad else (recs, [])
+
+
+def apply_move(doc, moves, gf, row, to, missing=None):
+    """Write the state of ROW for its new stage TO into DOC (and the game parity tracker's GF): a game parity row takes
+    its state there, a census or quest row here, and a row its tracker computes keeps its state, which must fit.
+    MISSING, when given, replaces the row's what-is-missing text. The reasons it cannot, or []."""
+    f = next((x for x in doc['features'] if x['key'] == row), None)
+    if f is None:                       # a part: no state of its own
+        return []
+    tracker = f['source']['tracker']
+    if tracker in COMPUTED:
+        want = tracker_records(None, doc, gf).get(row)     # what its tracker computes now (the measure's own fields)
+        if want:
+            f.update({k: want[k] for k in ('state', 'measured', 'bugs', 'missing', 'evidence')})
+        if not state_fits_stage(f['state'], to):
+            return ['%s: its tracker computes the state %s, which does not fit the stage %s' % (row, f['state'], to)]
+        if missing is not None:
+            return ['%s: its tracker writes what is missing; --missing is for the other rows' % row]
+        return []
+    if tracker == 'game-features':
+        g = next(x for x in gf['features'] if x['id'] == f['source']['ref'])
+        g['state'] = gf_state_for(to)
+        if missing is not None:
+            g['missing'] = missing
+        if g['state'] == 'done' and g.get('missing'):
+            return ['%s: a row that plays as the original has nothing missing: clear its text in the same move '
+                    '(--missing "")' % row]
+        if g['state'] != 'done' and not g.get('missing'):
+            return ['%s: a row that does not play as the original says what is missing (--missing TEXT)' % row]
+        want = tracker_records(None, doc, gf)[row]
+        for field in ('state', 'missing', 'evidence'):
+            f[field] = want[field]
+        return []
+    f['state'] = state_for(f, to)
+    if missing is not None:
+        f['missing'] = missing
+    return []
+
+
+def rebind_texts(moves, row, to, next_text=None, hold=False):
+    """The texts that speak for ROW after its move to TO: its next text dropped at plays, replaced with NEXT_TEXT, or
+    confirmed with HOLD; the works lines that name it confirmed with HOLD. The reasons the move needs a word on its
+    texts, or []."""
+    bad = []
+    nxt = [e for e in moves.get('next', []) if e['row'] == row]
+    if to == 'plays':
+        moves['next'] = [e for e in moves.get('next', []) if e['row'] != row]
+    elif next_text is not None:
+        moves['next'] = [e for e in moves.get('next', []) if e['row'] != row] + [
+            {'row': row, 'text': next_text, 'stage': to, 'version': next_version(), 'at': utc_now()}]
+    elif nxt and hold:
+        nxt[0].update(stage=to, version=next_version(), at=utc_now())
+    elif nxt:
+        bad.append('the next work of %s was written at the stage %s: give the new one (--next TEXT) or say it still '
+                   'holds (--texts-hold)' % (row, nxt[0]['stage']))
+    for w in moves.get('works', []):
+        if row in w['rows']:
+            if hold:
+                w['rows'][row] = to
+                w.update(version=next_version(), at=utc_now())
+            else:
+                bad.append('the main page\'s works line %s speaks for %s: say it still holds (--texts-hold), or rewrite '
+                           'it after the move (complete_game.py text works %s --text ...)' % (w['key'], row, w['key']))
+    return bad
+
+
+def write_all(doc, moves, gf, what):
+    """Check everything together and write the three data files and the pages, or nothing."""
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import game_features
+    bad = ['game features: ' + b for b in game_features.problems(gf, set(register()))]
+    bad += problems(doc, moves=moves, gf=gf)
+    if bad:
+        print('\n'.join('complete game: ' + b for b in bad))
+        print('complete game: nothing written')
+        return 1
+    save(doc)
+    save_moves(moves)
+    game_features.save(gf, GAME_FEATURES)
+    print('complete game: ' + what)
+    return render_pages(doc, moves)
+
+
+def render_pages(doc, moves=None):
+    """Write every page drawn from the feature data: the roadmap's blocks, the history page's reconcile marks, the
+    main page's blocks and the game parity tracker's page."""
+    moves = load_moves() if moves is None else moves
+    ROADMAP.write_text(render_roadmap(doc, moves=moves), encoding='utf-8', newline='\n')
+    if HISTORY.is_file():
+        HISTORY.write_text(render_history(doc), encoding='utf-8', newline='\n')
+    if README.is_file() and BEGIN % 'README-WORKS' in README.read_text(encoding='utf-8'):
+        README.write_text(render_readme(doc, moves=moves), encoding='utf-8', newline='\n')
+    sys.path.insert(0, str(ROOT / 'tools'))
+    import game_features
+    game_features.OUT.write_text(game_features.render(game_features.load()), encoding='utf-8', newline='\n')
+    print('complete game: wrote docs/ROADMAP.md, the history page, the main page\'s blocks and docs/GAME_FEATURES.md')
+    return 0
+
+
+def evidence_args(args):
+    return {'commit': args.commit, 'gate': args.gate, 'test': args.test, 'gallery': args.gallery,
+            'entry': getattr(args, 'entry', None), 'by': args.by}
+
+
+def remeasured(doc, moves, bugs):
+    """DOC's rows drawn again from the trackers and the counted rows' own moves recorded, as the measure does, in memory
+    (ROADMAP-MOVE-MEASURE-LOOP-73: a fault filed on a game parity row that plays, with other entries filed beside it,
+    left measure refusing until that row moved back, and move refusing until the other rows were measured; each waited
+    for the other). The reasons a counted row cannot move by itself, or []."""
+    doc['features'] = in_order(doc, redrawn(doc, bugs))
+    ensure_start(doc, moves)
+    return auto_moves(doc, moves, bugs)[1] if moves['moves'] else []
+
+
+def cmd_move(args):
+    doc, moves, bugs = load(), load_moves(), register()
+    gf = json.loads(GAME_FEATURES.read_text(encoding='utf-8'))
+    bad = remeasured(doc, moves, bugs)
+    if bad:
+        print('\n'.join('complete game: refused: ' + b for b in bad))
+        return 1
+    recs, bad = plan_move(doc, moves, bugs, args.row, args.to, evidence_args(args), args.why, start=args.start)
+    if not bad:
+        moves['moves'] += recs
+        bad = apply_move(doc, moves, gf, args.row, args.to, args.missing)
+    if not bad:
+        bad = rebind_texts(moves, args.row, args.to, args.next, args.texts_hold)
+    if bad:
+        print('\n'.join('complete game: refused: ' + b for b in bad))
+        return 1
+    return write_all(doc, moves, gf, '%s moved to %s (%s)' % (
+        args.row, args.to, ', '.join('%s to %s' % (r['from'], r['to']) for r in recs)))
+
+
+def cmd_enhance(args):
+    doc, moves = load(), load_moves()
+    gf = json.loads(GAME_FEATURES.read_text(encoding='utf-8'))
+    ev = {k: v for k, v in (('commit', args.commit), ('gate', args.gate), ('test', args.test),
+                            ('gallery', args.gallery)) if v}
+    rec = {'row': args.row, 'what': args.what, 'compared': args.compared, 'evidence': ev, 'since': args.since,
+           'version': next_version(), 'at': utc_now(), 'by': args.by}
+    if args.page:
+        rec['page'] = args.page
+    moves.setdefault('enhanced', []).append(rec)
+    return write_all(doc, moves, gf, '%s: beyond the original recorded' % args.row)
+
+
+def cmd_text(args):
+    doc, moves = load(), load_moves()
+    gf = json.loads(GAME_FEATURES.read_text(encoding='utf-8'))
+    st = stages(doc, moves)
+    now = {'version': next_version(), 'at': utc_now()}
+    if args.kind == 'next':
+        rest = [e for e in moves.get('next', []) if e['row'] != args.key]
+        old = [e for e in moves.get('next', []) if e['row'] == args.key]
+        if args.drop:
+            moves['next'] = rest
+        elif args.holds:
+            if not old:
+                print('complete game: %s has no next text' % args.key)
+                return 1
+            old[0].update(stage=st.get(args.key, (None, None))[0], **now)
+        elif args.text:
+            moves['next'] = rest + [dict({'row': args.key, 'text': args.text,
+                                          'stage': st.get(args.key, (None, None))[0]}, **now)]
+        else:
+            print('complete game: text next KEY takes --text, --holds or --drop')
+            return 2
+    else:
+        rest = [e for e in moves.get('works', []) if e['key'] != args.key]
+        old = [e for e in moves.get('works', []) if e['key'] == args.key]
+        if args.drop:
+            moves['works'] = rest
+        elif args.holds or args.text:
+            rows = [r.strip() for r in args.rows.split(',') if r.strip()] if args.rows else \
+                (list(old[0]['rows']) if old else [])
+            if not rows or not (old or (args.title and args.text)):
+                print('complete game: a new works line takes --title, --text and --rows')
+                return 2
+            rec = dict(old[0]) if old else {'key': args.key}
+            rec.update(title=args.title or rec.get('title'), text=args.text or rec.get('text'),
+                       rows={r: st.get(r, (None, None))[0] for r in rows}, **now)
+            at = next((n for n, e in enumerate(moves.get('works', [])) if e['key'] == args.key), None)
+            works = moves.setdefault('works', [])
+            if at is None:
+                works.append(rec)
+            else:
+                works[at] = rec
+        else:
+            print('complete game: text works KEY takes --title/--text/--rows, --holds or --drop')
+            return 2
+    return write_all(doc, moves, gf, '%s text %s written' % (args.kind, args.key))
+
+
+def cmd_begin(args):
+    """Write the moves record for the first time: a start record for every feature, its stage read from its state."""
+    if MOVES.is_file():
+        print('complete game: docs/feature-moves.json exists already')
+        return 1
+    doc, moves = load(), empty_moves()
+    gf = json.loads(GAME_FEATURES.read_text(encoding='utf-8'))
+    n = ensure_start(doc, moves, force=True)
+    # the parity tracker's typed link lists are taken out: the links are the trackers' own from here on (every typed
+    # id that was live had its link in its own tracker when this ran)
+    typed = sum(len(g.get('todo') or []) + len(g.get('bugs') or []) for g in gf['features'])
+    for g in gf['features']:
+        g['todo'], g['bugs'] = [], []
+    derived = tracker_records(None, doc, gf)
+    for f in doc['features']:
+        if f['source']['tracker'] == 'game-features':
+            f['bugs'] = derived[f['key']]['bugs']
+    return write_all(doc, moves, gf, 'the moves record begun: %d start records; %d typed link ids taken out of the '
+                                     'game parity tracker' % (n, typed))
+
+
+def cmd_moves(args):
+    doc, moves = load(), load_moves()
+    lines = notes_lines(doc, moves, args.version)
+    if not lines:
+        print('complete game: no feature moved in %s' % args.version)
+        return 0
+    for head in ('New', 'Now playable', 'Regressed', 'Moved'):
+        got = [t for h, _, t in lines if h == head]
+        if got:
+            print('*%s*\n' % head + '\n'.join('- ' + t for t in got) + '\n')
+    return 0
+
+
+def cmd_sync(args):
+    """After the register changed: draw the tracker rows again (measure, keeping the work counts) and write the pages."""
+    if cmd_measure(argparse.Namespace(todo=[], data_files=None, date=None)):
+        print('complete game: the feature pages are not synced; the check refuses them until this is resolved')
+        return 1
+    return render_pages(load())
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     sub = p.add_subparsers(dest='cmd')
@@ -1082,13 +2075,46 @@ def main(argv=None):
     pl.add_argument('--drop')
     me = sub.add_parser('meta')
     me.add_argument('pairs', nargs='+')
-    for name in ('check', 'render', 'areas', 'tree'):
+    mv = sub.add_parser('move')
+    mv.add_argument('row')
+    mv.add_argument('--to', required=True, choices=MOVE_STAGES)
+    mv.add_argument('--from', dest='start', choices=MOVE_STAGES)
+    mv.add_argument('--why', required=True)
+    mv.add_argument('--entry')
+    mv.add_argument('--missing')
+    mv.add_argument('--next')
+    mv.add_argument('--texts-hold', action='store_true')
+    en = sub.add_parser('enhance')
+    en.add_argument('row')
+    en.add_argument('--what', required=True)
+    en.add_argument('--compared', required=True)
+    en.add_argument('--since', required=True)
+    en.add_argument('--page')
+    for q in (mv, en):
+        q.add_argument('--commit', required=q is mv)
+        q.add_argument('--gate', type=int)
+        q.add_argument('--test')
+        q.add_argument('--gallery')
+        q.add_argument('--by', default='developer', choices=ROLES)
+    tx = sub.add_parser('text')
+    tx.add_argument('kind', choices=('next', 'works'))
+    tx.add_argument('key')
+    tx.add_argument('--text')
+    tx.add_argument('--title')
+    tx.add_argument('--rows')
+    tx.add_argument('--holds', action='store_true')
+    tx.add_argument('--drop', action='store_true')
+    mo = sub.add_parser('moves')
+    mo.add_argument('--version', required=True)
+    for name in ('check', 'render', 'areas', 'tree', 'sync', 'begin'):
         sub.add_parser(name)
     args = p.parse_args(argv)
     if args.cmd is None:
         print(__doc__)
         return 2
-    commands = {'measure': cmd_measure, 'add': cmd_add, 'set': cmd_set, 'plan': cmd_plan, 'meta': cmd_meta}
+    commands = {'measure': cmd_measure, 'add': cmd_add, 'set': cmd_set, 'plan': cmd_plan, 'meta': cmd_meta,
+                'move': cmd_move, 'enhance': cmd_enhance, 'text': cmd_text, 'moves': cmd_moves, 'sync': cmd_sync,
+                'begin': cmd_begin}
     if args.cmd in commands:
         return commands[args.cmd](args)
     doc = load()
@@ -1108,11 +2134,7 @@ def main(argv=None):
         print('\n'.join('complete game: ' + b for b in bad))
         return 1
     if args.cmd == 'render':
-        ROADMAP.write_text(render_roadmap(doc), encoding='utf-8', newline='\n')
-        if HISTORY.is_file():
-            HISTORY.write_text(render_history(doc), encoding='utf-8', newline='\n')
-        print('complete game: wrote docs/ROADMAP.md and the history page')
-        return 0
+        return render_pages(doc)
     bad = page_problems(doc)
     if bad:
         print('\n'.join('complete game: ' + b for b in bad))

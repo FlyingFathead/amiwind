@@ -70,6 +70,22 @@ int AW_FxSmallIcons(const short *effects,int n,unsigned char (*out)[AW_FX_HUD_IC
     }
     return file_read(n,offset,bytes,to,ok);
 }
+/* ENCHANT-WINDOW-73 (aw_fxrow.h): one effect's large picture and description, in one open of the file */
+int AW_FxEffectInfo(int effect,unsigned char *icon,char *desc,int size){
+    unsigned long offset[2];int bytes[2],n=0,got=0,pic=-1,text=-1;unsigned char *to[2],ok[2];
+    if(desc && size>0)desc[0]=0;
+    if(effect<0 || !dir_ready() || effect>=dir_count)return 0;
+    if(icon && dir[effect].large){pic=n;offset[n]=dir[effect].large;bytes[n]=AW_FX_LIST_ICON*AW_FX_LIST_ICON;to[n]=icon;n++;}
+    if(desc && size>1 && dir[effect].desc && dir[effect].desc_bytes){
+        text=n;offset[n]=dir[effect].desc;bytes[n]=dir[effect].desc_bytes<size-1?dir[effect].desc_bytes:size-1;
+        to[n]=(unsigned char *)desc;n++;
+    }
+    if(!n)return 0;
+    file_read(n,offset,bytes,to,ok);
+    if(pic>=0 && ok[pic])got|=1;
+    if(text>=0){if(ok[text]){desc[bytes[text]]=0;got|=2;}else desc[0]=0;}
+    return got;
+}
 
 /* ---- the HUD pictures: AW_FX_HUD_MAX slots, least recently drawn replaced ---- */
 #define PIXELS (AW_FX_HUD_ICON*AW_FX_HUD_ICON)

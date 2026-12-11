@@ -20,6 +20,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "quakedef.h"
 int (*aw_inspect_key)(int key);   /* aw_inspect.c: right click leaves inspect mode */
 #include "aw_log.h"
+int (*aw_script_entry)(const char *line);   /* aw_script.c: dbgscript's script entry takes the line while it is open */
 
 /* Native raw keys, including extended PC/Amiga keyboard navigation.
  * Values follow the SDK libraries/keymap.h definitions. */
@@ -313,8 +314,10 @@ static void console_terminal_key(int key)
     }
     switch(key){
     case K_ENTER:
-        Cbuf_AddText(line+1);
-        Cbuf_AddText("\n");
+        if(!aw_script_entry || !aw_script_entry(line+1)){   /* the script entry open: the line is a step, not run now */
+            Cbuf_AddText(line+1);
+            Cbuf_AddText("\n");
+        }
         Con_Printf("%s\n",line);
         stored=line[1] && strcmp(line,key_lines[(edit_line-1)&31]);
         if(stored)edit_line=(edit_line+1)&31;
@@ -393,9 +396,12 @@ void Key_Console (int key)
     char	*cmd;
     if(shift_down && key==K_UPARROW)key=K_PGUP;
     if(shift_down && key==K_DOWNARROW)key=K_PGDN;
-    if(Key_ConsoleTerminal()){console_terminal_key(key);return;}
-    /* a paged listing waits: Enter next page, q stops (DBG-HELP-PAGER-62; aw_console.c sets the hook) */
+    /* the console help window while it is open, and a paged listing that waits (Enter next page, q stops), take their
+     * keys first, in both console modes; with neither the hook takes no key. It used to come after the terminal editor
+     * (aw_console_mode 1, the default), which took every key: the window never scrolled and q was typed into the line
+     * (CONSOLE-PAGER-KEYS-TERMINAL-73; DBG-HELP-PAGER-62, DBG-HELP-WINDOW-73; aw_console.c sets the hook) */
     if(aw_console_pager_key && aw_console_pager_key(key))return;
+    if(Key_ConsoleTerminal()){console_terminal_key(key);return;}
 
     if (key == K_ENTER)
     {
@@ -990,6 +996,9 @@ void Key_Event (int key, qboolean down)
             M_Keydown (key);
             break;
         case key_console:
+            /* the help window closes and the console stays; a waiting listing ends (DBG-HELP-WINDOW-73, aw_console.c) */
+            if (aw_console_pager_key && aw_console_pager_key (K_ESCAPE))
+                break;
             Cbuf_AddText("toggleconsole\n");
             break;
         case key_game:

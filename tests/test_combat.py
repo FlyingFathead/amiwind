@@ -141,8 +141,9 @@ class CombatSourceContractTests(unittest.TestCase):
         # configuration saved before it (defaults level below 2) takes the new default once.
         self.assertIn('static cvar_t best_cvar={"aw_combat_best_attack","1",true};', code('aw_combat.c'))
         menu = code('aw_menu.c')
-        # PLANT-PICK-DIRECT-DEFAULT-69 beside it; the difficulty last (COMBAT-DIFFICULTY-NOT-SCALED-69)
-        self.assertIn('ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,\n    ROW_DIFFICULTY};', menu)
+        # PLANT-PICK-DIRECT-DEFAULT-69 beside it; the difficulty after them (COMBAT-DIFFICULTY-NOT-SCALED-69), then
+        # the console stream, the last row (DEBUG-TEXT-STREAM-SWITCH-73)
+        self.assertIn('ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,\n    ROW_DIFFICULTY,ROW_STREAM};', menu)
 
     def test_the_difficulty_scales_the_players_hits(self):
         # COMBAT-DIFFICULTY-NOT-SCALED-69 (OpenMW 0.53 combat/common.lua adjustDamageForDifficulty): one saved value
@@ -329,6 +330,44 @@ class CombatSourceContractTests(unittest.TestCase):
         self.assertEqual(summary['fighters']['a'], {'model': 'arena/f.mdl', 'bytes': 9, 'frames': 31})
         ui = (ROOT / 'tools' / 'prepare_ui.py').read_text(encoding='utf-8')
         self.assertIn("atlas.paste(yellow, (48,32), yellow)", ui)
+
+    def test_the_struck_armour_piece_wears_and_breaks(self):
+        """ARMOUR-PIECE-NO-WEAR-73 (OpenMW 0.53 files/data-mw/scripts/omw/combat/local.lua applyArmor 20-51, mechanics/
+        globalcontroller.lua onModifyItemCondition 25-33): the slot a blow lands on is the one its armour hit sound names,
+        drawn with the sounds off too; that slot's Armor skill trains and the piece worn there loses condition through the
+        inventory's hook; a shot lands on a piece the same way and plays that piece's armour hit sound (it played the
+        health sound alone); a weapon or shield the sheet shows broken is put down at 0 at the store; a broken piece is
+        refused with the original's line. Before it only the shield wore, and a broken weapon came back."""
+        combat = code('aw_combat.c')
+        sounds = combat[combat.index('static int swing_sounds('):]
+        sounds = sounds[:sounds.index('\n}\n')]
+        self.assertLess(sounds.index('sound_state=x;'), sounds.index('if(!sounds_on)return 0;'))
+        self.assertIn('static int struck_slot(void) {return AW_CombatArmorHitSlot((int)((sound_state>>8)%100));}', combat)
+        self.assertIn('n=AW_CombatSwingSounds(out,victim,by_player,x>>8,list);', sounds)   # the same roll, x>>8
+        strike = combat[combat.index('static void npc_strike(slot_t *s,edict_t *p) {'):]
+        strike = strike[:strike.index('\n}\n')]
+        self.assertIn('player_armour_struck(&s->f,struck_slot());', strike)
+        self.assertLess(strike.index('mapped=swing_sounds(&out,&you,0);'), strike.index('player_armour_struck('))
+        shot = combat[combat.index('static void shot_hit(slot_t *s,edict_t *p,'):]
+        shot = shot[:shot.index('\n}\n')]
+        for needle in ('int slot=struck_draw(),c=AW_HIT_CLASS(&you,slot);', 'if(sounds_on && c>=1 && c<=3)sound(SND_LIGHT+c-1);',
+                       'player_armour_struck(&s->f,slot);'):
+            self.assertIn(needle, shot)
+        struck = combat[combat.index('static void player_armour_struck('):]
+        struck = struck[:struck.index('\n}\n')]
+        self.assertLess(struck.index('AW_LevelupUse('), struck.index('if(!c){armour_struck_empty++;return;}'))
+        self.assertIn('if(attacker && attacker->creature && !attacker->weapon){armour_unarmed++;return;}', struck)
+        self.assertIn('points=AW_CombatArmorWear(&aw_combat_settings,aw_combat_unarmoured,', struck)
+        store = combat[combat.index('static void you_store(edict_t *p) {'):]
+        self.assertIn('gear_broken_check();', store[:store.index('\n}\n')])
+        inventory = code('aw_inventory.c')
+        self.assertIn('aw_combat_gear_wear=AW_InventoryGearWear;', inventory)
+        self.assertIn('return AW_InventorySlotWear(&aw_state,slot,item.health,points);', inventory)
+        self.assertEqual(inventory.count('equip_refusal="sInventoryMessage1";return 0;'), 2)
+        rules = code('aw_combat_rules.c')
+        self.assertIn('if(health && d>0)aw_combat_unarmoured=d;', rules)
+        self.assertLess(rules.index('if(health && d>0)aw_combat_unarmoured=d;'),
+                        rules.index('d*=x>s->fCombatArmorMinMult?x:s->fCombatArmorMinMult;'))
 
 
 def rec(tag, data):

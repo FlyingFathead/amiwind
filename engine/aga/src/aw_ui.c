@@ -1008,6 +1008,39 @@ void AW_UIButton(int x,int y,int w,int h,const char *text,int lit,int colour) {b
 /* RACE-MENU-OK-HIGHLIGHT-65: a button that has the keyboard focus shows it as the menus' rows do (the dark gold bar
  * under the text, aw_character.c AW_UI_FOCUS_FILL) besides its lit line; the lit line alone was hardly seen. */
 void AW_UIButtonFocus(int x,int y,int w,int h,const char *text,int focused,int colour) {button(x,y,w,h,text,focused,focused,colour);}
+/* UI-TEXT-FIT-ALL-BOXES-73 (the maintainer, 11 December 2026: if all else fails, the text in the console font so it
+ * fits; never cut, never over the edge): the house button with its label in the console glyphs, for a row that
+ * aw_layout.c AW_LayoutBoxFit laid out from the labels' console widths (its SMALL). Centred; a label wider than the
+ * button even so goes on in the next rows, broken at its spaces (a word longer than a row splits). */
+void AW_UIButtonSmall(int x,int y,int w,int h,const char *text,int lit,int colour) {
+    int ix,iy,iw,ih,per,rows=0,len,cut,i,top;const char *p;int from[8],count[8];char row[64];
+    initialize();
+    AW_LayoutRecord(AW_LAYOUT_BUTTON,x,y,w,h,text);
+    recording_button=1;
+    if(AW_UIButtonThick())AW_UIBox(x,y,w,h);else AW_UIThinBox(x,y,w,h,lit);
+    recording_button=0;
+    AW_UIButtonInner(x,y,w,h,&ix,&iy,&iw,&ih);
+    if(lit && AW_UIButtonThick())AW_UIFill(ix,iy,iw,ih,AW_UIColor(54,47,32));
+    if(!text || !*text)return;
+    per=(iw-2)/aw_layout_metrics.console_char;   /* a clear pixel either side */
+    if(per<1)per=1;
+    if(per>(int)sizeof(row)-1)per=(int)sizeof(row)-1;
+    for(p=text;*p && rows<8;rows++){
+        len=(int)strlen(p);
+        if(len>per){
+            for(cut=per;cut>0 && p[cut]!=' ';cut--){}
+            len=cut>0?cut:per;
+        }
+        from[rows]=(int)(p-text);count[rows]=len;
+        p+=len;while(*p==' ')p++;
+    }
+    top=iy+(ih-(rows*6-1))/2;   /* a glyph's 5 rows and a clear one between the rows */
+    for(i=0;i<rows;i++){
+        memcpy(row,text+from[i],(size_t)count[i]);row[count[i]]=0;
+        AW_SmallStringColor(ix+(iw-(count[i]*aw_layout_metrics.console_char-1))/2,top+6*i,
+                            count[i]*aw_layout_metrics.console_char,row,colour);
+    }
+}
 void AW_UIOuterFrame(void) {
     if(ui_frame.value && key_dest==key_game && cls.state==ca_connected)
         AW_UIFrame(0,0,vid.width,vid.height);
@@ -1581,3 +1614,14 @@ void AW_UIInit(void) {
     Cmd_AddCommand("aw_ui_ink",ink_command);Cmd_AddCommand("aw_ui_select",font_command);Cmd_AddCommand("aw_ui_preview",preview);
     Cmd_AddCommand("aw_ui_palette",palette_command);   /* MENU-PALETTE-RED-CAST-68 */
 }
+/* DBG-SCREEN-REPORT-73 (aw_screen.c, aw_screen.h): the notice line (a notice, a spoken line) while its box shows, its
+ * speaker in *SPEAKER ("" none); NULL when none shows. Read only when a screen report is made. */
+const char *AW_UINoticeText(const char **who);
+const char *AW_UINoticeText(const char **who) {
+    if(panel_position<=0 || !subtitle[0])return NULL;
+    if(who)*who=speaker;
+    return subtitle;
+}
+/* ... and its change mark for the screen report's push: a new line, or the box shown or gone */
+unsigned long AW_UINoticeMark(void);
+unsigned long AW_UINoticeMark(void) {return ((unsigned long)subtitle_revision<<1)|(panel_position>0 && subtitle[0]?1u:0u);}

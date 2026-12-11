@@ -1,6 +1,6 @@
 # Perf database
 
-_Last updated with AmiWind v0.0.36 (11 October 2026)._
+_Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -60,6 +60,7 @@ changes a build; it only reads the files a build or a gate wrote.
 | A run folder | `build-state.json`, `build-summary.json`, `build-progress.json` or `build-profile.json` in it | The files listed below, under `runs/<run>/...` |
 | A retired run's archive | `<run>.tar.gz`, `.tgz` or `.tar` holding those files | The same `runs/<run>/...` paths, so a run read from its folder and later from its archive is recognised by SHA-256 |
 | A master builder result | a `.json` file with `"schema": "aw-result-1"` ([AW.md](AW.md)) | `aw-results/<name>` |
+| A measurement | a `.json` file with `"schema": "aw-measure-1"`: one subject measured once outside a build (since v0.0.73: `tools/console_step_gaps.py`, the time from one console step of a test session to the next, and its `channel` phase, the console channel's round trips and commands a second) | `measures/<name>`: a `runs` row (kind `measure`, purpose = the subject, label = the phase, reason = the method), its numbers as `metrics` under `SUBJECT/PHASE`, and each file it was read from as a `sizes` row `input/<path>` with its bytes and SHA-256 |
 | A ledger | its file name: `build-ledger.jsonl`, `gate-ledger.jsonl`, `reuse-ledger.jsonl`, `samples.jsonl`, `optimizer-list.jsonl`, `TRIALS.jsonl`, `aw-trials.jsonl` | `ledgers/<name>`, in appended segments |
 
 From a run folder (files over 32 MiB are left out; the per-map image heap and

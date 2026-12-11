@@ -103,6 +103,11 @@ int AW_EffectsEnd(aw_actor_t *a,uint32_t owner,int number){(void)a;(void)owner;(
 static eval_t hand_goal;static int hand_goal_asks;
 eval_t *GetEdictFieldValue(edict_t *ed,char *field){(void)ed;hand_goal_asks++;return !strcmp(field,"aw_hand_goal")?&hand_goal:NULL;}
 int AW_CombatHurtPlayer(float damage,const char *cause){assert(!strcmp(cause,"a fall"));hurt_total+=damage;hurts++;return 0;}
+/* the landing's sounds (LANDING-SOUND-SILENT-70): aw_glut.c AW_GlutLand (DefaultLand, DefaultLandWater) and aw_combat.c's
+ * Health Damage (key 0, aw_combat.h AW_SND_HEALTH) */
+static int lands,lands_water,health_sounds;
+int AW_GlutLand(edict_t *e,int water){assert(e==sv_player);if(water)lands_water++;else lands++;return 1;}
+int AW_CombatSoundPlay(int key){assert(key==0);health_sounds++;return 1;}
 /* STORM-WALK-NOT-SLOWED-68: the weather at the player (aw_weather.c AW_WeatherStorm): a storm blowing toward WIND, or
  * none (the fixtures' default) */
 static int storm_on;static float storm_wind[2];
@@ -137,7 +142,7 @@ static float swim(float forward,int shift){
 }
 
 int main(void){
-    client_t client;aw_move_settings_t originals;int i,n;
+    client_t client;aw_move_settings_t originals;int i,n,l0,w0,h0;
     memset(&player,0,sizeof player);memset(&cmd,0,sizeof cmd);memset(&client,0,sizeof client);
     sv_player=&player;velocity=player.v.velocity;angles=player.v.angles;origin=player.v.origin;
     client.edict=&player;svs.clients=&client;svs.maxclients=1;sv.active=true;
@@ -303,12 +308,19 @@ int main(void){
     /* Falls (SCRIPTED-EVENT-FALLING-MAGE-61; OpenMW 0.51 character.cpp, mtphysics.cpp, physicssystem.cpp): Acrobatics
      * 15, full fatigue (term 1.25). 600 engine units = 2,400 original: (2400 - 400 - 22.5) x 0.07 x 1.1 = 152.2675,
      * the health lost x (1 - 0.25 x 1.25). */
-    ground(0,0,0);hurts=0;hurt_total=0;
+    ground(0,0,0);hurts=0;hurt_total=0;l0=lands;w0=lands_water;h0=health_sounds;
+    /* LANDING-SOUND-SILENT-70 (OpenMW 0.53 character.cpp 2241-2290): every landing plays DefaultLand, or
+     * DefaultLandWater with the feet in water; one that costs health plays Health Damage too (not in god mode) */
     fall(1000,400,0,0);assert(hurts==1 && near(hurt_total,152.2675f*.6875f));
+    assert(lands==l0+1 && health_sounds==h0+1);
     fall(1000,950,0,0);assert(hurts==1);                        /* 200 units: under fFallDamageDistanceMin 400 */
+    assert(lands==l0+2 && health_sounds==h0+1);
     fall(1000,400,1,0);assert(hurts==1);                        /* into water: nothing */
+    assert(lands==l0+2 && lands_water==w0+1 && health_sounds==h0+1);
     fall(1000,400,0,1);assert(hurts==1);                        /* god mode: nothing */
+    assert(lands==l0+3 && health_sounds==h0+1);
     slowfall_magnitude=10;fall(1000,400,0,0);assert(hurts==1);  /* any Slowfall: the height never grows */
+    assert(lands==l0+4 && health_sounds==h0+1);
     /* Slowfall slows the fall: the factor (1 - 10 x 0.005) once each 1/60 s of falling */
     player.v.origin[2]=410;player.v.flags=0;player.v.velocity[2]=-100;aw_move_after(1/60.0f);
     assert(near(player.v.velocity[2],-95));
@@ -323,6 +335,8 @@ int main(void){
     /* a teleport or a new map: no fall from where the player was */
     player.v.origin[2]=5000;player.v.flags=0;aw_move_after(.05f);player.v.origin[2]=0;aw_move_after(.05f);
     player.v.flags=FL_ONGROUND;aw_move_after(.05f);assert(hurts==4);
+    /* the Slowfall landing, three more falls; the teleports land nowhere */
+    assert(lands==l0+8 && lands_water==w0+1 && health_sounds==h0+4);
     /* LEVEL-UP-INGAME-62: the falls above knock the player down (damage over Acrobatics 15 x 1.25): no Acrobatics use;
      * 150 units (600 original, 13.7 damage) hurts without a knockdown: one Acrobatics_Fall use */
     assert(falls_reported==0);

@@ -62,20 +62,41 @@ Mesh Compare (amiwind-toolkit/mesh-compare.html), read-only: two .OBJ files side
                (tools/mesh_export.py, the builder's own code path; needs numpy in this Python), or, with
                --mesh-docker IMAGE, in a throwaway container of that image (no network, Data Files read-only)
 
+Gallery (amiwind-toolkit/gallery.html), read-only: stills and clips of the game with what they show, a table newest first.
+  --gallery INDEX    an index of your own (aw-gallery-index-1: what, who, where, why, when, links per still or clip), read
+               again whenever it changes; the page reloads its rows by itself
+  --gallery-media DIR the folder the stills and clips are in; videos play with seeking (byte ranges), and a still or
+               clip there without an entry, changed in the last --gallery-days (3), is listed as "unindexed"
+  --gallery-posters S the server makes the missing previews itself (ffmpeg) into the thumbs folder beside the index,
+               looking again S seconds after a change (30; 0 = off; also "gallery_posters" in the settings file)
+
+Keeping one server, on the newest checkout (tools/toolkit_supervisor.py; docs/AMIWIND_TOOLKIT.md "Starting it"):
+  --follow RECORD --follow-checkout  run the server from the checkout of this repository that has the record's head
+               checked out (git worktree list) and start it again there when the head moves (--follow-every 30 s,
+               --follow-skip TEXT, --follow-prefer SUFFIX); an option that checkout's server does not know is left out
+  --require-contains REF  serve only a checkout whose HEAD holds REF (e.g. origin/main), as a commit or as a tree
+  --reuse-running    exit when a server of this checkout with the same options already answers on the port
+  --replace-running  stop the Toolkit server answering on the port first (with --instances DIR: every other server
+               registered there too); /amiwind-toolkit/server.json names each server's process
+  --instances DIR    register this server in DIR; --progress-stale-hours H warns when --progress is H (6) hours older
+               than the newest --results file. A container this server names after its port and an earlier server left
+               behind is removed at start.
+
 Usage:
   toolkit_serve.py [--builds DIR | --monitor-docker VOLUME[:PATH] | --builds-command C] [--results DIR] [--console-logs DIR]
   toolkit_serve.py [--build DIR] --data DIR [--maps DIR] [--metrics FILE] [--progress DIR|FILE] [--port 8031] [--open]
 Then open http://127.0.0.1:8031/ (printed).
 """
-import argparse, errno, json, mimetypes, queue, re, shlex, struct, subprocess, sys, threading, time, webbrowser
+import argparse, errno, json, mimetypes, queue, re, shlex, signal, struct, subprocess, sys, threading, time, webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import toolkit_supervisor  # noqa: E402  (the start-up helpers and the checkout follower)
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA_FILES = ('world-progress.json', 'island.png', 'island.json', 'island-world.png', 'island-world.json',
+DATA_FILES =('world-progress.json', 'island.png', 'island.json', 'island-world.png', 'island-world.json',
               'island-cells.json')
 METRICS_FILE = 'world-metrics.json'   # served from --metrics, never from the data folder
 CELLS_FILE = 'island-cells.json'      # the Local view: from --data, else from the --progress folder
@@ -676,6 +697,158 @@ class MeshExporter:
             return mesh_export.export_mesh(self.data, mesh, methods, self.cache)
 
 
+SETTINGS_MAX = 64 * 1024   # the largest settings body or file read
+
+
+def default_settings():
+    """The Toolkit's own settings file: the gallery's location ("gallery", written by tools/gallery_index.py settings)
+    and the preview schedule ("gallery_posters"); --settings changes it. The server only reads it."""
+    return Path.home() / '.amiwind-toolkit' / 'settings.json'
+
+
+def settings_command(path=None):
+    """The command that sets the gallery's location in the settings file PATH, as the Gallery page shows it when no
+    gallery is set (the server never writes the file: every endpoint is read only)."""
+    out = 'python3 tools/gallery_index.py settings --index /full/path/to/index.json --media-root /full/path/to/media'
+    if path is not None and Path(path) != default_settings():
+        out += ' --settings %s' % shlex.quote(str(path))
+    return out
+
+
+def read_settings(path):
+    """The settings file as a dict; {} when there is none or it cannot be read."""
+    try:
+        p = Path(path)
+        if p.stat().st_size > SETTINGS_MAX:
+            return {}
+        data = json.loads(p.read_text(encoding='utf-8'))
+    except (OSError, ValueError, TypeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def posters_setting(settings, every=None, jobs=None):
+    """(seconds between preview rounds, previews made at once) from the command line, else the settings file's
+    "gallery_posters" ({"every": S, "jobs": N}, or false for off), else the defaults (Handler.POSTERS_EVERY, None =
+    half the cores). Seconds 0 = the server makes no previews."""
+    kept = settings.get('gallery_posters') if isinstance(settings, dict) else None
+    if kept is False:
+        kept = {'every': 0}
+    kept = kept if isinstance(kept, dict) else {}
+    if every is None:
+        every = kept.get('every', Handler.POSTERS_EVERY)
+    if jobs is None:
+        jobs = kept.get('jobs')
+    try:
+        every = max(0.0, float(every))
+    except (TypeError, ValueError):
+        every = Handler.POSTERS_EVERY
+    try:
+        jobs = max(1, int(jobs)) if jobs is not None else None
+    except (TypeError, ValueError):
+        jobs = None
+    return every, jobs
+
+
+def gallery_choice(index, media):
+    """(a monitor_read.Gallery, its GalleryFiles or None) for an index FILE and media folder values (DIR, NAME=DIR), or
+    monitor_read.Refused saying what is wrong: full paths only, the index a .json file (it may not exist yet: a new
+    gallery) in an existing folder, every media folder existing."""
+    import monitor_read
+    text = str(index or '').strip()
+    if not text:
+        raise monitor_read.Refused('the gallery index file is missing')
+    p = Path(text).expanduser()
+    if not p.is_absolute():
+        raise monitor_read.Refused('the gallery index is a full path: %s' % text)
+    if p.suffix.lower() != '.json':
+        raise monitor_read.Refused('the gallery index is a .json file: %s' % text)
+    if p.exists() and not p.is_file():
+        raise monitor_read.Refused('the gallery index is not a file: %s' % text)
+    if not p.parent.is_dir():
+        raise monitor_read.Refused('the gallery index\'s folder does not exist: %s' % p.parent)
+    main, named = monitor_read.media_roots([str(m).strip() for m in media or []])
+    for folder in [main] + list(named.values()):
+        if folder and not (Path(folder).expanduser().is_absolute() and Path(folder).expanduser().is_dir()):
+            raise monitor_read.Refused('the media folder is not an existing folder given by its full path: %s' % folder)
+    main = str(Path(main).expanduser()) if main else None
+    named = {name: str(Path(path).expanduser()) for name, path in named.items()}
+    g = monitor_read.Gallery(p, main, named)
+    return g, (GalleryFiles(main, named) if main else None)
+
+
+class GalleryFiles:
+    """The stills and clips under --gallery-media, scanned again every EVERY seconds on a thread of its own (a folder is
+    listed again only when it changed: tools/monitor_read.py MediaScan), so a page never waits for a scan; 'generation'
+    grows whenever the list changes, and the page's stamp carries it."""
+    EVERY = 20.0
+
+    def __init__(self, root, named=None):
+        import monitor_read
+        self.scan = monitor_read.MediaScan(root)
+        # the named folders (--gallery-media NAME=DIR) are scanned too: the entries' files are looked up in this scan, never
+        # one stat per entry when the page asks (TOOLKIT-PROGRESS-GALLERY-73: 12,000 entries took 105 s that way)
+        self.named = {name: monitor_read.MediaScan(path) for name, path in (named or {}).items()}
+        self.files, self.generation, self.scanned_at, self.lock = None, 0, None, threading.Lock()
+        self._sizes = None
+        self.stopped = False   # set when another gallery is served instead (Handler.use_gallery): the loop ends
+
+    def once(self):
+        files = sorted(self.scan.files())
+        sizes = {rel: (size, mtime) for rel, size, mtime in files}
+        for name, scan in self.named.items():
+            sizes.update(('@%s/%s' % (name, rel), (size, mtime)) for rel, size, mtime in scan.files())
+        with self.lock:
+            if files != self.files or sizes != self._sizes:
+                self.files, self._sizes = files, sizes
+                self.generation += 1
+            self.scanned_at = time.time()
+        return files
+
+    def sizes(self):
+        """{media path: (bytes, time)} of every still and clip in every folder, or None before the first scan ends."""
+        with self.lock:
+            return self._sizes
+
+    def loop(self):
+        while not self.stopped:
+            try:
+                self.once()
+            except Exception as exc:  # noqa: BLE001 - a scan failure never stops the Toolkit
+                print('Gallery scan failed: %s' % exc, flush=True)
+            time.sleep(self.EVERY)
+
+    def current(self):
+        with self.lock:
+            return self.files, self.generation, self.scanned_at
+
+
+def byte_range(header, size):
+    """(start, end) inclusive of a single 'bytes=' Range header for a file of SIZE bytes, None for no range or one this
+    server does not take (several ranges), or 'unsatisfiable'."""
+    m = re.fullmatch(r'\s*bytes\s*=\s*(\d*)\s*-\s*(\d*)\s*', header or '')
+    if not m or (m.group(1) == '' and m.group(2) == ''):
+        return None
+    if m.group(1) == '':
+        length = int(m.group(2))
+        if length == 0 or size == 0:
+            return 'unsatisfiable'
+        return max(0, size - length), size - 1
+    start = int(m.group(1))
+    end = int(m.group(2)) if m.group(2) else size - 1
+    if start >= size or end < start:
+        return 'unsatisfiable'
+    return start, min(end, size - 1)
+
+
+def content_disposition(name):
+    """An attachment header for a file NAME: a plain ASCII fallback (quotes and backslashes taken out) and the exact
+    name, UTF-8 and percent-encoded (RFC 6266 / 5987), so a name with spaces or other letters saves as it is."""
+    from urllib.parse import quote
+    plain = ''.join(c if 32 <= ord(c) < 127 and c not in '"\\' else '_' for c in name) or 'file'
+    return 'attachment; filename="%s"; filename*=UTF-8\'\'%s' % (plain, quote(name, safe=''))
+
+
 def int_param(query, name, default, lo, hi):
     """An integer query parameter (digits and an optional minus only), clamped to [lo, hi]."""
     from urllib.parse import parse_qs
@@ -707,6 +880,67 @@ class Handler(SimpleHTTPRequestHandler):
     stamp_cache = (0.0, None)
     served_build = None   # --served-build DIR: a delivered build's outputs (a copy, or a folder of copies), or None
     served_cache = (0.0, None)
+    gallery = None   # --gallery INDEX: the progress gallery's reader (tools/monitor_read.py Gallery), or None
+    gallery_files = None   # --gallery-media DIR: its media folder's scan (GalleryFiles), or None
+    gallery_days = 3.0   # --gallery-days: how far back a still or clip without an entry is listed as unindexed
+    gallery_fixed = False   # True when --gallery was given: the settings file's gallery is not read
+    gallery_settings = None   # without --gallery: the settings file whose "gallery" is served (--settings FILE), or None
+    settings_seen = None   # the settings file's (write time, size) when its gallery was last read, or None
+    settings_looked = None   # when the settings file was last looked at (time.monotonic()), or None
+    settings_error = None   # why the settings file's gallery is not served, or None
+    settings_lock = threading.Lock()
+
+    @staticmethod
+    def use_gallery(g, files):
+        """Serve the gallery G (and the scan FILES of its media folders) from now on; the list is made again and the
+        scan of the gallery served before stops."""
+        with Handler.gallery_lock:
+            old = Handler.gallery_files
+            Handler.gallery, Handler.gallery_files, Handler.gallery_cache = g, files, (None, None)
+        if old is not None and old is not files:
+            old.stopped = True
+        if files is not None:
+            threading.Thread(target=files.loop, name='toolkit-gallery-scan', daemon=True).start()
+
+    @staticmethod
+    def follow_settings():
+        """Without --gallery: serve the gallery the settings file names. The file is looked at again at most every two
+        seconds and read again only when it changed, so a gallery set while the server runs is served without a restart.
+        The server only reads it: tools/gallery_index.py settings writes it (tools/gallery_intake.py write_settings). A
+        gallery that fails its checks is not served and its reason is shown; one removed from the file is no longer
+        served."""
+        if Handler.gallery_fixed or Handler.gallery_settings is None:
+            return
+        with Handler.settings_lock:
+            now = time.monotonic()
+            if Handler.settings_looked is not None and now - Handler.settings_looked < 2.0:
+                return
+            Handler.settings_looked = now
+            try:
+                st = Path(Handler.gallery_settings).stat()
+                seen = (st.st_mtime_ns, st.st_size)
+            except OSError:
+                seen = None
+            if seen == Handler.settings_seen:
+                return
+            Handler.settings_seen = seen
+            chosen = read_settings(Handler.gallery_settings).get('gallery') if seen else None
+            if not isinstance(chosen, dict):
+                Handler.settings_error = None
+                if Handler.gallery is not None:
+                    Handler.use_gallery(None, None)
+                return
+            import monitor_read
+            try:
+                g, files = gallery_choice(chosen.get('index'), chosen.get('media') or [])
+            except monitor_read.Refused as e:
+                Handler.settings_error = str(e)
+                print('Gallery from %s not opened: %s' % (Handler.gallery_settings, e), flush=True)
+                if Handler.gallery is not None:
+                    Handler.use_gallery(None, None)
+                return
+            Handler.settings_error = None
+            Handler.use_gallery(g, files)
 
     def build_root(self):
         """The served build's current folder (--served-build), looked up again at most every two seconds, so a copy
@@ -945,6 +1179,272 @@ class Handler(SimpleHTTPRequestHandler):
         answer = self.builds.ask(request)
         return self.send_json(answer, 200 if answer.get('ok') else 404)
 
+    def send_ranged(self, path, ctype, download=False, immutable=False):
+        """A media file with byte ranges (a video plays and seeks in the browser): 206 with Content-Range for one
+        'bytes=' range, 416 for a range past the end, else the whole file; an ETag and 304 for a file the browser has.
+        DOWNLOAD (the Gallery's Download button, ?download=1): sent as an attachment with its own file name, so the browser
+        saves it instead of showing it. IMMUTABLE (a Gallery poster, whose name carries its file's path, size and time):
+        the browser keeps it for good, so a preview scrolled away and back is never fetched again."""
+        st = path.stat()
+        etag = '"%x-%x"' % (st.st_size, st.st_mtime_ns)
+        if etag in [t.strip() for t in (self.headers.get('If-None-Match') or '').split(',')]:
+            self.send_response(304)
+            self.send_header('ETag', etag)
+            self.end_headers()
+            return None
+        size = st.st_size
+        want = byte_range(self.headers.get('Range'), size)
+        if want == 'unsatisfiable':
+            self.send_response(416)
+            self.send_header('Content-Range', 'bytes */%d' % size)
+            self.send_header('Content-Length', '0')
+            self.end_headers()
+            return None
+        start, end = want if want else (0, size - 1)
+        length = max(0, end - start + 1)
+        self.send_response(206 if want else 200)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Accept-Ranges', 'bytes')
+        self.send_header('Content-Length', str(length))
+        if want:
+            self.send_header('Content-Range', 'bytes %d-%d/%d' % (start, end, size))
+        self.send_header('ETag', etag)
+        self.send_header('Cache-Control', 'public, max-age=31536000, immutable' if immutable else 'no-cache')
+        if download:
+            self.send_header('Content-Disposition', content_disposition(path.name))
+        self.end_headers()
+        with open(path, 'rb') as f:
+            f.seek(start)
+            left = length
+            while left > 0:
+                chunk = f.read(min(left, 256 * 1024))
+                if not chunk:
+                    break
+                try:
+                    self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionResetError):
+                    break                                  # the browser stopped reading (a seek): nothing to do
+                left -= len(chunk)
+        return None
+
+    gallery_cache = (None, None)   # (key, (etag, json bytes, gzip bytes)): the page's list as last made
+    gallery_lock = threading.Lock()
+    GALLERY_WARM_S = 2.0           # the list is made again this soon after a change, before a page asks for it
+    gallery_warming = False        # the warm-up thread runs: a page gets the list as last made at once, never waits
+
+    @staticmethod
+    def gallery_version(g, generation):
+        """The version of what the list is made from, as the page compares it: the index, the media scan, the posters."""
+        return '%s|%s|%s' % (g.stamp(), generation, g.poster_stamp())
+
+    @staticmethod
+    def make_gallery_list(stale_ok=False):
+        """The SLIM list (monitor_read.slim_row: what the table shows and filters by) as (etag, json bytes, gzip bytes),
+        made once per version of the index, the media scan and the posters. One caller makes it, the others wait for it
+        and share it (TOOLKIT-PROGRESS-GALLERY-73: the full list, 21 MB made again per request, took 105 s at 12,000
+        entries). STALE_OK (a page's request while the warm-up thread runs): the list as last made of the same gallery is
+        returned at once, even when a newer one is being made (reading 12,000 entries again takes seconds while stills,
+        clips and posters keep arriving); the list says which version it is ("version") and the page asks again until
+        it has the newest."""
+        import gzip
+        import hashlib
+        g, scan, days = Handler.gallery, Handler.gallery_files, Handler.gallery_days
+        if stale_ok:
+            have_key, have = Handler.gallery_cache
+            if have is not None and have_key[:2] == (id(g), id(scan)):
+                return have
+        files, generation, scanned_at = scan.current() if scan else (None, 0, None)
+        version = Handler.gallery_version(g, generation)
+        key = (id(g), id(scan), version, days)
+        with Handler.gallery_lock:
+            have_key, have = Handler.gallery_cache
+            if have_key != key or have is None:
+                t0 = time.time()
+                g.load()
+                t1 = time.time()
+                sizes = scan.sizes() if scan else None
+                doc = g.answer(files, days, sizes=sizes if sizes is not None else ('unknown' if scan else None), slim=True)
+                t2 = time.time()
+                doc.update(ok=True, scan=generation, scanned_at=scanned_at, scanning=scan is not None and sizes is None,
+                           version=version)
+                doc.pop('known', None)
+                doc['made'] = {'at': round(t2, 3), 'read_s': round(t1 - t0, 3), 'list_s': round(t2 - t1, 3)}
+                body = json.dumps(doc, separators=(',', ':')).encode('utf-8')
+                have = ('"g-%s"' % hashlib.sha1(repr(key).encode('utf-8')).hexdigest()[:20], body,
+                        gzip.compress(body, compresslevel=3))
+                Handler.gallery_cache = (key, have)
+        return have
+
+    @staticmethod
+    def gallery_warm():
+        """A thread of its own: the list made again soon after the index, the scan or the posters change, so the page's
+        request finds it ready; without --gallery it also looks at the settings file (follow_settings), so a gallery set
+        there is served and its previews made before any page asks."""
+        Handler.gallery_warming = True
+        while True:
+            try:
+                Handler.follow_settings()
+                if Handler.gallery is not None:
+                    Handler.make_gallery_list()
+            except Exception as exc:  # noqa: BLE001 - a failed list is made again on the page's request (its error shown there)
+                print('Gallery list failed: %s' % exc, flush=True)
+            time.sleep(Handler.GALLERY_WARM_S)
+
+    # THE PREVIEWS, MADE BY THE SERVER ITSELF (TOOLKIT-PROGRESS-GALLERY-73): with a gallery set, a thread of its own makes
+    # the missing poster of every still and clip (tools/gallery_index.py fill_posters, in the page's order) into the
+    # thumbs folder beside the index, the cache the page's previews come from: named by each file's path, size and time,
+    # so it is kept across restarts and a changed file gets a new one. A round runs when the index or the media scan
+    # changed since the last one; between rounds it waits posters_every seconds. Off with --gallery-posters 0 or the
+    # settings file's "gallery_posters": {"every": 0}.
+    POSTERS_EVERY = 30.0
+    posters_every = POSTERS_EVERY      # seconds between rounds; 0 = the server makes no previews
+    posters_jobs = None                # previews made at once (default: half the cores)
+    posters_ffmpeg = None              # the ffmpeg to use (default: the one on the PATH)
+    posters_status = {'on': False}     # what config.json tells the page: on, every, last round, error
+    _posters_key = None
+
+    @staticmethod
+    def posters_round(ffmpeg):
+        """One round over the gallery being served: the missing posters made, from the server's own scan of the media
+        folders (never a second scan). None when there was nothing new to look at (the index and the scan unchanged
+        since the last round, or the first scan not finished)."""
+        import os
+        import gallery_index
+        g, scan = Handler.gallery, Handler.gallery_files
+        sizes = scan.sizes() if scan else None
+        if g is None or sizes is None:
+            return None
+        key = (id(g), g.stamp(), scan.current()[1])
+        if key == Handler._posters_key:
+            return None
+        files = {}
+        for rel, (size, mtime) in sizes.items():
+            if rel.startswith('@'):
+                name, _, rest = rel[1:].partition('/')
+                folder = g.roots.get(name)
+                if folder is None or not rest:
+                    continue
+                files[rel] = (folder / rest, size, mtime)
+            elif g.media is not None:
+                files[rel] = (g.media / rel, size, mtime)
+        t0 = time.time()
+        made, there, failed = gallery_index.fill_posters(
+            g.index, dict(g.roots, **({'': g.media} if g.media else {})), ffmpeg,
+            jobs=Handler.posters_jobs or max(1, (os.cpu_count() or 2) // 2), days=Handler.gallery_days, files=files)
+        Handler._posters_key = key
+        return {'at': round(time.time(), 3), 'made': made, 'there': there, 'failed': len(failed),
+                'took_s': round(time.time() - t0, 2)}
+
+    @staticmethod
+    def gallery_posters():
+        """A thread of its own: posters_round every posters_every seconds while the server runs. Without ffmpeg (on the
+        PATH or --gallery-ffmpeg) it says so once and stops; an error (a thumbs folder that cannot be written) is said
+        once and the round is tried again later."""
+        import shutil
+        ffmpeg = Handler.posters_ffmpeg or shutil.which('ffmpeg')
+        if not ffmpeg:
+            Handler.posters_status = {'on': False, 'error': 'no ffmpeg on the PATH: the server makes no previews'}
+            if Handler.gallery is not None:          # said at the start only to a server that has a gallery to show
+                print('Gallery previews: %s' % Handler.posters_status['error'], flush=True)
+            return
+        Handler.posters_status = {'on': True, 'every': Handler.posters_every}
+        said = None
+        while True:
+            try:
+                done = Handler.posters_round(ffmpeg)
+                if done is not None:
+                    Handler.posters_status = {'on': True, 'every': Handler.posters_every, 'last': done}
+                    if done['made'] or done['failed']:
+                        print('Gallery previews: %(made)d made, %(there)d were there, %(failed)d cannot be read '
+                              '(%(took_s)s s)' % done, flush=True)
+                    said = None
+            except Exception as exc:  # noqa: BLE001 - a failed round never stops the Toolkit; it is tried again
+                Handler.posters_status = {'on': True, 'every': Handler.posters_every, 'error': str(exc)}
+                Handler._posters_key = None
+                if str(exc) != said:
+                    print('Gallery previews failed: %s' % exc, flush=True)
+                    said = str(exc)
+            time.sleep(max(1.0, Handler.posters_every))
+
+    def gallery_list(self):
+        """/gallery/index.json: the slim list, sent with an ETag (a 304 for a page that has it) and compressed when the
+        browser takes it."""
+        etag, body, packed = Handler.make_gallery_list(stale_ok=Handler.gallery_warming)
+        sent = [t.strip() for t in (self.headers.get('If-None-Match') or '').split(',')]
+        if etag in sent:
+            self.send_response(304)
+            self.send_header('ETag', etag)
+            self.send_header('Cache-Control', 'no-cache')
+            self.end_headers()
+            return None
+        gzip_ok = 'gzip' in (self.headers.get('Accept-Encoding') or '')
+        out = packed if gzip_ok else body
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(out)))
+        self.send_header('ETag', etag)
+        self.send_header('Cache-Control', 'no-cache')
+        self.send_header('Vary', 'Accept-Encoding')
+        if gzip_ok:
+            self.send_header('Content-Encoding', 'gzip')
+        self.end_headers()
+        self.wfile.write(out)
+        return None
+
+    def gallery_view(self, parts, query=''):
+        """The progress gallery's read-only endpoints (GET only): /gallery/config.json, /gallery/stamp.json (what a page
+        polls: the index's version and the media scan's generation), /gallery/index.json (the entries newest first and
+        the unindexed stills and clips), /gallery/media/<path> (a still or a clip, byte ranges for video; with
+        ?download=1 sent as an attachment under its own name),
+        /gallery/text/<path> (a text link beside the media, shown as text), /gallery/thumb/<name>.jpg,
+        /gallery/entry/<id>.json (one entry with every field: a row's details)."""
+        import monitor_read
+        Handler.follow_settings()
+        g, scan = self.gallery, self.gallery_files
+        if parts == ['config.json']:
+            chosen = read_settings(Handler.gallery_settings).get('gallery') if Handler.gallery_settings else None
+            can_set = Handler.gallery_settings is not None and not Handler.gallery_fixed
+            return self.send_json({'ok': True, 'index': g is not None, 'media': scan is not None,
+                                   'days': self.gallery_days,
+                                   # unless the server was started with --gallery, the gallery's location is set in the
+                                   # settings file by this command (the page shows it; the server never writes the file)
+                                   'can_set': can_set,
+                                   'set_command': settings_command(Handler.gallery_settings) if can_set else None,
+                                   'settings': str(Handler.gallery_settings) if Handler.gallery_settings else None,
+                                   'settings_error': Handler.settings_error,
+                                   'chosen': chosen if isinstance(chosen, dict) else None,
+                                   # the server's own preview maker: on, its interval, the last round or its error
+                                   'posters': Handler.posters_status})
+        if g is None:
+            return self.send_json({'ok': False, 'error': 'no gallery index (start the server with --gallery INDEX)'}, 404)
+        files, generation, scanned_at = scan.current() if scan else (None, 0, None)
+        if parts == ['stamp.json']:
+            return self.send_json({'ok': True, 'index': g.stamp(), 'scan': generation, 'posters': g.poster_stamp(),
+                                   'version': Handler.gallery_version(g, generation)})
+        if parts == ['index.json']:
+            return self.gallery_list()
+        try:
+            if len(parts) == 2 and parts[0] == 'entry' and parts[1].endswith('.json'):
+                entry_id = parts[1][:-len('.json')]
+                return self.send_json({'ok': True, 'entry': g.entry(entry_id), 'row': g.entry_row(entry_id)})
+            if len(parts) >= 2 and parts[0] in ('media', 'text'):
+                f = g.media_file('/'.join(parts[1:]), text=parts[0] == 'text')
+                suffix = f.suffix.lower()
+                if parts[0] == 'text':
+                    if f.stat().st_size > monitor_read.MAX_TEXT_LINK:
+                        raise monitor_read.Refused('too large to show')
+                    return self.send_bytes(f.read_bytes(), 'text/plain; charset=utf-8')
+                from urllib.parse import parse_qs
+                return self.send_ranged(f, monitor_read.MEDIA_TYPES[suffix], download=parse_qs(query).get('download') == ['1'])
+            if len(parts) == 2 and parts[0] == 'thumb':
+                return self.send_ranged(g.thumb_file(parts[1]), 'image/jpeg',
+                                        immutable=bool(monitor_read.POSTER_NAME.match(parts[1])))
+        except monitor_read.Refused as e:
+            return self.send_json({'ok': False, 'error': str(e)}, 404)
+        except OSError:
+            return self.send_json({'ok': False, 'error': 'unreadable'}, 404)
+        return self.send_json({'ok': False, 'error': 'unknown'}, 404)
+
     def mesh(self, parts, query):
         """Mesh Compare's endpoints (GET only): /mesh/config.json, /mesh/list.json, /mesh/file/<name>.obj|.mtl (a file of
         the cache, by its plain name), /mesh/export.json?mesh=meshes/...nif&methods=original,current (export it first
@@ -996,10 +1496,15 @@ class Handler(SimpleHTTPRequestHandler):
             return self.monitor(parts[1:], split.query)
         if parts and parts[0] == 'mesh':
             return self.mesh(parts[1:], split.query)
+        if parts and parts[0] == 'gallery':
+            return self.gallery_view(parts[1:], split.query)
         if len(parts) == 2 and parts[0] == 'amiwind-toolkit' and parts[1] in INCLUSION_FILES:
             return self.send_inclusion(parts[1])
         if parts == ['amiwind-toolkit', 'version.json']:
             return self.send_json(self.current_stamp())
+        if parts == ['amiwind-toolkit', 'server.json']:      # which process serves (--reuse-running, --replace-running)
+            info = getattr(self, 'server_info', None)
+            return self.send_json(info, 200) if info else self.send_error(404)
         if len(parts) == 2 and parts[0] == 'amiwind-toolkit' and parts[1].endswith(('.html', '.js')):
             return self.send_toolkit_file('amiwind-toolkit/' + parts[1])
         if parts == ['docs', 'chim', 'CHIM_PROGRESS_MAP.md']:      # the legend's "what do these colours mean?" guide, shown as text
@@ -1169,9 +1674,88 @@ def main(argv=None):
                    help='Monitor: run COMMAND once per stall incident of a build (state slow, under-cores or stalled in '
                         'its build-progress.json), with the run name, the state and the reason as its last three '
                         'arguments; the page shows its stall banner without it')
+    p.add_argument('--gallery', type=Path, metavar='INDEX',
+                   help='the progress gallery (amiwind-toolkit/gallery.html): an index of your own stills and clips '
+                        '(aw-gallery-index-1, docs/AMIWIND_TOOLKIT.md "Gallery"), read again whenever it changes')
+    p.add_argument('--gallery-media', metavar='[NAME=]DIR', action='append',
+                   help='the folder the gallery\'s stills and clips are in (read only); its stills and clips without an '
+                        'entry are listed as unindexed. Repeat as NAME=DIR for extra folders, named @NAME/ in the index')
+    p.add_argument('--gallery-days', type=float, default=3.0,
+                   help='a still or clip without an entry is listed as unindexed when it changed in this many days (3)')
+    p.add_argument('--settings', type=Path, metavar='FILE',
+                   help='without --gallery: the settings file whose gallery is served (default '
+                        '~/.amiwind-toolkit/settings.json), read again when it changes; the server never writes it: '
+                        'tools/gallery_index.py settings --index INDEX --media-root DIR sets the gallery there')
+    p.add_argument('--gallery-posters', type=float, metavar='SECONDS',
+                   help='the gallery\'s previews: the server makes the missing ones itself, looking again every SECONDS '
+                        'after a change (default %g, or "gallery_posters": {"every": S} in the settings file); 0 = off '
+                        '(previews then come only from tools/gallery_index.py posters)' % Handler.POSTERS_EVERY)
+    p.add_argument('--gallery-poster-jobs', type=int, metavar='N',
+                   help='previews made at once (default half the cores, or "gallery_posters": {"jobs": N})')
+    p.add_argument('--gallery-ffmpeg', metavar='PATH', help='the ffmpeg that makes the previews (default: on the PATH)')
     p.add_argument('--port', type=int, default=8031)
     p.add_argument('--open', action='store_true', help='open the toolkit in your browser')
+    p.add_argument('--follow-checkout', action='store_true',
+                   help='with --follow RECORD: run the server from the checkout of this repository (git worktree list) '
+                        "that has the record's head checked out, and start it again there when the head moves; without "
+                        'such a checkout this one serves until one appears')
+    p.add_argument('--follow-every', type=float, default=toolkit_supervisor.FOLLOW_EVERY, metavar='SECONDS',
+                   help='--follow-checkout: how often the record is read (30)')
+    p.add_argument('--follow-skip', action='append', default=[], metavar='TEXT',
+                   help='--follow-checkout: never serve a checkout whose path contains TEXT (repeatable; throwaway copies)')
+    p.add_argument('--follow-prefer', action='append', default=[], metavar='SUFFIX',
+                   help='--follow-checkout: of several checkouts at the head, the one whose folder name ends in SUFFIX '
+                        "(repeatable, in order; the record's own \"worktree\" comes first)")
+    p.add_argument('--require-contains', metavar='REF',
+                   help='serve only a checkout whose HEAD holds REF (for example origin/main) as a commit, or its tree in '
+                        'its last 5000 commits; with --follow-checkout another checkout is not moved to')
+    p.add_argument('--reuse-running', action='store_true',
+                   help='exit at once when a Toolkit server of this checkout with the same options already answers on '
+                        'the port')
+    p.add_argument('--replace-running', action='store_true',
+                   help='stop the Toolkit server answering on the port first (its /amiwind-toolkit/server.json names its '
+                        'process); with --instances also every other server registered there, so only this one runs')
+    p.add_argument('--instances', type=Path, metavar='DIR',
+                   help='register this server in DIR (toolkit-PORT.json: its process, port and checkout), for '
+                        '--replace-running')
+    p.add_argument('--progress-stale-hours', type=float, default=6.0, metavar='H',
+                   help='with --progress and --results: warn at start when the tracker data is more than H hours older '
+                        'than the newest build result (0: never)')
+    argv = list(sys.argv[1:] if argv is None else argv)
     a = p.parse_args(argv)
+    if a.follow_checkout:
+        if not a.follow:
+            p.error('--follow-checkout needs --follow RECORD')
+        if a.reuse_running:
+            p.error('--reuse-running does not go with --follow-checkout (the follower always starts its server; '
+                    'use --replace-running)')
+        return follow_checkout(p, a, argv)
+    if a.follow_skip or a.follow_prefer or a.follow_every != toolkit_supervisor.FOLLOW_EVERY:
+        p.error('--follow-every, --follow-skip and --follow-prefer need --follow-checkout')
+    if a.gallery_media and not a.gallery:
+        p.error('--gallery-media needs --gallery INDEX')
+    gallery_main, gallery_named = None, {}
+    if a.gallery:
+        import monitor_read
+        try:
+            gallery_main, gallery_named = monitor_read.media_roots(a.gallery_media)
+        except monitor_read.Refused as e:
+            p.error('--gallery-media: %s' % e)
+        for folder in [gallery_main] + list(gallery_named.values()):
+            if folder and not Path(folder).is_dir():
+                p.error('--gallery-media wants an existing folder: %s' % folder)
+        Handler.gallery = monitor_read.Gallery(a.gallery, gallery_main, gallery_named)
+        Handler.gallery_days = max(0.0, a.gallery_days)
+        Handler.gallery_fixed = True
+        if gallery_main:
+            Handler.gallery_files = GalleryFiles(gallery_main, gallery_named)
+            threading.Thread(target=Handler.gallery_files.loop, name='toolkit-gallery-scan', daemon=True).start()
+    else:
+        # no --gallery: the one the settings file names (tools/gallery_index.py settings), if there is one and it still
+        # exists; the file is read again when it changes
+        Handler.gallery_settings = a.settings or default_settings()
+        Handler.gallery_days = max(0.0, a.gallery_days)
+        Handler.follow_settings()
     build_progress = build_data = None
     if a.build:
         build_progress, build_data = build_folders(a.build)
@@ -1190,8 +1774,9 @@ def main(argv=None):
     if a.served_build and not a.served_build.is_dir():
         p.error('--served-build wants an existing folder: %s' % a.served_build)
     Handler.served_build = a.served_build.resolve() if a.served_build else None
-    if not data and not a.build and not monitor and not a.mesh_cache and not worlds and not a.served_build:
-        p.error('give --data DIR or --build DIR (or --served-build DIR, the Monitor options --builds / --builds-command, or --mesh-cache DIR)')
+    if not data and not a.build and not monitor and not a.mesh_cache and not worlds and not a.served_build and not a.gallery:
+        p.error('give --data DIR or --build DIR (or --served-build DIR, the Monitor options --builds / --builds-command, '
+                '--mesh-cache DIR or --gallery INDEX)')
     if (a.mesh_data_files or a.mesh_docker) and not a.mesh_cache:
         p.error('--mesh-data-files and --mesh-docker need --mesh-cache DIR (where the exports go)')
     if a.mesh_docker and not a.mesh_data_files:
@@ -1230,7 +1815,40 @@ def main(argv=None):
         bind = check_bind(a.bind)
     except ValueError as e:
         p.error(str(e))
-    server = ThreadingHTTPServer((bind, a.port), Handler)
+    say = lambda text: print(text, flush=True)  # noqa: E731
+    if a.require_contains:
+        stale = toolkit_supervisor.stale_reason(ROOT, a.require_contains)
+        if stale:
+            print('Toolkit server refused: this checkout (%s) may not serve: %s' % (ROOT, stale), flush=True)
+            return 1
+    key = toolkit_supervisor.server_key(ROOT, argv, toolkit_supervisor.takes_value(p))
+    if a.reuse_running:
+        running = toolkit_supervisor.ask_server(bind, a.port)
+        if running and running.get('key') == key:
+            print('A Toolkit server of this checkout with the same options already answers on port %d (process %d): '
+                  'reusing it, nothing started\n%s' % (a.port, running['pid'], toolkit_supervisor.host_url(
+                      bind, a.port, '/amiwind-toolkit/index.html?served=1')), flush=True)
+            return 0
+    if a.replace_running:
+        toolkit_supervisor.replace_running(bind, a.port, a.instances, log=say)
+    try:
+        server = ThreadingHTTPServer((bind, a.port), Handler)
+    except OSError as e:
+        if e.errno not in (errno.EADDRINUSE, getattr(errno, 'WSAEADDRINUSE', -1)):
+            raise
+        print('Toolkit server: port %d is in use (%s). --replace-running stops a Toolkit server that answers '
+              '/amiwind-toolkit/server.json; any other program on the port is yours to stop.' % (a.port, e), flush=True)
+        return 1
+    Handler.server_info = toolkit_supervisor.server_info(ROOT, a.port, key)
+    registration = toolkit_supervisor.register(a.instances, dict(Handler.server_info, bind=bind)) if a.instances else None
+    # this server's own containers are named after its port: one left by an earlier server would stop the new one
+    toolkit_supervisor.remove_leftovers(a.docker, (['amiwind-toolkit-monitor-%d' % a.port] if a.monitor_docker else [])
+                                        + (['aw-toolkit-mesh-export-%d' % a.port] if a.mesh_docker else []), log=say)
+    stale = toolkit_supervisor.progress_stale(
+        Handler.progress_dir / PROGRESS_SOURCES['cell-progress.json'] if Handler.progress_dir else None,
+        Handler.results_dir, a.progress_stale_hours)
+    if stale:
+        print('WARNING: ' + stale, flush=True)
     url = 'http://%s:%d/' % ('[%s]' % bind if ':' in bind else bind, a.port)
     if bind not in ('127.0.0.1', '::1'):
         print('WARNING: listening on %s, not only on this machine: anyone who can reach it on your network can read the '
@@ -1254,14 +1872,32 @@ def main(argv=None):
               (served_build_info(root)['label'] if root else 'none yet', Handler.served_build, url), flush=True)
     for name in sorted(worlds):
         print('  CHIM world %s: %samiwind-toolkit/map-inspector.html?world=/chim-world/%s/' % (name, url, name), flush=True)
+    if Handler.gallery:
+        print('  Gallery: %samiwind-toolkit/gallery.html  index: %s  media: %s%s' %
+              (url, a.gallery, gallery_main or 'none (no stills or clips are served)',
+               ''.join('  @%s: %s' % kv for kv in sorted(gallery_named.items()))), flush=True)
     if a.on_stall:
         if not Handler.builds:
             p.error('--on-stall needs the Monitor builds (--builds, --monitor-docker or --builds-command)')
         watcher = StallHook(Handler.builds, shlex.split(a.on_stall, posix=True))
         threading.Thread(target=watcher.loop, name='toolkit-on-stall', daemon=True).start()
         print('  Stall hook: %s (once per stall incident)' % a.on_stall, flush=True)
+    # the gallery's own threads start only once every option has been checked and the port is taken: a start that is
+    # refused leaves none behind (in a test run, a thread left behind would work on the next test's gallery)
+    threading.Thread(target=Handler.gallery_warm, name='toolkit-gallery-list', daemon=True).start()
+    every, jobs = posters_setting(read_settings(a.settings or default_settings()), a.gallery_posters,
+                                  a.gallery_poster_jobs)
+    Handler.posters_every, Handler.posters_jobs, Handler.posters_ffmpeg = every, jobs, a.gallery_ffmpeg
+    if every > 0:
+        # waits for a gallery (one set in the settings file later is served too)
+        threading.Thread(target=Handler.gallery_posters, name='toolkit-gallery-posters', daemon=True).start()
+    else:
+        Handler.posters_status = {'on': False, 'every': 0}
     if a.open:
         webbrowser.open(url)
+    if a.instances:
+        print('  Registered in %s (process %d)' % (registration, Handler.server_info['pid']), flush=True)
+    stop_on_term()
     try:
         while True:
             try:
@@ -1279,7 +1915,43 @@ def main(argv=None):
     finally:
         if isinstance(Handler.builds, Cached) and isinstance(Handler.builds.source, CommandBuilds):
             Handler.builds.source.stop()
+        if registration:
+            toolkit_supervisor.mark_stopped(registration, Handler.server_info)
     return 0
+
+
+def stop_on_term():
+    """A stop request (SIGTERM) ends the server or the follower as Ctrl+C does, so its containers are stopped too; not
+    in a thread other than the main one, nor where the signal does not exist."""
+    def interrupt(*_):
+        raise KeyboardInterrupt
+    try:
+        signal.signal(signal.SIGTERM, interrupt)
+    except (ValueError, OSError, AttributeError):
+        pass
+
+
+def follow_checkout(p, a, argv):
+    """--follow RECORD --follow-checkout: this process runs the server from the checkout at the record's head (see
+    tools/toolkit_supervisor.py Follower) and does not serve itself."""
+    try:
+        bind = check_bind(a.bind)
+    except ValueError as e:
+        p.error(str(e))
+    say = lambda text: print(text, flush=True)  # noqa: E731
+    if a.replace_running:
+        toolkit_supervisor.replace_running(bind, a.port, a.instances, log=say)
+    if a.open:
+        threading.Timer(3.0, webbrowser.open, [toolkit_supervisor.host_url(bind, a.port, '/')]).start()
+    follower = toolkit_supervisor.Follower(ROOT, a.follow, argv, toolkit_supervisor.takes_value(p),
+                                           every=a.follow_every, skip=a.follow_skip, prefer=a.follow_prefer,
+                                           require=a.require_contains, log=say)
+    stop_on_term()
+    try:
+        return follower.serve()
+    except KeyboardInterrupt:
+        follower.stop()
+        return 0
 
 
 if __name__ == '__main__':

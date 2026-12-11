@@ -73,6 +73,18 @@ int AW_EffectHarmful(int effect);
  * expansions' 137 .. 142): while it is active on an actor, the creature its game setting names stands by that actor
  * (SUMMONED-CREATURES-62; aw_mwhost.c, rule from OpenMW 0.51 apps/openmw/mwmechanics/summoning.cpp). */
 int AW_EffectSummon(int effect);
+/* EFFECT-FIXED-FLAGS-MISSING-73: the flags the original engine fixes for an effect (the MGEF records carry only
+ * Spellmaking 0x200, Enchanting 0x400 and Negative 0x800): the effect editors OR them into the record's flags. 0 for a
+ * number outside 0..142. */
+#define AW_EFFECT_FIXED_SKILL 0x1u
+#define AW_EFFECT_FIXED_ATTRIBUTE 0x2u
+#define AW_EFFECT_FIXED_NO_DURATION 0x4u
+#define AW_EFFECT_FIXED_NO_MAGNITUDE 0x8u
+#define AW_EFFECT_FIXED_SELF 0x40u
+#define AW_EFFECT_FIXED_TOUCH 0x80u
+#define AW_EFFECT_FIXED_TARGET 0x100u
+#define AW_EFFECT_FIXED_APPLIED_ONCE 0x1000u
+unsigned AW_EffectFixedFlags(int effect);
 /* 1 for an Absorb (Attribute 85, Health 86, Magicka 87, Fatigue 88, Skill 89). */
 int AW_EffectAbsorb(int effect);
 /* The AWA_* stat of a GROUP and its ARG (attribute or skill index); -1 when it has none. */
@@ -124,6 +136,13 @@ int AW_EffectsHasOn(uint32_t owner,int number);
 int AW_EffectsEntries(uint32_t owner,int number);
 /* The summed magnitude of EFFECT on OWNER (ARG AW_EFFECT_NO_ARG: every argument). */
 float AW_EffectsMagnitude(uint32_t owner,int effect,int arg);
+/* ENCHANTING-61 (v0.0.73): Soultrap (the game's MGEF 58). One another cast (AW_EffectsLandBy with a CASTER that is not
+ * the owner, never a worn item's) keeps its caster, saved with it (the version 4 block, as an Absorb's). TrapCasters:
+ * the casters of OWNER's active Soultraps whose magnitude is above 0, in the pool's order, at most MAX into OUT; how
+ * many (OpenMW 0.53 actors.cpp soulTrap 177-185: each active Soultrap effect of magnitude above 0 with an actor caster,
+ * in turn, until a gem of its caster takes the soul; aw_soulgem.h). */
+#define AW_EFFECT_SOULTRAP 58
+int AW_EffectsTrapCasters(uint32_t owner,uint32_t *out,int max);
 /* NIGHT-EYE-DETECT-NO-EFFECT-71: the light the player's Night Eye of MAGNITUDE adds to everything lit, in the
  * renderer's light units (255 is full light: a colour map row 0 texel shows its own colour). OpenMW 0.53 player.cpp
  * 502-503 takes min(1, (int)magnitude / 100) as the factor and renderingmanager.cpp updateAmbient 1328-1329 adds 0.7

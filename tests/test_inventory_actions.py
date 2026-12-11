@@ -120,6 +120,10 @@ def every_kind():
     # LOCKPICK-OPEN-67, TRAPS-WHEN-OPENED-63: the lockpick and the probe are equipped in the right hand, as the
     # original's; REPAIR-WITH-TOOLS-70: a repair tool is used (its repair list)
     want.update({'plain lockpick': 'equip', 'plain probe': 'equip', 'plain repair': 'use'})
+    # ENCHANTING-61: a soul gem (a misc record whose id starts with misc_soulgem) is used: its soul's choice (OpenMW
+    # mwclass/misc.cpp use: ActionSoulgem); the reader marks it from the id (aw_inventory.h AW_INV_SOUL_GEM)
+    raw += misc('misc_soulgem_petty')
+    want['misc_soulgem_petty'] = 'use'
     return raw, want
 
 

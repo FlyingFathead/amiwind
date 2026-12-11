@@ -1744,6 +1744,8 @@ class DiagnosticOutputTests(unittest.TestCase):
             'tools/profile_demo.py': 'demo profiler', 'tools/capture_opening.py': 'opening capture',
             'tools/crossing_route.py': 'the crossing route (not a builder stage) reads the game console of its own emulator run',
             'tools/journey_smoke.py': 'the gameplay journey judge (not a builder stage) reads the step and console logs of its own emulator sessions',
+            'tools/console_step_gaps.py': 'the console step measurement (not a builder stage) reads the step logs of '
+                                          'earlier test sessions, read-only, to time their console commands',
             'tools/run_tests.py': 'test runner log', 'tools/world_estimate_sample.py': 'estimate sample tool logs',
             'tools/chimport.py': 'the island conversion tool (not a builder stage) quotes a failed cell process log',
             'tools/aw.py': 'the master builder command line (not a builder stage) names its own gate console log',

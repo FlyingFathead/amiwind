@@ -74,6 +74,9 @@ qboolean aw_loading_music=false;
 void (*S_AreaUpdateHook)(const vec3_t listener,const vec3_t right);
 void (*S_AreaSilenceHook)(void);
 int (*S_AreaUsesHook)(const sfx_t *sfx);
+/* CONSOLE-HOST-CHANNEL-FAST-73: every sound started is named to the step executor while a batch runs (aw_exec.c sets
+ * it at a batch's start and clears it at its end; NULL otherwise and in the native mixer tests) */
+void (*S_StartedHook)(const char *name);
 
 cvar_t bgmvolume = {"bgmvolume", "1", true};
 cvar_t volume = {"volume", "0.7", true};
@@ -551,6 +554,8 @@ void S_StartSound(int entnum, int entchannel, sfx_t *sfx, vec3_t origin, float f
 
 	if (!sfx)
 		return;
+	if (S_StartedHook)
+		S_StartedHook (sfx->name);	// a batch step's trace names it (aw_exec.c; SFX-ALL-MAPPED-73)
 
 	if (nosound.value)
 		return;

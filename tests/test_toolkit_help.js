@@ -38,6 +38,52 @@ const p3 = H.help('monitor', anchor);
 assert(H.help('monitor', anchor) === null && p3.removed, 'the second press on the button closes it');
 // every page has a help target
 const need = {'index.html': 'id="helpbtn"', 'world-map.html': "AmiWindToolkitHeader.mount('World Map')", 'map-inspector.html': 'data-subtitle="3D Map Inspector"',
-  'monitor.html': "AmiWindToolkitHeader.mount('Monitor')", 'mesh-compare.html': "AmiWindToolkitHeader.mount('Mesh Compare')", 'seam-check.html': 'data-subtitle="Seam Check"'};
+  'monitor.html': "AmiWindToolkitHeader.mount('Build Monitor')", 'mesh-compare.html': "AmiWindToolkitHeader.mount('Mesh Compare')", 'seam-check.html': 'data-subtitle="Seam Check"',
+  'gallery.html': "AmiWindToolkitHeader.mount('Gallery')", 'live.html': "AmiWindToolkitHeader.mount('Live Feed')", 'game.html': "AmiWindToolkitHeader.mount('Game')"};
 for (const [file, needle] of Object.entries(need)) assert(fs.readFileSync(path.join(kit, file), 'utf8').includes(needle), file + ' has its help target: ' + needle);
+// every page reaches every other page (the maintainer, 10 December 2026): each .html of the Toolkit mounts the header (above),
+// the header's list of pages names each of them, and the main page has a button for each tab
+const pages = fs.readdirSync(kit).filter(f => f.endsWith('.html'));
+for (const file of pages) assert(need[file], file + ' carries the shared header and its list of pages');
+const index = fs.readFileSync(path.join(kit, 'index.html'), 'utf8');
+const listed = new Set(H.PAGES.map(p => p[1].split('#')[0]));
+// a page the main page shows in its frame is listed by that page's tabs: World and Local are both world-map.html there, and
+// the list opens them on the main page (index.html#world, index.html#local), as a page that is a tab of it
+const framed = {'world-map.html': ['world', 'local']};
+for (const [file, keys] of Object.entries(framed)) {
+  assert(index.includes("frame.src = '" + file + "'"), 'the main page shows ' + file + ' in its frame');
+  for (const key of keys) assert(H.PAGES.some(p => p[1] === 'index.html#' + key && p[2] === key), 'the list opens ' + file + ' as index.html#' + key);
+  listed.add(file);
+}
+for (const file of pages) assert(listed.has(file), file + ' is in the header\'s list of pages');
+for (const [label, href, key] of H.PAGES) {
+  assert(fs.existsSync(path.join(kit, href.split('#')[0])), href + ' exists');
+  if (key) assert(index.includes('id="tab-' + key + '"'), 'the main page has a button for ' + label);
+}
+const links = H.nav('gallery', '?served=1');
+for (const [label, href] of H.PAGES) {
+  const hash = href.indexOf('#'), want = hash < 0 ? href + '?served=1' : href.slice(0, hash) + '?served=1' + href.slice(hash);
+  assert(links.includes('href="' + want + '"'), 'the list links ' + label + ' (' + want + ')');
+}
+assert(/href="gallery\.html\?served=1" aria-current="page"/.test(links), 'the open page is marked');
+// a narrow window: the list folds behind the three-line menu button, on every page and on the main page (one script: header.js)
+assert(/^<button type="button" class="awburger" aria-label="Toolkit pages" aria-expanded="false"[^>]*>&#9776;<\/button><span class="awlinks">/.test(links), 'the menu button leads the list');
+const narrow = new RegExp('@media \\(max-width:' + H.NARROW + 'px\\)\\{\\.awburger\\{display:inline-block\\}\\.awfold:not\\(\\.awopen\\) \\.awlinks\\{display:none!important\\}');
+assert(narrow.test(H.BURGER_CSS), 'at a narrow width the menu button shows and the list folds');
+assert(/\.awburger\{display:none;/.test(H.BURGER_CSS), 'at a wide width the menu button is hidden');
+assert(/id="navburger"/.test(index) && /class="awlinks"/.test(index) && /AmiWindToolkitHeader\.burger\(document\.getElementById\('pages'\), document\.getElementById\('navburger'\)\)/.test(index), 'the main page folds its buttons the same way');
+{
+  // the button opens and closes the list: a stand-in box and button that keep their classes, attributes and listeners
+  const own = {}, box = {cls: new Set(), classList: {add(c) { box.cls.add(c); }, toggle(c, on) { if (on) box.cls.add(c); else box.cls.delete(c); }, contains(c) { return box.cls.has(c); }},
+    addEventListener(t, f) { own['box-' + t] = f; }, contains(x) { return x === btn || x === box; }};
+  const btn = {attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, addEventListener(t, f) { own['btn-' + t] = f; }};
+  H.burger(box, btn);
+  assert(box.cls.has('awfold'), 'the box folds');
+  own['btn-click']({stopPropagation() {}});
+  assert(box.cls.has('awopen') && btn.attrs['aria-expanded'] === 'true', 'the button opens the list');
+  own['btn-click']({stopPropagation() {}});
+  assert(!box.cls.has('awopen') && btn.attrs['aria-expanded'] === 'false', 'a second press closes it');
+}
+assert(/<button role="tab" id="tab-monitor"[^>]*>Build Monitor<\/button>/.test(index) && /id="tab-live"[^>]*>Live Feed</.test(index), 'Build Monitor and Live Feed buttons');
+assert(H.PAGES[1][0] === 'Game' && /class="awlinks">\s*<button role="tab" id="tab-game"/.test(index), 'Game comes first, in the list and on the main page');
 console.log('PASS toolkit help: a real button on every page, one help panel per page, Escape and outside click close it');

@@ -74,4 +74,8 @@ void AW_FxRowInit(void);
 /* The small (AW_FX_HUD_ICON) pictures of N (at most 32) EFFECTS into OUT in one open of the effect file; OK[i] 1 for
  * each read; how many were read (the character windows' spell lists, aw_spelllist.c). */
 int AW_FxSmallIcons(const short *effects,int n,unsigned char (*out)[AW_FX_HUD_ICON*AW_FX_HUD_ICON],unsigned char *ok);
+/* ENCHANT-WINDOW-73: EFFECT's large (AW_FX_LIST_ICON) picture into ICON and its description (the record's DESC) into DESC
+ * (SIZE bytes, always terminated), in one open of the effect file; either may be NULL. Bit 1 of the result: the picture
+ * was read; bit 2: the description was (the Enchanting window's effect box and its editor's head). */
+int AW_FxEffectInfo(int effect,unsigned char *icon,char *desc,int size);
 #endif

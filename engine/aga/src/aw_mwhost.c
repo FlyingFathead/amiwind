@@ -27,6 +27,7 @@
 #include "aw_animpick.h"
 #include "aw_pcstanding.h"
 #include "aw_effects.h"
+#include "aw_soulgem.h"    /* ENCHANTING-61: the soul trap at a creature's death, Soultrap's invalid target */
 #include "aw_spellstore.h"
 #include "aw_cast.h"
 #include "aw_bound.h"      /* AW_BoundActorWant, AW_BoundEffect: the other actors' bound items */
@@ -76,6 +77,7 @@ extern void (*aw_cast_bound_report)(void);     /* aw_cast.c: and the other actor
 #include "aw_dial_links.h"  /* the share's entry rule (AW_DialCompanionOffer) */
 #include "aw_vanish.h"      /* dbg vanish: no greeting, no turn to the player, the health held (DBG-VANISH-72) */
 #include "aw_events.h"      /* dbg events: the journal's and the known topics' lines (DBG-GAME-EVENT-LINES-73) */
+#include "aw_spellmark.h"   /* the game's Mark and Recall as they land (MARK-RECALL-73) */
 
 #define FILE_NAME "mwscript.awm"
 #define MAX_RESIDENT (1024*1024)
@@ -1624,6 +1626,19 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
             if(on_player)AW_MsgBoxShow(invalid_effect_text(),NULL,0);
             continue;
         }
+        /* ENCHANTING-61: Soultrap on a person (the player too) or a creature without a soul does not land, and its caster,
+         * when the player, is told (OpenMW 0.53 spelleffects.cpp 621-629; aw_soulgem.c) */
+        if(e[i].effect==AW_EFFECT_SOULTRAP && AW_SoulGemTrapInvalid(on_player?NULL:a,by==AW_ACTOR_PLAYER_REF))continue;
+        /* MARK-RECALL-73 (OpenMW 0.53 spelleffects.cpp 503-536 and 1351-1358; aw_spellmark.h): Mark and Recall act on
+         * the player alone. The effect's hit look first, on whoever it landed on (its own: the records of effects 60 and
+         * 61 name no sound or look, so the Mysticism school's "mysticism hit"), then the mark kept or the player taken
+         * there; while a script disables teleporting neither acts, and the player who cast it is told (a caster this
+         * landing does not know, on the player: his own cast, scroll, item or potion). No magnitude, no resistance. */
+        if(e[i].effect==AW_EFFECT_MARK || e[i].effect==AW_EFFECT_RECALL){
+            AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);
+            if(AW_SpellMarkLand(e[i].effect,on_player,caster==sv_player || (!caster && on_player)))k++;
+            continue;
+        }
         mag=m[i].flags&AW_MGEF_NO_MAGNITUDE?1:AW_CastMagnitude(e[i].magnitude_min,e[i].magnitude_max,(float)AW_Roll(32768)/32768.0f);
         /* MAGIC-DISPEL-NO-EFFECT-72 (OpenMW 0.53 spelleffects.cpp 460-475): Dispel acts once as it lands: the target's
          * temporary spells of the plain kind go whole, each rolled once below its magnitude (aw_effects.h
@@ -1673,7 +1688,9 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
     else{
         fx_edict_keep(a->reference,target);
         if(harmful || a->dyn_cur[0]!=health)AW_CombatSpellHit(target,a->dyn_cur[0],harmful);
-        if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){AW_EffectsForget(a->reference);if(!(a->flags&AWL_DEAD))AW_ActorKill(a);}
+        /* the death first, then its spells go: a Soultrap on it is still there when its death is reported (ENCHANTING-61,
+         * OpenMW 0.53 actors.cpp 1831-1833 soulTrap before 1847 clears the spells) */
+        if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){if(!(a->flags&AWL_DEAD))AW_ActorKill(a);AW_EffectsForget(a->reference);}
     }
     AW_MwvmStateChanged();
     return k;
@@ -1757,7 +1774,8 @@ static void npc_effects_tick(float dt){
         before=a->dyn_cur[0];
         if(!AW_EffectsTick(a,dt))continue;
         if(a->dyn_cur[0]!=before)AW_CombatSpellHit(e,a->dyn_cur[0],0);
-        if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){AW_EffectsForget(owners[i]);if(!(a->flags&AWL_DEAD))AW_ActorKill(a);}
+        /* the death first (a Soultrap on it fills its gem, ENCHANTING-61), then its spells go */
+        if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){if(!(a->flags&AWL_DEAD))AW_ActorKill(a);AW_EffectsForget(owners[i]);}
         AW_MwvmStateChanged();
     }
 }
@@ -2494,11 +2512,30 @@ static int compare_edicts(const void *a,const void *b){
     const edict_t *x=*(edict_t *const *)a,*y=*(edict_t *const *)b;return x<y?-1:x>y;
 }
 int AW_CombatPassives(void);   /* aw_combat.c; declared here: aw_combat.h is keyed by the CHIM world stage */
+/* ENCHANTING-61: a fighter dead in its slot whose record does not know it yet. A death that leaves no hostile of the
+ * player (a guard's blow on the last one, a fight between two actors) left AW_CombatHostiles at 0 and no frame carried
+ * it to the record: no AW_ActorKill, so no Soultrap at the death (aw_mwhost.c actor_killed; in play 2026-12-11 a
+ * mudcrab under the player's Soultrap, killed by a Seyda Neen guard 30 s into the 60, filled no gem), and its record
+ * not dead, which a fight order against it reads (GUARD-ORDER-DEAD-SPAWNED-TARGET-72, by reading, not checked in play).
+ * OpenMW 0.53 actors.cpp: every actor's death is handled in its own frame, whoever fights. */
+static int fights_dead_unread(void){
+    int i,n,row;edict_t *e,*fighting[AW_COMBAT_FIGHTERS_MAX];const aw_fighter_t *f;uint32_t ref;aw_actor_t *a;
+    n=AW_CombatFighterEdicts(fighting,AW_COMBAT_FIGHTERS_MAX);
+    for(i=0;i<n;i++){
+        e=fighting[i];
+        if(e->free || !(f=AW_CombatFighter(e)) || !f->dead || !(ref=ref_of_edict(e)) || (row=row_of_edict(e))==AW_ACTOR_NONE)
+            continue;
+        if(!(a=AW_ActorGet(ref,row,0)) || !(a->flags&AWL_DEAD))return 1;
+    }
+    return 0;
+}
 static void actors_from_fights(void){
     int i,n;edict_t *e,*fighting[AW_COMBAT_FIGHTERS_MAX];const aw_fighter_t *f;
     /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: an actor that cannot fight takes blows in a slot of its own while no one
-     * fights the player (the Heart of Lorkhan after Dagoth Ur): its health and death reach its record too */
-    if((!AW_CombatHostiles() && !AW_CombatPassives()) || !AW_ActorStateReady())return;
+     * fights the player (the Heart of Lorkhan after Dagoth Ur): its health and death reach its record too; and a death
+     * no hostile of the player is left to carry (fights_dead_unread, ENCHANTING-61) */
+    if(!AW_ActorStateReady())return;
+    if(!AW_CombatHostiles() && !AW_CombatPassives() && !fights_dead_unread())return;
     /* MWSCRIPT-TICK-SHARE-66: the fight slots' edicts (in edict order, as the scan met them), not every edict */
     n=AW_CombatFighterEdicts(fighting,AW_COMBAT_FIGHTERS_MAX);
     qsort(fighting,(size_t)n,sizeof(fighting[0]),compare_edicts);
@@ -4853,7 +4890,8 @@ static int uncalled_call(int instance,int target,int function,const aw_mwcell_t 
         if(target!=AW_MWVM_PLAYER || !creature || !AW_MwscriptActors() || (row=AW_ActorFind(creature))<0){
             uncalled_refused++;return 1;}
         if(function==AWF_ADDSOULGEM){
-            if(!gem || !AW_GemAdd(gem,row)){uncalled_refused++;return 1;}
+            /* AW_GemAdd gives the entry's index (0 for the first filled gem), -1 when refused (ADDSOULGEM-FIRST-GEM-73) */
+            if(!gem || AW_GemAdd(gem,row)<0){uncalled_refused++;return 1;}
             AW_ItemAdd(&aw_state,gem,1);
         }else{
             for(i=0;i<AW_GemCount();i++)if(AW_GemAt(i,id,sizeof(id),&soul) && soul==row)break;
@@ -6846,6 +6884,28 @@ static void time_sync(void){
     }
     time_minute=now;time_kept=1;
 }
+/* MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69: Main's first step. The game always runs its global script Main (OpenMW 0.51
+ * mwscript/globalscripts.cpp addStartup; engine.cpp runs the global scripts on every frame of a game, the menus' test
+ * being Main's own), and Main (Morrowind.esm) begins "if ( MenuMode == 0 ) Set Random100 to Random, 101": on every
+ * frame outside the menus the global Random100 takes a new roll of 0 to 100 (miscextensions.cpp OpRandom). AmiWind
+ * does Main's other steps with its own code (AW_MwvmNewGame, chargen_sync); this one was done nowhere, so Random100 read
+ * its start value 0 for ever. Bloodmoon's totemScript, the one script of the three masters that reads it, takes
+ * "bearchance" from it while the player sleeps and brings the bears only when it is 10 or less: in the original the roll
+ * of the last frame before the rest window opened decides each sleep (11 in 101; the window is a menu, so no roll is
+ * made while it is open), here they came at every sleep with the totem carried. Every tick, before any script runs (as
+ * chargen_sync and time_sync do), the interpreter makes the roll from the scripts' own generator and leaves it out while
+ * the scripts' MenuMode reads 1 (host_menu_mode: the rest window included); one lookup of the name per session. The
+ * write wakes no quiet script (aw_mwvm.h AW_MwvmMainRoll); totemScript runs every frame (VOLATILE: GetPCSleep), so it
+ * reads each roll. Cost: one roll and one store a frame. */
+static int random100_global=-2;   /* the global's row; -2 not looked up yet, -1 none in the file */
+static void random100_roll(void){
+    if(random100_global==-2){
+        int g;random100_global=-1;global_names_load();
+        for(g=0;global_names && global_offsets && g<global_count;g++)
+            if(global_offsets[g]>=0 && same_id(global_names+global_offsets[g],"Random100")){random100_global=g;break;}
+    }
+    if(random100_global>=0)AW_MwvmMainRoll(random100_global,101);
+}
 /* MAP-ORIGINAL-POI-66 stage 2: the explored land (aw_mapfog.c) opens around the player as they walk, the way OpenMW's
  * local map fog clears (localmap.cpp updatePlayer: every frame, 0.17 of a cell around the player); here once the player
  * has moved 128 source units, a few dozen bit tests. A place square shows once its spot is explored (aw_worldui.c).
@@ -6988,6 +7048,7 @@ void AW_MwscriptTick(float dt){
     int k,n,i;vec3_t player;
     /* no game running (a load, the main menu): a script's message box goes with it */
     if(!sv.active || cls.signon!=SIGNONS || !sv_player){AW_MsgBoxClear();return;}
+    AW_SoulGemTick();   /* a soul gem's choice box answered (ENCHANTING-61; before the scripts take a box's button) */
     if(sv.worldmodel!=map_model || strcmp(sv.name,map_name)){
         map_model=sv.worldmodel;Q_strcpy_bounded(map_name,sv.name,sizeof(map_name));
         attached_map++;attach_objects();script_model=NULL;   /* the count first: what attach hides belongs to this map */
@@ -7013,6 +7074,7 @@ void AW_MwscriptTick(float dt){
         t1=Sys_FloatTime();
         chargen_sync();   /* OPENING-REGRESSION-64: before any script runs this tick */
         time_sync();      /* MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69: GameHour and the date are the clock's */
+        random100_roll(); /* MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69: Main's roll, outside the menus */
         after_census_start();   /* DBG-HORS-AFTER-CENSUS-67: after the new game's own start, before the scripts run */
         endgame_start();        /* DBG-AW-ENDGAME-START-72: after it; the gear on a later tick, once its items are here */
         if(script_model!=map_model){script_model=map_model;attach_map();water_plane_apply();attaching=0;carried_sync();}
@@ -7132,6 +7194,12 @@ static void status_counts(void){
                time_global[TIME_YEAR]>=0?time_value(time_global[TIME_YEAR],AW_MwvmGlobalBits(time_global[TIME_YEAR])):-1.0,
                time_global[TIME_DAYS]>=0?time_value(time_global[TIME_DAYS],AW_MwvmGlobalBits(time_global[TIME_DAYS])):-1.0,
                time_writes,time_moves);
+    /* MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69: Main's every-frame roll (random100_roll) */
+    if(random100_global>=0)
+        Con_Printf("Random100 (Main's roll outside the menus): %d, %lu rolls\n",
+                   (int)AW_MwvmGlobalBits(random100_global),s->main_rolls);
+    else Con_Printf("Random100 (Main's roll outside the menus): %s\n",
+                    random100_global==-2?"not looked up yet":"no such global in the file");
     Con_Printf("new games %lu: %d run-once scripts started%s\n",new_games,new_game_started,
                new_game_pending?" (one pending)":"");
     Con_Printf("actors enabled in a loaded area: %lu (an edict of this map shown again, or a kept actor spawned at once)\n",
@@ -8536,6 +8604,13 @@ static int fight_resume(edict_t *e){
 }
 /* ESSENTIAL-DEATH-MESSAGE-66: an actor record's death (any cause) of an essential character shows the game's box */
 static void actor_killed(const aw_actor_t *a){
+    /* ENCHANTING-61: a creature dying under the player's Soultrap fills his smallest empty gem that holds its soul
+     * (OpenMW 0.53 actors.cpp 1831-1833, at the death beside the essential box; aw_soulgem.c), its sound where it died */
+    if(a && a->kind==1 && a->reference!=AW_ACTOR_PLAYER_REF && AW_EffectsHasOn(a->reference,AW_EFFECT_SOULTRAP)){
+        edict_t *e=fx_edict(a->reference);
+        if(!e)e=edict_of(edict_of_ref(a->reference));
+        if(AW_SoulGemTrap(a,e && !e->free?e->v.origin:NULL))AW_MwvmStateChanged();
+    }
     if(a && (a->record_flags&AWR_ESSENTIAL) && a->reference!=AW_ACTOR_PLAYER_REF)
         AW_CombatEssentialKilled((unsigned long)a->reference,NULL);
 }
@@ -8645,6 +8720,7 @@ void AW_MwscriptInit(void){
     aw_actor_disabled=AW_ObjectDisabled;   /* the CHIM window spawns no disabled actor */
     aw_scene_door_disabled=AW_ObjectDisabled;   /* nor is a disabled load door used (DOOR-LOAD-DISABLED-STILL-USED-68) */
     aw_actor_killed=actor_killed;          /* an essential character's death box, whatever killed it (ESSENTIAL-DEATH-MESSAGE-66) */
+    AW_SoulGemSetup();                     /* ENCHANTING-61: the soul gems' hooks (aw_soulgem.c) */
     aw_actors_visitors=room_visitors;      /* PositionCell: a room spawns the actors moved into it (v0.0.62) */
     aw_scene_followers=followers;          /* the player's followers through a door (v0.0.62) */
     aw_static_flame_gone=AW_ObjectDisabled;   /* a taken candle's flame goes with it (TAKEN-LIGHT-FLAME-STAYS-60) */
@@ -8950,13 +9026,14 @@ int AW_MwscriptRepairables(aw_dial_ware_t *out,int *maximum,int *durability,int 
         for(s=0;s<AW_INVENTORY_SLOTS && k<max;s++){
             if(strcmp(aw_state.inventory.equipped[s],v->id) || AW_ItemInstFind(&aw_state,aw_state.inventory.equipped_serial[s])<0)
                 continue;
-            now=(int)(AW_InventorySlotCondition(&aw_state,s)*it.health);
+            /* whole points as the information shows them, rounded (REPAIR-ROW-CONDITION-POINT-LOST-73: a cut lost one) */
+            now=AW_InventoryConditionPoints(AW_InventorySlotCondition(&aw_state,s),it.health);
             if(now>=full || !ware_of(v->id,&out[k]))continue;
             out[k].count=1;out[k].row=s;maximum[k]=full;durability[k]=now;k++;
         }
         plain=AW_ItemPlain(&aw_state,i);
         if(plain<=0 || k>=max)continue;
-        now=(int)(AW_InventoryCondition(v->id)*it.health);
+        now=AW_InventoryConditionPoints(AW_InventoryCondition(v->id),it.health);
         if(now>=full || !ware_of(v->id,&out[k]))continue;
         out[k].count=plain;out[k].row=-1;maximum[k]=full;durability[k]=now;k++;
     }
@@ -9003,6 +9080,11 @@ int AW_MwscriptEnchantables(aw_dial_ware_t *out,int *points,int *kind,int max){
         if(!ware_of(v->id,&out[k]))continue;
         out[k].count=v->value;out[k].row=-1;points[k]=it.enchant_capacity;
         kind[k]=it.category==AW_INV_WEAPON?AW_DIAL_ENCHANT_WEAPON:it.category==AW_INV_BOOK?AW_DIAL_ENCHANT_BOOK:AW_DIAL_ENCHANT_WORN;
+        /* ENCHANTING-61: a weapon's class (it.weapon is 1 + the original type): 10 a bow and 11 a crossbow are ranged, 12
+         * a thrown weapon, 13 an arrow and 14 a bolt are projectiles (OpenMW getWeaponType's class), each its own cast
+         * styles; one item at a time, as the original's projectile setting (0) has it */
+        if(it.category==AW_INV_WEAPON && (it.weapon==10 || it.weapon==11))kind[k]=AW_DIAL_ENCHANT_RANGED;
+        if(it.category==AW_INV_WEAPON && it.weapon>=12 && it.weapon<=14)kind[k]=AW_DIAL_ENCHANT_PROJECTILE;
         k++;
     }
     return k;

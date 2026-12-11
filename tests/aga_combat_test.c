@@ -294,7 +294,13 @@ float AW_ActorCarriedWeight(const aw_actor_t *a){(void)a;return 0;}   /* the fig
 int AW_AmbientInWater(const float p[3]){(void)p;return 0;}   /* the swimmer chase's water test (never reached here) */   /* every fighter here walks (the flyer chase: test_ambient_lut.py) */
 qboolean AW_ActorStep(edict_t *e,vec3_t move,double dt){(void)dt;if(walled)return false;e->v.origin[0]+=move[0];e->v.origin[1]+=move[1];aw_sv_move_calls+=3;steps++;return true;}
 edict_t *AW_NPCTargetReach(edict_t *p,vec3_t angles,float reach){(void)p;(void)angles;assert(reach>32 && reach<64);return target;}
-void S_LocalSound(char *s){sounds++;strcpy(last_sound,s);}
+/* ARMOUR-PIECE-NO-WEAR-73: the last armour hit sound heard (a weight class's), for the piece the blow wears */
+static char last_armour_sound[64];
+void S_LocalSound(char *s){
+    sounds++;strcpy(last_sound,s);
+    if(!strcmp(s,"combat/light.wav") || !strcmp(s,"combat/medium.wav") || !strcmp(s,"combat/heavy.wav"))
+        strcpy(last_armour_sound,s);
+}
 void S_LocalSoundBeside(char *s){S_LocalSound(s);}   /* one blow's sounds side by side (snd_dma.c) */
 /* the fighters' group sound keys (aw_anim.c, not in the host part): counted */
 static int group_sound_calls;
@@ -439,6 +445,36 @@ static void test_equipment_apply(aw_fighter_t *sheet) {
     /* A bad adapter must not let equipment refresh reset active combat. */
     sheet->health=999;sheet->fatigue=999;sheet->knocked=0;sheet->dead=0;
 }
+/* ARMOUR-PIECE-NO-WEAR-73: the inventory's side, here counted: the piece of each combat slot a blow wears (points) or
+ * breaks (below 0); the player's gear: the cuirass light, the helmet medium, the boots' slot empty, every other slot
+ * heavy, a weapon of 900 until it is put down broken */
+extern int (*aw_combat_gear_wear)(int slot,int points) __attribute__((weak));
+#define GEAR_CLASSES (1u|2u<<2|3u<<4|0u<<6|3u<<8|3u<<10|3u<<12|3u<<14|3u<<16)
+static int gear_calls,gear_slots[10],gear_points,gear_breaks,gear_weapon_out,gear_heard;
+static int test_gear_wear(int slot,int points){
+    assert(slot>=0 && slot<=9);gear_calls++;gear_slots[slot]++;
+    if(points<0){gear_breaks++;if(slot==9)gear_weapon_out=1;return 1;}
+    assert(points>0);gear_points+=points;
+    /* the piece worn is the piece heard: the blow's armour hit sound (played just before, from the same roll) is its
+     * weight class's (Light, Medium, Heavy Armor Hit), never another slot's */
+    {static const char *const heard[4]={"","combat/light.wav","combat/medium.wav","combat/heavy.wav"};
+     int c=(int)((GEAR_CLASSES>>(2*slot))&3u);
+     if(slot<9){assert(c>=1 && !strcmp(last_armour_sound,heard[c]));gear_heard++;}
+     last_armour_sound[0]=0;}
+    return 0;
+}
+/* the inventory keeps the worn weapon's condition the sheet stores (aw_inventory.c inv_store: the worn copy's own, when
+ * its maximum is above 0 and the value not below 0), so the next read gives it back as stored, 0 included */
+static float gear_weapon_now=900;
+static void test_gear_store(const aw_fighter_t *sheet){
+    if(sheet->weapon==2 && sheet->weapon_health_max>0 && sheet->weapon_health>=0)gear_weapon_now=sheet->weapon_health;
+}
+static void test_gear_equipment(aw_fighter_t *sheet){
+    sheet->weapon=gear_weapon_out?0:2;sheet->weapon_skill=gear_weapon_out?AW_SK_H2H:AW_SK_LONG;
+    sheet->weapon_health_max=gear_weapon_out?0:900;sheet->weapon_health=gear_weapon_out?0:gear_weapon_now;
+    sheet->shield=0;sheet->shield_health=sheet->shield_health_max=0;
+    sheet->armor=30;sheet->hit_classes=GEAR_CLASSES;
+}
 /* NPC-WEREWOLF-FIGHTS-ARMED-68: the characters a script turned (aw_mwhost.c AW_MwscriptWerewolfNpc): here WERE_EDICT
  * while WERE_ON is set; the global WerewolfClawMult 25 (Bloodmoon's start value) */
 static int were_on;static edict_t *were_edict;
@@ -479,7 +515,9 @@ int main(void){
         "fCombatBlockRightAngle 30\nfCombatDelayNPC 0.1\nfNPCHealthBarTime 3\nfNPCHealthBarFade 0.5\nfWeaponDamageMult 0.1\n"
         "fCombatAngleXY 60\nfCombatAngleZ 60\nfCombatInvisoMult 0.2\n"
         "anim knockdown 2.667\nanim block 1.333 0.25\n"
-        "sound health combat/health.wav\nsound miss combat/miss.wav\nsound ../bad x\n");
+        "sound health combat/health.wav\nsound miss combat/miss.wav\nsound ../bad x\n"
+        /* ARMOUR-PIECE-NO-WEAR-73: the armour hit sounds by weight class (Light, Medium, Heavy Armor Hit) */
+        "sound light combat/light.wav\nsound medium combat/medium.wav\nsound heavy combat/heavy.wav\n");
     write_actors();
     {char from[160],to[160];sprintf(from,"%s/actors.txt",dir);sprintf(to,"%s/combat/actors.txt",dir);assert(!rename(from,to));}
 
@@ -1119,6 +1157,66 @@ int main(void){
      assert(skill_uses[AW_SK_H2H]>0 && armour>0);
      printf("skill uses ok: hand-to-hand %ld, block %ld, armour or unarmored %ld\n",(long)skill_uses[AW_SK_H2H],
             (long)skill_uses[AW_SK_BLOCK],(long)armour);}
+    /* ARMOUR-PIECE-NO-WEAR-73: every blow that does the player health damage lands on the slot its sounds' roll names
+     * (OpenMW 0.53 files/data-mw/scripts/omw/combat/local.lua applyArmor 20-51): that slot's Armor skill trains (Unarmored
+     * on the empty one) and the piece worn there loses condition through the inventory (aw_combat_gear_wear), one call
+     * per blow, on the piece that trained; an unarmed creature's blow trains and wears nothing; a weapon the sheet shows
+     * broken is put down at the next store, once. Fails on the code before: no hook, and no piece but the shield wore. */
+    {aw_fighter_t g;int k,s0[4],light,medium,heavy,bare,hits,calls;float was_at[3],was_yaw;
+     if(!&aw_combat_gear_wear){printf("FAIL: no gear wear hook\n");assert(!"gear wear hook missing");}
+     /* the player is put back where he stood at the end: every miss slides him sideways (player_react_miss), and the
+      * tests after this one place their fighters by fixed numbers */
+     for(k=0;k<3;k++)was_at[k]=p->v.origin[k];
+     was_yaw=p->v.angles[1];
+     AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.angles[1]=180;
+     npc->v.solid=SOLID_BBOX;npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];
+     run("aw_combat_cmd seed 4242");
+     aw_combat_equipment=test_gear_equipment;aw_combat_equipment_store=test_gear_store;aw_combat_gear_wear=test_gear_wear;
+     s0[0]=skill_uses[AW_SK_LIGHT];s0[1]=skill_uses[AW_SK_MEDIUM];s0[2]=skill_uses[AW_SK_HEAVY];s0[3]=skill_uses[AW_SK_UNARMORED];
+     assert(AW_CombatActorLoad("mevil molor",&g));g.health=g.health_max=100000;
+     assert(AW_CombatEngage(npc,&g,NULL));AW_CombatEquipmentChanged();
+     assert(AW_CombatPlayer() && AW_CombatPlayer()->hit_classes==GEAR_CLASSES);
+     for(k=0;k<200000 && AW_CombatStats()->npc_hits<60;k++)tick(1);
+     hits=(int)AW_CombatStats()->npc_hits;
+     light=skill_uses[AW_SK_LIGHT]-s0[0];medium=skill_uses[AW_SK_MEDIUM]-s0[1];heavy=skill_uses[AW_SK_HEAVY]-s0[2];
+     bare=skill_uses[AW_SK_UNARMORED]-s0[3];
+     printf("armour wear: %d hits: light %d (cuirass worn %d), medium %d (helmet %d), heavy %d, unarmored %d (boots' "
+            "slot worn %d); %d points\n",hits,light,gear_slots[0],medium,gear_slots[1],heavy,bare,gear_slots[3],gear_points);
+     assert(hits>=60 && light+medium+heavy+bare==hits && gear_calls==light+medium+heavy && !gear_breaks);
+     assert(gear_heard==gear_calls);   /* every piece worn was the piece heard (its weight class's Armor Hit) */
+     assert(light==gear_slots[0] && medium==gear_slots[1] && !gear_slots[3] && !gear_slots[9]);
+     assert(heavy==gear_slots[2]+gear_slots[4]+gear_slots[5]+gear_slots[6]+gear_slots[7]+gear_slots[8]);
+     assert(light>0 && medium>0 && heavy>0 && bare>0 && gear_points>=gear_calls);
+     /* an unarmed creature: the skill trains, nothing wears */
+     AW_CombatClear();aw_combat_scene();p->v.health=100000;
+     npc->v.solid=SOLID_BBOX;npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];
+     assert(AW_CombatActorLoad("daedroth",&g) && g.creature==1 && !g.weapon);g.health=g.health_max=100000;
+     calls=gear_calls;s0[0]=skill_uses[AW_SK_LIGHT]+skill_uses[AW_SK_MEDIUM]+skill_uses[AW_SK_HEAVY]+skill_uses[AW_SK_UNARMORED];
+     assert(AW_CombatEngage(npc,&g,NULL));AW_CombatEquipmentChanged();
+     for(k=0;k<200000 && AW_CombatStats()->npc_hits<20;k++)tick(1);
+     hits=(int)AW_CombatStats()->npc_hits;
+     assert(hits>=20 && gear_calls==calls &&
+            skill_uses[AW_SK_LIGHT]+skill_uses[AW_SK_MEDIUM]+skill_uses[AW_SK_HEAVY]+skill_uses[AW_SK_UNARMORED]-s0[0]==hits);
+     /* the weapon broken on the sheet: put down at the next store, once, and gone from the sheet */
+     AW_CombatClear();aw_combat_scene();p->v.health=100000;
+     npc->v.solid=SOLID_BBOX;npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];
+     assert(AW_CombatActorLoad("mevil molor",&g));g.health=g.health_max=100000;
+     assert(AW_CombatEngage(npc,&g,NULL));AW_CombatEquipmentChanged();
+     assert(AW_CombatPlayer()->weapon==2 && AW_CombatPlayer()->weapon_health_max==900);
+     /* (a blow on an armour piece before the next store re-reads the gear: the 0 is stored first, as the inventory keeps it) */
+     ((aw_fighter_t *)AW_CombatPlayer())->weapon_health=0;
+     for(k=0;k<200000 && AW_CombatStats()->npc_hits<5;k++)tick(1);
+     printf("broken weapon: %ld hits, weapon slot calls %d, breaks %d, put down %d, stored %.0f\n",
+            (long)AW_CombatStats()->npc_hits,gear_slots[9],gear_breaks,gear_weapon_out,gear_weapon_now);
+     assert(AW_CombatStats()->npc_hits>=5 && gear_slots[9]==1 && gear_breaks==1 && gear_weapon_out);
+     assert(!AW_CombatPlayer()->weapon && !AW_CombatPlayer()->weapon_health_max);
+     printf("armour wear ok: each health blow trains and wears the piece it lands on; an unarmed creature wears none; "
+            "a broken weapon put down once\n");
+     aw_combat_equipment=NULL;aw_combat_equipment_store=NULL;aw_combat_gear_wear=NULL;gear_weapon_out=0;gear_weapon_now=900;
+     printf("armour wear: the player slid %.0f, %.0f units in it (misses), put back\n",(double)(p->v.origin[0]-was_at[0]),
+            (double)(p->v.origin[1]-was_at[1]));
+     AW_CombatClear();aw_combat_scene();p->v.health=60;p->v.angles[1]=was_yaw;
+     for(k=0;k<3;k++)p->v.origin[k]=was_at[k];}
     /* COMBAT-ACTOR-VS-ACTOR-62 (v0.0.63): two actors set against each other fight each other, not the player: each
      * targets the other, no battle music, no hostile of the player; the blows land between them (the guard's health
      * falls); the fight ends when one is dead: the other is released, and a fight with the player is untouched */
@@ -1189,6 +1287,10 @@ int main(void){
      ranged_actor=1;arrows=3;removed=0;shaft_points=0;shot_player=p;
      assert(AW_CombatEngage(npc,&a,NULL));
      for(k=0;k<3000 && removed<3;k++)tick(1);
+     if(!(removed==3 && arrows==0 && npc->v.origin[0]==x0))
+         fprintf(stderr,"ranged: %d arrows taken, %d left, the archer at %.2f %.2f (from %.2f), the player at %.2f %.2f %.2f\n",
+                 removed,arrows,(double)npc->v.origin[0],(double)npc->v.origin[1],(double)x0,(double)p->v.origin[0],
+                 (double)p->v.origin[1],(double)p->v.origin[2]);
      assert(removed==3 && arrows==0 && npc->v.origin[0]==x0);     /* three shots from where it stood */
      tick(300);                                                   /* the last one lands */
      assert(shaft_points>0 && p->v.health<h0);

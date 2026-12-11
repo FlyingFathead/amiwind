@@ -49,6 +49,10 @@ enum {AW_TOOL_NONE=0,AW_TOOL_PICK=1,AW_TOOL_PROBE=2,AW_TOOL_REPAIR=3};
  * master the catalogue is made from names as its key (the game's loader sets the flag on those, mwworld/esmstore.cpp
  * 599-605). A misc row only. */
 #define AW_INV_KEY 1024U
+/* ENCHANTING-61: a soul gem (OpenMW 0.53 mwclass/misc.cpp isSoulGem: a misc item whose id starts with "misc_soulgem",
+ * any case). Never in the catalogue: aw_inventory.c sets it on the row it reads, from the id (an older catalogue reads
+ * the same). A soul gem is used from the inventory (AW_INV_USABLE_KIND): aw_soulgem.c. */
+#define AW_INV_SOUL_GEM 2048U
 #define AW_INV_ALCHEMY_EFFECTS 8
 #define AW_ALCHEMY_NO_EFFECT 0xFF
 enum {AW_ALCHEMY_NOT=0,AW_ALCHEMY_INGREDIENT=1,AW_ALCHEMY_POTION=2,AW_ALCHEMY_APPARATUS=3};
@@ -119,6 +123,10 @@ int AW_InventorySetCondition(const char *id,float condition);
  * copy. 1 done, 0 nothing worn or a bad value. Pure (a state pointer, no catalogue read). */
 float AW_InventorySlotCondition(const aw_state_t *,int slot);
 int AW_InventorySlotSetCondition(aw_state_t *,int slot,float condition);
+/* REPAIR-ROW-CONDITION-POINT-LOST-73: a copy's condition in whole points, SHARE (0..1) of HEALTH, rounded as the item's
+ * information shows it (the share is a float: 0.9 x 2000 reads 1799.99998, which is 1800); 0 for a bad share or health.
+ * The original keeps whole points on the item (OpenMW's CellRef health). Pure. */
+int AW_InventoryConditionPoints(float share,float health);
 /* Pure rules (debug torch): the remaining burn time of a carried light after seconds of use
  * (AW_LIGHT_INFINITE stays infinite; else it counts down to 0, as OpenMW's held light); and the
  * one-time grant: 1 = given now, 0 = switched off, given before, or no room (state unchanged). */
@@ -321,10 +329,12 @@ extern void (*aw_worldui_alchemy_open)(void);
 /* MADE-ITEM-NO-PICTURE-62: the id whose picture the inventory row shows (a made item's base item; aw_alchemy.c) */
 extern const char *(*aw_worldui_icon_id)(const char *id);
 /* a row that can be used: a potion, an ingredient or an apparatus, and (REPAIR-WITH-TOOLS-70) a repair tool, whose use
- * opens the repair list (OpenMW 0.53 mwclass/repair.cpp use: ActionRepair) */
+ * opens the repair list (OpenMW 0.53 mwclass/repair.cpp use: ActionRepair), and (ENCHANTING-61) a soul gem, whose use
+ * asks what to do with its soul (mwclass/misc.cpp use: ActionSoulgem; aw_soulgem.c) */
 #define AW_INV_USABLE_KIND(it) ((((it)->flags&AW_INV_ALCHEMY) && (it)->alchemy_kind>=AW_ALCHEMY_INGREDIENT && \
                                  (it)->alchemy_kind<=AW_ALCHEMY_APPARATUS) || \
-                                (((it)->flags&AW_INV_TOOL) && (it)->tool_kind==AW_TOOL_REPAIR))
+                                (((it)->flags&AW_INV_TOOL) && (it)->tool_kind==AW_TOOL_REPAIR) || \
+                                ((it)->flags&AW_INV_SOUL_GEM))
 /* the carried row's use: 1 when IT is a usable kind and aw_inventory_use is set */
 int AW_InventoryUsable(const aw_inventory_item_t *it);
 /* INVENTORY-EQUIP-HINTS-67 (EQUIP-ACTION-REGRESSION-62, SCROLL-CAST-64): the one action the inventory window offers for

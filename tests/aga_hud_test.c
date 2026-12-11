@@ -42,18 +42,34 @@ entity_t cl_entities[MAX_EDICTS];
 cvar_t scr_showram={"showram","0"};
 cvar_t *settings[8];int settings_count;
 void (*cell_command)(void),(*command)(void),(*master)(void),(*ram)(void),(*sea)(void),(*fps)(void),(*hud_type)(void),(*compass_command)(void);
+void (*displays)(void),(*status_command)(void);   /* dbg all, dbg status (DEBUG-TEXT-STREAM-SWITCH-73) */
 int argc=2,fill_y=-1,text_y=-1,text_x=-1;
 char *arg="on",last[128],title[128];
 int Cmd_Argc(void) {return argc;}
 char *Cmd_Argv(int n) {return arg;}
 static char printed[256];
-void Con_Printf(char *fmt,...) {va_list v;va_start(v,fmt);vsnprintf(printed,sizeof printed,fmt,v);va_end(v);}
+/* DEBUG-TEXT-STREAM-SWITCH-73: console.c's stream switch and asked replies, aw_inspect.c's off, the pushed reports'
+ * settings (two of them here) and the commands of a build that has them (dbg events here) */
+int con_asked_reply;static int last_asked,stream=2,inspect_offs;static char all_printed[1024],queued_text[64];
+int Con_StreamLevel(void){return stream;}   /* 2 on, 1 off, 0 silent */
+void Con_StreamSet(int level){assert(level>=0 && level<=2);stream=level;}
+void AW_InspectOff(void){inspect_offs++;inspect_on=0;}
+static cvar_t rcount={"aw_rcount","0"},readout={"aw_combat_readout","1"};
+cvar_t *Cvar_FindVar(char *n){return !strcmp(n,rcount.name)?&rcount:!strcmp(n,readout.name)?&readout:NULL;}
+qboolean Cmd_Exists(char *n){return !strcmp(n,"aw_events");}
+void Cbuf_InsertText(char *t){assert(strlen(t)<sizeof queued_text);strcpy(queued_text,t);}
+void Con_Printf(char *fmt,...) {
+ va_list v;va_start(v,fmt);vsnprintf(printed,sizeof printed,fmt,v);va_end(v);last_asked=con_asked_reply;
+ if(strlen(all_printed)+strlen(printed)<sizeof all_printed)strcat(all_printed,printed);
+}
 static int light_gallery,light_draws;
 int AW_LightGalleryDraw(void){if(!light_gallery)return 0;light_draws++;return 1;}
 int Q_strcasecmp(char *a,char *b) {return strcasecmp(a,b);}
 void Cvar_RegisterVariable(cvar_t *p) {settings[settings_count++]=p;p->value=atof(p->string);}
-void Cvar_SetValue(char *name,float v) {int i;if(!strcmp(name,"showram")){scr_showram.value=v;return;}for(i=0;i<settings_count;i++)if(!strcmp(name,settings[i]->name)){settings[i]->value=v;return;}assert(0);}
-void Cmd_AddCommand(char *name,void (*fn)(void)) {if(!strcmp(name,"aw_cell"))cell_command=fn;else if(!strcmp(name,"amiwind_debug_compass"))compass_command=fn;else if(!strcmp(name,"amiwind_debug_coords"))command=fn;else if(!strcmp(name,"amiwind_show_debug"))master=fn;else if(!strcmp(name,"amiwind_debug_showram"))ram=fn;else if(!strcmp(name,"amiwind_debug_sealevel"))sea=fn;else if(!strcmp(name,"amiwind_debug_fps"))fps=fn;else if(!strcmp(name,"aw_debug_hud_type"))hud_type=fn;}
+void Cvar_SetValue(char *name,float v) {int i;if(!strcmp(name,"showram")){scr_showram.value=v;return;}
+ if(Cvar_FindVar(name)){Cvar_FindVar(name)->value=v;return;}for(i=0;i<settings_count;i++)if(!strcmp(name,settings[i]->name)){settings[i]->value=v;return;}assert(0);}
+void Cmd_AddCommand(char *name,void (*fn)(void)) {if(!strcmp(name,"aw_cell"))cell_command=fn;else if(!strcmp(name,"amiwind_debug_compass"))compass_command=fn;else if(!strcmp(name,"amiwind_debug_coords"))command=fn;else if(!strcmp(name,"amiwind_show_debug"))master=fn;else if(!strcmp(name,"amiwind_debug_showram"))ram=fn;else if(!strcmp(name,"amiwind_debug_sealevel"))sea=fn;else if(!strcmp(name,"amiwind_debug_fps"))fps=fn;else if(!strcmp(name,"aw_debug_hud_type"))hud_type=fn;
+ else if(!strcmp(name,"aw_debug_displays"))displays=fn;else if(!strcmp(name,"aw_debug_status"))status_command=fn;}
 /* HUD-FPS-NEEDS-DBG-HUD-56: the FPS box sits in the bottom-left corner of the whole screen, on black (255). */
 static int fps_box(int x,int y,int w,int h,int c) {return x==0 && y==(int)vid.height-8 && w==(int)strlen("FPS:12.3")*4+4 && h==8 && c==255;}
 void Draw_Fill(int x,int y,int w,int h,int c) {int lift=AW_InspectHudLift();if(fps_box(x,y,w,h,c))return;fill_y=y;fill_x=x;fill_w=w;if(y+h==vid.height-lift)assert(photo_mode?x==0 && w==vid.width:x==144 && w==vid.width-144);assert(y+h==vid.height-lift);}
@@ -335,5 +351,33 @@ int main(void) {
   talking=1;Sbar_Draw();assert(hud_draws==h+2 && label_draws==l+2 && compass_draws==c+2);
   talking=0;Sbar_Draw();assert(hud_draws==h+3 && compass_draws==c+3);
   aw_ui_dialogue_backdrop=NULL;arg="off";compass_command();}
+ /* DEBUG-TEXT-STREAM-SWITCH-73: dbg all off turns every debug display off at once: the console stream, the debug HUD,
+  * the overlays and coordinates, the FPS counter, the RAM icon and the pushed reports (their settings, and the commands
+  * a build has); the map compass is a player's setting and stays. dbg all on brings the overlays, coordinates and the
+  * console stream back, not the HUD or the reports; bare turns it the other way by the overlays; dbg status says so. */
+ {
+  assert(displays && status_command);
+  argc=2;arg="on";master();fps();ram();compass_command();inspect_on=1;rcount.value=1;
+  all_printed[0]=0;arg="off";displays();
+  assert(strstr(all_printed,"dbg all off: the console stream") && stream==1 && inspect_offs==1 && !inspect_on);   /* off, level 1 */
+  assert(!AW_DebugOverlaysEnabled() && !AW_DebugCoordsEnabled() && !scr_showram.value && !rcount.value && !readout.value);
+  assert(!strcmp(queued_text,"aw_events off\n") && settings[5]->value==1);   /* the events lines asked to stop; the compass stays */
+  fps_draws=0;AW_FpsDraw();assert(!fps_draws);                           /* no FPS counter */
+  arg="on";displays();   /* off then on: the console stream is on again (aw_consolestream 2, on) */
+  assert(stream==2 && AW_DebugOverlaysEnabled() && AW_DebugCoordsEnabled() && !inspect_on && !rcount.value && !readout.value);
+  argc=1;displays();assert(stream==1 && !AW_DebugOverlaysEnabled());displays();assert(stream==2 && AW_DebugOverlaysEnabled());
+  argc=2;arg="maybe";displays();assert(strstr(printed,"Usage: dbg all on/off") && stream==2 && AW_DebugOverlaysEnabled());
+  argc=3;arg="off";displays();assert(stream==2 && AW_DebugOverlaysEnabled());
+  /* silent stays silent: dbg all off never makes the console louder; dbg all on brings it on */
+  stream=0;argc=2;arg="off";displays();assert(stream==0);arg="on";displays();assert(stream==2);
+  /* dbg status: one short block, an asked reply (printed with the console stream off too) */
+  argc=1;rcount.value=2;readout.value=1;stream=1;all_printed[0]=0;status_command();
+  assert(last_asked>0 && !con_asked_reply && strstr(all_printed,"text: console stream off") && strstr(all_printed,"HUD: debug HUD off"));
+  assert(strstr(all_printed,"overlays: on, coordinates on") && strstr(all_printed,"pushes: rcount, combat readout"));
+  stream=0;all_printed[0]=0;status_command();assert(strstr(all_printed,"text: console stream silent"));
+  rcount.value=readout.value=0;stream=2;all_printed[0]=0;status_command();
+  assert(strstr(all_printed,"pushes: none") && strstr(all_printed,"text: console stream on"));
+  argc=2;arg="off";compass_command();
+ }
  return 0;
 }

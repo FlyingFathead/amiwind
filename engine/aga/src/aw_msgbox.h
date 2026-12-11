@@ -10,7 +10,8 @@
 #define AW_MSGBOX_TEXT 1024
 #define AW_MSGBOX_LINES 32                         /* at most this many text lines are drawn */
 #define AW_MSGBOX_BUTTONS 12
-#define AW_MSGBOX_LABEL 48
+/* SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72: the masters' longest button label is 49 characters (48 kept 47: two were cut) */
+#define AW_MSGBOX_LABEL 64
 
 typedef struct {
     int open;                                      /* a box with buttons is shown */
@@ -51,12 +52,61 @@ int AW_MsgBoxLinesShown(int lines,int rows,int screen,int line);
 void AW_MsgBoxLayout(int count,int vw,int vh,int text_px,int frame[4]);
 void AW_MsgBoxButtonRect(int count,int i,const int frame[4],int rect[4]);
 int AW_MsgBoxButtonAt(int count,const int frame[4],int px,int py);
-/* UI-TEXT-BOX-CLEARANCE-64: the same with each button as wide as its label (LABEL_W[i] pixels) plus AW_MSGBOX_BUTTON_PAD
- * on each side, at least AW_MSGBOX_BUTTON_MIN, at most its share; a row's buttons centred in the box. */
+/* UI-TEXT-BOX-CLEARANCE-64: each button as wide as its label plus AW_MSGBOX_BUTTON_PAD on each side, at least
+ * AW_MSGBOX_BUTTON_MIN: the shared layout's numbers (aw_layout.c aw_layout_metrics button_pad, button_min, button_h,
+ * button_gap); the plan sizes its buttons by aw_layout.c AW_LayoutButtonWidth, the rule AW_LayoutBox uses. */
 #define AW_MSGBOX_BUTTON_PAD 12
 #define AW_MSGBOX_BUTTON_MIN 48
-void AW_MsgBoxButtonRectSized(int count,int i,const int frame[4],const int *label_w,int rect[4]);
-int AW_MsgBoxButtonAtSized(int count,const int frame[4],const int *label_w,int px,int py);
+#define AW_MSGBOX_BUTTON_H 22       /* a button of one line */
+#define AW_MSGBOX_ROW_GAP 2         /* between two rows: a row of one-line buttons every 24 rows, as before */
+/* SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72: THE BOX'S LAYOUT, worked out once from its text and its buttons' labels and used
+ * by the drawing and by the pointer's hit test alike (MSGBOX-NO-CURSOR-62). Before it, a box was 300 wide with its
+ * buttons in rows of three, each button at most its third of the row, and a longer label was drawn over the frames.
+ * The rule is OpenMW 0.51's InteractiveMessageBox (apps/openmw/mwgui/messagebox.cpp 231-387): every button as wide as
+ * its label and its padding; the buttons in one centred row only when that row is narrower than the text, else one
+ * under another, each centred, and the box as wide as the widest button. On the 320 x 200 screen buttons one under
+ * another can need more rows than the screen has; then they stand in the fewest columns (2, 3, ...) that keep the box
+ * and all its text lines on the screen, row after row, each row centred. The box is at least as wide as before (300,
+ * or the screen less 16), grows to its widest row and never past the screen less 16, and is centred. A label wider
+ * than the widest box the screen allows is wrapped at a word into two centred lines (AW_MsgBoxLabelSplit).
+ * UI-TEXT-FIT-ALL-BOXES-73, the maintainer's order for any text in any box or button: (1) the box or button widens (up
+ * to the screen less 8 when nothing fits the screen less 16: SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72's wolf riddle);
+ * (2) a label wraps to a second line and its button grows; (3) only when neither fits, the text is drawn in the console
+ * font, the small one (4 pixels a character, a line of 8 rows): a label as one line (small[]), the box's text when its
+ * lines do not all fit the screen in the UI font (AW_MsgBoxPlanSmallText); (4) never cut, never over an edge.
+ * MEASURE: a text's width in pixels in the buttons' font. LINE_H: that font's line height. TEXT_W: the widest line of
+ * the box's text as it is drawn (or the width of whatever the box shows above its buttons); TEXT_LINES its lines. */
+#define AW_MSGBOX_SMALL_W 4         /* the console font's small letters: 3 columns and 1 clear */
+#define AW_MSGBOX_SMALL_LINE 8      /* a line of them: 5 rows of letters and 3 clear */
+typedef int (*aw_msgbox_measure_t)(const char *text);
+typedef struct {
+    int frame[4];                    /* x, y, w, h */
+    int lines;                       /* the text's lines shown: all of them while the box fits the screen, at least 1 */
+    int line_h;                      /* the text's line: LINE_H, or AW_MSGBOX_SMALL_LINE in the console font */
+    int text_small;                  /* the text in the console font (UI-TEXT-FIT-ALL-BOXES-73 (3)) */
+    int count,rows,per_row;          /* the buttons, their rows, and how many stand in a full row */
+    int rect[AW_MSGBOX_BUTTONS][4];
+    int split[AW_MSGBOX_BUTTONS];    /* a label in two lines: the byte its second line starts at; 0: one line */
+    int small[AW_MSGBOX_BUTTONS];    /* a label in the console font, one line (UI-TEXT-FIT-ALL-BOXES-73 (3)) */
+} aw_msgbox_plan_t;
+void AW_MsgBoxPlan(aw_msgbox_plan_t *p,int count,const char *const *labels,aw_msgbox_measure_t measure,int line_h,
+                   int text_w,int text_lines,int vw,int vh);
+/* the same plan with the box's text in the console font: SMALL_W its widest line and SMALL_LINES its lines, as
+ * AW_MsgBoxSmallText counts them at the width the UI font's lines were counted at; LINE_H stays the buttons' font's */
+void AW_MsgBoxPlanSmallText(aw_msgbox_plan_t *p,int count,const char *const *labels,aw_msgbox_measure_t measure,
+                            int line_h,int small_w,int small_lines,int vw,int vh);
+/* a line of TEXT in the console font WIDTH pixels wide into OUT, as aw_ui.c AW_UILine: whole words while they fit, a
+ * longer word split; returns the rest. AW_MsgBoxSmallText: the text's lines so (at most AW_MSGBOX_LINES), its widest
+ * line in pixels in WIDEST. AW_MsgBoxSmallWidth: a text's width in that font. */
+const char *AW_MsgBoxSmallLine(const char *text,int width,char *out,int capacity);
+int AW_MsgBoxSmallText(const char *text,int width,int *widest);
+int AW_MsgBoxSmallWidth(const char *text);
+int AW_MsgBoxPlanButtonAt(const aw_msgbox_plan_t *p,int px,int py);
+/* THE FIT HELPER for any boxed label: 0 when LABEL fits in ROOM pixels (or has no space between words), else the byte
+ * its second line starts at, the word break that leaves the two lines most even */
+int AW_MsgBoxLabelSplit(const char *label,int room,aw_msgbox_measure_t measure);
+/* line LINE (0 or 1) of button I's LABEL as the plan splits it, in OUT */
+const char *AW_MsgBoxPlanLabelLine(const aw_msgbox_plan_t *p,int i,const char *label,int line,char *out,int capacity);
 void AW_DeathBoxButtonRect(int count,int i,int vw,int vh,int rect[4]);
 int AW_DeathBoxButtonAt(int count,int vw,int vh,int px,int py);
 
@@ -65,6 +115,9 @@ void AW_MsgBoxShow(const char *text,const char *const *buttons,int count);
 int AW_MsgBoxActive(void);
 int AW_MsgBoxGameKey(int key);
 void AW_MsgBoxDraw(void);
+/* UI-TEXT-FIT-ALL-BOXES-73 (3): a plan's text (text_small) and a label (small[]) in the console font, in COLOUR */
+void AW_MsgBoxSmallTextDraw(const int frame[4],const char *text,int width,int shown,int colour);
+void AW_MsgBoxSmallLabelDraw(const int rect[4],const char *label,int colour);
 int AW_MsgBoxPressed(void);
 void AW_MsgBoxClear(void);
 #endif

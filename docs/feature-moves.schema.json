@@ -1,0 +1,95 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "feature-moves 1",
+ "title": "The stages of the features: every move, what goes beyond the original, and the texts that speak for the features",
+ "description": "The one source of each feature's stage (docs/complete-game.json's features and their parts). A feature moves forward one stage at a time, missing, built, tested (checked by tests), seen (seen in play) and plays (plays as the original), each move with its evidence; a move back is a regression and names its register entry. The states in docs/complete-game.json and docs/game-features.json are written from the stages and refused when they disagree. Beside the stages: what AmiWind adds beyond the original (enhanced), the next work of a row (next) and the main page's lines of what already works (works), each text bound to the stages of the rows it speaks for, so that a move makes it stale until it is rewritten or confirmed. Written only by tools/complete_game.py (move, enhance, text); checked by tools/complete_game.py check. A tree without this file reads every row's stage from its state.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["schema", "stages", "moves"],
+ "properties": {
+  "schema": {"const": "feature-moves 1"},
+  "stages": {"const": ["missing", "built", "tested", "seen", "plays"]},
+  "moves": {"type": "array", "items": {"$ref": "#/$defs/move"}},
+  "enhanced": {"type": "array", "items": {"$ref": "#/$defs/enhanced"}},
+  "next": {"type": "array", "items": {"$ref": "#/$defs/next"}},
+  "works": {"type": "array", "items": {"$ref": "#/$defs/works"}}
+ },
+ "$defs": {
+  "key": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48},
+  "stage": {"enum": ["missing", "built", "tested", "seen", "plays"]},
+  "version": {"type": "string", "pattern": "^v\\d+\\.\\d+\\.\\d+(-[a-z]+\\d+)?$"},
+  "commit": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"},
+  "at": {"description": "The time the tool wrote the record, in UTC.", "type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d UTC$"},
+  "by": {"description": "Who recorded it, as a role.", "enum": ["maintainer", "developer", "worker", "build-check", "tester"]},
+  "register_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)+$"},
+  "test": {"description": "A test of the tree, by its path.", "type": "string", "pattern": "^tests/[A-Za-z0-9_./-]+$"},
+  "gallery": {"description": "A gallery entry's id (the gallery schema's pattern).", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$"},
+  "text": {"type": "string", "minLength": 1, "maxLength": 600},
+  "evidence": {
+   "type": "object", "additionalProperties": false,
+   "properties": {
+    "commit": {"$ref": "#/$defs/commit"},
+    "gate": {"type": "integer", "minimum": 1},
+    "test": {"$ref": "#/$defs/test"},
+    "gallery": {"$ref": "#/$defs/gallery"},
+    "entry": {"$ref": "#/$defs/register_id"},
+    "parts": {"description": "The parts of the row checked for a move to plays, each with its stage then.", "type": "object", "additionalProperties": {"$ref": "#/$defs/stage"}}
+   }
+  },
+  "move": {
+   "type": "object", "additionalProperties": false,
+   "required": ["row", "from", "to", "kind", "version", "at", "by", "evidence", "why"],
+   "properties": {
+    "row": {"$ref": "#/$defs/key"},
+    "from": {"$ref": "#/$defs/stage"},
+    "to": {"$ref": "#/$defs/stage"},
+    "kind": {"description": "start: the stage a feature stood at when its record began (the first record of every feature, never a move); forward: one stage on, with its evidence; regression: back, with its register entry.", "enum": ["start", "forward", "regression"]},
+    "version": {"$ref": "#/$defs/version"},
+    "commit": {"$ref": "#/$defs/commit"},
+    "gate": {"type": "integer", "minimum": 1},
+    "at": {"$ref": "#/$defs/at"},
+    "by": {"$ref": "#/$defs/by"},
+    "evidence": {"$ref": "#/$defs/evidence"},
+    "why": {"description": "One plain public line: what changed for the player.", "type": "string", "minLength": 1, "maxLength": 300}
+   }
+  },
+  "enhanced": {
+   "type": "object", "additionalProperties": false,
+   "required": ["row", "what", "compared", "evidence", "since", "version", "at", "by"],
+   "properties": {
+    "row": {"$ref": "#/$defs/key"},
+    "what": {"description": "What AmiWind adds beyond the original (and beyond OpenMW where the line says so).", "$ref": "#/$defs/text"},
+    "compared": {"description": "The original's behaviour, in one line.", "$ref": "#/$defs/text"},
+    "evidence": {"$ref": "#/$defs/evidence"},
+    "page": {"description": "The page of the repository that describes it.", "type": "string", "pattern": "^[A-Za-z0-9_./-]+\\.md$"},
+    "since": {"description": "The version it is in since.", "$ref": "#/$defs/version"},
+    "version": {"description": "The version the record ships in (as every record's version: the snapshot after the VERSION file's when it was written).", "$ref": "#/$defs/version"},
+    "at": {"$ref": "#/$defs/at"},
+    "by": {"$ref": "#/$defs/by"}
+   }
+  },
+  "next": {
+   "type": "object", "additionalProperties": false,
+   "required": ["row", "text", "stage", "version", "at"],
+   "properties": {
+    "row": {"$ref": "#/$defs/key"},
+    "text": {"description": "The next work of the row, one plain line.", "$ref": "#/$defs/text"},
+    "stage": {"description": "The row's stage when the text was written or last confirmed (null for an outside part).", "anyOf": [{"$ref": "#/$defs/stage"}, {"type": "null"}]},
+    "version": {"$ref": "#/$defs/version"},
+    "at": {"$ref": "#/$defs/at"}
+   }
+  },
+  "works": {
+   "type": "object", "additionalProperties": false,
+   "required": ["key", "title", "text", "rows", "version", "at"],
+   "properties": {
+    "key": {"$ref": "#/$defs/key"},
+    "title": {"type": "string", "minLength": 1, "maxLength": 80},
+    "text": {"description": "A line of the main page's What already works; {row.field} is replaced by the row's measured number.", "type": "string", "minLength": 1, "maxLength": 1200},
+    "rows": {"description": "The rows the line speaks for, each with its stage when the line was written or last confirmed (null for an outside part).", "type": "object", "minProperties": 1, "additionalProperties": {"anyOf": [{"$ref": "#/$defs/stage"}, {"type": "null"}]}},
+    "version": {"$ref": "#/$defs/version"},
+    "at": {"$ref": "#/$defs/at"}
+   }
+  }
+ }
+}

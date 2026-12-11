@@ -7,6 +7,9 @@
 #include "aw_inventory.h"
 static aw_state_t state,prior;
 static aw_inventory_item_t ring,other,third;
+/* ARMOUR-PIECE-NO-WEAR-73 (declared where they are used): weak, so the fixture fails on the code before them */
+int AW_InventorySlotWear(aw_state_t *s,int slot,float health,int points) __attribute__((weak));
+float AW_InventoryNextCopyCondition(aw_state_t *s,const char *id) __attribute__((weak));
 /* the engine's hand lookup (AW_InventoryEquippedItem), here: what the test says the hands hold */
 /* ENCUMBRANCE-INCOMPLETE-61: the weights the engine reads from the records, here by name */
 static int fixture_weight(const char *id,float *weight){
@@ -293,6 +296,62 @@ int main(void){
         test_right=NULL;test_left=&shield;assert(AW_InventoryEquip(&state,&sword));       /* one-handed: the shield stays */
         assert(!strcmp(state.inventory.equipped[AW_SLOT_RIGHT],sword.id) && !strcmp(state.inventory.equipped[AW_SLOT_LEFT],shield.id));
         aw_inventory_hand_item=NULL;
+    }
+    {   /* ARMOUR-PIECE-NO-WEAR-73: the worn piece loses the points a blow takes off it, never below 0 (OpenMW 0.53
+         * data/scripts/omw/mechanics/globalcontroller.lua onModifyItemCondition 25-33), and at 0 it is taken off, the copy
+         * kept at 0 to be repaired; a kind carried twice keeps its other copy whole, and that whole copy is the one worn
+         * next; a kind with only broken copies has nothing to wear (AW_InventoryCanEquip refuses it, sInventoryMessage1).
+         * None of it was there before: a worn piece other than the shield never lost condition. */
+        static aw_inventory_item_t helm;int index;
+        if(!AW_InventorySlotWear || !AW_InventoryNextCopyCondition){printf("FAIL: no gear wear\n");assert(!"gear wear missing");}
+        AW_ItemsFree(&state);memset(&state,0,sizeof(state));
+        memset(&helm,0,sizeof(helm));strcpy(helm.id,"iron_helmet");helm.category=AW_INV_ARMOUR;helm.health=50;
+        helm.slots=1U<<AW_SLOT_HELMET;helm.flags=AW_INV_EQUIP|AW_INV_EQUIP_SUPPORTED;
+        assert(AW_InventorySlotWear(&state,AW_SLOT_HELMET,50,5)==-1 && AW_InventorySlotWear(NULL,AW_SLOT_HELMET,50,5)==-1);
+        /* one carried: the kind's own condition */
+        assert(AW_ItemAdd(&state,helm.id,1) && AW_InventoryEquip(&state,&helm));
+        assert(AW_InventorySlotWear(&state,AW_SLOT_HELMET,0,5)==-1 && AW_InventorySlotWear(&state,-1,50,5)==-1);
+        assert(AW_InventorySlotWear(&state,AW_SLOT_HELMET,50,10)==0 && fabsf(AW_InventorySlotCondition(&state,AW_SLOT_HELMET)-.8f)<1e-5f);
+        assert(AW_InventorySlotWear(&state,AW_SLOT_HELMET,50,0)==0 && fabsf(AW_InventorySlotCondition(&state,AW_SLOT_HELMET)-.8f)<1e-5f);
+        assert(AW_InventorySlotWear(&state,AW_SLOT_HELMET,50,39)==0 && fabsf(AW_InventorySlotCondition(&state,AW_SLOT_HELMET)-.02f)<1e-5f);
+        assert(AW_InventoryNextCopyCondition(&state,helm.id)>0);
+        assert(AW_InventorySlotWear(&state,AW_SLOT_HELMET,50,7)==1);                  /* 1 point left, 7 off: 0, and off */
+        assert(!state.inventory.equipped[AW_SLOT_HELMET][0] && AW_StateGet(&state,AW_ITEM,helm.id)==1);
+        index=AW_ItemIndex(&state,helm.id);
+        assert(AW_ITEM_HAS(&state,index,AW_ITEM_CONDITION) && AW_ITEM_ROW(&state,index)->condition==0);
+        assert(AW_InventoryNextCopyCondition(&state,helm.id)==0);
+        /* two carried: the worn one becomes its own copy and wears alone; broken, the whole one is worn next */
+        AW_ItemsFree(&state);memset(&state,0,sizeof(state));
+        assert(AW_ItemAdd(&state,helm.id,2) && AW_InventoryEquip(&state,&helm));
+        index=AW_ItemIndex(&state,helm.id);
+        assert(AW_InventorySlotWear(&state,AW_SLOT_HELMET,50,20)==0 && fabsf(AW_InventorySlotCondition(&state,AW_SLOT_HELMET)-.6f)<1e-5f);
+        assert(AW_ItemPlain(&state,index)==1 && AW_ItemInstCount(&state)==1 && !AW_ITEM_HAS(&state,index,AW_ITEM_CONDITION));
+        assert(AW_InventoryNextCopyCondition(&state,helm.id)==1);
+        assert(AW_InventorySlotWear(&state,AW_SLOT_HELMET,50,-1)==1);                 /* all of it: broken, and off */
+        assert(!state.inventory.equipped[AW_SLOT_HELMET][0] && AW_StateGet(&state,AW_ITEM,helm.id)==2);
+        assert(AW_ItemInstCount(&state)==1 && (AW_ItemInst(&state,0)->flags&AW_ITEM_CONDITION) && AW_ItemInst(&state,0)->condition==0);
+        assert(AW_InventoryNextCopyCondition(&state,helm.id)==1);
+        assert(AW_InventoryEquip(&state,&helm) && AW_InventorySlotCondition(&state,AW_SLOT_HELMET)==1);
+        /* the whole one broken too: both kept, at 0, nothing to wear */
+        assert(AW_InventorySlotWear(&state,AW_SLOT_HELMET,50,50)==1 && AW_StateGet(&state,AW_ITEM,helm.id)==2);
+        assert(!state.inventory.equipped[AW_SLOT_HELMET][0] && AW_InventoryNextCopyCondition(&state,helm.id)==0);
+        AW_ItemsFree(&state);memset(&state,0,sizeof(state));
+        printf("gear wear ok: a piece of 50 worn 10, 0, 39, then broken and off; of two, the other kept whole\n");
+    }
+    {   /* REPAIR-ROW-CONDITION-POINT-LOST-73: a copy's whole points come back as they were set, from the float share (the
+         * repair list cut them: in play a cuirass set to 1800/2000 read 1799, and a repair of 1 point was lost); the old
+         * cut reads some of these one low (of 150: 49, 63, 89; of 2000: 251, 253, 502), the rounding none */
+        static const int healths[4]={50,150,2000,65535};int h,k,cut_low=0;volatile float share,product;
+        for(h=0;h<4;h++)for(k=0;k<=healths[h];k++){
+            share=(float)k/(float)healths[h];product=share*(float)healths[h];
+            if((int)product!=k)cut_low++;
+            assert(AW_InventoryConditionPoints(share,(float)healths[h])==k);
+        }
+        assert(cut_low>0);                        /* the cases are there: the old reading fails on them */
+        assert(AW_InventoryConditionPoints(.9f,2000)==1800 && AW_InventoryConditionPoints(1117.0f/2000.0f,2000)==1117);
+        assert(AW_InventoryConditionPoints(0,2000)==0 && AW_InventoryConditionPoints(-1,2000)==0);
+        assert(AW_InventoryConditionPoints(.5f,0)==0 && AW_InventoryConditionPoints(2,150)==150);
+        printf("condition points ok: every whole point of 50, 150, 2000 and 65535 read back (%d cut one low before)\n",cut_low);
     }
     return 0;
 }

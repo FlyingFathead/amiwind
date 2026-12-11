@@ -121,7 +121,11 @@ class DeathWiringTests(unittest.TestCase):
 
     def test_every_path_that_decides_a_death_has_the_rule(self):
         host = code('aw_mwhost.c')
-        self.assertEqual(host.count('if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){AW_EffectsForget('), 2)   # a spell, its ticks
+        # a spell, its ticks: the death is reported first, then its spells go (ENCHANTING-61: a Soultrap must still be on
+        # the creature when its death is reported; before, the spells went first)
+        self.assertEqual(host.count('if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){if(!(a->flags&AWL_DEAD))AW_ActorKill(a);'
+                                    'AW_EffectsForget('), 2)
+        self.assertEqual(host.count('if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){AW_EffectsForget('), 0)
         self.assertNotIn('if(a->dyn_cur[0]<=0){AW_EffectsForget(', host)
         spell = body('aw_combat.c', 'int AW_CombatSpellHit(')
         self.assertIn('int dead=AW_ACTOR_HEALTH_DEAD(health);', spell)

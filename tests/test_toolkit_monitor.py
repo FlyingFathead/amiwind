@@ -383,11 +383,12 @@ class PageTests(unittest.TestCase):
     def test_page_reads_only_and_carries_the_header(self):
         html = (ROOT / 'amiwind-toolkit' / 'monitor.html').read_text(encoding='utf-8')
         self.assertIn('<script src="header.js"></script>', html)
-        self.assertIn("AmiWindToolkitHeader.mount('Monitor')", html)
+        self.assertIn("AmiWindToolkitHeader.mount('Build Monitor')", html)
         self.assertNotIn('method:', html)                       # every fetch is a plain GET
         self.assertIn('/monitor/runs.json', html)
         index = (ROOT / 'amiwind-toolkit' / 'index.html').read_text(encoding='utf-8')
-        self.assertIn('<button role="tab" id="tab-monitor" aria-selected="false">Monitor</button>', index)
+        # the maintainer, 10 December 2026: the main page's "Monitor" button is named "Build Monitor"
+        self.assertIn('<button role="tab" id="tab-monitor" aria-selected="false">Build Monitor</button>', index)
 
     def test_the_follow_choices_are_remembered_and_start_on(self):
         # the maintainer, 24 October 2026: on a load or a reload, "follow latest" and "follow the running stage" follow

@@ -108,6 +108,16 @@ float AW_WaterPlaneZ(void)
     return plane.z;
 }
 
+int AW_WaterPlaneHere(float *z)
+{
+    /* as AW_WaterPlaneMovable, without the switch: the plane found at this map's attach, its memory still that map's */
+    if(!plane.movable || !plane.model || plane.model!=sv.worldmodel || plane.model->vertexes!=plane.vertexes ||
+       !plane.model->nodes || plane.model->nodes+plane.model->hulls[0].firstclipnode!=plane.root ||
+       plane.root->plane!=plane.plane)return 0;
+    if(z)*z=plane.z;
+    return 1;
+}
+
 int AW_WaterPlaneSet(float z)
 {
     float old;int i;

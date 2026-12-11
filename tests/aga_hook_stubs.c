@@ -27,6 +27,9 @@ WEAK void S_StopSound(int entnum,int entchannel){(void)entnum;(void)entchannel;}
 #include "aw_layout.h"
 WEAK aw_layout_record_t *AW_LayoutRecording=0;
 WEAK void AW_LayoutRecord(int kind,int x,int y,int w,int h,const char *label){(void)kind;(void)x;(void)y;(void)w;(void)h;(void)label;}
+/* DBG-SCREEN-REPORT-73: the screen report's after-frame hook (aw_screen.c defines it, host.c calls it): a fixture that
+ * links host.c without aw_screen.c wants no report (NULL) */
+WEAK void (*aw_screen_after_frame)(void);
 /* CREATURE-RACER-BODY-ABOVE-POSITION-69: a creature's own aim box and contact height (aw_actor_clip.c): a fixture without
  * it aims every actor in the box it was given */
 #include "aw_actor_clip.h"
@@ -83,6 +86,9 @@ WEAK void AW_TestBoxFrame(void){}
 WEAK void AW_TestPollFrame(void){}
 WEAK void AW_TestBoxPrint(const char *text){(void)text;}
 WEAK void AW_TestBoxInit(void){}
+/* DEBUG-TEXT-STREAM-SWITCH-73: console.c asks whether a mailbox command's reply is being captured (aw_testbox.c) */
+int AW_TestBoxCapturing(void);
+WEAK int AW_TestBoxCapturing(void){return 0;}
 WEAK int AW_MiniwindActive(void){return 0;}
 WEAK const aw_miniwind_t *AW_Miniwind(void){static aw_miniwind_t none;return &none;}
 WEAK int AW_MenuHeaderLines(const char *text,int width,char lines[2][AW_MINIWIND_HEADER]){
@@ -295,6 +301,8 @@ WEAK int AW_UICursor(int x,int y){(void)x;(void)y;return 0;}
 WEAK void AW_UIThinBox(int x,int y,int w,int h,int lit){(void)x;(void)y;(void)w;(void)h;(void)lit;}
 WEAK void AW_UIButton(int x,int y,int w,int h,const char *text,int lit,int colour){(void)x;(void)y;(void)w;(void)h;(void)text;(void)lit;(void)colour;}
 WEAK void AW_UIButtonFocus(int x,int y,int w,int h,const char *text,int focused,int colour){(void)x;(void)y;(void)w;(void)h;(void)text;(void)focused;(void)colour;}
+/* UI-TEXT-FIT-ALL-BOXES-73: the button with its label in the console glyphs (aw_ui.c) */
+WEAK void AW_UIButtonSmall(int x,int y,int w,int h,const char *text,int lit,int colour){(void)x;(void)y;(void)w;(void)h;(void)text;(void)lit;(void)colour;}
 WEAK void AW_UISmallBegin(void){}
 WEAK void AW_UISmallEnd(void){}
 /* aw_character.c's class page draws its skill rows with AW_UIText at one fixed line (CLASS-LIST-LAYOUT-62) */
@@ -309,6 +317,10 @@ WEAK int AW_UIHeight(void){return 14;}
 WEAK int AW_UICenteredLinesInk(int w,const char *text,int most){
     int n=w>16?((int)strlen(text)*6+w-17)/(w-16):0;if(n>most)n=most;return n?(n-1)*14+12:0;}
 WEAK void AW_UICenteredLinesUpTo(int x,int y,int w,int h,const char *text,int most){(void)x;(void)y;(void)w;(void)h;(void)text;(void)most;}
+/* UI-TEXT-FIT-ALL-BOXES-73: a box's text and a label in the console font (aw_msgbox.c), which the Companion Share's
+ * question draws too (aw_cstrip.c); fixtures without aw_msgbox.c draw nothing */
+WEAK void AW_MsgBoxSmallTextDraw(const int frame[4],const char *text,int width,int shown,int colour){(void)frame;(void)text;(void)width;(void)shown;(void)colour;}
+WEAK void AW_MsgBoxSmallLabelDraw(const int rect[4],const char *label,int colour){(void)rect;(void)label;(void)colour;}
 WEAK int Q_strcasecmp(char *a,char *b){return strcasecmp(a,b);}
 
 /* Lighting/renderer fixtures which omit real hand runtime have no active block.
@@ -360,6 +372,9 @@ WEAK const char *AW_InventoryBoundLine(const char *id){(void)id;return NULL;}
  * no box. */
 WEAK int AW_InventoryItemAction(const aw_inventory_item_t *it,int worn){(void)it;(void)worn;return 0;}
 WEAK const char *AW_InventoryActionWord(int action){(void)action;return NULL;}
+/* GEAR-DURABILITY-REPAIR-PLAY-73: an item's action words (aw_inventory.c), the plain words in fixtures without it */
+const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action);
+WEAK const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action){(void)it;return AW_InventoryActionWord(action);}
 WEAK int (*aw_worldui_cast)(const aw_inventory_item_t *it);
 WEAK void (*aw_inventory_give_spell)(int first);   /* DBG-GIVE-SPELL-67 */
 #include "aw_iteminfo.h"
@@ -385,6 +400,14 @@ WEAK void AW_RecorderFrame(void){}
 WEAK void AW_RecorderInput(void){}
 WEAK int AW_RecorderKey(int key,int down){(void)key;(void)down;return 0;}
 WEAK void AW_RecorderLine(const char *text){(void)text;}
+/* The step executor (aw_exec.c, CONSOLE-HOST-CHANNEL-FAST-73): the remote console hands it a batch and shows its state
+ * line; a fixture without it takes no batch (the file runs as plain commands) and shows no line. */
+WEAK int AW_ExecFromFile(const char *text,int oversize){(void)text;(void)oversize;return 0;}
+WEAK const char *AW_ExecStateLine(void){return "";}
+WEAK void AW_ExecConsole(const char *text){(void)text;}  /* console.c Con_Printf: a waitfor line */
+WEAK void AW_ExecFrame(void){}                           /* host.c _Host_Frame */
+WEAK void AW_ExecHostError(const char *text){(void)text;}   /* host.c Host_Error */
+WEAK void AW_ExecUnknown(const char *name){(void)name;}  /* cmd.c, aw_console.c: an unknown command */
 WEAK void AW_RecorderMove(usercmd_t *cmd){(void)cmd;}
 WEAK const char *AW_RecorderSuffix(void){return "";}
 WEAK int AW_RecorderLineShown(void){return 0;}

@@ -226,7 +226,7 @@ const cta = page => page.created.filter(e => e.className === 'cta').pop();
   const ictx = vm.createContext({console, URLSearchParams, File: class {}, history: {replaceState() {}},
     location: {search: '?served=1', pathname: '/amiwind-toolkit/index.html', hash: '#world'},
     document: {getElementById: el, addEventListener() {}},
-    window: {addEventListener: (k, f) => { if (k === 'message') onMessage = f; }, AmiWindToolkitHeader: {help() {}}, ChimHead: {render() {}, setSummary() {}}}});
+    window: {addEventListener: (k, f) => { if (k === 'message') onMessage = f; }, AmiWindToolkitHeader: {help() {}, burger() {}}, ChimHead: {render() {}, setSummary() {}}}});
   const ihtml = fs.readFileSync(path.join(KIT, 'index.html'), 'utf8');
   vm.runInContext([...ihtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).pop(), ictx);
   const world = el('world'), inspector = el('inspector');

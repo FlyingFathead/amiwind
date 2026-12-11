@@ -1,6 +1,6 @@
 # CHIM Progress Tracker
 
-_Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
+_Last updated with AmiWind v0.0.73-dev4 (11 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -25,7 +25,7 @@ _Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
 - [The map view](#the-map-view)
 - [The expansion views: Solstheim and Mournhold](#the-expansion-views-solstheim-and-mournhold)
 - [Ready, per land: one count for every land](#ready-per-land-one-count-for-every-land)
-- [Completion per game: Tribunal, Bloodmoon, Morrowind](#completion-per-game-tribunal-bloodmoon-morrowind)
+- [Completion by part of the game: GOTY, Morrowind, Tribunal, Bloodmoon](#completion-by-part-of-the-game-goty-morrowind-tribunal-bloodmoon)
 - [Interiors: every room on the tracker](#interiors-every-room-on-the-tracker)
 - [Included in build: what each packaged build holds](#included-in-build-what-each-packaged-build-holds)
 - [Track your own build and compare with the project](#track-your-own-build-and-compare-with-the-project)
@@ -46,7 +46,7 @@ _Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
 
 <!-- BEGIN GENERATED CURRENT STATE: from docs/chim/progress-state.json and docs/mwscript-features.json; run python3 tools/cell_progress_state.py render -->
 
-_Counted from the tracker data generated 2026-12-10: newest ingested build **v0.0.73-dev2 (6cd8f28b)**, built 2026-12-06. Every number below is read from that data and from the MWScript tracker when this block is rendered; none is typed by hand._
+_Counted from the tracker data generated 2026-12-11: newest ingested build **v0.0.73-dev3 (980a8cf0)**, built 2026-12-06. Every number below is read from that data and from the MWScript tracker when this block is rendered; none is typed by hand._
 
 ### Ready, per land
 
@@ -94,22 +94,21 @@ Rooms that are in the game as room maps of our own, not as CHIM rooms: Imperial 
 
 ### Scripting
 
-Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 11 December 2026 for AmiWind v0.0.73-dev3 with the builder's own compiler: 1,073 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 7 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
+Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 11 December 2026 for AmiWind v0.0.73-dev4 with the builder's own compiler: 1,074 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 8 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
 
 | State | Scripts |
 | :-- | --: |
 | runs | 1,066 |
-| AmiWind adaptation | 7 |
-| AmiWind's own code, steps open | 1 |
+| AmiWind adaptation | 8 |
 
 Per game file (not yet = every other state: own code with steps open, a function missing, not attached, not in the image, not converted):
 
 | Game file | Used in the original | Run | AmiWind adaptation | Not yet | Not used in the original (never runs there either) |
 | :-- | --: | --: | --: | --: | --: |
-| Morrowind (base game) | 528 | 520 | 7 | 1 | 88 |
+| Morrowind (base game) | 528 | 520 | 8 | 0 | 88 |
 | Tribunal | 236 | 236 | 0 | 0 | 19 |
 | Bloodmoon | 310 | 310 | 0 | 0 | 26 |
-| **All** | 1,074 | 1,066 | 7 | 1 | 133 |
+| **All** | 1,074 | 1,066 | 8 | 0 | 133 |
 
 A script that runs is not yet a script that plays as the original. Of the 259 functions the scripts call, 167 have the original's effect in play in full, 88 in part and 4 none; 7 have something seen in play so far (the rest is read from the source or kept by a test).
 
@@ -121,6 +120,7 @@ Cells on CHIM (land + sea) in each ingested build since v0.0.49, from the tracke
 
 | Build | Built | Vvardenfell | Solstheim | Mournhold | All cells on CHIM |
 | :-- | --: | --: | --: | --: | --: |
+| v0.0.73-dev3 (980a8cf0) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.73-dev2 (6cd8f28b) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.73-dev1 (7a8e8c4d) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.72 (9a690290) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
@@ -421,8 +421,11 @@ page wiring is in `world-map.html`.
 ## Ready, per land: one count for every land
 
 The headline above the Toolkit's map, the Ready table at the top of this page's current state and the README's progress
-line all show the same three columns for every land: **open terrain ready**, **rooms ready** and **total ready**, then one
-line for all lands together. They come from one generator, `tools/master_completion.py`, which the tracker ingest runs
+line all show the same three columns for every land: **open terrain ready**, **rooms ready** and **total ready**, and one
+line for all lands together (the sums of the three). The Toolkit's headline puts that line on top as the **Full Morrowind
+Game of the Year Edition (Morrowind + Tribunal + Bloodmoon)**, with the game's scripts ready, and hangs Vvardenfell,
+Mournhold and Solstheim under it as a tree; an arrow at its side folds the whole block to that one row (folded on a first
+visit), each land folds its own lines, and the browser remembers both. They come from one generator, `tools/master_completion.py`, which the tracker ingest runs
 and whose result the tracker data keeps as `readiness`; the Toolkit draws that and never counts on its own (for older
 data without it, it counts by the same rules, and `tests/test_master_completion.py` checks that both agree).
 
@@ -444,10 +447,14 @@ data without it, it counts by the same rules, and `tests/test_master_completion.
 
 `python3 tools/cell_progress_state.py readme-line` prints the README's line from the same snapshot.
 
-## Completion per game: Tribunal, Bloodmoon, Morrowind
+## Completion by part of the game: GOTY, Morrowind, Tribunal, Bloodmoon
 
-Under the view switch, the World Map has a **Completion per game** panel, Tribunal first, then Bloodmoon and Morrowind.
-For the chosen game it gives, by number, with every count opening the list behind it:
+Under the view switch, the World Map has a **Completion by part of the game** panel: the **Full GOTY Edition** first
+and chosen by default (the whole Game of the Year edition: Morrowind with the Tribunal and Bloodmoon expansions), then
+Morrowind, Tribunal and Bloodmoon. For the whole edition the cells and rooms, the things placed and the load doors are
+the three lands' added up (each cell, room, placement and door belongs to one land), the not-ready lists are merged with
+each item's land named, and the scripts are given per game, never added up (a script record a later game overrides is
+counted in each game). For the chosen part it gives, by number, with every count opening the list behind it:
 
 1. **Cells and rooms:** the readiness count above, the special interiors by name, the rooms not ready by name and
    reason, and the districts counted as open terrain.

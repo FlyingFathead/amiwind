@@ -54,6 +54,9 @@ int AW_WaterPlaneFind(void);
 int AW_WaterPlaneMovable(void);
 int AW_WaterPlaneSet(float z);
 float AW_WaterPlaneZ(void);
+/* The map loaded now has such a plane (whether or not it may move): 1 and its height now in *Z (map units), else 0
+ * (the near-water sound, aw_breath.c, NEAR-WATER-SOUND-SILENT-70) */
+int AW_WaterPlaneHere(float *z);
 void AW_WaterPlaneStatus(void);
 void AW_WaterInit(void);
 /* The CHIM room's placements whose box the plane passed, from OLD_Z to NEW_Z, linked again: defined by the room

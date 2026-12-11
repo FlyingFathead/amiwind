@@ -695,8 +695,68 @@ void AW_CombatEquipmentChanged(void) {
     you.shield_health=changed.shield_health;you.shield_health_max=changed.shield_health_max;
     if(aw_move_werewolf)AW_CombatWerewolfClaws(&aw_combat_settings,&you);   /* NPC-WEREWOLF-FIGHTS-ARMED-68 */
 }
+/* ---- ARMOUR-PIECE-NO-WEAR-73: the player's gear wears and breaks ----
+ * The piece a blow lands on (OpenMW 0.53 files/data-mw/scripts/omw/combat/local.lua applyArmor 20-51, common.lua
+ * pickRandomArmor 173-206 and data/scripts/omw/mechanics/globalcontroller.lua onModifyItemCondition 25-33; read, not
+ * copied): every blow that does the player health damage lands on one armour slot (struck_slot: the roll the swing's
+ * sounds take, so the piece heard is the piece struck); the Armor skill of the piece there trains (Unarmored for an empty
+ * slot), and a piece worn there loses the damage its armour took off the blow (AW_CombatArmorWear), never below 0, and is
+ * taken off at 0. An unarmed creature's blow wears no piece (local.lua 32-35: the setting unarmedCreatureAttacksDamageArmor,
+ * off, the original's way). The weapon that breaks on the player's own swing or shot (aw_combat_rules.c wear; combat.cpp
+ * reduceWeaponCondition 446-448) and the shield that breaks on a block (combat.cpp blockMeleeAttack) are kept at 0 and
+ * taken off the same way: before, the sheet dropped them while the inventory kept them worn at their last condition, so
+ * the next change of gear gave them back. aw_combat_gear_wear (aw_inventory.c sets it; NULL: none): the worn piece of
+ * combat slot SLOT (AW_CombatArmorHitSlot order, GEAR_WEAPON the right hand's weapon) loses POINTS (below 0: all), -1
+ * when nothing with a condition is worn there, 1 when it broke and was taken off, else 0. Declared here, not in
+ * aw_combat.h. Cost: per landed health blow on the player one roll, at most one inventory write and one re-read of the
+ * worn pieces (the rating); nothing per frame. */
+#define GEAR_WEAPON 9
+int (*aw_combat_gear_wear)(int slot,int points);
+int AW_CombatArmorWear(const aw_combat_settings_t *s,float health,float rating);   /* aw_combat_rules.c */
+extern float aw_combat_unarmoured;                                                 /* aw_combat_rules.c */
+static unsigned long armour_struck,armour_struck_empty,armour_unarmed,armour_worn,armour_points,gear_broken[3];
+static const char *const struck_names[GEAR_WEAPON+1]={"cuirass","helmet","greaves","boots","left pauldron",
+    "right pauldron","left gauntlet","right gauntlet","shield","weapon"};
+static int struck_slot(void) {return AW_CombatArmorHitSlot((int)((sound_state>>8)%100));}
+/* a new roll for a hit that played no swing sounds (a shot), then its slot */
+static int struck_draw(void) {
+    unsigned long x=sound_state;
+    x^=(x<<13)&0xffffffffUL;x^=x>>17;x^=(x<<5)&0xffffffffUL;sound_state=x;
+    return struck_slot();
+}
+static int gear_wear(int slot,int points) {
+    int r;
+    if(!aw_combat_gear_wear || !you_valid)return -1;
+    AW_CombatEquipmentStore();          /* the weapon's and the shield's state first (either may be the piece) */
+    r=aw_combat_gear_wear(slot,points);
+    AW_CombatEquipmentChanged();        /* the rating, the slots' classes, the weapon and the shield as they are now */
+    if(r==1){
+        gear_broken[slot==GEAR_WEAPON?0:slot==8?1:2]++;
+        if(readout.value)Con_Printf("Combat: your %s broke\n",struck_names[slot]);
+    }
+    return r;
+}
+static void player_armour_struck(const aw_fighter_t *attacker,int slot) {
+    int c=AW_HIT_CLASS(&you,slot),points;
+    AW_LevelupUse(c==1?AW_SK_LIGHT:c==2?AW_SK_MEDIUM:c==3?AW_SK_HEAVY:AW_SK_UNARMORED,0,1);
+    armour_struck++;
+    if(!c){armour_struck_empty++;return;}
+    if(!(aw_combat_unarmoured>0))return;
+    if(attacker && attacker->creature && !attacker->weapon){armour_unarmed++;return;}
+    points=AW_CombatArmorWear(&aw_combat_settings,aw_combat_unarmoured,you.armor+(you.armor_magic>0?you.armor_magic:0));
+    if(points<=0)return;
+    if(gear_wear(slot,points)>=0){armour_worn++;armour_points+=(unsigned long)points;}
+    if(readout.value)Con_Printf("Combat: the blow lands on your %s: %d points of its condition\n",struck_names[slot],points);
+}
+/* the weapon or the shield of the player's sheet broke in the swing just resolved: kept at 0 and taken off (a sheet
+ * with no inventory behind it, a loadout's, drops it from the sheet alone, once) */
+static void gear_broken_check(void) {
+    if(you.weapon_health_max>0 && you.weapon_health<=0 && gear_wear(GEAR_WEAPON,-1)<0)you.weapon_health_max=0;
+    if(you.shield_health_max>0 && you.shield_health<=0 && gear_wear(8,-1)<0)you.shield_health_max=0;
+}
 static void you_store(edict_t *p) {
     AW_CombatEquipmentStore();
+    gear_broken_check();   /* ARMOUR-PIECE-NO-WEAR-73: a weapon or shield that broke goes off at 0 */
     if(p)p->v.health=you.health;
     if(aw_character.valid){aw_character.current[0]=you.health;aw_character.current[2]=you.fatigue;}
 }
@@ -718,8 +778,10 @@ int AW_CombatSoundPlay(int key) {if(!*AW_CombatSoundPath(key))return 0;sound(key
  * the switch is off (the caller plays the earlier sounds). */
 static int swing_sounds(const aw_swing_t *out,const aw_fighter_t *victim,int by_player) {
     int list[4],n,i;unsigned long x=sound_state;
-    if(!sounds_on)return 0;
+    /* ARMOUR-PIECE-NO-WEAR-73: the roll is drawn with the sounds off too: it is also the slot the blow lands on (the
+     * piece that wears and the Armor skill that trains, struck_slot), a new one for every swing */
     x^=(x<<13)&0xffffffffUL;x^=x>>17;x^=(x<<5)&0xffffffffUL;sound_state=x;
+    if(!sounds_on)return 0;
     n=AW_CombatSwingSounds(out,victim,by_player,x>>8,list);
     for(i=0;i<n;i++)sound(list[i]);
     return 1;
@@ -1727,9 +1789,9 @@ static void npc_strike(slot_t *s,edict_t *p) {
         if(out.outcome==AW_HIT_HEALTH && out.damage<=0){if(!mapped)sound(SND_HEALTH);}   /* god mode: the blow lands, nothing more */
         else if(out.outcome==AW_HIT_HEALTH){totals.taken_health+=out.damage;if(!mapped)sound(SND_HEALTH);
             /* LEVEL-UP-58: Armor_HitByOpponent for the piece the blow lands on, Unarmored for an empty slot (OpenMW
-             * files/data-mw/scripts/omw/combat/local.lua applyArmor); the slot by the roll the hit sounds used */
-            {int c=AW_HIT_CLASS(&you,AW_CombatArmorHitSlot((int)((sound_state>>8)%100)));
-             AW_LevelupUse(c==1?AW_SK_LIGHT:c==2?AW_SK_MEDIUM:c==3?AW_SK_HEAVY:AW_SK_UNARMORED,0,1);}
+             * files/data-mw/scripts/omw/combat/local.lua applyArmor); the slot by the roll the hit sounds used; and
+             * the piece wears (ARMOUR-PIECE-NO-WEAR-73) */
+            player_armour_struck(&s->f,struck_slot());
             /* the player says a Hit line too (OpenMW npc.cpp onHit: the player is an NPC there; iVoiceHitOdds; his race and
              * sex's lines from the voice table, aw_glut.c player row; COMBAT-VOICES-SILENT-33) */
             if(!you.dead)voice(p,AW_VOICE_HIT);}
@@ -2826,7 +2888,14 @@ static void shot_hit(slot_t *s,edict_t *p,float strength,const unsigned char cho
     if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED){totals.npc_misses++;shots_missed++;}
     else{
         totals.npc_hits++;shots_hit++;
-        if(out.outcome==AW_HIT_HEALTH && out.damage>0){totals.taken_health+=out.damage;sound(SND_HEALTH);
+        if(out.outcome==AW_HIT_HEALTH && out.damage>0){totals.taken_health+=out.damage;
+            /* ARMOUR-PIECE-NO-WEAR-73: a shot lands on a piece as a blow does (OpenMW 0.53 combat.cpp projectileHit
+             * 310-311: onHit, local.lua applyArmor): the piece's armour hit sound, its Armor skill, its wear; it took
+             * the health sound alone */
+            {int slot=struck_draw(),c=AW_HIT_CLASS(&you,slot);
+             if(sounds_on && c>=1 && c<=3)sound(SND_LIGHT+c-1);
+             sound(SND_HEALTH);
+             player_armour_struck(&s->f,slot);}
             if(!you.dead)voice(p,AW_VOICE_HIT);}
         else if(out.outcome==AW_HIT_FATIGUE)totals.taken_fatigue+=out.damage;
     }
@@ -3773,6 +3842,11 @@ static void report(void) {
     Con_Printf("Elemental shields returned %lu times on the attacker, %.1f health in all, %lu attackers died of it\n",
                shield_returns,(double)shield_returned,shield_return_deaths);
     Con_Printf("Disease contacts by blows: %lu\n",disease_contacts);   /* COMBAT-BLOW-PASSES-NO-DISEASE-69 */
+    /* ARMOUR-PIECE-NO-WEAR-73 */
+    Con_Printf("Armour struck: %lu health blows and shots on you, %lu on an empty slot, %lu by an unarmed creature (no "
+               "wear); %lu pieces worn, %lu points in all; broke: %lu weapons, %lu shields, %lu other pieces\n",
+               armour_struck,armour_struck_empty,armour_unarmed,armour_worn,armour_points,gear_broken[0],gear_broken[1],
+               gear_broken[2]);
     if(vanish_refused || vanish_ended || vanish_blows)   /* DBG-VANISH-72 */
         Con_Printf("vanish: %lu fights on the player not started, %lu ended; %lu of the player's blows and shots harmed "
                    "no one\n",vanish_refused,vanish_ended,vanish_blows);

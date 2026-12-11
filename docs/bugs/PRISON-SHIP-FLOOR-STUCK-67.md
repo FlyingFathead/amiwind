@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Fixed, since 4 December 2026, in v0.0.72-dev2 |
-| Last checked | 3 December 2026, in v0.0.71, in play, the fault not seen (time not recorded) |
-| Status reason | The fix is confirmed: confirmed in play, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884), 3 December 2026. |
+| Last checked | 11 December 2026, in v0.0.73-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.73-dev4 (3cbaec7a), 11 December 2026. |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | By someone not recorded, on 4 December 2026, time not recorded, in v0.0.72-dev2; the maintainer's approval not recorded; fixed (605d6cc) |
 | Where | The opening: the prison ship hold floor, a tile near the local position 8 132 48 |
@@ -40,6 +40,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13) | 2026-11-19 | the delivered build's commit holds the fix commit 605d6cc5 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | confirmed in play | a play check on the v0.0.71 release image | v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884) | 2026-12-03 | a scripted session without warp at 32 MB Fast: the player placed at map-local 4 142 in the prison ship's hold facing south and walked forward with the W key; the walk stopped at 4 133 right in front of a mast drawn from floor to ceiling, its foot drawn on the deck, and a walk past its east side from 20 135 went on to 20 53 | what stops the player in the hold is drawn, as in the original |
 | fixed in source | a gated commit | v0.0.67-dev3 (605d6cc5) | 2026-12-04 | gate 11540 | the mast that stops the player in the prison ship's hold is drawn; seen in play on the v0.0.71 release image |
+| confirmed by the maintainer | the maintainer | v0.0.73-dev4 (3cbaec7a) | 2026-12-11 | his playtest of the v0.0.73-dev4 image on FS-UAE, a still in the hold (local 20 168 44, facing S 200, tilt P:-2, interior 471, pinned the shell func_wall *29, ref 391417) | the hold's vertical beam at the foot of the mast is drawn where the player used to stop against an invisible column |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -60,6 +61,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-19: shipped: a numbered build, v0.0.67-dev3 (a375b13, build 2026_11_19_v0.0.67-dev3_full-dev3_a375b13); the delivered build's commit holds the fix commit 605d6cc5 (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-03: confirmed in play: a play check on the v0.0.71 release image, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884); a scripted session without warp at 32 MB Fast: the player placed at map-local 4 142 in the prison ship's hold facing south and walked forward with the W key; the walk stopped at 4 133 right in front of a mast drawn from floor to ceiling, its foot drawn on the deck, and a walk past its east side from 20 135 went on to 20 53: what stops the player in the hold is drawn, as in the original
 - 2026-12-04: fixed in source: a gated commit, v0.0.67-dev3 (605d6cc5); gate 11540: the mast that stops the player in the prison ship's hold is drawn; seen in play on the v0.0.71 release image
+- 2026-12-11: confirmed by the maintainer: the maintainer, v0.0.73-dev4 (3cbaec7a); his playtest of the v0.0.73-dev4 image on FS-UAE, a still in the hold (local 20 168 44, facing S 200, tilt P:-2, interior 471, pinned the shell func_wall *29, ref 391417): the hold's vertical beam at the foot of the mast is drawn where the player used to stop against an invisible column
 
 <!-- END GENERATED TIMELINE -->
 

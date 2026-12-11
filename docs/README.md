@@ -1,6 +1,6 @@
 # AmiWind documentation
 
-_Generated from `docs/README.topics.json` with AmiWind v0.0.73-dev3._
+_Generated from `docs/README.topics.json` with AmiWind v0.0.73-dev4._
 
 Every document of the project, by topic, with the version and date of its last update. A document marked "needs a refresh" predates the current state of its subject and is due for a review; its facts may be out of date. Release notes and whitespace baselines are listed in [releases](releases/README.md); one-off records and replaced documents in [history](history/README.md).
 
@@ -12,6 +12,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [FAQ.md](FAQ.md) | AmiWind FAQ | v0.0.73 (10 December 2026) |
 | [BUILDING_AND_PLAYING.md](BUILDING_AND_PLAYING.md) | Building and playing | v0.0.69 (28 November 2026) |
 | [REAL_HARDWARE.md](REAL_HARDWARE.md) | Running AmiWind on real Amiga hardware | v0.0.73 (10 December 2026) |
+| [NETWORKING.md](NETWORKING.md) | Networking notes: the two-Amiga arena and future transports | v0.0.73-dev3 (11 December 2026) |
 | [PISTORM_RTG_STUDY.md](PISTORM_RTG_STUDY.md) | Study: AmiWind on a PiStorm-equipped Amiga 500 (RTG backend or AGA-STORM) | v0.0.68 (24 November 2026) |
 | [THEA1200_STUDY.md](THEA1200_STUDY.md) | Study: the THEA1200 as an AmiWind target | v0.0.66-dev8 (15 November 2026) |
 | [PI_BOOT_IMAGE.md](PI_BOOT_IMAGE.md) | Your own AmiWind boot stick for the Raspberry Pi | v0.0.59 (3 November 2026) |
@@ -52,7 +53,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [LINUX_BUILD.md](LINUX_BUILD.md) | Build AmiWind on Linux | v0.0.72-dev7 (7 December 2026) |
 | [WINDOWS_BUILD.md](WINDOWS_BUILD.md) | Windows build entry points and WSL notes | v0.0.71 (3 December 2026) |
 | [WINDOWS_BUILD_ROADMAP.md](WINDOWS_BUILD_ROADMAP.md) | Windows build roadmap | v0.0.66-dev12 (16 November 2026), needs a refresh |
-| [FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md) | FS-UAE development access | v0.0.71-dev2 (30 November 2026), needs a refresh |
+| [FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md) | FS-UAE development access | v0.0.73-dev2 (10 December 2026), needs a refresh |
 | [FS-UAE-LAUNCHER.md](FS-UAE-LAUNCHER.md) | Portable FS-UAE launcher | v0.0.49-dev1 (24 October 2026) |
 | [FS-UAE-PLAYTESTING.md](FS-UAE-PLAYTESTING.md) | AmiWind playtesting with FS-UAE | v0.0.66-dev11 (16 November 2026) |
 | [CENSUS_TRAY_SMOKE.md](CENSUS_TRAY_SMOKE.md) | Census Office silver plate: a game-script smoke test | v0.0.66-dev5 (15 November 2026) |
@@ -77,11 +78,12 @@ Every document of the project, by topic, with the version and date of its last u
 | [ENGINE_PROFILES.md](ENGINE_PROFILES.md) | Engine profiles | v0.0.46 (20 October 2026) |
 | [EXPERIMENTAL_FLAGS.md](EXPERIMENTAL_FLAGS.md) | Experimental flags | v0.0.67-dev2 (18 November 2026) |
 | [CRASH_REPORTING.md](CRASH_REPORTING.md) | Fatal error reports | v0.0.28 (4 October 2026), needs a refresh |
-| [DEBUG_OVERLAYS.md](DEBUG_OVERLAYS.md) | Development overlays | v0.0.73-dev1 (9 December 2026) |
+| [DEBUG_OVERLAYS.md](DEBUG_OVERLAYS.md) | Development overlays | v0.0.73-dev3 (11 December 2026) |
+| [DEBUG_SCREEN_REPORT.md](DEBUG_SCREEN_REPORT.md) | The screen report (dbg screen, schema aw-screen 1) | v0.0.73 (11 December 2026) |
 | [GAME_RECORDER.md](GAME_RECORDER.md) | Gameplay recorder | v0.0.72-dev5 (5 December 2026) |
 | [ITEM_CYCLING.md](ITEM_CYCLING.md) | The light test and the item tester (dbg lighttest, dbg cycleitems) | v0.0.70-dev3 (29 November 2026) |
 | [LOOKBOOK.md](LOOKBOOK.md) | The confirmed look book | v0.0.71-dev2 (30 November 2026) |
-| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.73-dev3) |
+| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.73-dev4) |
 | [CONSOLE_COMMANDS_MORROWIND.md](CONSOLE_COMMANDS_MORROWIND.md) | The original game's console commands in AmiWind | v0.0.68-dev4 (21 November 2026) |
 | [GAME_STATE_RESET.md](GAME_STATE_RESET.md) | Game state reset and failed loads | v0.0.72-dev5 (5 December 2026) |
 | [LOAD_ERRORS.md](LOAD_ERRORS.md) | When a place cannot be loaded | v0.0.72-dev5 (5 December 2026) |
@@ -94,7 +96,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [STAIR_RULES.md](STAIR_RULES.md) | Stairs: Morrowind's own rules, and a gate that proves them | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [STAIR_RAMP_WALKABILITY.md](STAIR_RAMP_WALKABILITY.md) | Recurring stair failure: authored ramps below the walkable-floor cutoff | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [TRANSLATION_LAYER.md](TRANSLATION_LAYER.md) | AmiWind: host conversion and native runtime | v0.0.42-dev1 (17 October 2026), needs a refresh |
-| [MWSCRIPT_BYTECODE.md](MWSCRIPT_BYTECODE.md) | MWScript compiled by the builder | v0.0.72-dev5 (5 December 2026) |
+| [MWSCRIPT_BYTECODE.md](MWSCRIPT_BYTECODE.md) | MWScript compiled by the builder | v0.0.73-dev2 (11 December 2026) |
 | [SAVEGAME_PLAN.md](SAVEGAME_PLAN.md) | Save/load milestone: compact state and a manageable save list | v0.0.72-dev1 (4 December 2026), needs a refresh |
 | [PERSISTENCE_AND_STREAMING.md](PERSISTENCE_AND_STREAMING.md) | Proposed approach: persistent world state and disk loading | v0.0.59-dev6 (3 November 2026), needs a refresh |
 | [DATA_STREAMING.md](DATA_STREAMING.md) | Data streaming: how AmiWind loads the world today | v0.0.32-dev1 (8 October 2026), needs a refresh |
@@ -129,9 +131,9 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.73-dev3 (9 December 2026) |
+| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.73-dev4 (11 December 2026) |
 | [game-features.json](game-features.json) | game-features.json | data file |
-| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.73-dev3 (11 December 2026) |
+| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.73-dev4 (11 December 2026) |
 | [WORLD_MECHANISMS.md](WORLD_MECHANISMS.md) | World mechanisms | v0.0.64-dev1 (10 November 2026) |
 | [OPENING_SEQUENCE.md](OPENING_SEQUENCE.md) | The opening, step by step | v0.0.72-dev2 (4 December 2026) |
 | [mwscript-features.json](mwscript-features.json) | mwscript-features.json | data file |
@@ -158,7 +160,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [SMALL_MUSHROOMS.md](SMALL_MUSHROOMS.md) | Optional small mushrooms | v0.0.61 (7 November 2026), needs a refresh |
 | [HIDDEN_IN_DIRT.md](HIDDEN_IN_DIRT.md) | Hidden in Dirt: Seyda Neen’s graphics performance bottlenecks | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [WHAT_ARE_ROCKS.md](WHAT_ARE_ROCKS.md) | What are rocks? — terrain coverage and conversion workflow | v0.0.66-dev12 (16 November 2026), needs a refresh |
-| [LAVA.md](LAVA.md) | Lava | v0.0.72-dev2 (4 December 2026), needs a refresh |
+| [LAVA.md](LAVA.md) | Lava | v0.0.73-dev3 (11 December 2026), needs a refresh |
 | [DAY_NIGHT_AND_SKY.md](DAY_NIGHT_AND_SKY.md) | Trees and Grass, Day and Night | v0.0.72-dev7 (6 December 2026) |
 | [WEATHER_AND_BLIGHT_STUDY.md](WEATHER_AND_BLIGHT_STUDY.md) | Weather, ashstorms, blight and NPC reactions: OpenMW source study | v0.0.29-dev4 (6 October 2026), needs a refresh |
 | [HALLOWEEN.md](HALLOWEEN.md) | The Halloween scene | v0.0.62-dev1 (6 November 2026) |
@@ -194,7 +196,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [FIRST_PERSON_HANDS.md](FIRST_PERSON_HANDS.md) | First-person geometry and sprite experiment | v0.0.72-dev1 (4 December 2026), needs a refresh |
 | [THIRD_PERSON.md](THIRD_PERSON.md) | Third person, vanity camera and the death scene | v0.0.72-dev2 (4 December 2026) |
 | [PLAYER_BODY.md](PLAYER_BODY.md) | The player's body: parts per race and sex, first and third person | v0.0.72-dev1 (3 December 2026) |
-| [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md) | Player scale, collision and camera motion | v0.0.72-dev7 (7 December 2026) |
+| [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md) | Player scale, collision and camera motion | v0.0.73-dev3 (10 December 2026) |
 | [MOVEMENT_SPEED_STUDY.md](MOVEMENT_SPEED_STUDY.md) | Movement speed study | v0.0.68 (24 November 2026) |
 | [COMBAT.md](COMBAT.md) | Combat and the Vivec Arena minigame | v0.0.72-dev7 (7 December 2026) |
 | [MECHANICS_PARITY.md](MECHANICS_PARITY.md) | Mechanics parity: every actor by its own stats | v0.0.66-dev1 (13 November 2026) |
@@ -202,6 +204,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md) | Magic effects | v0.0.72-dev7 (7 December 2026) |
 | [magic-parity.json](magic-parity.json) | magic-parity.json | data file |
 | [ALCHEMY.md](ALCHEMY.md) | Alchemy | v0.0.62-dev1 (2026-11-07) |
+| [ENCHANTING_WINDOW.md](ENCHANTING_WINDOW.md) | The Enchanting window | v0.0.73-dev4 (11 December 2026) |
 | [INVENTORY.md](INVENTORY.md) | Inventory | v0.0.73 (10 December 2026) |
 | [HUNTER_STUDY.md](HUNTER_STUDY.md) | Hunter as an optimization study | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [FACE_VALIDATION.md](FACE_VALIDATION.md) | Face validation | v0.0.32-dev1 (8 October 2026), needs a refresh |
@@ -217,11 +220,12 @@ Every document of the project, by topic, with the version and date of its last u
 | Document | Title | Last updated |
 | --- | --- | --- |
 | [AUDIO.md](AUDIO.md) | Streamed music and speech | v0.0.66-dev12 (16 November 2026) |
+| [SOUND_PARITY.md](SOUND_PARITY.md) | Sound parity: every sound of the original and where AmiWind plays it | v0.0.73-dev3 (10 December 2026) |
 | [NPC_VOICE_TABLE.md](NPC_VOICE_TABLE.md) | NPC voice table (AWGL1) | v0.0.68 (23 November 2026) |
 | [VOICED_DIALOGUE.md](VOICED_DIALOGUE.md) | Voiced dialogue: event lookup and runtime plan | v0.0.66-dev12 (16 November 2026) |
 | [DIALOGUE_AND_WAIT.md](DIALOGUE_AND_WAIT.md) | Dialogue, character confirmation and waiting — v0.0.23-dev4 | v0.0.69-dev7 (27 November 2026), needs a refresh |
 | [DIALOGUE_DESIGN.md](DIALOGUE_DESIGN.md) | Dialogue: design (topics, conditions, choices, disposition, journal) | v0.0.72-dev7 (7 December 2026) |
-| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.73-dev3 (8 December 2026) |
+| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.73-dev4 (8 December 2026) |
 | [dialogue-features.json](dialogue-features.json) | dialogue-features.json | data file |
 | [dialogue-choices.json](dialogue-choices.json) | dialogue-choices.json | data file |
 | [VOICE_FEATURES.md](VOICE_FEATURES.md) | Voices and sounds | v0.0.67-dev2 (19 November 2026) |
@@ -240,13 +244,14 @@ Every document of the project, by topic, with the version and date of its last u
 | [INTERACTION_LAYOUTS.md](INTERACTION_LAYOUTS.md) | Interaction layouts | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [PAPER_FONT_OPTIONS.md](PAPER_FONT_OPTIONS.md) | Paper font conversion options | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [UI_FONT_VARIANTS.md](UI_FONT_VARIANTS.md) | Original-font and message-box direction | v0.0.42-dev1 (17 October 2026), needs a refresh |
-| [CAMERA_MARKS.md](CAMERA_MARKS.md) | Camera marks | v0.0.70-dev3 (29 November 2026), needs a refresh |
+| [CAMERA_MARKS.md](CAMERA_MARKS.md) | Camera marks | v0.0.73-dev2 (10 December 2026), needs a refresh |
 
 ## Tools and the Toolkit
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [AMIWIND_TOOLKIT.md](AMIWIND_TOOLKIT.md) | AmiWind Toolkit | v0.0.68-dev1 (20 November 2026) |
+| [AMIWIND_TOOLKIT.md](AMIWIND_TOOLKIT.md) | AmiWind Toolkit | v0.0.73-dev2 (11 December 2026) |
+| [GALLERY_INDEX.md](GALLERY_INDEX.md) | Your own gallery: the gallery index format | v0.0.73-dev2 (11 December 2026) |
 | [AMIWIND_MAP_OPTIMIZATION_TOOLKIT.md](AMIWIND_MAP_OPTIMIZATION_TOOLKIT.md) | AmiWind Map Optimization Toolkit | v0.0.67-dev1 (17 November 2026), needs a refresh |
 | [POLYCOUNT_INSPECTOR.md](POLYCOUNT_INSPECTOR.md) | AmiWind 3D Map Inspector | v0.0.67-dev1 (17 November 2026), needs a refresh |
 | [POLYGON_HEATMAP.md](POLYGON_HEATMAP.md) | Polygon density, cells and town subcells | v0.0.32-dev1 (8 October 2026), needs a refresh |
@@ -263,7 +268,7 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [PERF_DATABASE.md](PERF_DATABASE.md) | Perf database | v0.0.36 (11 October 2026), needs a refresh |
+| [PERF_DATABASE.md](PERF_DATABASE.md) | Perf database | v0.0.73-dev2 (10 December 2026), needs a refresh |
 | [MAP_MEMORY_PROFILE.md](MAP_MEMORY_PROFILE.md) | rc3 full-runtime map memory profile | v0.0.27 (3 October 2026), needs a refresh |
 | [HOST_VISIBILITY_ANALYSIS.md](HOST_VISIBILITY_ANALYSIS.md) | Host visibility analysis and optimizer/profiler pipeline | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [HARDWARE-BENCHMARK.md](HARDWARE-BENCHMARK.md) | Hardware benchmark for owners of accelerated Amigas | v0.0.66-dev8 (15 November 2026), needs a refresh |
@@ -273,16 +278,18 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.73-dev3) |
+| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.73-dev4) |
 
 ## Releases
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.73-dev3 (11 December 2026) |
+| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.73-dev4 (11 December 2026) |
 | [ROADMAP.md](ROADMAP.md) | Roadmap | v0.0.73-dev3 (11 December 2026) |
 | [complete-game.json](complete-game.json) | complete-game.json | data file |
 | [complete-game.schema.json](complete-game.schema.json) | complete-game.schema.json | data file |
+| [feature-moves.json](feature-moves.json) | feature-moves.json | data file |
+| [feature-moves.schema.json](feature-moves.schema.json) | feature-moves.schema.json | data file |
 | [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md) | AmiWind release workflow | v0.0.71-dev2 (30 November 2026) |
 | [CI.md](CI.md) | Build audit and the local pipeline | v0.0.54 (27 October 2026) |
 | [CI_DRY_RUN.md](CI_DRY_RUN.md) | Asset-free compilation and boot image | v0.0.54 (27 October 2026) |
@@ -311,7 +318,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [chim/](chim/) | the CHIM engine and world format: design, trackers, features, build guide | [chim/README.md](chim/README.md) |
 | [trackers/](trackers/) | world progress, points of interest and entity trackers | [trackers/README.md](trackers/README.md) |
 | [lookbook/](lookbook/) | the confirmed look book: one reference page per page of the book and an overview (generated by tools/lookbook.py render) | [lookbook/README.md](lookbook/README.md) |
-| [performance/](performance/) | measured performance records and baselines | [BUILDER_PROFILE.md](performance/BUILDER_PROFILE.md), [CELL-TRANSITION-INVESTIGATION-v0.0.29-dev4.md](performance/CELL-TRANSITION-INVESTIGATION-v0.0.29-dev4.md), [CONTAINERS.md](performance/CONTAINERS.md), [CROSSING_BASELINE.md](performance/CROSSING_BASELINE.md), [EMULATOR-WARP.md](performance/EMULATOR-WARP.md), [EXPANSIONS-CENSUS-v0.0.64.md](performance/EXPANSIONS-CENSUS-v0.0.64.md), [FAR-TEST.md](performance/FAR-TEST.md), [FRAME-WAITS.md](performance/FRAME-WAITS.md), [LESSONS_LEARNED.md](performance/LESSONS_LEARNED.md), [NET_FRAME.md](performance/NET_FRAME.md), [NPC-RECIPE-TABLES.md](performance/NPC-RECIPE-TABLES.md), [RENDERER-COUNTERS.md](performance/RENDERER-COUNTERS.md), [SAVE-BUDGET.md](performance/SAVE-BUDGET.md), [SINGLE-CORE-THROUGHPUT.md](performance/SINGLE-CORE-THROUGHPUT.md), [SLOW-FRAME-BREAKDOWN.md](performance/SLOW-FRAME-BREAKDOWN.md), [SOLSTHEIM-FIRST-FRAME-v0.0.64.md](performance/SOLSTHEIM-FIRST-FRAME-v0.0.64.md), [SOUND-COST.md](performance/SOUND-COST.md), [TOWN-VISIBILITY.md](performance/TOWN-VISIBILITY.md), [V0.0.66-PERFORMANCE.md](performance/V0.0.66-PERFORMANCE.md), [WORLD_ITEMS.md](performance/WORLD_ITEMS.md), [WORLD_PARITY.md](performance/WORLD_PARITY.md) |
+| [performance/](performance/) | measured performance records and baselines | [BUILDER_PROFILE.md](performance/BUILDER_PROFILE.md), [CELL-TRANSITION-INVESTIGATION-v0.0.29-dev4.md](performance/CELL-TRANSITION-INVESTIGATION-v0.0.29-dev4.md), [CONSOLE-CHANNEL.md](performance/CONSOLE-CHANNEL.md), [CONTAINERS.md](performance/CONTAINERS.md), [CROSSING_BASELINE.md](performance/CROSSING_BASELINE.md), [DEBUG_COST.md](performance/DEBUG_COST.md), [EMULATOR-WARP.md](performance/EMULATOR-WARP.md), [EXPANSIONS-CENSUS-v0.0.64.md](performance/EXPANSIONS-CENSUS-v0.0.64.md), [FAR-TEST.md](performance/FAR-TEST.md), [FRAME-WAITS.md](performance/FRAME-WAITS.md), [LESSONS_LEARNED.md](performance/LESSONS_LEARNED.md), [NET_FRAME.md](performance/NET_FRAME.md), [NPC-RECIPE-TABLES.md](performance/NPC-RECIPE-TABLES.md), [RENDERER-COUNTERS.md](performance/RENDERER-COUNTERS.md), [SAVE-BUDGET.md](performance/SAVE-BUDGET.md), [SINGLE-CORE-THROUGHPUT.md](performance/SINGLE-CORE-THROUGHPUT.md), [SLOW-FRAME-BREAKDOWN.md](performance/SLOW-FRAME-BREAKDOWN.md), [SOLSTHEIM-FIRST-FRAME-v0.0.64.md](performance/SOLSTHEIM-FIRST-FRAME-v0.0.64.md), [SOUND-COST.md](performance/SOUND-COST.md), [TOWN-VISIBILITY.md](performance/TOWN-VISIBILITY.md), [V0.0.66-PERFORMANCE.md](performance/V0.0.66-PERFORMANCE.md), [WORLD_ITEMS.md](performance/WORLD_ITEMS.md), [WORLD_PARITY.md](performance/WORLD_PARITY.md) |
 | [benchmarks/](benchmarks/) | benchmark data files | data files only |
 | [asset-coverage/](asset-coverage/) | asset coverage history data | data files only |
 | [validation/](validation/) | machine records of early release-candidate source checks (data) | data files only |

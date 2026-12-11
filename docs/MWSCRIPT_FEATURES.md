@@ -1,6 +1,6 @@
 # MWScript features
 
-_Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
+_Last updated with AmiWind v0.0.73-dev4 (11 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -34,13 +34,13 @@ _Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
 
 One row per script record of the game: what names it, where it stands, which functions it calls and what its conditions test, and what state AmiWind has it in. The data is measured from the game's masters with the builder's own compiler; the page lists record ids, counts and states only. When the work list runs dry, the scripting work is taken from here row by row, toward the next landmark: every game script playing as in the original, which means every function the scripts call with the original's effect in play (the section Effect in play) and every script AmiWind's own code does an adaptation with no step open. The scripts by master, the functions' effect in play and the answer scripts are the scripts area of the [road to a feature-complete game](ROADMAP.md#the-road-to-a-feature-complete-game) at the top of the roadmap.
 
-Of the 1,074 scripts the original game uses, **1,066 run** as scripts and **7 are AmiWind adaptations** (AmiWind's own code does every step of the script). The rest, by state: done by AmiWind's own code with steps still open 1, using a function the interpreter lacks 0, attached but not run 0, compiled but not attached 0, placed only in add-on cells the image does not carry 0, not converted 0. A script that runs is not yet a script that plays as the original: Effect in play, under By function, says for each function the scripts call how much of the original's effect the engine has. The 133 scripts not used in the original game (they never run there either: test and example scripts, replaced versions, cut content) are not counted toward completion and are listed apart under Not used in the original game.
+Of the 1,074 scripts the original game uses, **1,066 run** as scripts and **8 are AmiWind adaptations** (AmiWind's own code does every step of the script). The rest, by state: done by AmiWind's own code with steps still open 0, using a function the interpreter lacks 0, attached but not run 0, compiled but not attached 0, placed only in add-on cells the image does not carry 0, not converted 0. A script that runs is not yet a script that plays as the original: Effect in play, under By function, says for each function the scripts call how much of the original's effect the engine has. The 133 scripts not used in the original game (they never run there either: test and example scripts, replaced versions, cut content) are not counted toward completion and are listed apart under Not used in the original game.
 
 | State | Scripts | What it means |
 | --- | ---: | --- |
 | runs | 1,066 | compiles whole, and the build attaches it to its objects or starts it (a record that is never placed: while the player carries its item, on the actor a levelled list gives, or on the object a script places; a script with no function, whose own locals the dialogue keeps on the speaker without it, counts as running) |
-| AmiWind adaptation | 7 | not run as a script because AmiWind's own code does what it does, feature complete: every step the original's script does is carried out (the section AmiWind adaptations names the code and compares it step by step) |
-| AmiWind's own code, steps open | 1 | not run as a script; AmiWind's own code does part of what it does, and at least one step of the script is missing or different: a gap, not an adaptation (its open steps are in the section AmiWind adaptations) |
+| AmiWind adaptation | 8 | not run as a script because AmiWind's own code does what it does, feature complete: every step the original's script does is carried out (the section AmiWind adaptations names the code and compares it step by step) |
+| AmiWind's own code, steps open | 0 | not run as a script; AmiWind's own code does part of what it does, and at least one step of the script is missing or different: a gap, not an adaptation (its open steps are in the section AmiWind adaptations) |
 | uses a function the interpreter lacks | 0 | compiles, but calls at least one function the interpreter does not carry out yet (those calls do nothing and read 0) |
 | attached, not run | 0 | the game attaches it, but the build does not run it: a hand-written rule carries it, or nothing it does is seen yet |
 | compiled, not attached | 0 | compiles whole, but nothing in the build attaches or starts it: its records are never placed, and nothing makes them at run time yet |
@@ -52,7 +52,7 @@ Of the 1,074 scripts the original game uses, **1,066 run** as scripts and **7 ar
 
 | Game file | All | Used in the original | Runs | Adaptation | Own code, steps open | Function missing | Attached, not run | Not attached | Add-on world | Not converted | Not used |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Morrowind.esm | 616 | 528 | 520 | 7 | 1 | 0 | 0 | 0 | 0 | 0 | 88 |
+| Morrowind.esm | 616 | 528 | 520 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 88 |
 | Tribunal.esm | 255 | 236 | 236 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 19 |
 | Bloodmoon.esm | 336 | 310 | 310 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 26 |
 
@@ -70,7 +70,7 @@ Dialogue answers that start or change a fight (StartCombat, SetFight, ModFight):
 
 Measured on 11 December 2026 from the three masters (Morrowind, Tribunal, Bloodmoon) with the builder's own compiler (tools/mwscript), 11,171 placed scripted references, 11,542 bindings in the compiled file, 4 start scripts. The states are worked out again from the interpreter's function table (tools/mwscript/functions.py) whenever the page is rendered, so a function carried out later moves its scripts without a new measurement.
 
-The image measured: build v0.0.73-dev2. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
+The image measured: build v0.0.73-dev3. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
 
 ## Why the others do not run
 
@@ -80,11 +80,10 @@ Each script that does not run, by its reason, and where its area is: Vvardenfell
 | --- | --- | ---: | ---: | ---: |
 | named by nothing | nothing names it: it never runs in the original either | 122 | 0 | 122 |
 | named by nothing | its records are never placed and nothing makes them: it never runs in the original either | 11 | 0 | 11 |
-| AmiWind's own code, steps open | engine/aga/src/aw_mwvm.c AW_MwvmNewGame (the game always runs it, OpenMW GlobalScripts::addStartup) does it, but 1 of its 3 steps is not as the script: every frame | 1 | 0 | 1 |
 
 ## AmiWind adaptations
 
-The game scripts whose work AmiWind's own code does instead of running them, each with the code that does it and a step-by-step comparison with the script (the tracker of these is config/mwscript-counterparts.json, checked by its test). A script is an **AmiWind adaptation** only when it is feature complete: every step the original's script does is carried out. With a step that is missing or different it is not an adaptation but a gap, counted as "AmiWind's own code, steps open", and its open steps are listed under its name below. Of the 8 scripts here, 7 are adaptations and 1 have open steps. Decided for the project: the opening from the prison ship to the census office is AmiWind's own implementation.
+The game scripts whose work AmiWind's own code does instead of running them, each with the code that does it and a step-by-step comparison with the script (the tracker of these is config/mwscript-counterparts.json, checked by its test). A script is an **AmiWind adaptation** only when it is feature complete: every step the original's script does is carried out. With a step that is missing or different it is not an adaptation but a gap, counted as "AmiWind's own code, steps open", and its open steps are listed under its name below. Of the 8 scripts here, 8 are adaptations and 0 have open steps. Decided for the project: the opening from the prison ship to the census office is AmiWind's own implementation.
 
 | Script | What it does | AmiWind counterpart | State | Open steps | Seen in play | Register |
 | --- | --- | --- | --- | ---: | --- | --- |
@@ -95,7 +94,7 @@ The game scripts whose work AmiWind's own code does instead of running them, eac
 | CharGenNameNPC | Jiub on the ship: wakes the player, asks the name, talks about the storm, warns of the guard, repeats his warning | engine/aga/src/aw_intro.c AW_IntroTick, the jiub_state steps | AmiWind adaptation | 0 | not yet | - |
 | CharGenRaceNPC | the dock guard: walks to the plank, greets the player, the race window, leads him to the office door, repeats | engine/aga/src/aw_opening.c AW_OpeningTick, the aw_story.dock steps | AmiWind adaptation | 0 | not yet | INTRO-DOCK-GUARD-BLOCKS-DOOR-62 |
 | CharGenWalkNPC | the ship's guard: comes to the player, the movement hint, leads him to the deck hatch, repeats his order | engine/aga/src/aw_intro.c AW_IntroTick, the guard_state steps | AmiWind adaptation | 0 | not yet | OPENING-SHIP-GUARD-STEPS-63 |
-| Main | the script the game always runs: it rolls the global Random100 every frame and starts the new game's scripts | engine/aga/src/aw_mwvm.c AW_MwvmNewGame | AmiWind's own code, steps open | 1 | not yet | - |
+| Main | the script the game always runs: it rolls the global Random100 every frame and starts the new game's scripts | engine/aga/src/aw_mwvm.c AW_MwvmNewGame (a new game's scripts) and AW_MwvmMainRoll (the every-frame roll, made by aw_mwhost.c random100_roll before any script runs) | AmiWind adaptation | 0 | not yet | - |
 
 Functions whose work AmiWind's own code does (the script calls into it):
 
@@ -204,7 +203,7 @@ The original game's console commands (docs/CONSOLE_COMMANDS_MORROWIND.md): 502 i
 
 | Step | Original | AmiWind | Same? |
 | --- | --- | --- | --- |
-| every frame | outside the menus: Random100 set to a roll of 0 to 100 | not done: a script that reads the global Random100 reads 0 (the dialogue rolls its own Random100 for each line it picks, aw_glut.c) | different |
+| every frame | outside the menus: Random100 set to a roll of 0 to 100 | on every frame, before any script runs, the global Random100 takes a roll of 0 to 100 from the scripts' own Random generator, none while the scripts' MenuMode reads 1 (the rest window included); the write wakes no script that waits for a change, and the one script of the three masters that reads it, Bloodmoon's totemScript, runs every frame (since v0.0.73; tests/test_mwscript_main_random100.py; the dialogue's Random100 condition is unchanged: it rolls its own for each line it picks, aw_glut.c) | same |
 | a new game | CharGenState 1: StartScript Startup and VampireCheck | both started once when a new game begins (the compiler's list of them, AW_MwvmNewGame) | same |
 | character creation | StartScript CharGen unless it runs already | CharGen is an AmiWind adaptation (its own entry) | same |
 
@@ -226,7 +225,7 @@ The area of a script is where most of its placed references stand: the region fo
 | Area | Scripts | Runs | Adaptation | Own code, steps open | Function missing | Attached, not run | Not attached | Add-on world | Named by nothing | Not converted |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | mournhold (tribunal) | 194 | 194 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| named by nothing | 123 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 122 | 0 |
+| named by nothing | 123 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 122 | 0 |
 | ascadian isles region | 115 | 115 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | hirstaang forest region | 103 | 103 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | dialogue only | 82 | 82 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -247,7 +246,7 @@ The area of a script is where most of its placed references stand: the region fo
 | sheogorad | 13 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | brodir grove region | 7 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | interior with no way out | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **All** | **1207** | **1066** | **7** | **1** | **0** | **0** | **0** | **0** | **133** | **0** |
+| **All** | **1207** | **1066** | **8** | **0** | **0** | **0** | **0** | **0** | **133** | **0** |
 
 ## By function
 
@@ -1036,7 +1035,7 @@ Referenced by: the records that carry the script and their placed references per
 | LocalState | mournhold (tribunal) | runs | 17 activator, 1 NPC; placed 16 (Morrowind 3, Tribunal 13); speaker of 5 dialogue results | act_sotha_door10, act_sotha_door3, act_sotha_door9, act_sotha_mach_door1, act_sotha_mach_door2, act_sotha_oilbridge and 12 more | - | - | - | - |
 | nohello | mournhold (tribunal) | runs | 10 NPC; placed 10 (Morrowind 5, Tribunal 5) | anden thilarvel, arnas therethi, drals indobar, ervis ules, sadas mavandes, sarvil sadus and 4 more | - | - | - | nothing to run but its own locals, which the dialogue keeps on the speaker |
 | Sound_Bubbles | mournhold (tribunal) | runs | 1 activator; placed 9 (Tribunal 9) | sound_bubbles00 | cellchanged, getsoundplaying, playloopsound3dvp | 2: cellchanged, getsoundplaying | - | - |
-| Main | named by nothing | AmiWind's own code, steps open | - | - | menumode, random, scriptrunning, startscript | 3: global, menumode, scriptrunning | - | engine/aga/src/aw_mwvm.c AW_MwvmNewGame (the game always runs it, OpenMW GlobalScripts::addStartup) does it, but 1 of its 3 steps is not as the script: every frame |
+| Main | named by nothing | AmiWind adaptation | - | - | menumode, random, scriptrunning, startscript | 3: global, menumode, scriptrunning | - | an AmiWind adaptation: engine/aga/src/aw_mwvm.c AW_MwvmNewGame (a new game's scripts) and AW_MwvmMainRoll (the every-frame roll, made by aw_mwhost.c random100_roll before any script runs) (the game always runs it, OpenMW GlobalScripts::addStartup) does every step of the script |
 | amuletAundaeScript | records not placed | runs | 1 clothing | amulet_aundae | getbuttonpressed, messagebox, positioncell | 10: global, local | - | runs while the player carries one of its items |
 | amuletBerneScript | records not placed | runs | 1 clothing | amulet_berne | getbuttonpressed, messagebox, positioncell | 10: global, local | - | runs while the player carries one of its items |
 | amuletDaedraScript | records not placed | runs | 1 clothing; held by placed containers and actors 1 | daedric_special | getbuttonpressed, messagebox, positioncell | 9: local | - | runs on the items placed containers and actors hold, while their area is loaded |

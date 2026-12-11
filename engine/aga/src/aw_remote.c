@@ -12,6 +12,10 @@
  * the end line). With aw_remote on, console
  * output also goes to <aw_remote_dir>console.log (Quake's -condebug log).
  * Nothing here runs while aw_remote is 0.
+ * A command file whose first line begins "awbatch " is a BATCH (CONSOLE-HOST-CHANNEL-FAST-73): it goes whole to the
+ * step executor (aw_exec.c), which runs its numbered steps on the frames and writes one result line per step; the
+ * state file's "batch" line follows it, and <aw_remote_dir>exec-trace.txt gets its trace. This file stays the
+ * transport only: it reads, hands over and reports; the executor decides.
  */
 #include <unistd.h>
 #include <fcntl.h>
@@ -21,6 +25,7 @@
 #include "aw_sky.h"
 #include "aw_remote.h"
 #include "aw_rcount.h"
+#include "aw_exec.h"
 int AW_GuardTorchNight(void);
 #define REMOTE_CMD_MAX 4096
 #define REMOTE_PERIOD .5
@@ -60,6 +65,7 @@ static const char *screen_name(void)
     if(key_dest==key_game && aw_cstrip_open_now && aw_cstrip_open_now())return "container";
     return key_dest==key_game?"game":key_dest==key_menu?"menu":"message";
 }
+const char *AW_RemoteScreen(void){return screen_name();}   /* the executor's waitfor screen reads the same names */
 int AW_RemoteLogging(void){return aw_remote.value>0;}
 static void remote_path(char *out,int size,const char *name)
 {
@@ -90,15 +96,28 @@ extern int aw_loadtrace_on;
 unsigned long AW_LoadTraceBegin(int op,const void *file,const char *name,long bytes);
 void AW_LoadTraceEnd(unsigned long seq,long result,const void *file);
 #define LOG_TRACE(op,bytes) (aw_loadtrace_on?AW_LoadTraceBegin((op),0,path,(bytes)):0)
-static void log_append(const char *data,int len)
+static void append_file(const char *path,const char *data,int len)
 {
-    const char *path=AW_RemoteConsoleLog();unsigned long lt;int fd;long r;
+    unsigned long lt;int fd;long r;
     lt=LOG_TRACE(1,0);fd=open(path,O_WRONLY|O_CREAT|O_APPEND,0666);if(lt)AW_LoadTraceEnd(lt,fd<0?-1:0,0);
     if(fd<0)return;
     /* the Amiga C library does not honour O_APPEND (REMOTE-CONSOLE-APPEND-31) */
     lt=LOG_TRACE(3,0);r=lseek(fd,0,SEEK_END);if(lt)AW_LoadTraceEnd(lt,r,0);
     lt=LOG_TRACE(5,len);r=write(fd,data,len);if(lt)AW_LoadTraceEnd(lt,r,0);   /* a short write loses log text only; nothing to retry here */
     lt=LOG_TRACE(4,0);r=close(fd);if(lt)AW_LoadTraceEnd(lt,r,0);
+}
+static void log_append(const char *data,int len){append_file(AW_RemoteConsoleLog(),data,len);}
+/* One append to <aw_remote_dir>NAME at once, the same four traced calls (the executor's trace: a line that must be on
+ * the disk before the next step, so a crash still shows it). The caller decides: the executor writes only for a batch
+ * accepted while aw_remote was on (so the folder is there), to its end even if a step switched the channel off. */
+/* <aw_remote_dir>NAME (dbgscript: the remote folder's awdbg/ and its result file) */
+void AW_RemotePath(char *out,int size,const char *name){remote_path(out,size,name);}
+void AW_RemoteAppend(const char *name,const char *data,int len)
+{
+    char path[MAX_OSPATH];
+    if(len<=0)return;
+    remote_path(path,sizeof path,name);
+    append_file(path,data,len);
 }
 void AW_RemoteLogFlush(void)
 {
@@ -116,17 +135,20 @@ void AW_RemoteLog(const char *msg)
     if(n>REMOTE_LOG_MAX){log_append(msg,n);return;}
     memcpy(log_buf+log_len,msg,n);log_len+=n;
 }
-/* Run a waiting command file: its text goes to the command buffer as typed. */
+/* Run a waiting command file: its text goes to the command buffer as typed; a batch goes to the executor. One byte past
+ * the limit is read, so a batch that does not fit is refused whole (a plain file is cut at the limit, as before). */
 static void run_commands(void)
 {
-    char path[MAX_OSPATH];static char text[REMOTE_CMD_MAX+2];FILE *f;size_t n;
+    char path[MAX_OSPATH];static char text[REMOTE_CMD_MAX+2];FILE *f;size_t n;int over;
     remote_path(path,sizeof path,"cmd.txt");
     f=fopen(path,"rb");if(!f)return;
-    n=fread(text,1,REMOTE_CMD_MAX,f);fclose(f);
+    n=fread(text,1,REMOTE_CMD_MAX+1,f);fclose(f);
     remove(path);
+    over=n>REMOTE_CMD_MAX;if(over)n=REMOTE_CMD_MAX;
     text[n]=0;
-    if(n && text[n-1]!='\n'){text[n++]='\n';text[n]=0;}
     command_files++;
+    if(AW_ExecFromFile(text,over))return;   /* a batch: accepted or refused, with its line */
+    if(n && text[n-1]!='\n'){text[n++]='\n';text[n]=0;}
     AW_RecorderLine(text);   /* a recording keeps it with its frame (GAME-RECORDER-61) */
     Cbuf_AddText(text);
 }
@@ -170,6 +192,7 @@ static void write_state(void)
         cls.signon,cl.worldmodel?cl.worldmodel->numleafs:0);   /* the efrag safety net (CHIM-FRAME-EDGE-EFRAG-CRASH-36) */
     if(*AW_RCountLine())fprintf(f,"rcount %s\n",AW_RCountLine());
     if(*AW_RProfLine())fprintf(f,"rprof %s\n",AW_RProfLine());
+    if(*AW_ExecStateLine())fprintf(f,"batch %s\n",AW_ExecStateLine());   /* the batch running or the last: ID STATE K N */
     fputs("end\n",f);
     fclose(f);
 }
@@ -180,8 +203,27 @@ void AW_RemotePoll(void)
     if(realtime<next_poll)return;
     next_poll=realtime+REMOTE_PERIOD;
     AW_RemoteLogFlush();
+    {long files=command_files;
     run_commands();
+    /* DEBUG-TEXT-STREAM-SWITCH-73: a command file's lines are asked for: their replies print with the console stream
+     * off, and reach this log when it is silent. console.c's two marks run in the command buffer around them (a mark
+     * lost to a full buffer leaves more text shown, never less). */
+    if(command_files!=files){Cbuf_InsertText("aw_remote_asked 1\n");Cbuf_AddText("aw_remote_asked 0\n");}}
     write_state();
+}
+/* V073-DEV4-73: the two marks above, alone in the command buffer, are not text a command added: the executor's several
+ * command steps a frame (aw_exec.c chain, CONSOLE-HOST-CHANNEL-FAST-73) go on past them; a batch file's first frame ran
+ * one step only while they waited there (the two changes met in the v0.0.73-dev4 merge) */
+extern sizebuf_t cmd_text;             /* cmd.c: the command buffer */
+int AW_RemoteOnlyAskedMarks(void)
+{
+    static const char mark[]="aw_remote_asked ";
+    int at=0,n=(int)sizeof(mark)-1;const char *d=(const char *)cmd_text.data;
+    while(at<cmd_text.cursize){
+        if(cmd_text.cursize-at<n+2 || memcmp(d+at,mark,n) || (d[at+n]!='0' && d[at+n]!='1') || d[at+n+1]!='\n')return 0;
+        at+=n+2;
+    }
+    return 1;
 }
 /* A heartbeat from long work inside one frame (S_ExtraUpdate's callers: catalogue reads, loads)
  * and from the modal loops that run their own key loop: the state file only, no command file,

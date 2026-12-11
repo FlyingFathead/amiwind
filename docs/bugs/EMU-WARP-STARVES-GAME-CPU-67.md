@@ -1,12 +1,21 @@
 # EMU-WARP-STARVES-GAME-CPU-67: In the emulator's warp mode the game gets far less processor time per second of its own clock, so its frames take seconds of game time
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.71 at 2026-12-03 21:57 +0200: Thirteen play checks on the v0.0.71 release image, with unlimited warp: once a new area was in play, each frame lasted 13 to 25 game seconds, the check runner never saw the area settle and stopped there; two checks without warp ran to the end.
+- Reported with v0.0.73-dev4 at 2026-12-11 15:25 +0200: Seen again on v0.0.73-dev4: two test sessions in warp mode never settled at Seyda Neen, with frames of 16 to 25 seconds of game time; no warp session in the test records has completed.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 17 November 2026, in v0.0.66 |
-| Last checked | 3 December 2026 19:57 UTC, in v0.0.71, a report |
-| Status reason | Seen within the last 3 releases: last seen 3 December 2026, in v0.0.71. |
+| Last checked | 11 December 2026 13:25 UTC, in v0.0.73-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev4. |
 | Filed | By a build check, on 17 November 2026, time not recorded, in v0.0.67-dev1 |
 | Closed | Not closed |
 | Where | FS-UAE 3.1.66 warp mode (custom.cpp 1399-1407, fsuae-events.c 399-404) with the JIT preset at the fastest processor setting |
@@ -38,16 +47,36 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-17 | v0.0.67-dev1 | filed | - | - | - | - | a build check | - |
 | 2026-11-17 | v0.0.66 | noticed | 2026_11_17_v0.0.66_full-v0.0.66-release-try2_ad5e9a0 | - | - | - | test | - |
 | 2026-12-03 21:57 +0200 | v0.0.71 | seen again | - | - | - | - | - | Thirteen play checks on the v0.0.71 release image, with unlimited warp: once a new area was in play, each frame lasted 13 to 25 game seconds, the check runner never saw the area settle and stopped there; two checks without warp ran to the ... |
+| 2026-12-11 15:25 +0200 | v0.0.73-dev4 | seen again | the stats gym measurement sessions m1a-g17564 and m1a2-g17564 (fsuae_session.py --warp, 32 MB Fast, the dev4 image with the gym branch's engine) | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | global -11264 -71680 295; local 0 0 74; facing E 090, tilt P:0; cell Seyda Neen; from a session report | - | developer | Seen again on v0.0.73-dev4: two test sessions in warp mode never settled at Seyda Neen, with frames of 16 to 25 seconds of game time; no warp session in the test records has completed. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-17: reported in v0.0.66
 - 2026-11-17: v0.0.66: The warp limit measured (the same image and journey): warp_mode = 1 with uae_warp_limit = 100 and the deterministic option.
 - 2026-12-03 21:57 +0200: seen again in v0.0.71: Thirteen play checks on the v0.0.71 release image, with unlimited warp: once a new area was in play, each frame lasted 13 to 25 game seconds, the check runner never saw the area settle and stopped there; two checks without warp ran to the ...
+- 2026-12-11 15:25 +0200: seen again in v0.0.73-dev4: Seen again on v0.0.73-dev4: two test sessions in warp mode never settled at Seyda Neen, with frames of 16 to 25 seconds of game time; no warp session in the test records has completed.
 
 <!-- END GENERATED TIMELINE -->
 
 _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Status: 17 November 2026](#status-17-november-2026)
+- [Symptom](#symptom)
+- [Where](#where)
+- [How it happened](#how-it-happened)
+- [Why it was not caught](#why-it-was-not-caught)
+- [Reproduction](#reproduction)
+- [Repair](#repair)
+- [Verification](#verification)
+- [Prevention](#prevention)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 ## Status: 17 November 2026
 

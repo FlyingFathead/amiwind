@@ -230,6 +230,10 @@ static int door_in_frame(const aw_scene_link_t *r);
 static double door_ready;
 static aw_scene_link_t opening_door;
 static unsigned door_close;
+/* MARK-RECALL-73: the game's Recall held until its sounds have played (AW_SceneSpellRecall); 0 = none held */
+static double recall_ready;
+static struct {float global[3],point[3],yaw,pitch;int outdoors;char map[32],scene[MAX_QPATH];} recall_held;
+static int recall_held_tick(void);
 static float health;
 static aw_hand_snapshot_t hand_snapshot;
 static double hand_torch_time;
@@ -807,7 +811,8 @@ static void load_from_capture(edict_t *p,int kind) {
 /* The dbg tp / dbg scene command as typed (the console routes dbg tp to aw_teleport, dbg scene to aw_scene). */
 static void typed_command(char *out,int size) {
     int i,used;const char *name=Cmd_Argv(0);
-    used=snprintf(out,size,"%s",!strcmp(name,"aw_teleport")?"dbg tp":!strcmp(name,"aw_scene")?"dbg scene":name);
+    used=snprintf(out,size,"%s",!strcmp(name,"aw_teleport")?"dbg tp":!strcmp(name,"aw_scene")?"dbg scene":
+                  !strcmp(name,"aw_dbgrecall")?"dbg recall":name);
     for(i=1;i<Cmd_Argc() && used>0 && used<size;i++)used+=snprintf(out+used,size-used," %s",Cmd_Argv(i));
 }
 /* The place's name the HUD shows (the map's worldspawn message, as %Cell: the part after the last "/"). */
@@ -878,10 +883,15 @@ static void error_cause(aw_loaderr_t *d,const aw_loaderr_t *s) {
     d->broken=s->broken;d->lump=s->lump;d->offset=s->offset;d->need=s->need;d->have=s->have;
     copy_name(d->arena,sizeof(d->arena),s->arena);copy_name(d->detail,sizeof(d->detail),s->detail);
 }
-/* The console's debug block for the error (one per failure). */
+/* The console's debug block for the error (one per failure). It is a line to act on: console.c sets the hook to print
+ * it at every level of the console stream (DEBUG-TEXT-STREAM-SWITCH-73). Host_Error's own line (host.c, a plain print)
+ * the stream drops when off or silent: console.c's second hook prints it again then, once (AW_SceneHostError). */
+void (*aw_scene_error_console)(const char *block);
+void (*aw_scene_host_error_line)(const char *why);
 static void error_print(const aw_loaderr_t *e) {
     char block[1536];
-    if(AW_LoadErrConsole(e,block,sizeof(block)))Con_Printf("%s",block);
+    if(!AW_LoadErrConsole(e,block,sizeof(block)))return;
+    if(aw_scene_error_console)aw_scene_error_console(block);else Con_Printf("%s",block);
 }
 /* A refusal before anything is left: the console block, the box in the next game frame; the player stays. */
 static void refusal_show(void) {
@@ -1111,6 +1121,7 @@ void AW_SceneLoadFailed(const char *why) {
  * (AW_SceneLoadFailed); with no game in play (the menus) the error ends the session as before. */
 void AW_SceneHostError(const char *why) {
     spot_t spot;int from=1;
+    if(aw_scene_host_error_line)aw_scene_host_error_line(why?why:"");   /* a line to act on at every stream level */
     if(pending || map_loading || recover_step){AW_SceneLoadFailed(why);return;}
     if(!play_now || !play_spot.valid)return;
     spot=play_spot;
@@ -1569,7 +1580,7 @@ int AW_SceneUse(void) {
     int i,kind;
     if(AW_PlayerDead())return 1;   /* dead: nothing is used (the key is spent) */
     i=0;
-    if(pending || door_ready)return 1;
+    if(pending || door_ready || recall_ready)return 1;
     /* HUD-TEXTS-OVERLAP-67: E acts on the frame's one focus, the thing the title and the action line show: a person
      * (his body, his ride, else QC's talk after this returns 0), an item or plant, a load door, a hinged door */
     kind=focus_kind();
@@ -1599,7 +1610,7 @@ int AW_SceneUse(void) {
  * a script may activate a door it has switched off; DOOR-LOAD-DISABLED-STILL-USED-68). */
 int AW_SceneActivate(unsigned reference) {
     int i;
-    if(AW_PlayerDead() || pending || door_ready)return 0;
+    if(AW_PlayerDead() || pending || door_ready || recall_ready)return 0;
     /* the table of the frame the player stands in, not the one read last (DOOR-BANK-STREAMED-FRAME-51) */
     read_links_for(door_scene());
     for(i=0;i<count;i++)if(links[i].reference==reference && door_in_frame(&links[i]))return use_link(i);
@@ -2064,7 +2075,7 @@ static int arrival_place(edict_t *p,const vec3_t arrival,int jump) {
 /* An explicit debug scene restart owns no old door/cell arrival or voice tail. */
 void AW_SceneCancelTransition(void) {
     pending=region_crossing=map_jump=crossing_view_ready=shroompicker_view=0;
-    door_ready=0;door_close=0;S_CancelSceneVoice();arrival_watch.on=0;arrival_hold.on=0;
+    door_ready=0;door_close=0;recall_ready=0;S_CancelSceneVoice();arrival_watch.on=0;arrival_hold.on=0;
     memset(&hand_snapshot,0,sizeof(hand_snapshot));hand_clock_ready=0;
     AW_TorchResetAnimation();
 }
@@ -2195,7 +2206,7 @@ void AW_SceneSpawn(edict_t *p) {
     AW_DrawDistanceArrive(pending && !strcmp(sv.name,next.target)?next.arrival:p->v.origin);
     if(aw_chim_spawn)aw_chim_spawn(pending && !strcmp(sv.name,next.target)?next.arrival:p->v.origin);
     if(region_crossing && (!pending || strcmp(sv.name,next.target)))S_CancelSceneVoice();
-    crossing_view_ready=0;hand_clock_ready=0;door_ready=0;
+    crossing_view_ready=0;hand_clock_ready=0;door_ready=0;recall_ready=0;
     if(!region_crossing)AW_UISubtitle("","",0);
     if(pending && !strcmp(sv.name,next.target)) {
         if(map_jump){
@@ -2313,6 +2324,7 @@ void AW_SceneTick(void) {
         }
         return;
     }
+    if(recall_ready && recall_held_tick())return;   /* MARK-RECALL-73: a Recall held for its sounds, as a door */
     if(door_close && !pending && cls.state==ca_connected && cls.signon==SIGNONS){
         AW_DoorSound(door_close,1);door_close=0;
     }
@@ -2907,6 +2919,74 @@ int AW_SceneLoadRoom(const char *map,const float *arrival,float yaw) {
     via("script PositionCell",0);load_scene(&r,1);
     return pending!=0;
 }
+/* dbg recall (aw_dbgmark.c, DBG-MARK-RECALL-73): a debug mark's place by the debug teleport's own routes, nobody taken
+ * along. GLOBAL (outdoors): the route of dbg tp X Y Z to the original coordinates of the feet (the map that holds them,
+ * the first floor at or below them); else MAP loaded the way a door loads it, the player put at POINT (the map's own
+ * units). The view on arrival: YAW and PITCH (the mushroom picker's view, as dbg cam recall). HOW names the load in the
+ * console block ("dbg recall 3"); the load counts as a debug teleport (a failed one brings the player back). It casts
+ * nothing and leaves the scripts' no-teleport switch, the clock, the headlamp and the fog as they are. 0 = unavailable
+ * (no game, a load runs, the player is dead or the story holds him, the map is not on this disk, the point is out of
+ * range), the player unchanged; 1 = loading.
+ * MARK-RECALL-73: the game's Recall (aw_spellmark.c, AW_SceneSpellRecall) takes the same two routes with TYPED 0: the
+ * load counts as a script's (no followers, as OpenMW's Recall: ActionTeleport(dest, pos, false)), named "spell Recall". */
+static int recall_to(const float *global,const char *map,const float *point,float yaw,float pitch,const char *how,int typed) {
+    aw_scene_link_t r;edict_t *p;char path[MAX_QPATH+24];int ok=0;
+    if(pending || !sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict) ||
+       cls.state!=ca_connected || p->v.health<=0 || AW_StoryRestricted())return 0;
+    tp_cmd=typed;via(how,0);
+    if(global)ok=map_teleport(global,1,0);
+    else if(map && map_valid(map) && AW_SceneMapSize(map,path,sizeof(path))>=124 && fabs(point[0])<AW_COORD_BOUND &&
+            fabs(point[1])<AW_COORD_BOUND && fabs(point[2])<AW_COORD_BOUND){
+        memset(&r,0,sizeof(r));copy_name(r.target,sizeof(r.target),map);VectorCopy(point,r.arrival);
+        r.yaw=yaw;region_crossing=0;door_ready=0;door_close=0;crossing_movetype=p->v.movetype;
+        no_followers=1;load_scene(&r,1);no_followers=0;
+        ok=pending!=0;
+    }
+    tp_cmd=0;via_next[0]=0;   /* a refusal before load_scene leaves no label for the next load */
+    if(!ok)return 0;
+    next.yaw=yaw;shroompicker_pitch=pitch;shroompicker_yaw=yaw;shroompicker_view=1;
+    return 1;
+}
+int AW_SceneDebugRecall(const float *global,const char *map,const float *point,float yaw,float pitch,const char *how) {
+    return recall_to(global,map,point,yaw,pitch,how,1);
+}
+/* MARK-RECALL-73: the Recall's sounds (its school's cast and hit) start as it lands, and the loading plaque stops every
+ * sound (screen.c SCR_BeginLoadingPlaque), so with the magic looks on (aw_magic_fx, which plays them) the load waits
+ * RECALL_SOUND_HOLD, as a door's load waits for its own sound (door_ready, at most 1 s); OpenMW keeps the player's own
+ * sounds over the cell change (soundmanagerimp.cpp stopSound(cell) spares the player), so they are heard there. The
+ * Mysticism hit the image plays is 1.02 s. Refused at once on what recall_to refuses now (1 = held); the held Recall
+ * is dropped, said, when the scene changes first; no door is used meanwhile. Off (aw_magic_fx 0): no sound, no wait. */
+#define RECALL_SOUND_HOLD 1.0
+int AW_SceneSpellRecall(const float *global,const char *map,const float *point,float yaw,float pitch) {
+    edict_t *p;
+    if(!Cvar_VariableValue("aw_magic_fx"))return recall_to(global,map,point,yaw,pitch,"spell Recall",0);
+    if(pending || door_ready || recall_ready || !sv.active || svs.maxclients!=1 || !svs.clients ||
+       !(p=svs.clients[0].edict) || cls.state!=ca_connected || p->v.health<=0 || AW_StoryRestricted() ||
+       (!global && (!map || !map_valid(map))))return 0;
+    memset(&recall_held,0,sizeof(recall_held));
+    recall_held.outdoors=global!=NULL;
+    if(global)VectorCopy(global,recall_held.global);
+    if(map)copy_name(recall_held.map,sizeof(recall_held.map),map);
+    VectorCopy(point,recall_held.point);recall_held.yaw=yaw;recall_held.pitch=pitch;
+    copy_name(recall_held.scene,sizeof(recall_held.scene),door_scene());
+    recall_ready=realtime+RECALL_SOUND_HOLD;
+    return 1;
+}
+/* the held Recall, each frame while one is held (the scene tick): dropped, said, when the scene changed first; else it
+ * leaves once RECALL_SOUND_HOLD has passed. 1 = the scene tick waits this frame, as it waits for a door. */
+static int recall_held_tick(void) {
+    if(!sv.active || strcmp(door_scene(),recall_held.scene)){
+        recall_ready=0;Con_DPrintf("Spell: Recall dropped: the scene changed before it left\n");return 1;}
+    if(realtime<recall_ready)return 1;
+    recall_ready=0;
+    if(!recall_to(recall_held.outdoors?recall_held.global:NULL,recall_held.map,recall_held.point,recall_held.yaw,
+                  recall_held.pitch,"spell Recall",0))
+        Con_DPrintf("Spell: Recall not possible when it left (map %s)\n",recall_held.map);
+    return 1;
+}
+/* dbg recall typed while a load runs: held and run once it has arrived, as dbg tp (DBG-TP-DURING-LOAD-66); 1 = held or
+ * refused (said), 0 = run it now. COMMAND: the console command, its arguments the console's. */
+int AW_SceneTpHold(const char *command) {return tp_hold(command);}
 /* FIRST: the argument index of the seed (aw_teleport roulette [SEED], routed from dbg door roulette by aw_console.c,
  * so the roulette needs no resident command of its own). */
 static void roulette_command(int first){

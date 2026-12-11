@@ -1,0 +1,1013 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * The step executor (CONSOLE-HOST-CHANNEL-FAST-73). Part 1, the rules (aw_exec_rules.c): how a step and a batch are read
+ * and refused, the numbers, the clock, the trace line. Part 2, the executor (aw_exec.c) on simulated host frames through
+ * the real remote console transport (aw_remote.c): the frame order of _Host_Frame (the remote poll, the executor, the
+ * command buffer), a small command buffer with Quake's insert-at-the-front, wait and unknown-command behaviour, a map
+ * load that takes frames, a game clock that runs, sounds started. Every state is reached: completed, failed (an unknown
+ * command, a Host_Error), timed-out (a waitfor; the batch's own time), hang (no frame; a command without its end),
+ * cancelled, not-run, refused (a name that ran, one batch at a time, an oversize file, an incomplete file), and the trace
+ * file is checked line by line. */
+#include "../src/quakedef.h"
+#include "../src/aw_remote.h"
+#include "../src/aw_exec.h"
+#include "../src/aw_script.h"
+#include <assert.h>
+#include <stdarg.h>
+#include <sys/stat.h>
+
+client_static_t cls;client_state_t cl;server_t sv;refdef_t r_refdef;keydest_t key_dest;
+double realtime,host_frametime=.02;int r_daylight=200;int host_framecount;
+static cvar_t *vars[8];static int nvars;
+void Cvar_RegisterVariable(cvar_t *v){vars[nvars++]=v;v->value=(float)atof(v->string);}
+void Cvar_Set(char *n,char *v){int i;for(i=0;i<nvars;i++)if(!strcmp(vars[i]->name,n)){vars[i]->string=v;vars[i]->value=(float)atof(v);}}
+cvar_t *Cvar_FindVar(char *n){int i;for(i=0;i<nvars;i++)if(!strcmp(vars[i]->name,n))return vars[i];return NULL;}
+void Cvar_SetValue(char *n,float v){cvar_t *c=Cvar_FindVar(n);if(c)c->value=v;}
+/* the debug text switch's level (DEBUG-TEXT-STREAM-SWITCH-73 builds it; here only for dbgscript's save and restore) */
+static cvar_t consolestream={"aw_consolestream","2"};
+char com_gamedir[MAX_OSPATH]="aw-exec-game";   /* no shipped awdbg/ folder here */
+int Q_strncasecmp(char *a,char *b,int n){return strncasecmp(a,b,n);}
+int (*aw_script_entry)(const char *line);        /* keys.c */
+void (*aw_dbg_script)(void);                     /* aw_console.c */
+int AW_WorldToSource(const char *n,const float *l,float *g){(void)n;g[0]=l[0]*4;g[1]=l[1]*4;g[2]=l[2]*4;return 1;}
+static char scene[64]="seyda";
+const char *AW_SceneName(void){return scene;}
+static int game_minute=10*60;static double clock_run;   /* the game's clock: a minute each 2 s, as timescale 30 */
+int AW_ClockEnsure(void){return 1;}
+void AW_ClockDate(int *y,int *mo,int *d,int *h,int *mi){*y=427;*mo=8;*d=16;*h=game_minute/60;*mi=game_minute%60;}
+int AW_LampLitCount(void){return 0;}
+int R_SkyExterior(void){return 1;}
+int AW_GuardTorchNight(void){return 0;}
+int aw_efrags_bad;int aw_scene_errors,aw_scene_errors_forced,aw_net_dropped,cl_parse_dropped;
+int AW_DayNightFrozen(void){return 0;}
+int AW_WorldUIActive(void){return 0;}
+const char *AW_WorldUIName(void){return "";}
+const char *AW_WaitWindowName(void){return "";}
+int AW_DialWindowActive(void){return 0;}
+int AW_LevelupBoxActive(void){return 0;}int AW_MsgBoxActive(void){return 0;}int AW_ListBoxActive(void){return 0;}
+int AW_QuickCharActive(void){return 0;}int AW_CharacterActive(void){return 0;}int AW_SaveMenuActive(void){return 0;}
+int AW_ReaderActive(void){return 0;}
+int (*aw_cstrip_open_now)(void);
+int aw_loadtrace_on;
+unsigned long AW_LoadTraceBegin(int op,const void *f,const char *n,long b){(void)op;(void)f;(void)n;(void)b;return 0;}
+void AW_LoadTraceEnd(unsigned long s,long r,const void *f){(void)s;(void)r;(void)f;}
+/* the scene's and the save's state (aw_scene.c, aw_save.c) */
+static int in_play=1;
+int AW_SceneInPlay(void){return in_play;}
+int AW_SaveLoadPending(void){return 0;}
+void (*S_StartedHook)(const char *name);     /* snd_dma.c */
+int Q_atoi(char *s){return atoi(s);}
+/* aw_exec_values.c in the engine: the game's state the conditions read, here the fixture's own numbers; magicka,
+ * fatigue and target have no reader here (a build that cannot read a state) */
+static int test_health=40,test_gold=25,test_stage=10,test_dead=0,test_fight=0;
+static int test_value(int cond,const char *arg,double *value,char *seen,int size)
+{
+    switch(cond){
+    case AW_EXEC_W_HEALTH:*value=test_health;snprintf(seen,size,"health %d of 100",test_health);return 1;
+    case AW_EXEC_W_BOUNTY:*value=0;snprintf(seen,size,"bounty 0");return 1;
+    case AW_EXEC_W_ITEM:
+        if(strcmp(arg,"gold_001")){snprintf(seen,size,"no item %s",arg);return 0;}
+        *value=test_gold;snprintf(seen,size,"item %s: %d carried",arg,test_gold);return 1;
+    case AW_EXEC_W_JOURNAL:*value=test_stage;snprintf(seen,size,"journal %s: stage %d",arg,test_stage);return 1;
+    case AW_EXEC_W_DEAD:case AW_EXEC_W_ALIVE:
+        if(strcmp(arg,"fargoth")){snprintf(seen,size,"no actor %s in the game",arg);return 0;}
+        *value=cond==AW_EXEC_W_DEAD?test_dead:!test_dead;snprintf(seen,size,"%s: %s",arg,test_dead?"dead":"alive");return 1;
+    case AW_EXEC_W_HOSTILE:*value=test_fight;snprintf(seen,size,"%d fighting the player",test_fight);return 1;
+    default:return 0;
+    }
+}
+/* the events (aw_exec.h EVENTS), here the fixture's own bits; the command "closeboxes" clears them */
+static unsigned test_ev;
+static unsigned test_events(void){return test_ev;}
+void AW_ExecValuesInit(void){aw_exec_value=test_value;aw_exec_events=test_events;}
+
+/* console.c: every print reaches the executor; the executor's own lines are quiet (no notify line over the picture) */
+int con_notify_quiet;static char console[262144];static int loud_batch_lines;
+int con_asked_reply;static int unasked_batch_lines;   /* the executor's lines print with the debug text off */
+int (*aw_exec_step_running)(void);                    /* console.c: the debug text switch's question */
+void Con_Printf(char *fmt,...)
+{
+    char msg[1024];va_list a;
+    va_start(a,fmt);vsnprintf(msg,sizeof msg,fmt,a);va_end(a);
+    if(!strncmp(msg,"batch ",6) && !con_notify_quiet)loud_batch_lines++;
+    if(!strncmp(msg,"batch ",6) && con_asked_reply<=0)unasked_batch_lines++;
+    assert(strlen(console)+strlen(msg)<sizeof console);strcat(console,msg);   /* never a print left out unseen */
+    AW_ExecConsole(msg);
+}
+
+/* cmd.c: the buffer (insert at the front, add at the end), one line a command, "wait" ends the frame's pass, an
+ * unknown command is named to the executor before its line */
+static char cbuf[8193];
+sizebuf_t cmd_text={false,false,(byte *)cbuf,8192,0};
+void Cbuf_AddText(char *t){int n=(int)strlen(t);assert(cmd_text.cursize+n<cmd_text.maxsize);memcpy(cbuf+cmd_text.cursize,t,n+1);cmd_text.cursize+=n;}
+void Cbuf_InsertText(char *t){
+    int n=(int)strlen(t);assert(cmd_text.cursize+n<cmd_text.maxsize);
+    memmove(cbuf+n,cbuf,cmd_text.cursize+1);memcpy(cbuf,t,n);cmd_text.cursize+=n;
+}
+static char *argv_[16],argbuf[512],args_[512];static int argc_;
+int Cmd_Argc(void){return argc_;}
+char *Cmd_Argv(int i){return i>=0 && i<argc_?argv_[i]:"";}
+char *Cmd_Args(void){return args_;}   /* the line after its first word, as typed */
+static char *names[8];static xcommand_t functions[8];static int ncommands;
+void Cmd_AddCommand(char *name,xcommand_t f){names[ncommands]=name;functions[ncommands++]=f;}
+static int aborted;
+static char pending_map[64];static int load_frames;static model_t world;
+static void tokenize(const char *line)
+{
+    char *p=argbuf;const char *q=line;
+    while(*q==' ')q++;
+    while(*q && *q!=' ')q++;
+    while(*q==' ')q++;
+    snprintf(args_,sizeof args_,"%s",q);
+    snprintf(argbuf,sizeof argbuf,"%s",line);argc_=0;
+    while(*p && argc_<16){
+        while(*p==' ')*p++=0;
+        if(!*p)break;
+        if(*p=='"'){argv_[argc_++]=++p;while(*p && *p!='"')p++;if(*p)*p++=0;}
+        else{argv_[argc_++]=p;while(*p && *p!=' ')p++;}
+    }
+}
+static void run_line(const char *line)
+{
+    int i;char text[512];
+    tokenize(line);
+    if(!argc_)return;
+    for(i=0;i<ncommands;i++)if(!strcmp(argv_[0],names[i])){functions[i]();return;}
+    if(!strcmp(argv_[0],"echo")){
+        text[0]=0;
+        for(i=1;i<argc_;i++){if(i>1)strcat(text," ");strcat(text,argv_[i]);}
+        Con_Printf("%s\n",text);return;
+    }
+    if(!strcmp(argv_[0],"time")){game_minute=atoi(argv_[1]);clock_run=0;return;}
+    if(!strcmp(argv_[0],"aw_remote") && argc_==2){Cvar_Set("aw_remote",atoi(argv_[1])?"1":"0");return;}   /* cvar.c */
+    if(!strcmp(argv_[0],"tp")){   /* a place change: the map loads over three frames */
+        snprintf(pending_map,sizeof pending_map,"%s",argv_[1]);load_frames=3;in_play=0;sv.active=0;return;}
+    if(!strcmp(argv_[0],"sounds")){
+        if(S_StartedHook){S_StartedHook("fx/a.wav");S_StartedHook("fx/b.wav");S_StartedHook("fx/a.wav");}return;}
+    if(!strcmp(argv_[0],"boom")){   /* host.c Host_Error: the executor first, then the frame ends (longjmp) */
+        Con_Printf("Host_Error: a test error\n");AW_ExecHostError("a test error");aborted=1;return;}
+    if(!strcmp(argv_[0],"spin")){Cbuf_InsertText("wait\nspin\n");return;}   /* never reaches what follows it */
+    if(!strcmp(argv_[0],"closeboxes")){test_ev=0;return;}   /* every box and window closed, no event present */
+    if(!strcmp(argv_[0],"later")){Cbuf_AddText("echo fr-added\n");return;}   /* text a command adds at the end */
+    AW_ExecUnknown(argv_[0]);
+    Con_Printf("Unknown command \"%s\"\n",argv_[0]);
+}
+static void execute(void)
+{
+    char line[512];int n;char *e;
+    while(cmd_text.cursize){
+        e=strchr(cbuf,'\n');n=e?(int)(e-cbuf):cmd_text.cursize;
+        assert(n<(int)sizeof line);memcpy(line,cbuf,n);line[n]=0;
+        if(e)n++;
+        memmove(cbuf,cbuf+n,cmd_text.cursize-n+1);cmd_text.cursize-=n;
+        if(!strcmp(line,"wait"))return;
+        run_line(line);
+        if(aborted){aborted=0;return;}
+    }
+}
+
+/* host.c _Host_Frame: the remote poll, then the executor just before the command buffer runs. The frame is 1/8 s, so
+ * every emulated time here is exact. */
+#define FRAME 0.125
+static void frame(double dt)
+{
+    realtime+=dt;host_framecount++;
+    clock_run+=dt;while(clock_run>=2.0){clock_run-=2.0;game_minute=(game_minute+1)%1440;}
+    if(load_frames && !--load_frames){
+        sv.active=1;snprintf(sv.name,sizeof sv.name,"%s",pending_map);snprintf(scene,sizeof scene,"%s",pending_map);
+        cls.signon=SIGNONS;cl.worldmodel=&world;in_play=1;
+    }
+    AW_RemotePoll();AW_ExecFrame();execute();
+}
+#define DIR "aw-exec/"
+static void send_file(const char *text)
+{
+    FILE *f=fopen(DIR "cmd.txt","wb");assert(f);fputs(text,f);fclose(f);
+}
+static int contains(const char *where,const char *what){return strstr(where,what)!=NULL;}
+static int ended(const char *id)
+{
+    char done[64],refused[64];
+    snprintf(done,sizeof done,"batch %s done: ",id);snprintf(refused,sizeof refused,"batch %s refused: ",id);
+    return contains(console,done) || contains(console,refused);
+}
+static void run_until(const char *id,double seconds)
+{
+    double end=realtime+seconds;
+    while(realtime<end && !ended(id))frame(FRAME);
+    assert(ended(id));
+}
+static char *read_file(const char *path)
+{
+    /* the whole file: the trace of every batch of this test (scripts of 70 steps included) is well over 32 KiB, and a
+     * cut file would hide the newest lines the later checks look for */
+    static char text[1<<20];FILE *f=fopen(path,"rb");size_t n=0;
+    text[0]=0;
+    if(f){n=fread(text,1,sizeof text-1,f);assert(!fread(text+n,1,1,f));fclose(f);}   /* never cut: refused when longer */
+    text[n]=0;return text;
+}
+static int count(const char *text,const char *what)
+{
+    int n=0;const char *p=text;
+    while((p=strstr(p,what))){n++;p+=strlen(what);}
+    return n;
+}
+/* the trace line of ID's step K in STATE (its first, from the line start) */
+static const char *trace_line(const char *trace,const char *id,int k,int n,const char *state)
+{
+    static char line[1024];char head[96];const char *p,*e;
+    snprintf(head,sizeof head,"awx1 %s %d/%d %s t=",id,k,n,state);
+    p=strstr(trace,head);
+    if(!p)return NULL;
+    e=strchr(p,'\n');
+    snprintf(line,sizeof line,"%.*s",(int)(e?e-p:(long)strlen(p)),p);
+    return line;
+}
+/* the frame step K of ID started in (its running line's f=) */
+static int step_frame(const char *trace,const char *id,int k,int n)
+{
+    const char *l=trace_line(trace,id,k,n,"running"),*f;
+    assert(l);f=strstr(l," f=");assert(f);
+    return atoi(f+3);
+}
+
+static void rules(void)
+{
+    aw_exec_batch_t b;char why[200],text[64],line[600];int len;double v;
+    /* the numbers: plain decimals, at most nine digits; seconds as three decimals, never the C library's floats */
+    assert(AW_ExecNumber("12",&v) && v==12 && AW_ExecNumber("0.5",&v) && v==.5);
+    assert(!AW_ExecNumber("-1",&v) && !AW_ExecNumber("1e3",&v) && !AW_ExecNumber("",&v) && !AW_ExecNumber(".",&v));
+    assert(!AW_ExecNumber("1234567890",&v) && !AW_ExecNumber("1.2.3",&v));
+    assert(!strcmp(AW_ExecSeconds(text,sizeof text,1.2345),"1.235") && !strcmp(AW_ExecSeconds(text,sizeof text,-3),"0.000"));
+    assert(!strcmp(AW_ExecSeconds(text,sizeof text,3600),"3600.000"));
+    /* the clock reached: between two looks, across midnight */
+    assert(AW_ExecClockPassed(-1,720,720) && !AW_ExecClockPassed(-1,721,720) && AW_ExecClockPassed(719,721,720));
+    assert(AW_ExecClockPassed(1439,1,0) && !AW_ExecClockPassed(1439,1,5) && AW_ExecClockPassed(100,100,100));
+    assert(!AW_ExecClockPassed(700,710,720) && AW_ExecClockPassed(1430,2,1435));
+    /* a step: one command; the one-line form's separators and Quake's ';' outside quotes refused, ';' in quotes kept */
+    AW_ExecBatchInit(&b,"rules","file");
+    assert(AW_ExecAddStep(&b,"  dbg tp vivec  ",why,sizeof why) && !strcmp(AW_ExecStepText(&b,0),"dbg tp vivec"));
+    assert(b.steps[0].kind==AW_EXEC_CMD && b.steps[0].state==AW_EXEC_SUBMITTED);
+    assert(!AW_ExecAddStep(&b,"echo a|b",why,sizeof why) && contains(why,"'|'"));
+    assert(!AW_ExecAddStep(&b,"echo a >> b",why,sizeof why) && contains(why,"'>>'"));
+    assert(AW_ExecAddStep(&b,"echo a > b",why,sizeof why));   /* one '>' is text */
+    assert(!AW_ExecAddStep(&b,"echo a; echo b",why,sizeof why) && contains(why,"';'"));
+    assert(AW_ExecAddStep(&b,"echo \"a; b\"",why,sizeof why));
+    assert(!AW_ExecAddStep(&b,"cmd echo",why,sizeof why) && contains(why,"'cmd'"));
+    assert(!AW_ExecAddStep(&b,"awbatch end rules",why,sizeof why));
+    assert(!AW_ExecAddStep(&b,"echo\ttab",why,sizeof why) && !AW_ExecAddStep(&b,"   ",why,sizeof why));
+    memset(line,'x',256);line[256]=0;assert(!AW_ExecAddStep(&b,line,why,sizeof why) && contains(why,"255"));
+    line[255]=0;assert(AW_ExecAddStep(&b,line,why,sizeof why));
+    /* sleep: its own name for a timed wait (Quake's wait stays one frame) */
+    assert(AW_ExecAddStep(&b,"sleep 2.5",why,sizeof why) && b.steps[b.count-1].kind==AW_EXEC_SLEEP && b.steps[b.count-1].seconds==2.5);
+    assert(!AW_ExecAddStep(&b,"sleep",why,sizeof why) && !AW_ExecAddStep(&b,"sleep 0",why,sizeof why));
+    assert(!AW_ExecAddStep(&b,"sleep 3601",why,sizeof why) && !AW_ExecAddStep(&b,"sleep 1 2",why,sizeof why));
+    assert(AW_ExecAddStep(&b,"wait",why,sizeof why) && b.steps[b.count-1].kind==AW_EXEC_CMD);
+    /* waitfor: a condition, its word or text, a timeout (60 s when none) */
+    assert(AW_ExecAddStep(&b,"waitfor loaded",why,sizeof why) && b.steps[b.count-1].cond==AW_EXEC_W_LOADED && b.steps[b.count-1].seconds==60);
+    assert(AW_ExecAddStep(&b,"waitfor map vivec timeout 120",why,sizeof why) && b.steps[b.count-1].cond==AW_EXEC_W_MAP);
+    assert(!strcmp(AW_ExecStepArg(&b,b.count-1),"vivec") && b.steps[b.count-1].seconds==120);
+    assert(AW_ExecAddStep(&b,"waitfor line \"Scene ready  here\" timeout 5",why,sizeof why));
+    assert(!strcmp(AW_ExecStepArg(&b,b.count-1),"Scene ready  here") && b.steps[b.count-1].seconds==5);
+    assert(AW_ExecAddStep(&b,"waitfor line Unknown command",why,sizeof why) && !strcmp(AW_ExecStepArg(&b,b.count-1),"Unknown command"));
+    assert(AW_ExecAddStep(&b,"waitfor clock 23:59",why,sizeof why) && b.steps[b.count-1].minute==1439);
+    assert(AW_ExecAddStep(&b,"waitfor screen inventory",why,sizeof why) && b.steps[b.count-1].cond==AW_EXEC_W_SCREEN);
+    assert(!AW_ExecAddStep(&b,"waitfor",why,sizeof why) && !AW_ExecAddStep(&b,"waitfor nothing",why,sizeof why));
+    assert(!AW_ExecAddStep(&b,"waitfor loaded now",why,sizeof why) && !AW_ExecAddStep(&b,"waitfor clock 24:00",why,sizeof why));
+    assert(!AW_ExecAddStep(&b,"waitfor clock 9:00",why,sizeof why) && !AW_ExecAddStep(&b,"waitfor map",why,sizeof why));
+    assert(!AW_ExecAddStep(&b,"waitfor map a b",why,sizeof why) && !AW_ExecAddStep(&b,"waitfor loaded timeout 0",why,sizeof why));
+    assert(!AW_ExecAddStep(&b,"waitfor loaded timeout 4000",why,sizeof why));
+    /* assert: waitfor's conditions, looked at once (no timeout); a refusal names its verb. No script inside a script */
+    assert(AW_ExecAddStep(&b,"assert map vivec",why,sizeof why) && b.steps[b.count-1].kind==AW_EXEC_ASSERT);
+    assert(b.steps[b.count-1].cond==AW_EXEC_W_MAP && !strcmp(AW_ExecStepArg(&b,b.count-1),"vivec"));
+    assert(!AW_ExecAddStep(&b,"assert loaded timeout 5",why,sizeof why) && contains(why,"assert takes no timeout"));
+    assert(!AW_ExecAddStep(&b,"assert nothing",why,sizeof why) && !strncmp(why,"assert: not a condition",23));
+    assert(!AW_ExecAddStep(&b,"waitfor nothing",why,sizeof why) && !strncmp(why,"waitfor: not a condition",24));
+    assert(!AW_ExecAddStep(&b,"dbgscript echo x",why,sizeof why) && contains(why,"no nesting"));
+    assert(!AW_ExecAddStep(&b,"DBG Script loadfile a",why,sizeof why) && contains(why,"no nesting"));
+    assert(AW_ExecAddStep(&b,"dbg scripted",why,sizeof why) && b.steps[b.count-1].kind==AW_EXEC_CMD);
+    /* conditions: if (looked at once), else, end or endif; the jumps; open and stray blocks refused */
+    {aw_exec_batch_t c;int i;
+     AW_ExecBatchInit(&c,"c1","script");
+     assert(!AW_ExecAddStep(&c,"else",why,sizeof why) && !strcmp(why,"else without an open if"));
+     assert(!AW_ExecAddStep(&c,"end",why,sizeof why) && !strcmp(why,"end without an open if"));
+     assert(!AW_ExecAddStep(&c,"if loaded timeout 5",why,sizeof why) && contains(why,"if takes no timeout"));
+     assert(!AW_ExecAddStep(&c,"if nothing",why,sizeof why) && !strncmp(why,"if: not a condition",19));
+     assert(AW_ExecAddStep(&c,"if map vivec",why,sizeof why) && c.steps[0].kind==AW_EXEC_IF && c.depth==1);
+     assert(!AW_ExecAddStep(&c,"else now",why,sizeof why) && !strcmp(why,"else takes no word after it"));
+     assert(AW_ExecAddStep(&c,"echo a",why,sizeof why) && AW_ExecAddStep(&c,"else",why,sizeof why));
+     assert(!AW_ExecAddStep(&c,"else",why,sizeof why) && !strcmp(why,"else without an open if"));   /* one else */
+     assert(AW_ExecAddStep(&c,"if screen game",why,sizeof why) && AW_ExecAddStep(&c,"echo b",why,sizeof why));
+     assert(AW_ExecBlockOpen(&c,why,sizeof why) && !strcmp(why,"step 3 opens a block (if) that has no end"));   /* else */
+     assert(AW_ExecAddStep(&c,"endif",why,sizeof why) && AW_ExecAddStep(&c,"end",why,sizeof why) && !c.depth);
+     assert(c.steps[0].jump==3 && c.steps[2].kind==AW_EXEC_ELSE && c.steps[2].jump==6);   /* if: after else; else: end */
+     assert(c.steps[3].jump==5 && c.steps[5].kind==AW_EXEC_END && !AW_ExecBlockOpen(&c,why,sizeof why));
+     for(i=0;i<8;i++)assert(AW_ExecAddStep(&c,"if loaded",why,sizeof why));
+     assert(!AW_ExecAddStep(&c,"if loaded",why,sizeof why) && !strcmp(why,"blocks nested deeper than 8"));
+     assert(!AW_ExecParseBatch("awbatch begin c2 steps 2\nif loaded\necho x\nawbatch end c2\n",0,&c,why,sizeof why) &&
+            !strcmp(why,"step 1 opens a block (if) that has no end"));
+     assert(!strcmp(AW_ExecStateName(AW_EXEC_SKIPPED),"skipped") && !strcmp(AW_ExecStateName(AW_EXEC_SCREEN),"screen"));
+     /* repeats: retry N STEP (the step itself, with its tries), until CONDITION [tries N] ... end; one at a time */
+     AW_ExecBatchInit(&c,"c3","script");
+     assert(AW_ExecAddStep(&c,"retry 3 dbg give x",why,sizeof why) && c.steps[0].kind==AW_EXEC_CMD &&
+            c.steps[0].tries==3 && !strcmp(AW_ExecStepText(&c,0),"dbg give x"));
+     assert(!AW_ExecAddStep(&c,"retry 1 echo x",why,sizeof why) && contains(why,"from 2 to 99"));
+     assert(!AW_ExecAddStep(&c,"retry 3",why,sizeof why) && !strcmp(why,"retry needs the step after its number"));
+     assert(!AW_ExecAddStep(&c,"retry 3 if loaded",why,sizeof why) && contains(why,"retry takes one step"));
+     assert(!AW_ExecAddStep(&c,"until loaded timeout 5",why,sizeof why) && contains(why,"until takes no timeout"));
+     assert(!AW_ExecAddStep(&c,"until loaded tries 0",why,sizeof why) && contains(why,"from 1 to 99"));
+     assert(AW_ExecAddStep(&c,"until loaded",why,sizeof why) && c.steps[1].kind==AW_EXEC_UNTIL && c.steps[1].tries==10);
+     assert(!AW_ExecAddStep(&c,"until loaded",why,sizeof why) && contains(why,"an until inside an until"));
+     assert(!AW_ExecAddStep(&c,"retry 2 echo y",why,sizeof why) && contains(why,"a retry inside an until"));
+     assert(AW_ExecAddStep(&c,"if loaded",why,sizeof why) && AW_ExecAddStep(&c,"echo z",why,sizeof why) &&
+            AW_ExecAddStep(&c,"end",why,sizeof why));
+     assert(AW_ExecBlockOpen(&c,why,sizeof why) && !strcmp(why,"step 2 opens a block (until) that has no end"));
+     assert(AW_ExecAddStep(&c,"end",why,sizeof why) && !c.depth);
+     assert(c.steps[1].jump==5 && c.steps[5].jump==1 && c.steps[4].jump==0);   /* the until's end looks back */
+     assert(!c.steps[1].repeat && c.steps[2].repeat==2 && c.steps[4].repeat==2 && c.steps[5].repeat==2);
+     AW_ExecBatchInit(&c,"c4","script");
+     assert(AW_ExecAddStep(&c,"until map balmora tries 3",why,sizeof why) && c.steps[0].tries==3 &&
+            c.steps[0].cond==AW_EXEC_W_MAP && !strcmp(AW_ExecStepArg(&c,0),"balmora"));
+     /* the game's state: a number with its comparison, an id as written (quotes off), refusals naming the form */
+     AW_ExecBatchInit(&c,"c5","script");
+     assert(AW_ExecAddStep(&c,"if health < 50",why,sizeof why) && c.steps[0].cond==AW_EXEC_W_HEALTH &&
+            c.steps[0].op==AW_EXEC_OP_LT && c.steps[0].number==50);
+     assert(AW_ExecAddStep(&c,"assert item \"chargen statssheet\" >= 1",why,sizeof why) && c.steps[1].op==AW_EXEC_OP_GE &&
+            c.steps[1].cond==AW_EXEC_W_ITEM && !strcmp(AW_ExecStepArg(&c,1),"chargen statssheet"));
+     assert(AW_ExecAddStep(&c,"waitfor journal a1_1_findspymaster == 10 timeout 5",why,sizeof why) &&
+            c.steps[2].cond==AW_EXEC_W_JOURNAL && c.steps[2].op==AW_EXEC_OP_EQ && c.steps[2].seconds==5 &&
+            c.steps[2].number==10 && !strcmp(AW_ExecStepArg(&c,2),"a1_1_findspymaster"));
+     assert(AW_ExecAddStep(&c,"until dead fargoth",why,sizeof why) && c.steps[3].cond==AW_EXEC_W_DEAD &&
+            AW_ExecAddStep(&c,"end",why,sizeof why));
+     assert(AW_ExecAddStep(&c,"assert hostile",why,sizeof why) && c.steps[5].cond==AW_EXEC_W_HOSTILE);
+     assert(AW_ExecAddStep(&c,"if target Fargoth",why,sizeof why) && c.steps[6].cond==AW_EXEC_W_TARGET &&
+            !strcmp(AW_ExecStepArg(&c,6),"Fargoth"));
+     assert(!AW_ExecAddStep(&c,"if health 50",why,sizeof why) && contains(why,"if health, magicka, fatigue and bounty take <"));
+     assert(!AW_ExecAddStep(&c,"if bounty < x",why,sizeof why) && contains(why,"then a number"));
+     assert(!AW_ExecAddStep(&c,"if item < 5",why,sizeof why) && contains(why,"if item and journal take an id"));
+     assert(!AW_ExecAddStep(&c,"if hostile now",why,sizeof why) && !strcmp(why,"if hostile takes no word after it"));
+     assert(!AW_ExecAddStep(&c,"if dead",why,sizeof why) && contains(why,"need the word or text"));
+     assert(!strcmp(AW_ExecOpName(AW_EXEC_OP_NE),"!=") && !strcmp(AW_ExecCondName(AW_EXEC_W_TARGET),"target"));
+     assert(AW_ExecCompare(40,AW_EXEC_OP_LT,50) && !AW_ExecCompare(50,AW_EXEC_OP_LT,50) && AW_ExecCompare(50,AW_EXEC_OP_LE,50) &&
+            AW_ExecCompare(3,AW_EXEC_OP_NE,4) && !AW_ExecCompare(3,AW_EXEC_OP_EQ,4) && AW_ExecCompare(5,AW_EXEC_OP_GT,4.5));}
+    assert(!strcmp(AW_ExecCondName(AW_EXEC_W_CLOCK),"clock") && !strcmp(AW_ExecStateName(AW_EXEC_TIMED_OUT),"timed-out"));
+    assert(!strcmp(AW_ExecStateName(AW_EXEC_HANG),"hang") && !strcmp(AW_ExecStateName(AW_EXEC_NOT_RUN),"not-run"));
+    /* 64 steps at most */
+    AW_ExecBatchInit(&b,"many","file");
+    for(len=0;len<64;len++)assert(AW_ExecAddStep(&b,"echo x",why,sizeof why));
+    assert(!AW_ExecAddStep(&b,"echo x",why,sizeof why) && contains(why,"64"));
+    /* a batch file: a header with its count, the steps, the end line; comments and blank lines left out; CRLF kept */
+    assert(AW_ExecIsBatch("awbatch begin a steps 1\n") && AW_ExecIsBatch("\r\n awbatch x") && !AW_ExecIsBatch("echo awbatch"));
+    assert(!AW_ExecIsBatch("awbatchx") && !AW_ExecIsBatch(""));
+    assert(AW_ExecParseBatch("awbatch begin a1 steps 2 onerror continue timeout 30 hang 9\r\n// note\r\n\r\necho 1\r\nsleep 1\r\nawbatch end a1\r\n",
+                             0,&b,why,sizeof why));
+    assert(!strcmp(b.id,"a1") && b.count==2 && b.on_error_continue && b.timeout==30 && b.hang==9 && !strcmp(b.source,"file"));
+    assert(AW_ExecParseBatch("awbatch begin a2 steps 1\necho 1\nawbatch end a2",0,&b,why,sizeof why));
+    assert(b.timeout==600 && b.hang==120 && !b.on_error_continue);
+    assert(!AW_ExecParseBatch("awbatch begin a3 steps 2\necho 1\nawbatch end a3\n",0,&b,why,sizeof why) && contains(why,"says 2 steps, the file holds 1"));
+    assert(!AW_ExecParseBatch("awbatch begin a4 steps 1\necho 1\n",0,&b,why,sizeof why) && contains(why,"no end line") && !strcmp(b.id,"a4"));
+    assert(!AW_ExecParseBatch("awbatch begin a5 steps 1\necho 1\nawbatch end other\n",0,&b,why,sizeof why) && contains(why,"awbatch end a5"));
+    assert(!AW_ExecParseBatch("awbatch begin a6 steps 1\necho 1\nawbatch end a6\necho 2\n",0,&b,why,sizeof why) && contains(why,"after the end line"));
+    assert(!AW_ExecParseBatch("awbatch begin a7 steps 1\necho 1|2\nawbatch end a7\n",0,&b,why,sizeof why) && contains(why,"step 1 (line 2)"));
+    assert(!AW_ExecParseBatch("awbatch begin a8 steps 1\necho 1\nawbatch end a8\n",1,&b,why,sizeof why) && contains(why,"larger than 4096"));
+    assert(!AW_ExecParseBatch("awbatch begin end steps 1\n",0,&b,why,sizeof why) && contains(why,"batch name"));
+    assert(!AW_ExecParseBatch("awbatch begin a/9 steps 1\n",0,&b,why,sizeof why));
+    assert(!AW_ExecParseBatch("awbatch begin a10\necho\nawbatch end a10\n",0,&b,why,sizeof why) && contains(why,"steps N"));
+    assert(!AW_ExecParseBatch("awbatch begin a11 steps 1.5\n",0,&b,why,sizeof why));
+    assert(!AW_ExecParseBatch("awbatch begin a12 steps 65\n",0,&b,why,sizeof why));
+    assert(!AW_ExecParseBatch("awbatch begin a13 steps 1 onerror maybe\n",0,&b,why,sizeof why));
+    assert(!AW_ExecParseBatch("awbatch begin a14 steps 1 colour 3\n",0,&b,why,sizeof why));
+    assert(!AW_ExecParseBatch("awbatch begin a15 steps 1 timeout\n",0,&b,why,sizeof why));
+    /* the trace line: '|' and control characters out of the detail and the sounds */
+    AW_ExecBatchInit(&b,"tr","file");assert(AW_ExecAddStep(&b,"echo 1",why,sizeof why));
+    AW_ExecTraceLine(line,sizeof line,&b,1,AW_EXEC_FAILED,12.5,77,0.25,"echo 1","a|b\tc",NULL);
+    assert(!strcmp(line,"awx1 tr 1/1 failed t=12.500 f=77 took=0.250 | echo 1 | a b c | -\n"));
+    AW_ExecTraceLine(line,sizeof line,&b,0,AW_EXEC_ACCEPTED,0,1,0,"awbatch begin tr",NULL,"x|y");
+    assert(!strcmp(line,"awx1 tr 0/1 accepted t=0.000 f=1 took=0.000 | awbatch begin tr | - | x y\n"));
+    /* the sounds of a step: each once, refused when full */
+    {char list[16]="";int n=0;
+     assert(AW_ExecSoundAdd(list,sizeof list,&n,"abcdefgh") && AW_ExecSoundAdd(list,sizeof list,&n,"abcdefgh") && n==8);
+     assert(AW_ExecSoundAdd(list,sizeof list,&n,"ijklmn") && !strcmp(list,"abcdefgh,ijklmn") && n==15);
+     assert(!AW_ExecSoundAdd(list,sizeof list,&n,"x") && AW_ExecSoundAdd(list,sizeof list,&n,"ijklmn"));}
+    puts("executor rules: steps, separators, sleep, waitfor, batch files, numbers, clock, trace line, sounds");
+}
+
+static void write_text(const char *path,const char *text)
+{
+    FILE *f=fopen(path,"wb");assert(f);fputs(text,f);fclose(f);
+}
+/* frames until TEXT is on the console (at most SECONDS of emulated time) */
+static void run_until_text(const char *text,double seconds)
+{
+    double end=realtime+seconds;
+    while(realtime<end && !contains(console,text))frame(FRAME);
+    assert(contains(console,text));
+}
+static void type_line(const char *line)   /* a console line, as typed */
+{
+    char text[600];
+    snprintf(text,sizeof text,"%s\n",line);Cbuf_AddText(text);
+}
+
+static void scripts(void)
+{
+    char big[2400],line[64];const char *r;int i;
+    console[0]=0;   /* a fresh console text for this part (the stand-in keeps 256 KiB) */
+    Cvar_Set("aw_remote","1");
+    mkdir(DIR "awdbg",0777);
+    /* the names: relative to the script folders only */
+    assert(AW_ScriptNameOk("1358.awdbg") && AW_ScriptNameOk("gym/a-1_b.awdbg"));
+    assert(!AW_ScriptNameOk("../x.awdbg") && !AW_ScriptNameOk("/x.awdbg") && !AW_ScriptNameOk("DH0:x.awdbg") &&
+           !AW_ScriptNameOk("a//b") && !AW_ScriptNameOk("") && !AW_ScriptNameOk("a b"));
+    strcpy(line,"  # a note \r\n");assert(!AW_ScriptStepLine(line));
+    strcpy(line,"// left out\n");assert(!AW_ScriptStepLine(line));
+    strcpy(line,"\t echo x \r\n");assert(AW_ScriptStepLine(line) && !strcmp(line,"echo x"));
+
+    /* a one-line script: '|' between the steps, run at once; assert looks once (completed, then failed and named) */
+    type_line("dbgscript echo two | assert line two | assert line nothere");
+    run_until_text("step 3/3 failed",5);
+    assert(contains(console,"step 2/3 completed") && contains(console,"(assert failed: "));
+    assert(contains(console,"batch dbgl1 done: failed (2 completed, 1 failed, 0 timed-out, 0 hang, 0 cancelled, 0 not-run)"));
+    assert(!contains(console,"dbgscript dbgl"));   /* a one-line script's result is its batch's own end line */
+    /* no script inside a script; nothing of a refused line runs */
+    type_line("dbgscript echo never-a | dbgscript echo b");
+    frame(FRAME);frame(FRAME);
+    assert(contains(console,"dbgscript refused: step 2: a script inside a script (no nesting)\n") &&
+           !contains(console,"\nnever-a\n"));
+    /* the dbg form (aw_console.c's dbg command hands its line over when the word after dbg is script) */
+    assert(aw_dbg_script && aw_script_entry);
+    tokenize("dbg script echo via-dbg | assert line via-dbg");aw_dbg_script();
+    run_until("dbgl3",5);
+    assert(contains(console,"batch dbgl3 done: completed (2 completed, 0 failed,") && contains(console,"\nvia-dbg\n"));
+
+    /* a file from the remote folder's awdbg/: a failing step stops it, named by its line; the result file has every
+     * step's line; a silent script's console level comes back after its failure */
+    write_text(DIR "awdbg/t1.awdbg","# a test\n\necho s1\n// skip\nsleep 0.25\nnosuchcmd73\necho s3\n");
+    assert(consolestream.value==2);
+    type_line("dbgscript loadfile t1 --silent");
+    frame(FRAME);
+    assert(contains(console,"dbgscript t1.awdbg started: 4 steps from " DIR "awdbg/t1.awdbg\n"));
+    assert(consolestream.value==0);   /* silent while it runs */
+    run_until_text("dbgscript t1.awdbg done: ",10);
+    assert(consolestream.value==2);   /* back after the failure */
+    assert(contains(console,"step 3/4 failed in 0.000 s: nosuchcmd73 (unknown command \"nosuchcmd73\") at t1.awdbg:6\n"));
+    assert(contains(console,"step 4/4 not-run: echo s3\n") && !contains(console,"\ns3\n"));
+    assert(contains(console,"dbgscript t1.awdbg done: failed (4 of 4 steps ended, 2 not completed) in "));
+    r=read_file(DIR "t1.awdbg.result");
+    assert(!strncmp(r,"dbgscript t1.awdbg started: 4 steps",35) && contains(r," at t1.awdbg:3\n") &&
+           contains(r," at t1.awdbg:5\n") && contains(r,"at t1.awdbg:6\n") && contains(r,"step 4/4 not-run") &&
+           contains(r," done: failed (") && contains(r,"dbgscript t1.awdbg done: failed") && contains(r,"\nend\n"));
+
+    /* more than one part (64 steps a batch): 70 steps in two parts, every line run once, in order */
+    big[0]=0;
+    for(i=1;i<=70;i++){snprintf(line,sizeof line,"echo p%d\n",i);strcat(big,line);}
+    write_text(DIR "awdbg/t2.awdbg",big);
+    type_line("dbgscript run t2.awdbg");
+    run_until_text("dbgscript t2.awdbg done: ",30);
+    assert(contains(console,"dbgscript t2.awdbg done: completed (70 of 70 steps ended, 0 not completed)"));
+    assert(contains(console,"step 64/64 completed") && contains(console,"step 6/6 completed in 0.000 s: echo p70 at t2.awdbg:70\n"));
+    assert(count(console,"\np70\n")==1 && count(console,"\np1\n")==1);
+    /* a part never cuts a block: 60 steps, then a block of 12 that does not fit; the part ends before its if */
+    big[0]=0;
+    for(i=1;i<=60;i++){snprintf(line,sizeof line,"echo q%d\n",i);strcat(big,line);}
+    strcat(big,"if loaded\n");
+    for(i=1;i<=10;i++){snprintf(line,sizeof line,"echo r%d\n",i);strcat(big,line);}
+    strcat(big,"end\necho q-last\n");
+    write_text(DIR "awdbg/t5.awdbg",big);
+    type_line("dbgscript run t5");
+    run_until_text("dbgscript t5.awdbg done: ",30);
+    assert(contains(console,"dbgscript t5.awdbg done: completed (73 of 73 steps ended, 0 not completed)"));
+    assert(contains(console,"step 60/60 completed in 0.000 s: echo q60 at t5.awdbg:60\n"));
+    assert(contains(console,"step 1/13 completed in 0.000 s: if loaded (true, then: ") &&
+           contains(console,"at t5.awdbg:61\n") && contains(console,"step 13/13 completed in 0.000 s: echo q-last at t5.awdbg:73\n"));
+    /* a block longer than a part, and an if without its end: refused before anything runs */
+    strcpy(big,"if loaded\n");
+    for(i=1;i<=70;i++){snprintf(line,sizeof line,"echo never-s%d\n",i);strcat(big,line);}
+    strcat(big,"end\n");
+    write_text(DIR "awdbg/t6.awdbg",big);
+    type_line("dbgscript loadfile t6");frame(FRAME);
+    assert(contains(console,"dbgscript t6.awdbg refused: line 1: a block (if ... end) longer than one part of 64 steps"));
+    write_text(DIR "awdbg/t7.awdbg","echo never-t\nif loaded\necho never-u\n");
+    type_line("dbgscript loadfile t7");frame(FRAME);
+    assert(contains(console,"dbgscript t7.awdbg refused: line 2: an if without its end") &&
+           !contains(console,"\nnever-t\n") && !contains(console,"\nnever-s1\n"));
+
+    /* macros: "call NAME WORDS" puts the file's lines in its place with $1.. replaced; a macro calls a macro with its
+     * own words; the steps report the call's line; a part never cuts a call */
+    write_text(DIR "awdbg/m-greet.awdbg","echo hello $1\ncall m-inner \"$2 x\"\n");
+    write_text(DIR "awdbg/m-inner.awdbg","# the inner one\necho inner $1\nif loaded\necho in-block\nend\n");
+    write_text(DIR "awdbg/t8.awdbg","echo first\ncall m-greet world \"two words\"\necho last\n");
+    type_line("dbgscript run t8");
+    run_until_text("dbgscript t8.awdbg done: ",30);
+    assert(contains(console,"dbgscript t8.awdbg done: completed (7 of 7 steps ended, 0 not completed)"));
+    assert(contains(console,"\nhello world\n") && contains(console,"\ninner two words x\n") && contains(console,"\nin-block\n"));
+    assert(contains(console,"step 2/7 completed in 0.000 s: echo hello world at t8.awdbg:2\n") &&
+           contains(console,"step 3/7 completed in 0.000 s: echo inner two words x at t8.awdbg:2\n") &&
+           contains(console,"step 7/7 completed in 0.000 s: echo last at t8.awdbg:3\n"));
+    big[0]=0;
+    for(i=1;i<=60;i++){snprintf(line,sizeof line,"echo c%d\n",i);strcat(big,line);}
+    strcat(big,"call m-ten\necho c-last\n");
+    write_text(DIR "awdbg/t14.awdbg",big);
+    big[0]=0;
+    for(i=1;i<=10;i++){snprintf(line,sizeof line,"echo ten%d\n",i);strcat(big,line);}
+    write_text(DIR "awdbg/m-ten.awdbg",big);
+    type_line("dbgscript run t14");
+    run_until_text("dbgscript t14.awdbg done: ",30);
+    assert(contains(console,"dbgscript t14.awdbg done: completed (71 of 71 steps ended, 0 not completed)"));
+    assert(contains(console,"step 60/60 completed in 0.000 s: echo c60 at t14.awdbg:60\n") &&
+           contains(console,"step 1/11 completed in 0.000 s: echo ten1 at t14.awdbg:61\n") &&
+           contains(console,"step 11/11 completed in 0.000 s: echo c-last at t14.awdbg:62\n"));
+    /* refused before anything runs: a word the call does not give, a macro that calls itself, the script itself, a
+     * block left open, an end of its caller's block, a macro not there; and call outside a script file */
+    write_text(DIR "awdbg/t9.awdbg","echo never-v\ncall m-greet only\n");
+    type_line("dbgscript loadfile t9");frame(FRAME);
+    assert(contains(console,"dbgscript t9.awdbg refused: line 2: macro m-greet.awdbg line 2: it uses $2 and the call gives "
+                            "1 word (nothing of it runs)") && !contains(console,"\nnever-v\n"));
+    write_text(DIR "awdbg/m-self.awdbg","call m-self\n");
+    write_text(DIR "awdbg/t10.awdbg","call m-self\n");
+    type_line("dbgscript loadfile t10");frame(FRAME);
+    assert(contains(console,"dbgscript t10.awdbg refused: line 1: macro m-self.awdbg calls itself (through m-self.awdbg)"));
+    write_text(DIR "awdbg/t13.awdbg","echo never-w\ncall t13\n");
+    type_line("dbgscript loadfile t13");frame(FRAME);
+    assert(contains(console,"dbgscript t13.awdbg refused: line 2: macro t13.awdbg is the script itself"));
+    write_text(DIR "awdbg/m-open.awdbg","if loaded\necho x\n");
+    write_text(DIR "awdbg/t11.awdbg","call m-open\n");
+    type_line("dbgscript loadfile t11");frame(FRAME);
+    assert(contains(console,"dbgscript t11.awdbg refused: line 1: macro m-open.awdbg leaves a block open (or closes its "
+                            "caller's)"));
+    write_text(DIR "awdbg/m-end.awdbg","echo x\nend\n");
+    write_text(DIR "awdbg/t15.awdbg","if loaded\ncall m-end\nend\n");
+    type_line("dbgscript loadfile t15");frame(FRAME);
+    assert(contains(console,"dbgscript t15.awdbg refused: line 2: macro m-end.awdbg line 2: end outside the macro's own "
+                            "blocks"));
+    write_text(DIR "awdbg/t12.awdbg","call m-none\n");
+    type_line("dbgscript loadfile t12");frame(FRAME);
+    assert(contains(console,"dbgscript t12.awdbg refused: line 1: no macro m-none.awdbg"));
+    {aw_exec_batch_t c;char why[200];
+     AW_ExecBatchInit(&c,"c6","script");
+     assert(!AW_ExecAddStep(&c,"call m-greet x",why,sizeof why) && contains(why,"call puts a macro"));
+     assert(!AW_ExecAddStep(&c,"on death call m-greet",why,sizeof why) && contains(why,"is a script file's line"));}
+
+    /* events (aw_exec.h EVENTS; the coordinator 2026-12-11): "on EVENT call NAME WORDS" in a script file. A message box
+     * while a waitfor runs suspends it: the handler runs as its own batch, the waitfor's clock stands still, then it
+     * resumes and is judged by its own condition (here it times out after 2 s of its own time, the 3 s handler not
+     * counted); a level-up while the handler runs is written and ignored, never queued */
+    assert(AW_ExecEventFind("arrest")==AW_EXEC_EV_ARREST && AW_ExecEventFind("teleport")<0 &&
+           !strcmp(AW_ExecEventName(AW_EXEC_EV_LEVELUP),"levelup"));
+    write_text(DIR "awdbg/m-box.awdbg","echo box-seen $1\nsleep 3\ncloseboxes\n");
+    write_text(DIR "awdbg/m-fail.awdbg","echo dying\nnosuchcmd74\necho never-y\n");
+    write_text(DIR "awdbg/t16.awdbg","on messagebox call m-box hello\non death call m-fail\n"
+                                     "waitfor health >= 99 timeout 2\necho after-wait\n");
+    test_ev=0;
+    type_line("dbgscript run t16 --continue");
+    for(i=0;i<5;i++)frame(FRAME);
+    assert(contains(console,"dbgscript t16.awdbg started: 2 steps from "));   /* the on lines are not steps */
+    test_ev=1u<<AW_EXEC_EV_MESSAGEBOX;
+    frame(FRAME);
+    assert(contains(console," event messagebox: handler m-box.awdbg\n"));
+    frame(FRAME);frame(FRAME);
+    test_ev|=1u<<AW_EXEC_EV_LEVELUP;
+    run_until_text("dbgscript t16.awdbg done: ",30);
+    assert(contains(console,"\nbox-seen hello\n") && contains(console,"\nafter-wait\n"));
+    r=read_file(DIR "exec-trace.txt");
+    assert(contains(r,"| event levelup ignored: handler m-box.awdbg running | - | -\n"));
+    assert(contains(r,"| event messagebox: handler m-box.awdbg | - | -\n"));
+    assert(contains(console," resume step 1/2: waitfor health >= 99 timeout 2 (handler m-box.awdbg completed in 3."));
+    assert(contains(console," step 1/2 timed-out in 2.000 s: waitfor health >= 99 timeout 2 (not true after 2.000 s "
+                            "(timeout 2.000 s): health 60 of 100) at t16.awdbg:3\n"));
+    assert(contains(console,"dbgscript t16.awdbg done: timed-out (2 of 2 steps ended, 1 not completed)"));
+    /* a handler step that does not complete fails the waiting step, naming the handler and its step, and stops the
+     * batch and the script, --continue or not */
+    write_text(DIR "awdbg/t17.awdbg","on death call m-fail\nwaitfor health >= 99 timeout 5\necho never-x\n");
+    test_ev=0;
+    type_line("dbgscript run t17 --continue");
+    for(i=0;i<3;i++)frame(FRAME);
+    test_ev=1u<<AW_EXEC_EV_DEATH;
+    run_until_text("dbgscript t17.awdbg done: ",30);
+    test_ev=0;
+    assert(contains(console," event death: handler m-fail.awdbg\n") && contains(console,"\ndying\n"));
+    assert(contains(console," step 2/3 failed in 0.000 s: nosuchcmd74 (unknown command \"nosuchcmd74\") at t17.awdbg:1\n"));
+    assert(contains(console," step 3/3 not-run: echo never-y\n") && !contains(console,"\nnever-y\n"));
+    assert(contains(console,": waitfor health >= 99 timeout 5 (handler m-fail.awdbg step 2/3 failed: nosuchcmd74) at "
+                            "t17.awdbg:2\n"));
+    assert(contains(console," step 2/2 not-run: echo never-x\n") && !contains(console,"\nnever-x\n"));
+    assert(contains(console,"dbgscript t17.awdbg done: failed (2 of 2 steps ended, 2 not completed)"));
+    /* an event with no handler: its line in the trace, and the step goes on as before (an arrest with no handler of
+     * its own leaves the dialogue it opened its own event) */
+    write_text(DIR "awdbg/t18.awdbg","on death call m-fail\nsleep 1\necho after-sleep\n");
+    type_line("dbgscript run t18");
+    for(i=0;i<3;i++)frame(FRAME);
+    test_ev=(1u<<AW_EXEC_EV_MESSAGEBOX)|(1u<<AW_EXEC_EV_ARREST)|(1u<<AW_EXEC_EV_DIALOGUE);
+    run_until_text("dbgscript t18.awdbg done: ",30);
+    test_ev=0;
+    r=read_file(DIR "exec-trace.txt");
+    assert(contains(r,"| event messagebox: no handler | - | -\n") && contains(r,"| event arrest: no handler | - | -\n") &&
+           contains(r,"| event dialogue: no handler | - | -\n"));
+    assert(contains(console," step 1/2 completed in 1.000 s: sleep 1 at t18.awdbg:2\n") && contains(console,"\nafter-sleep\n"));
+    assert(contains(console,"dbgscript t18.awdbg done: completed (2 of 2 steps ended, 0 not completed)"));
+    /* refused before anything runs: not an event, no call, a second handler for an event, a handler not there */
+    write_text(DIR "awdbg/t19.awdbg","on teleport call m-box\necho never-z\n");
+    type_line("dbgscript loadfile t19");frame(FRAME);
+    assert(contains(console,"dbgscript t19.awdbg refused: line 1: on: not an event: teleport (messagebox, levelup, "
+                            "dialogue, death, arrest)") && !contains(console,"\nnever-z\n"));
+    write_text(DIR "awdbg/t20.awdbg","on levelup echo x\necho never-z\n");
+    type_line("dbgscript loadfile t20");frame(FRAME);
+    assert(contains(console,"dbgscript t20.awdbg refused: line 1: on levelup takes call NAME [WORD ...]"));
+    /* (each handler a call the check accepts on its own: m-box needs its word, so the second line is the only fault) */
+    write_text(DIR "awdbg/t21.awdbg","on death call m-fail\necho never-z\non death call m-box x\n");
+    type_line("dbgscript loadfile t21");frame(FRAME);
+    assert(contains(console,"dbgscript t21.awdbg refused: line 3: a second handler for death (line 1 has one)"));
+    write_text(DIR "awdbg/t22.awdbg","on levelup call m-none\necho never-z\n");
+    type_line("dbgscript loadfile t22");frame(FRAME);
+    assert(contains(console,"dbgscript t22.awdbg refused: line 1: no macro m-none.awdbg") && !contains(console,"\nnever-z\n"));
+
+    /* a bad line refuses the whole file before anything runs; a file not there; a name outside the folders */
+    write_text(DIR "awdbg/t3.awdbg","echo never-b\necho x|y\n");
+    type_line("dbgscript loadfile t3");frame(FRAME);
+    assert(contains(console,"dbgscript t3.awdbg refused: line 2: '|' in a step") && !contains(console,"\nnever-b\n"));
+    type_line("dbgscript loadfile nothere");frame(FRAME);
+    assert(contains(console,"dbgscript: not found: nothere.awdbg"));
+    type_line("dbgscript loadfile ../x.awdbg");frame(FRAME);
+    assert(contains(console,"dbgscript: not a script name: ../x.awdbg"));
+
+    /* stop: the running step cancelled, the level back */
+    write_text(DIR "awdbg/t4.awdbg","sleep 5\necho never-c\n");
+    type_line("dbgscript loadfile t4 --quiet");
+    frame(FRAME);frame(FRAME);
+    assert(consolestream.value==1);
+    type_line("dbgscript status");frame(FRAME);
+    assert(contains(console,"Script t4.awdbg: running, 0 of 2 steps ended, part 1, at line 2\n"));
+    type_line("dbgscript stop");frame(FRAME);
+    assert(contains(console,"dbgscript t4.awdbg done: cancelled") && consolestream.value==2);
+    for(i=0;i<8;i++)frame(FRAME);
+    assert(!contains(console,"\nnever-c\n"));
+    type_line("dbgscript list");frame(FRAME);
+    assert(contains(console,"remote: t1.awdbg\n") && contains(console,"remote: t4.awdbg\n"));
+
+    /* the script entry: the console's lines become steps; run runs them */
+    AW_ScriptCommand("");
+    assert(contains(console,"the script entry is open"));
+    assert(aw_script_entry("echo e1") && aw_script_entry("echo e2"));
+    assert(contains(console,"  1: echo e1\n") && contains(console,"  2: echo e2\n") && !contains(console,"\ne1\n"));
+    assert(aw_script_entry("run"));
+    run_until_text("\ne2\n",5);
+    assert(!aw_script_entry("echo e3"));   /* closed after run: the line runs as typed */
+    type_line("dbgscript run");frame(FRAME);   /* run with no entry open and no name: how to use it */
+    assert(contains(console,"Usage: dbgscript run NAME, or dbgscript alone, the steps, then run\n"));
+    assert(!con_asked_reply);
+}
+
+int main(void)
+{
+    char big[5000];const char *trace,*l;aw_exec_batch_t *s;char why[200];int i;
+    rules();
+    mkdir("aw-exec",0777);
+    AW_RemoteInit();AW_ExecInit();AW_ScriptInit();Cvar_RegisterVariable(&consolestream);
+    Cvar_Set("aw_remote","1");Cvar_Set("aw_remote_dir",DIR);
+    sv.active=1;strcpy(sv.name,"seyda");cls.signon=SIGNONS;world.numleafs=5;cl.worldmodel=&world;key_dest=key_game;
+    frame(FRAME);
+    assert(!AW_ExecStateLine()[0]);
+
+    /* 1. The acceptance batch through the command file: harmless commands, a place change, an asynchronous wait on the
+     * game's clock, an unknown command (it fails, named, and the batch goes on), sounds, a line awaited */
+    send_file("awbatch begin acc1 steps 12 onerror continue timeout 120 hang 30\n"
+              "// a comment, left out\n"
+              "\n"
+              "echo first\n"
+              "echo \"quoted; kept\"\n"
+              "nosuchcmd now\n"
+              "time 719\n"
+              "waitfor clock 12:00 timeout 10\n"
+              "tp vivec\n"
+              "waitfor map vivec timeout 10\n"
+              "sleep 0.5\n"
+              "echo marker-77\n"
+              "waitfor line marker-77\n"
+              "waitfor line never-printed timeout 0.3\n"
+              "sounds\n"
+              "awbatch end acc1\n");
+    run_until("acc1",60);
+    assert(contains(console,"batch acc1 accepted: 12 steps, on error continue, timeout 120.000 s, hang 30.000 s\n"));
+    assert(contains(console,"\nfirst\n") && contains(console,"\nquoted; kept\n"));
+    assert(contains(console,"batch acc1 step 1/12 completed in 0.000 s: echo first\n"));
+    assert(contains(console,"batch acc1 step 3/12 failed in 0.000 s: nosuchcmd now (unknown command \"nosuchcmd\")\n"));
+    assert(contains(console,"batch acc1 step 5/12 completed in ") && contains(console,": waitfor clock 12:00 timeout 10 (the game's clock 12:00)\n"));
+    assert(contains(console,": waitfor map vivec timeout 10 (map vivec, scene vivec, screen game, in play)\n"));
+    assert(contains(console,"batch acc1 step 8/12 completed in 0.500 s: sleep 0.5\n"));
+    assert(contains(console,"batch acc1 step 10/12 completed in 0.000 s: waitfor line marker-77"));
+    assert(contains(console,"batch acc1 step 11/12 timed-out in ") && contains(console,"(not true after "));
+    assert(contains(console,"batch acc1 done: timed-out (10 completed, 1 failed, 1 timed-out, 0 hang, 0 cancelled, 0 not-run) in "));
+    assert(!loud_batch_lines && count(console,"batch acc1 step ")==12);
+    assert(!unasked_batch_lines && !con_asked_reply);   /* every executor line asked for, the counter back to 0 */
+    trace=read_file(DIR "exec-trace.txt");
+    assert(!strncmp(trace,"awx1 acc1 0/12 accepted t=",26));
+    assert(contains(trace,"| awbatch begin acc1 steps 12 onerror continue timeout 120.000 hang 30.000 | file | -\n"));
+    assert(count(trace,"awx1 acc1 ")==26 && count(trace," running t=")==12);
+    for(i=1;i<=12;i++){char head[48];snprintf(head,sizeof head,"awx1 acc1 %d/12 running t=",i);assert(count(trace,head)==1);}
+    l=trace_line(trace,"acc1",3,12,"failed");assert(l && contains(l,"| nosuchcmd now | unknown command \"nosuchcmd\" | -"));
+    l=trace_line(trace,"acc1",12,12,"completed");assert(l && contains(l,"| sounds | - | fx/a.wav,fx/b.wav"));
+    l=trace_line(trace,"acc1",1,12,"completed");assert(l && contains(l,"| echo first | - | -"));
+    l=trace_line(trace,"acc1",0,12,"timed-out");
+    assert(l && contains(l,"| awbatch end acc1 | 10 completed, 1 failed, 1 timed-out, 0 hang, 0 cancelled, 0 not-run | -"));
+    /* every running line comes before its end line, and the steps in order */
+    {const char *a=trace;for(i=1;i<=12;i++){char head[48];const char *r;
+        snprintf(head,sizeof head,"awx1 acc1 %d/12 running",i);r=strstr(trace,head);assert(r && r>a);a=r;}}
+    /* back-to-back command steps start one frame apart */
+    {const char *r1=strstr(trace,"awx1 acc1 1/12 running t="),*r2=strstr(trace,"awx1 acc1 2/12 running t=");
+     double t1=atof(r1+strlen("awx1 acc1 1/12 running t=")),t2=atof(r2+strlen("awx1 acc1 2/12 running t="));
+     assert(t2-t1==FRAME);}
+    for(i=0;i<5;i++)frame(FRAME);   /* the state file is written at the next poll */
+    assert(contains(read_file(DIR "state.txt"),"\nbatch acc1 timed-out 12 12\nend\n"));
+    assert(!strcmp(AW_ExecStateLine(),"acc1 timed-out 12 12"));
+
+    /* 2. Never run twice: the same name again is refused, nothing of it runs */
+    send_file("awbatch begin acc1 steps 1\necho again\nawbatch end acc1\n");
+    for(i=0;i<8;i++)frame(FRAME);
+    assert(contains(console,"batch acc1 refused: a batch named acc1 already ran (timed-out); a batch never runs twice\n"));
+    assert(!contains(console,"\nagain\n") && count(console,"batch acc1 step 1/")==1);
+    assert(contains(read_file(DIR "exec-trace.txt"),"awx1 acc1 0/1 refused t="));
+
+    /* 3. On error stop: a Host_Error fails its step, named; the rest is not run */
+    send_file("awbatch begin stop1 steps 4\necho one\nboom\necho never-run\nsleep 1\nawbatch end stop1\n");
+    run_until("stop1",10);
+    assert(contains(console,"batch stop1 step 2/4 failed in 0.000 s: boom (Host_Error: a test error)\n"));
+    assert(contains(console,"batch stop1 step 3/4 not-run: echo never-run\n") && contains(console,"batch stop1 step 4/4 not-run: sleep 1\n"));
+    assert(!contains(console,"\nnever-run\n"));
+    assert(contains(console,"batch stop1 done: failed (1 completed, 1 failed, 0 timed-out, 0 hang, 0 cancelled, 2 not-run) in "));
+    for(i=0;i<3;i++)frame(FRAME);   /* the stale end marker of the failed step runs and changes nothing */
+    assert(count(console,"batch stop1 step 2/4 ")==1 && !cmd_text.cursize);
+
+    /* 4. HANG: no frame for the hang limit (emulated time) */
+    send_file("awbatch begin hang1 steps 2 hang 2\nsleep 5\necho after\nawbatch end hang1\n");
+    for(i=0;i<8 && !contains(console,"batch hang1 accepted");i++)frame(FRAME);
+    frame(FRAME);frame(3.0);
+    assert(contains(console,"batch hang1 step 1/2 hang in ") && contains(console,": sleep 5 (no frame for 3.000 s of emulated time)\n"));
+    assert(contains(console,"batch hang1 done: hang (0 completed, 0 failed, 0 timed-out, 1 hang, 0 cancelled, 1 not-run)"));
+    /* HANG: a command whose end never comes while frames go on */
+    send_file("awbatch begin hang2 steps 1 hang 1\nspin\nawbatch end hang2\n");
+    run_until("hang2",10);
+    assert(contains(console,"batch hang2 step 1/1 hang in ") && contains(console,": spin (its command did not end within 1.000 s while frames went on)\n"));
+    cmd_text.cursize=0;cbuf[0]=0;   /* the endless command out of the buffer */
+
+    /* 5. The batch's own timeout: the running step timed-out, named, the rest not run */
+    send_file("awbatch begin late1 steps 2 timeout 1\nsleep 3\necho after\nawbatch end late1\n");
+    run_until("late1",10);
+    assert(contains(console,"batch late1 step 1/2 timed-out in ") && contains(console,": sleep 3 (the batch's timeout of 1.000 s)\n"));
+    assert(contains(console,"batch late1 done: timed-out (0 completed, 0 failed, 1 timed-out, 0 hang, 0 cancelled, 1 not-run)"));
+
+    /* 6. One batch at a time; cancel */
+    send_file("awbatch begin can1 steps 2\nsleep 30\necho after\nawbatch end can1\n");
+    for(i=0;i<8 && !contains(console,"batch can1 accepted");i++)frame(FRAME);
+    send_file("awbatch begin can2 steps 1\necho no\nawbatch end can2\n");
+    for(i=0;i<8 && !contains(console,"batch can2 refused");i++)frame(FRAME);
+    assert(contains(console,"batch can2 refused: batch can1 is still running (one batch at a time)\n"));
+    assert(contains(read_file(DIR "state.txt"),"\nbatch can1 running 0 2\n"));
+    Cbuf_AddText("aw_batch cancel\n");frame(FRAME);
+    assert(contains(console,"batch can1 step 1/2 cancelled in ") && contains(console,": sleep 30 (aw_batch cancel)\n"));
+    assert(contains(console,"batch can1 done: cancelled (0 completed, 0 failed, 0 timed-out, 0 hang, 1 cancelled, 1 not-run)"));
+    Cbuf_AddText("aw_batch cancel\n");frame(FRAME);assert(contains(console,"No batch is running.\n"));
+
+    /* 7. Refused whole: larger than the command file, an incomplete file; a plain command file runs as before */
+    memset(big,'x',sizeof big);memcpy(big,"awbatch begin big1 steps 1\necho ",32);big[sizeof big-1]=0;
+    send_file(big);
+    for(i=0;i<8 && !ended("big1");i++)frame(FRAME);
+    assert(contains(console,"batch big1 refused: the command file is larger than 4096 bytes (nothing of it runs)\n"));
+    send_file("awbatch begin inc1 steps 1\necho half\n");
+    for(i=0;i<8 && !ended("inc1");i++)frame(FRAME);
+    assert(contains(console,"batch inc1 refused: no end line 'awbatch end inc1' (an incomplete file)\n") && !contains(console,"\nhalf\n"));
+    send_file("echo plain-file");
+    for(i=0;i<8 && !contains(console,"\nplain-file\n");i++)frame(FRAME);
+    assert(contains(console,"\nplain-file\n"));
+
+    /* 8. The seam for the one-line form to come: the same steps, states and lines from AW_ExecStage/AddStep/Submit */
+    s=AW_ExecStage("scr1","script");
+    assert(AW_ExecAddStep(s,"echo via-seam",why,sizeof why) && AW_ExecAddStep(s,"waitfor line via-seam timeout 2",why,sizeof why));
+    assert(!AW_ExecAddStep(s,"echo a|b",why,sizeof why));
+    assert(AW_ExecSubmit(s));
+    run_until("scr1",10);
+    assert(contains(console,"batch scr1 done: completed (2 completed, 0 failed, 0 timed-out, 0 hang, 0 cancelled, 0 not-run)"));
+    trace=read_file(DIR "exec-trace.txt");
+    assert(contains(trace,"| awbatch begin scr1 steps 2 onerror stop timeout 600.000 hang 120.000 | script | -\n"));
+    assert(!AW_ExecSubmit(AW_ExecStage("","script")) && !AW_ExecSubmit(AW_ExecStage("empty1","script")));
+    assert(contains(console,"batch empty1 refused: a batch without steps\n"));
+    /* the trace follows the batch: accepted with the channel on, every line of it is written although a step switched
+     * the channel off (the channel benchmark's off window); the poll stops meanwhile (a file sent then is not taken) */
+    s=AW_ExecStage("tog1","script");
+    assert(AW_ExecAddStep(s,"aw_remote 0",why,sizeof why) && AW_ExecAddStep(s,"sleep 0.5",why,sizeof why) &&
+           AW_ExecAddStep(s,"aw_remote 1",why,sizeof why));
+    assert(AW_ExecSubmit(s));
+    for(i=0;i<8 && !contains(read_file(DIR "exec-trace.txt"),"awx1 tog1 2/3 running ");i++)frame(FRAME);
+    send_file("echo while-off");
+    frame(FRAME);frame(FRAME);   /* the sleep (four frames) goes on, the channel off */
+    {struct stat st;assert(stat(DIR "cmd.txt",&st)==0);}   /* not taken while off */
+    assert(!contains(console,"\nwhile-off\n"));
+    run_until("tog1",10);
+    trace=read_file(DIR "exec-trace.txt");
+    assert(contains(trace,"awx1 tog1 1/3 completed ") && contains(trace,"awx1 tog1 2/3 completed ") &&
+           contains(trace,"awx1 tog1 3/3 completed ") && contains(trace,"awx1 tog1 0/3 completed "));
+    for(i=0;i<8 && !contains(console,"\nwhile-off\n");i++)frame(FRAME);
+    assert(contains(console,"\nwhile-off\n"));   /* taken at the first poll after the channel came back */
+    /* aw_remote 0: the batch still runs, its trace is not written (no file call on the remote folder) */
+    i=(int)strlen(read_file(DIR "exec-trace.txt"));
+    Cvar_Set("aw_remote","0");
+    s=AW_ExecStage("off1","script");assert(AW_ExecAddStep(s,"echo off",why,sizeof why) && AW_ExecSubmit(s));
+    run_until("off1",5);
+    assert((int)strlen(read_file(DIR "exec-trace.txt"))==i);
+    assert(!S_StartedHook);   /* the sound tap is off between batches */
+    assert(!unasked_batch_lines && !con_asked_reply);
+    /* the debug text switch's question (console.c's hook): a step runs, or none */
+    assert(aw_exec_step_running==AW_ExecStepRunning && !aw_exec_step_running());
+    s=AW_ExecStage("run1","script");assert(AW_ExecAddStep(s,"sleep 0.5",why,sizeof why) && AW_ExecSubmit(s));
+    frame(FRAME);assert(aw_exec_step_running());
+    run_until("run1",5);assert(!aw_exec_step_running());
+
+    /* screen records (screen73's report hook, the coordinator 2026-12-11): pointed here while a batch runs, NULL after;
+     * a message box that opens mid-step is a record of that step, one between steps a record of the batch (0/N) */
+    {static void (*screen_logged)(const char *summary);
+     Cvar_Set("aw_remote","1");   /* the trace is written for a batch taken with the channel on */
+     AW_ExecScreenLine("screen seq=0 why=push top=game");   /* no batch: nothing */
+     aw_exec_screen_hook=&screen_logged;
+     /* its own name: scr1 ran above, and a batch never runs twice (the refusal, and the trace's scr1 lines) */
+     s=AW_ExecStage("scn1","script");
+     assert(AW_ExecAddStep(s,"echo scr-a",why,sizeof why) && AW_ExecAddStep(s,"sleep 0.25",why,sizeof why));
+     assert(AW_ExecSubmit(s) && screen_logged==AW_ExecScreenLine);
+     frame(FRAME);   /* step 1 runs and ends in this frame's command pass: between the steps now */
+     screen_logged("screen seq=1 why=push gen=4 f=1 top=game input=game stack=game:4 title=\"\" texts=\"\" targets=-");
+     frame(FRAME);   /* the sleep runs */
+     assert(aw_exec_step_running());
+     screen_logged("screen seq=2 why=push gen=5 f=2 top=messagebox input=messagebox stack=game:4,messagebox:5 "
+                   "title=\"\" texts=\"You have been detected | x\" targets=-");
+     run_until("scn1",5);
+     assert(screen_logged==NULL);
+     aw_exec_screen_hook=NULL;
+     trace=read_file(DIR "exec-trace.txt");
+     assert(contains(trace,"awx1 scn1 0/2 screen t=") && contains(trace," took=0.000 | screen seq=1 why=push gen=4 "));
+     assert(contains(trace,"awx1 scn1 2/2 screen t=") &&
+            contains(trace,"top=messagebox input=messagebox stack=game:4,messagebox:5 title=\"\" texts=\"You have been "
+                           "detected   x\" targets=- | - | -\n"));
+     assert(!contains(trace,"seq=0"));
+     assert(contains(trace,"awx1 scn1 2/2 completed ") && contains(trace,"awx1 scn1 0/2 completed "));
+     /* a record never ends a step: the step's own end line comes after it */
+     assert(strstr(trace,"awx1 scn1 2/2 screen ")<strstr(trace,"awx1 scn1 2/2 completed "));}
+
+    /* conditions: the branch taken and what was seen in the if's line; the other branch skipped, each step its line */
+    console[0]=0;   /* a fresh console text for the conditions and repeats (the stand-in keeps 256 KiB) */
+    strcpy(sv.name,"seyda");
+    s=AW_ExecStage("cnd1","script");
+    {static const char *const st[]={"if map seyda","echo then-a","else","echo else-a","end","if map nowhere",
+                                    "echo then-b","endif","echo after-c"};
+     for(i=0;i<9;i++)assert(AW_ExecAddStep(s,st[i],why,sizeof why));}
+    assert(AW_ExecSubmit(s));
+    run_until("cnd1",5);
+    assert(contains(console,"batch cnd1 step 1/9 completed in 0.000 s: if map seyda (true, then: map seyda, scene "));
+    assert(contains(console,"\nthen-a\n") && !contains(console,"\nelse-a\n") && !contains(console,"\nthen-b\n"));
+    assert(contains(console,"batch cnd1 step 3/9 completed in 0.000 s: else (the then part ran: to its end)\n"));
+    assert(contains(console,"batch cnd1 step 4/9 skipped: echo else-a\n"));
+    assert(contains(console,"batch cnd1 step 6/9 completed in 0.000 s: if map nowhere (false, to its end: map seyda, "));
+    assert(contains(console,"batch cnd1 step 7/9 skipped: echo then-b\n") && contains(console,"\nafter-c\n"));
+    assert(contains(console,"batch cnd1 done: completed (7 completed, 0 failed, 0 timed-out, 0 hang, 0 cancelled, "
+                            "0 not-run, 2 skipped) in "));
+    trace=read_file(DIR "exec-trace.txt");
+    assert(contains(trace,"awx1 cnd1 4/9 skipped t=") && contains(trace,"awx1 cnd1 7/9 skipped t=") &&
+           !contains(trace,"awx1 cnd1 4/9 running "));
+    /* a false if with an else: the else part runs */
+    s=AW_ExecStage("cnd2","script");
+    assert(AW_ExecAddStep(s,"if screen inventory",why,sizeof why) && AW_ExecAddStep(s,"echo then-d",why,sizeof why) &&
+           AW_ExecAddStep(s,"else",why,sizeof why) && AW_ExecAddStep(s,"echo else-d",why,sizeof why) &&
+           AW_ExecAddStep(s,"end",why,sizeof why) && AW_ExecSubmit(s));
+    run_until("cnd2",5);
+    assert(contains(console,"step 1/5 completed in 0.000 s: if screen inventory (false, else: ") &&
+           contains(console,"batch cnd2 step 3/5 skipped: else\n") && contains(console,"\nelse-d\n") &&
+           !contains(console,"\nthen-d\n"));
+    /* an open block is refused whole */
+    s=AW_ExecStage("cnd3","script");
+    assert(AW_ExecAddStep(s,"if loaded",why,sizeof why) && !AW_ExecSubmit(s));
+    assert(contains(console,"batch cnd3 refused: step 1 opens a block (if) that has no end\n"));
+
+    /* retry: a try that fails writes its own end line ("again"); the step starts again in the next frame, its lines
+     * "try 2/3: ..."; the last end line is its result */
+    strcpy(sv.name,"balmora");strcpy(scene,"balmora");
+    s=AW_ExecStage("rty1","script");
+    assert(AW_ExecAddStep(s,"retry 3 assert map seyda",why,sizeof why) && AW_ExecSubmit(s));
+    run_until_text("batch rty1 step 1/1 failed in 0.000 s: assert map seyda (assert failed: map balmora, ",5);
+    assert(contains(console,"in play), again\n") && !contains(console,"batch rty1 done"));
+    strcpy(sv.name,"seyda");strcpy(scene,"seyda");
+    run_until("rty1",5);
+    assert(contains(console,"batch rty1 step 1/1 completed in 0.000 s: try 2/3: assert map seyda (map seyda, "));
+    assert(contains(console,"batch rty1 done: completed (1 completed, 0 failed, 0 timed-out, 0 hang, 0 cancelled, 0 not-run)"));
+    trace=read_file(DIR "exec-trace.txt");
+    assert(contains(trace,"awx1 rty1 1/1 running t=") && contains(trace,"awx1 rty1 1/1 failed t=") &&
+           contains(trace,"| try 2/3: assert map seyda | - | -\n") && contains(trace,"awx1 rty1 1/1 completed t="));
+    /* every try fails: the last one is the result, without "again" */
+    s=AW_ExecStage("rty2","script");
+    assert(AW_ExecAddStep(s,"retry 2 assert map nowhere",why,sizeof why) && AW_ExecSubmit(s));
+    run_until("rty2",5);
+    assert(contains(console,"batch rty2 step 1/1 failed in 0.000 s: try 2/2: assert map nowhere (assert failed: map seyda, "));
+    assert(contains(console,"batch rty2 done: failed (0 completed, 1 failed,"));
+    /* until: its steps, then the condition at its end; false runs them again, true ends the block */
+    strcpy(sv.name,"balmora");strcpy(scene,"balmora");
+    s=AW_ExecStage("unt1","script");
+    assert(AW_ExecAddStep(s,"until map seyda tries 3",why,sizeof why) && AW_ExecAddStep(s,"echo u-body",why,sizeof why) &&
+           AW_ExecAddStep(s,"end",why,sizeof why) && AW_ExecAddStep(s,"echo u-after",why,sizeof why) && AW_ExecSubmit(s));
+    run_until_text("batch unt1 step 3/4 completed in 0.000 s: end (false after try 1 of 3, again: map balmora, ",5);
+    assert(contains(console,"batch unt1 step 1/4 completed in 0.000 s: until map seyda tries 3 (up to 3 tries)\n"));
+    strcpy(sv.name,"seyda");strcpy(scene,"seyda");
+    run_until("unt1",5);
+    assert(contains(console,"batch unt1 step 2/4 completed in 0.000 s: try 2/3: echo u-body\n"));
+    assert(contains(console,"batch unt1 step 3/4 completed in 0.000 s: try 2/3: end (true after 2 of 3 tries: map seyda, "));
+    assert(count(console,"\nu-body\n")==2 && count(console,"\nu-after\n")==1);
+    assert(contains(console,"batch unt1 done: completed (4 completed, 0 failed, 0 timed-out, 0 hang, 0 cancelled, 0 not-run)"));
+    /* until that never comes true: its end fails after the last try, naming the condition and what it saw */
+    s=AW_ExecStage("unt2","script");
+    assert(AW_ExecAddStep(s,"until map nowhere tries 2",why,sizeof why) && AW_ExecAddStep(s,"echo w-body",why,sizeof why) &&
+           AW_ExecAddStep(s,"end",why,sizeof why) && AW_ExecAddStep(s,"echo never-w",why,sizeof why) && AW_ExecSubmit(s));
+    run_until("unt2",5);
+    assert(contains(console,"batch unt2 step 3/4 failed in 0.000 s: try 2/2: end (until map nowhere tries 2: not true after "
+                            "2 tries: map seyda, "));
+    assert(contains(console,"batch unt2 step 4/4 not-run: echo never-w\n") && count(console,"\nw-body\n")==2);
+
+    /* the game's state (the fixture's reader): the value seen in the step's line; one the build cannot read fails the
+     * step, naming it, and is never taken as false */
+    s=AW_ExecStage("val1","script");
+    {static const char *const st[]={"assert health < 50","if item gold_001 >= 30","echo rich","else","echo poor","end",
+                                    "assert journal a1_1 = 10","assert alive fargoth","if hostile","echo fight","end"};
+     for(i=0;i<11;i++)assert(AW_ExecAddStep(s,st[i],why,sizeof why));}
+    assert(AW_ExecSubmit(s));
+    run_until("val1",5);
+    assert(contains(console,"batch val1 step 1/11 completed in 0.000 s: assert health < 50 (health 40 of 100)\n"));
+    assert(contains(console,"batch val1 step 2/11 completed in 0.000 s: if item gold_001 >= 30 (false, else: item gold_001: "
+                            "25 carried)\n"));
+    assert(contains(console,"\npoor\n") && !contains(console,"\nrich\n"));
+    assert(contains(console,"batch val1 step 7/11 completed in 0.000 s: assert journal a1_1 = 10 (journal a1_1: stage 10)\n"));
+    assert(contains(console,"batch val1 step 8/11 completed in 0.000 s: assert alive fargoth (fargoth: alive)\n"));
+    assert(contains(console,"batch val1 step 9/11 completed in 0.000 s: if hostile (false, to its end: 0 fighting the player)\n"));
+    assert(contains(console,"batch val1 done: completed (8 completed, 0 failed, 0 timed-out, 0 hang, 0 cancelled, 0 not-run, "
+                            "3 skipped)"));
+    s=AW_ExecStage("val2","script");
+    assert(AW_ExecAddStep(s,"assert health >= 50",why,sizeof why) && AW_ExecSubmit(s));
+    run_until("val2",5);
+    assert(contains(console,"batch val2 step 1/1 failed in 0.000 s: assert health >= 50 (assert failed: health 40 of 100)\n"));
+    s=AW_ExecStage("val3","script");
+    assert(AW_ExecAddStep(s,"if magicka > 0",why,sizeof why) && AW_ExecAddStep(s,"echo m",why,sizeof why) &&
+           AW_ExecAddStep(s,"end",why,sizeof why) && AW_ExecSubmit(s));
+    run_until("val3",5);
+    assert(contains(console,"batch val3 step 1/3 failed in 0.000 s: if magicka > 0 (magicka: not readable now)\n"));
+    assert(contains(console,"batch val3 step 2/3 not-run: echo m\n"));
+    s=AW_ExecStage("val4","script");
+    assert(AW_ExecAddStep(s,"assert dead vivec",why,sizeof why) && AW_ExecSubmit(s));
+    run_until("val4",5);
+    assert(contains(console,"batch val4 step 1/1 failed in 0.000 s: assert dead vivec (assert failed: dead vivec: not "
+                            "readable now (no actor vivec in the game))\n"));
+    /* a waitfor on a state: true when the state changes */
+    s=AW_ExecStage("val5","script");
+    assert(AW_ExecAddStep(s,"waitfor health >= 60 timeout 2",why,sizeof why) && AW_ExecSubmit(s));
+    frame(FRAME);frame(FRAME);
+    assert(aw_exec_step_running());
+    test_health=60;
+    run_until("val5",5);
+    assert(contains(console,": waitfor health >= 60 timeout 2 (health 60 of 100)\n") &&
+           contains(console,"batch val5 done: completed (1 completed,"));
+
+    /* 8b. SEVERAL COMMAND STEPS A FRAME (aw_exec.c; the batch's "frame N"): command steps chain in one command pass, at
+     * most N; a sleep starts in the next frame; a place change, or text a command added, ends the frame's run; a failed
+     * step that stops the batch chains nothing; without "frame", one step a frame as before; "frame 9" is refused */
+    {int f1;
+     send_file("awbatch begin fr1 steps 5 frame 3\necho fr-a\necho fr-b\necho fr-c\necho fr-d\nsleep 0.25\nawbatch end fr1\n");
+     run_until("fr1",5);
+     trace=read_file(DIR "exec-trace.txt");
+     assert(contains(trace,"| awbatch begin fr1 steps 5 onerror stop timeout 600.000 hang 120.000 frame 3 | file |"));
+     f1=step_frame(trace,"fr1",1,5);
+     assert(step_frame(trace,"fr1",2,5)==f1 && step_frame(trace,"fr1",3,5)==f1);   /* three in one frame */
+     assert(step_frame(trace,"fr1",4,5)==f1+1);                                    /* the fourth: the next frame */
+     assert(step_frame(trace,"fr1",5,5)==f1+2);                                    /* a sleep is never chained */
+     assert(contains(console,"batch fr1 done: completed (5 completed,"));
+     {char fr2[200];   /* a load of the map the game is on, so the sections after this one find it as it was */
+      snprintf(fr2,sizeof fr2,"awbatch begin fr2 steps 3 frame 8\necho fr-e\ntp %s\necho fr-f\nawbatch end fr2\n",sv.name);
+      send_file(fr2);}
+     run_until("fr2",5);
+     trace=read_file(DIR "exec-trace.txt");
+     f1=step_frame(trace,"fr2",1,3);
+     assert(step_frame(trace,"fr2",2,3)==f1 && step_frame(trace,"fr2",3,3)==f1+1);   /* after the place change */
+     for(i=0;i<8 && !sv.active;i++)frame(FRAME);   /* the load ends */
+     send_file("awbatch begin fr3 steps 2 frame 8\nlater\necho fr-g\nawbatch end fr3\n");
+     run_until("fr3",5);
+     trace=read_file(DIR "exec-trace.txt");
+     assert(step_frame(trace,"fr3",2,2)==step_frame(trace,"fr3",1,2)+1);   /* the added text ran first, in its frame */
+     {const char *a=strstr(console,"\nfr-added\n"),*g=strstr(console,"\nfr-g\n");assert(a && g && a<g);}
+     send_file("awbatch begin fr6 steps 3 frame 8\necho fr-k\nnosuchfr\necho fr-l\nawbatch end fr6\n");
+     run_until("fr6",5);
+     assert(contains(console,"batch fr6 step 3/3 not-run: echo fr-l\n") && !contains(console,"\nfr-l\n"));
+     send_file("awbatch begin fr4 steps 2\necho fr-h\necho fr-i\nawbatch end fr4\n");
+     run_until("fr4",5);
+     trace=read_file(DIR "exec-trace.txt");
+     assert(contains(trace,"| awbatch begin fr4 steps 2 onerror stop timeout 600.000 hang 120.000 | file |"));
+     assert(step_frame(trace,"fr4",2,2)==step_frame(trace,"fr4",1,2)+1);   /* the default: one step a frame */
+     send_file("awbatch begin fr5 steps 1 frame 9\necho fr-j\nawbatch end fr5\n");
+     run_until("fr5",5);
+     assert(contains(console,"batch fr5 refused: ") && contains(console,"frame is a whole number from 1 to 8"));
+    }
+
+    /* 9. dbgscript (DBG-SCRIPT-LOADFILE-73): the same executor, its steps from one line or a file */
+    scripts();
+    puts("executor: batches on frames through the command file, every state, the trace file, the seam");
+    return 0;
+}

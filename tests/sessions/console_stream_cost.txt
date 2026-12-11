@@ -1,0 +1,56 @@
+# The console stream's cost (DEBUG-TEXT-STREAM-SWITCH-73, docs/performance/DEBUG_COST.md): dbg consolestream on, off
+# and silent, each twice in an order that alternates (on off silent silent off on), 45 s windows standing still in
+# Balmora (a full image's start map) with its people about. Each window ends with "chim spikes report" (the window's
+# frames and their time: the mean frame time) and "dbg consolestream status" (the prints since the start: shown, not
+# formatted, to the asker only; the window's prints are the difference). First "dbg consolestream bench 200": one line
+# timed at each level and the notify lines over the view drawn with four shown and with none, in the game. Last, the
+# lines a minute of play with loads: two hops (Seyda Neen and back) with the stream on. The same settings in every
+# window: crosshair, overlays and headlamp off. 32 MB Fast, warp off, --cpus 4. The commands come from the remote
+# console, so their replies are asked for and print at every level (aw_remote.c's marks); the frames between them are
+# the level's.
+emu deterministic=1
+wait 8
+cmd aw_crosshair off
+cmd dbg overlay off
+cmd dbg headlamp off
+cmd dbg consolestream on
+wait 5
+state map
+shot console-stream-balmora-start
+cmd dbg consolestream bench 200
+wait 10
+cmd chim spikes report
+cmd dbg consolestream status
+wait 45
+cmd chim spikes report
+cmd dbg consolestream status
+cmd dbg consolestream off
+wait 45
+cmd chim spikes report
+cmd dbg consolestream status
+cmd dbg consolestream silent
+wait 45
+cmd chim spikes report
+cmd dbg consolestream status
+wait 45
+cmd chim spikes report
+cmd dbg consolestream status
+cmd dbg consolestream off
+wait 45
+cmd chim spikes report
+cmd dbg consolestream status
+cmd dbg consolestream on
+wait 45
+cmd chim spikes report
+cmd dbg consolestream status
+shot console-stream-balmora-end
+cmd dbg tp seydaneen
+wait 60
+state map
+shot console-stream-seyda-neen
+cmd dbg tp balmora
+wait 60
+state map
+cmd dbg consolestream status
+cmd chim spikes report
+wait 3

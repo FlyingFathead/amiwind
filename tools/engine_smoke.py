@@ -626,11 +626,125 @@ print(("old " if m and tuple(map(int, m.groups())) < (0, 0, 59) else "new ") + v
   log "stance: PASS, third person after a blow, the axe drawn: walk ${skw#OK }; crouched ${sks#OK }"
   SKP=", the third-person stance after a blow walks and crouches"; }
 # STANCE-STEPS-END
+# BATCH-STEPS-BEGIN (CONSOLE-HOST-CHANNEL-FAST-73): "batch ID [onerror stop|continue] [timeout S] [hang S]
+# [expect K=STATE ...]", then the steps one a line, then "end". The steps are console lines as typed, or the game's own
+# "sleep S" (a timed wait) and "waitfor loaded|map NAME|screen NAME|line TEXT|clock HH:MM [timeout S]"; "#" lines are
+# left out. They go to the game ONCE as one command file (awbatch begin ... awbatch end); the game runs them on its own
+# frames and writes one result line a step, the state file's "batch ID STATE K N" line and its trace
+# (awctl/exec-trace.txt, copied to logs/batch-ID.trace). Every step must end completed, except a step named by
+# "expect K=STATE" (an invalid command tried on purpose: expect 7=failed); a refused batch, a step in another state, a
+# step that ran twice, or no end within the batch's timeout plus a minute fails the run. A batch is never sent again.
+# REP: the steps that may run more than once (a "retry N" line, the steps and the end of an "until" block); their
+# last end line is their result. Any other step that ran twice fails the run.
+batch_judge(){ awk -v id="$1" -v n="$2" -v want="$3" -v rep="${4:-}" '
+  BEGIN { m = split(want, w, " "); for (i = 1; i <= m; i++) if (split(w[i], kv, "=") == 2) ex[kv[1] + 0] = kv[2]
+          m = split(rep, r, " "); for (i = 1; i <= m; i++) again[r[i] + 0] = 1 }
+  $1 == "awx1" && $2 == id {
+    split($3, kn, "/"); k = kn[1] + 0
+    if (k == 0 || $4 == "screen" || $4 == "event") next   # a screen record or an event line during step K, not its end
+    if ($4 == "running") { ran[k]++; next }
+    fin[k] = $4; took[k] = substr($7, 6)
+    split($0, part, " \\| "); text[k] = part[2]; detail[k] = part[3]; heard[k] = part[4]
+  }
+  END {
+    bad = ""; c = 0
+    for (k = 1; k <= n; k++) {
+      e = (k in ex) ? ex[k] : "completed"
+      printf "STEP %d/%d %s took=%s: %s (%s) sounds %s\n", k, n, (k in fin) ? fin[k] : "no-result", took[k], text[k], detail[k], heard[k]
+      if (ran[k] > 1 && !(k in again) && bad == "") bad = "step " k " ran " ran[k] " times: " text[k]
+      if (!(k in fin)) { if (bad == "") bad = "step " k " has no result in the trace" }
+      else if (fin[k] != e && bad == "") bad = "step " k " " fin[k] ", expected " e ": " text[k] " (" detail[k] ")"
+      if ((k in fin) && fin[k] == e) c++
+    }
+    if (bad != "") print "BAD " bad; else print "OK " c " of " n " steps as expected"
+  }' $R/logs/batch-$1.trace; }
+batch_run(){ bid=$1; shift; bopt=; bexp=
+  while [ $# -gt 0 ]; do case "$1" in expect) bexp="$bexp ${2:-}"; shift; [ $# -gt 0 ] && shift;; *) bopt="$bopt $1"; shift;; esac; done
+  # the block ends at a bare "end" outside the steps' own if/until blocks (bd: their depth; bu: the until's depth)
+  bf=$R/batch-$bid.txt; : > $bf.steps; bn=0; bd=0; bu=0; brep=
+  while IFS= read -r bl <&3; do bl=$(printf '%s' "$bl" | sed 's/^ *//')
+    [ "$bl" = end ] && [ $bd -eq 0 ] && break
+    case "$bl" in ''|'#'*) continue;; esac
+    printf '%s\n' "$bl" >> $bf.steps; bn=$((bn+1))
+    case "$bl" in
+      'until '*) bd=$((bd+1)); bu=$bd;;
+      'retry '*) brep="$brep $bn";;
+      *) if [ $bu -gt 0 ]; then brep="$brep $bn"; fi
+         case "$bl" in
+           'if '*) bd=$((bd+1));;
+           end|endif) if [ $bd -gt 0 ]; then if [ $bd -eq $bu ]; then bu=0; fi; bd=$((bd-1)); fi;;
+         esac;;
+    esac; done
+  { printf 'awbatch begin %s steps %s%s\n' "$bid" "$bn" "$bopt"; cat $bf.steps; printf 'awbatch end %s\n' "$bid"; } > $bf
+  [ "$(wc -c < $bf)" -le 4096 ] || finish "FAIL batch $bid: its file is $(wc -c < $bf) bytes, over the command file's 4096"
+  i=0; while [ -e $R/awctl/cmd.txt ] && [ $i -lt $((${RC_WAIT:-60}*2*K)) ]; do sleep 0.5; i=$((i+1)); done
+  [ -e $R/awctl/cmd.txt ] && stall "the game stopped taking commands: '$(cat $R/awctl/cmd.txt)' not taken in ${RC_WAIT:-60} s, before batch $bid"
+  cp $bf $R/awctl/cmd.txt.tmp && mv $R/awctl/cmd.txt.tmp $R/awctl/cmd.txt; bt0=$(date +%s); log "batch $bid sent: $bn steps$bopt"
+  bto=$(printf '%s\n' "$bopt" | sed -n 's/.* timeout \([0-9]*\).*/\1/p'); s=0; bst=
+  while [ $s -lt $(( (${bto:-600}+60)*K )) ]; do alive || finish "FAIL emulator exited running batch $bid (its state: ${bst:-none})"
+    grep -q "^batch $bid refused: " $R/awctl/console.log 2>/dev/null && finish "FAIL $(grep -m 1 "^batch $bid refused: " $R/awctl/console.log)"
+    bst=$(st batch); set -- $bst
+    if [ "${1:-}" = "$bid" ]; then case "${2:-}" in accepted|running|submitted|'') ;; *) break;; esac; fi
+    sleep 1; s=$((s+1)); done
+  grep "^awx1 $bid " $R/awctl/exec-trace.txt > $R/logs/batch-$bid.trace 2>/dev/null
+  set -- $bst; [ "${1:-}" = "$bid" ] && case "${2:-}" in accepted|running|submitted|'') false;; *) true;; esac ||
+    { shot "batch-$bid-no-end"; finish "FAIL batch $bid: no end in $(( $(date +%s) - bt0 )) s (state: ${bst:-none}; map $(st map), screen $(st screen))"; }
+  log "batch $bid done: $bst after $(( $(date +%s) - bt0 )) s"
+  batch_judge "$bid" "$bn" "$bexp" "$brep" > $R/logs/batch-$bid.verdict
+  while IFS= read -r bv; do case "$bv" in STEP\ *) log "batch $bid ${bv#STEP }";; esac; done < $R/logs/batch-$bid.verdict
+  bv=$(tail -n 1 $R/logs/batch-$bid.verdict)
+  case "$bv" in OK*) log "batch $bid: PASS, ${bv#OK }";; *) shot "batch-$bid-fail"; finish "FAIL batch $bid: ${bv#BAD }";; esac; }
+# CHANNEL BENCHMARK (CONSOLE-HOST-CHANNEL-FAST-73; every transport is measured the same way): "rtt folder|batch N TAG"
+# sends N harmless commands one at a time, each once the game took the one before, and times each from the moment its
+# file is in place to its acknowledgement, on the host's clock in nanoseconds, looking every 20 ms: folder = today's
+# command file (its acknowledgement is its echo in console.log, which the game appends at its next poll); batch = a
+# one-step batch each (its acknowledgement is the batch's done line in the trace, "0/1 completed": its completion
+# marker, written in the frame after its step's end; the next batch sent before it is refused, one at a time). "bulk
+# folder|batch N TAG": N commands in ONE submission (folder: N lines in one command file, all run in one frame; batch:
+# N steps sent with "frame 8", up to eight command steps a frame), timed to the last acknowledgement. The times go to logs/rtt-TAG.txt ("K MS TAKEN_MS" a
+# command) and logs/bulk-TAG.txt ("N MS TAKEN_MS"), TAKEN_MS being when the game took the file (its poll), read by
+# tools/console_step_gaps.py channel; a summary line goes to steps.log.
+bench_ack(){ if [ "$1" = batch ]; then grep -q "^awx1 $2 $3 completed " $R/awctl/exec-trace.txt 2>/dev/null
+  else grep -q "^$2 *\$" $R/awctl/console.log 2>/dev/null; fi; }   # Quake's echo ends each word with a space
+bench_send(){ i=0; while [ -e $R/awctl/cmd.txt ] && [ $i -lt $((1200*K)) ]; do sleep 0.05; i=$((i+1)); done
+  [ -e $R/awctl/cmd.txt ] && stall "the game stopped taking commands: '$(cat $R/awctl/cmd.txt)' not taken in 60 s, before $1"
+  mv $R/awctl/cmd.txt.tmp $R/awctl/cmd.txt; }
+# waits for the acknowledgement; tk = when the game took the file (it removes it at its poll: the wait for the game's
+# look, apart from the run and the reply)
+bench_wait(){ i=0; tk=; while ! bench_ack "$1" "$2" "$3"; do [ -z "$tk" ] && [ ! -e $R/awctl/cmd.txt ] && tk=$(date +%s%N)
+  [ $i -ge $((1500*K)) ] && return 1
+  i=$((i+1)); [ $((i%50)) = 0 ] && { alive || finish "FAIL emulator exited waiting for the acknowledgement of $2"; }
+  sleep 0.02; done; [ -z "$tk" ] && tk=$(date +%s%N); :; }
+bench_sum(){ sort -n -k${2:-2} "$1" | awk -v c=${2:-2} '{v[NR]=$c; s+=$c} END {if (!NR) {print "no commands"; exit}
+  m = (NR % 2) ? v[(NR+1)/2] : (v[NR/2] + v[NR/2+1]) / 2; p = int(NR*0.9) + 1; if (p > NR) p = NR
+  printf "median %s ms, p90 %d ms, worst %d ms, %d commands in %d ms: %.2f a second\n", m, v[p], v[NR], NR, s, s ? NR*1000/s : 0}'; }
+rtt_run(){ bm=$1; bn=$2; bt=$3; bo=$R/logs/rtt-$bt.txt; : > $bo; k=1
+  while [ $k -le $bn ]; do w=rtt-$bt-$k
+    if [ "$bm" = batch ]; then printf 'awbatch begin %s steps 1\necho %s\nawbatch end %s\n' $w $w $w > $R/awctl/cmd.txt.tmp
+    else printf 'echo %s\n' $w > $R/awctl/cmd.txt.tmp; fi
+    bench_send $w; bs0=$(date +%s%N)
+    bench_wait $bm $w 0/1 || finish "FAIL rtt $bt: no acknowledgement of $w in 30 s"
+    bs1=$(date +%s%N); echo "$k $(( (bs1-bs0)/1000000 )) $(( (tk-bs0)/1000000 ))" >> $bo; k=$((k+1)); done
+  log "rtt $bt ($bm, $bn commands one at a time): $(bench_sum $bo); taken by the game after $(bench_sum $bo 3 | sed 's/, [0-9]* commands in .*//')"; }
+bulk_run(){ bm=$1; bn=$2; bt=$3; w=bulk-$bt; k=1; : > $R/awctl/cmd.txt.tmp
+  if [ "$bm" = batch ]; then printf 'awbatch begin %s steps %s frame 8\n' $w $bn >> $R/awctl/cmd.txt.tmp; fi   # 8 steps a frame
+  while [ $k -le $bn ]; do printf 'echo %s-%s\n' $w $k >> $R/awctl/cmd.txt.tmp; k=$((k+1)); done
+  if [ "$bm" = batch ]; then printf 'awbatch end %s\n' $w >> $R/awctl/cmd.txt.tmp; fi
+  [ "$(wc -c < $R/awctl/cmd.txt.tmp)" -le 4096 ] || finish "FAIL bulk $bt: its file is $(wc -c < $R/awctl/cmd.txt.tmp) bytes, over the command file's 4096"
+  bench_send $w; bs0=$(date +%s%N)
+  if [ "$bm" = batch ]; then bench_wait batch $w 0/$bn; else bench_wait folder $w-$bn; fi ||
+    finish "FAIL bulk $bt: no acknowledgement of its last command in 30 s"
+  bs1=$(date +%s%N); ms=$(( (bs1-bs0)/1000000 )); echo "$bn $ms $(( (tk-bs0)/1000000 ))" > $R/logs/bulk-$bt.txt
+  if [ "$bm" = batch ]; then grep "^awx1 $w " $R/awctl/exec-trace.txt > $R/logs/batch-$w.trace 2>/dev/null; fi
+  log "bulk $bt ($bm, $bn commands in one submission): $ms ms to the last acknowledgement, $(awk -v n=$bn -v ms=$ms 'BEGIN {printf "%.2f", ms ? n*1000/ms : 0}') a second"; }
+# BATCH-STEPS-END
 # SCRIPT: a scripted session instead of the music and second-load steps (evidence shots, replays). One step per line:
 # "cmd TEXT" console command, "key NAME" key press, "xdo ARGS" raw xdotool steps (mouse, held keys), "wait S" S seconds of game time (the game must keep running),
 # "shot NAME" screenshot shots/NAME.png, "rec NAME" starts the clip shots/NAME.mp4, "recstop" ends it,
 # "state KEY" logs that state value, "examine NAME" logs the stall examination of the running game (a baseline),
 # "until map|screen|server NAME SECS", "until loaded SECS", "until journal QUEST N SECS" wait by condition (UNTIL-STEPS);
+# "batch ID ... / steps / end" one batch of steps the game runs on its own frames (BATCH-STEPS above);
+# "rtt folder|batch N TAG" and "bulk folder|batch N TAG" the channel benchmark (BATCH-STEPS above);
 # other lines are comments. Ends PASS
 # when the game survives the whole script.
 if [ -s $R/script.txt ]; then
@@ -657,6 +771,9 @@ if [ -s $R/script.txt ]; then
     aimed\ *) set -- ${line#aimed }; aimed "$1" "$2";;
     lookat\ *) look_at "${line#lookat }";;
     until\ *) set -- ${line#until }; until_step "$@";;
+    batch\ *) set -- ${line#batch }; batch_run "$@";;
+    rtt\ *) set -- ${line#rtt }; rtt_run "$@";;
+    bulk\ *) set -- ${line#bulk }; bulk_run "$@";;
     esac
     alive || finish "FAIL emulator exited after script step: $line"
   done 3< $R/script.txt

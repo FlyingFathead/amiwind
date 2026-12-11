@@ -76,7 +76,7 @@ class Tracker(unittest.TestCase):
     def test_main_script_is_own_code_never_unused(self):
         # the game always starts the global script Main (OpenMW GlobalScripts::addStartup), named by nothing or not:
         # it is never "not used". AmiWind's own code does it; it is an adaptation only with every step carried out
-        # (tests/test_mwscript_counterparts.py), and today its roll of Random100 is open
+        # (tests/test_mwscript_counterparts.py); its roll of Random100, open until v0.0.73, is made by the script host
         r = {'id': 'Main', 'error': False, 'handwritten': False, 'inert': True, 'notyet': [], 'bound': 0,
              'start': False, 'started_by': [], 'refs': {'records': {}, 'placed': {}, 'levelled': 0,
                                                          'dialogue_starts': 0, 'dialogue_speaker': 0}}

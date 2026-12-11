@@ -281,11 +281,14 @@ class CrimeSourceTests(unittest.TestCase):
         self.assertIn("jail.text[o++]='\\n';", serve)
         # the lines are counted and capped in box_frame, the frame the drawing and the pointer's hit test share
         # (MSGBOX-NO-CURSOR-62); the drawing shows as many as box_frame says
-        frame = body('aw_msgbox.c', 'static int box_frame(int frame[4],int *shown) {')
+        # (SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72: the box's plan counts what fits with its button rows, aw_msgbox_rules.c
+        # lines_fit, the same rule as AW_MsgBoxLinesShown)
+        frame = body('aw_msgbox.c', 'static int box_frame(aw_msgbox_plan_t *p,int *shown) {')
         draw = body('aw_msgbox.c', 'void AW_MsgBoxDraw(void) {')
-        self.assertIn('n=AW_MsgBoxLinesShown(n,rows,(int)vid.height,lh);', frame)
+        self.assertIn('AW_MsgBoxPlan(p,box.count,labels,AW_UIWidth,lh,widest,n,vid.width,vid.height);', frame)
+        self.assertIn('if(shown)*shown=p->lines;', frame)
         self.assertIn('AW_UILine(rest,w-12-16,line,sizeof(line))', frame)
-        self.assertIn('lines=box_frame(f,&shown);', draw)
+        self.assertIn('lines=box_frame(&plan,&shown);', draw)
         self.assertIn('AW_UICenteredLinesUpTo(f[0]+6,f[1]+4,f[2]-12,lines+8,box.text,shown);', draw)
         self.assertIn('AW_UICenteredLinesUpTo(x,y,w,h,text,3);', code('aw_ui.c'))
 

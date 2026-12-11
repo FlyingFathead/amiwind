@@ -178,6 +178,10 @@ table.mt small{opacity:.8}
 #viewswitch button{background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:5px 10px;cursor:pointer}
 #viewswitch button[aria-pressed="true"]{border-color:#ffe28a;background:#2c4660}
 #viewswitch small{display:block;opacity:.8}
+#viewswitch small.evnote{opacity:.9;font-style:italic}
+/* the big sections fold to their title with the same side arrow as the control blocks (panel-fold.js), TOOLKIT-COMPLETION-GOTY-73 */
+#completionpanel>h2.foldkeep,#interiorsview>h2.foldkeep{display:inline-block;margin:0 0 6px}
+#viewbar>.foldtitle,#mournholdview>.foldtitle{display:inline-block;margin-bottom:4px}
 #viewcounts{margin-bottom:4px}
 .evrate{display:inline-block;margin-right:16px}
 #mournholdview{margin:8px 0}
@@ -265,8 +269,8 @@ table.mt small{opacity:.8}
   <div id="viewcounts"></div>
   <div id="viewrates" class="muted" aria-label="Completion rate per game"></div>
 </div>
-<section id="completionpanel" hidden aria-label="Completion per game">
-  <h2>Completion per game</h2>
+<section id="completionpanel" hidden aria-label="Completion by part of the game">
+  <h2 id="cptitle" class="foldkeep">Completion by part of the game</h2>
   <div id="cpswitch" role="group" aria-label="Game"></div>
   <div id="cpbody"></div>
 </section>
@@ -302,7 +306,7 @@ table.mt small{opacity:.8}
   <section id="metricspanel" hidden></section>
   <section id="chimpanel" hidden></section>
   <section id="interiorsview" hidden>
-    <h2>Interiors: estimated limits per interior map</h2>
+    <h2 class="foldkeep">Interiors: estimated limits per interior map</h2>
     <div id="interiorsfilters">
       <label>Set <select id="ifset" aria-label="Set"></select></label>
       <label>Show <select id="ifover" aria-label="Over the limit">
@@ -360,7 +364,9 @@ let data = null, maxOriginal = 1;
 const IT = window.AmiWindInteriors || null;
 let itIr = null, itEntr = null, itFold = null;
 // The expansion views (expansion-views.js; wired below at viewsUi): the selected pane, one per map.
-const EV = window.AmiWindViews || null, EV_KEY = 'amiwind-map-view-select-2';
+// -3 since TOOLKIT-COMPLETION-GOTY-73: the whole GOTY edition is the first view and chosen until another one is (a choice
+// stored under -2 predates it)
+const EV = window.AmiWindViews || null, EV_KEY = 'amiwind-map-view-select-3';
 let evView = null, evList = [], evLayout = null, evPicked = null, evFramed = null;
 // Local images by style: {img, bounds}. Each is drawn at its own cell bounds.
 const images = {topo: {}, world: {}};
@@ -2048,9 +2054,12 @@ $('builddir').onchange = async e => {
 // Expansion views (expansion-views.js): the view switch above the map (Vvardenfell + Solstheim; Mournhold, which has no
 // exterior, on a screen of its own), done / partial / missing per view and the completion rate of each game. A view whose
 // content the loaded data does not hold is not offered.
-function evMapPane() { return evView === 'vvardenfell' || evView === 'solstheim'; }
+// The whole GOTY edition (TOOLKIT-COMPLETION-GOTY-73): the whole map, and the expansions' rooms (Mournhold's and Solstheim's)
+// on the screen under it.
+function evMapPane() { return evView === 'vvardenfell' || evView === 'solstheim' || evView === 'goty'; }
 function evShows(c) { return !EV || !evMapPane() || EV.inPane(c, evView); }
-function evRooms() { return !EV || !chim ? [] : evView === EV.MOURNHOLD ? EV.mournholdRooms(chim) : evView === 'solstheim' ? EV.bloodmoonRooms(chim) : []; }
+function evRooms() { return !EV || !chim ? [] : evView === EV.MOURNHOLD ? EV.mournholdRooms(chim) : evView === 'solstheim' ? EV.bloodmoonRooms(chim) :
+  evView === 'goty' ? EV.mournholdRooms(chim).concat(EV.bloodmoonRooms(chim)) : []; }
 function viewsUi() {
   evList = EV && chim ? EV.views(chim) : [];
   const rates = EV && chim ? EV.completion(chim).filter(r => r.present) : [];
@@ -2060,7 +2069,7 @@ function viewsUi() {
   try { want = want || window.localStorage.getItem(EV_KEY); } catch (_) { /* no storage */ }
   evView = EV.pick(evList, want);
   $('viewswitch').innerHTML = evList.length > 0 ? evList.map(v => '<button type="button" data-view="' + escapeHtml(v.id) + '" aria-pressed="' + (v.id === evView) + '">' + escapeHtml(v.label) + (v.sub ? ' (' + escapeHtml(v.sub) + ')' : '') +
-    '<small>' + escapeHtml(v.text) + '</small></button>').join('') : '';
+    (v.note ? '<small class="evnote">' + escapeHtml(v.note) + '</small>' : '') + '<small>' + escapeHtml(v.text) + '</small></button>').join('') : '';
   const cur = evList.find(v => v.id === evView);
   $('viewcounts').textContent = cur ? (evList.length > 1 ? '' : cur.label + ': ') + cur.text : '';
   $('viewcounts').hidden = !cur || evList.length > 1;
@@ -2068,9 +2077,17 @@ function viewsUi() {
   cpUi();
   viewShow();
 }
-// The completion panel per game (completion-panel.js, TOOLKIT-EXPANSION-COMPLETION-67): Tribunal first, then Bloodmoon and
-// Morrowind; the tracker data's `completion` section and the unified count; a click on a count opens its list.
-const CP = window.AmiWindCompletion || null, CP_KEY = 'amiwind-completion-game-1';
+// The completion panel by part of the game (completion-panel.js, TOOLKIT-EXPANSION-COMPLETION-67): the whole GOTY edition
+// first and chosen by default (TOOLKIT-COMPLETION-GOTY-73; -2: a choice stored under -1 predates it), then Morrowind,
+// Tribunal and Bloodmoon; the tracker data's `completion` section and the unified count; a click on a count opens its list.
+const CP = window.AmiWindCompletion || null, CP_KEY = 'amiwind-completion-game-2';
+// The big sections of the page fold to their title with the side arrow of the control blocks (panel-fold.js, one helper for
+// all), each remembered; they start open (the headline block above starts folded, chim-head.js). TOOLKIT-COMPLETION-GOTY-73.
+const SECTION_FOLD = window.AmiWindFold ? window.AmiWindFold.init({key: 'amiwind-map-sections-1', blocks: [
+  {id: 'views', el: $('viewbar'), title: 'Completion per game: map view'},
+  {id: 'completion', el: $('completionpanel'), label: 'Completion by part of the game'},
+  {id: 'rooms', el: $('mournholdview'), title: 'Rooms of the chosen view', onChange: (open, user) => { if (open && user && EV && chim && evView) viewShow(); }},
+  {id: 'interiors', el: $('interiorsview'), label: 'Interiors: estimated limits per interior map'}]}) : null;
 let cpGame = null;
 function cpUi() {
   const ready = readyOf(), list = CP && ready ? CP.masters(chim.completion, ready) : [];

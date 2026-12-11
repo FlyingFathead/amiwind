@@ -78,9 +78,17 @@ typedef struct {
     aw_listbox_label_t detail;
     const char *check;
     int *checked;
+    /* optional, GEAR-DURABILITY-REPAIR-PLAY-73 (0: the box closes after a choice): STAYS 1 keeps it open after a choice,
+     * one choice per click or Enter (the original's repair window stays open between tries); CHOSEN may change the
+     * caller's rows and tells the box their count with AW_ListBoxRows; the title and the detail line are read anew at
+     * every draw */
+    int stays;
 } aw_listbox_spec_t;
 int AW_ListBoxOpen(const aw_listbox_spec_t *spec);
 int AW_ListBoxActive(void);
+/* the open box's rows are now COUNT (at most the count it opened with; 0: the box closes after the choice that said so);
+ * the search kept, the same row selected while it is still shown */
+void AW_ListBoxRows(int count);
 
 /* The settlements table (tools/tp_places_lut.py, id1/tp-places.lut), big-endian: header 16 bytes "AWTP",
  * u16 version, u16 row bytes, u32 rows, u32 0. Version 2 (TP-MENU-INTERIORS-63), rows x 96: name[64] (Latin-1,

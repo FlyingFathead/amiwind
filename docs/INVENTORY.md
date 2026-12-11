@@ -71,10 +71,12 @@ same way, at once, on one item, and the key line at the bottom names it:
 
 | Kind | Action | Key line |
 | --- | --- | --- |
-| Weapon, arrows and bolts, shield, armour piece, clothing, ring, amulet, carried light, lockpick, probe | Equip; Unequip when worn or held | `E/Enter equip`, `E/Enter unequip` |
+| Weapon, arrows and bolts, shield, armour piece, clothing, ring, amulet, carried light | Equip; Unequip when worn or held | `E/Enter equip`, `E/Enter unequip` |
+| Lockpick, probe | Equip to pick locks, Equip to disarm; Unequip when held | `E/Enter equip to pick locks`, `E/Enter equip to disarm`, `E/Enter unequip` |
 | Scroll with a Cast Once enchantment | Use: cast at once, the scroll used up | `E/Enter use` |
 | Potion, ingredient | Use: one drunk or eaten (the right button's menu offers Drink or Eat) | `E/Enter use` |
-| Alchemy apparatus, repair tool | Use: the alchemy window, the repair list | `E/Enter use` |
+| Alchemy apparatus | Use: the alchemy window | `E/Enter use` |
+| Repair tool | Use to repair items: the repair window | `E/Enter use to repair items` |
 | Any other book, note or scroll | Read | `E/Enter read` |
 | Misc items, keys, soul gems | none | (none) |
 
@@ -88,7 +90,14 @@ double-click asked first in a count box, and the use key's equip said only "Equi
 key line (INVENTORY-USE-NO-RESULT-NOTICE-72). Several of a stack at once: the right button's Drink... or Eat... (the
 double-click paragraph below).
 
-The words of the actions are the original's (sEquip, sUnequip, sUse in the game data). The key line's second row shows
+The words of the actions are the original's (sEquip, sUnequip, sUse in the game data), except for the tools (since
+v0.0.73): a repair tool's `Use to repair items`, a lockpick's `Equip to pick locks` and a probe's `Equip to disarm` are
+AmiWind's words, as the original names no action for them; each fits the key line (at most 20 letters after the key),
+which then leaves out the drop key for them. The information box's action button is sized to its words and the box
+widens sideways, centred, to hold the button row, so no action label is cut (in v0.0.73-dev2 the box kept 15
+characters and the hammer's button read "Use to repair i"); a row too wide even for the widest box is drawn in the
+console font instead of being cut (the shared layout's rule, see HUD.md). Every label is measured at 320 x 200 by
+`tests/aga_ui_layout_test.c`. The key line's second row shows
 the list keys, then the selected item's action and the drop key when it can be dropped
 (`Up/Down select   E/Enter unequip   D drop`); its first row keeps `I/Esc close` and `Tab category`, and names the
 information key (`P info`, below). A worn or held item says **Equipped** at the end of its row in a highlight colour
@@ -497,18 +506,38 @@ Tests: `tests/test_security.py` (`tests/aga_security_test.c`, `tests/aga_securit
 
 ### Repair with a hammer or tongs (v0.0.70)
 
-A repair tool (an armorer's hammer or repair tongs) is used from the inventory (`E/Enter use`, or a double-click): the
-inventory closes and the repair list opens, in the list box AmiWind's own lists use, with the tool, its uses left and its
-quality in its title and a row for every weapon and armour piece below its full condition, with its condition now and
-its full one (a worn piece of a kind carried twice or more is its own row, marked worn). Choosing a row is one try, by
-the original's rule ([GAME_FORMULAS.md](GAME_FORMULAS.md) "Repair with a tool"): one use spent first; the chance from
-Strength, Luck, Armorer and the fatigue term; a success adds points from the tool's quality and the roll, up to the full
-condition, with the game's `Your repair succeeded!` and sound, and trains Armorer; else `Your repair failed!`. The list
-opens again for the next try. With a tool's last use that copy is gone (`The <tool> has been used up.`) and the next copy
-of the same tool is taken. The tool's uses and every repaired condition are kept in saved games. The merchant's Repair
-service lists the same rows. In the console: `aw_inventory repair "<tool id>"` opens the list of that tool.
-Tests: `tests/test_security.py` (the rule in `tests/aga_security_test.c`, the list and its tries in
-`tests/aga_security_glue_test.c`), `tests/test_inventory_actions.py` (a repair tool's action is Use).
+A repair tool (an armorer's hammer or repair tongs) is used from the inventory (`E/Enter use to repair items`, or a
+double-click): the inventory closes and the repair window opens with the game's Item Repair Up sound, in the list box
+AmiWind's own lists use, with the tool, its uses left and its quality in its title and a row for every weapon and armour
+piece below its full condition, with its condition now and its full one (a worn piece of a kind carried twice or more is
+its own row, marked worn). The condition is in whole points, read as the item's information shows them (since v0.0.73;
+before, the list cut the stored share, so a piece at 1800 of 2000 could read 1799 and a success built on that value lost
+its point; the merchant's Repair service reads the same rows). Choosing a row (a click or Enter) is one try, by the original's rule
+([GAME_FORMULAS.md](GAME_FORMULAS.md) "Repair with a tool"): one use spent first; the chance from Strength, Luck, Armorer
+and the fatigue term; a success adds points from the tool's quality and the roll, up to the full condition, with the
+game's `Your repair succeeded!` and Repair sound, and trains Armorer; else `Your repair failed!` and the Repair Fail
+sound. The window stays open (since v0.0.73; before, it closed and opened again a frame later, so a quick second click
+fell on the world): its rows, title and line are written again after every try, a mended piece at full condition
+leaves the rows, and each click is one more try. With a tool's last use that copy is gone (`The <tool> has been used
+up.`) and the next copy of the same tool is taken (Item Repair Up); with no copy left the window closes.
+
+The line under the rows (AmiWind's, since v0.0.73; the original's window shows none) says what decides the next try:
+`Armorer 30 Str 50 Luck 40 Fatigue 100%   chance 49%, up to 216`: the three values, the fatigue as a share of its
+maximum, the chance as the share of the rolls 0 to 99 at or below it (48.75 there: the rolls 0 to 48 succeed), and the
+most one success restores (the points of the highest roll that succeeds, before the item's full condition caps them).
+It fits the small console font; the large one cuts it, as it cuts the title.
+
+The tool's uses and every repaired condition are kept in saved games. The merchant's Repair service lists the same
+rows. In the console: `dbg repair "<tool id>"` (`aw_inventory repair`) opens the window of that tool; `dbg repair` alone
+prints the open window's title and line, and every try prints its roll, chance, result, the condition now and the uses
+left. `dbg condition` alone prints every worn piece's condition (now and full), `dbg condition <slot / "item id">` that
+piece's; for tests, `dbg condition <slot / "item id"> <percent>` sets the condition of the piece worn in a slot (helmet,
+cuirass, greaves, lpauldron, rpauldron, lgauntlet, rgauntlet, boots, weapon, shield) or of the carried copies of an
+item, and nothing else (for a worn and a carried copy of one kind, the slot first).
+Tests: `tests/test_security.py` (the rule in `tests/aga_security_test.c`, the window, its tries and its sounds in
+`tests/aga_security_glue_test.c`), `tests/test_inventory_actions.py` (a repair tool's action is Use),
+`tests/aga_inventory_ui_test.c` (the tools' action words), `tests/aga_ui_layout_test.c` (the information box's button
+carries the whole words), `tests/aga_inventory_test.c` (whole points read back from the stored share).
 
 A held candle, candlestick or lantern is drawn as itself (HELD-LIGHT-OWN-MODEL-61): its own item model on the left
 hand, in first and third person, with the flames its placed copy has (a three-candle holder keeps its three; the

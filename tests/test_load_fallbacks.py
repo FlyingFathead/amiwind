@@ -51,6 +51,8 @@ SCENE_LOAD_CALLERS = {
     'nerevarine_start': 'dbg aw nerevarine (the door of Dagoth Ur\'s first chamber, DBG-AW-ENDGAME-START-72)',
     'AW_SceneLoadRoom': 'a script\'s PositionCell into a room, the dbg tp list\'s rooms',
     'roulette_command': 'dbg door roulette',
+    'recall_to': 'the game\'s Recall into a room (MARK-RECALL-73), dbg recall of a debug mark in a room '
+                 '(DBG-MARK-RECALL-73); outdoors both go by map_teleport',
 }
 # Every engine file that queues a raw "map" command: all reach Host_Map_f (or Host_Changelevel_f), whose
 # AW_SceneMapBegin puts the load in flight, so an error ends that load and the load menu names it.
@@ -92,6 +94,7 @@ class EveryWayIn(unittest.TestCase):
                re.search(r'"map %s', text):
                 files.add(path.name)
         files.discard('aw_remote.c')   # a state file line, not a command
+        files.discard('aw_exec.c')     # what a waitfor saw ("map NAME, scene NAME, ..."), not a command
         files.discard('host_cmd.c')    # Host_Map_f's own test-aid message
         self.assertEqual(files, RAW_MAP_FILES)
         page = (ROOT / 'docs' / 'LOAD_ERRORS.md').read_text(encoding='utf-8')

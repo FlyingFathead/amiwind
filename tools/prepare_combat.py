@@ -93,6 +93,18 @@ CRIME_SETTINGS = ('fAlarmRadius', 'fCrimeStealing', 'fDispStealing', 'fFightStea
 # "breath sound PATH SECONDS" (OpenMW plays it while the actor drowns).
 BREATH_SETTINGS = ('fHoldBreathTime', 'fSuffocationDamage')
 BREATH_SOUND = ('drown', 'drown')
+# UNDERWATER-SOUND-SILENT-70 (v0.0.73): the "Underwater" sound record, which OpenMW 0.53 plays looped while the camera is
+# under water (mwsound/soundmanagerimp.cpp), as "breath underwater PATH VOLUME" (its file, and its record's volume byte:
+# the engine hears it through OpenMW's curve, aw_arealoop.h AW_AreaLoopRecordVolume).
+UNDERWATER_SOUND = ('underwater', 'Underwater')
+# NEAR-WATER-SOUND-SILENT-70 (v0.0.73): the sound OpenMW 0.53 loops near water (mwsound/watersoundupdater.cpp,
+# soundmanagerimp.cpp updateWaterSound) by Morrowind.ini's [Water] values (OpenMW's fallback Water_NearWater*): the
+# outdoor and the indoor record as "breath nearwater out|in PATH VOLUME" (its file, its record's volume byte), the
+# numbers as "breath nearrules RADIUS POINTS INDOOR OUTDOOR" (original units). The values as Morrowind.ini ships them,
+# used where the data folder and its parent hold no Morrowind.ini or a value is not readable:
+NEAR_WATER_FALLBACK = {'nearwaterradius': 1000.0, 'nearwaterpoints': 8, 'nearwaterindoortolerance': 512.0,
+                       'nearwateroutdoortolerance': 1024.0, 'nearwaterindoorid': 'Water Layer',
+                       'nearwateroutdoorid': 'Water Layer'}
 # Settings only the builder needs (armour classes, magicka).
 BUILD_SETTINGS = ('iBaseArmorSkill', 'fLightMaxMod', 'fMedMaxMod', 'iHelmWeight', 'iCuirassWeight',
                   'iPauldronWeight', 'iGreavesWeight', 'iBootsWeight', 'iGauntletWeight', 'iShieldWeight',
@@ -714,6 +726,74 @@ def actor_file(rows):
     return f'AWCA1 {len(rows)}\n' + 'I' + ''.join(f' {o:08d}' for o in offsets) + '\n' + body
 
 
+def near_water_settings(data_files=None, ini_text=None):
+    """NEAR-WATER-SOUND-SILENT-70: Morrowind.ini's [Water] NearWater* values (the data folder's, else its parent's),
+    each checked; NEAR_WATER_FALLBACK for a missing or unreadable one. Returns (values, notes): notes names every
+    value taken from the fallback, and the file when there is none."""
+    notes = []
+    if ini_text is None:
+        ini = None
+        for parent in ((Path(data_files), Path(data_files).parent) if data_files is not None else ()):
+            for p in sorted(parent.iterdir()) if parent.is_dir() else ():
+                if p.name.casefold() == 'morrowind.ini':
+                    ini = p
+                    break
+            if ini is not None:
+                break
+        if ini is None:
+            notes.append('Morrowind.ini')
+        ini_text = ini.read_bytes().decode('cp1252', 'replace') if ini is not None else ''
+    fields, section = {}, ''
+    for line in ini_text.splitlines():
+        line = line.strip()
+        if line.startswith('['):
+            section = line.strip('[]').casefold()
+        elif section == 'water' and '=' in line and not line.startswith(';'):
+            name, value = line.split('=', 1)
+            fields[name.strip().casefold()] = value.strip()
+    values = {}
+    for name, fallback in NEAR_WATER_FALLBACK.items():
+        raw = fields.get(name)
+        try:
+            if isinstance(fallback, str):
+                value = raw if raw and len(raw) <= 31 and raw.isprintable() else None
+            elif name == 'nearwaterpoints':
+                value = int(raw) if raw is not None and 1 <= int(raw) <= 16 else None
+            else:
+                value = float(raw) if raw is not None and 0 < float(raw) <= 8192 else None
+        except ValueError:
+            value = None
+        if value is None:
+            notes.append(name)
+            value = fallback
+        values[name] = value
+    return values, notes
+
+
+def near_water_lines(kinds, assets, id1, values):
+    """The near-water lines and their files (sound/combat/nearwater.wav, nearwater_in.wav when the indoor record is
+    another): [lines], {place: record}. A record missing from the masters leaves its place out."""
+    lines, records, converted = [], {}, {}
+    for place, name in (('out', 'nearwateroutdoorid'), ('in', 'nearwaterindoorid')):
+        record = values[name]
+        fields = kinds['SOUN'].get(record.casefold())
+        if not fields or not first(fields, 'DATA'):
+            continue
+        key = converted.get(record.casefold())
+        if key is None:
+            key = 'nearwater' if not converted else 'nearwater_in'
+            source = 'sound/' + string(first(fields, 'FNAM')).replace('\\', '/').casefold()
+            convert_wav(assets.read(source), id1 / 'sound/combat' / f'{key}.wav')
+            converted[record.casefold()] = key
+        lines.append(f'breath nearwater {place} combat/{key}.wav {first(fields, "DATA")[0]}')
+        records[place] = record
+    if lines:
+        lines.append('breath nearrules %.6g %d %.6g %.6g' % (
+            values['nearwaterradius'], values['nearwaterpoints'], values['nearwaterindoortolerance'],
+            values['nearwateroutdoortolerance']))
+    return lines, records
+
+
 def convert_wav(raw, out):
     """Original PCM WAV -> 11025 Hz 8-bit mono, linear resampling (deterministic)."""
     import io
@@ -944,6 +1024,17 @@ def prepare(data_files, id1, jobs=None, fighters=None):
         source = 'sound/' + string(first(fields, 'FNAM')).replace('\\', '/').casefold()
         seconds = convert_wav(assets.read(source), id1 / 'sound/combat' / f'{key}.wav')
         lines.append(f'breath sound combat/{key}.wav {seconds:.3f}')
+    # the camera's underwater loop (UNDERWATER-SOUND-SILENT-70): its file and the record's volume byte (DATA's first)
+    key, record = UNDERWATER_SOUND
+    fields = kinds['SOUN'].get(record.casefold())
+    if fields and first(fields, 'DATA'):
+        source = 'sound/' + string(first(fields, 'FNAM')).replace('\\', '/').casefold()
+        convert_wav(assets.read(source), id1 / 'sound/combat' / f'{key}.wav')
+        lines.append(f'breath underwater combat/{key}.wav {first(fields, "DATA")[0]}')
+    # the near-water loop (NEAR-WATER-SOUND-SILENT-70): its records and the original's [Water] numbers
+    near_values, near_notes = near_water_settings(data_files)
+    near_lines, near_records = near_water_lines(kinds, assets, id1, near_values)
+    lines += near_lines
     # Every creature's sound generators (combat/sndg.txt, the sounds under sound/combat/g/): the combat playground's
     # sounds mode plays them; creature fights and the creatures' own animation keys will use the same table.
     generator_text, generator_sounds = generators_file(sound_generators(kinds))
@@ -985,7 +1076,8 @@ def prepare(data_files, id1, jobs=None, fighters=None):
     report = {'settings': {k: settings[k] for k in SETTINGS + AI_SETTINGS + CRIME_SETTINGS}, 'sounds': sounds, 'clips': clips,
               'sound_generators': {'creatures': generator_text.count('\n') - 1, 'sounds': converted,
                                    'bytes': generator_bytes, 'missing': missing},
-              'actors': {'count': count, 'bytes': size, 'skipped_non_ascii_or_long_ids': skipped}}
+              'actors': {'count': count, 'bytes': size, 'skipped_non_ascii_or_long_ids': skipped},
+              'near_water': {'records': near_records, 'values': near_values, 'fallback': near_notes}}
     preset = json.loads((ROOT / 'config/arena_player.json').read_text(encoding='utf-8'))
     player_text, report['arena_player'] = player_file(kinds, settings, preset)
     (id1 / 'arena').mkdir(parents=True, exist_ok=True)

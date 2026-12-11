@@ -262,12 +262,19 @@ float AW_CombatDifficultyFactor(int difficulty,float mult,int attacker_player,in
 /* the factor of the swing being resolved (AW_CombatDifficultyFactor; aw_combat.c sets it around a swing between the
  * player and another and puts it back to 1 after); 1: none. Declared there, not in aw_combat.h. */
 float aw_combat_difficulty=1;
+/* ARMOUR-PIECE-NO-WEAR-73: the health damage of the swing just resolved before the victim's armour (after the critical
+ * and downed multipliers, before the difficulty), 0 when no health damage landed (a miss, a block, a fatigue blow, a
+ * blow an ordinary weapon does nothing with): what the struck armour piece's wear is weighed on (AW_CombatArmorWear;
+ * OpenMW local.lua applyArmor's healthDamage). Set by every swing. Declared where it is used (aw_combat.c), not in
+ * aw_combat.h. */
+float aw_combat_unarmoured;
 /* the swing; CLAWS below 0: no werewolf, else the werewolf's claws (aw_combat_were.h AW_CombatSwingClaws); SHOT 1: a
  * shot's (AW_CombatShotSwing) */
 static void swing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,int attack,float strength,
                   float angle,int still,float claws,int shot,aw_combat_rng_t *r,aw_swing_t *out) {
     float d,agility,unarmoured;int health;
     memset(out,0,sizeof(*out));out->strength=strength=clampf(strength,0,1);out->blocked_roll=-1;
+    aw_combat_unarmoured=0;
     /* applyFatigueLoss: every swing, hit or miss, with the load (ACTOR-MECHANICS-USE-STATS-66; not clamped there) */
     a->fatigue-=s->fFatigueAttackBase+a->encumbrance*s->fFatigueAttackMult+
                 (a->weapon?a->weight*strength*s->fWeaponFatigueMult:0);
@@ -324,6 +331,7 @@ static void swing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,
      * keeps it as rawHealthDamage before applyArmor, applyStagger 81-97 compares agility x fKnockDownMult with it; read,
      * not copied). It was the damage left after armour, so a well armoured defender was knocked down less often. */
     unarmoured=health?d:0;
+    if(health && d>0)aw_combat_unarmoured=d;   /* ARMOUR-PIECE-NO-WEAR-73: the struck piece's wear is weighed on it */
     if(health && d>0){
         /* combat/local.lua adjustDamageForArmor, at least 1; the rating counts an active Shield (combat/common.lua
          * getArmorRating: + its magnitude; COMBAT-SHIELD-EFFECT-NO-ARMOR-61) */
@@ -541,6 +549,23 @@ int AW_CombatArmorHitSlot(int roll100) {
     int i;
     for(i=0;i<AW_ARMOR_HIT_SLOTS-1;i++)if(roll100<ends[i])return i;
     return AW_ARMOR_HIT_SLOTS-1;
+}
+/* ARMOUR-PIECE-NO-WEAR-73: the condition points the armour piece a blow lands on loses (OpenMW 0.53 files/data-mw/scripts/
+ * omw/combat/local.lua applyArmor 20-35 with common.lua adjustDamageForArmor 167-171 and data/scripts/omw/mechanics/
+ * globalcontroller.lua onModifyItemCondition 25-33; read, not copied): HEALTH the blow's health damage before armour (after
+ * the critical and downed multipliers, before the difficulty), RATING the victim's armour rating with its Shield effect;
+ * the damage after armour HEALTH x max(HEALTH / (HEALTH + RATING), fCombatArmorMinMult), before its floor of 1, and the
+ * piece loses the whole part of the difference rounded away from zero, -floor(after - HEALTH) (the condition is a whole
+ * number there). 0 with no health damage. In double, as the script reckons. Pure. Declared where it is used (aw_combat.c),
+ * not in aw_combat.h (a build stage keys it). */
+int AW_CombatArmorWear(const aw_combat_settings_t *s,float health,float rating);
+int AW_CombatArmorWear(const aw_combat_settings_t *s,float health,float rating) {
+    double d=health,r=rating>0?rating:0,x,after;
+    if(!s || !(health>0))return 0;
+    x=d/(d+r);
+    if(x<(double)s->fCombatArmorMinMult)x=(double)s->fCombatArmorMinMult;
+    after=d*x;
+    return (int)-floor(after-d);
 }
 /* The swing's sounds (aw_combat.h): character.cpp playSwishSound, combat.cpp blockMeleeAttack and
  * getHandToHandDamage, local.lua applyArmor and onHit, npc.cpp hit. The roll is a cosmetic one (not the fight's

@@ -145,6 +145,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [CELL-PROGRESS-SOURCE-UNREADABLE-SILENT-67](CELL-PROGRESS-SOURCE-UNREADABLE-SILENT-67.md): The CHIM Progress Tracker's result and ingest steps write the tracker data without any remembered input they cannot read, with no error: a step run without one of those inputs drops the mapping quality, the limits, the place names, the build history or the rooms in the game
 - [CENSUS-DISTRICT-CONTAINERS-AS-ROOMS-67](CENSUS-DISTRICT-CONTAINERS-AS-ROOMS-67.md): The container count still reads a Mournhold district as a room: its 171 containers would be counted as having no row once their rows are keyed outdoors
 - [CHAIN-PINGED-SUPERSEDED-KIT-72](CHAIN-PINGED-SUPERSEDED-KIT-72.md): A development snapshot delivery announced a source hand-over as ready after a newer one had replaced it
+- [CHAIN-REASKED-STANDING-BAKE-DECISION-73](CHAIN-REASKED-STANDING-BAKE-DECISION-73.md): A development snapshot's build waited for a decision that had already been made for every snapshot of the version
 - [CHANGES-LOG-STAMP-LOCAL-ONLY-68](CHANGES-LOG-STAMP-LOCAL-ONLY-68.md): The archive move tool writes its change-log lines with the local time only, without the UTC half
 - [CHIMPORT-CLI-MWAD-SHADOW-66](CHIMPORT-CLI-MWAD-SHADOW-66.md): chimport.py run stops on a fresh run folder: stair_walk puts tools/ first, so tools/mwad.py loads in place of the package mwad
 - [CHIMPORT-DOOR-MARKER-AUDIT-36](CHIMPORT-DOOR-MARKER-AUDIT-36.md): The CHIMport door audit counted marker DOOR records (PrisonMarker) as missing door links: 6 cells failed door_links, Seyda Neen among them
@@ -177,6 +178,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [ESTIMATE-EVR-BELOW-CUR-31](ESTIMATE-EVR-BELOW-CUR-31.md): World estimate: "everything" comes out below "current content" in some regions
 - EVIDENCE-STAMPS-TYPED-53 (no report page): Evidence script headers carried hand-typed times instead of copies of the stamp tool
 - [EXPANSION-COUNTS-MISS-FRAME-STORES-68](EXPANSION-COUNTS-MISS-FRAME-STORES-68.md): The build's record of the expansions' actors and the script tracker leave out what the frame stores of the image hold: actors there count as not placed, Solstheim's built cells as missing, its attached scripts as outside the image, and scripts that only declare dialogue variables as not attached
+- [GALLERY-PLACE-START-MAP-73](GALLERY-PLACE-START-MAP-73.md): A test session's gallery entries name the session's start map for stills taken after the session moved to another map
 - GATE-NUMBER-RACE-53 (no report page): Two workers started gate 4074 at the same moment: the gate scripts number-is-free check is not atomic
 - HANDOFF-WRAPPER-01 (no report page): Source handoff wrapper reused an existing extraction directory
 - [HEALTH-ALERT-TOP-PROCESSES-IDLE-72](HEALTH-ALERT-TOP-PROCESSES-IDLE-72.md): The temperature alert lists idle system processes as its top processes
@@ -209,6 +211,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [RECALL-BACKUP-BLOCKS-SCAN-73](RECALL-BACKUP-BLOCKS-SCAN-73.md): The private search index stops scanning for about half an hour while its 12-hourly backup is compressed
 - [RECALL-INDEX-REDACTS-PROSE-70](RECALL-INDEX-REDACTS-PROSE-70.md): The project's search index blanked ordinary words that followed words such as secret, token or password
 - [RECALL-QUERY-CRASH-COPIES-COUNT-72](RECALL-QUERY-CRASH-COPIES-COUNT-72.md): A query of the project's search index stopped once with an error while counting the copies of a hit; the same query answered when it was repeated
+- [RECALL-WATCH-REPLACE-DENIED-73](RECALL-WATCH-REPLACE-DENIED-73.md): The search index watcher stops on a briefly refused file write and waits two minutes behind its own lock before restarting
 - [REGISTER-ADD-NO-RELEASE-ROW-48](REGISTER-ADD-NO-RELEASE-ROW-48.md): bug_register.py add does not list a new report page in tools/release-files.json or write its contents list: the v0.0.48 final gate failed on both
 - [REGISTER-CONCURRENT-WRITE-LOST-67](REGISTER-CONCURRENT-WRITE-LOST-67.md): Two register writes at the same time in one checkout lose an entry: the later writer saves the register from a copy read before the earlier writer's change
 - [REGISTER-COPY-DROPS-MERGED-README-70](REGISTER-COPY-DROPS-MERGED-README-70.md): Copying the register's pages into a release line replaced the bug tracking page whole and dropped a rule paragraph that a merged branch had added to it
@@ -225,6 +228,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69](RELEASE-ROUTE-SHIPPED-STEP-SILENT-SKIP-69.md): The release route skipped the step that records which work items a release carries, without a message, when it was started without that step's two arguments
 - [RELEASE-WS-BASELINE-VERSION-33](RELEASE-WS-BASELINE-VERSION-33.md): Every new VERSION failed the whitespace preflight until a docs/PATCH-v<VERSION>.json was made by hand
 - [ROADMAP-HEADLINE-SPACES-DROPPED-ON-FAULT-72](ROADMAP-HEADLINE-SPACES-DROPPED-ON-FAULT-72.md): The road's first line stops saying that every space is in the game when an open fault holds a land row at partial
+- [ROADMAP-MOVE-MEASURE-LOOP-73](ROADMAP-MOVE-MEASURE-LOOP-73.md): The road's measure and a feature row's move back each refused until the other had run, when a fault on a playing row was filed beside others
 - [ROADMAP-WORLDS-ROWS-OVERLAP-73](ROADMAP-WORLDS-ROWS-OVERLAP-73.md): The roadmap's world rows count the same places twice and call five of them finished while their faults sit on the other rows
 - [ROOM-RESIDENTS-NOT-CACHED-48](ROOM-RESIDENTS-NOT-CACHED-48.md): The room stages bake every resident again on every run: 26 s of a 39 s rerun with every room unit reused
 - [ROUTE-UPLOAD-AFTER-PUSH-67](ROUTE-UPLOAD-AFTER-PUSH-67.md): The release route's upload to the download site is refused when the release was published on the code host first
@@ -247,6 +251,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - TOOLKIT-COPY-ONE-CELL-57 (no report page): The world map's copy-cells button is disabled when only one cell is clicked
 - [TOOLKIT-CULL-DIAGNOSTICS-38](TOOLKIT-CULL-DIAGNOSTICS-38.md): Collision-only diagnostics disable terrain culling preview
 - [TOOLKIT-ELIGIBLE-RELEASE-STALE-64](TOOLKIT-ELIGIBLE-RELEASE-STALE-64.md): The CHIM Progress Tracker headline says eligible for a release six versions old
+- [TOOLKIT-GALLERY-PAGINATION-73](TOOLKIT-GALLERY-PAGINATION-73.md): The Toolkit gallery has no page buttons for a long list, only a Show more button at the bottom
 - [TOOLKIT-HEADLINE-EXPANSIONS-NOT-STARTED-67](TOOLKIT-HEADLINE-EXPANSIONS-NOT-STARTED-67.md): The Toolkit headline calls Mournhold and Solstheim not started while the view switch above the map shows 89 of 96 Mournhold rooms and 99 of 101 Solstheim rooms in the game
 - [TOOLKIT-HEADLINE-ROWS-INLINE-64](TOOLKIT-HEADLINE-ROWS-INLINE-64.md): The CHIM Progress Tracker headline shows its rows for each land and the build as one run-on line in Firefox
 - [TOOLKIT-HEADLINE-ROWS-OVERFLOW-64](TOOLKIT-HEADLINE-ROWS-OVERFLOW-64.md): The CHIM Progress Tracker headline rows run off the right edge and its summary cannot be folded
@@ -271,6 +276,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TOOLKIT-WORLD-MAP-FRAME-LOOP-64](TOOLKIT-WORLD-MAP-FRAME-LOOP-64.md): The World Map vanished in Firefox after the frame was sized to its own content
 - [TOOLKIT-WORLD-MAP-NESTED-SCROLL-64](TOOLKIT-WORLD-MAP-NESTED-SCROLL-64.md): The World Map scrolls as separate boxes: the headline stays while the map frame scrolls, and the wheel over the map never scrolls the page
 - [TRACK-AREA-HINT-OUTSIDE-KEYS-MISSING-70](TRACK-AREA-HINT-OUTSIDE-KEYS-MISSING-70.md): The intake's area hint named only the roadmap's feature lines, so the outside parts such as tooling and builder were never offered
+- [TRACK-CONFIG-TREE-STALE-73](TRACK-CONFIG-TREE-STALE-73.md): The tracker checks read the feature rows of an old development line, so a row moved in the current one still counted as playing
 - [TRACK-FIX-EVIDENCE-UNTESTED-GATE-70](TRACK-FIX-EVIDENCE-UNTESTED-GATE-70.md): The fix record accepted a gate that ran on the working folder instead of an export of the commit
 - [TRACK-FIXED-CLOSES-UMBRELLA-HOME-69](TRACK-FIXED-CLOSES-UMBRELLA-HOME-69.md): The tracker's fix command marks a work item done when any one of its bugs is fixed
 - [TRACK-FIXED-DONE-BEFORE-SHIPPED-69](TRACK-FIXED-DONE-BEFORE-SHIPPED-69.md): Recording a fix marks its work item done at once, while the bug entry waits for a shipped build, so the tracker check refuses every gate in between
@@ -323,5 +329,6 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [VERSION-BUMP-TOOLKIT-VERSION-SEPARATE-71](VERSION-BUMP-TOOLKIT-VERSION-SEPARATE-71.md): A version change updates the Toolkit's version file without moving the Toolkit's own version, so the dev chain stops at its first check
 - [WAKE-INBOX-TORN-LINE-BLINDS-READERS-70](WAKE-INBOX-TORN-LINE-BLINDS-READERS-70.md): A record cut off at the end of a line-per-record list file swallowed the next record, and one such line left the list empty for every reader
 - [WIN-02](WIN-02.md): Cancelled Windows stage leaves child workers alive
+- [WORKER-HANDBACKS-LEFT-OUT-OF-LINE-73](WORKER-HANDBACKS-LEFT-OUT-OF-LINE-73.md): Two finished and checked debug command branches were left out of the development line
 
 <!-- END GENERATED CATEGORY -->

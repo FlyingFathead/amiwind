@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
-| Last checked | 10 October 2026, in v0.0.36-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.36-dev3 (36 releases); the last look: first noticed, 10 October 2026. |
+| Status | Open, since 10 October 2026, in v0.0.36-dev3 |
+| Last checked | 11 December 2026 15:19 UTC, in v0.0.73-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev3. |
 | Filed | By someone not recorded, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | engine/aga/src/r_draw.c face emit paths; r_reportsurfout 0 by default |
@@ -29,10 +29,19 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-10 | v0.0.36-dev3 | noticed | source | - | - | - | review | - |
+| 2026-10-11 | v0.0.36 | filed | - | - | - | - | someone not recorded | - |
+| 2026-12-11 17:19 +0200 | v0.0.73-dev3 | seen again | 2026_12_11_v0.0.73-dev3_full-v0.0.73-dev3_980a8cf | `prison` (interior, the base game; map file `maps/prison.bsp`) | local -39 310 43; facing S 160, tilt P:4; cell Imperial Prison Ship (interior 471); unavailable; from a session report | - | session | Seen again on the prison ship's upper deck: about 4,800 surfaces past the 12,288 table every frame, and the ones dropped were the ship's own floors and walls; nothing reported it. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-10: reported in v0.0.36-dev3
 - 2026-10-10: CHIM-PREDICT-VIVEC-LOW-36 and CHIM-DETAIL-BUDGET-SEAM-UNAUDITED-36; CHIM-FRAME-COORD-RANGE-33 measured: Found by the Vivec on CHIM preflight (milestone M3, phase 1: read-only, no build).
+- 2026-12-11 17:19 +0200: seen again in v0.0.73-dev3: Seen again on the prison ship's upper deck: about 4,800 surfaces past the 12,288 table every frame, and the ones dropped were the ship's own floors and walls; nothing reported it.
 
 <!-- END GENERATED TIMELINE -->
 

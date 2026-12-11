@@ -17,6 +17,7 @@ _Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
   - [Summoning (v0.0.62)](#summoning-v0062)
   - [Starting spells (v0.0.61)](#starting-spells-v0061)
   - [Always-active spells (v0.0.70)](#always-active-spells-v0070)
+  - [Mark and Recall (v0.0.73)](#mark-and-recall-v0073)
 - [Every effect](#every-effect)
 
 <!-- contents end -->
@@ -357,7 +358,7 @@ race, class and birthsign there and never later. `dbg cast start` lists them.
 |---|---|
 | `dbg cast casting off` / `on` | casting off / on (default; not saved) |
 | `dbg cast ready` (`R`) | ready or lower the magic |
-| `dbg cast spell list` / `N` / `mN` / `none` | the spells and the selection |
+| `dbg cast spell list` / `N` / `mN` / `ID` / `none` | the spells and the selection (`ID`: a known spell by its record id, such as `mark`) |
 | `dbg cast spell grant N` | for tests: give the player spell N (the actor table's spell row) and select it |
 | `dbg cast now` | cast the selected spell, or use the selected magic item, now (as the attack button with magic ready) |
 | `dbg cast start` | the starting spells the class and the skills gave the character made in this session |
@@ -422,6 +423,42 @@ and spell effects code), written independently:
   looping particles on the one who caught it, and catching a disease from a body the player searches. `dbg combat`
   counts the blows that made a contact, `dbg cast resist` the rolls and the diseases caught.
 
+### Mark and Recall (v0.0.73)
+
+Mark keeps the place the player stands, and Recall takes him back there, by OpenMW 0.53's rules (its spell effects
+code), written independently:
+
+- They act on the player alone. Cast on someone else, they show their hit on that character and do nothing.
+- Mark keeps one place: a newer Mark replaces the older one. Recall with no mark yet does nothing.
+- While a script has turned teleporting off (`DisableTeleporting`: the game's scripts do it inside Sotha Sil's
+  Clockwork City, inside the Mortrag Glacier and once Dagoth Ur's last form is met), neither acts, and the player who
+  cast it reads the game's line
+  `sTeleportDisabled`. Tribunal and Bloodmoon carry that line; a build of the base game alone shows their wording.
+- Recall takes nobody along: followers stay where they were.
+- They land the way every effect lands, so a spell, a scroll, an enchanted item and a potion act alike. A spell pays
+  its magicka and rolls its chance first: a failed cast keeps and moves nothing, and plays the school's failure sound.
+  A successful Mark or Recall spell is one use of Mysticism, as every successful spell is of its school; a failed one
+  is none. The debug marks (`dbg mark`, `dbg recall`) cast nothing, so they cost no magicka and train no skill.
+- The mark is part of the saved game (nine named facts of the world change list: the map, the place and the facing),
+  so it outlasts saving, loading, travel and every master's area; New Game starts without one.
+- Outdoors the mark keeps the original Morrowind position of the feet, and Recall travels as the coordinate teleport
+  does: the map that holds the point, the first floor at or below it. In a room it loads that room and puts the player
+  where he stood. The facing comes back with him.
+- Their sounds and look are the original's: the records of Mark and Recall name no sound or visual of their own, so
+  their school's play, as for every Mysticism effect without its own: `mysticism cast` with the cast, `mysticism hit`
+  as it lands, `Spell Failure Mysticism` when the roll fails.
+- Loading a place silences every sound, so with the magic looks on Recall leaves one second after it lands, as a
+  door's load waits for its own sound: its hit is heard before the loading screen (OpenMW keeps the player's own
+  sounds over the change of place, so there they are heard too). Meanwhile no door is used; a change of place in that
+  second drops the Recall. With the looks off nothing plays and Recall leaves at once.
+- A cast made just after arriving somewhere goes off: the one-cast-at-a-time lock and a cast still in the hands
+  belong to the place they began in and end with a load (before v0.0.73 a cast could be dropped without a word when
+  the new place's clock happened to stand within a cast's length after the last place's cast).
+
+`dbg mark spell` shows the game's mark, whether the scripts allow teleporting now, and the counts of Marks and Recalls
+since the start (docs/CAMERA_MARKS.md; the debug marks of `dbg mark` and `dbg recall` are a separate tool with no
+counterpart in the game). `dbg cast spell mark` selects a known spell by its record id.
+
 ## Every effect
 
 One row for each of the game's 143 magic effects (the base game's, Tribunal's and Bloodmoon's), so that the count of
@@ -455,7 +492,7 @@ numbers it read from it, and `tools/magic_parity.py write --data-files DIR` read
 
 <!-- every effect start -->
 
-**Works: 3 of 143.** In the engine, not checked in play: 80. Partial: 46. Missing: 14.
+**Works: 5 of 143.** In the engine, not checked in play: 80. Partial: 47. Missing: 11.
 
 | # | Effect | School, cost | What the engine does | OpenMW | In the game data | Tests | Seen in play | State |
 |---|---|---|---|---|---|---|---|---|
@@ -517,10 +554,10 @@ numbers it read from it, and `tools/magic_parity.py write --data-files DIR` read
 | 55 | Rally Humanoid (`RallyHumanoid`) | Illusion, 0.2 | aw_mwhost.c `ai_effects_of` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `removeMagicEffect`; spellpriority.cpp `rateEffect` | spell 2, scroll 1, used 2, strike 1 | aga_combat_rules_test.c | no | in the engine, not checked in play |
 | 56 | Rally Creature (`RallyCreature`) | Illusion, 0.2 | aw_mwhost.c `ai_effects_of` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `removeMagicEffect`; spellpriority.cpp `rateEffect` | spell 2, scroll 2 | aga_combat_rules_test.c | no | in the engine, not checked in play |
 | 57 | Dispel (`Dispel`) | Mysticism, 5 | aw_mwhost.c `AW_MwscriptLandFrom` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 7, scroll 3, used 5, strike 2, potion 1, ingredient 5 | test_magic_parity.py | no | in the engine, not checked in play |
-| 58 | Soultrap (`Soultrap`) | Mysticism, 2 | not in the engine | actors.cpp `soulTrap`; spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 1, scroll 2, used 2, strike 2 | none | no | missing |
+| 58 | Soultrap (`Soultrap`) | Mysticism, 2 | aw_effects.c `AW_EffectsImport`, `AW_EffectsLandBy`, `AW_EffectsTrapCasters`; aw_mwhost.c `AW_MwscriptLandFrom`, `actor_killed`; aw_soulgem.c `AW_SoulGemTrap` | actors.cpp `soulTrap`; spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 1, scroll 2, used 2, strike 2 | test_soulgem.py | no | partial: a Soultrap cast by someone other than the player fills no gem of the caster's, and the trap's own visual (VFX_Soul_Trap) is not shown |
 | 59 | Telekinesis (`Telekinesis`) | Mysticism, 1 | not in the engine | door.cpp `activate`; spellpriority.cpp `rateEffect`; worldimp.cpp `getFocusObject` | spell 1, scroll 1, used 2, constant 1, potion 2, ingredient 3 | none | no | missing |
-| 60 | Mark (`Mark`) | Mysticism, 350 | not in the engine | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 1, scroll 1, used 2, potion 1 | none | no | missing |
-| 61 | Recall (`Recall`) | Mysticism, 350 | not in the engine | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyMagicEffect`; spelleffects.cpp `shouldRemoveEffect`; 1 more | spell 1, scroll 1, used 2, potion 1, ingredient 1 | none | no | missing |
+| 60 | Mark (`Mark`) | Mysticism, 350 | aw_mwhost.c `AW_MwscriptLandFrom`; aw_spellmark.c `effect_name`; aw_spellmark_rules.c `AW_SpellMarkAction` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 1, scroll 1, used 2, potion 1 | aga_spellmark_test.c, test_spell_mark.py | v0.0.73-dev2 (2026-12-11): on the v0.0.73-dev2 image with the Mark and Recall branch's engine (c7f31b944), cast by the player: at a chance of 0 the cast failed, its 18 magicka paid, no mark kept, the Mysticism failure sound heard; at full chance in Seyda Neen the place was kept (outdoors, the original's coordinates and the facing) with the Mysticism hit sound heard; in the Royal Palace's Reception Area in Mournhold a second Mark replaced the first; a quick save made before that second Mark and loaded after it brought the first back; with teleporting disabled by the scripts the cast was refused with the game's line and the mark stayed; v0.0.73-dev2 (2026-12-11): the same again with the branch's engine eb19ccc8d: every step as before; Mysticism, a misc skill at 40, gained one use (2 % of the next raise) with each successful Mark and none with the failed one; the debug marks (dbg mark, dbg recall from Balmora) left it unchanged | works |
+| 61 | Recall (`Recall`) | Mysticism, 350 | aw_mwhost.c `AW_MwscriptLandFrom`; aw_spellmark_rules.c `AW_SpellMarkAction` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyMagicEffect`; spelleffects.cpp `shouldRemoveEffect`; 1 more | spell 1, scroll 1, used 2, potion 1, ingredient 1 | aga_spellmark_test.c, test_spell_mark.py | v0.0.73-dev2 (2026-12-11): on the v0.0.73-dev2 image with the Mark and Recall branch's engine (eb19ccc8d), cast by the player: from Balmora into the Royal Palace's Reception Area in Mournhold, arriving at the mark's place and facing; after a quick load that brought back the mark kept in Seyda Neen, to Seyda Neen outdoors at the mark's place; the Mysticism hit sound heard before the loading screen each time (with the engine before the one-second wait it was not heard); with teleporting disabled by the scripts refused with the game's line, the player not moved; each successful cast one use of Mysticism; v0.0.73-dev2 (2026-12-11): 50 Recalls in one session with 32 MB of Fast memory and the same engine, each cast 2 s after arriving in the Royal Palace's Reception Area, alternating with debug recalls there: every cast went off and arrived in Seyda Neen; over the 101 loads the map memory, the Fast and the Chip memory stayed the same at each arrival of the same place (Fast memory 512 bytes lower once, at the 38th load, then unchanged), so Recall keeps nothing; the small zone's total free memory stayed the same while its largest free block fell by about 108 bytes at every load, as it does for every load | works |
 | 62 | Divine Intervention (`DivineIntervention`) | Mysticism, 150 | not in the engine | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyMagicEffect`; spelleffects.cpp `shouldRemoveEffect`; 1 more | spell 1, scroll 1, used 1 | none | no | missing |
 | 63 | Almsivi Intervention (`AlmsiviIntervention`) | Mysticism, 150 | not in the engine | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyMagicEffect`; spelleffects.cpp `shouldRemoveEffect`; 1 more | spell 1, scroll 1, used 1, potion 1 | none | no | missing |
 | 64 | Detect Animal (`DetectAnimal`) | Mysticism, 0.75 | aw_detect.c `AW_DetectMarks` | spellpriority.cpp `rateEffect`; worldimp.cpp `listDetectedReferences` | spell 2, scroll 2, used 1, constant 2, potion 1, ingredient 5, ability 1 | test_magic_parity.py | v0.0.72-dev8 (2026-12-08): on the v0.0.72-dev8 image with the magic branch's engine (1c54291ea), cast by the player at magnitude 100 in Seyda Neen with two scribs spawned about 250 and 400 units ahead: both listed and drawn on the local map as two red squares north of the player's arrow; one killed, then only the other listed and one square drawn; the end of the effect was not seen in that session (the open map holds the spell's clock) | partial: the map shows each detected creature as a small red square drawn by the engine, not the game's own detect animal icon (the map window's addDetectionMarkers) |

@@ -120,7 +120,7 @@ static int tab,focus;
 /* Prefs and Video rows (Prefs: the HUD and gameplay; Video: view, loading, memory). */
 enum {ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_FRAME,ROW_FONT,ROW_VOICE,ROW_DIALOGUE,ROW_AIMED,ROW_NPC,ROW_OBJECTS,
     ROW_AUTOSAVE,ROW_FOG,ROW_FOG_AUTO,ROW_FAR,ROW_PHOTO,ROW_AREA,ROW_METHOD,ROW_BUFFER,ROW_MEMORY,ROW_GRAPHICS,ROW_CURSOR,
-    ROW_TOPICS,ROW_LABELS,ROW_BEST,ROW_TEXTBOX,ROW_ROOMFOG,ROW_FOG_INDOORS,ROW_TREES,ROW_PLANTS,ROW_DIFFICULTY};
+    ROW_TOPICS,ROW_LABELS,ROW_BEST,ROW_TEXTBOX,ROW_ROOMFOG,ROW_FOG_INDOORS,ROW_TREES,ROW_PLANTS,ROW_DIFFICULTY,ROW_STREAM};
 /* Mouse cursor (CURSOR-MW-58): Morrowind's own pointer or AmiWind's, beside the crosshair's choices.
  * Always use best attack (BEST-ATTACK-OPTION-62): the original's Preferences setting, the same saved value as the
  * console's aw_combat_best_attack and dbg combat bestattack (aw_combat.c); on by default (an AmiWind default).
@@ -129,10 +129,16 @@ enum {ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_FRAME,ROW_FONT,ROW_VOICE,ROW_DIALOG
  * plantpick (aw_cstrip.c, aw_inventory.c plant_pick).
  * Difficulty (COMBAT-DIFFICULTY-NOT-SCALED-69): the original's Preferences slider, -100 to 100, 0 the default; arrows
  * 10 (Shift 1), Enter back to 0; the same saved value as the console's aw_difficulty and dbg difficulty (aw_combat.c:
- * the health damage of the hits between the player and another). */
+ * the health damage of the hits between the player and another).
+ * Console stream (DEBUG-TEXT-STREAM-SWITCH-73), the last row: On (the default), Off or Silent, the same saved value as
+ * the console's dbg consolestream (console.c Con_StreamLevel 2/1/0): off, no console text nobody asked for, over the
+ * view or in the logs; silent, the replies not shown either, only errors to act on. Enter and Right: the next one
+ * down (On, Off, Silent, On); Left: the other way. */
+int Con_StreamLevel(void);
+void Con_StreamSet(int level);
 static const unsigned char prefs_rows[]={ROW_CROSSHAIR,ROW_COLOUR,ROW_SHAPE,ROW_CURSOR,ROW_FRAME,ROW_FONT,ROW_VOICE,
     ROW_DIALOGUE,ROW_TEXTBOX,ROW_TOPICS,ROW_AIMED,ROW_NPC,ROW_OBJECTS,ROW_LABELS,ROW_BEST,ROW_PLANTS,ROW_AUTOSAVE,
-    ROW_DIFFICULTY};
+    ROW_DIFFICULTY,ROW_STREAM};
 /* Fog in large rooms and the indoor fog distance (LARGE-ROOM-FOG-SETTING-64): aw_fog_large_rooms (on by default) and
  * aw_fog_distance_interior (arrows 10 units, Shift 1; Enter steps 150, 300, 540, 1000), both saved (aw_fog.c); the
  * Fog distance row above is the outdoor one (aw_drawdistance).
@@ -426,6 +432,7 @@ static void prefs_video_change(int id,int direction,int enter){
         d=enter?0:d+direction*(keydown[K_SHIFT]?1:10);
         Cvar_SetValue("aw_difficulty",(float)(d<-100?-100:d>100?100:d));
         break;}
+    case ROW_STREAM:{int l=Con_StreamLevel()-direction;Con_StreamSet(l<0?2:l>2?0:l);break;}
     case ROW_FOG:
         if(AW_DrawDistanceAuto())break;   /* greyed: the region's own default while Auto is on */
         if(enter){fog_slider=1;fog_drag=fog_typing=0;fog_typed[0]=0;fog_before=fog_value();}
@@ -727,6 +734,8 @@ static void prefs_video_line(int id,char *line){
     case ROW_LABELS:strcpy(line,AW_SceneUIOption(3,0)?"Name labels: AmiWind":"Name labels: Morrowind");break;
     case ROW_AUTOSAVE:sprintf(line,"Autosave history: %ld",(long)AW_AutosaveCount());break;
     case ROW_DIFFICULTY:sprintf(line,"Difficulty: %ld",(long)Cvar_VariableValue("aw_difficulty"));break;
+    case ROW_STREAM:{static const char *const levels[3]={"Console stream: Silent","Console stream: Off","Console stream: On"};
+        int l=Con_StreamLevel();strcpy(line,levels[l<0?0:l>2?2:l]);break;}
     case ROW_BEST:{
         int on=Cvar_VariableValue("aw_combat_best_attack")!=0;
         strcpy(line,on?"Always use best attack: On":"Always use best attack: Off");

@@ -106,5 +106,6 @@ Family: First-person hands and torch (`torch-hands`). First-person hands, punche
 - [TORCH-HAND-TO-HAND-64](TORCH-HAND-TO-HAND-64.md): With a torch equipped the fists cannot fight, raising them brings the torch back and V cannot put it away
 - [TORCH-INPUT-29](TORCH-INPUT-29.md): F cannot raise hands; V only prints torch state
 - [TORCH-INVENTORY-PICTURE-64](TORCH-INVENTORY-PICTURE-64.md): Unequipping the torch in the inventory still shows a torch in the hand
+- [WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73](WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73.md): In werewolf form, switching to third person and back to first person leaves the werewolf paws undrawn
 
 <!-- END GENERATED CATEGORY -->

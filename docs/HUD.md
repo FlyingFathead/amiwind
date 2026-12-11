@@ -185,7 +185,7 @@ is added to the pipeline once.
 - **Showing a box.** Call `AW_MsgBoxShow(text, buttons, count)` with plain text; `count` 0 makes a timed notice. The
   game's text defines (`%PCName`, `^ActionActivate` and the rest) are filled in by the same call.
 - **Line breaks and empty rows.** `\n` ends a line; `\n\n` leaves an empty row. Long lines wrap inside the box's
-  inner margins. The frame is sized from the lines, empty rows included (`AW_MsgBoxLayout`). A timed notice shows its
+  inner margins. The frame is sized from the lines, empty rows included (`AW_MsgBoxPlan`). A timed notice shows its
   text a page at a time in the strip under the view (up to three rows a page); empty rows at the edge of a page are
   the gap to the next page, never a page of their own, and the strip draws its box only while it has text, so a
   notice such as the journal hint never leaves an empty box behind (since v0.0.69-dev6).
@@ -207,6 +207,30 @@ is added to the pipeline once.
   magic there; the box after it names the ready-magic key (`^ActionReadyMagic`, the key bound to
   `aw_magicfx ready`, R by default). `tools/tutorial_texts.py` refuses a shown row whose key lines all repeat another
   row's, except the other branch of the same script choice (`alternative_of`).
+- **A box's buttons (since v0.0.73).** One plan, `AW_MsgBoxPlan` in `engine/aga/src/aw_msgbox_rules.c`, places a
+  box and its buttons from its text and its button labels, and the drawing and the pointer use the same rectangles.
+  The rule follows the original game's box as OpenMW keeps it: every button is as wide as its label plus 12 pixels on
+  each side (48 at least; the shared layout's rule, `AW_LayoutButtonWidth`, which `AW_LayoutBox` uses too); the buttons stand in one centred row when that row is narrower than the text, otherwise
+  one under another, each centred. When buttons one under another would not fit the 200-row screen with all of the
+  text (a temple's seven blessings), they stand in the fewest columns that do, row after row, each row centred. The
+  box is at least 300 pixels wide, grows to its widest row up to the screen less 16, and is centred. When no
+  arrangement keeps every text line in a box that wide, the box may grow to the screen less 8 (Bloodmoon's wolf
+  riddle at Hrothmund's barrow: seven lines and five answers, its answers in two rows of 294 pixels; before, it lost
+  its last line). Any text in a box or on a button fits by these steps, in this order: the box or the button widens
+  (up to the screen less 8); a label wider than the widest button is wrapped at the word that leaves its two lines
+  most even, both lines centred in a taller button; and only when neither fits, the text is drawn in the console
+  font, the small one (4 pixels a letter, 8 rows a line): a label with no word break that would fit, as one line, or
+  the box's text when its lines do not all fit the screen above the buttons in the game's font. Nothing is cut and
+  nothing is drawn over an edge. Labels are kept whole up to 63 characters (the masters' longest is 49). The Companion
+  Share's question uses the same plan and the same drawing, and the world map's marker boxes the same plan.
+  `tests/aga_msgbox_fit_test.c` measures it:
+  no label wider than the inside of its button, no button off the screen or out of its box, no two buttons on one
+  another, the pointer finding each button at its middle, no text line left out and never fewer text lines than
+  before (a text or label in the console font counts as fitting and is listed apart); with the tester's
+  own data (`AMIWIND_TEST_MORROWIND`) `tests/test_msgbox_fit.py` runs it over every message box with buttons in
+  Morrowind, Tribunal and Bloodmoon, and the same boxes in the earlier layout (rows of three, each button at most a
+  third of the row) must fail it. Before, a longer label such as a shrine's "Soul of Sotha Sil" or a filled soul
+  gem's "Recharge Enchanted Item" was drawn over its button's frame and its neighbour's.
 - **Clearance.** Inside the frame's 4-pixel edge, the text keeps at least 4 clear pixel rows above its first line and
   below its last, and at least one clear row between lines. `tests/aga_ui_clearance_test.c` renders the box layouts
   at the game's font size and measures them; a box that gets too tall rises over the view instead of cutting its text.
@@ -226,6 +250,11 @@ the frame's inner bottom edge, never against it.
 
 - **Buttons.** The regular thick frame is the default; the thin outline stays selectable with the saved setting
   `aw_ui_button_frame 0`. A focused or hovered button shows the menus' dark gold bar under its label.
+- **A label never cut (v0.0.73).** A text in a box or a button is never cut and never runs over the edge: the box
+  widens first; when even the widest box cannot hold a row of labels in the game's font, `AW_LayoutBoxFit` lays the
+  row out from the labels' widths in the console font and `AW_UIButtonSmall` draws them so, a label still wider than
+  its button going on in a second row, broken at a space. The item information box uses it: its action button is
+  sized to its words and the box widens sideways, centred, up to the width of its place over the inventory.
 - **Dense lists.** Rows closer together than the game font's letters (the own class window's rows) use the console
   font.
 - **Pick-ups.** Taking an item says what happened, "Picked up Bottle." or "Picked up 3 Bottle.", as the plants'

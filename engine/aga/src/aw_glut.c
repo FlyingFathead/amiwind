@@ -620,6 +620,27 @@ static void player_footsteps(void) {
     if(!AW_GlutSoundMapped(&table,sound) || !AW_GlutPoolPath(&table,sound,pool,sizeof(pool)))return;
     if((sfx=S_PrecacheSound(pool+6))!=NULL)S_StartSound(1,AW_ANIM_FEET_CHANNEL,sfx,p->v.origin,player_step_volume.value,1);
 }
+/* THE LANDING (LANDING-SOUND-SILENT-70, SFX-ALL-MAPPED-73): OpenMW 0.53 character.cpp 2279-2290 (read, not copied)
+ * plays, for the player and every NPC that comes down from the air onto the ground or into water, DefaultLandWater
+ * when it is in or on the water and DefaultLand on the ground, at the actor, as a foot sound (MWSound::Type::Foot:
+ * the footstep volume). Not tied to the player's own footstep setting: that is his steps, not his landings. The sound
+ * is the voice table's named slot (tools/greeting_lut.py DEFAULT_LAND, DEFAULT_LAND_WATER), on entity channel 0, which
+ * neither cuts nor is cut by another sound of the actor (snd_dma.c SND_PickChannel): the step or the Health Damage that
+ * follows a landing leaves it playing. Callers: aw_move.c player_fall (the player), aw_fall.c landed (an NPC; a
+ * creature's landing is its sound generator's). 1 played; 0 not: no voice table, the slot names no sound, its file is
+ * not in this build, not in a game. Its callers declare it themselves, as this line does: not in aw_glut.h, which the
+ * CHIM world stage keys (tools/engine_facts.py). */
+int AW_GlutLand(edict_t *e,int water);
+int AW_GlutLand(edict_t *e,int water) {
+    int sound;char pool[AW_GLUT_POOL_PATH];sfx_t *sfx;float gain;
+    if(!e || e->free || !lut_on.value || !load() || cls.state!=ca_connected)return 0;
+    if((sound=AW_GlutSlotSound(&table,water?AW_SLOT_DEFAULT_LAND_WATER:AW_SLOT_DEFAULT_LAND))<0)return 0;
+    if(!AW_GlutSoundMapped(&table,sound) || !AW_GlutPoolPath(&table,sound,pool,sizeof(pool)))return 0;
+    if(!(sfx=S_PrecacheSound(pool+6)))return 0;
+    gain=NUM_FOR_EDICT(e)==1?player_step_volume.value:Cvar_VariableValue("aw_npc_footstep_volume");
+    S_StartSound(NUM_FOR_EDICT(e),0,sfx,e->v.origin,gain,1);
+    return 1;
+}
 static void player_footsteps_cmd(void) {
     const char *a=Cmd_Argc()>1?Cmd_Argv(1):"";
     if(!Q_strcasecmp((char *)a,"on") || !strcmp(a,"1") || !Q_strcasecmp((char *)a,"true"))Cvar_SetValue("aw_player_footsteps",1);
