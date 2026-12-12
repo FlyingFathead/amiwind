@@ -32,7 +32,9 @@ NOT_COMMANDS = {'help', 'only', 'build', 'builds', 'mode', 'overlays', 'overlay'
                 'hud', 'information', 'info', 'data', 'map', 'maps', 'is', 'and', 'or', 'the', 'a', 'to', 'in',
                 'prefix', 'console', 'list', 'session', 'catalogue', 'tools', 'tool', 'option', 'options',
                 'menu', 'teleport', 'run', 'runs', 'test', 'tests', 'version', 'versions', 'route', 'routes',
-                'value', 'values', 'switch', 'switches', 'aliases', 'alias', 'name', 'names', 'word', 'words'}
+                'value', 'values', 'switch', 'switches', 'aliases', 'alias', 'name', 'names', 'word', 'words',
+                # a result's kind (DBG-REST-73, DBG-SET-ATTRIBUTES-73: "kind: debug intervention")
+                'intervention'}
 
 
 def catalogue_words():

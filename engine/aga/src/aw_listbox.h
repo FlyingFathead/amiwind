@@ -83,6 +83,10 @@ typedef struct {
      * caller's rows and tells the box their count with AW_ListBoxRows; the title and the detail line are read anew at
      * every draw */
     int stays;
+    /* optional, DBG-SET-ATTRIBUTES-73 (NULL: none): STEP changes a row's value by DELTA (-1 or +1) in place, the box
+     * staying open: Left and Right on the selected row, or a click on the triangle drawn at either end of every row (a
+     * box with STEP has no category buttons: Left and Right are the row's) */
+    void (*step)(void *ctx,int row,int delta);
 } aw_listbox_spec_t;
 int AW_ListBoxOpen(const aw_listbox_spec_t *spec);
 int AW_ListBoxActive(void);
@@ -113,7 +117,9 @@ void AW_ListBoxRows(int count);
 /* the list's categories (the buttons All / Exteriors / Interiors / Beings) */
 enum {AW_TP_CAT_ALL=0,AW_TP_CAT_EXTERIOR,AW_TP_CAT_INTERIOR,AW_TP_CAT_BEING,AW_TP_CATS};
 int AW_TpPlacesCategory(int flags);
-typedef struct {char name[AW_TP_NAME];char map[AW_TP_MAP];char id[AW_TP_ID];long x,y,z;int flags,cells;} aw_tp_place_t;
+/* reference, kind, layer: a row of the id table (AWTI below; 0 for the other tables' rows) */
+typedef struct {char name[AW_TP_NAME];char map[AW_TP_MAP];char id[AW_TP_ID];long x,y,z;int flags,cells;
+                unsigned long reference;int kind,layer;} aw_tp_place_t;
 /* A common kind's placements file (tools/tp_places_lut.py, id1/tpk/<name>.tpk), big-endian: "AWTK", u16 1, u16 64,
  * u32 rows, u32 0; rows x 64: id[32], map[16] (a room map, "" outdoors), i32 x, y, z, u32 0. */
 #define AW_TPK_HEADER 16
@@ -194,5 +200,42 @@ void AW_TpBeingGo(const aw_tp_place_t *p);
 int AW_TpBeingByIdGo(const char *id);
 void AW_TpBeingArrive(void);
 void AW_TpPlacesInit(void);
+
+/* dbg tp id (DBG-TP-TARGET-SCRIPT-73). The id table (tools/tp_places_lut.py id_table, id1/tp-ids.lut), big-endian:
+ * header 24 bytes "AWTI", u16 1, u16 0, u32 ids, u32 placements, u32 maps, u32 0; the ids x 40, sorted by the record
+ * id with A-Z folded: id[32] (NUL-padded), u32 its first placement, u32 its placements; the maps x 16 (map 0 is "":
+ * outdoors); the placements x 20: u16 map, u8 kind (AW_TPI_*), u8 layer (0 base game, 1 Tribunal, 2 Bloodmoon, 3
+ * another), i32 x, y, z (a room's units in a room, the original's global units outdoors), u32 the reference's stable id
+ * (tools/ref_identity.py: the key of the change list, the focus table and the debug HUD's source ref). */
+#define AW_TPI_HEADER 24
+#define AW_TPI_ID_ROW 40
+#define AW_TPI_MAP_ROW 16
+#define AW_TPI_PLACE_ROW 20
+enum {AW_TPI_NONE,AW_TPI_PERSON,AW_TPI_CREATURE,AW_TPI_CONTAINER,AW_TPI_DOOR,AW_TPI_ACTIVATOR,AW_TPI_LIGHT,AW_TPI_ITEM,
+      AW_TPI_LEVELLED,AW_TPI_KINDS};
+/* the table's ids, placements and maps (*IDS, *PLACES, *MAPS; any may be NULL), 0 when F at BASE (SIZE bytes) is no
+ * AWTI table or its sizes do not add up */
+int AW_TpIdsOpen(FILE *f,long base,long size,long *ids,long *places,long *maps);
+/* the id row of record id ID (A-Z folded, every other byte as it is): its first placement and its count, by a
+ * binary search reading one id row a step, and the id as the table writes it into FOUND (AW_TP_ID bytes; NULL: not
+ * asked); -1 when no row holds it (or the file is bad) */
+long AW_TpIdsFind(FILE *f,long base,long size,const char *id,long *count,char *found);
+/* placement N of the table into P: name and id ID (the id as the table writes it), map, x y z, reference, kind, layer; flags
+ * AW_TP_HAS_Z, AW_TP_ROOM with a map, AW_TP_BEING for a person or creature. 0 when it cannot be read. */
+int AW_TpIdsPlace(FILE *f,long base,long size,long n,const char *id,aw_tp_place_t *p);
+/* dbg tp id's words (the ones after the command): the id (its words up to the first copy number or option word,
+ * one space between them; a quoted word is one word), the copy N (0 none) and the options (AW_TPID_*). 0 when there is
+ * no id, a second number, or a word after them that is no option. */
+#define AW_TPID_GOD 1
+#define AW_TPID_VANISH 2
+#define AW_TPID_PHOTO 4
+#define AW_TPID_USE 8
+int AW_TpIdArgs(int argc,char **argv,char *id,int size,long *copy,int *options);
+/* The view pitch (degrees, positive looks down, as Quake's view angles; within the view's -70..80) from EYE to AT. */
+float AW_TpPitch(const float *eye,const float *at);
+/* How far EYE is from a thing at CENTRE (its point plus half its height) whose sides stand HALF_WIDTH from its centre
+ * line: the flat distance less the half width (never below 0) with the height between them. */
+float AW_TpReach(const float *eye,const float *centre,float half_width);
+/* `dbg tp id <id> [N] [god|vanish|photo|use]` (aw_tpplaces.c, the command aw_tp_id) */
 
 #endif

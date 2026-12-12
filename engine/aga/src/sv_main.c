@@ -1644,6 +1644,13 @@ void SV_SpawnServer (char *server)
     AW_AmbientServerReset();
     AW_ActorsServerReset();   /* the same map spawned again joins its cells again (ACTOR-TABLE-SAME-MAP-RELOAD-67) */
     AW_MwscriptServerReset();   /* and attaches its scripts and object state again (PLAZA-FABRICANTS-LIVE-AT-START-67) */
+    /* REGRESSION CENSUS-FLOOR-CEILING-NOT-DRAWN-73: broke in v0.0.72-dev6 by bad0d3c0f; fixed in v0.0.73-dev5 (8431bfe0d); guarded by tests/test_actor_death_native.py::FallListsNewMapTests.test_every_server_spawn_empties_both_lists; a change here must keep that test passing */
+    {   /* and the bodies and held actors the last map was tracking: their edict numbers are the new map's things now
+         * (aw_fall.c; CENSUS-FLOOR-CEILING-NOT-DRAWN-73); declared here, not in a header the CHIM stages key */
+        void AW_FallServerReset(void);
+        AW_FallServerReset();
+    }
+    /* REGRESSION CENSUS-FLOOR-CEILING-NOT-DRAWN-73 end */
     {   /* the solid boxes of the new map chosen again (aw_barrier.c; OPENING-BARRIERS-PER-BOX-68); declared here, not in
          * a header the CHIM stages key */
         void AW_BarrierServerReset(void);

@@ -19,6 +19,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 */
 #include "quakedef.h"
 int (*aw_inspect_key)(int key);   /* aw_inspect.c: right click leaves inspect mode */
+int (*aw_gym_key)(int key);       /* aw_gym.c: F2 in the gym, its help (STATS-GYM-73); 1 taken */
 #include "aw_log.h"
 int (*aw_script_entry)(const char *line);   /* aw_script.c: dbgscript's script entry takes the line while it is open */
 
@@ -956,6 +957,8 @@ void Key_Event (int key, qboolean down)
     /* Photo mode only: Ctrl+F fog, Ctrl+H debug HUD. Outside photo mode
      * Ctrl and F keep their bindings (fast flight, hands). */
     if (down && key_dest == key_game && keydown[K_CTRL] && AW_PhotoKey(key)) return;
+    /* STATS-GYM-73: F2 in the gym shows its help (aw_gym.c; nothing outside the gym) */
+    if (down && key_dest == key_game && aw_gym_key && aw_gym_key(key)) return;
 
     /* Music history controls are handled before ordinary game bindings. */
     if (AW_GalleryKey(shift_down?keyshift[key]:key,down,shift_down,keydown[K_CTRL])) return;
@@ -1045,6 +1048,12 @@ void Key_Event (int key, qboolean down)
         M_ToggleMenu_f ();
         return;
     }
+
+    /* the console help window's left clicks (its rows, topics and the grey line's parts) while it is open, before the
+     * button's binding, which the console otherwise runs (HELPWIN-SEARCH-TOPICS-73; aw_console.c takes it only for the
+     * window) */
+    if (key_dest == key_console && key == K_MOUSE1 && aw_console_pager_key && aw_console_pager_key (K_MOUSE1))
+        return;
 
 //
 // if not a consolekey, send to the interpreter no matter what mode is

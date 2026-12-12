@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev4 |
 | Last checked | 11 December 2026, in v0.0.73-dev4, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev4. |
+| Status reason | The fix shipped in v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540), 11 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 11 December 2026 at 13:30 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | the debug script executor's death event, after a map command in a running game (the stats gym's way in and way back) |
@@ -25,6 +25,34 @@
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.73-dev5 line (3a6ddae80, merged 958143d73) | 2026-12-11 | tests/test_exec.py ExecutorWiringTests.test_a_map_load_is_no_death; gate 17915 on the branch v0.0.73-gym2 | the debug script executor reports a death only once the player has spawned, so a map's first frames, when the new player entity's health is still 0, are no death; not yet run in a test batch on a build |
+| shipped | the v0.0.73-dev5 snapshot build | v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) | 2026-12-11 23:48 +0200 | the delivered build's commit 492b54042 holds the fix commits 3a6ddae80, 958143d73 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-11: reported in v0.0.73-dev4
+- 2026-12-11: fixed in source: a gated commit, v0.0.73-dev5 line (3a6ddae80, merged 958143d73); tests/test_exec.py ExecutorWiringTests.test_a_map_load_is_no_death; gate 17915 on the branch v0.0.73-gym2: the debug script executor reports a death only once the player has spawned, so a map's first frames, when the new player entity's health is still 0, are no death; not yet run in a test batch on a build
+- 2026-12-11 23:48 +0200: shipped: the v0.0.73-dev5 snapshot build, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540); the delivered build's commit 492b54042 holds the fix commits 3a6ddae80, 958143d73 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -70,6 +98,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [CI-JOBS-UNNAMED-53](CI-JOBS-UNNAMED-53.md): The six test jobs of the v0.0.53 CI split shipped with no names, and the maintainer was not told the new job list
 - [CI-NEW-BUILDER-RULES-35](CI-NEW-BUILDER-RULES-35.md): Hosted CI failed on v0.0.35: the previous-release check refused the one-commit checkout and the run-name rule refused the Docker check's run name
 - [CI-SCHEDULED-SHARD-ONE-RED-72](CI-SCHEDULED-SHARD-ONE-RED-72.md): A scheduled CI run of the v0.0.72-dev7 snapshot failed the first test shard after nearly eleven minutes, while the push run of the same commit passed every job
+- [CI-SHARD-ONE-TOOLS-STEP-FAILS-73](CI-SHARD-ONE-TOOLS-STEP-FAILS-73.md): On the push of v0.0.73-dev4 the first test shard of the hosted CI failed in its tools setup step after about four minutes, before any test ran, while the other five shards passed the same step
 - [CI-SHARD-TOOLS-SETUP-HANG-61](CI-SHARD-TOOLS-SETUP-HANG-61.md): A CI test shard hung in its tools setup step until the 30-minute job timeout cancelled it
 - [CI-SKIPS-UNGUARDED-31](CI-SKIPS-UNGUARDED-31.md): Hosted CI does not fail on skipped tests; JavaScript test coverage unpinned
 - [CI-SOURCE-JOB-TIMEOUT-52](CI-SOURCE-JOB-TIMEOUT-52.md): The GitHub source check of v0.0.52 was cancelled at its 25-minute limit: the source-and-dry-run job outgrew it

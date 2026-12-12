@@ -38,8 +38,15 @@ td.pv{width:252px}
 /* a file whose preview picture is not made yet: a neutral box of the same size (the poster tool makes it) */
 .pv .ph{width:240px;height:135px;display:flex;align-items:center;justify-content:center;background:#1a2836;color:var(--muted);font-size:12px;line-height:1.3;text-align:center;padding:8px}
 .pv .ph.bad{color:#ffb3b3;background:#2a1c22}
-#morebar{padding:8px 16px}
-#morebar[hidden]{display:none}
+/* the pages of a long list (TOOLKIT-GALLERY-PAGINATION-73): the same bar above and below the table */
+.pager{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:8px 16px}
+.pager[hidden]{display:none}
+.pager button{background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:3px 9px;font-size:13px;cursor:pointer;min-width:2.2em}
+.pager button:disabled{opacity:.4;cursor:default}
+.pager button[aria-current="page"]{background:#2e4a66;color:var(--accent);border-color:var(--accent);opacity:1}
+.pager .gap{color:var(--muted);padding:0 2px}
+.pager .pinfo{color:var(--muted);font-size:12px;margin-left:8px}
+.pager input{width:4.5em;background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:2px 5px;font-size:13px}
 .pv .play{position:absolute;left:8px;bottom:8px;background:#000b;color:#fff;border-radius:4px;padding:2px 7px;font-size:13px;line-height:1.4}
 .pv .kind{color:var(--muted);font-size:11px}
 .small{color:var(--muted);font-size:11px}
@@ -99,11 +106,12 @@ details summary{cursor:pointer;color:#8bd5ff;font-size:12px}
   <span class="small" id="sg-where"></span>
   <span id="sg-msg"></span>
 </div>
+<nav class="pager" id="pager-top" hidden aria-label="Pages of the list (above it)"></nav>
 <div id="tablewrap"><table>
   <thead><tr><th>Preview</th><th>Date</th><th>Time</th><th>Description</th><th>Version</th><th>Commit</th></tr></thead>
   <tbody id="rows"></tbody>
 </table></div>
-<div id="morebar" hidden><button type="button" id="more">Show more</button> <span class="small" id="moreinfo"></span></div>
+<nav class="pager" id="pager-bottom" hidden aria-label="Pages of the list (below it)"></nav>
 <div id="viewer" hidden role="dialog" aria-label="Still or clip, full size">
   <div class="vbar"><button type="button" id="v-prev" title="Previous (left arrow)">&#8592;</button><button type="button" id="v-close" title="Close (Esc)">Close</button><button type="button" id="v-next" title="Next (right arrow)">&#8594;</button>
     <a id="v-download" class="vsmall" href="#" download title="Save this still or clip (D)">Download</a><a id="v-open" class="vsmall" href="#" target="_blank" rel="noopener" title="Open the file itself in a new tab">Open file</a><button type="button" id="v-copypath" class="vsmall" hidden title="Copy the file's path on this machine, for an upload dialog (P)">Copy path</button></div>
@@ -122,7 +130,49 @@ details summary{cursor:pointer;color:#8bd5ff;font-size:12px}
 window.AmiWindToolkitHeader.mount('Gallery');
 const POLL_MS = 5000, PAGE = 200;
 const $ = id => document.getElementById(id);
-const S = {key: null, doc: null, list: [], at: -1, open: new Set(), limit: 200, posters: null};
+const S = {key: null, doc: null, list: [], at: -1, open: new Set(), page: 0, wantPage: null, posters: null};
+// The pages of a long list (TOOLKIT-GALLERY-PAGINATION-73): PAGE rows a page, the same bar of First / Previous / page
+// numbers / a page box / Next / Last above and below the table. The page is kept in the address (?page=N, so a link can
+// name it) and for this tab with the filters it was chosen under, so the page's own reloads (auto-refresh.js) come back to
+// it; a change of filter, type or order starts at page 1 again.
+const PAGE_KEY = 'amiwind-gallery-page-1';
+function filterSig() {
+  return JSON.stringify([S.type || '', $('f-sort').value, $('f-unidx').checked, $('f-item').value, $('f-who').value,
+    $('f-version').value, $('f-indexed').value, $('f-text').value]);
+}
+function keepPage() {
+  try { sessionStorage.setItem(PAGE_KEY, JSON.stringify({page: S.page, sig: filterSig()})); } catch (_) { /* no storage */ }
+  const q = new URLSearchParams(location.search);
+  if (S.page) q.set('page', String(S.page + 1)); else q.delete('page');
+  const s = q.toString();
+  try { history.replaceState(history.state, '', location.pathname + (s ? '?' + s : '') + location.hash); } catch (_) { /* a file */ }
+}
+function pagerHtml(page, pages, total, from, to) {
+  const b = (p, label, title, off) => '<button type="button" data-page="' + p + '" title="' + esc(title) + '"' +
+    (p === page && !off ? ' aria-current="page" disabled' : off ? ' disabled' : '') + '>' + label + '</button>';
+  const want = new Set([0, pages - 1]);
+  for (let p = page - 2; p <= page + 2; p++) if (p >= 0 && p < pages) want.add(p);
+  const nums = [];
+  let last = -1;
+  for (const p of [...want].sort((x, y) => x - y)) {
+    if (p - last > 1) nums.push('<span class="gap">&hellip;</span>');
+    nums.push(b(p, String(p + 1), 'Page ' + (p + 1) + ' of ' + pages));
+    last = p;
+  }
+  return b(0, '&laquo; First', 'The first page', page === 0) + b(page - 1, '&lsaquo; Previous', 'The page before', page === 0) +
+    nums.join('') + b(page + 1, 'Next &rsaquo;', 'The next page', page >= pages - 1) +
+    b(pages - 1, 'Last &raquo;', 'The last page', page >= pages - 1) +
+    '<label class="pinfo">Page <input type="number" min="1" max="' + pages + '" value="' + (page + 1) + '" data-goto="1" title="Type a page number and press Enter"> of ' + pages + '</label>' +
+    '<span class="pinfo">rows ' + (from + 1) + '&ndash;' + to + ' of ' + total + '</span>';
+}
+function goPage(p) {
+  const pages = Math.max(1, Math.ceil(S.list.length / PAGE));
+  p = Math.min(Math.max(0, p | 0), pages - 1);
+  if (p === S.page) return;
+  S.page = p; keepPage(); render();
+  const top = $('pager-top').getBoundingClientRect().top + window.scrollY - ($('bar').offsetHeight || 0);
+  window.scrollTo(0, Math.max(0, top));
+}
 // who makes the missing previews: the server itself (config.json "posters"), or nothing on this server
 function makerNote() {
   const m = S.posters;
@@ -378,13 +428,23 @@ function render() {
   const list = ordered(all.filter(r => !S.type || r.kind === S.type), $('f-sort').value, $('f-unidx').checked);
   S.list = list;
   S.pos = new Map(list.map((r, i) => [rowKey(r), i]));
-  // a large gallery is drawn PAGE rows at a time ("Show more" under the table); the viewer's arrows still step through all rows
-  const shown = list.slice(0, S.limit);
+  // a large gallery is drawn PAGE rows a page (the page bars above and below the table); the viewer's arrows still step
+  // through all rows, and the table follows to the page of the row shown
+  if (S.wantPage) {                                               // the page of a reload or a link, once the filters are set
+    if (S.wantPage.sig === null || S.wantPage.sig === filterSig()) S.page = Math.max(0, S.wantPage.page | 0);
+    S.wantPage = null;
+  }
+  const pages = Math.max(1, Math.ceil(list.length / PAGE));
+  if (S.page > pages - 1) { S.page = pages - 1; keepPage(); }
+  const from = S.page * PAGE, shown = list.slice(from, from + PAGE);
   placeRows(shown.length ? shown.map(r => { const key = rowKey(r); return [key, r.unindexed ? unindexedRow(r, key) : entryRow(r, key)]; })
     : [['none', '<tr data-key="none"><td colspan="6" class="small">Nothing to show' + (entries.length || unidx.length ? ' with these filters' : ': the index has no entries yet') + '.</td></tr>']]);
-  $('morebar').hidden = list.length <= shown.length;
-  $('more').textContent = 'Show ' + Math.min(PAGE, Math.max(0, list.length - shown.length)) + ' more';
-  $('moreinfo').textContent = shown.length + ' of ' + list.length + ' rows shown';
+  const pager = pages > 1 ? pagerHtml(S.page, pages, list.length, from, from + shown.length) : '';
+  for (const id of ['pager-top', 'pager-bottom']) {
+    const el = $(id);
+    el.hidden = !pager;
+    if (el.dataset.html !== pager) { el.innerHTML = pager; el.dataset.html = pager; }
+  }
   const u = d.unindexed || {}, p = d.posters || {};
   $('status').textContent = entries.length + ' entries' + (d.errors ? ', ' + d.errors + ' with errors' : '') +
     (d.unindexed ? ', ' + (u.total || 0) + ' unindexed in the last ' + u.days + ' days' + (u.older ? ' (' + u.older + ' older not shown)' : '') : '') +
@@ -417,6 +477,7 @@ function show(i) {
   const r = S.list[i];
   if (!r || !r.media) return;
   S.at = i;
+  if (Math.floor(i / PAGE) !== S.page) { S.page = Math.floor(i / PAGE); keepPage(); renderSoon(); }  // drawn once the viewer closes
   const m = $('v-media'), src = url('media', r.media);
   m.innerHTML = r.kind === 'clip' ? '<video controls autoplay preload="auto" src="' + esc(src) + '"></video>' : '<img alt="" src="' + esc(src) + '">';
   caption(i);
@@ -474,7 +535,16 @@ function copyPath() {
 function closeViewer() { $('viewer').hidden = true; $('v-media').innerHTML = ''; S.at = -1; }
 function step(d) { if (S.at < 0) return; for (let i = S.at + d; i >= 0 && i < S.list.length; i += d) if (S.list[i].media) return show(i); }
 $('rows').addEventListener('click', e => { const box = e.target.closest('.box'); if (box && S.pos && S.pos.has(box.dataset.key)) show(S.pos.get(box.dataset.key)); });
-$('more').onclick = () => { S.limit += PAGE; render(); };
+for (const id of ['pager-top', 'pager-bottom']) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('button[data-page]');
+    if (b && !b.disabled) goPage(Number(b.dataset.page));
+  });
+  $(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.goto) { e.preventDefault(); goPage(Number(e.target.value) - 1); }
+  });
+  $(id).addEventListener('change', e => { if (e.target.dataset && e.target.dataset.goto) goPage(Number(e.target.value) - 1); });
+}
 $('rows').addEventListener('toggle', e => {
   const d = e.target;
   if (d.tagName !== 'DETAILS' || !d.dataset.key) return;
@@ -501,12 +571,12 @@ for (const id of ['f-item', 'f-who', 'f-version', 'f-indexed', 'f-text', 'f-sort
   $(id).addEventListener(id === 'f-item' || id === 'f-text' ? 'input' : 'change', () => {
     if (id === 'f-sort') keep(SORT_KEY, $('f-sort').value);
     if (id === 'f-unidx') keep(TOP_KEY, $('f-unidx').checked ? 'on' : 'off');
-    S.limit = PAGE; render();
+    S.page = 0; keepPage(); render();
   });
 $('f-type').addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('button[data-type]');
   if (!b) return;
-  S.type = b.dataset.type; keep(TYPE_KEY, S.type); S.limit = PAGE; typeButtons(null); render();
+  S.type = b.dataset.type; keep(TYPE_KEY, S.type); S.page = 0; keepPage(); typeButtons(null); render();
 });
 typeButtons(null);
 // a link may name the filters (gallery.html?item=ID&who=JOB&version=V&kind=clip&indexed=auto-filler): the trackers link an
@@ -518,6 +588,12 @@ typeButtons(null);
   if (['written', 'auto-filler', 'unindexed'].includes(q.get('indexed'))) $('f-indexed').value = q.get('indexed');
   if (q.get('q')) $('f-text').value = q.get('q');
   S.want = {who: q.get('who') || '', version: q.get('version') || ''};
+  // the page: one a link names (?page=N), else the one this tab was on under the same filters (a reload)
+  if (/^\d+$/.test(q.get('page') || '')) S.wantPage = {page: Number(q.get('page')) - 1, sig: null};
+  else {
+    try { const kept = JSON.parse(sessionStorage.getItem(PAGE_KEY) || 'null'); if (kept && typeof kept.page === 'number') S.wantPage = kept; }
+    catch (_) { S.wantPage = null; }
+  }
 }
 document.documentElement.style.setProperty('--barh', $('bar').offsetHeight + 'px');
 // No gallery yet on a Toolkit started without --gallery: the page shows the command that sets its location in the

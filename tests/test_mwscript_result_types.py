@@ -150,6 +150,44 @@ class RestInterruption(unittest.TestCase):
         self.assertIn('if(aw_rest_spawn && rest_list[0])aw_rest_spawn(rest_list);', cut)
 
 
+class DebugRestSleepScripts(unittest.TestCase):
+    def test_dbg_rest_reports_the_sleep_scripts_outcome(self):
+        # DBG-REST-73: dbg rest / dbg wait (aw_wait.c, tests/aga_wait_test.c) call the host around the hours: at the
+        # start the WakeUpPC and placement counts and a watch on dbAttackScript's Random (counted, never changed:
+        # tests/test_mwvm_forced_roll_native.py); at the report, a frame after the end, the counts again and the
+        # script's own variables by name (LOCN, as OnPCHitMe): its roll dbchance, its chance othermod (Tribunal.esm
+        # dbattackScript: othermod = 90/70/50/40/20 by playerLevel less attackmod, attackmod = attackonce x 10; it
+        # attacks when dbchance <= othermod)
+        host = code('aw_mwhost.c')
+        self.assertIn('aw_rest_debug_scripts=sleep_report;', host)
+        report = host[host.index('static void sleep_report(int phase){'):]
+        report = report[:report.index('\n}\n')]
+        self.assertIn('AW_MwvmWatchRandom(s);', report)
+        self.assertIn('sleep_watch.wakes=wakeups;sleep_watch.places=places;', report)
+        self.assertIn('if(!sleep_local(s,"dbchance",&roll) || !sleep_local(s,"othermod",&chance))', report)
+        self.assertIn('roll<=chance?"at or under it: the assassin comes":"over it: no assassin this sleep"', report)
+        self.assertIn('if(phase==2){AW_MwvmWatchRandom(-1);return;}', report)
+        local = host[host.index('static int sleep_local('):host.index('static void sleep_report(')]
+        self.assertIn('AW_LedgerNameHash(name)&0x3FFFFFFFu', local)
+        self.assertIn('script_names_done();locn_now_script=-1;', local)
+        vm = code('aw_mwvm.c')
+        self.assertIn('if(watched_random>=0 && (int)in->script==watched_random){watched_draws++;watched_last=sp[-1].f;}',
+                      vm)
+        wait = code('aw_wait.c')
+        self.assertIn('Cmd_AddCommand("aw_rest_hours",debug_rest_command);', wait)
+        self.assertIn('Cmd_AddCommand("aw_wait_hours",debug_wait_command);', wait)
+        start = wait[wait.index('static void debug_start(int sleeping)'):wait.index('static void debug_report(void)')]
+        self.assertLess(start.index('if(!AW_RestOpen(bed)){'), start.index('rest_run(count);'))   # the window's path
+        # DEBUG-ZERO-COST-DEFAULT-73: off, the frame's only debug work is one flag test (debug_rest); its report the
+        # frame after the end. Fails on a tick that calls into the debug code every frame
+        tick = wait[wait.index('void AW_RestTick(void)'):wait.index('static void rest_finish(int woken)\n{')]
+        self.assertIn('if(!rest_running){if(debug_rest){if(debug_due)debug_report();else debug_abandon();}return;}', tick)
+        self.assertEqual(tick.count('debug_abandon();'), tick.count('if(debug_rest)debug_abandon();') + 1)
+        between = wait[wait.index('void AW_WaitTick(void) {'):]
+        between = between[:between.index('if(!date_names_read)')]
+        self.assertIn('if(debug_rest)debug_abandon();', between)
+
+
 class RestHoursOverFrames(unittest.TestCase):
     def test_the_rest_ticks_every_frame_before_the_scripts(self):
         host = code('host.c')

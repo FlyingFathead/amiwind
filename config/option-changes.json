@@ -1377,6 +1377,15 @@
       "to": "listed",
       "source": "tools/actor_methods.py LISTED, tools/build.py actor_methods_steps (MESH-SEAM-METHOD-62)",
       "note": "read only with --actor-methods: listed = the A/B models (the guar family, the Alit, the ash vampires' mesh, the cliff racer, Fargoth, Nedhelas, Jiub), all = every model of the actor library, or creature meshes and NPC record ids, comma-separated"
+    },
+    {
+      "version": "0.0.73-dev5",
+      "option": "room_fine_dressing",
+      "flag": "--room-fine-dressing",
+      "change": "meaning",
+      "to": null,
+      "source": "tools/room_map_dressing.py carry (PRISON-SHIP-UPPER-DECK-WORLD-GONE-73, PRISON-SHIP-DRESSING-LEFT-OUT-69)",
+      "note": "The prison ship's hold under budget (the default) carries none of its 79 small decorations again, as deferred: carried with every one, the upper deck's view needs about 17,000 surfaces a frame of the renderer's 12,288 and its floors and walls were the ones dropped (v0.0.72-dev3 to v0.0.73-dev4). carried still takes all 79 when asked for by name; the CHIM rooms' budget is unchanged"
     }
   ],
   "current": {

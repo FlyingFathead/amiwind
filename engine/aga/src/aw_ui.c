@@ -205,6 +205,13 @@ static cvar_t text_box_type={"aw_text_box_type","2",true};
 static cvar_t paused_caption={"aw_menu_paused_caption","1",true};
 int AW_UIPausedCaption(void);
 int AW_UIPausedCaption(void){return paused_caption.value!=0;}
+/* UI-CLICK-SOUND-TOGGLE-73 (the maintainer's request of 11 December 2026: the menus' mouse click sound switched on or
+ * off from the Audio options and the console, on by default): 1 (the default; an options file without the key reads as
+ * on) plays "Menu Click" on a window's button, a dialogue topic or answer, the help window's rows and buttons; 0 plays
+ * none of them and changes nothing else. Saved; Options > Audio > Menu click sound, dbg clicksound. */
+static cvar_t click_sound={"aw_menu_click_sound","1",true};
+int AW_UIClickSound(void);
+int AW_UIClickSound(void){return click_sound.value!=0;}
 int AW_UITextBoxType(void){return text_box_type.value==1?1:2;}
 void AW_UITextBoxTypeSet(int type){Cvar_SetValue(text_box_type.name,type==1?1:2);scr_copyeverything=1;}
 static unsigned subtitle_revision;
@@ -1606,6 +1613,7 @@ void AW_UIInit(void) {
     Cvar_RegisterVariable(&animate_item_pickups);
     Cvar_RegisterVariable(&text_box_type);
     Cvar_RegisterVariable(&paused_caption);   /* PAUSE-MENU-CONTINUE-CONFIRM-68 */
+    Cvar_RegisterVariable(&click_sound);   /* UI-CLICK-SOUND-TOGGLE-73 */
     Cvar_RegisterVariable(&button_frame);   /* UI-OK-BUTTON-THIN-FRAME-67 */
     Cvar_RegisterVariable(&pickup_message);   /* PICKUP-NAME-ONLY-BOX-67 */
     Cmd_AddCommand("aw_text_box",text_box_command);

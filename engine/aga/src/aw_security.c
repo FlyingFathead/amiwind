@@ -174,16 +174,29 @@ static void use_spent(const aw_inventory_item_t *it){
     AW_CombatEquipmentChanged();
     used_up++;
 }
+/* STATS-GYM-73 (aw_security.h; aw_gym.c sets it, NULL elsewhere): the try told as it was made, before its lock,
+ * sound, line and skill use, with the uses before it was spent */
+void (*aw_security_try)(const aw_security_try_t *x);
+static void tried(const aw_inventory_item_t *it,const target_t *t,int is_probe,const float stats[4],int roll,int r,
+                  int cost){
+    aw_security_try_t x;
+    if(!aw_security_try)return;
+    x.probe=is_probe;x.tool=it->id;x.quality=it->tool_quality;x.uses_before=uses_left(it);x.uses=uses_of(it);
+    x.reference=t->reference;x.level=t->level;x.trap=t->trap;x.agility=stats[0];x.luck=stats[1];x.security=stats[2];
+    x.fatigue_term=stats[3];x.chance=last_chance;x.roll=roll;x.result=r;x.cost=cost;
+    aw_security_try(&x);
+}
 /* Security::pickLock on the lock T with the pick IT: 1 when a use was spent */
 static int pick(const aw_inventory_item_t *it,const target_t *t){
-    float agility,luck,security;int r;
+    float s[4];int r,roll;
     if(t->story){Con_Printf("Lockpick: the opening's story holds this door's lock.\n");return 0;}
     if(t->level<=0 || uses_left(it)<=0)return 0;   /* an unlocked lock is not tried: no use spent (pickLock 34-39) */
-    player_stats(&agility,&luck,&security);
-    last_chance=AW_SecurityPickChance(&data.set,agility,luck,security,it->tool_quality,fatigue_term(),t->level);
+    player_stats(&s[0],&s[1],&s[2]);s[3]=fatigue_term();
+    last_chance=AW_SecurityPickChance(&data.set,s[0],s[1],s[2],it->tool_quality,s[3],t->level);
     trespass(t);                                   /* before the roll, as unlockAttempted */
     picks++;
-    r=AW_SecurityRoll(last_chance,AW_Roll(100));
+    roll=AW_Roll(100);r=AW_SecurityRoll(last_chance,roll);
+    tried(it,t,0,s,roll,r,0);
     if(r==AW_SEC_SUCCESS && aw_object_lock)aw_object_lock(t->reference,0,0);   /* unlocked for good, kept and saved */
     sound_at(r==AW_SEC_SUCCESS?S_OPEN:S_OPEN_FAIL,t->origin);
     say(r==AW_SEC_SUCCESS?T_LOCK_SUCCESS:r==AW_SEC_FAIL?T_LOCK_FAIL:T_LOCK_IMPOSSIBLE);
@@ -196,13 +209,14 @@ static int pick(const aw_inventory_item_t *it,const target_t *t){
  * fTrapCostMult, which is 0 in Morrowind, Tribunal and Bloodmoon alike: the cost is not looked up (0), so a probe's
  * chance is the original's for the game data (a mod with another setting would need the spell row's cost here) */
 static int probe(const aw_inventory_item_t *it,const target_t *t){
-    float agility,luck,security;int r,cost=0;
+    float s[4];int r,roll,cost=0;
     if(!t->trap || t->story || uses_left(it)<=0)return 0;   /* no trap: not tried, no use spent (probeTrap 82-87) */
-    player_stats(&agility,&luck,&security);
-    last_chance=AW_SecurityProbeChance(&data.set,agility,luck,security,it->tool_quality,fatigue_term(),cost);
+    player_stats(&s[0],&s[1],&s[2]);s[3]=fatigue_term();
+    last_chance=AW_SecurityProbeChance(&data.set,s[0],s[1],s[2],it->tool_quality,s[3],cost);
     trespass(t);                                   /* before the roll, as unlockAttempted */
     probes++;
-    r=AW_SecurityRoll(last_chance,AW_Roll(100));
+    roll=AW_Roll(100);r=AW_SecurityRoll(last_chance,roll);
+    tried(it,t,1,s,roll,r,cost);
     if(r==AW_SEC_SUCCESS)AW_TrapDisarm(t->reference);   /* gone for good: its saved fact */
     sound_at(r==AW_SEC_SUCCESS?S_DISARM:S_DISARM_FAIL,t->origin);
     say(r==AW_SEC_SUCCESS?T_TRAP_SUCCESS:r==AW_SEC_FAIL?T_TRAP_FAIL:T_TRAP_IMPOSSIBLE);
@@ -223,6 +237,8 @@ static int tool_strike(void){
     }
     return 1;
 }
+/* STATS-GYM-73 (aw_security.h): the strike key's work, for the gym's driver (the same path as the attack's) */
+int AW_SecurityStrike(void){return tool_strike();}
 /* aw_hinged_door.c (aw_trap_sound): a trap sprung (SPRUNG 1: "Disarm Trap Fail", the trap action's sound, OpenMW 0.53
  * container.cpp 197-200 and door.cpp) or disarmed by its key (0: "Disarm Trap", container.cpp 172-179), at the object
  * when it has the focus (the use is on it), else at the player */

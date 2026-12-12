@@ -13,6 +13,7 @@ _Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
 - [The level-up after a rest](#the-level-up-after-a-rest)
 - [Interrupted in the wilderness](#interrupted-in-the-wilderness)
 - [The Dark Brotherhood in your sleep](#the-dark-brotherhood-in-your-sleep)
+- [Resting and waiting from the debug console](#resting-and-waiting-from-the-debug-console)
 - [Rules followed and what is not in yet](#rules-followed-and-what-is-not-in-yet)
 
 <!-- contents end -->
@@ -158,6 +159,27 @@ an eight-hour rest on which the script attacks for certain: only its random roll
 everything else is the script's own path. The console names each step and its number; a step that fails says FAILED
 and why, and the script's own exclusions (an attack already made, the Census and Excise Office, its odds spent after
 earlier attacks) are reported as the step where it stopped. Nothing of it is saved.
+
+## Resting and waiting from the debug console
+
+`dbg rest HOURS` (1 to 24) rests as the rest window does, without the window (v0.0.73): the window's own code opens,
+with the same refusals and the same lines on screen (water or the air, enemies near, rest not unlocked yet), then the
+same Enter: the wilderness roll, the hours over the frames with the player asleep for the scripts, health and magicka
+while asleep, fatigue, the interruption and its creature, and the level-up box after a full rest when it is due.
+`dbg rest HOURS bed REFERENCE` rests in that bed as using it does (someone else's bed is refused with the game's line).
+Where the window offers only Wait (a place where sleeping is not allowed, the werewolf form) `dbg rest` is refused with
+the window's own line and changes nothing; `dbg wait HOURS` waits there.
+
+`dbg wait HOURS` waits as the window's Wait does: fatigue only, no roll, no level-up. Where the window would offer
+Rest, `dbg wait` waits all the same, which the window itself does not offer; its result line says it was a debug
+intervention.
+
+Both print the health, magicka and fatigue before and after, the hours that passed, how the rest ended (all its hours,
+cut by the roll, or woken by a script), the frames the scripts saw the player asleep, and the sleep scripts' outcome:
+how many times a script woke the player and placed something, and for Tribunal's Dark Brotherhood script whether it
+ran, its roll and its chance (`sleep scripts: dbAttackScript rolled 37 of 0..99 (1 draw), chance 20 (20 for level band
+1, less 0 for earlier attacks): over it: no assassin this sleep`), or why it did not roll. The last line is `dbg rest:
+OK (...)` or `dbg rest: REFUSED: ...`, so a scripted run reads whether it ran. Nothing of it is saved.
 
 ## Rules followed and what is not in yet
 

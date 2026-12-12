@@ -287,7 +287,10 @@ class WerewolfWiring(unittest.TestCase):
         self.assertIn('if(AW_CrimeWerewolfRefuse("item"))return 1;', body(inventory, 'int AW_InventoryUse(void){'))
         self.assertIn('AW_CrimeWerewolfRefuse("container")', body(inventory, 'int AW_ContainerActivate(unsigned reference){'))
         self.assertIn('AW_CrimeWerewolfRefuse("item")', body(inventory, 'int AW_PlacedActivate(unsigned reference){'))
-        self.assertIn('if(bed_reference && AW_CrimeWerewolfRefuse("bed"))return 0;', code('aw_wait.c'))
+        # (since DBG-REST-73 the refusal also keeps its reason for dbg rest: rest_refuse returns 0)
+        self.assertIn('if(bed_reference && AW_CrimeWerewolfRefuse("bed"))return rest_refuse(', code('aw_wait.c'))
+        self.assertIn('static int rest_refuse(const char *why){snprintf(rest_refused,sizeof(rest_refused),"%s",why);'
+                      'return 0;}', code('aw_wait.c'))
         self.assertIn('WEAK int AW_CrimeWerewolfRefuse(const char *what){(void)what;return 0;}',
                       (ROOT / 'tests/aga_hook_stubs.c').read_text(encoding='utf-8'))
         # no header carries it (the stage keys read some engine headers): each caller declares it

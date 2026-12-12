@@ -98,6 +98,10 @@ void S_StartSound(int entnum,int channel,sfx_t *s,vec3_t origin,float volume,flo
     VectorCopy(origin,sound_origin);sounds++;
 }
 void S_LocalSound(char *name){snprintf(local_path,sizeof(local_path),"%s",name);local_sounds++;}
+/* the menus' click sound switch (aw_ui.c aw_menu_click_sound, UI-CLICK-SOUND-TOGGLE-73), on by default */
+static int click_on=1;
+int AW_UIClickSound(void);
+int AW_UIClickSound(void){return click_on;}
 /* the actor table: row 1 a mudcrab (soul 5), 2 a scamp (100), 3 a creature without a soul, 4 a person */
 int AW_ActorBase(int row,aw_actor_base_t *out){
     memset(out,0,sizeof(*out));
@@ -370,6 +374,11 @@ int main(void){
     AW_SoulGemPlay(AW_SOULGEM_SOUND_FAIL);assert(strstr(local_path,"enchant_fail"));
     AW_SoulGemPlay(AW_SOULGEM_SOUND_SUCCESS);assert(strstr(local_path,"enchant_success"));
     n=local_sounds;AW_SoulGemPlay(AW_SOULGEM_SOUNDS);assert(local_sounds==n);
+    /* the click sound switched off (UI-CLICK-SOUND-TOGGLE-73): Menu Click (the dialogue window's topics and answers
+     * click here) is not played, the other sounds still are; on again, it plays */
+    click_on=0;AW_SoulGemPlay(AW_SOULGEM_SOUND_CLICK);assert(local_sounds==n);
+    AW_SoulGemPlay(AW_SOULGEM_SOUND_FAIL);assert(local_sounds==n+1 && strstr(local_path,"enchant_fail"));
+    click_on=1;AW_SoulGemPlay(AW_SOULGEM_SOUND_CLICK);assert(local_sounds==n+2 && strstr(local_path,"menu_click"));
     assert(AW_SoulGemEntry("MISC_SOULGEM_COMMON",1)==0 && AW_SoulGemEntry("misc_soulgem_common",2)==-1 &&
            AW_SoulGemEntry(NULL,-1)==-1);
     n=taken;AW_SoulGemSpend(0);assert(!gem_count && taken==n+1);

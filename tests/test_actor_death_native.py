@@ -171,5 +171,38 @@ class DeathWiringTests(unittest.TestCase):
         self.assertIn('return !ground_now || at_now<at_rest-drop_min;', rules)
 
 
+class FallListsNewMapTests(unittest.TestCase):
+    """CENSUS-FLOOR-CEILING-NOT-DRAWN-73 (REGRESSION of DEAD-BODY-FALLS-72, v0.0.72): the dead-body list of the docks
+    stayed when the Census and Excise Office loaded, because the ticks told a new map only by the world model's pointer,
+    which Mod_FindName gives the next map back (an unreferenced slot of the last one). The docks' body waiting for ground
+    in edict 3 then fell as the office's room piece *1 (edict 3 there): 48.0 down to -13.7, its floor, wall and ceiling
+    drawn nowhere near the room on the first visit of every new game. Both lists are emptied by every server spawn, and a
+    body's edict is checked every tick, never only at the half-second look, before a step moves it."""
+
+    def test_every_server_spawn_empties_both_lists(self):
+        reset = body('aw_fall.c', 'void AW_FallServerReset(void){')
+        for cleared in ('nbodies=0;', 'bodies_map=NULL;', 'bodies_next=0;', 'nfalls=0;', 'map_of=NULL;',
+                        'next_scan=0;'):
+            self.assertIn(cleared, reset)
+        spawn = body('sv_main.c', 'void SV_SpawnServer')
+        self.assertIn('AW_FallServerReset();', spawn)
+        # beside the other resets of the old server's edicts, before the new map's entities are spawned
+        self.assertLess(spawn.index('AW_FallServerReset();'), spawn.index('ED_LoadFromFile'))
+
+    def test_a_tracked_body_is_checked_every_tick_before_a_step(self):
+        bodies = body('aw_fall.c', 'static void bodies_tick(float dt){')
+        let_go = bodies[bodies.index('if(!e || e->free'):]
+        let_go = let_go[:let_go.index('continue;}')]
+        # its reference and its class, outside the look's condition (the old code had them only behind "look &&")
+        self.assertIn('ref_of(e)!=b->ref', let_go)
+        self.assertIn('!body_class(e)', let_go)
+        self.assertNotIn('(look && (!is_body(e) || ref_of(e)!=b->ref))', bodies)
+        self.assertLess(bodies.index('ref_of(e)!=b->ref'), bodies.index('body_step(e,b,dt)'))
+        cls = body('aw_fall.c', 'static int body_class(edict_t *e){')
+        for name in ('"aw_npc"', '"aw_creature"', '"aw_corpse"'):
+            self.assertIn(name, cls)
+        self.assertNotIn('func_wall', cls)
+
+
 if __name__ == '__main__':
     unittest.main()

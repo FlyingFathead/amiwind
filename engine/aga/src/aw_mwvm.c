@@ -411,6 +411,13 @@ unsigned long AW_MwvmFunctionCalls(int f){return ON && f>=0 && f<AWM_FUNCTIONS?v
 static int forced_random=-1;
 void AW_MwvmForceRandom(int script){forced_random=script;}
 int AW_MwvmForcedRandom(void){return forced_random;}
+/* DBG-REST-73: the one script whose Random draws a debug rest reports (-1 none): counted, the last value kept, never
+ * changed; not saved (aw_mwhost.c sleep_report sets and ends it around one dbg rest; declared there, not in a header) */
+static int watched_random=-1;static unsigned long watched_draws;static float watched_last=-1;
+void AW_MwvmWatchRandom(int script);
+unsigned long AW_MwvmWatchedRandom(float *last);
+void AW_MwvmWatchRandom(int script){watched_random=script;watched_draws=0;watched_last=-1;}
+unsigned long AW_MwvmWatchedRandom(float *last){if(last)*last=watched_last;return watched_draws;}
 int AW_MwvmFunctionName(int f){return ON && f>=0 && f<AWM_FUNCTIONS?(int)vm.fname[f]-1:-1;}
 aw_mwvm_instance_t *AW_MwvmInstance(int k){return ON && k>=0 && k<vm.ninst?&vm.inst[k]:NULL;}
 int AW_MwvmInstanceCount(void){return ON?vm.ninst:0;}
@@ -1082,6 +1089,7 @@ static int run(int k){
             sp[-1].f=roll(sp[-1].i);
             /* DBG-DBATTACK-67: a debug command's sure roll: the lowest number for that one script (AW_MwvmForceRandom) */
             if(forced_random>=0 && (int)in->script==forced_random){sp[-1].f=0.0f;vm.stats.forced_rolls++;}
+            if(watched_random>=0 && (int)in->script==watched_random){watched_draws++;watched_last=sp[-1].f;}   /* DBG-REST-73 */
             break;}
         case AWM_MENUMODE:sp->i=h && h->menu_mode?h->menu_mode():0;sp++;break;
         case AWM_CELLCHANGED:sp->i=(in->flags&AWI_CELLCHANGED)?1:0;sp++;break;

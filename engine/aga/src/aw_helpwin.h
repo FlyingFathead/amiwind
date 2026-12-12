@@ -31,8 +31,9 @@ int AW_ConsoleHelpGroup(const char *group,const char *word);
 int AW_HelpWinOpen(const char *word);
 void AW_HelpWinClose(void);
 int AW_HelpWinActive(void);
-/* a key down while the console has the keys (keys.c Key_Console through aw_console_pager_key, Esc from Key_Event):
- * 1 taken. Esc closes the window and the console stays; the list keys of every list window (aw_listnav.h) scroll it. */
+/* a key down while the console has the keys (keys.c Key_Console through aw_console_pager_key, Esc and the left mouse
+ * button from Key_Event): 1 taken. Esc clears a find, else closes the window and the console stays; the list keys of
+ * every list window (aw_listnav.h) scroll it; F the find line, I the topic index (HELPWIN-SEARCH-TOPICS-73). */
 int AW_HelpWinKey(int key);
 /* console.c Con_DrawConsole: 1 when the window was drawn in the console's place (nothing else is then drawn) */
 int AW_HelpWinDraw(void);
@@ -46,7 +47,28 @@ int AW_HelpWinTop(void);
 int AW_HelpWinVisible(void);
 int AW_HelpWinRow(int i,int *kind,const char **words,char *text,int capacity,int *space);
 /* the screen report's change mark (DBG-SCREEN-REPORT-73, aw_screen.h): 0 while closed, else a mix of the view's first
- * row, the row count and the filter word; never formatted, never the pointer */
+ * row, the row count, the filter word, the view, the find, the picked command and the index's row; never formatted,
+ * never the pointer */
 unsigned long AW_HelpWinScreenMark(void);
+
+/* HELPWIN-SEARCH-TOPICS-73: the find (F) and the topic index (I).
+ * OPEN FIND: the window (every row) with the find set to TEXT (a kept find: the keys scroll, Esc clears it; TEXT empty:
+ * the find line takes the keys); OPEN INDEX: the window at its topic index. Both return as AW_HelpWinOpen (dbg help find
+ * WORDS, dbg help index; aw_console.c). */
+int AW_HelpWinOpenFind(const char *text);
+int AW_HelpWinOpenIndex(void);
+/* in_amiga.c (aw_console_help_mouse, while the console has the keys): the mouse moved; 1 taken (the window is open).
+ * The left button reaches AW_HelpWinKey as K_MOUSE1 (keys.c, before the button's binding). */
+int AW_HelpWinMouse(int dx,int dy);
+void AW_HelpWinPointer(int *x,int *y);   /* the pointer (the middle of the screen until it moves) */
+/* what the window is doing: closed, the list (with a kept find or none), the find line taking the keys, the index */
+enum {AW_HELPWIN_CLOSED,AW_HELPWIN_LIST,AW_HELPWIN_FIND,AW_HELPWIN_INDEX};
+int AW_HelpWinState(void);
+const char *AW_HelpWinFind(void);        /* the find's text ("" none) */
+int AW_HelpWinShown(void);               /* the commands in the rows: all, or those the find holds */
+const char *AW_HelpWinPicked(void);      /* the clicked command's words (NULL none): where Esc puts the full list */
+int AW_HelpWinTopics(void);              /* the index's topics (the groups, in the table's order) */
+int AW_HelpWinTopic(int i,const char **name,int *commands);
+int AW_HelpWinTopicPicked(void);         /* the index's picked topic, -1 when the index is not shown */
 
 #endif

@@ -189,10 +189,20 @@ a few of the shell's draw tiles, at most 311 more in any view against the worst 
 Up to v0.0.72-dev1 the hold left out 79 small decorations of the original: 25 hooks, 24 hanging baskets, 19 ropes, 7
 bones and 4 skulls (the interior converter's rule "fine dressing deferred", which every room stage shares). The CHIM
 rooms carry theirs back by the rooms' method (`--room-fine-dressing`, default budget); the hold is a classic room map of
-the interior stage, which that method did not reach. Now the interior stage takes them back by the same method
-(`tools/room_map_dressing.py`): with `budget` or `carried` all 79 come back in the cell's order through the hold's own
-mesh converter, with `deferred` the hold is built as before, byte for byte. The rule itself is unchanged for every other
-room stage.
+the interior stage, which that method did not reach. The interior stage reads the same method
+(`tools/room_map_dressing.py`): with `carried` all 79 come back in the cell's order through the hold's own mesh
+converter; with `deferred` and, since v0.0.73-dev5, with `budget` (the default) the hold is built as before, byte for
+byte. The rule itself is unchanged for every other room stage.
+
+From v0.0.72-dev3 to v0.0.73-dev4 `budget` carried all 79, and the upper deck lost its floors and walls: the view
+from the top of the stairs then needs about 17,000 surfaces in one frame, the renderer's surface table holds 12,288
+(`r_maxsurfs` in the image's default.cfg), and the surfaces past the table are dropped, the ship's own floors and walls
+among them, drawn after the clutter. Measured at the reporting camera (local -39 310 43, facing 160, tilt 2) on three
+images: v0.0.71 draws the deck whole with no overflow (40 frames a second in that session); v0.0.72 and v0.0.73-dev3
+print "Short 4784 surfaces" every frame and show only the decorations and objects. The budget below counted the map
+heap and the engine's per-map tables, neither of which is the per-frame surface table, so the overflow went through.
+The decorations come back when a set of them (or a reduction of the two basket models) is measured to fit every view of
+the hold; the structure is never the price of a decoration.
 
 The hold is one map with one heap budget, so its budget is the image's map heap audit, which refuses a map that does
 not fit. Measured on the v0.0.72-dev1 inputs, the map optimised as the image does before its audit:
@@ -207,6 +217,7 @@ not fit. Measured on the v0.0.72-dev1 inputs, the map optimised as the image doe
 | Entities / edicts at peak / models | 139 / 208 / 247 | 218 / 287 / 326 |
 
 The engine's per-map tables refuse nothing. Most of the cost is the hanging baskets: 24 of the 79 pieces carry 14,280
-of their 18,902 source triangles (595 each); the hooks, ropes, bones and skulls together 4,622. Not measured yet: the
-faces tested per view in game and the frame time in the hold on the Raspberry Pi 4B; if the baskets cost too much
-there, a reduction profile for the two basket models is the next step, not leaving them out.
+of their 18,902 source triangles (595 each); the hooks, ropes, bones and skulls together 4,622. The faces drawn per view
+were not measured before the pieces shipped; measured afterwards they overflow the surface table on the upper deck (the
+paragraph above), so the table is the measure any carried set has to pass first. A reduction profile for the two
+basket models is the likely way back, not leaving them out for good.

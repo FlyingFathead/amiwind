@@ -1340,7 +1340,7 @@ def empty_miniwind_actor_evidence(args, maps):
     if not town or set(frames) != {town} or frames[town]:
         return None
     from map_files import scene_maps   # x.bsp and the CHIM room maps (IMAGE-ROOM-MAPS-LATE-PASSES-48)
-    if any(p.stem not in ('torchtest', 'lighttest') for p in scene_maps(maps)):   # the two test rooms of every image
+    if any(p.stem not in ('torchtest', 'lighttest', 'gym') for p in scene_maps(maps)):   # the test rooms of every image
         return None
     from mwad.audit import load_esm
     from mwad.paths import child_ci
@@ -2230,6 +2230,10 @@ def image(args):
     lighttest_report=build_lighttest(boot/'id1/gfx/palette.lmp',boot/'id1/maps/lighttest.bsp',
                                      out/'lighttest-build',args.qbsp,args.vis,args.light)
     (out/'lighttest-staging.json').write_text(json.dumps(lighttest_report,indent=2)+'\n',encoding='utf-8',newline='\n')
+    # STATS-GYM-73: the stats gym (dbg gym; docs/STATS_GYM.md), a lit grid room with the Security room's box
+    from build_gym import build as build_gym
+    gym_report=build_gym(boot/'id1/gfx/palette.lmp',boot/'id1/maps/gym.bsp',out/'gym-build',args.qbsp,args.vis,args.light)
+    (out/'gym-staging.json').write_text(json.dumps(gym_report,indent=2)+'\n',encoding='utf-8',newline='\n')
     torch_report=torch_job.result()
     (out/'torch-conversion.json').write_text(json.dumps(torch_report,indent=2)+'\n', newline='\n')
     # The world UI (map, journal, region names and weather: about 10 s on one core) reads only the game data and the
@@ -3433,6 +3437,7 @@ def finalize_image(args):
     combat_data=json.loads((out/'combat-data.json').read_text()) if (out/'combat-data.json').is_file() else None
     torchtest_report=json.loads((out/'torchtest-staging.json').read_text())
     lighttest_report=json.loads((out/'lighttest-staging.json').read_text()) if (out/'lighttest-staging.json').is_file() else None
+    gym_report=json.loads((out/'gym-staging.json').read_text()) if (out/'gym-staging.json').is_file() else None
     world_scenery_acceptance=json.loads((out/'world-scenery-staging.json').read_text())
     movie=boot/'id1/intro/mw_intro.awv'
     # Owned cloud conversion/palette reservation is source-reproducible and runs
@@ -4114,7 +4119,7 @@ def finalize_image(args):
     verify_heap_loader_source_receipt(engine_record)
     build_json={
         'version':VERSION,'hands':args.hands,'debug_luma':engine_record.get('debug_luma',False),'actor_ground_audit':actor_acceptance,
-        'npc_gallery':gallery_report,'torch_test':torchtest_report,'light_test':lighttest_report,
+        'npc_gallery':gallery_report,'torch_test':torchtest_report,'light_test':lighttest_report,'stats_gym':gym_report,
         'world_scenery':world_scenery_acceptance,
         'world_flora':json.loads((out/'world-flora-staging.json').read_text(encoding='utf-8')) if (out/'world-flora-staging.json').is_file() else {'status':'not_requested'},
         'sky_asset_preparation':sky_asset_preparation,

@@ -398,3 +398,126 @@ int AW_TpPlacesCommand(const aw_tp_place_t *p,char *out,int size) {
     out[at++]='\n';out[at]=0;
     return at;
 }
+/* --- dbg tp id (aw_listbox.h, DBG-TP-TARGET-SCRIPT-73): the id table, the command's words, the view's tilt --- */
+int AW_TpIdsOpen(FILE *f,long base,long size,long *ids,long *places,long *maps) {
+    unsigned char head[AW_TPI_HEADER];unsigned long n,p,m;
+    if(!f || size<AW_TPI_HEADER || fseek(f,base,SEEK_SET) || fread(head,1,AW_TPI_HEADER,f)!=AW_TPI_HEADER)return 0;
+    if(memcmp(head,"AWTI",4) || head[4] || head[5]!=1 || head[6] || head[7] || be32(head+20))return 0;
+    n=be32(head+8);p=be32(head+12);m=be32(head+16);
+    /* bounds before the sum, so it cannot wrap: 16 M placements and ids, 64 K maps */
+    if(n>0xFFFFFFul/AW_TPI_ID_ROW || p>0xFFFFFFul || m<1 || m>65535ul ||
+       (long)(AW_TPI_HEADER+n*AW_TPI_ID_ROW+m*AW_TPI_MAP_ROW+p*AW_TPI_PLACE_ROW)!=size)return 0;
+    if(ids)*ids=(long)n;
+    if(places)*places=(long)p;
+    if(maps)*maps=(long)m;
+    return 1;
+}
+/* the table's order (tools/tp_places_lut.py id_key): A-Z folded, every other byte as it is, at most AW_TP_ID-1 of
+ * them; FIELD the row's NUL-padded id */
+static int id_order(const char *id,const unsigned char *field) {
+    int i,a,b;
+    for(i=0;i<AW_TP_ID-1;i++){
+        a=(unsigned char)id[i];b=field[i];
+        if(a>='A' && a<='Z')a+='a'-'A';
+        if(b>='A' && b<='Z')b+='a'-'A';
+        if(a!=b)return a<b?-1:1;
+        if(!a)return 0;
+    }
+    return 0;                                /* the first AW_TP_ID-1 bytes agree: the row's id, cut as the table cuts */
+}
+long AW_TpIdsFind(FILE *f,long base,long size,const char *id,long *count,char *found) {
+    unsigned char r[AW_TPI_ID_ROW];long ids,places,lo=0,hi,mid;int c;
+    if(count)*count=0;
+    if(found)found[0]=0;
+    if(!id || !*id || !AW_TpIdsOpen(f,base,size,&ids,&places,NULL))return -1;
+    hi=ids-1;
+    while(lo<=hi){
+        mid=lo+(hi-lo)/2;
+        if(fseek(f,base+AW_TPI_HEADER+mid*(long)AW_TPI_ID_ROW,SEEK_SET) || fread(r,1,AW_TPI_ID_ROW,f)!=AW_TPI_ID_ROW)return -1;
+        c=id_order(id,r);
+        if(c<0)hi=mid-1;
+        else if(c>0)lo=mid+1;
+        else {
+            unsigned long first=be32(r+AW_TP_ID),n=be32(r+AW_TP_ID+4);
+            if(!n || first>(unsigned long)places || n>(unsigned long)places-first)return -1;
+            if(count)*count=(long)n;
+            if(found){memcpy(found,r,AW_TP_ID-1);found[AW_TP_ID-1]=0;}
+            return (long)first;
+        }
+    }
+    return -1;
+}
+int AW_TpIdsPlace(FILE *f,long base,long size,long n,const char *id,aw_tp_place_t *p) {
+    unsigned char r[AW_TPI_PLACE_ROW],m[AW_TPI_MAP_ROW];long ids,places,maps,names,map;
+    if(!p || !id || !AW_TpIdsOpen(f,base,size,&ids,&places,&maps) || n<0 || n>=places)return 0;
+    names=base+AW_TPI_HEADER+ids*(long)AW_TPI_ID_ROW;
+    if(fseek(f,names+maps*(long)AW_TPI_MAP_ROW+n*(long)AW_TPI_PLACE_ROW,SEEK_SET) ||
+       fread(r,1,AW_TPI_PLACE_ROW,f)!=AW_TPI_PLACE_ROW)return 0;
+    map=((long)r[0]<<8)|r[1];
+    if(map>=maps || fseek(f,names+map*(long)AW_TPI_MAP_ROW,SEEK_SET) || fread(m,1,AW_TPI_MAP_ROW,f)!=AW_TPI_MAP_ROW)return 0;
+    memset(p,0,sizeof(*p));
+    strncpy(p->id,id,AW_TP_ID-1);
+    strncpy(p->name,id,AW_TP_NAME-1);
+    memcpy(p->map,m,AW_TP_MAP-1);
+    p->kind=r[2];p->layer=r[3];
+    p->x=signed32(r+4);p->y=signed32(r+8);p->z=signed32(r+12);p->reference=be32(r+16);
+    p->flags=AW_TP_HAS_Z|(p->map[0]?AW_TP_ROOM:0)|(p->kind==AW_TPI_PERSON || p->kind==AW_TPI_CREATURE?AW_TP_BEING:0);
+    return 1;
+}
+static int same_word(const char *a,const char *b) {
+    for(;*a && *b;a++,b++){
+        int x=(unsigned char)*a,y=(unsigned char)*b;
+        if(x>='A' && x<='Z')x+='a'-'A';
+        if(x!=y)return 0;
+    }
+    return !*a && !*b;
+}
+static int option_word(const char *w) {
+    static const char *const words[4]={"god","vanish","photo","use"};int i;
+    for(i=0;i<4;i++)if(same_word(w,words[i]))return 1<<i;
+    return 0;
+}
+static int number_word(const char *w,long *n) {
+    long v=0;int i;
+    if(!w[0])return 0;
+    for(i=0;w[i];i++){
+        if(w[i]<'0' || w[i]>'9' || i>=6)return 0;
+        v=v*10+(w[i]-'0');
+    }
+    *n=v;return 1;
+}
+int AW_TpIdArgs(int argc,char **argv,char *id,int size,long *copy,int *options) {
+    int i=0,used=0,o;long n;
+    if(!id || size<2 || !copy || !options)return 0;
+    id[0]=0;*copy=0;*options=0;
+    /* the id: its words up to the first number or option word (Morrowind ids hold spaces: caius cosades) */
+    for(;i<argc && argv[i] && !number_word(argv[i],&n) && !option_word(argv[i]);i++){
+        int len=(int)strlen(argv[i]);
+        if(!len)continue;
+        if(used+(used?1:0)+len>=size)return 0;
+        if(used)id[used++]=' ';
+        memcpy(id+used,argv[i],(size_t)len);used+=len;id[used]=0;
+    }
+    if(!used)return 0;
+    if(i<argc && argv[i] && number_word(argv[i],&n)){
+        if(n<1)return 0;
+        *copy=n;i++;
+    }
+    for(;i<argc;i++){
+        if(!argv[i] || !(o=option_word(argv[i])))return 0;   /* a second number, or a word that is no option */
+        *options|=o;
+    }
+    return 1;
+}
+float AW_TpPitch(const float *eye,const float *at) {
+    float dx=at[0]-eye[0],dy=at[1]-eye[1],dz=at[2]-eye[2];
+    float pitch=(float)(-atan2(dz,sqrt(dx*dx+dy*dy))*180.0/3.14159265358979);
+    if(pitch<-70)pitch=-70;
+    if(pitch>80)pitch=80;
+    return pitch;
+}
+float AW_TpReach(const float *eye,const float *centre,float half_width) {
+    float dx=centre[0]-eye[0],dy=centre[1]-eye[1],dz=centre[2]-eye[2],flat=(float)sqrt(dx*dx+dy*dy)-half_width;
+    if(flat<0)flat=0;
+    return (float)sqrt(flat*flat+dz*dz);
+}

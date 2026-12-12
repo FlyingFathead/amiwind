@@ -27,12 +27,25 @@
  * does not hold it plus LOWMEM_SPARE (the spare the CHIM cache keeps, chim_world.c), only the offsets are held and the
  * labels are read from the file in 4 KB chunks; aw_tp_lowmem 1 forces that path. A chosen row's details (position,
  * map, record id) are read from tp-places.lut into one fixed row buffer.
+ * v0.0.73 (DBG-TP-TARGET-SCRIPT-73): dbg tp id <record id> [N] [god|vanish|photo|use], a teleport to any placed person,
+ * creature or object by its record id, from the builder's id table id1/tp-ids.lut (tools/tp_places_lut.py id_table:
+ * a binary search over its ids, one 40-byte row a step, then the id's placements; nothing allocated, nothing kept). One
+ * placement: there; several: their list (map, cell, point) and N picks one; none: "not found", nothing moves. A person
+ * or creature: beside it as the Beings rows go, in its talk reach, the view turned AND tilted to the middle of its box.
+ * An object: a spot whose eye is within the activation reach of the object's middle with a clear line to it and a floor
+ * under it, facing and tilted to that middle (a room's object measured by its drawn placement box, aw_room_ray; outdoors
+ * its placed point, said so). The console says where the player stands (map, Interior or Exterior, the layer, the
+ * cell, the points, facing and tilt) and what he faces. god / vanish: those modes on arrival (aw_godmode); use: once the
+ * view has reached the client and the game has the keys, the activate key's own command (+aw_use), and a second later
+ * what it opened; photo: photo mode last. A debug intervention (a teleport, a set view): nothing of the game's state
+ * is touched but what the words ask for.
  */
 #include "quakedef.h"
 #include "aw_listbox.h"
 #include "aw_tryalloc.h"
 #include "aw_world.h"
 #include "aw_reset.h"
+#include "aw_activate.h"      /* dbg tp id: the frame's focus kinds (AW_FOCUS_*) */
 int AW_SceneStarting(void);
 #ifdef AMIGA
 #include <proto/exec.h>
@@ -139,6 +152,7 @@ int AW_TpPlacesFind(const char *text){
 /* ------------------------------------------------------------------------ beings (DBG-TP-TO-NPC-66) */
 #define BEING_WAIT 3.0       /* seconds the arrival looks for a being that has not joined the scene yet */
 #define BEING_LIFT 8         /* the standing box beside it is tried this far over the being's floor, then set down */
+#define TPID_TALK_REACH 72   /* dbg tp id: a person's or creature's use reach (aw_scene.c AW_NPCTarget) */
 static struct {
     int active;
     char id[AW_TP_ID],map[AW_TP_MAP],name[AW_TP_NAME];
@@ -146,6 +160,27 @@ static struct {
     double until;            /* waiting for the being to join (sv.time it ends); 0: not waiting */
     char scene[sizeof(sv.name)];   /* the scene it waits in */
 } want;
+/* dbg tp id (DBG-TP-TARGET-SCRIPT-73): the target of the command, from the asking to the end of its words */
+enum {TPID_GOING=1,TPID_ARRIVED,TPID_USED};
+static struct {
+    int active,stage,options,kind,layer,object;
+    long copy,copies;
+    unsigned long reference;
+    char id[AW_TP_ID],label[AW_TP_NAME];
+    float point[3];          /* the placement: the room's map units, or the original's global units outdoors */
+    char map[AW_TP_MAP];     /* its room's map ("": outdoors) */
+    float angles[2];         /* the view it was given: pitch, yaw */
+    double at;               /* realtime of the arrival, then of the use */
+    int focus;               /* the frame's focus just before the use (aw_activate.h AW_FOCUS_*) */
+    char focus_name[AW_TP_NAME];
+    char scene[sizeof(sv.name)];
+} tpid;
+static int tpid_calling;    /* tp_id_command is the caller of AW_TpBeingGo (any other caller drops a target left over) */
+static void tpid_beside(edict_t *p,edict_t *being,const float *spot);
+static void tpid_being_near(edict_t *p,edict_t *being);
+static void tpid_object(edict_t *p);
+static void tpid_arrived(edict_t *p,const float *centre,float half_width,int measured);
+static void tpid_tick(void);
 
 int AW_CombatSlotState(edict_t *e,float *health);   /* aw_combat.c: 0 not fighting, 1 fighting, 2 dead */
 static const char *edict_id(edict_t *e){
@@ -201,6 +236,13 @@ static int hull_free(void *ctx,const float *point,float *out){
     t=SV_Move(cand,p->v.mins,p->v.maxs,down,MOVE_NORMAL,p);
     if(t.allsolid || t.fraction>=1)return 0;
     VectorCopy(t.endpos,out);
+    /* dbg tp id: within the talk reach of the middle of its box (aw_scene.c AW_NPCTarget, TPID_TALK_REACH) */
+    if(tpid.active){
+        vec3_t eye,middle;float half=c->being->v.maxs[0]>c->being->v.maxs[1]?c->being->v.maxs[0]:c->being->v.maxs[1];
+        VectorCopy(out,eye);eye[2]+=p->v.view_ofs[2];
+        VectorCopy(centre,middle);middle[2]+=(c->being->v.mins[2]+c->being->v.maxs[2])*.5f;
+        if(AW_TpReach(eye,middle,half)>TPID_TALK_REACH-4)return 0;
+    }
     return 1;
 }
 static int free_spot(edict_t *p,edict_t *being,vec3_t out){
@@ -214,13 +256,20 @@ static int place_beside(edict_t *p,edict_t *being){
     vec3_t spot;
     if(!free_spot(p,being,spot)){
         Con_Printf("Teleport: no free spot beside %s; you stand where the teleport put you.\n",want.name);
+        if(tpid.active)tpid_being_near(p,being);   /* dbg tp id: a spot in reach of its middle, else turned to it */
         return 0;
     }
     VectorCopy(spot,p->v.origin);VectorCopy(spot,p->v.oldorigin);VectorCopy(vec3_origin,p->v.velocity);
     p->v.angles[0]=0;p->v.angles[1]=AW_TpFacingYaw(spot,being->v.origin);p->v.angles[2]=0;
+    if(tpid.active)tpid_beside(p,being,spot);   /* dbg tp id: the view tilted to the middle of its box too */
     VectorCopy(p->v.angles,p->v.v_angle);p->v.fixangle=1;
     SV_LinkEdict(p,false);
     Con_Printf("Teleport: beside %s (%ld %ld %ld)\n",want.name,(long)spot[0],(long)spot[1],(long)spot[2]);
+    if(tpid.active){
+        vec3_t middle;float half=being->v.maxs[0]>being->v.maxs[1]?being->v.maxs[0]:being->v.maxs[1];
+        VectorCopy(being->v.origin,middle);middle[2]+=(being->v.mins[2]+being->v.maxs[2])*.5f;
+        tpid_arrived(p,middle,half,1);
+    }
     return 1;
 }
 /* one look for the being in the loaded scene: beside it when it is here (1); LAST: the wait is over, said so (1) */
@@ -230,12 +279,14 @@ static int being_look(edict_t *p,int last){
     if(!last)return 0;
     want.active=0;want.until=0;
     Con_Printf("Teleport: %s is not in this scene now; you stand at its place.\n",want.name);
+    if(tpid.active){tpid.object=1;tpid_object(p);}   /* dbg tp id: in reach of its placed point, as an object */
     return 1;
 }
 void AW_TpBeingArrive(void){
     edict_t *p=player();
     if(!want.active || !p || want.until>0)return;   /* waiting already: the tick looks (being_tick) */
     if(AW_SceneStarting())return;           /* the load is still on: the spawn calls again */
+    if(tpid.active && tpid.object){want.active=0;tpid_object(p);return;}   /* dbg tp id: an object's arrival */
     if(being_look(p,0))return;
     /* not here yet: outdoors the scene's actors join after the arrival (aw_actors.c SpawnQueued), so it is looked for
      * each frame for BEING_WAIT seconds, in this scene only */
@@ -245,6 +296,7 @@ void AW_TpBeingArrive(void){
 /* every frame (aw_scene.c AW_SceneTick): nothing unless an arrival waits for its being, then one pass over the edicts */
 static void being_tick(void){
     edict_t *p;
+    tpid_tick();                            /* dbg tp id: its words after the arrival (nothing when none waits) */
     if(!want.active || !(want.until>0) || AW_SceneStarting())return;
     if(!(p=player()) || strcmp(sv.name,want.scene)){want.active=0;want.until=0;return;}   /* left the scene: dropped */
     being_look(p,sv.time>=want.until);
@@ -282,6 +334,7 @@ static int nearest_kind(const char *kind,aw_tp_place_t *out){
 void AW_TpBeingGo(const aw_tp_place_t *row){
     aw_tp_place_t r=*row;edict_t *p=player(),*being;float point[3],here[3],local[3];
     if(!p){Con_Printf("dbg tp: start a game first.\n");return;}
+    if(!tpid_calling)memset(&tpid,0,sizeof(tpid));   /* the list or dbg tp NAME: no dbg tp id target */
     if(r.flags&AW_TP_NEAREST){
         if(!nearest_kind(r.map,&r)){Con_Printf("Teleport: no %s on this disk.\n",row->name);return;}
     }
@@ -331,11 +384,379 @@ int AW_TpBeingByIdGo(const char *id){
     AW_TpBeingGo(&p);
     return 1;
 }
-static void reset_being(int new_game){(void)new_game;memset(&want,0,sizeof(want));}
+static void reset_being(int new_game){(void)new_game;memset(&want,0,sizeof(want));memset(&tpid,0,sizeof(tpid));}
+/* ------------------------------------------------------------------------ dbg tp id (DBG-TP-TARGET-SCRIPT-73) */
+float AW_ActivateDistance(void);    /* aw_inventory.c: the activation reach of a thing (the original's iMaxActivateDist) */
+/* aw_placed.c (chim_room.c ChimRoom_RayRef): where a ray meets the drawn placement box of a room's REFERENCE, -1 none */
+extern float (*aw_room_ray)(unsigned reference,const float *eye,const float *dir);
+int AW_DialWindowActive(void);int AW_MsgBoxActive(void);
+static const char ids_path[]="tp-ids.lut";
+#define TPID_LIST 24          /* copies listed at most; the rest are counted */
+#define TPID_SETTLE 0.5       /* seconds (real time) from the arrival to the words after it */
+#define TPID_VIEW_WAIT 3.0    /* a use waits this long for the client's view to be the one given */
+#define TPID_KEYS_WAIT 60.0   /* a use waits this long for the game to get the keys (the console closed) */
+#define TPID_REPORT 1.0       /* a use's result is read this long after it */
+static const char *const tpid_kinds[AW_TPI_KINDS]={"thing","person","creature","container","door","activator","light",
+                                                  "item","levelled spawn point"};
+static const char *const tpid_layers[4]={"base game","Tribunal","Bloodmoon","another master"};
+static const char *kind_word(int k){return k>=0 && k<AW_TPI_KINDS?tpid_kinds[k]:tpid_kinds[0];}
+static const char *layer_word(int l){return l>=0 && l<4?tpid_layers[l]:tpid_layers[3];}
+static const char *const focus_words[AW_FOCUS_KINDS]={"nothing","a person or creature","an item or plant","a load door",
+                                                       "a hinged door"};
+static const char *focus_word(int k){return k>=0 && k<AW_FOCUS_KINDS?focus_words[k]:"unknown";}
+/* an angle in 0 to 359 */
+static long deg(float yaw){
+    while(yaw<0)yaw+=360;
+    while(yaw>=360)yaw-=360;
+    return (long)yaw;
+}
+/* a view as the debug HUD writes it (aw_hud.c compass_heading and its LOCAL XYZ row: +Y is north, yaw 0 points east;
+ * the tilt P positive looking down): "W 270 P:19" */
+static const char *const compass_words[8]={"N","NE","E","SE","S","SW","W","NW"};
+static void view_words(const float *angles,char *out,int size){
+    long heading=deg(90-angles[1]);
+    Q_snprintf(out,size,"%s %03ld P:%ld",compass_words[((heading+22)/45)&7],heading,(long)angles[0]);
+}
+/* the view from the standing spot SPOT beside BEING turned and tilted to the middle of its box */
+static void tpid_beside(edict_t *p,edict_t *being,const float *spot){
+    vec3_t eye,middle;
+    VectorCopy(spot,eye);eye[2]+=p->v.view_ofs[2];
+    VectorCopy(being->v.origin,middle);middle[2]+=(being->v.mins[2]+being->v.maxs[2])*.5f;
+    p->v.angles[0]=AW_TpPitch(eye,middle);p->v.angles[1]=AW_TpFacingYaw(eye,middle);
+}
+/* the view from where P stands turned and tilted to CENTRE, sent to the client */
+static void tpid_turn(edict_t *p,const float *centre){
+    vec3_t eye;
+    VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];
+    p->v.angles[0]=AW_TpPitch(eye,centre);p->v.angles[1]=AW_TpFacingYaw(eye,centre);p->v.angles[2]=0;
+    VectorCopy(p->v.angles,p->v.v_angle);p->v.fixangle=1;
+}
+/* the object's placed point in the running map's units: its room's (that room loaded), else converted from global */
+static int tpid_point(float *out){
+    if(tpid.map[0]){
+        if(strcmp(tpid.map,sv.name))return 0;
+        VectorCopy(tpid.point,out);return 1;
+    }
+    return AW_SourceToWorld(sv.name,tpid.point,out);
+}
+/* A room's object measured by its drawn placement box (aw_room_ray): the ray down and up through its placed point give
+ * its top and bottom, then the rays along x and y through the middle height its sides. 0 when one misses (not a drawn
+ * placement of this room, a point outside its own box): then it is aimed at its placed point. */
+static int tpid_measure(const float *point,float *centre,float *half_width,float *half_height){
+    static const int axes[3]={2,0,1};
+    vec3_t eye,dir,at;float d,lo[3],hi[3];int a,k,s;
+    if(!tpid.map[0] || !aw_room_ray || !tpid.reference)return 0;
+    VectorCopy(point,at);
+    for(a=0;a<3;a++){
+        k=axes[a];
+        for(s=0;s<2;s++){
+            VectorCopy(at,eye);dir[0]=dir[1]=dir[2]=0;
+            eye[k]+=s?256:-256;dir[k]=s?-1.0f:1.0f;
+            if((d=aw_room_ray((unsigned)tpid.reference,eye,dir))<0)return 0;
+            if(s)hi[k]=eye[k]-d;else lo[k]=eye[k]+d;
+        }
+        if(hi[k]<lo[k])return 0;
+        at[k]=(lo[k]+hi[k])*.5f;            /* the sides are looked for at the middle height */
+    }
+    VectorCopy(at,centre);
+    *half_width=(hi[0]-lo[0]>hi[1]-lo[1]?hi[0]-lo[0]:hi[1]-lo[1])*.5f;
+    *half_height=(hi[2]-lo[2])*.5f;
+    return 1;
+}
+/* The standing spot at CAND for an object whose middle is CENTRE: the player's box free there (its bottom tried over the
+ * object's top, then at its middle), set down on a floor he can stand on (the map's, never a being or a thing: those
+ * count as no floor) within reach of it, the eye within the
+ * activation reach of the object and the line from the eye to its middle clear (a hit within the object's own box is
+ * the object). OUT the standing point. A person's or creature's reach is the talk reach. 1 found; 0 not, with *WHY the
+ * furthest test it passed (TPID_SPOT_*: the box was not free at either height, no floor, out of reach, a thing between). */
+enum {TPID_SPOT_BOX,TPID_SPOT_FLOOR,TPID_SPOT_REACH,TPID_SPOT_LINE,TPID_SPOT_WHYS};
+static int tpid_spot(edict_t *p,const float *centre,float half_width,float half_height,int measured,const float *cand,
+                     float *out,int *why){
+    vec3_t start,down,eye,to;trace_t t;float reach,allow,dist;int b;
+    reach=tpid.object?AW_ActivateDistance():(float)TPID_TALK_REACH;
+    *why=TPID_SPOT_BOX;
+    for(b=0;b<2;b++){
+        start[0]=cand[0];start[1]=cand[1];start[2]=centre[2]+(b?0:half_height+4)-p->v.mins[2];
+        t=SV_Move(start,p->v.mins,p->v.maxs,start,MOVE_NORMAL,p);
+        if(t.startsolid || t.allsolid)continue;
+        VectorCopy(start,down);down[2]-=160+2*half_height;
+        t=SV_Move(start,p->v.mins,p->v.maxs,down,MOVE_NORMAL,p);
+        if(*why<TPID_SPOT_FLOOR)*why=TPID_SPOT_FLOOR;
+        if(t.allsolid || t.fraction>=1 || t.plane.normal[2]<.7f)continue;   /* no floor, or too steep to stand on */
+        /* the map's floor only, never a being's back or a thing's top (session r2-g17421: mudcrab 9 in the water, the
+         * player set down on its shell, then dropped into the water when it moved): the world or a brush model */
+        if(t.ent && t.ent!=sv.edicts && t.ent->v.solid!=SOLID_BSP)continue;
+        VectorCopy(t.endpos,eye);eye[2]+=p->v.view_ofs[2];
+        if(*why<TPID_SPOT_REACH)*why=TPID_SPOT_REACH;
+        if(AW_TpReach(eye,centre,half_width)>reach-4)continue;
+        VectorCopy(centre,to);
+        t=SV_Move(eye,vec3_origin,vec3_origin,to,MOVE_NOMONSTERS,p);
+        VectorSubtract(to,eye,to);dist=(float)sqrt(DotProduct(to,to));
+        allow=measured?(half_width>half_height?half_width:half_height)+6:12;
+        *why=TPID_SPOT_LINE;
+        if(t.fraction<1 && (1-t.fraction)*dist>allow)continue;   /* a wall or another thing between */
+        VectorCopy(eye,out);out[2]-=p->v.view_ofs[2];
+        return 1;
+    }
+    return 0;
+}
+/* A standing spot in reach of CENTRE, tried on three rings of 16 around it (tpid_spot): 1 and the player stands there,
+ * turned and tilted to it; 0 (nothing moved) with the count of the spots each test turned down said on the console,
+ * and the view turned and tilted to CENTRE from where he stands. */
+static int tpid_near(edict_t *p,const float *centre,float half_width,float half_height,int measured){
+    vec3_t cand,spot;float radius[3];int r,i,why,whys[TPID_SPOT_WHYS];
+    radius[0]=half_width+20;radius[1]=half_width+12;radius[2]=half_width+30;
+    memset(whys,0,sizeof(whys));
+    for(r=0;r<3;r++)
+        for(i=0;i<16;i++){
+            AW_TpSpotCandidate(centre,p->v.origin,radius[r],i,cand);
+            if(!tpid_spot(p,centre,half_width,half_height,measured,cand,spot,&why)){whys[why]++;continue;}
+            VectorCopy(spot,p->v.origin);VectorCopy(spot,p->v.oldorigin);VectorCopy(vec3_origin,p->v.velocity);
+            tpid_turn(p,centre);
+            SV_LinkEdict(p,false);
+            Con_Printf("Teleport: in reach of %s (%ld %ld %ld)\n",tpid.label,(long)spot[0],(long)spot[1],(long)spot[2]);
+            return 1;
+        }
+    Con_Printf("dbg tp id: no standing spot within reach of %s with a clear line to it (of 48 tried: %d in a wall or a "
+               "thing, %d with no floor to stand on, %d out of reach, %d with something between); turned to it from "
+               "where you stand.\n",tpid.label,whys[TPID_SPOT_BOX],whys[TPID_SPOT_FLOOR],whys[TPID_SPOT_REACH],
+               whys[TPID_SPOT_LINE]);
+    tpid_turn(p,centre);
+    SV_LinkEdict(p,false);
+    return 0;
+}
+/* An object's arrival (and a being that is not in its scene): within reach of its middle, facing and tilted to it */
+static void tpid_object(edict_t *p){
+    vec3_t point,centre;float hw=0,hh=0;int measured;
+    if(!tpid_point(point)){
+        Con_Printf("dbg tp id: %s has no point in %s; you stand where the teleport put you.\n",tpid.label,sv.name);
+        tpid_arrived(p,NULL,0,0);return;
+    }
+    measured=tpid_measure(point,centre,&hw,&hh);
+    if(!measured)VectorCopy(point,centre);
+    tpid_near(p,centre,hw,hh,measured);
+    tpid_arrived(p,centre,hw,measured);
+}
+/* A being with no free spot beside it (place_beside): a spot in reach of the middle of its box, as an object's, else
+ * turned and tilted to that middle from where the player stands */
+static void tpid_being_near(edict_t *p,edict_t *being){
+    vec3_t middle;float half=being->v.maxs[0]>being->v.maxs[1]?being->v.maxs[0]:being->v.maxs[1];
+    VectorCopy(being->v.origin,middle);middle[2]+=(being->v.mins[2]+being->v.maxs[2])*.5f;
+    tpid_near(p,middle,half,(being->v.maxs[2]-being->v.mins[2])*.5f,1);
+    tpid_arrived(p,middle,half,1);
+}
+/* Where the player stands, as the debug HUD says it (map, Interior or Exterior, the layer, the cell, the points, the
+ * view as its LOCAL XYZ row writes it: compass point, heading, tilt P positive looking down), and what he faces; then
+ * god and vanish. The view is the one the server holds for him (v_angle: the one given, or his own when none was). */
+static void tpid_arrived(edict_t *p,const float *centre,float half_width,int measured){
+    long cx=0,cy=0;char cell[64],view[24];const char *region=NULL;vec3_t g,eye;int where;
+    tpid.stage=TPID_ARRIVED;tpid.at=realtime;tpid.angles[0]=p->v.v_angle[0];tpid.angles[1]=p->v.v_angle[1];
+    view_words(p->v.v_angle,view,sizeof(view));
+    Q_snprintf(tpid.scene,sizeof(tpid.scene),"%s",sv.name);
+    where=AW_HudPlayerCell(&cx,&cy,cell,sizeof(cell),&region);
+    if(where==1 && AW_WorldToSource(sv.name,p->v.origin,g))
+        Con_Printf("dbg tp id: at %s: map %s, Exterior, %s, cell %ld,%ld (%s), local %ld %ld %ld, global %ld %ld %ld, "
+                   "facing %s\n",tpid.label,sv.name,layer_word(tpid.layer),cx,cy,region?region:"region unknown",
+                   (long)p->v.origin[0],(long)p->v.origin[1],(long)p->v.origin[2],(long)g[0],(long)g[1],(long)g[2],view);
+    else
+        Con_Printf("dbg tp id: at %s: map %s, Interior, %s, cell \"%s\", local %ld %ld %ld, facing %s\n",
+                   tpid.label,sv.name,layer_word(tpid.layer),where==2?cell:"unknown",(long)p->v.origin[0],
+                   (long)p->v.origin[1],(long)p->v.origin[2],view);
+    if(centre){
+        int being=!tpid.object;
+        VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];
+        Con_Printf("dbg tp id: facing %s %s (reference %lu, %s) at %ld %ld %ld, %.1f from the eye (%s reach %.0f)%s\n",
+                   kind_word(tpid.kind),tpid.id,tpid.reference,measured?"its box measured":"its placed point",
+                   (long)centre[0],(long)centre[1],(long)centre[2],AW_TpReach(eye,centre,half_width),being?"talk":"use",
+                   being?(float)TPID_TALK_REACH:AW_ActivateDistance(),
+                   measured?"":"; its height not measured: aimed at its placed point");
+    }
+    if(tpid.options&AW_TPID_GOD)Cbuf_AddText("aw_godmode on\n");
+    if(tpid.options&AW_TPID_VANISH)Cbuf_AddText("aw_godmode vanish on\n");
+    if(!(tpid.options&(AW_TPID_USE|AW_TPID_PHOTO)))tpid.active=0;   /* nothing more waits */
+}
+static void tpid_end(void){
+    if(tpid.options&AW_TPID_PHOTO)Cbuf_AddText("aw_photomode on\n");   /* photo mode last: full screen, no HUD */
+    tpid.active=0;tpid.stage=0;
+}
+static const char *screen_now(void){
+    if(key_dest==key_console)return "the console";
+    if(AW_DialWindowActive())return "the dialogue window";
+    if(AW_WorldUIActive())return AW_WorldUIName();
+    if(AW_ReaderActive())return "a book or scroll";
+    if(AW_MsgBoxActive())return "a message box";
+    if(key_dest==key_game && aw_cstrip_open_now && aw_cstrip_open_now())return "the container window";
+    return key_dest==key_game?"the game, no window":key_dest==key_menu?"the menu":"a message";
+}
+/* the client's view is the one the arrival gave (svc_setangle has been read; its angles travel as bytes, 360/256
+ * degrees a step, common.c MSG_WriteAngle) */
+static int view_arrived(void){
+    float dy=cl.viewangles[1]-tpid.angles[1],dp=cl.viewangles[0]-tpid.angles[0];
+    while(dy>180)dy-=360;
+    while(dy<-180)dy+=360;
+    return fabs(dy)<2 && fabs(dp)<2;
+}
+/* every frame the world runs (being_tick): the words after the arrival */
+static void tpid_tick(void){
+    char client_view[24],given[24];
+    if(!tpid.active || tpid.stage!=TPID_ARRIVED)return;
+    if(!player() || strcmp(sv.name,tpid.scene)){
+        Con_Printf("dbg tp id: %s: the scene changed before its words ran; dropped.\n",tpid.label);
+        tpid.active=0;tpid.stage=0;return;
+    }
+    if(realtime<tpid.at+TPID_SETTLE)return;
+    if(!(tpid.options&AW_TPID_USE)){tpid_end();return;}
+    if(key_dest!=key_game){
+        if(realtime>tpid.at+TPID_KEYS_WAIT){Con_Printf("dbg tp id: use not run: the game never got the keys.\n");tpid_end();}
+        return;                              /* the console or a window is open: the use waits */
+    }
+    view_words(cl.viewangles,client_view,sizeof(client_view));   /* only while a use waits for its view */
+    if(!view_arrived()){
+        if(realtime>tpid.at+TPID_VIEW_WAIT){
+            view_words(tpid.angles,given,sizeof(given));
+            Con_Printf("dbg tp id: use not run: the client's view is %s, not the arrival's %s.\n",client_view,given);
+            tpid_end();
+        }
+        return;
+    }
+    tpid.focus=AW_SceneFocusKind();
+    {const char *name=AW_SceneTargetName();Q_snprintf(tpid.focus_name,sizeof(tpid.focus_name),"%s",name?name:"");}
+    Con_Printf("dbg tp id: use on %s (the client's view %s): the focus is %s%s%s%s\n",tpid.label,client_view,
+               focus_word(tpid.focus),tpid.focus_name[0]?" (":"",tpid.focus_name,tpid.focus_name[0]?")":"");
+    /* the activate key's own command (cl_input.c IN_AWUseDown: the intro, the controls a script locks, the census
+     * office's rule, AW_SceneUse, else the game code's talk, impulse 201), pressed and released */
+    Cbuf_AddText("+aw_use\n-aw_use\naw_tp_id_report\n");
+    tpid.stage=TPID_USED;tpid.at=realtime;
+}
+/* aw_tp_id_report: what the use opened, read TPID_REPORT seconds after it, by the console's own frames (a window the
+ * use opens stops the world's frames, so the world tick could not read it) */
+static void report_command(void){
+    int focus;const char *name;
+    if(!tpid.active || tpid.stage!=TPID_USED)return;
+    if(realtime<tpid.at+TPID_REPORT){Cbuf_AddText("wait\naw_tp_id_report\n");return;}
+    focus=key_dest==key_game && !AW_SceneStarting()?AW_SceneFocusKind():-1;
+    name=focus>=0?AW_SceneTargetName():NULL;
+    Con_Printf("dbg tp id: used %s %s (reference %lu): now %s, map %s%s; the focus %s%s%s%s\n",kind_word(tpid.kind),
+               tpid.id,tpid.reference,screen_now(),sv.name,AW_SceneStarting()?" (a scene is loading)":
+               strcmp(sv.name,tpid.scene)?" (another scene)":"",
+               focus<0?"is not read now":focus_word(focus),name && *name?" (":"",name?name:"",
+               name && *name?")":"");
+    tpid_end();
+}
+/* the copies' room maps named by the teleport list's room rows (tp-places.lut), read row by row, once */
+static void room_labels(char (*maps)[AW_TP_MAP],char (*labels)[AW_TP_NAME],int n){
+    FILE *f=NULL;long size,count,i;unsigned char head[AW_TP_HEADER],r[AW_TP_ROW3];int rb,k,left=0;
+    for(k=0;k<n;k++){labels[k][0]=0;if(maps[k][0])left++;}
+    if(!left || (size=COM_FOpenFile((char *)path,&f))<AW_TP_HEADER || !f){if(f)fclose(f);return;}
+    if(fread(head,1,AW_TP_HEADER,f)!=AW_TP_HEADER || memcmp(head,"AWTP",4) || head[5]!=3 || head[7]!=AW_TP_ROW3){
+        fclose(f);return;
+    }
+    rb=head[7];count=(long)((unsigned long)head[8]<<24|(unsigned long)head[9]<<16|(unsigned long)head[10]<<8|head[11]);
+    for(i=0;i<count && left;i++){
+        if(fread(r,1,(size_t)rb,f)!=(size_t)rb)break;
+        if((r[AW_TP_NAME+12]&(AW_TP_ROOM|AW_TP_BEING))!=AW_TP_ROOM)continue;
+        for(k=0;k<n;k++)
+            if(maps[k][0] && !labels[k][0] && !strncmp((char *)r+AW_TP_NAME+16,maps[k],AW_TP_MAP)){
+                memcpy(labels[k],r,AW_TP_NAME-1);labels[k][AW_TP_NAME-1]=0;left--;
+            }
+    }
+    fclose(f);
+}
+/* the copies of an id: one block taken for the list and given back after it (never in the engine's static size, which
+ * comes off the Fast RAM before the heap) */
+typedef struct {char maps[TPID_LIST][AW_TP_MAP],labels[TPID_LIST][AW_TP_NAME];aw_tp_place_t copies[TPID_LIST];} tpid_list_t;
+static void list_copies(FILE *f,long base,long size,long first,long count,const char *id){
+    tpid_list_t *l=(tpid_list_t *)AW_TryMalloc(sizeof(tpid_list_t));
+    char (*maps)[AW_TP_MAP],(*labels)[AW_TP_NAME];aw_tp_place_t *copies;
+    int n=count<TPID_LIST?(int)count:TPID_LIST,k;
+    if(!l){fclose(f);Con_Printf("dbg tp id: %s has %ld placements; no memory for their list now.\n",id,count);return;}
+    maps=l->maps;labels=l->labels;copies=l->copies;
+    for(k=0;k<n;k++){
+        if(!AW_TpIdsPlace(f,base,size,first+k,id,&copies[k])){n=k;break;}
+        memcpy(maps[k],copies[k].map,AW_TP_MAP);
+    }
+    fclose(f);
+    room_labels(maps,labels,n);
+    Con_Printf("dbg tp id: %s has %ld placements; pick one: dbg tp id %s N\n",id,count,id);
+    for(k=0;k<n;k++){
+        const aw_tp_place_t *r=&copies[k];
+        if(r->map[0])
+            Con_Printf("  %d. %s, map %s, Interior \"%s\", %ld %ld %ld (%s)\n",k+1,kind_word(r->kind),r->map,
+                       labels[k][0]?labels[k]:"?",r->x,r->y,r->z,layer_word(r->layer));
+        else
+            Con_Printf("  %d. %s, Exterior cell %ld,%ld, global %ld %ld %ld (%s)\n",k+1,kind_word(r->kind),
+                       (long)floor(r->x/8192.0),(long)floor(r->y/8192.0),r->x,r->y,r->z,layer_word(r->layer));
+    }
+    if(n<count)Con_Printf("  ... and %ld more (N up to %ld)\n",count-n,count);
+    free(l);
+}
+/* dbg tp id <id> [N] [god|vanish|photo|use] (aw_tp_id) */
+static void tp_id_command(void){
+    char id[AW_TP_ID+32],*words[16];FILE *f=NULL;long size,base,first,count=0,copy;int options,n,k;
+    aw_tp_place_t row;edict_t *p=player();
+    for(n=0;n+1<Cmd_Argc() && n<16;n++)words[n]=Cmd_Argv(n+1);
+    if(!AW_TpIdArgs(n,words,id,sizeof(id),&copy,&options)){
+        Con_Printf("Usage: dbg tp id <record id> [N] [god] [vanish] [photo] [use]\n");return;
+    }
+    if(!p){Con_Printf("dbg tp: start a game first.\n");return;}
+    size=COM_FOpenFile((char *)ids_path,&f);
+    if(size<AW_TPI_HEADER || !f){
+        /* an image without the id table: the teleport list's people and creatures, one row each */
+        if(f)fclose(f);
+        size=COM_FOpenFile((char *)path,&f);
+        if(size<AW_TP_HEADER || !f){if(f)fclose(f);Con_Printf("dbg tp id: no id table on this disk.\n");return;}
+        first=AW_TpPlacesBeingRow(f,ftell(f),size,id,&row);fclose(f);
+        if(first<0){Con_Printf("dbg tp id: not found: %s (%s is not on this disk; the list's beings only)\n",id,ids_path);return;}
+        row.kind=AW_TPI_PERSON;count=1;
+    }else{
+        char named[AW_TP_ID];
+        base=ftell(f);
+        first=AW_TpIdsFind(f,base,size,id,&count,named);
+        if(first<0){fclose(f);Con_Printf("dbg tp id: not found: %s\n",id);return;}
+        if(count>1 && !copy){list_copies(f,base,size,first,count,named);return;}   /* closes F */
+        if(copy>count){fclose(f);Con_Printf("dbg tp id: %s has %ld placements, not %ld.\n",named,count,copy);return;}
+        k=AW_TpIdsPlace(f,base,size,first+(copy?copy-1:0),named,&row);
+        fclose(f);
+        if(!k){Con_Printf("dbg tp id: %s is unreadable.\n",ids_path);return;}
+    }
+    memset(&tpid,0,sizeof(tpid));
+    tpid.active=1;tpid.stage=TPID_GOING;tpid.options=options;tpid.kind=row.kind;tpid.layer=row.layer;
+    tpid.reference=row.reference;tpid.copy=copy?copy:1;tpid.copies=count;
+    memcpy(tpid.id,row.id,sizeof(tpid.id));memcpy(tpid.map,row.map,sizeof(tpid.map));
+    tpid.point[0]=(float)row.x;tpid.point[1]=(float)row.y;tpid.point[2]=(float)row.z;
+    if(count>1)Q_snprintf(tpid.label,sizeof(tpid.label),"%s (%ld of %ld)",row.id,tpid.copy,count);
+    else Q_snprintf(tpid.label,sizeof(tpid.label),"%s",row.id);
+    memcpy(row.name,tpid.label,sizeof(row.name));
+    if(row.flags&AW_TP_BEING){   /* beside it, in its reach (place_beside, hull_free) */
+        tpid_calling=1;AW_TpBeingGo(&row);tpid_calling=0;
+        return;
+    }
+    /* an object: to its place as a being's, then in reach of it (tpid_object, on the arrival) */
+    tpid.object=1;
+    Con_Printf("Teleport: %s\n",tpid.label);
+    memset(&want,0,sizeof(want));
+    Q_snprintf(want.name,sizeof(want.name),"%s",tpid.label);
+    if(row.map[0] && !strcmp(row.map,sv.name)){tpid_object(p);return;}
+    want.active=1;
+    if(row.map[0]){
+        float arrival[3];
+        AW_TpBeingArrival(tpid.point,p->v.mins[2],arrival);
+        if(!AW_SceneLoadRoom(row.map,arrival,0)){
+            want.active=0;tpid.active=0;Con_Printf("Teleport: %s's room is not on this disk.\n",tpid.label);
+        }
+        return;
+    }
+    if(!AW_MapTeleportAt(tpid.point,1)){
+        want.active=0;tpid.active=0;Con_Printf("Teleport: no map on this disk holds %s.\n",tpid.label);return;
+    }
+    Cbuf_AddText("aw_tp_being_arrive\n");   /* a teleport inside the loaded map: no spawn follows */
+}
 void AW_TpPlacesInit(void){
     Cvar_RegisterVariable(&lowmem);
     AW_ResetRegister("dbg tp being arrival",reset_being,NULL);
     {extern void (*aw_tp_being_arrive)(void);aw_tp_being_arrive=AW_TpBeingArrive;}
     {extern void (*aw_tp_being_tick)(void);aw_tp_being_tick=being_tick;}
     Cmd_AddCommand("aw_tp_being_arrive",arrive_command);
+    Cmd_AddCommand("aw_tp_id",tp_id_command);          /* dbg tp id (DBG-TP-TARGET-SCRIPT-73) */
+    Cmd_AddCommand("aw_tp_id_report",report_command);
 }

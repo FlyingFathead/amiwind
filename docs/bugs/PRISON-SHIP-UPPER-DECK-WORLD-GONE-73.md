@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev3 |
 | Last checked | 11 December 2026 15:22 UTC, in v0.0.73-dev4, a report |
-| Status reason | Fixed in source in v0.0.73-dev5 line (ff35b6c36, merged 81e6f3fd5), 11 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540), 11 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 11 December 2026 at 14:27 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | Imperial Prison Ship (the opening), the upper deck, right after the stairs |
@@ -37,6 +37,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev5 line (ff35b6c36, merged 81e6f3fd5) | 2026-12-11 | tests/test_room_map_dressing.py test_the_budget_keeps_the_hold_as_it_was (fails on the code of v0.0.72-dev3 to v0.0.73-dev4); gate 17911 passed | the hold is built without its 79 decorations under the default method again, as up to v0.0.72-dev1, so the upper deck view fits the surface table; not yet seen in a build or in play |
+| shipped | the v0.0.73-dev5 snapshot build | v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) | 2026-12-11 23:48 +0200 | the delivered build's commit 492b54042 holds the fix commits ff35b6c36, 81e6f3fd5 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -51,6 +52,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-11: reported in v0.0.73-dev3
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev5 line (ff35b6c36, merged 81e6f3fd5); tests/test_room_map_dressing.py test_the_budget_keeps_the_hold_as_it_was (fails on the code of v0.0.72-dev3 to v0.0.73-dev4); gate 17911 passed: the hold is built without its 79 decorations under the default method again, as up to v0.0.72-dev1, so the upper deck view fits the surface table; not yet seen in a build or in play
 - 2026-12-11 17:22 +0200: seen again in v0.0.73-dev4: Seen again in v0.0.73-dev4 at the top of the stairs: the decorations drawn, the walls and floor not.
+- 2026-12-11 23:48 +0200: shipped: the v0.0.73-dev5 snapshot build, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540); the delivered build's commit 492b54042 holds the fix commits ff35b6c36, 81e6f3fd5 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

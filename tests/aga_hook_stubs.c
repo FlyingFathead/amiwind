@@ -23,6 +23,9 @@ WEAK int (*aw_chargen_voice)(const char *stem);
 WEAK void (*aw_chargen_voice_stop)(void);
 WEAK int (*aw_chargen_class_art)(const char *id,int x,int y);
 WEAK void S_StopSound(int entnum,int entchannel){(void)entnum;(void)entchannel;}
+/* UI-CLICK-SOUND-TOGGLE-73: the menus' click sound switch (aw_ui.c): a fixture without aw_ui.c has it on, the default;
+ * a fixture that turns it defines its own */
+WEAK int AW_UIClickSound(void){return 1;}
 /* UI-NO-SHARED-LAYOUT-67: the layout check's recorder (aw_layout.c): a fixture without it records nothing */
 #include "aw_layout.h"
 WEAK aw_layout_record_t *AW_LayoutRecording=0;

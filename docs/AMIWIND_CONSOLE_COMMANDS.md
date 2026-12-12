@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.73-dev4._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.73-dev5._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -20,7 +20,14 @@ Type: "dbg help" for help.
 `dbg` and `dbg help` open the help window: every command below in its group, the command in one
 colour and what it does in another; the arrow keys, the mouse wheel and Page Up / Page Down (Shift and
 an arrow key) scroll it, Home and End jump to its ends, in either console editing mode;
-Esc closes it and the console is there again. `dbg help <word>` shows the commands that start with
+the grey line under the list says what the keys do. F opens a find line at the top of the list: what you
+type narrows it to the commands whose words or text hold it (letters and digits, any case, as the place
+search of `dbg tp`), Backspace widens it again, Enter or a click on a row keeps it, and Esc clears it (the
+whole list again, at the row you clicked); with no find, Esc closes the window and the console is there
+again. I shows the topic index, the groups as a list: the arrow keys, the wheel or the mouse pick one, and
+Enter or a click opens the whole list at that group (Esc goes back to the list). A click plays the menus'
+click sound. `dbg help find <words>` opens the window with the find filled, `dbg help index` at the index.
+`dbg help <word>` shows the commands that start with
 the word, or the whole list at the group it names (`dbg help audio`). `dbg help type 1` lists the
 commands in the console instead (`dbg help type 2`, the default, brings the window back; the choice
 is saved); `dbg help here` lists them in the console once and `dbg help win` opens the window once.
@@ -81,6 +88,7 @@ logs).
 | `dbg companion` | - | [pick/choose/test/off/distance N/mimic speed on/off] NPC follower test (not saved): no argument = status and counters; pick = attack the NPC under the red crosshair; test = spawn one beside you; off = it goes home / is removed; distance 48..512 (default 96); mimic speed (default on) |
 | `dbg companiontest` | - | [on/off] same as companion test / companion off; no argument: status |
 | `dbg condition` | - | [helmet/cuirass/greaves/lpauldron/rpauldron/lgauntlet/rgauntlet/boots/weapon/shield / "item id" [0-100]] alone: the worn pieces' condition; a piece: its condition; with a percent, for tests: set it; nothing else changes |
+| `dbg consume` | - | <ITEM_ID> use one carried potion or ingredient as the inventory window's Use does (drunk or eaten: its effects, the Alchemy roll and skill use, the item taken first); refused: not carried (hint: dbg give ID), not a potion or ingredient (not consumable); count, health, magicka, fatigue before and after; last line OK or REFUSED |
 | `dbg creatures` | `dbg despawn`, `dbg kill`, `dbg spawn` | [on/off, true/false or 1/0; no argument toggles / near [RANGE]] the outdoor creatures (default on; not saved): off removes the wild ones alive (state kept) and spawns none, to compare frame rate, memory and behaviour; on brings them back as their cells join; near counts those alive within RANGE units (2048), sent and drawn (read only) |
 | `dbg cycleitems` | - | [start [N] / from N / kind KIND / here / status / stop] the item tester in the light test corridor (docs/ITEM_CYCLING.md): every item the hands can hold in turn: hands empty, held, the 20 s walk, its attack; the grip checked every frame; a console line per item, CYCLEITEMS RESULT at the end; its line at the top left |
 | `dbg daycycle gallery` | - | [here/off] (eight-stage camera tour; here keeps this view; Esc returns) |
@@ -89,6 +97,7 @@ logs).
 | `dbg demowind` | - | [on / off / next / prev / effect 1-14 / dist 0-7 / storm 0-2 / efx 1-5 / status] DemoWind (docs/DEMOWIND.md), no world, cost on screen: 1, 2 skies; 3, 4 Ghostfence curtain; 5-9 storm sprites (storm 0 ash, 1 blight, 2 blizzard); 10-14 effect kinds (efx 1 mist, 2 spray, 3 steam, 4 smoke, 5 bubbles); Left/Right effect, Up/Down step, Esc off |
 | `dbg difficulty` | - | [-100 to 100; no argument: query] the game's difficulty (default 0, saved; also Options > Prefs): above 0 the hits that strike you do more and yours less, below 0 the other way, by the game's fDifficultyMult (5); 0 as the hits are |
 | `dbg give money` | `dbg give coin`, `dbg give rich` | [N] N gold (default 1000000; at most 999999999, the gold limit, which every gold gain keeps to), saved like any grant, with a message |
+| `dbg gym` | - | [leave / reset / report / state / log on/off / seed N / security pick/probe/both/world/stop / pace N / box LEVEL [TRAP] / kits / give KIT [cond N] / ditch KIT / help] the stats gym (docs/STATS_GYM.md): enter as yourself, leave with every gain; F2 there: every word; kits are gym copies; cost: off none, log on a CSV row a try |
 | `dbg halloween` | - | [dagoth / skeletons / bench [skeletons] / fps on/off / camera wide/director / stop / status] Halloween scene (docs/HALLOWEEN.md, an image with the cast): skeletons, Desele's dancers, Dagoth Ur dance on the beat; dagoth (default) or skeletons alone; bench: the standard benchmark, one result line |
 | `dbg halloweentest` | - | [same words as halloween] the Halloween scene with the FPS counter on (bottom left) |
 | `dbg hosterror` | - | [script / client / now] test aid: an error in play on purpose, in the next script step, in the next server message read or now; the place loads again (the same error within a minute: the last autosave, then the previous map) and the OK box says why (dbg loadfail N for a load) |
@@ -108,16 +117,19 @@ logs).
 | `dbg race` | - | [N / NAME] [m / f] swap the race (number or name) and sex in place (docs/PLAYER_BODY.md); no argument: the races with numbers, the current race and sex; stats, class, level kept; what the new race cannot wear goes back to the inventory, a line per item; old body and arm parts released; model table read back (a save keeps it) |
 | `dbg recorder` | - | [on/off / start / stop / play FILE / status] gameplay recorder (docs/GAME_RECORDER.md): no argument arms it; Ctrl+R records from a save taken at the start, (RECORDING) on the version line, and names the file at the stop; play 001 replays recordings/001.awr, (PLAYBACK), checkpoints compared, one RECORDER RESULT line |
 | `dbg repair` | - | ["tool id"] the repair window of a carried hammer or tongs, as its use opens it (alone: the open window's line); each Enter or click is one try (docs/INVENTORY.md) |
+| `dbg rest` | - | <HOURS 1..24> [bed REF] rest as the rest window does, without it: its refusals and lines (water, air, enemies, another's bed; Wait-only place: use dbg wait), health and magicka while asleep, fatigue, the wilderness roll, level-up after a full rest; before, after, the sleep scripts (dbAttackScript roll, chance); last line OK or REFUSED |
 | `dbg restartgame` | - | (ends the running game cleanly, memory back to the boot level, then the startup logo and the main menu, as at boot; also after a failed load) |
 | `dbg restorestats` | `dbg restore stats`, `dbg stats restore` | health, magicka and fatigue back to their maximum; the sheet before and after on the console |
 | `dbg script` | - | [steps / loadfile NAME [--quiet/--silent] [--continue] / run [NAME] / status / list / stop] debug steps on the frames (docs/FS-UAE-DEVELOPMENT.md "Scripts"): alone, the script entry; steps on one line, a bar between; NAME: a file in awdbg/; its on EVENT handlers run only during waitfor or sleep (a command or assert step is never interrupted) |
 | `dbg set playerrace` | `dbg set race` | [ID / NAME / list] zero-based race list; switch appearance in place; retain gender/class/name/equipment/level/stats; choose valid head and hair |
+| `dbg setattr` | `dbg setattribute`, `dbg settattr` | [NAME VALUE ...] [uncapped] alone: the attribute menu (Find; Left/Right or a row's triangles step it; Enter types the value); NAME VALUE: base attributes by the console's SetStrength and the rest, magicka and fatigue maxima following; NAME Strength/str/0 .. Luck/lck/7; VALUE 0..100 (255 uncapped); refused in a fight; last line OK or REFUSED |
 | `dbg setlvl` | `dbg setlevel` | [1..83; no argument: a list box to type the level in] the level, as the game's SetLevel sets it, with the health each level-up between gives (Endurance x fLevelUpHealthEndMult a level; off again going down); no attribute is raised; the sheet before and after on the console |
 | `dbg shroompicker` | - | [1..10/list] (default 1; preserves inventory and picked state) |
 | `dbg shroomtracker` | - | (picked mushrooms in this save; excludes empty plants) |
 | `dbg torchgallery` | `dbg torchtest` | [npc ID/name] same as torchtest: one NPC in the dark room, V toggles your torch |
 | `dbg tpscene` | - | [list/headselection] (fresh debug scene; resets unsaved progress) |
 | `dbg ver` | `dbg version` | (the AmiWind build version, the build commit and date as the image records them, and the CHIM engine version) |
+| `dbg wait` | - | <HOURS 1..24> wait as the rest window does, without it: its refusals and lines, fatigue only (no health or magicka, no roll, no level-up); where the window offers Rest it waits anyway (a debug intervention, said so); before and after on the console; last line OK or REFUSED |
 | `dbg werewolf` | - | [on / off; no argument: the status] the werewolf form as the script's BecomeWerewolf and UndoWerewolf make it (items off, the werewolf robe worn, the werewolf drawn, the inventory and magic windows shut; off: own stats back, the robe away, nothing put back on); alone: the form, the parts, tables and model slots by number |
 
 ## Audio
@@ -125,6 +137,7 @@ logs).
 | Command | Also | Arguments and notes |
 | --- | --- | --- |
 | `dbg areasounds` | - | [on/off, true/false or 1/0; no argument toggles; status] area sounds (default on, saved): the sound markers' loops, the objects' (lava, steam), the lights' (fires, lamps), the animated objects' calls (silt striders) and the regions' random sounds (winds, howls), the original's falloff; the six loudest mixed; status: what plays, its cost |
+| `dbg clicksound` | - | [on/off, true/false or 1/0; no argument toggles] the menus' mouse click sound (default on, saved; also Options > Audio): the click of a window's button, of a dialogue topic or answer and of the help window's rows and buttons; every other sound stays as it is |
 | `dbg door sounds` | - | on/off (default on) |
 | `dbg footsteps` | - | [on/off, true/false or 1/0; no argument toggles] your own footsteps (default off, saved; also Options > Audio): by your boots (bare, light, medium, heavy), in water and swimming; NPC and creature footsteps stay on (aw_npc_footsteps) |
 | `dbg music` | - | [on/off, true/false or 1/0; no argument toggles; then the switch and the stream] background music (default on; not saved): off closes the stream at once and opens none until on again |
@@ -213,6 +226,7 @@ logs).
 | `dbg scene change` | `dbg tp menu` | (scene picker) |
 | `dbg superspeed` | - | [on/off, true/false or 1/0; no argument toggles; then the speeds] the old fixed fast walk/run (cl_forwardspeed, Shift x cl_movespeedkey), not the original's speed from Speed, Athletics and load; endless stamina; Speed, Athletics, Acrobatics read as 100 while on (default off; not saved; also plain superspeed) |
 | `dbg tp` | - | [X Y [Z] original coords (Z: floor at/below) / mark (map marker) / seydaneen / prisonship / balmora / vivec (city, else Arena) / lordvivec / teluvirith / heartchamber / suran / suranclub / aldruhn / khuul / arenapit / mournhold / solstheim / ravenrock / skaal / a map, room or place; alone: list, All/Exteriors/Interiors/Beings; mid-load: on arrival] |
+| `dbg tp id` | - | <record id> [N] [god] [vanish] [photo] [use]: to a placed person, creature or object by its record id; several placed: their list, N picks one; beside it in reach, facing and tilted to its middle; says map, cell, XYZ, facing; god/vanish on arrival; use: the use key's action once there, then what it opened; photo last |
 | `dbg unstuck` | - | (nearest clear standing spot below or beside you; never into a wall or water; leaves noclip) |
 | `dbg vanish` | - | [on/off, true/false or 1/0; no argument toggles] unseen, for clean shots: no damage (as god), flight through walls (as noclip), no NPC or creature sees, greets, chases, reports or attacks you; your blows, shots and spells harm and alert no one; locks open; the HUD shows VANISH (not saved; a load or New Game ends it) |
 | `dbg view` | - | x y z yaw pitch |
@@ -273,8 +287,10 @@ logs).
 | `dbg console font` | - | small/normal |
 | `dbg effects` | - | (no argument) the active effects on you (docs/HUD_ACTIVE_EFFECTS.md): each icon's effect and sources, the pictures held and read, the strip lines the debug HUD gives them |
 | `dbg font` | - | readable/retro |
-| `dbg help` | - | [WORD] these commands, in the help window (arrows, wheel, Page Up/Down scroll; Esc back to the console) or listed here, as help type says; WORD: the commands it starts or the group it names (help audio); help mw: the original's console commands; scripts and the remote console get the list |
+| `dbg help` | - | [WORD] these commands, in the help window (arrows, wheel, Page Up/Down scroll; F finds, I the topic index; Esc back to the console) or listed here, as help type says; WORD: the commands it starts or the group it names (help audio); help mw: the original's console commands; scripts and the remote console get the list |
+| `dbg help find` | - | [WORDS] the help window with its find line filled: only the commands whose words or text hold WORDS (letters and digits, any case), under their groups; F in the window, Backspace widens, Esc clears it; alone: the find line ready for typing |
 | `dbg help here` | - | [WORD] the list in the console once, whatever the help type (Enter: next page, q: stop) |
+| `dbg help index` | - | the help window at its topic index: the groups as a list (I in the window); Enter or a click opens the full list at that group, Esc goes back to the list |
 | `dbg help type` | - | [1 / 2] how dbg help shows: 1 the list in the console, 2 the help window (default 2, saved: aw_console_help_displaystyle); no argument: which |
 | `dbg help win` | `dbg help window` | [WORD] the help window once, whatever the help type |
 | `dbg hudeffects` | - | [on/off, true/false or 1/0] the active-effect icons under the view and on the Stats window (default on, saved): up to three rows, the last place "+N" for the ones that do not fit; off hides them (V in the Stats window still lists every active effect) |

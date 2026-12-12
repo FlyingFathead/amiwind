@@ -93,7 +93,10 @@ static unsigned game_events(void)
     if(!strcmp(screen,"messagebox"))bits|=1u<<AW_EXEC_EV_MESSAGEBOX;
     if(!strcmp(screen,"levelup"))bits|=1u<<AW_EXEC_EV_LEVELUP;
     if(!strcmp(screen,"dialogue"))bits|=1u<<AW_EXEC_EV_DIALOGUE;
-    if(AW_PlayerDead())bits|=1u<<AW_EXEC_EV_DEATH;
+    /* only once the player is in the world: while a map loads (sv_main.c clears spawned until host_cmd.c's spawn sets
+     * it) the new edict's health is still 0, and a door-less load (map, the gym) sets it from aw_character later
+     * (aw_scene.c), so a map's first frames read as a death (EXEC-DEATH-EVENT-ON-MAP-LOAD-73) */
+    if(AW_PlayerDead() && svs.clients[0].spawned)bits|=1u<<AW_EXEC_EV_DEATH;
     if(arrests_known && arrests!=arrests_seen)bits|=1u<<AW_EXEC_EV_ARREST;
     arrests_seen=arrests;arrests_known=1;
     return bits;

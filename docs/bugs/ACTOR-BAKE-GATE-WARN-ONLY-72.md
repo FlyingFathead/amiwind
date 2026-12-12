@@ -123,6 +123,8 @@ Family: Mesh converter geometry (`converter-geometry`). Converted faces must be 
 
 Related bugs in other categories:
 
+- [ACTOR-STORM-ATRONACH-REBAKED-EVERY-BUILD-73](ACTOR-STORM-ATRONACH-REBAKED-EVERY-BUILD-73.md): Every build that re-runs the actor library bakes the storm atronach's model again (about 25 seconds), while every other creature and NPC comes from the unit cache
 - [ACTOR-VERDICT-RING-CACHE-GROWS-72](ACTOR-VERDICT-RING-CACHE-GROWS-72.md): The actor verdict keeps the original's cut sections for every candidate it judges, so a run that judges many candidates of one model grows by about 0.9 GiB per judgement until it runs out of memory
+- [BUILD-HULL-EARLY-CHECK-FEW-CORES-73](BUILD-HULL-EARLY-CHECK-FEW-CORES-73.md): The early check that measures the outer hull of every reused actor model runs for about two and a half minutes on four processes while the build holds every core
 
 <!-- END GENERATED CATEGORY -->

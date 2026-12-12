@@ -179,6 +179,24 @@ int main(void)
      assert(AW_LevelupBookFirstRead(&none,&k,&s,41,5)==0 && s.skills[5]==kept.skills[5] && (s.books_read[1]&(1UL<<9)));
      printf("skill books: Long Blade 20 -> %d by two books, Restoration 20 -> %d, level progress %d\n",
             (int)kept.skills[5],(int)kept.skills[15],(int)kept.level_progress);}
+    /* DBG-SET-ATTRIBUTES-73 (OpenMW 0.51 creaturestats.cpp setAttribute, recalculateMagicka): after a Set, Intelligence
+     * moves the magicka maximum (factor x modified Intelligence), Strength, Willpower, Agility and Endurance the fatigue
+     * maximum (their modified sum), each current at its share; the health maximum and the other attributes stay. Fails
+     * on a dbg setattr that only set the base (the maxima stale, the current not following) */
+    {aw_character_t s,kept;
+     memset(&s,0,sizeof(s));s.valid=1;for(i=0;i<8;i++)s.attributes[i]=40;
+     s.maximum[0]=60;s.current[0]=30;s.maximum[1]=80;s.current[1]=40;s.maximum[2]=160;s.current[2]=40;
+     s.modifiers[1]=10;s.damage[1]=0;
+     s.attributes[1]=60;assert(AW_LevelupAttributeFollows(&s,1,1.5f));
+     assert(s.maximum[1]==105 && s.current[1]==52.5f && s.maximum[0]==60 && s.current[0]==30 && s.maximum[2]==160);
+     s.attributes[0]=70;assert(AW_LevelupAttributeFollows(&s,0,1.5f));
+     assert(s.maximum[2]==190 && s.current[2]==47.5f && s.maximum[1]==105);   /* 70 + 40 + 40 + 40, a quarter kept */
+     s.damage[3]=50;assert(AW_LevelupAttributeFollows(&s,3,1.5f) && s.maximum[2]==150);   /* Agility 40 - 50 reads 0 */
+     kept=s;assert(!AW_LevelupAttributeFollows(&s,4,1.5f) && !AW_LevelupAttributeFollows(&s,6,1.5f) &&
+                   !AW_LevelupAttributeFollows(&s,7,1.5f) && !AW_LevelupAttributeFollows(&s,8,1.5f) &&
+                   !AW_LevelupAttributeFollows(&s,-1,1.5f) && !memcmp(&s,&kept,sizeof(s)));
+     s.maximum[1]=0;s.current[1]=5;assert(AW_LevelupAttributeFollows(&s,1,1) && s.maximum[1]==70 && s.current[1]==0);
+     printf("dbg setattr: Intelligence 40 -> 60 magicka 40/80 -> 52.5/105, Strength 40 -> 70 fatigue 40/160 -> 47.5/190\n");}
     puts("levelling rules ok: requirement, use, raises, level progress, multipliers, box, level-up, picture, skill books");
     return 0;
 }

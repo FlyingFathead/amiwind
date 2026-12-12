@@ -23,6 +23,7 @@
 #include "aw_inventory.h"
 #include "aw_listbox.h"   /* DBG-STATS-COMMANDS-62: the level prompt */
 #include "aw_combat.h"    /* DBG-STATS-COMMANDS-62: the fight sheet's fatigue */
+#include "aw_mwconsole.h" /* DBG-SET-ATTRIBUTES-73: the original console's SetStrength and the rest */
 
 aw_levelup_rules_t aw_levelup_rules;
 extern int aw_stats_level_total;        /* aw_statswin.c: the level progress bar's total (0 = no bar) */
@@ -115,12 +116,18 @@ static int raised(int sk,int was_due,int book)
     raised_message(sk,!was_due && AW_LevelupDue(&aw_levelup_rules,&aw_character),book);
     return 1;
 }
+/* STATS-GYM-73 (aw_gym.c sets it; NULL elsewhere: nothing): every skill use the rules counted, for the gym's log apart
+ * from the tries: the skill, the use, the scale, the skill and its progress before (the progress after and a raise are
+ * read from aw_character by the gym), and the rules' result. One pointer test per use. */
+void (*aw_levelup_use_seen)(int skill,int use,float scale,int skill_before,float progress_before,int result);
 int AW_LevelupUse(int sk,int use,float scale)
 {
-    int was_due,r;
+    int was_due,r,had=0;float before=0;
     if(!aw_character.valid || !AW_LevelupLoad())return 0;
     was_due=AW_LevelupDue(&aw_levelup_rules,&aw_character);
+    if(sk>=0 && sk<27){had=aw_character.skills[sk];before=aw_character.progress[sk];}
     r=AW_LevelupSkillUsed(&aw_levelup_rules,player_class(),&aw_character,sk,use,scale);
+    if(aw_levelup_use_seen)aw_levelup_use_seen(sk,use,scale,had,before,r);
     return r>0?raised(sk,was_due,0):0;
 }
 int AW_LevelupRaise(int sk,int source)
@@ -420,6 +427,161 @@ int AW_LevelupEndgame(int level)
     sheet_line("dbg aw nerevarine");
     return 1;
 }
+/* ---- dbg setattr / setattribute / settattr NAME VALUE [NAME VALUE ...] [uncapped] (DBG-SET-ATTRIBUTES-73) ----
+ * Each attribute's BASE value set by the original console's own line on the player, player->SetStrength VALUE and the
+ * rest (aw_mwconsole.c: the MWScript host's call a compiled SetStrength makes; OpenMW 0.51 statsextensions.cpp
+ * OpSetAttribute: the base set, its modifier and damage cleared), then what the original derives from it
+ * (AW_LevelupAttributeFollows: the magicka maximum from Intelligence, the fatigue maximum from Strength, Willpower,
+ * Agility and Endurance; the carrying capacity, the jump and the rest read the attribute live). NAME: the full name, the
+ * short name (str int wil agi spd end per lck) or the record's id 0..7, any case. VALUE a whole number 0..100; above
+ * 100 only with the word uncapped, up to 255: OpenMW's OpSetAttribute clamps nothing, and 255 is the most the fight
+ * sheet keeps (aw_combat.c you_refresh); the original's own console was not checked. Every pair is checked before any is
+ * set: a refusal sets nothing. Refused in a fight (the fight sheet keeps its own fatigue). One line per attribute, then
+ * OK or REFUSED as the last line (a scripted run stops on REFUSED). The menu without arguments is the next slice. ---- */
+static const char *const attribute_short[8]={"str","int","wil","agi","spd","end","per","lck"};
+static int attribute_of(const char *word)
+{
+    int i;
+    if(word[0]>='0' && word[0]<='7' && !word[1])return word[0]-'0';
+    for(i=0;i<8;i++)if(!Q_strcasecmp((char *)word,(char *)attribute_short[i]) ||
+                       !Q_strcasecmp((char *)word,(char *)AW_StatsAttributeName(i)))return i;
+    return -1;
+}
+static int attribute_modified(int i){return aw_character.attributes[i]+aw_character.modifiers[i]-aw_character.damage[i];}
+static float attribute_magicka_mult(void)
+{   /* the character builder's factor, as dbg maxstats counts it (aw_character.c, AW_LevelupMax) */
+    const aw_race_t *r=aw_character.race>=0 && aw_character.race<aw_race_count?&aw_races[aw_character.race]:NULL;
+    const aw_birth_t *b=aw_character.birth>=0 && aw_character.birth<aw_birth_count?&aw_births[aw_character.birth]:NULL;
+    return 1+((r?r->magicka:0)+(b?b->magicka:0))*.1f;
+}
+/* attribute I to VALUE by the console's Set line, then what follows; LINE its result; 1 set */
+static int attribute_set(int i,int value,char *line,int size)
+{
+    char text[48],name[24];const char *full=AW_StatsAttributeName(i);int j,old=aw_character.attributes[i],
+    old_mod=attribute_modified(i);float m=aw_character.maximum[1],mc=aw_character.current[1],f=aw_character.maximum[2],
+    fc=aw_character.current[2];
+    for(j=0;full[j] && j<(int)sizeof(name)-1;j++)name[j]=(char)(full[j]>='A' && full[j]<='Z'?full[j]+32:full[j]);
+    name[j]=0;
+    Q_snprintf(text,sizeof(text),"player->set%s %d",name,value);
+    if(!AW_MwConsoleLine(text) || aw_character.attributes[i]!=value){
+        Q_snprintf(line,size,"%s not set: the console's Set%s did not take (the game's scripts are not running)",full,full);
+        return 0;
+    }
+    AW_LevelupAttributeFollows(&aw_character,i,attribute_magicka_mult());
+    j=Q_snprintf(line,size,"%s base %d -> %d, modified %d -> %d",full,old,value,old_mod,attribute_modified(i));
+    if(j<0 || j>=size)return 1;
+    if(i==1)Q_snprintf(line+j,size-j,"; magicka %.0f/%.0f -> %.0f/%.0f",mc,m,aw_character.current[1],aw_character.maximum[1]);
+    else if(i==0 || i==2 || i==3 || i==5)
+        Q_snprintf(line+j,size-j,"; fatigue %.0f/%.0f -> %.0f/%.0f",fc,f,aw_character.current[2],aw_character.maximum[2]);
+    return 1;
+}
+/* ---- the menu form (DBG-SET-ATTRIBUTES-73): dbg setattr alone opens DEBUG MODE ATTRIBUTE SETTING MENU, the console-font
+ * list box (aw_listbox.c) with the eight attributes in the stats window's order, each row between two triangles (as the
+ * race page's rows): Left/Right or a click on a triangle sets that attribute one lower or higher, 0 to 100, by the same
+ * attribute_set as the typed form, the box staying open; the Find field filters by the full name, the short name or the
+ * number; Enter opens the value box (as dbg setlvl's: type the value, Enter sets it), and the menu comes back after it.
+ * Every change prints the typed form's own lines (the attribute's line, then OK or REFUSED); refused in a fight. ---- */
+static int menu_attribute=-1;
+static char menu_row[64],menu_line[96],value_title[64];
+static int setattr_ready(void)
+{
+    if(!aw_character.valid || !sv.active || !svs.clients || !svs.clients[0].edict){
+        Con_Printf("dbg setattr: REFUSED: no character yet (start or load a game)\n");return 0;}
+    if(AW_PlayerInCombat()){Con_Printf("dbg setattr: REFUSED: in a fight (the fight keeps its own fatigue); nothing set\n");return 0;}
+    return 1;
+}
+static void menu_set(int i,int value)
+{
+    char line[192];
+    if(i<0 || i>7 || !setattr_ready())return;
+    if(value<0 || value>100){
+        Con_Printf("dbg setattr: REFUSED: %s stays %d: the menu sets 0..100 (above 100: dbg setattr NAME VALUE uncapped)\n",
+                   AW_StatsAttributeName(i),aw_character.attributes[i]);
+        return;
+    }
+    if(!attribute_set(i,value,line,sizeof(line))){Con_Printf("dbg setattr: %s\ndbg setattr: REFUSED: 0 of 1 set\n",line);return;}
+    Con_Printf("dbg setattr: %s\n",line);
+    Con_Printf("dbg setattr: OK, 1 set (kind: debug intervention: the original console's Set<Attribute> on the player, "
+               "from the menu)\n");
+}
+static const char *menu_label(void *ctx,int row)
+{
+    (void)ctx;
+    if(row<0 || row>7)return "";
+    Q_snprintf(menu_row,sizeof(menu_row),"%-12s %3d\t%s %d, modified %d",AW_StatsAttributeName(row),
+               aw_character.attributes[row],attribute_short[row],row,attribute_modified(row));
+    return menu_row;
+}
+static const char *menu_detail(void *ctx,int row)
+{
+    (void)ctx;(void)row;
+    Q_snprintf(menu_line,sizeof(menu_line),"Magicka %.0f/%.0f  Fatigue %.0f/%.0f\tLeft/Right: 1 step, Enter: type it",
+               aw_character.current[1],aw_character.maximum[1],aw_character.current[2],aw_character.maximum[2]);
+    return menu_line;
+}
+static void menu_step(void *ctx,int row,int delta){(void)ctx;if(row>=0 && row<8)menu_set(row,aw_character.attributes[row]+delta);}
+/* the value box opens once the menu has closed (one box at a time), as dbg give's count box */
+static void menu_chosen(void *ctx,int row)
+{
+    (void)ctx;
+    if(row<0 || row>7)return;
+    menu_attribute=row;Cbuf_AddText("aw_setattr_value\n");
+}
+static void setattr_menu(void)
+{
+    aw_listbox_spec_t s;
+    if(!setattr_ready())return;
+    memset(&s,0,sizeof(s));
+    s.title="DEBUG MODE ATTRIBUTE SETTING MENU";s.count=8;s.label=menu_label;s.detail=menu_detail;s.step=menu_step;
+    s.chosen=menu_chosen;
+    if(!AW_ListBoxOpen(&s))Con_Printf("dbg setattr: REFUSED: the menu cannot open now (dbg setattr NAME VALUE)\n");
+}
+static const char *value_label(void *ctx,int row){static char s[8];(void)ctx;Q_snprintf(s,sizeof(s),"%d",row);return s;}
+static void value_chosen(void *ctx,int row){(void)ctx;menu_set(menu_attribute,row);Cbuf_AddText("aw_setattr\n");}
+static void setattr_value_command(void)
+{
+    aw_listbox_spec_t s;
+    if(menu_attribute<0 || menu_attribute>7 || AW_ListBoxActive() || !setattr_ready())return;
+    Q_snprintf(value_title,sizeof(value_title),"%s (now %d): type it, Enter sets it",
+               AW_StatsAttributeName(menu_attribute),aw_character.attributes[menu_attribute]);
+    memset(&s,0,sizeof(s));
+    s.title=value_title;s.count=101;s.label=value_label;s.chosen=value_chosen;
+    if(!AW_ListBoxOpen(&s))Con_Printf("dbg setattr: REFUSED: the value box cannot open now (dbg setattr NAME VALUE)\n");
+}
+static void setattr_command(void)
+{
+    int n=Cmd_Argc(),i,k,pairs,top=100,which[8],value[8],seen=0;char line[192];
+    if(n==1){setattr_menu();return;}
+    if(n>1 && !Q_strcasecmp(Cmd_Argv(n-1),"uncapped")){top=255;n--;}
+    if(n<3 || (n-1)%2){
+        Con_Printf("dbg setattr: REFUSED: usage: dbg setattr NAME VALUE [NAME VALUE ...] [uncapped] (NAME: Strength/str/0, "
+                   "Intelligence/int/1, Willpower/wil/2, Agility/agi/3, Speed/spd/4, Endurance/end/5, Personality/per/6, "
+                   "Luck/lck/7; VALUE 0..100, up to 255 with uncapped); alone: the attribute menu\n");
+        return;
+    }
+    if(!setattr_ready())return;
+    pairs=(n-1)/2;
+    for(k=0;k<pairs;k++){
+        const char *w=Cmd_Argv(1+2*k),*v=Cmd_Argv(2+2*k);int x=0;
+        if((i=attribute_of(w))<0){
+            Con_Printf("dbg setattr: REFUSED: %s is not an attribute (Strength/str/0 .. Luck/lck/7); nothing set\n",w);return;}
+        if(seen&(1<<i)){Con_Printf("dbg setattr: REFUSED: %s named twice; nothing set\n",AW_StatsAttributeName(i));return;}
+        if(!*v){x=-1;}
+        for(;*v;v++){if(*v<'0' || *v>'9' || x>top){x=-1;break;}x=x*10+*v-'0';}
+        if(x<0 || x>top){
+            Con_Printf("dbg setattr: REFUSED: %s %s: a whole number 0..%d%s; nothing set\n",AW_StatsAttributeName(i),
+                       Cmd_Argv(2+2*k),top,top==100?" (above 100 with the word uncapped, up to 255)":"");
+            return;
+        }
+        seen|=1<<i;which[k]=i;value[k]=x;
+    }
+    for(k=0;k<pairs;k++){
+        int ok=attribute_set(which[k],value[k],line,sizeof(line));
+        Con_Printf("dbg setattr: %s\n",line);
+        if(!ok){Con_Printf("dbg setattr: REFUSED: %d of %d set\n",k,pairs);return;}
+    }
+    Con_Printf("dbg setattr: OK, %d set (kind: debug intervention: the original console's Set<Attribute> on the player)\n",pairs);
+}
 static void levelup_command(void)
 {
     const char *w=Cmd_Argc()>1?Cmd_Argv(1):"";int sk,count,i,raised_n=0;
@@ -500,4 +662,6 @@ static int class_art_draw(const char *id,int x,int y)
     blit(class_art,class_art_w,class_art_h,x,y);return 1;
 }
 extern int (*aw_worldui_game_text)(const char *key,char *out,int size);   /* aw_worldui.c: the inventory's refusals */
-void AW_LevelupInit(void){Cmd_AddCommand("aw_levelup",levelup_command);aw_worldui_game_text=game_text;aw_chargen_class_art=class_art_draw;}
+void AW_LevelupInit(void){Cmd_AddCommand("aw_levelup",levelup_command);aw_worldui_game_text=game_text;aw_chargen_class_art=class_art_draw;
+                          Cmd_AddCommand("aw_setattr",setattr_command);
+    Cmd_AddCommand("aw_setattr_value",setattr_value_command);   /* the menu's value box (its Enter), no catalogue row */}   /* dbg setattr (DBG-SET-ATTRIBUTES-73) */

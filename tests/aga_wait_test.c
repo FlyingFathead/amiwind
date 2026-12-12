@@ -72,15 +72,25 @@ int COM_FOpenFile(char *path,FILE **file){
     return 60;
 }
 void IN_AWClearButtons(void){}void AW_UISubtitle(const char *a,const char *b,double d){snprintf(subtitle,sizeof subtitle,"%s",b);}
-void Con_Printf(char *s,...){}void Cvar_RegisterVariable(cvar_t *c){c->value=atof(c->string);if(!strcmp(c->name,"aw_timescale"))scale=c;else if(!strcmp(c->name,"aw_daynightcycle"))cycle=c;else assert(0);}
-void Cmd_AddCommand(char *n,void(*f)(void)){if(!strcmp(n,"aw_wait"))open_wait=f;else if(!strcmp(n,"aw_quick_help"))help=f;else if(!strcmp(n,"aw_timeofday"))settime=f;else if(!strcmp(n,"aw_set_time"))setexact=f;else if(!strcmp(n,"aw_daycycle_gallery"))gallery=f;else if(!strcmp(n,"aw_nightgallery"))nightgallery=f;else if(!strcmp(n,"aw_24hrcycle"))hourcycle=f;else if(!strcmp(n,"aw_lightgallery"))lightgallery=f;else if(!strcmp(n,"aw_daynight_set"))daynight=f;}
+/* the console's lines since con_clear (DBG-REST-73 reads its result lines); a full buffer starts again */
+static char con_log[8192];static size_t con_len;
+static void con_clear(void){con_len=0;con_log[0]=0;}
+void Con_Printf(char *s,...){
+    char line[512];va_list a;size_t n;
+    va_start(a,s);vsnprintf(line,sizeof line,s,a);va_end(a);
+    n=strlen(line);if(con_len+n>=sizeof con_log)con_clear();
+    memcpy(con_log+con_len,line,n+1);con_len+=n;
+}void Cvar_RegisterVariable(cvar_t *c){c->value=atof(c->string);if(!strcmp(c->name,"aw_timescale"))scale=c;else if(!strcmp(c->name,"aw_daynightcycle"))cycle=c;else assert(0);}
+static void (*rest_hours)(void),(*wait_hours)(void);   /* dbg rest, dbg wait (DBG-REST-73) */
+void Cmd_AddCommand(char *n,void(*f)(void)){if(!strcmp(n,"aw_rest_hours"))rest_hours=f;else if(!strcmp(n,"aw_wait_hours"))wait_hours=f;else if(!strcmp(n,"aw_wait"))open_wait=f;else if(!strcmp(n,"aw_quick_help"))help=f;else if(!strcmp(n,"aw_timeofday"))settime=f;else if(!strcmp(n,"aw_set_time"))setexact=f;else if(!strcmp(n,"aw_daycycle_gallery"))gallery=f;else if(!strcmp(n,"aw_nightgallery"))nightgallery=f;else if(!strcmp(n,"aw_24hrcycle"))hourcycle=f;else if(!strcmp(n,"aw_lightgallery"))lightgallery=f;else if(!strcmp(n,"aw_daynight_set"))daynight=f;}
 /* Light gallery controls (aw_wait.c): renderer switches and cvars by name. */
 int r_lamps=1;static int cache_flushes;void D_FlushCaches(void){cache_flushes++;}
 static cvar_t night_light_var={"aw_night_light","0"},emissive_var={"aw_emissive","1"};
 cvar_t *Cvar_FindVar(char *n){if(!strcmp(n,"aw_night_light"))return &night_light_var;if(!strcmp(n,"aw_emissive"))return &emissive_var;return NULL;}
 void Cvar_SetValue(char *n,float v){cvar_t *c=Cvar_FindVar(n);if(c)c->value=v;}
 void Cvar_Set(char *n,char *v){(void)n;(void)v;}
-int Cmd_Argc(void){return argc;}char *Cmd_Argv(int i){return arg;}int Q_strcasecmp(char *a,char *b){return strcasecmp(a,b);}
+static const char *argv_words[8];   /* a word per place when set (DBG-REST-73), else arg for every place */
+int Cmd_Argc(void){return argc;}char *Cmd_Argv(int i){return i>0 && i<8 && argv_words[i]?(char *)argv_words[i]:arg;}int Q_strcasecmp(char *a,char *b){return strcasecmp(a,b);}
 void AW_UIBox(int x,int y,int w,int h){assert(x>=0 && y>=0 && x+w<=vid.width && y+h<=vid.height);}
 void AW_UISmallBegin(void){}void AW_UISmallEnd(void){}
 void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(x>=0 && y>=0 && x+w<=vid.width && y+h<=vid.height);}
@@ -401,6 +411,113 @@ static void rest_and_wait(void){
     aw_rest_spawn=NULL;cell_region="Quiet Region";
     cell_kind=1;cell_x=cell_y=5;rest_data=0;aw_character.valid=0;
 }
+/* DBG-REST-73: dbg rest and dbg wait are the T window's own path without its clicks: its refusals with its lines, the
+ * same restoration as the window's Rest of the same hours (rest_and_wait above: 8 h, health 40 -> 80, magicka 20 -> 68),
+ * the level-up after a full rest, a wake by a script; dbg wait fatigue only; where the window offers only Wait dbg rest is
+ * refused and changes nothing; the report and the sleep scripts' hook one frame after the end; the last line OK or
+ * REFUSED. Fails on a dbg rest that skips the window's code (no refusal, a different restoration, no level-up) or that
+ * sleeps where the window only waits */
+extern void (*aw_rest_debug_scripts)(int phase);   /* aw_wait.c; set by aw_mwhost.c in the engine */
+static int debug_phases[3];
+static void debug_scripts_seen(int phase){assert(phase>=0 && phase<=2);debug_phases[phase]++;}
+static void debug_command(void (*f)(void),int n,const char *a1,const char *a2,const char *a3){
+    argc=n;argv_words[1]=a1;argv_words[2]=a2;argv_words[3]=a3;con_clear();f();
+    argv_words[1]=argv_words[2]=argv_words[3]=NULL;argc=1;
+}
+static const char *con_last(void){   /* the console's last line */
+    size_t i=con_len;
+    if(i && con_log[i-1]=='\n')i--;
+    while(i && con_log[i-1]!='\n')i--;
+    return con_log+i;
+}
+static void debug_body_set(void){
+    aw_character.valid=1;aw_character.attributes[5]=50;aw_character.attributes[1]=40;
+    aw_character.maximum[0]=100;aw_character.maximum[1]=80;aw_character.current[1]=20;aw_character.current[2]=10;
+    player.v.health=40;player.v.flags=FL_ONGROUND;player.v.movetype=MOVETYPE_WALK;player.v.waterlevel=0;
+}
+static void debug_rest_and_wait(void){
+    int clock,ups,i;
+    assert(rest_hours && wait_hours);
+    AW_StateReset();assert(AW_ClockEnsure());
+    cell_kind=1;cell_x=cell_y=5;cell_region="Quiet Region";host_frametime=1;key_dest=key_game;
+    aw_rest_debug_scripts=debug_scripts_seen;memset(debug_phases,0,sizeof debug_phases);
+    debug_body_set();clock=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");
+    /* the words: HOURS 1..24, a bed's reference after "bed"; and the image's rest rules */
+    debug_command(rest_hours,1,NULL,NULL,NULL);assert(!strncmp(con_last(),"dbg rest: REFUSED: usage",24));
+    debug_command(rest_hours,2,"0",NULL,NULL);assert(!strncmp(con_last(),"dbg rest: REFUSED: usage",24));
+    debug_command(rest_hours,2,"25",NULL,NULL);assert(!strncmp(con_last(),"dbg rest: REFUSED: usage",24));
+    debug_command(rest_hours,2,"8h",NULL,NULL);assert(!strncmp(con_last(),"dbg rest: REFUSED: usage",24));
+    debug_command(wait_hours,4,"8","bed","100");assert(!strncmp(con_last(),"dbg wait: REFUSED: usage",24));
+    debug_command(rest_hours,4,"8","bed","x");assert(strstr(con_last(),"REFUSED: bed x"));
+    rest_data=0;debug_command(rest_hours,2,"8",NULL,NULL);assert(strstr(con_last(),"REFUSED: this image has no rest rules"));
+    rest_data=1;
+    /* the window's refusals, its lines on screen and in the result, nothing changed */
+    player.v.waterlevel=1;subtitle[0]=0;debug_command(rest_hours,2,"8",NULL,NULL);
+    assert(!strcmp(subtitle,"Test: solid ground.") && !strcmp(con_last(),"dbg rest: REFUSED: Test: solid ground.\n"));
+    player.v.waterlevel=0;hostiles=1;subtitle[0]=0;debug_command(rest_hours,2,"8",NULL,NULL);
+    assert(!strcmp(subtitle,"Test: enemies.") && !strcmp(con_last(),"dbg rest: REFUSED: Test: enemies.\n"));
+    debug_command(wait_hours,2,"8",NULL,NULL);assert(!strcmp(con_last(),"dbg wait: REFUSED: Test: enemies.\n"));
+    hostiles=0;
+    assert(key_dest==key_game && player.v.health==40 && aw_character.current[1]==20);
+    assert(AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms")==clock && !*AW_WaitWindowName() && !debug_phases[0]);
+    /* a window already open */
+    open_wait();debug_command(rest_hours,2,"8",NULL,NULL);assert(strstr(con_last(),"REFUSED: a rest, a wait or a window"));
+    AW_WaitKey(K_ESCAPE);
+    /* 8 hours of rest: the window's own numbers, asleep for the scripts, the level-up; the report the frame after */
+    ups=level_ups;
+    debug_command(rest_hours,2,"8",NULL,NULL);
+    assert(strstr(con_log,"dbg rest 8: resting 8 hours from ") && strstr(con_log,"before: health 40/100, magicka 20/80"));
+    assert(AW_RestSleeping() && debug_phases[0]==1);
+    assert(rest_frames()>=1);
+    assert(key_dest==key_game && player.v.health==80 && aw_character.current[1]==68 && aw_character.current[2]==200);
+    assert(level_ups==ups+1 && AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms")==(clock+8*3600000)%86400000);
+    assert(!debug_phases[1] && !strstr(con_log,"dbg rest: OK"));
+    AW_RestTick();
+    /* (the fatigue on the line is the fight sheet's reading, a fixed stand-in here) */
+    assert(debug_phases[1]==1 && strstr(con_log,"dbg rest: after: health 80/100, magicka 68/80, fatigue "));
+    assert(strstr(con_log,"; 8 of 8 hours passed; now "));
+    assert(strstr(con_log,"the level-up box opened") && !strstr(con_log,", 0 of them asleep"));
+    assert(!strcmp(con_last(),"dbg rest: OK (kind: full gameplay: the rest window's own code, its clicks skipped)\n"));
+    AW_RestTick();assert(debug_phases[1]==1);
+    /* a script's WakeUpPC after 3 of 8 hours: those hours count, no level-up, the report says so */
+    debug_body_set();host_frametime=1.0/60;clock=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");ups=level_ups;
+    debug_command(rest_hours,2,"8",NULL,NULL);
+    AW_RestTick();AW_RestTick();AW_RestTick();assert(AW_RestSleeping() && AW_RestWake());
+    assert(player.v.health==55 && level_ups==ups);
+    AW_RestTick();assert(strstr(con_log,"woken after 3 of 8 hours") && !strncmp(con_last(),"dbg rest: OK",12));
+    assert(AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms")==(clock+3*3600000)%86400000);
+    host_frametime=1;
+    /* dbg wait where the window offers Rest: a wait (fatigue only, never asleep, no level-up), said to be a debug
+     * intervention */
+    debug_body_set();ups=level_ups;
+    debug_command(wait_hours,2,"4",NULL,NULL);assert(*AW_WaitWindowName() && !AW_RestSleeping());
+    for(i=0;i<10 && *AW_WaitWindowName();i++){AW_RestTick();assert(!AW_RestSleeping());}
+    assert(player.v.health==40 && aw_character.current[1]==20 && aw_character.current[2]==200 && level_ups==ups);
+    AW_RestTick();assert(strstr(con_log,"4 of 4 hours passed; ") && strstr(con_log,", 0 of them asleep"));
+    assert(!strcmp(con_last(),"dbg wait: OK (kind: debug intervention: a wait where the window offers Rest)\n"));
+    /* a no-sleep cell: the window offers only Wait, so dbg rest is refused with its line and changes nothing; dbg wait
+     * there is the window's own Wait */
+    cell_x=-2;cell_y=-9;debug_body_set();clock=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");ups=level_ups;
+    debug_command(rest_hours,2,"8",NULL,NULL);
+    assert(!strcmp(con_last(),"dbg rest: REFUSED: Test: illegal here. (the window offers only Wait here: dbg wait waits)\n"));
+    assert(key_dest==key_game && !*AW_WaitWindowName() && AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms")==clock);
+    debug_command(wait_hours,2,"2",NULL,NULL);assert(rest_frames()==0);AW_RestTick();
+    assert(player.v.health==40 && level_ups==ups && strstr(con_log,"2 of 2 hours passed"));
+    assert(!strcmp(con_last(),"dbg wait: OK (kind: full gameplay: the rest window's own code, its clicks skipped)\n"));
+    /* beds: someone else's refused with the game's line; a rented one rests even here */
+    subtitle[0]=0;debug_command(rest_hours,4,"8","bed","100");
+    assert(!strcmp(subtitle,"Test: not your bed.") && !strcmp(con_last(),"dbg rest: REFUSED: Test: not your bed.\n"));
+    AW_StateSet(&aw_state,AW_GLOBAL,"rent_test",1);debug_body_set();
+    debug_command(rest_hours,4,"1","bed","101");assert(strstr(con_log,"resting 1 hour in the bed"));
+    assert(rest_frames()>=1);AW_RestTick();assert(!strncmp(con_last(),"dbg rest: OK",12) && player.v.health==45);
+    /* the game ends during the hours: no report, the sleep scripts' watch ended */
+    cell_x=cell_y=5;i=debug_phases[1];
+    debug_command(rest_hours,2,"8",NULL,NULL);host_frametime=1.0/60;AW_RestTick();
+    sv.active=0;AW_WaitTick();assert(debug_phases[2]==1);sv.active=1;key_dest=key_game;host_frametime=1;
+    AW_RestTick();assert(debug_phases[1]==i && !*AW_WaitWindowName());
+    aw_rest_debug_scripts=NULL;cell_kind=1;cell_x=cell_y=5;rest_data=0;aw_character.valid=0;
+    puts("dbg rest / dbg wait: the window's refusals, the same 8 h restoration, level-up, wake, wait, beds, report");
+}
 int main(void){
     aw_state_t saved;int i;char exact[5];
     const char *bad[]={"","1","630","00000","2400","2360","0060","-100","+100","12.0","NaN","12:30","0630x"," 630","0630 ","0x10","tomorrow"};
@@ -518,6 +635,7 @@ int main(void){
     argc=2;arg="off";lightgallery();argc=1;
     cycle->value=1;host_frametime=1;
     rest_and_wait();
+    debug_rest_and_wait();
     tour_camera();night_tour_camera();daynight_hold();
     AW_StateReset();for(i=0;i<31;i++){char name[32];sprintf(name,"full%ld",(long)i);AW_StateSet(&aw_state,AW_GLOBAL,name,i);}
     saved=aw_state;assert(!AW_ClockEnsure() && !memcmp(&saved,&aw_state,sizeof(saved)));

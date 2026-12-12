@@ -74,6 +74,10 @@ static int test_sound(const char *id){
     if(sound_count<16)strcpy(sound_ids[sound_count],id);
     sound_count++;return sound_answer;
 }
+/* the menus' click sound switch (aw_ui.c aw_menu_click_sound, UI-CLICK-SOUND-TOGGLE-73), on by default */
+static int click_on=1;
+int AW_UIClickSound(void);
+int AW_UIClickSound(void){return click_on;}
 /* how many sounds the window has asked for since the start, from dbg invrows's "Inv sound" line (0: none asked) */
 static unsigned long sounds_asked(void){
     const char *p;unsigned long n=0;
@@ -826,6 +830,18 @@ int main(void){
         AW_WorldUIKey(K_TAB,1);assert(sound_count==5 && !strcmp(sound_ids[4],"Menu Click"));
         for(i=0;i<7;i++)AW_WorldUIKey(K_TAB,1);                        /* round to All again */
         assert(sound_count==12 && !strcmp(sound_ids[11],"Menu Click"));
+        /* the click sound switched off (UI-CLICK-SOUND-TOGGLE-73): a tab's click and the Tab key switch the filter as
+         * before and ask for Menu Click, which is not played; the report says why; on again, it plays */
+        {
+            unsigned long before=sounds_asked();
+            click_on=0;layout_point(140,26);click();AW_WorldUIKey(K_TAB,1);assert(sound_count==12);
+            assert(sounds_asked()==before+2);
+            assert(strstr(console_log,"Inv sound: last \"Menu Click\" not played (the menu click sound is off"));
+            for(i=0;i<6;i++)AW_WorldUIKey(K_TAB,1);                    /* silent; the next Tab is back on All */
+            click_on=1;AW_WorldUIKey(K_TAB,1);assert(sound_count==13 && !strcmp(sound_ids[12],"Menu Click"));
+            assert(sounds_asked()==before+9);
+            sound_count=12;asked0+=9;      /* the checks below count without this block's asks (8 silent, 1 played) */
+        }
         /* the right button's menu: Menu Click on the entry, then its action's sound (none for Info) */
         test_clock+=1;menu_choose("Info");assert(sound_count==13 && !strcmp(sound_ids[12],"Menu Click"));
         AW_WorldUIKey(K_ESCAPE,1);assert(AW_InventoryActive());

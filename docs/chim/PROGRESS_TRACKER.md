@@ -1,6 +1,6 @@
 # CHIM Progress Tracker
 
-_Last updated with AmiWind v0.0.73-dev4 (11 December 2026)._
+_Last updated with AmiWind v0.0.73-dev5 (11 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -94,7 +94,7 @@ Rooms that are in the game as room maps of our own, not as CHIM rooms: Imperial 
 
 ### Scripting
 
-Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 11 December 2026 for AmiWind v0.0.73-dev4 with the builder's own compiler: 1,074 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 8 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
+Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 11 December 2026 for AmiWind v0.0.73-dev5 with the builder's own compiler: 1,074 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 8 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
 
 | State | Scripts |
 | :-- | --: |

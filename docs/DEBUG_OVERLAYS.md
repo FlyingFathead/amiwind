@@ -18,6 +18,7 @@ _Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
 - [Reproducing a reported view](#reproducing-a-reported-view)
 - [Teleport shortcuts and destination menu (v0.0.24-dev4)](#teleport-shortcuts-and-destination-menu-v0024-dev4)
   - [The settlement list (v0.0.57)](#the-settlement-list-v0057)
+  - [To a placed thing by its record id (v0.0.73)](#to-a-placed-thing-by-its-record-id-v0073)
 - [Live exterior fog/draw distance (checkpoint-017)](#live-exterior-fogdraw-distance-checkpoint-017)
 - [FPS display](#fps-display)
 - [Loading presentation](#loading-presentation)
@@ -397,6 +398,48 @@ given back when it closes (the world waits behind the box, so nothing loads in t
 read from the disk only when you choose it. When memory is low, the game keeps only one offset per entry and reads
 the names from the disk page by page; the entries, the search and the buttons are the same. Nothing of it stays in
 memory while you play. The same box is meant for the weapon and gear pickers next.
+
+### To a placed thing by its record id (v0.0.73)
+
+`dbg tp id <record id> [N] [god] [vanish] [photo] [use]` takes you to anything placed in the world by the id the
+game data gives it: a person (`dbg tp id fargoth`, `dbg tp id caius cosades`; an id with spaces is typed as it is),
+a creature, a container, a door, an activator, a light, an item lying in the world or a levelled spawn point. Case is
+ignored. An id the disk does not hold says `not found` and nothing moves.
+
+An id placed more than once (`dbg tp id imperial guard`) lists its placements, at most 24 of them with the count of
+the rest: the kind, the room's map and name or the outdoor cell, its point and the game part it comes from (base
+game, Tribunal or Bloodmoon); nothing moves. `dbg tp id imperial guard 3` then takes the third.
+
+A person or creature is reached the way the list's Beings entries are (above): beside it on a free spot of its
+floor, and since this command is for looking at the thing, within the reach at which it can be talked to (72 units
+from the eye to its body), facing it and tilted to the middle of its body. Anything else is reached on a floor near it
+whose eye is within the use reach (48 units) of its middle, with nothing between the eye and the thing, facing it and
+tilted to its middle. In a room the thing's drawn size is measured from the room's own placement boxes; outdoors (and
+for a being that is not in the scene) the console says the height was not measured and the view is aimed at the
+placed point. The floor is the map's own: the back of a creature or the top of a thing is never stood on. When no
+such spot exists (a being with no free floor beside it, an object walled in), the console
+counts why each of the 48 spots tried was turned down (in a wall or a thing, no floor, out of reach, something
+between) and you stay where the teleport put you, turned and tilted to its middle.
+
+The console then says where you are as the debug position display does: the map, Interior or Exterior, the game
+part, the cell, the local and global points, the heading and the tilt written as that display's row writes them
+(`facing W 270 P:19`: the compass point, the heading with north 000 and east 090, the tilt positive looking down), then what you face:
+its kind, id, stable reference number (the one the position display shows for a selected thing), its middle and its
+distance from the eye.
+
+The words after it:
+
+- `god` and `vanish` switch those on when you arrive (`dbg god`, `dbg vanish`).
+- `use` waits until the console is closed and the view has arrived, says what the view is on, then presses the
+  activate key once through the key's own command, so the game does what the key does there (talk, open, pick up,
+  go through a door, with its sounds). A second later the console says what is on screen (the dialogue window, a
+  container, a book, the game) and what the view is on.
+- `photo` turns on photo mode last (full screen, no interface).
+
+The table is `tp-ids.lut` beside `tp-places.lut`, made by `tools/tp_places_lut.py` from the same game data and the
+same rooms and outdoor cells as the list: an id row of 40 bytes, a map row of 16 and a placement row of 20 (about
+three megabytes for the whole game). The game reads only the rows it needs, by a binary search on the disk, and holds
+none of it. On a disk without the table, `dbg tp id` finds the list's people and creatures only.
 `debug tp ...` and `amiwind debug tp ...` use the same handler. Teleport uses the
 existing scene state capture and checked arrival path, not a New Game reset.
 Missing map files and unknown destinations are rejected before leaving the scene.

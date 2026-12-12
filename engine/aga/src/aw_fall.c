@@ -260,6 +260,14 @@ static void bodies_scan(void){
         else{b->state=BODY_FALLING;b->gap=BODY_GAP_UNSEEN;b->ground=e->v.origin[2];bs.fell++;}
     }
 }
+/* REGRESSION CENSUS-FLOOR-CEILING-NOT-DRAWN-73: broke in v0.0.72-dev6 by bad0d3c0f; fixed in v0.0.73-dev5 (8431bfe0d); guarded by tests/test_actor_death_native.py::FallListsNewMapTests.test_a_tracked_body_is_checked_every_tick_before_a_step; a change here must keep that test passing */
+/* CENSUS-FLOOR-CEILING-NOT-DRAWN-73: a class a body can have (the class compare of is_body, without its fight look) */
+static int body_class(edict_t *e){
+    const char *c;
+    if(e->free || !e->v.classname)return 0;
+    c=pr_strings+e->v.classname;
+    return !strcmp(c,"aw_npc") || !strcmp(c,"aw_creature") || !strcmp(c,"aw_corpse");
+}
 static void bodies_tick(float dt){
     int i,look=0,g;edict_t *e;float at=0;
     if(!sv.active){nbodies=0;return;}
@@ -268,8 +276,12 @@ static void bodies_tick(float dt){
     for(i=0;i<nbodies;){
         body_t *b=&bodies[i];
         e=b->edict<sv.num_edicts?EDICT_NUM(b->edict):NULL;
-        /* gone, freed, taken up again (Resurrect), or another actor in its edict: let go */
-        if(!e || e->free || (look && (!is_body(e) || ref_of(e)!=b->ref))){bodies[i]=bodies[--nbodies];continue;}
+        /* gone, freed, another thing in its edict (its reference or its class changed: checked every tick, never only
+         * at the look, so no step ever moves an edict that is not the body; CENSUS-FLOOR-CEILING-NOT-DRAWN-73), or
+         * taken up again (Resurrect, at the look): let go */
+        if(!e || e->free || ref_of(e)!=b->ref || !body_class(e) || (look && !is_body(e))){
+            bodies[i]=bodies[--nbodies];continue;}
+        /* REGRESSION CENSUS-FLOOR-CEILING-NOT-DRAWN-73 end */
         if(look && b->state==BODY_RESTING && !in_liquid(e) && (g=ground_under(e,BODY_REACH,&at))>=0 &&
            AW_MoveBodyFalls(g,at,b->ground,BODY_DROP)){
             b->state=BODY_FALLING;b->vz=0;b->height=0;bs.fell++;
@@ -331,3 +343,15 @@ static int far_event(int edict){
     return 0;
 }
 void AW_FallInit(void){aw_fall_held=held;aw_fall_far_event=far_event;}
+/* CENSUS-FLOOR-CEILING-NOT-DRAWN-73: every server spawn empties both lists and their look times (sv_main.c
+ * SV_SpawnServer calls this beside AW_MwscriptServerReset). The ticks told a new map only by its world model's pointer,
+ * and Mod_FindName gives the new map's world model an unreferenced slot of the last one (model.c), the trap of
+ * PLAZA-FABRICANTS-LIVE-AT-START-67: the docks' body waiting for ground in edict 3 stayed on the list when the Census
+ * and Excise Office loaded, and its fall moved the office's room piece *1 (edict 3, ref 172861) from 48.0 down to
+ * -13.7, its floor, wall and ceiling then drawn nowhere near the room. The look times were on the old map's clock too,
+ * so the half-second look that lets a wrong edict go came late. Declared by its caller, not in a header. */
+void AW_FallServerReset(void);
+void AW_FallServerReset(void){
+    nbodies=0;bodies_map=NULL;bodies_next=0;
+    nfalls=0;map_of=NULL;next_scan=0;
+}

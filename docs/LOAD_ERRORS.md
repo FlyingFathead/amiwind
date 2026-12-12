@@ -192,7 +192,7 @@ table complete: a new caller fails the test until it is listed here.
 
 Map loads that no scene load starts reach `Host_Map_f` directly: a saved game (`aw_save.c`), New Game and the opening
 (`aw_intro.c`), a quick start and the way back itself (`aw_scene.c`), the gallery and arena test maps (`aw_gallery.c`),
-a demo (`cl_demo.c`) and the game code's changelevel (`pr_cmds.c`). There is no place the load started from: in a game
+the stats gym and the way back from it (`aw_gym.c`), a demo (`cl_demo.c`) and the game code's changelevel (`pr_cmds.c`). There is no place the load started from: in a game
 in play the place the player was in loads again, then the chain above; with no game in play yet, the load menu opens
 with the error.
 

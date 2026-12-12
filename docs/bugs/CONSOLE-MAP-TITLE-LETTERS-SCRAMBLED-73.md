@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev4 |
 | Last checked | 11 December 2026, in v0.0.73-dev4, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev4. |
+| Status reason | The fix shipped in v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540), 11 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 11 December 2026 at 16:00 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | the console, at every map load (the title lines printed when the client joins the map) |
@@ -19,6 +19,7 @@
 | Severity | low: the console's load titles cannot be read; the game itself is not affected |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
 | Feature | Menus and options (`menus-options`) |
+| Regression guard | test `tests/test_aga_native_source.py::NativeSourceTests.test_console_reflow_and_scrolled_log_anchor` ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Playtest version | v0.0.73-dev4 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -26,6 +27,25 @@
 | Platform or emulator | FS-UAE on Linux, 2 MB Chip and 32 MB Fast |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.73-dev5 line (e60ee9a7d, merged f1e59323e) | 2026-12-11 | tests/aga_console_buffer_test.c through tests/test_aga_native_source.py test_console_reflow_and_scrolled_log_anchor (fails on the v0.0.73-dev4 engine at the title line, passes on the fix); gate 17917 on the branch v0.0.73-contitle | the console no longer sets the high bit on a line printed with Quake's colour prefixes, so the map title and the talk lines print as written; not yet built or seen in a still of the console |
+| shipped | the v0.0.73-dev5 snapshot build | v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) | 2026-12-11 23:48 +0200 | the delivered build's commit 492b54042 holds the fix commits e60ee9a7d, f1e59323e (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-11: reported in v0.0.73-dev4
+- 2026-12-11: fixed in source: a gated commit, v0.0.73-dev5 line (e60ee9a7d, merged f1e59323e); tests/aga_console_buffer_test.c through tests/test_aga_native_source.py test_console_reflow_and_scrolled_log_anchor (fails on the v0.0.73-dev4 engine at the title line, passes on the fix); gate 17917 on the branch v0.0.73-contitle: the console no longer sets the high bit on a line printed with Quake's colour prefixes, so the map title and the talk lines print as written; not yet built or seen in a still of the console
+- 2026-12-11 23:48 +0200: shipped: the v0.0.73-dev5 snapshot build, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540); the delivered build's commit 492b54042 holds the fix commits e60ee9a7d, f1e59323e (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

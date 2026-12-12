@@ -49,6 +49,19 @@ or " (Bloodmoon)" after its name in this list only.
 The names list id1/tp-names.lut (AWTN, aw_listbox.h) is what the box holds while open: per row the category
 (1 exteriors, 2 interiors, 3 beings), the label length and the label, row for row as this table.
 
+The id table (v0.0.73, DBG-TP-TARGET-SCRIPT-73): `dbg tp id <record id>` looks a record id up in id1/tp-ids.lut (AWTI,
+aw_listbox.h), written by the room step beside the list (image_rooms): one row per placed reference of every record
+kind but statics (people, creatures, containers, doors, activators, lights, items, levelled spawn points) in the
+places the list covers (the rooms the image holds, the outdoor cells the table lists). Big-endian: header 24 bytes
+"AWTI", u16 version 1, u16 0, u32 ids, u32 placements, u32 maps, u32 0; the ids x 40, sorted by the record id with
+A-Z folded (the engine's binary search, id_key): id[32] (Latin-1, NUL-padded), u32 its first placement, u32 its
+placements; the maps x 16 (map names, NUL-padded; map 0 is "": outdoors); the placements x 20, each id's together,
+sorted by map, point and reference: u16 map, u8 kind (ID_KINDS), u8 layer (0 base game, 1 Tribunal, 2 Bloodmoon, 3
+another: the layer that first defines the place), i32 x, y, z (the room's units in a room, the original's global
+units outdoors, as the being rows), u32 the reference's stable id (tools/ref_identity.py: the key of the engine's change
+list, its focus table and the debug HUD's source ref). Read only when the command runs (a binary search over
+the ids, one 40-byte row a step, then the id's placements); nothing resident.
+
 File (big-endian): header 16 bytes: "AWTP", u16 version 3, u16 row bytes 128, u32 rows, u32 0. Rows x 128, sorted by
 name (case ignored): name[64] (Latin-1, NUL-padded, at most 63 bytes), i32 x, i32 y, i32 z (original global
 units), u8 flags (1 z given, 2 door arrival, 4 CocMarkerHeading, 8 a room), u8 the place's cells (at most 255),
@@ -99,6 +112,17 @@ GROUND_SLACK = 100              # a street door stands at most this far above th
 NEAR_DOOR = 1024                # over the water: the doors this near the middle one are the same spot
 F_HAS_Z, F_DOOR, F_COC = 1, 2, 4
 COC_MARKER = 'cocmarkerheading'
+IDS = 'tp-ids.lut'              # the id table (dbg tp id, DBG-TP-TARGET-SCRIPT-73)
+IDS_MAGIC = b'AWTI'
+IDS_VERSION = 1
+IDS_HEADER, IDS_ID_ROW, IDS_MAP_ROW, IDS_PLACE_ROW = 24, 40, 16, 20
+# the record kinds a reference of the id table names (aw_listbox.h AW_TPI_*); statics are left out
+K_PERSON, K_CREATURE, K_CONTAINER, K_DOOR, K_ACTIVATOR, K_LIGHT, K_ITEM, K_LEVELLED = 1, 2, 3, 4, 5, 6, 7, 8
+ID_KINDS = {'NPC_': K_PERSON, 'CREA': K_CREATURE, 'CONT': K_CONTAINER, 'DOOR': K_DOOR, 'ACTI': K_ACTIVATOR,
+            'LIGH': K_LIGHT, 'MISC': K_ITEM, 'WEAP': K_ITEM, 'ARMO': K_ITEM, 'CLOT': K_ITEM, 'BOOK': K_ITEM,
+            'INGR': K_ITEM, 'ALCH': K_ITEM, 'APPA': K_ITEM, 'REPA': K_ITEM, 'PROB': K_ITEM, 'LOCK': K_ITEM,
+            'LEVC': K_LEVELLED, 'LEVI': K_LEVELLED}
+ID_LAYERS = {'': 0, 'Tribunal': 1, 'Bloodmoon': 2}
 
 
 def _cell_of(x, y):
@@ -501,6 +525,10 @@ def build_master(master, base_cells=None, frames=None, tags=None):
     report['beings_not_built'] = left
     report['record_tags'] = dict(sorted((tags or {}).get('records', {}).items()))
     report['room_tags'] = dict(sorted((tags or {}).get('rooms', {}).items()))
+    # the id table's outdoor rule (image_rooms, id_table): the cells the table lists (None: every exterior cell), and
+    # the layer of each cell a later layer first defines
+    report['exterior_cells'] = None if base_cells is None else sorted([x, y] for x, y in set(base_cells) | frames_set)
+    report['cell_tags'] = sorted([x, y, tag] for (x, y), tag in cell_tags.items())
     return data, report
 
 
@@ -581,6 +609,10 @@ def image_rooms(id1, rooms, master, out=None):
     report['bytes'] = len(data)
     report['sha256'] = hashlib.sha256(data).hexdigest()
     report['beings_not_built'] = sorted(set(places.get('beings_not_built', [])) | set(report['beings_not_built']))
+    # dbg tp id (DBG-TP-TARGET-SCRIPT-73): the id table of the same places
+    ids, report['ids'] = id_table(master, rooms, places.get('exterior_cells'), places.get('room_tags'),
+                                  places.get('cell_tags'))
+    (Path(id1) / IDS).write_bytes(ids)
     if out is not None:
         (Path(out) / 'tp-places-rooms.json').write_text(json.dumps(report, indent=1, sort_keys=True) + '\n',
                                                          encoding='utf-8', newline='\n')
@@ -589,7 +621,149 @@ def image_rooms(id1, rooms, master, out=None):
               report['rooms'], report['being_rows'], report['kinds'], report['rows'], report['bytes'],
               report['names_bytes_open'], len(report['rooms_left_out']), len(report['beings_not_built']),
               time.time() - t0), flush=True)
+    print('Id table: %s, %d placed references, %d bytes on disk (%d left out: their place is not in this image; '
+          '0 bytes resident, read only by dbg tp id)' % (IDS, report['ids']['rows'], report['ids']['bytes'],
+                                                         report['ids']['left_out']), flush=True)
     return report
+
+
+# ---------------------------------------------------------------- the id table (v0.0.73, DBG-TP-TARGET-SCRIPT-73)
+
+def id_records(raw):
+    """{record id casefolded: (record id, kind)} of every record a placed reference can name, statics left out
+    (ID_KINDS)."""
+    out = {}
+    for tag, flags, payload in records(raw):
+        kind = ID_KINDS.get(tag)
+        if not kind or flags & 0x20:
+            continue
+        ident = next((d for t, d in subrecords(payload) if t == 'NAME'), b'').split(b'\0')[0].decode('latin-1').strip()
+        if ident:
+            out[ident.casefold()] = (ident, kind)
+    return out
+
+
+def id_key(ident):
+    """The order of the id table and the engine's binary search (aw_listbox_rules.c id_order): the id's Latin-1 bytes
+    as the row holds them (at most ID_BYTES - 1), A-Z folded to a-z, nothing else folded."""
+    raw = ident.encode('latin-1', 'replace')[:ID_BYTES - 1]
+    return bytes(c + 32 if 65 <= c <= 90 else c for c in raw)
+
+
+def id_placements(raw, kinds, rooms, cell_ok, offsets=None, room_tags=None, cell_tags=None):
+    """([row], left out count) of every reference of RAW whose record is in KINDS (id_records): {'id', 'map', 'x', 'y',
+    'z', 'reference', 'kind', 'layer'}; the places as placements() takes them (a room of ROOMS in the room's units, an
+    outdoor cell where CELL_OK holds in global units)."""
+    from world_doors import local_point
+    from ref_identity import RefIdentityError, stable_ref
+    room_tags, cell_tags = room_tags or {}, cell_tags or {}
+    out, left = [], 0
+
+    def stable(number):
+        # the merged master's number read through the base game file: the reference's stable id (the key of the
+        # engine's change list, its focus table and its debug HUD's source ref); 0 when it has none
+        try:
+            return stable_ref('Morrowind.esm', number)
+        except RefIdentityError:
+            return 0
+    for tag, flags, payload in records(raw):
+        if tag != 'CELL' or flags & 0x20:
+            continue
+        c = cell_data(list(subrecords(payload)))
+        interior = bool(c['flags'] & 1)
+        key = c['name'].strip().casefold()
+        if interior:
+            m = rooms.get(key)
+            layer = ID_LAYERS.get(room_tags.get(key, ''), 3)
+        else:
+            m = '' if cell_ok((c['x'], c['y'])) else None
+            layer = ID_LAYERS.get(cell_tags.get((c['x'], c['y']), ''), 3)
+        for r in c['refs']:
+            got = kinds.get(r.get('id', '').casefold())
+            if not got or r.get('deleted') or 'position' not in r:
+                continue
+            if m is None:
+                left += 1
+                continue
+            p = local_point(r['position'], 'room', (offsets or {}).get(key)) if interior else r['position']
+            out.append({'id': got[0], 'map': m, 'x': round(p[0]), 'y': round(p[1]), 'z': round(p[2]),
+                        'reference': stable(r['number']), 'kind': got[1], 'layer': layer})
+    return out, left
+
+
+def encode_ids(rows):
+    """The AWTI bytes (aw_listbox.h, the module text) of placement ROWS: one id row per id_key (the id as its first
+    placement writes it), its placements sorted by map, point and reference."""
+    rows = sorted(rows, key=lambda r: (id_key(r['id']), r['map'], r['x'], r['y'], r['z'], r['reference']))
+    maps = sorted({r['map'] for r in rows} | {''})
+    if len(maps) > 65535:
+        raise ValueError('Id table: %d maps, at most 65535' % len(maps))
+    index = {m: i for i, m in enumerate(maps)}
+    ids, places = bytearray(), bytearray()
+    at = 0
+    while at < len(rows):
+        key, end = id_key(rows[at]['id']), at
+        while end < len(rows) and id_key(rows[end]['id']) == key:
+            r = rows[end]
+            places += struct.pack('>HBBiiiI', index[r['map']], r['kind'], r['layer'], r['x'], r['y'], r['z'],
+                                  r['reference'])
+            end += 1
+        ids += rows[at]['id'].encode('latin-1', 'replace')[:ID_BYTES - 1].ljust(ID_BYTES, b'\0')
+        ids += struct.pack('>II', at, end - at)
+        at = end
+    head = IDS_MAGIC + struct.pack('>HHIIII', IDS_VERSION, 0, len(ids) // IDS_ID_ROW, len(rows), len(maps), 0)
+    names = b''.join(m.encode('ascii')[:MAP_BYTES - 1].ljust(MAP_BYTES, b'\0') for m in maps)
+    return bytes(head + ids + names + places)
+
+
+def read_ids(data):
+    """[row] of an AWTI table (encode_ids's keys), id by id."""
+    if data[:4] != IDS_MAGIC:
+        raise ValueError('not AWTI')
+    version, _, count, places, maps, _ = struct.unpack_from('>HHIIII', data, 4)
+    names_at = IDS_HEADER + count * IDS_ID_ROW
+    places_at = names_at + maps * IDS_MAP_ROW
+    if version != IDS_VERSION or len(data) != places_at + places * IDS_PLACE_ROW:
+        raise ValueError('AWTI header or size mismatch')
+    names = [data[names_at + i * IDS_MAP_ROW:names_at + (i + 1) * IDS_MAP_ROW].split(b'\0')[0].decode('ascii')
+             for i in range(maps)]
+    out = []
+    for i in range(count):
+        at = IDS_HEADER + i * IDS_ID_ROW
+        ident = data[at:at + ID_BYTES].split(b'\0')[0].decode('latin-1')
+        first, n = struct.unpack_from('>II', data, at + ID_BYTES)
+        for k in range(first, first + n):
+            m, kind, layer, x, y, z, ref = struct.unpack_from('>HBBiiiI', data, places_at + k * IDS_PLACE_ROW)
+            out.append({'id': ident, 'map': names[m], 'x': x, 'y': y, 'z': z, 'reference': ref, 'kind': kind,
+                        'layer': layer})
+    return out
+
+
+def id_table(master, rooms, exterior_cells=None, room_tags=None, cell_tags=None, offsets=None):
+    """(AWTI bytes, report) of MASTER (path or bytes): the placed references of the rooms ROOMS {cell casefold: map}
+    and of the outdoor cells EXTERIOR_CELLS ([[x, y]], the table step's report; None: every exterior cell). ROOM_TAGS
+    {cell casefold: layer name} and CELL_TAGS ([[x, y, layer name]]) give a place's layer; OFFSETS the rooms'
+    recentring (town_interiors.room_offsets when None)."""
+    t0 = time.time()
+    raw = master if isinstance(master, (bytes, bytearray)) else Path(master).read_bytes()
+    if offsets is None:
+        try:
+            from town_interiors import room_offsets
+            offsets = room_offsets()
+        except (OSError, ValueError, KeyError):
+            offsets = {}
+    allowed = None if exterior_cells is None else {tuple(c) for c in exterior_cells}
+    tags = {(c[0], c[1]): c[2] for c in (cell_tags or [])}
+    rows, left = id_placements(raw, id_records(raw), rooms, lambda c: allowed is None or tuple(c) in allowed,
+                               offsets, room_tags, tags)
+    data = encode_ids(rows)
+    kinds = {}
+    for r in rows:
+        kinds[r['kind']] = kinds.get(r['kind'], 0) + 1
+    return data, {'format': 'AWTI%d' % IDS_VERSION, 'rows': len(rows), 'bytes': len(data), 'left_out': left,
+                  'ids': len({id_key(r['id']) for r in rows}), 'kinds': {str(k): kinds[k] for k in sorted(kinds)},
+                  'sha256': hashlib.sha256(data).hexdigest(), 'seconds': round(time.time() - t0, 3),
+                  'resident_bytes': 0}
 
 
 def add_beings(table, master, rooms, exterior, record_tags=None, offsets=None):

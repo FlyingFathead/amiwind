@@ -14,6 +14,7 @@ static cvar_t colour={"_aw_console_colour","255",true};
  * help window (aw_helpwin.c), the default; saved. dbg help type sets and prints it. */
 static cvar_t help_style={"aw_console_help_displaystyle","2",true};
 extern int (*aw_console_help_draw)(void);   /* console.c Con_DrawConsole: the help window in the console's place */
+extern int (*aw_console_help_mouse)(int dx,int dy);   /* in_amiga.c: the mouse's moves while the console is down */
 extern int scr_copyeverything;
 extern byte *draw_chars;
 /* Command/help metadata belongs on disk, not in a permanently resident table.
@@ -550,7 +551,9 @@ static void mw_help(void) {AW_MwConsoleHelp();}
 int AW_ConsolePagerKey(int key);
 int AW_ConsolePagerKey(int key) {
     if(AW_HelpWinKey(key))return 1;   /* DBG-HELP-WINDOW-73: the window's while it is open (Esc closes it) */
-    if(!pager_waiting)return 0;
+    /* the left button reaches here only for the help window (keys.c, HELPWIN-SEARCH-TOPICS-73): a waiting listing
+     * neither pages nor ends on it, and the button's binding runs as before */
+    if(key==K_MOUSE1 || !pager_waiting)return 0;
     /* Shift, Ctrl or Alt alone neither pages nor ends it (they reach here before the line editor in both console modes,
      * CONSOLE-PAGER-KEYS-TERMINAL-73) */
     if(key==K_SHIFT || key==K_CTRL || key==K_ALT)return 0;
@@ -621,23 +624,48 @@ static void help_type(void) {
     Con_Printf("Help type %d: %s\n",help_style_now(),help_style_now()==1?"the list in the console, a screen at a time":
                "the help window");
 }
-/* aw_console_help [here / win / window] [WORD], aw_console_help type [1 / 2]: the dbg help words reach it through the
- * catalogue (route_format keeps the word after help) */
+/* dbg help find [WORDS] / dbg help index (HELPWIN-SEARCH-TOPICS-73): the window, whatever the help type (asked for, as
+ * help win), with its find set to WORDS (joined by one space, at most what the find line takes) or at its topic index;
+ * find alone: the find line takes the keys. Not enough memory for the window: the list in the console. */
+static void help_find(int index) {
+    char text[64];int i,n=Cmd_Argc(),r;size_t used=0,k;const char *a;
+    if(index && n>2){Con_Printf("Usage: dbg help index\n");return;}
+    text[0]=0;
+    for(i=2;i<n && !index;i++){
+        a=Cmd_Argv(i);k=strlen(a);
+        if(used+k+2>sizeof(text))break;
+        if(used)text[used++]=' ';
+        memcpy(text+used,a,k);used+=k;text[used]=0;
+    }
+    pager_end();mwhelp_at=-1;
+    r=index?AW_HelpWinOpenIndex():AW_HelpWinOpenFind(text);
+    if(r>0){if(key_dest!=key_console)Con_ToggleConsole_f();return;}
+    help_listing(NULL);
+}
+/* aw_console_help [here / win / window] [WORD], aw_console_help find [WORDS], aw_console_help index, aw_console_help
+ * type [1 / 2]: the dbg help words reach it through the catalogue (route_format keeps the word after help) */
 static void help_command(void) {
     int n=Cmd_Argc(),how=0,at=1;char *a=n>1?Cmd_Argv(1):"";
     if(n>1 && !Q_strcasecmp(a,"type")){help_type();return;}
+    if(n>1 && (!Q_strcasecmp(a,"find") || !Q_strcasecmp(a,"index"))){help_find(a[0]=='i' || a[0]=='I');return;}
     if(n>1 && !Q_strcasecmp(a,"here")){how=1;at=2;}
     else if(n>1 && (!Q_strcasecmp(a,"win") || !Q_strcasecmp(a,"window"))){how=2;at=2;}
-    if(n>at+1){Con_Printf("Usage: dbg help [here / win] [WORD]; dbg help type [1 / 2]\n");return;}
+    if(n>at+1){
+        Con_Printf("Usage: dbg help [here / win] [WORD]; dbg help find [WORDS]; dbg help index; dbg help type [1 / 2]\n");
+        return;
+    }
     help_show(n>at?Cmd_Argv(at):NULL,how);
 }
 void (*aw_dbg_script)(void);   /* aw_script.c: "dbg script ..." (NULL in the fixtures) */
+/* DBG-SET-ATTRIBUTES-73: 20 words, so dbg setattr takes all eight attributes in one line (dbg, setattr, 8 x NAME VALUE,
+ * uncapped: 19); 12 before */
+#define DEBUG_ARGS 20
 static void dispatch(void) {
-    char *argv[12],out[160];int i,n=Cmd_Argc(),r;
-    /* dbg script: its words go to dbgscript as typed (a one-line script is longer than a route's 12 words and 160
+    char *argv[DEBUG_ARGS],out[160];int i,n=Cmd_Argc(),r;
+    /* dbg script: its words go to dbgscript as typed (a one-line script is longer than a route's 20 words and 160
      * characters, and its '|' and quotes must stay as written); DBG-SCRIPT-LOADFILE-73 */
     if(n>=2 && aw_dbg_script && !Q_strcasecmp(Cmd_Argv(1),"script")){aw_dbg_script();return;}
-    if(n>12){Con_Printf("Too many arguments; use debug help\n");return;}
+    if(n>DEBUG_ARGS){Con_Printf("Too many arguments; use debug help\n");return;}
     for(i=0;i<n;i++)argv[i]=Cmd_Argv(i);
     r=AW_DebugTranslate(n,argv,out,sizeof(out));
     if(r<0)catalogue_error();else if(r==2)help_show(NULL,0);else if(r==1)Cbuf_InsertText(out);
@@ -716,6 +744,7 @@ void AW_ConsoleInit(void) {
     Cvar_RegisterVariable(&help_style);
     Cmd_AddCommand("aw_console_help",help_command);
     aw_console_help_draw=AW_HelpWinDraw;
+    aw_console_help_mouse=AW_HelpWinMouse;   /* in_amiga.c: the window's pointer (HELPWIN-SEARCH-TOPICS-73) */
     Cmd_AddCommand("aw_console_color",set_colour);
     Cmd_AddCommand("aw_console_font",set_font);
     Cmd_AddCommand("aw_console_size",set_size);

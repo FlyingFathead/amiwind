@@ -11,7 +11,9 @@
  * Typing filters (letters and digits; Backspace), Up/Down/PgUp/PgDn/Home/End and the wheel move, Enter or a click
  * on a row chooses (and closes the box, except a box that stays: the repair window, GEAR-DURABILITY-REPAIR-PLAY-73),
  * the scroll bar scrolls, Escape / F10 close. A box with categories (TP-MENU-CATEGORY-FILTER-66) has a
- * row of buttons under the title (Left/Right or a click choose one; the search filters within it). While open it holds only the shown-row list (one
+ * row of buttons under the title (Left/Right or a click choose one; the search filters within it). A box with a step
+ * (DBG-SET-ATTRIBUTES-73, the attribute menu) draws a triangle at each end of every row: Left/Right or a click on one
+ * changes that row's value and the box stays open. While open it holds only the shown-row list (one
  * int per row, freed on close); the rows themselves stay with the caller.
  */
 #include "quakedef.h"
@@ -85,6 +87,18 @@ static int extra_h(void){return line_step()*((spec.detail?1:0)+(spec.check?1:0))
 static int list_h(void){int h=footer_y()-4-extra_h()-list_y();return h<row_h()?row_h():h;}
 static int list_rows(void){return list_h()/row_h();}
 static int scroll_x(void){return BOX_X+BOX_W-PAD-SCROLL_W;}
+/* the right edge of the rows: left of the scroll bar when there is one */
+static int rows_right(void){return box.shown_count>box.visible?scroll_x()-2:BOX_X+BOX_W-PAD;}
+/* DBG-SET-ATTRIBUTES-73: a box with a step (spec.step) draws a triangle at each end of every row, the race page's
+ * shape (aw_ui_arrow.h AW_UIArrow: line J from the tip 2J+1 long) at the row's height, at most its 7 lines; its box is
+ * DEPTH wide and 2*DEPTH-1 high, top left at (X,Y) */
+static int step_depth(void){int d=(row_h()-1)/2;return d<2?2:d>7?7:d;}
+static int step_left_end(void){return BOX_X+PAD+step_depth()+3;}             /* a click left of it steps down */
+static int step_right_start(int right){return right-step_depth()-3;}          /* a click from it on steps up */
+static void step_arrow(int x,int y,int right_way,int colour){
+    int j,n=step_depth();
+    for(j=0;j<n;j++)AW_UIFill(right_way?x+n-1-j:x+j,y+n-1-j,1,j*2+1,colour);
+}
 
 static void text(int x,int y,const char *s,int right){
     int w=char_w();
@@ -135,7 +149,12 @@ static void draw(void){
     for(i=0;i<rows && box.top+i<box.shown_count;i++){
         y=list_y()+i*row_h();
         if(box.top+i==box.selection)AW_UIFill(BOX_X+PAD,y-1,right-(BOX_X+PAD),row_h(),pick);
-        row_text(BOX_X+PAD+char_w(),y,spec.label(spec.ctx,box.shown[box.top+i]),right-2);
+        if(spec.step){   /* the row's triangles, its text between them */
+            int gold=AW_UIColor(223,199,144),ay=y-1+(row_h()-(2*step_depth()-1))/2;
+            step_arrow(BOX_X+PAD+1,ay,0,gold);
+            step_arrow(right-2-step_depth(),ay,1,gold);
+            row_text(step_left_end()+1,y,spec.label(spec.ctx,box.shown[box.top+i]),step_right_start(right)-1);
+        }else row_text(BOX_X+PAD+char_w(),y,spec.label(spec.ctx,box.shown[box.top+i]),right-2);
     }
     if(!box.shown_count)centred(list_y(),"No match");
     if(bar)AW_UIScrollbar(scroll_x(),list_y()-1,rows*row_h(),box.shown_count,rows,box.top);
@@ -155,8 +174,21 @@ static int choose(void){
     /* a box that stays is open for the next choice while it has rows; else the modal closes it (closed() runs) */
     return spec.stays && active && box.count>0;
 }
+/* DBG-SET-ATTRIBUTES-73: the selected row's value one step (spec.step); the box stays open */
+static int step_row(int delta){
+    int row=AW_ListBoxSelected(&box);
+    if(row>=0)spec.step(spec.ctx,row,delta);
+    return 1;
+}
 static int key(int k,int mouse_x,int mouse_y){
     int r=AW_LB_NONE,top;
+    if(spec.step && (k==K_LEFTARROW || k==K_RIGHTARROW))return step_row(k==K_RIGHTARROW?1:-1);
+    if(spec.step && k==K_MOUSE1 && mouse_y>=list_y()-1 && mouse_y<list_y()-1+box.visible*row_h() &&
+       box.top+(mouse_y-(list_y()-1))/row_h()<box.shown_count &&
+       mouse_x>=BOX_X+PAD && mouse_x<rows_right() && (mouse_x<step_left_end() || mouse_x>=step_right_start(rows_right()))){
+        AW_ListBoxClick(&box,(mouse_y-(list_y()-1))/row_h());   /* the click selects the row; its triangle steps it */
+        return step_row(mouse_x<step_left_end()?-1:1);
+    }
     switch(k){
     case K_UPARROW:case K_MWHEELUP:r=AW_ListBoxKey(&box,AW_LBKEY_UP);break;
     case K_DOWNARROW:case K_MWHEELDOWN:case K_TAB:r=AW_ListBoxKey(&box,AW_LBKEY_DOWN);break;

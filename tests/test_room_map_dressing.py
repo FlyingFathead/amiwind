@@ -46,17 +46,28 @@ class TheHoldCarriesItsFineDressing(unittest.TestCase):
         self.assertEqual(out[2], [])
         self.assertEqual([r['number'] for r in refs], [1, 7])
 
-    def test_the_budget_and_carried_take_back_the_pieces_in_the_cells_order(self):
-        for method in ('budget', 'carried'):
-            with self.subTest(method=method):
-                c = cell()
-                refs, omitted = select_geometry(c)
-                refs, omitted, carried = room_map_dressing.carry(c, refs, omitted, method)
-                self.assertEqual([r['number'] for r in refs], [1, 2, 4, 5, 6, 7])
-                self.assertEqual(carried, [2, 4, 5, 6])
-                self.assertEqual({o['reference']: o['reason'] for o in omitted},
-                                 {3: 'small item or actor deferred', 8: 'editor marker'})
-                self.assertIs(refs[1], c['refs'][1])      # the cell's own reference, as select_geometry gives it
+    def test_carried_takes_back_the_pieces_in_the_cells_order(self):
+        c = cell()
+        refs, omitted = select_geometry(c)
+        refs, omitted, carried = room_map_dressing.carry(c, refs, omitted, 'carried')
+        self.assertEqual([r['number'] for r in refs], [1, 2, 4, 5, 6, 7])
+        self.assertEqual(carried, [2, 4, 5, 6])
+        self.assertEqual({o['reference']: o['reason'] for o in omitted},
+                         {3: 'small item or actor deferred', 8: 'editor marker'})
+        self.assertIs(refs[1], c['refs'][1])      # the cell's own reference, as select_geometry gives it
+
+    def test_the_budget_keeps_the_hold_as_it_was(self):
+        """PRISON-SHIP-UPPER-DECK-WORLD-GONE-73: the default carried all 79 pieces from v0.0.72-dev3 on, the upper deck's
+        view then needed about 17,000 surfaces of the renderer's 12,288 a frame and the ship's own floors and walls were
+        the ones dropped. Until a carried set is measured to fit every view of the hold, budget carries none: this test
+        fails on the code of v0.0.72-dev3 to v0.0.73-dev4, which returned [2, 4, 5, 6] here."""
+        c = cell()
+        refs, omitted = select_geometry(c)
+        out = room_map_dressing.carry(c, refs, omitted, 'budget')
+        self.assertIs(out[0], refs)
+        self.assertIs(out[1], omitted)
+        self.assertEqual(out[2], [])
+        self.assertEqual([r['number'] for r in refs], [1, 7])
 
     def test_a_hold_without_fine_dressing_is_unchanged(self):
         c = cell()
@@ -67,7 +78,7 @@ class TheHoldCarriesItsFineDressing(unittest.TestCase):
 
     def test_the_method_is_the_rooms_own(self):
         """room_dressing_env.room_fine_dressing: --room-fine-dressing (AMIWIND_ROOM_FINE_DRESSING), else the config."""
-        for value, carried in (('deferred', []), ('budget', [2, 4, 5, 6]), ('carried', [2, 4, 5, 6])):
+        for value, carried in (('deferred', []), ('budget', []), ('carried', [2, 4, 5, 6])):
             with self.subTest(value=value), mock.patch.dict(os.environ, {'AMIWIND_ROOM_FINE_DRESSING': value}):
                 c = cell()
                 self.assertEqual(room_map_dressing.carry(c, *select_geometry(c))[2], carried)

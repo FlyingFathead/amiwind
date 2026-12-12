@@ -372,7 +372,8 @@ def add_legacy_area_group(p):
                         'every solid model; 1 = exact on near-horizontal plates; 0 = exact on every plate, the method '
                         'up to v0.0.64-dev4; COLLISION-WORLDWIDE-REDUCTION-64)')
     p.add_argument('--room-fine-dressing', choices=('deferred', 'carried', 'budget'), default=None,
-                   help='CHIM rooms and the prison ship\'s hold (every one there, one map heap budget): the small '
+                   help='CHIM rooms and the prison ship\'s hold (there carried only, budget and deferred none: the '
+                        'upper deck overflows the surface table with them, PRISON-SHIP-UPPER-DECK-WORLD-GONE-73): the small '
                         'decorations the interior converter leaves out of every room (bones, '
                         'skulls, ropes, hooks, hanging baskets): budget (default: config/room-fine-dressing.json) '
                         'carries each room\'s cheapest first within its own headroom, so no room changes its Fast RAM '

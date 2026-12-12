@@ -7892,6 +7892,72 @@ static void pc_hit(edict_t *e){
     if(script<0 || (slot=pchit_slot(script))<0)return;
     if(AW_MwvmLocalSet(ref,script,slot,1)){pchit_set++;AW_MwvmStateChanged();}
 }
+/* --- DBG-REST-73: the sleep scripts' outcome of a dbg rest or dbg wait (aw_wait.c aw_rest_debug_scripts), read, never
+ * changed. At the start the WakeUpPC and placement counts are taken and the Random of Tribunal's dbAttackScript (the
+ * Dark Brotherhood's attack while the player sleeps) is watched (aw_mwvm.c AW_MwvmWatchRandom: counted, not changed);
+ * one frame after the end the counts again and the script's own variables by name (LOCN, as OnPCHitMe above): its roll
+ * (dbchance, "set dbchance to Random 100"), its chance (othermod: 90, 70, 50, 40 or 20 by the player's level band
+ * playerLevel 5..1, less attackmod, 10 for each earlier attack, attackonce), so the log says whether the assassin came or
+ * would have come: Tribunal's script attacks on a roll at or under the chance, once per sleep, never at TR_dbAttack 50 or
+ * more nor in the Census and Excise Office (the script's text, Tribunal.esm SCPT dbattackScript). --- */
+void AW_MwvmWatchRandom(int script);              /* aw_mwvm.c */
+unsigned long AW_MwvmWatchedRandom(float *last);
+extern void (*aw_rest_debug_scripts)(int phase);   /* aw_wait.c */
+static struct {int script,count;unsigned long wakes,places;} sleep_watch={-2,-1,0,0};
+static int sleep_script(void){   /* dbAttackScript's row, found once per loaded file (one name read to check it) */
+    char name[64];int n=AW_MwvmScriptCount();
+    if(!mwscript.value || !resident || !n)return -1;
+    if(sleep_watch.count==n && (sleep_watch.script<0 ||
+       (read_string(AW_MwvmScriptName(sleep_watch.script),name,sizeof(name)) && !Q_strcasecmp(name,"dbattackscript"))))
+        return sleep_watch.script;
+    sleep_watch.count=n;sleep_watch.script=script_named("dbattackscript");
+    return sleep_watch.script;
+}
+/* a global script's variable NAME now: 1 found, *VALUE as a number (a float's or a whole one's) */
+static int sleep_local(int script,const char *name,float *value){
+    int i,n=0,slot=-1,k;const uint32_t *keys;uint32_t want=AW_LedgerNameHash(name)&0x3FFFFFFFu,type=0;
+    keys=locn_keys(script,&n);
+    for(i=0;keys && i<n;i++)if((keys[i]&0x3FFFFFFFu)==want){slot=i;type=keys[i]>>30;break;}
+    script_names_done();locn_now_script=-1;
+    if(slot<0)return 0;
+    for(k=0;k<AW_MwvmInstanceCount();k++){
+        aw_mwvm_instance_t *in=AW_MwvmInstance(k);aw_mwcell_t c;
+        if(!in || !(in->flags&AWI_USED) || !(in->flags&AWI_GLOBAL) || (int)in->script!=script)continue;
+        c=AW_MwvmLocal(k,slot);*value=type==2?c.f:(float)c.i;
+        return 1;
+    }
+    return 0;
+}
+static void sleep_report(int phase){   /* 0 the rest starts, 1 its report, 2 it ended without one (the game left) */
+    int s;
+    if(phase==2){AW_MwvmWatchRandom(-1);return;}
+    s=sleep_script();
+    if(phase==0){
+        sleep_watch.wakes=wakeups;sleep_watch.places=places;
+        AW_MwvmWatchRandom(s);
+        return;
+    }
+    {float last=-1,roll=0,chance=0,mod=0,band=0;unsigned long draws=AW_MwvmWatchedRandom(&last);
+     static const int base[6]={0,20,40,50,70,90};
+     AW_MwvmWatchRandom(-1);
+     Con_Printf("sleep scripts: WakeUpPC %lu, placements %lu during the hours\n",wakeups-sleep_watch.wakes,
+                places-sleep_watch.places);
+     if(s<0){Con_Printf("sleep scripts: dbAttackScript is not in this build (Tribunal is not among its masters, or the "
+                        "scripts are off)\n");return;}
+     if(!AW_MwvmScriptRunning(s)){Con_Printf("sleep scripts: dbAttackScript is not running (Tribunal's start, "
+                                             "MarkTRStartScript, starts it): no attack can come\n");return;}
+     if(!draws){Con_Printf("sleep scripts: dbAttackScript did not roll: it rolls once per sleep, only while the player "
+                           "sleeps (not in a wait), never at TR_dbAttack 50 or more nor in the Census and Excise Office\n");
+                return;}
+     if(!sleep_local(s,"dbchance",&roll) || !sleep_local(s,"othermod",&chance))roll=last,chance=-1;
+     sleep_local(s,"attackmod",&mod);sleep_local(s,"playerlevel",&band);
+     if(chance<0){Con_Printf("sleep scripts: dbAttackScript rolled %.0f (%lu draw%s); its chance is not readable in this "
+                             "build (no variable names)\n",last,draws,draws==1?"":"s");return;}
+     Con_Printf("sleep scripts: dbAttackScript rolled %.0f of 0..99 (%lu draw%s), chance %.0f (%d for level band %.0f, less "
+                "%.0f for earlier attacks): %s\n",roll,draws,draws==1?"":"s",chance,band>=1 && band<=5?base[(int)band]:0,band,
+                mod,roll<=chance?"at or under it: the assassin comes":"over it: no assassin this sleep");
+    }
+}
 /* MWSCRIPT-FORCEGREETING-TALK-RULES-68: a script's ForceGreeting on actor E. The original opens the conversation for
  * any enabled actor, whatever the use key would do (OpenMW 0.51 mwscript/dialogueextensions.cpp OpForceGreeting:
  * pushGuiMode(GM_Dialogue, ptr); mwdialogue/dialoguemanagerimp.cpp startDialogue refuses a dead actor), and holds it
@@ -8713,6 +8779,7 @@ void AW_MwscriptInit(void){
     aw_item_removed=item_removed;   /* a carried item's script stops with the last one (MWSCRIPT-UNPLACED-ATTACH-62) */
     aw_actors_levelled_spawned=levelled_spawned;   /* a levelled pick runs its record's script (the same item) */
     aw_rest_spawn=rest_creature;   /* a wilderness rest cut short brings its creature (REST-CUT-NO-CREATURE-67) */
+    aw_rest_debug_scripts=sleep_report;   /* dbg rest / dbg wait: the sleep scripts' outcome (DBG-REST-73) */
     aw_opening_activate=object_intercept;      /* census type amiwind: the clerk starts his talk (OPENING-REGRESSION-64) */
     aw_opening_disable=opening_disable;        /* the ship's guards and props go by Disable (OPENING-SHIP-DOCK-SCRIPTS-HAND-ACTED-69) */
     aw_inventory_intercept=object_intercept;   /* OnActivate takes a placed item's use */   /* OnActivate takes a door's use */

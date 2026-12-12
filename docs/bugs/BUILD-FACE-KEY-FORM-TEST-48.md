@@ -96,6 +96,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [CI-JOBS-UNNAMED-53](CI-JOBS-UNNAMED-53.md): The six test jobs of the v0.0.53 CI split shipped with no names, and the maintainer was not told the new job list
 - [CI-NEW-BUILDER-RULES-35](CI-NEW-BUILDER-RULES-35.md): Hosted CI failed on v0.0.35: the previous-release check refused the one-commit checkout and the run-name rule refused the Docker check's run name
 - [CI-SCHEDULED-SHARD-ONE-RED-72](CI-SCHEDULED-SHARD-ONE-RED-72.md): A scheduled CI run of the v0.0.72-dev7 snapshot failed the first test shard after nearly eleven minutes, while the push run of the same commit passed every job
+- [CI-SHARD-ONE-TOOLS-STEP-FAILS-73](CI-SHARD-ONE-TOOLS-STEP-FAILS-73.md): On the push of v0.0.73-dev4 the first test shard of the hosted CI failed in its tools setup step after about four minutes, before any test ran, while the other five shards passed the same step
 - [CI-SHARD-TOOLS-SETUP-HANG-61](CI-SHARD-TOOLS-SETUP-HANG-61.md): A CI test shard hung in its tools setup step until the 30-minute job timeout cancelled it
 - [CI-SKIPS-UNGUARDED-31](CI-SKIPS-UNGUARDED-31.md): Hosted CI does not fail on skipped tests; JavaScript test coverage unpinned
 - [CI-SOURCE-JOB-TIMEOUT-52](CI-SOURCE-JOB-TIMEOUT-52.md): The GitHub source check of v0.0.52 was cancelled at its 25-minute limit: the source-and-dry-run job outgrew it

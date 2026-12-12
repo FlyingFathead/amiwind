@@ -8,7 +8,8 @@ viddef_t vid;double realtime;
 static int small=1;
 int AW_ConsoleCharWidth(void){return small?4:8;}
 int AW_ConsoleCharHeight(void){return small?6:8;}
-void S_LocalSound(char *s){}
+static int talks;
+void S_LocalSound(char *s){if(!strcmp(s,"misc/talk.wav"))talks++;}
 void Q_memset(void *p,int v,int n){memset(p,v,n);}
 int AW_RemoteLogging(void){return 0;}
 const char *AW_RemoteConsoleLog(void){return "";}
@@ -27,6 +28,19 @@ int main(void){
  Con_Print("newest\n");con_backscroll=2;old=con_backscroll;
  Con_Print("background log\n");assert(con_backscroll==old+1);
  assert(Con_ScrollPage()==13);assert(Con_ScrollMax()>0);
+ /* CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73: a line printed with Quake's \2 (the map title) or \1 (a chat line, with the
+  * talk sound) is stored as printed, never with the high bit set (drawn as Windows-1252 letters: "Aiexeia" for
+  * "AmiWind"); a Windows-1252 letter of the game's texts stays the same byte */
+ con_backscroll=0;
+ Con_Print("\2AmiWind - Seyda Neen\n");
+ last=con_text+(con_current%con_totallines)*con_linewidth;
+ assert(!memcmp(last,"AmiWind - Seyda Neen",20));
+ Con_Print("\1Census and Excise Office\n");
+ last=con_text+(con_current%con_totallines)*con_linewidth;
+ assert(!memcmp(last,"Census and Excise Office",24));assert(talks==1);
+ Con_Print("gro-Muzg\xfa" "b\n");
+ last=con_text+(con_current%con_totallines)*con_linewidth;
+ assert(!memcmp(last,"gro-Muzg\xfa" "b",10));
  return 0;
 }
 void AW_PhotoConsoleReminder(void){}

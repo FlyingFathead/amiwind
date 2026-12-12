@@ -572,6 +572,39 @@ static int command(void){
     return 1;
 }
 static void open_hook(void){open_window();}
+/* ---- dbg consume ID (DBG-CONSUME-73): one carried potion or ingredient used as the inventory window's Use does
+ * (aw_worldui.c inventory_action 3: the same hook, aw_worldui_use, and so the same rules: a potion drunk with its
+ * effects, an ingredient eaten with the Alchemy roll and the skill's use, the item taken first, the sound), without the
+ * window. Refused with nothing changed: an id no item of the game has; an item not carried (with the hint dbg give
+ * ID); an item that is not a potion or an ingredient (not consumable: the window offers no Drink or Eat for it). The
+ * count, health, magicka and fatigue before and after on the console (an effect over time goes on after the line);
+ * the last line says OK or REFUSED, so a scripted run reads it (a refusal stops the run). Scrolls are not used here. */
+static void stats_line(char *out,int size){
+    float fatigue_max=0,fatigue=AW_CombatPlayerFatigue(&fatigue_max);
+    Q_snprintf(out,size,"health %.0f/%.0f, magicka %.0f/%.0f, fatigue %.0f/%.0f",sv_player?sv_player->v.health:0,
+               aw_character.maximum[0],aw_character.current[1],aw_character.maximum[1],fatigue,fatigue_max);
+}
+static void consume_command(void){
+    aw_inventory_item_t it;const char *id;int before,after,r;char was[128],now[128];
+    if(Cmd_Argc()!=2){Con_Printf("dbg consume: REFUSED: usage: dbg consume ITEM_ID (a carried potion or ingredient)\n");return;}
+    id=Cmd_Argv(1);
+    if(!sv.active || svs.maxclients!=1 || !sv_player){Con_Printf("dbg consume: REFUSED: start or load a game first\n");return;}
+    if(!AW_InventoryRead(id,&it)){Con_Printf("dbg consume: REFUSED: %s is not in the inventory: no item of the game has that "
+                                             "id\n",id);return;}
+    if((before=AW_StateGet(&aw_state,AW_ITEM,it.id))<1){
+        Con_Printf("dbg consume: REFUSED: %s is not in the inventory; dbg give %s gives it\n",it.id,it.id);return;}
+    if(!aw_worldui_use || !AW_INV_USABLE_KIND(&it) ||
+       (it.alchemy_kind!=AW_ALCHEMY_POTION && it.alchemy_kind!=AW_ALCHEMY_INGREDIENT)){
+        Con_Printf("dbg consume: REFUSED: %s (%s) is not consumable: not a potion or an ingredient\n",it.name,it.id);return;}
+    stats_line(was,sizeof(was));
+    r=aw_worldui_use(&it);
+    after=AW_StateGet(&aw_state,AW_ITEM,it.id);stats_line(now,sizeof(now));
+    if(r!=1){Con_Printf("dbg consume: REFUSED: %s (%s) cannot be used now (the window says: Cannot use this item now); "
+                        "carried %d -> %d\n",it.name,it.id,before,after);return;}
+    Con_Printf("dbg consume: %s %s (%s): carried %d -> %d; before: %s; after: %s\n",
+               it.alchemy_kind==AW_ALCHEMY_POTION?"drank":"ate",it.name,it.id,before,after,was,now);
+    Con_Printf("dbg consume: OK (kind: full gameplay: the inventory window's Use, its clicks skipped)\n");
+}
 /* MADE-ITEM-NO-PICTURE-62: the picture of a made item (a made potion, an enchanted item) is its base item's: the
  * picture table is keyed by the masters' ids, aw_made_N has none */
 static const char *icon_id(const char *id){
@@ -583,4 +616,5 @@ void AW_AlchemyInit(void){
     aw_inventory_use=use_item;aw_inventory_command=command;
     aw_worldui_use=use_item;aw_worldui_alchemy_open=open_hook;aw_worldui_icon_id=icon_id;
     aw_worldui_alchemy_lines=alchemy_lines;   /* INVENTORY-ITEM-INFO-67 */
+    Cmd_AddCommand("aw_consume",consume_command);   /* dbg consume (DBG-CONSUME-73) */
 }

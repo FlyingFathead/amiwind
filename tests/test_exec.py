@@ -65,6 +65,15 @@ class ExecutorWiringTests(unittest.TestCase):
         self.assertIn('unsigned long AW_CrimeArrests(void){return arrests;}', crime)
         self.assertRegex(crime, r'if\(aw_crime_greet && aw_crime_greet\(e\)\)\{\s*r->pursue=0;[^\n]*arrests\+\+;')
 
+    def test_a_map_load_is_no_death(self):
+        # EXEC-DEATH-EVENT-ON-MAP-LOAD-73: while a map loads the client is not spawned and its new edict's health is 0
+        # (a door-less load sets it from aw_character later); the death event waits for the spawn, or a script's
+        # "on death" handler fires on the gym's or any map's first frames
+        values = code('aw_exec_values.c')
+        self.assertIn('if(AW_PlayerDead() && svs.clients[0].spawned)bits|=1u<<AW_EXEC_EV_DEATH;', values)
+        self.assertNotIn('if(AW_PlayerDead())bits', values)
+        self.assertRegex(code('server.h'), r'qboolean\s+spawned;')
+
     def test_dbgscript_is_wired_without_a_cost_when_no_script_runs(self):
         # DBG-SCRIPT-LOADFILE-73: the command, its dbg alias handed the words as typed, the console's Enter key, all
         # through pointers set at start-up (NULL in the other fixtures); no frame work of its own
@@ -73,7 +82,8 @@ class ExecutorWiringTests(unittest.TestCase):
         console = code('aw_console.c')
         self.assertIn('if(n>=2 && aw_dbg_script && !Q_strcasecmp(Cmd_Argv(1),"script")){aw_dbg_script();return;}',
                       console)
-        self.assertLess(console.index('aw_dbg_script();return;'), console.index('if(n>12)'))
+        # before the word limit (DBG-SET-ATTRIBUTES-73 raised it from 12 to DEBUG_ARGS, 20): a script is longer than that
+        self.assertLess(console.index('aw_dbg_script();return;'), console.index('if(n>DEBUG_ARGS)'))
         self.assertIn('if(!aw_script_entry || !aw_script_entry(line+1)){', code('keys.c'))
         script = code('aw_script.c')
         self.assertIn('Cmd_AddCommand("dbgscript",script_command);', script)

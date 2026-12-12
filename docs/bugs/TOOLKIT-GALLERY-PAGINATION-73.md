@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev4 |
 | Last checked | 11 December 2026, in v0.0.73-dev4, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.73-dev5 (884a0638, after v0.0.73-dev4), 11 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540), 11 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 11 December 2026 at 11:11 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | the Toolkit's Gallery tab, the list of stills and clips |
@@ -35,11 +35,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev5 (884a0638, after v0.0.73-dev4) | 2026-12-11 | gate 17902 | The Toolkit gallery splits a long list into pages of 200 rows with the same page bar above and below the list (first, previous, page numbers, next, last, a page box), keeps the page across a reload and in the address, and replaces the show-more button; live on the Toolkit server, checked in the browser. |
+| shipped | the v0.0.73-dev5 snapshot build | v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) | 2026-12-11 23:48 +0200 | the delivered build's commit 492b54042 holds the fix commit 884a0638 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev4
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev5 (884a0638, after v0.0.73-dev4); gate 17902: The Toolkit gallery splits a long list into pages of 200 rows with the same page bar above and below the list (first, previous, page numbers, next, last, a page box), keeps the page across a reload and in the address, and replaces the ...
+- 2026-12-11 23:48 +0200: shipped: the v0.0.73-dev5 snapshot build, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540); the delivered build's commit 492b54042 holds the fix commit 884a0638 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

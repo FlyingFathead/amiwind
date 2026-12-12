@@ -296,6 +296,63 @@ class LevelupSourceContractTests(unittest.TestCase):
                      'tests/test_levelup.py'):
             self.assertIn(path, shipped)
 
+    def test_dbg_setattr_is_the_consoles_set_and_refuses_whole(self):
+        # DBG-SET-ATTRIBUTES-73: each base by the original console's own line on the player (player->SetStrength V:
+        # aw_mwconsole.c, the MWScript host's SetStrength), then what follows by OpenMW's setAttribute rule
+        # (AW_LevelupAttributeFollows, tests/aga_levelup_rules_test.c); every pair checked before any is set; refused
+        # in a fight; the last line OK or REFUSED. Fails on a command that writes the sheet itself or sets half a line
+        lv = code('aw_levelup.c')
+        self.assertIn('Cmd_AddCommand("aw_setattr",setattr_command);', lv)
+        setter = lv[lv.index('static int attribute_set('):lv.index('static void setattr_command(void)')]
+        self.assertIn('Q_snprintf(text,sizeof(text),"player->set%s %d",name,value);', setter)
+        self.assertIn('if(!AW_MwConsoleLine(text) || aw_character.attributes[i]!=value){', setter)
+        self.assertIn('AW_LevelupAttributeFollows(&aw_character,i,attribute_magicka_mult());', setter)
+        self.assertNotIn('aw_character.attributes[i]=', setter)
+        cmd = lv[lv.index('static void setattr_command(void)'):lv.index('static void levelup_command(void)')]
+        ready = lv[lv.index('static int setattr_ready(void)'):lv.index('static void menu_set(int i,int value)')]
+        self.assertIn('if(AW_PlayerInCombat()){Con_Printf("dbg setattr: REFUSED: in a fight', ready)
+        self.assertLess(cmd.index('if(!setattr_ready())return;'), cmd.index('attribute_set('))
+        self.assertLess(cmd.index('seen|=1<<i;which[k]=i;value[k]=x;'), cmd.index('attribute_set('))
+        self.assertIn('if(n>1 && !Q_strcasecmp(Cmd_Argv(n-1),"uncapped")){top=255;n--;}', cmd)
+        self.assertIn('dbg setattr: OK, %d set (kind: debug intervention', cmd)
+        self.assertIn('static const char *const attribute_short[8]={"str","int","wil","agi","spd","end","per","lck"};', lv)
+        # the dispatcher takes the eight pairs in one line (dbg, setattr, 16 words, uncapped)
+        self.assertIn('#define DEBUG_ARGS 20', code('aw_console.c'))
+        catalogue = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
+        for word in ('setattr', 'setattribute', 'settattr'):
+            self.assertIn('PLAYTESTING|%s|aw_setattr|' % word, catalogue)
+
+    def test_dbg_setattr_menu(self):
+        # DBG-SET-ATTRIBUTES-73, the menu form: dbg setattr alone opens the console-font list box titled as asked, the
+        # eight attributes between two triangles; Left/Right and the triangles step a value through the same
+        # attribute_set as the typed form (0..100, refused in a fight); Enter opens the value box (dbg setlvl's kind)
+        # and the menu comes back after it. Fails on a menu that writes the sheet itself or steps past 0..100
+        lv = code('aw_levelup.c')
+        cmd = lv[lv.index('static void setattr_command(void)'):lv.index('static void levelup_command(void)')]
+        self.assertIn('if(n==1){setattr_menu();return;}', cmd)
+        self.assertLess(cmd.index('if(n==1){setattr_menu();return;}'), cmd.index('"uncapped"'))
+        menu = lv[lv.index('static void setattr_menu(void)'):lv.index('static void setattr_command(void)')]
+        self.assertIn('s.title="DEBUG MODE ATTRIBUTE SETTING MENU";s.count=8;s.label=menu_label;s.detail=menu_detail;'
+                      's.step=menu_step;', menu)
+        self.assertIn('s.title=value_title;s.count=101;s.label=value_label;s.chosen=value_chosen;', menu)
+        sets = lv[lv.index('static void menu_set(int i,int value)'):lv.index('static const char *menu_label(')]
+        self.assertLess(sets.index('!setattr_ready()'), sets.index('attribute_set('))
+        self.assertLess(sets.index('if(value<0 || value>100){'), sets.index('attribute_set('))
+        self.assertIn('dbg setattr: OK, 1 set (kind: debug intervention', sets)
+        self.assertIn('menu_set(row,aw_character.attributes[row]+delta);', lv)
+        self.assertIn('menu_attribute=row;Cbuf_AddText("aw_setattr_value\\n");', lv)
+        self.assertIn('menu_set(menu_attribute,row);Cbuf_AddText("aw_setattr\\n");', lv)
+        self.assertIn('Cmd_AddCommand("aw_setattr_value",setattr_value_command);', lv)
+        self.assertNotIn('aw_character.attributes[row]=', lv)
+        # the list box's step (aw_listbox.c): Left/Right before the category keys, a click on either end's triangle
+        box = code('aw_listbox.c')
+        key = box[box.index('static int key(int k,int mouse_x,int mouse_y){'):box.index('int AW_ListBoxOpen(')]
+        self.assertLess(key.index('if(spec.step && (k==K_LEFTARROW || k==K_RIGHTARROW))return step_row('),
+                        key.index('case K_LEFTARROW:r=AW_ListBoxKey(&box,AW_LBKEY_LEFT);break;'))
+        self.assertIn('return step_row(mouse_x<step_left_end()?-1:1);', key)
+        self.assertIn('for(j=0;j<n;j++)AW_UIFill(right_way?x+n-1-j:x+j,y+n-1-j,1,j*2+1,colour);', box)
+        self.assertIn('void (*step)(void *ctx,int row,int delta);', code('aw_listbox.h'))
+
     def test_docs_describe_levelling(self):
         docs = (ROOT / 'docs/CHARACTER_CREATION.md').read_text(encoding='utf-8')
         self.assertIn('## Levelling', docs)

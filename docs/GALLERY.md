@@ -7,6 +7,8 @@ What changed in each version: [changelog](CHANGELOG.md).
 <!-- contents start -->
 ## Contents
 
+- [v0.0.73 (in development): an item's details in the inventory](#v0073-in-development-an-items-details-in-the-inventory)
+- [v0.0.72: On The Roadmap Again](#v0072-on-the-roadmap-again)
 - [v0.0.68: Solstheim Is Here](#v0068-solstheim-is-here)
 - [v0.0.67: Tribunal Introduced: Mournhold's districts](#v0067-tribunal-introduced-mournholds-districts)
 - [v0.0.66: A first look at Mournhold (Tribunal)](#v0066-a-first-look-at-mournhold-tribunal)
@@ -27,7 +29,78 @@ What changed in each version: [changelog](CHANGELOG.md).
 
 <!-- contents end -->
 
-_Last updated with AmiWind v0.0.68 (24 November 2026)._
+_Last updated with a development build of AmiWind v0.0.73 (11 December 2026)._
+
+## v0.0.73 (in development): an item's details in the inventory
+
+The inventory window with an item's details open: its name, armour rating, condition, weight class and value, beside
+a picture of the item, with OK and Unequip. Taken in FS-UAE (32 MB Fast RAM) on a development build of v0.0.73 that
+carries the armour condition work; the emulator's black border is cut off.
+
+![The Netch Leather Helm's details in the inventory: armour rating 2, condition 42 of 50, weight 3 (light), value 15, v0.0.73 in development](images/amiwind-v0.0.73-inventory-netch-leather-helm.png)
+
+![The Bonemold Greaves' details in the inventory: armour rating 22, condition 150 of 150, weight 13.4 (medium), value 220, v0.0.73 in development](images/amiwind-v0.0.73-inventory-bonemold-greaves.png)
+
+![The details of one of two Iron Cuirasses in the inventory: armour rating 5, condition 1800 of 2000, weight 30 (heavy), value 70, v0.0.73 in development](images/amiwind-v0.0.73-inventory-iron-cuirass.png)
+
+The Audio page of the Options window: the master, music, effects and dialogue levels, your own footsteps, and the new
+switch for the menus' click sound, here turned off. Taken in FS-UAE (32 MB Fast RAM) on a development build of
+v0.0.73; cropped to the game's window, not enlarged.
+
+![The Audio page of the Options window: Master 70 %, Music 60 %, Effects 75 %, Dialogue 100 %, Your footsteps Off, Menu click sound Off, v0.0.73 in development](images/amiwind-v0.0.73-options-audio.png)
+
+## v0.0.72: On The Roadmap Again
+
+Views from the v0.0.72 development snapshots: the lava plain of the Molag Amur region on Vvardenfell, interiors, the
+end of the main quest, and the dialogue and note windows. Taken in FS-UAE (32 MB Fast RAM, first person), cropped to the game view
+and enlarged two times without smoothing.
+
+**The lava plain of Molag Amur:** exterior cell (10,2), the camera pitched about 30 degrees down at the lava and its
+steam, in the ninth development snapshot.
+
+![The lava plain of the Molag Amur region seen from above, red lava between dark crust, a rock on the left and a grey hill on the right, v0.0.72](images/amiwind-v0.0.72-molag-amur-lava-steam.png)
+
+**Boulders on the lava plain:** exterior cell (8,0) in the Molag Amur region at 14:11, big mossy boulders standing on
+the red lava plain under a blue sky, in the ninth development snapshot.
+
+![Big mossy boulders on a red lava plain in the Molag Amur region under a blue sky, v0.0.72](images/amiwind-v0.0.72-molag-amur-boulders.png)
+
+**Ashunartes, Shrine:** a shrine interior, a narrow green-lit passage between dark stone walls, in the tenth
+development snapshot.
+
+![The passage of the Ashunartes shrine, green light at the far end between dark stone walls, v0.0.72](images/amiwind-v0.0.72-ashunartes-shrine.png)
+
+**A chamber under Red Mountain:** a red-lit hall with a glowing brazier, a figure standing at its far door, in
+the tenth development snapshot.
+
+![A red-lit chamber under Red Mountain, a glowing brazier in the middle and a figure at the far door, v0.0.72](images/amiwind-v0.0.72-red-chamber.png)
+
+**Dagoth Gilvoth in the Lower Facility:** the ash vampire in his armour casting at the player, the spell's checkered
+aura around him, at Dagoth Ur's Lower Facility at the end of the main quest, in the eighth development snapshot.
+
+![Dagoth Gilvoth in his armour casting at the player in the Lower Facility, the spell's checkered aura around him, v0.0.72](images/amiwind-v0.0.72-dagoth-gilvoth-casting.png)
+
+### Dialogue, notes and inventory
+
+How the dialogue, the note reader and the inventory look today, cropped to the window.
+
+**The note reader:** a note lying in Vivec, Milo's Quarters, picked out with the use key; the window shows its title,
+page 1 of 3 and the Take and Close buttons. In the ninth development snapshot.
+
+![The note reader showing a note to Amaya, page 1 of 3, with the Take and Close buttons, v0.0.72](images/amiwind-v0.0.72-note-reader.png)
+
+**The dialogue window:** Albecius Colollius in Arrille's Tradehouse in Seyda Neen, talked to in a game saved after the
+main quest's ending. The window shows his greeting, the list of topics, the Find box and the disposition bar at 70 of
+100. In the eighth development snapshot.
+
+![The dialogue window with Albecius Colollius, his greeting on the left, the topic list, Find box and disposition bar on the right, v0.0.72](images/amiwind-v0.0.72-dialogue-albecius-colollius.png)
+
+**The inventory window (v0.0.73 development snapshot):** a new character's clothing tab: the player in common clothes holding an iron dagger on the
+left, with the burden bar and the armour rating, and on the right the common pants, shirt and shoes (each equipped)
+and the Engraved Ring of Healing, with the weight and value of the selected item and the key help below. Taken on the
+second development snapshot of v0.0.73.
+
+![The inventory window on the clothing tab, the player in common clothes with an iron dagger on the left, the clothing list on the right, v0.0.73](images/amiwind-v0.0.73-dev2-inventory-clothing.png)
 
 ## v0.0.68: Solstheim Is Here
 

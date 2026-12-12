@@ -459,20 +459,28 @@ int AW_RestWake(void){
 /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (aw_crime.c): 1 = refused to the player in werewolf form, the game's line shown.
  * Declared here and by its maker, not in a header a stage keys. */
 int AW_CrimeWerewolfRefuse(const char *what);
+/* DBG-REST-73: why the last AW_RestOpen opened nothing, for dbg rest and dbg wait (the window's own line when it showed
+ * one, else what stopped it); "" when it opened */
+static char rest_refused[200];
+static int rest_refuse(const char *why){snprintf(rest_refused,sizeof(rest_refused),"%s",why);return 0;}
 /* T or a bed: the refusals, then the window in rest or wait mode. BED_REFERENCE: the bed used (0 for T). */
 int AW_RestOpen(unsigned long bed_reference)
 {
     edict_t *p;int refusal;long cx,cy;static char id[64];char line[200];const char *region;aw_rest_body_t b;
-    if(modal || gallery_active)return 0;
+    rest_refused[0]=0;
+    if(modal || gallery_active)return rest_refuse("another window is open");
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict) || cls.state!=ca_connected ||
        (AW_StoryRestricted() && !(AW_StoryMenus()&AW_MENU_REST)) || AW_CharacterActive() || AW_ReaderActive() ||
-       p->v.health<=0)return 0;   /* rest not unlocked (a script's EnableRest unlocks it, v0.0.63) */
-    if(!AW_ClockEnsure()){Con_Printf("Clock state unavailable.\n");return 0;}
-    if(daynight_hold){AW_UISubtitle("","Time is held at 12:00 (dbg daynight on).",4);return 0;}
+       p->v.health<=0)   /* rest not unlocked (a script's EnableRest unlocks it, v0.0.63) */
+        return rest_refuse("resting is not allowed now (no game running, the character not made, a reader open, the "
+                           "player dead, or rest not unlocked by the story yet)");
+    if(!AW_ClockEnsure()){Con_Printf("Clock state unavailable.\n");return rest_refuse("Clock state unavailable.");}
+    if(daynight_hold){AW_UISubtitle("","Time is held at 12:00 (dbg daynight on).",4);
+                      return rest_refuse("Time is held at 12:00 (dbg daynight on).");}
     /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: a bed refuses a werewolf before anything else, and no window opens (OpenMW
      * 0.51 mwscript/guiextensions.cpp OpShowRestMenu asks mechanicsmanagerimp.cpp sleepInBed 927-933 first: the game's
      * sWerewolfRefusal). T alone still opens the window, which then only waits (sWerewolfRestMessage, below) */
-    if(bed_reference && AW_CrimeWerewolfRefuse("bed"))return 0;
+    if(bed_reference && AW_CrimeWerewolfRefuse("bed"))return rest_refuse("the werewolf form refuses a bed (sWerewolfRefusal)");
     memset(&rest_read,0,sizeof(rest_read));
     rest_read.kind=AW_HudPlayerCell(&cx,&cy,id,sizeof(id),&region);rest_read.x=cx;rest_read.y=cy;rest_read.id=id;
     rest_read.region=rest_read.kind==1?region:NULL;rest_read.bed=bed_reference;
@@ -488,7 +496,7 @@ int AW_RestOpen(unsigned long bed_reference)
             if(line[0])strncat(line," ",sizeof(line)-strlen(line)-1);
             strncat(line,more,sizeof(line)-strlen(line)-1);
         }
-        AW_UISubtitle("",line,5);return 0;
+        AW_UISubtitle("",line,5);return rest_refuse(line);
     }
     rest_bed=bed_reference!=0;
     if(rest_bed){
@@ -502,7 +510,7 @@ int AW_RestOpen(unsigned long bed_reference)
                     rest_text("sNotifyMessage64","You can't sleep in someone else's bed!",line,sizeof(line));
                     AW_UISubtitle("",line,5);
                     if(aw_rest_bed_refused)aw_rest_bed_refused(bed_reference,owner?rest_read.owner:rest_read.faction);
-                    return 0;
+                    return rest_refuse(line);
                 }
             }
         }
@@ -551,13 +559,104 @@ int AW_RestStart(int count)
     rest_run(count);
     return rest_running;
 }
+/* --- dbg rest HOURS [bed REF] and dbg wait HOURS (DBG-REST-73): the rest window's own path, without the window ---
+ * T's window opened from code (AW_RestOpen: the same refusals with the window's lines: water or the air, enemies near,
+ * someone else's bed, rest not unlocked yet), then its Enter (rest_run: the wilderness interruption's roll; the hours
+ * over the frames with GetPCSleep 1 while resting; rest_finish: the restoration by the rules, health and magicka only
+ * while sleeping, fatigue in both, the interruption's line and creature, the level-up after a full rest). OpenMW 0.51
+ * mwgui/waitdialog.cpp setCanRest: the window rests where the player may sleep and only waits elsewhere, so dbg rest
+ * where it offers only Wait (a no-sleep cell, the werewolf form) is refused with the window's own line (sRestIllegal,
+ * sWerewolfRestMessage) and changes nothing; dbg wait where it offers Rest waits (fatigue only, no roll, no level-up):
+ * a debug intervention the window does not offer, said so in its result. HOURS 1 to 24, the window's own range. The
+ * numbers before and after, the hours, the frames that saw the sleep, how it ended and the sleep scripts' outcome
+ * (aw_rest_debug_scripts, set by aw_mwhost.c) go to the console log one frame after the end, once the scripts a wake
+ * ran have finished; the last line says OK or REFUSED, so a scripted run reads it (a refusal stops the run). Nothing is
+ * saved: a load or New Game during the hours ends the rest as it ends the window's. */
+void (*aw_rest_debug_scripts)(int phase);   /* 0 the rest starts, 1 its report, 2 ended unreported (aw_mwhost.c); NULL none */
+static int debug_rest,debug_due,debug_frames,debug_asleep,debug_intervention,debug_level_up;
+static char debug_end[96];
+static void debug_body(char *out,int size)
+{
+    aw_rest_body_t b;rest_body(&b);
+    snprintf(out,size,"health %.0f/%.0f, magicka %.0f/%.0f, fatigue %.0f/%.0f",b.health,b.health_max,b.magicka,
+             b.magicka_max,b.fatigue,b.fatigue_max);
+}
+static int debug_hours(const char *s)
+{
+    int v=0;
+    if(!*s)return -1;
+    for(;*s;s++){if(*s<'0' || *s>'9' || v>24)return -1;v=v*10+*s-'0';}
+    return v>=1 && v<=24?v:-1;
+}
+static void debug_start(int sleeping)
+{
+    const char *name=sleeping?"dbg rest":"dbg wait";int count,args=Cmd_Argc();unsigned long bed=0;
+    char before[160],date[80];FILE *f=NULL;int have;
+    if(!(args==2 || (sleeping && args==4 && !Q_strcasecmp(Cmd_Argv(2),"bed"))) || (count=debug_hours(Cmd_Argv(1)))<0){
+        Con_Printf("%s: REFUSED: usage: %s\n",name,sleeping?"dbg rest HOURS (1 to 24) [bed REFERENCE]":"dbg wait HOURS (1 to 24)");
+        return;
+    }
+    if(args==4){
+        const char *s=Cmd_Argv(3);
+        for(;*s>='0' && *s<='9';s++)bed=bed*10+(unsigned long)(*s-'0');
+        if(*s || !bed){Con_Printf("%s: REFUSED: bed %s: a bed's reference number\n",name,Cmd_Argv(3));return;}
+    }
+    if(debug_rest || rest_running || modal){Con_Printf("%s: REFUSED: a rest, a wait or a window is already up\n",name);return;}
+    if(!sv.active || svs.maxclients!=1 || !svs.clients || !svs.clients[0].edict){
+        Con_Printf("%s: REFUSED: start or load a game first\n",name);return;}
+    have=COM_FOpenFile("levelup/rest.txt",&f)>=0 && f;if(f)fclose(f);
+    if(!have){Con_Printf("%s: REFUSED: this image has no rest rules (levelup/rest.txt)\n",name);return;}
+    debug_body(before,sizeof(before));
+    if(!AW_RestOpen(bed)){
+        Con_Printf("%s: REFUSED: %s\n",name,rest_refused[0]?rest_refused:"the rest window does not open here");return;}
+    if(sleeping && !rest_sleeping){
+        char why[160];snprintf(why,sizeof(why),"%s",rest_line[1]);
+        close_modal();
+        Con_Printf("%s: REFUSED: %s (the window offers only Wait here: dbg wait waits)\n",name,why);return;
+    }
+    debug_intervention=!sleeping && rest_sleeping;
+    if(debug_intervention){   /* a wait: no sleep, so no roll and no level-up; the window's button reads Wait */
+        rest_sleeping=0;rest_list[0]=0;rest_text("sWait","Wait",rest_line[3],sizeof(rest_line[3]));
+    }
+    hours=count;   /* the window's own hour count, as its arrows set it before Enter */
+    rest_run(count);
+    if(!rest_running){close_modal();Con_Printf("%s: REFUSED: the hours did not start\n",name);return;}
+    debug_rest=sleeping?1:2;debug_due=debug_frames=debug_asleep=debug_level_up=0;debug_end[0]=0;
+    date_now(AW_DATE_REST,date,sizeof(date));
+    Con_Printf("%s %d: %s %d hour%s%s from %s; before: %s\n",name,count,sleeping?"resting":"waiting",count,count==1?"":"s",
+               bed?" in the bed":"",date,before);
+    if(aw_rest_debug_scripts)aw_rest_debug_scripts(0);
+}
+static void debug_report(void)
+{
+    const char *name=debug_rest==1?"dbg rest":"dbg wait";char after[160],date[80];
+    debug_due=0;
+    if(!sv.active || !svs.clients || !svs.clients[0].edict){if(aw_rest_debug_scripts)aw_rest_debug_scripts(2);debug_rest=0;return;}
+    debug_body(after,sizeof(after));date_now(AW_DATE_REST,date,sizeof(date));
+    Con_Printf("%s: after: %s; %s; now %s; %d frame%s, %d of them asleep (GetPCSleep 1)%s\n",name,after,debug_end,date,
+               debug_frames,debug_frames==1?"":"s",debug_asleep,debug_level_up?"; the level-up box opened":"");
+    if(aw_rest_debug_scripts)aw_rest_debug_scripts(1);
+    Con_Printf("%s: OK (kind: %s)\n",name,debug_intervention?"debug intervention: a wait where the window offers Rest":
+               "full gameplay: the rest window's own code, its clicks skipped");
+    debug_rest=0;
+}
+/* a dbg rest ended without its report (the game ended or was left during the hours): the sleep scripts' watch ends */
+static void debug_abandon(void){if(debug_rest && aw_rest_debug_scripts)aw_rest_debug_scripts(2);debug_rest=debug_due=0;}
+static void debug_rest_command(void){debug_start(1);}
+static void debug_wait_command(void){debug_start(0);}
 /* Every frame, the world held or not (host.c): the hours this frame's real time is worth, at least one (the clock,
  * recharge and spell effects hour by hour), or, once they are all done, the end. */
 void AW_RestTick(void)
 {
     int end,n;
-    if(!rest_running)return;
-    if(!sv.active || svs.maxclients!=1 || !svs.clients || !svs.clients[0].edict){rest_running=0;return;}
+    /* DBG-REST-73 (DEBUG-ZERO-COST-DEFAULT-73): while no dbg rest runs, one flag test (debug_rest); its report the frame
+     * after the end, or its end without one */
+    if(!rest_running){if(debug_rest){if(debug_due)debug_report();else debug_abandon();}return;}
+    if(!sv.active || svs.maxclients!=1 || !svs.clients || !svs.clients[0].edict){
+        rest_running=0;
+        if(debug_rest)debug_abandon();
+        return;
+    }
     if(modal!=3){rest_stop=0;rest_finish(1);return;}   /* the window closed by other code: the hours done count */
     end=rest_stop?rest_stop:rest_wanted;
     if(rest_done>=end){rest_finish(0);return;}
@@ -573,6 +672,8 @@ void AW_RestTick(void)
         }
         rest_done++;
     }
+    /* DBG-REST-73: this frame's scripts run with the hours passing; asleep when GetPCSleep reads 1 for them */
+    if(debug_rest){debug_frames++;if(AW_RestSleeping())debug_asleep++;}
 }
 /* The hours done: the stats by the rules, the window closed, then the interruption (planned, or WOKEN with one
  * planned: OpenMW wakeUp runs onWaitingInterrupted), else the line, and the level-up when a full rest ends with it due */
@@ -584,6 +685,12 @@ static void rest_finish(int woken)
     clock_fraction=0;
     rest_body(&b);AW_RestRestore(&rest_settings,&b,(float)done,rest_sleeping);rest_store(&b);
     if(modal==3)close_modal();
+    if(debug_rest){   /* DBG-REST-73: how it ended, reported the next frame */
+        debug_due=1;
+        snprintf(debug_end,sizeof(debug_end),interrupted?"interrupted after %ld of %ld hours (the wilderness roll)":
+                 woken?"woken after %ld of %ld hours (a script's WakeUpPC, or the window closed)":
+                 full?"%ld of %ld hours passed":"stopped after %ld of %ld hours (no clock)",(long)done,(long)rest_wanted);
+    }
     if(interrupted){
         /* REST-CUT-NO-CREATURE-67: the game's line on screen and in the log, then the region's creature (OpenMW
          * onWaitingInterrupted: messageBox sSleepInterrupt, spawnRandomCreature; aw_mwhost.c rest_creature) */
@@ -607,7 +714,7 @@ static void rest_finish(int woken)
     snprintf(line,sizeof(line),"%s: %ld h. %s",verb,(long)done,date);}
     AW_UISubtitle("",line,5);
     /* only a full rest opens a due level-up (OpenMW WaitDialog::onWaitingFinished) */
-    if(rest_sleeping && full)AW_LevelupRested();
+    if(rest_sleeping && full){int up=AW_LevelupRested();if(debug_rest)debug_level_up=up;}
 }
 /* CRIME-59: the jail's days as a rest (OpenMW jailscreen.cpp onJailFinished: rest(days x 24, true) and the time) */
 void AW_RestPass(int many,int sleeping)
@@ -728,11 +835,17 @@ void AW_WaitInit(void){
     Cmd_AddCommand("aw_24hrcycle",cycle_command);
     Cmd_AddCommand("aw_lightgallery",light_gallery_command);
     Cmd_AddCommand("aw_daynight_set",daynight_command);
+    Cmd_AddCommand("aw_rest_hours",debug_rest_command);   /* dbg rest (DBG-REST-73) */
+    Cmd_AddCommand("aw_wait_hours",debug_wait_command);   /* dbg wait */
 }
 void AW_WaitTick(void) {
     double delta;int whole;
     /* daynight_hold is kept here on purpose: it outlives the map change. */
-    if(!sv.active){modal=0;rest_running=0;clock_fraction=0;gallery_stop();cycle_steps=0;light_active=0;return;}
+    if(!sv.active){
+        modal=0;rest_running=0;clock_fraction=0;gallery_stop();cycle_steps=0;light_active=0;
+        if(debug_rest)debug_abandon();   /* DBG-REST-73: a dbg rest's report dies with its game */
+        return;
+    }
     if(!date_names_read)AW_DateNamesEnsure();   /* once a session, the first game's arrival: the journal's month names */
     if(daynight_hold)hold_clock();
     (void)AW_DayGalleryClock(0);

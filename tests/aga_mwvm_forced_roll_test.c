@@ -13,6 +13,9 @@
 #include "aw_mwvm.h"
 #include "aw_mwcode.h"
 
+/* DBG-REST-73: the watch on one script's Random that dbg rest reports (aw_mwvm.c; declared by its user, not in a header) */
+void AW_MwvmWatchRandom(int script);
+unsigned long AW_MwvmWatchedRandom(float *last);
 static unsigned char buf[1 << 20];
 static int asleep, wakes, places, reads;
 static void warn(const char *what, int script) { printf("warn %s %d\n", what, script); }
@@ -49,10 +52,23 @@ int main(int argc, char **argv) {
     AW_MwvmBeginMap();
     if (!AW_MwvmGlobalScriptSet(script, 1)) {printf("start failed\n");return 1;}
     rests("game", 200, script, global);
-    AW_MwvmGlobalSetBits(global, 0);
-    AW_MwvmForceRandom(script);
-    rests("sure", 200, script, global);
-    AW_MwvmForceRandom(-1);
+    /* DBG-REST-73: watched, the game's roll goes on as before (counted, its last value kept, none changed); the watch
+     * stays on through the sure rolls, whose last value is the sure 0 */
+    {float last;unsigned long draws;
+     AW_MwvmWatchRandom(script);
+     rests("watched", 100, script, global);
+     draws = AW_MwvmWatchedRandom(&last);
+     printf("watched draws %lu last %d after watched\n", draws, (int)last);
+     AW_MwvmGlobalSetBits(global, 0);
+     AW_MwvmForceRandom(script);
+     rests("sure", 200, script, global);
+     AW_MwvmForceRandom(-1);
+     draws = AW_MwvmWatchedRandom(&last);
+     printf("watched draws %lu last %d after sure\n", draws, (int)last);
+     AW_MwvmWatchRandom(-1);
+     rests("unwatched", 10, script, global);
+     draws = AW_MwvmWatchedRandom(&last);
+     printf("watched draws %lu last %d after unwatched\n", draws, (int)last);}
     printf("reads %d forced_rolls %lu\n", reads, AW_MwvmStats()->forced_rolls);
     return 0;
 }

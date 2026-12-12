@@ -134,6 +134,19 @@ DOCUMENTATION_IMAGES.update(f"docs/images/amiwind-v0.0.67-mournhold-{name}.png" 
 # Grove), FS-UAE frames enlarged two times with nearest neighbour (docs/GALLERY.md).
 DOCUMENTATION_IMAGES.update(f"docs/images/amiwind-v0.0.68-{name}.png" for name in (
     "on-the-way-to-solstheim", "initial-views-of-solstheim"))
+# The v0.0.72 gallery pictures (docs/GALLERY.md): FS-UAE frames cropped to the game view or the window, enlarged two
+# times with nearest neighbour.
+DOCUMENTATION_IMAGES.update(f"docs/images/amiwind-v0.0.72-{name}.png" for name in (
+    "ashunartes-shrine", "dagoth-gilvoth-casting", "dialogue-albecius-colollius", "molag-amur-boulders",
+    "molag-amur-lava-steam", "note-reader", "red-chamber"))
+# A v0.0.73 development snapshot picture for the same gallery section.
+DOCUMENTATION_IMAGES.add("docs/images/amiwind-v0.0.73-dev2-inventory-clothing.png")
+# The v0.0.73 gallery (in development): the inventory's item details box for three armour pieces, FS-UAE frames with
+# the emulator's black border cut off, not enlarged (docs/GALLERY.md).
+DOCUMENTATION_IMAGES.update(f"docs/images/amiwind-v0.0.73-inventory-{name}.png" for name in (
+    "netch-leather-helm", "bonemold-greaves", "iron-cuirass"))
+# The same section: the Options window's Audio page with the menu click sound switch, cut to the game's window.
+DOCUMENTATION_IMAGES.add("docs/images/amiwind-v0.0.73-options-audio.png")
 # Toolkit screenshots (amiwind-toolkit/README.md): World with the CHIM progress tracker, the 3D Inspector on a .chim map
 # and on a CHIM world with the memory overlay.
 DOCUMENTATION_IMAGES.update(f"docs/images/amiwind-v0.0.36-toolkit-{name}.png" for name in ("world-chim-tracker", "inspector-chim-map", "inspector-chim-world-memory", "monitor"))

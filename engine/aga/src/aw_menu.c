@@ -169,9 +169,12 @@ static void brightness_pointer(void){R_BrightnessSetStep(brightness_drag-1,10+((
 #define brightness_active() 0
 #define brightness_reset() ((void)0)
 #endif
-/* Options > Audio: four sliders in the page's group. */
+/* Options > Audio: four sliders in the page's group (25 lines each since the menu click row, UI-CLICK-SOUND-TOGGLE-73).
+ * The group's skin frame is 4 lines (AW_UIFrame), so its inside is GROUP_Y+4 .. GROUP_Y+GROUP_H-4 (34 .. 170): the six
+ * rows run from 36 to 36+4*25+2*16 = 168, 2 lines inside the frame at the top and at the bottom. At 26 lines the last
+ * row ended at 172 and its highlight covered the frame's lower edge (seen in the gate session, 2026-12-11). */
 #define AUDIO_Y 36
-#define AUDIO_H 30
+#define AUDIO_H 25
 #define AUDIO_X 134
 #define AUDIO_W 118
 static cvar_t *audio_levels[]={&volume,&bgmvolume,&effectsvolume,&dialoguevolume};
@@ -190,11 +193,15 @@ static void audio_pointer(int row){audio_set(row,((mouse_x-AUDIO_X)*100+AUDIO_W/
 /* Below the sliders: your own footsteps, on/off (aw_player_footsteps, saved, default off; dbg footsteps;
  * PLAYER-FOOTSTEPS-NONE-58). NPC and creature footsteps are not this setting. */
 #define AUDIO_STEPS 4
-#define AUDIO_ROWS 5
+/* ... and the menus' mouse click sound, on/off (aw_menu_click_sound, aw_ui.c, saved, default on; dbg clicksound;
+ * UI-CLICK-SOUND-TOGGLE-73) */
+#define AUDIO_CLICK 5
+#define AUDIO_ROWS 6
 #define AUDIO_STEPS_H 16
-static int audio_row_y(int row){return AUDIO_Y+row*AUDIO_H;}
-static int audio_row_h(int row){return row==AUDIO_STEPS?AUDIO_STEPS_H:AUDIO_H;}
+static int audio_row_y(int row){return row<=AUDIO_STEPS?AUDIO_Y+row*AUDIO_H:AUDIO_Y+AUDIO_STEPS*AUDIO_H+(row-AUDIO_STEPS)*AUDIO_STEPS_H;}
+static int audio_row_h(int row){return row>=AUDIO_STEPS?AUDIO_STEPS_H:AUDIO_H;}
 static void steps_toggle(void){Cvar_SetValue("aw_player_footsteps",Cvar_VariableValue("aw_player_footsteps")?0:1);}
+static void click_toggle(void){Cvar_SetValue("aw_menu_click_sound",Cvar_VariableValue("aw_menu_click_sound")?0:1);}
 /* Options > Controls > Mouse sensitivity: Quake's saved sensitivity (default 3.0, unchanged),
  * 0.5 to 10 in steps of 0.5 (Shift: 0.1); arrows, Home/End, or drag the rail. Invert Y axis:
  * Quake's own invert, the sign of the saved m_pitch (the original's "Invert Y Axis", sMouseFlip). */
@@ -388,10 +395,29 @@ static void keep_visible(void){
 static void set_tab(int t){
     tab=(t+TABS)%TABS;selection=graphics_top=0;audio_drag=sens_drag=controls_capture=0;
 }
-static void options_open(void){graphics=1;focus=FOCUS_TABS;selection=graphics_top=0;mouse_x=160;mouse_y=100;}
+/* OPTIONS-SAVED-ON-CLOSE-73: config.cfg was written only at Quit (Host_Shutdown, host.c), so a reset or a closed
+ * emulator lost every Options change of the session. The window takes a fingerprint of what config.cfg saves (every
+ * archived cvar's value and text, every key binding) when it opens, and writes the configuration when it closes with a
+ * different one: one write per close that changed something, none otherwise. Not in photo mode: its own settings
+ * (crosshair, fog, HUD) stand in until it ends and are put back before a write (AW_PhotoConfigRestore). */
+void Host_WriteConfiguration(void);   /* host.c */
+static unsigned settings_seen;
+static unsigned settings_text(unsigned h,const char *s){while(s && *s)h=h*33u^(unsigned char)*s++;return h*33u+1u;}
+static unsigned settings_print(void){
+    unsigned h=5381u,bits;cvar_t *v;int k;
+    for(v=cvar_vars;v;v=v->next)if(v->archive){memcpy(&bits,&v->value,sizeof bits);h=settings_text(h^bits,v->string);}
+    for(k=0;k<256;k++)h=settings_text(h^(unsigned)k,keybindings[k]);
+    return h;
+}
+static void options_open(void){
+    graphics=1;focus=FOCUS_TABS;selection=graphics_top=0;mouse_x=160;mouse_y=100;settings_seen=settings_print();
+}
 static void options_close(void){
     brightness_reset();
     graphics=fog_slider=audio_drag=sens_drag=controls_capture=scroll_drag=0;selection=frontend?2:4;mouse_visible=0;
+    if(!AW_PhotoModeActive() && settings_print()!=settings_seen){
+        Host_WriteConfiguration();Con_DPrintf("Options: changed settings saved to config.cfg\n");
+    }
 }
 static int fullscreen(void){return key_dest==key_menu && graphics && !AW_SaveMenuActive();}
 /* Up/Down on the page's rows: planned controls are skipped; past the ends the
@@ -464,6 +490,7 @@ static void row_key(int key){
     int direction=key==K_LEFTARROW?-1:key==K_RIGHTARROW?1:0,enter=key==K_ENTER || key==K_MOUSE1;
     if(tab==TAB_AUDIO){
         if(selection==AUDIO_STEPS){if(direction || enter)steps_toggle();return;}
+        if(selection==AUDIO_CLICK){if(direction || enter)click_toggle();return;}
         if(direction)audio_set(selection,audio_percent(selection)+direction*(keydown[K_SHIFT]?1:5));
         if(key==K_HOME || key==K_END)audio_set(selection,key==K_HOME?0:100);
         if(key==K_MOUSE1 && mouse_x>=AUDIO_X-4 && mouse_x<=AUDIO_X+AUDIO_W+4){audio_drag=selection+1;audio_pointer(selection);}
@@ -778,12 +805,15 @@ static void options_draw(void){
             yy=AUDIO_Y+i*AUDIO_H;value=audio_percent(i);
             if(focus==FOCUS_ROWS && selection==i)AW_UIFill(LIST_X,yy,LIST_W,AUDIO_H,colours[3]);
             AW_UITextBox(18,yy,110,AUDIO_H,names[i],colours[1]);
-            rail(AUDIO_X,yy+13,AUDIO_W,value*AUDIO_W/100);
+            rail(AUDIO_X,yy+AUDIO_H/2,AUDIO_W,value*AUDIO_W/100);
             sprintf(line,"%ld%%",(long)value);AW_UITextBox(256,yy,38,AUDIO_H,line,colours[1]);
         }
         label(LIST_X,audio_row_y(AUDIO_STEPS),LIST_W,AUDIO_STEPS_H,
               Cvar_VariableValue("aw_player_footsteps")?"Your footsteps: On":"Your footsteps: Off",1,
               focus==FOCUS_ROWS && selection==AUDIO_STEPS);
+        label(LIST_X,audio_row_y(AUDIO_CLICK),LIST_W,AUDIO_STEPS_H,
+              Cvar_VariableValue("aw_menu_click_sound")?"Menu click sound: On":"Menu click sound: Off",1,
+              focus==FOCUS_ROWS && selection==AUDIO_CLICK);
     }else{
         for(i=graphics_top;i<graphics_top+VISIBLE && i<n;i++){
             yy=LIST_Y+(i-graphics_top)*ROW_H;selected=focus==FOCUS_ROWS && selection==i;
@@ -810,7 +840,7 @@ static void options_draw(void){
     }
     if(focus==FOCUS_TABS)help="Left/Right: page   Down: settings";
     else if(focus==FOCUS_BACK)help="Enter: back to the menu";
-    else if(tab==TAB_AUDIO)help=selection==AUDIO_STEPS?"Left/Right: change   Esc: back":"Arrows / drag: volume";
+    else if(tab==TAB_AUDIO)help=selection>=AUDIO_STEPS?"Left/Right: change   Esc: back":"Arrows / drag: volume";
     else if(tab==TAB_CONTROLS && controls_capture)help="Press a key   Esc: cancel";
     else if(tab==TAB_CONTROLS && CONTROL_ACTION(selection))help="Enter: set   Del: clear";
     else if(tab==TAB_CONTROLS && selection==CONTROL_SENS)help="Arrows / drag   Shift: fine";

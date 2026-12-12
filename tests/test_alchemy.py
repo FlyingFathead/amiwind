@@ -187,5 +187,46 @@ class AlchemySourceContracts(unittest.TestCase):
         self.assertIn('free(win->list);free(win->d);free(win);win=NULL;', glue)
 
 
+class DbgConsumeContracts(unittest.TestCase):
+    """DBG-CONSUME-73: dbg consume ITEM uses one carried potion or ingredient by the inventory window's own Use (the hook
+    aw_worldui_use the window's action 3 calls), so the drink or meal, its effects and its sounds are the window's:
+    "Drink" for a potion (OpenMW 0.51 mwclass/potion.cpp action->setSound "Drink"), "Swallow" for an ingredient
+    (mwclass/ingredient.cpp "Swallow"), and each landed effect's own hit sound and look (spelleffects.cpp playEffects
+    as an effect first lands: aw_mwhost.c AW_MagicHitLook). Fails on a command that changes the stats itself (no sound,
+    no rules) or that consumes what the window would not."""
+
+    def body(self, text, start):
+        part = text[text.index(start):]
+        return part[:part.index('\n}\n')]
+
+    def test_the_command_is_the_windows_use(self):
+        glue = code('aw_alchemy.c')
+        self.assertIn('Cmd_AddCommand("aw_consume",consume_command);', glue)
+        cmd = self.body(glue, 'static void consume_command(void){')
+        self.assertIn('r=aw_worldui_use(&it);', cmd)                          # the window's own hook, nothing else
+        self.assertNotIn('AW_ItemAdd', cmd)
+        self.assertNotIn('AW_MwscriptLand', cmd)
+        # refused with nothing changed, before the use: not carried (with the hint), not a potion or an ingredient
+        self.assertLess(cmd.index('is not in the inventory; dbg give %s gives it'), cmd.index('r=aw_worldui_use(&it);'))
+        self.assertLess(cmd.index('is not consumable'), cmd.index('r=aw_worldui_use(&it);'))
+        self.assertIn('(it.alchemy_kind!=AW_ALCHEMY_POTION && it.alchemy_kind!=AW_ALCHEMY_INGREDIENT)', cmd)
+        self.assertIn('dbg consume: OK (kind: full gameplay', cmd)
+        catalogue = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('PLAYTESTING|consume|aw_consume|', catalogue)
+
+    def test_the_use_asks_for_the_originals_sounds(self):
+        import prepare_alchemy as alc
+        glue = code('aw_alchemy.c')
+        self.assertIn('static const char *const sound_keys[S_COUNT]={"drink","swallow","success","fail"};', glue)
+        self.assertIn('enum {S_DRINK,S_SWALLOW,S_SUCCESS,S_FAIL,S_COUNT};', glue)
+        self.assertIn('d=data_load();sound(d,S_DRINK);free(d);', self.body(glue, 'static int drink('))
+        self.assertIn('sound(d,S_SWALLOW);free(d);', self.body(glue, 'static int eat('))
+        self.assertIn('S_LocalSound((char *)d->sound[which])', glue)
+        sounds = dict(alc.SOUNDS)
+        self.assertEqual((sounds['drink'], sounds['swallow']), ('Drink', 'Swallow'))   # the SOUN records' ids
+        host = code('aw_mwhost.c')
+        self.assertIn('k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,AW_CastDuration(&e[i],&m[i]));', host)
+
+
 if __name__ == '__main__':
     unittest.main()

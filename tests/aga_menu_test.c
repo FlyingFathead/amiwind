@@ -5,6 +5,10 @@ keydest_t key_dest;qboolean keydown[256];viddef_t vid;server_t sv;int scr_copyev
 char *keybindings[256];
 int (*aw_menu_fullscreen)(void);
 void Key_SetBinding(int keynum,char *binding){keybindings[keynum]=binding;}
+/* OPTIONS-SAVED-ON-CLOSE-73: the saved settings the window fingerprints (a test links its cvars here) and the write */
+cvar_t *cvar_vars;static int config_writes;
+void Host_WriteConfiguration(void){config_writes++;}
+void Con_DPrintf(char *fmt,...){(void)fmt;}
 char *Key_KeynumToString(int keynum){static char s[2];s[0]=(char)keynum;s[1]=0;return s;}
 byte pixels[320*200];int clears,quit,changes,missing,intro_missing;
 static int distance=540,gold_frame,frozen_loading=1;
@@ -33,6 +37,8 @@ static float autoram=1;
 static float pitch_value=.022f;
 /* Audio > Your footsteps (aw_player_footsteps, default off). */
 static float player_steps;
+/* Audio > Menu click sound (aw_menu_click_sound, aw_ui.c, UI-CLICK-SOUND-TOGGLE-73: default on). */
+static float click_sound=1;
 /* Prefs > Always use best attack (aw_combat_best_attack, BEST-ATTACK-OPTION-62: on by default, an AmiWind default). */
 static float best_attack=1;
 /* Prefs > Plant and mushroom picking (aw_plant_pick, PLANT-PICK-DIRECT-DEFAULT-69: 1 AmiWind by default, 0 Original). */
@@ -61,6 +67,7 @@ float Cvar_VariableValue(char *name){
     if(!strcmp(name,"aw_sneak_toggle"))return sneak_toggle;
     if(!strcmp(name,"m_pitch"))return pitch_value;
     if(!strcmp(name,"aw_player_footsteps"))return player_steps;
+    if(!strcmp(name,"aw_menu_click_sound"))return click_sound;
     if(!strcmp(name,"aw_tree_crowns"))return tree_crowns;
     assert(0);return 0;
 }
@@ -69,6 +76,7 @@ void Cvar_SetValue(char *name,float value){cvar_t *rows[]={&volume,&bgmvolume,&e
     if(!strcmp(name,"aw_tree_crowns")){assert(value==0 || value==1 || value==2);tree_crowns=value;return;}
     if(!strcmp(name,"m_pitch")){pitch_value=value;return;}
     if(!strcmp(name,"aw_player_footsteps")){assert(value==0 || value==1);player_steps=value;return;}
+    if(!strcmp(name,"aw_menu_click_sound")){assert(value==0 || value==1);click_sound=value;return;}
     if(!strcmp(name,"aw_fp_sway")){assert(value==1 || value==2);fp_sway=value;return;}
     if(!strcmp(name,"aw_fog_distance_interior")){assert(value>=100 && value<=4*1024);fog_indoors=value;return;}
     if(!strcmp(name,"aw_difficulty")){assert(value>=-100 && value<=100 && value==(float)(int)value);difficulty=value;return;}

@@ -322,20 +322,21 @@ void Con_Print (char *txt)
 	static int	cr;
 	int		mask;
 
+	/* REGRESSION CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73: broke in v0.0.67-dev3 by bb3c97a04; fixed in v0.0.73-dev5 (e60ee9a7d); guarded by tests/test_aga_native_source.py::NativeSourceTests.test_console_reflow_and_scrolled_log_anchor; a change here must keep that test passing */
+	/* CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73: Quake's \1 and \2 prefixes set the high bit of each character (its
+	 * coloured font half), but the console draws a character past 127 as the Windows-1252 letter of that code
+	 * (UI-CONSOLE-FONT-SPECIAL-LETTERS-67, aw_console_glyphs.c), so a map title printed with \2 read "Aiexeia" for
+	 * "AmiWind". The prefixes keep their meaning (\1 still plays the talk sound) and the text is stored as printed. */
+	mask = 0;
 	if (txt[0] == 1)
 	{
-		mask = 128;		// go to colored text
 		S_LocalSound ("misc/talk.wav");
 	// play talk wav
 		txt++;
 	}
 	else if (txt[0] == 2)
-	{
-		mask = 128;		// go to colored text
 		txt++;
-	}
-	else
-		mask = 0;
+	/* REGRESSION CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73 end */
 
 
 	while ( (c = *txt) )

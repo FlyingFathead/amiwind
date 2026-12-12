@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.73-dev4 (11 December 2026)._
+_Last updated with AmiWind v0.0.73-dev5 (11 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -77,22 +77,25 @@ scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROAD
 
 ## Current development version
 
-The development snapshot is **v0.0.73-dev4**, the fourth of v0.0.73 (title to come). Beside the changes of the three
-snapshots before it, it adds enchanting with soul gems, by the player too, in a window of its own; armour that wears
-where a blow lands and a repair window that stays open between tries; message boxes that fit every text; Mark and
-Recall; the original's sounds for landing, swimming and lava, with every sound of the original mapped in one checked
-table; each letter of the game's text drawn as the original draws it; the global Random100 rolled every frame; and a
-scrolling help window, a switch for the debug text and a screen report in the debug console
-([its notes](docs/releases/notes/RELEASE-v0.0.73-dev4.md)). The snapshot before it, **v0.0.73-dev3**, added the
-original's sounds in the inventory window, the inventory row under the pointer lit in the original's hover colour, and
-the debug console commands `dbg invrows` and `dbg events` ([its notes](docs/releases/notes/RELEASE-v0.0.73-dev3.md)),
-and **v0.0.73-dev2** and **v0.0.73-dev1** the lights that burn out and go out in water, the progress bar and the
-dialogue window lit under the pointer ([dev2](docs/releases/notes/RELEASE-v0.0.73-dev2.md),
-[dev1](docs/releases/notes/RELEASE-v0.0.73-dev1.md)). Being made: the remaining sounds, a training area for testing
-that measures the skills, levelling and resting in play against the original's rules, the other windows tested through
-the screen report, and the character and creature models brought to the model shape check
-([the roadmap](docs/ROADMAP.md)). The emulator presets are `AmiWind-v0.0.73-dev4-FS-UAE.fs-uae` and
-`AmiWind-v0.0.73-dev4-WinUAE.uae`, both with 32 MB of Fast RAM.
+The development snapshot is **v0.0.73-dev5**, the fifth of v0.0.73 (title to come). Beside the changes of the four
+snapshots before it, it adds the Imperial Prison Ship's upper deck and the Census and Excise Office drawn with their
+floors and walls (fixed in the source, not yet seen in play), the console's map titles printed as written, a script's
+death event that waits for the player's spawn, a stats gym for testing that is reached from the debug console, the
+Options window saved when it closes, a switch for the menus' click sound, a help window that finds commands and lists
+its topics, the debug console commands `dbg tp id`, `dbg consume`, `dbg rest`, `dbg wait` and `dbg setattr`, and a
+Toolkit gallery in pages ([its notes](docs/releases/notes/RELEASE-v0.0.73-dev5.md)). The snapshot before it,
+**v0.0.73-dev4**, added enchanting with soul gems, wear and repair, message boxes that fit every text, Mark and Recall,
+the original's sounds for landing, swimming and lava with every sound of the original mapped in one checked table, each
+letter of the game's text drawn as the original draws it, the global Random100 rolled every frame, and a scrolling help
+window, a switch for the debug text and a screen report in the debug console
+([its notes](docs/releases/notes/RELEASE-v0.0.73-dev4.md)); **v0.0.73-dev3**, **v0.0.73-dev2** and **v0.0.73-dev1**
+added the inventory sounds, the lights that burn out and go out in water, the progress bar and the dialogue window lit
+under the pointer ([dev3](docs/releases/notes/RELEASE-v0.0.73-dev3.md),
+[dev2](docs/releases/notes/RELEASE-v0.0.73-dev2.md), [dev1](docs/releases/notes/RELEASE-v0.0.73-dev1.md)). Being made:
+the remaining sounds, more rooms in the stats gym that measure the skills, levelling and resting in play against the
+original's rules, the other windows tested through the screen report, and the character and creature models brought to
+the model shape check ([the roadmap](docs/ROADMAP.md)). The emulator presets are `AmiWind-v0.0.73-dev5-FS-UAE.fs-uae`
+and `AmiWind-v0.0.73-dev5-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## What already works
 
@@ -149,7 +152,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.73**, in development as the snapshot v0.0.73-dev4; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.73**, in development as the snapshot v0.0.73-dev5; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -197,8 +200,8 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.73-dev4-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.73-dev4-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.73-dev4-WinUAE.uae`](resources/emulators/AmiWind-v0.0.73-dev4-WinUAE.uae); both start with 32 MB of Fast
+[`AmiWind-v0.0.73-dev5-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.73-dev5-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.73-dev5-WinUAE.uae`](resources/emulators/AmiWind-v0.0.73-dev5-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement (the newest release's are `AmiWind-v0.0.72-FS-UAE.fs-uae` and `AmiWind-v0.0.72-WinUAE.uae`). The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

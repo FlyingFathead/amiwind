@@ -122,6 +122,8 @@ ROUTE_ALIASES.update({('aw_consolestream_set', w): 'consolestream'
 # help; dbg help window on the win row
 OWN_ROUTES |= {('aw_console_help', 'help here'), ('aw_console_help', 'help type'), ('aw_console_help', 'help win')}
 ROUTE_ALIASES[('aw_console_help', 'help window')] = 'help win'
+# the help window's find and topic index (HELPWIN-SEARCH-TOPICS-73): aw_console_help find / index, commands of their own
+OWN_ROUTES |= {('aw_console_help', 'help find'), ('aw_console_help', 'help index')}
 # the inventory command's repair and condition words (GEAR-DURABILITY-REPAIR-PLAY-73): commands of their own (before,
 # dbg repair showed as an alias of dbg torch)
 OWN_ROUTES |= {('aw_inventory', 'repair'), ('aw_inventory', 'condition')}
@@ -154,7 +156,14 @@ def render(text, stamp=None):
            '`dbg` and `dbg help` open the help window: every command below in its group, the command in one',
            'colour and what it does in another; the arrow keys, the mouse wheel and Page Up / Page Down (Shift and',
            'an arrow key) scroll it, Home and End jump to its ends, in either console editing mode;',
-           'Esc closes it and the console is there again. `dbg help <word>` shows the commands that start with',
+           'the grey line under the list says what the keys do. F opens a find line at the top of the list: what you',
+           'type narrows it to the commands whose words or text hold it (letters and digits, any case, as the place',
+           'search of `dbg tp`), Backspace widens it again, Enter or a click on a row keeps it, and Esc clears it (the',
+           'whole list again, at the row you clicked); with no find, Esc closes the window and the console is there',
+           'again. I shows the topic index, the groups as a list: the arrow keys, the wheel or the mouse pick one, and',
+           'Enter or a click opens the whole list at that group (Esc goes back to the list). A click plays the menus\'',
+           'click sound. `dbg help find <words>` opens the window with the find filled, `dbg help index` at the index.',
+           '`dbg help <word>` shows the commands that start with',
            'the word, or the whole list at the group it names (`dbg help audio`). `dbg help type 1` lists the',
            'commands in the console instead (`dbg help type 2`, the default, brings the window back; the choice',
            'is saved); `dbg help here` lists them in the console once and `dbg help win` opens the window once.',

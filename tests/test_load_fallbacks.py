@@ -56,7 +56,7 @@ SCENE_LOAD_CALLERS = {
 }
 # Every engine file that queues a raw "map" command: all reach Host_Map_f (or Host_Changelevel_f), whose
 # AW_SceneMapBegin puts the load in flight, so an error ends that load and the load menu names it.
-RAW_MAP_FILES = {'aw_gallery.c', 'aw_intro.c', 'aw_save.c', 'aw_scene.c', 'cl_demo.c', 'pr_cmds.c'}
+RAW_MAP_FILES = {'aw_gallery.c', 'aw_gym.c', 'aw_intro.c', 'aw_save.c', 'aw_scene.c', 'cl_demo.c', 'pr_cmds.c'}
 
 
 def enclosing_functions(text, call):

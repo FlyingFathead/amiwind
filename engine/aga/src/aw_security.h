@@ -112,5 +112,18 @@ int AW_HingedDoorInLine(float reach,float *distance,unsigned *reference,float or
 int AW_SceneLoadDoorInLine(float reach,float *distance,unsigned *reference,float origin[3],char *name,int size);
 int AW_InventoryContainerInLine(float reach,float *distance,unsigned *reference,float origin[3],char *name,int size,
                                 int *level,int *original,int *owned);
+/* STATS-GYM-73 (docs/STATS_GYM.md): one pick or probe try as aw_security.c made it, told before its lock, sound, line
+ * and skill use: the tool (its id, quality, uses before the try and its full uses), the lock (reference, level, trap
+ * spell or NULL), the chance's inputs (agility, luck, Security, the fatigue term, the trap's cost), the chance, the
+ * roll (0..99) and the result (AW_SEC_*). aw_gym.c sets aw_security_try (NULL elsewhere: one pointer test a try). */
+typedef struct {
+    int probe;const char *tool;float quality;int uses_before,uses;
+    unsigned reference;int level;const char *trap;
+    float agility,luck,security,fatigue_term,chance;int roll,result,cost;
+} aw_security_try_t;
+extern void (*aw_security_try)(const aw_security_try_t *x);
+/* the strike key's work with a pick or probe in the right hand on the lock of the frame's focus (the attack's own path,
+ * aw_combat.c player_strike): 1 taken (a pick or probe in hand), 0 not */
+int AW_SecurityStrike(void);
 
 #endif

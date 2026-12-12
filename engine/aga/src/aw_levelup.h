@@ -90,6 +90,13 @@ int AW_LevelupApply(const aw_levelup_rules_t *r,aw_character_t *c,const int *pic
  * the race's and the birthsign's magicka bonus), fatigue Strength + Willpower + Agility + Endurance, the modifiers
  * counted), then restored. */
 #define AW_LEVEL_MAX 83
+/* DBG-SET-ATTRIBUTES-73 (pure; OpenMW 0.51 mwmechanics/creaturestats.cpp setAttribute 131-155 and recalculateMagicka
+ * 397-417, read, not copied): what follows a change of ATTRIBUTE (0..7) on the sheet C. Intelligence: the magicka maximum
+ * MAGICKA_MULT (fPCbaseMagickaMult 1 + 0.1 x the race's and the birthsign's Fortify Maximum Magicka, as the character
+ * builder counts it) x the modified Intelligence; Strength, Willpower, Agility or Endurance: the fatigue maximum their
+ * modified sum, not below 0; the current kept at its share of the old maximum (0 when that was 0). The health maximum
+ * and the other attributes change nothing (setAttribute touches no health). 1 when a maximum was worked out. */
+int AW_LevelupAttributeFollows(aw_character_t *c,int attribute,float magicka_mult);
 int AW_LevelupSetLevel(const aw_levelup_rules_t *r,aw_character_t *c,int level);
 void AW_LevelupRestore(aw_character_t *c);
 void AW_LevelupMax(const aw_levelup_rules_t *r,aw_character_t *c,float magicka_mult);

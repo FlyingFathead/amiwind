@@ -1223,9 +1223,10 @@ class NativeSourceTests(unittest.TestCase):
         self.compile_run("aga_mesh_spans_test.c", [ROOT/"engine/aga/src/r_edge.c"])
 
     def test_console_dispatch_background_and_palette(self):
-        # and the help window (DBG-HELP-WINDOW-73): its rows from the same walk as the console listing
+        # and the help window (DBG-HELP-WINDOW-73): its rows from the same walk as the console listing; its find and
+        # topic index (HELPWIN-SEARCH-TOPICS-73) with the list box's rules
         self.compile_run("aga_console_test.c", [ROOT/"engine/aga/src/aw_console.c", ROOT/"engine/aga/src/aw_console_glyphs.c",
-                                                ROOT/"engine/aga/src/aw_helpwin.c"],
+                                                ROOT/"engine/aga/src/aw_helpwin.c", ROOT/"engine/aga/src/aw_listbox_rules.c"],
             arguments=[str(ROOT/"config/debug-commands.txt")],
             cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])
 

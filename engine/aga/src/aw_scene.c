@@ -32,6 +32,8 @@
 #include "aw_actor_clip.h" /* a creature's own aim box (CREATURE-RACER-BODY-ABOVE-POSITION-69) */
 #include "aw_mapmarks.h"
 #include "aw_loaderr.h"
+/* STATS-GYM-73 (aw_gym.c sets it; NULL elsewhere): the gym's arrival and the return from it, after the gallery's */
+void (*aw_gym_spawn)(edict_t *p);
 /* Ordinary hinged doors (aw_hinged_door.c sets these; NULL: none). */
 int (*aw_hinged_use)(void);
 int (*aw_hinged_hint)(const char **name,const char **action);
@@ -652,7 +654,8 @@ const char *AW_SceneWorldModel(const char *name) {
     }
     return NULL;
 }
-int AW_Interior(void) {return sv.active && (!strcmp(sv.name,"torchtest") || !strcmp(sv.name,"lighttest") || (AW_MapId(sv.name)>=0 && AW_TownFind(sv.name)<0 && AW_TerrainId(sv.name)<0));}
+/* the test rooms count as rooms: the torch room, the light test corridor and the stats gym (STATS-GYM-73, aw_gym.h) */
+int AW_Interior(void) {return sv.active && (!strcmp(sv.name,"torchtest") || !strcmp(sv.name,"lighttest") || !strcmp(sv.name,"gym") || (AW_MapId(sv.name)>=0 && AW_TownFind(sv.name)<0 && AW_TerrainId(sv.name)<0));}
 /* ENGINE-SCENE-NAME-BOUND-35: map names go into 16-byte fields; copy bounded. */
 static void copy_name(char *out,size_t size,const char *in){Q_strcpy_bounded(out,in,size);}
 static int map_valid(const char *name) {return AW_MapId(name)>=0;}
@@ -2284,6 +2287,7 @@ void AW_SceneSpawn(edict_t *p) {
     if(recover_step==2 && !pending)recover_arrived(p);   /* AW-RECOVER: the autosave's map arrived, its position set */
     if(aw_combat_scene)aw_combat_scene();
     AW_GallerySpawn(p);if(aw_companion_scene)aw_companion_scene(p);region_crossing=map_jump=0;
+    if(aw_gym_spawn)aw_gym_spawn(p);   /* STATS-GYM-73: the gym's arrival and the return from it, after the gallery's */
     if(AW_CharacterLoad() && (eye=AW_CharacterEyeHeight())>0)p->v.view_ofs[2]=eye+p->v.mins[2];
     /* The partial-area build's notice, in the game's own message box, once the
      * quick start has arrived (the build's data file, aw_miniwind.c). */

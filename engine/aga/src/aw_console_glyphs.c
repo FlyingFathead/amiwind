@@ -105,8 +105,10 @@ static const byte glyphs[95][5]={
 /* UI-CONSOLE-FONT-SPECIAL-LETTERS-67: both console fonts have the 95 printable ASCII characters only, while the game's
  * texts are Windows-1252 (the data's own encoding: "gro-Muzgúb", "protégé", "He’ll"). A character past 127 is drawn as
  * the nearest one the font has (a letter without its accent, a curly quote straight), never as the one its low seven
- * bits name (before: ú drew z, é i, ’ the large font's coloured digit). The game prints no coloured console line (Quake's
- * \1 and \2 prefixes, the high bit in the console text), so the console's own text is unchanged. 128 bytes, one look-up
+ * bits name (before: ú drew z, é i, ’ the large font's coloured digit). The console stores no coloured line: Quake's
+ * \1 and \2 prefixes no longer set the high bit (console.c Con_Print, CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73: the map
+ * title printed with \2 drew as accented letters from v0.0.67-dev3 to v0.0.73-dev4), so the console's own text is
+ * unchanged. 128 bytes, one look-up
  * a character. tests/test_dialogue_text_variables.py checks the table against the code page; tests/aga_console_test.c
  * draws through it. */
 static const char cp1252_plain[129]=

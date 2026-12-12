@@ -83,7 +83,10 @@ class ForcedRollTests(unittest.TestCase):
         assert run.returncode == 0, run.stdout + run.stderr
         cls.out = run.stdout
         cls.rows = {m.group(1): [int(v) for v in m.groups()[1:]] for m in re.finditer(
-            r'^(game|sure) rests (\d+) wakes (\d+) places (\d+) dbattack (\d+) forced (\d+)$', run.stdout, re.M)}
+            r'^(game|watched|sure|unwatched) rests (\d+) wakes (\d+) places (\d+) dbattack (\d+) forced (\d+)$',
+            run.stdout, re.M)}
+        cls.watched = {m.group(3): (int(m.group(1)), int(m.group(2))) for m in re.finditer(
+            r'^watched draws (\d+) last (-?\d+) after (\w+)$', run.stdout, re.M)}
 
     @classmethod
     def tearDownClass(cls):
@@ -107,6 +110,20 @@ class ForcedRollTests(unittest.TestCase):
         reads, rolls = map(int, re.search(r'^reads (\d+) forced_rolls (\d+)$', self.out, re.M).groups())
         self.assertEqual(rolls, 200)                          # one sure roll a rest
         self.assertGreaterEqual(reads, 400 * 4)               # GetPCSleep read every frame of every rest
+
+    def test_the_watch_dbg_rest_reports_counts_the_roll_and_changes_none(self):
+        # DBG-REST-73 (aw_mwvm.c AW_MwvmWatchRandom): one draw a sleep counted, the last value kept; the game's roll
+        # still brings the attack on some rests only (a watch that forced or skipped the roll fails here); with the sure
+        # roll the last value is 0; after the watch ends nothing is counted
+        rests, wakes, places, _, forced = self.rows['watched']
+        self.assertEqual((rests, forced), (100, 0))
+        self.assertTrue(3 <= wakes <= 50 and wakes == places, wakes)   # odds 21 of 100: about 21 of 100
+        draws, last = self.watched['watched']
+        self.assertEqual(draws, 100)
+        self.assertTrue(0 <= last <= 99, last)
+        self.assertEqual(self.watched['sure'], (300, 0))
+        self.assertEqual(self.watched['unwatched'], (0, -1))          # ended: cleared, and 10 more rests not counted
+        self.assertEqual(self.rows['unwatched'][0], 10)
 
 
 if __name__ == '__main__':

@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.73-dev4 (11 December 2026)._
+_Last updated with AmiWind v0.0.73-dev5 (11 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.73-dev5: fifth snapshot of v0.0.73, 11 December 2026](#v0073-dev5-fifth-snapshot-of-v0073-11-december-2026)
 - [v0.0.73-dev4: fourth snapshot of v0.0.73, 11 December 2026](#v0073-dev4-fourth-snapshot-of-v0073-11-december-2026)
 - [v0.0.73-dev3: third snapshot of v0.0.73, 11 December 2026](#v0073-dev3-third-snapshot-of-v0073-11-december-2026)
 - [v0.0.73-dev2: second snapshot of v0.0.73, 10 December 2026](#v0073-dev2-second-snapshot-of-v0073-10-december-2026)
@@ -261,6 +262,37 @@ _Last updated with AmiWind v0.0.73-dev4 (11 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.73-dev5: fifth snapshot of v0.0.73, 11 December 2026
+
+The fifth development snapshot of v0.0.73, title to come, in development ([release
+notes](releases/notes/RELEASE-v0.0.73-dev5.md)). It carries the changes of
+[v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md), [v0.0.73-dev2](releases/notes/RELEASE-v0.0.73-dev2.md),
+[v0.0.73-dev3](releases/notes/RELEASE-v0.0.73-dev3.md) and [v0.0.73-dev4](releases/notes/RELEASE-v0.0.73-dev4.md), and
+adds the changes below. Emulator presets: `AmiWind-v0.0.73-dev5-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev5-WinUAE.uae`,
+both with 32 MB of Fast RAM.
+
+**New**
+
+- The Imperial Prison Ship's upper deck keeps its floors and walls, and the Census and Excise Office's floor, a wall and
+  the ceiling are drawn after a new game (PRISON-SHIP-UPPER-DECK-WORLD-GONE-73, CENSUS-FLOOR-CEILING-NOT-DRAWN-73);
+  fixed in the source, not yet seen in play.
+- The console prints a map's title as written (CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73), and a script's death event
+  waits for the player's spawn, so a map's first frames are no death (EXEC-DEATH-EVENT-ON-MAP-LOAD-73); fixed in the
+  source, not yet seen in play.
+- The stats gym, a training area for testing reached with `dbg gym`: the Security room with lockpick and probe
+  workouts, kits of gym copies, a log of every try and a reference check of the log; the game cannot be saved in it.
+- The Options window is saved when it closes with a changed setting.
+- The menus' click sound can be switched off in Options > Audio and with `dbg clicksound`.
+- The console's help window finds commands (F) and opens the topic index (I), and shows no extra thin line above its
+  footer (HELPWIN-EXTRA-THIN-RULE-73).
+- Debug console commands for scripted play tests: `dbg tp id`, `dbg consume`, `dbg rest`, `dbg wait` and `dbg setattr`.
+- The Toolkit's gallery is split into pages of 200 rows (TOOLKIT-GALLERY-PAGINATION-73), and lists more pictures of the
+  game.
+
+**Register**
+
+- The reports filed while this snapshot was made are in the [bug tracker](BUGS.md).
 
 ## v0.0.73-dev4: fourth snapshot of v0.0.73, 11 December 2026
 

@@ -37,6 +37,7 @@
 #include "aw_textdef.h"
 #include "aw_alchemy.h"
 #include "aw_cycleitems.h"   /* dbg cycleitems, the item tester (DBG-CYCLEITEMS-67) */
+#include "aw_gym.h"          /* dbg gym, the stats gym (STATS-GYM-73); after the alchemy's init (the item picture hook) */
 #include "aw_glut.h"
 #include "aw_dial.h"
 #include "aw_ambient.h"
@@ -430,7 +431,7 @@ void AW_DebugInit(void) {
     AW_VanishInit();  /* dbg vanish: its New Game reset, the load's end of it, the HUD mark (DBG-VANISH-72) */
     {void AW_ScreenInit(void);AW_ScreenInit();}   /* dbg screen: the screen report, nothing runs until asked (DBG-SCREEN-REPORT-73) */
     AW_EventsInit();  /* dbg events: the command; every hook NULL until it is on (DBG-GAME-EVENT-LINES-73) */
-    AW_GalleryInit();AW_SweepInit();AW_WorldUIInit();AW_PlacedInit();AW_StatsWindowInit();AW_FxRowInit();AW_SpellListInit();AW_TextDefineInit();AW_AlchemyInit();AW_DebugTorchInit();AW_CycleItemsInit();    AW_StreamInit();AW_PhotoInit();AW_SpikeInit();Chim_Init();
+    AW_GalleryInit();AW_SweepInit();AW_WorldUIInit();AW_PlacedInit();AW_StatsWindowInit();AW_FxRowInit();AW_SpellListInit();AW_TextDefineInit();AW_AlchemyInit();AW_DebugTorchInit();AW_CycleItemsInit();AW_GymInit();    AW_StreamInit();AW_PhotoInit();AW_SpikeInit();Chim_Init();
     /* CHIM's window (type 1 crossings) names a cell's region map through the world directory. */
     {extern int (*chim_cell_map)(int,int,char *,int);chim_cell_map=AW_CellMap;}
     /* OUTDOOR-CREATURES-MISSING-66: a town map's own cells take their creatures from the actor table. */

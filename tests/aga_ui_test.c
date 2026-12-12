@@ -39,6 +39,7 @@ static void hud_box(byte *out,int x){
 
 static int guard_state;static int test_guard(void){return guard_state;}
 static cvar_t *loading_parameter,*region_parameter,*delay_parameter,*hud_parameter,*cursor_parameter;
+static cvar_t *click_parameter;int AW_UIClickSound(void);   /* aw_ui.c (UI-CLICK-SOUND-TOGGLE-73) */
 static double loading_clock;
 double Sys_FloatTime(void){return loading_clock;}
 static int queued_prison;
@@ -68,7 +69,7 @@ void AW_LoadBarWork(const char *phase,int work);
 void AW_LoadBarCount(long done,long total);
 int AW_LoadBarDue(void);
 void AW_LoadBarDrawn(double seconds);
-void Cvar_RegisterVariable(cvar_t *c){c->value=atof(c->string);if(!strcmp(c->name,"aw_loading_style"))loading_parameter=c;else if(!strcmp(c->name,"aw_region_loading"))region_parameter=c;else if(!strcmp(c->name,"aw_region_loading_delay"))delay_parameter=c;else if(!strcmp(c->name,"aw_ui_hud"))hud_parameter=c;else if(!strcmp(c->name,"aw_cursor_type"))cursor_parameter=c;else if(!strcmp(c->name,"aw_loading_bar"))bar_parameter=c;}
+void Cvar_RegisterVariable(cvar_t *c){c->value=atof(c->string);if(!strcmp(c->name,"aw_loading_style"))loading_parameter=c;else if(!strcmp(c->name,"aw_region_loading"))region_parameter=c;else if(!strcmp(c->name,"aw_region_loading_delay"))delay_parameter=c;else if(!strcmp(c->name,"aw_ui_hud"))hud_parameter=c;else if(!strcmp(c->name,"aw_cursor_type"))cursor_parameter=c;else if(!strcmp(c->name,"aw_loading_bar"))bar_parameter=c;else if(!strcmp(c->name,"aw_menu_click_sound"))click_parameter=c;}
 int AW_LoadingScreen(void){return 1;}
 int AW_MenuFrontEnd(void){return 0;}
 void Cvar_SetValue(char *s,float v){if(region_parameter && !strcmp(s,region_parameter->name))region_parameter->value=v;
@@ -84,6 +85,9 @@ static void check_cursor(int art){
  if(art){f=fopen(path,"wb");assert(f);assert(fwrite(file,1,sizeof(file),f)==sizeof(file));fclose(f);}
  assert(cursor_parameter && cursor_parameter->archive && !strcmp(cursor_parameter->string,"2"));
  assert(cursor_parameter->value==2 && AW_UICursorType()==2);
+ /* the menus' click sound (UI-CLICK-SOUND-TOGGLE-73): saved, on when no options file sets it, off at 0 */
+ assert(click_parameter && click_parameter->archive && !strcmp(click_parameter->string,"1") && AW_UIClickSound());
+ click_parameter->value=0;assert(!AW_UIClickSound());click_parameter->value=1;assert(AW_UIClickSound());
  memset(frame,137,sizeof(frame));
  if(art>0){
   assert(AW_UICursorAvailable() && AW_UICursor(50,60));

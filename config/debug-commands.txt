@@ -28,6 +28,7 @@ PLAYTESTING|combattest|aw_combattest|[opponent] same as arenapit; combattest gal
 PLAYTESTING|companion|aw_companion|[pick/choose/test/off/distance N/mimic speed on/off] NPC follower test (not saved): no argument = status and counters; pick = attack the NPC under the red crosshair; test = spawn one beside you; off = it goes home / is removed; distance 48..512 (default 96); mimic speed (default on)
 PLAYTESTING|companiontest|aw_companiontest|[on/off] same as companion test / companion off; no argument: status
 PLAYTESTING|condition|aw_inventory|[helmet/cuirass/greaves/lpauldron/rpauldron/lgauntlet/rgauntlet/boots/weapon/shield / "item id" [0-100]] alone: the worn pieces' condition; a piece: its condition; with a percent, for tests: set it; nothing else changes
+PLAYTESTING|consume|aw_consume|<ITEM_ID> use one carried potion or ingredient as the inventory window's Use does (drunk or eaten: its effects, the Alchemy roll and skill use, the item taken first); refused: not carried (hint: dbg give ID), not a potion or ingredient (not consumable); count, health, magicka, fatigue before and after; last line OK or REFUSED
 PLAYTESTING|creatures|chim|[on/off, true/false or 1/0; no argument toggles / near [RANGE]] the outdoor creatures (default on; not saved): off removes the wild ones alive (state kept) and spawns none, to compare frame rate, memory and behaviour; on brings them back as their cells join; near counts those alive within RANGE units (2048), sent and drawn (read only)
 PLAYTESTING|cycleitems|aw_cycleitems|[start [N] / from N / kind KIND / here / status / stop] the item tester in the light test corridor (docs/ITEM_CYCLING.md): every item the hands can hold in turn: hands empty, held, the 20 s walk, its attack; the grip checked every frame; a console line per item, CYCLEITEMS RESULT at the end; its line at the top left
 PLAYTESTING|daycycle gallery|aw_daycycle_gallery|[here/off] (eight-stage camera tour; here keeps this view; Esc returns)
@@ -47,6 +48,7 @@ PLAYTESTING|give money|aw_inventory|[N] N gold (default 1000000; at most 9999999
 PLAYTESTING|give rich|aw_inventory|same as give money
 PLAYTESTING|give spell|aw_inventory|[ID / all / list [N]] the game's spells and powers: no argument: a list box with Spells / Powers buttons (type to search, Enter learns one); ID: that one; all: every one in its base form; list [N]: page N on the console; saved with the game (docs/MAGIC_EFFECTS.md)
 PLAYTESTING|give weapons|aw_inventory|[stats] a kit of the game's own weapons, one of every type (blades, blunt, staff, spear, axes, bow, crossbow, thrown, arrows, bolts) and a light and a heavy shield, given at once and saved like any grant, with each one's stats from its record; stats: the table only (docs/INVENTORY.md)
+PLAYTESTING|gym|aw_gym|[leave / reset / report / state / log on/off / seed N / security pick/probe/both/world/stop / pace N / box LEVEL [TRAP] / kits / give KIT [cond N] / ditch KIT / help] the stats gym (docs/STATS_GYM.md): enter as yourself, leave with every gain; F2 there: every word; kits are gym copies; cost: off none, log on a CSV row a try
 PLAYTESTING|halloween|aw_halloween|[dagoth / skeletons / bench [skeletons] / fps on/off / camera wide/director / stop / status] Halloween scene (docs/HALLOWEEN.md, an image with the cast): skeletons, Desele's dancers, Dagoth Ur dance on the beat; dagoth (default) or skeletons alone; bench: the standard benchmark, one result line
 PLAYTESTING|halloweenbench|aw_bench|same as bench halloween
 PLAYTESTING|halloweentest|aw_halloweentest|[same words as halloween] the Halloween scene with the FPS counter on (bottom left)
@@ -76,14 +78,18 @@ PLAYTESTING|quickchar|aw_quickchar|[name race class birthsign review / all] the 
 PLAYTESTING|race|aw_race|[N / NAME] [m / f] swap the race (number or name) and sex in place (docs/PLAYER_BODY.md); no argument: the races with numbers, the current race and sex; stats, class, level kept; what the new race cannot wear goes back to the inventory, a line per item; old body and arm parts released; model table read back (a save keeps it)
 PLAYTESTING|recorder|aw_recorder|[on/off / start / stop / play FILE / status] gameplay recorder (docs/GAME_RECORDER.md): no argument arms it; Ctrl+R records from a save taken at the start, (RECORDING) on the version line, and names the file at the stop; play 001 replays recordings/001.awr, (PLAYBACK), checkpoints compared, one RECORDER RESULT line
 PLAYTESTING|repair|aw_inventory|["tool id"] the repair window of a carried hammer or tongs, as its use opens it (alone: the open window's line); each Enter or click is one try (docs/INVENTORY.md)
+PLAYTESTING|rest|aw_rest_hours|<HOURS 1..24> [bed REF] rest as the rest window does, without it: its refusals and lines (water, air, enemies, another's bed; Wait-only place: use dbg wait), health and magicka while asleep, fatigue, the wilderness roll, level-up after a full rest; before, after, the sleep scripts (dbAttackScript roll, chance); last line OK or REFUSED
 PLAYTESTING|restartgame|aw_restart_game|(ends the running game cleanly, memory back to the boot level, then the startup logo and the main menu, as at boot; also after a failed load)
 PLAYTESTING|restore stats|aw_levelup|same as restorestats
 PLAYTESTING|restorestats|aw_levelup|health, magicka and fatigue back to their maximum; the sheet before and after on the console
 PLAYTESTING|script|dbgscript|[steps / loadfile NAME [--quiet/--silent] [--continue] / run [NAME] / status / list / stop] debug steps on the frames (docs/FS-UAE-DEVELOPMENT.md "Scripts"): alone, the script entry; steps on one line, a bar between; NAME: a file in awdbg/; its on EVENT handlers run only during waitfor or sleep (a command or assert step is never interrupted)
 PLAYTESTING|set playerrace|aw_quickchar_set|[ID / NAME / list] zero-based race list; switch appearance in place; retain gender/class/name/equipment/level/stats; choose valid head and hair
 PLAYTESTING|set race|aw_quickchar_set|[ID / NAME / list] alias for set playerrace; no value lists loaded race IDs and names
+PLAYTESTING|setattr|aw_setattr|[NAME VALUE ...] [uncapped] alone: the attribute menu (Find; Left/Right or a row's triangles step it; Enter types the value); NAME VALUE: base attributes by the console's SetStrength and the rest, magicka and fatigue maxima following; NAME Strength/str/0 .. Luck/lck/7; VALUE 0..100 (255 uncapped); refused in a fight; last line OK or REFUSED
+PLAYTESTING|setattribute|aw_setattr|same as setattr
 PLAYTESTING|setlevel|aw_levelup|same as setlvl
 PLAYTESTING|setlvl|aw_levelup|[1..83; no argument: a list box to type the level in] the level, as the game's SetLevel sets it, with the health each level-up between gives (Endurance x fLevelUpHealthEndMult a level; off again going down); no attribute is raised; the sheet before and after on the console
+PLAYTESTING|settattr|aw_setattr|same as setattr
 PLAYTESTING|shroompicker|aw_shroompicker|[1..10/list] (default 1; preserves inventory and picked state)
 PLAYTESTING|shroomtracker|aw_shroomtracker|(picked mushrooms in this save; excludes empty plants)
 PLAYTESTING|skill progress|aw_levelup|same as levelup
@@ -95,9 +101,11 @@ PLAYTESTING|torchtest|aw_torchtest|[npc ID/name; empty/center/help/exit] dark ro
 PLAYTESTING|tpscene|aw_tpscene|[list/headselection] (fresh debug scene; resets unsaved progress)
 PLAYTESTING|ver|aw_version_info|(the AmiWind build version, the build commit and date as the image records them, and the CHIM engine version)
 PLAYTESTING|version|aw_version_info|same as ver
+PLAYTESTING|wait|aw_wait_hours|<HOURS 1..24> wait as the rest window does, without it: its refusals and lines, fatigue only (no health or magicka, no roll, no level-up); where the window offers Rest it waits anyway (a debug intervention, said so); before and after on the console; last line OK or REFUSED
 PLAYTESTING|weapon|aw_inventory|every weapon and shield of the game in a list box by type (type to search, Enter or a click gives one and equips it; carry only: what this engine cannot equip yet), test only, saved like any grant (docs/INVENTORY.md)
 PLAYTESTING|werewolf|aw_mwscript_status|[on / off; no argument: the status] the werewolf form as the script's BecomeWerewolf and UndoWerewolf make it (items off, the werewolf robe worn, the werewolf drawn, the inventory and magic windows shut; off: own stats back, the robe away, nothing put back on); alone: the form, the parts, tables and model slots by number
 AUDIO|areasounds|aw_areasounds_cmd|[on/off, true/false or 1/0; no argument toggles; status] area sounds (default on, saved): the sound markers' loops, the objects' (lava, steam), the lights' (fires, lamps), the animated objects' calls (silt striders) and the regions' random sounds (winds, howls), the original's falloff; the six loudest mixed; status: what plays, its cost
+AUDIO|clicksound|aw_menu_click_sound|[on/off, true/false or 1/0; no argument toggles] the menus' mouse click sound (default on, saved; also Options > Audio): the click of a window's button, of a dialogue topic or answer and of the help window's rows and buttons; every other sound stays as it is
 AUDIO|door sounds|aw_door_sounds|on/off (default on)
 AUDIO|footsteps|aw_player_footsteps_cmd|[on/off, true/false or 1/0; no argument toggles] your own footsteps (default off, saved; also Options > Audio): by your boots (bare, light, medium, heavy), in water and swimming; NPC and creature footsteps stay on (aw_npc_footsteps)
 AUDIO|music|aw_music_status|[on/off, true/false or 1/0; no argument toggles; then the switch and the stream] background music (default on; not saved): off closes the stream at once and opens none until on again
@@ -196,6 +204,7 @@ WORLD / TRAVEL|scene|aw_scene|ship/town/balmora/<map name>
 WORLD / TRAVEL|scene change|aw_scene_menu|(scene picker)
 WORLD / TRAVEL|superspeed|superspeed|[on/off, true/false or 1/0; no argument toggles; then the speeds] the old fixed fast walk/run (cl_forwardspeed, Shift x cl_movespeedkey), not the original's speed from Speed, Athletics and load; endless stamina; Speed, Athletics, Acrobatics read as 100 while on (default off; not saved; also plain superspeed)
 WORLD / TRAVEL|tp|aw_teleport|[X Y [Z] original coords (Z: floor at/below) / mark (map marker) / seydaneen / prisonship / balmora / vivec (city, else Arena) / lordvivec / teluvirith / heartchamber / suran / suranclub / aldruhn / khuul / arenapit / mournhold / solstheim / ravenrock / skaal / a map, room or place; alone: list, All/Exteriors/Interiors/Beings; mid-load: on arrival]
+WORLD / TRAVEL|tp id|aw_tp_id|<record id> [N] [god] [vanish] [photo] [use]: to a placed person, creature or object by its record id; several placed: their list, N picks one; beside it in reach, facing and tilted to its middle; says map, cell, XYZ, facing; god/vanish on arrival; use: the use key's action once there, then what it opened; photo last
 WORLD / TRAVEL|tp map|aw_teleport_map|select a destination on the world map
 WORLD / TRAVEL|tp menu|aw_scene_menu|(teleport picker)
 WORLD / TRAVEL|unburdened|aw_inventory|same as noburden
@@ -261,8 +270,10 @@ UI / CONSOLE|console bg color|aw_console_color|black/blue/gray or R G B
 UI / CONSOLE|console font|aw_console_size|small/normal
 UI / CONSOLE|effects|aw_effects_status|(no argument) the active effects on you (docs/HUD_ACTIVE_EFFECTS.md): each icon's effect and sources, the pictures held and read, the strip lines the debug HUD gives them
 UI / CONSOLE|font|aw_console_font|readable/retro
-UI / CONSOLE|help|aw_console_help|[WORD] these commands, in the help window (arrows, wheel, Page Up/Down scroll; Esc back to the console) or listed here, as help type says; WORD: the commands it starts or the group it names (help audio); help mw: the original's console commands; scripts and the remote console get the list
+UI / CONSOLE|help|aw_console_help|[WORD] these commands, in the help window (arrows, wheel, Page Up/Down scroll; F finds, I the topic index; Esc back to the console) or listed here, as help type says; WORD: the commands it starts or the group it names (help audio); help mw: the original's console commands; scripts and the remote console get the list
+UI / CONSOLE|help find|aw_console_help|[WORDS] the help window with its find line filled: only the commands whose words or text hold WORDS (letters and digits, any case), under their groups; F in the window, Backspace widens, Esc clears it; alone: the find line ready for typing
 UI / CONSOLE|help here|aw_console_help|[WORD] the list in the console once, whatever the help type (Enter: next page, q: stop)
+UI / CONSOLE|help index|aw_console_help|the help window at its topic index: the groups as a list (I in the window); Enter or a click opens the full list at that group, Esc goes back to the list
 UI / CONSOLE|help type|aw_console_help|[1 / 2] how dbg help shows: 1 the list in the console, 2 the help window (default 2, saved: aw_console_help_displaystyle); no argument: which
 UI / CONSOLE|help win|aw_console_help|[WORD] the help window once, whatever the help type
 UI / CONSOLE|help window|aw_console_help|[WORD] the same as help win

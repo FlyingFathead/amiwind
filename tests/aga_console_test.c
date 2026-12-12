@@ -4,6 +4,7 @@
 #include <stdarg.h>
 #include "aw_boolean.h"
 #include "aw_helpwin.h"
+#include "aw_listbox.h"
 viddef_t vid;
 int scr_copyeverything;
 int con_linewidth=38;
@@ -75,6 +76,17 @@ void Con_ToggleConsole_f(void){console_toggles++;key_dest=key_dest==key_console?
 int AW_RemoteLogging(void){return remote_on;}
 int (*aw_console_help_draw)(void);
 int (*aw_title_bar)(int x,int y,int w,const char *title);
+/* HELPWIN-SEARCH-TOPICS-73: the mouse's moves (in_amiga.c's hook, set by AW_ConsoleInit), the left button's state the
+ * screen report reads (keys.c) and the windows' sounds by SOUN id (aw_worldui.c's hook; aw_mwhost.c plays them) */
+int (*aw_console_help_mouse)(int dx,int dy);
+qboolean keydown[256];
+int (*aw_worldui_sound)(const char *id);
+static int menu_sounds;static char menu_sound_id[32];
+static int menu_sound(const char *id){menu_sounds++;snprintf(menu_sound_id,sizeof menu_sound_id,"%s",id);return 1;}
+/* the menus' click sound switch (aw_ui.c aw_menu_click_sound, UI-CLICK-SOUND-TOGGLE-73), on by default */
+static int click_on=1;
+int AW_UIClickSound(void);
+int AW_UIClickSound(void){return click_on;}
 static char title_drawn[64];static int title_bars,scrollbars,scroll_total,scroll_top;
 static int title_bar(int x,int y,int w,const char *title){
  assert(x==6 && y==6 && w==308);title_bars++;snprintf(title_drawn,sizeof title_drawn,"%s",title);return 1;}
@@ -82,8 +94,9 @@ int AW_UIColor(int r,int g,int b){return (r*3+g*5+b*7)%251;}
 void AW_UIFill(int x,int y,int w,int h,int color){(void)x;(void)y;(void)w;(void)h;(void)color;}
 void AW_UITextCentred(int x,int y,int w,int h,const char *text,int color){
  (void)x;(void)y;(void)w;(void)h;(void)color;snprintf(title_drawn,sizeof title_drawn,"%s",text);}
+/* the list's bar: beside the rows, from the first row (one row lower while the find line is shown, HELPWIN-SEARCH-TOPICS-73) */
 void AW_UIScrollbar(int x,int y,int h,int total,int visible,int top){
- assert(x==304 && y==22 && h==visible*8);scrollbars++;scroll_total=total;scroll_top=top;}
+ assert(x==304 && (y==22 || y==30) && h==visible*8 && visible==(y==22?19:18));scrollbars++;scroll_total=total;scroll_top=top;}
 /* the console letters' texts as the layout check records them (aw_console_glyphs.c AW_SmallStringColor), whole */
 #include "aw_layout.h"
 static aw_layout_record_t layout_record;
@@ -294,7 +307,7 @@ static void help_window_checks(void){
  assert(aw_console_help_draw()==1 && !strcmp(title_drawn,"AmiWind Console Help"));
  assert(scrollbars==1 && scroll_total==AW_HelpWinRows() && scroll_top==0);
  for(k=0;k<19;k++)assert(row_drawn(k,22+k*8));
- assert(drawn_at(96,183,"Esc to exit AmiWind console help"));
+ assert(drawn_at(90,183,"Esc to exit, I for index, F to find"));   /* the keys (HELPWIN-SEARCH-TOPICS-73) */
  for(k=0;k<drawn_count;k++){
   assert(drawn[k].h==5 && drawn[k].x>=10 && drawn[k].x+drawn[k].w<=300);
   assert((drawn[k].y>=22 && drawn[k].y+5<=22+19*8) || drawn[k].y==183);
@@ -360,6 +373,207 @@ static void help_window_checks(void){
  assert(!AW_HelpWinActive() && strstr(printed,"Debug catalogue missing/invalid"));
  catalogue_missing=0;key_dest=key_game;args[0]="dbg";
  printf("help window: %d commands, the same as the console list; keys, drawing, words, styles ok\n",commands);
+}
+/* HELPWIN-SEARCH-TOPICS-73: the catalogue's commands whose words or help hold TEXT by the list box's rule (as dbg tp's
+ * place search), counted from the file */
+static int catalogue_holding(const char *text){
+ FILE *f=fopen(catalogue_path,"rb");char line[512],*w,*bar,*help;int n=0;
+ assert(f);
+ while(fgets(line,sizeof line,f)){
+  if(line[0]=='#' || line[0]=='\n' || line[0]=='\r' || !strncmp(line,"AWDC1",5))continue;
+  line[strcspn(line,"\r\n")]=0;
+  w=strchr(line,'|');assert(w);w++;bar=strchr(w,'|');assert(bar);*bar=0;
+  help=strchr(bar+1,'|');assert(help);help++;
+  if(AW_ListBoxMatches(w,text) || AW_ListBoxMatches(help,text))n++;
+ }
+ fclose(f);return n;
+}
+/* the catalogue's groups, in its order (each group once: the catalogue is sorted so) */
+static int catalogue_groups(char names[][32],int most){
+ FILE *f=fopen(catalogue_path,"rb");char line[512],*bar;int n=0;
+ assert(f);
+ while(fgets(line,sizeof line,f)){
+  if(line[0]=='#' || line[0]=='\n' || line[0]=='\r' || !strncmp(line,"AWDC1",5))continue;
+  bar=strchr(line,'|');assert(bar);*bar=0;
+  if(!n || strcmp(names[n-1],line)){assert(n<most && strlen(line)<32);snprintf(names[n++],32,"%.31s",line);}
+ }
+ fclose(f);return n;
+}
+static void keys_typed(const char *s){for(;*s;s++)assert(AW_ConsolePagerKey((unsigned char)*s)==1);}
+/* the pointer to (X, Y): the window keeps it, the moves are the mouse's */
+static void pointer_to(int x,int y){int px,py;AW_HelpWinPointer(&px,&py);assert(AW_HelpWinMouse(x-px,y-py)==1);}
+static void draw_help(void){
+ AW_LayoutRecording=&layout_record;drawn_count=0;aw_title_bar=NULL;scrollbars=0;
+ assert(aw_console_help_draw()==1);AW_LayoutRecording=NULL;
+}
+/* row K's command words, or the command its text belongs to (NULL: a title, a note, a blank row) */
+static const char *row_words(int k){
+ int kind,space;const char *words;char text[128];
+ for(;k>=0;k--){
+  assert(AW_HelpWinRow(k,&kind,&words,text,sizeof text,&space));
+  if(kind==AW_HELP_COMMAND)return words;
+  if(kind!=AW_HELP_MORE)return NULL;
+ }
+ return NULL;
+}
+/* the row of the command WORDS in the rows, -1 none; the first row the view shows when it is put at ROW */
+static int command_at(const char *words){
+ int k,kind,space;const char *w;char text[128];
+ for(k=0;k<AW_HelpWinRows();k++){
+  assert(AW_HelpWinRow(k,&kind,&w,text,sizeof text,&space));
+  if(kind==AW_HELP_COMMAND && !strcmp(w,words))return k;
+ }
+ return -1;
+}
+static int view_at(int row){int last=AW_HelpWinRows()-AW_HelpWinVisible();if(last<0)last=0;return row<last?row:last;}
+static void help_find_index_checks(void){
+ int all,k,n,kind,space,shown,topics,groups,sum,sounds,steps=-1,audio=-1,video=-1,commands=catalogue_rows(NULL);
+ const char *words,*name;char text[128],want[96],first[64],picked[64],names[64][32];unsigned long mark;
+ aw_worldui_sound=menu_sound;
+ assert(aw_console_help_mouse==AW_HelpWinMouse && AW_HelpWinMouse(4,4)==0);   /* closed: the move is not the window's */
+ assert(AW_HelpWinState()==AW_HELPWIN_CLOSED && AW_HelpWinTopicPicked()==-1);
+ vid.buffer=help_screen;vid.width=320;vid.height=200;vid.rowbytes=320;
+ typed("dbg help type 2");key_dest=key_game;remote_on=0;
+ /* 1. it opens as before: every command, the groups as titles, the find empty, the grey line saying the keys */
+ typed("dbg help");
+ assert(AW_HelpWinActive() && AW_HelpWinState()==AW_HELPWIN_LIST && !*AW_HelpWinFind() && AW_HelpWinShown()==commands);
+ all=AW_HelpWinRows();assert(AW_HelpWinVisible()==19 && !AW_HelpWinPicked());
+ draw_help();assert(drawn_at(90,183,"Esc to exit, I for index, F to find") && scrollbars==1 && !drawn_at(10,22,"Find: _"));
+ /* 2. F: the find line takes the keys (W, S, I and F are letters now); the rows start one row lower */
+ mark=AW_HelpWinScreenMark();
+ assert(AW_ConsolePagerKey('F')==1 && AW_HelpWinState()==AW_HELPWIN_FIND && AW_HelpWinVisible()==18 && AW_HelpWinRows()==all);
+ assert(AW_HelpWinScreenMark()!=mark);
+ draw_help();assert(drawn_at(10,22,"Find: _") && drawn_at(90,183,"Enter keeps the find, Esc clears it"));
+ /* typing narrows the list to the commands whose words or text hold what was typed: the list box's rule, letters and
+  * digits, any case, spaces and punctuation not counted (aw_listbox_rules.c AW_ListBoxMatches) */
+ keys_typed("Step");
+ shown=AW_HelpWinShown();
+ assert(!strcmp(AW_HelpWinFind(),"Step") && shown==catalogue_holding("step") && shown>=2 && shown<commands);
+ assert(AW_HelpWinRows()<all && AW_HelpWinTop()==0);
+ n=0;
+ for(k=0;k<AW_HelpWinRows();k++){
+  assert(AW_HelpWinRow(k,&kind,&words,text,sizeof text,&space));
+  assert(kind!=AW_HELP_NOTE);   /* no notes while finding */
+  if(kind==AW_HELP_GROUP){   /* a group's title only over a command of its own */
+   int next;const char *w;char t[128];
+   assert(AW_HelpWinRow(k+1,&next,&w,t,sizeof t,&space) && next==AW_HELP_COMMAND);
+  }
+  if(kind==AW_HELP_COMMAND){n++;if(!strcmp(words,"footsteps"))steps=k;}
+ }
+ assert(n==shown && steps>0);
+ assert(AW_HelpWinRow(0,&kind,&words,text,sizeof text,&space) && kind==AW_HELP_GROUP);
+ draw_help();
+ assert(drawn_at(10,22,"Find: Step_"));
+ snprintf(want,sizeof want,"%d of %d commands",shown,commands);assert(drawn_at(304-6-4*(int)strlen(want),22,want));
+ for(k=0;k<18 && k<AW_HelpWinRows();k++)assert(row_drawn(k,30+k*8));
+ /* the same with other cases, spaces and punctuation */
+ assert(AW_ConsolePagerKey(K_BACKSPACE)==1 && AW_ConsolePagerKey(K_BACKSPACE)==1 && !strcmp(AW_HelpWinFind(),"St"));
+ assert(AW_HelpWinShown()==catalogue_holding("st") && AW_HelpWinShown()>shown);   /* Backspace widens it */
+ keys_typed("-E p");assert(AW_HelpWinShown()==shown);
+ /* nothing holds it: the list says so */
+ keys_typed("zqx");assert(AW_HelpWinShown()==0 && AW_HelpWinRows()==0);
+ draw_help();assert(drawn_at(10,30,"No command holds \"St-E pzqx\"") && scrollbars==0);
+ for(k=0;k<3;k++)assert(AW_ConsolePagerKey(K_BACKSPACE)==1);
+ assert(!strcmp(AW_HelpWinFind(),"St-E p") && AW_HelpWinShown()==shown);
+ /* 3. Enter keeps the find: the keys scroll again, the grey line says Esc clears it */
+ assert(AW_ConsolePagerKey(K_ENTER)==1 && AW_HelpWinState()==AW_HELPWIN_LIST && AW_HelpWinShown()==shown &&
+        AW_HelpWinVisible()==18);
+ draw_help();assert(drawn_at(10,22,"Find: St-E p") && drawn_at(74,183,"Esc clears the find, I for index, F to find"));
+ snprintf(first,sizeof first,"%s",row_words(1));
+ /* 4. the first Esc clears the find: the whole list again, at the first command the find showed; the second leaves */
+ assert(AW_ConsolePagerKey(K_ESCAPE)==1 && AW_HelpWinActive() && !*AW_HelpWinFind() && AW_HelpWinRows()==all);
+ assert(AW_HelpWinShown()==commands && AW_HelpWinVisible()==19 && AW_HelpWinTop()==view_at(command_at(first)));
+ assert(AW_ConsolePagerKey(K_ESCAPE)==1 && !AW_HelpWinActive() && key_dest==key_console);
+ /* 5. a click on a row keeps the find being typed and picks that command (Menu Click); Esc puts the whole list there */
+ typed("dbg help win");keys_typed("f");keys_typed("sound");
+ assert(AW_HelpWinState()==AW_HELPWIN_FIND && AW_HelpWinShown()==catalogue_holding("sound") && AW_HelpWinRows()>3);
+ /* the last command shown that is not the first: the full list opens at it, not at the first */
+ for(k=AW_HelpWinRows()<18?AW_HelpWinRows()-1:17;k>1 && (!row_words(k) || !strcmp(row_words(k),row_words(1)));k--);
+ assert(k>1);snprintf(picked,sizeof picked,"%s",row_words(k));snprintf(first,sizeof first,"%s",row_words(1));
+ pointer_to(40,30+k*8+2);
+ sounds=menu_sounds;
+ assert(AW_ConsolePagerKey(K_MOUSE1)==1 && AW_HelpWinState()==AW_HELPWIN_LIST && !strcmp(AW_HelpWinFind(),"sound"));
+ assert(AW_HelpWinPicked() && !strcmp(AW_HelpWinPicked(),picked) && menu_sounds==sounds+1 && !strcmp(menu_sound_id,"Menu Click"));
+ assert(AW_ConsolePagerKey(K_ESCAPE)==1 && AW_HelpWinRows()==all && command_at(picked)>=0 &&
+        AW_HelpWinTop()==view_at(command_at(picked)) && AW_HelpWinTop()!=view_at(command_at(first)));
+ assert(AW_ConsolePagerKey(K_ESCAPE)==1 && !AW_HelpWinActive());
+ /* a click with the window closed is not the console's: the button's binding runs (keys.c); a waiting listing neither
+  * pages nor ends on it */
+ assert(AW_ConsolePagerKey(K_MOUSE1)==0);
+ printed[0]=0;typed("dbg help here");assert(strstr(printed,PAGER_LINE) && AW_ConsolePagerKey(K_MOUSE1)==0);
+ assert(AW_ConsolePagerKey(K_ENTER)==1);page_all();
+ /* 6. I: the topic index, the groups as a list in the table's order with their commands; the group at the view's top
+  * picked; the list keys move it, Enter opens the whole list at that group's title */
+ groups=catalogue_groups(names,64);
+ typed("dbg help win");
+ assert(AW_ConsolePagerKey('i')==1 && AW_HelpWinState()==AW_HELPWIN_INDEX && AW_HelpWinTopicPicked()==0);
+ topics=AW_HelpWinTopics();assert(topics==groups && topics>=8);
+ for(k=sum=0;k<topics;k++){
+  assert(AW_HelpWinTopic(k,&name,&n) && !strcmp(name,names[k]) && n>0);sum+=n;
+  if(!strcmp(name,"AUDIO"))audio=k;   /* (none before: audio, video -1) */
+  if(!strcmp(name,"VIDEO"))video=k;
+ }
+ assert(sum==commands && audio>0 && video>0 && !AW_HelpWinTopic(topics,&name,&n));
+ draw_help();
+ for(k=0;k<topics;k++){
+  AW_HelpWinTopic(k,&name,&n);assert(drawn_at(10,22+k*8,name));
+  snprintf(want,sizeof want,"%d commands",n);assert(drawn_at(304-6-4*(int)strlen(want),22+k*8,want));
+ }
+ assert(drawn_at(78,183,"Enter opens a topic, Esc back to the list"));
+ assert(AW_ConsolePagerKey(K_DOWNARROW)==1 && AW_HelpWinTopicPicked()==1);
+ assert(AW_ConsolePagerKey('s')==1 && AW_HelpWinTopicPicked()==2);
+ assert(AW_ConsolePagerKey(K_END)==1 && AW_HelpWinTopicPicked()==topics-1);
+ assert(AW_ConsolePagerKey(K_HOME)==1 && AW_HelpWinTopicPicked()==0);
+ for(k=0;k<audio;k++)assert(AW_ConsolePagerKey(K_DOWNARROW)==1);
+ assert(AW_ConsolePagerKey(K_ENTER)==1 && AW_HelpWinState()==AW_HELPWIN_LIST && AW_HelpWinRows()==all);
+ assert(AW_HelpWinRow(AW_HelpWinTop(),&kind,&words,text,sizeof text,&space) && kind==AW_HELP_GROUP && !strcmp(text,"AUDIO"));
+ /* the index again: the group at the view's top is picked; Esc goes back to the list where it was */
+ k=AW_HelpWinTop();
+ assert(AW_ConsolePagerKey('I')==1 && AW_HelpWinTopicPicked()==audio);
+ assert(AW_ConsolePagerKey(K_ESCAPE)==1 && AW_HelpWinState()==AW_HELPWIN_LIST && AW_HelpWinTop()==k && AW_HelpWinActive());
+ /* 7. the mouse: the topic under the pointer is picked, a click opens it (Menu Click) */
+ assert(AW_ConsolePagerKey('i')==1);
+ pointer_to(60,22+video*8+3);assert(AW_HelpWinTopicPicked()==video);
+ sounds=menu_sounds;
+ assert(AW_ConsolePagerKey(K_MOUSE1)==1 && AW_HelpWinState()==AW_HELPWIN_LIST && menu_sounds==sounds+1);
+ assert(AW_HelpWinRow(AW_HelpWinTop(),&kind,&words,text,sizeof text,&space) && kind==AW_HELP_GROUP && !strcmp(text,"VIDEO"));
+ /* the grey line's parts are buttons: I for index, Esc back to the list, F to find */
+ pointer_to(90+13*4+2,184);sounds=menu_sounds;
+ assert(AW_ConsolePagerKey(K_MOUSE1)==1 && AW_HelpWinState()==AW_HELPWIN_INDEX && menu_sounds==sounds+1);
+ /* the click sound switched off (UI-CLICK-SOUND-TOGGLE-73): the button still works, silent; on again it clicks */
+ click_on=0;sounds=menu_sounds;
+ pointer_to(78+21*4+2,184);assert(AW_ConsolePagerKey(K_MOUSE1)==1 && AW_HelpWinState()==AW_HELPWIN_LIST);
+ assert(menu_sounds==sounds);click_on=1;
+ pointer_to(90+26*4+2,184);assert(AW_ConsolePagerKey(K_MOUSE1)==1 && AW_HelpWinState()==AW_HELPWIN_FIND);
+ assert(menu_sounds==sounds+1);
+ /* a click between the parts, or on a title, does nothing and plays nothing */
+ pointer_to(90+20*4+2,184);sounds=menu_sounds;
+ assert(AW_ConsolePagerKey(K_MOUSE1)==1 && AW_HelpWinState()==AW_HELPWIN_FIND && menu_sounds==sounds);
+ /* W and S type while the find line takes the keys; the arrow keys still scroll */
+ keys_typed("ws");assert(!strcmp(AW_HelpWinFind(),"ws"));
+ assert(AW_ConsolePagerKey(K_BACKSPACE)==1 && AW_ConsolePagerKey(K_BACKSPACE)==1 && AW_HelpWinRows()==all);
+ assert(AW_ConsolePagerKey(K_DOWNARROW)==1 && AW_HelpWinTop()==1 && AW_HelpWinState()==AW_HELPWIN_FIND);
+ /* an empty find: the first Esc leaves the find line, the second the window */
+ assert(AW_ConsolePagerKey(K_ESCAPE)==1 && AW_HelpWinState()==AW_HELPWIN_LIST && AW_HelpWinVisible()==19);
+ assert(AW_ConsolePagerKey(K_ESCAPE)==1 && !AW_HelpWinActive());
+ /* 8. dbg help find WORDS: the window with the find kept (scripts and the remote console too: it is asked for); find
+  * alone: the find line ready; dbg help index: the index; the help type does not matter */
+ key_dest=key_game;console_toggles=0;printed[0]=0;typed("dbg help find step");
+ assert(AW_HelpWinActive() && key_dest==key_console && console_toggles==1 && AW_HelpWinState()==AW_HELPWIN_LIST);
+ assert(!strcmp(AW_HelpWinFind(),"step") && AW_HelpWinShown()==shown);
+ snprintf(want,sizeof want,"Help window: %d of %d commands hold \"step\"",shown,commands);assert(strstr(printed,want));
+ typed("dbg help find menu click");   /* nothing holds it: the window says so in its list */
+ assert(!strcmp(AW_HelpWinFind(),"menu click") && !AW_HelpWinShown() && !AW_HelpWinRows() && !catalogue_holding("menuclick"));
+ typed("dbg help find");assert(AW_HelpWinState()==AW_HELPWIN_FIND && !*AW_HelpWinFind() && AW_HelpWinShown()==commands);
+ typed("dbg help index");assert(AW_HelpWinState()==AW_HELPWIN_INDEX && AW_HelpWinTopicPicked()==0);
+ printed[0]=0;typed("dbg help index audio");
+ assert(strstr(printed,"Usage: dbg help index") && AW_HelpWinState()==AW_HELPWIN_INDEX);
+ remote_on=1;typed("dbg help type 1");typed("dbg help find cast now");
+ assert(AW_HelpWinActive() && !strcmp(AW_HelpWinFind(),"cast now") && AW_HelpWinShown()==catalogue_holding("castnow"));
+ typed("dbg help type 2");remote_on=0;
+ assert(AW_ConsolePagerKey(K_ESCAPE)==1 && AW_ConsolePagerKey(K_ESCAPE)==1 && !AW_HelpWinActive());
+ aw_worldui_sound=NULL;key_dest=key_game;args[0]="dbg";
+ printf("help window find and index: \"step\" %d of %d commands, %d topics, keys, clicks, sounds ok\n",shown,commands,topics);
 }
 /* Every catalogue entry, typed with no arguments, must reach exactly its
  * handler through the engine's translator: a broken or shadowed entry fails. */
@@ -993,6 +1207,7 @@ int main(int count,char **values){
  pager_checks();
  title_split_checks();
  help_window_checks();
+ help_find_index_checks();
  {
   char *query[]={"dbg","sample"};char badline[500];
   catalogue_override="AWDC1\nTEST|sample|aw_pos|first\n";

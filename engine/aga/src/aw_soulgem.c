@@ -228,7 +228,13 @@ static char recharge_gem[40],recharge_title[160];
 typedef struct {char gem[40];int creature;char label[96];} pick_row_t;
 static pick_row_t *pick_rows;static int pick_count;static char pick_title[80];
 
-static void ui_sound(int which){load();if(data.sound[which][0])S_LocalSound(data.sound[which]);}
+/* "Menu Click" only while the menus' click sound is on (aw_ui.c aw_menu_click_sound, UI-CLICK-SOUND-TOGGLE-73); the
+ * dialogue window's topics and answers click through here too (AW_SoulGemPlay) */
+int AW_UIClickSound(void);
+static void ui_sound(int which){
+    if(which==S_CLICK && !AW_UIClickSound())return;
+    load();if(data.sound[which][0])S_LocalSound(data.sound[which]);
+}
 /* the entry of the filled-gem list for GEM (any case) with the soul of CREATURE (-1: any): its index, -1 none */
 static int entry_of(const char *gem,int creature){
     int i,row;char id[40];

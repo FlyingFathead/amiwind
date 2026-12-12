@@ -324,15 +324,21 @@ static const hd_trap_t *trap_row(unsigned reference){
     return NULL;
 }
 static void trap_fact(unsigned reference,char *id,int size){snprintf(id,size,"amiwind:trap:%u",reference);}
+/* STATS-GYM-73 (aw_gym.h; aw_gym.c sets both, NULL elsewhere): the trap the gym sets on its own box, which is no trap
+ * row of the data: its spell while armed (NULL: none), and its disarm (SPRUNG 0) or spring (1) told back to the gym,
+ * which keeps whether it is armed, so no saved fact is written for it */
+const char *(*aw_trap_extra)(unsigned reference);
+void (*aw_trap_extra_gone)(unsigned reference,int sprung);
 const char *AW_TrapSpell(unsigned reference){
     const hd_trap_t *t=trap_row(reference);char id[32];
-    if(!t)return NULL;
+    if(!t)return aw_trap_extra?aw_trap_extra(reference):NULL;
     trap_fact(reference,id,sizeof(id));
     return AW_StateGet(&aw_state,AW_GLOBAL,id)?NULL:trap_pool+trap_spell[t->spell];
 }
 void AW_TrapDisarm(unsigned reference){
     char id[32];
     if(!AW_TrapSpell(reference))return;
+    if(!trap_row(reference)){if(aw_trap_extra_gone)aw_trap_extra_gone(reference,0);traps_disarmed++;return;}
     trap_fact(reference,id,sizeof(id));AW_StateSet(&aw_state,AW_GLOBAL,id,1);traps_disarmed++;
 }
 /* TRAPS-WHEN-OPENED-63 (aw_security.h; aw_security.c sets it, NULL in tests without it): the trap's sound, sprung or
@@ -343,7 +349,8 @@ int AW_TrapSpring(unsigned reference){
     if(!spell)return 0;
     /* DBG-VANISH-72: the vanished player springs no trap: it stays armed, nothing of the game changes */
     if(sv.active && svs.clients && AW_Vanished(svs.clients[0].edict))return 0;
-    trap_fact(reference,id,sizeof(id));AW_StateSet(&aw_state,AW_GLOBAL,id,1);
+    if(!trap_row(reference)){if(aw_trap_extra_gone)aw_trap_extra_gone(reference,1);}   /* STATS-GYM-73: the gym's box */
+    else {trap_fact(reference,id,sizeof(id));AW_StateSet(&aw_state,AW_GLOBAL,id,1);}
     if(aw_trap_cast && aw_trap_cast(spell))traps_sprung++;else traps_missed++;
     if(aw_trap_sound)aw_trap_sound(reference,1);   /* "Disarm Trap Fail" (OpenMW: the trap action's sound) */
     return 1;

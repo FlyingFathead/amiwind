@@ -1140,6 +1140,46 @@ console.log(JSON.stringify({newTop: order('new', true), oldTop: order('old', tru
         self.assertIn('who: <b>run1</b> <span class="small">(from the path: run1)</span>', got['who'])
         self.assertIn('who: <b>unknown</b>', got['nobody'])
 
+    def test_a_long_list_is_split_into_pages_with_a_bar_above_and_below(self):
+        # TOOLKIT-GALLERY-PAGINATION-73: thousands of rows were shown 200 at a time with one "Show more" button under the
+        # table, nothing above it and nothing kept across the page's own reloads; now pages of PAGE rows, the same bar of
+        # First / Previous / numbers / a page box / Next / Last above and below the table, the page in the address and kept
+        # for the tab under the same filters, a filter change back to page 1
+        html = (KIT / 'gallery.html').read_text(encoding='utf-8')
+        for needle in ('<nav class="pager" id="pager-top"', '<nav class="pager" id="pager-bottom"', 'PAGE = 200;',
+                       "q.set('page', String(S.page + 1))", "S.page = 0; keepPage(); render();", 'function goPage(p)',
+                       "for (const id of ['pager-top', 'pager-bottom'])", 'S.wantPage.sig === filterSig()'):
+            self.assertIn(needle, html)
+        for gone in ('morebar', 'S.limit', "id=\"more\""):
+            self.assertNotIn(gone, html)
+        top, bottom = html.index('id="pager-top"'), html.index('id="pager-bottom"')
+        self.assertLess(top, html.index('<table>'))
+        self.assertGreater(bottom, html.index('</table>'))
+        node = shutil.which('node')
+        if not node:
+            self.skipTest('node is not installed')
+        import subprocess
+        code = '\n'.join([re.search(r'function esc\(t\).*', html).group(0),
+                          html[html.index('function pagerHtml('):html.index('function goPage(')]])
+        code += r'''
+console.log(JSON.stringify([pagerHtml(0, 112, 22304, 0, 200), pagerHtml(49, 112, 22304, 9800, 10000), pagerHtml(111, 112, 22304, 22200, 22304)]));
+'''
+        first, middle, last = json.loads(subprocess.run([node, '-e', code], capture_output=True, text=True, check=True).stdout)
+        self.assertIn('data-page="0" title="Page 1 of 112" aria-current="page" disabled>1<', first)
+        self.assertIn('data-page="0" title="The first page" disabled>&laquo; First<', first)
+        self.assertIn('data-page="1" title="The next page">Next &rsaquo;<', first)
+        self.assertIn('data-page="111" title="Page 112 of 112">112<', first)
+        self.assertIn('rows 1&ndash;200 of 22304', first)
+        for p in (0, 47, 48, 49, 50, 51, 111):                                      # the ends and two either side
+            self.assertIn('data-page="%d" title="Page %d of 112"' % (p, p + 1), middle)
+        self.assertNotIn('data-page="46" title="Page 47', middle)
+        self.assertEqual(middle.count('&hellip;'), 2)
+        self.assertIn('aria-current="page" disabled>50<', middle)
+        self.assertIn('value="50"', middle)
+        self.assertIn('rows 9801&ndash;10000 of 22304', middle)
+        self.assertIn('data-page="112" title="The next page" disabled>', last)
+        self.assertIn('rows 22201&ndash;22304 of 22304', last)
+
     def test_the_table_shows_pictures_only_and_redraws_rows_in_place(self):
         # TOOLKIT-PROGRESS-GALLERY-73: a table of live video players lost its previews while scrolling and grew slower with
         # every "Show more"; the table shows the cached poster, an older thumbnail or a placeholder, never a video, and
@@ -1151,7 +1191,7 @@ console.log(JSON.stringify({newTop: order('new', true), oldTop: order('old', tru
         self.assertEqual(html.count('<video'), 1)                                   # the viewer's own player only
         for needle in ("'<img loading=\"lazy\" decoding=\"async\" alt=\"\" src=\"'", 'preview not made yet', 'function placeRows(rows)',
                        'got.el.replaceWith(el)', 'function renderSoon()', "!$('viewer').hidden || Date.now() - S.scrolled < BUSY_MS",
-                       "r.body.index + '|' + r.body.scan + '|' + r.body.posters", 'id="morebar"', 'S.pos.get(box.dataset.key)'):
+                       "r.body.index + '|' + r.body.scan + '|' + r.body.posters", 'id="pager-top"', 'S.pos.get(box.dataset.key)'):
             self.assertIn(needle, html)
         self.assertNotIn("$('rows').innerHTML", html)                             # the table is never rebuilt whole
         node = shutil.which('node')

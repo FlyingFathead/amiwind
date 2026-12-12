@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 14 times; something has to be done
+## PERSISTING: reported 15 times; something has to be done
 
 - Reported with v0.0.68-dev3 at 2026-11-21 03:29 +0200: Room batching took 21 seconds while running and was judged against a 5 second figure from a run that only reused it.
 - Reported with v0.0.68-dev4 at 2026-11-21 22:52 +0200: Seen again on a full palette re-bake: the slow-stage check flagged three stages that re-baked all their units, each compared against a time recorded from a run that reused its units.
@@ -18,6 +18,7 @@
 - Reported with v0.0.70-dev3 at 2026-11-29 05:23 +0200: Seen again in the v0.0.70-dev3 build: the slow-stage warning fired for the reused room batches stage, comparing its 30 s copy with the 5 s recorded for it.
 - Reported with v0.0.70-dev4 at 2026-11-29 09:16 +0200: Seen again in the v0.0.70-dev4 build: the slow-stage warning fired for the reused room batches stage, comparing its 35 s copy with the 5 s recorded for it.
 - Reported with v0.0.72-dev1 at 2026-12-04 00:48 +0200: Seen again on a v0.0.72 build: a 28-second run of the cell progress stage was flagged against a 5-second cached time; the stage ran only because a statistics file holds the build's own timings.
+- Reported with v0.0.73-dev5 at 2026-12-11 21:21 +0200: Seen again in the v0.0.73-dev5 build: the flora assets stage, reused only after the stages it reads had run again with the same outputs, took 35 s, and the warning called it 7.1 times its recorded 5 s; a stage waiting on the same check showed as using under one of its three cores.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -26,8 +27,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 20 November 2026, in v0.0.68-dev2 |
-| Last checked | 3 December 2026 22:48 UTC, in v0.0.72-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Last checked | 11 December 2026 19:21 UTC, in v0.0.73-dev5, a report |
+| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev5. |
 | Filed | By a build check, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
 | Closed | Not closed |
 | Where | the builder's slow-stage warning |
@@ -72,6 +73,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-29 05:23 +0200 | v0.0.70-dev3 | seen again | - | - | - | - | - | Seen again in the v0.0.70-dev3 build: the slow-stage warning fired for the reused room batches stage, comparing its 30 s copy with the 5 s recorded for it. |
 | 2026-11-29 09:16 +0200 | v0.0.70-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.70-dev4 build: the slow-stage warning fired for the reused room batches stage, comparing its 35 s copy with the 5 s recorded for it. |
 | 2026-12-04 00:48 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Seen again on a v0.0.72 build: a 28-second run of the cell progress stage was flagged against a 5-second cached time; the stage ran only because a statistics file holds the build's own timings. |
+| 2026-12-11 21:21 +0200 | v0.0.73-dev5 | seen again | 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540 | - | - | - | build | Seen again in the v0.0.73-dev5 build: the flora assets stage, reused only after the stages it reads had run again with the same outputs, took 35 s, and the warning called it 7.1 times its recorded 5 s; a stage waiting on the same check ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -90,13 +92,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-29 05:23 +0200: seen again in v0.0.70-dev3: Seen again in the v0.0.70-dev3 build: the slow-stage warning fired for the reused room batches stage, comparing its 30 s copy with the 5 s recorded for it.
 - 2026-11-29 09:16 +0200: seen again in v0.0.70-dev4: Seen again in the v0.0.70-dev4 build: the slow-stage warning fired for the reused room batches stage, comparing its 35 s copy with the 5 s recorded for it.
 - 2026-12-04 00:48 +0200: seen again in v0.0.72-dev1: Seen again on a v0.0.72 build: a 28-second run of the cell progress stage was flagged against a 5-second cached time; the stage ran only because a statistics file holds the build's own timings.
+- 2026-12-11 21:21 +0200: seen again in v0.0.73-dev5: Seen again in the v0.0.73-dev5 build: the flora assets stage, reused only after the stages it reads had run again with the same outputs, took 35 s, and the warning called it 7.1 times its recorded 5 s; a stage waiting on the same check ...
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 14 times; something has to be done](#persisting-reported-14-times-something-has-to-be-done)
+- [PERSISTING: reported 15 times; something has to be done](#persisting-reported-15-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -109,6 +112,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-stage time and CPU in the build profile. See [families](README.md#families).
 
 - [ACTOR-CONTACT-NEW-BODY-62](ACTOR-CONTACT-NEW-BODY-62.md): With the v0.0.62 character bake one cave resident (Breves Omoril in Kunirai) no longer fits his floor: the actor placement gate stopped the release build late in the image step
+- [ACTOR-STORM-ATRONACH-REBAKED-EVERY-BUILD-73](ACTOR-STORM-ATRONACH-REBAKED-EVERY-BUILD-73.md): Every build that re-runs the actor library bakes the storm atronach's model again (about 25 seconds), while every other creature and NPC comes from the unit cache
 - [AW-CONCURRENT-BUILDS-OVERSUBSCRIBE-36](AW-CONCURRENT-BUILDS-OVERSUBSCRIBE-36.md): Concurrent master-builder builds oversubscribe the machine: a gate step fails with 'cp: Cannot allocate memory'
 - AW-LEASE-DEAD-CONTAINER-54 (no report page): A core lease whose build was killed keeps its cores and memory for 24 hours
 - [AW-LEASE-MEMORY-DEADLOCK-36](AW-LEASE-MEMORY-DEADLOCK-36.md): Memory leases deadlocked builds: a 44 GiB build never fit while any gate held its 6 GiB, so builds queued for hours
@@ -139,6 +143,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers
 - [BUILD-CHIM-POOL-MEMORY-THROTTLE-59](BUILD-CHIM-POOL-MEMORY-THROTTLE-59.md): A CHIM stage rebuild runs its area pool on 8 of 24 workers because the stage's parent and the stages beside it hold most of the build's memory
 - [BUILD-CHIM-REGION-FRAMES-TAIL-43](BUILD-CHIM-REGION-FRAMES-TAIL-43.md): The CHIM region-frame step runs its last frames on one worker while the other cores sit idle
+- [BUILD-CHIM-REPORT-FLOODS-LOG-73](BUILD-CHIM-REPORT-FLOODS-LOG-73.md): When the CHIM stage is rebuilt, its validation prints the whole per-frame report into the build log as indented JSON (50 to 100 MB), and the stage waits on that printing at a fraction of its cores
 - [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers
 - [BUILD-CHIM-SOURCE-REPEAT-41](BUILD-CHIM-SOURCE-REPEAT-41.md): The CHIM stage parsed the whole master and read the same models again for every area: 723 source stages took 24,500 CPU seconds
 - [BUILD-CHIM-STAGE-IDLE-START-36](BUILD-CHIM-STAGE-IDLE-START-36.md): The chim stage of the 270-frame coast build spends its first 35-45 minutes on 1-4 cores while it holds 12-24 workers
@@ -167,6 +172,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-HAND-CATALOG-SERIAL-32](BUILD-HAND-CATALOG-SERIAL-32.md): The hand-catalog stage bakes every race and sex one after another
 - [BUILD-HAND-CATALOG-SLOW-BESIDE-ACTORS-69](BUILD-HAND-CATALOG-SLOW-BESIDE-ACTORS-69.md): The hand catalog build stage runs about seven times slower than its usual time while the creature models bake beside it
 - [BUILD-HEAP-GATE-AFTER-STAIRS-46](BUILD-HEAP-GATE-AFTER-STAIRS-46.md): The 12-second CHIM heap gate runs after the two-hour stair walk, so an over-budget frame fails the build late
+- [BUILD-HULL-EARLY-CHECK-FEW-CORES-73](BUILD-HULL-EARLY-CHECK-FEW-CORES-73.md): The early check that measures the outer hull of every reused actor model runs for about two and a half minutes on four processes while the build holds every core
 - [BUILD-IDLE-STAGES-33](BUILD-IDLE-STAGES-33.md): Scene-chain stages leave most of the workers they hold idle
 - [BUILD-IMAGE-AFTER-OPTIMIZER-SERIAL-68](BUILD-IMAGE-AFTER-OPTIMIZER-SERIAL-68.md): After its optimizer check the image step ran on one of 22 cores for more than six minutes, with no named section
 - [BUILD-IMAGE-AUDIO-SERIAL-36](BUILD-IMAGE-AUDIO-SERIAL-36.md): The image step puts the audio payload in one file at a time while 22 of 24 cores sit idle
@@ -280,6 +286,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-STORAGE-DUPLICATES-33](BUILD-STORAGE-DUPLICATES-33.md): Build storage keeps full duplicate copies of images, stage outputs and packages, and nothing removes them
 - [BUILD-TESTER-32GB-OOM-67](BUILD-TESTER-32GB-OOM-67.md): A tester's build on a machine with 32 GB of memory ran out of memory after about 32 hours
 - [BUILD-TOWN-ACTOR-FIT-SERIAL-64](BUILD-TOWN-ACTOR-FIT-SERIAL-64.md): The Vivec town stage fits its residents onto the frame collision on one core after the resident bake
+- [BUILD-TOWN-RESIDENTS-REBAKED-73](BUILD-TOWN-RESIDENTS-REBAKED-73.md): When a town stage runs again because an earlier stage changed, it bakes every resident's model again instead of taking the unchanged ones from a cache, so its resident step costs many times its usual CPU
 - [BUILD-UNDERUSE-GATE-36](BUILD-UNDERUSE-GATE-36.md): The profiler did not flag long underused phases: 7 min 44 s of CHIM statistics on 1 of 24 cores and 77 s of zone walk on 1 core showed nowhere
 - [BUILD-UNIT-KEYS-REACH-64](BUILD-UNIT-KEYS-REACH-64.md): New collision settings re-keyed the NPC, creature, player-body and resident unit caches, which never read them
 - [BUILD-WINDOWS-DOCKER-SLOW-31](BUILD-WINDOWS-DOCKER-SLOW-31.md): Docker builds and disk-image steps on Windows folders are slow

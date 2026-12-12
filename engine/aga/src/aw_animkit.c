@@ -1315,10 +1315,13 @@ int AW_AnimKitLabel(char *out,int size) {
     return 1;
 }
 
+/* STATS-GYM-73 (aw_gym.c sets it only while a workout runs or its log is on; NULL otherwise): the gym's workout step
+ * and log flush after each server frame */
+void (*aw_gym_frame)(void);
 #if !AW_ANIMKIT
 static void compiled_out(void) {Con_Printf("dbg animkit: this engine was built without the animation kit (AW_ANIMKIT=0).\n");}
 void AW_AnimKitInit(void) {Cmd_AddCommand("aw_animkit_cmd",compiled_out);aw_anim_kit_enabled=0;AW_SkelReleaseInit();AW_AnimPickInit();}
-void AW_AnimKitTick(void) {AW_HandsTick();AW_CycleItemsFrame();}
+void AW_AnimKitTick(void) {AW_HandsTick();AW_CycleItemsFrame();if(aw_gym_frame)aw_gym_frame();}
 float AW_AnimKitCast(edict_t *e,const char *variant) {(void)e;(void)variant;return -1;}
 #else
 /* aw_magic.c: E plays its table's spellcast group for VARIANT ("self", "touch", "target"), from the variant's start
@@ -1349,6 +1352,7 @@ void AW_AnimKitTick(void) {
     float dt;int i,done;
     AW_HandsTick();       /* the first-person hands (aw_hand_models.c; was world.qc aw_hands_update) */
     AW_CycleItemsFrame(); /* dbg cycleitems: one check while it runs, nothing otherwise */
+    if(aw_gym_frame)aw_gym_frame();   /* dbg gym: a workout's step while one runs (STATS-GYM-73) */
     sync();
     {double now=AW_WorldClock();dt=(float)(now-last);last=now;}   /* LOOT-WINDOW-GAME-NOT-PAUSED-72: stands behind a window */
     /* a load or a stall stands still; a slow machine's long frames still play (SKEL-RUNTIME-COST-52: on the

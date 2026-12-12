@@ -69,10 +69,14 @@ void IN_AWMouseReset(void) {
 int (*aw_cstrip_mouse)(int dx,int dy);
 int (*aw_msgbox_mouse)(int dx,int dy);
 int (*aw_death_mouse)(int dx,int dy);
+/* HELPWIN-SEARCH-TOPICS-73: the console help window's pointer while it is open and the console is down (aw_console.c
+ * sets it; 1 when it took the move): the window covers the screen, so it comes before every other pointer */
+int (*aw_console_help_mouse)(int dx,int dy);
 void IN_AWMouseEvent(int dx, int dy) {
   dx=IN_AWMouseBound(dx);dy=IN_AWMouseBound(dy);
   /* UI movement must precede the next button in the SAME Intuition batch.
    * Apply each delta separately so clamping and drag order are preserved. */
+  if(key_dest==key_console && aw_console_help_mouse && aw_console_help_mouse(dx,dy)){IN_AWMouseReset();return;}
   /* a message box or the death box over play or a world window: its pointer (MSGBOX-NO-CURSOR-62) */
   if((aw_msgbox_mouse && aw_msgbox_mouse(dx,dy)) || (aw_death_mouse && aw_death_mouse(dx,dy))){IN_AWMouseReset();return;}
   if(key_dest!=key_game){

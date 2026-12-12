@@ -183,6 +183,29 @@ void AW_LevelupMax(const aw_levelup_rules_t *r,aw_character_t *c,float magicka_m
     for(i=0;i<6;i++)if(i!=1 && i!=4)c->maximum[2]+=c->attributes[i]+c->modifiers[i];
     for(i=0;i<3;i++)c->current[i]=c->maximum[i];
 }
+/* DBG-SET-ATTRIBUTES-73 (aw_levelup.h); the modified value as OpenMW's getModified reads it, not below 0 */
+static float modified_attribute(const aw_character_t *c,int i)
+{
+    int v=c->attributes[i]+c->modifiers[i]-c->damage[i];
+    return v<0?0.f:(float)v;
+}
+int AW_LevelupAttributeFollows(aw_character_t *c,int attribute,float magicka_mult)
+{
+    int i;float old,sum=0;
+    if(!c || attribute<0 || attribute>7)return 0;
+    if(attribute==1){
+        old=c->maximum[1];
+        c->maximum[1]=modified_attribute(c,1)*(magicka_mult>0?magicka_mult:1);
+        c->current[1]=old>0?c->current[1]/old*c->maximum[1]:0;
+        return 1;
+    }
+    if(attribute!=0 && attribute!=2 && attribute!=3 && attribute!=5)return 0;
+    for(i=0;i<6;i++)if(i!=1 && i!=4)sum+=modified_attribute(c,i);
+    old=c->maximum[2];
+    c->maximum[2]=sum<0?0:sum;
+    c->current[2]=old>0?c->current[2]/old*c->maximum[2]:0;
+    return 1;
+}
 const char *AW_LevelupClassImage(int combat,int magic,int stealth)
 {
     const char *name="acrobat";

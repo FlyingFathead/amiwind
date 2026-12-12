@@ -872,10 +872,14 @@ static int inv_batch_open(void);
 static struct {char id[64];float weight;} weight_memo[WEIGHT_MEMO];static int weight_next;
 static int area_loading;
 static unsigned long area_fallback[4];     /* disk searches in play: items.awi, focus.awf contents/owner, placed id, icons */
+/* STATS-GYM-73, DBG-GYM-KITS-73 (aw_gym.c sets it; NULL elsewhere): a gym copy (its id the base id after "aw_gym_"):
+ * the base row with the gym's name and value, read by the gym; 0 when it is none */
+int (*aw_inventory_gym_item)(const char *id,aw_inventory_item_t *out);
 int AW_InventoryRead(const char *id,aw_inventory_item_t *out){
     FILE *f=NULL;byte head[8],row[INV_ROW];int size,lo=0,hi,mid,cmp;long base;
     aw_inventory_item_t value;
     if(!out || !inv_id(id,64))return 0;
+    if(aw_inventory_gym_item && !strncmp(id,"aw_gym_",7))return aw_inventory_gym_item(id,out);
     /* AREA-TABLES-59: the records in memory first, then the loaded areas' items; a miss searches items.awi */
     if(strncmp(id,AW_MADE_ITEM_PREFIX,sizeof(AW_MADE_ITEM_PREFIX)-1)){
         if(inv_cache && inv_cache_find(id,out))return 1;
@@ -4034,6 +4038,24 @@ static int carried_weighed(void){
     }
     return 1;
 }
+/* STATS-GYM-73 (aw_gym.c sets it; NULL elsewhere): a map with no cell number (the gym) gives its own rows, focus.awf's
+ * 96-byte rows in this map's own units (never scaled as a room's), at most MAX; the count. A brush of the map carrying a
+ * row's reference (aw_ref) makes it aimed where the view ray meets that brush, as a compiled room's container
+ * (CONTAINER-BRUSH-ROWS-67). */
+int (*aw_focus_own_rows)(unsigned char *rows,int max);
+#define FOCUS_OWN_ROWS 4
+static void focus_own_rows(void){
+    unsigned char raw[FOCUS_OWN_ROWS*FOCUS_ROW2];int n,i,j;edict_t *e;eval_t *v;
+    if(!aw_focus_own_rows || (n=aw_focus_own_rows(raw,FOCUS_OWN_ROWS))<=0)return;
+    if(!focus_rows && !(focus_rows=(focus_row_t *)AW_TryMalloc(FOCUS_ROWS*sizeof(focus_row_t))))return;
+    for(j=0;j<n && j<FOCUS_OWN_ROWS;j++)focus_add_row(raw+j*FOCUS_ROW2);
+    for(j=0;j<focus_count;j++){focus_rows[j].live=0;focus_rows[j].drawn=0;}
+    for(i=1;i<sv.num_edicts;i++){
+        e=EDICT_NUM(i);if(e->free)continue;
+        v=GetEdictFieldValue(e,"aw_ref");if(!v || v->_float<=0)continue;
+        for(j=0;j<focus_count;j++)if(focus_rows[j].reference==(unsigned)v->_float)focus_rows[j].live=1;
+    }
+}
 static void focus_load(void){
     FILE *f=NULL;long base,room=0;int i,j,dx,dy,ok=1;
     unsigned long rooms;edict_t *e;eval_t *v;vec3_t game,local;
@@ -4044,7 +4066,7 @@ static void focus_load(void){
     if(aw_placed_begin)aw_placed_begin();      /* a new map or cell: nothing drawn until the list is read again */
     if(svs.clients && svs.clients[0].edict && focus_to_source(svs.clients[0].edict->v.origin,game)){
         focus_outdoor=1;focus_gx=(int)floor(game[0]/FOCUS_CELL);focus_gy=(int)floor(game[1]/FOCUS_CELL);
-    }else if(!(room=focus_room()))return;
+    }else if(!(room=focus_room())){focus_own_rows();return;}   /* STATS-GYM-73: a test map's own rows, else none */
     place_n=0;place_gen++;place_world=sv.worldmodel;
     if(!focus_outdoor)place_keys[place_n++]=(unsigned long)room;
     else for(dx=-1;dx<=1;dx++)for(dy=-1;dy<=1;dy++)place_keys[place_n++]=focus_exterior_key(focus_gx+dx,focus_gy+dy);

@@ -9,14 +9,17 @@ hanging baskets, 19 ropes, 7 bones and 4 skulls. The hold carries them back by t
 (room_dressing_env.room_fine_dressing: the builder option --room-fine-dressing, else the method's settings file):
 
   deferred  none: the hold as before, byte for byte
-  carried   every one
-  budget    every one (the default). The hold is one classic map: one heap budget, no Fast RAM class to keep. Its
-            budget is the image's map heap audit (tools/check_world_map_heap.py, world-map-heap.json, the check of
-            record: this stage has no target SDK) and the engine's per-map tables (the image's payload preflight,
-            tools/map_engine_limits.py). Measured on the v0.0.72-dev1 inputs, the map optimised as the image does
-            (docs/SHIP_INTERIOR.md "The hold's fine dressing"): the 79 pieces take the hold's estimated heap from
-            9,075,304 to about 10,943,000 bytes of the 11 MB budget (clearance 2,459,032 to about 591,000), its
-            entities, edicts and models stay far under the engine's tables.
+  carried   every one (asked for by name only: the upper deck then overflows the renderer's surface table, below)
+  budget    none (the default), the hold as under deferred, until a carried set is measured to fit the renderer's
+            per-frame surface table in every view of the hold. From v0.0.72-dev3 to v0.0.73-dev4 budget carried all 79
+            on the map heap audit (tools/check_world_map_heap.py) and the engine's per-map tables alone: neither counts
+            the surfaces one frame draws. With the 79 pieces (drawn faces 24,909 to 42,602, the 24 hanging baskets most
+            of it) the view from the upper deck after the stairs needs about 17,000 surfaces of the 12,288 the image's
+            default.cfg gives (r_maxsurfs), so every frame there dropped about 5,000, and the ones dropped were the
+            ship's own floors and walls, drawn after the clutter: the maintainer's report of 11 December 2026,
+            PRISON-SHIP-UPPER-DECK-WORLD-GONE-73, measured at his camera on the v0.0.71, v0.0.72 and v0.0.73-dev3 images
+            ("Short 4784 surfaces" on the two later ones, none on v0.0.71). The structure is never the price of a
+            decoration: a reduction of the basket models, or a set that a measured view check accepts, brings them back.
 
 The pieces go through the hold's own mesh converter as every other placement of the hold (prepare_mesh_bsp.append_meshes
 with the interior dressing kept: lantern hooks and ropes are dressing the interiors keep, BUILD-DRESSING-EXCLUDED-32;
@@ -30,11 +33,12 @@ RULE = 'fine dressing deferred'
 def carry(cell, refs, omitted, method=None):
     """(refs, omitted, carried): mwad.interior.select_geometry's REFS and OMITTED of CELL with its fine dressing taken
     back by METHOD (None: room_dressing_env.room_fine_dressing()). The references stay in the cell's order; CARRIED is
-    the sorted numbers taken back (none under deferred: REFS and OMITTED as given)."""
+    the sorted numbers taken back (none under deferred and budget: REFS and OMITTED as given; the module's note says
+    why budget carries none in the hold, PRISON-SHIP-UPPER-DECK-WORLD-GONE-73)."""
     if method is None:
         from room_dressing_env import room_fine_dressing
         method = room_fine_dressing()
-    if method == 'deferred':
+    if method in ('deferred', 'budget'):
         return refs, omitted, []
     back = {row['reference'] for row in omitted if row['reason'] == RULE}
     if not back:

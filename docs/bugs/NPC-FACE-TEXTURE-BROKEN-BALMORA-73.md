@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev3 |
-| Last checked | 11 December 2026, in v0.0.73-dev3, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev3. |
+| Last checked | 11 December 2026 18:34 UTC, in v0.0.73-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev4. |
 | Filed | By the developer, on 11 December 2026 at 14:57 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | Balmora, Dralsea Arethi near the stairs by the canal |
@@ -27,6 +27,25 @@
 | Platform or emulator | FS-UAE on Linux, 2 MB Chip and 32 MB Fast |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-11 | v0.0.73-dev3 | noticed | v0.0.73-dev3 | `balmora` (exterior, the base game; map file `maps/balmora-chim.chim`) | global -15790 -15287 482; local 1172 -749 120; facing E 092, tilt P:12; cell -2,-2 Balmora; West Gash Region; from a picture's debug HUD | `dralsea arethi`, Dralsea Arethi, reference 41612; entity entity 10 / frame bounds pick; model `progs/a_91760d2ac809.mdl` | maintainer | - |
+| 2026-12-11T14:57Z | v0.0.73-dev4 | filed | - | - | - | - | the developer | - |
+| 2026-12-11 20:34 +0200 | v0.0.73-dev4 | seen again | 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7 | - | - | - | session | Seen again in the v0.0.73-dev4 model gallery: three more dark elf women with other hair styles have no face, and a wood elf man's face is flattened. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-11: reported in v0.0.73-dev3
+- 2026-12-11 20:34 +0200: seen again in v0.0.73-dev4: Seen again in the v0.0.73-dev4 model gallery: three more dark elf women with other hair styles have no face, and a wood elf man's face is flattened.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

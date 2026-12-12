@@ -511,9 +511,13 @@ int (*aw_worldui_in_combat)(void);   /* BOOK-READ-IN-COMBAT-70 (aw_inventory.h) 
  * the Amiga. */
 int (*aw_worldui_sound)(const char *id);
 static const char *inv_sound_last;static int inv_sound_played=-1;static unsigned long inv_sounds_asked;
+/* the menus' click sound switch (aw_ui.c aw_menu_click_sound, UI-CLICK-SOUND-TOGGLE-73): off, "Menu Click" is asked
+ * and not played (the report says so); every other sound plays as before */
+int AW_UIClickSound(void);
 static void inventory_sound(const char *id){
     if(!id)return;
     inv_sound_last=id;inv_sounds_asked++;
+    if(!strcmp(id,"Menu Click") && !AW_UIClickSound()){inv_sound_played=-2;return;}
     inv_sound_played=aw_worldui_sound?aw_worldui_sound(id):-1;
 }
 /* the game's own lines by key (aw_levelup.c AW_LevelupGameText; NULL in the fixtures) */
@@ -2253,8 +2257,9 @@ void AW_InventoryHoverReport(void){
 static void inventory_sound_report(void){
     if(!inv_sounds_asked){Con_Printf("Inv sound: none asked\n");return;}
     Con_Printf("Inv sound: last \"%s\" %s, %lu asked\n",inv_sound_last,inv_sound_played>0?"played":inv_sound_played==0?
-               "not played (not in this build's sound table, no converted file or the scripts not loaded)":"no sound player",
-               inv_sounds_asked);
+               "not played (not in this build's sound table, no converted file or the scripts not loaded)":
+               inv_sound_played==-2?"not played (the menu click sound is off: Options > Audio or dbg clicksound)":
+               "no sound player",inv_sounds_asked);
 }
 static void inventory_rows_command(void){
     static const char *const sorts[]={"name","value","weight"};

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev3 |
 | Last checked | 11 December 2026 15:37 UTC, in v0.0.73-dev4, a report |
-| Status reason | Fixed in source in v0.0.73-dev5 (8431bfe0d), 11 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540), 11 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 11 December 2026 at 14:38 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | Census and Excise Office, Seyda Neen: the floor by the stairs, the floor near the back and the ceiling above it |
@@ -20,6 +20,7 @@
 | Severity | high: the first building of a new game shows black holes in its floor and ceiling |
 | Family | Rendering cost and visibility (`render-performance`) |
 | Feature | Interiors (`interiors`) |
+| Regression guard | tests `tests/test_actor_death_native.py::FallListsNewMapTests.test_a_tracked_body_is_checked_every_tick_before_a_step`, `tests/test_actor_death_native.py::FallListsNewMapTests.test_every_server_spawn_empties_both_lists` ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Playtest version | v0.0.73-dev3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -37,6 +38,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev5 (8431bfe0d) | 2026-12-11 | tests/test_actor_death_native.py FallListsNewMapTests (2 tests; they fail on the v0.0.73-dev4 sources and pass on the fix), gate 17913 on the branch v0.0.73-censusfall | every map load now empties the dead-body and held-actor lists, and a tracked body is let go the moment its edict holds anything else, before any fall step; not yet built or seen in play: the census journey on a dev5 image must read the office piece at 48.0 throughout |
+| shipped | the v0.0.73-dev5 snapshot build | v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) | 2026-12-11 23:48 +0200 | the delivered build's commit 492b54042 holds the fix commit 8431bfe0d (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -51,6 +53,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-11: reported in v0.0.73-dev3
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev5 (8431bfe0d); tests/test_actor_death_native.py FallListsNewMapTests (2 tests; they fail on the v0.0.73-dev4 sources and pass on the fix), gate 17913 on the branch v0.0.73-censusfall: every map load now empties the dead-body and held-actor lists, and a tracked body is let go the moment its edict holds anything else, before any fall step; not yet built or seen in play: the census journey on a dev5 image must read the ...
 - 2026-12-11 17:37 +0200: seen again in v0.0.73-dev4: Seen again in v0.0.73-dev4 after a new game through character creation: leaving the clerk's room, a section of the office's floor, wall and ceiling is not drawn (a lower floor shows through it) while the player still stands on it.
+- 2026-12-11 23:48 +0200: shipped: the v0.0.73-dev5 snapshot build, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540); the delivered build's commit 492b54042 holds the fix commit 8431bfe0d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
