@@ -13,6 +13,14 @@
  * least the built size plus AW_HEAP_GROW_MIN_MB, then by a quarter of what is
  * beyond the built size, to AW_HEAP_AUTO_MAX_MB at most. 16 MiB of Fast RAM
  * (about 14 MiB free, margin 4 MiB) never grows.
+ *
+ * From the 32 MiB minimum the heap is never under AW_HEAP_FLOOR_MB (13 MiB)
+ * when the room holds it (BALMORA-LF5-CACHE-32MB-73): the step above sits at
+ * a largest block of 25 MiB on a 32 MiB machine, about where the engine itself
+ * leaves it, so 61 KiB more code in v0.0.73-dev5 dropped the heap from 13 MiB
+ * to 11 and Balmora's third load failed. The floor ends that cliff for the
+ * machine the game is made for; the room still decides (largest less the
+ * margin), so it never asks for more than is free.
  */
 #include "aw_heapsize.h"
 
@@ -20,7 +28,7 @@ int AW_HeapAuto (int built_mb, int asked_mb, unsigned long largest, unsigned lon
 {
 	unsigned long mib = 1048576UL, margin, room;
 	long extra;
-	int heap;
+	int heap, floor_mb;
 	*grown = 0;
 	if (asked_mb > 0)
 		return asked_mb;		/* -heapmb N: exactly as asked */
@@ -30,12 +38,19 @@ int AW_HeapAuto (int built_mb, int asked_mb, unsigned long largest, unsigned lon
 		total = largest;
 	margin = 2*mib + total/8;
 	room = largest > margin ? (largest - margin)/mib : 0;
+	/* The 32 MiB minimum's floor (aw_heapsize.h AW_HEAP_FLOOR_MB): no step of the rule below may take it away. */
+	floor_mb = total >= AW_HEAP_FLOOR_TOTAL_KIB*1024UL && room >= (unsigned long)AW_HEAP_FLOOR_MB ? AW_HEAP_FLOOR_MB : 0;
 	if (room < (unsigned long)(built_mb + AW_HEAP_GROW_MIN_MB))
-		return built_mb;
-	extra = ((long)room - built_mb) / 4;
-	heap = built_mb + (int)extra;
-	if (heap > AW_HEAP_AUTO_MAX_MB)
-		heap = AW_HEAP_AUTO_MAX_MB;
+		heap = built_mb;
+	else
+	{
+		extra = ((long)room - built_mb) / 4;
+		heap = built_mb + (int)extra;
+		if (heap > AW_HEAP_AUTO_MAX_MB)
+			heap = AW_HEAP_AUTO_MAX_MB;
+	}
+	if (heap < floor_mb)
+		heap = floor_mb;
 	if (heap <= built_mb)
 		return built_mb;
 	*grown = 1;

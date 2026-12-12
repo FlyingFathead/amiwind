@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.67-dev2 at 2026-11-18 04:24 +0200: Counted by the model census (tools/model_census.py) on the v0.0.67-dev2 line, through the profiles the CHIM frames and rooms start from and the method each uses: 311 models in 324 model and space pairs draw more triangles than their source (251 in rooms, 73 outdoors), 510,930 placed triangles more in all. The largest: gold_100 in rooms (494 to 1,068 triangles, 149 placements), in_sewer_bcorr3_00 (692 to 1,947, 58), flora_bc_vine_02 (148 to 180, 899), contain_de_closet_01 (536 to 672, 150). 15 models repeat a texture more than 64 times on one triangle: in_dagoth_scaffold00 and the three in_dagoth_plate pieces 999 times, in_akulacave00 691, ex_dwrv_wall30 and ex_dwrv_wall60 477, ex_de_ship 245. Every build now lists them in its model census.
 - Reported with v0.0.72-dev3 at 2026-12-04 19:37 +0200: The model census of this build again lists the same 324 model and space pairs as converted heavier than the original.
+- Reported with v0.0.73-dev6 at 2026-12-12 18:12 +0200: The model census of the v0.0.73-dev6 build lists the same 324 model and space pairs converted heavier than the original; the census reports them but does not stop the build, although its message calls them a failure.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,8 +15,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 17 November 2026, in v0.0.67-dev1 |
-| Last checked | 4 December 2026 17:37 UTC, in v0.0.72-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev3. |
+| Last checked | 12 December 2026 16:12 UTC, in v0.0.73-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 12 December 2026, in v0.0.73-dev6. |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | the mesh converter's extent split (prepare_mesh_bsp, 240 texels per face); every CHIM room and frame that places such a model |
@@ -48,12 +49,14 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-18 | v0.0.67-dev2 | filed | - | - | - | - | the maintainer | - |
 | 2026-11-18 04:24 +0200 | v0.0.67-dev2 | seen again | - | - | - | - | - | Counted by the model census (tools/model_census.py) on the v0.0.67-dev2 line, through the profiles the CHIM frames and rooms start from and the method each uses: 311 models in 324 model and space pairs draw more triangles than their source ... |
 | 2026-12-04 19:37 +0200 | v0.0.72-dev3 | seen again | - | - | - | - | - | The model census of this build again lists the same 324 model and space pairs as converted heavier than the original. |
+| 2026-12-12 18:12 +0200 | v0.0.73-dev6 | seen again | - | - | - | - | - | The model census of the v0.0.73-dev6 build lists the same 324 model and space pairs converted heavier than the original; the census reports them but does not stop the build, although its message calls them a failure. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-17: reported in v0.0.67-dev1
 - 2026-11-18 04:24 +0200: seen again in v0.0.67-dev2: Counted by the model census (tools/model_census.py) on the v0.0.67-dev2 line, through the profiles the CHIM frames and rooms start from and the method each uses: 311 models in 324 model and space pairs draw more triangles than their source ...
 - 2026-12-04 19:37 +0200: seen again in v0.0.72-dev3: The model census of this build again lists the same 324 model and space pairs as converted heavier than the original.
+- 2026-12-12 18:12 +0200: seen again in v0.0.73-dev6: The model census of the v0.0.73-dev6 build lists the same 324 model and space pairs converted heavier than the original; the census reports them but does not stop the build, although its message calls them a failure.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -62,7 +65,7 @@ _Last updated with AmiWind v0.0.67-dev1 (17 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 17 November 2026](#status-17-november-2026)
 - [Symptom](#symptom)

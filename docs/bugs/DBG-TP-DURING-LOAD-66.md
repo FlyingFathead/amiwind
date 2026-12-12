@@ -172,6 +172,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-TP-BEING-RESIDENT-NOT-FOUND-69](DBG-TP-BEING-RESIDENT-NOT-FOUND-69.md): A teleport to Vivec by name lands at his spot instead of beside him: the engine does not find him as a being in the loaded room
 - [DBG-TP-BEINGS-66](DBG-TP-BEINGS-66.md): Requested: the dbg tp list chooses All, Exteriors, Interiors or Beings and reaches any person or creature by name
 - [DBG-TP-DOORLIST-NO-ARRIVAL-LINE-63](DBG-TP-DOORLIST-NO-ARRIVAL-LINE-63.md): dbg tp into a room reached through a door list prints no arrival line
+- [DBG-TP-ID-NO-FLOOR-STAIRS-73](DBG-TP-ID-NO-FLOOR-STAIRS-73.md): The person teleport finds no floor beside a person standing on stairs by the Balmora canal and leaves the player far away
 - [DBG-TP-NO-FLOOR-FALLBACK-63](DBG-TP-NO-FLOOR-FALLBACK-63.md): dbg tp to a spot with no floor under it falls back to the frame centre
 - [DBG-TP-ROOM-NAME-COMMA-67](DBG-TP-ROOM-NAME-COMMA-67.md): dbg tp with a room name as the place list shows it, a comma in it, is refused as an unknown debug command
 - DBG-TP-SAME-MAP-54 (no report page): dbg tp X Y finds no map for a point on a MiniWind CHIM frame

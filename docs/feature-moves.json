@@ -1323,6 +1323,19 @@
    "evidence": {
     "entry": "TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73"
    }
+  },
+  {
+   "row": "vvardenfell-land",
+   "version": "v0.0.73-dev5",
+   "at": "2026-12-12 15:11 UTC",
+   "by": "build-check",
+   "from": "plays",
+   "to": "seen",
+   "kind": "regression",
+   "evidence": {
+    "entry": "BALMORA-LF5-CACHE-32MB-73"
+   },
+   "why": "An open fault found in play holds it back."
   }
  ],
  "works": [
@@ -1331,14 +1344,14 @@
    "title": "Vvardenfell",
    "text": "{vvardenfell-land.ready} of its {vvardenfell-land.total} outdoor cells of land and seabed and {vvardenfell-rooms.ready} of its {vvardenfell-rooms.total} rooms, caves and ruins are in the game on CHIM, streamed as you walk, with the people and creatures the game places in them ([CHIM progress tracker](docs/chim/PROGRESS_TRACKER.md), [the map's colours](docs/chim/CHIM_PROGRESS_MAP.md)); every load door of the base game leads in and back out, except the few that are one-way in the original.",
    "rows": {
-    "vvardenfell-land": "plays",
+    "vvardenfell-land": "seen",
     "vvardenfell-rooms": "built",
     "exterior-world": "built",
     "interiors": "built",
     "doors-travel": "built"
    },
-   "version": "v0.0.73-dev3",
-   "at": "2026-12-10 21:34 UTC"
+   "version": "v0.0.73-dev5",
+   "at": "2026-12-12 15:11 UTC"
   },
   {
    "key": "tribunal",

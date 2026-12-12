@@ -192,6 +192,12 @@ reads(){ grep -o 'reads=[0-9]*' $R/awctl/console.log 2>/dev/null | tail -1 | cut
 # From 32 MB of Fast RAM no CHIM chunk may wait for room in the zone (CHIM-ZONE-BUDGET-33: 0 in Seyda Neen, Balmora and
 # Vivec at 32 MB since v0.0.51; at 16 MB the retries are the known cost). ZONEFULL=allow (--allow-zone-full) only counts.
 zonefull(){ grep -c "CHIM: .*zone full" $R/awctl/console.log 2>/dev/null; }
+# BALMORA-LF5-CACHE-32MB-73: from 32 MB of Fast RAM the game heap is at least 13 MiB (aw_heapsize.h AW_HEAP_FLOOR_MB) and
+# no map leaves the Hunk under its 2 MiB gap safety (zone.c: "hunk-gap safety below 2 MiB"). v0.0.73-dev5 started with
+# 11 MiB and printed that warning 36 times in its smoke, which passed; dev6's then failed a Balmora load (LF5). Both
+# decide the run from 32 MB, no allow switch: heapsize is the first console "Heap ... / BYTES" total, hunkgap the count.
+heapsize(){ awk '/^Heap /{for(i=1;i<NF;i++) if($i=="/"){v=$(i+1); sub(/,$/,"",v); print v; exit}}' $R/awctl/console.log 2>/dev/null; }
+hunkgap(){ grep -c 'hunk-gap safety below 2 MiB' $R/awctl/console.log 2>/dev/null; }
 # ENGINE-REGRESSION-GUARDS-67: the engine's known failure lines fail a run wherever they show in its console: an entity
 # update that overflowed the client's message (the old "packet overflow", the fixed engine's "Message overflow caught"),
 # a frame update the client dropped or could not read ("Frame update dropped", "Illegible server message"), and any
@@ -241,6 +247,11 @@ finish(){ [ -e $R/finished ] && exit 0; : > $R/finished
       if grep -q 'CHIM cache off (skipped for this start)' $R/awctl/console.log 2>/dev/null; then
         set -- "FAIL CHIM zone full $z times at $FASTMB MB of Fast RAM, with the CHIM cache skipped for this start by a key the smoke sent onto the startup logo (SMOKE-M-KEY-SKIPS-CHIM-CACHE-57)"
       else set -- "FAIL CHIM zone full $z times at $FASTMB MB of Fast RAM (none allowed from 32 MB: CHIM-ZONE-BUDGET-33)"; fi;; esac
+    [ "$FASTMB" -ge 32 ] && case "$1" in PASS*) hs=$(heapsize); hg=$(hunkgap)
+      if [ -n "$hs" ] && [ "$hs" -lt 13631488 ]; then
+        set -- "FAIL game heap $hs bytes ($((hs/1048576)) MiB) at $FASTMB MB of Fast RAM, under the 13 MiB the 32 MiB minimum keeps (BALMORA-LF5-CACHE-32MB-73)"
+      elif [ "${hg:-0}" -gt 0 ]; then
+        set -- "FAIL hunk-gap safety under 2 MiB $hg times at $FASTMB MB of Fast RAM (console: hunk-gap safety below 2 MiB; BALMORA-LF5-CACHE-32MB-73)"; fi;; esac
     [ "$(st screen)" = game ] || set -- "FAIL the run ended outside play: screen $(st screen) (map $(st map))";; esac
   [ "${REMOTE:-1}" = 0 ] || [ "${ENGERR:-fail}" = allow ] || case "$1" in PASS*) e=$(engerr)
     [ -n "$e" ] && set -- "FAIL $(engerrs) engine error lines in the console (ENGINE-REGRESSION-GUARDS-67), the first: $e";; esac

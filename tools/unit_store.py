@@ -157,6 +157,25 @@ LEGACY_SOURCES = {
         ('31de66ba2da6ce2d47da8dba72b68eeeac694b26dfed16dcc474b95ccb69fddf',),
     ('actor-ground', '71f87c85c84d7aa8ac5b9f54b212401538f3c89d0a87b9359579e1d65ae8a99f'):
         ('3f8326a4f7e7b9f96b87b79ff7c0e737d3c2a193119b65590999eda6990638f9',),
+    # The v0.0.73-dev6 line (4a7d77784, the head-inside-hair fix of npc_geometry._bake) against the v0.0.73-dev5 line
+    # (5729e50d1, whose build source 492b540 differs from it only in docs and tools/release-files.json, in no reach
+    # below). chim-area-source (import_town.collect), interior-room-chim (chim_room_batches.build_shell), interior-room
+    # (prepare_area.build_room) and creature-model (creature_whole.unit) reach tools/npc_geometry.py but none of the
+    # changed functions (_bake, _ray_hits, keep_head_inside_cover, surface_of). Compared in the container unit by unit
+    # (build_cache.SourceIndex.unit_hashes of every reached unit, key form 2, in both trees): every reached unit of every
+    # file has the same text but npc_geometry.py's import-time code, which holds the three new HEAD_COVER_TOL,
+    # HEAD_COVER_FAR and HEAD_RAY_EPS constants, the new surface_of def line and the new default arguments of _ray_hits
+    # (eps=0.0) and keep_head_inside_cover (head=None) (UNIT-REKEY-IMPORT-TIME-DEFS-72); the same reached units and data
+    # files in both trees. No function a unit runs changed, so the 2,496 areas, 1,120 room shells, 197 rooms and the
+    # creature_whole models of the dev5 run are taken under their dev5 keys.
+    ('chim-area-source', 'a747e8dcba02f55351dca94629f0234c0b0707588a236f9c4e8fcc2064cccd05'):
+        ('80a12bc81af273ad2cf7cf6c62ace10f09e0a8519f0b3d6923da68b0be2c88a8',),
+    ('interior-room-chim', '50c78e66587ee77f5263082281562c3f2511395760cb74f06fff5d737b4a017c'):
+        ('9c0a214e8a7774b16459ae5c39fa97efcc2e215e8127e8300d9dac9229cc598a',),
+    ('interior-room', '41990501b888863c162a7c539952df72e0b8ceb4bf9f7001f07cfeb33fcc8721'):
+        ('f24152746e0a101aa8821cc1b336c3aefe4f56b6dba9309feb5c4ca78d6ba01b',),
+    ('creature-model', '9eb82f7a721ff22f41b0a9fb92938fe57b0978f295383ba2bd462b39b864bff6'):
+        ('6c180be74ecc84f0fe550afcdd877e2c2dae864fc910169f8bee02af82d111b8',),
 }
 
 # AMIWIND_* settings that say where a stage does its work, never what a unit is made of: left out of a unit key

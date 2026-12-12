@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 9 times; something has to be done
+## PERSISTING: reported 10 times; something has to be done
 
 - Reported with v0.0.44 at 2026-10-19 17:00 +0300: v0.0.44 release build (before this fix merged): CHIM validation 131 s on 2.8 of 23 cores, stair gate 1,066 s on 4.9 of 23; perf guard FIX-NOW
 - Reported with v0.0.46-dev1 at 2026-10-20 14:48 +0300: dev1 try 2: CHIM queues stalled with 1351 or 978 units queued, 0 running, 1.1-1.7 cores for 90-376 s; source and receipt 35 s at 2.3 cores; pack 3m51s on 1 core (serial)
@@ -13,6 +13,7 @@
 - Reported with v0.0.67-dev3 at 2026-11-19 03:02 +0200: Seen again on the hands test build of eb12ebaf (2026_11_19_v0.0.67-dev2_full-hands-image4): in the CHIM world pack phase the stage ran on 1.4 of 24 cores for 60 s with 859 units queued and 23 running; the builder's underused check says the stage's own pools run fewer units than allowed.
 - Reported with v0.0.72-dev3 at 2026-12-04 18:53 +0200: Seen again in the v0.0.72-dev3 build: the world validation's source ownership pass and its last section ran on one to two cores for about two minutes in all. Builder speed only.
 - Reported with v0.0.72-dev7 at 2026-12-07 02:58 +0200: The CHIM world stage of the v0.0.72-dev7 build again ran its aprons, visibility rows and pack sections on about one core while its unit pool waited, for about 12 minutes, about two and a half times the same stage in the previous build.
+- Reported with v0.0.73-dev6 at 2026-12-12 14:17 +0200: Seen again in the v0.0.73-dev6 build: the CHIM world stage's texture id walk ran on one core for several minutes while the rest of the stage waited; the visibility rows now run on about 18 cores.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -21,8 +22,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 19 October 2026, in v0.0.44-dev1 |
-| Last checked | 7 December 2026 00:58 UTC, in v0.0.72-dev7, a report |
-| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
+| Last checked | 12 December 2026 12:17 UTC, in v0.0.73-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 12 December 2026, in v0.0.73-dev6. |
 | Filed | By a build check, on 19 October 2026, time not recorded, in v0.0.44 |
 | Closed | Not closed |
 | Where | CHIM stage of 2026_10_19_v0.0.44-dev1_full-batch5_27aff0d1 (fail_watch UNDERUSED) |
@@ -62,6 +63,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-19 03:02 +0200 | v0.0.67-dev3 | seen again | - | - | - | - | - | Seen again on the hands test build of eb12ebaf (2026_11_19_v0.0.67-dev2_full-hands-image4): in the CHIM world pack phase the stage ran on 1.4 of 24 cores for 60 s with 859 units queued and 23 running; the builder's underused check says the ... |
 | 2026-12-04 18:53 +0200 | v0.0.72-dev3 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev3 build: the world validation's source ownership pass and its last section ran on one to two cores for about two minutes in all. |
 | 2026-12-07 02:58 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | The CHIM world stage of the v0.0.72-dev7 build again ran its aprons, visibility rows and pack sections on about one core while its unit pool waited, for about 12 minutes, about two and a half times the same stage in the previous build. |
+| 2026-12-12 14:17 +0200 | v0.0.73-dev6 | seen again | - | - | - | - | - | Seen again in the v0.0.73-dev6 build: the CHIM world stage's texture id walk ran on one core for several minutes while the rest of the stage waited; the visibility rows now run on about 18 cores. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -78,6 +80,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-19 03:02 +0200: seen again in v0.0.67-dev3: Seen again on the hands test build of eb12ebaf (2026_11_19_v0.0.67-dev2_full-hands-image4): in the CHIM world pack phase the stage ran on 1.4 of 24 cores for 60 s with 859 units queued and 23 running; the builder's underused check says the ...
 - 2026-12-04 18:53 +0200: seen again in v0.0.72-dev3: Seen again in the v0.0.72-dev3 build: the world validation's source ownership pass and its last section ran on one to two cores for about two minutes in all.
 - 2026-12-07 02:58 +0200: seen again in v0.0.72-dev7: The CHIM world stage of the v0.0.72-dev7 build again ran its aprons, visibility rows and pack sections on about one core while its unit pool waited, for about 12 minutes, about two and a half times the same stage in the previous build.
+- 2026-12-12 14:17 +0200: seen again in v0.0.73-dev6: Seen again in the v0.0.73-dev6 build: the CHIM world stage's texture id walk ran on one core for several minutes while the rest of the stage waited; the visibility rows now run on about 18 cores.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -86,7 +89,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 9 times; something has to be done](#persisting-reported-9-times-something-has-to-be-done)
+- [PERSISTING: reported 10 times; something has to be done](#persisting-reported-10-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 19 October 2026](#status-19-october-2026)
 - [Symptom](#symptom)
@@ -283,6 +286,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CACHE-TRACE-PYTHONPATH-33](BUILD-CACHE-TRACE-PYTHONPATH-33.md): The stage read trace refused reuse of a reused run when another checkout was on PYTHONPATH
 - [BUILD-CELL-PROGRESS-UNDECLARED-OUTPUT-67](BUILD-CELL-PROGRESS-UNDECLARED-OUTPUT-67.md): The tracker data stage (cell-progress) writes flora-support.json at the run folder's top, outside its declared outputs, so a later build refuses to reuse the stage
 - [BUILD-CENSUS-PHASE-UNDERUSED-68](BUILD-CENSUS-PHASE-UNDERUSED-68.md): A fresh census stage ran on under 4 of 22 cores for about 6 minutes before its worker pool started
+- [BUILD-CHECK-EARLIER-CHECKOUT-KEYS-ONE-CORE-73](BUILD-CHECK-EARLIER-CHECKOUT-KEYS-ONE-CORE-73.md): The build's reuse check spends about a minute on one core for each earlier build in the reuse chain before it plans any stage, although the analysis of each of those builds is taken from its store
 - [BUILD-CHECK-ONE-CORE-66](BUILD-CHECK-ONE-CORE-66.md): The build's reuse check runs about six minutes on one core, and every snapshot runs it twice before its build starts
 - [BUILD-CHECK-REPEATED-AFTER-PASSED-CHECK-68](BUILD-CHECK-REPEATED-AFTER-PASSED-CHECK-68.md): Before building, the builder checks the plan again even when an identical check passed a few minutes earlier
 - [BUILD-CHIM-CONVERTER-CHANGE-FULL-REBUILD-46](BUILD-CHIM-CONVERTER-CHANGE-FULL-REBUILD-46.md): A change in the shared collision converter rebuilds every CHIM frame and everything after it, even where the output is identical
@@ -314,6 +318,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-ETA-CHIM-STALE-48](BUILD-ETA-CHIM-STALE-48.md): The build ETA said the CHIM world had about 4 minutes left for over 20 minutes while 40 % of its frames remained
 - [BUILD-ETA-CLOCK-UTC-ONLY-46](BUILD-ETA-CLOCK-UTC-ONLY-46.md): The build ETA printed its finish time on the container clock (UTC) only: 12:53 read as three hours ago on a +03:00 host
 - [BUILD-ETA-FRAME-SCALING-63](BUILD-ETA-FRAME-SCALING-63.md): The build progress scales one-frame test builds up to the whole island: a 34-hour chim estimate
+- [BUILD-ETA-MULTISET-STAGE-73](BUILD-ETA-MULTISET-STAGE-73.md): The build's time estimate stays at the same value while a stage that makes several sets of units runs, because it counts only the set it is on
 - [BUILD-EXCLUDE-STAGE-CLOSURE-33](BUILD-EXCLUDE-STAGE-CLOSURE-33.md): The quick test build table entered every conversion stage's fingerprint through the stage scheduler
 - [BUILD-FIGHTER-BAKE-SLOWER-62](BUILD-FIGHTER-BAKE-SLOWER-62.md): The image step's arena fighter bake took 130 s in the v0.0.62 release build against 44 s before (+198 %) with the same 4 units
 - [BUILD-FLORA-FALLBACK-RETRY-35](BUILD-FLORA-FALLBACK-RETRY-35.md): The routed-hull fallback of a flora overlay could not retry: the failed try's candidate folder was looked up from the wrong place
@@ -344,6 +349,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-INPUTCHECK-SLOW-32](BUILD-INPUTCHECK-SLOW-32.md): The game data reference check takes over 12 minutes through Docker
 - BUILD-INPUTS-LOCK-TMP-RACE-54 (no report page): Two MiniWinds started together race on the input lock: one fixed temp name, so the first build dies at start
 - [BUILD-INTERIORS-UNDERUSED-62](BUILD-INTERIORS-UNDERUSED-62.md): The Balmora interiors stage ran at 2.46 of 12 allowed cores with 16 units queued in the v0.0.62 release build
+- [BUILD-INTRO-ACTOR-BAKE-FEW-CORES-73](BUILD-INTRO-ACTOR-BAKE-FEW-CORES-73.md): When the intro stage's actors are rebaked, the stage runs about one worker per actor (10) and tails off to a few cores for several minutes while the other cores of the build wait
 - [BUILD-INTRO-LOW-CORES-72](BUILD-INTRO-LOW-CORES-72.md): The opening stage ran for well over a minute on under half the cores the build gave it
 - [BUILD-JOBS-RESOLVE-PER-STAGE-32](BUILD-JOBS-RESOLVE-PER-STAGE-32.md): With automatic jobs, stages of one build plan can get different worker counts
 - [BUILD-KIT-SOURCE-COPY-ONE-CORE-67](BUILD-KIT-SOURCE-COPY-ONE-CORE-67.md): The source copy of a release kit writes 4.5 GB on about one core and takes about eighteen minutes
@@ -423,6 +429,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-SIZE-GUARD-OLD-BASELINE-45](BUILD-SIZE-GUARD-OLD-BASELINE-45.md): The size guard compared a release build with an older release's record: v0.0.45, every folder the size of v0.0.44's, failed on 0.44 GiB of CHIM world growth against v0.0.41
 - [BUILD-STAGE-ALLOWANCE-STUCK-43](BUILD-STAGE-ALLOWANCE-STUCK-43.md): A build stage's worker allowance stays at 1 after the other stages finish, so the CHIM stage runs on one core
 - [BUILD-STAGE-INTERRUPT-ABSORBED-36](BUILD-STAGE-INTERRUPT-ABSORBED-36.md): The stage wrapper absorbed Ctrl-C: a stage that handled the interrupt and returned 0 counted as passed, and the build went on
+- [BUILD-STAGE-SHARE-NOT-RETURNED-73](BUILD-STAGE-SHARE-NOT-RETURNED-73.md): While one build stage tails off, the stage beside it keeps its starting share of workers, so the build runs on about half its cores although work is left
 - [BUILD-STAGE-START-SHARE-33](BUILD-STAGE-START-SHARE-33.md): A pooled stage that starts while others run gets one worker as its start value
 - [BUILD-STAIR-GATE-OOM-42](BUILD-STAIR-GATE-OOM-42.md): The CHIM stair gate runs a whole-Vivec MiniWind out of memory: its worker pool breaks
 - [BUILD-STAIR-MESH-UNIT-SLOW-67](BUILD-STAIR-MESH-UNIT-SLOW-67.md): One stair collision unit of a Mournhold district model takes 8 to 12 minutes on one core
@@ -484,6 +491,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [PERF-GUARD-BASIS-BY-COUNT-66](PERF-GUARD-BASIS-BY-COUNT-66.md): The performance guard judges the image step's partition write by the number of partitions and not by their size, so a slowdown back to the old time would pass
 - [PERF-GUARD-RESIDENT-BASELINE-STALE-72](PERF-GUARD-RESIDENT-BASELINE-STALE-72.md): The performance guard judged the towns' resident bake against seven-week-old measurements and failed a build that was faster than the recent ones
 - [PERF-GUARD-RESIDENT-BUSY-HOST-57](PERF-GUARD-RESIDENT-BUSY-HOST-57.md): The dev5 full build's perf guard failed chim-town-balmora and chim-town-vivec_city build_resident as slower (129 s, was 52 s; 147 s, was 62 s) while two other builds ran beside it: contention, not code
+- [PERF-GUARD-TORCH-BASIS-SERIAL-73](PERF-GUARD-TORCH-BASIS-SERIAL-73.md): The performance guard fails the image step's torch guards on CPU per model against a baseline from before their candidate bakes ran in parallel, though the step now finishes faster
 - [PLAYER-VIEW-SKIN-ROWS-STOP-62](PLAYER-VIEW-SKIN-ROWS-STOP-62.md): The image step's player view stopped the v0.0.62 final build after 1 h 13 min: an Alias skin rows overflow ended it instead of trying the next smaller body
 - [RELEASE-GUARD-SLOW-CLONE-51](RELEASE-GUARD-SLOW-CLONE-51.md): The release guard, the fail-fast first step of a release, took 6 minutes on about 0.14 of a core: its release check clones the whole repository through the Windows-mounted drive
 - RELEASE-SUITE-RECORD-SERIAL-51 (no report page): The release's suite record runs the whole test suite again on one core for about 22 minutes, right after the gate ran the same tests in about 2 minutes

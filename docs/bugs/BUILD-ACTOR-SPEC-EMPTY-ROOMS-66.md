@@ -124,6 +124,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - BARTER-SOLD-ITEM-LOST-58 (no report page): A thing the player sells to a merchant who does not stock it leaves the game instead of going into the merchants stock
 - [BLIZZARD-NOT-A-STORM-68](BLIZZARD-NOT-A-STORM-68.md): A blizzard was not treated as a storm: no eye-shielding pose and a fixed drift for its snow
 - [BUILD-ACTOR-SPEC-UNSPAWNABLE-67](BUILD-ACTOR-SPEC-UNSPAWNABLE-67.md): The actor spec check counted every actor table row outdoors as placed, also rows the game cannot spawn
+- [BUILD-BAKE-FALLBACK-UNNAMED-73](BUILD-BAKE-FALLBACK-UNNAMED-73.md): The bake's fallback lines do not name the model, so the characters made with fallback geometry cannot be listed from a build
 - [CAMERA-POV-TAP-LOST-36](CAMERA-POV-TAP-LOST-36.md): A Toggle POV (Tab) tap released before the next frame did not switch the view
 - [CAMERA-THIRDPERSON-COMBAT-NPC-HIDDEN-36](CAMERA-THIRDPERSON-COMBAT-NPC-HIDDEN-36.md): In combat, switching to third person (Tab) hides the NPC you are fighting; it reappears back in first person
 - [CAPTAIN-SCRIPT-LOCALS-NOT-KEPT-69](CAPTAIN-SCRIPT-LOCALS-NOT-KEPT-69.md): The census office captain's script values are not kept: his conversation's conditions on them always read zero and its results cannot set them

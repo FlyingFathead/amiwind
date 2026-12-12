@@ -791,16 +791,17 @@ COVER_TILTS=(0.0,40.0,70.0)     # degrees from a head face's normal: the rays th
 COVER_AROUND=6
 COVER_SAMPLES=((1/3,1/3,1/3),(.7,.15,.15),(.15,.7,.15),(.15,.15,.7))
 
-def _ray_hits(origins,dirs,a,e1,e2,normal,facing_only=True):
+def _ray_hits(origins,dirs,a,e1,e2,normal,facing_only=True,eps=0.0):
     """Distance along each ray (origins[i] + t dirs[i]) to its nearest triangle (a, e1, e2); inf for none.
-    facing_only: only triangles whose normal points along the ray (their outside seen from inside)."""
+    facing_only: only triangles whose normal points along the ray (their outside seen from inside).
+    eps: barycentric slack, so a ray through a mesh vertex or along an edge meets the triangles there (0: exact)."""
     out=np.full(len(origins),np.inf)
     for i,(o,d) in enumerate(zip(origins,dirs)):
         good=(normal@d>0) if facing_only else np.ones(len(a),bool)
         p=np.cross(d,e2);det=np.einsum('ij,ij->i',e1,p);good&=np.abs(det)>1e-12
         inv=np.where(good,1/np.where(good,det,1),0);s=o-a
         u=np.einsum('ij,ij->i',s,p)*inv;q=np.cross(s,e1);v=(q@d)*inv;t=np.einsum('ij,ij->i',e2,q)*inv
-        hit=good&(u>=0)&(v>=0)&(u+v<=1)&(t>0)
+        hit=good&(u>=-eps)&(v>=-eps)&(u+v<=1+eps)&(t>0)
         if hit.any():out[i]=t[hit].min()
     return out
 
@@ -861,13 +862,39 @@ def cull_hidden_head(shapes,minimum_faces=None):
         total+=int(hide.sum());out.append({**s,'faces':np.asarray(s['faces'])[~hide]})
     return out,total
 
-def keep_head_inside_cover(points,cover,centre,margin=.02):
+HEAD_COVER_TOL=.05     # hair this far under the original head's outer surface still covers it (a cap on the scalp)
+HEAD_COVER_FAR=1e3     # rays come in from this far out to find the original head's outermost surface
+HEAD_RAY_EPS=1e-6      # barycentric slack of that search (a ray to an original vertex passes through it)
+
+def surface_of(points,faces):
+    """POINTS[FACES] as one triangle soup for _ray_hits: (a, e1, e2, normal)."""
+    tri=np.asarray(points,float)[np.asarray(faces)[:,:3]]
+    a=tri[:,0];e1=tri[:,1]-a;e2=tri[:,2]-a
+    return a,e1,e2,np.cross(e1,e2)
+
+def keep_head_inside_cover(points,cover,centre,margin=.02,head=None):
     """'whole' hair: no reduced head vertex outside the hair or helmet shell. A vertex whose ray from the head's
-    centre meets the cover nearer than the vertex is moved in, along that ray, to just inside the cover."""
+    centre meets the cover nearer than the vertex is moved in, along that ray, to just inside the cover.
+    head: the ORIGINAL head's surface (surface_of its source points and faces). Given, only hair at or outside the
+    original head's outermost surface along each ray (less HEAD_COVER_TOL) is cover: a hair triangle that runs inside
+    the skull is hidden by the head in the original and covers nothing (NPC-FACE-TEXTURE-BROKEN-BALMORA-73: hair 13 has
+    one, 0.58 units under the scalp; every ray to the face met it first and the face was pulled in behind it, the
+    nose tip 0.95 units back, on 554 of 960 head and hair pairings). A ray that misses the original head moves nothing.
+    Without head, the rule as it was since v0.0.54 (the first hair triangle along the ray, wherever it lies)."""
     a,e1,e2,normal=cover
     points=np.array(points,float);d=points-centre;dist=np.linalg.norm(d,axis=1)
     ok=dist>1e-9;dirs=np.where(ok[:,None],d/np.where(ok,dist,1)[:,None],0)
-    t=_ray_hits(np.repeat(centre[None],len(points),axis=0),dirs,a,e1,e2,normal,facing_only=False)
+    if head is None:
+        t=_ray_hits(np.repeat(centre[None],len(points),axis=0),dirs,a,e1,e2,normal,facing_only=False)
+    else:
+        # the outermost head surface: the first head hit coming in from far out (with slack: the ray to an original
+        # vertex passes exactly through it); a ray whose first hit is past the centre went in through an opening
+        # (the neck) and meets no head on this side: it moves nothing
+        back=_ray_hits(centre[None]+dirs*HEAD_COVER_FAR,-dirs,*head,facing_only=False,eps=HEAD_RAY_EPS)
+        outer=HEAD_COVER_FAR-back
+        found=np.isfinite(back)&(outer>0)
+        start=np.where(found,np.maximum(np.where(found,outer,0)-HEAD_COVER_TOL,0),dist)
+        t=_ray_hits(centre[None]+dirs*start[:,None],dirs,a,e1,e2,normal,facing_only=False)+start
     move=ok&np.isfinite(t)&(t<dist)
     points[move]=centre+dirs[move]*(t[move]*(1-margin))[:,None]
     return points,int(move.sum())
@@ -1739,7 +1766,9 @@ def _bake(shapes,materials,textures,palette,face_limit,minimum_faces,quotas,shel
                     # the reduced head stays under the hair or helmet (no head vertex through the shell)
                     cover=_cover(shapes)
                     if cover is not None:
-                        points,_=keep_head_inside_cover(points,cover,np.asarray(source_points).mean(axis=0))
+                        # only hair outside the original head is cover (NPC-FACE-TEXTURE-BROKEN-BALMORA-73)
+                        points,_=keep_head_inside_cover(points,cover,np.asarray(source_points).mean(axis=0),
+                                                        head=surface_of(source_points,source_faces))
                 else:
                     # a reduced hair or helmet stays outside the head (its cap never sinks into the scalp)
                     head=_cover([{**s,'part':1} for s in shapes if s['part']==0])

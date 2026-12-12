@@ -480,11 +480,12 @@ class AutoHeapTests(unittest.TestCase):
     11 MiB exactly; a large machine grows it by a quarter of the room beyond it, to 24 MiB; -heapmb and
     aw_autoram 0 win."""
 
-    def run_auto(self, *cases):
+    def run_auto(self, *cases, unit=1048576):
+        """Each case: built MiB, asked MiB, largest and total (in `unit`s: MiB, or 1 for bytes), off."""
         harness = ('#include <stdio.h>\n#include "aw_heapsize.h"\n'
                    'int main(int argc,char **argv){int i,g;for(i=1;i+4<argc+1;i+=5){'
-                   'int h=AW_HeapAuto(atoi(argv[i]),atoi(argv[i+1]),strtoul(argv[i+2],0,10)*1048576UL,'
-                   'strtoul(argv[i+3],0,10)*1048576UL,atoi(argv[i+4]),&g);printf("%d %d\\n",h,g);}'
+                   'int h=AW_HeapAuto(atoi(argv[i]),atoi(argv[i+1]),strtoul(argv[i+2],0,10)*%dUL,'
+                   'strtoul(argv[i+3],0,10)*%dUL,atoi(argv[i+4]),&g);printf("%%d %%d\\n",h,g);}' % (unit, unit) +
                    'printf("off %d %d %d\\n",AW_HeapAutoOff("bind x y\\naw_autoram \\"0\\"\\n"),'
                    'AW_HeapAutoOff("aw_autoram \\"1\\"\\n"),AW_HeapAutoOff("seta xaw_autoram \\"0\\"\\n"));return 0;}\n')
         with tempfile.TemporaryDirectory() as tmp:
@@ -510,10 +511,74 @@ class AutoHeapTests(unittest.TestCase):
         self.assertEqual(out[:8], ['11 0', '11 0', '13 1', '24 1', '12 0', '11 0', '24 1', '20 1'])
         self.assertEqual(out[8], 'off 1 0 0')
 
+    def test_the_32_mib_minimum_keeps_13_mib_at_any_largest_block(self):
+        """BALMORA-LF5-CACHE-32MB-73: every build to v0.0.73-dev4 started its 32 MB smoke with a 13 MiB heap; the
+        dev5 engine (61 KiB more code) left the largest free block just under 25 MiB, the old rule's step (room 19),
+        and the heap fell to the built 11 MiB, so Balmora's third load failed (LF5). Byte-exact largest blocks around
+        that step: the old rule gives 11 below it; from the 32 MiB minimum the heap stays 13 while the room holds it."""
+        mib, kib = 1048576, 1024
+        total = 32 * mib
+        cases = [(25 * mib, 13), (25 * mib - 1, 13), (25 * mib - 61 * kib, 13), (25 * mib - 64 * kib, 13),
+                 (22 * mib, 13), (19 * mib, 13),    # room 13: the floor still fits
+                 (19 * mib - 1, 11), (16 * mib, 11),  # room under 13: never more than is free
+                 (28 * mib, 13), (29 * mib, 14)]      # above the step the quarter rule goes on as before
+        out = self.run_auto(*[(11, 0, largest, total, 0) for largest, _ in cases], unit=1)
+        self.assertEqual([int(line.split()[0]) for line in out[:len(cases)]], [heap for _, heap in cases])
+        # The floor is the 32 MiB minimum's only: 31 MiB of Fast RAM (under the boot check's 32704 KiB) and the
+        # 16 MiB board keep the built heap; -heapmb and aw_autoram 0 still win.
+        # (31 MiB: margin 2 + 31/8 MiB, so a 24 MiB block is room 18, under the step; 32704 KiB: the same block.)
+        out = self.run_auto((11, 0, 24 * mib, 31 * mib, 0), (11, 0, 14 * mib, 16 * mib, 0),
+                            (11, 12, 25 * mib - 1, total, 0), (11, 0, 25 * mib - 1, total, 1),
+                            (11, 0, 24 * mib, 32704 * kib, 0), unit=1)
+        self.assertEqual(out[:5], ['11 0', '11 0', '12 0', '11 0', '13 1'])
+
+    def test_the_floor_is_the_boot_checks_32_mb_minimum(self):
+        header = (ROOT / 'engine/aga/src/aw_heapsize.h').read_text(encoding='utf-8')
+        self.assertIn('#define AW_HEAP_FLOOR_MB\t\t13\n', header)
+        with tempfile.TemporaryDirectory() as tmp:
+            generate_heap(tmp)
+            include = (Path(tmp) / 'amiwind_heap.i').read_text()
+        safe_kib = int(re.search(r'AW_FAST_SAFE_KIB equ (\d+)', include).group(1))
+        self.assertIn('#define AW_HEAP_FLOOR_TOTAL_KIB\t%d\n' % safe_kib, header)
+
     def test_wired_into_the_start(self):
         text = (ROOT / 'engine/aga/src/sys_amiga.c').read_text(encoding='utf-8')
         self.assertIn('heap_mb = AW_HeapAuto(AMIWIND_HEAP_MB, 0, AvailMem(MEMF_FAST|MEMF_LARGEST),', text)
         self.assertIn('aw_heapsize.c', (ROOT / 'engine/aga/Makefile').read_text())
+
+
+@unittest.skipUnless(shutil.which('sh'), 'a POSIX shell required')
+class SmokeHeapGuardTests(unittest.TestCase):
+    """BALMORA-LF5-CACHE-32MB-73: the boot smoke (tools/engine_smoke.py) fails a run from 32 MB of Fast RAM whose game
+    heap is under 13 MiB or whose console says the Hunk went under its 2 MiB gap safety; v0.0.73-dev5's smoke passed
+    with an 11 MiB heap and 36 such warnings."""
+
+    def judge(self, console):
+        import engine_smoke
+        funcs = [l for l in engine_smoke.PROBE.splitlines() if re.match(r'(heapsize|hunkgap)\(\)', l)]
+        self.assertEqual(len(funcs), 2)
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / 'awctl').mkdir()
+            (Path(tmp) / 'awctl/console.log').write_text(console)
+            script = 'R=%s\n%s\nhs=$(heapsize); hg=$(hunkgap); echo "${hs:-none} ${hg:-0}"\n' % (tmp, '\n'.join(funcs))
+            return subprocess.run(['sh', '-c', script], capture_output=True, text=True, check=True).stdout.split()
+
+    def test_the_heap_and_the_gap_are_read_from_the_console(self):
+        start = 'Heap startup outgoing: low 424784 high 0 peak 435040 / %d, gap 11109552 peak gap 11099296; cache 0\n'
+        later = 'Heap maps/balmora-chim.chim after-actors: low 1 high 0 peak 2 / 99, gap 3\n'
+        self.assertEqual(self.judge(start % 13631488 + later), ['13631488', '0'])   # dev4: 13 MiB
+        self.assertEqual(self.judge(start % 11534336), ['11534336', '0'])           # dev5: 11 MiB
+        warn = 'WARNING: hunk-gap safety below 2 MiB. Region requires memory review.\n'
+        self.assertEqual(self.judge(start % 13631488 + warn + warn), ['13631488', '2'])
+        self.assertEqual(self.judge('no heap lines\n'), ['none', '0'])
+
+    def test_the_verdict_fails_from_32_mb_without_an_allow_switch(self):
+        import engine_smoke
+        finish = engine_smoke.PROBE.split('finish(){', 1)[1].split('\n}', 1)[0]
+        block = finish.split('[ "$FASTMB" -ge 32 ] && case "$1" in PASS*) hs=$(heapsize); hg=$(hunkgap)', 1)[1]
+        self.assertIn('[ "$hs" -lt 13631488 ]', block.split('esac', 1)[0])
+        self.assertIn('[ "${hg:-0}" -gt 0 ]', block.split('esac', 1)[0])
+        self.assertNotIn('allow', block.split('esac', 1)[0])
 
 
 class BuilderHeapOptionTests(unittest.TestCase):

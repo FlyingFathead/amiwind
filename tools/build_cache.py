@@ -1788,6 +1788,14 @@ PROVEN_EQUAL_SOURCES = {
     # and this checkout's stage sources. Only tools/chim/source_units.py,
     # tools/actor_units.py and tools/actor_grounding.py open those three caches, and neither stage's reach holds any of
     # the three, so no lookup of theirs returns anything else.
+    # And on the v0.0.73-dev6 line (UNIT-REKEY-IMPORT-TIME-DEFS-72, BUILD-STAGE-KEY-UNIT-STORE-63): four LEGACY_SOURCES
+    # rows, for the chim-area-source, interior-room-chim, interior-room and creature-model caches, and no other change
+    # of the file; the fifth pair of world-scenery and world-flora and the second of actor-contact are the
+    # v0.0.73-dev5 run's recorded value (492b540) and this checkout's, measured in the container from the run's recorded
+    # stage sources and this checkout's stage sources (tools/unit_store.py the only file whose value moved in these three
+    # stages). Only tools/chim/source_units.py, tools/chim_room_batches.py, tools/prepare_area.py and
+    # tools/actor_units.py open those four caches, and the recorded sources of world-scenery, world-flora and
+    # actor-contact hold none of the four, so no lookup of theirs returns anything else.
     'world-scenery': {
         'tools/unit_store.py': (('units4:ce06698122d4567894f4170f8e71dfadf60be760a621941fdeb62e16afa9f7b7',
                                  'units4:976fb8dc7acb1645f06122a56520758c639e284d2988547759678bcf323f3a7f'),
@@ -1796,7 +1804,9 @@ PROVEN_EQUAL_SOURCES = {
                                 ('units4:92f2b9c805c125f511001c78122614297a5852a4b889034f1c71e3f57277ba52',
                                  'units4:7b132d2a1e81acf9f39ec56f4b2a0f98a419c1d1682223f38b099093bb6d50f0'),
                                 ('units4:94a776cd5bd8aba73b0254a96aa64801c13b9ac951eea75f8088d900cad53dcc',
-                                 'units4:dd368377544de245e1ad609027ea5868f9d234d8934119a6944110847f49339b')),
+                                 'units4:dd368377544de245e1ad609027ea5868f9d234d8934119a6944110847f49339b'),
+                                ('units4:dd368377544de245e1ad609027ea5868f9d234d8934119a6944110847f49339b',
+                                 'units4:c2105f4d45e671f36cef5294bfa5b125cb9ffc93799560410384c81e9ae2dc31')),
     },
     'world-flora': {
         'tools/unit_store.py': (('units4:ce06698122d4567894f4170f8e71dfadf60be760a621941fdeb62e16afa9f7b7',
@@ -1806,11 +1816,15 @@ PROVEN_EQUAL_SOURCES = {
                                 ('units4:92f2b9c805c125f511001c78122614297a5852a4b889034f1c71e3f57277ba52',
                                  'units4:7b132d2a1e81acf9f39ec56f4b2a0f98a419c1d1682223f38b099093bb6d50f0'),
                                 ('units4:94a776cd5bd8aba73b0254a96aa64801c13b9ac951eea75f8088d900cad53dcc',
-                                 'units4:dd368377544de245e1ad609027ea5868f9d234d8934119a6944110847f49339b')),
+                                 'units4:dd368377544de245e1ad609027ea5868f9d234d8934119a6944110847f49339b'),
+                                ('units4:dd368377544de245e1ad609027ea5868f9d234d8934119a6944110847f49339b',
+                                 'units4:c2105f4d45e671f36cef5294bfa5b125cb9ffc93799560410384c81e9ae2dc31')),
     },
     'actor-contact': {
         'tools/unit_store.py': (('units4:0450947418e9dc62fb7e10aa68ed20e137812f8f807ae7f70834a53033287d13',
-                                 'units4:c3f5cd33b5c4546ac63ab7097290caa22491fadd9cd5c2ee0cd0717e72599e48'),),
+                                 'units4:c3f5cd33b5c4546ac63ab7097290caa22491fadd9cd5c2ee0cd0717e72599e48'),
+                                ('units4:2e74fbb162763a5a42c2fe58317c203375173cca6998ecf1a30b191088af8bfd',
+                                 'units4:f429c9d0543a9d763c60b4a50744554b29b1e7379f06c50c95da731fd11010c4')),
     },
     'actor-library': {
         'tools/unit_store.py': (('units4:b0b6e3e9e6b6bba22af78980cc338f5328bc3394a256f009096dc3e6c4072b44',

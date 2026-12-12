@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.73-dev5 (11 December 2026)._
+_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.73-dev6: sixth snapshot of v0.0.73, 12 December 2026](#v0073-dev6-sixth-snapshot-of-v0073-12-december-2026)
 - [v0.0.73-dev5: fifth snapshot of v0.0.73, 11 December 2026](#v0073-dev5-fifth-snapshot-of-v0073-11-december-2026)
 - [v0.0.73-dev4: fourth snapshot of v0.0.73, 11 December 2026](#v0073-dev4-fourth-snapshot-of-v0073-11-december-2026)
 - [v0.0.73-dev3: third snapshot of v0.0.73, 11 December 2026](#v0073-dev3-third-snapshot-of-v0073-11-december-2026)
@@ -263,9 +264,27 @@ _Last updated with AmiWind v0.0.73-dev5 (11 December 2026)._
 
 <!-- contents end -->
 
+## v0.0.73-dev6: sixth snapshot of v0.0.73, 12 December 2026
+
+The sixth development snapshot of v0.0.73, Enchant, Automate And Repair, in development ([release
+notes](releases/notes/RELEASE-v0.0.73-dev6.md)). It carries the changes of
+[v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) to [v0.0.73-dev5](releases/notes/RELEASE-v0.0.73-dev5.md), and
+adds the change below. Emulator presets: `AmiWind-v0.0.73-dev6-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev6-WinUAE.uae`,
+both with 32 MB of Fast RAM.
+
+**Changed**
+
+- The character bake keeps a reduced head under only the hair that lies at or outside the original head, so a hair
+  surface that runs inside the skull no longer pulls the face in behind it; the character models are baked again with
+  it (NPC-FACE-TEXTURE-BROKEN-BALMORA-73). Not yet measured on the baked models or seen in play; the entry stays open.
+
+**Register**
+
+- The reports filed while v0.0.73-dev5 was made are in the [bug tracker](BUGS.md).
+
 ## v0.0.73-dev5: fifth snapshot of v0.0.73, 11 December 2026
 
-The fifth development snapshot of v0.0.73, title to come, in development ([release
+The fifth development snapshot of v0.0.73, Enchant, Automate And Repair, in development ([release
 notes](releases/notes/RELEASE-v0.0.73-dev5.md)). It carries the changes of
 [v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md), [v0.0.73-dev2](releases/notes/RELEASE-v0.0.73-dev2.md),
 [v0.0.73-dev3](releases/notes/RELEASE-v0.0.73-dev3.md) and [v0.0.73-dev4](releases/notes/RELEASE-v0.0.73-dev4.md), and
@@ -296,7 +315,7 @@ both with 32 MB of Fast RAM.
 
 ## v0.0.73-dev4: fourth snapshot of v0.0.73, 11 December 2026
 
-The fourth development snapshot of v0.0.73, title to come, in development ([release
+The fourth development snapshot of v0.0.73, Enchant, Automate And Repair, in development ([release
 notes](releases/notes/RELEASE-v0.0.73-dev4.md)). It carries the changes of
 [v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md), [v0.0.73-dev2](releases/notes/RELEASE-v0.0.73-dev2.md) and
 [v0.0.73-dev3](releases/notes/RELEASE-v0.0.73-dev3.md), and adds the changes below. Emulator presets:
@@ -344,7 +363,7 @@ notes](releases/notes/RELEASE-v0.0.73-dev4.md)). It carries the changes of
 
 ## v0.0.73-dev3: third snapshot of v0.0.73, 11 December 2026
 
-The third development snapshot of v0.0.73, title to come, in development ([release
+The third development snapshot of v0.0.73, Enchant, Automate And Repair, in development ([release
 notes](releases/notes/RELEASE-v0.0.73-dev3.md)). It carries the changes of
 [v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) and [v0.0.73-dev2](releases/notes/RELEASE-v0.0.73-dev2.md),
 and adds the changes below. Emulator presets:
@@ -415,7 +434,7 @@ and adds the changes below. Emulator presets:
 
 ## v0.0.73-dev2: second snapshot of v0.0.73, 10 December 2026
 
-The second development snapshot of v0.0.73, title to come, in development ([release
+The second development snapshot of v0.0.73, Enchant, Automate And Repair, in development ([release
 notes](releases/notes/RELEASE-v0.0.73-dev2.md)). It carries the three changes of
 [v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) and adds three. Emulator presets:
 `AmiWind-v0.0.73-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev2-WinUAE.uae`, both with 32 MB of Fast RAM.
@@ -444,7 +463,7 @@ notes](releases/notes/RELEASE-v0.0.73-dev2.md)). It carries the three changes of
 
 ## v0.0.73-dev1: first snapshot of v0.0.73, 9 December 2026
 
-The first development line of v0.0.73, title to come, in development ([release
+The first development line of v0.0.73, Enchant, Automate And Repair, in development ([release
 notes](releases/notes/RELEASE-v0.0.73-dev1.md)). It opens after the v0.0.72 release and holds only its version so far:
 no change is merged into it yet. Emulator presets: `AmiWind-v0.0.73-dev1-FS-UAE.fs-uae` and
 `AmiWind-v0.0.73-dev1-WinUAE.uae`, both with 32 MB of Fast RAM.

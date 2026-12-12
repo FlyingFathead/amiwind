@@ -5,7 +5,7 @@ _Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
 Development snapshot, 10 December 2026, in development. Running on CHIM Engine v0.2.2. Previous release:
 [v0.0.72: On The Roadmap Again](RELEASE-v0.0.72.md).
 
-The second development snapshot of v0.0.73 (title to come). It carries the three changes of
+The second development snapshot of v0.0.73, Enchant, Automate And Repair,. It carries the three changes of
 [v0.0.73-dev1](RELEASE-v0.0.73-dev1.md) and three more, each tested and gated, listed below. Its emulator presets,
 `AmiWind-v0.0.73-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev2-WinUAE.uae`, both start with 32 MB of Fast RAM, which
 the game needs.

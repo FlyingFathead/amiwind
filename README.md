@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.73-dev5 (11 December 2026)._
+_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -77,14 +77,17 @@ scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROAD
 
 ## Current development version
 
-The development snapshot is **v0.0.73-dev5**, the fifth of v0.0.73 (title to come). Beside the changes of the four
-snapshots before it, it adds the Imperial Prison Ship's upper deck and the Census and Excise Office drawn with their
+The development snapshot is **v0.0.73-dev6**, the sixth of v0.0.73, Enchant, Automate And Repair,. Beside the changes of the five
+snapshots before it, it bakes the character models again with a change that keeps a reduced head under only the hair
+that lies at or outside the original head, so a hair surface inside the skull no longer pulls a face in behind it (not
+yet measured on the baked models or seen in play; [its notes](docs/releases/notes/RELEASE-v0.0.73-dev6.md)). The
+snapshot before it, **v0.0.73-dev5**, added the Imperial Prison Ship's upper deck and the Census and Excise Office drawn with their
 floors and walls (fixed in the source, not yet seen in play), the console's map titles printed as written, a script's
 death event that waits for the player's spawn, a stats gym for testing that is reached from the debug console, the
 Options window saved when it closes, a switch for the menus' click sound, a help window that finds commands and lists
 its topics, the debug console commands `dbg tp id`, `dbg consume`, `dbg rest`, `dbg wait` and `dbg setattr`, and a
-Toolkit gallery in pages ([its notes](docs/releases/notes/RELEASE-v0.0.73-dev5.md)). The snapshot before it,
-**v0.0.73-dev4**, added enchanting with soul gems, wear and repair, message boxes that fit every text, Mark and Recall,
+Toolkit gallery in pages ([its notes](docs/releases/notes/RELEASE-v0.0.73-dev5.md)). Before it,
+**v0.0.73-dev4** added enchanting with soul gems, wear and repair, message boxes that fit every text, Mark and Recall,
 the original's sounds for landing, swimming and lava with every sound of the original mapped in one checked table, each
 letter of the game's text drawn as the original draws it, the global Random100 rolled every frame, and a scrolling help
 window, a switch for the debug text and a screen report in the debug console
@@ -94,13 +97,13 @@ under the pointer ([dev3](docs/releases/notes/RELEASE-v0.0.73-dev3.md),
 [dev2](docs/releases/notes/RELEASE-v0.0.73-dev2.md), [dev1](docs/releases/notes/RELEASE-v0.0.73-dev1.md)). Being made:
 the remaining sounds, more rooms in the stats gym that measure the skills, levelling and resting in play against the
 original's rules, the other windows tested through the screen report, and the character and creature models brought to
-the model shape check ([the roadmap](docs/ROADMAP.md)). The emulator presets are `AmiWind-v0.0.73-dev5-FS-UAE.fs-uae`
-and `AmiWind-v0.0.73-dev5-WinUAE.uae`, both with 32 MB of Fast RAM.
+the model shape check ([the roadmap](docs/ROADMAP.md)). The emulator presets are `AmiWind-v0.0.73-dev6-FS-UAE.fs-uae`
+and `AmiWind-v0.0.73-dev6-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## What already works
 
 <!-- BEGIN GENERATED README-WORKS: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**How complete the game is (11 December 2026):** every one of the 2,874 spaces of Vvardenfell, Mournhold and Solstheim is in the game, and of the 117 features in five areas **9 play as the original**, 69 are partial, 0 are missing and 39 are not checked in play yet. In 4 of them AmiWind goes beyond the original.
+**How complete the game is (11 December 2026):** every one of the 2,874 spaces of Vvardenfell, Mournhold and Solstheim is in the game, and of the 117 features in five areas **8 play as the original**, 70 are partial, 0 are missing and 39 are not checked in play yet. In 4 of them AmiWind goes beyond the original.
 
 - **Vvardenfell.** 1,390 of its 1,390 outdoor cells of land and seabed and 1,131 of its 1,131 rooms, caves and ruins are in the game on CHIM, streamed as you walk, with the people and creatures the game places in them ([CHIM progress tracker](docs/chim/PROGRESS_TRACKER.md), [the map's colours](docs/chim/CHIM_PROGRESS_MAP.md)); every load door of the base game leads in and back out, except the few that are one-way in the original.
 - **Tribunal, Mournhold.** Its city districts (11 of 11 cells) and 91 of its 91 rooms are in the game, reached from Ebonheart as in the original and walked from the palace to the Plaza, together with Tribunal's additions to Vvardenfell.
@@ -152,7 +155,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.73**, in development as the snapshot v0.0.73-dev5; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.73**, in development as the snapshot v0.0.73-dev6; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -200,8 +203,8 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.73-dev5-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.73-dev5-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.73-dev5-WinUAE.uae`](resources/emulators/AmiWind-v0.0.73-dev5-WinUAE.uae); both start with 32 MB of Fast
+[`AmiWind-v0.0.73-dev6-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.73-dev6-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.73-dev6-WinUAE.uae`](resources/emulators/AmiWind-v0.0.73-dev6-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement (the newest release's are `AmiWind-v0.0.72-FS-UAE.fs-uae` and `AmiWind-v0.0.72-WinUAE.uae`). The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

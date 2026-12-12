@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.66-dev3 at 2026-11-15 01:54 +0200: Seen again on the v0.0.66-dev3 line: one row of the table of earlier unit keys (interior-room-chim, 872924c1) re-keyed world-scenery, world-flora, actor-library, player-view, chim-rooms-vivec_city and chim-room-batches. World scenery and world flora are taken through PROVEN_EQUAL_SOURCES (BUILD-STAGE-KEY-EQUAL-EDITS-66); the others run again with their units from the unit caches.
 - Reported with v0.0.67-dev2 at 2026-11-18 06:31 +0200: the v0.0.67-dev3 line: one tools/unit_store.py LEGACY_SOURCES row for the room-actor cache (the room actor fits stored under the dev2 and dev3-line keys) moves the world-scenery and world-flora stage keys, which hold that table whole though neither stage opens that cache; build_cache.PROVEN_EQUAL_SOURCES pairs for both keep them while that row is their only change (a world-scenery rebuild is about 4 s, the median of its last 8 runs)
 - Reported with v0.0.72-dev2 at 2026-12-04 09:06 +0200: Seen again on the v0.0.72-dev2 line: one row of the table of earlier unit keys, for the CHIM area source cache, moves the keys of 16 stages that hold the table whole. Pairs of proven equal edits keep the nine whose only change it is (actor-contact, actor-library, area, balmora-interiors, chim-room-batches, mwscript, player-view, world-flora, world-scenery): none of them opens that cache. The other seven change anyway in this build.
 - Reported with v0.0.72-dev5 at 2026-12-05 13:32 +0200: Back in the fifth development snapshot of this version: three new aliases for unit caches re-keyed every stage that counts that file; world scenery and world flora, which open none of those caches, are kept by a proven-equal pair each.
+- Reported with v0.0.73-dev6 at 2026-12-12 01:42 +0200: Seen again on the next development build: four rows added for other caches moved the scenery, flora and actor contact stage keys; their previous keys are now listed as proven equal.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -16,8 +17,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 9 November 2026, in v0.0.63-dev4 |
-| Last checked | 5 December 2026 11:32 UTC, in v0.0.72-dev5, a report |
-| Status reason | Seen within the last 3 releases: last seen 5 December 2026, in v0.0.72-dev5. |
+| Last checked | 11 December 2026 23:42 UTC, in v0.0.73-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 12 December 2026, in v0.0.73-dev6. |
 | Filed | By a build check, on 9 November 2026, time not recorded, in v0.0.63-dev4 |
 | Closed | Not closed |
 | Where | stage keys of area, chim-room-batches, balmora-interiors, chim-rooms-vivec_city, actor-contact |
@@ -50,6 +51,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-18 06:31 +0200 | v0.0.67-dev2 | seen again | - | - | - | - | - | the v0.0.67-dev3 line: one tools/unit_store.py LEGACY_SOURCES row for the room-actor cache (the room actor fits stored under the dev2 and dev3-line keys) moves the world-scenery and world-flora stage keys, which hold that table whole ... |
 | 2026-12-04 09:06 +0200 | v0.0.72-dev2 | seen again | - | - | - | - | - | Seen again on the v0.0.72-dev2 line: one row of the table of earlier unit keys, for the CHIM area source cache, moves the keys of 16 stages that hold the table whole. |
 | 2026-12-05 13:32 +0200 | v0.0.72-dev5 | seen again | - | - | - | - | - | Back in the fifth development snapshot of this version: three new aliases for unit caches re-keyed every stage that counts that file; world scenery and world flora, which open none of those caches, are kept by a proven-equal pair each. |
+| 2026-12-12 01:42 +0200 | v0.0.73-dev6 | seen again | - | - | - | - | - | Seen again on the next development build: four rows added for other caches moved the scenery, flora and actor contact stage keys; their previous keys are now listed as proven equal. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -58,6 +60,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18 06:31 +0200: seen again in v0.0.67-dev2: the v0.0.67-dev3 line: one tools/unit_store.py LEGACY_SOURCES row for the room-actor cache (the room actor fits stored under the dev2 and dev3-line keys) moves the world-scenery and world-flora stage keys, which hold that table whole ...
 - 2026-12-04 09:06 +0200: seen again in v0.0.72-dev2: Seen again on the v0.0.72-dev2 line: one row of the table of earlier unit keys, for the CHIM area source cache, moves the keys of 16 stages that hold the table whole.
 - 2026-12-05 13:32 +0200: seen again in v0.0.72-dev5: Back in the fifth development snapshot of this version: three new aliases for unit caches re-keyed every stage that counts that file; world scenery and world flora, which open none of those caches, are kept by a proven-equal pair each.
+- 2026-12-12 01:42 +0200: seen again in v0.0.73-dev6: Seen again on the next development build: four rows added for other caches moved the scenery, flora and actor contact stage keys; their previous keys are now listed as proven equal.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -66,7 +69,7 @@ _Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [What happens](#what-happens)
 - [Cause](#cause)
@@ -179,6 +182,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - BUILD-REUSE-RC1-RECORDS-REFUSED-48 (no report page): Every stage that ran the idle-worker watcher or read the CHIM label module was marked not reusable: rc1-try2 had 24 unexpected rebuilds
 - [BUILD-REUSE-RECORD-RETIRED-36](BUILD-REUSE-RECORD-RETIRED-36.md): Early cutoff and the reuse audit lost their records when an older run was retired: stages with byte-identical outputs counted as changed
 - [BUILD-REUSE-REDUCED-RECORD-36](BUILD-REUSE-REDUCED-RECORD-36.md): A stage reused from a run that had itself reused it came back without the files a later stage replaced there, so that later stage failed when it ran again
+- [BUILD-REUSE-RESUME-MIXED-SOURCE-73](BUILD-REUSE-RESUME-MIXED-SOURCE-73.md): A resumed build rebuilds two stages that the interrupted run had reused, because one of their inputs now comes from a different earlier run
 - [BUILD-REUSE-SCHEDULER-TOP-45](BUILD-REUSE-SCHEDULER-TOP-45.md): A scheduler-only edit rekeys every stage, NPC gallery face and stair walk that reaches tools/build_parallel.py
 - [BUILD-REUSE-SCRATCH-UNDECLARED-33](BUILD-REUSE-SCRATCH-UNDECLARED-33.md): A rerun with --reuse-from reused 1 of 33 stages: the builder's scratch folder made the first stages non-reusable
 - [BUILD-REUSE-STOP-COUNTS-STORED-GROUP-64](BUILD-REUSE-STOP-COUNTS-STORED-GROUP-64.md): The reuse report counts a stage's whole stored unit group as rebuilt even when the stage makes no units (world-flora: 1931 of 1931 while it converted 0 regions)

@@ -1,12 +1,21 @@
 # UNIT-REKEY-IMPORT-TIME-DEFS-72: The build refused to reuse the stored area source, interior actor and actor grounding units, re-keyed by new top-level functions and configuration rows those units never use, although they would come out the same
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.72-meshguard at 2026-12-07 17:23 +0200: On a development branch, a new exception class added at the top level of the shared NPC bake module re-keyed the stored area source units (2,496) and room batch units (1,120), which no actor change touches: the unit cache counts a module's top-level classes as import-time code. Caught by the unit lookup before any build; the class now lives in a module of its own with no import.
+- Reported with v0.0.73-dev6 at 2026-12-12 01:38 +0200: The head-cover change re-keyed the area source, room shell, room and whole-creature units although only the module's import-time code moved; their previous keys were added to the legacy table.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 5 December 2026, in v0.0.72-dev5 |
-| Last checked | 7 December 2026 15:23 UTC, in v0.0.72-meshguard, a report |
-| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-meshguard. |
+| Last checked | 11 December 2026 23:38 UTC, in v0.0.73-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 12 December 2026, in v0.0.73-dev6. |
 | Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev5 |
 | Closed | Not closed |
 | Where | tools/pass_cache.py, tools/unit_store.py, tools/build_cache.py |
@@ -38,13 +47,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-05 | v0.0.72-dev5 | filed | - | - | - | - | a build check | - |
 | 2026-12-05 | v0.0.72-dev5 | noticed | v0.0.72-dev5 (refused at its check) | - | - | - | build | - |
 | 2026-12-07 17:23 +0200 | v0.0.72-meshguard | seen again | v0.0.72-meshguard | - | - | - | test | On a development branch, a new exception class added at the top level of the shared NPC bake module re-keyed the stored area source units (2,496) and room batch units (1,120), which no actor change touches: the unit cache counts a module's ... |
+| 2026-12-12 01:38 +0200 | v0.0.73-dev6 | seen again | - | - | - | - | - | The head-cover change re-keyed the area source, room shell, room and whole-creature units although only the module's import-time code moved; their previous keys were added to the legacy table. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-05: reported in v0.0.72-dev5
 - 2026-12-07 17:23 +0200: seen again in v0.0.72-meshguard: On a development branch, a new exception class added at the top level of the shared NPC bake module re-keyed the stored area source units (2,496) and room batch units (1,120), which no actor change touches: the unit cache counts a module's ...
+- 2026-12-12 01:38 +0200: seen again in v0.0.73-dev6: The head-cover change re-keyed the area source, room shell, room and whole-creature units although only the module's import-time code moved; their previous keys were added to the legacy table.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -123,6 +143,7 @@ Family: Build reuse keys and output attribution (`build-cache-reuse`). A unit is
 - BUILD-REUSE-RC1-RECORDS-REFUSED-48 (no report page): Every stage that ran the idle-worker watcher or read the CHIM label module was marked not reusable: rc1-try2 had 24 unexpected rebuilds
 - [BUILD-REUSE-RECORD-RETIRED-36](BUILD-REUSE-RECORD-RETIRED-36.md): Early cutoff and the reuse audit lost their records when an older run was retired: stages with byte-identical outputs counted as changed
 - [BUILD-REUSE-REDUCED-RECORD-36](BUILD-REUSE-REDUCED-RECORD-36.md): A stage reused from a run that had itself reused it came back without the files a later stage replaced there, so that later stage failed when it ran again
+- [BUILD-REUSE-RESUME-MIXED-SOURCE-73](BUILD-REUSE-RESUME-MIXED-SOURCE-73.md): A resumed build rebuilds two stages that the interrupted run had reused, because one of their inputs now comes from a different earlier run
 - [BUILD-REUSE-SCHEDULER-TOP-45](BUILD-REUSE-SCHEDULER-TOP-45.md): A scheduler-only edit rekeys every stage, NPC gallery face and stair walk that reaches tools/build_parallel.py
 - [BUILD-REUSE-SCRATCH-UNDECLARED-33](BUILD-REUSE-SCRATCH-UNDECLARED-33.md): A rerun with --reuse-from reused 1 of 33 stages: the builder's scratch folder made the first stages non-reusable
 - [BUILD-REUSE-STOP-COUNTS-STORED-GROUP-64](BUILD-REUSE-STOP-COUNTS-STORED-GROUP-64.md): The reuse report counts a stage's whole stored unit group as rebuilt even when the stage makes no units (world-flora: 1931 of 1931 while it converted 0 regions)

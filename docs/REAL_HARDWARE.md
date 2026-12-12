@@ -236,7 +236,10 @@ first, each under 2 GiB, so 2 GiB and more works too.
   before CHIM's cache, from the largest free Fast RAM block less the same margin. It stays at the built size
   (11 MiB) unless that room holds the built size plus 8 MiB, then grows by a quarter of the room beyond it, to
   24 MiB at most; 128 MiB of Fast RAM gives a 24 MiB heap and an 82 MiB CHIM cache. Quake's own cache (actors and
-  sounds) then keeps what it loaded across map changes, and the maps keep their 2 MiB safety gap. 16 MiB keeps
+  sounds) then keeps what it loaded across map changes, and the maps keep their 2 MiB safety gap. From 32 MiB of
+  Fast RAM, the game's minimum, the heap is never under 13 MiB while the room holds it (from v0.0.73-dev6,
+  BALMORA-LF5-CACHE-32MB-73): on a 32 MiB machine the largest free block sits near the step above, and in
+  v0.0.73-dev5 a slightly larger engine fell under it, started with 11 MiB and could fail a Balmora load. 16 MiB keeps
   exactly the built 11 MiB. `-heapmb N` sets the heap by hand (used as asked); Options > Video > Extra RAM: Off keeps the
   built size.
 - **The way ahead is read before you get there** (from v0.0.43, CHIM-CROSSING-SYNC-LOAD-43). Outdoors every cell is
