@@ -1,18 +1,21 @@
 # Camera marks
 
-_Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
+_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [What a recall does](#what-a-recall-does)
 - [The marks files](#the-marks-files)
+- [Marks from the bug register](#marks-from-the-bug-register)
 - [In scripts](#in-scripts)
 - [Orbit](#orbit)
 - [Pan](#pan)
 - [Track](#track)
 - [Pan and track together](#pan-and-track-together)
+- [Fight](#fight)
 - [Debug marks](#debug-marks)
+- [Face tracking](#face-tracking)
 
 <!-- contents end -->
 
@@ -34,8 +37,9 @@ to return to without a camera shot's time, headlamp and fog:
 take the name of a public one.
 
 The same command moves the camera for clips and demo reels: [`dbg cam orbit`](#orbit) circles something,
-[`dbg cam pan`](#pan) turns the view through a smooth pan from where it is, and [`dbg cam track`](#track) glides it
-along a line or to a mark. The game's own idle camera, the vanity camera (`dbg vanitycamera`, see
+[`dbg cam pan`](#pan) turns the view through a smooth pan from where it is, [`dbg cam track`](#track) glides it
+along a line or to a mark, and [`dbg cam fight`](#fight) watches a fight from outside while the player plays on. The
+game's own idle camera, the vanity camera (`dbg vanitycamera`, see
 [THIRD_PERSON.md](THIRD_PERSON.md)), circles the player.
 
 ## What a recall does
@@ -93,6 +97,28 @@ off, `-` when it is on (the place's own default then makes the same picture).
 Check a file with `python3 tools/camera_marks.py check [FILE ...]` (default: the public file); `show NAME` prints
 one mark. The engine reads the same format (`engine/aga/src/aw_cam_rules.c`), and the tests check that both accept
 and refuse the same lines and that the benchmark marks match the benchmark table.
+
+## Marks from the bug register
+
+A fault seen in the game is filed with its place: the map, the local position, the compass heading and the tilt of
+the debug overlay (`dbg hud on`), as typed fields of its register entry and of each sighting
+([BUGS.md](BUGS.md)). `tools/camera_marks.py from-register` writes a marks file from exactly those fields, so a check
+at a reported spot never takes its position or view from a copy typed by hand:
+
+```
+python3 tools/camera_marks.py from-register census-hole=CENSUS-FLOOR-CEILING-NOT-DRAWN-73 \
+    census-hall=CENSUS-FLOOR-CEILING-NOT-DRAWN-73@1 --out camera-marks.txt
+```
+
+`NAME=ID` is the entry's own place, `NAME=ID@N` the place of its Nth sighting (counted from 1). Each mark is a map mark:
+the map the entry names, its local position, the yaw `90 - heading` (the overlay shows the compass heading, north 0,
+which is the engine's yaw 90), and the tilt as the pitch; the clock, the headlamp and the fog are left alone, and the
+note names the entry and the spot as the overlay showed it. An entry whose place is not complete (no map, no position,
+no heading or no tilt), or whose tilt is past what a mark holds (80 degrees either way), is refused with the field
+named: a spot that was not recorded is never guessed.
+
+The file goes into the game as the private marks (`saves/camera-marks.txt`); the look book's pages at a reported spot
+are composed this way ([LOOKBOOK.md](LOOKBOOK.md#pages-at-a-reported-spot)).
 
 ## In scripts
 
@@ -220,6 +246,59 @@ The shot is a function of its own clock: frame times that add up to the same tim
 frame moves further, never a fixed step per frame. A frame longer than a quarter of a second (a load) counts as a
 quarter of a second, so a hitch never makes the camera jump.
 
+## Fight
+
+`dbg cam fight` (v0.0.73) is an observer's camera on a fight: it keeps the player and the enemy he is fighting in the
+picture, follows the fight as it moves, and turns to the next enemy when the fight moves on to it. Unlike the orbit,
+pan and track it detaches nothing: the player plays on with every key and the mouse, and what he hits, what sees him
+and where he aims are the game's as before. The camera only draws the picture from another place.
+
+| Command | What it does |
+| --- | --- |
+| `dbg cam fight` | starts the fight camera |
+| `dbg cam fight distance N` | the least distance from the middle of the fight, 8 to 1024 map units (default 96) |
+| `... photo` | the same without the HUD, full screen |
+| `dbg cam fight status` | prints the enemy framed, the camera's distance, heading and pitch, which side it is on, how many enemies it has framed and how often a wall turned it |
+| `dbg cam fight off` | ends it; the view is the player's again |
+
+Typed again while it runs, `dbg cam fight distance N` or `dbg cam fight photo` changes those settings and keeps the
+camera where it is.
+
+**The enemy** comes from the game's combat state, as the enemy health bar does: the actor the player last struck, shot
+or cast a harmful spell at, while its health bar shows and it lives; otherwise an actor whose fight is with the player
+(the one framed before while it fights on, else the nearest). With no enemy the camera stays behind the player at his
+heading.
+
+**The picture**: the camera looks at the middle between the two, from 60 degrees off the line from the player to the
+enemy (behind the player, over his right shoulder: a three-quarter view of both) and 20 degrees above, at the distance
+where both stay whole in the picture (the same framing as the model gallery's turn: the sphere round both inside the
+narrower field of view, 10 % more), never nearer than the least distance and never further than 1024 map units. It
+eases toward that place (about two thirds of a change covered in a third of a second), so a new enemy or a jump never
+makes it jump. A wall between the fight and the camera pulls it in, as in third person; when a wall holds it at less than
+half its distance for a second, it moves round to the other side, and not again for the next two seconds. The player's
+body is drawn, in first person too, and the crosshair is hidden, as it would point from the camera and not along the
+player's aim.
+
+It ends with `dbg cam fight off`, with an orbit, pan or track (one camera at a time; starting the fight camera ends a
+running orbit too), with the player's death, on a new map (a door to another map, a load, New Game) and when the story
+takes the view back to first person; each says so on the console. While it is off it costs one test a frame in first
+person ([DEBUG_COST.md](performance/DEBUG_COST.md)).
+
+In a test session's script ([FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md#engine-boot-and-map-load-smoke)), next to
+a mudcrab, with stills while the fight goes on:
+
+```
+cmd dbg tp id mudcrab 1
+until loaded 60
+cmd dbg cam fight
+wait 5
+shot fight-1
+wait 10
+shot fight-2
+cmd dbg cam fight status
+cmd dbg cam fight off
+```
+
 ## Debug marks
 
 A debug mark is a numbered place the player stood, to come back to from anywhere: a test, a quest macro or a bug
@@ -275,3 +354,108 @@ AWDM1
   place and the note are free printable text without `|`, at most 95 characters each.
 - The engine reads and writes this format (`engine/aga/src/aw_dbgmark_rules.c`); a file it cannot read is left as it
   is and the command says so.
+
+## Face tracking
+
+`dbg facetrack` is a camera with one job: it shows the front of a face (a person's, a creature's head end, or the
+front of a thing) and keeps it in the middle of the picture while the world goes on around it. It is for close stills
+and clips of faces and heads while the character walks, talks, works or fights.
+
+| Command | What it does |
+| --- | --- |
+| `dbg facetrack ID` | the front of that person's or creature's face, at the distance where the whole head fits |
+| `dbg facetrack ID dist N` | the same, with the camera `N` map units from the middle of the head (at most 1024; never nearer than 8 units in front of the face) |
+| `dbg facetrack ID orbit` | circles the head, at the distance where it fits |
+| `dbg facetrack ID orbit dist N` | circles the head at `N` units |
+| `dbg facetrack NAME ...` | a person's or creature's name from the teleport list instead of the record id |
+| `dbg facetrack ID N ...` | copy `N` of an id placed more than once (as `dbg tp id ID N`); without `N` such an id lists its copies and nothing changes |
+| `dbg facetrack ref N ...` | the entity with original reference `N` on this map (`dbg ent` shows a target's reference) |
+| `dbg facetrack ... fov F` | a narrower or wider view while it runs (10 to 170 degrees; the setting returns when it ends) |
+| `dbg facetrack orbit`, `dbg facetrack front` | switch between circling and the front while it runs |
+| `dbg facetrack status` | the place line again |
+| `dbg facetrack off` | ends it |
+| `dbg facetrack` | the find menu |
+
+The words after the id may stand in any order; `distance` is the same as `dist`. `dbg facetrack ID` is always the
+front view.
+
+The camera:
+
+- stands on the head's own forward axis, the way the face looks in the frame being drawn: the model's front turned by
+  the head bone's turn from its idle pose, so a head that turns aside or bows turns the camera with it; it looks back
+  at the middle of the head;
+- keeps the middle of the head (the mean of the points on the head bone as drawn, the hair included) at the exact
+  centre of the picture in every frame, easing over a few frames when the head moves fast;
+- goes as near as lets every point of the head lie within 80 % of the picture's width and height at the field of view
+  in use, worked out point by point every frame, and never nearer than 8 units in front of the face (the model clip);
+  at a wide field of view the near limit holds for a person's head and the head fills less of the picture, and
+  `fov 30` brings it close;
+- for a creature whose skeleton has no head bone: the front of its head end (the front 30 % of the model along the
+  way it faces), or the whole model when that share has fewer than four points; the console says which;
+- for an item or object: its box, framed whole, from the side the arrival faces it from (the id table holds no facing
+  for things); outdoors only its placed point is known, so it is framed as a box 32 units across round that point;
+  the console says so.
+
+`orbit` circles the head at the speed of `dbg cam orbit` (36 degrees a second): `+` and `-` change it by 6 degrees a
+second and `0` holds the camera still. The middle of the head stays at the centre and the whole head in the picture
+from every side.
+
+**From anywhere.** An id that is not in the current scene is looked up in the id table of `dbg tp id` and the camera
+travels there as `dbg tp id` does; a person or creature is then looked for in its scene for 8 seconds. One that its
+schedule or a script has taken elsewhere is reported, and the player goes back. An id that is placed nowhere is
+reported and nothing changes.
+
+**While it runs.**
+
+- The picture is photo mode's: no HUD, crosshair, hands, prompts, names or notices; Ctrl+F switches the fog and Ctrl+H
+  the debug HUD. At the bottom, centred, in the game's font, one line says `Ctrl+X: leave face tracking`; Ctrl+H hides
+  it too, and `set aw_facetrack_hint 0` keeps it hidden. Set `aw_facetrack_hint 0` before taking stills or clips.
+- The player is a ghost, as with `dbg vanish`: no damage, through walls, and no person or creature sees, hears,
+  greets, turns to face, chases, reports or attacks the player; nothing counts as a crime and no disposition changes.
+  Starting it ends the fights on the player, as `dbg vanish` does. The player's body is hidden and every game key is
+  taken by the camera.
+- The world is not paused, not frozen, not slowed and not copied: no character, creature, script, schedule, timer or
+  animation is touched, and the tracked character goes on with what it was doing. The ghost stands at the camera's
+  point, so the scene is loaded and run around the camera as it would be for a player standing there: a character
+  that walks off is never left outside the loaded scene, characters near the camera are active, and those far from
+  it rest, as they would for any player there. A script that measures its distance to the player measures it to the
+  camera's point, as with `dbg vanish`.
+- A wall between the face and the camera: the camera stays in front of the face and the wall is seen through; the
+  console says so once.
+
+**The place line.** On start and on `dbg facetrack status` one console line names where it is: the map, Interior or
+Exterior, the cell (outdoors its grid and region), the target's record id and reference, its position (outdoors also
+the original global position), the camera's position, facing and tilt, front or orbit with the distance, and what is
+framed. With `dbg hud on` the same place is on the picture, for a bug report.
+
+**Leaving.** Ctrl+X, Esc, the right mouse button, `dbg facetrack off`, the target gone, dead, unloaded or not drawn
+for 2 seconds, a map change it did not make, or another camera command: the player is put back at the place where
+the command was typed. On the same map at once, position and view exact; on another map (an interior left for the land
+or the other way round) by the route of `dbg recall`, then position and view exact on arrival. Movement, god mode,
+notarget, `dbg vanish` and photo mode are as they were before, and the console names the place. A load or a New Game
+ends it without going back (they place the player themselves).
+
+**The menu.** `dbg facetrack` alone opens a list of the record ids of the id table, found by type (All, People,
+Creatures, Items, Objects) and by typed text. Under the list, Tab (or Down past the last row) reaches two settings:
+`Orbit the head` (Space switches it) and `Distance` (Left and Right step Fit head, Close 40, Medium 96, Far 200).
+Enter on a row runs the command those settings make, as typed: `dbg facetrack ID [1] [orbit] [dist N]`, copy 1 of an id
+placed more than once. The settings are kept for the game session, not saved. The rows are record ids, not the game's
+display names.
+
+A session in Balmora:
+
+```
+dbg facetrack dralsea arethi        the front of her face as she walks
+set aw_facetrack_hint 0             stills without the hint line
+dbg hud on                          the place on the picture
+dbg facetrack orbit                 circle her head; + and - change the speed
+dbg facetrack front
+dbg facetrack dralsea arethi dist 80   the same at 80 units
+dbg facetrack off                   back where it was typed
+dbg facetrack                       the menu: Creatures, a row, Enter
+```
+
+**Cost.** Off: one flag test a frame and one a key; nothing held. On: the target's head posed once a frame (its head
+points only; a creature without a head bone its whole model, twice), one trace, and the bones (about 3 KB) held while it
+runs; the menu holds 41 bytes an id while it is open (the id rows read page by page when memory is short). The
+row: [DEBUG_COST.md](performance/DEBUG_COST.md).

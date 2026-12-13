@@ -1,6 +1,20 @@
 # The confirmed look book
 
-_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
+_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [State at v0.0.67](#state-at-v0067)
+- [What a page is](#what-a-page-is)
+- [Running the book](#running-the-book)
+- [Pages at a reported spot](#pages-at-a-reported-spot)
+- [Numbers from the engine](#numbers-from-the-engine)
+- [Marked code](#marked-code)
+- [Regression markers](#regression-markers)
+- [Pictures](#pictures)
+
+<!-- contents end -->
 
 ## State at v0.0.67
 
@@ -56,6 +70,30 @@ the pages after it go on in a new session. `tools/lookbook.py`:
 
 A delivery runs the book on the build's image after the image is made and before the kit; a miss stops it and names
 the page.
+
+## Pages at a reported spot
+
+A page about a fault seen at one place in the game checks that place, taken from the register entry itself. The page
+lists its spots as `"marks"`: `{"name", "register": the entry, optional "report": the number of its sighting}`, and its
+steps visit them with two words:
+
+- `spot NAME`: the camera at the entry's place. `compose` writes every spot of the session into
+  `OUTDIR/camera-marks.txt` from the register's typed place fields (map, local position, compass heading, tilt;
+  [CAMERA_MARKS.md](CAMERA_MARKS.md#marks-from-the-bug-register)); no position or view is typed in a page. The step
+  recalls the mark (the travel, then again in place) and checks by number that the engine placed it: the recall
+  answers in place, and the position, the map, first person and the view's pitch are the mark's.
+- `overflow LABEL SECS`: SECS seconds (1 to 120) where the view stands with the renderer's shortage reports on
+  (`r_reportsurfout`, `r_reportedgeout`). Any frame that prints `Short N surfaces` or `Short roughly N edges` (the
+  surfaces and edges of that view the renderer had no room for, which are then not drawn) fails the page, with the
+  number of such frames and the largest shortage. It is never a warning and never a known gap.
+
+The session runner must place that file as the game's private marks (`--id1-place
+OUTDIR/camera-marks.txt=saves/camera-marks.txt`). The judge reads the session's preparation log and fails every page
+with spots when the session placed no marks file or another one than the composed file, so a session whose camera
+never reached the spot cannot pass. Two pages work this way: the Imperial Prison Ship's upper deck
+([PRISON-SHIP-UPPER-DECK-WHOLE](lookbook/PRISON-SHIP-UPPER-DECK-WHOLE.md)) and the Census and Excise Office
+([CENSUS-OFFICE-WHOLE](lookbook/CENSUS-OFFICE-WHOLE.md)), each at the place of its report and of its sighting on
+v0.0.73-dev4.
 
 ## Numbers from the engine
 

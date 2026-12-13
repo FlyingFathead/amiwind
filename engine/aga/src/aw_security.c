@@ -6,8 +6,8 @@
  * OpenMW 0.53 reads them (mwmechanics/security.cpp, spelleffects.cpp, mechanicsmanagerimp.cpp unlockAttempted,
  * character.cpp 1730-1747, mwclass/container.cpp activate); the lines and sounds are the game's own (its GMSTs and SOUN
  * records, id1/security/settings.txt); AmiWind's: the pick happens at the hands' strike key (the original's pickprobe
- * group starts it at once), and the held pick is drawn as the empty hand until its own model and group are in
- * (PICKPROBE-HELD-MODEL-70).
+ * group starts it at once); the held pick or probe is drawn in the hand with its own model and the pickprobe group since
+ * v0.0.73 (PICKPROBE-HELD-MODEL-70: aw_hand_models.c, aw_view.c, aw_animpick_rules.inc).
  *
  * The lock is the one under the crosshair that has the frame's focus (aw_scene.c focus_kind: a hinged door, a load
  * door or a container), the same lock its key opens (aw_hinged_door.c lock_rule). A pick held in the right hand

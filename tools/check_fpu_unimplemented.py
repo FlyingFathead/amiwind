@@ -35,6 +35,37 @@ movep, chk2, cmp2, cas2), counted per function in the report. MOVEP, CHK2, CMP2 
 counted but never fail the check: GCC does not emit them from C, so in compiled code they are
 strings or tables that objdump decodes as instructions (a CR LF pair reads as MOVEP).
 
+Data inside .text. This target keeps string literals and constant tables in .text, between the
+functions, and objdump decodes every byte there as an instruction: the end of the text "FAILED",
+"LED" and its NUL (4c45 4400), reads as a 64-bit DIVU.L (FPU-CHECK-STRING-AS-DIV64-73). Three
+kinds of decoded bytes are data and never counted as an instruction:
+- a switch's jump table: the words after "jmp %pc@(T,dN:w)" up to the table's first case;
+- a relocated longword: a pointer in a constant table (ENGINE-FPU-DATA-DECODE-33);
+- text that no code reaches. Both conditions must hold:
+  (1) UNREACHED: no walk reaches the decoded instruction. A walk starts at every function start of
+      the map, every case of a jump table and every target of a branch or call of reached code
+      (bcc, bra, bsr, dbcc, fbcc, fdbcc, and jsr/jmp to a PC-relative address or to an absolute one
+      relocated against .text), and follows the fall-through until rts, rtd, rte, rtr, jmp or an
+      unconditional bra. An instruction that a start or target falls inside (objdump decoded
+      across it) counts as reached, and so does everything after it.
+  (2) TEXT: every byte of it is printable text closed by a NUL (bytes 0x20-0x7e, tab, line feed,
+      carriage return, then 0x00) or a zero byte (empty strings, alignment), the NUL inside the run
+      of unreached instructions it belongs to or the first byte of a run of zero bytes that objdump
+      left out ("...") right after that run.
+  Why both: reachability alone would also drop code that only a pointer outside .text reaches (a
+  static function in a table in .data, whose relocation the .text disassembly does not show);
+  text alone would drop reached code whose bytes are printable (DIVU.L d5,d0:d4 is "LED" and a
+  NUL). With both, a real trap is dropped only if no branch, call or case reaches it AND its bytes
+  are text: an F-line instruction (FScc, FDBcc, FTRAPcc, FMOVEM, FSIN, ...: first byte 0xf0-0xff)
+  never is, and a 64-bit MULS.L/MULU.L/DIVS.L/DIVU.L only when d0 is its high register (that
+  register's byte is then the NUL), every other byte of it is printable, and any operand bytes
+  after that NUL are text closed by a NUL of their own.
+The call graph is read from every decoded instruction as before (data included: a function
+pointer in a constant table is a reference). The result lists every trap site dropped as text
+(text_sites_dropped: function, site, kind and the text it is part of), and counts the function
+starts that objdump decoded across (function_starts_decoded_across: the instructions at such a
+start were read misaligned until objdump fell back into step).
+
 Usage:
   check_fpu_unimplemented.py --binary B --map M [--cpu 68040|68060] [--objdump PATH] [--allowlist J] [--report OUT.json]
   check_fpu_unimplemented.py --disassembly D --map M ...   (pre-made objdump -d -r output)
@@ -44,6 +75,7 @@ import json
 import re
 import subprocess
 import sys
+from bisect import bisect_left, bisect_right
 from collections import deque
 from pathlib import Path
 
@@ -77,6 +109,18 @@ RAW_WORDS = re.compile(r'^\s*([0-9a-f]+):\s+((?:[0-9a-f]{4} ?)+)\s')
 JUMP_TABLE = re.compile(r'%pc@\([^)]*,%?[ad][0-7]:[wl]\)')   # jmp %pc@(0x...,d0:w): a switch's table follows
 MAP_SYMBOL = re.compile(r'^\s+0x([0-9a-f]+)\s+([A-Za-z_.$][\w.$]*)\s*$')
 MAP_SECTION = re.compile(r'^ \.text\s+0x([0-9a-f]+)\s+0x([0-9a-f]+)\s+(\S+)')
+# The bytes objdump printed on a line: an instruction ("ADDR:\tWORDS\tMNEMONIC ..."), a table word, or the
+# continuation of a long instruction ("ADDR:\tWORDS", no mnemonic). "\t..." stands for a run of zero bytes.
+WORDS = re.compile(r'^\s*([0-9a-f]+):\t((?:[0-9a-f]{4} ?)+)(\s*\t)?')
+ZERO_RUN = re.compile(r'^\s*\.\.\.\s*$')
+# Control flow, for the reachability walk (objdump's MIT spelling with the size suffix it prints)
+BRANCH = re.compile(r'^(?:b(?:ra|sr|hi|ls|cc|cs|ne|eq|vc|vs|pl|mi|ge|lt|gt|le)[swl]?|j(?:ra|bra|bsr|cc)'
+                    r'|db(?:t|f|ra|hi|ls|cc|cs|ne|eq|vc|vs|pl|mi|ge|lt|gt|le)|fdb[a-z]+|fb[a-z]+)$')
+ENDS_FLOW = frozenset(('rts', 'rtd', 'rte', 'rtr', 'jmp', 'bra', 'bras', 'braw', 'bral', 'jra', 'jbra'))
+TARGET = re.compile(r'^(?:0x)?([0-9a-f]+)(?:\s*<[^>]*>)?$')            # "0x1cb" (linked), "f74 <_f+0x5e>" (object)
+PC_TARGET = re.compile(r'^%pc@\((?:0x)?([0-9a-f]+)(?:\s*<[^>]*>)?\)$')  # jsr %pc@(0x10c): no index register
+# Text: printable ASCII, tab, line feed, carriage return (closed by a NUL to count, see the docstring)
+TEXT_BYTES = bytes(1 if 0x20 <= b < 0x7f or b in (0x09, 0x0a, 0x0d) else 0 for b in range(256))
 
 
 def unimplemented(mnemonic):
@@ -122,9 +166,9 @@ def trap_kind(mnemonic, operands='', cpu='68040'):
         return 'fpu' if unimplemented(m) else None
     if cpu != '68060':
         raise ValueError('cpu must be one of %s' % (CPUS,))
-    ops = operands_of(operands)
     if m.startswith('f'):
         if m.startswith('fmovem'):
+            ops = operands_of(operands)
             if any(DATA_REGISTER.match(op) for op in ops):
                 return 'fmovem-dynamic'
             if any(op.startswith('#') for op in ops) and any('/' in op and 'fp' in op for op in ops):
@@ -139,12 +183,12 @@ def trap_kind(mnemonic, operands='', cpu='68040'):
         known = base in IMPLEMENTED or base in UNIMPLEMENTED
         if m in UNIMPLEMENTED_060 or base in UNIMPLEMENTED_060 or (size == 'p' and known):
             return 'fpu'
-        if size == 'x' and known and any(op.startswith('#') for op in ops):
+        if size == 'x' and known and any(op.startswith('#') for op in operands_of(operands)):
             return 'fpu-immediate'
         return None
-    if m in ('mulsl', 'mulul') and len(ops) == 3:
+    if m in ('mulsl', 'mulul') and len(operands_of(operands)) == 3:
         return 'mul64'      # objdump: "mulsl <ea>,dh,dl" is the 64-bit product; "mulsl <ea>,dl" 32-bit
-    if m in ('divsl', 'divul') and len(ops) == 3:
+    if m in ('divsl', 'divul') and len(operands_of(operands)) == 3:
         return 'div64'      # "divsl <ea>,dr,dq": 64-bit dividend; divsll/divull are 32-bit
     for kind in ('movep', 'chk2', 'cmp2', 'cas2'):
         if m.startswith(kind) and m[len(kind):] in ('', 'b', 'w', 'l'):
@@ -184,26 +228,76 @@ def is_library(obj):
     return '.a(' in obj or obj.endswith('.a') or '/lib/' in obj or obj.endswith('crt0.o')
 
 
+def text_of(data):
+    """A piece of text for a report: printable as it is, other bytes escaped, cut at 60 characters."""
+    out = ''.join(chr(b) if 0x20 <= b < 0x7f else {0: '\\0', 9: '\\t', 10: '\\n', 13: '\\r'}.get(b, '\\x%02x' % b)
+                  for b in data)
+    return out if len(out) <= 60 else out[:57] + '...'
+
+
+def reachable(rows, entries, text_targets):
+    """(reached, across): reached is a bytearray, 1 for every row (address, size, mnemonic, operands, ...) that a
+    walk from ENTRIES reaches along fall-through and the targets of branches and calls (the module docstring);
+    across is the set of entries that fall inside a row (objdump decoded across them). TEXT_TARGETS: row index ->
+    absolute operands relocated against .text (a jsr/jmp to an absolute address)."""
+    n = len(rows)
+    addresses = [row[0] for row in rows]
+    reached = bytearray(n)
+    flow = {}           # mnemonic -> (call: jsr/jmp, branch, ends the flow)
+    across = set()
+    stack = list(entries)
+    while stack:
+        entry = stack.pop()
+        i = bisect_left(addresses, entry)
+        if (i == n or addresses[i] != entry) and i > 0 and addresses[i - 1] + rows[i - 1][1] > entry:
+            i -= 1      # inside the instruction objdump decoded across it: that one counts as reached too
+            across.add(entry)
+        while i < n and not reached[i]:
+            reached[i] = 1
+            mnemonic, operands = rows[i][2], rows[i][3]
+            kind = flow.get(mnemonic)
+            if kind is None:
+                call = mnemonic in ('jsr', 'jmp')
+                kind = flow[mnemonic] = (call, not call and bool(BRANCH.match(mnemonic)), mnemonic in ENDS_FLOW)
+            if kind[0]:
+                target = PC_TARGET.match(operands.strip())
+                if target:
+                    stack.append(int(target.group(1), 16))
+                stack.extend(text_targets.get(i, ()))
+            elif kind[1]:
+                target = TARGET.match(operands.rsplit(',', 1)[-1].strip())     # "bnes 0x86", "dbf d0,0x1c4"
+                if target:
+                    stack.append(int(target.group(1), 16))
+            if kind[2]:
+                break
+            i += 1
+    return reached, across
+
+
 def analyse(disassembly, functions, cpu='68040'):
+    """(sites, calls, notes): the trap sites of every function, without the data in .text (the module
+    docstring); the references between functions; notes on that data rule (text_sites_dropped,
+    function_starts_decoded_across)."""
     starts = [f[0] for f in functions]
     by_start = {f[0]: f[1] for f in functions}
 
     def owner(address):
-        lo, hi = 0, len(starts) - 1
+        """The function whose start is the last one at or below ADDRESS."""
         if not starts or address < starts[0]:
             return None
-        while lo < hi:
-            mid = (lo + hi + 1) // 2
-            if starts[mid] <= address:
-                lo = mid
-            else:
-                hi = mid - 1
-        return functions[lo][1]
+        return functions[bisect_right(starts, address) - 1][1]
 
     sites, calls = {}, {}
     relocated = set()   # addresses of relocated longwords (pointers): data, never an opcode
     tabled = set()      # addresses inside a switch's jump table: data
     pending = None      # (function, absolute operands) waiting for their RELOC lines
+    rows = []           # [address, size, mnemonic, operands, hex words]: every decoded instruction, in address order
+    text_targets = {}   # row index -> absolute operands relocated against .text (a jsr/jmp to an absolute address)
+    cases = set()       # the cases of every jump table
+    zeros = {}          # start -> end of every run of zero bytes objdump left out ("\t...")
+    last = None         # (row index, absolute operands) of the last instruction, for its RELOC lines
+    open_row = False    # a continuation line belongs to the last row
+    printed_end, zero_from = 0, None
 
     def refer(function, address):
         target = by_start.get(address)
@@ -215,20 +309,34 @@ def analyse(disassembly, functions, cpu='68040'):
     # table are data, never code (MW-CONSOLE-COMMANDS-62: host_call's table, v0.0.63).
     table = None        # [start, end] of the jump table being read
     for line in disassembly.splitlines():
-        raw = RAW_WORDS.match(line)
-        if raw and table is not None:
+        words = WORDS.match(line)
+        if words:
+            address, hexwords = int(words.group(1), 16), words.group(2)
+            size = (len(hexwords) - hexwords.count(' ')) // 2
+            if zero_from is not None and zero_from < address:
+                zeros[zero_from] = address
+            zero_from = None
+            printed_end = address + size
+        elif ZERO_RUN.match(line):
+            zero_from = printed_end
+            open_row = False
+            continue
+        raw = RAW_WORDS.match(line) if table is not None else None
+        if raw:
             address = int(raw.group(1), 16)
             if address >= table[1]:
                 table = None
             else:
                 tabled.add(address)
+                open_row = False
                 for word in raw.group(2).split():
                     value = int(word, 16)
                     target = table[0] + (value - 0x10000 if value & 0x8000 else value)
                     if target > table[0]:
                         table[1] = min(table[1], target)
+                        cases.add(target)
                 continue
-        r = RELOC.match(line)
+        r = RELOC.match(line) if words is None else None
         if r:
             relocated.add(int(r.group(1), 16))
             # objdump -r: an absolute operand is a code address only when it
@@ -237,12 +345,33 @@ def analyse(disassembly, functions, cpu='68040'):
                 for address in pending[1]:
                     refer(pending[0], address)
                 pending = None
+            if last and r.group(2) == '.text':
+                text_targets.setdefault(last[0], []).extend(last[1])
+                last = None
             continue
-        m = INSTRUCTION.match(line)
-        if not m:
+        if words and words.group(3) is None:
+            # The continuation of a long instruction: its bytes, never an instruction of its own.
+            if open_row and rows and address == rows[-1][0] + rows[-1][1]:
+                rows[-1][1] += size
+                rows[-1][4] += ' ' + hexwords
+            if INSTRUCTION.match(line):
+                pending = None      # as before: a continuation line of two or more words ended the wait
             continue
+        if words:       # objdump's layout: "ADDR:\tWORDS\tMNEMONIC OPERANDS"
+            parts = line[words.end():].split(None, 1)
+            if not parts:
+                continue
+            mnemonic, operands = parts[0], parts[1] if len(parts) > 1 else ''
+            rows.append([address, size, mnemonic, operands, hexwords])
+        else:           # any other layout: no bytes here, so its row never counts as text
+            m = INSTRUCTION.match(line)
+            if not m:
+                continue
+            address, mnemonic, operands = int(m.group(1), 16), m.group(2), m.group(3)
+            rows.append([address, 2, mnemonic, operands, None])
         pending = None
-        address, mnemonic, operands = int(m.group(1), 16), m.group(2), m.group(3)
+        last = None
+        open_row = bool(words)
         function = owner(address)
         if function is None:
             continue
@@ -256,21 +385,88 @@ def analyse(disassembly, functions, cpu='68040'):
         absolute = [int(a or b, 16) for a, b in ABSOLUTE.findall(PCREL.sub('', operands))]
         if absolute:
             pending = (function, absolute)
+            if mnemonic in ('jsr', 'jmp'):
+                last = (len(rows) - 1, absolute)
     # Constant tables sit in .text on this target; objdump decodes them as
     # instructions. A decoded opcode inside a relocated longword is a pointer
     # in such a table (e.g. 0x0003f2xx reads as fintrz), never code: real
     # instructions carry relocations only in their operands
     # (ENGINE-FPU-DATA-DECODE-33).
     data = lambda address: address in tabled or any(address - k in relocated for k in range(4))
-    sites = {f: [(text, kind) for address, text, kind in rows if not data(address)] for f, rows in sites.items()}
-    sites = {f: rows for f, rows in sites.items() if rows}
-    return sites, calls
+    # Text that no code reaches (FPU-CHECK-STRING-AS-DIV64-73; the module docstring says why both conditions).
+    reached, across = reachable(rows, starts + sorted(cases), text_targets)
+    addresses = [row[0] for row in rows]
+    regions = {}        # row index -> (first address, bytes, textual) of its run of unreached rows
+
+    def joined(j, k):
+        """Rows j and k (= j + 1) are one run of bytes: adjacent, or apart by a run of zero bytes."""
+        end = rows[j][0] + rows[j][1]
+        return rows[k][0] == end or zeros.get(end) == rows[k][0]
+
+    def region(i):
+        if i not in regions:
+            lo = hi = i
+            while lo > 0 and not reached[lo - 1] and joined(lo - 1, lo):
+                lo -= 1
+            while hi + 1 < len(rows) and not reached[hi + 1] and joined(hi, hi + 1):
+                hi += 1
+            parts = []
+            for j in range(lo, hi + 1):
+                if j > lo:
+                    parts.append(bytes(rows[j][0] - rows[j - 1][0] - rows[j - 1][1]))     # a left-out zero run
+                hexwords = rows[j][4]
+                parts.append(bytes.fromhex(hexwords.replace(' ', '')) if hexwords else b'\xff' * rows[j][1])
+            end = rows[hi][0] + rows[hi][1]
+            if end in zeros:
+                parts.append(bytes(zeros[end] - end))       # a left-out zero run right after: its first byte closes
+            data = b''.join(parts)
+            textual, closed = bytearray(len(data)), False
+            for x in range(len(data) - 1, -1, -1):      # text closed by a NUL inside the run, and zero bytes
+                b = data[x]
+                if b == 0:
+                    textual[x], closed = 1, True
+                elif closed and TEXT_BYTES[b]:
+                    textual[x] = 1
+                else:
+                    closed = False
+            record = (rows[lo][0], data, textual)
+            for j in range(lo, hi + 1):
+                regions[j] = record
+        return regions[i]
+
+    def text(address):
+        """The text this decoded instruction is part of, or None when it is code (reached, or not all text)."""
+        i = bisect_left(addresses, address)
+        if i == len(rows) or addresses[i] != address or reached[i]:
+            return None
+        start, data, textual = region(i)
+        first, stop = address - start, address - start + rows[i][1]
+        if not all(textual[first:stop]):
+            return None
+        while first > 0 and textual[first - 1] and data[first - 1]:
+            first -= 1
+        while stop < len(data) and data[stop - 1]:
+            stop += 1
+        return text_of(data[first:stop])
+
+    kept, dropped = {}, []
+    for f, rows_of_f in sites.items():
+        for address, site, kind in rows_of_f:
+            if data(address):
+                continue
+            string = text(address)
+            if string is None:
+                kept.setdefault(f, []).append((site, kind))
+            else:
+                dropped.append(dict(function=f, site=site, kind=kind, text=string))
+    notes = dict(text_sites_dropped=dropped, function_starts_decoded_across=len(across & set(starts)))
+    return kept, calls, notes
 
 
 def check(disassembly, map_text, allowlist, cpu='68040'):
     functions = read_map(map_text)
     objects = {name: obj for _, name, obj in functions}
-    every, calls = analyse(disassembly, functions, cpu)
+    every, calls, notes = analyse(disassembly, functions, cpu)
     # Decoded data kinds are reported, never followed (DECODE_ONLY).
     sites = {f: [text for text, kind in rows if kind not in DECODE_ONLY] for f, rows in every.items()}
     sites = {f: rows for f, rows in sites.items() if rows}
@@ -311,7 +507,7 @@ def check(disassembly, map_text, allowlist, cpu='68040'):
     result = dict(passed=not failures, unimplemented_instructions=total,
                   functions_with_unimplemented={f: dict(object=objects.get(f, '?'), count=len(v))
                                                 for f, v in sorted(sites.items())},
-                  engine_failures=failures, allowlist_unused=unused)
+                  engine_failures=failures, allowlist_unused=unused, **notes)
     if cpu != '68040':
         kinds = {}
         for rows in every.values():
@@ -356,6 +552,10 @@ def main(argv=None):
               + ' (%s: decoded data, not counted)' % '/'.join(result['decoded_data_kinds']))
     for name, row in result['functions_with_unimplemented'].items():
         print('  %-28s %3d  %s' % (name, row['count'], Path(row['object']).name))
+    if result['text_sites_dropped']:
+        print('text in .text that no code reaches, not counted: %d decoded instruction(s), e.g. %s'
+              % (len(result['text_sites_dropped']), '; '.join('%s in %s ("%s")' % (row['site'], row['function'], row['text'])
+                                                              for row in result['text_sites_dropped'][:3])))
     for name in result['allowlist_unused']:
         print('allowlist entry not used by this build: ' + name)
     for row in result['engine_failures']:

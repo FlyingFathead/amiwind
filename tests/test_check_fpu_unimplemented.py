@@ -1,5 +1,6 @@
 """The builder's 68040-unimplemented FPU check (ENGINE-FPU-UNIMPL-31) on synthetic
-objdump -d -r output and linker maps: classification, call graph, allowlist."""
+objdump -d -r output and linker maps: classification, call graph, allowlist; and on
+pre-made objdump output of linked code: data in .text (FPU-CHECK-STRING-AS-DIV64-73)."""
 import json
 import sys
 import unittest
@@ -26,6 +27,190 @@ MAP = '''Linker script and memory map
 
 def dis(*lines):
     return '\n'.join(lines) + '\n'
+
+
+# The gate-17936 case (FPU-CHECK-STRING-AS-DIV64-73), as the build reads it: the linked 68060 engine of
+# v0.0.73-dev6 (c profile), objdump -d -r -m m68k:68040 of the stripped binary, and its link map. From the end of
+# AW_FightCountsAdd to the first instructions of AW_FightResultLine, and the call from aw_fight.o. After
+# AW_FightCountsAdd's rts lie AW_FightResultLine's strings "s", "OK", "FAILED", " (reference %lu)", ...; the end
+# of "FAILED" and its NUL (4c45 4400) decode as a 64-bit DIVU.L at d3cc, which stopped that build.
+GATE_17936_MAP = ''' .text          0x0000c3b4     0x168c obj/aw_fight_rules.o
+                0x0000c774                AW_FightArgs
+                0x0000d29c                AW_FightEndWords
+                0x0000d2b8                AW_FightEndOk
+                0x0000d2ca                AW_FightCountsAdd
+                0x0000d47c                AW_FightResultLine
+                0x0000d66e                AW_FightSummaryLine
+                0x0000d744                AW_FightViewWords
+ .text          0x0000da40     0x4138 obj/aw_fight.o
+                0x00011a60                AW_FightInit
+'''
+GATE_17936_DIS = dis(
+    '    d3b6:\t4cdf 0c1c      \tmoveml sp@+,d2-d4/a2-a3',
+    '    d3ba:\tf21f d020      \tfmovemx sp@+,%fp2',
+    '    d3be:\t4fef 001c      \tlea sp@(28),sp',
+    '    d3c2:\t4e75           \trts',
+    '    d3c4:\t7300           \t.short 0x7300',
+    '    d3c6:\t4f4b           \t.short 0x4f4b',
+    '    d3c8:\t0046 4149      \toriw #16713,d6',
+    '    d3cc:\t4c45 4400      \tdivul d5,d0,d4',
+    '    d3d0:\t2028 7265      \tmovel a0@(29285),d0',
+    '    d3d4:\t6665           \tbnes 0xd43b',
+    '    d3d6:\t7265           \tmoveq #101,d1',
+    '    d3d8:\t6e63           \tbgts 0xd43d',
+    '    d3da:\t6520           \tbcss 0xd3fc',
+    '    d3dc:\t256c 7529 003b \tmovel a4@(29993),a2@(59)',
+    '    d3e2:\t206c 6f6f      \tmoveal a4@(28527),a0',
+    '    d3e6:\t7465           \tmoveq #101,d2',
+    '    d3e8:\t6420           \tbccs 0xd40a',
+    '    d3ea:\t2564 2069      \tmovel a4@-,a2@(8297)',
+    '    d3ee:\t7465           \tmoveq #101,d2',
+    '    d3f0:\t6d25           \tblts 0xd417',
+    '    d3f2:\t7320           \t.short 0x7320',
+    '    d3f4:\t2825           \tmovel a5@-,d4',
+    '    d3f6:\t6420           \tbccs 0xd418',
+    '    d3f8:\t6b69           \tbmis 0xd463',
+    '    d3fa:\t6e64           \tbgts 0xd460',
+    '    d3fc:\t2573 2900 6462 \tmovel a3@(0,d2:l),a2@(25698)',
+    '    d402:\t6720           \tbeqs 0xd424',
+    '    d404:\t2573 3a20 2573 \tmovel a3@(20,d3:l:2),a2@(9587)',
+    '    d40a:\t3a20           \tmovew a0@-,d5',
+    '    d40c:\t2573 2573 2025 \tmovel a3@(20257320)@(61667465),a2@(29216)',
+    '    d412:\t7320 6166 7465 ',
+    '    d418:\t7220 ',
+    '    d41a:\t252e 3166      \tmovel a6@(12646),a2@-',
+    '    d41e:\t2073 3a20      \tmoveal a3@(20,d3:l:2),a0',
+    '    d422:\t2564 2073      \tmovel a4@-,a2@(8307)',
+    '    d426:\t7769           \t.short 0x7769',
+    '    d428:\t6e67           \tbgts 0xd491',
+    '    d42a:\t732c           \t.short 0x732c',
+    '    d42c:\t2025           \tmovel a5@-,d0',
+    '    d42e:\t6420           \tbccs 0xd450',
+    '    d430:\t6869           \tbvcs 0xd49b',
+    '    d432:\t7473           \tmoveq #115,d2',
+    '    d434:\t2c20           \tmovel a0@-,d6',
+    '    d436:\t2564 206d      \tmovel a4@-,a2@(8301)',
+    '    d43a:\t6973           \tbvss 0xd4af',
+    '    d43c:\t7365           \t.short 0x7365',
+    '    d43e:\t732c           \t.short 0x732c',
+    '    d440:\t2025           \tmovel a5@-,d0',
+    '    d442:\t2e30 6620      \tmovel a0@(20,d6:w:8),d7',
+    '    d446:\t6865           \tbvcs 0xd4ad',
+    '    d448:\t616c           \tbsrs 0xd4b6',
+    '    d44a:\t7468           \tmoveq #104,d2',
+    '    d44c:\t2064           \tmoveal a4@-,a0',
+    '    d44e:\t6561           \tbcss 0xd4b1',
+    '    d450:\t6c74           \tbges 0xd4c6',
+    '    d452:\t2c20           \tmovel a0@-,d6',
+    '    d454:\t252e 3066      \tmovel a6@(12390),a2@-',
+    '    d458:\t2074 616b 656e \tmoveal a4@(656e)@(2c202564),a0',
+    '    d45e:\t2c20 2564 ',
+    '    d462:\t2062           \tmoveal a2@-,a0',
+    '    d464:\t6c6f           \tbges 0xd4d5',
+    '    d466:\t636b           \tblss 0xd4d3',
+    '    d468:\t6564           \tbcss 0xd4ce',
+    '    d46a:\t2c20           \tmovel a0@-,d6',
+    '    d46c:\t2564 2068      \tmovel a4@-,a2@(8296)',
+    '    d470:\t6561           \tbcss 0xd4d3',
+    '    d472:\t6c73           \tbges 0xd4e7',
+    '    d474:\t2573 3b20 2573 \tmovel a3@(2573,d3:l:2),a2@(0)',
+    '    d47a:\t0000 ',
+    '    d47c:\t4fef ff80      \tlea sp@(-128),sp',
+    '    d480:\tf227 e004      \tfmovemx %fp2,sp@-',
+    '    d484:\t48e7 3f2e      \tmoveml d2-d7/a2/a4-a6,sp@-',
+    '    d488:\t246f 00d4      \tmoveal sp@(212),a2',
+    '    d48c:\t262f 00d8      \tmovel sp@(216),d3',
+    '    d490:\t422f 0034      \tclrb sp@(52)',
+    '    d494:\t422f 0084      \tclrb sp@(132)',
+    '    d498:\t4aaf 00c8      \ttstl sp@(200)',
+    '    d49c:\t6600 00ea      \tbnew 0xd588',
+    '    d4a0:\t4a83           \ttstl d3',
+    '    ea60:\t4eb9 0000 d2ca \tjsr 0xd2ca',
+    '\t\t\tea62: RELOC32\t.text',
+)
+
+# Functions assembled with the SDK and linked like the engine (m68k-amigaos-as -m68060; m68k-amigaos-ld -s -Map),
+# read as the build reads the engine (objdump -d -r -m m68k:68040 of the stripped binary, and the map). In order:
+# reached_div64 runs the bytes 4c45 4400 ("LED" and a NUL) as its 64-bit DIVU.L; reached_mul64, reached_fscc,
+# reached_fsin and reached_fmovem (fmovemx d0,sp@- and back: a dynamic register list) run their trap;
+# branch_over_text keeps "s", "OK", "FAILED" between a bras and its target, then runs 4c45 4400; text_after_rts
+# is the gate's case; uses_pointer calls a static function (fsgt) only through a pointer kept in .data;
+# noreturn_then_text falls from a call that never returns into the same text; odd_text ends with "FAILED", NUL
+# and a pad byte, which objdump decodes together with the start of after_odd_text (fsgt).
+TRAPS_MAP = ''' .text          0x00000000       0xbc traps.o
+                0x00000000                reached_div64
+                0x0000000e                reached_mul64
+                0x0000001a                reached_fscc
+                0x0000002e                reached_fsin
+                0x0000003a                reached_fmovem
+                0x00000046                branch_over_text
+                0x00000062                text_after_rts
+                0x00000076                uses_pointer
+                0x00000092                noreturn_then_text
+                0x000000a2                odd_text
+                0x000000b2                after_odd_text
+                0x000000b8                last
+'''
+TRAPS_DIS = dis(
+    '   0:\t282f 0004      \tmovel sp@(4),d4',
+    '   4:\t2a2f 0008      \tmovel sp@(8),d5',
+    '   8:\t4c45 4400      \tdivul d5,d0,d4',
+    '   c:\t4e75           \trts',
+    '   e:\t202f 0004      \tmovel sp@(4),d0',
+    '  12:\t4c2f 0401 0008 \tmulul sp@(8),d1,d0',
+    '  18:\t4e75           \trts',
+    '  1a:\tf22f 4400 0004 \tfmoves sp@(4),%fp0',
+    '  20:\tf22f 4438 0008 \tfcmps sp@(8),%fp0',
+    '  26:\tf240 0012      \tfsgt d0',
+    '  2a:\t49c0           \textbl d0',
+    '  2c:\t4e75           \trts',
+    '  2e:\tf22f 4400 0004 \tfmoves sp@(4),%fp0',
+    '  34:\tf200 000e      \tfsinx %fp0,%fp0',
+    '  38:\t4e75           \trts',
+    '  3a:\t7030           \tmoveq #48,d0',
+    '  3c:\tf227 e800      \tfmovemx d0,sp@-',
+    '  40:\tf21f d800      \tfmovemx sp@+,d0',
+    '  44:\t4e75           \trts',
+    '  46:\t41fa 0004      \tlea %pc@(0x4c),a0',
+    '  4a:\t600c           \tbras 0x58',
+    '  4c:\t7300           \t.short 0x7300',
+    '  4e:\t4f4b           \t.short 0x4f4b',
+    '  50:\t0046 4149      \toriw #16713,d6',
+    '  54:\t4c45 4400      \tdivul d5,d0,d4',
+    '  58:\t282f 0004      \tmovel sp@(4),d4',
+    '  5c:\t4c45 4400      \tdivul d5,d0,d4',
+    '  60:\t4e75           \trts',
+    '  62:\t203c 0000 006a \tmovel #106,d0',
+    '\t\t\t64: RELOC32\t.text',
+    '  68:\t4e75           \trts',
+    '  6a:\t7300           \t.short 0x7300',
+    '  6c:\t4f4b           \t.short 0x4f4b',
+    '  6e:\t0046 4149      \toriw #16713,d6',
+    '  72:\t4c45 4400      \tdivul d5,d0,d4',
+    '  76:\t2079 0000 0000 \tmoveal 0x0,a0',
+    '\t\t\t78: RELOC32\t.data',
+    '  7c:\t4e90           \tjsr a0@',
+    '  7e:\t4e75           \trts',
+    '  80:\tf22f 4400 0004 \tfmoves sp@(4),%fp0',
+    '  86:\tf22f 4438 0008 \tfcmps sp@(8),%fp0',
+    '  8c:\tf240 0012      \tfsgt d0',
+    '  90:\t4e75           \trts',
+    '  92:\t4eba ff9a      \tjsr %pc@(0x2e)',
+    '  96:\t7300           \t.short 0x7300',
+    '  98:\t4f4b           \t.short 0x4f4b',
+    '  9a:\t0046 4149      \toriw #16713,d6',
+    '  9e:\t4c45 4400      \tdivul d5,d0,d4',
+    '  a2:\t203c 0000 00aa \tmovel #170,d0',
+    '\t\t\ta4: RELOC32\t.text',
+    '  a8:\t4e75           \trts',
+    '  aa:\t4641           \tnotw d1',
+    '  ac:\t494c           \t.short 0x494c',
+    '  ae:\t4544           \t.short 0x4544',
+    '  b0:\t0000 f240      \torib #64,d0',
+    '  b4:\t0012 4e75      \torib #117,a2@',
+    '  b8:\t4e75           \trts',
+    '\t...',
+)
 
 
 class ClassificationTests(unittest.TestCase):
@@ -225,6 +410,98 @@ class Cpu68060Tests(unittest.TestCase):
         for name in names:
             self.assertFalse(name[:1].isupper() or name.startswith(('AW_', 'R_', 'D_', 'CHIM_')), name)
         self.assertNotIn('cexp', names)
+
+
+class TextInCodeTests(unittest.TestCase):
+    """Data in .text (FPU-CHECK-STRING-AS-DIV64-73): text that no code reaches is never an instruction; a trap
+    that code reaches, or whose bytes are not text, still counts (the module docstring)."""
+
+    def run_check(self, disassembly, map_text, cpu='68060'):
+        return check.check(disassembly, map_text, {'allowed': []}, cpu)
+
+    def test_gate_17936_strings_after_an_rts_pass(self):
+        result = self.run_check(GATE_17936_DIS, GATE_17936_MAP)
+        self.assertTrue(result['passed'], result['engine_failures'])
+        self.assertEqual(result['unimplemented_instructions'], 0)
+        self.assertEqual(result['trap_kinds'], {})
+        self.assertEqual(result['text_sites_dropped'], [dict(
+            function='AW_FightCountsAdd', site='d3cc divul d5,d0,d4', kind='div64', text='FAILED\\0')])
+        self.assertEqual(result['function_starts_decoded_across'], 0)
+
+    def test_the_same_bytes_reached_by_code_fail(self):
+        # Without the rts, AW_FightCountsAdd falls through into the bytes: they are code, and 4c45 4400 is a
+        # 64-bit DIVU.L the 68060 traps.
+        fallthrough = GATE_17936_DIS.replace('4e75           \trts', '4e71           \tnop')
+        self.assertNotEqual(fallthrough, GATE_17936_DIS)
+        result = self.run_check(fallthrough, GATE_17936_MAP)
+        self.assertFalse(result['passed'])
+        self.assertEqual(result['text_sites_dropped'], [])
+        row = [r for r in result['engine_failures'] if r['function'] == 'AW_FightCountsAdd'][0]
+        self.assertEqual(row['instructions'], ['d3cc divul d5,d0,d4'])
+        self.assertEqual(result['trap_kinds'], {'div64': 1})
+
+    def test_traps_in_linked_functions_still_fail(self):
+        result = self.run_check(TRAPS_DIS, TRAPS_MAP)
+        self.assertFalse(result['passed'])
+        failures = {r['function']: r['instructions'] for r in result['engine_failures']}
+        self.assertEqual(failures, {
+            'reached_div64': ['8 divul d5,d0,d4'],                 # the bytes of "LED" and a NUL, run as code
+            'reached_mul64': ['12 mulul sp@(8),d1,d0'],
+            'reached_fscc': ['26 fsgt d0'],
+            'reached_fsin': ['34 fsinx %fp0,%fp0'],
+            'reached_fmovem': ['3c fmovemx d0,sp@-', '40 fmovemx sp@+,d0'],
+            'branch_over_text': ['5c divul d5,d0,d4'],             # the branch target after the text is code
+            'uses_pointer': ['8c fsgt d0'],                         # unreached (a pointer in .data), not text
+            'noreturn_then_text': ['9e divul d5,d0,d4'],           # fall-through after a call: counted as code
+        })
+        self.assertEqual(result['trap_kinds'], {'div64': 3, 'fmovem-dynamic': 2, 'fpu': 1, 'fscc': 2, 'mul64': 1})
+        # Only the text between a function's parts and after an rts, which no code reaches, is dropped.
+        self.assertEqual([(d['function'], d['site'], d['text']) for d in result['text_sites_dropped']], [
+            ('branch_over_text', '54 divul d5,d0,d4', 'FAILED\\0'),
+            ('text_after_rts', '72 divul d5,d0,d4', 'FAILED\\0')])
+        self.assertNotIn('text_after_rts', failures)
+
+    def test_function_starts_decoded_across_are_counted(self):
+        # odd_text's "FAILED", its NUL and the pad byte: objdump decodes "0000 f240" across after_odd_text's start
+        # at 0xb2, so the fsgt there is read out of step (FPU-CHECK-MISALIGNED-DECODE-73). The row counts as
+        # reached, so nothing in it is taken for text.
+        result = self.run_check(TRAPS_DIS, TRAPS_MAP)
+        self.assertEqual(result['function_starts_decoded_across'], 1)
+        self.assertNotIn('odd_text', [d['function'] for d in result['text_sites_dropped']])
+
+    def test_unreached_bytes_that_are_not_text_still_count(self):
+        def failures(*lines):
+            result = self.run_check(dis('    0:\t4e75           \trts', *lines), MAP)
+            return [r['instructions'] for r in result['engine_failures']], result['text_sites_dropped']
+        # 0x01 is not text: a 64-bit divide with d1 as its high register
+        self.assertEqual(failures('    2:\t4c45 4401      \tdivul d5,d1,d4'),
+                         ([['2 divul d5,d1,d4']], []))
+        # "L|D", a NUL, then "ABCD" with no NUL after it: not closed, so not text
+        lines = ('    2:\t4c7c 4400 4142 \tdivul #1094861636,d0,d4', '    8:\t4344 ',
+                 '    a:\tf240 0012      \tfsgt d0')
+        self.assertEqual(failures(*lines), ([['2 divul #1094861636,d0,d4', 'a fsgt d0']], []))
+        # the same with zero bytes after it (left out by objdump as "..."): closed, so text
+        result = self.run_check(dis('    0:\t4e75           \trts', *lines[:2], '\t...',
+                                    '   10:\tf240 0012      \tfsgt d0'), MAP)
+        self.assertEqual([r['instructions'] for r in result['engine_failures']], [['10 fsgt d0']])
+        self.assertEqual([d['site'] for d in result['text_sites_dropped']], ['2 divul #1094861636,d0,d4'])
+
+    def test_68040_check_is_unchanged(self):
+        # The 68040's list has no integer traps; FSIN fails in its function and in the one that calls it.
+        result = self.run_check(TRAPS_DIS, TRAPS_MAP, '68040')
+        self.assertEqual({r['function']: r['path'] for r in result['engine_failures']},
+                         {'reached_fsin': ['reached_fsin'], 'noreturn_then_text': ['noreturn_then_text', 'reached_fsin']})
+        self.assertEqual(result['unimplemented_instructions'], 1)
+        self.assertEqual(result['text_sites_dropped'], [])
+        self.assertTrue(self.run_check(GATE_17936_DIS, GATE_17936_MAP, '68040')['passed'])
+
+    def test_continuation_lines_and_zero_runs_are_not_instructions(self):
+        # The rest of a long instruction ("ADDR:\tWORDS", no mnemonic) was once read with its last word as the
+        # mnemonic ("fdbf": an FDBcc); "\t..." stands for a run of zero bytes objdump left out.
+        result = self.run_check(dis('    0:\t23fc 0000 0001 \tmovel #1,0x1234fdbf', '    6:\t1234 fdbf ',
+                                    '    a:\t4e75           \trts', '\t...', '   20:\t4e75           \trts'), MAP)
+        self.assertTrue(result['passed'], result['engine_failures'])
+        self.assertEqual(result['trap_kinds'], {})
 
 
 class RepositoryTests(unittest.TestCase):

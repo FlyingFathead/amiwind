@@ -1,10 +1,13 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
+_Last updated with AmiWind v0.0.73-dev9 (13 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.73-dev9: ninth snapshot of v0.0.73, 13 December 2026](#v0073-dev9-ninth-snapshot-of-v0073-13-december-2026)
+- [v0.0.73-dev8: eighth snapshot of v0.0.73, 13 December 2026](#v0073-dev8-eighth-snapshot-of-v0073-13-december-2026)
+- [v0.0.73-dev7: seventh snapshot of v0.0.73, 13 December 2026](#v0073-dev7-seventh-snapshot-of-v0073-13-december-2026)
 - [v0.0.73-dev6: sixth snapshot of v0.0.73, 12 December 2026](#v0073-dev6-sixth-snapshot-of-v0073-12-december-2026)
 - [v0.0.73-dev5: fifth snapshot of v0.0.73, 11 December 2026](#v0073-dev5-fifth-snapshot-of-v0073-11-december-2026)
 - [v0.0.73-dev4: fourth snapshot of v0.0.73, 11 December 2026](#v0073-dev4-fourth-snapshot-of-v0073-11-december-2026)
@@ -264,12 +267,119 @@ _Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
 
 <!-- contents end -->
 
+## v0.0.73-dev9: ninth snapshot of v0.0.73, 13 December 2026
+
+The ninth development snapshot of v0.0.73, Enchant, Automate And Repair, in development ([release
+notes](releases/notes/RELEASE-v0.0.73-dev9.md)). It carries the changes of
+[v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) to [v0.0.73-dev8](releases/notes/RELEASE-v0.0.73-dev8.md), and
+adds the changes below. Emulator presets: `AmiWind-v0.0.73-dev9-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev9-WinUAE.uae`,
+both with 32 MB of Fast RAM. None of the changes is seen in a running build yet.
+
+**Changed**
+
+- An equipped lockpick or probe is held in the right hand with its own model, in first person at a stance of its own
+  and in third person with the original's pickprobe group; readying or putting away a weapon, lockpick or probe plays
+  the item's up and down sound; `dbg camera` names the held item's model and stance (PICKPROBE-DRAWN-EMPTY-HAND-70).
+  Only the player's first-person parts are built again.
+- `dbg werewolf` prints what each view draws, the arm parts and the third-person body, so a session that switches views
+  shows the step that loses the werewolf's first-person arms; a new engine test of ten view switches keeps the arms, so
+  the loss is not in those pieces and stays open (WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73).
+- Camera marks are written from a register entry's place rows, and look book pages check the placed camera by number
+  and fail on any surface or edge overflow at the spot; two pages stand at the prison ship's upper deck and in the
+  census office (PRISON-SHIP-UPPER-DECK-WORLD-GONE-73, CENSUS-FLOOR-CEILING-NOT-DRAWN-73).
+- The ready sound's lookup is declared in its own file, so the engine builds without a new warning.
+
+**Found since v0.0.73-dev8**
+
+- The game image's flora check refused a valid world index once and passed on the next run
+  (BUILD-FLORA-CHECK-INDEX-ORDER-FAIL-73).
+- An edit of the character bake table's bookkeeping re-keyed every stage that reads it, so the one-character rebake
+  waits for a builder fix (BUILD-METHOD-TABLE-REKEYS-STAGES-73).
+
+## v0.0.73-dev8: eighth snapshot of v0.0.73, 13 December 2026
+
+The eighth development snapshot of v0.0.73, Enchant, Automate And Repair, in development ([release
+notes](releases/notes/RELEASE-v0.0.73-dev8.md)). It carries the changes of
+[v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) to [v0.0.73-dev7](releases/notes/RELEASE-v0.0.73-dev7.md), and
+adds the changes below. Emulator presets: `AmiWind-v0.0.73-dev8-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev8-WinUAE.uae`,
+both with 32 MB of Fast RAM. None of the changes is seen in a running build yet.
+
+**Changed**
+
+- The gameplay recorder records macros: `dbg recorder macro [TYPE/]NAME` arms one, Ctrl+R starts and stops it, and the
+  console commands typed while it records become steps at their frames; the recording and its script are kept in the
+  macro library and run by name, repeated a number of times or until a target (GAME-RECORDER-61).
+- `dbg aw hors 0` starts from the census office's own end at Seyda Neen's centre, the state the game's own scripts
+  leave, without the opening's tutorial messages near the office, the barrel or the street door; both forms of the
+  start are written by one piece of code read from the original's scripts (DBG-HORS0-TUTORIAL-BOXES-AT-CENSUS-DOOR-73,
+  DBG-HORS-TUTORIAL-BOX-LEFT-72).
+- The automated fights: with the inspect HUD on, the attack button of a fight or autoheal now reaches the hands instead
+  of becoming an inspect pin, which is why `dbg npcattack` made no swing beside a mudcrab in v0.0.73-dev7
+  (DBG-NPCATTACK-NO-SWINGS-73); the fight aims every frame at a person's chest or a creature's drawn body's middle,
+  turning and tilting the view, strikes only when the crosshair's pick holds the foe, and prints a trace line a second
+  with `dbg combat readout on`.
+- `dbg ready weapon|fists|magic|none|status`, `dbg readycombat on|off` and `dbg readymagic on|off` ready the hands the
+  way the player does, only while they are still, readying one stance puts the other away, and each change prints a
+  stance line (also in `stance.csv`) naming what is readied and each hand's item by name and record id; the fights and
+  autoheal use the same function (DBG-READY-STANCE-73).
+- The Toolkit's Faces tab shows the character gallery's stills of many characters, one card per character with its
+  four views, its record and its parts, ranked and marked (NPC-FACE-GALLERY-RANKED-73).
+- The macro numbers are printed with fixed widths; the recorder's texts are copied with one bounded copy and its engine
+  code builds without warnings.
+
+## v0.0.73-dev7: seventh snapshot of v0.0.73, 13 December 2026
+
+The seventh development snapshot of v0.0.73, Enchant, Automate And Repair, in development ([release
+notes](releases/notes/RELEASE-v0.0.73-dev7.md)). It carries the changes of
+[v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) to [v0.0.73-dev6](releases/notes/RELEASE-v0.0.73-dev6.md), and
+adds the changes below. Emulator presets: `AmiWind-v0.0.73-dev7-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev7-WinUAE.uae`,
+both with 32 MB of Fast RAM. None of the changes is seen in a running build yet.
+
+**Changed**
+
+- Enchanting: other characters' enchanted weapons keep their spent charge in saved games, and a respawned character's
+  charges are forgotten before its spells and effects; an enchanted arrow, bolt or thrown weapon casts its Cast When
+  Strikes effect on the one it hits, at a hit only, once, before the damage, so that a Soultrap on the shot still takes
+  the soul of a creature the shot kills (a shot spends no charge; the area burst on the others near the hit is not done
+  yet); the soul trap shows its look where the soul is trapped; and `dbg soulgem` gives a soul gem, filled or empty, and
+  lists the gems and souls held (ENCHANTING-61).
+- `dbg goto` and `dbg interact` walk the player to one placed person, creature or object, by record id or by
+  reference, face it and, for `interact`, use it the way the player does (open the dialogue, use the door, take the
+  item, open the container), with the player's keys, running, teleporting or choosing by themselves
+  (DBG-INTERACT-ROUTES-73, DBGSCRIPT-GOTO-NPC-INTERACT-73). With the word `path` they follow the original's path grids
+  and step aside for people in the way (DBG-PATHFIND-73).
+- Automated fights for scripted play tests, through the player's own controls and the combat rules: `dbg npcattack`
+  fights a chosen person or creature and loots the body, `dbg npcloot` searches a body, `dbg fightallhostiles` fights
+  every enemy that is in combat with the player, and `dbg autoheal` drinks a healing potion or casts a healing spell
+  when health falls to a chosen share (DBG-NPC-ATTACK-LOOT-73, DBG-FIGHTALLHOSTILES-73, DBG-AUTOHEAL-73).
+- The NPC gallery shows each character whole, face on and from the left and the right
+  (`dbg npcgallery view body|face|left|right|off`), for stills that are ranked one by one (NPC-FACE-GALLERY-RANKED-73).
+- `dbg levitate` turns levitation on and off as the Levitate spell does, `dbg cam fight` watches a fight from outside
+  while the player plays on, and `dbg facetrack ID [orbit] [dist N]` keeps the front of a face or of a thing in the
+  middle of the picture, with a menu (DBG-LEVITATE-73, DBG-FACETRACK-73).
+- The stats gym's kits are read from the file `id1/gym-kits.txt` when a kit command runs (`dbg gym kits`, `give`,
+  `ditch`), cover every training type and are gym copies only; the gym keeps the health the player arrived with, and its
+  levelling is checked against the original's rules by a formula check (DBG-GYM-KITS-73, STATS-GYM-73).
+- One library of test macros in the repository (`tests/macros`), sorted by kind and run by name, each with a header
+  saying what it tests (MACRO-LIBRARY-73).
+- The engine build's instruction check reads text stored beside the code as text, and its linear decode runs across
+  function starts, so a build no longer stops on a string that looks like an instruction
+  (FPU-CHECK-STRING-AS-DIV64-73, FPU-CHECK-MISALIGNED-DECODE-73).
+- The fight tests find their units in the engine's source list, and the goto, interact and pathfinding units follow
+  the events unit.
+- The v0.0.73 release notes before this one no longer end their title with a stray comma, and the dev6 notes name the
+  Balmora memory change (DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73).
+
+**Register**
+
+- The reports filed while v0.0.73-dev6 was made are in the [bug tracker](BUGS.md).
+
 ## v0.0.73-dev6: sixth snapshot of v0.0.73, 12 December 2026
 
 The sixth development snapshot of v0.0.73, Enchant, Automate And Repair, in development ([release
 notes](releases/notes/RELEASE-v0.0.73-dev6.md)). It carries the changes of
 [v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) to [v0.0.73-dev5](releases/notes/RELEASE-v0.0.73-dev5.md), and
-adds the change below. Emulator presets: `AmiWind-v0.0.73-dev6-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev6-WinUAE.uae`,
+adds the changes below. Emulator presets: `AmiWind-v0.0.73-dev6-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev6-WinUAE.uae`,
 both with 32 MB of Fast RAM.
 
 **Changed**
@@ -277,6 +387,7 @@ both with 32 MB of Fast RAM.
 - The character bake keeps a reduced head under only the hair that lies at or outside the original head, so a hair
   surface that runs inside the skull no longer pulls the face in behind it; the character models are baked again with
   it (NPC-FACE-TEXTURE-BROKEN-BALMORA-73). Not yet measured on the baked models or seen in play; the entry stays open.
+- From 32 MB of Fast RAM the game heap is no longer smaller than 13 MiB, and the boot smoke stops on a run with a smaller heap or a heap-gap warning, so Balmora loads every time at 32 MB; a third trip in one session could stop with "Not enough memory to load balmora" (BALMORA-LF5-CACHE-32MB-73). Not yet seen in play; the entry stays open.
 
 **Register**
 

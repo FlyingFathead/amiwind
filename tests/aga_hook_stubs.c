@@ -403,6 +403,9 @@ WEAK void AW_RecorderFrame(void){}
 WEAK void AW_RecorderInput(void){}
 WEAK int AW_RecorderKey(int key,int down){(void)key;(void)down;return 0;}
 WEAK void AW_RecorderLine(const char *text){(void)text;}
+WEAK void AW_RecorderTyped(const char *line){(void)line;}   /* keys.c: a macro recording's console command */
+WEAK int AW_RecorderHolds(void){return 0;}                  /* aw_ui.c: the recorder holds the world */
+WEAK int AW_RecorderClock(double *t){(void)t;return 0;}     /* aw_ui.c: the world's clock is the recorder's */
 /* The step executor (aw_exec.c, CONSOLE-HOST-CHANNEL-FAST-73): the remote console hands it a batch and shows its state
  * line; a fixture without it takes no batch (the file runs as plain commands) and shows no line. */
 WEAK int AW_ExecFromFile(const char *text,int oversize){(void)text;(void)oversize;return 0;}

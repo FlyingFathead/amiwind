@@ -20,6 +20,7 @@
 | Severity | high: the first room of a new game is drawn without its floors and walls, so the player sees objects floating in black |
 | Family | Rendering cost and visibility (`render-performance`) |
 | Feature | Interiors (`interiors`) |
+| Regression guard | look book [PRISON-SHIP-UPPER-DECK-WHOLE](../lookbook/PRISON-SHIP-UPPER-DECK-WHOLE.md) ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Playtest version | v0.0.73-dev3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

@@ -1,0 +1,17 @@
+#% macro 1
+#% what: Look book page: the Imperial Prison Ship's upper deck keeps its floors and walls at the reported spots
+#% feature: interiors
+#% register: PRISON-SHIP-UPPER-DECK-WORLD-GONE-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset teleport
+#% start: map seyda
+#% place: map prison cell "Imperial Prison Ship" interior base local -18 345 43
+#% expect: target
+#% budget: 160
+#% last-pass: unrecorded
+#% file: tests/lookbook/prison_ship_upper_deck_whole.txt
+#% page: PRISON-SHIP-UPPER-DECK-WHOLE
+#% end
+# A pointer: runs tests/lookbook/prison_ship_upper_deck_whole.txt as it stands (its checks decide). The budget is the file's own wait
+# limits times 1.5 plus two minutes, not a measured run time.

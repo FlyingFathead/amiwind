@@ -1,0 +1,17 @@
+#% macro 1
+#% what: An equipped light is held and lit in the left hand with nothing readied, in first and third person, across a save
+#% feature: world-objects
+#% register: HELD-LIGHT-NOT-IN-HAND-65
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset console-equip force-target
+#% start: map seyda
+#% place: map seyda exterior base
+#% expect: target
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# A stack: the entries below run one after another; it passes when every run passes. Its budget is
+# the sum of theirs.
+run mechanics/carried-lights/held_light_save
+run mechanics/carried-lights/held_light_in_hand

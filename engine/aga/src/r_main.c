@@ -26,6 +26,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_torch.h"
 #include "aw_rcount.h"
 #include "aw_npc_lod.h"
+#include "aw_gallery_view.h"	/* the NPC gallery's views: one light for every still (NPC-FACE-GALLERY-RANKED-73) */
 
 //define	PASSAGES
 
@@ -559,6 +560,7 @@ R_DrawEntitiesOnList
 =============
 */
 int (*aw_fall_far_event)(int edict);   /* aw_fall.c sets it (none in the native tests) */
+int (*aw_gallery_view_light)(void);    /* aw_gallery.c sets it (aw_gallery_view.h; none in the native tests) */
 static int r_far_event_pass, r_far_event_pending;
 void R_DrawEntitiesOnList (void)
 {
@@ -679,6 +681,15 @@ void R_DrawEntitiesOnList (void)
 			 * This never changes an actor without a positive local light. */
 				if (lighting.ambientlight + lighting.shadelight > 255)
 					lighting.shadelight = 255 - lighting.ambientlight;
+
+			/* NPC-FACE-GALLERY-RANKED-73: while the NPC gallery shows a view for stills (dbg npcgallery view, aw_gallery.c
+			 * sets the hook), every model in its room is lit the same, whatever the camera, the player's lights or Night
+			 * Eye: the room clamp's own top, from the fixed light direction (aw_gallery_view.h) */
+				if (aw_gallery_view_light && aw_gallery_view_light ())
+				{
+					lighting.ambientlight = AW_GVIEW_AMBIENT;
+					lighting.shadelight = AW_GVIEW_SHADE;
+				}
 
                 /* The isolated inspection plane promises steady daylight.
                  * Rest-mesh exports do not yet carry animated vertex normals;

@@ -2,6 +2,7 @@
 """The Toolkit's Gallery: the gallery index format (config/schemas/amiwind-gallery-1.json, docs/GALLERY_INDEX.md), its
 intake tools/gallery_index.py, the reader in tools/monitor_read.py, the /gallery/ endpoints of tools/toolkit_serve.py
 and the pages (gallery.html, live.html, the shared page list in header.js)."""
+import inspect
 import io
 import json
 import os
@@ -934,8 +935,9 @@ class ServerTests(unittest.TestCase):
 
 class SettingsTests(unittest.TestCase):
     """A Toolkit started without --gallery serves the gallery its settings file names. The file is written by the settings
-    command (tools/gallery_index.py settings, tools/gallery_intake.py write_settings), never by the server: every endpoint
-    is read only, and a page of another site cannot change anything there."""
+    command (tools/gallery_index.py settings, tools/gallery_intake.py write_settings), never by the server: every gallery
+    endpoint is read only, and a page of another site cannot change anything there. (The server's one write is the Faces
+    page's rankings file, with --faces only: tests/test_face_gallery.py.)"""
 
     SAVED = ('gallery', 'gallery_files', 'gallery_days', 'gallery_fixed', 'gallery_settings', 'gallery_cache',
              'settings_seen', 'settings_looked', 'settings_error')
@@ -1064,7 +1066,11 @@ class SettingsTests(unittest.TestCase):
         self.assertNotIn('method:', html)
         self.assertNotIn('<form', html)
         source = (ROOT / 'tools' / 'toolkit_serve.py').read_text(encoding='utf-8')
-        self.assertNotRegex(source, r'def do_(POST|PUT|DELETE|PATCH)\b')
+        self.assertNotRegex(source, r'def do_(PUT|DELETE|PATCH)\b')
+        # the one POST the server takes is the Faces page's ranking; every other path answers 405 and writes nothing
+        post = inspect.getsource(toolkit_serve.Handler.do_POST)
+        self.assertIn("if parts == ['faces', 'rankings.json']:", post)
+        self.assertEqual(post.count('return self.'), 2)
 
 
 class LocalOnlyTests(unittest.TestCase):
@@ -1260,12 +1266,12 @@ console.log(JSON.stringify(out));
         self.assertIn("AmiWindToolkitHeader.mount('Game')", game)
         self.assertIn('Not in this version of the Toolkit yet', game)
         for tab, label in (('monitor', 'Build Monitor'), ('gallery', 'Gallery'), ('live', 'Live Feed'), ('seam', 'Seam Check'),
-                           ('game', 'Game')):
+                           ('game', 'Game'), ('faces', 'Faces')):
             self.assertRegex(index, r'<button role="tab" id="tab-%s" aria-selected="false">%s</button>' % (tab, label))
             self.assertIn('<iframe id="%s"' % tab, index)
         header = (KIT / 'header.js').read_text(encoding='utf-8')
         for page in ('index.html', 'map-inspector.html', 'monitor.html', 'mesh-compare.html', 'seam-check.html',
-                     'gallery.html', 'live.html', 'game.html', 'world-map.html'):
+                     'gallery.html', 'live.html', 'game.html', 'faces.html', 'world-map.html'):
             self.assertTrue((KIT / page).is_file(), page)
             self.assertTrue(page in header or page == 'world-map.html', page)
 

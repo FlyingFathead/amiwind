@@ -1,0 +1,16 @@
+#% macro 1
+#% what: Dagoth Ur's first form struck down in the Facility Cavern with one blow, and the game runs on
+#% feature: quest-main-ending-first-meeting
+#% register: CRASH-BMODEL-NO-EDGES-CAVERN-72
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset console-equip force-target give-items god noclip set-stats teleport waypoint
+#% start: map seyda
+#% place: map ri71c3339d8b cell "Dagoth Ur, Facility Cavern" interior base ref 258093 object dagoth_ur_1
+#% expect: target
+#% budget: 900
+#% last-pass: unrecorded
+#% file: tests/sessions/cavern_dagoth_first_strike.txt
+#% end
+# A pointer: runs tests/sessions/cavern_dagoth_first_strike.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

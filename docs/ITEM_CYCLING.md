@@ -1,6 +1,6 @@
 # The light test and the item tester (dbg lighttest, dbg cycleitems)
 
-_Last updated with AmiWind v0.0.70-dev3 (29 November 2026)._
+_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
 
 Two debug commands of every build, one tool. `dbg lighttest` takes the player to a long, dark corridor with nothing in
 it, where a carried light is the only light and nothing is drawn over the view but the names of what the hands hold.
@@ -49,7 +49,7 @@ For each item, in this order, from the corridor's west end:
 2. the item in the hand or hands, equipped as the inventory's Equip does (one is given first when the player has none);
 3. the walk of `dbg lighttest 1`: 20 seconds forward, looking down at the hands from 10 to 15 seconds;
 4. its action where it has one: a weapon's attack (the attack key); a shield blocks by itself, a light is carried, and
-   a lockpick or probe has its own action, the original's `pickprobe`, which is not drawn yet;
+   a lockpick or probe has its own action, the original's `pickprobe` (drawn since v0.0.73, PICKPROBE-HELD-MODEL-70);
 5. the item put away again (the test grant taken back), then the next item.
 
 The grip is measured in every frame from the item in the hand to the end of its action: the distance from the item's
@@ -89,8 +89,8 @@ and at the end `CYCLEITEMS RESULT PASS 632 of 632 items checked, 0 with the grip
 
 - the grip number: until the engine's held-item readout measures it, each item's line says "grip not measured" and
   the run checks that every item is held, walked with and used;
-- the grip number in third person, and the lockpicks' and probes' own model and action in the hand (the original's `pickprobe`; the held tool is drawn as the
-  empty hand for now).
+- the grip number in third person (the lockpicks' and probes' own model and `pickprobe` action in the hand are drawn
+  since v0.0.73, PICKPROBE-HELD-MODEL-70; their grip is not measured yet).
 
 Tests: `tests/test_cycleitems.py`, `tests/aga_cycleitems_test.c`, `tests/test_holdable_items.py`,
 `tests/test_lighttest_room.py`.

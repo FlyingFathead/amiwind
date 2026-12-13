@@ -1,6 +1,6 @@
 # Inventory
 
-_Last updated with AmiWind v0.0.73 (10 December 2026)._
+_Last updated with AmiWind v0.0.73-dev9 (13 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -13,6 +13,7 @@ _Last updated with AmiWind v0.0.73 (10 December 2026)._
   - [Every weapon, shield and piece of gear (dbg weapon, dbg gear)](#every-weapon-shield-and-piece-of-gear-dbg-weapon-dbg-gear)
   - [Every item the hands can hold (the holdable index)](#every-item-the-hands-can-hold-the-holdable-index)
   - [Any item, and gold (dbg give, dbg give money)](#any-item-and-gold-dbg-give-dbg-give-money)
+  - [Soul gems without a fight (dbg soulgem, v0.0.73)](#soul-gems-without-a-fight-dbg-soulgem-v0073)
 - [Carry weight](#carry-weight)
 - [Armour rating](#armour-rating)
 - [World models](#world-models)
@@ -402,6 +403,19 @@ over 9,999 in four characters as OpenMW does: 10k, 1m, 999m.
 Tests: `tests/aga_inventory_test.c` (the limit on add, set and load; the count column), `tests/aga_console_test.c`
 (the routes).
 
+### Soul gems without a fight (dbg soulgem, v0.0.73)
+
+`dbg soulgem NAME [SOUL]` gives one soul gem as `dbg give` does, filled with the soul of the creature SOUL or empty
+without it. NAME is petty, lesser, common, greater, grand, azura or the gem's record id; SOUL is a creature's record id
+with a soul (mudcrab, scamp, "golden saint"). The soul goes into the gem as a script's AddSoulGem puts it, and the
+filled gem is saved and loaded like one filled by a trap, so a test can recharge or enchant from it at once. A name
+that is no soul gem, a creature without a soul (a person included) or one the game does not have gives nothing and
+says why. `dbg soulgem list` lists the soul gems carried (how many, how many with a soul, how many empty) and every
+soul held with its creature, its size and the gem's value with it. `dbg soulgem` alone prints the soul traps, uses
+and recharges so far. Nothing plays and nothing is kept in memory for it until it is typed.
+Tests: `tests/aga_soulgem_glue_test.c` (the gem, the soul, the list, the refusals), `tests/aga_console_test.c` (the
+routes).
+
 ## Carry weight
 
 The original's encumbrance, by the OpenMW 0.51 rules (`mwclass/actor.cpp` getEncumbrance, `mwclass/npc.cpp`
@@ -500,9 +514,12 @@ takes the bolt first).
 The tools' numbers are in the catalogue row (`tools/prepare_security.py`: the kind, the uses, the quality), the lines,
 sounds and settings in `security/settings.txt`, the door owners in the door table (`id1/hinged-doors.txt` O rows). In
 the console: `dbg door security` (the lock under the crosshair, its level, trap and owner, the tool in hand, its uses
-and the chance now) and `dbg door pick` (the attack's attempt on it, with the pick or the probe). For now the held tool
-is drawn as the empty hand and the hands play the punch; its own model and the original's `pickprobe` animation follow.
-Tests: `tests/test_security.py` (`tests/aga_security_test.c`, `tests/aga_security_glue_test.c`).
+and the chance now) and `dbg door pick` (the attack's attempt on it, with the pick or the probe). Since v0.0.73 the
+readied tool is drawn in the right hand with its own model, in first and third person, and the hands play the
+original's `pickprobe` group (its draw, its use at the attack, its put-away), with the tool's own up and down sounds as
+it is readied and put away; before, it was drawn as the empty hand playing the punch ([THIRD_PERSON.md](THIRD_PERSON.md)
+"A lockpick or probe in the hand", PICKPROBE-DRAWN-EMPTY-HAND-70). Tests: `tests/test_security.py`
+(`tests/aga_security_test.c`, `tests/aga_security_glue_test.c`), `tests/test_hand_models_native.py`.
 
 ### Repair with a hammer or tongs (v0.0.70)
 

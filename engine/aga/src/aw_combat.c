@@ -2602,9 +2602,13 @@ static unsigned long shots_far_cleared;   /* dbg combat */
  * ROUND (PLAYER-SHOT-ROUND-NOT-KEPT-70): the id of the player's round when it is not enchanted, the one a struck actor
  * may keep ("" none: an enchanted round, an actor's shot, no inventory) */
 #define SHOT_ROUND_ID 40
+/* ENCHANTING-61: CHARM the player's enchanted round's id ("" none), ITEM an actor's round's AITM row (-1 none), for the
+ * round's Cast When Strikes at the hit (shot_charm) */
 static struct {
     unsigned char used,slot,player,chop[2];float strength,born;vec3_t pos,vel;edict_t *from;char round[SHOT_ROUND_ID];
+    char charm[SHOT_ROUND_ID];short item;
 } shots[AW_PROJECTILES];
+static int shot_now=-1;   /* the shot shots_update resolves now (-1 none): its round for shot_charm */
 static unsigned long shots_fired,shots_hit,shots_missed;
 extern int AW_FxParticles(const float at[3],int count,float spread,const float vel[3],float vel_rand,float life,
                           int r,int g,int b,int gravity);
@@ -2839,6 +2843,10 @@ static void shot_fire(slot_t *s,edict_t *p) {
     else AW_CombatShotAimStraight(from,to,dir);                            /* the original's */
     shots[i].used=1;shots[i].slot=(unsigned char)(s-slots);shots[i].strength=s->strength;shots[i].born=(float)sv.time;
     shots[i].player=0;shots[i].chop[0]=s->ammo_chop[0];shots[i].chop[1]=s->ammo_chop[1];
+    {   /* ENCHANTING-61: an enchanted round's row, for its Cast When Strikes at the hit */
+        aw_item_t rnd;shots[i].charm[0]=0;
+        shots[i].item=(short)(s->ammo_item>=0 && AW_ActorItem(s->ammo_item,&rnd) && rnd.enchant!=AW_ACTOR_NONE?s->ammo_item:-1);
+    }
     shots[i].from=s->e;VectorCopy(from,shots[i].pos);VectorScale(dir,speed,shots[i].vel);
     s->ammo_left--;shots_fired++;
     /* the round leaves the live record (a save keeps it), or is counted spent for a fighter without one */
@@ -2877,6 +2885,32 @@ static void shot_swing(aw_fighter_t *a,const unsigned char chop[2],edict_t *ae,i
      * 295-297); the target's health is already lowered on its sheet, the shooter's own sheet A takes the loss */
     if(out->outcome!=AW_HIT_MISS)elemental_shields(ae,a,ve);
 }
+/* ENCHANTING-61: a round's Cast When Strikes on the one its shot struck (aw_cast.c sets it; NULL, as in a fixture:
+ * none). SHOOTER the edict that loosed it, VICTIM the struck actor (the player's edict for the player); the round the
+ * player's by its inventory ID ("" none) or an actor's by its AITM row ITEM (-1 none). Declared here and where it is
+ * set, not in aw_combat.h (a build stage keys it). */
+void (*aw_combat_shot_enchant)(struct edict_s *shooter,struct edict_s *victim,const char *id,int item);
+static unsigned long shot_charms,shot_charm_kills;   /* dbg combat */
+/* OpenMW 0.53 combat.cpp projectileHit 292-293 and applyOnStrikeEnchantment 49-69 (read, not copied): a shot that hit
+ * (its hit roll passed: a miss returns before it, 244-251) casts its round's Cast When Strikes on the one struck, once,
+ * at the hit, before the shot's damage lands (onHit, 311), its effects applied at once "to allow soul trap to work on
+ * one-hit kills". The shot's swing has already taken its damage off the struck actor's sheet F: F goes back to BEFORE's
+ * health for the landing (a Soultrap lands on the living), and the shot's loss comes off again after it; 1 when the
+ * enchantment's own effects killed it (its death went through the spell's path, AW_CombatSpellHit: the shot's outcome
+ * adds no second death). F NULL: the struck one's health is not on a sheet here (the player's; a bystander's record,
+ * the shot's loss not yet on it): 1 when it was cast, the caller reads the struck one's state itself. */
+static int shot_charm(edict_t *shooter,edict_t *ve,aw_fighter_t *f,const aw_fighter_t *before) {
+    float loss;
+    if(!aw_combat_shot_enchant || shot_now<0 || (!shots[shot_now].charm[0] && shots[shot_now].item<0))return 0;
+    shot_charms++;
+    if(!f){aw_combat_shot_enchant(shooter,ve,shots[shot_now].charm,shots[shot_now].item);return 1;}
+    loss=before->health-f->health;
+    f->health=before->health;f->dead=before->dead;
+    aw_combat_shot_enchant(shooter,ve,shots[shot_now].charm,shots[shot_now].item);
+    if(f->dead){shot_charm_kills++;return 1;}
+    if(loss>0){f->health-=loss;if(AW_ACTOR_HEALTH_DEAD(f->health)){f->health=0;f->dead=1;f->knocked=0;}}
+    return 0;
+}
 /* the shot of slot S reaches the player (CHOP: the round's chop as it was fired; the fighter may have changed weapons
  * since, its rounds run out) */
 static void shot_hit(slot_t *s,edict_t *p,float strength,const unsigned char chop[2]) {
@@ -2906,6 +2940,8 @@ static void shot_hit(slot_t *s,edict_t *p,float strength,const unsigned char cho
         if(readout.value)Con_Printf("Combat: you have been killed by %s\n",s->f.name);
         voice(p,AW_VOICE_DEATH);sound(SND_FALL);ended(0);
     }
+    /* ENCHANTING-61: the round's Cast When Strikes on the player, a hit only (as the NPC's blow's, npc_strike) */
+    else if(out.outcome!=AW_HIT_MISS && out.outcome!=AW_HIT_BLOCKED)(void)shot_charm(s->e,p,NULL,NULL);
 }
 /* ACTOR-SHOTS-ONLY-AT-PLAYER-69: the shot of slot S reaches the actor of slot V, its target or another fighter in its
  * path, by the same rule as a shot on the player (OpenMW apps/openmw/mwmechanics/combat.cpp projectileHit 224-314: the
@@ -2916,7 +2952,7 @@ static void shot_hit(slot_t *s,edict_t *p,float strength,const unsigned char cho
  * fProjectileThrownStoreChance of the hits (the masters' 25: combat.cpp 298-309; never the player's). */
 #define SHOT_STORE_CHANCE 25
 static void shot_hit_actor(slot_t *s,slot_t *v,float strength,const unsigned char chop[2]) {
-    aw_swing_t out;aw_fighter_t before;edict_t *p=player();aw_item_t rnd;aw_actor_t *a;int fights_it;
+    aw_swing_t out;aw_fighter_t before;edict_t *p=player();aw_item_t rnd;aw_actor_t *a;int fights_it,charm_dead=0;
     if(v->f.dead)return;
     shot_swing(&s->f,chop,s->e,1,&v->f,v->e,strength,&before,&out);
     v->f.aware=1;
@@ -2927,12 +2963,14 @@ static void shot_hit_actor(slot_t *s,slot_t *v,float strength,const unsigned cha
         if(s->ammo_item>=0 && AW_ActorItem(s->ammo_item,&rnd) && rnd.enchant==AW_ACTOR_NONE &&
            AW_CombatRoll100(&rng)<SHOT_STORE_CHANCE && (a=AW_MwscriptActorOf(v->e,NULL))!=NULL &&
            AW_ActorAddItem(a,s->ammo_item,1))shots_kept++;
+        charm_dead=shot_charm(s->e,v->e,&v->f,&before);   /* ENCHANTING-61: the round's Cast When Strikes */
     }
     if(readout.value)print_swing(s->f.name,v->f.name,0,s->f.creature==1,&out);
     fights_it=s->target_num==(short)NUM_FOR_EDICT(v->e);
     if(fights_it && !v->f.dead && v->target_num && v->target_num!=(short)NUM_FOR_EDICT(s->e) && !actor_target(v))
         v->target_num=(short)NUM_FOR_EDICT(s->e);
-    if(victim_outcome(v,s->e,&out))actor_deaths++;
+    if(charm_dead)actor_deaths++;   /* its death went through the spell's path (AW_CombatSpellHit) */
+    else if(victim_outcome(v,s->e,&out))actor_deaths++;
 }
 /* SHOT-STRAY-ACTOR-NO-DAMAGE-70: the shot of slot S meets T, an actor in no fight (a passer-by on the shot's path, a
  * resident beside the fight, a person or a creature). The original hurts every actor a projectile meets, by the one
@@ -2951,7 +2989,7 @@ int (*aw_combat_bystander_sheet)(struct edict_s *e,aw_fighter_t *out);
 int (*aw_combat_bystander_hurt)(struct edict_s *e,float loss);
 static unsigned long shots_bystander_hits,shots_bystander_deaths;
 static void shot_hit_bystander(slot_t *s,edict_t *t,float strength,const unsigned char chop[2]) {
-    aw_swing_t out;aw_fighter_t victim,before;edict_t *p=player();aw_item_t rnd;aw_actor_t *a;float loss;
+    aw_swing_t out;aw_fighter_t victim,before,after;edict_t *p=player();aw_item_t rnd;aw_actor_t *a;float loss;
     shots_bystander++;
     if(!aw_combat_bystander_sheet || !aw_combat_bystander_hurt || !aw_combat_bystander_sheet(t,&victim) || victim.dead ||
        !(victim.health>0)){shots_missed++;return;}
@@ -2965,6 +3003,13 @@ static void shot_hit_bystander(slot_t *s,edict_t *t,float strength,const unsigne
     if(s->ammo_item>=0 && AW_ActorItem(s->ammo_item,&rnd) && rnd.enchant==AW_ACTOR_NONE &&
        AW_CombatRoll100(&rng)<SHOT_STORE_CHANCE && (a=AW_MwscriptActorOf(t,NULL))!=NULL && AW_ActorAddItem(a,s->ammo_item,1))
         shots_kept++;
+    /* ENCHANTING-61: the round's Cast When Strikes, before the shot's loss reaches the record (its health is the one
+     * before the shot until aw_combat_bystander_hurt below); an enchantment that killed it leaves no sheet to read */
+    if(shot_charm(s->e,t,NULL,NULL) && !aw_combat_bystander_sheet(t,&after)){
+        shots_bystander_deaths++;voice(t,AW_VOICE_DEATH);
+        if(readout.value)Con_Printf("Combat: %s is dead\n",victim.name);
+        return;
+    }
     loss=before.health-victim.health;
     if(out.no_effect || !(loss>0))return;
     if(aw_combat_bystander_hurt(t,loss)>0){
@@ -2988,6 +3033,7 @@ static void shot_hit_bystander(slot_t *s,edict_t *t,float strength,const unsigne
 static unsigned long player_shots,player_shot_hits,player_no_round,player_rounds_kept;
 static void player_shoot(edict_t *p) {
     unsigned char chop[2]={0,0};int i,enchanted=0,count=0;vec3_t from,f,r,u;float speed,strength;char round[SHOT_ROUND_ID];
+    char charm[SHOT_ROUND_ID];
     /* DBG-VANISH-72: the vanished player looses no shot: no round spent, no sound, no fatigue (player_strike's blow too) */
     if(AW_Vanished(p)){vanish_blows++;return;}
     if(!aw_combat_player_round || !aw_combat_player_round(chop,&enchanted,&count) || count<1){
@@ -3002,6 +3048,11 @@ static void player_shoot(edict_t *p) {
     round[0]=0;
     if(!enchanted && aw_combat_player_round_id && !aw_combat_player_round_id(round,(int)sizeof(round)))round[0]=0;
     round[sizeof(round)-1]=0;
+    /* ENCHANTING-61: an enchanted round's id, for its Cast When Strikes at the hit (asked only when something casts it) */
+    charm[0]=0;
+    if(enchanted && aw_combat_shot_enchant && aw_combat_player_round_id && !aw_combat_player_round_id(charm,(int)sizeof(charm)))
+        charm[0]=0;
+    charm[sizeof(charm)-1]=0;
     if(aw_combat_player_spend_round && !aw_combat_player_spend_round())return;
     strength=player_strength();
     VectorAdd(p->v.origin,p->v.view_ofs,from);
@@ -3010,6 +3061,7 @@ static void player_shoot(edict_t *p) {
     memset(&shots[i],0,sizeof(shots[i]));
     shots[i].used=1;shots[i].player=1;shots[i].strength=strength;shots[i].born=(float)sv.time;shots[i].from=p;
     shots[i].chop[0]=chop[0];shots[i].chop[1]=chop[1];memcpy(shots[i].round,round,sizeof(round));
+    memcpy(shots[i].charm,charm,sizeof(charm));shots[i].item=-1;
     VectorCopy(from,shots[i].pos);VectorScale(f,speed,shots[i].vel);
     if(!((int)p->v.flags&FL_GODMODE))   /* god mode: attacks are free, as a blow */
         you.fatigue-=aw_combat_settings.fFatigueAttackBase+you.weight*strength*aw_combat_settings.fWeaponFatigueMult;
@@ -3025,7 +3077,7 @@ static void player_shoot(edict_t *p) {
  * projectileHit 295-309: any victim but the player, a hit, the enchantment not applied; read, not copied), as the
  * round of an actor's shot (shot_hit_actor). It never did for the player's own shots. */
 static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned char chop[2],const char *round) {
-    slot_t *s;char id[32];aw_fighter_t sheet,victim_before,you_before;aw_swing_t out;int mapped;unsigned char aware;
+    slot_t *s;char id[32];aw_fighter_t sheet,victim_before,you_before;aw_swing_t out;int mapped,charm_dead=0;unsigned char aware;
     if(!t || t==sv.edicts || t==p || t->free){shots_missed++;return;}
     /* DBG-VANISH-72: a round the player loosed before vanish lands harmlessly: no hit, no fight, no assault */
     if(AW_Vanished(p)){shots_missed++;vanish_blows++;return;}
@@ -3061,10 +3113,12 @@ static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned 
         }
         if(round && round[0] && aw_combat_keep_round && AW_CombatRoll100(&rng)<SHOT_STORE_CHANCE &&
            aw_combat_keep_round(t,round))player_rounds_kept++;   /* PLAYER-SHOT-ROUND-NOT-KEPT-70 */
+        charm_dead=shot_charm(p,t,&s->f,&victim_before);   /* ENCHANTING-61: the round's Cast When Strikes */
     }
     print_swing("You",s->f.name,0,0,&out);
     you_store(p);
-    if(victim_outcome(s,p,&out)){
+    if(charm_dead){}   /* its death went through the spell's path (AW_CombatSpellHit: the fall, the crime, the count) */
+    else if(victim_outcome(s,p,&out)){
         sound(SND_FALL);
         if(aw_combat_killed)aw_combat_killed(t);           /* CRIME-59: OpenMW actorKilled */
         if(aw_combat_player_kill)aw_combat_player_kill(t);
@@ -3134,12 +3188,14 @@ static void shots_update(edict_t *p,float dt) {
             /* ACTOR-SHOTS-ONLY-AT-PLAYER-69: the first body on its path is struck, the player or a fighter; a wall,
              * the ground or anything else stops it (OpenMW projectilemanager.cpp: the projectile's first collision) */
             slot_t *s=&slots[shots[i].slot],*v;
+            shot_now=i;   /* ENCHANTING-61: its round for shot_charm */
             if(shots[i].player)player_shot_hit(p,tr.ent,shots[i].strength,shots[i].chop,shots[i].round);   /* PLAYER-RANGED-SHOT-MISSING-70 */
             else if(s->e!=shots[i].from)shots_missed++;    /* its fighter left the fight */
             else if(tr.ent==p)shot_hit(s,p,shots[i].strength,shots[i].chop);
             else if((v=shot_victim(s,tr.ent))!=NULL)shot_hit_actor(s,v,shots[i].strength,shots[i].chop);
             else if(shot_bystander(s,tr.ent))shot_hit_bystander(s,tr.ent,shots[i].strength,shots[i].chop);   /* SHOT-STRAY-ACTOR-NO-DAMAGE-70 */
             else shots_missed++;
+            shot_now=-1;
             shots[i].used=0;continue;
         }
         VectorCopy(next,shots[i].pos);
@@ -3614,6 +3670,16 @@ int AW_CombatEnemyBar(float *fraction,float *alpha) {
     if(*alpha>1)*alpha=1;
     return 1;
 }
+/* DBG-COMBAT-CAMERA-73 (aw_view.c, dbg cam fight): the actor the enemy health bar shows now (the player's last attempt
+ * in reach, his shot or his harmful spell on it, HUD::setEnemy), while the bar shows and it fights alive in its slot;
+ * NULL otherwise. Declared there, not in aw_combat.h (the CHIM world stage keys that header). */
+edict_t *AW_CombatEnemyNow(void);   /* its prototype here, as above */
+edict_t *AW_CombatEnemyNow(void) {
+    slot_t *s;
+    if(!enemy || enemy->free || !(s=slot_of(enemy)) || s->f.dead || s->state==S_DEAD || !sv.active || AW_PlayerDead() ||
+       enemy_until<(float)sv.time)return NULL;
+    return enemy;
+}
 int AW_CombatAiLoaded(void) {return AW_CombatSettingsLoad() && ai_ok;}
 /* WEREWOLF-FORM-NO-REACTION-71 (aw_combat_were.h): the Fight a person adds against the player in werewolf form or known as
  * a werewolf (isAggressive 632-646); one flag and, for the known mark, the host's kept global: no file read */
@@ -3806,6 +3872,9 @@ static void report(void) {
      /* PLAYER-SHOT-ROUND-NOT-KEPT-70 */
      Con_Printf("Your rounds kept by the actors they struck (a quarter of the hits, not an enchanted round): %lu\n",
         player_rounds_kept);
+     /* ENCHANTING-61 */
+     Con_Printf("Enchanted rounds' Cast When Strikes: %lu cast at a hit, %lu killed by their effects%s\n",shot_charms,
+        shot_charm_kills,aw_combat_shot_enchant?"":" (no caster bound)");
      /* SHOT-UNAWARE-MELEE-CRITICAL-70 */
      Con_Printf("Shots on a victim unaware of the shooter %lu, on one knocked down %lu: x fCombatKODamageMult once, never "
         "a blow's critical multiplier\n",shots_unaware,shots_on_downed);

@@ -126,13 +126,16 @@ static int modal_world_ready(void) {return modal_world_active() && world_ready()
  * box (datetimemanager.cpp updateIsPaused); both scripts return while MenuMode is 1 (read in the masters and OpenMW,
  * not copied). Until v0.0.72 they were left out by a v0.0.29 design note, never a decision of the maintainer: the
  * clarification of 5 October on MODAL-WORLD-29 asks that every window holds the world. */
+/* GAME-RECORDER-61: the macro recorder holds the world as the open console does, whatever aw_modal_freeze says: while
+ * a macro is recorded with the console open (its frames are left out of the recording) and while a macro's run waits
+ * between its stretches of play (its console commands run then), so the world stands still in both alike. */
 static int window_open(void) {
     return modal_world_active() || key_dest==key_console || (aw_cstrip_open_now && aw_cstrip_open_now()) ||
-        AW_IntroPromptActive();
+        AW_RecorderHolds() || AW_IntroPromptActive();
 }
 int AW_ModalWorldFrozen(void) {
-    return (AW_InventoryActive() || modal_freeze.value!=0 || death_prompt() || message_box()) && window_open() &&
-        world_ready();
+    return (AW_RecorderHolds() || AW_InventoryActive() || modal_freeze.value!=0 ||
+            death_prompt() || message_box()) && window_open() && world_ready();
 }
 /* LOOT-WINDOW-GAME-NOT-PAUSED-72: the world's own clock for what is timed by realtime outside the server's frame (the
  * actors' animation picks at the send and their forced groups, aw_animkit.c): realtime less the time a window held
@@ -140,12 +143,23 @@ int AW_ModalWorldFrozen(void) {
  * (OpenMW updates no animation in a paused frame: engine.cpp, mwmechanics/actors.cpp; read, not copied). */
 static double world_held_total,world_held_from;
 static int world_held;
+/* GAME-RECORDER-WORLD-CLOCK-73: while the gameplay recorder records or plays, the clock is the recorder's (the game
+ * time of the frames it kept or played, aw_recorder.c AW_RecorderClock) from where this clock stood when it began, so a
+ * playback's animation follows the recorded frames on any machine; when it lets go, realtime goes on from there */
+static double recorder_base,recorder_last;
+static int recorder_clocked;
 double AW_WorldClock(void);   /* its prototype here: aw_animkit.c declares it too (quakedef.h keys builder stages) */
 double AW_WorldClock(void) {
-    int frozen=AW_ModalWorldFrozen();
+    int frozen=AW_ModalWorldFrozen();double now,t;
     if(frozen && !world_held){world_held=1;world_held_from=realtime;}
     else if(!frozen && world_held){world_held=0;world_held_total+=realtime-world_held_from;}
-    return (world_held?world_held_from:realtime)-world_held_total;
+    now=(world_held?world_held_from:realtime)-world_held_total;
+    if(AW_RecorderClock(&t)){
+        if(!recorder_clocked){recorder_clocked=1;recorder_base=now-t;}
+        return recorder_last=recorder_base+t;
+    }
+    if(recorder_clocked){recorder_clocked=0;world_held_total+=now-recorder_last;now=recorder_last;}
+    return now;
 }
 /* Only the explicit legacy value selects V1; invalid values use V2. */
 int AW_UIMode(void) {return ui_mode.value==1?1:2;}

@@ -196,6 +196,7 @@ Related bugs in other categories:
 
 - [ACTOR-METHODS-NO-RESIDENTS-72](ACTOR-METHODS-NO-RESIDENTS-72.md): The A/B gallery shows method 1 for Fargoth in every method and can show no method for a room resident: the method stage copies only the actor library's models, while those gallery rows draw the residents' own models
 - [ACTOR-UNITS-FRESH-BAKE-DIFFERS-72](ACTOR-UNITS-FRESH-BAKE-DIFFERS-72.md): An actor model baked fresh by the current code differs from the model the image carries from the unit cache
+- [NPC-HEAD-NECK-JOIN-DEV6-REBAKE-73](NPC-HEAD-NECK-JOIN-DEV6-REBAKE-73.md): After the v0.0.73-dev6 face rebake, some characters' heads do not join their bodies: Mistress Brara Morvayn's head and collar float above her robe, and Hamvir's head is drawn as a cone with no neck
 - [OUTER-HULL-NO-CLEARANCE-72](OUTER-HULL-NO-CLEARANCE-72.md): The outer-hull check passes a reduced garment whose sleeve lies inside the arm under it: the common robe reduced to 336 triangles as one welded surface passes, while most of the forearm and hand lie outside its narrower sleeves
 - [PLAYER-BODY-LEG-SHAPE-39](PLAYER-BODY-LEG-SHAPE-39.md): Nord player legs appear abnormally thin in RC1
 - [SEAM-CASES-METHODS-OPEN-72](SEAM-CASES-METHODS-OPEN-72.md): Methods 5 and 6 close one of four NPC seam cases: method 6 passes Nelmyne Andules at 1,424 triangles but keeps today's model for the Imperial Guard, the Redoran guard and Ondi; method 5 is refused for the Imperial Guard and leaves the others open or thinner

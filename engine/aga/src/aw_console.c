@@ -238,6 +238,14 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
         if(argc-j>(repair?1:2) || used+11>capacity)return 0;
         strcpy(out+used,repair?" repair":" condition");used+=repair?7:10;
     }
+    /* dbg soulgem [NAME [SOUL] / list] (ENCHANTING-61, v0.0.73): the inventory command's soul gem words (aw_soulgem.c):
+     * list the gems held with their souls; NAME [SOUL] gives a gem, empty or filled with that creature's soul (its
+     * give word); alone, the soul gem readout. No resident command of its own */
+    if(!strcmp(r->command,"aw_inventory") && !strcmp(r->words,"soulgem")){
+        int list=argc>j && !Q_strcasecmp(argv[j],"list"),give=argc>j && !list;
+        if(argc-j>(list?1:2) || used+14>capacity)return 0;
+        strcpy(out+used,give?" soulgem give":" soulgem");used+=give?13:8;
+    }
     /* dbg noburden / unburdened / noweight [on/off] (DBG-NOBURDEN-62): the inventory command's no-burden mode, no
      * resident command or setting of its own */
     if(!strcmp(r->command,"aw_inventory") && (!strcmp(r->words,"noburden") || !strcmp(r->words,"unburdened") ||

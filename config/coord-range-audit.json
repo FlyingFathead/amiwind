@@ -3,6 +3,18 @@
  "about": "Every 4000 / 4096 / 4095 in the engine and the builder's frame checks, classified against the coordinate range (CHIM-FRAME-COORD-RANGE-33, engine/aga/src/aw_coord.h): bound = follows the coordinate bound (AW_COORD_BOUND; tools/coord_range.py in the builder: wide by default since v0.0.36, narrow with --coord-range narrow); kept = about positions or distances but deliberately unchanged (why in note); unrelated = not a position. tests/test_coord_range_audit.py fails on any new occurrence that is not listed.",
  "entries": [
   {
+   "file": "engine/aga/src/aw_facetrack.c",
+   "contains": "!(buf=(unsigned char *)AW_TryMalloc(4096))",
+   "class": "unrelated",
+   "note": "the bytes of the dbg tp id table read at a time while dbg facetrack builds its find menu (DBG-FACETRACK-73), a buffer size, not a position"
+  },
+  {
+   "file": "engine/aga/src/aw_facetrack.c",
+   "contains": "if(have>4096)have=4096;",
+   "class": "unrelated",
+   "note": "the same read buffer's limit in dbg facetrack's menu scan of the id table, a byte count, not a position"
+  },
+  {
    "file": "engine/aga/src/aw_listbox.h",
    "contains": "#define AW_TPN_CHUNK 4096",
    "class": "unrelated",
@@ -214,7 +226,7 @@
   },
   {
    "file": "engine/aga/src/aw_log.c",
-   "contains": "e[1024], awlog_b_history[4096];",
+   "contains": "e[1024], awlog_b_history[4096], awlog_b_stance[1024];",
    "class": "unrelated",
    "note": "a size, count, buffer or flag value, not a position"
   },

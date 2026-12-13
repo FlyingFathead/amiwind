@@ -14,6 +14,10 @@
 #define AW_MAGIC_FILE "gfx/magic.awm"
 #define AW_MAGIC_MAGIC "AWMG1"
 #define AW_MAGIC_EFFECTS 16
+/* ENCHANTING-61: the fx line's MGEF of the soul trap's look, a look of no magic effect (the masters' static
+ * VFX_Soul_Trap, OpenMW 0.53 actors.cpp soulTrap 219-226; tools/prepare_magic.py SOUL_TRAP_MGEF): outside the magic
+ * effects' numbers, it has its hit and no cast, and plays only where a soul is trapped (aw_magic.c AW_MagicSoulTrapLook) */
+#define AW_MAGIC_SOUL_TRAP_LOOK 1000
 #define AW_MAGIC_EMITTERS 3
 #define AW_MAGIC_RAMP 8
 #define AW_MAGIC_NAME 16
@@ -88,6 +92,9 @@ int AW_MagicLine(aw_magic_table_t *t,const char *line,char *why,int why_size);
 /* After the last line: 1 when every effect has its cast phase and every emitter is sane. */
 int AW_MagicCheck(const aw_magic_table_t *t,char *why,int why_size);
 int AW_MagicFind(const aw_magic_table_t *t,const char *name);
+/* ENCHANTING-61: the index of the soul trap's look (AW_MAGIC_SOUL_TRAP_LOOK), -1 when the table has none (masters
+ * without VFX_Soul_Trap: the trap plays its sound alone, as OpenMW's if (fx)) */
+int AW_MagicSoulTrap(const aw_magic_table_t *t);
 int AW_MagicPhase(const char *word);
 int AW_MagicSchool(const char *word);
 const char *AW_MagicPhaseName(int phase);

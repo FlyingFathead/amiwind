@@ -102,28 +102,37 @@ class Table(unittest.TestCase):
         sk = FakeSkeleton()
         stances = [(s, [i * 4.0 + k * 0.1 for k in range(fp.FRAMES)]) for i, s in enumerate(fp.STANCES)]
         spells = [(s, [30.0 + i * 4.0 + k * 0.1 for k in range(fp.FRAMES)]) for i, s in enumerate(fp.SPELL_STANCES)]
-        saved, saved_spell = fp.stance_times, fp.spell_times
+        tools = [(s, [44.0 + i * 4.0 + k * 0.1 for k in range(fp.FRAMES)]) for i, s in enumerate(fp.TOOL_STANCES)]
+        saved, saved_spell, saved_tool = fp.stance_times, fp.spell_times, fp.tool_times
         fp.stance_times = lambda skeleton: stances
         fp.spell_times = lambda skeleton: spells
+        fp.tool_times = lambda skeleton, fallbacks=None: tools
         try:
             data, bones, view0, times = fp.fp_table(sk)
         finally:
-            fp.stance_times, fp.spell_times = saved, saved_spell
+            fp.stance_times, fp.spell_times, fp.tool_times = saved, saved_spell, saved_tool
         table = sa.read_table(data)
         # the weapon stances, then the held light's (HELD-LIGHT-OWN-MODEL-61, the engine's stance 7), then the spell
-        # stance by range (PLAYER-CASTING-59: the engine's 8 self, 9 touch, 10 target)
-        order = fp.STANCES + (fp.LIGHT_STANCE,) + fp.SPELL_STANCES
+        # stance by range (PLAYER-CASTING-59: the engine's 8 self, 9 touch, 10 target), then a lockpick's or probe's
+        # (PICKPROBE-HELD-MODEL-70: the engine's 11, aw_hand_models.h AW_HAND_PICKPROBE_STANCE)
+        order = fp.STANCES + (fp.LIGHT_STANCE,) + fp.SPELL_STANCES + fp.TOOL_STANCES
         self.assertEqual(table['frames'], fp.FRAMES * len(order))
         self.assertEqual([table['groups'][s] for s in order],
                          [(i * fp.FRAMES, i * fp.FRAMES + fp.FRAMES - 1) for i in range(len(order))])
         self.assertEqual(len(fp.STANCES), 7)
         self.assertEqual(fp.SPELL_STANCES, ('sps', 'spt', 'sp'))
-        for i, (_, ts) in enumerate(spells):
-            view = fp.view_matrix(sk.pose(ts[0])('camera')[3, :3])
-            for k in (0, 18, fp.FRAMES - 1):
-                world = sa.table_world(table, (8 + i) * fp.FRAMES + k)
-                want = np.asarray(sk.pose(ts[k])('bip01 r hand')) @ view
-                self.assertTrue(np.allclose(world[bones.index('bip01 r hand')], want, atol=2e-2), (i, k))
+        self.assertEqual(fp.TOOL_STANCES, ('pp',))
+        self.assertEqual(order.index('pp'), 11)
+        hand_models = (SRC / 'aw_hand_models.h').read_text(encoding='utf-8')
+        self.assertIn('#define AW_HAND_PICKPROBE_STANCE 11', hand_models)
+        for first, posed in ((8, spells), (11, tools)):
+            for i, (_, ts) in enumerate(posed):
+                view = fp.view_matrix(sk.pose(ts[0])('camera')[3, :3])
+                for k in (0, 18, fp.FRAMES - 1):
+                    world = sa.table_world(table, (first + i) * fp.FRAMES + k)
+                    for name in ('bip01 r hand', 'weapon bone'):
+                        want = np.asarray(sk.pose(ts[k])(name)) @ view
+                        self.assertTrue(np.allclose(world[bones.index(name)], want, atol=2e-2), (first, i, k, name))
         self.assertTrue(np.allclose(view0, fp.view_matrix(sk.pose(stances[0][1][0])('camera')[3, :3])))
         for i, (_, ts) in enumerate(stances):
             view = fp.view_matrix(sk.pose(ts[0])('camera')[3, :3])
@@ -163,6 +172,55 @@ class Table(unittest.TestCase):
         sk.events = {}
         with self.assertRaises(ValueError):
             fp.light_times(sk)
+
+    PICKPROBE_KEYS = {'idle1h: start': 60.0, 'idle1h: stop': 61.0, 'pickprobe: equip start': 62.0,
+                      'pickprobe: equip stop': 62.5, 'pickprobe: unequip start': 63.0, 'pickprobe: unequip stop': 63.4,
+                      'pickprobe: start': 64.0, 'pickprobe: stop': 65.0,
+                      'weapononehand: equip start': 70.0, 'weapononehand: equip stop': 70.6,
+                      'weapononehand: unequip start': 71.0, 'weapononehand: unequip stop': 71.2,
+                      'weapononehand: chop start': 72.0, 'weapononehand: chop large follow stop': 73.0}
+
+    def test_tool_stance_is_the_originals_pickprobe_group(self):
+        """PICKPROBE-HELD-MODEL-70: the lockpick's and probe's stance samples the original's pickprobe group (its draw,
+        its put-away and its use 'start'..'stop') over the one-handed idle, in the hands' frame contract."""
+        import numpy as np
+        import prepare_player_fp_parts as fp
+        sk = FakeSkeleton()
+        sk.events = dict(self.PICKPROBE_KEYS)
+        fallbacks = []
+        (stance, times), = fp.tool_times(sk, fallbacks)
+        self.assertEqual(stance, 'pp')
+        self.assertEqual(len(times), fp.FRAMES)
+        want = np.concatenate((np.linspace(60.0, 61.0, 8, endpoint=False), np.linspace(62.0, 62.5, 6),
+                               np.linspace(63.0, 63.4, 4), np.linspace(64.0, 65.0, 10)))
+        self.assertTrue(np.allclose(times, want))
+        self.assertEqual(fallbacks, [])
+
+    def test_tool_clip_the_skeleton_lacks_is_the_one_handed_one(self):
+        """A pickprobe clip whose keys the skeleton lacks takes the one-handed stance's clip in its place (the
+        original's getWeaponAnimation falls back to the one-handed long blade's group), named in FALLBACKS."""
+        import numpy as np
+        import prepare_player_fp_parts as fp
+        sk = FakeSkeleton()
+        sk.events = {k: v for k, v in self.PICKPROBE_KEYS.items() if not k.startswith('pickprobe: equip')}
+        fallbacks = []
+        (_, times), = fp.tool_times(sk, fallbacks)
+        self.assertEqual(fallbacks, ['draw'])
+        self.assertTrue(np.allclose(times[8:14], np.linspace(70.0, 70.6, 6)))
+        self.assertTrue(np.allclose(times[18:], np.linspace(64.0, 65.0, 10)))
+        sk.events = {k: v for k, v in sk.events.items() if not k.startswith('weapononehand: equip')}
+        with self.assertRaises(ValueError):
+            fp.tool_times(sk)
+
+    def test_unit_key_counts_the_tool_stance(self):
+        """Every part's skin block names the table's frame count: the key holds the pickprobe stance's 28 frames."""
+        import prepare_player_fp_parts as fp
+        text = (ROOT / 'tools/prepare_player_fp_parts.py').read_text(encoding='utf-8')
+        self.assertIn("'table_frames': FRAMES * (len(STANCES) + 1 + len(SPELL_STANCES) + len(TOOL_STANCES))", text)
+        self.assertIn('fp_table(rig, tools=tool_times(rig, fallbacks))', text)
+        werewolf = (ROOT / 'tools/werewolf_parts.py').read_text(encoding='utf-8')
+        self.assertIn('tools=[(s, hh) for s in fp.TOOL_STANCES]', werewolf)
+        self.assertEqual(fp.FRAMES * (len(fp.STANCES) + 1 + len(fp.SPELL_STANCES) + len(fp.TOOL_STANCES)), 336)
 
 
 class Items(unittest.TestCase):
@@ -246,7 +304,7 @@ class Engine(unittest.TestCase):
         hands = (SRC / 'aw_hand_models.c').read_text(encoding='utf-8')
         apply = hands[hands.index('int AW_HandModelsApply(void)'):]
         # the parts first, the baked stance arms and bare hands after them (the previous method)
-        self.assertLess(apply.index('aw_hand_parts_apply(race,female,stance,frame)'), apply.index('hand_weapon(index,1)'))
+        self.assertLess(apply.index('parts_stance_apply(race,female,&stance,frame)'), apply.index('hand_weapon(index,1)'))
         self.assertIn('path=equipped?appearances[index].torch:appearances[index].hand;', apply)
         self.assertIn('cl.viewent.model!=weapon_base', hands)
         main = (SRC / 'r_main.c').read_text(encoding='utf-8')

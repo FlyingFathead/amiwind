@@ -23,9 +23,10 @@
 #define AW_FX_EFFECTS 143     /* the game's magic effect numbers 0..142 (aw_effects.h AW_EFFECT_COUNT) */
 
 /* Where an entry comes from (OpenMW's source kinds: a cast spell, a potion or used item, a worn item's constant
- * effect, the spells of the actor's list that act always). */
+ * effect, the spells of the actor's list that act always). AW_FX_FROM_DEBUG (v0.0.73, DBG-LEVITATE-73): a debug
+ * command's own entry (aw_effects.h AW_EFFECT_SOURCE_DEBUG), not a source of the game. */
 enum {AW_FX_FROM_SPELL,AW_FX_FROM_ITEM,AW_FX_FROM_WORN,AW_FX_FROM_ABILITY,AW_FX_FROM_BLIGHT,AW_FX_FROM_DISEASE,
-      AW_FX_FROM_CURSE,AW_FX_FROM_POWER,AW_FX_FROMS};
+      AW_FX_FROM_CURSE,AW_FX_FROM_POWER,AW_FX_FROM_DEBUG,AW_FX_FROMS};
 /* One active effect on the player: EFFECT 0..142, ARG its attribute or skill (-1 none), SOURCE the spell row or slot
  * (-1 unknown), FROM AW_FX_FROM_*, LEFT the seconds left (< 0: permanent, no countdown). */
 typedef struct {short effect,arg;int source;unsigned char from;float magnitude,left;} aw_fx_entry_t;

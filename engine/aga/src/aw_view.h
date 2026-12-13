@@ -178,8 +178,12 @@ int AW_ViewOrbitActive(void);
  * why). */
 int AW_ViewPanStart(float degrees,float speed,float hold,int photo);
 int AW_ViewTrackStart(const float *to,const float *view_turn,float speed,float hold,int photo);
-/* The kind of camera move running: AW_VIEW_CAM_NONE, ORBIT, PAN or TRACK. */
-enum {AW_VIEW_CAM_NONE,AW_VIEW_CAM_ORBIT,AW_VIEW_CAM_PAN,AW_VIEW_CAM_TRACK};
+/* The kind of camera move running: AW_VIEW_CAM_NONE, ORBIT, PAN, TRACK or FIXED. */
+enum {AW_VIEW_CAM_NONE,AW_VIEW_CAM_ORBIT,AW_VIEW_CAM_PAN,AW_VIEW_CAM_TRACK,AW_VIEW_CAM_FIXED};
 int AW_ViewCameraMove(void);
+/* NPC-FACE-GALLERY-RANKED-73 (the NPC gallery's views for stills, aw_gallery.c): the camera owner's view held at ORIGIN
+ * with ANGLES (pitch yaw roll) until AW_ViewOrbitEnd, the player detached as for the orbit; called again while it holds,
+ * the camera moves there. PHOTO: the full view, no HUD. Quiet: no console line. 0 = not now (no live player). */
+int AW_ViewFixedStart(const float *origin,const float *angles,int photo);
 #endif
 #endif

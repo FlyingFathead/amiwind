@@ -1,0 +1,18 @@
+#% macro 1
+#% what: Look book page (a draft): the inventory's key line per item kind
+#% feature: inventory
+#% register: EQUIP-ACTION-REGRESSION-62 INVENTORY-EQUIPPED-LABEL-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset give-items
+#% start: map seyda
+#% place: map seyda exterior base
+#% expect: target
+#% budget: 300
+#% last-pass: unrecorded
+#% file: tests/lookbook/inventory_hint_per_kind.txt
+#% page: INVENTORY-HINT-PER-KIND
+#% status: draft
+#% end
+# A pointer: runs tests/lookbook/inventory_hint_per_kind.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

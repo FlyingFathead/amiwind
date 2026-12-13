@@ -1,0 +1,350 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * aw_fight_rules.c: the debug fight controller's and autoheal's pure rules (aw_fight.h; DBG-NPC-ATTACK-LOOT-73,
+ * DBG-FIGHTALLHOSTILES-73, DBG-AUTOHEAL-73). No engine dependencies: native-tested by tests/aga_fight_test.c. */
+#include <stdio.h>
+#include <string.h>
+#include <math.h>
+#include "aw_fight.h"
+
+static int lower(int c){return c>='A' && c<='Z'?c-'A'+'a':c;}
+static int same(const char *a,const char *b){
+    while(*a && *b && lower((unsigned char)*a)==lower((unsigned char)*b)){a++;b++;}
+    return !*a && !*b;
+}
+static void say(char *why,int size,const char *text){
+    if(why && size>0){strncpy(why,text,(size_t)size-1);why[size-1]=0;}
+}
+static int digits(const char *w){
+    if(!*w)return 0;
+    for(;*w;w++)if(*w<'0' || *w>'9')return 0;
+    return 1;
+}
+/* a whole number of at most 9 digits */
+static int whole(const char *w,long *out){
+    long n=0;
+    if(!digits(w) || strlen(w)>9)return 0;
+    for(;*w;w++)n=n*10+(*w-'0');
+    *out=n;return 1;
+}
+static int target_word(const char *w,aw_fight_args_t *o,char *why,int size){
+    long n;
+    if(digits(w)){
+        if(!whole(w,&n) || n<1 || n>16777215L){say(why,size,"a reference is 1 to 16777215");return 0;}
+        o->reference=(unsigned long)n;o->id[0]=0;return 1;
+    }
+    if(strlen(w)>=AW_FIGHT_ID){say(why,size,"that id is longer than any record id");return 0;}
+    strcpy(o->id,w);return 1;
+}
+static int item_word(aw_fight_args_t *o,const char *w,char *why,int size){
+    if(o->items>=AW_FIGHT_ITEMS){say(why,size,"at most 4 named items");return 0;}
+    if(strlen(w)>=AW_FIGHT_ID){say(why,size,"an item id is longer than any record id");return 0;}
+    strcpy(o->item[o->items++],w);o->loot=AW_FIGHT_LOOT_NAMED;return 1;
+}
+static int all_args(int argc,char **argv,aw_fight_args_t *o,char *why,int size){
+    int i,numbers=0;long n;
+    o->mode=AW_FIGHT_ALL_ONCE;o->radius=AW_FIGHT_RADIUS;o->limit=AW_FIGHT_LIMIT_ALL;
+    for(i=0;i<argc;i++){
+        const char *w=argv[i];
+        if(!i && (same(w,"off") || same(w,"status"))){
+            if(argc>1){say(why,size,"off and status take no other word");return 0;}
+            o->mode=same(w,"off")?AW_FIGHT_ALL_OFF:AW_FIGHT_ALL_STATUS;return 1;
+        }
+        if(!i && same(w,"once"))continue;
+        if(!i && same(w,"on")){o->mode=AW_FIGHT_ALL_ON;o->limit=0;continue;}
+        if(!whole(w,&n)){
+            if(why && size>0)snprintf(why,(size_t)size,"%s: expected once, on, off, status, a radius or a limit",w);
+            return 0;
+        }
+        if(numbers==0){
+            if(n<64 || n>16384){say(why,size,"the radius is 64 to 16384 map units");return 0;}
+            o->radius=(float)n;
+        }else if(numbers==1){
+            if(n<5 || n>3600){say(why,size,"the limit is 5 to 3600 seconds");return 0;}
+            o->limit=(float)n;
+        }else{say(why,size,"at most a radius and a limit");return 0;}
+        numbers++;
+    }
+    return 1;
+}
+int AW_FightArgs(int command,int argc,char **argv,aw_fight_args_t *o,char *why,int size){
+    int i,taking=0,noloot=0;long n;
+    memset(o,0,sizeof(*o));o->command=command;say(why,size,"");
+    if(command==AW_FIGHT_CMD_ALL)return all_args(argc,argv,o,why,size);
+    if(command!=AW_FIGHT_CMD_ATTACK && command!=AW_FIGHT_CMD_LOOT){say(why,size,"no such command");return 0;}
+    if(argc<1){say(why,size,"give the record id or the reference");return 0;}
+    if(!target_word(argv[0],o,why,size))return 0;
+    o->loot=AW_FIGHT_LOOT_ALL;
+    o->limit=command==AW_FIGHT_CMD_ATTACK?AW_FIGHT_LIMIT_ATTACK:AW_FIGHT_LIMIT_LOOT;
+    for(i=1;i<argc;i++){
+        const char *w=argv[i];
+        if(command==AW_FIGHT_CMD_LOOT){if(!item_word(o,w,why,size))return 0;continue;}
+        if(same(w,"limit")){
+            if(i+1>=argc || !whole(argv[i+1],&n) || n<5 || n>3600){say(why,size,"limit takes 5 to 3600 seconds");return 0;}
+            o->limit=(float)n;i++;taking=0;continue;
+        }
+        if(same(w,"noloot")){noloot=1;taking=0;continue;}
+        if(same(w,"take")){taking=1;continue;}
+        if(taking){if(!item_word(o,w,why,size))return 0;continue;}
+        if(why && size>0)snprintf(why,(size_t)size,"%s: expected take ITEM, noloot or limit SECONDS",w);
+        return 0;
+    }
+    if(taking && !o->items){say(why,size,"take needs at least one item id");return 0;}
+    if(noloot && o->items){say(why,size,"noloot and take cannot go together");return 0;}
+    if(noloot)o->loot=AW_FIGHT_LOOT_NONE;
+    return 1;
+}
+
+int AW_FightHealArgs(int argc,char **argv,int *percent,int *how,char *why,int size){
+    char w[16];size_t k;long n;
+    say(why,size,"");*how=AW_HEAL_POTION;
+    if(argc<1)return AW_HEAL_CMD_STATUS;
+    if(same(argv[0],"off") || same(argv[0],"status")){
+        if(argc>1){say(why,size,"off and status take no other word");return -1;}
+        return same(argv[0],"off")?AW_HEAL_CMD_OFF:AW_HEAL_CMD_STATUS;
+    }
+    /* 25 or 25% */
+    k=strlen(argv[0]);
+    if(k>=sizeof(w)){say(why,size,"the share is 1 to 100 (percent of the maximum health)");return -1;}
+    strcpy(w,argv[0]);
+    if(k>1 && w[k-1]=='%')w[k-1]=0;
+    if(!whole(w,&n) || n<1 || n>100){say(why,size,"the share is 1 to 100 (percent of the maximum health)");return -1;}
+    *percent=(int)n;
+    if(argc>=2){
+        if(same(argv[1],"potion"))*how=AW_HEAL_POTION;
+        else if(same(argv[1],"spell"))*how=AW_HEAL_SPELL;
+        else if(same(argv[1],"any"))*how=AW_HEAL_ANY;
+        else{
+            if(why && size>0)snprintf(why,(size_t)size,"%s: expected potion, spell or any",argv[1]);
+            return -1;
+        }
+    }
+    if(argc>2){say(why,size,"at most the share and potion, spell or any");return -1;}
+    return AW_HEAL_CMD_SET;
+}
+const char *AW_FightHealHowWord(int how){
+    return how==AW_HEAL_SPELL?"spell":how==AW_HEAL_ANY?"any":"potion";
+}
+float AW_FightHealTotal(int magnitude_min,int magnitude_max,int duration){
+    float mid=(float)(magnitude_min+magnitude_max)*.5f;
+    return mid*(float)(duration<1?1:duration);
+}
+int AW_FightHealPick(const float *total,int n,float missing){
+    int i,enough=-1,strongest=-1;
+    for(i=0;i<n;i++){
+        if(strongest<0 || total[i]>total[strongest])strongest=i;
+        if(total[i]>=missing && (enough<0 || total[i]<total[enough]))enough=i;
+    }
+    return enough>=0?enough:strongest;
+}
+int AW_FightHealDue(float health,float maximum,int percent,int restore_running,int falling,float since){
+    if(!(health>0) || !(maximum>0) || percent<1)return 0;
+    if(health>maximum*(float)percent/100.0f)return 0;
+    if(since<AW_FIGHT_HEAL_GAP)return 0;
+    if(restore_running && !falling)return 0;
+    return 1;
+}
+
+float AW_FightAngleError(float a,float b){
+    double d=fmod((double)a-(double)b,360.0);
+    if(d>180)d-=360;
+    if(d<-180)d+=360;
+    return (float)d;
+}
+float AW_FightTurn(float current,float wanted,float step){
+    float e=AW_FightAngleError(wanted,current);
+    double r;
+    if(step<0)step=0;
+    if(e>step)e=step;
+    if(e<-step)e=-step;
+    r=fmod((double)current+(double)e,360.0);
+    if(r<0)r+=360;
+    return (float)r;
+}
+int AW_FightSwingMove(int swings,signed char *forward,signed char *side){
+    int k=swings%3;
+    if(k<0)k+=3;
+    *forward=0;*side=0;
+    if(k==1){*side=(signed char)((swings/3)%2?1:-1);return 1;}   /* slash: strafing, left and right in turn */
+    if(k==2){*forward=1;return 2;}                               /* thrust: forward */
+    return 0;                                                    /* chop: standing */
+}
+static const char *const phase_words[AW_FIGHT_PHASES]={"readying the weapon","turning to it","approaching",
+    "sidestepping","stepping back","blocking","striking","swinging","letting go of the button",
+    "aiming (the crosshair is not on it)"};
+const char *AW_FightPhaseWord(int phase){return phase>=0 && phase<AW_FIGHT_PHASES?phase_words[phase]:"unknown";}
+void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m){
+    float yaw=v->yaw_error<0?-v->yaw_error:v->yaw_error,pitch=v->pitch_error<0?-v->pitch_error:v->pitch_error;
+    memset(m,0,sizeof(*m));
+    /* a swing under way: the button held to its hit (a held button is a full-strength blow), standing (its attack was
+     * read at its start); a target that steps out of reach is followed */
+    if(v->hands==3){
+        m->attack=1;m->phase=AW_FIGHT_PHASE_SWING;
+        if(v->gap>v->reach && yaw<AW_FIGHT_FACE_MOVE)m->forward=1;
+        return;
+    }
+    /* the weapon stance: Hands (F) when it is not wanted or the magic is up; the hands rising or going down are
+     * waited for; the turn and the walk go on meanwhile */
+    if(!v->hands_up || v->magic_ready){m->ready=1;m->phase=AW_FIGHT_PHASE_READY;}
+    else if(v->hands!=2)m->phase=AW_FIGHT_PHASE_READY;
+    else m->phase=AW_FIGHT_PHASE_WAIT;
+    if(yaw>=AW_FIGHT_FACE_MOVE){if(m->phase==AW_FIGHT_PHASE_WAIT)m->phase=AW_FIGHT_PHASE_TURN;return;}
+    /* out of reach after every third swing, for a moment, then in again */
+    if(v->swings>0 && v->swings%3==0 && v->since_swing<AW_FIGHT_STEP_BACK && v->gap<v->reach*1.2f){
+        m->forward=-1;if(m->phase==AW_FIGHT_PHASE_WAIT)m->phase=AW_FIGHT_PHASE_BACK;
+        return;
+    }
+    if(v->gap>v->reach*AW_FIGHT_IN_REACH){
+        m->forward=1;
+        if(v->stalled>=AW_FIGHT_STALL)m->side=(signed char)(((int)(v->stalled/AW_FIGHT_STALL))%2?1:-1);
+        if(m->phase==AW_FIGHT_PHASE_WAIT)m->phase=v->stalled>=AW_FIGHT_STALL?AW_FIGHT_PHASE_UNSTICK:AW_FIGHT_PHASE_APPROACH;
+        return;
+    }
+    if(m->phase!=AW_FIGHT_PHASE_WAIT)return;   /* in reach, the weapon not up yet */
+    /* the button let go once after a swing: a held button never swings again */
+    if(v->attack_held)return;
+    if(v->enemy_winding && v->shield){m->block=1;m->phase=AW_FIGHT_PHASE_BLOCK;return;}
+    if(yaw>AW_FIGHT_FACE_STRIKE || pitch>2*AW_FIGHT_FACE_STRIKE){m->phase=AW_FIGHT_PHASE_TURN;return;}
+    /* turned to it, but the crosshair holds something else (a post, another actor): no swing into it; a sidestep for a
+     * clear line once it lasts */
+    if(v->off_target>0){
+        m->phase=AW_FIGHT_PHASE_AIM;
+        if(v->off_target>=AW_FIGHT_STALL)m->side=(signed char)(((int)(v->off_target/AW_FIGHT_STALL))%2?1:-1);
+        return;
+    }
+    AW_FightSwingMove(v->swings,&m->forward,&m->side);
+    m->attack=1;m->phase=AW_FIGHT_PHASE_STRIKE;
+}
+float AW_FightAimHeight(int creature,float feet,float top,int body_known,float body_middle){
+    if(top<feet){float t=top;top=feet;feet=t;}
+    if(creature)return body_known?body_middle:(feet+top)*.5f;
+    return feet+(top-feet)*AW_FIGHT_CHEST;
+}
+int AW_FightNoSwing(int presses,float seconds){
+    return presses>=AW_FIGHT_NO_SWING_PRESSES && seconds>=AW_FIGHT_NO_SWING_TIME;
+}
+static const char *const hands_words[5]={"down","drawing","ready","swinging","lowering"};
+const char *AW_FightHandsWord(int hands){return hands>=0 && hands<5?hands_words[hands]:"unknown";}
+int AW_FightTraceLine(char *out,int size,const char *command,float seconds,int phase,const aw_fight_view_t *v,
+                      const aw_fight_trace_t *t){
+    char pick[48];
+    if(t->pick<0)strcpy(pick,"not read");
+    else if(!t->pick)strcpy(pick,"on the world");
+    else if(t->pick==t->target_edict)snprintf(pick,sizeof(pick),"on it (entity %d)",t->pick);
+    else snprintf(pick,sizeof(pick),"on entity %d, not it",t->pick);
+    return snprintf(out,(size_t)size,"dbg %s: trace %.1f s: %s; gap %.1f, reach %.1f; target at %.1f %.1f %.1f, aim %.1f "
+                    "%.1f %.1f (%s); yaw error %.1f, pitch error %.1f; crosshair %s; hands %s, goal %s, magic %s; held %s; "
+                    "swings %d, presses without a swing %d",command,seconds,AW_FightPhaseWord(phase),v->gap,v->reach,
+                    t->target[0],t->target[1],t->target[2],t->aim[0],t->aim[1],t->aim[2],t->aim_kind?t->aim_kind:"?",
+                    v->yaw_error,v->pitch_error,pick,AW_FightHandsWord(v->hands),v->hands_up?"up":"down",
+                    v->magic_ready?"up":"down",t->held && t->held[0]?t->held:"none",v->swings,t->presses);
+}
+
+/* ---- the stance (DBG-READY-STANCE-73) ---- */
+static const char *const stance_words[AW_STANCES]={"none","weapon","fists","magic","moving"};
+const char *AW_StanceWord(int stance){return stance>=0 && stance<AW_STANCES?stance_words[stance]:"unknown";}
+int AW_StanceOf(int state,int goal,int magic,int weapon){
+    if(state==0 && !goal)return AW_STANCE_NONE;
+    if(state!=2 || !goal)return AW_STANCE_MOVING;
+    if(magic)return AW_STANCE_MAGIC;
+    return weapon?AW_STANCE_WEAPON:AW_STANCE_FISTS;
+}
+int AW_StanceStep(const aw_stance_view_t *v,char *why,int size){
+    int now=AW_StanceOf(v->state,v->goal,v->magic,v->weapon),done;
+    say(why,size,"");
+    if(v->want<AW_STANCE_NONE || v->want>AW_STANCE_MAGIC){say(why,size,"no such stance");return AW_STANCE_FAILED;}
+    /* reached: the hands still in it; the weapon stance with no weapon equipped is the fists (said so), unless the
+     * weapon a fists request took off is carried: it goes back on first */
+    done=now==v->want || (v->want==AW_STANCE_WEAPON && now==AW_STANCE_FISTS);
+    if(v->want==AW_STANCE_WEAPON && !v->weapon && v->kept)done=0;
+    if(done)return AW_STANCE_DONE;
+    if(v->waited>=AW_STANCE_GIVE_UP){
+        if(why && size>0)snprintf(why,(size_t)size,"the hands did not come to %s in %.0f s of play (%s now, %d presses)",
+                                  AW_StanceWord(v->want),(double)AW_STANCE_GIVE_UP,AW_StanceWord(now),v->presses);
+        return AW_STANCE_FAILED;
+    }
+    /* never a press while the hands move, and each press given its time to show */
+    if(now==AW_STANCE_MOVING || v->since_press<AW_STANCE_PRESS_GAP)return AW_STANCE_WAIT;
+    if(v->presses>=AW_STANCE_PRESSES){
+        if(why && size>0)snprintf(why,(size_t)size,"%d presses and the hands stay at %s",v->presses,AW_StanceWord(now));
+        return AW_STANCE_FAILED;
+    }
+    switch(v->want){
+    case AW_STANCE_NONE:return now==AW_STANCE_MAGIC?AW_STANCE_PRESS_R:AW_STANCE_PRESS_F;   /* its own key lowers it */
+    case AW_STANCE_MAGIC:return AW_STANCE_PRESS_R;          /* from the weapon or none: R (the weapon goes away) */
+    case AW_STANCE_WEAPON:return !v->weapon && v->kept?AW_STANCE_PUT_ON:AW_STANCE_PRESS_F;   /* from none or magic: F */
+    default:return v->weapon?AW_STANCE_TAKE_OFF:AW_STANCE_PRESS_F;                         /* the fists */
+    }
+}
+int AW_StanceArgs(int command,int argc,char **argv,int *want,char *why,int size){
+    say(why,size,"");*want=AW_STANCE_NONE;
+    if(argc<1 || (argc==1 && same(argv[0],"status")))return AW_STANCE_ARG_STATUS;
+    if(command==AW_STANCE_CMD_READY && argc==2 && same(argv[0],"log")){
+        if(same(argv[1],"on"))return AW_STANCE_ARG_LOG_ON;
+        if(same(argv[1],"off"))return AW_STANCE_ARG_LOG_OFF;
+        say(why,size,"log takes on or off");return -1;
+    }
+    if(argc>1){say(why,size,"one word only");return -1;}
+    if(command==AW_STANCE_CMD_READY){
+        if(same(argv[0],"weapon"))*want=AW_STANCE_WEAPON;
+        else if(same(argv[0],"fists"))*want=AW_STANCE_FISTS;
+        else if(same(argv[0],"magic"))*want=AW_STANCE_MAGIC;
+        else if(same(argv[0],"none"))*want=AW_STANCE_NONE;
+        else{
+            if(why && size>0)snprintf(why,(size_t)size,"%s: expected weapon, fists, magic, none, status or log on/off",
+                                      argv[0]);
+            return -1;
+        }
+        return AW_STANCE_ARG_ASK;
+    }
+    if(command!=AW_STANCE_CMD_COMBAT && command!=AW_STANCE_CMD_MAGIC){say(why,size,"no such command");return -1;}
+    if(same(argv[0],"on")){*want=command==AW_STANCE_CMD_COMBAT?AW_STANCE_WEAPON:AW_STANCE_MAGIC;return AW_STANCE_ARG_ASK;}
+    if(same(argv[0],"off")){*want=AW_STANCE_NONE;return AW_STANCE_ARG_ASK;}
+    if(why && size>0)snprintf(why,(size_t)size,"%s: expected on, off or status",argv[0]);
+    return -1;
+}
+
+static const char *const end_words[AW_FIGHT_ENDS]={"going","killed","looted","done","not found here","not dead",
+    "not reached","fled","player died","stopped at the limit","stopped (off)","left behind: the place changed",
+    "the game never got the keys (the console or a window stayed open)","its body did not open",
+    "an item is not on the body","gone from the place","a ranged weapon is readied (the melee moves only)",
+    "the attack button gave no swing (the reason line above)","the weapon stance did not come (the reason line above)",
+    "the crosshair never came onto it (something stays in the way)"};
+const char *AW_FightEndWords(int end){return end>=0 && end<AW_FIGHT_ENDS?end_words[end]:"unknown";}
+int AW_FightEndOk(int end){return end==AW_FIGHT_KILLED || end==AW_FIGHT_LOOTED || end==AW_FIGHT_DONE;}
+
+void AW_FightCountsAdd(aw_fight_counts_t *sum,aw_fight_counts_t *last,const aw_fight_counts_t *now){
+    aw_fight_counts_t from=*last;
+    if(now->swings<from.swings || now->hits<from.hits || now->misses<from.misses || now->blocks<from.blocks ||
+       now->dealt<from.dealt || now->taken<from.taken)memset(&from,0,sizeof(from));   /* a new encounter began */
+    sum->swings+=now->swings-from.swings;sum->hits+=now->hits-from.hits;sum->misses+=now->misses-from.misses;
+    sum->blocks+=now->blocks-from.blocks;sum->dealt+=now->dealt-from.dealt;sum->taken+=now->taken-from.taken;
+    *last=*now;
+}
+int AW_FightResultLine(char *out,int size,const char *command,const char *who,unsigned long reference,int end,
+                       float seconds,const aw_fight_counts_t *c,int looted,int kinds,const char *mode){
+    char ref[48],loot[80];
+    ref[0]=loot[0]=0;
+    if(reference)snprintf(ref,sizeof(ref)," (reference %lu)",reference);
+    if(looted>=0)snprintf(loot,sizeof(loot),"; looted %d item%s (%d kind%s)",looted,looted==1?"":"s",kinds,
+                          kinds==1?"":"s");
+    return snprintf(out,(size_t)size,"dbg %s: %s: %s%s %s after %.1f s: %d swings, %d hits, %d misses, %.0f health dealt, "
+                    "%.0f taken, %d blocked, %d heals%s; %s",command,AW_FightEndOk(end)?"OK":"FAILED",who,ref,
+                    AW_FightEndWords(end),seconds,c->swings,c->hits,c->misses,c->dealt,c->taken,c->blocks,c->heals,loot,
+                    mode);
+}
+int AW_FightSummaryLine(char *out,int size,int end,float seconds,int enemies,int kills,int fails,
+                        const aw_fight_counts_t *c,const char *mode){
+    return snprintf(out,(size_t)size,"dbg fightallhostiles: %s: %s after %.1f s: %d enem%s, %d killed, %d failed: %d swings, "
+                    "%d hits, %d misses, %.0f health dealt, %.0f taken, %d blocked, %d heals; %s",
+                    AW_FightEndOk(end)?"OK":"FAILED",AW_FightEndWords(end),seconds,enemies,enemies==1?"y":"ies",kills,
+                    fails,c->swings,c->hits,c->misses,c->dealt,c->taken,c->blocks,c->heals,mode);
+}
+static const char *const compass[8]={"N","NE","E","SE","S","SW","W","NW"};
+void AW_FightViewWords(const float *angles,char *out,int size){
+    double h=fmod(90.0-(double)angles[1],360.0);
+    long heading;
+    if(h<0)h+=360;
+    heading=(long)h;
+    if(heading>=360)heading=0;
+    snprintf(out,(size_t)size,"%s %03ld P:%ld",compass[((heading+22)/45)&7],heading,(long)angles[0]);
+}

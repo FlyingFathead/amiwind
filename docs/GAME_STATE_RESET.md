@@ -1,6 +1,6 @@
 # Game state reset and failed loads
 
-_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
+_Last updated with AmiWind v0.0.73-dev8 (13 December 2026)._
 
 ## One reset for every game state
 
@@ -13,7 +13,15 @@ stages, the world change list (objects taken, placed, moved, locked, lights and 
 character, scene loads in progress, message boxes, the no-burden debug mode (`dbg noburden`), the sneak switched on by
 the sneak key (`aw_sneak_toggle`), the placed flames read from the loaded map (its fires and candles; the module
 "placed flames read from the map"), the speed the player carries through the air from the last jump (the module "the
-player's air inertia", see `docs/PLAYER_MOVEMENT.md`).
+player's air inertia", see `docs/PLAYER_MOVEMENT.md`), the debug Levitate switched on by `dbg levitate` (the module
+"debug levitate (dbg levitate)"; a load ends it too, as it is never saved), a debug fight or autoheal left running (`dbg npcattack`,
+`dbg npcloot`, `dbg fightallhostiles`, `dbg autoheal`, and a stance asked with `dbg ready`; the module
+"automated fights and autoheal", see [COMBAT.md](COMBAT.md#automated-fights-v0073)): New Game stops it, lets go of
+every control it held, gives the attack button back to the inspect HUD and switches the stance lines back to the
+commands' own; and the gameplay recorder's macro settings (the module "the macro recorder's settings": a macro armed by `dbg recorder macro` and
+`dbg recorder lines off` go back to none armed and commands kept; a recording, a macro's run or a repeat going on is left
+as it is, since a macro may start a new game as one of its steps and its recording's save holds its start; see
+`docs/GAME_RECORDER.md`).
 
 ### Every map reads its own placed flames
 

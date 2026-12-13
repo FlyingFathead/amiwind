@@ -1,0 +1,27 @@
+AWGK1
+# The gym kits of dbg gym kits / give / ditch (docs/STATS_GYM.md "Kits"), by training type, in the order they are
+# listed. The engine reads this file when a kit command runs and frees it when the command ends; nothing of it stays
+# in memory. Checked the way the engine reads it by tools/gym_kits.py (the builder refuses a bad file). One kit a line:
+# name|training type|skill|source|class or strip|what it holds|more search words
+# name: the console word (a-z, 0-9; at most 15). skill: the skill it serves, by the original's index (the SKIL records'
+# INDX: 0 Block, 1 Armorer, 2 Medium Armor, 3 Heavy Armor, 4 Blunt Weapon, 5 Long Blade, 6 Axe, 7 Spear, 16 Alchemy,
+# 17 Unarmored, 18 Security, 21 Light Armor, 22 Short Blade, 23 Marksman, 26 Hand-to-hand). source: set (the
+# catalogue's armour set of the class light, medium or heavy), weapons (the builder's weapon kit rows of the skill, its
+# shields for Block), tools (the catalogue's tools of the skill: Security, Armorer, Alchemy), strip (the player's own
+# armour or right hand taken off). The items themselves are chosen by rule when a kit is given (engine/aga/src/
+# aw_gym_kits.c), never listed here.
+lightarmor|armour|21|set|light|a light armour set: a piece for every armour slot, worn|light armour
+mediumarmor|armour|2|set|medium|a medium armour set: a piece for every armour slot, worn|medium armour
+heavyarmor|armour|3|set|heavy|a heavy armour set: a piece for every armour slot, worn|heavy armour
+unarmored|armour|17|strip|armour|no items: every armour piece you wear taken off, clothes stay on|unarmoured naked
+block|armour|0|weapons|-|the weapon kit's shields (light and heavy), the first worn|shield
+shortblade|weapons|22|weapons|-|the weapon kit's short blade, worn|short blade dagger
+longblade|weapons|5|weapons|-|the weapon kit's long blades (one- and two-handed), the first worn|long blade sword
+blunt|weapons|4|weapons|-|the weapon kit's blunt weapons (one- and two-handed, a staff), the first worn|blunt weapon mace hammer staff
+axe|weapons|6|weapons|-|the weapon kit's axes (one- and two-handed), the first worn|axe
+spear|weapons|7|weapons|-|the weapon kit's spear, worn|spear
+marksman|weapons|23|weapons|-|the weapon kit's bow and arrows, crossbow and bolts and thrown weapons; the bow and its arrows worn|marksman bow crossbow arrows bolts thrown
+handtohand|weapons|26|strip|hand|no items: your right hand emptied|hand to hand fists
+security|security and stealth|18|tools|-|a lockpick and a probe of every quality|security lockpick probe locks traps
+armorer|craft|1|tools|-|a repair tool of every quality (used from the inventory)|armorer armourer repair hammer prongs
+alchemy|craft|16|tools|-|an apparatus of every kind and quality (used from the inventory)|alchemy apparatus mortar pestle alembic calcinator retort

@@ -1,0 +1,17 @@
+#% macro 1
+#% what: Look book page: the menus of a running game are drawn through the game palette, never the title art's
+#% feature: menus-options
+#% register: LOOKBOOK-NO-COLOUR-CHECK-68
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset
+#% start: map seyda
+#% place: map seyda exterior base
+#% expect: target
+#% budget: 300
+#% last-pass: unrecorded
+#% file: tests/lookbook/menu_colours_game_palette.txt
+#% page: MENU-COLOURS-GAME-PALETTE
+#% end
+# A pointer: runs tests/lookbook/menu_colours_game_palette.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

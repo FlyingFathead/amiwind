@@ -1,0 +1,213 @@
+# The stats gym, session A4 (STATS-GYM-73, DBG-GYM-KITS-73; docs/STATS_GYM.md): the measurement run, 32 MB Fast, on an
+# image whose engine has the gym. The steps of session A3 (a console new game in Seyda Neen; the log on with seed 73;
+# the trip into the gym and back; F2; three workouts sized before they start; the report; a save and a load in the
+# world; the trip from an interior and back; gym = world; the log off), with these changes:
+# - the arrival health: the player enters the gym hurt (ModCurrentHealth -7, a state row "hurt" logs it); the log's
+#   "arrive" row must hold the health of its "enter" row (tools/gym_reference.py check: persistence, enter = arrive).
+# - gym = world at a lock nobody owns: session A3's world pick at the Census and Excise Office's Small Chest
+#   (reference 119529, local 46 -47 80) was seen by the office's guard, who started the arrest talk. That is the
+#   original's rule: every pick try at a lock someone owns is a crime when it is seen (OpenMW mwmechanics/security.cpp
+#   pickLock calls unlockAttempted, mechanicsmanagerimp.cpp, which is a crime only when isOwned holds: an owner other
+#   than the player, or a faction above the player's rank, on the placed object, unless its global variable is set).
+#   The world pick now runs where no try is a crime and nobody can see it: the Chest in Pelagiad, Ahnassi's House
+#   (com_chest_02_pos, reference 276407, Morrowind.esm, lock 15, no trap, no owner, no faction; placed at 113 -598 405
+#   in the master's own cell coordinates, the HUD's local XYZ comes from the run's still; nobody is placed in the
+#   house). The batches assert the bounty is still 0 after the tries, and the run must end in
+#   play.
+# - the kits (DBG-GYM-KITS-73): a search, the light set worn at 50 % condition, the marksman kit at 25 %, the
+#   unarmored strip and its way back, a kit given by a search word (sword: longblade), the heavy set on top, then
+#   dbg gym ditch all before the workouts; the "after-kits" state row must equal the arrival's (a kit changes no stat).
+# Every stretch of console commands is a batch the game runs itself on its own frames (docs/FS-UAE-DEVELOPMENT.md
+# "Batches"); the host keeps the start, the F2 key, the stills and the state rows. "Gym: entering the stats gym from"
+# is not waited for: it is printed before the gym map loads, and the load's own lines push it out of the text the next
+# step reads; the arrival is waited for by "waitfor map gym" and "waitfor line Gym: in the stats gym".
+wait 8
+cmd developer 1
+cmd dbg aw hors 0
+until loaded 120
+wait 20
+key Return
+wait 2
+boxes
+cmd dbg hud on
+batch a01 timeout 120
+dbg gym log on a4
+waitfor line Gym: logging to timeout 20
+dbg gym seed 73
+waitfor line Gym: random seed 73 timeout 10
+dbg gym state start-seyda
+waitfor line Gym state start-seyda timeout 10
+player->modcurrenthealth -7
+sleep 1
+dbg gym state hurt
+waitfor line Gym state hurt timeout 10
+end
+state map
+state local
+state angles
+shot a01-seyda-before-gym
+# into the gym from the town, hurt: the arrival keeps that health
+batch a02 timeout 300
+dbg gym
+waitfor map gym timeout 120
+waitfor line Gym: in the stats gym timeout 120
+dbg gym state arrived
+waitfor line Gym state arrived timeout 10
+end
+state map
+state local
+state angles
+shot a02-gym-arrival-hud
+key F2
+wait 3
+shot a03-gym-f2-help
+boxes
+batch a03 timeout 120
+dbg gym kits
+waitfor line a lockpick and a probe of every quality timeout 10
+dbg gym give security
+waitfor line Gym: the security kit given timeout 10
+dbg gym ditch security
+waitfor line gym copies taken out timeout 10
+end
+# the kits (DBG-GYM-KITS-73): a search, a class set worn at half condition, weapons, a strip kit and back, a kit by a
+# search word, then every gym copy out before the workouts (their fatigue and gear as the player came in)
+batch a03k timeout 300
+dbg gym kits light
+waitfor line netch_leather_cuirass timeout 30
+dbg gym give lightarmor cond 50
+waitfor line Gym: the lightarmor kit given timeout 30
+end
+state map
+state local
+state angles
+shot a03k-gym-light-armour-given
+batch a03l timeout 400
+dbg gym ditch lightarmor
+waitfor line gym copies taken out timeout 30
+dbg gym give marksman cond 25
+waitfor line Gym: the marksman kit given timeout 30
+dbg gym give unarmored
+waitfor line Gym: the unarmored kit timeout 10
+dbg gym ditch unarmored
+waitfor line gym copies taken out timeout 10
+dbg gym give sword
+waitfor line Gym: the longblade kit given timeout 30
+dbg gym give heavyarmor
+waitfor line Gym: the heavyarmor kit given timeout 30
+end
+state map
+state local
+state angles
+shot a03l-gym-longblade-heavy-armour
+batch a03m timeout 120
+dbg gym ditch all
+waitfor line gym copies taken out timeout 30
+dbg gym state after-kits
+waitfor line Gym state after-kits timeout 10
+end
+# the workouts (a try a frame; each prints its plan first); the first two have a still taken while they run
+mark
+cmd dbg gym security pick 10 600 pick_apprentice_01
+saw 10 Gym plan:
+wait 20
+state local
+state angles
+shot a04-pick-workout-box
+saw 1200 Gym: workout ended
+mark
+cmd dbg gym security probe 300
+saw 10 Gym plan:
+wait 10
+shot a05-probe-workout-box
+saw 900 Gym: workout ended
+batch a05 timeout 1200
+dbg gym security both 20 200
+waitfor line Gym plan: timeout 10
+waitfor line Gym: workout ended timeout 900
+dbg gym report
+waitfor line values differ timeout 10
+dbg gym state end-gym
+waitfor line Gym state end-gym timeout 10
+end
+shot a06-gym-report
+# back to the town with every gain
+batch a07 timeout 400
+dbg gym leave
+waitfor line Gym: back in timeout 240
+waitfor loaded timeout 120
+dbg gym state after-back
+waitfor line Gym state after-back timeout 10
+end
+state map
+state local
+state angles
+shot a07-back-seyda
+# a save and a load in the world, the state after it (the batch carries on across the load)
+batch a08 timeout 400
+save gyma4
+sleep 8
+load gyma4
+sleep 2
+waitfor loaded timeout 180
+sleep 10
+dbg gym state reload
+waitfor line Gym state reload timeout 10
+end
+shot a08-after-reload
+# the trip from an interior: the Census and Excise Office, into the gym and back (no try there)
+batch a09 timeout 600
+dbg tp "Seyda Neen, Census and Excise Office"
+waitfor line Scene ready: timeout 240
+waitfor loaded timeout 120
+dbg gym state office
+waitfor line Gym state office timeout 10
+dbg gym
+waitfor map gym timeout 120
+waitfor line Gym: in the stats gym timeout 120
+end
+state map
+state local
+shot a09-gym-from-office
+batch a10 timeout 400
+dbg gym leave
+waitfor line Gym: back in timeout 240
+waitfor loaded timeout 120
+dbg gym state after-office-back
+waitfor line Gym state after-office-back timeout 10
+end
+state map
+state local
+state angles
+shot a10-back-office
+# gym = world: the same pick at a real lock nobody owns, in a house with nobody in it, with the player's own tool
+batch a11 timeout 400
+dbg tp "Pelagiad, Ahnassi's House"
+waitfor line Scene ready: timeout 240
+waitfor loaded timeout 120
+assert bounty = 0
+player->additem pick_apprentice_01 6
+sleep 2
+noclip
+aw_placed container 276407 aim
+waitfor line Aimed at timeout 10
+end
+state map
+state local
+state angles
+shot a11-world-chest-aimed
+batch a12 timeout 700
+dbg gym security world 100 pick_apprentice_01
+waitfor line Gym plan: world pick timeout 10
+waitfor line Gym: workout ended timeout 600
+assert bounty = 0
+end
+shot a12-world-after
+batch a13 timeout 60
+noclip
+assert bounty = 0
+dbg gym state world-end
+waitfor line Gym state world-end timeout 10
+dbg gym log off
+waitfor line Gym: log closed timeout 10
+end

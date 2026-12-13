@@ -30,6 +30,7 @@ enum {
     AW_LOG_MUSIC_EVENTS,   /* music-events.csv */
     AW_LOG_MUSIC_PROFILE,  /* music-profile.txt (snapshot) */
     AW_LOG_HISTORY,        /* console-history.txt (snapshot; path set by AW_LogSetPath) */
+    AW_LOG_STANCE,         /* stance.csv: the player's stance changes (aw_fight.c, DBG-READY-STANCE-73) */
     AW_LOG_COUNT
 };
 

@@ -65,9 +65,38 @@ static cvar_t *variables[8]; static int variable_count;
 void Cvar_RegisterVariable(cvar_t *v) { v->value = (float)atof(v->string); variables[variable_count++] = v; }
 void Cvar_SetValue(char *name, float value) { int i; for (i = 0; i < variable_count; i++) if (!strcmp(variables[i]->name, name)) variables[i]->value = value; }
 static xcommand_t jump_status;   /* aw_jump_status, dbg jump's command */
-void Cmd_AddCommand(char *name, xcommand_t f) { if (!strcmp(name, "aw_jump_status")) jump_status = f; }
-int Cmd_Argc(void) { return 0; }
-char *Cmd_Argv(int i) { (void)i; return ""; }
+static xcommand_t levitate_command;   /* aw_levitate, dbg levitate's (DBG-LEVITATE-73) */
+void Cmd_AddCommand(char *name, xcommand_t f)
+{
+    if (!strcmp(name, "aw_jump_status")) jump_status = f;
+    if (!strcmp(name, "aw_levitate")) levitate_command = f;
+}
+static int argc_now; static char *argv_now[4];
+int Cmd_Argc(void) { return argc_now; }
+char *Cmd_Argv(int i) { return i < argc_now ? argv_now[i] : ""; }
+/* dbg levitate [A [B]], the console's text from it alone */
+static void levitate(char *a, char *b)
+{
+    argc_now = 0; argv_now[argc_now++] = "aw_levitate";
+    if (a) argv_now[argc_now++] = a;
+    if (b) argv_now[argc_now++] = b;
+    printed_n = 0; printed[0] = 0;
+    levitate_command();
+    argc_now = 0;
+}
+/* the New Game registry (aw_reset.c): dbg levitate's entry */
+#include "aw_reset.h"
+static aw_reset_fn levitate_reset; static aw_reset_digest_fn levitate_digest;
+int AW_ResetRegister(const char *name, aw_reset_fn reset, aw_reset_digest_fn digest)
+{
+    if (!strcmp(name, "debug levitate (dbg levitate)")) { levitate_reset = reset; levitate_digest = digest; }
+    return 1;
+}
+/* the player's record as the host gives it (aw_mwhost.c AW_MwscriptPlayerRecord): the fixture's own */
+static aw_actor_t rec;                     /* the player's live record: the effects act on it */
+aw_actor_t *AW_MwscriptPlayerRecord(void) { return &rec; }
+int AW_EffectsHasFrom(uint32_t owner, int effect, int source);   /* aw_effects.c */
+static int debug_levitate_on(void) { return AW_EffectsHasFrom(AW_ACTOR_PLAYER_REF, AW_EFFECT_LEVITATE, AW_EFFECT_SOURCE_DEBUG); }
 int COM_FOpenFile(char *name, FILE **file) { (void)name; *file = NULL; return -1; }   /* no image data: the originals */
 static char subtitle[128]; static int subtitles;
 void AW_UISubtitle(const char *name, const char *text, double seconds) { (void)name; (void)seconds; strcpy(subtitle, text); subtitles++; }
@@ -144,7 +173,6 @@ trace_t SV_Move(vec3_t start, vec3_t mins, vec3_t maxs, vec3_t end, int type, ed
 #define ACRO 20
 static edict_t p;
 static client_t client;
-static aw_actor_t rec;                     /* the player's live record: the effects act on it */
 static float feet(void) { return p.v.origin[2] - FOOT; }
 static int grounded(void) { return ((int)p.v.flags & FL_ONGROUND) != 0; }
 static void stand(float x)
@@ -498,6 +526,63 @@ int main(void)
       AW_EffectsEnd(NULL, AW_ACTOR_PLAYER_REF, AW_EFFECT_LEVITATE);
       p.v.v_angle[0] = 0;
       for (i = 0, t = 0; !grounded(); i++) { frame(.05f, 0, 0); assert(i < 60); }}}
+
+    /* 6b. dbg levitate (DBG-LEVITATE-73): the player's own Levitate until it is switched off, through the command and
+     * the engine's frame: the flight and its speed are the effect's; it flies where the scripts disable levitation,
+     * whose switch it never changes, while a spell's Levitate there is still taken off with the game's line; a removal
+     * of the player's effects takes it for one frame; a load ends it with a line; off, the player falls; New Game's
+     * reset ends it. */
+    {aw_move_inputs_t in; unsigned long removed0, removed; float z0;
+     assert(levitate_command && levitate_reset && levitate_digest && !levitate_digest());
+     levitate("status", NULL); assert(strstr(printed, "dbg levitate: off"));
+     levitate("on", "0"); assert(strstr(printed, "whole number 1..100") && !debug_levitate_on());
+     levitate("101", NULL); assert(strstr(printed, "whole number 1..100") && !debug_levitate_on());
+     levitate("on", "x"); assert(strstr(printed, "whole number 1..100") && !debug_levitate_on());
+     levitate("off", "20"); assert(strstr(printed, "Usage: dbg levitate") && !debug_levitate_on());
+     AW_MoveJumpStatus(NULL, NULL, NULL, &removed0);
+     levitation_allowed = 0; subtitles = 0;                         /* the scripts' DisableLevitation */
+     AW_MovePlayerInputs(&in); assert(!in.levitation_enabled && in.levitate == 0);
+     levitate("on", "20");
+     printf("dbg levitate on 20 with levitation disabled: %s", printed);
+     assert(strstr(printed, "dbg levitate ON: Levitate 20 pts") && strstr(printed, "this one flies anyway"));
+     assert(debug_levitate_on() && levitate_digest() == 1);
+     AW_MovePlayerInputs(&in);
+     assert(in.levitate == 20 && in.levitation_enabled && near(AW_MoveMaxSpeed(&s, &in), 211.5f, .01f));
+     p.v.v_angle[0] = -90; for (i = 0; i < 3; i++) frame(.05f, 120, 0);
+     p.v.v_angle[0] = 0; for (i = 0; i < 40; i++) frame(.05f, 0, 0);   /* two seconds with the switch off: it hovers */
+     z0 = feet();
+     assert(z0 > 5 && !grounded() && levitation_allowed == 0 && subtitles == 0 && debug_levitate_on());
+     AW_MoveJumpStatus(NULL, NULL, NULL, &removed); assert(removed == removed0);
+     /* a spell's Levitate there: taken off with the game's line, the debug one put back at once and flying on */
+     assert(AW_EffectsLand(&rec, AW_EFFECT_LEVITATE, AW_EFFECT_NO_ARG, 5, 60, AW_EFFECT_SOURCE_ITEM) == 1);
+     frame(.05f, 0, 0);
+     AW_MoveJumpStatus(NULL, NULL, NULL, &removed);
+     assert(removed == removed0 + 1 && subtitles == 1 && debug_levitate_on() && !grounded());
+     assert(AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF, AW_EFFECT_LEVITATE, AW_EFFECT_NO_ARG) == 20);
+     for (i = 0; i < 20; i++) frame(.05f, 0, 0);
+     assert(near(feet(), z0, .001f));
+     /* a script removes the player's effects: put back by the next frame */
+     assert(AW_EffectsRemoveSource(&rec, AW_EFFECT_SOURCE_DEBUG) == 1 && !debug_levitate_on());
+     frame(.05f, 0, 0); assert(debug_levitate_on() && !grounded());
+     /* a load (the effects read again, aw_effects.c AW_EffectsImport): off with a line, and he falls */
+     printed_n = 0; printed[0] = 0;
+     AW_EffectsReset();
+     frame(.05f, 0, 0);
+     assert(strstr(printed, "dbg levitate: off (a game was loaded or started)") && !debug_levitate_on() && !levitate_digest());
+     for (i = 0; !grounded(); i++) { frame(.05f, 0, 0); assert(i < 60); }
+     /* the default magnitude, off by the command, the bare toggle both ways, New Game */
+     levitate(NULL, NULL); AW_MovePlayerInputs(&in); assert(debug_levitate_on() && in.levitate == 10 && in.levitation_enabled);
+     levitate("15", NULL); AW_MovePlayerInputs(&in); assert(in.levitate == 15);   /* a new magnitude replaces the old */
+     levitate("off", NULL); assert(strstr(printed, "dbg levitate: off (switched off)") && !debug_levitate_on());
+     AW_MovePlayerInputs(&in); assert(in.levitate == 0 && !in.levitation_enabled);
+     levitate(NULL, NULL); assert(debug_levitate_on());
+     levitate(NULL, NULL); assert(!debug_levitate_on() && !levitate_digest());
+     levitate("on", NULL); levitate_reset(1); AW_EffectsReset();   /* New Game: the registry, then the pool's own reset */
+     assert(!levitate_digest() && !debug_levitate_on());
+     printed_n = 0; printed[0] = 0; frame(.05f, 0, 0); assert(!printed[0]);   /* off already: no second line */
+     levitation_allowed = 1;
+     printf("dbg levitate: flew with levitation disabled (the switch unchanged), kept over a spell's removal and a "
+            "script's, off at a load with its line, the bare toggle, New Game\n");}
 
     /* 7. MAGIC-PARALYZE-DOES-NOT-HOLD-72 (OpenMW 0.53 creaturestats.cpp isParalyzed, worldimp.cpp 2083 isFlying,
      * physicssystem.cpp 673 inert, character.cpp skipAnim): a Paralyze on the levitating player takes his flight: he falls

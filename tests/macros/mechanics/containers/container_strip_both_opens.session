@@ -1,0 +1,17 @@
+#% macro 1
+#% what: The container strip opened from the console and by aim and the use key: takes and a put kept across a quick save and load
+#% feature: containers
+#% register: none
+#% todo: CONTAINER-STRIP-TAKE-STALL-59
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset force-target god noclip teleport
+#% start: map seyda
+#% place: map ri55e77c2e54 cell "Seyda Neen, Arrille's Tradehouse" interior base ref 331661
+#% expect: target
+#% budget: 480
+#% last-pass: unrecorded
+#% file: tests/sessions/container_strip_both_opens.txt
+#% end
+# A pointer: runs tests/sessions/container_strip_both_opens.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

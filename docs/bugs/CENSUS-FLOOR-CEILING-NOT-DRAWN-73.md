@@ -20,7 +20,7 @@
 | Severity | high: the first building of a new game shows black holes in its floor and ceiling |
 | Family | Rendering cost and visibility (`render-performance`) |
 | Feature | Interiors (`interiors`) |
-| Regression guard | tests `tests/test_actor_death_native.py::FallListsNewMapTests.test_a_tracked_body_is_checked_every_tick_before_a_step`, `tests/test_actor_death_native.py::FallListsNewMapTests.test_every_server_spawn_empties_both_lists` ([regression markers](../LOOKBOOK.md#regression-markers)) |
+| Regression guard | look book [CENSUS-OFFICE-WHOLE](../lookbook/CENSUS-OFFICE-WHOLE.md); tests `tests/test_actor_death_native.py::FallListsNewMapTests.test_a_tracked_body_is_checked_every_tick_before_a_step`, `tests/test_actor_death_native.py::FallListsNewMapTests.test_every_server_spawn_empties_both_lists` ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Playtest version | v0.0.73-dev3 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |

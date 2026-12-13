@@ -238,6 +238,7 @@ static int ref_target(long ref,int *number,vec3_t focal) {
     }
     return 0;
 }
+int AW_CamRefEdict(long ref) {int number=0;vec3_t focal;return ref_target(ref,&number,focal)?number:0;}
 /* The middle of entity I's whole drawn box in the world and the box's half extents (map units): its model's own box,
  * the domain every frame and every skeletal pose is drawn in (model.c: kept resident with the model), each axis
  * scaled as the renderer scales it, turned with the entity as AW_InspectFrameCentre turns a frame's box. 0 when the
@@ -419,8 +420,30 @@ static void track_command(int argc) {
     }
     quiet_line(line);
 }
+/* ---- dbg cam fight (DBG-COMBAT-CAMERA-73; the camera: aw_view.c, its framing: aw_cam_rules.c) ----
+ * dbg cam fight [distance N] [photo] / status / off: an observer's view of the player and his current enemy, the player
+ * playing on. N the least distance in map units (default AW_CAM_FIGHT_DISTANCE); photo: no HUD. Typed again while it
+ * runs: the new distance and photo setting, the camera kept where it is. */
+#define FIGHT_USAGE "Usage: dbg cam fight [distance N] [photo] / dbg cam fight status / dbg cam fight off: N the least " \
+    "distance, 8..1024 map units (default 96)\n"
+static void fight_command(int argc) {
+    int i,photo=0,off=0,status=0;float distance=0;
+    for(i=2;i<argc;i++){
+        char *w=Cmd_Argv(i);
+        if(!Q_strcasecmp(w,"photo"))photo=1;
+        else if(!Q_strcasecmp(w,"off") || !Q_strcasecmp(w,"stop"))off=1;
+        else if(!Q_strcasecmp(w,"status"))status=1;
+        else if(!Q_strcasecmp(w,"distance") && i+1<argc && number_arg(Cmd_Argv(i+1),8,AW_CAM_FIGHT_DISTANCE_MAX,&distance))i++;
+        else{Con_Printf(FIGHT_USAGE);return;}
+    }
+    if((off || status) && argc>3){Con_Printf(FIGHT_USAGE);return;}
+    if(status){AW_ViewFightStatus();return;}
+    if(off){if(AW_ViewFightActive())AW_ViewFightEnd(1);else Con_Printf("Camera fight: not running.\n");return;}
+    if(!player())return;
+    (void)AW_ViewFightStart(distance,photo);
+}
 #define CAM_USAGE "Usage: dbg cam mark NAME / dbg cam recall NAME / dbg cam list / dbg cam orbit ... / dbg cam pan ... / " \
-    "dbg cam track ...\n"
+    "dbg cam track ... / dbg cam fight ...\n"
 static void cam_command(void) {
     char sub[16],name[AW_CAM_NAME];int n=Cmd_Argc();
     if(n<2){Con_Printf(CAM_USAGE);return;}
@@ -429,6 +452,7 @@ static void cam_command(void) {
     if(!Q_strcasecmp(sub,"orbit")){orbit_command(n);return;}
     if(!Q_strcasecmp(sub,"pan")){pan_command(n);return;}
     if(!Q_strcasecmp(sub,"track")){track_command(n);return;}
+    if(!Q_strcasecmp(sub,"fight")){fight_command(n);return;}
     if(!Q_strcasecmp(sub,"list") && n==2)list_command();
     else if(!Q_strcasecmp(sub,"recall") && n==3)(void)recall_command(name);
     else if(!Q_strcasecmp(sub,"mark") && n==3)mark_command(name);

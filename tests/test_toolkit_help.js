@@ -39,7 +39,8 @@ assert(H.help('monitor', anchor) === null && p3.removed, 'the second press on th
 // every page has a help target
 const need = {'index.html': 'id="helpbtn"', 'world-map.html': "AmiWindToolkitHeader.mount('World Map')", 'map-inspector.html': 'data-subtitle="3D Map Inspector"',
   'monitor.html': "AmiWindToolkitHeader.mount('Build Monitor')", 'mesh-compare.html': "AmiWindToolkitHeader.mount('Mesh Compare')", 'seam-check.html': 'data-subtitle="Seam Check"',
-  'gallery.html': "AmiWindToolkitHeader.mount('Gallery')", 'live.html': "AmiWindToolkitHeader.mount('Live Feed')", 'game.html': "AmiWindToolkitHeader.mount('Game')"};
+  'gallery.html': "AmiWindToolkitHeader.mount('Gallery')", 'live.html': "AmiWindToolkitHeader.mount('Live Feed')", 'game.html': "AmiWindToolkitHeader.mount('Game')",
+  'faces.html': "AmiWindToolkitHeader.mount('Faces')"};
 for (const [file, needle] of Object.entries(need)) assert(fs.readFileSync(path.join(kit, file), 'utf8').includes(needle), file + ' has its help target: ' + needle);
 // every page reaches every other page (the maintainer, 10 December 2026): each .html of the Toolkit mounts the header (above),
 // the header's list of pages names each of them, and the main page has a button for each tab

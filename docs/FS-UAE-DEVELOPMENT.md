@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
+_Last updated with AmiWind v0.0.73-dev6 (13 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,6 +8,8 @@ _Last updated with AmiWind v0.0.73-dev2 (10 December 2026)._
 - [Engine boot and map-load smoke](#engine-boot-and-map-load-smoke)
   - [Batches](#batches)
   - [Scripts](#scripts)
+  - [Go to and use](#go-to-and-use)
+  - [The macro library](#the-macro-library)
 - [Which interface does what?](#which-interface-does-what)
 - [Start with an isolated development configuration](#start-with-an-isolated-development-configuration)
 - [Inspect guest state before automating mutations](#inspect-guest-state-before-automating-mutations)
@@ -114,6 +116,11 @@ shots and replays. It takes one step per line:
   `end`: one batch of steps that the game runs itself on its own frames ([Batches](#batches) below).
 - `rtt folder|batch N TAG` and `bulk folder|batch N TAG`: the console channel's benchmark ([Batches](#batches)
   below).
+- `awdbg NAME N`, then N lines: those lines, as they stand, become the script file `awdbg/NAME.awdbg` of the remote
+  folder, where `dbgscript` looks first ([Scripts](#scripts) below).
+- `script NAME [timeout S] [continue]`: runs that script file as the console does (`dbgscript run NAME`, with
+  `--continue` for `continue`). A refusal, an end other than `done: completed`, or no end within S seconds (600) and a
+  minute fails the run; the script's result file is kept as `logs/script-NAME.result` (a `/` written as `-`).
 - `emu KEY=VALUE`: an extra line for the emulator's configuration, as `--emu-option` gives one (below), so that a
   session script asks for the emulator setting it needs itself. It is read before the emulator starts, checked in
   the emulator's start-up log, and refused for a key the smoke sets itself (warp among them, below).
@@ -122,6 +129,10 @@ Any other line is a comment. The run passes if the game survives the whole scrip
 fails, its error is kept in `logs/stall-errors.txt` and the emulator is resumed all the same. The `until` steps wait
 only as long as the game needs: a fixed `wait` counts the host's seconds, which are too many on a quiet machine and too
 few on a loaded one.
+
+`--macro NAME` takes the session from the macro library instead of a file: the entry NAME of `tests/macros/`, as
+`tools/macro_library.py session NAME` writes it ([The macro library](#the-macro-library) below). Its start map is the
+first map unless `--map` is given.
 
 ### Batches
 
@@ -142,7 +153,9 @@ step is a console line as typed, or one of two words of the game's own:
   - `clock HH:MM` holds once the game's clock has reached that time.
   - The game's state, only what a player can see or learn in the game: `health OP N`, `magicka OP N` and `fatigue OP N`
     (the character's current bars), `bounty OP N`, `item ID OP N` (how many the player carries), `journal QUEST OP N`
-    (the quest's stage), with OP one of `<`, `<=`, `=`, `!=`, `>=`, `>`; `dead ID` and `alive ID` (an actor by its
+    (the quest's stage), `skill NAME OP N` and `attribute NAME OP N` (the character's, by the stats window's name, its
+    words as written, letter case, spaces, `-` and `_` not counted: `skill light armor >= 30`, `attribute strength > 50`),
+    with OP one of `<`, `<=`, `=`, `!=`, `>=`, `>`; `dead ID` and `alive ID` (an actor by its
     record id), `hostile` (someone fights the player) and `target NAME` (the actor under the crosshair, whose name
     holds NAME). An id with spaces is written in quotes. The step's line names the value it saw (`health 40 of 100`).
     A state the game cannot read at that moment (no character yet, no such actor) fails an `if`, `assert` or `until`
@@ -199,6 +212,26 @@ the one an `expect K=STATE` names), a step ran twice, or the batch has no end wi
 
 The trace follows the batch: it is written for a batch taken while `aw_remote` was on, to its end, even after one of
 its steps switched `aw_remote` off. A batch run with the remote console off writes no file at all.
+
+A fight in a batch: `dbg npcattack`, `dbg npcloot`, `dbg fightallhostiles` and `dbg autoheal` play it through the
+player's own controls on the game's frames ([Automated fights](COMBAT.md#automated-fights-v0073)), and the command
+step itself ends at once; a `waitfor line` on the result line holds the batch until the fight is over, and an `assert`
+reads what it left. For example, a mudcrab near Seyda Neen, fought with a potion at half health and its body emptied:
+
+```
+awbatch begin crab1 steps 7 timeout 300
+dbg tp id mudcrab
+waitfor loaded
+dbg autoheal 50
+dbg npcattack mudcrab limit 120
+waitfor line "dbg npcattack: OK" timeout 200
+dbg autoheal off
+assert dead mudcrab
+awbatch end crab1
+```
+
+A run that fails prints `FAILED` and its reason in place of `OK`, so the `waitfor` times out and the batch stops on it,
+with the reason in the console's lines and the trace.
 
 Every way of sending commands to the game is measured the same way, with two steps of the probe:
 
@@ -362,6 +395,148 @@ start line, the line of every step whatever the console's level, the end line of
 part ends. The console's level from before the script is put back when the script ends, fails or is stopped.
 
 With no script running the command costs nothing: no work on the frames, one test in the console's Enter key.
+
+### Go to and use
+
+Since v0.0.73 two console commands take the player to one placed person, creature or object and use it the way a
+player does, for a test script or a quest macro: `dbg goto` and `dbg interact`. They read the same id table as
+`dbg tp id`.
+
+- `dbg goto ID [N] [walk|run|tp|auto] [path]`: the record id's placement. With several placements, N picks one (`dbg tp id
+  ID` lists them); without N, the one in the scene in play nearest the player, and none there ends the run.
+- `dbg goto ref REFERENCE [walk|run|tp|auto] [path]`: the placed reference itself, by the number the debug HUD shows as its
+  source reference.
+- `dbg interact ...`: the same words, then the use.
+- `dbg goto stop` and `dbg goto status` (and the same with `interact`).
+
+The target must be in the game now: a person or creature alive in its scene (one that has not joined the scene within
+3 seconds counts as gone), an object that was not taken or disabled. Otherwise the run ends with `missing reference`.
+
+How the player gets there is the last word:
+
+- `walk` (the default) and `run` hold the player's own forward key, with Shift for `run`, and turn the view toward the
+  target, in a straight line, as the keys and the mouse would. Collision, the controls a script locks and every window
+  stop the run as they stop a player. A walk never goes through a door into another scene.
+- `tp` is the teleport of `dbg tp id`: in reach of the target, facing it.
+- `auto` walks where the straight walk gets there, and teleports from where the walk stopped, or at once when the
+  target is in another scene.
+- `path`, beside `walk`, `run` or `auto` (before or after it; refused with `tp`), walks along the scene's path grid,
+  the network of waypoints the original game gives the cells and most rooms for its people: from the grid point
+  nearest the player to the point it reaches nearest the target, by the shortest way over the grid's links, and
+  then straight to the target. Outdoors the route covers the cells from the player's to the target's (at most 4 by
+  4) and crosses a cell border where the two cells' grid points meet (within 256 units of the original's measure,
+  and 128 in height). When the target is nearer than the grid point at either end, the walk goes straight, as the
+  original rules do; when the player already stands past the first point toward the second and the way to the
+  second is clear, the first is left out. A cell or room without a path grid is never walked through by a guess:
+  when the player's or the target's has none, the run ends with `no route` and names it (`auto` teleports instead).
+  The grids are the base game's: an expansion's cell or room has none yet.
+
+A walk ends when the eye is close enough with a clear line to the target: 48 units from a person's or creature's box
+(the talk reach is 72), up to 56 from an object within its use reach. Stopped against something within the use reach
+with a clear line, it has also arrived. It has stalled when it gets no 8 units nearer for 1.5 seconds, and it ends
+after 90 seconds. Then the target is faced: a person or creature at three quarters of its height above its feet (the
+upper chest, with the head in the frame), an object at the middle of its box (in a room the box is measured as `dbg tp
+id` measures it; elsewhere its placed point). The view rests there for at least three frames and a quarter of a
+second, so that the game's focus is worked out from it.
+
+A `path` walk reaches each grid point within 1.2 times the player's half width and two frames of his step, by the
+same keys with the view turned to the point. A person or creature that is not fighting the player and would meet
+him within 2 seconds (looked for within 50 units, the full turn within 25; the original game's rule for its own
+people) is passed by turning the move aside with the strafe key, never backward, at the same speed; a body is
+passed with half the turn, and the target itself is never stepped round. A stretch that gets no 8 units nearer for
+1.5 seconds is gone round once, forward and to the side the player's box can move to (the right first) for a
+second; when it stalls again the run ends with `blocked`, naming the link (its two grid points), what is in the
+way and the place (`auto` teleports from there). Each stretch ends after 90 seconds.
+
+`interact` then reads the focus, the one the title and the use key go by. Only when it is the target (that person or
+creature; for an object or a door, that placed reference) is the use key's own command run, pressed and
+released, so every lock, every refusal and the scripts' OnActivate act as they do for the key. For the next 4 seconds
+the game is watched: another scene in play, a window (dialogue, container, book, message box), the target's item
+count, the scripted objects that moved, and a hinged door's pose. A window ends the watch at once; another scene
+and the other changes end it three quarters of a second after the first change.
+
+Every line starts with `goto:` or `interact:`, and the run's last line is always the `done` line:
+
+```
+goto: start: KIND ID, reference R, LAYER, map M (Interior) at X Y Z; by WAY
+goto: walk to ID from PLACE
+goto: path: grid route, N points over C cells from X,Y to X,Y (S seams between them), L units of grid from cell X,Y point P (D from the player) to cell X,Y point P (D from the target)
+goto: point K of N (cell X,Y point P, over the cell border) at local X Y Z
+goto: side step to the left round ID in the way; at PLACE
+goto: no nearer for a second and a half, in the way: WHAT; once round it to the right (right open, left shut); at PLACE
+goto: route walked, K of N points; straight to ID from PLACE
+goto: cell X,Y to X,Y at local X Y Z
+goto: walk stopped D from ID after L units in T s: WHY, in the way: WHAT; at PLACE
+goto: reached KIND ID: (walked L units in T s); D from the eye (use reach R), aimed at its upper chest; PLACE
+goto: done: reached: ID faced, D from the eye (use reach R), disposition N; at PLACE; full gameplay; route straight
+goto: done: reached: ID faced, ...; at PLACE; waypoint-assisted; route grid, K of N points walked, S seams, A side steps, R times round
+goto: done: failed: no route: ID cell X,Y (the target's) has no path grid; ...; at PLACE; full gameplay; route none
+interact: use on ID: the focus is it (KIND), D from the eye; the use key's command
+interact: done: dialogue opened: ID (with NAME, reference R, disposition N, was N); at PLACE; full gameplay; route straight
+interact: done: failed: REASON: ID DETAIL; at PLACE; teleport-assisted; route teleport fallback (WHY)
+```
+
+PLACE is where the player stands, as the debug HUD writes it: the map, Interior or Exterior, the cell (and region
+outdoors), the local and, outdoors, the global XYZ, and the facing with its tilt (`W 270 P:19`). A run ends `full
+gameplay` when the player walked, `waypoint-assisted` when he walked a `path` route over the grid, and
+`teleport-assisted` when the teleport took the player there. After it the route: `straight`, `grid` with the points
+walked of the route's, the cell borders crossed, the side steps and the times gone round, `none` (a `path` run with no
+route), `teleport`, or `teleport fallback` with why the walk gave way. A person's
+disposition is named when the game holds one.
+
+The outcomes of a use: `dialogue opened`, `door used` (another scene), `container opened`, `book opened`, `item
+taken`, `lever moved` (one of the map's scripted objects left its place or came back), `door opened`, `door closed`
+and `message box`; when several came, the first in this order is the outcome and the others follow it after `also`.
+The reasons a run fails: `not found` (no such id, placement or reference in the table), `missing reference`, `not
+reached` (another scene for a walk, a walk that took too long, a teleport that did not end in its scene), `no route`
+(a `path` run where the player's or the target's cell or room has no path grid, the target is more than 4 cells
+away, or the table is missing), `blocked` (the straight walk stopped, a `path` stretch stalled again after going
+round once, or the line from the eye meets something; all name what is in the way), `out of reach`,
+`refused` (the focus is something else, or a locked door stayed shut), `interrupted` (a window, the console, another
+scene or the player's death during the walk, a stop, or a new run), and `nothing happened` (the use changed none of
+the watched things).
+
+A macro waits for the done line and checks it:
+
+```
+dbg interact fargoth auto
+waitfor line "interact: done" timeout 120
+waitfor line "interact: done: dialogue opened" timeout 1
+```
+
+The first `waitfor` holds whatever the outcome; the second fails the step, and with it the batch, when the outcome was
+another one. The lines print with the debug text switched off too, as the lines of `dbg events` do. While nothing
+runs, the commands cost one test of a pointer in each frame's move; a `path` run reads the grids only when it
+plans its route, and keeps only the route's points while it walks.
+
+### The macro library
+
+Since v0.0.73 the automated play tests are kept in one library, `tests/macros/`, each run by its name the same way
+from the console, from this smoke and from a test farm ([tests/macros/README.md](../tests/macros/README.md); the
+index of every entry is [MACROS.md](MACROS.md)). The first folder is the kind of test: `gym/`, `mechanics/` (by the
+feature it tests), `sweep/`, `quests/`, `routes/`, `regression/` (by register entry) and `smoke/`. Every file starts
+with a typed header of `#%` lines: what it tests, the feature and register entries, the kind of run (full gameplay or
+with debug help), the evidence level it can reach, every debug shortcut its steps take, the start, the places with
+their coordinates, the expected events, a time budget and its last pass. Three formats:
+
+- `.awdbg`: a script the game runs itself (the steps above; the header is comments to the game). A recorded macro is
+  one the game writes itself: `dbg recorder macro NAME` records play, and its stop writes `awdbg/NAME.awdbg` (kind
+  `recorded`, its header and start place from the game) and the recording `awdbg/NAME.awr` beside it, which its steps
+  replay ([GAME_RECORDER.md](GAME_RECORDER.md), "Macros: record, save, repeat"). `tools/macro_library.py import
+  awdbg/NAME.awdbg` takes both into the library; `session NAME` carries the recording with `awrec` lines.
+- `.session`: a session of this smoke, either its own lines or a pointer to an existing session file or look book page,
+  which it runs as it stands (never a copy).
+- `.stack`: other entries run one after another (`run NAME`, or `run NAME steps N ...` for some steps of a journey).
+
+`tools/macro_library.py check` refuses a file without a valid header, a step the game would refuse, a reference to an
+entry, file, save or look book page that does not exist, a shortcut the steps take but the header does not declare,
+an evidence level the shortcuts rule out, a name or test that is there twice, and a recorded macro without its
+recording, without the place rows the game wrote, or whose steps do not replay every frame of it; the gate runs it
+(`tests/test_macro_library.py`). `session NAME` writes the session that runs an entry (an `.awdbg` entry's files go
+into the remote folder with `awdbg` lines, then `script NAME`), `plan NAME` lists the runs of an entry or a stack as
+commands for a farm, and `index write` renders [MACROS.md](MACROS.md). In the game, the same `.awdbg` files run with
+`dbg script run NAME` from `awdbg/` of the remote folder or the game folder. Nothing of the library stays in the
+game's memory: a script is read when it is run.
 
 ## Which interface does what?
 
@@ -542,6 +717,12 @@ The documented capture shortcut is Mod+S or Print Screen. This saves the Amiga
 frame directly, but a shortcut alone is not a focus-free automation API.
 Sources: [capture modes](https://fs-uae.net/docs/options/screenshots_output_mask/),
 [output directory](https://fs-uae.net/docs/options/screenshots_output_dir/).
+
+Two debug commands help a session's stills and clips (since v0.0.73): `dbg cam fight` draws the picture from an
+observer's place that keeps the player and his current enemy in frame while the player plays on
+([CAMERA_MARKS.md](CAMERA_MARKS.md#fight)), and `dbg levitate` gives the player his own Levitate until it is switched
+off, to reach a roof, a wall's top or a view from above by flying ([PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md#jumping-the-air-and-levitate)).
+Neither is saved: a load ends both.
 
 ## Optional remote interfaces
 

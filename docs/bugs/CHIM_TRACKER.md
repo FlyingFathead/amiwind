@@ -1,6 +1,6 @@
 # CHIM Engine tracker
 
-_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.73-dev6._
+_Generated from `docs/bugs/bugs.json` with AmiWind v0.0.73-dev9._
 
 <!-- Generated whole by tools/bug_register.py render from docs/bugs/bugs.json; do not edit by hand. -->
 
@@ -23,8 +23,8 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 - [BUILD-CHIM-STAGE-SERIAL-TAIL-36](BUILD-CHIM-STAGE-SERIAL-TAIL-36.md): After the parallel world build the chim stage ran its validation, heap gate and zone walk on one core (about 10 minutes of the 270-frame coast build) (reported 20 times, open)
 - [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): The actor-library stage ran at 2.69 of 8 allowed cores with 130 units queued and 7 running (reported 16 times, open)
+- [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers (reported 11 times, open)
 - [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): The image step scans maps on about one core and runs the actor ground check under half the pool (reported 11 times, open)
-- [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): The CHIM stage runs several sections on one core while units wait: visibility rows starve their workers (reported 10 times, open)
 - [CHIM-AZURA-FLOATING-FLORA-43](CHIM-AZURA-FLOATING-FLORA-43.md): Plant or tree pieces hang in the air at Azura's Coast (cell 16,7) (reported 7 times, open)
 - [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md): The image step's CHIM room actor bake takes about two minutes on one core when every room resident is already cached (reported 7 times, open)
 - [BUILD-CHIM-MAIN-MEMORY-46](BUILD-CHIM-MAIN-MEMORY-46.md): The CHIM stage main process holds so much memory that the memory guard starves its own workers (reported 5 times, open)
@@ -48,6 +48,7 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 - [CREATURE-DAGOTH-UR-ABSENT-52](CREATURE-DAGOTH-UR-ABSENT-52.md): Dagoth Ur and the Heart of Lorkhan are not in their rooms: the room creature list never named them, so Akulakhan s Chamber has neither (reported 3 times, open)
 - [BUILD-CHIM-STAGE-IDLE-START-36](BUILD-CHIM-STAGE-IDLE-START-36.md): The chim stage of the 270-frame coast build spends its first 35-45 minutes on 1-4 cores while it holds 12-24 workers (reported 2 times, open)
 - [BUILD-CHIM-VIS-ROWS-SERIAL-42](BUILD-CHIM-VIS-ROWS-SERIAL-42.md): The CHIM visibility rows of a build with many new frames run on one worker at a time and print nothing for half an hour or more (reported 2 times, open)
+- [BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36](BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36.md): The image step's CHIM frame-map heap check runs on one core: 66 s to 4.5 min per build while 23 cores idle (reported 2 times, open)
 - [BUILD-RESIDENT-BAKE-SLOWER-52](BUILD-RESIDENT-BAKE-SLOWER-52.md): The skeletal resident bake of the town stages is 74 to 149 % slower than its baseline with the same residents (reported 2 times, open)
 - [BUILD-SILENT-PHASES-36](BUILD-SILENT-PHASES-36.md): Builder phases run silent: no start/end timing, no progress, no heartbeat; the CHIM stats step is a single-core tail (reported 2 times, open)
 - [BUILD-STAIR-WALK-BRUTE-FORCE-46](BUILD-STAIR-WALK-BRUTE-FORCE-46.md): The builder walks every step of the island to find out whether its own collision can be walked, an answer the game data already holds (reported 2 times, open)
@@ -63,6 +64,9 @@ Bugs reported two or more times. Most reports first. Each has its report lines o
 
 Newest first: the last 10 dated events of CHIM bugs, from their entries (reports, history, closure steps).
 
+- 2026-12-13 [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): seen again in v0.0.73-dev8: The v0.0.73-dev8 build's CHIM stage again spent minutes on one core: writing the world frames one at a time and running the source ownership validation over 1893 frames, between parts that used every core.
+- 2026-12-13 [BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36](BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36.md): seen again in v0.0.73-dev7: Seen again in the v0.0.73-dev7 build: the image step's frame-map memory check took about 1 minute 45 seconds on one core before the step's parallel work began.
+- 2026-12-12 [BUILD-IMAGE-WORLD-READ-FRAMES-47](BUILD-IMAGE-WORLD-READ-FRAMES-47.md): seen again in v0.0.73-dev6: Seen again in v0.0.73-dev6: the image step's frame-read pool ran on about a quarter of the cores (134 s), and the region frame maps on under two cores (62 s), while the build machine was busy with other work.
 - 2026-12-12 [CONVERT-HEAVIER-THAN-ORIGINAL-67](CONVERT-HEAVIER-THAN-ORIGINAL-67.md): seen again in v0.0.73-dev6: The model census of the v0.0.73-dev6 build lists the same 324 model and space pairs converted heavier than the original; the census reports them but does not stop the build, although its message calls them a failure.
 - 2026-12-12 [BUILD-IMAGE-REGION-MAPS-SERIAL-43](BUILD-IMAGE-REGION-MAPS-SERIAL-43.md): seen again in v0.0.73-dev6: The image step of a build that rebuilt only the engine and the image again spent about six minutes on its frame-map phases and other small steps on one to three of its 24 cores before its parallel part started.
 - 2026-12-12 [BUILD-CHIM-SERIAL-SECTIONS-44](BUILD-CHIM-SERIAL-SECTIONS-44.md): seen again in v0.0.73-dev6: Seen again in the v0.0.73-dev6 build: the CHIM world stage's texture id walk ran on one core for several minutes while the rest of the stage waited; the visibility rows now run on about 18 cores.
@@ -70,9 +74,6 @@ Newest first: the last 10 dated events of CHIM bugs, from their entries (reports
 - 2026-12-09 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72: Seen again in the v0.0.72 from-scratch build: the actor methods stage ran on about 2 to 4 of its 11 allowed cores, baking six creature models and three people, the longest about two minutes each.
 - 2026-12-09 [BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52](BUILD-IMAGE-SCAN-GROUND-UNDERUSED-52.md): deferred by the maintainer: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 - 2026-12-07 [BUILD-REGION-KEY-NO-LEGACY-64](BUILD-REGION-KEY-NO-LEGACY-64.md): seen again in v0.0.72-dev8: Seen again on the v0.0.72 dev8 line: under today's keys the world flora and scenery region stores find none of their 1,174 stored regions; the newest stored region dates from mid-October.
-- 2026-12-07 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev7: Seen again in the v0.0.72-dev7 build: the actor methods stage ran on about 2 of its 24 allowed cores for 95 seconds with one unit queued and none in work, while it baked six creature models; the build carried on.
-- 2026-12-07 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev7: Seen again in v0.0.72-dev7, in a test build that re-baked a single creature model: the actor library's surface check of 31 creature models ran on about 11 of the 24 allowed cores for over three minutes, with 31 units queued and none ...
-- 2026-12-07 [BUILD-ACTOR-LIBRARY-UNDERUSED-54](BUILD-ACTOR-LIBRARY-UNDERUSED-54.md): seen again in v0.0.72-dev7: In the v0.0.72-dev7 build the actor library stage again ran on about a quarter of its 24 cores for about four minutes, with units queued and its pools running fewer than allowed.
 
 ## Engine streaming and memory
 

@@ -4574,12 +4574,20 @@
     {
      "file": "tests/test_soulgem.py",
      "test": "test_an_invalid_soultrap_does_not_land"
+    },
+    {
+     "file": "tests/test_magic_effects.py",
+     "test": "test_the_table_holds_the_look_when_the_static_is_there"
+    },
+    {
+     "file": "tests/test_magic_effects.py",
+     "test": "test_the_soul_trap_look_plays_where_a_soul_is_trapped"
     }
    ],
    "play": [],
    "state": "partial",
    "missing": [
-    "a Soultrap cast by someone other than the player fills no gem of the caster's, and the trap's own visual (VFX_Soul_Trap) is not shown"
+    "a Soultrap cast by someone other than the player fills no gem of the caster's"
    ]
   },
   {

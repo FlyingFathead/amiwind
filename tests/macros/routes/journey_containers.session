@@ -1,0 +1,18 @@
+#% macro 1
+#% what: Containers by reference: the prison ship's crate refused, Seyda Neen's containers opened, and what was taken kept in a save
+#% feature: containers
+#% register: LOCKED-CONTAINERS-NEVER-OPEN-67 PRISON-SHIP-ITEMS-TAKEABLE-65 SEYDA-CONTAINERS-NOT-DRAWN-67
+#% todo: CONTAINER-WINDOW-59
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset force-target give-items noclip teleport
+#% start: map seyda
+#% place: map rifb2f6f7131 cell "Imperial Prison Ship" interior base ref 421299
+#% place: map seyda exterior base
+#% expect: target
+#% budget: 1320
+#% last-pass: unrecorded
+#% file: tests/sessions/journey_containers.txt
+#% end
+# A pointer: runs tests/sessions/journey_containers.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

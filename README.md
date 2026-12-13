@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
+_Last updated with AmiWind v0.0.73-dev9 (13 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -59,6 +59,35 @@ model shape check yet and ship as an exception (the release notes' Known list). 
 - Large rooms load faster (measured on test builds, not yet seen on the release image), arriving in a town or crossing
   an area corner no longer stalls, and a long game no longer refuses its saves.
 
+## Current development version
+
+The development snapshot is **v0.0.73-dev9**, the ninth of v0.0.73, Enchant, Automate And Repair, none of it seen in a
+running build yet.
+
+**New**
+
+- An equipped lockpick or probe is held in the hand with its own model, in first and third person, and readying or
+  putting away a weapon, lockpick or probe plays the item's sound.
+- `dbg werewolf` prints what each view draws, to find where the werewolf's first-person arms go after a view switch.
+- Look book pages stand at the spots of reported faults, their camera placed from the report's own position rows, and
+  fail on any surface or edge overflow there.
+
+The snapshots before it are in the [changelog](docs/CHANGELOG.md): **v0.0.73-dev8** (macros for the gameplay
+recorder, automated fights made ready, a census office start for tests, the Toolkit's Faces page;
+[notes](docs/releases/notes/RELEASE-v0.0.73-dev8.md)), **v0.0.73-dev7** (enchanted shots, walking to a person or thing
+and using it, automated fights, face cameras for stills; [notes](docs/releases/notes/RELEASE-v0.0.73-dev7.md)),
+**v0.0.73-dev6** (every character model baked again, so a hair surface no longer pulls a face in behind it;
+[notes](docs/releases/notes/RELEASE-v0.0.73-dev6.md)), **v0.0.73-dev5** (the Imperial Prison Ship's upper deck, a stats
+gym for testing, the Options window saved on close; [notes](docs/releases/notes/RELEASE-v0.0.73-dev5.md)),
+**v0.0.73-dev4** (enchanting with soul gems, wear and repair, message boxes that fit every text, Mark and Recall, every
+sound of the original mapped; [notes](docs/releases/notes/RELEASE-v0.0.73-dev4.md)) and v0.0.73-dev3 to dev1 (the
+inventory sounds, lights that burn out, a progress bar; [dev3](docs/releases/notes/RELEASE-v0.0.73-dev3.md),
+[dev2](docs/releases/notes/RELEASE-v0.0.73-dev2.md), [dev1](docs/releases/notes/RELEASE-v0.0.73-dev1.md)). The detail of
+this snapshot is in [its notes](docs/releases/notes/RELEASE-v0.0.73-dev9.md). Being made: rebaking one character at a
+time, the remaining sounds, more rooms in the stats gym, the other windows tested through the screen report, and the
+character and creature models brought to the model shape check ([the roadmap](docs/ROADMAP.md)). The emulator presets
+are `AmiWind-v0.0.73-dev9-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev9-WinUAE.uae`, both with 32 MB of Fast RAM.
+
 ## Earlier releases
 
 The detail of v0.0.72: the [v0.0.72 release notes](docs/releases/notes/RELEASE-v0.0.72.md), with its ten development
@@ -74,31 +103,6 @@ this version are `AmiWind-v0.0.72-FS-UAE.fs-uae` and `AmiWind-v0.0.72-WinUAE.uae
 harm and god mode, the class choice, the held light, Levitate, Restore Health and Water Walking, the Bound Dagger,
 Detect Animal, the end of the main quest's fixes and Akulakhan seen from the ledge have been seen working in play or in
 scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROADMAP.md)).
-
-## Current development version
-
-The development snapshot is **v0.0.73-dev6**, the sixth of v0.0.73, Enchant, Automate And Repair,. Beside the changes of the five
-snapshots before it, it bakes the character models again with a change that keeps a reduced head under only the hair
-that lies at or outside the original head, so a hair surface inside the skull no longer pulls a face in behind it (not
-yet measured on the baked models or seen in play; [its notes](docs/releases/notes/RELEASE-v0.0.73-dev6.md)). The
-snapshot before it, **v0.0.73-dev5**, added the Imperial Prison Ship's upper deck and the Census and Excise Office drawn with their
-floors and walls (fixed in the source, not yet seen in play), the console's map titles printed as written, a script's
-death event that waits for the player's spawn, a stats gym for testing that is reached from the debug console, the
-Options window saved when it closes, a switch for the menus' click sound, a help window that finds commands and lists
-its topics, the debug console commands `dbg tp id`, `dbg consume`, `dbg rest`, `dbg wait` and `dbg setattr`, and a
-Toolkit gallery in pages ([its notes](docs/releases/notes/RELEASE-v0.0.73-dev5.md)). Before it,
-**v0.0.73-dev4** added enchanting with soul gems, wear and repair, message boxes that fit every text, Mark and Recall,
-the original's sounds for landing, swimming and lava with every sound of the original mapped in one checked table, each
-letter of the game's text drawn as the original draws it, the global Random100 rolled every frame, and a scrolling help
-window, a switch for the debug text and a screen report in the debug console
-([its notes](docs/releases/notes/RELEASE-v0.0.73-dev4.md)); **v0.0.73-dev3**, **v0.0.73-dev2** and **v0.0.73-dev1**
-added the inventory sounds, the lights that burn out and go out in water, the progress bar and the dialogue window lit
-under the pointer ([dev3](docs/releases/notes/RELEASE-v0.0.73-dev3.md),
-[dev2](docs/releases/notes/RELEASE-v0.0.73-dev2.md), [dev1](docs/releases/notes/RELEASE-v0.0.73-dev1.md)). Being made:
-the remaining sounds, more rooms in the stats gym that measure the skills, levelling and resting in play against the
-original's rules, the other windows tested through the screen report, and the character and creature models brought to
-the model shape check ([the roadmap](docs/ROADMAP.md)). The emulator presets are `AmiWind-v0.0.73-dev6-FS-UAE.fs-uae`
-and `AmiWind-v0.0.73-dev6-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## What already works
 
@@ -155,7 +159,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.73**, in development as the snapshot v0.0.73-dev6; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.73**, in development as the snapshot v0.0.73-dev9; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind

@@ -1,0 +1,18 @@
+#% macro 1
+#% what: One Security workout in the stats gym: a lock of LEVEL picked and its trap probed, TRIES tries, to its end
+#% feature: stats-skills
+#% register: none
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: gym-workout
+#% start: in-play
+#% place: map gym
+#% expect: in-play
+#% budget: 960
+#% last-pass: unrecorded
+#% args: LEVEL TRIES
+#% end
+# A macro: called with its words (call gym/security_both 20 200), never run alone (docs/STATS_GYM.md).
+dbg gym security both $1 $2
+waitfor line Gym plan: timeout 10
+waitfor line Gym: workout ended timeout 900

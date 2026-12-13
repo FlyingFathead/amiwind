@@ -21,6 +21,8 @@ void AW_ExecSound(const char *name);                /* snd_dma.c S_StartSound (S
 const char *AW_ExecStateLine(void);                 /* aw_remote.c state.txt "batch" line: "ID STATE K N", or "" */
 int AW_ExecStepRunning(void);                       /* 1 while a batch step runs (its replies are asked for) */
 int AW_ExecActive(void);                            /* 1 while a batch runs */
+/* the macro recorder's repeat (aw_recorder.c): step STEP of B, an assert, looked at now: 1 true, 0 false, -1 unreadable */
+int AW_ExecConditionLook(const aw_exec_batch_t *b,int step,char *seen,int size);
 int AW_ExecEnded(void);                             /* the running batch's steps ended so far (0: none runs) */
 void AW_ExecCancel(const char *why);                /* the running batch stops: its step cancelled, the rest not run */
 /* dbgscript (aw_script.c) listens: each step's end line (not-run ones too, and every try of a repeated step: its last

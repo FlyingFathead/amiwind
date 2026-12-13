@@ -22,6 +22,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "quakedef.h"
 #include "aw_inspect.h"
 #include "aw_cycleitems.h"
+#include "aw_facetrack.h"
 #include "r_local.h"
 int (*aw_fx_strip_lines)(void);   /* aw_fxrow.c: the debug HUD's lines for the active effects' icons (HUD-ACTIVE-EFFECTS-ROW-64) */
 
@@ -1100,6 +1101,9 @@ void SCR_UpdateScreen (void)
          * The gallery's turntable turns whether its text is drawn or not
          * (NPCGALLERY-ORBIT-HOTKEY-70: H hides the HUD and the text). */
         AW_GalleryFrame ();
+        /* dbg facetrack (DBG-FACETRACK-73): its camera on the drawn head and its hint line; one flag test while off */
+        if (aw_facetrack_on)
+            AW_FaceTrackFrame ();
         if (!AW_PhotoModeActive() && !vanity)
             AW_GalleryDraw();
         if (!vanity)

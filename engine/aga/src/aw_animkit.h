@@ -75,6 +75,10 @@ int AW_AnimKitCombatCycle(struct edict_s *e);
 int AW_AnimKitLabel(char *out,int size);
 int AW_AnimKitSkeletal(int modelindex);
 void AW_AnimKitStop(void);
+/* The NPC gallery's views for stills (aw_gallery.c, NPC-FACE-GALLERY-RANKED-73): E held still on the first frame of its
+ * idle group (its table's, or its baked layout's; *IDLE 0: it has none, its frame kept) until AW_AnimKitStop; the
+ * frame, or -1 when it cannot be held. */
+int AW_AnimKitHold(struct edict_s *e,int *idle);
 void AW_AnimKitInit(void);
 void AW_AnimKitTick(void);
 /* aw_magic.c: the actor plays its table's spellcast group for "self" / "touch" / "target" once, from the variant's

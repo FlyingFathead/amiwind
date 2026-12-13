@@ -28,7 +28,7 @@ typedef struct {
 
 static char awlog_b_debug[8192], awlog_b_walk[6144], awlog_b_stalls[2048], awlog_b_frame[1024], awlog_b_heap[12288],
     awlog_b_cell_load[2048], awlog_b_cell_visible[1024], awlog_b_bsp[2048], awlog_b_music_events[2048],
-    awlog_b_music_profile[1024], awlog_b_history[4096];
+    awlog_b_music_profile[1024], awlog_b_history[4096], awlog_b_stance[1024];
 #define awlog_SLOT(path, kind, buffer) {path, kind, sizeof(buffer), buffer, 0, 0, NULL, NULL, 0, 0, 0, 0}
 static aw_log_t awlog_logs[AW_LOG_COUNT] = {
     awlog_SLOT("DEBUG.TXT", awlog_STREAM_WRITE, awlog_b_debug),
@@ -42,6 +42,7 @@ static aw_log_t awlog_logs[AW_LOG_COUNT] = {
     awlog_SLOT("music-events.csv", awlog_STREAM_WRITE, awlog_b_music_events),
     awlog_SLOT("music-profile.txt", awlog_SNAPSHOT, awlog_b_music_profile),
     awlog_SLOT("console-history.txt", awlog_SNAPSHOT, awlog_b_history),
+    awlog_SLOT("stance.csv", awlog_STREAM_WRITE, awlog_b_stance),
 };
 static const float *awlog_live_switch;
 static int awlog_bound, awlog_mode_live = -1;

@@ -1,6 +1,6 @@
 # The confirmed look book
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.72-dev5._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.73-dev6._
 
 Every look and behaviour the maintainer has confirmed in play, checked on every development build before it is delivered ([LOOKBOOK.md](../LOOKBOOK.md)). One reference page per page below.
 
@@ -13,6 +13,8 @@ Every look and behaviour the maintainer has confirmed in play, checked on every 
 | [INVENTORY-HINT-PER-KIND](INVENTORY-HINT-PER-KIND.md) | session | draft | [EQUIP-ACTION-REGRESSION-62](../bugs/EQUIP-ACTION-REGRESSION-62.md), [INVENTORY-EQUIPPED-LABEL-67](../bugs/INVENTORY-EQUIPPED-LABEL-67.md) | `aw_worldui.c`, `aw_inventory.c` | 0 | - |
 | [CLIFF-RACER-WHOLE](CLIFF-RACER-WHOLE.md) | image | active | [CREATURE-RACER-MESH-SPIKE-58](../bugs/CREATURE-RACER-MESH-SPIKE-58.md), [LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](../bugs/LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md) | `creature_library.py`, `creature_whole.py`, `creature_tables.py`, `whole_model_check.py` | 3 | LOOKBOOK RESULT PASS 1/1 pages |
 | [MENU-COLOURS-GAME-PALETTE](MENU-COLOURS-GAME-PALETTE.md) | session | active | [LOOKBOOK-NO-COLOUR-CHECK-68](../bugs/LOOKBOOK-NO-COLOUR-CHECK-68.md) | `aw_menu.c`, `aw_ui.c`, `view.c`, `prepare_ui.py` | 0 | - |
+| [CENSUS-OFFICE-WHOLE](CENSUS-OFFICE-WHOLE.md) | session | active | [CENSUS-FLOOR-CEILING-NOT-DRAWN-73](../bugs/CENSUS-FLOOR-CEILING-NOT-DRAWN-73.md) | `aw_fall.c`, `sv_main.c`, `r_main.c`, `camera_marks.py` | 0 | - |
+| [PRISON-SHIP-UPPER-DECK-WHOLE](PRISON-SHIP-UPPER-DECK-WHOLE.md) | session | active | [PRISON-SHIP-UPPER-DECK-WORLD-GONE-73](../bugs/PRISON-SHIP-UPPER-DECK-WORLD-GONE-73.md) | `room_map_dressing.py`, `r_main.c`, `camera_marks.py` | 0 | - |
 
 ## Pages to write
 

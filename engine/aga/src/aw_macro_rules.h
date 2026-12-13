@@ -1,0 +1,173 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later */
+#ifndef AW_MACRO_RULES_H
+#define AW_MACRO_RULES_H
+/* The macro recorder's rules (GAME-RECORDER-61; docs/GAME_RECORDER.md "Macros: record, save, repeat"). No engine state:
+ * aw_recorder.c runs them in the game, and the native fixture tests/aga_macro_test.c runs them on the host (it also
+ * writes the library's sample, tests/macros/mechanics/tooling/recorded_sample.awdbg and its .awr, from its fixture).
+ *
+ * A MACRO is a recording kept as a script of the macro library (tests/macros/README.md): the recording (.awr, "AWR2")
+ * and, beside it, the script (.awdbg) the step executor runs with dbg script run NAME. The recorder writes both when a
+ * recording armed with dbg recorder macro NAME stops. The script's steps, in the order they were played:
+ *   dbg recorder begin NAME            the recording's save loaded (or, in a "here" repeat, the player where he is)
+ *   dbg recorder frames NAME A B       the recorded frames A to B-1 played as recorded (keys, move, view, length)
+ *   a console command                  as it was typed, at the frame it was typed (the console's own frames and keys
+ *                                      are never in the recording: the world stood while it was open)
+ *   dbg recorder end NAME              the last checkpoints compared: one RECORDER RESULT line
+ * each followed by its "waitfor line Recorder: NAME ..." step. Every checkpoint is compared field by field as it
+ * comes (AW_MacroCompare); the first difference beyond its tolerance ends the run (and a repeat) and names the field,
+ * the pass and the checkpoint. */
+#include <stdint.h>
+
+/* the frame stream's records (aw_recorder.c keeps them in one buffer while recording) */
+#define AW_MACRO_F_MOVE 1      /* a frame: i16 forward, side, up, then i16 pitch, yaw, roll (65536 to the turn) */
+#define AW_MACRO_F_KEYS 2      /* a frame: u8 count, then per event u8 key, u8 down */
+#define AW_MACRO_F_LINE 4      /* a frame: u16 length and the command lines that came in it (a plain recording) */
+#define AW_MACRO_F_STEP 8      /* NO frame: a console command kept as a macro's step: u16 length and its text */
+#define AW_MACRO_FRAME_UNIT 10000.0   /* a frame's length in 1/10000 s */
+#define AW_MACRO_EVENTS 32     /* key events one frame keeps */
+#define AW_MACRO_LINE 1024     /* command text one record keeps */
+#define AW_MACRO_STEP_TEXT 255 /* one step: the executor's limit (aw_exec_rules.h AW_EXEC_STEP_TEXT) */
+
+/* the file: "AWR1" (a plain recording) or "AWR2" (a macro's), then */
+#define AW_MACRO_HEAD_BYTES 64     /* the build (32 bytes at 4), u32 seed, save profile, save sequence, frames,
+                                    * checkpoints, save bytes, stream bytes (at 36 .. 60) */
+#define AW_MACRO_PLACE_BYTES 256   /* AWR2 only: the start place (AW_MacroPlacePut) */
+#define AW_MACRO_CHECK1_BYTES 48   /* a plain recording's checkpoint */
+#define AW_MACRO_CHECK2_BYTES 136  /* a macro's: the same 48 bytes, then the status a repeat compares */
+#define AW_MACRO_CELL 24           /* the place's name a checkpoint keeps (aw_scene.c AW_SceneName) */
+/* then the save, the frame stream and the checkpoints */
+
+/* A MACRO'S RECORDING ON DISK IS TEXT: the line "AWR2 BYTES", then the bytes above in base64, 57 bytes (76 characters)
+ * a line. The library keeps it beside its macro and ships it with the source, which holds text only (tools/release.py);
+ * the test harness carries it into the game's awdbg/ folder line by line, as the macro itself. */
+#define AW_MACRO_TEXT_BYTES 57     /* the bytes of one base64 line */
+int AW_MacroTextHead(char *out,int size,unsigned long bytes);              /* "AWR2 BYTES\n": its length */
+int AW_MacroTextLine(char *out,const unsigned char *in,int n);             /* N (1..57) bytes: a line and its '\n' (OUT
+                                                                            * holds 78): its length */
+/* The text of a recording (SIZE bytes at TEXT) decoded in place: the bytes; -1 not a macro's recording (no "AWR2 "
+ * line), -2 damaged (a character outside base64, a line too long, fewer or more bytes than its first line says). */
+long AW_MacroTextRead(unsigned char *text,unsigned long size);
+
+#define AW_MACRO_NAME 58           /* a macro's name, [TYPE/]NAME: 1..57 characters (the library's NAME_MAX) */
+#define AW_MACRO_FEATURE 49
+#define AW_MACRO_WHAT 201
+#define AW_MACRO_SECONDS_MAX 2400  /* a macro holds at most 40 minutes of game time (one script part's timeout) */
+#define AW_MACRO_STEPS_MAX 150     /* ... and at most 150 console commands */
+#define AW_MACRO_TEXT_MAX 65536    /* the script file's limit (aw_script.c SCRIPT_FILE_MAX) */
+#define AW_MACRO_HERE_REACH 32.0f  /* a "here" pass starts where the player stands within this many map units of the
+                                    * recording's start on its map; farther, it goes there first */
+/* THE TOLERANCES (ours, not the original's: docs/GAME_RECORDER.md "Macros: record, save, repeat"). A run from the
+ * recording's save retraces it: the position within 0.5 units, the bars within 0.01 (a plain playback's lines), and
+ * the place, the attributes, the skills, the carried items, the bounty and the world change list equal. A "here" run
+ * starts from the player as he is: each field's CHANGE since the pass's start is compared with the recording's change
+ * since its start (the move within 8 units, the bars within 5 points; the carried items and the bounty equal), the
+ * place equal, and an attribute or a skill may rise (a gain kept) but never fall below the pass's start. */
+#define AW_MACRO_POSITION_SAVE 0.5
+#define AW_MACRO_BAR_SAVE 0.01
+#define AW_MACRO_POSITION_HERE 8.0
+#define AW_MACRO_BAR_HERE 5.0
+
+typedef struct {
+    int step;                          /* 1: a step record (TEXT its console command); 0: a frame */
+    int flags;unsigned dt;             /* a frame's flags and length (AW_MACRO_FRAME_UNIT) */
+    short move[3],angle[3];
+    int keys;unsigned char key[AW_MACRO_EVENTS][2];
+    int line;char text[AW_MACRO_LINE+1];   /* a frame's command lines (F_LINE) or a step's text, and its length */
+} aw_macro_record_t;
+/* The record at P (LEFT bytes) into R: its bytes; 0 when the stream ends inside it or it is damaged. */
+unsigned long AW_MacroRecordRead(const unsigned char *p,unsigned long left,aw_macro_record_t *r);
+/* A step record of TEXT (1..AW_MACRO_STEP_TEXT characters, its line end left off) into OUT: its bytes; 0 when TEXT is
+ * empty, too long, or OUT (SIZE bytes) has no room. */
+int AW_MacroStepPut(unsigned char *out,int size,const char *text);
+/* A frame record of R (flags, dt, move and view, keys; F_LINE with R's text) into OUT: its bytes; 0 no room. */
+int AW_MacroFramePut(unsigned char *out,int size,const aw_macro_record_t *r);
+int AW_MacroFrameBytes(const aw_macro_record_t *r);   /* the bytes AW_MacroFramePut writes for R */
+
+/* THE START PLACE, as the debug HUD (dbg hud on) shows it, and the travel a "here" repeat makes to it */
+typedef struct {
+    char map[16];                      /* the map the player stood in (sv.name) */
+    float local[3];                    /* his origin in that map's own units (the HUD's LOCAL XYZ) */
+    float yaw,pitch;                   /* the view: yaw 0..<360, pitch -80..80 (as dbg mark keeps them: the travel's) */
+    int has_ground;float ground[3];    /* outdoors: the original coordinates of the feet (the travel's dbg tp X Y Z) */
+    int has_global;float global[3];    /* outdoors: the original coordinates of the origin (the HUD's GLOBAL XYZ) */
+    int kind;                          /* 1 exterior, 2 interior, 0 not known (aw_hud.c AW_HudPlayerCell) */
+    int game;                          /* 0 not known, 1 the base game, 2 Tribunal, 3 Bloodmoon */
+    int facing,tilt;                   /* the HUD's compass heading (0..359) and its P */
+    char cell[96];                     /* an interior's cell, an exterior's "X,Y" */
+    char region[64];                   /* an exterior's region ("" none or not known) */
+} aw_macro_place_t;
+void AW_MacroPlacePut(unsigned char *out,const aw_macro_place_t *p);      /* AW_MACRO_PLACE_BYTES */
+int AW_MacroPlaceGet(const unsigned char *in,aw_macro_place_t *p);         /* 0: damaged (a text without its end) */
+/* The library's place row ("map ... local ... facing ... tilt ...", tests/macros/README.md) into OUT. 0 none known. */
+int AW_MacroPlaceRow(char *out,int size,const aw_macro_place_t *p);
+
+/* A CHECKPOINT: a plain recording keeps its first fields, a macro's all of them */
+typedef struct {
+    unsigned long frame;
+    int phase;                         /* 0 taken before the console commands at its frame, 1 after them */
+    float origin[3],health,magicka,fatigue;
+    unsigned long changes;             /* the world change list in one number (aw_recorder.c changes_hash) */
+    long bounty,items;                 /* the bounty; the count of every item carried */
+    short attributes[8],skills[27];    /* as the stats window shows them */
+    char cell[AW_MACRO_CELL];
+} aw_macro_status_t;
+void AW_MacroCheckPut(unsigned char *out,const aw_macro_status_t *s,int macro);   /* CHECK2 (macro) or CHECK1 bytes */
+void AW_MacroCheckGet(const unsigned char *in,aw_macro_status_t *s,int macro);
+void AW_MacroHeadPut(unsigned char *out,int macro,const char *version,uint32_t seed,uint32_t profile,
+                     uint32_t sequence,uint32_t frames,uint32_t checks,uint32_t save,uint32_t stream);
+
+/* THE COMPARE: NOW against the recording's REC at the same checkpoint; in a "here" run (HERE 1) their changes since
+ * NOW_START and REC_START (the pass's start, the recording's checkpoint 0). 1 within every tolerance; 0 with the first
+ * field that differs in D: position, place, health, magicka, fatigue, the attributes, the skills, the carried items,
+ * the bounty, the world change list (a run from the save only). */
+enum {AW_MACRO_FIELD_NONE,AW_MACRO_FIELD_POSITION,AW_MACRO_FIELD_CELL,AW_MACRO_FIELD_HEALTH,AW_MACRO_FIELD_MAGICKA,
+      AW_MACRO_FIELD_FATIGUE,AW_MACRO_FIELD_ATTRIBUTE,AW_MACRO_FIELD_SKILL,AW_MACRO_FIELD_ITEMS,AW_MACRO_FIELD_BOUNTY,
+      AW_MACRO_FIELD_CHANGES};
+typedef struct {
+    int field,index;                   /* AW_MACRO_FIELD_*; an attribute's or a skill's number (0-based) */
+    char text[200];                    /* "fatigue 87.50, recorded 92.00 (tolerance 0.01)" */
+} aw_macro_diff_t;
+/* the names an attribute (KIND 0) or a skill (KIND 1) is shown by; NULL (the host tests): "attribute 3", "skill 18" */
+extern const char *(*aw_macro_stat_name)(int kind,int index);
+int AW_MacroCompare(const aw_macro_status_t *now,const aw_macro_status_t *rec,const aw_macro_status_t *now_start,
+                    const aw_macro_status_t *rec_start,int here,aw_macro_diff_t *d);
+
+/* THE LINES */
+const char *AW_MacroClock(char *out,int size,double seconds);   /* "1:31" */
+/* "RECORDER RESULT [pass P/N ]match K/K checkpoints, F frames, macro NAME" (PASSES 0: not a repeat) */
+void AW_MacroResultMatch(char *out,int size,const char *name,int pass,int passes,int matched,int checks,
+                         unsigned long frames);
+/* "RECORDER RESULT [pass P/N ]differs at checkpoint K/C (M:SS, frame F, in CELL): TEXT; macro NAME" */
+void AW_MacroResultDiff(char *out,int size,const char *name,int pass,int passes,int check,int checks,double seconds,
+                        unsigned long frame,const char *cell,const aw_macro_diff_t *d);
+/* the repeat's last line: how it ended (AW_MACRO_REPEAT_*), the pass it ended at, of how many, the passes that matched */
+enum {AW_MACRO_REPEAT_DONE,AW_MACRO_REPEAT_TARGET,AW_MACRO_REPEAT_NO_TARGET,AW_MACRO_REPEAT_DIFFERS,
+      AW_MACRO_REPEAT_STOPPED,AW_MACRO_REPEAT_ENDED,AW_MACRO_REPEAT_UNREADABLE};
+void AW_MacroResultRepeat(char *out,int size,const char *name,int how,int pass,int passes,int matched,
+                          const char *detail);
+
+/* WHERE A "HERE" PASS STARTS: 1 here (the same map, within REACH units of the start); 0 at the start place, gone to
+ * first. DISTANCE: how far (-1: another map). */
+int AW_MacroHereStart(const char *map_now,const float *now,const char *map_start,const float *start,float reach,
+                      float *distance);
+
+/* A MACRO'S NAME, [TYPE/]NAME as the library's (a lower-case first folder, then folders and a name of A-Z a-z 0-9 _ -,
+ * at most 57 characters); OUT gets it with "routes/" before a name given without a folder. 1 when it is one. */
+int AW_MacroName(const char *name,char *out,int size);
+
+/* THE MACRO FILE the recorder writes at the stop, for the recording's frame STREAM (BYTES) */
+typedef struct {
+    const char *name;                  /* the macro's name, as its steps name it */
+    const char *recording;             /* the recording's file name beside it ("census-door.awr") */
+    const char *what;                  /* "" = written from the place and the counts */
+    const char *feature;               /* "" = no feature row (the library's import asks for one) */
+    const char *version;               /* the build */
+    const char *note;                  /* the game's day and time at the start ("" none) */
+    const aw_macro_place_t *place;     /* NULL: not known */
+} aw_macro_info_t;
+/* The file into OUT (SIZE bytes, 0-terminated): its length; -1 the stream is damaged, -2 it does not fit (WHY says
+ * which). LEFT: the console commands left out (each with its comment line in the file: a line the step language reads
+ * as its own word, or with a character it reserves). */
+int AW_MacroWrite(const aw_macro_info_t *in,const unsigned char *stream,unsigned long bytes,char *out,int size,
+                  int *left,char *why,int wsize);
+#endif

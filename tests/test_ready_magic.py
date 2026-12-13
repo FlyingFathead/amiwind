@@ -62,9 +62,12 @@ class ReadyMagicStance(unittest.TestCase):
     def test_engine_uses_the_one_rule(self):
         cast = code('aw_cast.c')
         self.assertIn('#define ready aw_magic_readied', cast)
-        self.assertIn('AW_HandReadyPress(AW_READY_MAGIC_KEY,&g,&ready);', cast)
+        # one press through the rule, with the right hand's item sound (PICKPROBE-HELD-MODEL-70: AW_HandReadyKey)
+        self.assertIn('AW_HandReadyKey(AW_READY_MAGIC_KEY,&g,&ready);', cast)
         self.assertIn('AW_ResetRegister("cast ready",ready_reset,NULL);', cast)
-        self.assertIn('AW_HandReadyPress(AW_READY_WEAPON_KEY,&g,&aw_magic_readied);', code('aw_hands.c'))
+        hands = code('aw_hands.c')
+        self.assertIn('AW_HandReadyKey(AW_READY_WEAPON_KEY,&g,&aw_magic_readied);', hands)
+        self.assertIn('AW_HandReadyPress(key,goal,magic);', hands)
         # the first-person weapon is not drawn in the spell stance; third person and the stance picker likewise
         self.assertIn('if(aw_hand_weapon_hidden && aw_hand_weapon_hidden())return 0;', code('aw_hand_models.c'))
         view = code('aw_view.c')

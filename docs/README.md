@@ -1,6 +1,6 @@
 # AmiWind documentation
 
-_Generated from `docs/README.topics.json` with AmiWind v0.0.73-dev6._
+_Generated from `docs/README.topics.json` with AmiWind v0.0.73-dev9._
 
 Every document of the project, by topic, with the version and date of its last update. A document marked "needs a refresh" predates the current state of its subject and is due for a review; its facts may be out of date. Release notes and whitespace baselines are listed in [releases](releases/README.md); one-off records and replaced documents in [history](history/README.md).
 
@@ -16,7 +16,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [PISTORM_RTG_STUDY.md](PISTORM_RTG_STUDY.md) | Study: AmiWind on a PiStorm-equipped Amiga 500 (RTG backend or AGA-STORM) | v0.0.68 (24 November 2026) |
 | [THEA1200_STUDY.md](THEA1200_STUDY.md) | Study: the THEA1200 as an AmiWind target | v0.0.66-dev8 (15 November 2026) |
 | [PI_BOOT_IMAGE.md](PI_BOOT_IMAGE.md) | Your own AmiWind boot stick for the Raspberry Pi | v0.0.59 (3 November 2026) |
-| [68060.md](68060.md) | AmiWind on the 68060 | v0.0.73 (10 December 2026) |
+| [68060.md](68060.md) | AmiWind on the 68060 | v0.0.73 (12 December 2026) |
 | [MORROWIND_EDITIONS.md](MORROWIND_EDITIONS.md) | Morrowind editions: what the builder reads | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [GAME_INPUT_LAYOUT.md](GAME_INPUT_LAYOUT.md) | Installed Morrowind game inputs | v0.0.66-dev2 (13 November 2026), needs a refresh |
 | [GALLERY.md](GALLERY.md) | AmiWind gallery | no line, needs a refresh |
@@ -53,7 +53,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [LINUX_BUILD.md](LINUX_BUILD.md) | Build AmiWind on Linux | v0.0.72-dev7 (7 December 2026) |
 | [WINDOWS_BUILD.md](WINDOWS_BUILD.md) | Windows build entry points and WSL notes | v0.0.71 (3 December 2026) |
 | [WINDOWS_BUILD_ROADMAP.md](WINDOWS_BUILD_ROADMAP.md) | Windows build roadmap | v0.0.66-dev12 (16 November 2026), needs a refresh |
-| [FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md) | FS-UAE development access | v0.0.73-dev2 (10 December 2026), needs a refresh |
+| [FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md) | FS-UAE development access | v0.0.73-dev6 (13 December 2026), needs a refresh |
 | [FS-UAE-LAUNCHER.md](FS-UAE-LAUNCHER.md) | Portable FS-UAE launcher | v0.0.49-dev1 (24 October 2026) |
 | [FS-UAE-PLAYTESTING.md](FS-UAE-PLAYTESTING.md) | AmiWind playtesting with FS-UAE | v0.0.66-dev11 (16 November 2026) |
 | [CENSUS_TRAY_SMOKE.md](CENSUS_TRAY_SMOKE.md) | Census Office silver plate: a game-script smoke test | v0.0.66-dev5 (15 November 2026) |
@@ -78,16 +78,17 @@ Every document of the project, by topic, with the version and date of its last u
 | [ENGINE_PROFILES.md](ENGINE_PROFILES.md) | Engine profiles | v0.0.46 (20 October 2026) |
 | [EXPERIMENTAL_FLAGS.md](EXPERIMENTAL_FLAGS.md) | Experimental flags | v0.0.67-dev2 (18 November 2026) |
 | [CRASH_REPORTING.md](CRASH_REPORTING.md) | Fatal error reports | v0.0.28 (4 October 2026), needs a refresh |
-| [DEBUG_OVERLAYS.md](DEBUG_OVERLAYS.md) | Development overlays | v0.0.73-dev3 (11 December 2026) |
+| [DEBUG_OVERLAYS.md](DEBUG_OVERLAYS.md) | Development overlays | v0.0.73-dev7 (13 December 2026) |
 | [DEBUG_SCREEN_REPORT.md](DEBUG_SCREEN_REPORT.md) | The screen report (dbg screen, schema aw-screen 1) | v0.0.73 (11 December 2026) |
-| [GAME_RECORDER.md](GAME_RECORDER.md) | Gameplay recorder | v0.0.72-dev5 (5 December 2026) |
-| [ITEM_CYCLING.md](ITEM_CYCLING.md) | The light test and the item tester (dbg lighttest, dbg cycleitems) | v0.0.70-dev3 (29 November 2026) |
-| [STATS_GYM.md](STATS_GYM.md) | The stats gym | v0.0.73-dev3 (11 December 2026) |
-| [LOOKBOOK.md](LOOKBOOK.md) | The confirmed look book | v0.0.71-dev2 (30 November 2026) |
-| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.73-dev6) |
+| [GAME_RECORDER.md](GAME_RECORDER.md) | Gameplay recorder | v0.0.73-dev6 (13 December 2026) |
+| [ITEM_CYCLING.md](ITEM_CYCLING.md) | The light test and the item tester (dbg lighttest, dbg cycleitems) | v0.0.73-dev6 (12 December 2026) |
+| [STATS_GYM.md](STATS_GYM.md) | The stats gym | v0.0.73-dev6 (12 December 2026) |
+| [LOOKBOOK.md](LOOKBOOK.md) | The confirmed look book | v0.0.73-dev6 (12 December 2026) |
+| [MACROS.md](MACROS.md) | The macro library | generated (v0.0.73-dev9) |
+| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.73-dev9) |
 | [CONSOLE_COMMANDS_MORROWIND.md](CONSOLE_COMMANDS_MORROWIND.md) | The original game's console commands in AmiWind | v0.0.68-dev4 (21 November 2026) |
-| [GAME_STATE_RESET.md](GAME_STATE_RESET.md) | Game state reset and failed loads | v0.0.72-dev5 (5 December 2026) |
-| [LOAD_ERRORS.md](LOAD_ERRORS.md) | When a place cannot be loaded | v0.0.72-dev5 (5 December 2026) |
+| [GAME_STATE_RESET.md](GAME_STATE_RESET.md) | Game state reset and failed loads | v0.0.73-dev8 (13 December 2026) |
+| [LOAD_ERRORS.md](LOAD_ERRORS.md) | When a place cannot be loaded | v0.0.73-dev7 (13 December 2026) |
 | [NET_MESSAGES.md](NET_MESSAGES.md) | The frame message: what the game sends its screen side | v0.0.67-dev1 (17 November 2026) |
 | [MEMORY_ALLOCATION.md](MEMORY_ALLOCATION.md) | Memory allocation and heap clearance | v0.0.67-dev2 (18 November 2026), needs a refresh |
 | [HEAP_WATCHER.md](HEAP_WATCHER.md) | Heap watcher: build estimates and complete scene lifecycles | v0.0.66-dev12 (16 November 2026), needs a refresh |
@@ -132,9 +133,9 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.73-dev6 (11 December 2026) |
+| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.73-dev9 (11 December 2026) |
 | [game-features.json](game-features.json) | game-features.json | data file |
-| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.73-dev6 (12 December 2026) |
+| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.73-dev9 (13 December 2026) |
 | [WORLD_MECHANISMS.md](WORLD_MECHANISMS.md) | World mechanisms | v0.0.64-dev1 (10 November 2026) |
 | [OPENING_SEQUENCE.md](OPENING_SEQUENCE.md) | The opening, step by step | v0.0.72-dev2 (4 December 2026) |
 | [mwscript-features.json](mwscript-features.json) | mwscript-features.json | data file |
@@ -177,12 +178,12 @@ Every document of the project, by topic, with the version and date of its last u
 | Document | Title | Last updated |
 | --- | --- | --- |
 | [ANIMATION.md](ANIMATION.md) | Character animation | v0.0.72-dev6 (6 December 2026) |
-| [ANIMKIT.md](ANIMKIT.md) | Animation kit | v0.0.71-dev7 (2 December 2026) |
+| [ANIMKIT.md](ANIMKIT.md) | Animation kit | v0.0.73-dev6 (12 December 2026) |
 | [ACTOR_STATE.md](ACTOR_STATE.md) | The actor record | v0.0.72-dev1 (3 December 2026) |
 | [ACTOR_STATS.md](ACTOR_STATS.md) | Every being's stats | v0.0.61-dev3 (2026-11-06) |
-| [CHARACTER_CREATION.md](CHARACTER_CREATION.md) | Next milestone: dock and Census Office character creation | v0.0.72-dev1 (3 December 2026), needs a refresh |
+| [CHARACTER_CREATION.md](CHARACTER_CREATION.md) | Next milestone: dock and Census Office character creation | v0.0.73-dev7 (13 December 2026), needs a refresh |
 | [CHARACTER_EQUIPMENT_ROADMAP.md](CHARACTER_EQUIPMENT_ROADMAP.md) | Mutable character equipment and shared assets | v0.0.67-dev2 (18 November 2026), needs a refresh |
-| [CHARACTER_MODEL_GALLERY.md](CHARACTER_MODEL_GALLERY.md) | Character Model Gallery | v0.0.70-dev3 (29 November 2026) |
+| [CHARACTER_MODEL_GALLERY.md](CHARACTER_MODEL_GALLERY.md) | Character Model Gallery | v0.0.73-dev7 (13 December 2026) |
 | [CHARACTER_STATES.md](CHARACTER_STATES.md) | Character presence, progression and placement | v0.0.48-rc1 (23 October 2026) |
 | [MODULAR_NPCS.md](MODULAR_NPCS.md) | Modular NPCs: every body part stored once, assembled per actor | v0.0.72-dev7 (7 December 2026) |
 | [SCRIPTED_ACTORS.md](SCRIPTED_ACTORS.md) | Scripted actors: Dagoth Ur, the Heart of Lorkhan and Vivec | v0.0.72-dev5 (5 December 2026) |
@@ -193,40 +194,40 @@ Every document of the project, by topic, with the version and date of its last u
 | [MODEL_REDUCTION.md](MODEL_REDUCTION.md) | How AmiWind reduces a model, and how to check it | v0.0.72-dev4 (5 December 2026) |
 | [MODEL_CENSUS.md](MODEL_CENSUS.md) | The model census: every model, its original triangles and what the builder makes of it | v0.0.67-dev2 (18 November 2026) |
 | [MESH_CONVERT.md](MESH_CONVERT.md) | Converting models: game, AmiWind and OBJ+MTL, in any unit | v0.0.67-dev2 (18 November 2026) |
-| [NPC_PATHFINDING.md](NPC_PATHFINDING.md) | NPC pathfinding: how NPCs find their way | v0.0.70-dev6 (29 November 2026) |
+| [NPC_PATHFINDING.md](NPC_PATHFINDING.md) | NPC pathfinding: how NPCs find their way | v0.0.73-dev6 (12 December 2026) |
 | [FIRST_PERSON_HANDS.md](FIRST_PERSON_HANDS.md) | First-person geometry and sprite experiment | v0.0.72-dev1 (4 December 2026), needs a refresh |
-| [THIRD_PERSON.md](THIRD_PERSON.md) | Third person, vanity camera and the death scene | v0.0.72-dev2 (4 December 2026) |
+| [THIRD_PERSON.md](THIRD_PERSON.md) | Third person, vanity camera and the death scene | v0.0.73-dev6 (12 December 2026) |
 | [PLAYER_BODY.md](PLAYER_BODY.md) | The player's body: parts per race and sex, first and third person | v0.0.72-dev1 (3 December 2026) |
-| [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md) | Player scale, collision and camera motion | v0.0.73-dev3 (10 December 2026) |
+| [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md) | Player scale, collision and camera motion | v0.0.73 (12 December 2026) |
 | [MOVEMENT_SPEED_STUDY.md](MOVEMENT_SPEED_STUDY.md) | Movement speed study | v0.0.68 (24 November 2026) |
-| [COMBAT.md](COMBAT.md) | Combat and the Vivec Arena minigame | v0.0.72-dev7 (7 December 2026) |
+| [COMBAT.md](COMBAT.md) | Combat and the Vivec Arena minigame | v0.0.73-dev7 (13 December 2026) |
 | [MECHANICS_PARITY.md](MECHANICS_PARITY.md) | Mechanics parity: every actor by its own stats | v0.0.66-dev1 (13 November 2026) |
 | [RESTING.md](RESTING.md) | Resting and waiting | v0.0.69-dev7 (27 November 2026) |
-| [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md) | Magic effects | v0.0.72-dev7 (7 December 2026) |
+| [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md) | Magic effects | v0.0.73-dev4 (11 December 2026) |
 | [magic-parity.json](magic-parity.json) | magic-parity.json | data file |
 | [ALCHEMY.md](ALCHEMY.md) | Alchemy | v0.0.62-dev1 (2026-11-07) |
 | [ENCHANTING_WINDOW.md](ENCHANTING_WINDOW.md) | The Enchanting window | v0.0.73-dev4 (11 December 2026) |
-| [INVENTORY.md](INVENTORY.md) | Inventory | v0.0.73 (10 December 2026) |
+| [INVENTORY.md](INVENTORY.md) | Inventory | v0.0.73-dev9 (13 December 2026) |
 | [HUNTER_STUDY.md](HUNTER_STUDY.md) | Hunter as an optimization study | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [FACE_VALIDATION.md](FACE_VALIDATION.md) | Face validation | v0.0.32-dev1 (8 October 2026), needs a refresh |
 | [MESH_TIPS_AND_TRICKS.md](MESH_TIPS_AND_TRICKS.md) | Mesh tips and tricks: expensive scenery | v0.0.42-dev1 (17 October 2026), needs a refresh |
-| [ACTOR_RECORDS.md](ACTOR_RECORDS.md) | What every being can have: the actor records | v0.0.70-dev7 (30 November 2026) |
+| [ACTOR_RECORDS.md](ACTOR_RECORDS.md) | What every being can have: the actor records | v0.0.73-dev4 (11 December 2026) |
 | [actor-record-audit.json](actor-record-audit.json) | actor-record-audit.json | data file |
 | [combat-style-audit.json](combat-style-audit.json) | combat-style-audit.json | data file |
 | [CREATURES.md](CREATURES.md) | Creatures: every creature of the game and what the build makes of it | v0.0.70-dev4 (29 November 2026) |
-| [GAME_FORMULAS.md](GAME_FORMULAS.md) | Every calculation the game makes | v0.0.72-dev7 (7 December 2026) |
+| [GAME_FORMULAS.md](GAME_FORMULAS.md) | Every calculation the game makes | v0.0.73-dev4 (11 December 2026) |
 
 ## Audio and dialogue
 
 | Document | Title | Last updated |
 | --- | --- | --- |
 | [AUDIO.md](AUDIO.md) | Streamed music and speech | v0.0.66-dev12 (16 November 2026) |
-| [SOUND_PARITY.md](SOUND_PARITY.md) | Sound parity: every sound of the original and where AmiWind plays it | v0.0.73-dev3 (10 December 2026) |
+| [SOUND_PARITY.md](SOUND_PARITY.md) | Sound parity: every sound of the original and where AmiWind plays it | v0.0.73-dev6 (12 December 2026) |
 | [NPC_VOICE_TABLE.md](NPC_VOICE_TABLE.md) | NPC voice table (AWGL1) | v0.0.68 (23 November 2026) |
 | [VOICED_DIALOGUE.md](VOICED_DIALOGUE.md) | Voiced dialogue: event lookup and runtime plan | v0.0.66-dev12 (16 November 2026) |
 | [DIALOGUE_AND_WAIT.md](DIALOGUE_AND_WAIT.md) | Dialogue, character confirmation and waiting — v0.0.23-dev4 | v0.0.69-dev7 (27 November 2026), needs a refresh |
 | [DIALOGUE_DESIGN.md](DIALOGUE_DESIGN.md) | Dialogue: design (topics, conditions, choices, disposition, journal) | v0.0.72-dev7 (7 December 2026) |
-| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.73-dev6 (8 December 2026) |
+| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.73-dev9 (8 December 2026) |
 | [dialogue-features.json](dialogue-features.json) | dialogue-features.json | data file |
 | [dialogue-choices.json](dialogue-choices.json) | dialogue-choices.json | data file |
 | [VOICE_FEATURES.md](VOICE_FEATURES.md) | Voices and sounds | v0.0.67-dev2 (19 November 2026) |
@@ -240,18 +241,18 @@ Every document of the project, by topic, with the version and date of its last u
 | --- | --- | --- |
 | [HUD.md](HUD.md) | HUD: weapon and magic boxes | v0.0.72-dev1 (3 December 2026), needs a refresh |
 | [HUD_ACTIVE_EFFECTS.md](HUD_ACTIVE_EFFECTS.md) | Active-effect HUD, icons and magic indicators | v0.0.64-dev5 (11 November 2026), needs a refresh |
-| [KEYMAPS.md](KEYMAPS.md) | Keyboard and command reference | v0.0.70-dev7 (30 November 2026) |
+| [KEYMAPS.md](KEYMAPS.md) | Keyboard and command reference | v0.0.73-dev6 (12 December 2026) |
 | [IN_GAME_BUTTONS.md](IN_GAME_BUTTONS.md) | In-game action buttons | v0.0.29-dev4 (6 October 2026), needs a refresh |
 | [INTERACTION_LAYOUTS.md](INTERACTION_LAYOUTS.md) | Interaction layouts | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [PAPER_FONT_OPTIONS.md](PAPER_FONT_OPTIONS.md) | Paper font conversion options | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [UI_FONT_VARIANTS.md](UI_FONT_VARIANTS.md) | Original-font and message-box direction | v0.0.42-dev1 (17 October 2026), needs a refresh |
-| [CAMERA_MARKS.md](CAMERA_MARKS.md) | Camera marks | v0.0.73-dev2 (10 December 2026), needs a refresh |
+| [CAMERA_MARKS.md](CAMERA_MARKS.md) | Camera marks | v0.0.73-dev6 (12 December 2026), needs a refresh |
 
 ## Tools and the Toolkit
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [AMIWIND_TOOLKIT.md](AMIWIND_TOOLKIT.md) | AmiWind Toolkit | v0.0.73-dev2 (11 December 2026) |
+| [AMIWIND_TOOLKIT.md](AMIWIND_TOOLKIT.md) | AmiWind Toolkit | v0.0.73-dev7 (13 December 2026) |
 | [GALLERY_INDEX.md](GALLERY_INDEX.md) | Your own gallery: the gallery index format | v0.0.73-dev2 (11 December 2026) |
 | [AMIWIND_MAP_OPTIMIZATION_TOOLKIT.md](AMIWIND_MAP_OPTIMIZATION_TOOLKIT.md) | AmiWind Map Optimization Toolkit | v0.0.67-dev1 (17 November 2026), needs a refresh |
 | [POLYCOUNT_INSPECTOR.md](POLYCOUNT_INSPECTOR.md) | AmiWind 3D Map Inspector | v0.0.67-dev1 (17 November 2026), needs a refresh |
@@ -279,13 +280,13 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.73-dev6) |
+| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.73-dev9) |
 
 ## Releases
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.73-dev6 (12 December 2026) |
+| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.73-dev9 (13 December 2026) |
 | [ROADMAP.md](ROADMAP.md) | Roadmap | v0.0.73-dev3 (11 December 2026) |
 | [complete-game.json](complete-game.json) | complete-game.json | data file |
 | [complete-game.schema.json](complete-game.schema.json) | complete-game.schema.json | data file |

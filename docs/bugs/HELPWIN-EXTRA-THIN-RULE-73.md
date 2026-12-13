@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev4 |
-| Last checked | 11 December 2026, in v0.0.73-dev4, a report (time not recorded) |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540), 11 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 11 December 2026 at 10:53 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev5 (cacdafc0, after v0.0.73-dev4) | 2026-12-11 | gate 17901 | The console help window draws only its frame above the footer; the extra thin line under the list is gone (fix 0b28400ac, seen at 32 MB Fast on the gate engine, stills to the maintainer). |
 | shipped | the v0.0.73-dev5 snapshot build | v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) | 2026-12-11 23:48 +0200 | the delivered build's commit 492b54042 holds the fix commit cacdafc0 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session opened the console help window and scrolled it to its end: the footer sits in its own framed box under the list, with no extra thin line under the frame above it, at the top of the list and at its end. | On v0.0.73-dev3 the same window drew a thin line under the list frame above the footer; on this build it is gone. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev4
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev5 (cacdafc0, after v0.0.73-dev4); gate 17901: The console help window draws only its frame above the footer; the extra thin line under the list is gone (fix 0b28400ac, seen at 32 MB Fast on the gate engine, stills to the maintainer).
 - 2026-12-11 23:48 +0200: shipped: the v0.0.73-dev5 snapshot build, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540); the delivered build's commit 492b54042 holds the fix commit cacdafc0 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session opened the console help window and scrolled it to its end: the footer sits in its own framed box under the list, with no extra thin line under the frame above it, at the top of the list and at its end.: On v0.0.73-dev3 the same window drew a thin line under the list frame above the footer; on this build it is gone.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -71,6 +73,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [CHIM-REGION-DOORS-NO-PROMPT-42](CHIM-REGION-DOORS-NO-PROMPT-42.md): Doors in CHIM region cells show no entrance at all (no prompt, not even Interior unavailable), e.g. every door in Khuul
 - [CLASS-LIST-LAYOUT-62](CLASS-LIST-LAYOUT-62.md): The class choice window runs its lists together without separating lines
 - [COMBAT-NPC-GREETING-SUBTITLE-72](COMBAT-NPC-GREETING-SUBTITLE-72.md): A person fighting the player shows the greeting subtitle "All right, I'm listening" during the fight
+- [CONSOLE-HELP-HINT-LINE-JOINED-73](CONSOLE-HELP-HINT-LINE-JOINED-73.md): At a map load the console's help hint is not ended by a line break, so the next console line is drawn on the same row
 - [CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73](CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73.md): The console's title lines at a map load (the game's name and version, the place's name) show scrambled letters, each one replaced by an unrelated plain letter
 - [CONTAINER-OWNED-PROMPT-WORDING-67](CONTAINER-OWNED-PROMPT-WORDING-67.md): An owned container's aim hint reads "E: Steal" instead of "E: Open" in red, and the container window's "E: Steal" is not red
 - CONTAINER-STRIP-REDRAW-COST-59 (no report page): The container strip redraws the whole screen every frame: about 17 fps while it is open

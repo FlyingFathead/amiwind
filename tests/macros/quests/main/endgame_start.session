@@ -1,0 +1,17 @@
+#% macro 1
+#% what: The debug character set up at the door of Dagoth Ur's first chamber (dbg aw nerevarine), facing it
+#% feature: quest-main-ending
+#% register: CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66 JOURNAL-LOWER-INDEX-ENTRY-64 NPC-CAST-MAGICKA-NOT-PAID-66 SCRIPT-GAINS-PAST-QUEUE-LOST-72
+#% todo: DBG-AW-ENDGAME-START-72
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset force-target god waypoint
+#% start: map seyda
+#% place: map ri504cc05f5e cell "Dagoth Ur, Lower Facility" interior base
+#% expect: target
+#% budget: 540
+#% last-pass: unrecorded
+#% file: tests/sessions/endgame_start.txt
+#% end
+# A pointer: runs tests/sessions/endgame_start.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

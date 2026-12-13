@@ -1,6 +1,6 @@
 # Magic effects
 
-_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
+_Last updated with AmiWind v0.0.73-dev4 (11 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -66,6 +66,11 @@ them, what the effects do and how enchanted items work, which are on by default 
   on a strike, a script's spell, as well as the spells themselves, as in OpenMW, which plays the effect record's hit
   model on the target when the effect first lands. A spell whose own cast already plays its hit shows it once. The
   look of a landing takes one of the six looks' places for its time and nothing more; `dbg cast` counts them.
+- **A trapped soul** (v0.0.73): when a creature's soul goes into a gem, the game's soul trap look (the static
+  `VFX_Soul_Trap`) plays where the creature died, beside the conjuration hit sound, as in OpenMW. It is the hit of
+  that static's mesh, made by the same rules as an effect's hit, with no sound of its own and no shell. Game data
+  without that static gets no look and keeps the sound alone, as the original does; the image step's log says
+  which case it found. It takes one of the looks' places for its time.
 - **Area**: an orb where the bolt lands (a target spell always makes one; a larger area adds a ring of sprites
   spreading to its size).
 - **Sounds**: the cast, the bolt (looping and following the bolt in flight, stopped where it lands), the hit, the
@@ -141,6 +146,8 @@ Quake sprite (32 by 32 pixels, four fading frames, its glow kept as an ordered d
 ramp of eight colours for the particles. A phase without its own visual uses the game's default one, and an
 effect's particle texture replaces a mesh's texture only where the mesh's root names that texture first, as in
 OpenMW. Particle counts are capped for the 68040 (20 to 56 a phase, against up to several hundred in the original).
+Beside the effects it reads the static `VFX_Soul_Trap`, when the game data has it, into the soul trap's look: an
+entry of the table with its hit phase only and a number outside the magic effects' (1000), which nothing casts.
 
 The engine (`aw_magic.c`) shows them with:
 
@@ -180,7 +187,8 @@ release.
 | `dbg cast NAME ... dur SECONDS` | how long the hit shell stays on the character the spell lands on |
 | `dbg cast NAME area FEET` | a larger area burst |
 | `dbg cast NAME repeat` | cast again as each cast ends (for measurements), until `dbg cast stop` |
-| `dbg cast list` | the effects in this image (fire, frost, shock, poison, drain, burden, levitate, shield, paralyze, light, dispel, heal, fortify, turnundead, summon) |
+| `dbg cast list` | the effects in this image (fire, frost, shock, poison, drain, burden, levitate, shield, paralyze, light, dispel, heal, fortify, turnundead, summon), and the soul trap's look when the game data has it |
+| `dbg cast soultrap` | the soul trap's look at the actor most in front of you (within 600 units) |
 | `dbg cast` | the setting, the table and the particles and sprites of the last frame |
 
 ## Casting (v0.0.61)
@@ -554,7 +562,7 @@ numbers it read from it, and `tools/magic_parity.py write --data-files DIR` read
 | 55 | Rally Humanoid (`RallyHumanoid`) | Illusion, 0.2 | aw_mwhost.c `ai_effects_of` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `removeMagicEffect`; spellpriority.cpp `rateEffect` | spell 2, scroll 1, used 2, strike 1 | aga_combat_rules_test.c | no | in the engine, not checked in play |
 | 56 | Rally Creature (`RallyCreature`) | Illusion, 0.2 | aw_mwhost.c `ai_effects_of` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `removeMagicEffect`; spellpriority.cpp `rateEffect` | spell 2, scroll 2 | aga_combat_rules_test.c | no | in the engine, not checked in play |
 | 57 | Dispel (`Dispel`) | Mysticism, 5 | aw_mwhost.c `AW_MwscriptLandFrom` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 7, scroll 3, used 5, strike 2, potion 1, ingredient 5 | test_magic_parity.py | no | in the engine, not checked in play |
-| 58 | Soultrap (`Soultrap`) | Mysticism, 2 | aw_effects.c `AW_EffectsImport`, `AW_EffectsLandBy`, `AW_EffectsTrapCasters`; aw_mwhost.c `AW_MwscriptLandFrom`, `actor_killed`; aw_soulgem.c `AW_SoulGemTrap` | actors.cpp `soulTrap`; spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 1, scroll 2, used 2, strike 2 | test_soulgem.py | no | partial: a Soultrap cast by someone other than the player fills no gem of the caster's, and the trap's own visual (VFX_Soul_Trap) is not shown |
+| 58 | Soultrap (`Soultrap`) | Mysticism, 2 | aw_effects.c `AW_EffectsImport`, `AW_EffectsLandBy`, `AW_EffectsTrapCasters`; aw_mwhost.c `AW_MwscriptLandFrom`, `actor_killed`; aw_soulgem.c `AW_SoulGemTrap` | actors.cpp `soulTrap`; spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 1, scroll 2, used 2, strike 2 | test_magic_effects.py, test_soulgem.py | no | partial: a Soultrap cast by someone other than the player fills no gem of the caster's |
 | 59 | Telekinesis (`Telekinesis`) | Mysticism, 1 | not in the engine | door.cpp `activate`; spellpriority.cpp `rateEffect`; worldimp.cpp `getFocusObject` | spell 1, scroll 1, used 2, constant 1, potion 2, ingredient 3 | none | no | missing |
 | 60 | Mark (`Mark`) | Mysticism, 350 | aw_mwhost.c `AW_MwscriptLandFrom`; aw_spellmark.c `effect_name`; aw_spellmark_rules.c `AW_SpellMarkAction` | spelleffects.cpp `applyActorMagicEffect`; spellpriority.cpp `rateEffect` | spell 1, scroll 1, used 2, potion 1 | aga_spellmark_test.c, test_spell_mark.py | v0.0.73-dev2 (2026-12-11): on the v0.0.73-dev2 image with the Mark and Recall branch's engine (c7f31b944), cast by the player: at a chance of 0 the cast failed, its 18 magicka paid, no mark kept, the Mysticism failure sound heard; at full chance in Seyda Neen the place was kept (outdoors, the original's coordinates and the facing) with the Mysticism hit sound heard; in the Royal Palace's Reception Area in Mournhold a second Mark replaced the first; a quick save made before that second Mark and loaded after it brought the first back; with teleporting disabled by the scripts the cast was refused with the game's line and the mark stayed; v0.0.73-dev2 (2026-12-11): the same again with the branch's engine eb19ccc8d: every step as before; Mysticism, a misc skill at 40, gained one use (2 % of the next raise) with each successful Mark and none with the failed one; the debug marks (dbg mark, dbg recall from Balmora) left it unchanged | works |
 | 61 | Recall (`Recall`) | Mysticism, 350 | aw_mwhost.c `AW_MwscriptLandFrom`; aw_spellmark_rules.c `AW_SpellMarkAction` | spelleffects.cpp `applyActorMagicEffect`; spelleffects.cpp `applyMagicEffect`; spelleffects.cpp `shouldRemoveEffect`; 1 more | spell 1, scroll 1, used 2, potion 1, ingredient 1 | aga_spellmark_test.c, test_spell_mark.py | v0.0.73-dev2 (2026-12-11): on the v0.0.73-dev2 image with the Mark and Recall branch's engine (eb19ccc8d), cast by the player: from Balmora into the Royal Palace's Reception Area in Mournhold, arriving at the mark's place and facing; after a quick load that brought back the mark kept in Seyda Neen, to Seyda Neen outdoors at the mark's place; the Mysticism hit sound heard before the loading screen each time (with the engine before the one-second wait it was not heard); with teleporting disabled by the scripts refused with the game's line, the player not moved; each successful cast one use of Mysticism; v0.0.73-dev2 (2026-12-11): 50 Recalls in one session with 32 MB of Fast memory and the same engine, each cast 2 s after arriving in the Royal Palace's Reception Area, alternating with debug recalls there: every cast went off and arrived in Seyda Neen; over the 101 loads the map memory, the Fast and the Chip memory stayed the same at each arrival of the same place (Fast memory 512 bytes lower once, at the 38th load, then unchanged), so Recall keeps nothing; the small zone's total free memory stayed the same while its largest free block fell by about 108 bytes at every load, as it does for every load | works |

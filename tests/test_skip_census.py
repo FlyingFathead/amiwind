@@ -216,15 +216,16 @@ class EngineSources(unittest.TestCase):
         # now starts one through the census skip's quick start (the Hors character, Seyda Neen after the census)
         scene = (SRC / 'aw_scene.c').read_text(encoding='utf-8')
         hors = scene.split('static void hors_command(void) {')[1].split('\n}\n')[0]
-        menu = hors.split('if(!sv.active || !svs.clients){')[1].split('\n    }')[0]
+        # in play both forms return before it (DBG-HORS0-SCRIPTED-STATE-73); the rest is the menu's quick start
+        menu = hors.split('if(sv.active && svs.clients){hors_census(at_centre);return;}')[1]
         self.assertIn('quick_character()', menu)
         self.assertIn('quick_go(&r,"Seyda Neen");', menu)
         self.assertIn('r.arrival[2]=64;r.yaw=90;', menu)                  # the same arrival as in play
         catalogue = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
-        # DBG-HORS-AFTER-CENSUS-67: the bare form walks out of the census office; 0 keeps this start
-        self.assertIn('PLAYTESTING|aw hors|aw_debug_hors|[0] (alone: a new game, reset as New Game does, as Hors',
-                      catalogue)
-        self.assertIn('0: Hors after Census at Seyda Neen\'s centre; in play or from the main menu)', catalogue)
+        # DBG-HORS-AFTER-CENSUS-67: the bare form walks out of the census office; DBG-HORS0-SCRIPTED-STATE-73: 0 is the
+        # same state at this start's place
+        self.assertIn('PLAYTESTING|aw hors|aw_debug_hors|[0] (a new game, reset as New Game does, as Hors', catalogue)
+        self.assertIn('0: the same state at Seyda Neen\'s centre; in play or from the main menu)', catalogue)
 
     @unittest.expectedFailure  # EXPERIMENTAL, unfinished: the quick character screen work in progress
     # (docs/EXPERIMENTAL_FLAGS.md); this check passes once that part is written

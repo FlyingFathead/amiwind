@@ -1,0 +1,20 @@
+#% macro 1
+#% what: The quick checkup: the run path, then the active look book session pages in one session
+#% feature: tooling
+#% register: none
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset console-equip force-target teleport
+#% start: map seyda
+#% place: map seyda exterior base
+#% expect: target
+#% budget: 2520
+#% last-pass: unrecorded
+#% end
+# A stack: the entries below run one after another; it passes when every run passes. Its budget is
+# the sum of theirs.
+run smoke/in_play
+run mechanics/carried-lights/held_light_in_hand
+run mechanics/menus-options/menu_colours_game_palette
+run mechanics/player-body/robe_worn
+run mechanics/tooling/teleport_arrivals

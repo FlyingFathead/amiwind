@@ -104,6 +104,8 @@ ROUTE_ALIASES.update({('aw_levelup', 'setlevel'): 'setlvl', ('aw_levelup', 'rest
                       ('aw_levelup', 'stats restore'): 'restorestats', ('aw_levelup', 'maxstat'): 'maxstats'})
 # the camera shots of the camera marks command (DBG-CAM-PAN-TRACK-68): commands of their own; dbg pan cam on the pan's row
 OWN_ROUTES |= {('aw_cam', 'cam pan'), ('aw_cam', 'cam track')}
+# and the fight camera (DBG-COMBAT-CAMERA-73): a command of its own beside them
+OWN_ROUTES.add(('aw_cam', 'cam fight'))
 ROUTE_ALIASES[('aw_cam', 'pan cam')] = 'cam pan'
 # the quest debugger (DBG-QUEST-STAGES-69): the compiled scripts' command's quest words, a command of its own beside
 # dbg werewolf in the same group; dbg quests on its row
@@ -127,6 +129,8 @@ OWN_ROUTES |= {('aw_console_help', 'help find'), ('aw_console_help', 'help index
 # the inventory command's repair and condition words (GEAR-DURABILITY-REPAIR-PLAY-73): commands of their own (before,
 # dbg repair showed as an alias of dbg torch)
 OWN_ROUTES |= {('aw_inventory', 'repair'), ('aw_inventory', 'condition')}
+# the inventory command's soul gem words (ENCHANTING-61): dbg soulgem, a command of its own
+OWN_ROUTES.add(('aw_inventory', 'soulgem'))
 
 
 def render(text, stamp=None):

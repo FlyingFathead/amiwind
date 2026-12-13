@@ -46,6 +46,7 @@
 #include "aw_world.h"
 #include "aw_reset.h"
 #include "aw_activate.h"      /* dbg tp id: the frame's focus kinds (AW_FOCUS_*) */
+#include "aw_facetrack.h"     /* the lookups dbg facetrack shares (DBG-FACETRACK-73) */
 int AW_SceneStarting(void);
 #ifdef AMIGA
 #include <proto/exec.h>
@@ -176,6 +177,14 @@ static struct {
     char scene[sizeof(sv.name)];
 } tpid;
 static int tpid_calling;    /* tp_id_command is the caller of AW_TpBeingGo (any other caller drops a target left over) */
+static unsigned long tpid_runs;   /* dbg tp id commands run so far (dbg goto's teleport waits for its own, aw_interact.c) */
+/* DBG-INTERACT-ROUTES-73 (aw_interact.c): 1 while a dbg tp id is on its way (its scene loading, its being awaited: the
+ * arrival still wanted); *RUNS the count of dbg tp id commands run so far. Declared here and by its caller. */
+int AW_TpIdBusy(unsigned long *runs);
+int AW_TpIdBusy(unsigned long *runs){
+    if(runs)*runs=tpid_runs;
+    return tpid.active && tpid.stage==TPID_GOING && want.active;
+}
 static void tpid_beside(edict_t *p,edict_t *being,const float *spot);
 static void tpid_being_near(edict_t *p,edict_t *being);
 static void tpid_object(edict_t *p);
@@ -214,6 +223,23 @@ static edict_t *live_being(const char *id,const float *near){
     }
     return best;
 }
+/* DBG-FACETRACK-73 (aw_facetrack.c): the same lookups for dbg facetrack: a live being of the scene by its record id (the
+ * nearest NEAR), whether an edict is one, and a teleport list's name read as a being's record id (1, ID filled; 0 not a
+ * being's row, -2 several rows hold the name, -1 none) */
+edict_t *AW_TpLiveBeing(const char *id,const float *near){return live_being(id,near);}
+int AW_TpLiveActor(edict_t *e){return e && live_actor(e);}
+int AW_TpNameToId(const char *text,char *id,int size){
+    FILE *f=NULL;long size_file,row,matches=0;char list[160];aw_tp_place_t p;
+    size_file=COM_FOpenFile((char *)names_path,&f);
+    if(size_file<AW_TPN_HEADER || !f){if(f)fclose(f);return -1;}
+    row=AW_TpNamesFind(f,ftell(f),size_file,text,&matches,list,sizeof(list));
+    fclose(f);
+    if(row==-2)return -2;
+    if(row<0 || !details((int)row,&p) || !(p.flags&AW_TP_BEING) || !p.id[0])return row<0?-1:0;
+    Q_snprintf(id,size,"%s",p.id);
+    return 1;
+}
+int AW_TpWholeFits(long size){return whole_fits(size);}
 /* A spot for the player's hull beside BEING that is free (no wall, table or actor) and has a floor below it. */
 typedef struct {edict_t *p,*being;} spot_ctx_t;
 /* the player's hull at POINT: free of the map and every actor, the way from the being open (never through a wall),
@@ -442,17 +468,29 @@ static int tpid_point(float *out){
 /* A room's object measured by its drawn placement box (aw_room_ray): the ray down and up through its placed point give
  * its top and bottom, then the rays along x and y through the middle height its sides. 0 when one misses (not a drawn
  * placement of this room, a point outside its own box): then it is aimed at its placed point. */
+static int measure_at(const char *map,unsigned long reference,const float *point,float *centre,float *half_width,
+                      float *half_height);
 static int tpid_measure(const float *point,float *centre,float *half_width,float *half_height){
+    return measure_at(tpid.map,tpid.reference,point,centre,half_width,half_height);
+}
+/* DBG-FACETRACK-73 (aw_facetrack.c): the same measure of placement REFERENCE of room MAP at POINT, for dbg facetrack's
+ * framing of a room's object */
+int AW_TpIdMeasure(const char *map,unsigned long reference,const float *point,float *centre,float *half_width,
+                   float *half_height){
+    return measure_at(map,reference,point,centre,half_width,half_height);
+}
+static int measure_at(const char *map,unsigned long reference,const float *point,float *centre,float *half_width,
+                      float *half_height){
     static const int axes[3]={2,0,1};
     vec3_t eye,dir,at;float d,lo[3],hi[3];int a,k,s;
-    if(!tpid.map[0] || !aw_room_ray || !tpid.reference)return 0;
+    if(!map[0] || !aw_room_ray || !reference)return 0;
     VectorCopy(point,at);
     for(a=0;a<3;a++){
         k=axes[a];
         for(s=0;s<2;s++){
             VectorCopy(at,eye);dir[0]=dir[1]=dir[2]=0;
             eye[k]+=s?256:-256;dir[k]=s?-1.0f:1.0f;
-            if((d=aw_room_ray((unsigned)tpid.reference,eye,dir))<0)return 0;
+            if((d=aw_room_ray((unsigned)reference,eye,dir))<0)return 0;
             if(s)hi[k]=eye[k]-d;else lo[k]=eye[k]+d;
         }
         if(hi[k]<lo[k])return 0;
@@ -694,6 +732,7 @@ static void list_copies(FILE *f,long base,long size,long first,long count,const 
 static void tp_id_command(void){
     char id[AW_TP_ID+32],*words[16];FILE *f=NULL;long size,base,first,count=0,copy;int options,n,k;
     aw_tp_place_t row;edict_t *p=player();
+    tpid_runs++;
     for(n=0;n+1<Cmd_Argc() && n<16;n++)words[n]=Cmd_Argv(n+1);
     if(!AW_TpIdArgs(n,words,id,sizeof(id),&copy,&options)){
         Con_Printf("Usage: dbg tp id <record id> [N] [god] [vanish] [photo] [use]\n");return;

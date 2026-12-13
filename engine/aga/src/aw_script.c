@@ -483,6 +483,12 @@ static void stop(void)
     if(script.on)script_end(AW_EXEC_CANCELLED,"dbgscript stop");
 }
 
+/* the macro recorder (aw_recorder.c, GAME-RECORDER-61): a script runs; a file beside the scripts (a macro's recording,
+ * NAME.awr) where a script NAME would be found; the running script stopped, as dbgscript stop */
+int AW_ScriptRunning(void){return script.on;}
+int AW_ScriptFindFile(const char *name,char *path,int size){return AW_ScriptNameOk(name) && find_file(name,path,size);}
+void AW_ScriptStop(void){if(script.on || AW_ExecActive())stop();}
+
 /* the steps of a one-line script, '|' between them */
 static void one_line(const char *text)
 {

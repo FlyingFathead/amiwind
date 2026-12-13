@@ -104,6 +104,111 @@ class Format(unittest.TestCase):
             self.assertEqual(camera_marks.main(['show', 'BM3']), 0)
 
 
+CENSUS = 'CENSUS-FLOOR-CEILING-NOT-DRAWN-73'
+PRISON = 'PRISON-SHIP-UPPER-DECK-WORLD-GONE-73'
+# the register's place rows of both entries as marks (RENDER-OVERFLOW-GUARD-73): the debug HUD's local position, the
+# compass heading as the yaw 90 - heading, the tilt P: as the pitch; each entry's own place and its sighting on dev4
+REGISTER_LINES = {
+    'census-hole': 'census-hole|census|82 205 64|28 68|-|-|-|CENSUS-FLOOR-CEILING-NOT-DRAWN-73: local 82 205 64, '
+                   'facing NE 062, tilt P:68 (debug HUD)',
+    'census-hall': 'census-hall|census|51 193 64|38 29|-|-|-|CENSUS-FLOOR-CEILING-NOT-DRAWN-73 sighting 1 '
+                   '(v0.0.73-dev4): local 51 193 64, facing NE 052, tilt P:29 (debug HUD)',
+    'prison-deck': 'prison-deck|prison|-39 310 43|291 4|-|-|-|PRISON-SHIP-UPPER-DECK-WORLD-GONE-73: local -39 310 43, '
+                   'facing S 159, tilt P:4 (debug HUD)',
+    'prison-stairs': 'prison-stairs|prison|-18 345 43|277 0|-|-|-|PRISON-SHIP-UPPER-DECK-WORLD-GONE-73 sighting 1 '
+                     '(v0.0.73-dev4): local -18 345 43, facing S 173, tilt P:0 (debug HUD)',
+}
+REGISTER_SPECS = [('census-hole', CENSUS, None), ('census-hall', CENSUS, 1), ('prison-deck', PRISON, None),
+                  ('prison-stairs', PRISON, 1)]
+
+
+def place_entry(**coords):
+    """A register entry with a typed place: map census, the HUD's local position, heading and tilt."""
+    row = {'local_xyz': [10, 20, 30], 'heading': 90, 'pitch': 5, 'source': 'hud'}
+    row.update(coords)
+    return {'id': 'X-PLACE-73', 'map': {'id': 'census', 'type': 'interior'},
+            'coordinates': {k: v for k, v in row.items() if v is not None}}
+
+
+class RegisterMarks(unittest.TestCase):
+    """tools/camera_marks.py from-register: a camera mark from a register entry's typed place rows, never typed again."""
+
+    def test_both_entries_and_their_sightings(self):
+        entries = camera_marks.register_entries()
+        for name, entry_id, report in REGISTER_SPECS:
+            with self.subTest(mark=name):
+                line = camera_marks.register_mark(entries, name, entry_id, report)
+                self.assertEqual(line, REGISTER_LINES[name])
+                m = camera_marks.parse_line(line)
+                place = entries[entry_id] if report is None else entries[entry_id]['reports'][report - 1]
+                # read back from the entry: the map it names, its local position, its heading and tilt
+                self.assertEqual(m['place'], place['map']['id'])
+                self.assertEqual(m['point'], place['coordinates']['local_xyz'])
+                self.assertEqual(m['yaw'], (90 - place['coordinates']['heading']) % 360)
+                self.assertEqual(m['pitch'], place['coordinates']['pitch'])
+                self.assertEqual((m['time'], m['headlamp'], m['fog']), (None, None, None))
+
+    def test_the_compass_heading_turns_into_the_yaw(self):
+        # the HUD prints anglemod(90 - yaw) (aw_hud.c compass_heading): north 0 is yaw 90, east 90 is yaw 0
+        self.assertIn('return (int)anglemod(90-cl.viewangles[YAW]+360);',
+                      (SRC / 'aw_hud.c').read_text(encoding='utf-8'))
+        for heading, yaw in ((0, 90), (90, 0), (180, 270), (270, 180), (62, 28), (159, 291), (359, 91)):
+            self.assertEqual(camera_marks.yaw_from_heading(heading), yaw)
+
+    def test_a_place_not_recorded_is_refused_never_guessed(self):
+        entries = camera_marks.register_entries()
+        # a real entry with a map and a position but no heading or tilt (a session's body readout)
+        with self.assertRaisesRegex(camera_marks.MarkError, 'no heading'):
+            camera_marks.register_mark(entries, 'tax', 'TAXMAN-BODY-NO-GROUND-UNDER-IT-73')
+        cases = {
+            'no heading': place_entry(heading=None),
+            'no pitch': place_entry(pitch=None),
+            'no local_xyz': place_entry(local_xyz=None),
+            'past the -80..80': place_entry(pitch=85),
+            'outside': place_entry(local_xyz=[10, 40000, 30]),
+        }
+        for want, entry in cases.items():
+            with self.subTest(want=want):
+                with self.assertRaisesRegex(camera_marks.MarkError, want):
+                    camera_marks.register_mark({'X-PLACE-73': entry}, 'm', 'X-PLACE-73')
+        no_map = place_entry()
+        no_map.pop('map')
+        with self.assertRaisesRegex(camera_marks.MarkError, 'no map row'):
+            camera_marks.register_mark({'X': no_map}, 'm', 'X')
+        bad_map = place_entry()
+        bad_map['map']['id'] = 'Census Office'
+        with self.assertRaisesRegex(camera_marks.MarkError, 'map id'):
+            camera_marks.register_mark({'X': bad_map}, 'm', 'X')
+        no_coords = place_entry()
+        no_coords.pop('coordinates')
+        with self.assertRaisesRegex(camera_marks.MarkError, 'no coordinates row'):
+            camera_marks.register_mark({'X': no_coords}, 'm', 'X')
+        with self.assertRaisesRegex(camera_marks.MarkError, 'no sighting 9'):
+            camera_marks.register_mark(entries, 'm', CENSUS, 9)
+        with self.assertRaisesRegex(camera_marks.MarkError, 'no register entry'):
+            camera_marks.register_mark(entries, 'm', 'NO-SUCH-ENTRY-73')
+        with self.assertRaisesRegex(camera_marks.MarkError, 'name'):
+            camera_marks.register_mark(entries, 'bad name', CENSUS)
+        # a decimal position keeps two decimals; the mark is the place, never rounded to a whole unit
+        line = camera_marks.register_mark({'X': place_entry(local_xyz=[10.25, -3.5, 64])}, 'm', 'X')
+        self.assertEqual(camera_marks.parse_line(line)['point'], [10.25, -3.5, 64])
+
+    def test_the_command_writes_a_marks_file_the_reader_accepts(self):
+        specs = ['%s=%s%s' % (n, e, '' if r is None else '@%d' % r) for n, e, r in REGISTER_SPECS]
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / 'camera-marks.txt'
+            with patch('sys.stdout'):
+                self.assertEqual(camera_marks.main(['from-register', *specs, '--out', str(out)]), 0)
+            marks = camera_marks.load(out)
+            self.assertEqual([m['name'] for m in marks], [s[0] for s in REGISTER_SPECS])
+            self.assertEqual(out.read_bytes().decode('ascii').splitlines()[2:], [REGISTER_LINES[s[0]] for s in REGISTER_SPECS])
+            with patch('sys.stderr'):
+                self.assertEqual(camera_marks.main(['from-register', 'tax=TAXMAN-BODY-NO-GROUND-UNDER-IT-73',
+                                                    '--out', str(Path(d) / 'no.txt')]), 1)
+                self.assertEqual(camera_marks.main(['from-register', 'census-hole:%s' % CENSUS]), 1)
+            self.assertFalse((Path(d) / 'no.txt').exists())
+
+
 @unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
 @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
 class EngineReader(unittest.TestCase):
@@ -112,13 +217,26 @@ class EngineReader(unittest.TestCase):
         native.NativeSourceTests().compile_run('aga_cam_test.c', [SRC / 'aw_cam_rules.c'],
                                                arguments=[str(camera_marks.PUBLIC)])
 
+    def test_the_engine_reads_the_register_marks_as_written(self):
+        # the marks written from the register, after the public ones: the engine's reader takes every line and writes
+        # it back in the same form (aga_cam_test.c public_file)
+        import test_aga_native_source as native
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / 'camera-marks.txt'
+            lines = [REGISTER_LINES[s[0]] for s in REGISTER_SPECS]
+            f.write_bytes(camera_marks.PUBLIC.read_bytes() + ('\n'.join(lines) + '\n').encode('ascii'))
+            camera_marks.load(f)
+            native.NativeSourceTests().compile_run('aga_cam_test.c', [SRC / 'aw_cam_rules.c'], arguments=[str(f)])
+
 
 class Command(unittest.TestCase):
     def test_one_command_under_dbg_cam(self):
         rows = doc.entries(doc.CATALOGUE.read_text(encoding='utf-8'))
         cam = [(words, handler) for _, words, handler, _ in rows if handler == 'aw_cam']
-        # one command; the camera shots' own lines and the pan's alias route onto it (DBG-CAM-PAN-TRACK-68)
-        self.assertEqual(cam, [('cam', 'aw_cam'), ('cam pan', 'aw_cam'), ('cam track', 'aw_cam'), ('pan cam', 'aw_cam')])
+        # one command; the camera shots' own lines and the pan's alias route onto it (DBG-CAM-PAN-TRACK-68), the fight
+        # camera's too (DBG-COMBAT-CAMERA-73)
+        self.assertEqual(cam, [('cam', 'aw_cam'), ('cam fight', 'aw_cam'), ('cam pan', 'aw_cam'), ('cam track', 'aw_cam'),
+                               ('pan cam', 'aw_cam')])
         # dbg mark / dbg recall are the numbered debug marks (DBG-MARK-RECALL-73, tests/test_debug_marks.py), their own
         # two commands: never a camera mark, never a spell, and no dbg marks
         self.assertEqual(sorted((w, h) for _, w, h, _ in rows if w.split()[0] in ('mark', 'recall', 'marks')),
@@ -368,13 +486,14 @@ class Shots(unittest.TestCase):
 
     def test_listed_with_the_other_cameras(self):
         rows = {words: help_text for _, words, handler, help_text in doc.entries(doc.CATALOGUE.read_text(encoding='utf-8'))}
-        self.assertIn('/ pan / track]', rows['cam'])
+        self.assertIn('/ pan / track / fight]', rows['cam'])   # the fight camera too (DBG-COMBAT-CAMERA-73)
         self.assertTrue(rows['cam pan'].startswith('[DEGREES] [HOLD] [speed DEG] [photo] / off:'))
         self.assertTrue(rows['cam track'].startswith('[SPEED] forward N / to MARK [HOLD] [speed U] [photo] / off:'))
         self.assertEqual(rows['pan cam'], 'same as cam pan')
         page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
         self.assertIn('| `dbg cam pan` | `dbg pan cam` |', page)
         self.assertIn('| `dbg cam track` | - |', page)
+        self.assertIn('| `dbg cam fight` | - |', page)
         marks = (ROOT / 'docs' / 'CAMERA_MARKS.md').read_text(encoding='utf-8')
         for text in ('## Pan', '## Track', '`dbg pan cam`', '`dbg cam pan 180 5`', 'saw 60 Camera pan ended'):
             self.assertIn(text, marks)

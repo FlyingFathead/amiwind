@@ -214,3 +214,36 @@ float AW_CamFrameDistance(const float half[3],float tan_x,float tan_y) {
     if(d>AW_CAM_FRAME_MAX)d=AW_CAM_FRAME_MAX;
     return (float)d;
 }
+/* dbg cam fight (aw_cam.h, DBG-COMBAT-CAMERA-73): the goal of a frame and the ease toward it */
+static int finite_in(float v,float bound){return v>-bound && v<bound;}   /* also not a number: 0 */
+static float yaw_wrap(double yaw){yaw-=360.0*floor(yaw/360.0);return yaw>=360?0:(float)yaw;}
+int AW_CamFightGoal(const float player[3],const float *enemy,float line_yaw,float r_player,float r_enemy,int side,
+                    float min_distance,float tan_x,float tan_y,aw_cam_fight_t *out) {
+    float half[3],gap[3],radius,distance;double sq=0;int i;
+    if(!player || !out || !finite_in(line_yaw,1e6f) || !(r_player>=0 && r_player<1e5f))return 0;
+    if(enemy && !(r_enemy>=0 && r_enemy<1e5f))return 0;
+    for(i=0;i<3;i++){
+        if(!finite_in(player[i],1e6f) || (enemy && !finite_in(enemy[i],1e6f)))return 0;
+        gap[i]=enemy?enemy[i]-player[i]:0;sq+=(double)gap[i]*gap[i];
+    }
+    if(!(min_distance>=8 && min_distance<=AW_CAM_FIGHT_DISTANCE_MAX))min_distance=AW_CAM_FIGHT_DISTANCE;
+    /* the sphere around both: from the middle, half the gap and the larger of the two halves */
+    radius=(float)(sqrt(sq)/2)+(enemy && r_enemy>r_player?r_enemy:r_player);
+    half[0]=radius;half[1]=half[2]=0;
+    distance=AW_CamFrameDistance(half,tan_x,tan_y);
+    if(distance<min_distance)distance=min_distance;
+    for(i=0;i<3;i++)out->focal[i]=player[i]+gap[i]/2;
+    out->yaw=enemy?yaw_wrap((double)line_yaw+(side>0?AW_CAM_FIGHT_SIDE:-AW_CAM_FIGHT_SIDE)):yaw_wrap(line_yaw);
+    out->pitch=AW_CAM_FIGHT_PITCH;out->distance=distance;
+    return 1;
+}
+void AW_CamFightFollow(aw_cam_fight_t *now,const aw_cam_fight_t *goal,float dt) {
+    float k;int i;
+    if(!(dt>0))return;                     /* also not a number */
+    if(dt>AW_CAM_SHOT_MAX_DT)dt=AW_CAM_SHOT_MAX_DT;
+    k=dt/(AW_CAM_FIGHT_FOLLOW+dt);
+    for(i=0;i<3;i++)now->focal[i]+=(goal->focal[i]-now->focal[i])*k;
+    now->yaw=yaw_wrap((double)now->yaw+AW_CamTurn(now->yaw,goal->yaw)*k);
+    now->pitch+=(goal->pitch-now->pitch)*k;
+    now->distance+=(goal->distance-now->distance)*k;
+}

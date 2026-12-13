@@ -1,0 +1,18 @@
+#% macro 1
+#% what: The container strip: takes, a put back and a locked chest refused, kept across a quick save and load
+#% feature: containers
+#% register: none
+#% todo: CONTAINER-WINDOW-59
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset god teleport
+#% start: map seyda
+#% place: map ri55e77c2e54 cell "Seyda Neen, Arrille's Tradehouse" interior base ref 331661
+#% place: map ri55e77c2e54 cell "Seyda Neen, Arrille's Tradehouse" interior base ref 331519
+#% expect: target
+#% budget: 480
+#% last-pass: unrecorded
+#% file: tests/sessions/container_strip.txt
+#% end
+# A pointer: runs tests/sessions/container_strip.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

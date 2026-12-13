@@ -5,6 +5,7 @@ judge passes a page whose game answers hold and fails one whose numbers miss, na
 from the hand: FP-TORCH-OUT-OF-HAND-67), a page the session stopped in and the pages after it; pictures are compared
 over their regions; and the code a page guards (its LOOKBOOK markers) may change only with a recorded pass of that
 page: a changed block fails here, naming the page and what to run."""
+import hashlib
 import json
 import sys
 import tempfile
@@ -16,19 +17,60 @@ sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(ROOT / 'tools'))
 import lookbook as lb  # noqa: E402
 import journey_smoke as js  # noqa: E402
+import camera_marks as cm  # noqa: E402
 
 GOOD_GRIP = ('held light: first person, aw_debug_torch (items/torch.mdl); left hand bone 21, 40 hand vertices, 120 '
              'light vertices; attach point 1.5 units from the hand, nearest vertex 0.2 units from the hand')
 BAD_GRIP = GOOD_GRIP.replace('nearest vertex 0.2', 'nearest vertex 14.8')
+CENSUS_PAGE, PRISON_PAGE = 'CENSUS-OFFICE-WHOLE', 'PRISON-SHIP-UPPER-DECK-WHOLE'
+# the engine's own readouts (console logs of the v0.0.73-dev4 and -dev5 census journeys, 11 December 2026): the office's
+# room piece the maintainer clicked, edict 3, at its map placement (dev5) and dropped as the town's dead body (dev4)
+PIECE = ['EDICT 3:', 'modelindex       2.0', "origin         '112.0 224.0  48.0'", "angles         '  0.0   0.0   0.0'",
+         'classname      func_wall', 'model          *1', 'aw_ref         172861.0']
+PIECE_DEV4 = [ln.replace("'112.0 224.0  48.0'", "'112.0 224.0 -13.7'") for ln in PIECE]
+BODIES = ('dead bodies: %d at rest or falling here (of 32); 2 tracked, 2 fell, 0 came to rest again (0 on a liquid), 0 '
+          'not tracked (the list full), 0 looks from inside a solid, 4791 ticks waited for ground; last drop 0 units')
 
 
-def answers_for(journey, overrides=None):
+def spot_answers(marks):
+    """{probe: answer} of every spot of a composed session's marks, as the engine answers at the mark: the travel, the
+    recall in place, the position (aw_pos cuts the origin to whole units) and the view (its pitch in the 256 steps the
+    client gets)."""
+    out = {}
+    if not marks:
+        return out
+    by_name = {m['name']: m for m in (cm.parse_line(ln) for ln in marks['lines'])}
+    for page, names in marks['pages'].items():
+        for name in names:
+            m, p = by_name[name], lb.spot_probes(page, name)
+            x, y, z = (int(v) for v in m['point'])
+            pitch = round(m['pitch'] / 1.40625) * 1.40625
+            out[p['go']] = ['Camera mark %s: travelling.' % name]
+            out[p['here']] = ['Camera mark %s: in place.' % name]
+            out[p['pos']] = ['position %d %d %d / movement 8' % (x, y, z),
+                             'scene %s / no exterior coordinate transform' % m['place']]
+            out[p['view']] = ['View: first person (primary first person), distance 60.0 (7.5..200.0), vanity off',
+                              'First-person view: the original\'s (aw_fp_view 1): its own field 74 degrees high, the arms '
+                              'turn 0.50 of the pitch; view pitch %.1f, arms pitch %.1f' % (pitch, pitch / 2)]
+    return out
+
+
+def answers_for(journey, overrides=None, marks=None):
     """A console log answering every probe of a composed journey as a good run would."""
     overrides = overrides or {}
     good = {}
+    spots = spot_answers(marks)
     for name, pr in journey['probes'].items():
         cmd = pr['command']
-        if cmd.startswith('aw_inventory worn') and name.startswith('worn_'):
+        if name in spots:
+            good[name] = spots[name]
+        elif name == 'census_bodies':
+            good[name] = [BODIES % 1, '  body ref 288981 edict 3: falling, root 0.2 over its ground at 45.5']
+        elif name == 'census_piece':
+            good[name] = PIECE
+        elif name.startswith('overflow_'):   # the frames at the spot: no shortage line
+            good[name] = ['position 0 0 0 / movement 8']
+        elif cmd.startswith('aw_inventory worn') and name.startswith('worn_'):
             good[name] = ['  right hand: -', '  left hand: aw_debug_torch']
         elif cmd.startswith('aw_inventory worn'):
             item = {'torch': 'aw_debug_torch', 'lantern': 'light_de_lantern_02', 'candle': 'light_com_candle_05_64',
@@ -68,11 +110,18 @@ def answers_for(journey, overrides=None):
     return '\n'.join(lines) + '\n'
 
 
-def fake_run(d, scripts, overrides=None, result='PASS script, maps/seyda-chim.chim running, 300 s', stop_step=None):
+def fake_run(d, scripts, overrides=None, result='PASS script, maps/seyda-chim.chim running, 300 s', stop_step=None,
+             placed='composed'):
+    """A session's logs. PLACED: the marks file its prep.log says it placed as saves/camera-marks.txt (fsuae_session.py
+    --id1-place): 'composed' the composed one, a sha256 another, None no line."""
     meta = json.loads((Path(scripts) / 'lookbook.json').read_text(encoding='utf-8'))
     run = Path(d)
     (run / 'logs').mkdir(parents=True, exist_ok=True)
     (run / 'shots').mkdir(parents=True, exist_ok=True)
+    prep = ['id1-file=default.cfg 00ff']
+    if placed and meta.get('marks'):
+        prep.append('id1-place=saves/camera-marks.txt %s' % (meta['marks']['sha256'] if placed == 'composed' else placed))
+    (run / 'prep.log').write_text('\n'.join(prep) + '\n', encoding='utf-8')
     steps = []
     for s in meta['journey']['steps']:
         steps.append('10:00:00 cmd echo %s STEP %d' % (js.MARK, s['step']))
@@ -80,7 +129,7 @@ def fake_run(d, scripts, overrides=None, result='PASS script, maps/seyda-chim.ch
             break
     steps.append('10:05:00 smoke RESULT %s' % result)
     (run / 'logs' / 'steps.log').write_text('\n'.join(steps) + '\n', encoding='utf-8')
-    console = answers_for(meta['journey'], overrides)
+    console = answers_for(meta['journey'], overrides, meta.get('marks'))
     if stop_step:
         cut = console.index('%s STEP %d' % (js.MARK, stop_step + 1)) if '%s STEP %d' % (js.MARK, stop_step + 1) in console \
             else len(console)
@@ -164,7 +213,7 @@ class ComposeTests(unittest.TestCase):
                 lb.page_lines(page, root)
 
 
-class JudgeTests(unittest.TestCase):
+class JudgeBase(unittest.TestCase):
     def run_book(self, overrides=None, known=False, mark=None, **kw):
         book = lb.load_book()
         if not known:   # the judge's own verdicts, without the book's known gaps (KnownGapTests below has them)
@@ -182,6 +231,8 @@ class JudgeTests(unittest.TestCase):
         report = json.loads((Path(d) / 'out' / 'LOOKBOOK-REPORT.json').read_text(encoding='utf-8'))
         return ok, lines, report
 
+
+class JudgeTests(JudgeBase):
     def test_a_good_run_passes_every_page(self):
         ok, lines, report = self.run_book()
         self.assertTrue(ok, '\n'.join(lines))
@@ -308,6 +359,192 @@ class JudgeTests(unittest.TestCase):
         self.assertEqual((len(lines), fails), (1, []))
         lines, fails = lb.journey_page(page, good.replace('PASS step 1', 'FAIL step 1'))
         self.assertEqual(len(fails), 1)
+
+
+def page_of(report, pid):
+    return next(p for p in report['pages'] if p['page'] == pid)
+
+
+class SpotTests(JudgeBase):
+    """RENDER-OVERFLOW-GUARD-73: the pages at the maintainer's spots of PRISON-SHIP-UPPER-DECK-WORLD-GONE-73 and
+    CENSUS-FLOOR-CEILING-NOT-DRAWN-73. The camera goes to the register entry's own place rows (never a typed spot), the
+    page fails on the surfaces missing there (the room piece moved off its placement; any frame short of surfaces or
+    edges), and a session that did not place the composed marks fails every spot page."""
+
+    def compose(self, pages=(CENSUS_PAGE, PRISON_PAGE)):
+        td = tempfile.TemporaryDirectory()
+        self.addCleanup(td.cleanup)
+        ids = lb.write_session(lb.load_book(), td.name, list(pages))
+        return Path(td.name), ids
+
+    def test_the_spots_are_the_registers_place_rows(self):
+        d, ids = self.compose()
+        self.assertEqual(ids, [CENSUS_PAGE, PRISON_PAGE])
+        meta = json.loads((d / 'lookbook.json').read_text(encoding='utf-8'))
+        raw = (d / lb.MARKS_FILE).read_bytes()
+        self.assertEqual(meta['marks']['sha256'], hashlib.sha256(raw).hexdigest())
+        marks = cm.parse(raw, lb.MARKS_FILE)
+        entries = cm.register_entries()
+        want = [cm.register_mark(entries, 'census-hole', 'CENSUS-FLOOR-CEILING-NOT-DRAWN-73'),
+                cm.register_mark(entries, 'census-hall', 'CENSUS-FLOOR-CEILING-NOT-DRAWN-73', 1),
+                cm.register_mark(entries, 'prison-deck', 'PRISON-SHIP-UPPER-DECK-WORLD-GONE-73'),
+                cm.register_mark(entries, 'prison-stairs', 'PRISON-SHIP-UPPER-DECK-WORLD-GONE-73', 1)]
+        self.assertEqual(meta['marks']['lines'], want)
+        self.assertEqual([(m['name'], m['place'], m['point'], m['yaw'], m['pitch']) for m in marks], [
+            ('census-hole', 'census', [82, 205, 64], 28, 68), ('census-hall', 'census', [51, 193, 64], 38, 29),
+            ('prison-deck', 'prison', [-39, 310, 43], 291, 4), ('prison-stairs', 'prison', [-18, 345, 43], 277, 0)])
+        # no spot is typed in a page: the page files name the marks only
+        for f in ('census_office_whole.txt', 'prison_ship_upper_deck_whole.txt'):
+            text = (ROOT / 'tests/lookbook' / f).read_text(encoding='utf-8')
+            for point in ('82 205', '51 193', '-39 310', '-18 345'):
+                self.assertNotIn(point, text)
+        journey = (d / 'lookbook-journey.txt').read_text(encoding='utf-8').splitlines()
+        for want_line in ('probe spot_prison_ship_upper_deck_whole_prison_deck_go aw_cam recall prison-deck',
+                          'until server prison 150',
+                          'expect has spot_census_office_whole_census_hole_here Camera mark census-hole: in place',
+                          'expect has spot_census_office_whole_census_hole_pos scene census /',
+                          'expect spot_prison_ship_upper_deck_whole_prison_deck_x >= -40',
+                          'expect spot_prison_ship_upper_deck_whole_prison_deck_z <= 44',
+                          'expect spot_census_office_whole_census_hole_pitch >= 66.5',
+                          'expect has spot_census_office_whole_census_hall_view View: first person',
+                          'cmd r_reportsurfout 1', 'cmd r_reportedgeout 1',
+                          'probe overflow_prison_ship_upper_deck_whole_prison_deck aw_pos', 'cmd r_reportsurfout 0',
+                          'expect census_piece_z >= 47.5', 'expect census_bodies_here >= 1'):
+            self.assertIn(want_line, journey)
+        # the recall is checked before the frame window and the still at the spot
+        self.assertLess(journey.index('expect has spot_prison_ship_upper_deck_whole_prison_deck_here Camera mark '
+                                      'prison-deck: in place'),
+                        journey.index('probe overflow_prison_ship_upper_deck_whole_prison_deck aw_pos'))
+        session = (d / 'lookbook-session.txt').read_text(encoding='utf-8')
+        for want_line in ('cmd aw_cam recall prison-deck', 'cmd r_reportsurfout 1',
+                          'shot lookbook-prison-ship-upper-deck-whole-prison-deck-first',
+                          '--id1-place camera-marks.txt=saves/camera-marks.txt'):
+            self.assertIn(want_line, session)
+        self.assertEqual(meta['overflow'][PRISON_PAGE], [
+            {'label': 'prison-deck', 'secs': 10, 'probe': 'overflow_prison_ship_upper_deck_whole_prison_deck'},
+            {'label': 'prison-stairs', 'secs': 10, 'probe': 'overflow_prison_ship_upper_deck_whole_prison_stairs'}])
+
+    def test_a_session_of_pages_without_spots_writes_no_marks(self):
+        d, _ = self.compose(('ROBE-WORN',))
+        self.assertFalse((d / lb.MARKS_FILE).exists())
+        self.assertIsNone(json.loads((d / 'lookbook.json').read_text(encoding='utf-8'))['marks'])
+
+    def test_good_answers_pass_both_pages(self):
+        ok, lines, report = self.run_book()
+        self.assertTrue(ok, '\n'.join(lines))
+        for pid in (CENSUS_PAGE, PRISON_PAGE):
+            page = page_of(report, pid)
+            self.assertEqual(page['state'], 'PASS', page['checks'])
+            self.assertTrue(any(c.startswith('PASS marks:') for c in page['checks']), page['checks'])
+            self.assertEqual(sum(c.startswith('PASS overflow') for c in page['checks']), 2, page['checks'])
+
+    def test_the_dev4_census_office_fails_its_page(self):
+        # v0.0.73-dev4: the town's body kept in the list across the load, the room piece dropped 61.7 units
+        ok, lines, report = self.run_book({'census_piece': PIECE_DEV4})
+        self.assertFalse(ok)
+        self.assertIn('LOOKBOOK RESULT FAIL 1 of', lines[-1])
+        page = page_of(report, CENSUS_PAGE)
+        self.assertEqual(page['state'], 'FAIL')
+        self.assertTrue(any(c.startswith('FAIL') and 'census_piece_z >= 47.5' in c and 'read -13.7' in c
+                            for c in page['checks']), page['checks'])
+        self.assertEqual(page_of(report, PRISON_PAGE)['state'], 'PASS')
+        # another piece in edict 3 is no check of the clicked one
+        other = [ln.replace('172861.0', '172862.0') for ln in PIECE]
+        ok, lines, report = self.run_book({'census_piece': other})
+        self.assertEqual(page_of(report, CENSUS_PAGE)['state'], 'FAIL')
+
+    def test_no_body_in_the_list_is_no_check_of_the_census_fault(self):
+        ok, lines, report = self.run_book({'census_bodies': [BODIES % 0]})
+        page = page_of(report, CENSUS_PAGE)
+        self.assertEqual(page['state'], 'FAIL')
+        self.assertTrue(any(c.startswith('FAIL') and 'census_bodies_here >= 1' in c for c in page['checks']))
+
+    def test_a_frame_short_of_surfaces_or_edges_fails_its_page_never_a_warning(self):
+        # v0.0.72 to v0.0.73-dev3 at the maintainer's camera: "Short 4784 surfaces" every frame
+        short = ['position -39 310 43 / movement 8'] + ['Short 4784 surfaces'] * 3 + ['Short 4790 surfaces']
+        probe = 'overflow_prison_ship_upper_deck_whole_prison_deck'
+        mark = (PRISON_PAGE, 'PRISON-SHIP-UPPER-DECK-WORLD-GONE-73')
+        for known in (False, True):      # a page-level known gap never makes it a report
+            ok, lines, report = self.run_book({probe: short}, known=known, mark=mark if known else None)
+            self.assertFalse(ok)
+            page = page_of(report, PRISON_PAGE)
+            self.assertEqual(page['state'], 'FAIL')
+            self.assertIn('FAIL overflow prison-deck (10 s, r_reportsurfout and r_reportedgeout on): 4 frames short of '
+                          'surfaces (up to 4790 surfaces), 0 frames short of edges', '\n'.join(page['checks']))
+        edges = ['Short roughly 212 edges', 'Short roughly 230 edges']
+        ok, lines, report = self.run_book({'overflow_census_office_whole_census_hall': edges})
+        page = page_of(report, CENSUS_PAGE)
+        self.assertEqual(page['state'], 'FAIL')
+        self.assertTrue(any('2 frames short of edges (up to 230 edges)' in c for c in page['checks']), page['checks'])
+        # other words with "short" in them are no shortage of the frame
+        ok, lines, report = self.run_book({probe: ['the walk ended short of its point', 'Shortcut keys: 3']})
+        self.assertEqual(page_of(report, PRISON_PAGE)['state'], 'PASS')
+        # a window the console log does not hold is not read, and no pass
+        ok, line = lb.overflow_check({'label': 'x', 'secs': 10, 'probe': 'overflow_x_x'}, {})
+        self.assertFalse(ok)
+        self.assertIn('not read', line)
+
+    def test_a_session_without_the_composed_marks_fails_every_spot_page(self):
+        # the session of 2026-12-12 at both regression spots was started without them, and the camera never moved
+        for placed, want in ((None, 'no id1-place=saves/camera-marks.txt line'), ('0' * 64, 'places sha256 000000000000')):
+            ok, lines, report = self.run_book(placed=placed)
+            self.assertFalse(ok)
+            for pid in (CENSUS_PAGE, PRISON_PAGE):
+                page = page_of(report, pid)
+                self.assertEqual(page['state'], 'FAIL')
+                self.assertTrue(any(c.startswith('FAIL marks:') and want in c for c in page['checks']), page['checks'])
+            self.assertEqual(page_of(report, 'ROBE-WORN')['state'], 'PASS')
+
+    def test_a_spot_the_camera_did_not_reach_fails_its_page(self):
+        p = lb.spot_probes(PRISON_PAGE, 'prison-stairs')
+        cases = {
+            p['here']: ['Camera mark prison-stairs: travel unavailable here (no map on this disk holds it, or play is '
+                        'restricted); position unchanged.'],
+            p['pos']: ['position 120 340 64 / movement 3', 'scene prison / no exterior coordinate transform'],
+            p['view']: ['View: third person (primary first person), distance 60.0, vanity off',
+                        'First-person view: view pitch 0.0, arms pitch 0.0'],
+        }
+        for name, answer in cases.items():
+            with self.subTest(probe=name):
+                ok, lines, report = self.run_book({name: answer},
+                                                  mark=(PRISON_PAGE, 'PRISON-SHIP-UPPER-DECK-WORLD-GONE-73'), known=True)
+                self.assertFalse(ok)
+                self.assertEqual(page_of(report, PRISON_PAGE)['state'], 'FAIL')
+        # on another map
+        q = lb.spot_probes(CENSUS_PAGE, 'census-hole')
+        ok, lines, report = self.run_book({q['pos']: ['position 82 205 64 / movement 8',
+                                                      'global 1 2 3 / scene seyda / cell -2,-9']})
+        self.assertEqual(page_of(report, CENSUS_PAGE)['state'], 'FAIL')
+
+    def test_a_mark_the_register_cannot_place_is_refused(self):
+        book = lb.load_book()
+        page = json.loads(json.dumps(next(p for p in book['pages'] if p['id'] == CENSUS_PAGE)))
+        page['marks'].append({'name': 'tax', 'register': 'TAXMAN-BODY-NO-GROUND-UNDER-IT-73'})
+        with self.assertRaisesRegex(lb.BookError, 'mark tax: .*no heading'):
+            lb.page_marks(page)
+        book['pages'] = [p if p['id'] != CENSUS_PAGE else page for p in book['pages']]
+        problems = lb.check_book(book)
+        self.assertTrue(any('mark tax' in p and 'no heading' in p for p in problems), problems)
+        # a mark of an entry the page does not name, a mark no spot visits, one name on two pages
+        book = lb.load_book()
+        census = next(p for p in book['pages'] if p['id'] == CENSUS_PAGE)
+        prison = next(p for p in book['pages'] if p['id'] == PRISON_PAGE)
+        census['marks'].append({'name': 'extra', 'register': 'PRISON-SHIP-UPPER-DECK-WORLD-GONE-73'})
+        prison['marks'][0]['name'] = 'census-hole'
+        problems = '\n'.join(lb.check_book(book))
+        self.assertIn('mark extra is the place of PRISON-SHIP-UPPER-DECK-WORLD-GONE-73, which is not one of the page', problems)
+        self.assertIn('mark extra is not visited by a "spot extra" step', problems)
+        self.assertIn('mark census-hole is also a mark of page %s' % CENSUS_PAGE, problems)
+
+    def test_the_spot_and_overflow_words_are_checked(self):
+        page = {'id': 'X-PAGE', 'kind': 'session', 'steps': 'x.txt', 'marks': []}
+        for text, want in (('spot nowhere\n', 'not one of its marks'), ('overflow a 0\n', 'overflow LABEL SECS'),
+                           ('overflow a 500\n', 'overflow LABEL SECS'), ('overflow a 5\noverflow a 5\n', 'twice')):
+            with self.subTest(text=text), tempfile.TemporaryDirectory() as d:
+                (Path(d) / 'tests/lookbook').mkdir(parents=True)
+                (Path(d) / 'tests/lookbook/x.txt').write_text(text, encoding='utf-8')
+                with self.assertRaisesRegex(lb.BookError, want):
+                    lb.page_lines(page, Path(d))
 
 
 class PictureTests(unittest.TestCase):

@@ -20,8 +20,9 @@ forearms and upper arms under them; a robe without one leaves the arms as they a
                                 is seen close), 28 frames per stance in the baked hands' frame contract (prepare_hands
                                 stance_clips: idle 8, draw 6, lower 4, punch 10) for the four stances in the engine's
                                 order (bare hands, one-handed, two-handed close, two-handed wide; then bow, crossbow,
-                                thrown and, last, the held light: the bare hands with the left arm on the original's
-                                torch group, which a candle, candlestick or lantern takes). The root carries the
+                                thrown, the held light: the bare hands with the left arm on the original's torch
+                                group, which a candle, candlestick or lantern takes; then the three spell stances and,
+                                last, a lockpick's or probe's, the original's pickprobe group). The root carries the
                                 view: each stance's frames are taken from its first frame's Camera and turned to the
                                 view axes, as prepare_hands bakes the arms, so a posed part is in view space and the
                                 Weapon Bone tags of gfx/hand-weapons.aww place the weapon on it unchanged.
@@ -57,6 +58,19 @@ LIGHT_STANCE = 'light'
 # after the light the spell stance by range (PLAYER-CASTING-59, v0.0.66): the engine's stances 8 self, 9 touch,
 # 10 target (aw_hand_models.h AW_HAND_SPELL_STANCE + range): the open hands and the cast of 'spellcast'
 SPELL_STANCES = ('sps', 'spt', 'sp')
+# PICKPROBE-HELD-MODEL-70 (v0.0.73): after the spell stances a lockpick or probe in the right hand, the engine's stance
+# 11 (aw_hand_models.h AW_HAND_PICKPROBE_STANCE): the original's 'pickprobe' group (OpenMW 0.51, read not copied:
+# weapontype.cpp makes a Lockpick or Probe in the right hand the PickProbe type, long group 'pickprobe'; character.cpp
+# draws and puts it away by 'equip start'..'equip stop' and 'unequip start'..'unequip stop' as every weapon, and plays its
+# use from 'start' to 'stop' with no wind-up), over the one-handed idle (idle1h) in the frame contract (idle 8, draw 6,
+# lower 4, the use in the swing's 10). A clip whose keys the skeleton lacks is the one-handed stance's, as the original
+# takes 'weapononehand' for a weapon whose group the skeleton lacks (character.cpp getWeaponAnimation); the report says
+# which (player-fp-parts.json "tool_stance").
+TOOL_STANCES = ('pp',)
+TOOL_CLIPS = (('idle', 'idle1h: start', 'idle1h: stop', 8, False),
+              ('draw', 'pickprobe: equip start', 'pickprobe: equip stop', 6, True),
+              ('lower', 'pickprobe: unequip start', 'pickprobe: unequip stop', 4, True),
+              ('punch', 'pickprobe: start', 'pickprobe: stop', 10, True))
 FRAMES = 28
 # triangles per part by slot: the baked bare arms of a man keep about 700 of the source's (authored topology)
 FP_CAP = {3: 160, 6: 320, 7: 320, 8: 48, 9: 48, 11: 120, 12: 120, 13: 80, 14: 80}
@@ -105,6 +119,29 @@ def spell_times(skeleton):
     return [(s, [float(t) for t in sample_clips(skeleton.events, s)[0]]) for s in SPELL_STANCES]
 
 
+def tool_times(skeleton, fallbacks=None):
+    """[(tool stance, its 28 sample times)] in table order after the spell stances (TOOL_STANCES): TOOL_CLIPS sampled
+    as prepare_hands.sample_clips samples a stance; a clip whose keys the skeleton lacks (or that runs backwards) is the
+    one-handed stance's clip of the same place (prepare_hands.stance_clips('1h')), its name appended to FALLBACKS (a
+    list, or None)."""
+    import numpy as np
+    from prepare_hands import stance_clips
+    events = skeleton.events
+    one_handed = {clip[0]: clip for clip in stance_clips('1h')}
+    times = []
+    for name, start, stop, count, endpoint in TOOL_CLIPS:
+        a, b = events.get(start), events.get(stop)
+        if a is None or b is None or not np.isfinite([a, b]).all() or not b > a:
+            _, start, stop, count, endpoint = one_handed[name][:5]
+            a, b = events.get(start), events.get(stop)
+            if a is None or b is None or not np.isfinite([a, b]).all() or not b > a:
+                raise ValueError('Missing first-person animation %s (pp)' % name)
+            if fallbacks is not None:
+                fallbacks.append(name)
+        times.extend(float(t) for t in np.linspace(a, b, count, endpoint=endpoint))
+    return [(stance, list(times)) for stance in TOOL_STANCES]
+
+
 def camera_at(skeleton, t):
     import numpy as np
     return np.asarray(skeleton.pose(float(t))('camera'), float)[3, :3]
@@ -132,14 +169,15 @@ def left_arm(parents, bones):
     return sorted(out)
 
 
-def fp_table(skeleton, stances=None, spells=None, light=None):
+def fp_table(skeleton, stances=None, spells=None, light=None, tools=None):
     """(table bytes, bone names, the bare hands' view matrix, the table's sample times): the first-person table of
     the skeleton (npc_geometry.Skeleton of base_anim.1st.nif). After the weapon stances the light stance
     (LIGHT_STANCE, HELD-LIGHT-OWN-MODEL-61): the bare hands' 28 frames with the left arm on the torch group, as the
-    original layers a carried light over the hands. STANCES, SPELLS [(stance, its 28 times)] and LIGHT (the left
-    arm's 28 times on the light stance), default the skeleton's own (stance_times, spell_times, light_times): a
-    skeleton without some groups gives others' times (the werewolf's every stance on its hand-to-hand frames,
-    werewolf_parts.first_person_table)."""
+    original layers a carried light over the hands; then the spell stances, then the lockpick's and probe's
+    (TOOL_STANCES, PICKPROBE-HELD-MODEL-70). STANCES, SPELLS, TOOLS [(stance, its 28 times)] and LIGHT (the left
+    arm's 28 times on the light stance), default the skeleton's own (stance_times, spell_times, tool_times,
+    light_times): a skeleton without some groups gives others' times (the werewolf's every stance on its hand-to-hand
+    frames, werewolf_parts.first_person_table)."""
     import numpy as np
     import skeletal_actor as sa
     keep = fp_bones(skeleton)
@@ -170,6 +208,14 @@ def fp_table(skeleton, stances=None, spells=None, light=None):
         times.extend(t)
         srot, spos = sa.sample_table(kept, bones, t)
         rot, pos = np.concatenate((rot, srot)), np.concatenate((pos, spos))
+    for stance, t in (tool_times(skeleton) if tools is None else tools):
+        if len(t) != FRAMES:
+            raise ValueError('First-person stance %s has %d frames, not %d' % (stance, len(t), FRAMES))
+        groups[stance] = (len(times), len(times) + FRAMES - 1)
+        views.extend([view_matrix(camera_at(skeleton, t[0]))] * FRAMES)
+        times.extend(t)
+        prot, ppos = sa.sample_table(kept, bones, t)
+        rot, pos = np.concatenate((rot, prot)), np.concatenate((pos, ppos))
     for f, view in enumerate(views):
         for b, parent in enumerate(parents):
             if parent < 0:
@@ -666,8 +712,10 @@ def _fp_rig(assets):
     if 'rig' not in _rig:
         from npc_geometry import Skeleton
         rig = Skeleton(assets, FP_SKELETON)
-        table, bones, view, _ = fp_table(rig)
+        fallbacks = []
+        table, bones, view, _ = fp_table(rig, tools=tool_times(rig, fallbacks))
         _rig['rig'] = (rig, table, bones, view, stance_times(rig)[0][1])
+        _rig['tool_clips_from_1h'] = fallbacks      # PICKPROBE-HELD-MODEL-70: the report's "tool_stance"
     return _rig['rig']
 
 
@@ -735,7 +783,7 @@ def unit_inputs(task):
     # table's frames are part of the key: the light stance (v0.0.61) made every part again once
     inputs = {'entry': {'name': 'first-person part %d %s' % (part['slot'], part['id'])}, 'skeleton': FP_SKELETON,
               'part': part, 'cap': cap, 'palette_sha256': hashlib.sha256(palette).hexdigest(),
-              'table_frames': FRAMES * (len(STANCES) + 1 + len(SPELL_STANCES))}
+              'table_frames': FRAMES * (len(STANCES) + 1 + len(SPELL_STANCES) + len(TOOL_STANCES))}
     if part.get('skeleton'):
         # the werewolf's arms (WEREWOLF-BODY-63): its own skeleton, and the code that bakes it, which this cache's own
         # key does not hold (it keys the import code of the modules it names only)
@@ -924,7 +972,12 @@ def prepare(data, id1, palette, jobs=None, log=print):
               'seam_match': SEAM_MATCH, 'seam_gaps': seams, 'seam_gap_limit': SKIN_GAP, 'seam_target': SEAM_TARGET,
               'own_hand_meshes': [{'race': race, 'sex': sex, 'record': body, 'record_mesh': named, 'mesh': own}
                                   for race, sex, body, named, own in own_meshes],
-              'races': len(races), 'seconds': round(time.monotonic() - started, 1)}
+              'races': len(races), 'seconds': round(time.monotonic() - started, 1),
+              # PICKPROBE-HELD-MODEL-70: the lockpick's and probe's stance, and which of its clips are the one-handed's
+              'tool_stance': {'stances': list(TOOL_STANCES), 'group': 'pickprobe',
+                              'clips_from_1h': list(_rig.get('tool_clips_from_1h', []))}}
+    log('first-person parts: the lockpick and probe stance (pickprobe), clips from the one-handed stance: %s' % (
+        ', '.join(report['tool_stance']['clips_from_1h']) or 'none'), flush=True)
     if werewolf:
         report['werewolf'] = {k: v for k, v in results[werewolf['model']][1].items() if k in (
             'model', 'bytes', 'faces', 'vertices', 'source_faces', 'source_vertices', 'reducer', 'table', 'table_bytes',

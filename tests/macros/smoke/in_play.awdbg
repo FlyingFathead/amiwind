@@ -1,0 +1,18 @@
+#% macro 1
+#% what: The game is in play and runs a script by its name: loaded, alive, and its own console line seen
+#% feature: tooling
+#% register: none
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: loaded; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# The shortest entry: a check of the run path itself (dbgscript, the harness's script word, the result file).
+waitfor loaded timeout 180
+assert health > 0
+echo macro smoke: in play
+waitfor line macro smoke: in play timeout 10

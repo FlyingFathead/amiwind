@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.67-dev1 at 2026-11-17 22:21 +0200: Seen again in a gate of the v0.0.67 line while other gates shared the machine (test_longest_first, the only test of its module to fail); the same module passes when run alone on the same tree.
 - Reported with v0.0.68-dev8 at 2026-11-23 01:46 +0200: Failed once more in a gate run while another gate, an emulator session and an indexer shared the machine; the module passed five times out of five when run alone right after.
 - Reported with v0.0.70-dev1 at 2026-11-28 22:35 +0200: Seen again in a v0.0.70 gate while other checks shared the machine.
+- Reported with v0.0.73-dev6 at 2026-12-12 23:08 +0200: The pool test of longest-first ordering failed again in a gate run while two other gates and a source copy shared the machine.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -15,8 +16,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 14 November 2026, in v0.0.66-dev3 |
-| Last checked | 28 November 2026 20:35 UTC, in v0.0.70-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 28 November 2026, in v0.0.70-dev1. |
+| Last checked | 12 December 2026 21:08 UTC, in v0.0.73-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 12 December 2026, in v0.0.73-dev6. |
 | Filed | By a build check, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | tests/test_pool_queue_refill.py QueueRefill.test_longest_first |
@@ -48,6 +49,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-17 22:21 +0200 | v0.0.67-dev1 | seen again | - | - | - | - | - | Seen again in a gate of the v0.0.67 line while other gates shared the machine (test_longest_first, the only test of its module to fail); the same module passes when run alone on the same tree. |
 | 2026-11-23 01:46 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Failed once more in a gate run while another gate, an emulator session and an indexer shared the machine; the module passed five times out of five when run alone right after. |
 | 2026-11-28 22:35 +0200 | v0.0.70-dev1 | seen again | - | - | - | - | - | Seen again in a v0.0.70 gate while other checks shared the machine. |
+| 2026-12-12 23:08 +0200 | v0.0.73-dev6 | seen again | - | - | - | - | - | The pool test of longest-first ordering failed again in a gate run while two other gates and a source copy shared the machine. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -55,13 +57,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-17 22:21 +0200: seen again in v0.0.67-dev1: Seen again in a gate of the v0.0.67 line while other gates shared the machine (test_longest_first, the only test of its module to fail); the same module passes when run alone on the same tree.
 - 2026-11-23 01:46 +0200: seen again in v0.0.68-dev8: Failed once more in a gate run while another gate, an emulator session and an indexer shared the machine; the module passed five times out of five when run alone right after.
 - 2026-11-28 22:35 +0200: seen again in v0.0.70-dev1: Seen again in a v0.0.70 gate while other checks shared the machine.
+- 2026-12-12 23:08 +0200: seen again in v0.0.73-dev6: The pool test of longest-first ordering failed again in a gate run while two other gates and a source copy shared the machine.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
+- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -84,9 +87,11 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [BUILD-EXECUTABLES-LIST-UNGATED-36](BUILD-EXECUTABLES-LIST-UNGATED-36.md): A file committed executable but missing from tools/release.py EXECUTABLES (tools/engine_smoke.py) broke the source ZIP only at kit time
 - [BUILD-FACE-KEY-FORM-TEST-48](BUILD-FACE-KEY-FORM-TEST-48.md): The face key test tied the gallery face keys to the stage key form; stage keys in form 3 failed it (the faces rightly keep form 2)
 - [BUILD-FAILURE-REPORT-66](BUILD-FAILURE-REPORT-66.md): Requested: a failed build writes one report file with everything needed to find its cause; the intro stage failure of a build of v0.0.64 and v0.0.65 outside the project came with its traceback, but without the build settings, the versions, which copy of the game data or the stage plan
+- [BUILD-FLORA-CHECK-INDEX-ORDER-FAIL-73](BUILD-FLORA-CHECK-INDEX-ORDER-FAIL-73.md): The image step's flora support check stopped a build on the world index's model order while the same index reads correctly
 - [BUILD-GATE-SHORT-SHA-67](BUILD-GATE-SHORT-SHA-67.md): A release build was refused as ungated right after its gate passed: the gate recorded the commit with nine digits and the build looked for eight
 - [BUILD-LAVA-CORE-BOUNDS-38](BUILD-LAVA-CORE-BOUNDS-38.md): Lava sandbox bounds are not divisible by its core size
 - [BUILD-LAVA-PRESET-FIXTURE-38](BUILD-LAVA-PRESET-FIXTURE-38.md): Lava sandbox addition omitted the preset inventory fixture
+- [BUILD-METHOD-TABLE-REKEYS-STAGES-73](BUILD-METHOD-TABLE-REKEYS-STAGES-73.md): An edit of the character bake table's bookkeeping re-keyed every build stage that reads the table, and the character method stage would have baked every character again
 - [BUILD-SEYDA-CARRIER-VOICE-DIR-40](BUILD-SEYDA-CARRIER-VOICE-DIR-40.md): Fresh Seyda carrier cannot publish a resident voice without an inherited sound directory
 - [BUILD-SHADOWED-WORLD-MAPS-38](BUILD-SHADOWED-WORLD-MAPS-38.md): Full image retains BSP maps shadowed by higher-priority world routes
 - [BUILD-TOOLKIT-VERSION-40](BUILD-TOOLKIT-VERSION-40.md): Development source retains the prior Toolkit release label
@@ -94,6 +99,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [BUILD-WORLD-FINGERPRINT-RETIRED-38](BUILD-WORLD-FINGERPRINT-RETIRED-38.md): Content fingerprint requires an explicitly retired exterior BSP
 - [BUILD-WORLD-PACK-RETIRED-38](BUILD-WORLD-PACK-RETIRED-38.md): World disk packer requires explicitly omitted exterior BSP maps
 - [CFG-OVER-COMMAND-BUFFER-68](CFG-OVER-COMMAND-BUFFER-68.md): The game's default settings file outgrew the engine's command buffer and was dropped whole, so none of the defaults ran and no outdoor creatures appeared
+- [CHAIN-SKIP-GATE-SKIPS-PUBLISH-73](CHAIN-SKIP-GATE-SKIPS-PUBLISH-73.md): A development build chain started for an already gated commit skips recording the new working version, and the build is refused
 - [CHAIN-SOURCE-STEP-ON-BUILD-COMMIT-73](CHAIN-SOURCE-STEP-ON-BUILD-COMMIT-73.md): A development snapshot's delivery stopped at its public source archive when the previous snapshot was pushed while the build ran: the archive was made from the build commit, which does not contain the new push
 - [CHECKS-NO-WILD-WALK-67](CHECKS-NO-WILD-WALK-67.md): The delivery checks never walk through the open world and never fail on engine error lines in the console, so the packet overflow reached the release
 - [CHIM-SEYDA-RECEIPT-TEXT-40](CHIM-SEYDA-RECEIPT-TEXT-40.md): New Seyda metadata and carrier writers omit explicit UTF-8 and LF

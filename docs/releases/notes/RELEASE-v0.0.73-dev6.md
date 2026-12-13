@@ -5,17 +5,17 @@ _Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
 Development snapshot, 12 December 2026, in development. Running on CHIM Engine v0.2.2. Previous release:
 [v0.0.72: On The Roadmap Again](RELEASE-v0.0.72.md).
 
-The sixth development snapshot of v0.0.73, Enchant, Automate And Repair,. It carries the changes of
+The sixth development snapshot of v0.0.73, Enchant, Automate And Repair. It carries the changes of
 [v0.0.73-dev1](RELEASE-v0.0.73-dev1.md), [v0.0.73-dev2](RELEASE-v0.0.73-dev2.md),
 [v0.0.73-dev3](RELEASE-v0.0.73-dev3.md), [v0.0.73-dev4](RELEASE-v0.0.73-dev4.md) and
-[v0.0.73-dev5](RELEASE-v0.0.73-dev5.md), and adds the change below, tested and gated. Its emulator presets,
+[v0.0.73-dev5](RELEASE-v0.0.73-dev5.md), and adds the changes below, tested and gated. Its emulator presets,
 `AmiWind-v0.0.73-dev6-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev6-WinUAE.uae`, both start with 32 MB of Fast RAM, which
 the game needs.
 
 ## New since v0.0.73-dev5
 
 This snapshot exists to bake every character model again with one change, so that its effect can be measured and seen
-before v0.0.73 is released. The change is described as made, not as confirmed working.
+before v0.0.73 is released. The changes are described as made, not as confirmed working.
 
 - **A character's face is no longer pulled in behind a hair surface.** To keep a reduced head inside its hair, the bake
   moves the head's points in to just inside the hair; it now takes as that cover only the hair that lies at or outside
@@ -24,6 +24,7 @@ before v0.0.73 is released. The change is described as made, not as confirmed wo
   character model of the game is baked again with it in this snapshot. The entry stays open until the baked heads are
   measured against the original heads and seen in play
   ([NPC-FACE-TEXTURE-BROKEN-BALMORA-73](../../bugs/NPC-FACE-TEXTURE-BROKEN-BALMORA-73.md)).
+- **Balmora loads at 32 MB of Fast RAM every time.** From 32 MB the game heap is no longer smaller than 13 MiB, and the build's boot smoke stops on a run with a smaller heap or a warning about a gap in the heap; a third trip to Balmora in one session could stop with "Not enough memory to load balmora" because the model cache was about 16 KiB short for one resident's model. The boot smoke at 32 MB loaded Balmora three times with a 13 MiB heap and no memory warning; not yet seen in play, and the entry stays open until it is ([BALMORA-LF5-CACHE-32MB-73](../../bugs/BALMORA-LF5-CACHE-32MB-73.md)).
 - **The register** holds the reports filed while the v0.0.73-dev5 snapshot was made, among them findings about the
   builder's caches and its hosted test run; they are in the [bug tracker](../../BUGS.md).
 

@@ -1,0 +1,26 @@
+#% macro 1
+#% what: A format sample of a recorded macro, written by the recorder's own code from a test fixture
+#% feature: tooling
+#% register: none
+#% kind: recorded
+#% recording: recorded_sample.awr
+#% level: B
+#% shortcuts: none
+#% start: in-play
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 1024 -2048 96 global -11264 -71680 384 facing 270 tilt 0
+#% expect: in-play
+#% budget: 121
+#% last-pass: unrecorded
+#% end
+# Written by the gameplay recorder with AmiWind v0.0.73 (a test fixture):
+# 5 frames, 0:00 of game time, 1 console command. The stretches of play replay the frames of
+# recorded_sample.awr beside it; each console command runs where it was typed (docs/GAME_RECORDER.md, macros).
+dbg recorder begin mechanics/tooling/recorded_sample
+waitfor line Recorder: mechanics/tooling/recorded_sample begins timeout 300
+dbg recorder frames mechanics/tooling/recorded_sample 0 3
+waitfor line Recorder: mechanics/tooling/recorded_sample frames 0-3 done timeout 61
+echo recorded sample
+dbg recorder frames mechanics/tooling/recorded_sample 3 5
+waitfor line Recorder: mechanics/tooling/recorded_sample frames 3-5 done timeout 61
+dbg recorder end mechanics/tooling/recorded_sample
+waitfor line Recorder: mechanics/tooling/recorded_sample end: match timeout 60

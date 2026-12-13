@@ -68,6 +68,11 @@ int AW_MagicFind(const aw_magic_table_t *t,const char *name) {
     for(i=0;i<t->effects;i++)if(same(t->fx[i].name,name))return i;
     return -1;
 }
+int AW_MagicSoulTrap(const aw_magic_table_t *t) {
+    int i;if(!t)return -1;
+    for(i=0;i<t->effects;i++)if(t->fx[i].mgef==AW_MAGIC_SOUL_TRAP_LOOK)return i;
+    return -1;
+}
 int AW_MagicHeader(aw_magic_table_t *t,const char *line) {
     char tok[TOKENS][TOKEN];float speed;
     if(!t || split(line,tok)!=2 || strcmp(tok[0],AW_MAGIC_MAGIC) || !AW_MagicNumber(tok[1],&speed) ||
@@ -155,7 +160,13 @@ int AW_MagicLine(aw_magic_table_t *t,const char *line,char *why,int why_size) {
 int AW_MagicCheck(const aw_magic_table_t *t,char *why,int why_size) {
     int i;
     if(!t || t->effects<1){reason(why,why_size,"no effects");return 0;}
-    for(i=0;i<t->effects;i++)if(!t->fx[i].phase[AW_MAGIC_CAST].present){reason(why,why_size,"an effect without its cast");return 0;}
+    for(i=0;i<t->effects;i++){
+        /* ENCHANTING-61: the soul trap's look is a look of no magic effect: its hit, never a cast */
+        if(t->fx[i].mgef==AW_MAGIC_SOUL_TRAP_LOOK){
+            if(!t->fx[i].phase[AW_MAGIC_HIT].present){reason(why,why_size,"the soul trap's look without its hit");return 0;}
+        }
+        else if(!t->fx[i].phase[AW_MAGIC_CAST].present){reason(why,why_size,"an effect without its cast");return 0;}
+    }
     return 1;
 }
 static float clamp01(float x) {return x<0?0:x>1?1:x;}

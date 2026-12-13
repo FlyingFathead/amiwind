@@ -34,7 +34,8 @@ int AW_HandBlockItemApply(void);
 #define AW_HAND_WEAPON_FRAMES 28
 typedef struct {int stances;float tag[AW_HAND_STANCES][AW_HAND_WEAPON_FRAMES][6];} aw_hand_weapons_t;
 /* The stance of an inventory item's weapon value (1 + the record's weapon type; 0 none): 0 one-handed, 1 two-handed
- * close, 2 two-handed wide, 3 bow, 4 crossbow, 5 thrown, -1 none (hand to hand, ammunition). Pure. */
+ * close, 2 two-handed wide, 3 bow, 4 crossbow, 5 thrown, AW_HAND_PICKPROBE_STANCE - 1 for AW_HAND_PICKPROBE_ITEM (a
+ * lockpick or probe, the arms from parts only), -1 none (hand to hand, ammunition). Pure. */
 int AW_HandStance(int weapon);
 /* 1 and OUT filled when RAW is a complete gfx/hand-weapons.aww. Pure. */
 int AW_HandWeaponsDecode(aw_hand_weapons_t *out,const unsigned char *raw,int size);
@@ -44,6 +45,10 @@ int AW_HandItemPath(const char *path);
 extern int (*aw_hand_weapon_item)(int *weapon,char model[64]);
 /* After the hands are drawn: 1 with cl.viewent set to the equipped weapon on its tag for this frame. */
 int AW_HandWeaponItemApply(void);
+/* PICKPROBE-HELD-MODEL-70 (dbg camera): the right hand's item model the first-person view drew last (its model path;
+ * "" none), the arms' stance it was drawn in (*STANCE: 1 one-handed .. 6 thrown, AW_HAND_PICKPROBE_STANCE; -1 none) and
+ * whether it rode the arms' weapon bone (*ON_BONE 1) or the baked tags (0). */
+const char *AW_HandWeaponDrawn(int *stance,int *on_bone);
 /* HELD-LIGHT-OWN-MODEL-61: the arms from parts' light stance (the first-person table's eighth group, 'light': the bare
  * hands with the left arm on the original's torch group; tools/prepare_player_fp_parts.py LIGHT_STANCE), and after the
  * arms are drawn, 1 with cl.viewent set to the held light's own model on their shield bone for this frame. */
@@ -68,6 +73,18 @@ void AW_HandItemPlace(const float view_origin[3],const float view_angles[3],cons
  * (idlespell), raising and lowering (spellcast equip, unequip) and the cast in the attack's 10 frames, the spell's
  * release on the attack's frame AW_HAND_CAST_RELEASE_FRAME (tools/prepare_hands.py SPELL_RELEASE_FRAME). */
 #define AW_HAND_SPELL_STANCE 8
+/* PICKPROBE-HELD-MODEL-70 (v0.0.73): a lockpick or probe in the right hand, held as the original holds it (OpenMW 0.51
+ * mwmechanics/weapontype.cpp getActiveWeapon: a Lockpick or Probe carried right is the PickProbe weapon type, short
+ * group '1h', long group 'pickprobe'; mwrender/npcanimation.cpp draws its own mesh on the weapon bone; read, not
+ * copied). The hand item hook (aw_hand_weapon_item) gives AW_HAND_PICKPROBE_ITEM as its weapon value, above every
+ * weapon's 1 + WEAP type; its stance of the arms from parts is the first-person table's 'pp' group after the spell
+ * stances (tools/prepare_player_fp_parts.py TOOL_STANCES: idle1h, then 'pickprobe' equip, unequip and its use in the
+ * swing's 10 frames). No baked arms or tags hold it: with the arms from parts only, on their weapon bone; a table
+ * without the group (an older image) holds it in the one-handed stance, as the original falls back to the one-handed
+ * long blade's group (character.cpp getWeaponAnimation). AW_HandStance(AW_HAND_PICKPROBE_ITEM) is
+ * AW_HAND_PICKPROBE_STANCE - 1. */
+#define AW_HAND_PICKPROBE_ITEM 64
+#define AW_HAND_PICKPROBE_STANCE 11
 #define AW_HAND_CAST_RELEASE_FRAME 6
 #define AW_HAND_CAST_FRAMES 10
 /* aw_cast.c sets it from the selected spell's first effect (AW_PR_SELF, AW_PR_TOUCH, AW_PR_TARGET); 2 when none */
@@ -90,9 +107,9 @@ extern int (*aw_hand_werewolf)(void);
  * equipped light is held in the left hand; AW_HandModelsApply then draws the light stance alone (the hands down), never a
  * weapon. NULL in fixtures without it. */
 extern int (*aw_hand_light_down)(void);
-/* The weapon stances (AW_HandStance) a carried light is held beside: one-handed (1h) and thrown (1t); the two-handed
- * stances, the bow and the crossbow put it away (OpenMW 0.51 updateCarriedLeftVisible: the TwoHanded weapon types,
- * read not copied). Pure. */
+/* The weapon stances (AW_HandStance) a carried light is held beside: one-handed (1h), thrown (1t) and a lockpick or
+ * probe (PICKPROBE-HELD-MODEL-70: not a TwoHanded type); the two-handed stances, the bow and the crossbow put it away
+ * (OpenMW 0.51 updateCarriedLeftVisible: the TwoHanded weapon types, read not copied). Pure. */
 int AW_HandStanceOneHanded(int stance);
 /* The first-person hand clips (FIRST-PERSON-HANDS-IN-C-54): the builder writes them to gfx/hand-anims.txt in the image
  * (tools/hand_metadata.py hand_table; read by aw_hands.c), never into a map's worldspawn or the QuakeC, so a change to the hands rebuilds
@@ -128,6 +145,19 @@ enum {AW_READY_WEAPON_KEY,AW_READY_MAGIC_KEY};
 extern int aw_magic_readied;
 void AW_HandReadyPress(int key,int *goal,int *magic);
 int AW_HandShowsWeapon(int goal,int magic);
+/* DBG-READY-STANCE-73: every press of F or R that AW_HandReadyPress takes is counted (who changed the stance: a press
+ * the stance lines did not ask for is the player's); AW_HandsTick hands the stance on once the hands are still and it
+ * changed: AW_HAND_SETTLED_DOWN (down, not wanted), READY (up with the weapon or the fists), MAGIC (up with the
+ * magic). One compare a frame; the hook is aw_fight.c's stance lines (NULL in the fixtures). */
+enum {AW_HAND_SETTLED_DOWN=1,AW_HAND_SETTLED_READY,AW_HAND_SETTLED_MAGIC};
+extern unsigned long aw_hand_presses;
+extern void (*aw_hand_stance_note)(int settled);
+/* PICKPROBE-HELD-MODEL-70: one press of KEY (AW_HandReadyPress) that also asks for the right hand's item sound when the
+ * press takes the weapon stance (aw_hands_item_sound(1): the item's up sound) or leaves it (0: its down sound); the
+ * weapon key's (aw_hands.c) and the magic key's (aw_cast.c) presses go through it. The hook: aw_mwhost.c (a weapon's, a
+ * lockpick's or a probe's sound, nothing for the fists or in werewolf form); NULL in the fixtures. */
+extern void (*aw_hands_item_sound)(int up);
+void AW_HandReadyKey(int key,int *goal,int *magic);
 /* READY-MAGIC-SHOWS-WEAPON-65 (v0.0.66; decided for the project, 14 November 2026: readying magic shows the open hands
  * whatever is equipped): the first-person arms drawn (aw_hand_models.c AW_HandModelsApply), by priority. MAGIC ready:
  * the spell stance (the original's open palms, idlespell), whatever the weapon, the carried torch, a held light or the

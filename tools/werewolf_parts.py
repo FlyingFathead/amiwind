@@ -303,11 +303,12 @@ def hand_times(rig):
 
 def first_person_table(rig):
     """prepare_player_fp_parts.fp_table of the werewolf's first-person rig with every stance on its hand-to-hand
-    frames (the weapon stances, the held light, the three spell stances): (table bytes, bones, view, times)."""
+    frames (the weapon stances, the held light, the three spell stances, the lockpick's and probe's): (table bytes,
+    bones, view, times)."""
     import prepare_player_fp_parts as fp
     hh = hand_times(rig)
     return fp.fp_table(rig, stances=[(s, hh) for s in fp.STANCES], spells=[(s, hh) for s in fp.SPELL_STANCES],
-                       light=hh)
+                       light=hh, tools=[(s, hh) for s in fp.TOOL_STANCES])
 
 
 def item_bones(bone_names):

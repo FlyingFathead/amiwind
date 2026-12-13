@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 10 times; something has to be done
+## PERSISTING: reported 11 times; something has to be done
 
 - Reported with v0.0.44 at 2026-10-19 17:00 +0300: v0.0.44 release build (before this fix merged): CHIM validation 131 s on 2.8 of 23 cores, stair gate 1,066 s on 4.9 of 23; perf guard FIX-NOW
 - Reported with v0.0.46-dev1 at 2026-10-20 14:48 +0300: dev1 try 2: CHIM queues stalled with 1351 or 978 units queued, 0 running, 1.1-1.7 cores for 90-376 s; source and receipt 35 s at 2.3 cores; pack 3m51s on 1 core (serial)
@@ -14,6 +14,7 @@
 - Reported with v0.0.72-dev3 at 2026-12-04 18:53 +0200: Seen again in the v0.0.72-dev3 build: the world validation's source ownership pass and its last section ran on one to two cores for about two minutes in all. Builder speed only.
 - Reported with v0.0.72-dev7 at 2026-12-07 02:58 +0200: The CHIM world stage of the v0.0.72-dev7 build again ran its aprons, visibility rows and pack sections on about one core while its unit pool waited, for about 12 minutes, about two and a half times the same stage in the previous build.
 - Reported with v0.0.73-dev6 at 2026-12-12 14:17 +0200: Seen again in the v0.0.73-dev6 build: the CHIM world stage's texture id walk ran on one core for several minutes while the rest of the stage waited; the visibility rows now run on about 18 cores.
+- Reported with v0.0.73-dev8 at 2026-12-13 06:03 +0200: The v0.0.73-dev8 build's CHIM stage again spent minutes on one core: writing the world frames one at a time and running the source ownership validation over 1893 frames, between parts that used every core.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -22,8 +23,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 19 October 2026, in v0.0.44-dev1 |
-| Last checked | 12 December 2026 12:17 UTC, in v0.0.73-dev6, a report |
-| Status reason | Seen within the last 3 releases: last seen 12 December 2026, in v0.0.73-dev6. |
+| Last checked | 13 December 2026 04:03 UTC, in v0.0.73-dev8, a report |
+| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev8. |
 | Filed | By a build check, on 19 October 2026, time not recorded, in v0.0.44 |
 | Closed | Not closed |
 | Where | CHIM stage of 2026_10_19_v0.0.44-dev1_full-batch5_27aff0d1 (fail_watch UNDERUSED) |
@@ -64,6 +65,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-04 18:53 +0200 | v0.0.72-dev3 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev3 build: the world validation's source ownership pass and its last section ran on one to two cores for about two minutes in all. |
 | 2026-12-07 02:58 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | The CHIM world stage of the v0.0.72-dev7 build again ran its aprons, visibility rows and pack sections on about one core while its unit pool waited, for about 12 minutes, about two and a half times the same stage in the previous build. |
 | 2026-12-12 14:17 +0200 | v0.0.73-dev6 | seen again | - | - | - | - | - | Seen again in the v0.0.73-dev6 build: the CHIM world stage's texture id walk ran on one core for several minutes while the rest of the stage waited; the visibility rows now run on about 18 cores. |
+| 2026-12-13 06:03 +0200 | v0.0.73-dev8 | seen again | - | - | - | - | - | The v0.0.73-dev8 build's CHIM stage again spent minutes on one core: writing the world frames one at a time and running the source ownership validation over 1893 frames, between parts that used every core. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -81,6 +83,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04 18:53 +0200: seen again in v0.0.72-dev3: Seen again in the v0.0.72-dev3 build: the world validation's source ownership pass and its last section ran on one to two cores for about two minutes in all.
 - 2026-12-07 02:58 +0200: seen again in v0.0.72-dev7: The CHIM world stage of the v0.0.72-dev7 build again ran its aprons, visibility rows and pack sections on about one core while its unit pool waited, for about 12 minutes, about two and a half times the same stage in the previous build.
 - 2026-12-12 14:17 +0200: seen again in v0.0.73-dev6: Seen again in the v0.0.73-dev6 build: the CHIM world stage's texture id walk ran on one core for several minutes while the rest of the stage waited; the visibility rows now run on about 18 cores.
+- 2026-12-13 06:03 +0200: seen again in v0.0.73-dev8: The v0.0.73-dev8 build's CHIM stage again spent minutes on one core: writing the world frames one at a time and running the source ownership validation over 1893 frames, between parts that used every core.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -89,7 +92,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 10 times; something has to be done](#persisting-reported-10-times-something-has-to-be-done)
+- [PERSISTING: reported 11 times; something has to be done](#persisting-reported-11-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 19 October 2026](#status-19-october-2026)
 - [Symptom](#symptom)
@@ -427,6 +430,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-SILENT-PHASES-36](BUILD-SILENT-PHASES-36.md): Builder phases run silent: no start/end timing, no progress, no heartbeat; the CHIM stats step is a single-core tail
 - [BUILD-SIZE-GUARD-LATE-48](BUILD-SIZE-GUARD-LATE-48.md): The size guard judges only after the image is built: an rc that grew for a known reason stops after 32 minutes of image work, and the rerun assembles the whole image again
 - [BUILD-SIZE-GUARD-OLD-BASELINE-45](BUILD-SIZE-GUARD-OLD-BASELINE-45.md): The size guard compared a release build with an older release's record: v0.0.45, every folder the size of v0.0.44's, failed on 0.44 GiB of CHIM world growth against v0.0.41
+- [BUILD-SOLSTHEIM-STAGE-TAIL-UNDERUSED-73](BUILD-SOLSTHEIM-STAGE-TAIL-UNDERUSED-73.md): The builder's Solstheim stage uses well under half of the cores it is given: its running units wait, and it ends on one long unit
 - [BUILD-STAGE-ALLOWANCE-STUCK-43](BUILD-STAGE-ALLOWANCE-STUCK-43.md): A build stage's worker allowance stays at 1 after the other stages finish, so the CHIM stage runs on one core
 - [BUILD-STAGE-INTERRUPT-ABSORBED-36](BUILD-STAGE-INTERRUPT-ABSORBED-36.md): The stage wrapper absorbed Ctrl-C: a stage that handled the interrupt and returned 0 counted as passed, and the build went on
 - [BUILD-STAGE-SHARE-NOT-RETURNED-73](BUILD-STAGE-SHARE-NOT-RETURNED-73.md): While one build stage tails off, the stage beside it keeps its starting share of workers, so the build runs on about half its cores although work is left

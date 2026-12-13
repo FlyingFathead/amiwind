@@ -1756,7 +1756,12 @@ class DiagnosticOutputTests(unittest.TestCase):
             'tools/monitor_read.py': 'the Toolkit Monitor reader (not a builder stage) shows logs to a person, read-only',
             'tools/resource_plan.py': 'the resource plan (in the builder before the first stage, not a stage) reads '
                                       'the stair gate worker line in the log of an EARLIER run for its memory model; '
-                                      'never a stage input or output'}
+                                      'never a stage input or output',
+            'tools/face_gallery.py': 'the face gallery page (not a builder stage) reads the game console of its own '
+                                     'emulator session, read-only, to pair each still with its framing record',
+            'tools/lookbook.py': 'the look book judge (not a builder stage) reads the prep.log of its own emulator '
+                                 'session, read-only, to check that the composed camera marks were placed '
+                                 '(RENDER-OVERFLOW-GUARD-73)'}
         found = []
         for path in sorted((ROOT / 'tools').rglob('*.py')):
             relative = path.relative_to(ROOT).as_posix()

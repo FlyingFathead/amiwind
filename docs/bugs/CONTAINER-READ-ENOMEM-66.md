@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 51 times; something has to be done
+## PERSISTING: reported 52 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -55,6 +55,7 @@
 - Reported with v0.0.72-dev6 at 2026-12-06 18:29 +0200: Seen again: a build-key check reading a source file in the shell container stopped with a memory error while a parallel table bake ran beside it; a second run follows.
 - Reported with v0.0.72-dev7 at 2026-12-07 02:19 +0200: Reads in the development containers failed again with out-of-memory errors while analysis jobs without a memory limit held most of the container memory; the analysis jobs now run with an explicit memory limit.
 - Reported with v0.0.73-dev2 at 2026-12-11 04:35 +0200: A gate's engine step stopped with a Cannot allocate memory error while three gates ran at once; the change under test touched no engine file, so the smoke behind it did not run.
+- Reported with v0.0.73-dev8 at 2026-12-13 08:27 +0200: Seen again during a delivery's register step while a build ran beside it: a file read in the shell container failed once with an out-of-memory error and passed on the retry.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -63,8 +64,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 November 2026, in v0.0.66-dev10 |
-| Last checked | 11 December 2026 02:35 UTC, in v0.0.73-dev2, a report |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev2. |
+| Last checked | 13 December 2026 06:27 UTC, in v0.0.73-dev8, a report |
+| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev8. |
 | Filed | By the developer, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
 | Where | the development container: file reads of the register tool, the pregate and the native tests |
@@ -146,6 +147,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-06 18:29 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | Seen again: a build-key check reading a source file in the shell container stopped with a memory error while a parallel table bake ran beside it; a second run follows. |
 | 2026-12-07 02:19 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Reads in the development containers failed again with out-of-memory errors while analysis jobs without a memory limit held most of the container memory; the analysis jobs now run with an explicit memory limit. |
 | 2026-12-11 04:35 +0200 | v0.0.73-dev2 | seen again | - | - | - | - | - | A gate's engine step stopped with a Cannot allocate memory error while three gates ran at once; the change under test touched no engine file, so the smoke behind it did not run. |
+| 2026-12-13 08:27 +0200 | v0.0.73-dev8 | seen again | - | - | - | - | - | Seen again during a delivery's register step while a build ran beside it: a file read in the shell container failed once with an out-of-memory error and passed on the retry. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -202,6 +204,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-06 18:29 +0200: seen again in v0.0.72-dev6: Seen again: a build-key check reading a source file in the shell container stopped with a memory error while a parallel table bake ran beside it; a second run follows.
 - 2026-12-07 02:19 +0200: seen again in v0.0.72-dev7: Reads in the development containers failed again with out-of-memory errors while analysis jobs without a memory limit held most of the container memory; the analysis jobs now run with an explicit memory limit.
 - 2026-12-11 04:35 +0200: seen again in v0.0.73-dev2: A gate's engine step stopped with a Cannot allocate memory error while three gates ran at once; the change under test touched no engine file, so the smoke behind it did not run.
+- 2026-12-13 08:27 +0200: seen again in v0.0.73-dev8: Seen again during a delivery's register step while a build ran beside it: a file read in the shell container failed once with an out-of-memory error and passed on the retry.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -210,7 +213,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 51 times; something has to be done](#persisting-reported-51-times-something-has-to-be-done)
+- [PERSISTING: reported 52 times; something has to be done](#persisting-reported-52-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -295,9 +298,11 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [BUILD-EXECUTABLES-LIST-UNGATED-36](BUILD-EXECUTABLES-LIST-UNGATED-36.md): A file committed executable but missing from tools/release.py EXECUTABLES (tools/engine_smoke.py) broke the source ZIP only at kit time
 - [BUILD-FACE-KEY-FORM-TEST-48](BUILD-FACE-KEY-FORM-TEST-48.md): The face key test tied the gallery face keys to the stage key form; stage keys in form 3 failed it (the faces rightly keep form 2)
 - [BUILD-FAILURE-REPORT-66](BUILD-FAILURE-REPORT-66.md): Requested: a failed build writes one report file with everything needed to find its cause; the intro stage failure of a build of v0.0.64 and v0.0.65 outside the project came with its traceback, but without the build settings, the versions, which copy of the game data or the stage plan
+- [BUILD-FLORA-CHECK-INDEX-ORDER-FAIL-73](BUILD-FLORA-CHECK-INDEX-ORDER-FAIL-73.md): The image step's flora support check stopped a build on the world index's model order while the same index reads correctly
 - [BUILD-GATE-SHORT-SHA-67](BUILD-GATE-SHORT-SHA-67.md): A release build was refused as ungated right after its gate passed: the gate recorded the commit with nine digits and the build looked for eight
 - [BUILD-LAVA-CORE-BOUNDS-38](BUILD-LAVA-CORE-BOUNDS-38.md): Lava sandbox bounds are not divisible by its core size
 - [BUILD-LAVA-PRESET-FIXTURE-38](BUILD-LAVA-PRESET-FIXTURE-38.md): Lava sandbox addition omitted the preset inventory fixture
+- [BUILD-METHOD-TABLE-REKEYS-STAGES-73](BUILD-METHOD-TABLE-REKEYS-STAGES-73.md): An edit of the character bake table's bookkeeping re-keyed every build stage that reads the table, and the character method stage would have baked every character again
 - [BUILD-SEYDA-CARRIER-VOICE-DIR-40](BUILD-SEYDA-CARRIER-VOICE-DIR-40.md): Fresh Seyda carrier cannot publish a resident voice without an inherited sound directory
 - [BUILD-SHADOWED-WORLD-MAPS-38](BUILD-SHADOWED-WORLD-MAPS-38.md): Full image retains BSP maps shadowed by higher-priority world routes
 - [BUILD-TOOLKIT-VERSION-40](BUILD-TOOLKIT-VERSION-40.md): Development source retains the prior Toolkit release label
@@ -305,6 +310,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [BUILD-WORLD-FINGERPRINT-RETIRED-38](BUILD-WORLD-FINGERPRINT-RETIRED-38.md): Content fingerprint requires an explicitly retired exterior BSP
 - [BUILD-WORLD-PACK-RETIRED-38](BUILD-WORLD-PACK-RETIRED-38.md): World disk packer requires explicitly omitted exterior BSP maps
 - [CFG-OVER-COMMAND-BUFFER-68](CFG-OVER-COMMAND-BUFFER-68.md): The game's default settings file outgrew the engine's command buffer and was dropped whole, so none of the defaults ran and no outdoor creatures appeared
+- [CHAIN-SKIP-GATE-SKIPS-PUBLISH-73](CHAIN-SKIP-GATE-SKIPS-PUBLISH-73.md): A development build chain started for an already gated commit skips recording the new working version, and the build is refused
 - [CHAIN-SOURCE-STEP-ON-BUILD-COMMIT-73](CHAIN-SOURCE-STEP-ON-BUILD-COMMIT-73.md): A development snapshot's delivery stopped at its public source archive when the previous snapshot was pushed while the build ran: the archive was made from the build commit, which does not contain the new push
 - [CHECKS-NO-WILD-WALK-67](CHECKS-NO-WILD-WALK-67.md): The delivery checks never walk through the open world and never fail on engine error lines in the console, so the packet overflow reached the release
 - [CHIM-SEYDA-RECEIPT-TEXT-40](CHIM-SEYDA-RECEIPT-TEXT-40.md): New Seyda metadata and carrier writers omit explicit UTF-8 and LF

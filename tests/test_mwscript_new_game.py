@@ -204,7 +204,7 @@ class NewGameControlsTests(unittest.TestCase):
         cast = (ROOT / 'engine/aga/src/aw_cast.c').read_text(encoding='utf-8')
         ready = cast[cast.index('static void ready_command(void){'):cast.index('/* the words after "spell"')]
         self.assertIn('if(!ready && !AW_ControlAllowed(AW_CONTROL_PLAYER|AW_CONTROL_MAGIC)){', ready)
-        self.assertLess(ready.index('AW_CONTROL_MAGIC'), ready.index('AW_HandReadyPress('))
+        self.assertLess(ready.index('AW_CONTROL_MAGIC'), ready.index('AW_HandReadyKey('))
 
 
 class LaterMasterScriptTests(unittest.TestCase):

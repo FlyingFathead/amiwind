@@ -423,6 +423,9 @@ void AW_RecorderFrame(void);		/* host.c, after Host_FilterTime: the frame's leng
 void AW_RecorderInput(void);		/* host.c, after the input and the remote poll: a replay's keys and lines */
 int AW_RecorderKey(int key,int down);	/* keys.c Key_Event first: 1 = taken (Ctrl+R, a replay's live keys) */
 void AW_RecorderLine(const char *text);	/* aw_remote.c: a remote command file's text, kept with its frame */
+void AW_RecorderTyped(const char *line);	/* keys.c, the console's Enter: a macro recording keeps the command as a step */
+int AW_RecorderHolds(void);		/* aw_ui.c: 1 while the recorder holds the world (a macro's console, a run's steps) */
+int AW_RecorderClock(double *t);	/* aw_ui.c AW_WorldClock: 1 and the recorded frames' game time while it records or plays */
 void AW_RecorderMove(usercmd_t *cmd);	/* cl_main.c CL_SendCmd after IN_Move: the move and view kept or replayed */
 const char *AW_RecorderSuffix(void);	/* " (RECORDING)", " (PLAYBACK)" or "" */
 int AW_RecorderLineShown(void);		/* the pixels the recorder's lines take at the top of the screen (0 none) */

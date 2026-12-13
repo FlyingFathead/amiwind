@@ -9,6 +9,19 @@ it guards, the public docs of the feature, and how it is checked:
                    word: "still NAME", a screenshot of the page compared with its reference picture over the page's
                    regions. The numbers (probe / pick / expect) are the main check; the pictures are the second.
                    "expect NAME near VALUE TOL" is a number within TOL of VALUE.
+                   "spot MARK" (RENDER-OVERFLOW-GUARD-73): the camera at a register entry's own place. The page's
+                   "marks" name each spot as {"name", "register": the entry, optional "report": its Nth sighting};
+                   compose writes them into OUTDIR/camera-marks.txt from the register's typed place rows (map, local
+                   position, compass heading, tilt; tools/camera_marks.py from-register), so no spot is ever typed in
+                   a page. The step recalls the mark (aw_cam recall: the travel, then again in place) and checks by
+                   number that the engine placed it: "in place", the position (aw_pos), the map, first person and the
+                   view's pitch. The session must place the file as saves/camera-marks.txt (fsuae_session.py
+                   --id1-place OUTDIR/camera-marks.txt=saves/camera-marks.txt); the judge reads the session's prep.log
+                   and fails every spot page of a session that did not place exactly the composed file.
+                   "overflow LABEL SECS": SECS seconds where the view stands with the renderer's shortage reports on
+                   (r_reportsurfout, r_reportedgeout); the judge fails the page on any "Short N surfaces" or "Short
+                   roughly N edges" line in that window (the surfaces and edges of the frame not drawn), with the
+                   number of frames and the largest shortage. Never a warning.
   kind "journey"   steps of a journey that already runs on every build (tests/sessions/journey_opening.txt): the page
                    passes when every check of those steps passed in that journey's result on the same image
   kind "image"     a check on the image's own files (drafted here, run by the chain's image step)
@@ -40,8 +53,10 @@ refused once the entry broke twice or more) by the edit-time guard of the confir
 
   lookbook.py check [--repo R]                  the book, its page files, the markers against guards.json
   lookbook.py compose OUTDIR [--pages A,B] [--from PAGE]
-                                                OUTDIR/lookbook-session.txt (the session script) and
-                                                OUTDIR/lookbook.json (the composed journey and its pages)
+                                                OUTDIR/lookbook-session.txt (the session script),
+                                                OUTDIR/lookbook.json (the composed journey and its pages) and, when a
+                                                page has spots, OUTDIR/camera-marks.txt (to be placed in the game as
+                                                saves/camera-marks.txt: fsuae_session.py --id1-place)
   lookbook.py judge OUT SCRIPTS:RUN [SCRIPTS:RUN ...] [--journey-result FILE]
                                                 reads each session's logs and shots, compares the pictures, writes
                                                 OUT/LOOKBOOK-REPORT.json and .md, prints one line per page and the last
@@ -69,6 +84,7 @@ from pathlib import Path, PurePath
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 import journey_smoke as js  # noqa: E402
+import camera_marks as cm  # noqa: E402
 
 BOOK = 'tests/lookbook/pages.json'
 GUARDS = 'tests/lookbook/guards.json'
@@ -147,6 +163,20 @@ def page_steps_text(page, root=ROOT):
 STILL = re.compile(r'^\s*still\s+([a-z0-9][a-z0-9-]*)\s*$')
 NEAR = re.compile(r'^(\s*expect\s+(?:known\s+%s\s+)?)([a-z][a-z0-9_]*)\s+near\s+(-?\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)\s*$'
                   % REGISTER_ID.pattern)
+# RENDER-OVERFLOW-GUARD-73: a register entry's spot, and a window with the renderer's shortage reports on
+SPOT = re.compile(r'^\s*spot\s+(\S+)\s*$')
+OVERFLOW = re.compile(r'^\s*overflow\s+(\S+)\s+(\S+)\s*$')
+OVERFLOW_LABEL = re.compile(r'[a-z0-9][a-z0-9-]*\Z')
+OVERFLOW_SECS = (1, 120)
+MARK_KEYS = {'name', 'register', 'report', 'what'}
+MARKS_FILE = 'camera-marks.txt'             # written by compose beside the session script
+MARKS_DEST = 'saves/camera-marks.txt'       # where the session places it in the game (the private marks)
+SPOT_WAIT = 150                             # seconds for a travel's map to be in play and settled
+SPOT_POS_TOL = 1                            # aw_pos prints the origin cut to whole units
+SPOT_PITCH_TOL = 1.5                        # a placed view's angles reach the client in 256 steps (1.4 degrees)
+# the renderer's own shortage lines (engine r_main.c: r_reportsurfout, r_reportedgeout), printed once per frame
+SHORT_SURFACES = re.compile(r'\bShort (\d+) surfaces\b')
+SHORT_EDGES = re.compile(r'\bShort roughly (\d+) edges\b')
 
 
 def shot_name(page_id, still):
@@ -222,11 +252,106 @@ def session_info(run):
     return {'version': v.group(1) if v else (image or 'version ?'), 'image': image, 'engine': engine}
 
 
+def probe_key(text):
+    """A page id or a mark name as part of a probe name (lower case letters, digits and _)."""
+    return re.sub(r'[^a-z0-9]', '_', text.lower())
+
+
+def page_marks(page, root=ROOT, entries=None):
+    """{mark name: (its marks file line, the mark as the engine reads it)} of a page's "marks", each written from the
+    register's place rows (tools/camera_marks.py): the entry's own place, or with "report" N its Nth sighting. A mark
+    whose rows are missing or that a mark cannot hold is a BookError naming the field: a spot is never guessed."""
+    marks = page.get('marks') or []
+    pid = page.get('id', '?')
+    if not isinstance(marks, list):
+        raise BookError('page %s: marks is a list of {"name", "register", optional "report" and "what"}' % pid)
+    if marks and entries is None:
+        entries = cm.register_entries(root)
+    out = {}
+    for m in marks:
+        if not isinstance(m, dict) or set(m) - MARK_KEYS or not isinstance(m.get('name'), str) or \
+                not isinstance(m.get('register'), str):
+            raise BookError('page %s: a mark is {"name", "register", optional "report" and "what"}: %r' % (pid, m))
+        report = m.get('report')
+        if report is not None and (not isinstance(report, int) or isinstance(report, bool) or report < 1):
+            raise BookError('page %s: mark %s: report is the sighting\'s number, 1 or more' % (pid, m['name']))
+        if m['name'].lower() in {k.lower() for k in out}:
+            raise BookError('page %s: mark %s twice' % (pid, m['name']))
+        try:
+            line = cm.register_mark(entries, m['name'], m['register'], report)
+        except cm.MarkError as e:
+            raise BookError('page %s: mark %s: %s' % (pid, m['name'], e))
+        out[m['name']] = (line, cm.parse_line(line))
+    return out
+
+
+def spot_probes(page_id, name):
+    """The probe names of a spot: the travel (go), the recall in place (here), the position (pos) with its x and z, the
+    view (dbg camera) and its pitch."""
+    key = 'spot_%s_%s' % (probe_key(page_id), probe_key(name))
+    return {k: '%s_%s' % (key, k) for k in ('go', 'here', 'pos', 'x', 'z', 'view', 'pitch')}
+
+
+def spot_lines(page_id, mark):
+    """A spot: the mark recalled (the travel to its map, until that map is in play and settled), recalled again on its
+    map (the engine answers "in place": the player at the mark's point, its view set), then checked by number: the
+    position's x and z (aw_pos: "position X Y Z / movement M", the origin cut to whole units), its map ("scene MAP /"),
+    first person and the view's pitch (dbg camera's "view pitch"). The camera checks are never a known gap."""
+    p, name, place = spot_probes(page_id, mark['name']), mark['name'], mark['place']
+    x, z, pitch, n = mark['point'][0], mark['point'][2], mark['pitch'], cm.number_text
+    return ['probe %s aw_cam recall %s' % (p['go'], name),
+            'until server %s %d' % (place, SPOT_WAIT),
+            'until loaded %d' % SPOT_WAIT,
+            'probe %s aw_cam recall %s' % (p['here'], name),
+            'expect has %s Camera mark %s: in place' % (p['here'], name),
+            'probe %s aw_pos' % p['pos'],
+            'pick %s %s after position' % (p['x'], p['pos']),
+            'pick %s %s before / movement' % (p['z'], p['pos']),
+            'expect has %s scene %s /' % (p['pos'], place),
+            'expect %s >= %s' % (p['x'], n(x - SPOT_POS_TOL)), 'expect %s <= %s' % (p['x'], n(x + SPOT_POS_TOL)),
+            'expect %s >= %s' % (p['z'], n(z - SPOT_POS_TOL)), 'expect %s <= %s' % (p['z'], n(z + SPOT_POS_TOL)),
+            'probe %s aw_camera' % p['view'],
+            'expect has %s View: first person' % p['view'],
+            'pick %s %s after view pitch' % (p['pitch'], p['view']),
+            'expect %s >= %s' % (p['pitch'], n(pitch - SPOT_PITCH_TOL)),
+            'expect %s <= %s' % (p['pitch'], n(pitch + SPOT_PITCH_TOL))]
+
+
+def overflow_probe(page_id, label):
+    return 'overflow_%s_%s' % (probe_key(page_id), probe_key(label))
+
+
+def overflow_lines(page_id, label, secs):
+    """The window: both shortage reports on, a probe whose answer holds every console line until the next probe, SECS
+    seconds where the view stands, the reports off again. The verdict is the judge's (overflow_check)."""
+    return ['cmd r_reportsurfout 1', 'cmd r_reportedgeout 1', 'probe %s aw_pos' % overflow_probe(page_id, label),
+            'wait %d' % secs, 'cmd r_reportsurfout 0', 'cmd r_reportedgeout 0']
+
+
+def page_overflows(page, root=ROOT):
+    """[(label, seconds)] of a page's overflow windows, in its order."""
+    out = []
+    for raw in page_steps_text(page, root).splitlines():
+        m = OVERFLOW.match(raw.rstrip())
+        if m:
+            label, secs = m.group(1), m.group(2)
+            if not OVERFLOW_LABEL.match(label) or not secs.isdigit() or \
+                    not OVERFLOW_SECS[0] <= int(secs) <= OVERFLOW_SECS[1]:
+                raise BookError('page %s: "overflow LABEL SECS" (LABEL of a-z 0-9 -, SECS %d to %d): %r'
+                                % (page['id'], OVERFLOW_SECS[0], OVERFLOW_SECS[1], raw.strip()))
+            if label in [o[0] for o in out]:
+                raise BookError('page %s: overflow %s twice' % (page['id'], label))
+            out.append((label, int(secs)))
+    return out
+
+
 def page_lines(page, root=ROOT):
     """The page's steps as journey lines: stills become the page's shots, each one of a first- or third-person still
-    after a check of the camera mode by number (aw_camera's "View:" line), "near" becomes two bounds, a page with a
-    "known" register id has every check as a known gap of it. (lines, the stills named)."""
+    after a check of the camera mode by number (aw_camera's "View:" line), "near" becomes two bounds, a spot the
+    recall of a register entry's place with its checks, an overflow window its probe between the shortage reports on
+    and off, a page with a "known" register id has every check as a known gap of it. (lines, the stills named)."""
     lines, stills = [], []
+    marks, windows = None, dict(page_overflows(page, root))
 
     def own(ln):
         # the page's own checks become known gaps of its "known" register id; the camera checks never do
@@ -237,6 +362,19 @@ def page_lines(page, root=ROOT):
         if m:
             stills.append(m.group(1))
             lines += still_lines(page['id'], m.group(1))
+            continue
+        m = SPOT.match(line)
+        if m:
+            if marks is None:
+                marks = page_marks(page, root)
+            if m.group(1) not in marks:
+                raise BookError('page %s: spot %s is not one of its marks (%s)' % (
+                    page['id'], m.group(1), ', '.join(marks) or 'it has none'))
+            lines += spot_lines(page['id'], marks[m.group(1)][1])
+            continue
+        m = OVERFLOW.match(line)
+        if m:
+            lines += overflow_lines(page['id'], m.group(1), windows[m.group(1)])
             continue
         m = NEAR.match(line)
         if m:
@@ -252,8 +390,9 @@ def page_lines(page, root=ROOT):
 
 def check_book(book, root=ROOT):
     """Every problem of the book, as plain lines (none: the book is good)."""
-    bad, seen = [], set()
+    bad, seen, mark_names = [], set(), {}
     known_ids = register_ids(root)
+    entries = None
     for n, page in enumerate(book['pages']):
         pid = page.get('id', '?') if isinstance(page, dict) else '?'
         where = 'page %d (%s)' % (n + 1, pid)
@@ -307,6 +446,33 @@ def check_book(book, root=ROOT):
                 for fn in c.get('functions') or []:
                     if not re.search(r'\b%s\b' % re.escape(fn), text):
                         bad.append('%s: function %s is not in %s' % (where, fn, c['file']))
+        # the spots (RENDER-OVERFLOW-GUARD-73): each from the register's place rows of an entry the page guards, one
+        # marks file for the whole session (names unique in the book), each visited by a "spot" step
+        if page.get('marks') is not None:
+            entries = cm.register_entries(root) if entries is None else entries
+            try:
+                marks = page_marks(page, root, entries)
+            except BookError as e:
+                bad.append('%s: %s' % (where, e))
+                marks = {}
+            if marks and page.get('kind') != 'session':
+                bad.append('%s: marks are recalled by a session page\'s "spot" steps only' % where)
+            steps = Path(root) / 'tests/lookbook' / str(page.get('steps', ''))
+            text = page_steps_text(page, root) if page.get('kind') == 'session' and page.get('steps') and \
+                steps.is_file() else ''
+            used = {m.group(1) for m in (SPOT.match(ln.rstrip()) for ln in text.splitlines()) if m}
+            for m in page.get('marks') or []:
+                if not isinstance(m, dict) or m.get('name') not in marks:
+                    continue
+                if m['register'] not in (regs or []):
+                    bad.append('%s: mark %s is the place of %s, which is not one of the page\'s register entries'
+                               % (where, m['name'], m['register']))
+                if m['name'].lower() in mark_names:
+                    bad.append('%s: mark %s is also a mark of page %s (one marks file holds every page\'s marks)'
+                               % (where, m['name'], mark_names[m['name'].lower()]))
+                mark_names[m['name'].lower()] = pid
+                if m['name'] not in used:
+                    bad.append('%s: mark %s is not visited by a "spot %s" step' % (where, m['name'], m['name']))
         if page.get('kind') == 'session':
             f = Path(root) / 'tests/lookbook' / str(page.get('steps', ''))
             if not page.get('steps') or not f.exists():
@@ -402,16 +568,48 @@ def write_session(book, outdir, pages=None, start=None, root=ROOT):
     journey = js.parse(text)
     if len(journey['parts']) != 1:
         raise BookError('a look book session is one part')
+    marks = session_marks(chosen, root)
     out = Path(outdir)
     out.mkdir(parents=True, exist_ok=True)
     head = ['# generated by tools/lookbook.py: pages %s; do not edit' % ' '.join(p['id'] for p in chosen)]
+    if marks:
+        head.append('# the spots: %s placed as %s (fsuae_session.py --id1-place %s=%s), sha256 %s' % (
+            MARKS_FILE, MARKS_DEST, MARKS_FILE, MARKS_DEST, marks['sha256']))
+        (out / MARKS_FILE).write_bytes(marks.pop('raw'))
     (out / 'lookbook-session.txt').write_text('\n'.join(head + journey['parts'][0]['lines']) + '\n', encoding='utf-8',
                                               newline='\n')
     (out / 'lookbook-journey.txt').write_text(text, encoding='utf-8', newline='\n')
     (out / 'lookbook.json').write_text(json.dumps({
         'journey': journey, 'pages': {str(k): v for k, v in page_map.items()},
-        'stills': {p['id']: p.get('stills') or [] for p in chosen}}, indent=1) + '\n', encoding='utf-8', newline='\n')
+        'stills': {p['id']: p.get('stills') or [] for p in chosen},
+        'marks': marks,
+        'overflow': {p['id']: [{'label': label, 'secs': secs, 'probe': overflow_probe(p['id'], label)}
+                               for label, secs in page_overflows(p, root)] for p in chosen if page_overflows(p, root)}},
+        indent=1) + '\n', encoding='utf-8', newline='\n')
     return [p['id'] for p in chosen]
+
+
+def session_marks(chosen, root=ROOT):
+    """The camera marks of the pages of a session, as one marks file written from the register's place rows: {"file",
+    "dest", "sha256", "lines", "pages": {page: [names]}, "raw": the bytes}, or None when no page has a spot."""
+    lines, pages, entries = [], {}, None
+    for page in chosen:
+        if not page.get('marks'):
+            continue
+        entries = cm.register_entries(root) if entries is None else entries
+        marks = page_marks(page, root, entries)
+        pages[page['id']] = list(marks)
+        lines += [line for line, _ in marks.values()]
+    if not lines:
+        return None
+    raw = ('\n'.join([cm.MAGIC, '# written by tools/lookbook.py compose from the bug register\'s place rows '
+                      '(tools/camera_marks.py); do not edit'] + lines) + '\n').encode('ascii')
+    try:
+        cm.parse(raw, MARKS_FILE)
+    except cm.MarkError as e:
+        raise BookError(str(e))
+    return {'file': MARKS_FILE, 'dest': MARKS_DEST, 'sha256': hashlib.sha256(raw).hexdigest(), 'lines': lines,
+            'pages': pages, 'raw': raw}
 
 
 def stopped_page(scripts, run):
@@ -585,6 +783,44 @@ def journey_page(page, result_text):
     return lines, fails
 
 
+def marks_check(meta, run):
+    """(ok, line) for a session whose pages have spots: the session placed exactly the composed marks file (its
+    prep.log: "id1-place=saves/camera-marks.txt SHA256", fsuae_session.py --id1-place). Without it a recall finds no
+    mark or an old one, and the camera never reaches the register's spot."""
+    marks = meta.get('marks') or {}
+    want = marks.get('sha256', '')
+    try:
+        text = (Path(run) / 'prep.log').read_text(encoding='utf-8', errors='replace')
+    except OSError:
+        text = ''
+    got = re.findall(r'^id1-place=%s ([0-9a-f]{64})\s*$' % re.escape(MARKS_DEST), text, re.M)
+    if want and want in got:
+        return True, 'PASS marks: the session placed the composed %s as %s (sha256 %s), the register\'s spots' % (
+            MARKS_FILE, MARKS_DEST, want[:12])
+    return False, ('FAIL marks: the session did not place the composed %s as %s (%s); run it with fsuae_session.py '
+                   '--id1-place SCRIPTS/%s=%s' % (MARKS_FILE, MARKS_DEST, 'its prep.log places sha256 %s, the '
+                                                  'composed file is %s' % (', '.join(g[:12] for g in got), want[:12])
+                                                  if got else 'no id1-place=%s line in its prep.log' % MARKS_DEST,
+                                                  MARKS_FILE, MARKS_DEST))
+
+
+def overflow_check(window, con):
+    """(ok, line without its verdict word) for an overflow window: the renderer's shortage lines in the console between
+    the window's probe and the next probe. No line: every frame there fitted the surface and edge tables. A window that
+    was not read is no pass."""
+    lines = con.get(window['probe'])
+    head = 'overflow %s (%d s, r_reportsurfout and r_reportedgeout on)' % (window['label'], window['secs'])
+    if lines is None:
+        return False, '%s: the window was not read (no answer of probe %s in the console log)' % (head, window['probe'])
+    surfaces = [int(m.group(1)) for m in (SHORT_SURFACES.search(ln) for ln in lines) if m]
+    edges = [int(m.group(1)) for m in (SHORT_EDGES.search(ln) for ln in lines) if m]
+    if not surfaces and not edges:
+        return True, '%s: no frame short of surfaces or edges' % head
+    return False, '%s: %d frames short of surfaces%s, %d frames short of edges%s (surfaces and edges of the view not ' \
+        'drawn)' % (head, len(surfaces), ' (up to %d surfaces)' % max(surfaces) if surfaces else '', len(edges),
+                    ' (up to %d edges)' % max(edges) if edges else '')
+
+
 def judge(book, sessions, out, journey_result=None, root=ROOT):
     """sessions: [(scripts dir, run dir)] in order; a later session's result for a page wins (a resumed run)."""
     by_id = {p['id']: p for p in book['pages']}
@@ -594,6 +830,7 @@ def judge(book, sessions, out, journey_result=None, root=ROOT):
         pages = judge_session(meta, run)
         r = js.read_run(run) or ('', '')
         con, sta, info = js.console_answers(r[1]), js.state_answers(r[0]), session_info(run)
+        placed = marks_check(meta, run)
         for k in sorted(meta['pages'], key=int):
             pid = meta['pages'][k]
             p = pages[pid]
@@ -601,6 +838,15 @@ def judge(book, sessions, out, journey_result=None, root=ROOT):
                 order.append(pid)
             if pid in results and not p['reached'] and results[pid]['reached']:
                 continue
+            # the spots' marks file and the overflow windows (RENDER-OVERFLOW-GUARD-73), on a page the session reached;
+            # like the camera checks, never a known gap: a frame short of surfaces or a spot not reached fails the page
+            if p['reached'] and pid in ((meta.get('marks') or {}).get('pages') or {}):
+                p['checks'].append(placed[1])
+                p['fails'] += 0 if placed[0] else 1
+            for w in (meta.get('overflow') or {}).get(pid, []) if p['reached'] else []:
+                ok, line = overflow_check(w, con)
+                p['checks'].append(('PASS ' if ok else 'FAIL ') + line)
+                p['fails'] += 0 if ok else 1
             stills = []
             for entry in meta['stills'].get(pid) or []:
                 state, line = judge_still(pid, entry, Path(run) / 'shots', root)
@@ -1038,6 +1284,29 @@ def render_page(page, blocks, entries, version, root=ROOT):
             out.append('')
         for s in page.get('stills') or []:
             out.append('- picture `%s`: %s' % (s['name'], s.get('what', '')))
+        if page.get('marks'):
+            out += ['', 'Its spots are the register\'s own place rows, written as camera marks when the session is '
+                    'composed (`tools/camera_marks.py from-register`), never typed in the page:', '']
+            try:
+                marks = page_marks(page, root, entries)
+            except BookError as e:
+                marks = {}
+                out.append('- not written: %s' % e)
+            for m in page['marks']:
+                if m['name'] not in marks:
+                    continue
+                mk = marks[m['name']][1]
+                out.append('- spot `%s`%s: %s; recalled on map `%s` at %s, yaw %s, pitch %s' % (
+                    m['name'], ' (%s)' % m['what'] if m.get('what') else '', mk['note'], mk['place'],
+                    ' '.join(cm.number_text(v) for v in mk['point']), cm.number_text(mk['yaw']),
+                    cm.number_text(mk['pitch'])))
+        windows = page_overflows(page, root)
+        if windows:
+            out.append('')
+        for label, secs in windows:
+            out.append('- frame check `%s`: %d seconds with the renderer\'s shortage reports on (`r_reportsurfout`, '
+                       '`r_reportedgeout`); any "Short N surfaces" or "Short roughly N edges" line fails the page, '
+                       'with the number of frames and the largest shortage' % (label, secs))
     elif page['kind'] == 'journey':
         out.append('The checks of steps %s of `%s`, which runs on every development build.'
                    % (', '.join(str(s) for s in page['journey_steps']), page['journey']))
@@ -1198,6 +1467,11 @@ def main(argv):
                     raise BookError('compose OUTDIR [--pages A,B] [--from PAGE]')
             ids = write_session(book, args[0], pages, start)
             print('lookbook session: %d pages (%s) in %s' % (len(ids), ' '.join(ids), args[0]))
+            marks = json.loads((Path(args[0]) / 'lookbook.json').read_text(encoding='utf-8')).get('marks')
+            if marks:
+                print('lookbook session: %d spots from the register in %s/%s (sha256 %s); the session needs '
+                      '--id1-place %s/%s=%s' % (len(marks['lines']), args[0], MARKS_FILE, marks['sha256'], args[0],
+                                                MARKS_FILE, MARKS_DEST))
             return 0
         if cmd == 'judge':
             jr, sessions, rest = None, [], list(args[1:])

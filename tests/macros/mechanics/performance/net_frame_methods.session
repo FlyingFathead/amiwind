@@ -1,0 +1,17 @@
+#% macro 1
+#% what: The frame message's two methods measured at four places: frame times and what waits for the next frames
+#% feature: performance
+#% register: NET-VIVEC-ENTITY-PACKET-OVERFLOW-66
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport
+#% start: in-play
+#% place: cell "-2,-8" exterior base global -13677 -61720 604
+#% place: map vai000 cell "Vivec, Arena Pit" interior base local 437.63431 0.58477 13.40949 facing 180
+#% expect: target
+#% budget: 1260
+#% last-pass: unrecorded
+#% file: tests/sessions/net_frame_methods.txt
+#% end
+# A pointer: runs tests/sessions/net_frame_methods.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

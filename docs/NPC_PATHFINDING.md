@@ -1,6 +1,6 @@
 # NPC pathfinding: how NPCs find their way
 
-_Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
+_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -18,6 +18,7 @@ _Last updated with AmiWind v0.0.70-dev6 (29 November 2026)._
 - [Recommendation and staged plan](#recommendation-and-staged-plan)
 - [Wander packages, compiled (v0.0.54)](#wander-packages-compiled-v0054)
 - [Travel packages, from the scripts (v0.0.57)](#travel-packages-from-the-scripts-v0057)
+- [The player's route for test runs (v0.0.73)](#the-players-route-for-test-runs-v0073)
 
 <!-- contents end -->
 
@@ -651,3 +652,27 @@ stopping) and stands facing it when near. A duration in game hours ends it, and 
 when one is given; `GetCurrentAIPackage` reads 3. Not yet: crossing doors with the target (OpenMW moves a follower
 only at a teleport door within 800 units, out of view), running when far behind, and the order of several followers.
 The console's `aw_mwscript_status call aifollow` makes the actor under the crosshair follow the player.
+
+## The player's route for test runs (v0.0.73)
+
+`dbg goto ... path` and `dbg interact ... path` (the test scripts' way to a person, creature or object; how they are
+used: [FS-UAE development, Go to and use](FS-UAE-DEVELOPMENT.md#go-to-and-use)) walk the player along the same path
+grids the residents use. The builder writes every grid of the base game's exterior cells and of the rooms the image
+holds into one table, `path-grids.lut` (`tools/path_grid_lut.py`: points in the original's units from the cell's
+corner outdoors and in the room map's units in a room, the links as stored, one way each; 341 grids, 13,465 points
+and 35,851 links, 190 KB on the disk, nothing of it resident). A run reads only the grids it needs while it plans its
+route and keeps only the route's points while it walks.
+
+The rules are OpenMW 0.51's (`pathfinding.cpp` `buildPathByPathgridImpl`, `pathgrid.cpp`, `actors.cpp`
+`predictAndAvoidCollisions`, `obstacle.cpp`; our own code, `engine/aga/src/aw_pathfind_rules.c`): the grid point nearest
+the player, and of the points it reaches the one nearest the target; the shortest way between them over the links (a
+link weighs its straight length; OpenMW weighs its Manhattan length); straight when the target is nearer than either
+end's point; the first point left out when the player already stands past it toward the second and the way there is
+clear. Outdoors the grids of the cells from the player's to the target's are joined where two neighbouring cells'
+points meet across their border (256 units flat and 128 in height at most; the original's grids end at the borders,
+with matching points on both sides; this join is ours: OpenMW's grid route stays inside one cell's grid). From the
+silt strider in Balmora to the far side of the canal, 18 points of the two cells' grids are walked, one join between
+them. A cell without a grid is never crossed by a guess: no route, by name. The look ahead steps the walker aside for
+the people in its way as the original's actors do for each other, and a stretch that does not get nearer is gone round
+once before it is called blocked. Kept by `tests/aga_pathfind_test.c` (a made-up grid), `tests/test_path_grid_lut.py`
+and `tests/test_pathfind_route.py`. Not yet: the doors between cells and rooms on a route.

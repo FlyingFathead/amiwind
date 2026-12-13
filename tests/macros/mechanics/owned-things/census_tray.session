@@ -1,0 +1,17 @@
+#% macro 1
+#% what: The census office's silver plate: the crab meat taken, the plate stolen, dropped and kept across a quick save and load
+#% feature: owned-things
+#% register: none
+#% todo: MWSCRIPT-TRAY-SMOKE-58
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset god noclip teleport
+#% start: map seyda
+#% place: map ri81a77a6289 cell "Seyda Neen, Census and Excise Office" interior base ref 119580 object misc_imp_silverware_plate_01
+#% expect: target
+#% budget: 300
+#% last-pass: unrecorded
+#% file: tests/sessions/census_tray.txt
+#% end
+# A pointer: runs tests/sessions/census_tray.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

@@ -1,0 +1,20 @@
+#% macro 1
+#% what: Look book page: a teleport to each settlement of the picker's table arrives standing on its ground
+#% feature: tooling
+#% register: DBG-TP-NO-FLOOR-FALLBACK-63 TP-BEING-TRIBUNAL-FALLS-THROUGH-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset teleport
+#% start: map seyda
+#% place: exterior base global -20536 -13960 346 facing 0
+#% place: exterior base global 57088 -54208 1400 facing 0
+#% place: exterior base global -12606 54169 2500 facing 0
+#% place: exterior base global -66897 139876 400 facing 0
+#% expect: target
+#% budget: 1260
+#% last-pass: unrecorded
+#% file: tests/lookbook/teleport_arrivals.txt
+#% page: TELEPORT-ARRIVALS
+#% end
+# A pointer: runs tests/lookbook/teleport_arrivals.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

@@ -67,6 +67,7 @@ import engine_profile
 import fpu_support
 import known_inputs
 import camera_marks
+import gym_kits
 from fpu_support import LOADER as FPU_LOADER, SELECTOR as CPU_SELECTOR, ENGINE_060
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -397,11 +398,14 @@ def stage_debug_catalogues(id1, debug_luma=False):
     # camera-marks.txt: the public camera marks of dbg cam recall (docs/CAMERA_MARKS.md), checked as the engine reads them.
     # teleport-names.txt: the named places of dbg tp NAME (engine aw_scene.c named_place), checked as the engine reads them.
     files = [('debug-commands.txt', b'AWDC1'), ('shroompicker.txt', b'AWSP1'), ('camera-marks.txt', b'AWCM1'),
-             ('teleport-names.txt', b'AWTN1'), ('mwconsole-help.txt', b'AWMH1'), ('mwconsole-functions.txt', b'AWMF1')]
+             ('teleport-names.txt', b'AWTN1'), ('mwconsole-help.txt', b'AWMH1'), ('mwconsole-functions.txt', b'AWMF1'),
+             ('gym-kits.txt', b'AWGK1')]
     # mwconsole-help.txt: dbg help mw, paged from the disk; mwconsole-functions.txt: the console's function table, read
     # a line at a time (MW-CONSOLE-COMMANDS-62; both written by tools/mwscript_console.py)
+    # gym-kits.txt: the stats gym's kits by training type, read when a kit command runs and freed when it ends (the
+    # engine's aw_gym.c kits_read; DBG-GYM-KITS-73), checked as the engine reads it (tools/gym_kits.py)
     limits = {'debug-commands.txt': 98304, 'camera-marks.txt': 16384, 'mwconsole-help.txt': 32768,
-              'mwconsole-functions.txt': 32768}
+              'mwconsole-functions.txt': 32768, 'gym-kits.txt': gym_kits.FILE_LIMIT}
     payloads = []
     for name, magic in files:
         raw = (ROOT/'config'/name).read_bytes()
@@ -417,6 +421,11 @@ def stage_debug_catalogues(id1, debug_luma=False):
         if name == 'teleport-names.txt':
             import world_doors
             world_doors.teleport_names(raw)
+        if name == 'gym-kits.txt':
+            try:
+                gym_kits.parse(raw)
+            except gym_kits.KitsError as error:
+                raise ValueError(f'Invalid gym kits: {error}') from None
         payloads.append((name, raw))
     for name, raw in payloads:
         (Path(id1)/name).write_bytes(raw)
@@ -2866,6 +2875,10 @@ def write_world_doors(args, id1, out, chim_frames):
     # TP-MENU-INTERIORS-63); it opens the room through dbg tp <map>, at its door's arrival
     from tp_places_lut import image_rooms as tp_places_rooms
     tp_places_rooms(id1, rooms, master_raw, out)
+    # the path grids of the exterior cells and of the rooms this image holds (tools/path_grid_lut.py, DBG-PATHFIND-73):
+    # the route of dbg goto ... path and dbg interact ... path, read only while such a run plans it
+    from path_grid_lut import image_step as path_grid_step
+    path_grid_step(id1, rooms, master_raw, room_offsets(), out)
     # the exterior cells the build plans (exterior_plan.planned_cells): a door in a cell only an expansion adds is
     # held back, named (EXPANSION-DOORS-HELD-BACK-66)
     from exterior_plan import planned_cells

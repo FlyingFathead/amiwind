@@ -29,6 +29,12 @@
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [GAME-RECORDER-WORLD-CLOCK-73](GAME-RECORDER-WORLD-CLOCK-73.md) (open): Recorder playback times the actors' animation by the wall clock instead of the recorded frames. Why: both are holes in what a recorder playback replays: the fights' rolls then, the animation's clock now
+
 ## Bugs in the same category
 
 Family: Debug commands and remote control (`debug-commands`). dbg commands, teleports, debug map loads and the remote console. See [families](README.md#families).
@@ -80,6 +86,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [ENGINE-UNLINK-STUB-35](ENGINE-UNLINK-STUB-35.md): unlink was a stub that deleted nothing, so -condebug appended to the previous console log
 - [GAME-RECORDER-HOTKEY-DIALOGUE-61](GAME-RECORDER-HOTKEY-DIALOGUE-61.md): While a recording runs, Ctrl+R does not stop it when the dialogue window is open: the key goes into the dialogue search field
 - [GAME-RECORDER-MISSING-61](GAME-RECORDER-MISSING-61.md): Requested: a gameplay recorder that records a play session and plays it back in another game instance
+- [GAME-RECORDER-WORLD-CLOCK-73](GAME-RECORDER-WORLD-CLOCK-73.md): Recorder playback times the actors' animation by the wall clock instead of the recorded frames
 - [GODMODE-LOST-ON-MAP-CHANGE-64](GODMODE-LOST-ON-MAP-CHANGE-64.md): God mode switched on before a teleport, a door or a load is off again after the map change
 - HORS-FROM-MENU-58 (no report page): dbg aw hors cannot be started from the main menu
 - [HORS-FROM-MENU-REGRESSED-68](HORS-FROM-MENU-REGRESSED-68.md): From the main menu, dbg aw hors 0 stops on a loading screen and returns to the main menu

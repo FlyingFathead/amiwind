@@ -29,6 +29,12 @@
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [DBG-HORS0-TUTORIAL-BOXES-AT-CENSUS-DOOR-73](DBG-HORS0-TUTORIAL-BOXES-AT-CENSUS-DOOR-73.md) (fixed in v0.0.73-dev8): After the debug start at Seyda Neen's centre (dbg aw hors 0), walking near the census office door shows some of the opening's tutorial messages again. Why: both are the debug after-census start not giving the cleared opening state: the bare form leaves the arrival box waiting, the 0 form lets the tutorial messages fire again
+
 ## Bugs in the same category
 
 Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipts, packaging, development tools and the tracker itself. See [families](README.md#families).
@@ -64,10 +70,13 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [CHIMPORT-LAYER-CELL-EMPTY-67](CHIMPORT-LAYER-CELL-EMPTY-67.md): CHIM import counts a cell only an expansion holds as empty: it is built as flat ground with nothing placed
 - [CHIMPORT-STATUS-STALE-41](CHIMPORT-STATUS-STALE-41.md): The CHIM regions preflight refuses cells on old CHIMport audits without saying how old they are or how to measure them again
 - [CONNECT-WORKTREE-ADMIN-NAME-70](CONNECT-WORKTREE-ADMIN-NAME-70.md): The release connect step attached its new worktree to an older worktree's git data when the folder name was already taken
+- [DBG-HORS0-TUTORIAL-BOXES-AT-CENSUS-DOOR-73](DBG-HORS0-TUTORIAL-BOXES-AT-CENSUS-DOOR-73.md): After the debug start at Seyda Neen's centre (dbg aw hors 0), walking near the census office door shows some of the opening's tutorial messages again
+- [DBG-NPCATTACK-NO-SWINGS-73](DBG-NPCATTACK-NO-SWINGS-73.md): The automated fight command stays beside a mudcrab in shallow water for 80 seconds without swinging once while the mudcrab keeps attacking
 - [DEBUG-TP-ROOM-ENTRANCE-50](DEBUG-TP-ROOM-ENTRANCE-50.md): dbg tp <room map> finds a batch room s entrance only in Balmora s door list: rooms entered from Seyda Neen, Vivec or a region frame say No converted entrance
 - DELIVER-OUTPUT-NAMES-LATE-59 (no report page): deliver_dev.py checks that its output names are free only after the smoke and hops
 - [DELIVER-RESUME-OWN-OUTPUT-66](DELIVER-RESUME-OWN-OUTPUT-66.md): A resumed delivery stopped on the package outputs of its own failed try
 - [DEV-KIT-REGISTER-DOCS-STALE-72](DEV-KIT-REGISTER-DOCS-STALE-72.md): A development snapshot's source hand-over was built with an older copy of the bug register and without a finished docs page
+- [DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73](DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73.md): Release notes of v0.0.73-dev2 to dev6 have a stray comma after the version title, and the dev6 notes leave out the Balmora memory fix that dev6 carries
 - [DIALOGUE-FEATURES-ADDONS-ROW-STALE-72](DIALOGUE-FEATURES-ADDONS-ROW-STALE-72.md): Out of date: the dialogue feature page marks the add-on dialogue as absent from the game, although the built table holds every add-on topic and their speakers stand in the world
 - DOC-STATE-01 (no report page): Published release documentation retained stale candidate/current-version claims
 - [DOC-TOC-BLANK-LINE-AT-EOF-67](DOC-TOC-BLANK-LINE-AT-EOF-67.md): The contents list added to a long report page that has only generated sections ends the file with a blank line, which the whitespace check of every commit refuses

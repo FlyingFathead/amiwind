@@ -87,6 +87,14 @@ typedef struct {
      * staying open: Left and Right on the selected row, or a click on the triangle drawn at either end of every row (a
      * box with STEP has no category buttons: Left and Right are the row's) */
     void (*step)(void *ctx,int row,int delta);
+    /* optional, DBG-FACETRACK-73 (NULL: none): a setting row under the switch row, SETTING its words now, stepped by
+     * SETTING_STEP (-1 or +1). A box with it has a bottom row the keys can reach: Tab (list, switch row, setting row,
+     * list) or Down past the last row; there Left/Right step the setting (the category buttons keep them in the list),
+     * Up goes back; Space turns the switch anywhere; Enter chooses the selected row. HELP: the footer while the keys are
+     * on the bottom rows (NULL: the default footer). */
+    const char *(*setting)(void *ctx);
+    void (*setting_step)(void *ctx,int delta);
+    const char *help;
 } aw_listbox_spec_t;
 int AW_ListBoxOpen(const aw_listbox_spec_t *spec);
 int AW_ListBoxActive(void);

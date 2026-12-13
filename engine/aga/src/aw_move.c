@@ -25,6 +25,7 @@
 #include "aw_effects.h"
 #include "aw_weather.h"   /* AW_WeatherStorm: a storm's wind on the move (STORM-WALK-NOT-SLOWED-68) */
 #include "aw_story.h"     /* AW_ControlAllowed: the scripts' levitation switch (JUMP-LEVITATE-ICARIAN-PHYSICS-72) */
+#include "aw_reset.h"     /* DBG-LEVITATE-73: New Game ends dbg levitate */
 
 #define SKILL_ATHLETICS 8       /* original skill order (aw_character.c skills[]) */
 #define SKILL_ACROBATICS 20
@@ -47,6 +48,12 @@ static unsigned long jumps_made,levitate_removed;static float jump_last;
 /* MAGIC-EFFECTS-PARITY-TABLE-72: the last jump for the readout (AW_MoveJumpLast, dbg jump); JUMP_FLYING while its flight
  * is measured, JUMP_START the game time of the take-off */
 static aw_move_jump_record_t jump_record;static int jump_flying;static double jump_start;
+/* DBG-LEVITATE-73 (v0.0.73): dbg levitate, the player's own Levitate until it is switched off: ON, its MAGNITUDE, the
+ * effect pool's GENERATION when it landed (a load or a New Game moves it: the command ends), LANDED how often its entry
+ * was put on the player (again after something took it off) */
+#define DEBUG_LEVITATE_DEFAULT 10   /* ours, not a record's; the command prints the fly speed it gives */
+#define DEBUG_LEVITATE_MAX 100      /* the spellmaking window's magnitude limit is not checked: ours too */
+static struct {int on;float magnitude;unsigned long generation,landed;} dbg_lev;
 
 extern void (*aw_move_ground)(float *forwardmove,float *sidemove);
 extern int (*aw_move_water)(float forwardmove,float sidemove,float upmove,float *wishspeed);
@@ -174,9 +181,11 @@ static int paralyzed(edict_t *p) {
     return p && p->v.health>0 && !(AW_VanishFlags(p)&FL_GODMODE) && player_effect(p,AW_EFFECT_PARALYZE)>0;
 }
 /* the player flies: a Levitate magnitude over 0 while the scripts allow levitation and nothing paralyses him
- * (worldimp.cpp isFlying) */
+ * (worldimp.cpp isFlying). DBG-LEVITATE-73: dbg levitate flies where the scripts disable levitation too (the switch
+ * itself untouched); a Paralyze still holds him, as it holds a spell's flight. */
+static int levitation_allowed(void) {return AW_ControlAllowed(AW_CONTROL_LEVITATION) || dbg_lev.on;}
 static int levitating(edict_t *p) {
-    return rules_on(p) && AW_ControlAllowed(AW_CONTROL_LEVITATION) && player_effect(p,AW_EFFECT_LEVITATE)>0 && !paralyzed(p);
+    return rules_on(p) && levitation_allowed() && player_effect(p,AW_EFFECT_LEVITATE)>0 && !paralyzed(p);
 }
 void AW_MoveAirInertia(float xy[2]) {xy[0]=air_xy[0];xy[1]=air_xy[1];}
 void AW_MoveAirReset(void) {air_xy[0]=air_xy[1]=0;jump_flying=0;}   /* a New Game's place is not a landing */
@@ -226,7 +235,7 @@ void AW_MovePlayerInputs(aw_move_inputs_t *in) {
     in->swift_swim=player_effect(p,AW_EFFECT_SWIFT_SWIM);
     in->jump=player_effect(p,AW_EFFECT_JUMP);
     in->slowfall=player_effect(p,AW_EFFECT_SLOWFALL);
-    in->levitation_enabled=AW_ControlAllowed(AW_CONTROL_LEVITATION);
+    in->levitation_enabled=levitation_allowed();   /* DBG-LEVITATE-73: dbg levitate flies where the scripts disable it */
 }
 /* WATER-WALKING-NOT-ON-SURFACE-68: the player's Water Walking magnitude for the walk (aw_walk.c aw_walk_water_walking,
  * asked only while his feet are in the water): the active effects and the always-active spells of his list by the
@@ -454,11 +463,16 @@ int AW_MoveJumpLast(aw_move_jump_record_t *r) {
 /* spelleffects.cpp 965-977 (read, not copied): while the scripts disable levitation (DisableLevitation) a Levitate
  * effect on the player is taken off, with the game's line sLevitateDisabled. The pool's effects only: an always-active
  * spell's Levitate stays on its list and simply does not fly (levitating() asks the switch). */
+/* DBG-LEVITATE-73: dbg levitate's entry is not one of them: it stays, with no line (put back at once when the spells'
+ * entries are taken off). */
+static int debug_levitate_land(void);
+static void debug_levitate_keep(void);
 static void levitation_forbidden(void) {
     static char line[96];
     if(AW_ControlAllowed(AW_CONTROL_LEVITATION) || !AW_EffectsCount() ||
-       !(AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_LEVITATE,AW_EFFECT_NO_ARG)>0))return;
+       !(AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_LEVITATE,AW_EFFECT_NO_ARG)>(dbg_lev.on?dbg_lev.magnitude:0)))return;
     if(AW_EffectsEnd(NULL,AW_ACTOR_PLAYER_REF,AW_EFFECT_LEVITATE)<=0)return;
+    if(dbg_lev.on)debug_levitate_land();
     levitate_removed++;
     /* the line from the user's own master (tools/prepare_levelup.py TEXTS); the fallback's wording is not checked
      * against the master */
@@ -477,6 +491,7 @@ void AW_MoveJumpStatus(unsigned long *jumps,float *last_jump,float *landed_heigh
 static void after(float seconds) {
     edict_t *p=sv_player;aw_move_inputs_t in;float loss;int ground_now,jumped,rules;
     if(!p)return;
+    if(dbg_lev.on)debug_levitate_keep();   /* DBG-LEVITATE-73: off, this one test */
     /* DBG-SUPERSPEED-62: endless stamina while superspeed is on: whatever spent fatigue (a run, a jump, a swing, a block,
      * a blow taken) is filled again every move */
     if(AW_MoveSuperspeed())AW_CombatPlayerFatigueFill();
@@ -616,6 +631,77 @@ static void jump_status_command(void) {
     Con_Printf("  race weight %.3f, carried %.1f + Burden %.1f - Feather %.1f of %.1f, fatigue %.1f of %.1f\n",
                in.scale>0?in.scale:1,in.carried,in.burden,in.feather,AW_MoveCapacity(&settings,&in),in.fatigue,in.fatigue_max);
 }
+/* DBG-LEVITATE-73 (v0.0.73): dbg levitate [on [MAGNITUDE] / off / MAGNITUDE / status] (aw_levitate). The player's own
+ * Levitate: a constant entry of the effect pool on his record with the debug source (aw_effects.h
+ * AW_EFFECT_SOURCE_DEBUG), so the flight, its speed by the magnitude (AW_MoveMaxSpeed), the fall it stops, the scripts'
+ * GetEffect and the HUD's icon (aw_fxrow.c, its source shown as the debug command) are the effect's own, with no clock
+ * until it is switched off. Not refused, and the scripts' levitation switch never changed, where they disable it
+ * (levitation_allowed; levitation_forbidden leaves this entry on). Never saved (AW_EffectsExport leaves it out): a load
+ * moves the pool's generation and the command ends with a line; New Game ends it (aw_reset.h). No sound: the record's
+ * sounds (MGEF cast, bolt, hit, area) are a cast's, OpenMW plays them only when a spell is cast and hits
+ * (mwmechanics/spellcasting.cpp 497-515); this lands no spell. Off: one test a frame (after); on: one look over the
+ * player's pool entries a frame, the entry put back when something took it off (a script's RemoveEffects). */
+aw_actor_t *AW_MwscriptPlayerRecord(void);   /* aw_mwhost.c (aw_cast.h) */
+int AW_EffectsHasFrom(uint32_t owner,int effect,int source);   /* aw_effects.c (not in aw_effects.h: world stages key it) */
+static int debug_levitate_entry(void) {
+    return AW_EffectsHasFrom(AW_ACTOR_PLAYER_REF,AW_EFFECT_LEVITATE,AW_EFFECT_SOURCE_DEBUG);
+}
+static int debug_levitate_land(void) {
+    aw_actor_t *a=AW_MwscriptPlayerRecord();
+    if(!a || !AW_EffectsLand(a,AW_EFFECT_LEVITATE,AW_EFFECT_NO_ARG,dbg_lev.magnitude,AW_EFFECT_CONSTANT,AW_EFFECT_SOURCE_DEBUG))
+        return 0;
+    dbg_lev.generation=AW_EffectsGeneration();dbg_lev.landed++;
+    return 1;
+}
+static void debug_levitate_off(const char *why) {
+    aw_actor_t *a=dbg_lev.on?AW_MwscriptPlayerRecord():NULL;
+    if(a)AW_EffectsRemoveSource(a,AW_EFFECT_SOURCE_DEBUG);
+    if(dbg_lev.on && why)Con_Printf("dbg levitate: off (%s)\n",why);
+    dbg_lev.on=0;
+}
+/* every move while on (after): a load or a New Game ends it; a taken entry is put back */
+static void debug_levitate_keep(void) {
+    if(AW_EffectsGeneration()!=dbg_lev.generation){dbg_lev.on=0;Con_Printf("dbg levitate: off (a game was loaded or started)\n");return;}
+    if(!debug_levitate_entry() && !debug_levitate_land())debug_levitate_off("its entry could not be put back on the player");
+}
+/* New Game (aw_reset.h): off, the pool's own reset takes the entry */
+static void debug_levitate_reset(int new_game) {(void)new_game;dbg_lev.on=0;}
+static unsigned long debug_levitate_digest(void) {return (unsigned long)dbg_lev.on;}
+static void levitate_status(edict_t *p) {
+    aw_move_inputs_t in;float scale;
+    if(!dbg_lev.on){Con_Printf("dbg levitate: off\n");return;}
+    AW_MovePlayerInputs(&in);scale=(in.scale>0?in.scale:1)*AW_MOVE_UNIT_SCALE;
+    Con_Printf("dbg levitate ON: Levitate %ld pts on the player from this command, no end until off; not saved (landed %lu times)\n",
+               (long)(dbg_lev.magnitude+.5f),dbg_lev.landed);
+    if(levitating(p))Con_Printf(" flying: %ld units/s along the view (Speed %ld + Levitate %ld in all)%s\n",
+                                (long)(AW_MoveMaxSpeed(&settings,&in)*scale+.5f),(long)in.speed,(long)(in.levitate+.5f),
+                                AW_ControlAllowed(AW_CONTROL_LEVITATION)?"":"; the scripts disable levitation here, this one flies anyway");
+    else Con_Printf(" not flying now: %s\n",!p?"no game":!rules_on(p)?"jump rules off, superspeed, noclip or dbg vanish":
+                    paralyzed(p)?"paralysed":"no Levitate magnitude");
+}
+static void levitate_command(void) {
+    edict_t *p=sv.active && svs.clients?svs.clients[0].edict:NULL;char *a=Cmd_Argc()>1?Cmd_Argv(1):"";
+    int on=-1,n=Cmd_Argc();char *end;float m=dbg_lev.on?dbg_lev.magnitude:DEBUG_LEVITATE_DEFAULT;long v;
+    if(n>3 || (n==3 && Q_strcasecmp(a,"on"))){
+        Con_Printf("Usage: dbg levitate [on [MAGNITUDE] / off / MAGNITUDE / status]; no argument toggles (1..%d, default %d; not saved)\n",
+                   DEBUG_LEVITATE_MAX,DEBUG_LEVITATE_DEFAULT);return;}
+    if(!Q_strcasecmp(a,"status")){levitate_status(p);return;}
+    if(n==1)on=!dbg_lev.on;
+    else if(!Q_strcasecmp(a,"on"))on=1;
+    else if(!Q_strcasecmp(a,"off"))on=0;
+    if(n>1 && on<0){a=Cmd_Argv(1);on=1;}else if(n==3)a=Cmd_Argv(2);else a="";
+    if(*a){
+        v=strtol(a,&end,10);
+        if(*end || v<1 || v>DEBUG_LEVITATE_MAX){Con_Printf("dbg levitate: the magnitude is a whole number 1..%d\n",DEBUG_LEVITATE_MAX);return;}
+        m=(float)v;
+    }
+    if(!on){if(!dbg_lev.on)Con_Printf("dbg levitate: off\n");else debug_levitate_off("switched off");return;}
+    if(!p || !AW_MwscriptPlayerRecord()){Con_Printf("dbg levitate: no game running\n");return;}
+    if(dbg_lev.on)debug_levitate_off(NULL);   /* a new magnitude: the old entry goes first */
+    dbg_lev.magnitude=m;dbg_lev.on=1;
+    if(!debug_levitate_land()){dbg_lev.on=0;Con_Printf("dbg levitate: the player's effects are full (%d)\n",AW_EFFECTS_PLAYER);return;}
+    levitate_status(p);
+}
 extern float (*aw_worldui_encumbrance)(float *capacity);   /* aw_worldui.c: the inventory window's burden bar */
 void AW_MoveInit(void) {
     aw_worldui_encumbrance=AW_PlayerEncumbrance;
@@ -624,6 +710,8 @@ void AW_MoveInit(void) {
     Cvar_RegisterVariable(&jump_rules);     /* JUMP-LEVITATE-ICARIAN-PHYSICS-72 */
     Cmd_AddCommand("superspeed",superspeed_command);
     Cmd_AddCommand("aw_jump_status",jump_status_command);   /* MAGIC-EFFECTS-PARITY-TABLE-72: dbg jump */
+    Cmd_AddCommand("aw_levitate",levitate_command);          /* DBG-LEVITATE-73: dbg levitate */
+    AW_ResetRegister("debug levitate (dbg levitate)",debug_levitate_reset,debug_levitate_digest);
     aw_move_ground=ground;aw_move_water=water;aw_move_after=after;aw_view_sneak=view_sneak;
     aw_move_air=air;aw_walk_fall=walk_fall;aw_walk_levitating=walk_levitating;
     aw_walk_water_walking=water_walking;

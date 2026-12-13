@@ -17,6 +17,7 @@
  */
 #include "quakedef.h"
 #include "aw_world.h"
+#include "aw_facetrack.h"   /* AW_PhotoModeSetCamera: photo mode under dbg facetrack's camera (DBG-FACETRACK-73) */
 extern int scr_copyeverything;
 
 static cvar_t photo_nofog={"aw_photomode_nofog","1",true};
@@ -36,6 +37,7 @@ static const char *const saved_names[]={"crosshair","aw_fog","_aw_debug_all","_a
 #define SAVED_HANDS 7
 static char saved_values[SAVED][32];
 static int active,placed,global_valid;
+static int camera_entry;   /* enter() for dbg facetrack's camera (AW_PhotoModeSetCamera): no placement, no notice */
 static const char *pending,*shown;static float pending_seconds;static double shown_until;
 static vec3_t start_origin,start_view,start_global;
 static float start_movetype;
@@ -79,7 +81,7 @@ static int enter(void) {
             Cvar_Set((char *)saved_names[i],"0");
     }
     placed=0;
-    if(photo_noclip.value){
+    if(photo_noclip.value && !camera_entry){
         VectorCopy(p->v.origin,start_origin);VectorCopy(cl.viewangles,start_view);
         start_movetype=p->v.movetype;start_anglehack=noclip_anglehack;
         strncpy(start_map,sv.name,sizeof(start_map)-1);start_map[sizeof(start_map)-1]=0;
@@ -88,7 +90,9 @@ static int enter(void) {
         VectorCopy(vec3_origin,p->v.velocity);
         p->v.movetype=MOVETYPE_NOCLIP;noclip_anglehack=true;placed=1;
     }
-    active=1;refresh();notice(NOTICE,4);
+    active=1;refresh();
+    if(camera_entry)return 1;   /* dbg facetrack: no notice and no reminder over its picture */
+    notice(NOTICE,4);
     if(photo_ui.value)Con_Printf(REMINDER);
     return 1;
 }
@@ -144,6 +148,16 @@ int AW_PhotoModeSetQuiet(int on) {
     if(on){int r=active?1:enter();pending=NULL;return r;}
     leave(1);
     return 1;
+}
+/* DBG-FACETRACK-73: photo mode under a camera that owns the player's place (dbg facetrack, aw_facetrack.c): the same hide
+ * list, Ctrl+F and Ctrl+H; no notice; the player neither flown (noclip) nor put back by it: the camera's owner does
+ * both. Off leaves the player where he is. */
+int AW_PhotoModeSetCamera(int on) {
+    int r;
+    if(!on){leave(0);return 1;}
+    if(active)return 1;
+    camera_entry=1;r=enter();camera_entry=0;
+    return r;
 }
 /* Ends photo mode before config.cfg is written, so it keeps the player's values. */
 void AW_PhotoConfigRestore(void){leave(0);}

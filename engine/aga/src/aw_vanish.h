@@ -45,6 +45,7 @@ void AW_VanishInit(void);
 int AW_VanishCommand(void);          /* aw_godmode vanish [on/off]: 1 when it was the vanish word (handled) */
 int AW_VanishOn(void);
 void AW_VanishEnd(const char *why);  /* off with a console line naming WHY (a load); nothing when off */
+int AW_VanishSet(int on);            /* dbg facetrack's ghost (DBG-FACETRACK-73): on or off quietly; the state before */
 /* aw_combat.c: every fight on the player under way ends (fights between actors stay); the count */
 int AW_CombatVanishEnd(void);
 

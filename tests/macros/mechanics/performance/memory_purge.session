@@ -1,0 +1,17 @@
+#% macro 1
+#% what: A load that runs out of memory gives back the caches and is tried once more; with the purge off the box names the place
+#% feature: performance
+#% register: none
+#% todo: MEMORY-EMERGENCY-PURGE-64
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: fault-inject teleport
+#% start: in-play
+#% place: exterior base global -20536 -13960 346 facing 0
+#% expect: target
+#% budget: 780
+#% last-pass: unrecorded
+#% file: tests/sessions/memory_purge.txt
+#% end
+# A pointer: runs tests/sessions/memory_purge.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

@@ -1,6 +1,6 @@
 # What every being can have: the actor records
 
-_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
+_Last updated with AmiWind v0.0.73-dev4 (11 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -460,7 +460,7 @@ OpenMW save file keeps the value.
 | The package sequence: wander, travel, escort, follow, activate, combat and pursue with their live state and remaining time | list | N C | yes | Ambient wander and travel tables, and the one fight the combat layer has; no live sequence per being; not saved |
 | Behaviour settings: hello, fight, flee, alarm (base and modifier) | whole numbers | N C | yes | Base only, per actor. Saved |
 | Trade time (when a merchant restocks) and gold pool | time, number | N C | yes | Gold per actor; sold items kept per merchant and saved; the restock timer: not yet |
-| Inventory: items, counts, condition, charge; equipment slots; selected enchanted item; permanent magic effect values | lists | P N C | yes | The table's entries plus play's changes, saved; worn marks per entry; the player's items keep condition and charge in saved games (v0.0.61); condition and charge of other beings' items: an NPC weapon's charge is kept for the session only. The player's items are the engine's own table |
+| Inventory: items, counts, condition, charge; equipment slots; selected enchanted item; permanent magic effect values | lists | P N C | yes | The table's entries plus play's changes, saved; worn marks per entry; the player's items keep condition and charge in saved games (v0.0.61); condition and charge of other beings' items: an NPC's or a creature's enchanted weapon spends its charge as the player's does and keeps what is left in saved games, recharging over time (v0.0.73). The player's items are the engine's own table |
 | Local script variables (short, long, float) | name and value per object | any scripted object | yes | Held by the script host; saved since v0.0.59 |
 | Position, enabled state, count and the reference's own values (owner, lock, charge) | | any object | yes | The world change list, partly |
 | Animation state | | any object | yes | Not saved |
@@ -594,9 +594,11 @@ What v0.0.66 does (in the source, not yet checked in a running game):
   the first fighter on its path, and the struck actor fights back when the shooter fights it (an accidental hit is
   ignored, as in the original). A round that is not enchanted is kept by the struck actor in a quarter of the hits
   (the game setting fProjectileThrownStoreChance, 25). `dbg combat` counts the shots at actors, their hits, the rounds
-  kept and the shots stopped by an actor in no fight.
+  kept and the shots stopped by an actor in no fight. Since v0.0.73 an enchanted round casts its Cast When Strikes
+  enchantment on the one it hits, from no charge ([COMBAT.md](COMBAT.md), "Spells, enchanted weapons and theft in a
+  fight").
 
-Budget as built: RAM 16 shots of about 40 bytes (640 bytes on the Amiga) and 12 bytes per fighter slot; CPU one trace per shot in flight
+Budget as built: RAM 16 shots of 124 bytes (1,984 bytes on the Amiga; 42 of them since v0.0.73, the enchanted round's id and row for its Cast When Strikes) and 12 bytes per fighter slot; CPU one trace per shot in flight
 per frame (16 at most) and one sight trace per archer think (0.1 s); DISK none (the rounds are read from the actor
 record already in memory); DRAW four particles per shot in flight. The weighing out of rounds (v0.0.69): RAM about 32
 bytes more per fighter slot and 384 bytes for the spare weapon list, plus the models of the spare weapons (shared item

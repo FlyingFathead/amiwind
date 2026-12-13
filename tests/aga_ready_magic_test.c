@@ -9,6 +9,9 @@
 
 static int failures;
 #define CHECK(c) do{if(!(c)){printf("FAIL %s:%d %s\n",__FILE__,__LINE__,#c);failures++;}}while(0)
+/* PICKPROBE-HELD-MODEL-70: the item sounds the presses ask for, in order (1 up, 0 down) */
+static int sounds[8],sound_count;
+static void item_sound(int up) {if(sound_count<8)sounds[sound_count]=up;sound_count++;}
 
 int main(void) {
     int goal=0,magic=0;
@@ -69,7 +72,28 @@ int main(void) {
         for(stance=-1;stance<=5;stance++)beside+=AW_HandStanceOneHanded(stance)?1<<(stance+1):0;
         CHECK(beside==(1<<1|1<<6));
     }
+    /* PICKPROBE-HELD-MODEL-70 (v0.0.73): the right hand's weapon, lockpick or probe sounds as it is readied and put away,
+     * as the original's updateWeaponState (OpenMW 0.51 character.cpp 1414-1417, 1473-1479): F up, F again down; R from
+     * the weapon stance down (the weapon goes), F from the spell stance up; R alone, R again, no item sound (the spell
+     * stance holds nothing); no hook, no call. Before v0.0.73 no press asked for either sound. */
+    {
+        goal=0;magic=0;sound_count=0;
+        AW_HandReadyKey(AW_READY_WEAPON_KEY,&goal,&magic);CHECK(goal==1 && magic==0);    /* F: up */
+        AW_HandReadyKey(AW_READY_WEAPON_KEY,&goal,&magic);CHECK(goal==0);                /* F: down */
+        CHECK(sound_count==0);                                                           /* no hook yet */
+        aw_hands_item_sound=item_sound;
+        AW_HandReadyKey(AW_READY_WEAPON_KEY,&goal,&magic);                               /* F: up */
+        AW_HandReadyKey(AW_READY_MAGIC_KEY,&goal,&magic);                                /* R: the item down */
+        AW_HandReadyKey(AW_READY_WEAPON_KEY,&goal,&magic);                               /* F: the item up */
+        AW_HandReadyKey(AW_READY_WEAPON_KEY,&goal,&magic);                               /* F: down */
+        CHECK(goal==0 && magic==0);
+        AW_HandReadyKey(AW_READY_MAGIC_KEY,&goal,&magic);                                /* R: no item */
+        AW_HandReadyKey(AW_READY_MAGIC_KEY,&goal,&magic);                                /* R again: no item */
+        CHECK(goal==0 && magic==0);
+        CHECK(sound_count==4 && sounds[0]==1 && sounds[1]==0 && sounds[2]==1 && sounds[3]==0);
+        aw_hands_item_sound=NULL;
+    }
     if(failures)return 1;
-    printf("ready magic: 23 checks passed\n");
+    printf("ready magic: 27 checks passed\n");
     return 0;
 }

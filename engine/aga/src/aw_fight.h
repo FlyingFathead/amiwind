@@ -1,0 +1,214 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * aw_fight.h: the debug fight controller and autoheal (DBG-NPC-ATTACK-LOOT-73, DBG-FIGHTALLHOSTILES-73, DBG-AUTOHEAL-73;
+ * docs/COMBAT.md "Automated fights"). One controller plays the player in a real fight through the player's own input
+ * paths, never a damage or kill shortcut:
+ *   dbg npcattack <ID / REF> [take ITEM ... / noloot] [limit SECONDS]   one named target, then its body searched
+ *   dbg npcloot <ID / REF> [ITEM ...]                                     a dead one's body searched
+ *   dbg fightallhostiles [once / on] [RADIUS] [LIMIT] / off / status       every actor in combat with the player
+ *   dbg autoheal <PERCENT> [potion / spell / any] / off / status            a carried potion or a known spell
+ *   dbg ready weapon / fists / magic / none / status / log on|off            the hands readied (DBG-READY-STANCE-73)
+ *   dbg readycombat on / off, dbg readymagic on / off                        the weapon or the magic readied, or none
+ * Its inputs are the commands the keys are bound to (aw_menu.c's controls): +forward, +back, +moveleft, +moveright,
+ * +attack (a swing held to its hit, as the button), +aw_alt (Block), impulse 202 (Hands, F), aw_magicfx ready (R),
+ * +aw_use (the use key), and the view turned toward the target as the mouse turns it (the client's view angles, at a
+ * capped rate). The body is searched through its own container window (aw_cstrip.c: T Take All, Q a stack, Esc). A
+ * swing lands, misses or is blocked by the combat layer's rules (aw_combat.c), the enemy's blows land on the player as
+ * in play (diseases, armour wear, death), and a fight the player loses says so.
+ *
+ * COST: nothing while every command is off (the executor's frame tests one pointer, aw_exec.c); on, one pass a frame
+ * over the fight slots (16 at most) and the player's numbers. Under a kilobyte of static state, nothing allocated
+ * (docs/performance/DEBUG_COST.md).
+ *
+ * The pure rules below (aw_fight_rules.c) are native-tested (tests/aga_fight_test.c); the glue is aw_fight.c. */
+#ifndef AW_FIGHT_H
+#define AW_FIGHT_H
+
+/* the commands */
+enum {AW_FIGHT_CMD_NONE,AW_FIGHT_CMD_ATTACK,AW_FIGHT_CMD_LOOT,AW_FIGHT_CMD_ALL};
+/* fightallhostiles' forms */
+enum {AW_FIGHT_ALL_ONCE,AW_FIGHT_ALL_ON,AW_FIGHT_ALL_OFF,AW_FIGHT_ALL_STATUS};
+/* what is taken from the body */
+enum {AW_FIGHT_LOOT_NONE,AW_FIGHT_LOOT_ALL,AW_FIGHT_LOOT_NAMED};
+#define AW_FIGHT_ID 40            /* a record id with its NUL (the game's ids are at most 32 bytes) */
+#define AW_FIGHT_ITEMS 4          /* named items at most */
+#define AW_FIGHT_LIMIT_ATTACK 120 /* seconds: npcattack's default limit */
+#define AW_FIGHT_LIMIT_LOOT 60    /* seconds: npcloot's (the walk to the body and its window) */
+#define AW_FIGHT_LIMIT_ALL 300    /* seconds: fightallhostiles once (on: no limit unless given) */
+#define AW_FIGHT_RADIUS 2048      /* map units: fightallhostiles' default radius */
+typedef struct {
+    int command,mode;                        /* AW_FIGHT_CMD_*; fightallhostiles: AW_FIGHT_ALL_* */
+    char id[AW_FIGHT_ID];                    /* npcattack / npcloot: the record id ("" with a reference) */
+    unsigned long reference;                 /* npcattack / npcloot: the reference (0: by the id) */
+    int loot,items;                          /* AW_FIGHT_LOOT_*; how many named items */
+    char item[AW_FIGHT_ITEMS][AW_FIGHT_ID];
+    float limit,radius;                      /* seconds (0: none); map units */
+} aw_fight_args_t;
+/* The words after the command (ARGC of them) for COMMAND into OUT: 1 read; 0 refused with the reason in WHY. A word of
+ * digits alone is a reference (1..16777215), any other word a record id. */
+int AW_FightArgs(int command,int argc,char **argv,aw_fight_args_t *out,char *why,int size);
+
+/* dbg autoheal's words: AW_HEAL_CMD_SET with *PERCENT (1..100) and *HOW, OFF, STATUS (no word too); -1 refused (WHY) */
+enum {AW_HEAL_CMD_SET,AW_HEAL_CMD_OFF,AW_HEAL_CMD_STATUS};
+enum {AW_HEAL_POTION=1,AW_HEAL_SPELL=2,AW_HEAL_ANY=3};
+int AW_FightHealArgs(int argc,char **argv,int *percent,int *how,char *why,int size);
+const char *AW_FightHealHowWord(int how);
+/* The game's Restore Health (MGEF index 75; OpenMW ESM::MagicEffect::RestoreHealth) */
+#define AW_FIGHT_RESTORE_HEALTH 75
+/* What one source restores: the middle of its magnitude times its seconds (an effect without a duration lasts 1 s,
+ * as the cast's AW_CastDuration says). */
+float AW_FightHealTotal(int magnitude_min,int magnitude_max,int duration);
+/* The pick among N sources restoring TOTAL[i] for MISSING health: the weakest that restores all of it, else the
+ * strongest (so a large potion is kept for a large wound); -1 when N is 0. */
+int AW_FightHealPick(const float *total,int n,float missing);
+/* 1 when a heal is due: health above 0 and at or below PERCENT of MAXIMUM, at least GAP seconds (SINCE) after the last
+ * use, and no restore running unless health is still FALLING with it. */
+#define AW_FIGHT_HEAL_GAP 1.0f
+int AW_FightHealDue(float health,float maximum,int percent,int restore_running,int falling,float since);
+
+/* The controller's view of one frame and its answer. Distances in map units; angles in degrees. */
+typedef struct {
+    float gap,reach;                /* the flat distance between the two bodies' sides; the player's weapon reach */
+    float yaw_error,pitch_error;    /* what the view still has to turn to face the target's middle */
+    int hands;                      /* aw_hand_state: 0 down, 1 drawing, 2 ready, 3 swinging, 4 lowering */
+    int hands_up;                   /* aw_hand_goal: the weapon stance is wanted (1) or the hands go down (0) */
+    int magic_ready;                /* the spell stance is up (the attack button casts) */
+    int attack_held;                /* the attack button was held in the last frame */
+    int enemy_winding;              /* the target's swing is winding up toward its hit */
+    int shield;                     /* the player carries a shield (Block works) */
+    int swings;                     /* swings started on this target */
+    float since_swing;              /* seconds since the last swing ended (large before the first) */
+    float stalled;                  /* seconds the approach has not closed in */
+    float off_target;               /* seconds the crosshair's pick (the inspect HUD's, aw_inspect.c AW_InspectTarget)
+                                       has shown something else while the view is turned to the aim point; 0 on it or
+                                       not read */
+} aw_fight_view_t;
+enum {AW_FIGHT_PHASE_READY,AW_FIGHT_PHASE_TURN,AW_FIGHT_PHASE_APPROACH,AW_FIGHT_PHASE_UNSTICK,AW_FIGHT_PHASE_BACK,
+      AW_FIGHT_PHASE_BLOCK,AW_FIGHT_PHASE_STRIKE,AW_FIGHT_PHASE_SWING,AW_FIGHT_PHASE_WAIT,AW_FIGHT_PHASE_AIM,
+      AW_FIGHT_PHASES};
+typedef struct {
+    signed char forward,side;       /* -1, 0, 1: +back / +forward, +moveleft / +moveright */
+    unsigned char attack,block,ready,phase;   /* the attack and Block buttons held; READY: press Hands (impulse 202) */
+} aw_fight_move_t;
+#define AW_FIGHT_FACE_STRIKE 12.0f  /* degrees: a swing starts only this near the aim point (yaw; twice it in pitch),
+                                       and only with the crosshair's pick on the target (off_target 0) */
+#define AW_FIGHT_FACE_MOVE 45.0f    /* degrees: the walk toward it starts this near */
+#define AW_FIGHT_IN_REACH .85f      /* the share of the reach inside which a swing starts */
+#define AW_FIGHT_STALL 2.0f         /* seconds without closing in before the walk sidesteps */
+#define AW_FIGHT_STEP_BACK .5f      /* seconds stepped back out of reach after every third swing */
+void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m);
+const char *AW_FightPhaseWord(int phase);
+/* The movement a swing starts with, so the three attacks of the original's player rule (OpenMW character.cpp
+ * getMovementBasedAttackType: forward or back beats sideways by 0.2 = thrust, sideways = slash, else chop) all come in
+ * turn: SWINGS mod 3 = 0 standing (chop), 1 strafing (slash; left and right in turn), 2 forward (thrust). Returns the
+ * attack it gives (0 chop, 1 slash, 2 thrust: aw_combat.h AW_ATTACK_*). With "always use best attack" on, the
+ * combat layer takes the best attack whatever the movement. */
+int AW_FightSwingMove(int swings,signed char *forward,signed char *side);
+/* A - B in degrees, -180..180 */
+float AW_FightAngleError(float a,float b);
+/* CURRENT turned toward WANTED by at most STEP degrees, the short way; 0..360 */
+float AW_FightTurn(float current,float wanted,float step);
+#define AW_FIGHT_TURN_RATE 360.0f   /* degrees a second: the view's turn, as a quick mouse */
+/* The height the fight aims at on a living target, read from its box every frame (DBG-NPCATTACK-NO-SWINGS-73; the
+ * maintainer: aim at the enemy, tilting the view to it, the chest of an NPC): an NPC's chest, AW_FIGHT_CHEST of its
+ * height above its feet (its box: FEET origin + mins, TOP origin + maxs; an NPC's is 0..33.25 over its feet, world.qc
+ * aw_npc, so the chest is 23.3 over them where the box's middle is 16.6); a creature's body middle: the middle of its
+ * drawn frame (BODY_MIDDLE, when BODY_KNOWN), else of its box. */
+#define AW_FIGHT_CHEST .7f
+float AW_FightAimHeight(int creature,float feet,float top,int body_known,float body_middle);
+/* No swing from the attack button: PRESSES presses of it toward a swing over SECONDS without the hands going into the
+ * punch (1 = the run ends with the reason). Something takes the button before the hands: before the fix it was the
+ * inspect HUD's pin. */
+#define AW_FIGHT_NO_SWING_PRESSES 3
+#define AW_FIGHT_NO_SWING_TIME 2.0f
+int AW_FightNoSwing(int presses,float seconds);
+/* The crosshair off the target this long while aimed and in reach: a sidestep each AW_FIGHT_STALL; at
+ * AW_FIGHT_OFF_TARGET the run ends (something stays in the way) */
+#define AW_FIGHT_OFF_TARGET 10.0f
+
+/* One trace line a second while a fight runs (DBG-NPCATTACK-NO-SWINGS-73), on the console while the combat readout is
+ * on (aw_combat_readout, on by default): the phase, the gap and the reach, the target's live position and the aim
+ * point, the view's yaw and pitch errors, what the crosshair holds, the hands, the held controls and the swings. */
+typedef struct {
+    float target[3],aim[3];         /* the target's origin and the point aimed at, map units */
+    const char *aim_kind;           /* "chest", "body middle", "box middle" */
+    int pick,target_edict;          /* the crosshair's pick: -1 not read, 0 nothing but the world, else an edict */
+    const char *held;               /* the held controls ("attack forward", "none") */
+    int presses;                    /* attack presses since the last swing */
+} aw_fight_trace_t;
+int AW_FightTraceLine(char *out,int size,const char *command,float seconds,int phase,const aw_fight_view_t *v,
+                      const aw_fight_trace_t *t);
+const char *AW_FightHandsWord(int hands);   /* "down", "drawing", "ready", "swinging", "lowering" */
+
+/* ---- the stance (DBG-READY-STANCE-73): one function readies the player's hands as the player readies them ----
+ * It reaches a named stance through the player's own paths: Hands (F, impulse 202), Magic (R, aw_magicfx ready) and the
+ * inventory window's equip (E) for the right hand's weapon, never by writing the hands' fields. It presses only when
+ * the hands are still (down, or up and ready), never while they draw, swing or lower; it gives each press
+ * AW_STANCE_PRESS_GAP to show, confirms the stance once the hands are still in it, and gives up with the reason after
+ * AW_STANCE_GIVE_UP seconds of play or AW_STANCE_PRESSES presses. Its engine side: aw_fight.c (stance_ask, stance_frame;
+ * dbg ready, dbg readycombat, dbg readymagic, and dbg npcattack, dbg fightallhostiles and dbg autoheal use it). */
+enum {AW_STANCE_NONE,AW_STANCE_WEAPON,AW_STANCE_FISTS,AW_STANCE_MAGIC,AW_STANCE_MOVING,AW_STANCES};
+const char *AW_StanceWord(int stance);     /* "none", "weapon", "fists", "magic", "moving"; "unknown" */
+/* The stance the hands show: STATE aw_hand_state, GOAL aw_hand_goal, MAGIC the spell stance, WEAPON a weapon in the
+ * right hand: NONE (down, not wanted), WEAPON or FISTS (up and ready, no magic; with a weapon in the right hand or
+ * none), MAGIC (up and ready with the magic), else MOVING. */
+int AW_StanceOf(int state,int goal,int magic,int weapon);
+typedef struct {
+    int want;                       /* AW_STANCE_NONE, WEAPON, FISTS or MAGIC */
+    int state,goal,magic,weapon;    /* the hands now (as AW_StanceOf) */
+    int kept;                       /* the weapon a FISTS request took off is carried (WEAPON puts it back on) */
+    int presses;                    /* presses and equips made for this request */
+    float since_press;              /* seconds since the last of them (large before the first) */
+    float waited;                   /* seconds of play since the request */
+} aw_stance_view_t;
+enum {AW_STANCE_WAIT,AW_STANCE_PRESS_F,AW_STANCE_PRESS_R,AW_STANCE_TAKE_OFF,AW_STANCE_PUT_ON,AW_STANCE_DONE,
+      AW_STANCE_FAILED};
+#define AW_STANCE_PRESS_GAP .5f
+#define AW_STANCE_PRESSES 4
+#define AW_STANCE_GIVE_UP 5.0f
+/* The next step toward V->want: AW_STANCE_WAIT, a press (F or R), the weapon taken off or put back on, DONE, or FAILED
+ * with the reason in WHY. */
+int AW_StanceStep(const aw_stance_view_t *v,char *why,int size);
+/* The words of dbg ready (AW_STANCE_CMD_READY: weapon / fists / magic / none / status / log on|off), dbg readycombat
+ * (on = weapon, off = none, status) and dbg readymagic (on = magic, off = none, status): AW_STANCE_ARG_ASK with *WANT,
+ * STATUS (no word too), LOG_ON, LOG_OFF; -1 refused (WHY). */
+enum {AW_STANCE_CMD_READY,AW_STANCE_CMD_COMBAT,AW_STANCE_CMD_MAGIC};
+enum {AW_STANCE_ARG_ASK,AW_STANCE_ARG_STATUS,AW_STANCE_ARG_LOG_ON,AW_STANCE_ARG_LOG_OFF};
+int AW_StanceArgs(int command,int argc,char **argv,int *want,char *why,int size);
+
+/* How a run ended */
+enum {AW_FIGHT_GOING,AW_FIGHT_KILLED,AW_FIGHT_LOOTED,AW_FIGHT_DONE,AW_FIGHT_NOT_HERE,AW_FIGHT_NOT_DEAD,
+      AW_FIGHT_NOT_REACHED,AW_FIGHT_FLED,AW_FIGHT_PLAYER_DIED,AW_FIGHT_LIMIT,AW_FIGHT_STOPPED,AW_FIGHT_PLACE_CHANGED,
+      AW_FIGHT_NO_KEYS,AW_FIGHT_NOT_OPENED,AW_FIGHT_ITEM_NOT_ON,AW_FIGHT_GONE,AW_FIGHT_RANGED,AW_FIGHT_NO_SWING,
+      AW_FIGHT_NO_STANCE,AW_FIGHT_OFF_TARGET_END,AW_FIGHT_ENDS};
+const char *AW_FightEndWords(int end);
+int AW_FightEndOk(int end);        /* 1 for KILLED, LOOTED and DONE */
+/* a fight's numbers (the combat layer's per-encounter totals, added up across its encounters) */
+typedef struct {
+    int swings,hits,misses,blocks,heals;
+    float dealt,taken;
+} aw_fight_counts_t;
+/* The counts of one frame: NOW the combat layer's totals, LAST the ones seen the frame before; a total below LAST (a
+ * new encounter began and the totals started again) counts from 0. Adds the change to SUM and keeps NOW in LAST. */
+void AW_FightCountsAdd(aw_fight_counts_t *sum,aw_fight_counts_t *last,const aw_fight_counts_t *now);
+/* The result line: "dbg npcattack: OK: mudcrab (reference 1234) looted after 12.3 s: ..." or "... FAILED: ...". LOOTED
+ * and KINDS: what the window gave (-1: no search); MODE: "normal play" or "assisted: ..." */
+int AW_FightResultLine(char *out,int size,const char *command,const char *who,unsigned long reference,int end,
+                       float seconds,const aw_fight_counts_t *c,int looted,int kinds,const char *mode);
+/* fightallhostiles' last line: "dbg fightallhostiles: OK: done after 40.2 s: 3 enemies, 3 killed, 0 failed: ..." */
+int AW_FightSummaryLine(char *out,int size,int end,float seconds,int enemies,int kills,int fails,
+                        const aw_fight_counts_t *c,const char *mode);
+/* A view as the debug HUD's LOCAL XYZ row writes it (+Y north, yaw 0 east, the tilt P positive looking down):
+ * "W 270 P:19" */
+void AW_FightViewWords(const float *angles,char *out,int size);
+
+/* the engine side (aw_fight.c) */
+void AW_FightInit(void);
+/* the stance function for other callers (the gameplay recorder, RECORDER-HELD-STATE-73): ask for STANCE (NONE, WEAPON,
+ * FISTS or MAGIC) on behalf of WHO (a string that stays valid; it names the change in the stance lines); its result
+ * line says when it is reached or why not. AW_FightStanceNow: the stance the hands show now (AW_STANCE_*). */
+void AW_FightStanceAsk(int stance,const char *who);
+int AW_FightStanceNow(void);
+/* the executor's frame calls it before the frame's commands, a window open or not (aw_exec.c AW_ExecFrame); NULL
+ * while no fight and no autoheal is on */
+extern void (*aw_fight_frame)(void);
+#endif

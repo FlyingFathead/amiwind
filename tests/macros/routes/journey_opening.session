@@ -1,0 +1,20 @@
+#% macro 1
+#% what: The opening played on foot: ship, pier, papers, back room, ring, release, a kill, a spell, a fight, the quicksave and its load
+#% feature: chargen
+#% register: CAPTAIN-EXIT-DOOR-DEAD-AFTER-REENTRY-66 CENSUS-CRAB-PLATE-FOCUS-66 CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66 DOCK-GREETING-OUT-OF-REACH-67 JOURNEY-AIM-RETRY-YAW-66 JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68
+#% register: JOURNEY-STEP7-FIGHT-UNREACHABLE-66 JOURNEY-STEP7-FIGHTER-NEAREST-66 JOURNEY-WALK-DIALOGUE-DESYNC-66 OPENING-FIGHTING-ON-BEFORE-PAPERS-66 PIER-GUARD-WALKS-INTO-DOOR-65 WANDER-DOOR-RULE-66
+#% todo: GAMEPLAY-JOURNEY-SMOKE-66
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: calm force-cast force-target god noclip set-stats teleport waypoint
+#% start: map seyda
+#% place: map rifb2f6f7131 cell "Imperial Prison Ship" interior base
+#% place: map seyda exterior base
+#% place: map ri81a77a6289 cell "Seyda Neen, Census and Excise Office" interior base ref 454283 object ingred_crab_meat_01
+#% expect: target
+#% budget: 6180
+#% last-pass: unrecorded
+#% file: tests/sessions/journey_opening.txt
+#% end
+# A pointer: runs tests/sessions/journey_opening.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

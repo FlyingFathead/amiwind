@@ -1,6 +1,6 @@
 # When a place cannot be loaded
 
-_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
+_Last updated with AmiWind v0.0.73-dev7 (13 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -186,8 +186,7 @@ table complete: a new caller fails the test until it is listed here.
 | `roulette_command` | `dbg door roulette` |
 | `AW_SceneShot` | `dbg cam recall` |
 | `recall_to` | the game's Recall into a room (a spell, a scroll, an enchanted item, a potion: counted as a script's load, nobody taken along), `dbg recall` of a debug mark in a room (counted as a debug teleport); outdoors both go by `map_teleport` |
-| `hors_command` | `dbg aw hors 0` |
-| `hors_census` | `dbg aw hors` (the census office's exit door into Seyda Neen) |
+| `hors_census` | `dbg aw hors` (the census office's exit door into Seyda Neen) and `dbg aw hors 0` (the same state, at Seyda Neen's centre) |
 | `nerevarine_start` | `dbg aw nerevarine` (the Facility Cavern's exit door into the Lower Facility, at the door of Dagoth Ur's first chamber) |
 
 Map loads that no scene load starts reach `Host_Map_f` directly: a saved game (`aw_save.c`), New Game and the opening

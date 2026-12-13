@@ -840,8 +840,10 @@ class NativeSourceTests(unittest.TestCase):
         self.compile_run('aga_alias_budget_test.c', [Path(SOURCE)/'src'/n for n in SKEL_MODEL])
 
     def test_gallery_lookup_variants_keys_bounds_and_return_scene(self):
-        # aw_cam_rules.c: dbg cam orbit's speed step, the 360 turn's - and + (NPCGALLERY-ORBIT-HOTKEY-70)
-        self.compile_run('aga_gallery_test.c', [Path(SOURCE)/'src'/n for n in ('aw_gallery.c','aw_intro.c','aw_story.c','aw_state.c','keys.c','in_amiga.c','aw_cam_rules.c')],
+        # aw_cam_rules.c: dbg cam orbit's speed step, the 360 turn's - and + (NPCGALLERY-ORBIT-HOTKEY-70); aw_gallery_view.c
+        # and aw_skel.c: the views for stills, the part framed measured on the skeletal block (NPC-FACE-GALLERY-RANKED-73)
+        self.compile_run('aga_gallery_test.c', [Path(SOURCE)/'src'/n for n in ('aw_gallery.c','aw_intro.c','aw_story.c','aw_state.c','keys.c','in_amiga.c','aw_cam_rules.c',
+                                                                                'aw_gallery_view.c','aw_skel.c')],
             cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'])
 
     def test_npc_visible_head_close_target_and_bounded_ground_contact(self):

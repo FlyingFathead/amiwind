@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev3 |
-| Last checked | 11 December 2026, in v0.0.73-dev3, a report (time not recorded) |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 11 December 2026 at 03:39 UTC, in v0.0.73-dev3 |
 | Closed | Not closed |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev4 (909ef313, after v0.0.73-dev3) | 2026-12-11 | gate 17781 | The console help window and a paged listing now take their keys before the line editor in both console editing modes, and Shift, Ctrl or Alt alone no longer end a waiting listing. |
 | shipped | the v0.0.73-dev4 snapshot build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 15:32 +0200 | the delivered build's commit 3cbaec7ae holds the fix commit 909ef313 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session in the default console mode opened the help window and scrolled it: Down moved one row, Shift+Down one page, the mouse wheel two rows, and Esc closed it; then the paged command list advanced a page on each Enter and q stopped it with its stopped line, leaving the input line empty. | In the default console mode the help window now scrolls and a paged listing takes Enter and q, with q no longer typed into the input line. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev3
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev4 (909ef313, after v0.0.73-dev3); gate 17781: The console help window and a paged listing now take their keys before the line editor in both console editing modes, and Shift, Ctrl or Alt alone no longer end a waiting listing.
 - 2026-12-11 15:32 +0200: shipped: the v0.0.73-dev4 snapshot build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the delivered build's commit 3cbaec7ae holds the fix commit 909ef313 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session in the default console mode opened the help window and scrolled it: Down moved one row, Shift+Down one page, the mouse wheel two rows, and Esc closed it; then the paged command list advanced a page on each Enter and q stopped it with its stopped line, leaving the input line empty.: In the default console mode the help window now scrolls and a paged listing takes Enter and q, with q no longer typed into the input line.
 
 <!-- END GENERATED TIMELINE -->
 

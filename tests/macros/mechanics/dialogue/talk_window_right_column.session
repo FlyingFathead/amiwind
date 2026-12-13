@@ -1,0 +1,18 @@
+#% macro 1
+#% what: The talk window's right column as the original's: the disposition bar, the special entries in order, the separator
+#% feature: dialogue
+#% register: DIALOGUE-WINDOW-LAYOUT-57
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset force-target god teleport
+#% start: map seyda
+#% place: map ri55e77c2e54 cell "Seyda Neen, Arrille's Tradehouse" interior base
+#% place: map ri09dd7fc063 cell "Balmora, Guild of Fighters" interior base
+#% place: map ri1ebda33a37 cell "Caldera, Ghorak Manor" interior base
+#% expect: target
+#% budget: 540
+#% last-pass: unrecorded
+#% file: tests/sessions/talk_window_right_column.txt
+#% end
+# A pointer: runs tests/sessions/talk_window_right_column.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

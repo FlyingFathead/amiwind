@@ -198,6 +198,72 @@
     {"name": "menu-stats", "what": "the stats window", "regions": [], "reference": false},
     {"name": "menu-magic", "what": "the magic window", "regions": [], "reference": false}
    ]
+  },
+  {
+   "id": "CENSUS-OFFICE-WHOLE",
+   "title": "The Census and Excise Office is drawn whole: its floor, walls and ceiling where the player stands",
+   "what": "Inside the Census and Excise Office the floor, the walls and the ceiling are drawn where the player stands on them, after a new game in Seyda Neen as well: the office's room pieces stay at their map placements, and the views fit the renderer's surface and edge tables.",
+   "confirmed": [
+    {"date": "2026-10-07", "version": "v0.0.30-rc1", "how": "the maintainer's playtest of the v0.0.30-rc1 image: the office's interiors work (CENSUS-ENTITIES-30, its misplaced objects and the hole seen in its ceiling, accepted)"},
+    {"date": "2026-12-11", "version": "v0.0.73-dev3", "how": "the maintainer's report of the regression on the v0.0.73-dev3 image, seen again on v0.0.73-dev4: a section of the office's floor, a wall and the ceiling not drawn again, at the spots the register entry records"}
+   ],
+   "register": ["CENSUS-FLOOR-CEILING-NOT-DRAWN-73"],
+   "docs": ["docs/CHARACTER_CREATION.md", "docs/CAMERA_MARKS.md"],
+   "code": [
+    {"file": "engine/aga/src/aw_fall.c", "functions": ["body_class", "bodies_tick", "AW_FallServerReset"], "what": "the dead-body and held-actor lists: emptied at every map load, and a body let go the moment its edict holds anything else"},
+    {"file": "engine/aga/src/sv_main.c", "functions": ["SV_SpawnServer"], "what": "the map load that empties them"},
+    {"file": "engine/aga/src/r_main.c", "functions": ["R_RenderView_"], "what": "the frame's surface and edge shortage reports (r_reportsurfout, r_reportedgeout)"},
+    {"file": "tools/camera_marks.py", "functions": ["register_mark", "yaw_from_heading"], "what": "the spots written as camera marks from the register's place rows"}
+   ],
+   "kind": "session",
+   "status": "active",
+   "steps": "census_office_whole.txt",
+   "marks": [
+    {"name": "census-hole", "register": "CENSUS-FLOOR-CEILING-NOT-DRAWN-73", "what": "the hole in the floor the maintainer pointed at"},
+    {"name": "census-hall", "register": "CENSUS-FLOOR-CEILING-NOT-DRAWN-73", "report": 1, "what": "leaving the clerk's room, the section seen again on v0.0.73-dev4"}
+   ],
+   "checks": [
+    "the fault's condition first: a new game in Seyda Neen, and the town's dead-body list holds a body before the office loads (aw_mwscript_status: 1 or more at rest or falling here)",
+    "each spot is the register entry's own place row, recalled as a camera mark: the engine answers in place, and the position (aw_pos), the map, first person and the view's pitch (dbg camera) are the mark's",
+    "the surfaces missing at the spot, measured: the office's room piece the maintainer clicked (edict 3, func_wall *1, reference 172861) stands at its map placement, origin height 48 within 0.5; a piece moved off it draws its floor and ceiling elsewhere",
+    "10 seconds at each spot with the renderer's shortage reports on: any frame short of surfaces or edges fails the page, with the number of frames and the largest shortage",
+    "the session placed the camera marks composed from the register (its prep.log), else every spot page of it fails"
+   ],
+   "stills": [
+    {"name": "census-hole-first", "what": "the maintainer's spot over the hole in the floor, with the debug HUD", "regions": [], "reference": false},
+    {"name": "census-hall-first", "what": "leaving the clerk's room, the spot of the sighting on v0.0.73-dev4, with the debug HUD", "regions": [], "reference": false}
+   ]
+  },
+  {
+   "id": "PRISON-SHIP-UPPER-DECK-WHOLE",
+   "title": "The Imperial Prison Ship's upper deck is drawn with its floors and walls",
+   "what": "On the upper deck of the prison ship, right after the stairs and at the top of them, the ship's own floors and walls are drawn with the placed objects and the people: every frame there fits the renderer's surface and edge tables, so nothing of the view is dropped.",
+   "confirmed": [
+    {"date": "2026-12-11", "version": "v0.0.73-dev3", "how": "the maintainer's report of the regression on the v0.0.73-dev3 image, seen again on v0.0.73-dev4: right after the stairs the ship's floors and walls had always been drawn before; measured at that camera, the v0.0.71 image draws the deck whole with no shortage"}
+   ],
+   "register": ["PRISON-SHIP-UPPER-DECK-WORLD-GONE-73"],
+   "docs": ["docs/SHIP_INTERIOR.md", "docs/CAMERA_MARKS.md"],
+   "code": [
+    {"file": "tools/room_map_dressing.py", "functions": ["carry"], "what": "the hold's small decorations: none under the default method, so the upper deck's views fit the surface table"},
+    {"file": "engine/aga/src/r_main.c", "functions": ["R_RenderView_"], "what": "the frame's surface and edge shortage reports (r_reportsurfout, r_reportedgeout)"},
+    {"file": "tools/camera_marks.py", "functions": ["register_mark", "yaw_from_heading"], "what": "the spots written as camera marks from the register's place rows"}
+   ],
+   "kind": "session",
+   "status": "active",
+   "steps": "prison_ship_upper_deck_whole.txt",
+   "marks": [
+    {"name": "prison-deck", "register": "PRISON-SHIP-UPPER-DECK-WORLD-GONE-73", "what": "the upper deck right after the stairs"},
+    {"name": "prison-stairs", "register": "PRISON-SHIP-UPPER-DECK-WORLD-GONE-73", "report": 1, "what": "the top of the stairs, the sighting on v0.0.73-dev4"}
+   ],
+   "checks": [
+    "each spot is the register entry's own place row, recalled as a camera mark: the engine answers in place, and the position (aw_pos), the map, first person and the view's pitch (dbg camera) are the mark's",
+    "the surfaces missing at the spot, measured: the renderer's own count of the view's surfaces and edges it had no room for (r_outofsurfaces, r_outofedges), printed every such frame; 10 seconds at each spot with the reports on, any frame short of surfaces or edges fails the page, with the number of frames and the largest shortage",
+    "the session placed the camera marks composed from the register (its prep.log), else every spot page of it fails"
+   ],
+   "stills": [
+    {"name": "prison-deck-first", "what": "the maintainer's spot on the upper deck right after the stairs, with the debug HUD", "regions": [], "reference": false},
+    {"name": "prison-stairs-first", "what": "the top of the stairs, the spot of the sighting on v0.0.73-dev4, with the debug HUD", "regions": [], "reference": false}
+   ]
   }
  ],
  "seeds": [
@@ -208,6 +274,8 @@
   {"what": "The inventory's key line per item kind", "register": ["EQUIP-ACTION-REGRESSION-62"], "source": "reported again 2026-11-18", "status": "written", "page": "INVENTORY-HINT-PER-KIND"},
   {"what": "The cliff racer drawn whole", "register": ["CREATURE-RACER-MESH-SPIKE-58"], "source": "reported again 2026-11-18", "status": "written", "page": "CLIFF-RACER-WHOLE"},
   {"what": "The windows of a running game in the game's own colours after any start", "register": ["LOOKBOOK-NO-COLOUR-CHECK-68"], "source": "reported 2026-11-22", "status": "written", "page": "MENU-COLOURS-GAME-PALETTE"},
+  {"what": "The Census and Excise Office drawn whole at the register's spots", "register": ["CENSUS-FLOOR-CEILING-NOT-DRAWN-73"], "source": "reported 2026-12-11", "status": "written", "page": "CENSUS-OFFICE-WHOLE"},
+  {"what": "The prison ship's upper deck drawn with its floors and walls at the register's spots", "register": ["PRISON-SHIP-UPPER-DECK-WORLD-GONE-73"], "source": "reported 2026-12-11", "status": "written", "page": "PRISON-SHIP-UPPER-DECK-WHOLE"},
   {"what": "First-person clothing drawn on the arms: robes, long sleeves and gloves (page FP-CLOTHING-VISIBLE)", "register": ["ROBE-PART-NOT-BAKED-62"], "source": "confirmed by the maintainer, 2026-11-18, on v0.0.67-dev2", "status": "to write"},
   {"what": "A held weapon or item sits in the hand in first and third person (page HELD-ITEM-IN-HAND)", "register": ["FP-TORCH-OUT-OF-HAND-67"], "source": "the held-light regression of 2026-11-18", "status": "to write"},
   {"what": "The OK box of the character windows highlighted when the keys reach it", "register": ["RACE-MENU-OK-HIGHLIGHT-65"], "source": "confirmed by the maintainer (register closure)", "status": "to write"},

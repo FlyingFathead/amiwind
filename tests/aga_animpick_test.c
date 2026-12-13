@@ -41,6 +41,8 @@ static int creature_has(void *context,const char *n) {
     for(i=0;g[i];i++)if(!strcmp(g[i],n))return 1;
     return 0;
 }
+/* PICKPROBE-HELD-MODEL-70: the actor's table without the pickprobe group (an older or other table) */
+static int no_pickprobe_has(void *context,const char *n) {return strcmp(n,"pickprobe") && has(context,n);}
 /* a creature's own table with two attack groups only */
 static int two_attacks_has(void *context,const char *n) {
     static const char *const g[]={"idle","walkforward","runforward","attack1","attack2","hit1","death1",0};
@@ -96,7 +98,35 @@ int main(void) {
     s=st(9,AW_PE_INVENTORY,0);assert(!strcmp(pick(s,&o),"inventoryweapononehand"));
     s=st(11,AW_PE_JUMP,0);assert(!strcmp(pick(s,&o),"jump1h"));
     s=st(AW_PW_NONE,AW_PE_BLOCK,0);assert(!strcmp(pick(s,&o),"shield") && !strcmp(o.start,"block start"));
-    s=st(AW_PW_PICKPROBE,AW_PE_ATTACK,0);assert(!strcmp(pick(s,&o),"pickprobe"));
+    s=st(AW_PW_PICKPROBE,AW_PE_ATTACK,0);assert(!strcmp(pick(s,&o),"pickprobe") && !strcmp(o.start,"start") &&
+                                                !strcmp(o.stop,"stop"));
+    /* PICKPROBE-HELD-MODEL-70 (v0.0.73): a lockpick or probe readied is the player's stance as a weapon's (OpenMW 0.51
+     * weapontype.cpp: the PickProbe type, short group 1h, long group pickprobe; character.cpp updateWeaponState draws and
+     * puts it away by its long group's equip and unequip keys, its use "start" to "stop"); before, the player state
+     * took no tool and the body played the fists' handtohand group with the pick in the hand */
+    assert(AW_PickPlayerState(AW_PW_PICKPROBE,2,1,AW_PM_NONE,0,0,0,0,&s) && !strcmp(pick(s,&o),"idle1h") && o.loop);
+    assert(AW_PickPlayerState(AW_PW_PICKPROBE,2,1,AW_PM_FORWARD,1,0,0,0,&s) && !strcmp(pick(s,&o),"runforward1h"));
+    assert(AW_PickPlayerState(AW_PW_PICKPROBE,1,1,AW_PM_NONE,0,0,0,0,&s) && s.event==AW_PE_EQUIP &&
+           !strcmp(pick(s,&o),"pickprobe") && !strcmp(o.start,"equip start") && !strcmp(o.stop,"equip stop"));
+    assert(AW_PickPlayerState(AW_PW_PICKPROBE,4,0,AW_PM_NONE,0,0,0,0,&s) && s.event==AW_PE_UNEQUIP &&
+           !strcmp(pick(s,&o),"pickprobe") && !strcmp(o.start,"unequip start") && !strcmp(o.stop,"unequip stop"));
+    assert(AW_PickPlayerState(AW_PW_PICKPROBE,3,1,AW_PM_NONE,0,AW_PA_SLASH,0,0,&s) && s.event==AW_PE_ATTACK &&
+           !strcmp(pick(s,&o),"pickprobe") && !strcmp(o.start,"start") && !strcmp(o.stop,"stop"));
+    assert(!AW_PickPlayerState(AW_PW_PICKPROBE,2,1,AW_PM_NONE,0,0,0,1,&s));             /* no stance in water */
+    {   /* a table without the pickprobe group: its draw is the one-handed long blade's (getWeaponAnimation) */
+        s=st(AW_PW_PICKPROBE,AW_PE_EQUIP,0);
+        assert(AW_AnimPick(&s,no_pickprobe_has,NULL,&o) && !strcmp(o.group,"weapononehand") && !strcmp(o.start,"equip start"));
+    }
+    {   /* the player's body through its one mapping: the readied tool keeps its stance, never the fists' */
+        aw_pick_player_t in;memset(&in,0,sizeof(in));
+        in.weapon=AW_PW_PICKPROBE;in.hand=2;in.goal=1;
+        assert(AW_PickPlayerBody(&in,&s) && s.weapon==AW_PW_PICKPROBE && !strcmp(pick(s,&o),"idle1h"));
+        in.move=AW_PM_LEFT;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"walkleft1h"));
+        in.move=AW_PM_NONE;in.hand=3;assert(AW_PickPlayerBody(&in,&s) && !strcmp(pick(s,&o),"pickprobe"));
+        in.hand=2;in.react=AW_PE_HIT;in.roll=1;assert(AW_PickPlayerBody(&in,&s) && s.weapon==AW_PW_PICKPROBE);
+        in.react=0;in.swim=1;assert(AW_PickPlayerBody(&in,&s) && s.weapon==AW_PW_PICKPROBE && s.swim);
+        printf("lockpick and probe ok: idle1h stance, pickprobe draw, use and put-away, the one-handed draw without it\n");
+    }
     /* CREATURE-COMBAT-ANIM-GROUPS-54: a creature attacks with one of its own attack1..3, start to stop.
      * CREATURE-ATTACK-PICTURE-DAMAGE-APART-69: the one of the fight's attack type (attack1 chop, attack2 slash, attack3
      * thrust: the fight rolls it among the groups the table has, so the attack shown is the one whose damage lands), its

@@ -1,0 +1,16 @@
+#% macro 1
+#% what: A carried light sits in the left hand in first person, as in third person (the look book page)
+#% feature: carried-lights
+#% register: FP-TORCH-OUT-OF-HAND-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset console-equip force-target
+#% start: map seyda
+#% place: map seyda exterior base
+#% expect: target
+#% budget: 360
+#% last-pass: unrecorded
+#% end
+# A stack: the entries below run one after another; it passes when every run passes. Its budget is
+# the sum of theirs.
+run mechanics/carried-lights/held_light_in_hand

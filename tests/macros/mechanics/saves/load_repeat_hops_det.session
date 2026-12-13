@@ -1,0 +1,16 @@
+#% macro 1
+#% what: The twenty Vivec and arena pit loads with the emulator's folder drives served on the emulator thread
+#% feature: saves
+#% register: CHIM-SEYDA-BALMORA-LOAD-HANG-43
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: teleport time-set
+#% start: in-play
+#% place: map vai000 cell "Vivec, Arena Pit" interior base local 437.63431 0.58477 13.40949 facing 180
+#% expect: target
+#% budget: 1500
+#% last-pass: unrecorded
+#% file: tests/sessions/load_repeat_hops_det.txt
+#% end
+# A pointer: runs tests/sessions/load_repeat_hops_det.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

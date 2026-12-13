@@ -200,5 +200,19 @@ int main(void){
  command("on");assert(aw_inspect_key(K_MOUSE2)==1 && !aw_inspect_crosshair());
  assert(aw_inspect_buttons(1)==0);aw_inspect_buttons(0);command("on");
  command("off");output[0]=0;ent();assert(strstr(output,"entity 2") && !aw_inspect_crosshair());
+ /* DBG-NPCATTACK-NO-SWINGS-73: dbg npcattack ran with the HUD on (dbg hud on), and each of its attack presses became a
+  * pin (1200 snapshots in 80 s, 0 swings). While an automated fight plays the button, its presses reach the hands with
+  * the HUD on, held as they are held, and nothing is pinned; the HUD's own click comes back after it. */
+ command("on");aw_inspect_buttons(0);prior=traces;output[0]=0;aw_inspect_attack_owner="dbg npcattack";
+ assert(aw_inspect_buttons(1)==1 && aw_inspect_buttons(1)==1 && aw_inspect_buttons(0)==0 && aw_inspect_buttons(3)==3);
+ assert(traces==prior && !strstr(output,"Inspect snapshot") && strstr(aw_inspect_hint(),"fight"));
+ aw_inspect_buttons(0);aw_inspect_attack_owner=NULL;click();assert(strstr(output,"Inspect snapshot"));
+ assert(strstr(aw_inspect_hint(),"right"));
+ /* the fight let go with the button held: no pin and no punch until a fresh press, as the HUD's own rule */
+ aw_inspect_buttons(0);aw_inspect_attack_owner="dbg npcattack";aw_inspect_buttons(1);aw_inspect_attack_owner=NULL;
+ prior=traces;assert(aw_inspect_buttons(1)==0 && traces==prior);aw_inspect_buttons(0);
+ /* the HUD off, a fight's button passes as before */
+ command("off");aw_inspect_attack_owner="dbg npcattack";assert(aw_inspect_buttons(1)==1);aw_inspect_attack_owner=NULL;
+ aw_inspect_buttons(0);
  return 0;
 }

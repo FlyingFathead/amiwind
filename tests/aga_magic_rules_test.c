@@ -32,6 +32,13 @@ static void read_file(const char *path) {
     fclose(f);
     assert(AW_MagicCheck(&t,why,sizeof(why)));
     assert(AW_MagicFind(&t,"fire")==0 && t.fx[0].phase[AW_MAGIC_BOLT].present && t.fx[0].phase[AW_MAGIC_CAST].emitters==2);
+    /* ENCHANTING-61: the builder's soul trap look, when its table has one, is the hit alone */
+    if(AW_MagicSoulTrap(&t)>=0){
+        const aw_magic_effect_t *s=&t.fx[AW_MagicSoulTrap(&t)];
+        assert(s->mgef==AW_MAGIC_SOUL_TRAP_LOOK && !strcmp(s->name,"soultrap") && s->phase[AW_MAGIC_HIT].present &&
+               !s->phase[AW_MAGIC_CAST].present && !s->phase[AW_MAGIC_HIT].sound[0]);
+        printf("soul trap look read\n");
+    }
 }
 
 int main(int argc,char **argv) {
@@ -140,6 +147,16 @@ int main(int argc,char **argv) {
      * fallback when it has none, at most 120 s; else the passing orb (0) */
     assert(near(AW_MagicHitHold(1,30,8),30) && near(AW_MagicHitHold(1,0,8),8) && near(AW_MagicHitHold(1,600,8),120));
     assert(AW_MagicHitHold(0,30,8)==0 && near(AW_MagicHitHold(1,NAN,8),8) && AW_MagicHitHold(1,0,0)==0);
+    /* ENCHANTING-61: the soul trap's look (the masters' static VFX_Soul_Trap, OpenMW 0.53 actors.cpp soulTrap): an entry
+     * of no magic effect, found by its number; it needs its hit and no cast; a number past it is refused */
+    {static aw_magic_table_t s;char w[64];
+     assert(AW_MagicHeader(&s,"AWMG1 250") && AW_MagicSoulTrap(&s)<0 && AW_MagicSoulTrap(NULL)<0);
+     assert(line(&s,"fx fire 14 destruction 253 136 66 0") && line(&s,"ph fire cast 1 - 6 0 -"));
+     assert(line(&s,"fx soultrap 1000 mysticism 127 127 255 0") && AW_MagicSoulTrap(&s)==1);
+     assert(!AW_MagicCheck(&s,w,sizeof(w)));                              /* without its hit */
+     assert(line(&s,"ph soultrap hit 1.5 - 20 0 -") && AW_MagicCheck(&s,w,sizeof(w)));   /* no cast needed */
+     assert(line(&s,"fx frost 16 destruction 1 1 1 0") && !AW_MagicCheck(&s,w,sizeof(w)));   /* the others still do */
+     assert(!line(&s,"fx other 1001 mysticism 1 1 1 0"));}
     if(argc>1)read_file(argv[1]);
     printf("magic rules ok\n");
     return 0;

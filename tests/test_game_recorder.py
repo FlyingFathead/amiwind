@@ -1,16 +1,28 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""The gameplay recorder's contracts in the engine source (GAME-RECORDER-61, docs/GAME_RECORDER.md); no compiler.
+"""The gameplay recorder's contracts in the engine source (GAME-RECORDER-61, docs/GAME_RECORDER.md).
 
 A replay retraces a recording only when the recorder sees every input at the same point of the frame as the live
 game, the frame's length and the random rolls follow the game's frames, and nothing writes during play. These checks
-keep those hooks where they are.
+keep those hooks where they are. The macro recorder's rules run in host C (tests/aga_macro_test.c): the frame stream's
+records, the start place and its place row, the checkpoints, the recording's text form, the exact macro text written
+for a stream with console commands, the field-by-field compare and its stop line, the repeat's last lines, a "here"
+pass far from its start, and the library's sample, which the same code writes (run this file with --write-sample to
+write it again after a format change).
 """
+import os
 from pathlib import Path
 import re
+import shutil
+import sys
 import unittest
+
+import test_aga_native_source as native
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'engine' / 'aga' / 'src'
+UBSAN = ['-fsanitize=undefined', '-fno-sanitize-recover=all']
+# the library's sample of a recorded macro (tests/macros/README.md), written by the recorder's own code
+SAMPLE = ROOT / 'tests' / 'macros' / 'mechanics' / 'tooling' / 'recorded_sample'
 
 
 def source(name):
@@ -78,11 +90,16 @@ class GameRecorderSource(unittest.TestCase):
     def test_no_file_access_in_the_frame_hooks(self):
         rec = source('aw_recorder.c')
         for hook in ('AW_RecorderFrame', 'AW_RecorderInput', 'AW_RecorderKey', 'AW_RecorderLine', 'AW_RecorderMove',
-                     'AW_RecorderDraw', 'commit', 'add_check', 'compare', 'read_frame'):
+                     'AW_RecorderDraw', 'AW_RecorderTyped', 'commit', 'add_check', 'compare', 'read_frame', 'run_frame',
+                     'run_checks', 'run_compare', 'run_read', 'pass_done'):
             self.assertNotRegex(body(rec, hook), r'\bf(open|write|read)\s*\(', hook)
-        # the one write is at the stop, the one read at the start of a playback
+        # the one write is at the stop, the one read at the start of a playback; a macro's two files are written at
+        # its stop and its recording read when its script's begin step (or a repeat) asks for it
         self.assertRegex(body(rec, 'write_file'), r'fopen\s*\(\s*path\s*,\s*"wb"\s*\)')
         self.assertRegex(body(rec, 'play_start'), r'fopen\s*\(\s*path\s*,\s*"rb"\s*\)')
+        self.assertEqual(len(re.findall(r'fopen\s*\(\s*path\s*,\s*"wb"\s*\)', body(rec, 'macro_write'))), 2)
+        self.assertRegex(body(rec, 'macro_read'), r'fopen\s*\(\s*path\s*,\s*"rb"\s*\)')
+        order(body(rec, 'record_stop'), 'add_check()', 'macro_write(why)')
 
     def test_version_line_words(self):
         rec = source('aw_recorder.c')
@@ -132,6 +149,72 @@ class GameRecorderSource(unittest.TestCase):
         self.assertIn('aw_recorder.c', (ROOT / 'engine' / 'aga' / 'Makefile').read_text(encoding='utf-8'))
         self.assertIn('Cmd_AddCommand("aw_recorder"', source('aw_recorder.c'))
 
+    def test_macro_hooks(self):
+        # a console command typed while a macro records is kept as a step, before it runs (both console modes)
+        keys = source('keys.c')
+        self.assertEqual(len(re.findall(r'AW_RecorderTyped\s*\(', keys)), 2)
+        for typed in re.finditer(r'AW_RecorderTyped\s*\(', keys):
+            self.assertLess(typed.start(), keys.find('Cbuf_AddText', typed.end()))
+        # the recorder holds the world while a macro records with the console open and between a run's stretches,
+        # through the one rule that decides whether a window holds the world
+        ui = source('aw_ui.c')
+        self.assertIn('AW_RecorderHolds()', body(ui, 'window_open'))
+        self.assertRegex(body(ui, 'AW_ModalWorldFrozen'), r'return\s*\(\s*AW_RecorderHolds\s*\(\s*\)\s*\|\|')
+        rec = source('aw_recorder.c')
+        self.assertRegex(body(rec, 'AW_RecorderHolds'), r'mode\s*==\s*RUN_HOLD')
+        # New Game and dbg restartgame put its settings back (the game-state reset, docs/GAME_STATE_RESET.md)
+        self.assertIn('AW_ResetRegister("the macro recorder\'s settings",macro_reset,macro_digest)',
+                      body(rec, 'AW_RecorderInit'))
+        # one executor: a macro is run by dbg script, a repeat's pass too; its steps never start a second one
+        self.assertIn('AW_ScriptCommand(line)', body(rec, 'run_frame'))
+        rules = source('aw_macro_rules.c')
+        self.assertIn('"a script inside the macro\'s own script (one runs at a time)"', body(rules, 'refusal'))
+        self.assertIn('"a batch inside the macro\'s own script (one runs at a time)"', body(rules, 'refusal'))
+        # the step names and the help say the macro words
+        self.assertIn('repeat [TYPE/]NAME [N | until CONDITION] [here] [max N]', rec)
+        self.assertIn('aw_macro_rules.c', (ROOT / 'engine' / 'aga' / 'Makefile').read_text(encoding='utf-8'))
+
+    def test_the_animation_follows_the_recorded_frames(self):
+        # GAME-RECORDER-WORLD-CLOCK-73: the world's clock (the actors' animation picks and forced groups) is the
+        # recorder's while it records or plays (its own behaviour: tests/aga_menu_pause_test.c recorder_clock)
+        ui = source('aw_ui.c')
+        self.assertIn('if(AW_RecorderClock(&t)){', body(ui, 'AW_WorldClock'))
+        rec = source('aw_recorder.c')
+        self.assertRegex(body(rec, 'AW_RecorderClock'), r'mode!=RECORDING && mode!=PLAYING && mode!=RUN_HOLD && '
+                                                         r'mode!=RUN_PLAY')
+        # the clock goes on by the frames kept (recording) and played (playback, a macro's stretches)
+        self.assertIn('else world_time+=cur.dt/FRAME_UNIT;', body(rec, 'AW_RecorderFrame'))
+        self.assertIn('world_time+=world_last;world_last=host_frametime;', body(rec, 'AW_RecorderFrame'))
+        self.assertIn('world_time+=world_last;world_last=host_frametime;', body(rec, 'run_frame'))
+        self.assertIn('world_time+=world_last;world_last=0;', body(rec, 'run_frame'))   # a hold
+        # frame 0 of a recording, a playback and a run from its save: the picks afresh, after the seed
+        self.assertIn('AW_AnimPickServerReset();', body(rec, 'start_world_clock'))
+        for name in ('AW_RecorderFrame', 'run_frame'):
+            frame = body(rec, name)
+            self.assertLess(frame.index('seed_streams();'), frame.index('start_world_clock();'))
+        # the place's land is read beside the map tables; the recorder takes no copy of them (aw_maps.h's tables)
+        self.assertNotIn('#include "aw_maps.h"', rec)
+        self.assertIn('int AW_SaveMapGame(const char *map)\n{', source('aw_save_codec.c'))
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
+class MacroRulesNative(unittest.TestCase):
+    def test_macro_rules_and_the_library_sample(self):
+        native.NativeSourceTests().compile_run('aga_macro_test.c', [SRC / 'aw_macro_rules.c'], cflags=UBSAN,
+                                               arguments=(str(SAMPLE) + '.awdbg', str(SAMPLE) + '.awr'))
+
+
+def write_sample():
+    """The library's sample written again by the fixture (after a change of the macro or recording format)."""
+    SAMPLE.parent.mkdir(parents=True, exist_ok=True)
+    native.NativeSourceTests().compile_run('aga_macro_test.c', [SRC / 'aw_macro_rules.c'], cflags=UBSAN,
+                                           arguments=('write', str(SAMPLE) + '.awdbg', str(SAMPLE) + '.awr'))
+    print('wrote', SAMPLE.relative_to(ROOT).as_posix() + '.awdbg', 'and .awr')
+
 
 if __name__ == '__main__':
-    unittest.main()
+    if sys.argv[1:] == ['--write-sample']:
+        write_sample()
+    else:
+        unittest.main()

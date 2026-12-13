@@ -121,7 +121,7 @@ class WerewolfFightWiring(unittest.TestCase):
         cast = (SRC / 'aw_cast.c').read_text(encoding='utf-8')
         ready = cast[cast.index('static void ready_command(void){'):cast.index('/* the words after "spell"')]
         refuse = ready.index('if(!ready && aw_move_werewolf){')
-        self.assertLess(refuse, ready.index('AW_HandReadyPress('))
+        self.assertLess(refuse, ready.index('AW_HandReadyKey('))
         self.assertGreater(refuse, ready.index('AW_CONTROL_MAGIC'))
 
 

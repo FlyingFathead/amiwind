@@ -1,6 +1,6 @@
 # Animation kit
 
-_Last updated with AmiWind v0.0.71-dev7 (2 December 2026)._
+_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -202,7 +202,7 @@ driven and left past it in this send, the most in one send, and how often a figh
 
 Some groups wait for a caller from other work: the wander idles need the package chances from the ambient tables, a
 cast needs an NPC that casts (the spell effects work), sneaking needs MWScript's `ForceSneak`, NPCs do not jump yet,
-and `pickprobe` and the inventory poses are the player's. Their entry points are in the engine
+and the inventory poses are the player's (`pickprobe` too, which the player plays since v0.0.73). Their entry points are in the engine
 (`engine/aga/src/aw_animpick.h`) and the console reaches them now:
 
 | Command | What it does |
@@ -231,8 +231,10 @@ in third person plays, by OpenMW 0.51's character rules: the sneak idle and gait
 script's ForceSneak), turning on the spot while standing and not sneaking (`turnleft`, `turnright`, the stance's own
 and `spellturn*`, held 0.05 s after the last turn), the hit recovery `hit1`..`hit5` at random after a blow that did
 damage and did not knock the player down (`swimhit` in water), `knockdown` held until the player gets up and
-`knockout` looping from its loop key while out, over any stance. Left: the inventory picture's poses, `pickprobe` (no
-lockpicking yet), turning in water. Cost: one group lookup by name when the state changes, as for the stance.
+`knockout` looping from its loop key while out, over any stance. Since v0.0.73 a readied lockpick or probe plays
+`pickprobe` (its draw, its use and its put-away; standing and moving with it the one-handed set), in third person and on
+the first-person arms (PICKPROBE-HELD-MODEL-70, [THIRD_PERSON.md](THIRD_PERSON.md)). Left: the inventory picture's
+poses, turning in water. Cost: one group lookup by name when the state changes, as for the stance.
 Since v0.0.69 the sneak gaits play at the player's speed over the sneak animation's own speed, as OpenMW plays a
 movement group at the speed over that group's own velocity (the original's third-person sneak gait covers 33.5452
 original units a second, OpenMW 0.53 `character.cpp`, 8.39 AmiWind units); before, they played at the walk's rate,

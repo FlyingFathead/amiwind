@@ -200,9 +200,33 @@ void AW_ProfileFrame(void){}
 void AW_FpuCountFrame(void){}
 void AW_FpuCountInit(void){}
 double Sys_FloatTime(void){return realtime;}
+/* GAME-RECORDER-WORLD-CLOCK-73: while the gameplay recorder records or plays, the world's clock is the recorder's (the
+ * game time of the frames it kept or played, aw_recorder.c AW_RecorderClock), from where it stood: a playback's
+ * animation follows the recorded frames, not the wall clock; when the recorder lets go, realtime goes on from there.
+ * Fails on the clock before: it read realtime under the recorder too (5 s of wall clock for 0.25 s of frames). */
+static int recorder_on;static double recorder_time;
+int AW_RecorderClock(double *t){if(!recorder_on)return 0;*t=recorder_time;return 1;}
+static void recorder_clock(void){
+    double from;
+    window(W_CONTAINER,0);
+    from=AW_WorldClock();
+    recorder_on=1;recorder_time=0;
+    assert(AW_WorldClock()==from);                       /* it begins where the clock stood */
+    realtime+=5;recorder_time=.25;
+    assert(fabs(AW_WorldClock()-(from+.25))<1e-9);       /* the recorded frames' time, not the 5 s of wall clock */
+    window(W_CONSOLE,1);realtime+=2;                     /* a hold: the recorder's clock stands, and so does this */
+    assert(fabs(AW_WorldClock()-(from+.25))<1e-9);
+    window(W_CONSOLE,0);realtime+=1;recorder_time=.5;
+    assert(fabs(AW_WorldClock()-(from+.5))<1e-9);
+    recorder_on=0;
+    assert(fabs(AW_WorldClock()-(from+.5))<1e-9);        /* let go: it goes on from there */
+    realtime+=1;
+    assert(fabs(AW_WorldClock()-(from+1.5))<1e-9);       /* by realtime again */
+}
 int main(void){
     int w,i;
     rule();
+    recorder_clock();
     sv.time=7;
     for(w=0;w<W_COUNT;w++){
         int p=presentation,a=audio,m=music,c=commands,n=network,x=extra_audio;double t=sv.time,clock,resumed;

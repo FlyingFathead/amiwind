@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AmiWind macro library entry",
+  "description": "One file of tests/macros/ as tools/macro_library.py reads it: its header (the '#%' lines at the top of the file, parsed into the fields below) and its steps as typed records. tools/macro_library.py check validates every file against this schema and then against the rules the schema cannot say (the folder, the feature row, the register ids, the references to other entries, files and saves, the shortcuts the steps use, the duplicates); tests/test_macro_library.py runs it in the gate. tests/macros/README.md explains every field.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "type", "format", "header", "steps"],
+  "properties": {
+    "name": {"type": "string", "pattern": "^[a-z]+(/[A-Za-z0-9_-]+)+$", "maxLength": 57, "description": "The path under tests/macros/ without the file's suffix: the one name the console, the harness and the farm run it by."},
+    "type": {"enum": ["gym", "mechanics", "sweep", "quests", "routes", "regression", "smoke"], "description": "The first folder."},
+    "format": {"enum": ["awdbg", "session", "stack"], "description": "awdbg: steps the game runs itself (dbgscript); session: a session of the test harness (tools/engine_smoke.py), inline or a pointer to an existing session file; stack: other entries run one after another."},
+    "header": {"$ref": "#/$defs/header"},
+    "steps": {"type": "array", "items": {"$ref": "#/$defs/step"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*-[0-9]+$"},
+    "word": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,63}$"},
+    "seconds": {"type": "number", "exclusiveMinimum": 0, "maximum": 3600},
+    "op": {"enum": ["<", "<=", "=", "==", "!=", ">=", ">"]},
+    "condition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cond"],
+      "description": "A condition of the step executor (engine/aga/src/aw_exec_rules.c): the waitfor, assert, if and until steps and the header's expect rows use the same grammar.",
+      "properties": {
+        "cond": {"enum": ["loaded", "map", "screen", "line", "clock", "health", "magicka", "fatigue", "bounty", "item", "journal", "skill", "attribute", "dead", "alive", "hostile", "target"]},
+        "arg": {"type": "string", "minLength": 1, "maxLength": 255, "description": "The map or screen name, the line's text, the item, quest or actor id, the skill's or attribute's name as the stats window writes it, the target's name."},
+        "op": {"$ref": "#/$defs/op"},
+        "number": {"type": "number", "minimum": 0},
+        "clock": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"}
+      }
+    },
+    "place": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Where the entry acts, as the debug HUD (dbg hud on), the register entry or the session's own position lines give it; never guessed. 'anywhere' for an entry that acts where the player stands.",
+      "properties": {
+        "anywhere": {"const": true},
+        "map": {"type": "string", "pattern": "^[a-z0-9_][a-z0-9_-]{0,63}$"},
+        "cell": {"type": "string", "minLength": 1, "maxLength": 120},
+        "region": {"type": "string", "minLength": 1, "maxLength": 63, "description": "An exterior's region, as the game names it (a recorded macro's place row)."},
+        "type": {"enum": ["interior", "exterior"]},
+        "game": {"enum": ["base", "tribunal", "bloodmoon"]},
+        "local": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        "global": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+        "facing": {"type": "integer", "minimum": 0, "maximum": 359},
+        "tilt": {"type": "integer", "minimum": -90, "maximum": 90},
+        "ref": {"type": "integer", "minimum": 1},
+        "object": {"type": "string", "pattern": "^[A-Za-z0-9_.' -]{1,63}$"}
+      }
+    },
+    "start": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {"enum": ["map", "save", "title", "in-play"], "description": "map: the harness starts on that map, in play (tools/engine_smoke.py --map); save: a save another entry leaves (its saves row), loaded first; title: the title menu, the game from its beginning; in-play: wherever the player stands (a macro called from the console)."},
+        "map": {"type": "string", "pattern": "^[a-z0-9_][a-z0-9_-]{0,63}$"},
+        "save": {"$ref": "#/$defs/word"},
+        "from": {"type": "string", "pattern": "^[a-z]+(/[A-Za-z0-9_-]+)+$"}
+      }
+    },
+    "last_pass": {
+      "oneOf": [
+        {"const": "unrecorded"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "commit", "date", "run"],
+          "description": "Written by tools/macro_library.py record after a PASS, never typed.",
+          "properties": {
+            "version": {"type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z]+[0-9]+)?$"},
+            "commit": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"},
+            "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+            "run": {"$ref": "#/$defs/word"}
+          }
+        }
+      ]
+    },
+    "header": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["what", "feature", "register", "kind", "level", "shortcuts", "start", "place", "expect", "budget", "last-pass"],
+      "properties": {
+        "what": {"type": "string", "minLength": 10, "maxLength": 200, "description": "What it tests, in one plain line (a header line stays within the executor's 255 characters)."},
+        "feature": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 48, "description": "One row key of docs/complete-game.json (a feature, a part or an outside part)."},
+        "register": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true, "description": "The register entries it checks (docs/bugs/bugs.json); 'none' in the file is the empty list."},
+        "todo": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true, "description": "The work items it belongs to."},
+        "kind": {"enum": ["full-gameplay", "waypoint-assisted", "teleport-assisted", "forced-target", "debug-intervention", "recorded"], "description": "recorded: written by the game's recorder (dbg recorder macro NAME): the play recorded, replayed from its recording (the recording row) with the console commands typed during it as steps."},
+        "level": {"enum": ["A", "B", "C"], "description": "The evidence level it aims at: A internal state verified, B actual gameplay verified, C end-to-end playthrough verified."},
+        "shortcuts": {"type": "array", "uniqueItems": true, "items": {"enum": ["teleport", "god", "noclip", "vanish", "give-items", "set-stats", "character-preset", "consume", "mark-recall", "kill-hostiles", "kill", "checkpoint", "journal-set", "force-target", "waypoint", "time-set", "fault-inject", "calm", "force-cast", "gym-workout", "console-equip", "unlock"]}, "description": "Every debug shortcut its steps use ('none' in the file is the empty list); the checker finds them in the steps and refuses one that is not declared."},
+        "start": {"$ref": "#/$defs/start"},
+        "place": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/place"}},
+        "expect": {
+          "description": "The expected events: 'target' (a pointer's own checks decide: the journey's expect lines, the look book page's checks, the session's result), 'in-play' (the run ends in play), or conditions the harness asserts after the run.",
+          "oneOf": [
+            {"enum": ["target", "in-play"]},
+            {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/condition"}}
+          ]
+        },
+        "budget": {"type": "integer", "minimum": 1, "maximum": 86400, "description": "The time budget in seconds of game play; the harness's limit for the run."},
+        "last-pass": {"$ref": "#/$defs/last_pass"},
+        "file": {"type": "string", "pattern": "^tests/(sessions|lookbook)/[a-z0-9_]+\\.txt$", "description": "A session pointer's file: the existing session it runs, never a copy."},
+        "page": {"type": "string", "pattern": "^[A-Z][A-Z0-9]*(-[A-Z0-9]+)*$", "description": "A look book pointer's page (tests/lookbook/pages.json)."},
+        "args": {"type": "array", "minItems": 1, "maxItems": 9, "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"}, "description": "A macro's words ($1 .. $9): it is called (call NAME WORD...), never run alone."},
+        "saves": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/word"}, "description": "The saves it leaves for other entries (their start: save NAME from this entry)."},
+        "status": {"enum": ["active", "draft"], "description": "draft: listed, never part of a stack's run."},
+        "recording": {"type": "string", "pattern": "^[A-Za-z0-9_-]+\\.awr$", "description": "A recorded macro's recording: NAME.awr beside it (the line \"AWR2 BYTES\", then base64), written by the game with the macro, never typed."}
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["line", "kind"],
+      "properties": {
+        "line": {"type": "integer", "minimum": 1},
+        "kind": {"enum": ["command", "sleep", "waitfor", "assert", "if", "until", "else", "end", "call", "on", "session", "run"]},
+        "text": {"type": "string", "minLength": 1, "maxLength": 255, "description": "command: the console line as typed; session: the harness line."},
+        "seconds": {"$ref": "#/$defs/seconds"},
+        "condition": {"$ref": "#/$defs/condition"},
+        "timeout": {"$ref": "#/$defs/seconds"},
+        "tries": {"type": "integer", "minimum": 1, "maximum": 99},
+        "retry": {"type": "integer", "minimum": 2, "maximum": 99},
+        "name": {"type": "string", "pattern": "^[a-z]+(/[A-Za-z0-9_-]+)+$"},
+        "words": {"type": "array", "maxItems": 9, "items": {"type": "string"}},
+        "event": {"enum": ["messagebox", "levelup", "dialogue", "death", "arrest"]},
+        "selection": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 1}, "description": "run: the journey steps whose checks are this run's verdict."},
+        "template": {"const": true, "description": "A macro's line with its words ($1 .. $9): checked when it is called."}
+      }
+    }
+  }
+}

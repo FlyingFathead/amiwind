@@ -46,8 +46,8 @@ SCENE_LOAD_CALLERS = {
     'use_link': 'doors and load doors, a script\'s Activate of a load door',
     'AW_SceneTick': 'a door after its opening sound, a region crossing',
     'scene_command': 'dbg tp NAME, dbg scene NAME (towns, rooms, the ship, named places)',
-    'hors_command': 'dbg aw hors 0',
-    'hors_census': 'dbg aw hors (the census office exit door, DBG-HORS-AFTER-CENSUS-67)',
+    'hors_census': 'dbg aw hors (the census office exit door, DBG-HORS-AFTER-CENSUS-67) and dbg aw hors 0 (Seyda '
+                   'Neen\'s centre, DBG-HORS0-SCRIPTED-STATE-73)',
     'nerevarine_start': 'dbg aw nerevarine (the door of Dagoth Ur\'s first chamber, DBG-AW-ENDGAME-START-72)',
     'AW_SceneLoadRoom': 'a script\'s PositionCell into a room, the dbg tp list\'s rooms',
     'roulette_command': 'dbg door roulette',
@@ -96,6 +96,7 @@ class EveryWayIn(unittest.TestCase):
         files.discard('aw_remote.c')   # a state file line, not a command
         files.discard('aw_exec.c')     # what a waitfor saw ("map NAME, scene NAME, ..."), not a command
         files.discard('host_cmd.c')    # Host_Map_f's own test-aid message
+        files.discard('aw_macro_rules.c')   # a recorded macro's place row and its words ("map NAME exterior ..."), not a command
         self.assertEqual(files, RAW_MAP_FILES)
         page = (ROOT / 'docs' / 'LOAD_ERRORS.md').read_text(encoding='utf-8')
         for name in RAW_MAP_FILES:

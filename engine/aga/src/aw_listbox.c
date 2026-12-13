@@ -32,6 +32,9 @@
 static aw_listbox_t box;
 static aw_listbox_spec_t spec;
 static int *shown,active,opened_count;   /* opened_count: the room of the shown list (the count the box opened with) */
+/* DBG-FACETRACK-73: where the keys are in a box with a setting row: 0 the list, 1 the switch row, 2 the setting row */
+enum {BOTTOM_LIST,BOTTOM_CHECK,BOTTOM_SETTING};
+static int bottom;
 
 int AW_ListBoxActive(void){return active;}
 /* GEAR-DURABILITY-REPAIR-PLAY-73 (aw_listbox.h): the caller's rows changed while the box is open */
@@ -81,9 +84,11 @@ static int list_y(void){return search_y()+char_h()+8;}
 static int footer_y(void){return BOX_Y+BOX_H-PAD-char_h();}
 /* DBG-SPAWN-MENU-67: the selected row's detail line and the switch row, over the footer when the box has them */
 static int line_step(void){return char_h()+3;}
-static int check_y(void){return footer_y()-line_step();}
-static int detail_y(void){return footer_y()-line_step()*(spec.check?2:1);}
-static int extra_h(void){return line_step()*((spec.detail?1:0)+(spec.check?1:0));}
+/* DBG-FACETRACK-73: the setting row (spec.setting) the lowest, over the footer; the switch row over it */
+static int setting_y(void){return footer_y()-line_step();}
+static int check_y(void){return footer_y()-line_step()*(spec.setting?2:1);}
+static int detail_y(void){return footer_y()-line_step()*(1+(spec.check?1:0)+(spec.setting?1:0));}
+static int extra_h(void){return line_step()*((spec.detail?1:0)+(spec.check?1:0)+(spec.setting?1:0));}
 static int list_h(void){int h=footer_y()-4-extra_h()-list_y();return h<row_h()?row_h():h;}
 static int list_rows(void){return list_h()/row_h();}
 static int scroll_x(void){return BOX_X+BOX_W-PAD-SCROLL_W;}
@@ -161,11 +166,19 @@ static void draw(void){
     if(spec.detail && box.shown_count)
         row_text(BOX_X+PAD,detail_y(),spec.detail(spec.ctx,AW_ListBoxSelected(&box)),BOX_X+BOX_W-PAD);
     if(spec.check){   /* a box drawn in the font's cell, an x in it when on, then the words */
+        if(bottom==BOTTOM_CHECK)AW_UIFill(BOX_X+PAD,check_y()-1,BOX_W-2*PAD,char_h()+2,pick);
         AW_UIFill(BOX_X+PAD,check_y()-1,char_w()+1,char_h()+2,dark);
         if(spec.checked && *spec.checked)AW_ConsoleCharacter(BOX_X+PAD,check_y(),'x');
         text(BOX_X+PAD+char_w()+4,check_y(),spec.check,BOX_X+BOX_W-PAD);
     }
-    Q_snprintf(line,sizeof(line),"%d of %d  Enter: go  Esc: close",box.shown_count?box.selection+1:0,box.shown_count);
+    if(spec.setting){   /* DBG-FACETRACK-73: the setting row, marked while the keys are on it */
+        if(bottom==BOTTOM_SETTING)AW_UIFill(BOX_X+PAD,setting_y()-1,BOX_W-2*PAD,char_h()+2,pick);
+        text(BOX_X+PAD,setting_y(),spec.setting(spec.ctx),BOX_X+BOX_W-PAD);
+    }
+    if(spec.setting && bottom!=BOTTOM_LIST && spec.help)Q_snprintf(line,sizeof(line),"%s",spec.help);
+    else if(spec.setting)
+        Q_snprintf(line,sizeof(line),"%d of %d  Tab: options  Enter: go",box.shown_count?box.selection+1:0,box.shown_count);
+    else Q_snprintf(line,sizeof(line),"%d of %d  Enter: go  Esc: close",box.shown_count?box.selection+1:0,box.shown_count);
     text(BOX_X+PAD,footer_y(),line,BOX_X+BOX_W-PAD);
 }
 static int choose(void){
@@ -180,8 +193,29 @@ static int step_row(int delta){
     if(row>=0)spec.step(spec.ctx,row,delta);
     return 1;
 }
+/* DBG-FACETRACK-73: the keys of a box with a setting row while they reach its bottom rows (Tab, Down past the last row,
+ * Up back, Left/Right the setting); 1 = the key was theirs */
+static int bottom_key(int k){
+    int last=spec.check?BOTTOM_CHECK:BOTTOM_SETTING;
+    if(k==K_TAB){bottom=bottom==BOTTOM_LIST?last:bottom==BOTTOM_CHECK?BOTTOM_SETTING:BOTTOM_LIST;return 1;}
+    if(bottom==BOTTOM_LIST){
+        if((k==K_DOWNARROW) && box.shown_count && box.selection>=box.shown_count-1){bottom=last;return 1;}
+        return 0;
+    }
+    if(k==K_DOWNARROW){if(bottom==BOTTOM_CHECK)bottom=BOTTOM_SETTING;return 1;}
+    if(k==K_UPARROW){bottom=bottom==BOTTOM_SETTING && spec.check?BOTTOM_CHECK:BOTTOM_LIST;return 1;}
+    if(k==K_LEFTARROW || k==K_RIGHTARROW){if(spec.setting_step)spec.setting_step(spec.ctx,k==K_RIGHTARROW?1:-1);return 1;}
+    return 0;
+}
 static int key(int k,int mouse_x,int mouse_y){
     int r=AW_LB_NONE,top;
+    if(spec.setting && bottom_key(k))return 1;
+    if(spec.setting && k==K_MOUSE1 && mouse_x>=BOX_X+PAD && mouse_x<BOX_X+BOX_W-PAD && mouse_y>=setting_y()-1 &&
+       mouse_y<setting_y()+char_h()+2){   /* a click on the setting row: its left half a step down, the right one up */
+        bottom=BOTTOM_SETTING;
+        if(spec.setting_step)spec.setting_step(spec.ctx,mouse_x<BOX_X+BOX_W/2?-1:1);
+        return 1;
+    }
     if(spec.step && (k==K_LEFTARROW || k==K_RIGHTARROW))return step_row(k==K_RIGHTARROW?1:-1);
     if(spec.step && k==K_MOUSE1 && mouse_y>=list_y()-1 && mouse_y<list_y()-1+box.visible*row_h() &&
        box.top+(mouse_y-(list_y()-1))/row_h()<box.shown_count &&
@@ -230,7 +264,7 @@ int AW_ListBoxOpen(const aw_listbox_spec_t *s){
     keydest_t was=key_dest;
     if(active || !s || !s->label || s->count<1)return 0;
     if(!(shown=(int *)AW_TryCalloc((size_t)s->count,sizeof(int)))){Con_Printf("List: not enough memory.\n");return 0;}
-    spec=*s;active=1;opened_count=s->count;aw_listbox_over_world=over_world;aw_listbox_restore=restore;
+    spec=*s;active=1;opened_count=s->count;aw_listbox_over_world=over_world;aw_listbox_restore=restore;bottom=BOTTOM_LIST;
     backdrop_bytes=(long)vid.width*(long)vid.height;backdrop_held=0;
     if(!(backdrop=(byte *)AW_TryMalloc((unsigned long)backdrop_bytes)))backdrop_bytes=0;
     AW_ListBoxReset(&box,s->count,s->label,s->ctx,shown,list_rows());

@@ -1,0 +1,19 @@
+#% macro 1
+#% what: The Heart of Lorkhan struck with Keening and Sunder by a test character, to the end script and its deaths
+#% feature: quest-main-ending-heart
+#% register: CONSOLE-EQUIP-SKIPS-ONPCEQUIP-66 CONSOLE-GETPOS-SCRATCH-ORIGIN-66 CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66 ENDGAME-CHAMBER-COLLAPSE-63 MWSCRIPT-MEMBER-READS-ID-AS-SCRIPT-66
+#% register: MWSCRIPT-SETHEALTH-ZERO-NO-DEATH-66
+#% todo: ENDGAME-HEART-SESSION-66
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset console-equip force-target give-items god journal-set noclip set-stats teleport
+#% start: map seyda
+#% place: map rifa4ef181ed cell "Akulakhan's Chamber" interior base local -24 320 472.875 facing 90
+#% place: map rifa4ef181ed cell "Akulakhan's Chamber" interior base ref 197602 object heart_akulakhan
+#% expect: target
+#% budget: 1020
+#% last-pass: unrecorded
+#% file: tests/sessions/endgame_heart.txt
+#% end
+# A pointer: runs tests/sessions/endgame_heart.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

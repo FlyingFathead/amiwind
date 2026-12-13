@@ -187,10 +187,12 @@ class Tool(unittest.TestCase):
         rep = anim_coverage.player_report(player)
         self.assertEqual(rep['missing_from_catalogue'], [])
         for name in ('idlespell', 'spellcast', 'idlehh', 'handtohand', 'jumphh', 'idle', 'deathknockdown', 'torch',
-                     'spellturnleft', 'sneakforwardhh', 'hit1', 'knockdown', 'swimknockdown'):   # v0.0.66 AW_PickPlayerBody
+                     'spellturnleft', 'sneakforwardhh', 'hit1', 'knockdown', 'swimknockdown',   # v0.0.66 AW_PickPlayerBody
+                     'pickprobe'):                                    # v0.0.73 PICKPROBE-HELD-MODEL-70
             self.assertEqual(anim_coverage.player_not_yet(name), '', name)
-        for name in ('inventoryhandtohand', 'pickprobe', 'idle3'):
+        for name in ('inventoryhandtohand', 'idle3'):
             self.assertIn(name, rep['not_yet'])
+        self.assertNotIn('pickprobe', rep['not_yet'])
         self.assertEqual(rep['files']['meshes/base_anim.nif']['groups'], 10)
         player['meshes/base_anim.nif'].append('moonwalk')
         self.assertEqual(anim_coverage.player_report(player)['missing_from_catalogue'], ['moonwalk'])

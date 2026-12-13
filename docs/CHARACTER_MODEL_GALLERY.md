@@ -1,12 +1,17 @@
 # Character Model Gallery
 
-_Last updated with AmiWind v0.0.70-dev3 (29 November 2026)._
+_Last updated with AmiWind v0.0.73-dev7 (13 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [NPC Gallery v2.0 (the default since v0.0.54)](#npc-gallery-v20-the-default-since-v0054)
 - [Looking at a model from every side](#looking-at-a-model-from-every-side)
+- [Views for stills](#views-for-stills)
+  - [The record line](#the-record-line)
+  - [From a pixel to the model and back](#from-a-pixel-to-the-model-and-back)
+  - [A script's lines for one character](#a-scripts-lines-for-one-character)
+  - [Stills of many characters](#stills-of-many-characters)
 - [Controls](#controls)
 - [Memory and return state](#memory-and-return-state)
 - [Dialogue and coverage boundaries](#dialogue-and-coverage-boundaries)
@@ -145,6 +150,214 @@ In the gallery R is the turn; outside it R readies magic as before. T keeps the 
 turns the actor itself (a quarter turn every two seconds) instead of the camera; it now turns with the HUD hidden
 and in photo mode as well.
 
+## Views for stills
+
+`dbg npcgallery view body|face|left|right|off [fov]` gives the gallery a still camera for automated stills: one model
+at a time, framed the same way every time, and one console line that holds everything needed to turn a pixel of the
+still back into a ray in the world and a point on the model.
+
+| View | What it frames | From where | fov when none is given |
+| --- | --- | --- | --- |
+| `body` | the whole model | straight in front of it, level with the middle of the model | 40 |
+| `face` | the head | straight in front of the head, level with it | 20 |
+| `left` | the head | 90 degrees round, on the model's own left side | 20 |
+| `right` | the head | 90 degrees round, on the model's own right side | 20 |
+| `off` | the gallery's own camera again, and the fov in use before the view | | |
+
+A fov of 10 to 170 after the view's name replaces its default (`dbg npcgallery view face 12`). `dbg npcgallery view`
+alone prints the record of the view on screen again, or what the view is waiting for.
+
+- **The head is measured on the model as it is drawn.** For a character on the humanoid skeleton the head is the set
+  of vertices on the head bone alone (a vertex shared with the neck is not in it), posed by the bones of the frame on
+  screen and taken through the model's own scale, the model the renderer draws (its near or far model included). It is
+  never a fixed height or a share of the model's box, so a tall or a short race, a raised arm or a tall hat does not
+  move the frame off the face. A model without that head bone (a creature, another skeleton, a model of the baked
+  gallery) frames the top quarter of its height instead, and its record says `part=top`.
+- **The camera** is level (no tilt), aims at the middle of the framed part's box, and stands at the distance where
+  every corner of that box is inside 80 % of the view's width and of its height, never nearer than 8 units.
+- **The front** is the side a character faces, the side the gallery's own camera looks at it from; left and right are
+  its own left and right side. A model of the baked gallery is seen from the gallery camera's side.
+- **The actor stands still** on the first frame of its idle animation group, turned as it spawned: no turntable and no
+  animation while the view is on (G, T or `dbg animkit` put it back on that frame and frame it again). A model without
+  an idle group keeps the frame it has, and its record says `pose=as-spawned`.
+- **The same light every time.** While a view is on, every model in the gallery room is drawn with ambient light 128
+  and shading 64 from the renderer's fixed light direction, whatever the player's torch, spell lights or Night Eye. The
+  baked gallery's own models keep the room's flat light (200, no shading).
+- **Nothing of the game over the picture**: the HUD, the gallery's text and the crosshair are hidden (the camera's full
+  view) and the console's lines at the top of the screen are cleared once the view is framed. The view's own lines
+  never show there. Other console lines printed later (a batch's step lines among them) show for a few seconds; with
+  `dbg consolestream off` they reach the script and the logs without showing over the picture.
+- **Kept from model to model**: the view stays on through `dbg npcgallery NAME`, next and previous, and a method
+  change, until `view off`, R, Esc or a camera command (which end the still camera), leaving the gallery, or a New
+  Game. It can be set before entering the gallery: the first model shown takes it up. It does not run in the combat,
+  torch or light tests or in the arena. The gallery's help, name prompt and browser are not drawn over a view, so
+  their keys (F1, Enter, Tab, the middle button, B) turn the view off first and then open them.
+- **Cost**: nothing while no view is set (one test a frame and one a spawn). A view measures each model once, with the
+  bone matrices of its frame in a 3 KB block that is given back at once, and keeps a few numbers.
+
+### The record line
+
+Once the camera has drawn two frames unchanged, the console prints one line (also with the console text off, as a
+reply a script waits for), in this form (one line in the console, wrapped here):
+
+```
+Gallery view face: ID #N model=FILE lod=L frame=F pose=idle part=head bone=B points=K from=posed
+ aim=X,Y,Z cam=X,Y,Z angles=PITCH,YAW,ROLL dist=D fov=FOVX,FOVY hfov=H vfov=V vrect=X,Y,W,H vid=W,H
+ center=CX,CY scale=SX,SY aspect=A uv=S origin=X,Y,Z actor_angles=PITCH,YAW,ROLL axis_scale=X,Y,Z
+ mdl_scale=X,Y,Z mdl_origin=X,Y,Z box=X0,Y0,Z0,X1,Y1,Z1 light=AMBIENT,SHADE
+```
+
+| Field | What it holds |
+| --- | --- |
+| `ID #N` | the record id and the gallery number of the model on show |
+| `model`, `lod` | the model file the renderer draws; `lod=1` when that is the actor's near or far model, not its own |
+| `frame`, `pose` | the frame drawn; `idle`: the first frame of its idle group, `as-spawned`: the frame it had |
+| `part`, `bone`, `points`, `from` | what is framed: `head` (the vertices of bone `bone` alone), `top` (the top quarter; `bone=-1`: no head bone) or `whole`; how many vertices; `posed` (by the bones of the frame drawn) or `frame` (the frame's stored vertices) |
+| `aim` | the point the camera aims at: the middle of the framed part's box, in world units |
+| `cam`, `angles`, `dist` | the camera: the view's origin the still was drawn from, its pitch, yaw and roll in degrees, its distance from `aim` |
+| `fov`, `hfov`, `vfov` | the horizontal and vertical fov in degrees; the spans the projection uses: `hfov` = 2 tan(horizontal fov / 2), `vfov` = `hfov` / (width x `aspect` / height) |
+| `vrect`, `vid` | the 3D view's place and size on the screen (x, y, width, height) and the screen's size, in pixels |
+| `center`, `scale`, `aspect`, `uv` | the projection's centre and scale in pixels (the centre includes the view's x and y) and the pixel aspect; the model renderer uses the centre and the scale times `uv` (1 in a normal view) |
+| `origin`, `actor_angles`, `axis_scale` | the actor as drawn: its position, its pitch, yaw and roll (a yaw of 270 arrives as -90), its scale on its x, y and z |
+| `mdl_scale`, `mdl_origin` | the model file's own grid scale and origin |
+| `box` | the framed part's box in world units: the smallest x, y, z, then the largest |
+| `light` | the ambient light and the shading the model was drawn with |
+
+A view that cannot be shown prints `Gallery view V: ID #N not shown: REASON.` instead (no model on show, no vertices
+of the part, its pose not drawn within 15 seconds), and one whose camera was ended prints
+`Gallery view V off: its camera was ended (...)`.
+
+### From a pixel to the model and back
+
+With `angles` = (p, y, r), the camera's forward, right and up vectors are those of the engine's `AngleVectors`:
+F = (cos p cos y, cos p sin y, -sin p), R = (-sin r sin p cos y + cos r sin y, -sin r sin p sin y - cos r cos y,
+-sin r cos p), U = (cos r sin p cos y + sin r sin y, cos r sin p sin y - sin r cos y, cos r cos p). A view's camera is
+level (p = r = 0): F = (cos y, sin y, 0), R = (sin y, -cos y, 0), U = (0, 0, 1). With (cx, cy) = `center`,
+(sx, sy) = `scale`, `cam` the camera and d = P - `cam`:
+
+- **A point to a pixel**: a world point P is drawn at u = cx + sx (d . R) / (d . F), v = cy - sy (d . U) / (d . F),
+  counted from the screen's top left; the renderer puts a model's vertex on the whole pixel the fractions are cut
+  from.
+- **A pixel to a ray**: the pixel (u, v) of the still (its middle at u + 0.5, v + 0.5) is the ray from `cam` along
+  F + ((u - cx) / sx) R - ((v - cy) / sy) U.
+- **A model point to the world**: a vertex's grid position g (a frame's stored bytes; for a skeletal model the point
+  posed by the frame's bones, minus the block's pose origin, divided by its pose step) is
+  m = `axis_scale` x (g x `mdl_scale` + `mdl_origin`) on the model's own axes, and the world point
+  P = `origin` + m.x Fa - m.y Ra + m.z Ua, where Fa, Ra and Ua are the vectors of `actor_angles` with the pitch's sign
+  turned (as the model renderer turns a model). A character faces its own +y.
+
+The record's numbers are checked against the renderer's own drawing (`tests/test_gallery_view_native.py`): every
+vertex of a test model is drawn at the pixel these formulas give, the head's vertices to the pixel, and the ray of
+that pixel passes through the vertex.
+
+### A script's lines for one character
+
+A session script ([FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md#batches)) takes the four stills of one character
+like this, reading each record from the console log or the batch's trace:
+
+```
+batch face_fargoth timeout 120
+dbg consolestream off
+dbg npcgallery view face
+dbg npcgallery fargoth
+waitfor line Gallery view face: fargoth timeout 90
+end
+shot fargoth_face
+batch left_fargoth
+dbg npcgallery view left
+waitfor line Gallery view left: fargoth timeout 30
+end
+shot fargoth_left
+batch right_fargoth
+dbg npcgallery view right
+waitfor line Gallery view right: fargoth timeout 30
+end
+shot fargoth_right
+batch body_fargoth
+dbg npcgallery view body
+waitfor line Gallery view body: fargoth timeout 30
+end
+shot fargoth_body
+```
+
+The line to wait for names the record id as the record prints it. Each further character runs the same four batches
+with its own name and batch names. `dbg npcgallery view off`, then `dbg npcgallery exit`, ends the run.
+
+### Stills of many characters
+
+`tools/face_gallery.py` writes those scripts for many characters at once, gathers the stills with their record lines
+into one index, and turns a pixel of a still back into the model. The Toolkit's
+[Faces page](AMIWIND_TOOLKIT.md#faces) shows the index, one card a character, to rank and mark them. Python standard
+library only (a skeletal model's triangles are posed with `tools/skeletal_actor.py`, which needs numpy).
+
+**1. The scripts.** From an image's NPC Gallery v2.0 catalogue (`gallery/actors.txt`):
+
+```sh
+python3 tools/face_gallery.py scripts --image IMAGE --out SET/scripts \
+    --ids "fargoth,dralcea arethi,j'zhirr" \
+    --master Morrowind.esm --master Tribunal.esm --master Bloodmoon.esm
+```
+
+- `--image IMAGE` (its `boot/id1/gallery/actors.txt`) or `--actors FILE`.
+- `--ids` takes record ids, gallery numbers or exact names, in the order given (an id that matches no row is named,
+  and the command ends with 1). Without `--ids`: every NPC (`--kind creature` or `all` for the others), narrowed by
+  `--race RACE` (repeatable), `--sex female|male` and `--limit N`.
+- `--master` (repeatable, in load order) adds each NPC's sex, head and hair parts from the masters' NPC records (the
+  catalogue holds neither); the Faces page filters by them.
+- `--chunk N` characters a script (25); `--fov-body` (40) and `--fov-head` (20, the face, left and right views);
+  `--settle S` whole seconds of play between a view's record line and its still (1).
+- `--aw-commands` writes the engine's own commands (`aw_charplane ...`, `aw_consolestream 1`) instead of the debug
+  words, for an image whose `debug-commands.txt` does not have their rows yet.
+
+It writes `faces-01.txt`, `faces-02.txt`, ... and `faces-plan.json` (each character's row, sex, head, hair, script and
+still names). Each script turns the console text off over the picture, then for each character: the body view with the
+character shown by its gallery number (`dbg npcgallery N`, exact even when two share a name), then the face, left and
+right views; each view waits for its record line `Gallery view V: ID #N` (a "not shown" line counts too, so a model the
+gallery cannot frame does not stop the run; the index says why), plays `--settle` seconds and takes its still
+(`shots/<id>_<view>.png`). The last batch turns the view off.
+
+**2. The sessions.** Each script runs as one test session ([FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md#batches)),
+32 MB Fast as always, into a folder of the set (`SET/chunk01`, ...): a session folder holds `script.txt`, `shots/` and
+`logs/console.log`.
+
+**3. The index.**
+
+```sh
+python3 tools/face_gallery.py collect --plan SET/scripts/faces-plan.json --out SET SET/chunk01 SET/chunk02
+```
+
+Each still is paired with its record line in the session's console log: the line of its own view, character and
+number before the next still's (a view framed twice gives its later record). `SET/faces.json` (format
+`amiwind-faces-1`, [config/schemas/amiwind-faces-1.json](../config/schemas/amiwind-faces-1.json)) holds per character
+its catalogue row, sex, head and hair, and per view: the still (relative to the set), its size, its status (`shown`,
+`not shown` with the reason, `no record`, `missing`), the record line as printed, its fields as numbers, and where the
+game's screen is in the still. A session's still is a grab of the emulator's 1024 x 768 screen with the game picture at
+x 155, y 98, 712 x 446 (the session tool's crop; not measured on each still); a still of another size is taken whole;
+`--screen X,Y,W,H` gives the rectangle. Session folders outside the set are refused unless `--copy` copies their stills
+into `SET/stills/`. A still found in two sessions is taken from the last folder given.
+
+**4. Back to the model.** A pixel of a still, or every mark the Faces page saved:
+
+```sh
+python3 tools/face_gallery.py unproject --index SET/faces.json --id fargoth --view face --at 512,330 --id1 IMAGE/boot/id1
+python3 tools/face_gallery.py unproject --index SET/faces.json --rankings SET/rankings.json --id1 IMAGE/boot/id1 --json
+```
+
+Each point (the still's own pixels, from its top left, the middle of pixel *i* at *i* + 0.5) is taken to the game's
+screen through the still's rectangle, then to a ray from `cam` by [the formulas above](#from-a-pixel-to-the-model-and-back).
+With `--id1` (the image's `id1` folder) the drawn model is read as the image stores it (a name of the file-alias table,
+a shared shape put back; [PAYLOAD_SHARING.md](PAYLOAD_SHARING.md)) and its triangles the ray meets are listed, nearest
+first, with the distance and the point. A frame model is read at the record's `frame`; a skeletal model is posed at the
+record's `frame` of its animation table by the table alone (`engine_pose`: an entity's blended or extra layers are not
+applied), so the listed triangles are those of that pose. A body view's record frames the whole model, and the output
+then says how far the model read spans from the record's `box` (a check that the pose read is the one drawn). Without
+`--id1`, or when the model cannot be read, it says so and lists no triangles. `--record LINE --still-size W,H` takes a
+record line itself instead of the index.
+
+`tests/test_face_gallery.py` checks the script lines (both forms), the pairing on a session folder, the record read
+back against the pixels the real renderer drew (the fixture of `tests/test_gallery_view_native.py`), a ray meeting a
+model's triangle as the image stores it, and the Faces page's saving.
+
 ## Controls
 
 | Action | Control |
@@ -163,6 +376,7 @@ and in photo mode as well.
 | A 360 turn of the camera round the model | R; R again, or Escape, ends it ([Looking at a model from every side](#looking-at-a-model-from-every-side)) |
 | The turn slower / faster | - / + (also = and the keypad's - and +) |
 | Hide / show the HUD and the gallery's text | H (the Ctrl+Alt+H switch) |
+| A still camera on the head or the body, with its record line | `dbg npcgallery view face`, `left`, `right`, `body`; `view off` ends it ([Views for stills](#views-for-stills)) |
 | Gallery-only help | F1; F1 or Escape closes it |
 | Return to the captured game | Ctrl+X or F10, then `dbg gallery exit` |
 

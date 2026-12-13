@@ -1,12 +1,21 @@
 # BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36: The image step's CHIM frame-map heap check runs on one core: 66 s to 4.5 min per build while 23 cores idle
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.43-dev2 at 2026-10-18 11:21 +0300: persisting: 38 s on 1.31 of 20 cores, 35 s of it a whole CHIM world re-read; world now read once for the image step: BUILD-IMAGE-REGION-MAPS-SERIAL-43
+- Reported with v0.0.73-dev7 at 2026-12-13 01:38 +0200: Seen again in the v0.0.73-dev7 build: the image step's frame-map memory check took about 1 minute 45 seconds on one core before the step's parallel work began.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
-| Last checked | 18 October 2026 08:21 UTC, in v0.0.43-dev2, a report |
-| Status reason | Not seen or checked since v0.0.43-dev2 (29 releases); the last look: a sighting, 18 October 2026. |
+| Status | Open, since 11 October 2026, in v0.0.36-dev5 |
+| Last checked | 12 December 2026 23:38 UTC, in v0.0.73-dev7, a report |
+| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev7. |
 | Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | Image step: CHIM frame-map heap (chim.heap require_frame_map_heap) |
@@ -38,6 +47,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-10-11 | v0.0.36 | filed | - | - | - | - | the maintainer | - |
 | 2026-10-11 | v0.0.36-dev5 | noticed | MiniWind v0.0.36-dev5 (Vivec city with rooms) | - | - | - | maintainer | - |
 | 2026-10-18 11:21 +0300 | v0.0.43-dev2 | seen again | - | - | - | - | - | persisting: 38 s on 1.31 of 20 cores, 35 s of it a whole CHIM world re-read; world now read once for the image step: BUILD-IMAGE-REGION-MAPS-SERIAL-43 |
+| 2026-12-13 01:38 +0200 | v0.0.73-dev7 | seen again | - | - | - | - | build | Seen again in the v0.0.73-dev7 build: the image step's frame-map memory check took about 1 minute 45 seconds on one core before the step's parallel work began. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -45,6 +55,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-10-11: BUILD-IMAGE-STAIR-WALK-SERIAL-36, BUILD-IMAGE-FRAME-MAP-HEAP-SERIAL-36, BUILD-IMAGE-HASH-UNDERUSED-36 and BUILD-IMAGE-HEAP-AUDIT-UNDERUSED-36: the perf guard: BUILD-PROFILER-NO-WASTE-ALARM-36 PERSISTING: the image stair walk ran on 1.7 of ...
 - 2026-10-18: BUILD-IMAGE-REGION-MAPS-SERIAL-43 and BUILD-PASS-KEY-TOP-BROAD-43: BUILD-IMAGE-REGION-MAPS-SERIAL-43: the v0.0.43-dev2 full build failed its perf guard on "Image: CHIM region frame maps" (1,295 frames, 61 s on 1.13 of 20 cores).
 - 2026-10-18 11:21 +0300: seen again in v0.0.43-dev2: persisting: 38 s on 1.31 of 20 cores, 35 s of it a whole CHIM world re-read; world now read once for the image step: BUILD-IMAGE-REGION-MAPS-SERIAL-43
+- 2026-12-13 01:38 +0200: seen again in v0.0.73-dev7: Seen again in the v0.0.73-dev7 build: the image step's frame-map memory check took about 1 minute 45 seconds on one core before the step's parallel work began.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -53,6 +64,7 @@ _Last updated with AmiWind v0.0.45 (19 October 2026)._
 <!-- contents start -->
 ## Contents
 
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 11 October 2026](#status-11-october-2026)
 - [Symptom](#symptom)
@@ -273,6 +285,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-SILENT-PHASES-36](BUILD-SILENT-PHASES-36.md): Builder phases run silent: no start/end timing, no progress, no heartbeat; the CHIM stats step is a single-core tail
 - [BUILD-SIZE-GUARD-LATE-48](BUILD-SIZE-GUARD-LATE-48.md): The size guard judges only after the image is built: an rc that grew for a known reason stops after 32 minutes of image work, and the rerun assembles the whole image again
 - [BUILD-SIZE-GUARD-OLD-BASELINE-45](BUILD-SIZE-GUARD-OLD-BASELINE-45.md): The size guard compared a release build with an older release's record: v0.0.45, every folder the size of v0.0.44's, failed on 0.44 GiB of CHIM world growth against v0.0.41
+- [BUILD-SOLSTHEIM-STAGE-TAIL-UNDERUSED-73](BUILD-SOLSTHEIM-STAGE-TAIL-UNDERUSED-73.md): The builder's Solstheim stage uses well under half of the cores it is given: its running units wait, and it ends on one long unit
 - [BUILD-STAGE-ALLOWANCE-STUCK-43](BUILD-STAGE-ALLOWANCE-STUCK-43.md): A build stage's worker allowance stays at 1 after the other stages finish, so the CHIM stage runs on one core
 - [BUILD-STAGE-INTERRUPT-ABSORBED-36](BUILD-STAGE-INTERRUPT-ABSORBED-36.md): The stage wrapper absorbed Ctrl-C: a stage that handled the interrupt and returned 0 counted as passed, and the build went on
 - [BUILD-STAGE-SHARE-NOT-RETURNED-73](BUILD-STAGE-SHARE-NOT-RETURNED-73.md): While one build stage tails off, the stage beside it keeps its starting share of workers, so the build runs on about half its cores although work is left

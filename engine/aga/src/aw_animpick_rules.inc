@@ -31,10 +31,12 @@ static void put(char *out,int size,const char *a,const char *b) {
 }
 static int has(aw_pick_has_t f,void *c,const char *name) {return name[0] && f(c,name);}
 
-/* getWeaponAnimation: the weapon's own group, else the two-handed or one-handed long blade's */
+/* getWeaponAnimation: the weapon's own group, else the two-handed or one-handed long blade's (isWeaponOrToolType: a
+ * lockpick or probe too, PICKPROBE-HELD-MODEL-70) */
 static void weapon_group(int w,aw_pick_has_t h,void *c,char *out) {
     put(out,AW_PICK_NAME,AW_PickLongGroup(w),NULL);
-    if(real(w) && !has(h,c,out))put(out,AW_PICK_NAME,two_handed_melee(w)?"weapontwohand":"weapononehand",NULL);
+    if((real(w) || w==AW_PW_PICKPROBE) && !has(h,c,out))
+        put(out,AW_PICK_NAME,two_handed_melee(w)?"weapontwohand":"weapononehand",NULL);
 }
 /* REGRESSION PLAYER-READY-MOVEMENT-39: broke in v0.0.66-dev4 by ec909e212, 26075634f; fixed in v0.0.71-dev1 (dfcf8aa99); guarded by tests/test_anim_coverage.py::Coverage.test_every_table_group_is_catalogued_and_reached_by_the_rules; a change here must keep that test passing */
 /* fallbackShortWeaponGroup: a real weapon's missing stance group -> the long blade's (2c / 1h), else the base group.
@@ -209,7 +211,9 @@ int AW_AnimPick(const aw_pick_state_t *s,aw_pick_has_t h,void *c,aw_pick_t *o) {
     case AW_PE_EQUIP:case AW_PE_UNEQUIP:
         if(w==AW_PW_NONE)return 0;
         o->rule=s->event==AW_PE_EQUIP?"drawing: updateWeaponState equip start":"putting away: updateWeaponState unequip start";
-        weapon_group(w==AW_PW_PICKPROBE?1:w,h,c,o->group);
+        /* PICKPROBE-HELD-MODEL-70: a lockpick or probe draws and puts away by its own group's keys, as every weapon type
+         * (updateWeaponState plays getWeaponAnimation's group); the one-handed long blade's when the table lacks it */
+        weapon_group(w,h,c,o->group);
         if(s->event==AW_PE_EQUIP)keys(o,"equip start","equip stop");else keys(o,"unequip start","unequip stop");
         return has(h,c,o->group);
     case AW_PE_JUMP:{
@@ -297,7 +301,9 @@ int AW_PickPlayerState(int weapon,int hand,int goal,int move,int run,int attack,
     /* PLAYER-PUNCH-THIRDPERSON-39 / TP-DRAW-WEAPON-LAGS-67: so are the bare hands (AW_PW_HANDTOHAND, given by the caller
      * while the fists rise, strike or lower): the handtohand group's equip, attack by type and unequip (OpenMW 0.51
      * character.cpp updateWeaponState plays the hand-to-hand weapon type's group as any weapon's, read not copied) */
-    if(!(real(weapon) || weapon==AW_PW_SPELL || weapon==AW_PW_HANDTOHAND) || swim)return 0;
+    /* PICKPROBE-HELD-MODEL-70 (v0.0.73): so is a lockpick or probe (AW_PW_PICKPROBE): its short group's stance (idle1h),
+     * the draw and the put-away of the one-handed long blade's group, its use the pickprobe group (AW_PE_USE) */
+    if(!(real(weapon) || weapon==AW_PW_SPELL || weapon==AW_PW_HANDTOHAND || weapon==AW_PW_PICKPROBE) || swim)return 0;
     out->weapon=(signed char)weapon;
     if(hand==1)out->event=AW_PE_EQUIP;
     else if(hand==4)out->event=AW_PE_UNEQUIP;
@@ -319,7 +325,8 @@ int AW_PickPlayerBody(const aw_pick_player_t *in,aw_pick_state_t *out) {
     if(in->react==AW_PE_HIT || in->react==AW_PE_KNOCKDOWN || in->react==AW_PE_KNOCKOUT){
         /* a hit, a knockdown or a knockout plays over every stance (the upper body's is cancelled) */
         memset(out,0,sizeof(*out));
-        out->weapon=(signed char)((real(in->weapon) || in->weapon==AW_PW_SPELL) && drawn?in->weapon:AW_PW_NONE);
+        out->weapon=(signed char)((real(in->weapon) || in->weapon==AW_PW_SPELL || in->weapon==AW_PW_PICKPROBE) && drawn?
+                                  in->weapon:AW_PW_NONE);
         out->event=(unsigned char)in->react;out->swim=(unsigned char)(in->swim!=0);out->roll=(unsigned char)in->roll;
         return 1;
     }
@@ -336,7 +343,8 @@ int AW_PickPlayerBody(const aw_pick_player_t *in,aw_pick_state_t *out) {
      * kept the body's own layout, whose groups face forward only. A draw, swing or put-away in water keeps the swim. */
     memset(out,0,sizeof(*out));
     out->swim=(unsigned char)(in->swim!=0);
-    out->weapon=(signed char)(!drawn?AW_PW_NONE:real(in->weapon) || in->weapon==AW_PW_SPELL?in->weapon:AW_PW_HANDTOHAND);
+    out->weapon=(signed char)(!drawn?AW_PW_NONE:real(in->weapon) || in->weapon==AW_PW_SPELL ||
+                              in->weapon==AW_PW_PICKPROBE?in->weapon:AW_PW_HANDTOHAND);
     if(in->air && !in->swim){out->event=AW_PE_JUMP;return 1;}
     out->sneak=(unsigned char)(in->sneak!=0 && !in->swim);
     out->run=(unsigned char)(in->run!=0 && !out->sneak);

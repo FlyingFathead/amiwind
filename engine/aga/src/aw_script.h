@@ -11,4 +11,10 @@ int AW_ScriptEntryLine(const char *line);
 int AW_ScriptNameOk(const char *name);
 /* one line of a script file: 0 left out (blank, '#', "//"), 1 a step (LINE trimmed in place) */
 int AW_ScriptStepLine(char *line);
+/* the macro recorder (aw_recorder.c, GAME-RECORDER-61): 1 while a script file runs; a file NAME (a macro's recording,
+ * "routes/x.awr") in the script folders, as a script is looked for: 1 found (PATH set); the running script (or batch)
+ * stopped as dbgscript stop stops it */
+int AW_ScriptRunning(void);
+int AW_ScriptFindFile(const char *name,char *path,int size);
+void AW_ScriptStop(void);
 #endif

@@ -1,6 +1,6 @@
 {
  "format": "AmiWind key hint allowlist 1",
- "count": 40,
+ "count": 41,
  "files": {
   "aw_arena.c": [
    "Enter: rematch  S: same seed",
@@ -17,6 +17,9 @@
    "E: Put  Q: stack  Tab: back",
    "E: Steal  Q: stack  T: all  Tab: put",
    "E: Take  Q: stack  T: all  Tab: put"
+  ],
+  "aw_facetrack.c": [
+   "Ctrl+X: leave face tracking"
   ],
   "aw_gallery.c": [
    "Attack: punch  F: draw/lower  F1: help",
@@ -51,6 +54,7 @@
   ],
   "aw_recorder.c": [
    " - Ctrl+R: record",
+   " - Ctrl+R: record macro %s",
    "Ctrl+R: close the window first"
   ],
   "aw_savemenu.c": [

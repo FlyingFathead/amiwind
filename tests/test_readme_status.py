@@ -21,6 +21,8 @@ NEXT_HEADING = re.compile(r'^#{1,2}\s', re.M)
 
 
 DEV_HEADING = re.compile(r'^#{1,3}\s+Current development version\s*$', re.M)
+# The maintainer's order of the front page (2026-12-13): the current development version before the earlier releases.
+EARLIER_HEADING = re.compile(r'^#{1,3}\s+Earlier releases\s*$', re.M)
 
 
 def section_after(readme, heading):
@@ -71,6 +73,10 @@ def problems(readme, version):
             if 'v' + stamp.group(1) not in section and 'v%s development line' % line not in section:
                 out.append('the "Current development version" section does not name v%s (or the v%s '
                            'development line)' % (stamp.group(1), line))
+    dev, earlier = DEV_HEADING.search(readme), EARLIER_HEADING.search(readme)
+    if dev and earlier and earlier.start() < dev.start():
+        out.append('the "Earlier releases" section comes before the "Current development version" section '
+                   '(the front page shows the current development version first)')
     day = DATE_IN_TEXT.search(tail)
     if day and day.group(2).lower() in MONTHS:
         if date_key(*day.groups()) < date_key(*stamp.group(2, 3, 4)):
@@ -84,6 +90,13 @@ class ReadmeStatusTest(unittest.TestCase):
         readme = (ROOT / 'README.md').read_text(encoding='utf-8')
         version = (ROOT / 'VERSION').read_text(encoding='utf-8')
         self.assertEqual(problems(readme, version), [])
+
+    def test_current_development_version_comes_before_the_earlier_releases(self):
+        head = '_Last updated with AmiWind v0.0.73-dev7 (13 December 2026)._\n\n## Where AmiWind stands\n\n'
+        dev = '## Current development version\n\nThe development snapshot is **v0.0.73-dev7**.\n\n'
+        earlier = '## Earlier releases\n\nThe detail of v0.0.72.\n\n'
+        self.assertEqual(problems(head + dev + earlier, '0.0.73-dev7\n'), [])
+        self.assertTrue(any('comes before' in p for p in problems(head + earlier + dev, '0.0.73-dev7\n')))
 
     def test_refuses_todays_old_heading(self):
         old = ('_Last updated with AmiWind v0.0.68-dev11 (23 November 2026)._\n\n'

@@ -749,6 +749,41 @@ bulk_run(){ bm=$1; bn=$2; bt=$3; w=bulk-$bt; k=1; : > $R/awctl/cmd.txt.tmp
   if [ "$bm" = batch ]; then grep "^awx1 $w " $R/awctl/exec-trace.txt > $R/logs/batch-$w.trace 2>/dev/null; fi
   log "bulk $bt ($bm, $bn commands in one submission): $ms ms to the last acknowledgement, $(awk -v n=$bn -v ms=$ms 'BEGIN {printf "%.2f", ms ? n*1000/ms : 0}') a second"; }
 # BATCH-STEPS-END
+# MACRO-STEPS-BEGIN (MACRO-LIBRARY-73; tests/macros/README.md): the macro library's run path, the lines
+# tools/macro_library.py session NAME writes (engine_smoke.py --macro NAME). "awdbg NAME N": the script's next N lines,
+# as they stand, become the remote folder's awdbg/NAME.awdbg, where dbgscript looks for a script first; "awrec NAME N"
+# the same for a recorded macro's recording, awdbg/NAME.awr (its text form; the game's recorder reads it there).
+# "script NAME [timeout S] [continue]": "dbgscript run NAME" as typed at the console; a refusal of it, a run that does
+# not end "done: completed" or no end within S seconds (600) and a minute fails the run. The game's result file
+# (awctl/NAME.awdbg.result, "/" written as "-") is copied to logs/script-NAME.result and its done line logged.
+macro_name(){ case "$1" in ''|/*|*/|*..*|*//*|*[!A-Za-z0-9_/-]*) return 1;; esac; [ ${#1} -le 57 ]; }
+awdbg_file(){ an=$1; ac=$2; ax=${3:-awdbg}; macro_name "$an" || finish "FAIL awdbg: not a script name: $an"
+  case "$ac" in ''|*[!0-9]*) finish "FAIL awdbg $an: the line count is not a number: $ac";; esac
+  af=$R/awctl/awdbg/$an.$ax; mkdir -p "$(dirname "$af")"; : > "$af"; ai=0
+  while [ $ai -lt "$ac" ] && IFS= read -r al <&3; do printf '%s\n' "$al" >> "$af"; ai=$((ai+1)); done
+  [ $ai -eq "$ac" ] || finish "FAIL awdbg $an: the script ended after $ai of its $ac lines"
+  log "awdbg $an: $ac lines in awdbg/$an.$ax"; }
+script_run(){ mn=$1; shift; mto=600; mco=; macro_name "$mn" || finish "FAIL script: not a script name: $mn"
+  while [ $# -gt 0 ]; do case "$1" in
+    timeout) mto=${2:-}; shift; [ $# -gt 0 ] && shift
+      case "$mto" in ''|*[!0-9]*) finish "FAIL script $mn: timeout takes whole seconds";; esac;;
+    continue) mco=" --continue"; shift;;
+    *) finish "FAIL script $mn: not an option: $1";; esac; done
+  mf=$(printf '%s' "$mn" | tr / -); mr=$R/awctl/$mf.awdbg.result; mm=$(clines); mt0=$(date +%s); md=
+  rc "dbgscript run $mn$mco"; log "script $mn sent (timeout $mto s)"; s=0
+  while [ $s -lt $(( (mto+60)*K )) ]; do alive || finish "FAIL emulator exited running script $mn"
+    mx=$(since "$mm" | grep -m 1 -e '^dbgscript: not ' -e '^dbgscript: a script or batch is running' -e "^dbgscript $mn.awdbg refused: ")
+    [ -n "$mx" ] && { shot "script-$mf-refused"; finish "FAIL script $mn: $mx"; }
+    md=$(since "$mm" | grep -m 1 "^dbgscript $mn.awdbg done: ")
+    [ -n "$md" ] && break
+    if grep -q '^end$' "$mr" 2>/dev/null; then md=$(grep -m 1 "^dbgscript $mn.awdbg done: " "$mr"); break; fi
+    sleep 1; s=$((s+1)); done
+  cp "$mr" $R/logs/script-$mf.result 2>/dev/null
+  [ -n "$md" ] || { shot "script-$mf-no-end"; finish "FAIL script $mn: no end in $(( $(date +%s) - mt0 )) s (map $(st map), screen $(st screen))"; }
+  log "script $mn: $md"
+  case "$md" in *" done: completed ("*) log "script $mn: PASS after $(( $(date +%s) - mt0 )) s";;
+    *) shot "script-$mf-fail"; finish "FAIL script $mn: $md";; esac; }
+# MACRO-STEPS-END
 # SCRIPT: a scripted session instead of the music and second-load steps (evidence shots, replays). One step per line:
 # "cmd TEXT" console command, "key NAME" key press, "xdo ARGS" raw xdotool steps (mouse, held keys), "wait S" S seconds of game time (the game must keep running),
 # "shot NAME" screenshot shots/NAME.png, "rec NAME" starts the clip shots/NAME.mp4, "recstop" ends it,
@@ -756,6 +791,8 @@ bulk_run(){ bm=$1; bn=$2; bt=$3; w=bulk-$bt; k=1; : > $R/awctl/cmd.txt.tmp
 # "until map|screen|server NAME SECS", "until loaded SECS", "until journal QUEST N SECS" wait by condition (UNTIL-STEPS);
 # "batch ID ... / steps / end" one batch of steps the game runs on its own frames (BATCH-STEPS above);
 # "rtt folder|batch N TAG" and "bulk folder|batch N TAG" the channel benchmark (BATCH-STEPS above);
+# "awdbg NAME N" / "awrec NAME N" / "script NAME [timeout S] [continue]" a script of the macro library run by name
+# (MACRO-STEPS above);
 # other lines are comments. Ends PASS
 # when the game survives the whole script.
 if [ -s $R/script.txt ]; then
@@ -785,6 +822,9 @@ if [ -s $R/script.txt ]; then
     batch\ *) set -- ${line#batch }; batch_run "$@";;
     rtt\ *) set -- ${line#rtt }; rtt_run "$@";;
     bulk\ *) set -- ${line#bulk }; bulk_run "$@";;
+    awdbg\ *) set -- ${line#awdbg }; awdbg_file "$@";;
+    awrec\ *) set -- ${line#awrec }; awdbg_file "$1" "$2" awr;;
+    script\ *) set -- ${line#script }; script_run "$@";;
     esac
     alive || finish "FAIL emulator exited after script step: $line"
   done 3< $R/script.txt
@@ -1743,6 +1783,11 @@ def main(argv=None):
     ap.add_argument('--script', type=Path,
                     help='a scripted session after the first map (cmd/key/xdo/wait/shot/state lines) instead of the music '
                          'and second-load steps: evidence shots and replays')
+    ap.add_argument('--macro', metavar='NAME',
+                    help='an entry of the macro library (tests/macros/, MACRO-LIBRARY-73) by its name, in place of '
+                         '--script: its session as tools/macro_library.py session NAME writes it (an .awdbg entry\'s '
+                         'files go into the remote folder\'s awdbg/ and run as the console runs them); its start map '
+                         'is the first map unless --map is given')
     ap.add_argument('--sweep', choices=('report', 'fail', 'off'), default='report',
                     help='dbg sweep on the first map (ENTITY-SWEEP-AB): report (default) logs its SWEEP RESULT line, fail '
                          'fails the smoke on a FAIL result, off skips it')
@@ -1789,13 +1834,27 @@ def main(argv=None):
             raise ValueError('--remote (or AW_SMOKE_REMOTE) must be on or off, not %r' % args.remote)
         raw = args.emu_option if args.emu_option is not None else \
             [x for x in os.environ.get('AW_SMOKE_EMU_OPTION', '').split(';') if x.strip()]
+        macro_text = None
+        if args.macro:   # the macro library's one run path (tests/macros/README.md)
+            if args.script:
+                raise ValueError('--macro NAME writes the session from the library: not with --script')
+            import macro_library
+            try:
+                macro_text, start_map = macro_library.Library().session_text(args.macro)
+            except macro_library.MacroError as e:
+                raise ValueError('--macro %s: %s' % (args.macro, e))
+            given = list(sys.argv[1:] if argv is None else argv)
+            if start_map and not any(a == '--map' or a.startswith('--map=') for a in given):
+                args.map = start_map
         emu_options = parse_emu_options(raw)
         if args.script:   # the script's own "emu KEY=VALUE" lines, checked like the options
             emu_options += parse_emu_options(script_emu_options(args.script.read_text(encoding='utf-8')))
+        elif macro_text is not None:
+            emu_options += parse_emu_options(script_emu_options(macro_text))
         autoexec = None
         if args.remote == 'off':
-            if args.script or args.start != 'map':
-                raise ValueError('--remote off runs the plain route only (no --script, --start map)')
+            if args.script or args.macro or args.start != 'map':
+                raise ValueError('--remote off runs the plain route only (no --script or --macro, --start map)')
             if min(args.route_seconds, args.shot_every, args.frozen) < 1:
                 raise ValueError('--route-seconds, --shot-every and --frozen must be 1 or more')
             autoexec = route_autoexec(args.map, args.tp, args.route_frames, args.load_trace)
@@ -1826,6 +1885,8 @@ def main(argv=None):
         (out / 'autoexec.cfg').write_text(autoexec, encoding='utf-8', newline='\n')
     if args.script:
         shutil.copyfile(args.script, out / 'script.txt')
+    elif macro_text is not None:
+        (out / 'script.txt').write_text(macro_text, encoding='utf-8', newline='\n')
     (out / 'engine.txt').write_text('engine sha256 %s\nimage %s\nprofile %s\nfast ram %d MiB\nremote console %s\n'
                                     'emulator options %s\n'
                                     % (want, args.image_dir, args.prof, args.fast_mb, args.remote,

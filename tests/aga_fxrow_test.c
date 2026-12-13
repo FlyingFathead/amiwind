@@ -63,6 +63,8 @@ int main(void){
     AW_FxTimeText(7440,text,sizeof(text));assert(!strcmp(text,"2 h 4 min"));
     AW_FxTimeText(7200,text,sizeof(text));assert(!strcmp(text,"2 h"));
     assert(!strcmp(AW_FxFromName(AW_FX_FROM_WORN),"worn item") && !strcmp(AW_FxFromName(99),""));
+    /* DBG-LEVITATE-73: the debug command's own entry is named as one, never as a source of the game */
+    assert(!strcmp(AW_FxFromName(AW_FX_FROM_DEBUG),"debug command") && !strcmp(AW_FxFromName(AW_FX_FROMS),""));
     assert(AW_FxFromSpellType(1)==AW_FX_FROM_ABILITY && AW_FxFromSpellType(3)==AW_FX_FROM_DISEASE &&
            AW_FxFromSpellType(2)==AW_FX_FROM_BLIGHT && AW_FxFromSpellType(4)==AW_FX_FROM_CURSE &&
            AW_FxFromSpellType(5)==AW_FX_FROM_POWER && AW_FxFromSpellType(0)==AW_FX_FROM_SPELL);

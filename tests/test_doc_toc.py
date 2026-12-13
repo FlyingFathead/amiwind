@@ -310,7 +310,7 @@ class GeneratedLineTests(unittest.TestCase):
                'docs/AMIWIND_CONSOLE_COMMANDS.md': 'config/debug-commands.txt',
                'docs/chim/CELL_TRACKER.md': 'cell-progress.json',
                'docs/README.md': 'docs/README.topics.json', 'docs/releases/README.md': 'docs/releases/',
-               'docs/history/README.md': 'docs/history/MOVES.json'}
+               'docs/history/README.md': 'docs/history/MOVES.json', 'docs/MACROS.md': 'tests/macros/'}
 
     def test_the_line(self):
         self.assertEqual(doc_toc.generated_line('docs/bugs/bugs.json', 'v0.0.46-dev1'),

@@ -22,6 +22,9 @@ static char pinned[INSPECT_ROWS][INSPECT_WIDTH];
 extern int scr_copyeverything,con_notify_quiet;
 int (*aw_chim_pick)(const float *start,const float *end,aw_chim_pick_t *out);
 static const char hint_text[]="INSPECT: click pin / right exit";
+/* DBG-NPCATTACK-NO-SWINGS-73 (aw_inspect.h): the automated fight's or autoheal's name while it holds the attack button */
+const char *aw_inspect_attack_owner;
+static const char owner_hint[]="INSPECT: click is the fight's";
 
 static int scene_ready(void) {
     return cls.state==ca_connected && !cls.demoplayback && sv.active &&
@@ -236,6 +239,9 @@ static void reset(void) {
 static int buttons(int bits) {
     int down=bits&1;
     if(!down)release_attack=0;
+    /* an automated fight or autoheal plays the button: its presses reach the hands, nothing is pinned (a press still
+     * held when it lets go waits for its release, as below) */
+    if(aw_inspect_attack_owner){held=down;return bits;}
     if(enabled){
         if(down && !held && !release_attack && interactive()){pin_target();print_pin();scr_copyeverything=1;}
         if(down)release_attack=1;
@@ -246,7 +252,7 @@ static int buttons(int bits) {
 }
 static int crosshair(void) {return enabled && interactive();}
 int AW_InspectEnabled(void) {return enabled;}
-static const char *hint(void) {return enabled && interactive()?hint_text:NULL;}
+static const char *hint(void) {return enabled && interactive()?(aw_inspect_attack_owner?owner_hint:hint_text):NULL;}
 /* The snapshot packed into at most max lines of width characters: rows joined with
  * " | ", a row never split unless it is longer than a line; the last line ends with
  * "..." when rows are left over (the console has them all). */

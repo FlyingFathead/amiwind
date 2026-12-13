@@ -329,9 +329,10 @@ static void in_reach(const float *centre,float half_width){
     assert(fabs(player->v.angles[0]-AW_TpPitch(eye,centre))<.01f);
     assert(player->v.fixangle==1 && player->v.v_angle[1]==player->v.angles[1]);
 }
+int AW_TpIdBusy(unsigned long *runs);   /* aw_tpplaces.c, for dbg goto and interact (DBG-INTERACT-ROUTES-73) */
 static void tp_id_checks(void){
     edict_t *fargoth,*caius;char id[64];long copy;int options,n;float before[3],centre[3];
-    char *words[8];
+    char *words[8];unsigned long runs0=0,runs=0;
     make_ids();ids_on=1;
     /* the words */
     {
@@ -365,16 +366,22 @@ static void tp_id_checks(void){
     }
     /* not found: nothing moves, nothing loads */
     console[0]=0;queued[0]=0;elsewhere();VectorCopy(player->v.origin,before);n=room_loads;
+    assert(!AW_TpIdBusy(&runs0));
     tp_id("nobody");
     assert(count("dbg tp id: not found: nobody\n")==1 && room_loads==n && map_teleports==1 && !queued[0]);
     assert(same3(player->v.origin,before));
+    /* dbg goto's teleport (aw_interact.c) waits for its own run: every run is counted, a refused one too, and none of
+     * these is on its way */
+    assert(!AW_TpIdBusy(&runs) && runs==runs0+1);
     tp_id("");assert(count("Usage: dbg tp id"));
+    assert(!AW_TpIdBusy(&runs) && runs==runs0+2 && !AW_TpIdBusy(NULL));
     /* Fargoth outdoors, in the scene: beside him at once, tilted to him; where the player stands */
     console[0]=0;queued[0]=0;
     scene("seyda-chim",3000,3000,200);floor_z=120;wall_x=1e9f;
     fargoth=actor("aw_npc","fargoth",-190,-300,120);
     tp_id("fargoth");
     assert(count("Teleport: beside fargoth (")==1);
+    assert(!AW_TpIdBusy(&runs) && runs==runs0+3);              /* there at once: not on its way */
     beside_tilted(fargoth);
     assert(count("dbg tp id: at fargoth: map seyda-chim, Exterior, base game, cell -1,-1 (Bitter Coast Region), local "));
     assert(count(hud_view(player->v.v_angle))==1 && count("dbg tp id: facing person fargoth (reference 7004, its box measured)"));
@@ -386,10 +393,12 @@ static void tp_id_checks(void){
     console[0]=0;queued[0]=0;elsewhere();n=room_loads;
     tp_id("caius cosades");
     assert(room_loads==n+1 && !strcmp(room_asked,"bmcaius"));
+    assert(AW_TpIdBusy(&runs) && runs==runs0+4);                /* his room loading: on its way */
     scene("bmcaius",-9,-48,40);floor_z=18;wall_x=1e9f;snprintf(room_cell,sizeof(room_cell),"Balmora, Caius Cosades' House");
     caius=actor("aw_npc","caius cosades",-9,-48,18);
     arrive_room();
     assert(count("Teleport: beside Caius Cosades (")==1);
+    assert(!AW_TpIdBusy(&runs) && runs==runs0+4);               /* arrived */
     beside_tilted(caius);
     assert(count("dbg tp id: at Caius Cosades: map bmcaius, Interior, base game, cell \"Balmora, Caius Cosades' House\""));
     /* three copies: their list, nothing moves; N picks one; an N past them is refused */
@@ -406,7 +415,9 @@ static void tp_id_checks(void){
     assert(count("Teleport: imperial guard (3 of 3)\n")==1 && room_loads==n+1);
     arrive_room();
     assert(!count("is not in this scene now"));
+    assert(AW_TpIdBusy(NULL));                                  /* waiting for him to join: still on its way */
     for(n=0;n<40;n++)tick(.1);                                  /* not here: after the wait, at his placed point */
+    assert(!AW_TpIdBusy(NULL));
     assert(count("Teleport: imperial guard (3 of 3) is not in this scene now; you stand at its place.")==1);
     assert(count("Teleport: in reach of imperial guard (3 of 3) (")==1);
     centre[0]=40;centre[1]=40;centre[2]=18;in_reach(centre,0);
@@ -428,7 +439,9 @@ static void tp_id_checks(void){
     scene("seyda-chim",3000,3000,200);floor_z=120;wall_x=1e9f;
     tp_id("barrel_01");
     assert(map_teleports==2 && !strcmp(queued,"aw_tp_being_arrive\n"));
+    assert(AW_TpIdBusy(NULL));                                  /* its arrival command still queued */
     arrive_command();
+    assert(!AW_TpIdBusy(NULL));
     centre[0]=400;centre[1]=-300;centre[2]=120;in_reach(centre,0);
     assert(count("its height not measured: aimed at its placed point"));
     /* the words: god and vanish on arrival; use when the view is the client's and the game has the keys (it waits
@@ -438,6 +451,7 @@ static void tp_id_checks(void){
     scene("bmcaius",60,-20,40);floor_z=18;wall_x=1e9f;
     arrive_room();
     assert(!strcmp(queued,"aw_godmode on\naw_godmode vanish on\n"));
+    assert(!AW_TpIdBusy(NULL));                                  /* arrived; its use waits, the teleport does not */
     queued[0]=0;
     tick(0);assert(!queued[0]);                                 /* the settle: nothing yet */
     realtime=100.6;cl.viewangles[0]=player->v.angles[0]+1.2f;cl.viewangles[1]=player->v.angles[1]-360+0.7f;

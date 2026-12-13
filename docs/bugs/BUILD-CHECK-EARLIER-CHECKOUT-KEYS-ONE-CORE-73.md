@@ -1,12 +1,21 @@
 # BUILD-CHECK-EARLIER-CHECKOUT-KEYS-ONE-CORE-73: The build's reuse check spends about a minute on one core for each earlier build in the reuse chain before it plans any stage, although the analysis of each of those builds is taken from its store
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.73-dev6 at 2026-12-12 02:18 +0200: The reuse check of a development build again ran on about three of the cores for several minutes before planning its stages.
+- Reported with v0.0.73-dev8 at 2026-12-13 05:37 +0200: Both v0.0.73-dev8 build checks again spent their start-up on one core before planning any stage: about 12 minutes for the first and about 5 minutes for the second, while reusing the previous snapshot's run.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev6 |
-| Last checked | 12 December 2026 00:18 UTC, in v0.0.73-dev6, a report |
-| Status reason | Seen within the last 3 releases: last seen 12 December 2026, in v0.0.73-dev6. |
+| Last checked | 13 December 2026 03:37 UTC, in v0.0.73-dev8, a report |
+| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev8. |
 | Filed | By the developer, on 11 December 2026 at 22:50 UTC, in v0.0.73-dev6 |
 | Closed | Not closed |
 | Where | the builder's reuse check and build start-up, before the first stage |
@@ -38,13 +47,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-11 | v0.0.73-dev6 | noticed | v0.0.73-dev6 reuse check | - | - | - | build | - |
 | 2026-12-11T22:50Z | v0.0.73-dev6 | filed | - | - | - | - | the developer | - |
 | 2026-12-12 02:18 +0200 | v0.0.73-dev6 | seen again | - | - | - | - | - | The reuse check of a development build again ran on about three of the cores for several minutes before planning its stages. |
+| 2026-12-13 05:37 +0200 | v0.0.73-dev8 | seen again | - | - | - | - | - | Both v0.0.73-dev8 build checks again spent their start-up on one core before planning any stage: about 12 minutes for the first and about 5 minutes for the second, while reusing the previous snapshot's run. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev6
 - 2026-12-12 02:18 +0200: seen again in v0.0.73-dev6: The reuse check of a development build again ran on about three of the cores for several minutes before planning its stages.
+- 2026-12-13 05:37 +0200: seen again in v0.0.73-dev8: Both v0.0.73-dev8 build checks again spent their start-up on one core before planning any stage: about 12 minutes for the first and about 5 minutes for the second, while reusing the previous snapshot's run.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -216,6 +236,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-SILENT-PHASES-36](BUILD-SILENT-PHASES-36.md): Builder phases run silent: no start/end timing, no progress, no heartbeat; the CHIM stats step is a single-core tail
 - [BUILD-SIZE-GUARD-LATE-48](BUILD-SIZE-GUARD-LATE-48.md): The size guard judges only after the image is built: an rc that grew for a known reason stops after 32 minutes of image work, and the rerun assembles the whole image again
 - [BUILD-SIZE-GUARD-OLD-BASELINE-45](BUILD-SIZE-GUARD-OLD-BASELINE-45.md): The size guard compared a release build with an older release's record: v0.0.45, every folder the size of v0.0.44's, failed on 0.44 GiB of CHIM world growth against v0.0.41
+- [BUILD-SOLSTHEIM-STAGE-TAIL-UNDERUSED-73](BUILD-SOLSTHEIM-STAGE-TAIL-UNDERUSED-73.md): The builder's Solstheim stage uses well under half of the cores it is given: its running units wait, and it ends on one long unit
 - [BUILD-STAGE-ALLOWANCE-STUCK-43](BUILD-STAGE-ALLOWANCE-STUCK-43.md): A build stage's worker allowance stays at 1 after the other stages finish, so the CHIM stage runs on one core
 - [BUILD-STAGE-INTERRUPT-ABSORBED-36](BUILD-STAGE-INTERRUPT-ABSORBED-36.md): The stage wrapper absorbed Ctrl-C: a stage that handled the interrupt and returned 0 counted as passed, and the build went on
 - [BUILD-STAGE-SHARE-NOT-RETURNED-73](BUILD-STAGE-SHARE-NOT-RETURNED-73.md): While one build stage tails off, the stage beside it keeps its starting share of workers, so the build runs on about half its cores although work is left

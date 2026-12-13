@@ -22,6 +22,7 @@ int AW_ConsoleCharHeight(void){return 8;} int AW_ConsoleCharWidth(void){return 4
 /* Photo mode stub: active, it claims Ctrl+F and Ctrl+H only. */
 static int photo_active,photo_keys;
 int AW_PhotoKey(int k){if(!photo_active || (k!='f' && k!='h'))return 0;photo_keys++;return 1;}
+int aw_facetrack_on;int AW_FaceTrackKey(int key,int control){(void)key;(void)control;return 0;}   /* dbg facetrack: off */
 extern char *keybindings[256];void AW_ControlsMigrate(void);extern char key_lines[32][256];extern int edit_line,key_linepos;
 static void tap(int key){Key_Event(key,true);Key_Event(key,false);}
 static void scroll_limits(void){

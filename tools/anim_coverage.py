@@ -57,7 +57,8 @@ PENDING = {
     'spellturnleft': 'the spell stance turning on the spot: the player plays it (v0.0.66); an NPC\'s stance is still to come',
     'spellturnright': 'the spell stance turning on the spot: the player plays it (v0.0.66); an NPC\'s stance is still to come',
     'idlespell': 'the spell stance of an NPC (the spell effects work); the player plays it (v0.0.66)',
-    'pickprobe': 'the player only (OpenMW: no NPC uses a lockpick or probe); AmiWind has no lockpicking yet',
+    # PICKPROBE-HELD-MODEL-70 (v0.0.73): the player plays it (third person and the first-person arms)
+    'pickprobe': 'the player only (OpenMW: no NPC uses a lockpick or probe); the player plays it (v0.0.73)',
     'inventoryhandtohand': 'the player only (the inventory picture, characterpreview.cpp); the preview does not pose yet',
     'inventoryweapononehand': 'the player only (the inventory picture); the preview does not pose yet',
     'inventoryweapontwohand': 'the player only (the inventory picture); the preview does not pose yet',
@@ -72,9 +73,9 @@ PENDING = {
 # the bare-hand layout, the block, death and swimming of its own layout (aw_view.c), the torch layer (aw_items.c).
 # Since v0.0.66 also through AW_PickPlayerBody: the sneak idle and gaits, turning on the spot (turnleft/right, the
 # stance's own and spellturn*), the hit recovery hit1..hitN (swimhit in water), knockdown and knockout.
+# Since v0.0.73 (PICKPROBE-HELD-MODEL-70) also pickprobe: a readied lockpick or probe drawn, used and put away.
 PLAYER_NOT_YET = (
     (r'^inventory', 'the inventory picture (the preview does not pose yet)'),
-    (r'^pickprobe$', 'lockpicks and probes (no lockpicking yet)'),
     (r'^idle[2-9]$', 'the wander idles (an NPC package; the original player stands with idle)'),
 )
 

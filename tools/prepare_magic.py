@@ -5,7 +5,8 @@
 From the user's own game data (never stored in the repository) this writes into the image's id1:
   gfx/magic.awm          the effect table the engine reads (aw_magic.h, aw_magic_rules.c): per chosen magic effect
                          its school and colour, and per phase (hand glow, cast, bolt, hit, area) the length, the
-                         sprite, the sound and up to three particle emitters read from the effect mesh;
+                         sprite, the sound and up to three particle emitters read from the effect mesh; and the
+                         soul trap's look, the hit of the static VFX_Soul_Trap, when the masters have it;
   progs/awmx_NN.spr      one Quake sprite per effect texture used (32x32, four fade frames), from the texture
                          itself: its colours in the image palette, its see-through or additive glow as a dither;
   sound/aw/magic/*.wav   the phase sounds (the effect's own, else its school's), converted like the combat sounds.
@@ -41,6 +42,16 @@ SCHOOLS = ('alteration', 'conjuration', 'destruction', 'illusion', 'mysticism', 
 EFFECTS = (('fire', 14), ('frost', 16), ('shock', 15), ('poison', 27), ('drain', 18), ('burden', 7),
            ('levitate', 10), ('shield', 3), ('paralyze', 45), ('light', 41), ('dispel', 57), ('heal', 75),
            ('fortify', 79), ('turnundead', 101), ('summon', 102))
+# ENCHANTING-61, the soul trap's look. A creature whose soul is trapped shows the model of the static VFX_Soul_Trap at
+# its position, beside the "conjuration hit" sound, and no look when the masters have no such static (OpenMW 0.53
+# apps/openmw/mwmechanics/actors.cpp soulTrap, its if (fx); read, nothing copied). It is a look of no magic effect: one
+# table entry with its hit phase only (that static's mesh, by the same rules as an effect's HVFX), no sound of its own
+# (the engine's trap plays the sound), the Soultrap effect's school and colour, and a number outside the magic effects'
+# (aw_magic.h AW_MAGIC_SOUL_TRAP_LOOK).
+SOUL_TRAP_STATIC = 'VFX_Soul_Trap'
+SOUL_TRAP_NAME = 'soultrap'
+SOUL_TRAP_MGEF = 1000
+SOULTRAP_EFFECT = 58
 # phase: (record field, default visual, sound field, school sound word)
 PHASES = (('hand', None, 'VFX_Hands', None, None), ('cast', 'CVFX', 'VFX_DefaultCast', 'CSND', 'cast'),
           ('bolt', 'BVFX', 'VFX_DefaultBolt', 'BSND', 'bolt'), ('hit', 'HVFX', 'VFX_DefaultHit', 'HSND', 'hit'),
@@ -539,7 +550,7 @@ def read_table(text):
         if tok[0] == 'fx':
             if len(tok) not in (7, 8) or tok[1] in effects or tok[3] not in SCHOOLS or len(effects) >= 16:
                 raise ValueError('Bad fx line: ' + line)
-            effects[tok[1]] = {'phases': {}}
+            effects[tok[1]] = {'mgef': int(tok[2]), 'phases': {}}
         elif tok[0] == 'ph':
             if len(tok) != 8 or tok[1] not in effects or tok[2] in effects[tok[1]]['phases']:
                 raise ValueError('Bad ph line: ' + line)
@@ -556,8 +567,11 @@ def read_table(text):
                 raise ValueError('Too many emitters: ' + line)
         else:
             raise ValueError('Unknown line: ' + line)
-    if not effects or any('cast' not in fx['phases'] for fx in effects.values()):
+    if not effects or any('cast' not in fx['phases'] for fx in effects.values() if fx['mgef'] != SOUL_TRAP_MGEF):
         raise ValueError('Every effect needs its cast phase')
+    # ENCHANTING-61: the soul trap's look (aw_magic_rules.c AW_MagicCheck): its hit; no cast, it is cast by no one
+    if any('hit' not in fx['phases'] for fx in effects.values() if fx['mgef'] == SOUL_TRAP_MGEF):
+        raise ValueError("The soul trap's look needs its hit phase")
     return effects
 
 
@@ -657,6 +671,35 @@ def phase_sprite_texture(phase, emitters, shapes, particle_texture):
     return None
 
 
+def soul_trap_entry(mgef, models, hit_look):
+    """ENCHANTING-61: the soul trap's table entry and its report (with the build log's line), from the static
+    SOUL_TRAP_STATIC of the selected masters (MODELS: read_records' static models by lower-case id). HIT_LOOK() makes
+    that static's hit phase from its mesh (prepare's phase_look): (the phase, its note) or (None, why). No static, no
+    mesh, or a mesh with nothing the table draws: no entry (OpenMW's if (fx): the trap plays its sound alone)."""
+    why = None
+    if not models.get(SOUL_TRAP_STATIC.casefold()):
+        why = 'no static %s in the selected masters' % SOUL_TRAP_STATIC
+    else:
+        look, note = hit_look()
+        if look is None:
+            why = note
+        elif not look['sprite'] and not look['emitters']:
+            why = '%s has a mesh with nothing this table draws (no texture, no particles)' % SOUL_TRAP_STATIC
+    if why:
+        return None, {'look': None, 'static': SOUL_TRAP_STATIC, 'why': why,
+                      'line': 'Soul trap look: none (%s): a trapped soul plays the conjuration hit sound alone, as the '
+                              'original does without that static' % why}
+    row = mgef.get(SOULTRAP_EFFECT) or {}
+    school = row.get('school')
+    entry = {'name': SOUL_TRAP_NAME, 'mgef': SOUL_TRAP_MGEF,
+             'school': SCHOOLS[school] if school in range(len(SCHOOLS)) else 'mysticism',
+             'rgb': [max(0, min(255, v)) for v in row.get('rgb', (255, 255, 255))],
+             'phases': {'hit': dict(look, sound=None)}, 'flags': 0}
+    return entry, dict(note, sound=None, look=SOUL_TRAP_NAME, mgef=SOUL_TRAP_MGEF, static=SOUL_TRAP_STATIC,
+                       line='Soul trap look: the static %s (%s) is in the selected masters: a trapped soul shows it '
+                            'where it was trapped, with the conjuration hit sound' % (SOUL_TRAP_STATIC, note['mesh']))
+
+
 def prepare(data_files, id1):
     """Writes the table, sprites and sounds into ID1; returns the report (what each phase took, or why not)."""
     from mwad.audit import BSA
@@ -733,6 +776,68 @@ def prepare(data_files, id1):
                     report['refused'].append({'sound': ident, 'error': str(error)})
         return sounds[key]
 
+    def phase_look(word, phase, visual, particle_texture):
+        """One phase's look from the mesh of the static or weapon VISUAL: (the phase without its sound, the report's
+        note, the phase's picture, the mesh), or (None, why, None, None) when the data has no mesh for it."""
+        model = models.get(visual.casefold())
+        parts = mesh(model) if model else None
+        if not model or isinstance(parts, Exception):
+            return None, 'no mesh for %s%s' % (visual, (': %s' % parts) if isinstance(parts, Exception) else ''), None, None
+        length, emitters, shapes = parts
+        chosen = sorted(emitters, key=lambda e: -e['count'])[:EMITTERS]
+        shares = caps([e['count'] for e in chosen], CAPS[phase])
+        out = []
+        for e, share in zip(chosen, shares):
+            if share <= 0 or not e['texture']:
+                continue
+            tex = effective_texture(e['texture'], e['root_texture'], particle_texture)
+            try:
+                colours = ramp(texture_rgba(tex), glow=bool(additive(e['alpha'])) or e['alpha'] is None)
+            except Exception as error:  # noqa: BLE001
+                report['refused'].append({'effect': word, 'phase': phase, 'texture': tex, 'error': str(error)})
+                continue
+            span = max(0.0, length)
+            out.append({'count': share, 'size': round(e['size'] * SCALE, 3), 'life': max(0.05, min(10, e['life'])),
+                        'life_rand': min(10, abs(e['life_rand'])), 'speed': round(abs(e['speed']) * SCALE, 3),
+                        'speed_rand': round(abs(e['speed_rand']) * SCALE, 3), 'axis': e['axis'],
+                        'spread': e['spread'], 'gravity': e['gravity'],
+                        'start': round(max(0.0, min(e['start'], span or 10)), 3),
+                        'stop': round(max(0.0, min(max(e['stop'], e['start']), span or 10)), 3),
+                        'jitter': [round(min(512, j * SCALE), 3) for j in e['jitter']], 'ramp': colours,
+                        'texture': tex})
+        picture = phase_sprite_texture(phase, emitters, shapes, particle_texture)
+        if not out and shapes and picture and phase != 'hand':
+            # a mesh without particles (the area orbs, the frost and illusion bolts, the mysticism cast): its
+            # largest shell becomes a burst of particles in the shell's own colours, out to the shell's size
+            radius = max(r for _, _, r, _ in shapes) * SCALE
+            span = max(0.3, min(3.0, length or 1.0))
+            try:
+                colours = ramp(texture_rgba(picture[0]), glow=bool(additive(picture[1])) or picture[1] is None)
+                trail = phase == 'bolt'
+                out.append({'count': 12 if trail else CAPS[phase], 'size': round(min(256, radius * 0.5), 3),
+                            'life': round(0.3 if trail else span * 0.8, 3), 'life_rand': round(0.1 if trail else span * 0.2, 3),
+                            'speed': round(2.0 if trail else min(2000, radius / span), 3),
+                            'speed_rand': round(1.0 if trail else radius / span * 0.3, 3), 'axis': [0, 0, 1],
+                            'spread': 50.0, 'gravity': 0, 'start': 0.0, 'stop': 0.0 if not trail else round(span, 3),
+                            'jitter': [round(min(512, radius * 0.2), 3)] * 3, 'ramp': colours,
+                            'texture': picture[0], 'from_shape': True})
+            except Exception as error:  # noqa: BLE001
+                report['refused'].append({'effect': word, 'phase': phase, 'texture': picture[0], 'error': str(error)})
+        sprite = None
+        if picture:
+            try:
+                sprite = sprite_for(*picture)
+            except Exception as error:  # noqa: BLE001
+                report['refused'].append({'effect': word, 'phase': phase, 'texture': picture[0], 'error': str(error)})
+        radius = max((r for _, _, r, _ in shapes), default=0.0) * SCALE if phase == 'area' else 0.0
+        look = {'length': round(max(0.3, min(10.0, length or 1.0)), 3), 'sprite': sprite,
+                'size': sprite_size(phase, emitters, shapes), 'radius': round(min(2048, radius), 2),
+                'sound': None, 'emitters': out}
+        note = {'visual': visual, 'mesh': model, 'emitters': len(emitters), 'kept': len(out),
+                'particles': sum(e['count'] for e in out), 'sprite': sprite,
+                'sprite_texture': picture[0] if picture else None, 'sound': None}
+        return look, note, picture, model
+
     for word, index in EFFECTS:
         row = mgef.get(index)
         if row is None:
@@ -745,68 +850,17 @@ def prepare(data_files, id1):
         notes, pictures, phase_models = {}, {}, {}
         for phase, field, default, sound_field, sound_word in PHASES:
             visual = (row.get(field) or default) if field else default
-            model = models.get(visual.casefold())
-            parts = mesh(model) if model else None
-            if not model or isinstance(parts, Exception):
-                notes[phase] = 'no mesh for %s%s' % (visual, (': %s' % parts) if isinstance(parts, Exception) else '')
+            look, note, picture, model = phase_look(word, phase, visual, particle_texture)
+            if look is None:
+                notes[phase] = note
                 continue
-            length, emitters, shapes = parts
             phase_models[phase] = model
-            chosen = sorted(emitters, key=lambda e: -e['count'])[:EMITTERS]
-            shares = caps([e['count'] for e in chosen], CAPS[phase])
-            out = []
-            for e, share in zip(chosen, shares):
-                if share <= 0 or not e['texture']:
-                    continue
-                tex = effective_texture(e['texture'], e['root_texture'], particle_texture)
-                try:
-                    colours = ramp(texture_rgba(tex), glow=bool(additive(e['alpha'])) or e['alpha'] is None)
-                except Exception as error:  # noqa: BLE001
-                    report['refused'].append({'effect': word, 'phase': phase, 'texture': tex, 'error': str(error)})
-                    continue
-                span = max(0.0, length)
-                out.append({'count': share, 'size': round(e['size'] * SCALE, 3), 'life': max(0.05, min(10, e['life'])),
-                            'life_rand': min(10, abs(e['life_rand'])), 'speed': round(abs(e['speed']) * SCALE, 3),
-                            'speed_rand': round(abs(e['speed_rand']) * SCALE, 3), 'axis': e['axis'],
-                            'spread': e['spread'], 'gravity': e['gravity'],
-                            'start': round(max(0.0, min(e['start'], span or 10)), 3),
-                            'stop': round(max(0.0, min(max(e['stop'], e['start']), span or 10)), 3),
-                            'jitter': [round(min(512, j * SCALE), 3) for j in e['jitter']], 'ramp': colours,
-                            'texture': tex})
-            picture = phase_sprite_texture(phase, emitters, shapes, particle_texture)
             if picture:
                 pictures[phase] = picture
-            if not out and shapes and picture and phase != 'hand':
-                # a mesh without particles (the area orbs, the frost and illusion bolts, the mysticism cast): its
-                # largest shell becomes a burst of particles in the shell's own colours, out to the shell's size
-                radius = max(r for _, _, r, _ in shapes) * SCALE
-                span = max(0.3, min(3.0, length or 1.0))
-                try:
-                    colours = ramp(texture_rgba(picture[0]), glow=bool(additive(picture[1])) or picture[1] is None)
-                    trail = phase == 'bolt'
-                    out.append({'count': 12 if trail else CAPS[phase], 'size': round(min(256, radius * 0.5), 3),
-                                'life': round(0.3 if trail else span * 0.8, 3), 'life_rand': round(0.1 if trail else span * 0.2, 3),
-                                'speed': round(2.0 if trail else min(2000, radius / span), 3),
-                                'speed_rand': round(1.0 if trail else radius / span * 0.3, 3), 'axis': [0, 0, 1],
-                                'spread': 50.0, 'gravity': 0, 'start': 0.0, 'stop': 0.0 if not trail else round(span, 3),
-                                'jitter': [round(min(512, radius * 0.2), 3)] * 3, 'ramp': colours,
-                                'texture': picture[0], 'from_shape': True})
-                except Exception as error:  # noqa: BLE001
-                    report['refused'].append({'effect': word, 'phase': phase, 'texture': picture[0], 'error': str(error)})
-            sprite = None
-            if picture:
-                try:
-                    sprite = sprite_for(*picture)
-                except Exception as error:  # noqa: BLE001
-                    report['refused'].append({'effect': word, 'phase': phase, 'texture': picture[0], 'error': str(error)})
             sound = sound_for(phase_sound(row, phase, school)[0], loop=phase == 'bolt') if sound_field else None
-            radius = max((r for _, _, r, _ in shapes), default=0.0) * SCALE if phase == 'area' else 0.0
-            fx['phases'][phase] = {'length': round(max(0.3, min(10.0, length or 1.0)), 3), 'sprite': sprite,
-                                   'size': sprite_size(phase, emitters, shapes), 'radius': round(min(2048, radius), 2),
-                                   'sound': sound, 'emitters': out}
-            notes[phase] = {'visual': visual, 'mesh': model, 'emitters': len(emitters), 'kept': len(out),
-                            'particles': sum(e['count'] for e in out), 'sprite': sprite,
-                            'sprite_texture': picture[0] if picture else None, 'sound': sound}
+            look['sound'] = note['sound'] = sound
+            fx['phases'][phase] = look
+            notes[phase] = note
         if 'cast' not in fx['phases']:
             report['refused'].append({'effect': word, 'error': 'no cast mesh: %s' % notes.get('cast')})
             continue
@@ -876,6 +930,12 @@ def prepare(data_files, id1):
         report['effects'][word] = {'mgef': index, 'school': school, 'phases': notes}
     if not effects:
         raise ValueError('No magic effect could be converted')
+    # ENCHANTING-61: the soul trap's look from the masters' static (SOUL_TRAP_STATIC), or none; the log line says which
+    trap, report['soul_trap'] = soul_trap_entry(mgef, models,
+                                                lambda: phase_look(SOUL_TRAP_NAME, 'hit', SOUL_TRAP_STATIC, None)[:2])
+    if trap is not None:
+        effects.append(trap)
+    print(report['soul_trap']['line'], file=sys.stderr, flush=True)
     text = table_text(speed, effects)
     read_table(text)
     (id1 / 'gfx').mkdir(parents=True, exist_ok=True)

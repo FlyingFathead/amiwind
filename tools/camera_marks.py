@@ -8,6 +8,18 @@ written by dbg cam mark. The engine's reader is engine/aga/src/aw_cam_rules.c; b
 
   python3 tools/camera_marks.py check [FILE ...]     validate (default: config/camera-marks.txt)
   python3 tools/camera_marks.py show NAME [FILE]     one mark as JSON
+  python3 tools/camera_marks.py from-register NAME=ID[@N] ... [--out FILE]
+                                                     a marks file from the bug register's place rows (below)
+
+FROM THE REGISTER (RENDER-OVERFLOW-GUARD-73): a register entry (docs/bugs/bugs.json and its archives) carries the
+place a fault was seen at as typed rows, copied from the debug HUD: "map" (the map id the engine loaded) and
+"coordinates" (local_xyz, the compass heading and the tilt P:). from-register writes the marks file a session recalls
+from exactly those rows, so a spot is never typed again or taken from memory: NAME=ID is the entry's own place,
+NAME=ID@N the place of its Nth sighting ("reports", counted from 1). The HUD shows the compass heading
+anglemod(90 - yaw) (engine aw_hud.c compass_heading), so the mark's yaw is (90 - heading) mod 360; its pitch is the
+HUD's P: (the view's pitch, cl.viewangles); its point is the local position, the player's origin the HUD prints. A row
+that is missing (no map, no local position, no heading or no tilt) or that a mark cannot hold (a tilt past 80 degrees,
+a map id a mark cannot name) is refused with the reason: an unrecorded spot is never guessed or clamped.
 """
 import argparse
 import json
@@ -17,6 +29,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = ROOT / 'config' / 'camera-marks.txt'
+COMPASS = ('N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW')      # the HUD's compass letters (engine aw_hud.c)
+SPEC = re.compile(r'([A-Za-z0-9_.-]{1,31})=([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+)(?:@(\d+))?\Z')
 MAGIC = 'AWCM1'
 LINE_LIMIT = 383            # characters per line without the line end (AW_CAM_LINE 384)
 FILE_LIMIT = 16384          # bytes per file (AW_CAM_FILE_BYTES)
@@ -140,6 +154,128 @@ def load(path=PUBLIC):
     return parse(path.read_bytes(), str(path.name))
 
 
+# ------------------------------------------------------------------------------------------- from the bug register
+def register_entries(root=ROOT):
+    """{id: entry} of the register (docs/bugs/bugs.json, then its archives; the first entry of an id is kept).
+    The register's paths live here, not at the top of the module: the image builder imports this module for parse()
+    only, and a path at module level would count the register in the engine stage's key, so every register edit would
+    rebuild the engine (tests/test_build_cache_repository.py test_docs_and_tracker_edits_reuse_every_stage)."""
+    out = {}
+    files = [Path(root) / 'docs/bugs/bugs.json'] + sorted((Path(root) / 'docs/bugs/archive').glob('*.json'))
+    for f in files:
+        try:
+            data = json.loads(f.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        rows = data if isinstance(data, list) else data.get('bugs') or []
+        for b in rows:
+            if isinstance(b, dict) and b.get('id') and b['id'] not in out:
+                out[b['id']] = b
+    return out
+
+
+def yaw_from_heading(heading):
+    """The mark's yaw for the compass heading the debug HUD shows (the register's "heading"): the HUD prints
+    anglemod(90 - yaw), so the yaw is 90 - heading, in 0 up to 360."""
+    return (90 - heading) % 360
+
+
+def number_text(value):
+    """A number as a marks file holds it: a whole number plain, else at most two decimals."""
+    v = round(float(value), 2)
+    if v == int(v):
+        return '%d' % int(v)
+    return ('%.2f' % v).rstrip('0').rstrip('.')
+
+
+def _whole(v, low, high):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and v == int(v) and low <= v <= high
+
+
+def register_place(entry, report=None):
+    """(map row, coordinates row, where it was seen) of a register entry: its own place, or with REPORT (1, 2, ...)
+    the place of that sighting. MarkError names what is missing."""
+    eid = entry.get('id', '?')
+    if report is None:
+        row, label = entry, eid
+    else:
+        reports = entry.get('reports') or []
+        if not 1 <= report <= len(reports) or not isinstance(reports[report - 1], dict):
+            raise MarkError('%s has no sighting %d (it has %d)' % (eid, report, len(reports)))
+        row = reports[report - 1]
+        label = '%s sighting %d (%s)' % (eid, report, row.get('version', 'version not recorded'))
+    place_map, coords = row.get('map'), row.get('coordinates')
+    if not isinstance(place_map, dict) or not place_map.get('id'):
+        raise MarkError('%s: no map row (the map id the engine loaded): the spot was not recorded' % label)
+    if not isinstance(coords, dict):
+        raise MarkError('%s: no coordinates row: the spot was not recorded' % label)
+    return place_map, coords, label
+
+
+def mark_line(name, place_map, coords, label):
+    """The marks file line for a register place: map mark at the local position, the view from the heading and the
+    tilt, the clock, headlamp and fog left alone. MarkError names the field that is missing or out of range."""
+    if not NAME.match(name):
+        raise MarkError(f'name: {name!r} (1..31 of A-Z a-z 0-9 _ - .)')
+    where = '%s, mark %s' % (label, name)
+    mid = place_map.get('id')
+    if not isinstance(mid, str) or not MAP.match(mid):
+        raise MarkError('%s: map id %r is not a map name a mark can hold (a-z 0-9 _, 1..15)' % (where, mid))
+    point = coords.get('local_xyz')
+    if not (isinstance(point, list) and len(point) == 3 and
+            all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in point)):
+        raise MarkError('%s: no local_xyz (the local position of the debug HUD): the spot was not recorded' % where)
+    if any(abs(v) > LOCAL_BOUND for v in point):
+        raise MarkError('%s: local_xyz %r outside +-%g' % (where, point, LOCAL_BOUND))
+    heading, pitch = coords.get('heading'), coords.get('pitch')
+    if not _whole(heading, 0, 359):
+        raise MarkError('%s: no heading (the compass heading of the debug HUD, 0..359): the view was not recorded'
+                        % where)
+    if not _whole(pitch, -90, 90):
+        raise MarkError('%s: no pitch (the tilt P: of the debug HUD, -90..90): the view was not recorded' % where)
+    if not -80 <= pitch <= 80:
+        raise MarkError('%s: tilt P:%d is past the -80..80 a mark holds; never clamped' % (where, pitch))
+    heading, pitch = int(heading), int(pitch)
+    yaw = yaw_from_heading(heading)
+    note = '%s: local %s, facing %s %03d, tilt P:%d (%s)' % (
+        label, ' '.join(number_text(v) for v in point), COMPASS[((heading + 22) // 45) & 7], heading, pitch,
+        'debug HUD' if coords.get('source') == 'hud' else 'from the %s' % coords.get('source', 'register'))
+    note = note.replace('|', '/')
+    if len(note) > NOTE_LIMIT:
+        note = note[:NOTE_LIMIT - 3] + '...'
+    line = '|'.join((name, mid, ' '.join(number_text(v) for v in point), '%s %s' % (number_text(yaw), pitch),
+                     '-', '-', '-', note))
+    parse_line(line)            # the same check as the engine's reader
+    return line
+
+
+def register_mark(entries, name, entry_id, report=None):
+    """The marks file line NAME for the register entry ENTRY_ID (its own place, or its sighting REPORT)."""
+    entry = entries.get(entry_id)
+    if entry is None:
+        raise MarkError('no register entry %s' % entry_id)
+    place_map, coords, label = register_place(entry, report)
+    return mark_line(name, place_map, coords, label)
+
+
+def parse_spec(spec):
+    """NAME=ID or NAME=ID@N as (name, id, report or None)."""
+    m = SPEC.match(spec)
+    if not m:
+        raise MarkError('%r: NAME=REGISTER-ID or NAME=REGISTER-ID@N (N: the sighting, from 1)' % spec)
+    return m.group(1), m.group(2), int(m.group(3)) if m.group(3) else None
+
+
+def register_marks_file(specs, entries):
+    """The bytes of a marks file holding SPECS [(name, entry id, report or None)], checked as the engine reads it."""
+    lines = [MAGIC, '# written by tools/camera_marks.py from-register from the bug register\'s place rows; do not edit']
+    for name, entry_id, report in specs:
+        lines.append(register_mark(entries, name, entry_id, report))
+    raw = ('\n'.join(lines) + '\n').encode('ascii')
+    parse(raw, 'the marks from the register')
+    return raw
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     sub = parser.add_subparsers(dest='command', required=True)
@@ -148,8 +284,20 @@ def main(argv=None):
     show = sub.add_parser('show')
     show.add_argument('name')
     show.add_argument('file', nargs='?', type=Path, default=PUBLIC)
+    reg = sub.add_parser('from-register')
+    reg.add_argument('specs', nargs='+', help='NAME=REGISTER-ID or NAME=REGISTER-ID@N (the Nth sighting)')
+    reg.add_argument('--out', type=Path, help='the marks file to write (default: printed)')
+    reg.add_argument('--root', type=Path, default=ROOT, help='the repository whose register is read')
     args = parser.parse_args(argv)
     try:
+        if args.command == 'from-register':
+            raw = register_marks_file([parse_spec(s) for s in args.specs], register_entries(args.root))
+            if args.out:
+                args.out.write_bytes(raw)
+                print(f'{args.out}: {len(args.specs)} marks from the register')
+            else:
+                sys.stdout.write(raw.decode('ascii'))
+            return 0
         if args.command == 'check':
             for path in args.files or [PUBLIC]:
                 marks = load(path)

@@ -1,0 +1,16 @@
+#% macro 1
+#% what: The falling mage near Seyda Neen: the journal's script enables Tarhiel, his platform goes, he falls and dies
+#% feature: approach-events
+#% register: SCRIPTED-EVENT-FALLING-MAGE-61 TOWN-OUTDOOR-SCRIPTS-NOT-ATTACHED-66
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: god noclip
+#% start: map seyda
+#% place: map seyda exterior base ref 476746 object bk_falljournal_unique
+#% expect: target
+#% budget: 300
+#% last-pass: unrecorded
+#% file: tests/sessions/journey_tarhiel.txt
+#% end
+# A pointer: runs tests/sessions/journey_tarhiel.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

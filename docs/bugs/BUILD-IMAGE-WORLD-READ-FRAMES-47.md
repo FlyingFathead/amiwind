@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 24 October 2026, in v0.0.50 |
-| Last checked | 21 October 2026, in v0.0.47-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.47-dev2 (25 releases); the last look: first noticed, 21 October 2026. |
+| Status | Open, since 21 October 2026, in v0.0.47-dev2 |
+| Last checked | 12 December 2026 19:52 UTC, in v0.0.73-dev6, a report |
+| Status reason | Seen within the last 3 releases: last seen 12 December 2026, in v0.0.73-dev6. |
 | Filed | By a build check, on 22 October 2026, time not recorded, in v0.0.48-dev1 |
 | Closed | Not closed |
 | Where | image step: load_world / _read_frames_task (tools/chim/validate.py) |
@@ -30,10 +30,19 @@
 
 ## Timeline
 
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-10-21 | v0.0.47-dev2 | noticed | 2026_10_21_v0.0.47-dev2_dev2-try3_c20bc0d8 | - | - | - | build | - |
+| 2026-10-22 | v0.0.48-dev1 | filed | - | - | - | - | a build check | - |
+| 2026-12-12 21:52 +0200 | v0.0.73-dev6 | seen again | - | - | - | - | - | Seen again in v0.0.73-dev6: the image step's frame-read pool ran on about a quarter of the cores (134 s), and the region frame maps on under two cores (62 s), while the build machine was busy with other work. |
+
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-10-21: reported in v0.0.47-dev2
 - 2026-10-21: v0.0.47-dev2: BUILD-IMAGE-WORLD-READ-FRAMES-47: the v0.0.47-dev2 build's frame-read pool on 3 of 24 cores: BUILD-IMAGE-WORLD-READ-FRAMES-47 (new): the image step's CHIM world read failed the perf guard of the v0.0.47-dev2 build (try 3) ...
+- 2026-12-12 21:52 +0200: seen again in v0.0.73-dev6: Seen again in v0.0.73-dev6: the image step's frame-read pool ran on about a quarter of the cores (134 s), and the region frame maps on under two cores (62 s), while the build machine was busy with other work.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -317,6 +326,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-SILENT-PHASES-36](BUILD-SILENT-PHASES-36.md): Builder phases run silent: no start/end timing, no progress, no heartbeat; the CHIM stats step is a single-core tail
 - [BUILD-SIZE-GUARD-LATE-48](BUILD-SIZE-GUARD-LATE-48.md): The size guard judges only after the image is built: an rc that grew for a known reason stops after 32 minutes of image work, and the rerun assembles the whole image again
 - [BUILD-SIZE-GUARD-OLD-BASELINE-45](BUILD-SIZE-GUARD-OLD-BASELINE-45.md): The size guard compared a release build with an older release's record: v0.0.45, every folder the size of v0.0.44's, failed on 0.44 GiB of CHIM world growth against v0.0.41
+- [BUILD-SOLSTHEIM-STAGE-TAIL-UNDERUSED-73](BUILD-SOLSTHEIM-STAGE-TAIL-UNDERUSED-73.md): The builder's Solstheim stage uses well under half of the cores it is given: its running units wait, and it ends on one long unit
 - [BUILD-STAGE-ALLOWANCE-STUCK-43](BUILD-STAGE-ALLOWANCE-STUCK-43.md): A build stage's worker allowance stays at 1 after the other stages finish, so the CHIM stage runs on one core
 - [BUILD-STAGE-INTERRUPT-ABSORBED-36](BUILD-STAGE-INTERRUPT-ABSORBED-36.md): The stage wrapper absorbed Ctrl-C: a stage that handled the interrupt and returned 0 counted as passed, and the build went on
 - [BUILD-STAGE-SHARE-NOT-RETURNED-73](BUILD-STAGE-SHARE-NOT-RETURNED-73.md): While one build stage tails off, the stage beside it keeps its starting share of workers, so the build runs on about half its cores although work is left

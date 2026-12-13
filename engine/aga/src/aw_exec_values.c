@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* The game's state a step's condition reads (aw_exec.h THE GAME'S STATE A CONDITION READS; CONSOLE-HOST-CHANNEL-FAST-73):
  * only what a player can see or learn in the game: the bars (health, magicka, fatigue of the character sheet), the
- * bounty (the stats window), an item's count (the inventory), a quest's stage (the journal), whether an actor is dead,
+ * bounty (the stats window), an item's count (the inventory), a quest's stage (the journal), a skill or an attribute
+ * as the stats window shows it (its own sheet, aw_statswin.c AW_StatsSheet), whether an actor is dead,
  * whether someone fights the player, and the name of the actor under the crosshair (and the events a script's handlers
  * answer, at the end). Each answer says what it read. No
  * float formatting (ENGINE-FPU-UNIMPL-31): numbers are written with integers. */
@@ -13,6 +14,7 @@
 #include "aw_character.h"
 #include "aw_combat.h"
 #include "aw_pcstanding.h"
+#include "aw_statswin.h"
 #include "aw_exec.h"
 
 /* V with one decimal when it has one ("37", "37.5") */
@@ -22,6 +24,26 @@ static const char *number_text(char *out,int size,double v)
     if(n%10==0)snprintf(out,size,"%ld",n/10);
     else snprintf(out,size,"%s%ld.%ld",n<0?"-":"",labs(n)/10,labs(n)%10);
     return out;
+}
+
+/* 1 when A and B name the same thing: letters in either case, spaces, '-' and '_' not counted ("light_armor" is the
+ * stats window's "Light Armor", "handtohand" its "Hand-to-hand") */
+static int same_name(const char *a,const char *b)
+{
+    for(;;){
+        while(*a==' ' || *a=='-' || *a=='_')a++;
+        while(*b==' ' || *b=='-' || *b=='_')b++;
+        if(!*a || !*b)return !*a && !*b;
+        if(tolower((unsigned char)*a)!=tolower((unsigned char)*b))return 0;
+        a++;b++;
+    }
+}
+/* a skill (SKILL 1) or an attribute by its name in the stats window (aw_statswin.c): its number, -1 none */
+static int stat_index(int is_skill,const char *name)
+{
+    int i,n=is_skill?27:8;
+    for(i=0;i<n;i++)if(same_name(name,is_skill?AW_StatsSkillName(i):AW_StatsAttributeName(i)))return i;
+    return -1;
 }
 
 /* NEEDLE in HAY, letters in either case */
@@ -60,6 +82,15 @@ static int game_value(int cond,const char *arg,double *value,char *seen,int size
         *value=AW_StateGet(&aw_state,AW_JOURNAL,arg);
         snprintf(seen,size,"journal %s: stage %ld",arg,(long)*value);
         return 1;
+    case AW_EXEC_W_SKILL:case AW_EXEC_W_ATTRIBUTE:   /* as the stats window shows them (GAME-RECORDER-61) */
+        {aw_stats_sheet_t sheet;int is_skill=cond==AW_EXEC_W_SKILL,i=stat_index(is_skill,arg);   /* (on the stack, as
+                                                                                          aw_security.c reads it) */
+         if(i<0){snprintf(seen,size,"no %s %s (the stats window's names)",is_skill?"skill":"attribute",arg);return 0;}
+         if(!AW_StatsSheet(&sheet)){snprintf(seen,size,"no character yet");return 0;}
+         *value=is_skill?sheet.skills[i]:sheet.attributes[i];
+         snprintf(seen,size,"%s %s",is_skill?AW_StatsSkillName(i):AW_StatsAttributeName(i),
+                  number_text(a,sizeof(a),*value));
+         return 1;}
     case AW_EXEC_W_DEAD:case AW_EXEC_W_ALIVE:
         if(!AW_ActorStateReady()){snprintf(seen,size,"the actors' table is not open");return 0;}
         if((row=AW_ActorFind(arg))<0){snprintf(seen,size,"no actor %s in the game",arg);return 0;}

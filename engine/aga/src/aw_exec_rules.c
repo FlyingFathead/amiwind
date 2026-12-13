@@ -16,7 +16,8 @@ int AW_ExecEventFind(const char *name)
     return -1;
 }
 static const char *const cond_names[AW_EXEC_CONDS]={"","loaded","map","screen","line","clock","health","magicka",
-                                                   "fatigue","bounty","item","journal","dead","alive","hostile","target"};
+                                                   "fatigue","bounty","item","journal","skill","attribute","dead",
+                                                   "alive","hostile","target"};
 static const char *const op_names[]={"","<","<=","=","!=",">=",">"};
 
 const char *AW_ExecStateName(int state){return state>=0 && state<AW_EXEC_STATES?state_names[state]:"?";}
@@ -171,7 +172,7 @@ static int waitfor_step(aw_exec_batch_t *b,aw_exec_step_t *s,const char *text,ch
         s->seconds=t;n-=2;
     }
     if(n<2){says(why,size,verb," needs a condition: loaded, map NAME, screen NAME, line TEXT, clock HH:MM, health OP N, "
-                 "item ID OP N, journal QUEST OP N, dead ID, hostile, target NAME, ...");return 0;}
+                 "item ID OP N, journal QUEST OP N, skill NAME OP N, dead ID, hostile, target NAME, ...");return 0;}
     last=n-1;
     if(!strcmp(word[1],"loaded")){
         if(n!=2){says(why,size,verb,s->kind!=AW_EXEC_WAITFOR?" loaded takes no word after it":
@@ -186,11 +187,13 @@ static int waitfor_step(aw_exec_batch_t *b,aw_exec_step_t *s,const char *text,ch
         if(n!=2){says(why,size,verb," hostile takes no word after it");return 0;}
         s->cond=AW_EXEC_W_HOSTILE;return 1;
     }
-    for(c=AW_EXEC_W_HEALTH;c<=AW_EXEC_W_JOURNAL;c++)if(!strcmp(word[1],cond_names[c]))break;
-    if(c<=AW_EXEC_W_JOURNAL){   /* a number: health OP N (magicka, fatigue, bounty); item ID OP N, journal QUEST OP N */
-        int named=c==AW_EXEC_W_ITEM || c==AW_EXEC_W_JOURNAL;
+    for(c=AW_EXEC_W_HEALTH;c<=AW_EXEC_W_ATTRIBUTE;c++)if(!strcmp(word[1],cond_names[c]))break;
+    if(c<=AW_EXEC_W_ATTRIBUTE){   /* a number: health OP N (magicka, fatigue, bounty); item ID OP N, journal QUEST OP N,
+                                   * skill NAME OP N, attribute NAME OP N (a name of more words kept as written) */
+        int named=c>=AW_EXEC_W_ITEM;
         if(n<(named?5:4) || (!named && n!=4) || !(s->op=(unsigned char)op_word(word[n-2])) || !AW_ExecNumber(word[n-1],&t)){
-            says(why,size,verb,named?" item and journal take an id, then <, <=, =, !=, >= or >, then a number":
+            says(why,size,verb,named?" item and journal take an id (skill and attribute a name), then <, <=, =, !=, >= "
+                 "or >, then a number":
                  " health, magicka, fatigue and bounty take <, <=, =, !=, >= or >, then a number");return 0;}
         s->cond=(unsigned char)c;s->number=(float)t;
         if(!named)return 1;
@@ -203,7 +206,7 @@ static int waitfor_step(aw_exec_batch_t *b,aw_exec_step_t *s,const char *text,ch
     else if(!strcmp(word[1],"alive"))s->cond=AW_EXEC_W_ALIVE;
     else if(!strcmp(word[1],"target"))s->cond=AW_EXEC_W_TARGET;
     else{says(why,size,verb,": not a condition (loaded, map, screen, line, clock, health, magicka, fatigue, bounty, item, "
-              "journal, dead, alive, hostile, target)");return 0;}
+              "journal, skill, attribute, dead, alive, hostile, target)");return 0;}
     if(n<3){says(why,size,verb," map, screen, line, dead, alive and target need the word or text to look for");return 0;}
     if((s->cond==AW_EXEC_W_MAP || s->cond==AW_EXEC_W_SCREEN) && n!=3){says(why,size,verb," map and screen take one word");return 0;}
     /* the argument as written (a line's inner spaces kept), one pair of quotes round it taken off */

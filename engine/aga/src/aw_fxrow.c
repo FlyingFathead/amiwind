@@ -184,7 +184,9 @@ static int collect(aw_fx_entry_t *out,int max){
         if(fx[i].source==AW_EFFECT_SOURCE_SCRIPT)continue;   /* a script's base modifier (SetResistFire): no icon */
         if(fx[i].kind==2)continue;   /* an always-active spell's (MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68): from the list below */
         e=&out[k++];e->effect=(short)fx[i].effect;e->arg=(short)fx[i].arg;e->magnitude=fx[i].magnitude;
-        if(fx[i].source>=AW_EFFECT_SOURCE_CONSTANT){e->from=AW_FX_FROM_WORN;e->source=fx[i].source-AW_EFFECT_SOURCE_CONSTANT;e->left=-1;}
+        /* DBG-LEVITATE-73: dbg levitate's own entry (aw_move.c), named as the debug command, never a worn slot */
+        if(fx[i].source==AW_EFFECT_SOURCE_DEBUG){e->from=AW_FX_FROM_DEBUG;e->source=-1;e->left=-1;}
+        else if(fx[i].source>=AW_EFFECT_SOURCE_CONSTANT){e->from=AW_FX_FROM_WORN;e->source=fx[i].source-AW_EFFECT_SOURCE_CONSTANT;e->left=-1;}
         else{
             e->from=fx[i].source>=AW_EFFECT_SOURCE_ITEM?AW_FX_FROM_ITEM:AW_FX_FROM_SPELL;
             e->source=fx[i].source>=AW_EFFECT_SOURCE_ITEM?-1:fx[i].source;
@@ -292,6 +294,7 @@ static void arg_name(int effect,int arg,char *out,int size){
 static void source_name(const aw_fx_entry_t *e,char *out,int size){
     int type=-1,cost;char name[32];
     out[0]=0;
+    if(e->from==AW_FX_FROM_DEBUG){copy_text(out,size,"dbg levitate");return;}   /* DBG-LEVITATE-73: the only debug entry */
     if(e->from==AW_FX_FROM_WORN){
         aw_inventory_item_t it;
         if(AW_InventoryEquippedItem(e->source,&it))copy_text(out,size,it.name);

@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "amiwind-faces-1",
+  "title": "AmiWind faces index (amiwind-faces-1) and its rankings (amiwind-faces-rankings-1)",
+  "description": "The NPC gallery's stills of many characters, each with the camera record of its still, gathered by tools/face_gallery.py collect into SET/faces.json; read by the Toolkit's Faces page (tools/toolkit_serve.py --faces SET). The ranks and marks of the page are saved by the server into SET/rankings.json, described by $defs/rankings. See docs/AMIWIND_TOOLKIT.md \"Faces\" and docs/CHARACTER_MODEL_GALLERY.md \"Stills of many characters\".",
+  "type": "object",
+  "required": ["format", "made", "tool", "plan", "sessions", "counts", "characters"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "amiwind-faces-1"},
+    "made": {"$ref": "#/$defs/utc"},
+    "tool": {"const": "tools/face_gallery.py collect"},
+    "plan": {
+      "type": "object",
+      "description": "The scripts' plan (faces-plan.json) the stills were taken by.",
+      "required": ["file", "actors", "commands", "fov"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {"type": "string"},
+        "actors": {"type": ["string", "null"], "description": "The catalogue the characters were chosen from (gallery/actors.txt)."},
+        "commands": {"enum": ["dbg", "aw"], "description": "The debug words (dbg npcgallery) or the engine's own commands (aw_charplane)."},
+        "fov": {"type": "object", "additionalProperties": false, "properties": {
+          "body": {"type": "number"}, "face": {"type": "number"}, "left": {"type": "number"}, "right": {"type": "number"}}}
+      }
+    },
+    "sessions": {"type": "array", "items": {"type": "string"}, "description": "The session folders, relative to the set where they are inside it."},
+    "counts": {
+      "type": "object",
+      "required": ["characters", "stills", "shown", "not_shown", "no_record", "missing"],
+      "additionalProperties": false,
+      "properties": {
+        "characters": {"type": "integer", "minimum": 0}, "stills": {"type": "integer", "minimum": 0},
+        "shown": {"type": "integer", "minimum": 0}, "not_shown": {"type": "integer", "minimum": 0},
+        "no_record": {"type": "integer", "minimum": 0}, "missing": {"type": "integer", "minimum": 0}
+      }
+    },
+    "characters": {"type": "array", "items": {"$ref": "#/$defs/character"}}
+  },
+  "$defs": {
+    "utc": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"},
+    "view": {"enum": ["body", "face", "left", "right"]},
+    "rect": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4, "description": "x, y, width, height in the still's pixels."},
+    "point": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2, "description": "x, y in the still's own pixels, counted from its top left; the middle of pixel i is i + 0.5."},
+    "character": {
+      "type": "object",
+      "required": ["id", "number", "kind", "name", "race", "class", "cell", "model", "sex", "head", "hair", "stills"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "description": "The record id, as the catalogue and the record line write it."},
+        "number": {"type": "integer", "description": "The character's number in the NPC gallery (dbg npcgallery N)."},
+        "kind": {"enum": ["NPC_", "CREA"]},
+        "name": {"type": "string"}, "race": {"type": "string"}, "class": {"type": "string"}, "cell": {"type": "string"},
+        "model": {"type": "string", "description": "The model file the catalogue names."},
+        "sex": {"enum": ["female", "male", null], "description": "From the masters given to the scripts command (--master); null when not known."},
+        "head": {"type": "string", "description": "The head part of the NPC record (BNAM), casefolded; empty when not known."},
+        "hair": {"type": "string", "description": "The hair part of the NPC record (KNAM), casefolded; empty when not known."},
+        "stills": {"type": "object", "required": ["body", "face", "left", "right"], "additionalProperties": false, "properties": {
+          "body": {"$ref": "#/$defs/still"}, "face": {"$ref": "#/$defs/still"},
+          "left": {"$ref": "#/$defs/still"}, "right": {"$ref": "#/$defs/still"}}}
+      }
+    },
+    "still": {
+      "type": "object",
+      "required": ["file", "name", "status", "size", "screen", "screen_from", "line", "record"],
+      "additionalProperties": false,
+      "properties": {
+        "file": {"type": ["string", "null"], "description": "The still, relative to the set folder; null when it was not taken."},
+        "name": {"type": "string", "description": "The still's name in the script (shot NAME)."},
+        "status": {"enum": ["shown", "not shown", "no record", "missing"], "description": "shown: a still and its record line; not shown: the gallery printed why it could not frame the model; no record: a still without its record line; missing: no still."},
+        "reason": {"type": "string", "description": "Why the model was not shown, or why its record line could not be read."},
+        "size": {"type": ["array", "null"], "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+        "screen": {"oneOf": [{"$ref": "#/$defs/rect"}, {"type": "null"}], "description": "Where the game's screen is in the still."},
+        "screen_from": {"type": "string", "description": "Where that rectangle comes from (a 1024x768 session grab, the whole still, or given)."},
+        "line": {"type": ["string", "null"], "description": "The record line (or the not shown line) as the console printed it."},
+        "record": {"oneOf": [{"$ref": "#/$defs/record"}, {"type": "null"}]},
+        "session": {"type": "string", "description": "The session folder the still and its line came from."}
+      }
+    },
+    "record": {
+      "type": "object",
+      "description": "The record line's fields (docs/CHARACTER_MODEL_GALLERY.md \"The record line\"), numbers as numbers: enough to turn a pixel back into a ray (tools/face_gallery.py unproject).",
+      "required": ["view", "id", "number", "cam", "angles", "center", "scale", "vid"],
+      "properties": {
+        "view": {"$ref": "#/$defs/view"}, "id": {"type": "string"}, "number": {"type": "integer"},
+        "model": {"type": "string"}, "lod": {"type": "integer"}, "frame": {"type": "integer"}, "bone": {"type": "integer"},
+        "points": {"type": "integer"}, "dist": {"type": "number"}, "hfov": {"type": "number"}, "vfov": {"type": "number"},
+        "aspect": {"type": "number"}, "uv": {"type": "number"},
+        "aim": {"$ref": "#/$defs/xyz"}, "cam": {"$ref": "#/$defs/xyz"}, "angles": {"$ref": "#/$defs/xyz"},
+        "origin": {"$ref": "#/$defs/xyz"}, "actor_angles": {"$ref": "#/$defs/xyz"}, "axis_scale": {"$ref": "#/$defs/xyz"},
+        "mdl_scale": {"$ref": "#/$defs/xyz"}, "mdl_origin": {"$ref": "#/$defs/xyz"},
+        "fov": {"$ref": "#/$defs/pair"}, "center": {"$ref": "#/$defs/pair"}, "scale": {"$ref": "#/$defs/pair"},
+        "vid": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+        "light": {"type": "array", "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+        "vrect": {"type": "array", "items": {"type": "integer"}, "minItems": 4, "maxItems": 4},
+        "box": {"type": "array", "items": {"type": "number"}, "minItems": 6, "maxItems": 6}
+      }
+    },
+    "xyz": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "pair": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "rankings": {
+      "type": "object",
+      "description": "SET/rankings.json: written by the Toolkit server only (POST /faces/rankings.json from the Faces page, tools/face_gallery.py apply_ranking), every save also appended to SET/rankings-log.jsonl.",
+      "required": ["format", "index", "characters"],
+      "additionalProperties": false,
+      "properties": {
+        "format": {"const": "amiwind-faces-rankings-1"},
+        "index": {"const": "faces.json"},
+        "updated": {"$ref": "#/$defs/utc"},
+        "characters": {"type": "object", "additionalProperties": {"$ref": "#/$defs/ranking"}, "description": "By record id."}
+      }
+    },
+    "ranking": {
+      "type": "object",
+      "required": ["name", "number", "rank", "note", "marks", "who", "when", "first"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string"}, "number": {"type": "integer"},
+        "rank": {"enum": ["", "good", "off", "broken"]},
+        "note": {"type": "string", "maxLength": 2000},
+        "marks": {"type": "array", "maxItems": 200, "items": {"$ref": "#/$defs/mark"}},
+        "who": {"type": "string", "description": "Who saved it last: the server's --faces-who, never the page's."},
+        "when": {"$ref": "#/$defs/utc"},
+        "first": {"$ref": "#/$defs/utc"}
+      }
+    },
+    "mark": {
+      "type": "object",
+      "required": ["id", "view", "kind", "tool", "points", "note", "still", "still_size", "screen", "record", "who", "when"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,40}$"},
+        "view": {"$ref": "#/$defs/view"},
+        "kind": {"enum": ["hole", "texture", "sunk", "thin", "spike", "part", "other"], "description": "hole or open seam; wrong or missing texture; face sunk or flattened; thin or stick limb; spike or stray face; wrong part or placement; other."},
+        "tool": {"enum": ["pen", "line"]},
+        "points": {"type": "array", "minItems": 1, "maxItems": 4000, "items": {"$ref": "#/$defs/point"}, "description": "A pen mark's path, or a line's two ends, in the still's own pixels."},
+        "note": {"type": "string", "maxLength": 500},
+        "still": {"type": "string", "description": "Copied from the index: the still the mark is on."},
+        "still_size": {"type": ["array", "null"], "items": {"type": "integer"}, "minItems": 2, "maxItems": 2},
+        "screen": {"oneOf": [{"$ref": "#/$defs/rect"}, {"type": "null"}], "description": "Copied from the index: where the game's screen is in that still."},
+        "record": {"oneOf": [{"$ref": "#/$defs/record"}, {"type": "null"}], "description": "Copied from the index: the still's camera record."},
+        "who": {"type": ["string", "null"]},
+        "when": {"oneOf": [{"$ref": "#/$defs/utc"}, {"type": "null"}], "description": "When the mark was first saved."},
+        "changed": {"$ref": "#/$defs/utc"}
+      }
+    }
+  }
+}

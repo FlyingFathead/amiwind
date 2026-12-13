@@ -1759,6 +1759,94 @@ int AW_GemsImportMore(const unsigned char *p,int bytes){
     if((k=get_gems(p+6,bytes-6,(p[4]<<8)|p[5]))<0){gem_count=before;return -1;}
     return 6+k;
 }
+/* --- ENCHANTING-61: the charges of the enchanted items other actors hold (aw_actorstate.h AW_ActorCharge), kept from
+ * the first use that spends some until they are full again; nothing until then. The list grows by doubling from 8 to
+ * AW_CHARGES_MAX; a full list keeps no new one (that item's next use finds it full: the engine before kept 16 for the
+ * session and lost them all at a load). Before ENCHANTING-61 they lived in aw_cast.c, unsaved and kept through New
+ * Game. --- */
+#define AW_CHARGE_ENTRY 16          /* sizeof(charge_t); AW_CHARGE_BYTES is the saved record */
+AW_RESIDENT_GROWS("enchanted item charges other actors hold (ENCHANTING-61)",AW_CHARGES_MAX,AW_CHARGE_ENTRY);
+typedef struct {uint32_t reference;uint16_t item,pad;float charge,full;} charge_t;
+typedef char aw_charge_fits[sizeof(charge_t)<=AW_CHARGE_ENTRY?1:-1];
+static charge_t *charges;static int charge_count,charge_cap;
+void AW_ChargesReset(void){free(charges);charges=NULL;charge_count=charge_cap=0;}
+int AW_ChargeCount(void){return charge_count;}
+static int charge_find(uint32_t reference,int item){
+    int i;
+    for(i=0;i<charge_count;i++)if(charges[i].reference==reference && charges[i].item==(uint16_t)item)return i;
+    return -1;
+}
+static void charge_drop(int i){
+    memmove(charges+i,charges+i+1,sizeof(charge_t)*(size_t)(charge_count-i-1));charge_count--;
+}
+float AW_ActorCharge(uint32_t reference,int item,float full){
+    int i=item<0 || item>0xFFFF?-1:charge_find(reference,item);
+    return i<0?full:charges[i].charge;
+}
+int AW_ActorChargeSet(uint32_t reference,int item,float full,float value){
+    void *list=charges;int i;
+    if(item<0 || item>0xFFFF || !(full>0) || !(value==value))return 0;
+    if(value<0)value=0;
+    i=charge_find(reference,item);
+    if(value>=full){if(i>=0)charge_drop(i);return 1;}   /* full: OpenMW restacks it, nothing apart to keep */
+    if(i<0){
+        if(!grow_room(&list,charge_count,&charge_cap,sizeof(charge_t),AW_CHARGES_MAX))return 0;
+        charges=(charge_t *)list;i=charge_count++;
+        charges[i].reference=reference;charges[i].item=(uint16_t)item;charges[i].pad=0;
+    }
+    charges[i].charge=value;charges[i].full=full;
+    return 1;
+}
+int AW_ActorChargeAt(int i,uint32_t *reference,int *item,float *charge,float *full){
+    if(i<0 || i>=charge_count)return 0;
+    if(reference)*reference=charges[i].reference;
+    if(item)*item=charges[i].item;
+    if(charge)*charge=charges[i].charge;
+    if(full)*full=charges[i].full;
+    return 1;
+}
+/* recharge.cpp rechargeItem: min(charge + rate x seconds, maximum); a full one goes from the list */
+void AW_ChargesRecharge(float seconds,float rate){
+    int i;
+    if(!charge_count || !(seconds>0) || !(rate>0))return;
+    for(i=charge_count-1;i>=0;i--){
+        float v=charges[i].charge+rate*seconds;
+        if(v>=charges[i].full)charge_drop(i);else charges[i].charge=v;
+    }
+}
+int AW_ChargesForget(uint32_t reference){
+    int i,n=0;
+    for(i=charge_count-1;i>=0;i--)if(charges[i].reference==reference){charge_drop(i);n++;}
+    return n;
+}
+static void put_u32(unsigned char *q,uint32_t u){q[0]=(unsigned char)(u>>24);q[1]=(unsigned char)(u>>16);q[2]=(unsigned char)(u>>8);q[3]=(unsigned char)u;}
+int AW_ChargesExport(unsigned char *out,int capacity){
+    int i,at=6;
+    if(!charge_count)return 0;
+    if(6+AW_CHARGE_BYTES*charge_count>capacity)return -1;
+    memcpy(out,"AWNC",4);out[4]=(unsigned char)(charge_count>>8);out[5]=(unsigned char)charge_count;
+    for(i=0;i<charge_count;i++,at+=AW_CHARGE_BYTES){
+        uint32_t u;
+        put_u32(out+at,charges[i].reference);
+        out[at+4]=(unsigned char)(charges[i].item>>8);out[at+5]=(unsigned char)charges[i].item;
+        memcpy(&u,&charges[i].charge,4);put_u32(out+at+6,u);
+        memcpy(&u,&charges[i].full,4);put_u32(out+at+10,u);
+    }
+    return at;
+}
+int AW_ChargesImport(const unsigned char *p,int bytes){
+    int i,n;
+    AW_ChargesReset();
+    if(!p || bytes<6 || memcmp(p,"AWNC",4))return -1;
+    n=(int)U16(p+4);
+    if(n<1 || n>AW_CHARGES_MAX || 6+AW_CHARGE_BYTES*n>bytes)return -1;
+    for(i=0;i<n;i++){
+        const unsigned char *q=p+6+AW_CHARGE_BYTES*i;float charge=f32(q+6),full=f32(q+10);
+        if(!(full>0) || !(charge>=0) || !(charge<full) || !AW_ActorChargeSet(u32(q),(int)U16(q+4),full,charge)){
+            AW_ChargesReset();return -1;}
+    }
+    return 6+AW_CHARGE_BYTES*n;
+}
 /* --- places a script revealed on the map (ShowMap; OpenMW guiextensions.cpp OpShowMap: every exterior cell whose
  * name starts with the text becomes known, aw_worldui.c ci_starts) --- the texts, kept for the map's place markers (INGAME-MAP-ORIGINAL-57) and
  * saved (AWMP); nothing until the first ShowMap. SAVE-REVEALED-PLACES-128-CAP-66: the list grows from the heap by

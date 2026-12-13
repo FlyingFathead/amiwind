@@ -1627,13 +1627,58 @@ rc(){ echo "dbg mwscript call journal QUEST [INDEX]: no such quest (the file mus
             is_journey = bool(re.search(r'^(part|step|expect) ', text, re.M))
             if is_journey:
                 journey_smoke.parse(text)
-            for no, raw in enumerate(text.splitlines(), 1):
-                line = raw.strip()
+            lines = text.splitlines()
+            no = 0
+            while no < len(lines):
+                line = lines[no].strip()
+                no += 1
                 if not line or line.startswith('#'):
                     continue
                 word = line.split()[0]
                 allowed = words | {'emu'} | (journey_words if is_journey else set())
                 self.assertIn(word, allowed, '%s line %d: %r is no step word the probe knows' % (f.name, no, line))
+                if word == 'batch':
+                    no = self.check_batch_block(f.name, no, line, lines)
+
+    def check_batch_block(self, name, no, line, lines):
+        """A "batch ID [options]" block of a session file, read as the probe's batch_run reads it: its steps are game
+        console lines (not the probe's words) up to a bare "end" outside the steps' own if/until blocks; the command
+        file it makes fits the game's limits (docs/FS-UAE-DEVELOPMENT.md "Batches": at most 64 steps of up to 255
+        characters, 4096 bytes in all; no "|" or ">>" in a step, no ";" outside quotes). The line after the block."""
+        head = line.split()
+        self.assertGreater(len(head), 1, '%s line %d: a batch without its ID' % (name, no))
+        bid, options, rest = head[1], [], head[2:]
+        while rest:                                   # "expect K=STATE" pairs are the probe's own, not the game's
+            if rest[0] == 'expect':
+                rest = rest[2:]
+            else:
+                options.append(rest.pop(0))
+        steps, depth, start = [], 0, no
+        while True:
+            self.assertLess(no, len(lines), '%s line %d: batch %s has no end' % (name, start, bid))
+            step = lines[no].lstrip(' ')
+            no += 1
+            if step == 'end' and depth == 0:
+                break
+            if not step or step.startswith('#'):
+                continue
+            steps.append(step)
+            if step.startswith(('until ', 'if ')):
+                depth += 1
+            elif step in ('end', 'endif') and depth:
+                depth -= 1
+        where = '%s batch %s (line %d)' % (name, bid, start)
+        self.assertTrue(steps, where + ': no steps')
+        self.assertLessEqual(len(steps), 64, where)
+        for step in steps:
+            self.assertLessEqual(len(step.encode('latin-1')), 255, '%s: %r' % (where, step))
+            self.assertNotIn('|', step, '%s: %r' % (where, step))
+            self.assertNotIn('>>', step, '%s: %r' % (where, step))
+            self.assertNotIn(';', re.sub(r'"[^"]*"', '', step), '%s: %r' % (where, step))
+        size = len(('awbatch begin %s steps %d%s\n' % (bid, len(steps), ''.join(' ' + o for o in options))).encode())
+        size += sum(len(s.encode('latin-1')) + 1 for s in steps) + len(('awbatch end %s\n' % bid).encode())
+        self.assertLessEqual(size, 4096, where)
+        return no
 
     def test_frozen_clock_from_a_list_of_frames(self):
         judge = engine_smoke.judge_frames

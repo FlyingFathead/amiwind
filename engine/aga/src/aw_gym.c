@@ -26,6 +26,12 @@
  * reset, when the player leaves the gym (dbg gym leave or any other way) and at a load or New Game; the player's own
  * gear is unequipped only by the game's own equip rule, remembered, and put back on.
  *
+ * The kits (dbg gym kits, give, ditch): by training type, the builder's file id1/gym-kits.txt (config/gym-kits.txt)
+ * read when a kit command runs and freed when it ends, their rules in aw_gym_kits.c (each armour class's set from the
+ * catalogue, unarmored and hand to hand as strip kits, the builder's weapon kit rows of each weapon skill and its
+ * shields for Block, the security and armorer tools and the alchemy apparatus of every quality); a kit's armour, weapon
+ * or shield put on by the game's own equip rule with its sound; cond N sets each piece's condition to N % of its maximum.
+ *
  * Cost (DEBUG COSTS NOTHING BY DEFAULT): off, every hook is NULL (arm()): the callers' one pointer test at a try, a skill
  * use, a trap look-up, an item read, the frame, a spawn and a key, and nothing resident but this file's statics (about
  * 2 KB); no file access until dbg gym log on; the game's lock, open and icon hooks are chained only at the first visit;
@@ -43,6 +49,7 @@
 #include "aw_mappath.h"
 #include "aw_tryalloc.h"
 #include "aw_inventory.h"
+#include "aw_gym_kits.h"
 #include "aw_security.h"
 #include "aw_hinged_door.h"
 #include "aw_combat.h"
@@ -100,6 +107,7 @@ static const char *const kind_name[]={"none","pick","probe","both"};
 /* ---- the player's own gear while gym copies are worn ---- */
 static char gear_id[AW_INVENTORY_SLOTS][64];
 static int gear_kept;
+static unsigned stripped;             /* the slots a strip kit emptied (unarmored, handtohand): nothing is put back there */
 
 /* ---- the log ---- */
 static FILE *log_file;
@@ -246,16 +254,20 @@ static const char *gym_icon(const char *id){
     if(id && !strncmp(id,AW_GYM_ITEM_PREFIX,PREFIX_LEN))id+=PREFIX_LEN;
     return icon_before?icon_before(id):id;
 }
+/* the player's own gear while gym copies are worn: what each slot held that is no gym copy, noted at every give and
+ * workout (a slot a gym copy or nothing holds keeps its earlier note) */
 static void gear_remember(void){
     int k;
-    if(gear_kept)return;
+    if(!gear_kept){memset(gear_id,0,sizeof(gear_id));stripped=0;}
     for(k=0;k<AW_INVENTORY_SLOTS;k++)
-        snprintf(gear_id[k],sizeof(gear_id[k]),"%s",strncmp(aw_state.inventory.equipped[k],AW_GYM_ITEM_PREFIX,PREFIX_LEN)?
-                 aw_state.inventory.equipped[k]:"");
+        if(aw_state.inventory.equipped[k][0] && strncmp(aw_state.inventory.equipped[k],AW_GYM_ITEM_PREFIX,PREFIX_LEN))
+            snprintf(gear_id[k],sizeof(gear_id[k]),"%s",aw_state.inventory.equipped[k]);
     gear_kept=1;
 }
+/* the visit's end (leave, reset, a load): every remembered piece back on, silently (the place changes) */
 static void gear_back(void){
     aw_inventory_item_t it;int k,n=0;
+    stripped=0;
     if(!gear_kept)return;
     AW_CombatEquipmentStore();
     for(k=0;k<AW_INVENTORY_SLOTS;k++){
@@ -265,13 +277,15 @@ static void gear_back(void){
     AW_CombatEquipmentChanged();gear_kept=0;
     if(n)Con_Printf("Gym: your own gear is back on (%d).\n",n);
 }
-/* every gym copy (only those whose base id starts with ONLY, when given) out of the inventory: unequipped, then taken */
-static long items_out(const char *only){
+/* every gym copy out of the inventory, unequipped first: all of them (ONLY NULL), those whose base id starts with ONLY,
+ * or (EXACT) those whose base id is ONLY */
+static long items_out(const char *only,int exact){
     int i,k;long n=0;char id[64];
     AW_CombatEquipmentStore();
     for(i=0;i<aw_state.items.count;i++){
         const char *x=AW_ITEM_ID(&aw_state,i);int32_t c=AW_ITEM_ROW(&aw_state,i)->value;
-        if(c<=0 || strncmp(x,AW_GYM_ITEM_PREFIX,PREFIX_LEN) || (only && strncmp(x+PREFIX_LEN,only,strlen(only))))continue;
+        if(c<=0 || strncmp(x,AW_GYM_ITEM_PREFIX,PREFIX_LEN))continue;
+        if(only && (exact?strcmp(x+PREFIX_LEN,only):strncmp(x+PREFIX_LEN,only,strlen(only))))continue;
         snprintf(id,sizeof(id),"%s",x);
         for(k=0;k<AW_INVENTORY_SLOTS;k++)if(!strcmp(aw_state.inventory.equipped[k],id))AW_InventoryUnequip(&aw_state,id);
         if(AW_ItemAdd(&aw_state,id,-c))n+=c;
@@ -280,53 +294,372 @@ static long items_out(const char *only){
     return n;
 }
 static void clean(const char *why){
-    long n=items_out(NULL);char d[80];
+    long n=items_out(NULL,0);char d[80];
     gear_back();
     snprintf(d,sizeof(d),"%ld gym copies taken out",n);log_event(why,d);
     if(n)Con_Printf("Gym: %ld gym copies taken out (%s).\n",n,why);
 }
+/* COUNT gym copies of BASE given; CONDITION (0..1 of its maximum, -1 full) set on a thing that has a condition: a weapon,
+ * an armour piece, a tool's uses; never on thrown weapons, arrows and bolts or an apparatus (OpenMW 0.53 mwclass/
+ * weapon.cpp hasItemHealth 62-68 reads the weapon type's HasHealth flag, which mwworld/store.cpp 919-922 leaves off for
+ * the thrown weapons and both ammunitions; apparatus.cpp has no condition) */
+#define KIT_NO_CONDITION(it) ((it).category==AW_INV_WEAPON && (it).weapon>=12 && (it).weapon<=14)
 static int give(const char *base,int count,float condition){
     char id[64];aw_inventory_item_t it;
     gym_id(base,id,sizeof(id));
     if(count<1 || !AW_InventoryRead(id,&it) || !AW_ItemAdd(&aw_state,id,count))return 0;
-    if(condition>=0)AW_InventorySetCondition(id,condition);
+    if(condition>=0 && it.health>0 && !KIT_NO_CONDITION(it))
+        AW_InventorySetCondition(id,condition);
     return 1;
 }
 
-/* ---- the kits (DBG-GYM-KITS-73): built from the item catalogue when asked, nothing resident ---- */
-#define KIT_TOOLS 16
-typedef struct {int n;char id[KIT_TOOLS][64];int kind[KIT_TOOLS];float quality[KIT_TOOLS];int uses[KIT_TOOLS];} tools_t;
-static void each_tool(void *ctx,const aw_inventory_item_t *it){
-    tools_t *t=(tools_t *)ctx;int i;
-    if(!(it->flags&AW_INV_TOOL) || (it->tool_kind!=AW_TOOL_PICK && it->tool_kind!=AW_TOOL_PROBE) || t->n>=KIT_TOOLS ||
-       !strncmp(it->id,"aw_",3))return;
-    for(i=0;i<t->n;i++)if(t->kind[i]==it->tool_kind && fabs(t->quality[i]-it->tool_quality)<.001f)return;   /* one a quality */
-    snprintf(t->id[t->n],64,"%s",it->id);t->kind[t->n]=it->tool_kind;t->quality[t->n]=it->tool_quality;
-    t->uses[t->n]=(int)(it->health+.5f);t->n++;
+/* ---- the kits (DBG-GYM-KITS-73): the rules in aw_gym_kits.c; the kits file, the item catalogue and the builder's
+ * weapon kit read when a command asks, nothing resident ---- */
+#define KIT_SOUNDS 8
+typedef struct {int n;const char *id[KIT_SOUNDS];} sounds_t;
+/* SOUND PARITY: a piece put on plays its up sound, one taken off its down sound (OpenMW 0.51 mwscript/
+ * containerextensions.cpp OpEquip 344-345: the player's Equip is the inventory's use with force; mwgui/
+ * inventorywindow.cpp useItem 641, 655, 679: the action runs with its sound; aw_worldui.c the inventory's own equip and
+ * take-off); each sound once a command (a set put on at once plays "Item Armor Light Up" once, not nine times over) */
+static void sound_add(sounds_t *s,const char *id){
+    int i;
+    if(!s || !id)return;
+    for(i=0;i<s->n;i++)if(!strcmp(s->id[i],id))return;
+    if(s->n<KIT_SOUNDS)s->id[s->n++]=id;
 }
-static int security_tools(tools_t *t){memset(t,0,sizeof(*t));return AW_InventoryScan(each_tool,t)<0?-1:t->n;}
-static void kits(const char *word){
-    tools_t t;int i;
-    if(word && *word && !strstr("security lockpick probe locks traps",word)){
-        Con_Printf("Gym kits matching \"%s\": none (M1 has the security kit; the others follow).\n",word);return;
+static void sounds_play(const sounds_t *s){int i;for(i=0;i<s->n;i++)if(aw_worldui_sound)aw_worldui_sound(s->id[i]);}
+static void skill_names(const char **names){int i;for(i=0;i<27;i++)names[i]=AW_StatsSkillName(i);}
+static const char *const set_slot_name[AW_GYM_SET_SLOTS]={"helmet","cuirass","left pauldron","right pauldron","greaves",
+    "boots","left hand","right hand","shield"};
+/* the kits file (AW_GYM_KITS_FILE, aw_gym_kits.h "THE KITS FILE"; the builder's config/gym-kits.txt) read for the
+ * command that asks: ONE block, the table and the file's text after it (900 bytes on the Amiga and the file's bytes,
+ * about 3.7 KB with today's file), which that command frees (free) before it ends; NULL with the console's line why.
+ * Nothing of it is kept between commands (decided 12 December 2026: a table used rarely is read from the disk when it
+ * is needed, never kept resident). */
+static aw_gym_kits_t *kits_read(void){
+    FILE *f=NULL;aw_gym_kits_t *table=NULL;char *text;int size,bad=0;
+    size=COM_FOpenFile(AW_GYM_KITS_FILE,&f);
+    if(!f){Con_Printf("Gym: the kits file %s is not on this disk.\n",AW_GYM_KITS_FILE);return NULL;}
+    if(size<1 || size>AW_GYM_KITS_BYTES || !(table=(aw_gym_kits_t *)AW_TryMalloc(sizeof(*table)+(size_t)size+1))){
+        fclose(f);
+        Con_Printf("Gym: the kits file %s %s.\n",AW_GYM_KITS_FILE,size<1 || size>AW_GYM_KITS_BYTES?"has the wrong size":
+                   "does not fit in the memory free now");
+        return NULL;
     }
-    Con_Printf("Gym kits, by training type (gym copies only: \"Gym: ...\", value 0, the original's stats):\n");
-    Con_Printf(" SECURITY (Security: picking and probing)\n  security: a lockpick and a probe of every quality\n");
-    if(security_tools(&t)<0){Con_Printf("   (the item catalogue could not be read)\n");return;}
-    for(i=0;i<t.n;i++)Con_Printf("   %-6s %-24s quality %.2f, %d uses\n",t.kind[i]==AW_TOOL_PICK?"pick":"probe",t.id[i],
-                                 t.quality[i],t.uses[i]);
-    Con_Printf(" (more training types after M1: STATS-GYM-73 M2)\n");
+    text=(char *)(table+1);
+    if(fread(text,1,(size_t)size,f)!=(size_t)size){
+        fclose(f);free(table);Con_Printf("Gym: the kits file %s could not be read.\n",AW_GYM_KITS_FILE);return NULL;
+    }
+    fclose(f);
+    if(AW_GymKitsParse(text,size,table,&bad)<1){
+        free(table);
+        if(bad)Con_Printf("Gym: the kits file %s is refused at its line %d.\n",AW_GYM_KITS_FILE,bad);
+        else Con_Printf("Gym: the kits file %s holds no kit.\n",AW_GYM_KITS_FILE);
+        return NULL;
+    }
+    return table;
 }
-static void give_kit(char *kit,float condition){
-    tools_t t;int i,n=0;char d[80];
+/* the kit of TABLE a word means, or a line saying why none; NULL then */
+static const aw_gym_kit_t *kit_named(const aw_gym_kits_t *table,const char *word){
+    const char *names[27];int kit,matches=0;
+    skill_names(names);
+    if((kit=AW_GymKitResolve(table,word,names,&matches))>=0)return &table->kit[kit];
+    if(kit==-2)Con_Printf("Gym: \"%s\" means %d kits (dbg gym kits %s lists them).\n",word,matches,word);
+    else Con_Printf("Gym: no kit \"%s\" (dbg gym kits).\n",word);
+    return NULL;
+}
+
+/* the tools kits: one of every kind and quality in the catalogue (the lowest id of a kind and quality) */
+#define KIT_TOOLS 24
+typedef struct {
+    const aw_gym_kit_t *kit;int n;char id[KIT_TOOLS][64];int kind[KIT_TOOLS],uses[KIT_TOOLS];float quality[KIT_TOOLS];
+} tools_t;
+static void each_tool(void *ctx,const aw_inventory_item_t *it){
+    tools_t *t=(tools_t *)ctx;int i,kind=AW_GymKitTool(t->kit,it);float q;
+    if(kind<0)return;
+    q=AW_GymKitToolQuality(it);
+    for(i=0;i<t->n;i++)if(t->kind[i]==kind && fabs(t->quality[i]-q)<.001f)break;
+    if(i<t->n && strcmp(it->id,t->id[i])>=0)return;
+    if(i==t->n){if(t->n>=KIT_TOOLS)return;t->n++;}
+    snprintf(t->id[i],64,"%s",it->id);t->kind[i]=kind;t->quality[i]=q;t->uses[i]=(int)(it->health+.5f);
+}
+static int kit_tools(const aw_gym_kit_t *kit,tools_t *t){
+    int r;
+    memset(t,0,sizeof(*t));t->kit=kit;r=AW_InventoryScan(each_tool,t);t->kit=NULL;
+    return r<0?-1:t->n;
+}
+/* the security workouts' tools: the security kit's rule (the tools of the Security skill, 18) without the kits file, so
+ * a workout reads no more than it did */
+static int security_tools(tools_t *t){
+    aw_gym_kit_t security;
+    memset(&security,0,sizeof(security));security.skill=18;security.source=AW_GK_TOOLS;
+    return kit_tools(&security,t);
+}
+static const char *tool_word(int kind){
+    static const char *const apparatus[4]={"mortar","alembic","calcinator","retort"};
+    return kind==AW_TOOL_PICK?"pick":kind==AW_TOOL_PROBE?"probe":kind==AW_TOOL_REPAIR?"repair":
+           kind>=10 && kind<14?apparatus[kind-10]:"tool";
+}
+
+/* the class kits: the set of one class (aw_gym_kits.c AW_GymKitSetAdd and AW_GymKitSetBest over the whole catalogue) */
+typedef struct {aw_gym_sets_t *sets;int armour_class;} set_scan_t;
+static void each_armour(void *ctx,const aw_inventory_item_t *it){
+    set_scan_t *s=(set_scan_t *)ctx;AW_GymKitSetAdd(s->sets,it,s->armour_class);
+}
+/* the set's pieces (IDS in slot order, "" where it has none) and its word; 1 found, 0 none, -1 unreadable or no memory
+ * (the sets table, about 31 KB, only while the command runs) */
+static int kit_set(int armour_class,char ids[AW_GYM_SET_SLOTS][64],char *key,int key_size,long *total){
+    set_scan_t s;int best,k;
+    if(!(s.sets=(aw_gym_sets_t *)AW_TryMalloc(sizeof(*s.sets))))return -1;
+    memset(s.sets,0,sizeof(*s.sets));s.armour_class=armour_class;
+    if(AW_InventoryScan(each_armour,&s)<0){free(s.sets);return -1;}
+    best=AW_GymKitSetBest(s.sets,total);
+    if(best>=0){
+        for(k=0;k<AW_GYM_SET_SLOTS;k++)snprintf(ids[k],64,"%s",s.sets->set[best].piece[k].id);
+        snprintf(key,key_size,"%s",s.sets->set[best].key);
+    }
+    free(s.sets);
+    return best>=0;
+}
+
+/* the weapon kits: the builder's weapon kit rows (inventory/weapon-kit.txt, tools/prepare_weapon_kit.py: one plain item
+ * of every weapon type and a light and a heavy shield, as dbg give weapons gives them) that the kit takes, in its order */
+#define WEAPON_KIT_FILE "inventory/weapon-kit.txt"
+#define WEAPON_KIT_BYTES 8192
+#define KIT_ROWS 8
+typedef struct {char id[64],type[24];int count,weapon;char kind;} kit_row_t;
+static int kit_weapons(const aw_gym_kit_t *kit,kit_row_t *out,int max){
+    FILE *f=NULL;char *text=NULL;aw_kit_row_t *rows=NULL;aw_inventory_item_t it;int size,n,i,m=0;
+    size=COM_FOpenFile(WEAPON_KIT_FILE,&f);
+    if(!f)return -1;
+    if(size<6 || size>WEAPON_KIT_BYTES || !(text=(char *)AW_TryMalloc(size)) ||
+       !(rows=(aw_kit_row_t *)AW_TryMalloc(AW_WEAPON_KIT_ROWS*sizeof(*rows))) || fread(text,1,size,f)!=(size_t)size){
+        fclose(f);free(text);free(rows);return -1;
+    }
+    fclose(f);n=AW_WeaponKitParse(text,size,rows,AW_WEAPON_KIT_ROWS);free(text);
+    for(i=0;i<n && m<max;i++){
+        if(!AW_InventoryRead(rows[i].id,&it) || !AW_GymKitWeapon(kit,&it))continue;
+        snprintf(out[m].id,64,"%s",rows[i].id);snprintf(out[m].type,sizeof(out[m].type),"%s",rows[i].type);
+        out[m].count=rows[i].count;out[m].kind=rows[i].kind;out[m].weapon=it.weapon;m++;
+    }
+    free(rows);
+    return n<1?-1:m;
+}
+
+/* the strip kits' slots: every armour slot and the shield's hand, or the right hand */
+static unsigned strip_slots(const aw_gym_kit_t *kit){
+    return kit->arg==AW_GK_STRIP_HAND?1U<<AW_SLOT_RIGHT:
+           (1U<<AW_SLOT_HELMET)|(1U<<AW_SLOT_CUIRASS)|(1U<<AW_SLOT_GREAVES)|(1U<<AW_SLOT_LPAULDRON)|(1U<<AW_SLOT_RPAULDRON)|
+           (1U<<AW_SLOT_LGAUNTLET)|(1U<<AW_SLOT_RGAUNTLET)|(1U<<AW_SLOT_BOOTS)|(1U<<AW_SLOT_LEFT);
+}
+/* the gym copy of BASE put on by the game's own equip rule (AW_InventoryCanEquip: a beast race's helmet or boots, a
+ * broken piece refused, the original's line key given back); NULL when worn */
+static const char *wear(const char *base,sounds_t *snd){
+    char id[64];aw_inventory_item_t it;const char *why;
+    gym_id(base,id,sizeof(id));
+    if(!AW_InventoryRead(id,&it))return "not in the catalogue";
+    if(AW_InventoryEquipped(&aw_state,id))return NULL;
+    if(!AW_InventoryCanEquip(&it))return (why=AW_InventoryEquipRefusal())?why:"cannot be worn now";
+    if(!AW_InventoryEquip(&aw_state,&it) || !AW_InventoryEquipped(&aw_state,id))return "refused";
+    sound_add(snd,AW_InventoryItemSound(&it,1));
+    return NULL;
+}
+static void piece_line(const char *what,const char *base,int count,const char *state,const char *why){
+    char id[64];aw_inventory_item_t it;
+    gym_id(base,id,sizeof(id));
+    Con_Printf("  %-16s %s (%s) x%d: %s%s%s\n",what,AW_InventoryRead(id,&it)?it.name:base,base,count,state,why?": ":"",
+               why?why:"");
+}
+/* the player's own gear back on where nothing is worn now: a remembered slot that is empty, not emptied by a strip kit,
+ * whose piece would not push a gym copy out of the other hand (the game's two-handed rule, AW_InventoryEquipConflict) */
+static int gear_fill(sounds_t *snd){
+    aw_inventory_item_t it,right,left;int k,n=0,clear;
+    if(!gear_kept)return 0;
+    for(k=0;k<AW_INVENTORY_SLOTS;k++){
+        if(!gear_id[k][0] || aw_state.inventory.equipped[k][0] || (stripped&(1U<<k)) ||
+           AW_InventoryEquipped(&aw_state,gear_id[k]) || AW_StateGet(&aw_state,AW_ITEM,gear_id[k])<1 ||
+           !AW_InventoryRead(gear_id[k],&it))continue;
+        clear=AW_InventoryEquipConflict(&it,AW_InventoryEquippedItem(AW_SLOT_RIGHT,&right)?&right:NULL,
+                                        AW_InventoryEquippedItem(AW_SLOT_LEFT,&left)?&left:NULL);
+        if(clear>=0 && !strncmp(aw_state.inventory.equipped[clear],AW_GYM_ITEM_PREFIX,PREFIX_LEN))continue;
+        if(AW_InventoryEquip(&aw_state,&it)){n++;sound_add(snd,AW_InventoryItemSound(&it,1));}
+    }
+    return n;
+}
+
+static int give_tools(const aw_gym_kit_t *kit,float condition){
+    tools_t t;int i,n=0;
+    if(kit_tools(kit,&t)<=0){Con_Printf("Gym: nothing for the %s kit in the item catalogue.\n",kit->name);return 0;}
+    for(i=0;i<t.n;i++)if(give(t.id[i],1,condition)){n++;piece_line(tool_word(t.kind[i]),t.id[i],1,"carried",NULL);}
+    return n;
+}
+static int give_set(const aw_gym_kit_t *kit,float condition,sounds_t *snd,int *worn){
+    char ids[AW_GYM_SET_SLOTS][64],key[AW_GYM_SET_KEY];long total=0;int k,r,n=0;const char *why;
+    if((r=kit_set(kit->arg,ids,key,sizeof(key),&total))<=0){
+        Con_Printf("Gym: %s.\n",r<0?"the item catalogue could not be read":"no plain armour of this class in the catalogue");
+        return 0;
+    }
+    Con_Printf("Gym: the \"%s\" set (value %ld together), a piece for every armour slot it has:\n",key,total);
+    for(k=0;k<AW_GYM_SET_SLOTS;k++){
+        if(!ids[k][0]){Con_Printf("  %-16s (none in this set)\n",set_slot_name[k]);continue;}
+        if(!give(ids[k],1,condition))continue;
+        n++;
+        if(!(why=wear(ids[k],snd)))(*worn)++;
+        piece_line(set_slot_name[k],ids[k],1,why?"carried, not worn":"worn",why);
+    }
+    return n;
+}
+static int give_weapons(const aw_gym_kit_t *kit,float condition,sounds_t *snd,int *worn){
+    kit_row_t rows[KIT_ROWS];int i,n,given=0,first=-1;const char *why;
+    if((n=kit_weapons(kit,rows,KIT_ROWS))<0){Con_Printf("Gym: the weapon kit (%s) is unreadable.\n",WEAPON_KIT_FILE);return 0;}
+    for(i=0;i<n;i++)if(give(rows[i].id,rows[i].count,condition))given+=rows[i].count;else rows[i].count=0;
+    if(!given){Con_Printf("Gym: the weapon kit has nothing for the %s kit.\n",kit->name);return 0;}
+    /* the first weapon or shield worn; a bow's arrows or a crossbow's bolts with it */
+    for(i=0;i<n && first<0;i++)if(rows[i].count && rows[i].kind!='A')first=i;
+    for(i=0;i<n;i++){
+        if(!rows[i].count)continue;
+        if(i!=first && !(first>=0 && rows[i].weapon==AW_GymKitAmmo(rows[first].weapon))){
+            piece_line(rows[i].type,rows[i].id,rows[i].count,"carried",NULL);continue;
+        }
+        if(!(why=wear(rows[i].id,snd)))(*worn)++;
+        piece_line(rows[i].type,rows[i].id,rows[i].count,why?"carried, not worn":"worn",why);
+    }
+    return given;
+}
+/* a strip kit: the player's armour (a shield in the left hand too; clothes stay on) or the right hand's thing taken off
+ * by the game's own rule, remembered and put back at ditch and on leaving */
+static int strip(const aw_gym_kit_t *kit,sounds_t *snd){
+    aw_inventory_item_t it;char id[64];int k,n=0;unsigned slots=strip_slots(kit);
+    for(k=0;k<AW_INVENTORY_SLOTS;k++){
+        if(!(slots&(1U<<k)))continue;
+        stripped|=1U<<k;
+        if(!aw_state.inventory.equipped[k][0] || !AW_InventoryEquippedItem(k,&it))continue;
+        if(kit->arg==AW_GK_STRIP_ARMOUR && it.category!=AW_INV_ARMOUR)continue;   /* gloves are clothes */
+        snprintf(id,sizeof(id),"%s",aw_state.inventory.equipped[k]);
+        if(!AW_InventoryUnequip(&aw_state,id))continue;
+        n++;sound_add(snd,AW_InventoryItemSound(&it,0));
+        Con_Printf("  taken off: %s (%s)\n",it.name,id);
+    }
+    return n;
+}
+/* dbg gym give KIT [cond N]: the kits file read, the kit given, the file freed before the command ends */
+static void give_kit(const char *word,float condition){
+    sounds_t snd;aw_gym_kits_t *table;const aw_gym_kit_t *kit;int n=0,worn=0,cond=condition>=0?(int)(condition*100+.5f):-1;
+    char d[160],c[16];
     if(!AW_GymActive()){Con_Printf("Gym: kits are given in the gym only (dbg gym first).\n");return;}
-    if(Q_strcasecmp(kit,"security")){Con_Printf("Gym: no kit \"%s\" (dbg gym kits).\n",kit);return;}
-    if(security_tools(&t)<=0){Con_Printf("Gym: no lockpick or probe in the item catalogue.\n");return;}
+    if(!(table=kits_read()))return;
+    if(!(kit=kit_named(table,word))){free(table);return;}
+    memset(&snd,0,sizeof(snd));
     gear_remember();
-    for(i=0;i<t.n;i++)n+=give(t.id[i],1,condition);
-    snprintf(d,sizeof(d),"kit security, %d copies, condition %s",n,condition>=0?"set":"full");log_event("give",d);
-    Con_Printf("Gym: the security kit given (%d gym copies%s). dbg gym ditch security takes it out.\n",n,
-               condition>=0?", condition set":"");
+    AW_CombatEquipmentStore();
+    switch(kit->source){
+    case AW_GK_TOOLS:n=give_tools(kit,condition);break;
+    case AW_GK_SET:n=give_set(kit,condition,&snd,&worn);break;
+    case AW_GK_WEAPONS:n=give_weapons(kit,condition,&snd,&worn);break;
+    default:n=strip(kit,&snd);break;
+    }
+    AW_CombatEquipmentChanged();
+    sounds_play(&snd);
+    if(kit->source==AW_GK_STRIP){
+        snprintf(d,sizeof(d),"kit %s, %d of your own taken off",kit->name,n);log_event("give",d);log_flush();
+        Con_Printf("Gym: the %s kit: %d of your own taken off. dbg gym ditch %s puts them back on.\n",kit->name,n,
+                   kit->name);
+        free(table);
+        return;
+    }
+    if(cond>=0)snprintf(c,sizeof(c),"%d %%",cond);else snprintf(c,sizeof(c),"full");
+    snprintf(d,sizeof(d),"kit %s, %d copies, %d worn, condition %s",kit->name,n,worn,c);
+    log_event("give",d);log_flush();
+    Con_Printf("Gym: the %s kit given (%d gym copies, %d worn, condition %s). dbg gym ditch %s takes it out.\n",
+               kit->name,n,worn,c,kit->name);
+    free(table);
+}
+/* the items of one kit, as a give would give them now (nothing is given) */
+static void kit_contents(const aw_gym_kit_t *kit){
+    tools_t t;kit_row_t rows[KIT_ROWS];char ids[AW_GYM_SET_SLOTS][64],key[AW_GYM_SET_KEY];long total=0;int i,n;
+    aw_inventory_item_t it;
+    switch(kit->source){
+    case AW_GK_TOOLS:
+        if(kit_tools(kit,&t)<0){Con_Printf("   (the item catalogue could not be read)\n");return;}
+        for(i=0;i<t.n;i++)Con_Printf("   %-10s %-26s quality %.2f, %d uses\n",tool_word(t.kind[i]),t.id[i],t.quality[i],
+                                     t.uses[i]);
+        return;
+    case AW_GK_SET:
+        if((n=kit_set(kit->arg,ids,key,sizeof(key),&total))<=0){
+            Con_Printf("   (%s)\n",n<0?"the item catalogue could not be read":"no plain armour of this class");return;
+        }
+        Con_Printf("   the \"%s\" set, value %ld together:\n",key,total);
+        for(i=0;i<AW_GYM_SET_SLOTS;i++){
+            if(!ids[i][0])Con_Printf("   %-16s (none)\n",set_slot_name[i]);
+            else Con_Printf("   %-16s %-30s %s\n",set_slot_name[i],ids[i],AW_InventoryRead(ids[i],&it)?it.name:"");
+        }
+        return;
+    case AW_GK_WEAPONS:
+        if((n=kit_weapons(kit,rows,KIT_ROWS))<0){Con_Printf("   (the weapon kit %s is unreadable)\n",WEAPON_KIT_FILE);return;}
+        for(i=0;i<n;i++)Con_Printf("   %-16s %-26s x%d\n",rows[i].type,rows[i].id,rows[i].count);
+        return;
+    }
+    Con_Printf("   (nothing given: %s)\n",kit->holds);
+}
+/* dbg gym kits [WORD]: the kits by training type, those WORD matches; the items of the one kit WORD means (the kits
+ * file read for the command and freed at its end) */
+static void kits(const char *word){
+    const char *names[27],*group=NULL;char upper[32];aw_gym_kits_t *table;const aw_gym_kit_t *kit;
+    int k,i,shown=0,one=-1,matches=0,asked=word && *word;
+    if(!(table=kits_read()))return;
+    skill_names(names);
+    if(asked)one=AW_GymKitResolve(table,word,names,&matches);
+    Con_Printf("Gym kits%s%s%s, by training type (gym copies only: \"Gym: ...\", value 0, the original's stats; "
+               "give KIT [cond N], ditch KIT):\n",asked?" matching \"":"",asked?word:"",asked?"\"":"");
+    for(k=0;k<table->n;k++){
+        kit=&table->kit[k];
+        if(!AW_GymKitMatch(table,k,word,names[kit->skill]))continue;
+        if(!group || strcmp(group,kit->group)){
+            group=kit->group;
+            for(i=0;group[i] && i<(int)sizeof(upper)-1;i++)upper[i]=(char)(group[i]>='a' && group[i]<='z'?group[i]-32:group[i]);
+            upper[i]=0;Con_Printf(" %s\n",upper);
+        }
+        Con_Printf("  %-12s %s (%s)\n",kit->name,kit->holds,names[kit->skill]);
+        shown++;
+    }
+    if(!shown)Con_Printf(" none (dbg gym kits lists them all)\n");
+    else if(one>=0)kit_contents(&table->kit[one]);
+    else Con_Printf(" (dbg gym kits KIT: what one kit holds)\n");
+    free(table);
+}
+/* dbg gym ditch KIT|all: every gym copy of the kit's items taken out (all: every gym copy, the kits file not read); a
+ * strip kit's slots free again; the player's own gear back on where nothing is worn */
+static void ditch(char *word){
+    sounds_t snd;tools_t t;kit_row_t rows[KIT_ROWS];char ids[AW_GYM_SET_SLOTS][64],key[AW_GYM_SET_KEY],d[96];
+    aw_gym_kits_t *table=NULL;const aw_gym_kit_t *kit=NULL;long n=0,total;int i,refilled;
+    if(Q_strcasecmp(word,"all")){
+        if(!(table=kits_read()))return;
+        if(!(kit=kit_named(table,word))){free(table);return;}
+    }
+    memset(&snd,0,sizeof(snd));
+    if(!kit){n=items_out(NULL,0);stripped=0;}
+    else switch(kit->source){
+    case AW_GK_TOOLS:
+        /* security: every gym lockpick and probe (the workouts' too) */
+        if(kit->skill==18)n=items_out("pick_",0)+items_out("probe_",0)+items_out("skeleton_key",0);
+        else if(kit_tools(kit,&t)>0)for(i=0;i<t.n;i++)n+=items_out(t.id[i],1);
+        break;
+    case AW_GK_SET:
+        if(kit_set(kit->arg,ids,key,sizeof(key),&total)>0)
+            for(i=0;i<AW_GYM_SET_SLOTS;i++)if(ids[i][0])n+=items_out(ids[i],1);
+        break;
+    case AW_GK_WEAPONS:
+        for(i=kit_weapons(kit,rows,KIT_ROWS)-1;i>=0;i--)n+=items_out(rows[i].id,1);
+        break;
+    default:stripped&=~strip_slots(kit);break;
+    }
+    AW_CombatEquipmentStore();refilled=gear_fill(&snd);AW_CombatEquipmentChanged();
+    sounds_play(&snd);
+    if(!kit)gear_kept=0;
+    snprintf(d,sizeof(d),"%s: %ld gym copies, %d of your own back on",kit?kit->name:"all",n,refilled);
+    free(table);
+    log_event("ditch",d);log_flush();
+    Con_Printf("Gym: %ld gym copies taken out, %d of your own back on.\n",n,refilled);
 }
 
 /* ---- the box ---- */
@@ -576,7 +909,7 @@ static void load_started(void){
     if(load_before)load_before();
     if(session){log_event("load","a saved game loads: the gym visit ends (its record dropped)");session_end("load",0);}
     else log_event("load","a saved game loads");
-    gear_kept=0;log_flush();
+    gear_kept=0;stripped=0;log_flush();
 }
 static void chain_load(void){
     extern void (*aw_save_load_started)(void);
@@ -650,6 +983,10 @@ static void gym_spawn(edict_t *p){
     }
     if(!strcmp(sv.name,AW_GYM_MAP)){
         box.lock=0;box.armed=0;
+        /* the arrival keeps the health he came in with (recorded in enter()): the scene's spawn has just set the sheet's
+         * health or its maximum (aw_scene.c, a map without a door), and the sheet lags the entity in play (aw_levelup.c:
+         * "health lives on the player entity in play"); the sheet follows, so the first gym frame reads the same value */
+        if(entry_health>0){p->v.health=entry_health;if(aw_character.valid)aw_character.current[0]=entry_health;}
         state_row("arrive");log_event("arrive",AW_GYM_MAP);log_flush();
         if(!arrive_said++){
             Con_Printf("Gym: in the stats gym. dbg gym or F2: the menu; dbg gym leave: back with every gain.\n");
@@ -713,7 +1050,8 @@ static const char help_text[]=
     " dbg gym security world TRIES [TOOL]: outside the gym, your own tool, at the real lock you aim at\n"
     " dbg gym pace FRAMES: one try every FRAMES frames (1: every frame)\n"
     " dbg gym box LEVEL [TRAP|none]: the box set by hand (E opens it, the attack key picks or probes)\n"
-    " dbg gym kits [WORD] / give KIT [cond N] / ditch KIT|all: gym copies only\n"
+    " dbg gym kits [WORD]: the gym kits by training type, searchable\n"
+    " dbg gym give KIT [cond N] / ditch KIT|all: gym copies, N % condition\n"
     " F2: this help";
 static void help(int box_too){
     Con_Printf("%s\n",help_text);
@@ -774,15 +1112,7 @@ static void command(void){
         if(argc>=5 && !Q_strcasecmp(Cmd_Argv(3),"cond")){int c=Q_atoi(Cmd_Argv(4));condition=(c<0?0:c>100?100:c)/100.0f;}
         give_kit(Cmd_Argv(2),condition);return;
     }
-    if(!Q_strcasecmp(w,"ditch") && argc>=3){
-        long n;char *k=Cmd_Argv(2);
-        if(!Q_strcasecmp(k,"all"))n=items_out(NULL);
-        else if(!Q_strcasecmp(k,"security"))n=items_out("pick_")+items_out("probe_")+items_out("skeleton_key");
-        else{Con_Printf("Gym: no kit \"%s\" (dbg gym kits).\n",k);return;}
-        {char d[64];snprintf(d,sizeof(d),"%s: %ld gym copies",k,n);log_event("ditch",d);log_flush();}
-        if(!strcmp(k,"all"))gear_back();
-        Con_Printf("Gym: %ld gym copies taken out.\n",n);return;
-    }
+    if(!Q_strcasecmp(w,"ditch") && argc>=3){ditch(Cmd_Argv(2));return;}
     Con_Printf("dbg gym: unknown \"%s\" (dbg gym help).\n",w);
 }
 
@@ -791,10 +1121,10 @@ static void gym_reset(int new_game){
     (void)new_game;
     if(session || wo.on)log_event("newgame","a new game: the gym visit ends");
     memset(&wo,0,sizeof(wo));free_record(&entry);free_record(&back);session=returning=0;memset(&box,0,sizeof(box));
-    gear_kept=0;pace=1;arm();
+    gear_kept=0;stripped=0;pace=1;arm();
 }
 static unsigned long gym_digest(void){
-    int s[5];s[0]=session;s[1]=returning;s[2]=wo.on;s[3]=box.lock+box.armed;s[4]=pace;
+    int s[6];s[0]=session;s[1]=returning;s[2]=wo.on;s[3]=box.lock+box.armed;s[4]=pace;s[5]=(int)stripped;
     return AW_ResetHash(AW_RESET_SEED,s,sizeof(s));
 }
 /* DEBUG COSTS NOTHING BY DEFAULT: every hook is set only while it is needed, so a game that never uses the gym pays the

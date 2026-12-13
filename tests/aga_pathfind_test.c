@@ -1,0 +1,298 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * aw_pathfind_rules.c alone (DBG-PATHFIND-73): the path grid table read back (rows found by cell and by room, a bad
+ * size or a link out of its grid refused); on a small made-up grid the route rules: the shortest way by length (not by
+ * the number of points), one-way links kept, the end the start reaches nearest the goal (said when another point is
+ * nearer), two neighbouring cells joined only where their points meet at the border, OpenMW's straight and
+ * past-the-first-point rules; and the look ahead that steps the walker aside (to the side away from the one in the
+ * way, never for a hostile one, nobody behind or out of reach, half the correction for a body).
+ * With two arguments (TABLE EXPECT), the reader agrees with tools/path_grid_lut.py on every row, point and link. */
+#include <assert.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "aw_pathfind.h"
+
+static int near(float a,float b,float e){return fabs(a-b)<=e;}
+
+/* ---- a table written here, the layout of aw_pathfind.h ---- */
+static void put16(FILE *f,unsigned v){fputc((int)(v>>8&255),f);fputc((int)(v&255),f);}
+static void put32(FILE *f,unsigned long v){put16(f,(unsigned)(v>>16));put16(f,(unsigned)(v&65535u));}
+typedef struct {const char *map;int cx,cy,points;const short (*xyz)[3];const unsigned char *counts;int links;
+                const unsigned short *to;} grid_t;
+static long write_table(FILE *f,const grid_t *g,int n,int spoil){
+    int k,i;unsigned long points=0,links=0;
+    for(k=0;k<n;k++){points+=(unsigned long)g[k].points;links+=(unsigned long)g[k].links;}
+    fwrite("AWPG",1,4,f);put16(f,1);put16(f,0);put32(f,(unsigned long)n);put32(f,points);put32(f,links);put32(f,0);
+    points=links=0;
+    for(k=0;k<n;k++){
+        char map[AW_PG_MAP];memset(map,0,sizeof(map));strncpy(map,g[k].map,sizeof(map)-1);
+        fwrite(map,1,AW_PG_MAP,f);
+        put16(f,(unsigned)(g[k].cx&0xFFFF));put16(f,(unsigned)(g[k].cy&0xFFFF));put32(f,points);put32(f,links);
+        put16(f,(unsigned)g[k].points);put16(f,(unsigned)g[k].links);
+        points+=(unsigned long)g[k].points;links+=(unsigned long)g[k].links;
+    }
+    for(k=0;k<n;k++)for(i=0;i<g[k].points;i++){
+        put16(f,(unsigned)(g[k].xyz[i][0]&0xFFFF));put16(f,(unsigned)(g[k].xyz[i][1]&0xFFFF));
+        put16(f,(unsigned)(g[k].xyz[i][2]&0xFFFF));fputc(g[k].counts[i],f);fputc(0,f);
+    }
+    for(k=0;k<n;k++)for(i=0;i<g[k].links;i++)put16(f,spoil && k==n-1 && i==0?(unsigned)g[k].points:g[k].to[i]);
+    fflush(f);
+    return ftell(f);
+}
+
+/* the made-up grids. Cell 0,0: 0 (0,0) - 1 (1000,0) the long way round by 4 (500,800), the short way by 2 (333,0)
+ * and 3 (666,0) - 1, so the cheapest is three links and the fewest two; 1 -> 5 (1000,1000) one way only; 6
+ * (4000,8150) near the north border. Cell 0,1: 0 (4000,60) meets cell 0,0's point 6 across the border (102 apart);
+ * 1 (4100,40,300) is as near flat but 300 higher (no join); 2 (4000,2000). Cell 1,1 (a corner away): 0 (10,10), never
+ * joined to cell 0,0. */
+static const short a_xyz[7][3]={{0,0,0},{1000,0,0},{333,0,0},{666,0,0},{500,800,0},{1000,1000,0},{4000,8150,0}};
+static const unsigned char a_counts[7]={3,3,2,2,2,0,0};
+static const unsigned short a_to[]={2,4,6, 3,4,5, 0,3, 2,1, 0,1};
+static const short b_xyz[3][3]={{4000,60,0},{4100,40,300},{4000,2000,0}};
+static const unsigned char b_counts[3]={1,1,2};
+static const unsigned short b_to[]={2, 2, 0,1};
+static const short c_xyz[1][3]={{10,10,0}};
+static const unsigned char c_counts[1]={0};
+static const unsigned short c_to[1]={0};
+static const short r_xyz[2][3]={{-5,-5,0},{40,0,8}};
+static const unsigned char r_counts[2]={1,1};
+static const unsigned short r_to[]={1,0};
+static grid_t grids[4];
+
+static void table_checks(void){
+    FILE *f=tmpfile();aw_pg_file_t t;aw_pg_row_t r;long size;short xyz[8][3];unsigned char counts[8];
+    unsigned short to[16];
+    /* the rows sorted as the builder writes them: the exterior cells (empty map) by cell, then the rooms */
+    grid_t sorted[4];
+    sorted[0]=grids[0];sorted[1]=grids[1];sorted[2]=grids[2];sorted[3]=grids[3];
+    assert(f);
+    size=write_table(f,sorted,4,0);
+    assert(AW_PathGridOpen(f,0,size,&t) && t.grids==4 && t.points==13 && t.links==18);
+    assert(!AW_PathGridOpen(f,0,size-1,&t) && !AW_PathGridOpen(f,0,size+2,&t));   /* the size must add up */
+    assert(AW_PathGridOpen(f,0,size,&t));
+    assert(AW_PathGridFindCell(f,&t,0,1,&r)==1 && r.cx==0 && r.cy==1 && r.points==3 && r.links==4 && !r.map[0]);
+    assert(AW_PathGridFindCell(f,&t,1,1,&r)==2 && r.points==1);
+    assert(AW_PathGridFindCell(f,&t,0,0,&r)==0 && r.points==7 && r.first_point==0);
+    assert(AW_PathGridFindCell(f,&t,5,5,&r)<0 && AW_PathGridFindCell(f,&t,-1,0,&r)<0);   /* no grid: none */
+    assert(AW_PathGridFindMap(f,&t,"census",&r)==3 && r.points==2 && r.first_point==11 && r.first_link==16);
+    assert(AW_PathGridFindMap(f,&t,"tradehouse",&r)<0 && AW_PathGridFindMap(f,&t,"",&r)<0);
+    assert(AW_PathGridFindCell(f,&t,0,1,&r)==1 && AW_PathGridRead(f,&t,&r,xyz,counts,to));
+    assert(xyz[0][0]==4000 && xyz[0][1]==60 && xyz[1][2]==300 && counts[2]==2 && to[2]==0 && to[3]==1);
+    assert(AW_PathGridFindCell(f,&t,0,0,&r)==0 && AW_PathGridRead(f,&t,&r,xyz,counts,to) && xyz[6][1]==8150);
+    fclose(f);
+    /* a link to a point the grid does not have: the grid is refused */
+    f=tmpfile();assert(f);
+    size=write_table(f,sorted,4,1);
+    assert(AW_PathGridOpen(f,0,size,&t) && AW_PathGridFindMap(f,&t,"census",&r)==3);
+    assert(!AW_PathGridRead(f,&t,&r,xyz,counts,to));
+    /* not a table */
+    fseek(f,0,SEEK_SET);fputc('X',f);fflush(f);assert(!AW_PathGridOpen(f,0,size,&t));
+    fclose(f);
+}
+
+/* the graph of the three exterior grids (and their seams), as the engine lays it out */
+static aw_pf_graph_t graph;
+static void *block;
+static aw_pf_grid_t pf[3];
+static int seams;
+static void graph_build(void){
+    unsigned short pairs[AW_PF_MAX_SEAMS][2];int k,base[3]={0,7,10};
+    for(k=0;k<3;k++){
+        pf[k].exterior=1;pf[k].cx=grids[k].cx;pf[k].cy=grids[k].cy;pf[k].points=grids[k].points;
+        pf[k].links=grids[k].links;pf[k].xyz=grids[k].xyz;pf[k].counts=grids[k].counts;pf[k].to=grids[k].to;
+    }
+    seams=AW_RouteSeams(&pf[0],base[0],&pf[1],base[1],pairs,AW_PF_MAX_SEAMS);
+    /* a corner away (0,0 and 1,1) and two cells sharing no side are never joined */
+    assert(!AW_RouteSeams(&pf[0],base[0],&pf[2],base[2],pairs+seams,AW_PF_MAX_SEAMS-seams));
+    assert(!AW_RouteSeams(&pf[1],base[1],&pf[2],base[2],pairs+seams,AW_PF_MAX_SEAMS-seams));   /* no points near
+                                                                                                * their border */
+    block=malloc((size_t)AW_RouteGraphBytes(16,40));assert(block);
+    AW_RouteGraphInit(&graph,block,16,40);
+    assert(AW_RouteGraphBuild(&graph,pf,3,(const unsigned short (*)[2])pairs,seams));
+    assert(graph.points==11 && graph.links==12+4+0+2*seams);
+    /* too small a graph: refused, never cut */
+    {aw_pf_graph_t small;void *b=malloc((size_t)AW_RouteGraphBytes(8,40));assert(b);
+     AW_RouteGraphInit(&small,b,8,40);assert(!AW_RouteGraphBuild(&small,pf,3,(const unsigned short (*)[2])pairs,seams));
+     free(b);}
+}
+static void seam_checks(void){
+    unsigned short pairs[8][2];
+    /* exactly one join: cell 0,0's point 6 (4000,8150) and cell 0,1's point 0 (4000, 8192+60): 102 apart; the
+     * higher point 1 (300 up) is not joined */
+    assert(seams==1);
+    assert(AW_RouteSeams(&pf[0],0,&pf[1],7,pairs,8)==1 && pairs[0][0]==6 && pairs[0][1]==7);
+    /* the points are global: cell 0,1's point 0 at y 8192 + 60 */
+    assert(near(graph.at[7][1],8252,0) && near(graph.at[6][1],8150,0) && near(graph.at[10][0],8202,0));
+    /* the seam is a two-way link marked as one */
+    {int e,found=0;for(e=graph.first[6];e<graph.first[7];e++)if(graph.to[e]==7){assert(graph.seam[e]);found=1;}
+     assert(found);}
+    /* the lines themselves: 256 apart flat and 128 in height join (equal is inside), a unit more does not; the
+     * cells must share a side (not a corner, not two apart), and a room never joins */
+    {
+        static const short west[1][3]={{8192-100,4000,0}};   /* cell 0,0, 100 short of the border x 8192 */
+        static short east[1][3];
+        static const unsigned char none[1]={0};
+        aw_pf_grid_t ga={1,0,0,1,0,west,none,NULL},gb={1,1,0,1,0,(const short (*)[3])east,none,NULL};
+        east[0][0]=156;east[0][1]=4000;east[0][2]=0;           /* 8192+156: 256 apart */
+        assert(AW_RouteSeams(&ga,0,&gb,1,pairs,8)==1 && pairs[0][0]==0 && pairs[0][1]==1);
+        assert(AW_RouteSeams(&gb,1,&ga,0,pairs,8)==1 && pairs[0][0]==1 && pairs[0][1]==0);
+        east[0][0]=157;assert(AW_RouteSeams(&ga,0,&gb,1,pairs,8)==0);                    /* 257 */
+        east[0][0]=60;east[0][1]=4000+200;assert(AW_RouteSeams(&ga,0,&gb,1,pairs,8)==0); /* 160 x 200: 256.1 */
+        east[0][1]=4000+190;assert(AW_RouteSeams(&ga,0,&gb,1,pairs,8)==1);             /* 160 x 190: 248.4 */
+        east[0][1]=4000;east[0][2]=128;assert(AW_RouteSeams(&ga,0,&gb,1,pairs,8)==1);  /* 128 up */
+        east[0][2]=-129;assert(AW_RouteSeams(&ga,0,&gb,1,pairs,8)==0);                 /* 129 down */
+        east[0][2]=0;gb.cy=1;assert(AW_RouteSeams(&ga,0,&gb,1,pairs,8)==0);            /* a corner */
+        gb.cy=0;gb.cx=2;assert(AW_RouteSeams(&ga,0,&gb,1,pairs,8)==0);                 /* two cells apart */
+        gb.cx=1;gb.exterior=0;assert(AW_RouteSeams(&ga,0,&gb,1,pairs,8)==0);           /* a room */
+        gb.exterior=1;assert(AW_RouteSeams(&ga,0,&gb,1,pairs,0)==0);                   /* no room for a pair */
+    }
+}
+static void route_checks(void){
+    unsigned short route[32];aw_pf_plan_t plan;int near_[3],n;float at[3],goal[3],first[3],second[3];
+    /* the nearest points, ties to the lower number */
+    at[0]=500;at[1]=0;at[2]=0;
+    n=AW_RouteNearest(&graph,at,near_,3);
+    assert(n==3 && near_[0]==3 && near_[1]==2 && near_[2]==0);
+    at[0]=499.5f;n=AW_RouteNearest(&graph,at,near_,2);assert(n==2 && near_[0]==2 && near_[1]==3);   /* a tie */
+    /* the shortest way by length: 0-2-3-1 (1000), not 0-4-1 (two links, 1887) */
+    at[0]=-10;at[1]=-10;goal[0]=1000;goal[1]=-20;goal[2]=0;
+    assert(AW_RoutePlan(&graph,at,-1,goal,route,32,&plan)==AW_PF_ROUTE_GRID);
+    assert(plan.count==4 && route[0]==0 && route[1]==2 && route[2]==3 && route[3]==1 && near(plan.length,1000,.5f));
+    assert(plan.end_nearest && !plan.seams && !strcmp(AW_RouteKindName(plan.kind),"grid"));
+    /* across the cells: 0 .. 6, the seam, 7, 9 (cell 0,1's far point) */
+    goal[0]=4000;goal[1]=8192+2000;goal[2]=0;
+    assert(AW_RoutePlan(&graph,at,-1,goal,route,32,&plan)==AW_PF_ROUTE_GRID);
+    assert(route[0]==0 && route[plan.count-3]==6 && route[plan.count-2]==7 && route[plan.count-1]==9);
+    assert(plan.seams==1 && plan.end==9 && plan.end_nearest);
+    /* one-way: from 5 nothing is reached; the end is 5 itself, and the point nearest the goal is not it */
+    at[0]=1000;at[1]=1010;goal[0]=0;goal[1]=0;
+    assert(AW_RouteSearch(&graph,5)==1 && AW_RouteNearestReached(&graph,goal)==5);
+    AW_RoutePlan(&graph,at,5,goal,route,32,&plan);
+    assert(plan.start==5 && plan.end==5 && !plan.end_nearest);
+    /* the corner cell's point is reached by nobody: a goal next to it ends at the nearest point reached */
+    at[0]=-10;at[1]=-10;goal[0]=8192+10;goal[1]=8192+10;
+    AW_RoutePlan(&graph,at,-1,goal,route,32,&plan);
+    assert(plan.end!=10 && !plan.end_nearest);
+    /* a point the engine cleared (outside the scene) is never used: without 6 the far cell is out of reach */
+    graph.ok[6]=0;
+    goal[0]=4000;goal[1]=8192+2000;
+    AW_RoutePlan(&graph,at,-1,goal,route,32,&plan);
+    assert(plan.end!=9 && plan.end!=7 && !plan.end_nearest);
+    graph.ok[6]=1;
+    /* the straight rule: the target nearer than either end's grid point: straight */
+    at[0]=2000;at[1]=3000;at[2]=0;goal[0]=2050;goal[1]=3000;goal[2]=0;
+    assert(AW_RoutePlan(&graph,at,-1,goal,route,32,&plan)==AW_PF_ROUTE_STRAIGHT && !strcmp(AW_RouteKindName(1),"straight"));
+    first[0]=0;first[1]=0;first[2]=0;second[0]=100;second[1]=0;second[2]=0;
+    assert(AW_RouteStraightRule(at,goal,first,second));
+    at[0]=0;at[1]=-5;goal[0]=1000;goal[1]=0;
+    assert(!AW_RouteStraightRule(at,goal,first,second));
+    /* past the first point toward the second (flat): leave the first out */
+    at[0]=10;at[1]=50;assert(AW_RoutePastFirst(at,first,second));
+    at[0]=-10;assert(!AW_RoutePastFirst(at,first,second));
+    at[0]=0;assert(!AW_RoutePastFirst(at,first,second));                  /* level with it: not past */
+    /* nothing usable: no route */
+    {int k;for(k=0;k<graph.points;k++)graph.ok[k]=0;}
+    assert(AW_RoutePlan(&graph,at,-1,goal,route,32,&plan)==AW_PF_ROUTE_NONE && !strcmp(AW_RouteKindName(0),"none"));
+    {int k;for(k=0;k<graph.points;k++)graph.ok[k]=1;}
+    /* a route that does not fit the caller's list: none, never a cut route */
+    at[0]=-10;at[1]=-10;goal[0]=4000;goal[1]=8192+2000;
+    assert(AW_RoutePlan(&graph,at,-1,goal,route,3,&plan)==AW_PF_ROUTE_NONE);
+}
+static void walk_checks(void){
+    float self[3]={0,0,0},fwd[2]={0,1},move[2],alive;aw_pf_actor_t o;
+    /* a point is reached within 1.2 half widths and two frames' steps, at least the floor */
+    assert(near(AW_RoutePointReach(7.32f,50,.02f),10.784f,.001f));
+    assert(near(AW_RoutePointReach(1,1,.001f),AW_PF_REACH_MIN,0));
+    memset(&o,0,sizeof(o));o.half=7.32f;o.half_z=16;
+    /* a person standing ahead, a little to the right: the walker turns left, still forward */
+    o.at[0]=3;o.at[1]=30;
+    assert(AW_RouteAvoid(self,fwd,50,7.32f,16,0,&o,1,move)==0);
+    assert(move[0]<-.3f && move[1]>.5f && near(move[0]*move[0]+move[1]*move[1],1,.001f));
+    alive=move[1];
+    /* ... to the left: the walker turns right */
+    o.at[0]=-3;assert(AW_RouteAvoid(self,fwd,50,7.32f,16,0,&o,1,move)==0 && move[0]>.3f);
+    /* the walker facing another way: the same, turned */
+    {float east[2]={1,0};o.at[0]=30;o.at[1]=-3;
+     assert(AW_RouteAvoid(self,east,50,7.32f,16,0,&o,1,move)==0 && move[0]<-.3f);}
+    o.at[0]=3;o.at[1]=30;
+    /* a body: half the correction forward, so it goes on more */
+    o.dead=1;assert(AW_RouteAvoid(self,fwd,50,7.32f,16,0,&o,1,move)==0 && move[1]>alive);o.dead=0;
+    /* a hostile one is never stepped round */
+    o.hostile=1;assert(AW_RouteAvoid(self,fwd,50,7.32f,16,0,&o,1,move)==-1 && move[0]==0 && move[1]==1);o.hostile=0;
+    /* behind, out of reach, above: nothing */
+    o.at[1]=-20;assert(AW_RouteAvoid(self,fwd,50,7.32f,16,0,&o,1,move)==-1);
+    o.at[1]=60;assert(AW_RouteAvoid(self,fwd,50,7.32f,16,0,&o,1,move)==-1);
+    o.at[1]=30;o.at[2]=40;assert(AW_RouteAvoid(self,fwd,50,7.32f,16,0,&o,1,move)==-1);o.at[2]=0;
+    /* one walking ahead at the walker's speed is never met */
+    o.vel[1]=50;assert(AW_RouteAvoid(self,fwd,50,7.32f,16,0,&o,1,move)==-1);o.vel[1]=0;
+    /* one passing far to the side is never met */
+    o.at[0]=40;assert(AW_RouteAvoid(self,fwd,50,7.32f,16,0,&o,1,move)==-1);o.at[0]=3;
+    /* the destination nearer than the meeting: nothing */
+    assert(AW_RouteAvoid(self,fwd,50,7.32f,16,.1f,&o,1,move)==-1);
+    /* standing still: nothing */
+    assert(AW_RouteAvoid(self,fwd,0,7.32f,16,0,&o,1,move)==-1);
+    /* two: the one met first */
+    {aw_pf_actor_t two[2];two[0]=o;two[1]=o;two[0].at[1]=45;two[1].at[0]=-3;two[1].at[1]=28;
+     assert(AW_RouteAvoid(self,fwd,50,7.32f,16,0,two,2,move)==1 && move[0]>0);}
+    /* the way round a blocked link: right unless only the left is open */
+    assert(AW_RouteEvadeSide(1,1)==1 && AW_RouteEvadeSide(1,0)==1 && AW_RouteEvadeSide(0,0)==1);
+    assert(AW_RouteEvadeSide(0,1)==-1);
+}
+
+/* the reader against the builder's own reading (tests/test_path_grid_lut.py): rows "row\tMAP\tCX\tCY\tPOINTS\tLINKS"
+ * (MAP "-" for an exterior cell), then each point "point\tX\tY\tZ\tLINK,LINK" ("-" none), then "find\tCX\tCY\tINDEX"
+ * and "map\tMAP\tINDEX" */
+static int agree(const char *table,const char *expect){
+    FILE *f=fopen(table,"rb"),*e=fopen(expect,"r");aw_pg_file_t t;aw_pg_row_t r;long size,row=-1;int point=0,rows=0;
+    char line[4096];static short xyz[AW_PF_MAX_POINTS][3];static unsigned char counts[AW_PF_MAX_POINTS];
+    static unsigned short to[AW_PF_MAX_LINKS];long firsts[AW_PF_MAX_POINTS];
+    assert(f && e);
+    fseek(f,0,SEEK_END);size=ftell(f);
+    assert(AW_PathGridOpen(f,0,size,&t));
+    while(fgets(line,sizeof(line),e)){
+        char map[64],links[3000];int cx,cy,np,nl,x,y,z;long index;
+        if(sscanf(line,"row\t%63s\t%d\t%d\t%d\t%d",map,&cx,&cy,&np,&nl)==5){
+            int k;row++;point=0;rows++;
+            assert(AW_PathGridRow(f,&t,row,&r));
+            assert(!strcmp(r.map,strcmp(map,"-")?map:"") && r.cx==cx && r.cy==cy && r.points==np && r.links==nl);
+            assert(np<=AW_PF_MAX_POINTS && nl<=AW_PF_MAX_LINKS && AW_PathGridRead(f,&t,&r,xyz,counts,to));
+            for(k=1,firsts[0]=0;k<np;k++)firsts[k]=firsts[k-1]+counts[k-1];
+        }else if(sscanf(line,"point\t%d\t%d\t%d\t%2999s",&x,&y,&z,links)==4){
+            int n=0;char *w;
+            assert(point<r.points && xyz[point][0]==x && xyz[point][1]==y && xyz[point][2]==z);
+            if(strcmp(links,"-"))for(w=strtok(links,",");w;w=strtok(NULL,","),n++)
+                assert(to[firsts[point]+n]==(unsigned short)atoi(w));
+            assert(n==counts[point]);
+            point++;
+        }else if(sscanf(line,"find\t%d\t%d\t%ld",&cx,&cy,&index)==3){
+            assert(AW_PathGridFindCell(f,&t,cx,cy,&r)==index);
+        }else if(sscanf(line,"map\t%63s\t%ld",map,&index)==2){
+            assert(AW_PathGridFindMap(f,&t,map,&r)==index);
+        }else assert(!"a line the test does not know");
+    }
+    assert(rows==t.grids);
+    fclose(f);fclose(e);
+    printf("aga_pathfind_test: the reader agrees on %d grids, %ld points, %ld links\n",rows,t.points,t.links);
+    return 0;
+}
+
+int main(int argc,char **argv){
+    if(argc==3)return agree(argv[1],argv[2]);
+    grids[0].map="";grids[0].cx=0;grids[0].cy=0;grids[0].points=7;grids[0].xyz=a_xyz;grids[0].counts=a_counts;
+    grids[0].links=12;grids[0].to=a_to;
+    grids[1].map="";grids[1].cx=0;grids[1].cy=1;grids[1].points=3;grids[1].xyz=b_xyz;grids[1].counts=b_counts;
+    grids[1].links=4;grids[1].to=b_to;
+    grids[2].map="";grids[2].cx=1;grids[2].cy=1;grids[2].points=1;grids[2].xyz=c_xyz;grids[2].counts=c_counts;
+    grids[2].links=0;grids[2].to=c_to;
+    grids[3].map="census";grids[3].cx=0;grids[3].cy=0;grids[3].points=2;grids[3].xyz=r_xyz;grids[3].counts=r_counts;
+    grids[3].links=2;grids[3].to=r_to;
+    table_checks();
+    graph_build();
+    seam_checks();
+    route_checks();
+    walk_checks();
+    free(block);
+    puts("aga_pathfind_test: ok");
+    return 0;
+}

@@ -1,0 +1,17 @@
+#% macro 1
+#% what: No error in play ends the game: errors forced in a script step, a message read and a load each end in play again
+#% feature: doors-travel
+#% register: none
+#% todo: SCENE-LOAD-FAIL-FALLBACK-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: fault-inject teleport
+#% start: in-play
+#% place: exterior base global -20536 -13960 346 facing 0
+#% expect: target
+#% budget: 600
+#% last-pass: unrecorded
+#% file: tests/sessions/recover_in_play.txt
+#% end
+# A pointer: runs tests/sessions/recover_in_play.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

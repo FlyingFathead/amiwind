@@ -21,6 +21,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 int (*aw_inspect_key)(int key);   /* aw_inspect.c: right click leaves inspect mode */
 int (*aw_gym_key)(int key);       /* aw_gym.c: F2 in the gym, its help (STATS-GYM-73); 1 taken */
 #include "aw_log.h"
+#include "aw_facetrack.h"
 int (*aw_script_entry)(const char *line);   /* aw_script.c: dbgscript's script entry takes the line while it is open */
 
 /* Native raw keys, including extended PC/Amiga keyboard navigation.
@@ -316,6 +317,7 @@ static void console_terminal_key(int key)
     switch(key){
     case K_ENTER:
         if(!aw_script_entry || !aw_script_entry(line+1)){   /* the script entry open: the line is a step, not run now */
+            AW_RecorderTyped(line+1);   /* a macro recording keeps the command as a step (GAME-RECORDER-61) */
             Cbuf_AddText(line+1);
             Cbuf_AddText("\n");
         }
@@ -406,6 +408,7 @@ void Key_Console (int key)
 
     if (key == K_ENTER)
     {
+        AW_RecorderTyped(key_lines[edit_line]+1);	/* a macro recording keeps the command as a step (GAME-RECORDER-61) */
         Cbuf_AddText (key_lines[edit_line]+1);	// skip the >
         Cbuf_AddText ("\n");
         Con_Printf ("%s\n",key_lines[edit_line]);
@@ -954,6 +957,9 @@ void Key_Event (int key, qboolean down)
     if (down && key_dest == key_game && keydown[K_CTRL] && keydown[K_ALT] && (key == 'h' || key == 'H')) {
         Cbuf_AddText("aw_photomode hud\n");return;
     }
+    /* dbg facetrack (DBG-FACETRACK-73, aw_facetrack.c): Ctrl+X, Esc and the right button leave it (back to where it was
+     * typed), Ctrl+H also hides its hint line; one flag test a key while it is off */
+    if (aw_facetrack_on && down && key_dest == key_game && AW_FaceTrackKey (key, keydown[K_CTRL])) return;
     /* Photo mode only: Ctrl+F fog, Ctrl+H debug HUD. Outside photo mode
      * Ctrl and F keep their bindings (fast flight, hands). */
     if (down && key_dest == key_game && keydown[K_CTRL] && AW_PhotoKey(key)) return;

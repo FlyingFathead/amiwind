@@ -1,0 +1,1097 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * aw_fight.c: the debug fight controller and autoheal in the game (aw_fight.h; DBG-NPC-ATTACK-LOOT-73,
+ * DBG-FIGHTALLHOSTILES-73, DBG-AUTOHEAL-73; docs/COMBAT.md "Automated fights").
+ *
+ * The player is played through his own inputs: the commands the keys are bound to, queued before the frame's commands
+ * (the executor's frame, aw_exec.c), and the view turned toward the target as the mouse turns it (the client's view
+ * angles, at AW_FIGHT_TURN_RATE). Each swing, block, hit and death is the combat layer's (aw_combat.c), the body's
+ * search the use key's (aw_corpse.c) and its window's own keys (aw_cstrip.c); a potion is drunk by the inventory's Use
+ * (dbg consume's route, aw_alchemy.c) and a spell cast by the magic stance and the attack button (aw_cast.c). Nothing
+ * here sets a health, a hit or a death.
+ *
+ * Off (the default): no frame hook, nothing allocated. On: one pass a frame over the fight slots and the player's
+ * numbers; the potion list is read from the inventory only when a heal is due, and again only when the carried items
+ * change. New Game ends every run (AW_ResetRegister). */
+#include <stdlib.h>
+#include <string.h>
+#include "quakedef.h"
+#include "aw_fight.h"
+#include "aw_inventory.h"
+#include "aw_actorstate.h"
+#include "aw_cast.h"
+#include "aw_effects.h"
+#include "aw_combat.h"
+#include "aw_actors.h"
+#include "aw_cstrip.h"
+#include "aw_hand_models.h"
+#include "aw_character.h"
+#include "aw_listbox.h"
+#include "aw_reset.h"
+#include "aw_vanish.h"
+#include "aw_world.h"
+#include "aw_inspect.h"
+#include "aw_story.h"
+#include "aw_log.h"
+#include "aw_move.h"
+
+/* declared where they are used, not in aw_combat.h (the CHIM world stage keys that header) */
+int AW_CombatSwingClock(edict_t *e,float *seconds,float *hit,float *progress);
+
+#define KEYS_WAIT 60.0          /* seconds a run waits for the game to have the keys (the console, a window) */
+#define NOT_REACHED 10.0f       /* seconds the walk may fail to close in before "not reached" */
+#define FLEE_CHASE 15.0         /* seconds a fleeing target is followed without closing in before "fled" */
+#define BODY_SETTLE 1.5         /* seconds after the death before the body is searched (its fall) */
+#define BODY_AIM 4.0            /* seconds at the body without the use key's aim on it before it is tried anyway */
+#define OPEN_WAIT 2.0           /* seconds the window gets to open after the use key */
+#define OPEN_TRIES 3
+#define WINDOW_PACE .4          /* seconds between two actions in the window (each one seen in a clip) */
+#define SKIPPED 8              /* fightallhostiles: targets that failed, not chosen again in the run */
+#define IDLE_LOOK .5            /* seconds between two looks for a new hostile (fightallhostiles on) */
+#define MAP_UNITS .25f          /* original units to map units (aw_combat.c SCALE) */
+
+enum {ST_FIGHT=1,ST_BODY,ST_OPEN,ST_TAKE,ST_IDLE};
+enum {HOLD_FORWARD=1,HOLD_BACK=2,HOLD_LEFT=4,HOLD_RIGHT=8,HOLD_ATTACK=16,HOLD_BLOCK=32};
+static const char *const hold_down[6]={"+forward\n","+back\n","+moveleft\n","+moveright\n","+attack\n","+aw_alt\n"};
+static const char *const hold_up[6]={"-forward\n","-back\n","-moveleft\n","-moveright\n","-attack\n","-aw_alt\n"};
+static const char *const command_words[4]={"","npcattack","npcloot","fightallhostiles"};
+static const char *const command_names[4]={"dbg","dbg npcattack","dbg npcloot","dbg fightallhostiles"};
+
+static struct {
+    int on,stage,phase,held,swinging,open_tries,take_step,missing,shield;
+    aw_fight_args_t a;
+    edict_t *target;unsigned long ref;char name[48];
+    char map[64];
+    double started,target_from,stage_at,swing_end,keys_from,reach_at,near_since,flee_from;
+    float reach,best_gap,stalled;
+    /* DBG-NPCATTACK-NO-SWINGS-73: the weapon stance asked of the stance function; the attack presses toward a swing
+     * that has not come and since when; the crosshair's last pick (-1 not read) and how long it has been off the target;
+     * the next trace line */
+    int asked_stance,unanswered,pick;
+    double unanswered_from,trace_at;
+    float off_target;
+    int swings;                                   /* started on this target */
+    aw_fight_counts_t sum,last,target_sum,target_last;
+    int heals_from,target_heals_from,enemies,kills,fails,skips;   /* autoheal's uses at the run's and the target's start */
+    unsigned long skipped[SKIPPED];
+    int before_count,before_kinds,looted,kinds;
+} fight;
+
+static struct {
+    int on,percent,how,uses,out_said,busy,stage,pressed,prev_kind,prev_index,was_stance;
+    double tried,stage_at;
+    float last_health,hp_before,mp_before;
+    unsigned long carried;                        /* the carried items' mark when nothing heals (0: look again) */
+    char last[160],prev_item[64],spell[32];
+    int cost;
+} heal;
+
+/* DBG-READY-STANCE-73 (aw_fight.h "the stance"): one request at a time (the latest wins) and the stance lines */
+static struct {
+    int on,want,presses,result,lines;   /* a request going, its stance, its presses, how the last one ended; lines on */
+    const char *who;                    /* who asked ("dbg ready", "dbg npcattack", "dbg autoheal" ...) */
+    double asked,acted,line_at;         /* realtime: the request, its last press or equip, the last stance line */
+    float waited;                       /* seconds of play since the request */
+    int last;                           /* the stance the last line named, + 1 (0: none yet) */
+    unsigned long presses_seen;         /* aw_hand_presses at the last line (a press since then is the player's) */
+    char kept[64];                      /* the weapon dbg ready fists took off (dbg ready weapon puts it back on) */
+    char right[64],left[64];            /* the hands' ids the last line named */
+} stance;
+static int stance_csv;                  /* stance.csv's header written (kept through New Game: one file a session) */
+
+/* ---- reading the game ---- */
+static edict_t *player(void){
+    edict_t *p;
+    if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict) || p->free)return NULL;
+    return p;
+}
+static float field(edict_t *e,const char *name,float fallback){
+    eval_t *v=GetEdictFieldValue(e,(char *)name);
+    return v?v->_float:fallback;
+}
+static unsigned long ref_of(edict_t *e){
+    eval_t *v=GetEdictFieldValue(e,"aw_ref");
+    return v && v->_float>=1 && v->_float<=16777215.0f?(unsigned long)v->_float:0;
+}
+static const char *id_of(edict_t *e){
+    eval_t *v=GetEdictFieldValue(e,"aw_source_id");
+    return v && v->string?pr_strings+v->string:"";
+}
+static const char *name_of(edict_t *e){
+    const char *n=e->v.netname?pr_strings+e->v.netname:"";
+    return n[0]?n:id_of(e);
+}
+static int actor(edict_t *e){
+    const char *c;
+    if(e->free || !e->v.classname)return 0;
+    c=pr_strings+e->v.classname;
+    return !strcmp(c,"aw_npc") || !strcmp(c,"aw_creature") || !strcmp(c,"aw_corpse");
+}
+static int dead(edict_t *e){return AW_CombatSlotState(e,NULL)==2;}
+/* the flat distance between the two bodies' sides (aw_combat.c gap_to) */
+static float gap_between(edict_t *a,edict_t *b){
+    float dx=b->v.origin[0]-a->v.origin[0],dy=b->v.origin[1]-a->v.origin[1];
+    float r=(a->v.maxs[0]>8?a->v.maxs[0]:7.32f)+(b->v.maxs[0]>8?b->v.maxs[0]:7.32f);
+    return (float)sqrt(dx*dx+dy*dy)-r;
+}
+static void counts_now(aw_fight_counts_t *c){
+    const aw_combat_stats_t *s=AW_CombatStats();
+    memset(c,0,sizeof(*c));
+    if(!s)return;
+    c->swings=s->player_swings;c->hits=s->player_hits;c->misses=s->player_misses;c->blocks=(int)s->player_blocks;
+    c->dealt=s->dealt_health;c->taken=s->taken_health;
+}
+/* "normal play", or "assisted: " with each aid on now */
+static void mode_words(edict_t *p,char *out,int size){
+    char aids[64];int f=AW_VanishFlags(p);
+    aids[0]=0;
+    if(AW_Vanished(p))Q_strcpy_bounded(aids,"vanish",sizeof(aids));
+    else{
+        if(f&FL_GODMODE)Q_strcpy_bounded(aids,"god mode",sizeof(aids));
+        if(f&FL_NOTARGET)Q_snprintf(aids+strlen(aids),sizeof(aids)-strlen(aids),"%snotarget",aids[0]?", ":"");
+        if((int)p->v.movetype==MOVETYPE_NOCLIP)Q_snprintf(aids+strlen(aids),sizeof(aids)-strlen(aids),"%snoclip",aids[0]?", ":"");
+    }
+    if(aids[0])Q_snprintf(out,size,"assisted: %s",aids);
+    else Q_strcpy_bounded(out,"normal play",(size_t)size);
+}
+/* where the player stands, as dbg tp id says it, and where T stands */
+static void place_line(const char *command,edict_t *p,edict_t *t){
+    long cx=0,cy=0;char cell[64],view[24],at[64],global[64];const char *region=NULL;vec3_t g;int where;
+    cell[0]=at[0]=0;
+    AW_FightViewWords(p->v.v_angle,view,sizeof(view));
+    if(t && !t->free)Q_snprintf(at,sizeof(at),"; %s at %ld %ld %ld",name_of(t),(long)t->v.origin[0],(long)t->v.origin[1],
+                                (long)t->v.origin[2]);
+    if(AW_WorldToSource(sv.name,p->v.origin,g))Q_snprintf(global,sizeof(global),"global %ld %ld %ld",(long)g[0],(long)g[1],
+                                                         (long)g[2]);
+    else Q_strcpy_bounded(global,"global not known here",sizeof(global));
+    where=AW_HudPlayerCell(&cx,&cy,cell,sizeof(cell),&region);
+    if(where==1)
+        Con_Printf("dbg %s: at map %s, Exterior, cell %ld,%ld (%s), local %ld %ld %ld, %s, facing %s%s\n",command,sv.name,cx,
+                   cy,region?region:"region unknown",(long)p->v.origin[0],(long)p->v.origin[1],(long)p->v.origin[2],global,
+                   view,at);
+    else
+        Con_Printf("dbg %s: at map %s, %s, cell \"%s\", local %ld %ld %ld, %s, facing %s%s\n",command,sv.name,
+                   where==2?"Interior":"Interior or Exterior not known",where==2?cell:"unknown",(long)p->v.origin[0],
+                   (long)p->v.origin[1],(long)p->v.origin[2],global,view,at);
+}
+
+/* ---- the player's inputs ---- */
+static void fight_hold(int want){
+    int k;
+    for(k=0;k<6;k++){
+        int bit=1<<k;
+        if((want&bit) && !(fight.held&bit))Cbuf_AddText((char *)hold_down[k]);
+        else if(!(want&bit) && (fight.held&bit))Cbuf_AddText((char *)hold_up[k]);
+    }
+    fight.held=want;
+}
+/* the view turned toward AT as the mouse turns it; what is left to turn into *YAW_LEFT and *PITCH_LEFT */
+static void face(edict_t *p,const float *at,float *yaw_left,float *pitch_left){
+    vec3_t eye;float yaw,pitch,step=AW_FIGHT_TURN_RATE*(float)host_frametime;
+    VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];
+    yaw=AW_TpFacingYaw(eye,at);pitch=AW_TpPitch(eye,at);
+    cl.viewangles[YAW]=AW_FightTurn(cl.viewangles[YAW],yaw,step);
+    {float e=pitch-cl.viewangles[PITCH];
+     if(e>step)e=step;
+     if(e<-step)e=-step;
+     cl.viewangles[PITCH]+=e;}
+    cl.viewangles[ROLL]=0;
+    if(yaw_left)*yaw_left=AW_FightAngleError(yaw,cl.viewangles[YAW]);
+    if(pitch_left)*pitch_left=pitch-cl.viewangles[PITCH];
+}
+static void middle(edict_t *e,float *out){
+    VectorCopy(e->v.origin,out);
+    if(dead(e))out[2]+=8;                         /* a body lying: just above its origin (aw_corpse.c) */
+    else out[2]+=(e->v.mins[2]+e->v.maxs[2])*.5f;
+}
+/* an NPC or a creature: the fight's sheet, else the actor table (kind 1 a creature), else its class */
+static int is_creature(edict_t *e){
+    const aw_fighter_t *f=AW_CombatFighter(e);aw_actor_base_t b;int row;
+    if(f)return f->creature!=0;
+    if((row=AW_ActorFind(id_of(e)))!=AW_ACTOR_NONE && AW_ActorBase(row,&b))return b.kind==1;
+    return e->v.classname && !strcmp(pr_strings+e->v.classname,"aw_creature");
+}
+/* DBG-NPCATTACK-NO-SWINGS-73: the point aimed at on a living target, from its origin and box as they are this frame
+ * (aw_fight.h AW_FightAimHeight): an NPC's chest; a creature's drawn body's middle (the centre of its drawn frame's box,
+ * the box the crosshair's pick tests, aw_inspect.c AW_InspectFrameCentre), else its box's middle. Before, every living
+ * target was aimed at its box's middle: an NPC's belly, and 16.6 over a mudcrab's feet whatever its body. *KIND: the
+ * trace line's words. */
+static void aim_point(edict_t *e,float *out,const char **kind){
+    float body[3]={0,0,0};int n=NUM_FOR_EDICT(e),creature=is_creature(e),known=0;
+    VectorCopy(e->v.origin,out);
+    if(creature && n<cl.num_entities && AW_InspectFrameCentre(&cl_entities[n],body)){known=1;out[0]=body[0];out[1]=body[1];}
+    out[2]=AW_FightAimHeight(creature,e->v.origin[2]+e->v.mins[2],e->v.origin[2]+e->v.maxs[2],known,body[2]);
+    *kind=!creature?"chest":known?"body middle":"box middle";
+}
+static void held_words(int held,char *out,int size){
+    static const char *const names[6]={"forward","back","left","right","attack","block"};int k,n;
+    out[0]=0;
+    for(k=0;k<6;k++)if(held&(1<<k)){n=(int)strlen(out);Q_snprintf(out+n,size-n,"%s%s",n?" ":"",names[k]);}
+    if(!out[0])Q_strcpy_bounded(out,"none",(size_t)size);
+}
+static void read_reach(void){
+    const aw_fighter_t *f=AW_CombatPlayer();aw_fighter_t sheet;
+    if(!f){AW_CombatPlayerSheet(&sheet);f=&sheet;}
+    fight.reach=AW_CombatReach(&aw_combat_settings,f)*MAP_UNITS;
+    fight.shield=f->shield!=0;
+    fight.reach_at=realtime;
+}
+
+/* ---- the stance (DBG-READY-STANCE-73; aw_fight.h "the stance") ---- */
+static void arm(void);
+static int right_weapon(void){
+    aw_inventory_item_t it;
+    return AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it) && it.category==AW_INV_WEAPON;
+}
+static int stance_now(edict_t *p){
+    return AW_StanceOf((int)field(p,"aw_hand_state",0),field(p,"aw_hand_goal",0)!=0,AW_CastReady(),right_weapon());
+}
+static const char *item_kind(const aw_inventory_item_t *it){
+    if(it->flags&AW_INV_LIGHT)return "light";
+    if(it->flags&AW_INV_TOOL)return it->tool_kind==AW_TOOL_PICK?"lockpick":it->tool_kind==AW_TOOL_PROBE?"probe":"tool";
+    if(it->category==AW_INV_WEAPON)return "weapon";
+    if(it->category==AW_INV_ARMOUR)return "shield";
+    return "item";
+}
+/* what a hand holds: "weapon Iron Saber (iron saber)", or "nothing"; its id into ID */
+static void hand_words(int slot,char *id,int id_size,char *out,int size){
+    aw_inventory_item_t it;
+    if(!AW_InventoryEquippedItem(slot,&it) || !it.id[0]){id[0]=0;Q_strcpy_bounded(out,"nothing",(size_t)size);return;}
+    Q_strcpy_bounded(id,it.id,(size_t)id_size);
+    Q_snprintf(out,size,"%s %s (%s)",item_kind(&it),it.name[0]?it.name:it.id,it.id);
+}
+/* the magic selected (the maintainer: what, if anything, is readied): the spell by its name and record id, a made spell
+ * by its name, the enchanted item by its name and record id, or "nothing selected" */
+static void magic_words(char *out,int size){
+    int kind,index=AW_CastSelected(&kind),type,cost;char name[32],id[40];aw_inventory_item_t it;
+    if(index>=0 && kind==0 && AW_ActorSpellInfo(index,&type,name,sizeof(name),&cost)){
+        if(!AW_ActorSpellId(index,id,sizeof(id)))Q_strcpy_bounded(id,"no record id",sizeof(id));
+        Q_snprintf(out,size,"spell %s (%s)",name,id);return;
+    }
+    if(index>=0 && kind==1 && AW_MadeSpellAt(index)){
+        Q_snprintf(out,size,"made spell %s (no record id)",AW_MadeSpellAt(index)->name);return;
+    }
+    if(aw_state.magic.selected[0]){
+        if(AW_InventoryRead(aw_state.magic.selected,&it))
+            Q_snprintf(out,size,"enchanted item %s (%s)",it.name[0]?it.name:it.id,it.id);
+        else Q_snprintf(out,size,"enchanted item (%s)",aw_state.magic.selected);
+        return;
+    }
+    Q_strcpy_bounded(out,"nothing selected",(size_t)size);
+}
+/* what the stance S readies: the weapon, "fists: no weapon equipped", the magic selected, or nothing */
+static void readied_words(int s,char *out,int size){
+    char id[64],what[200];
+    if(s==AW_STANCE_MAGIC){magic_words(what,sizeof(what));Q_snprintf(out,size,"magic: %s",what);return;}
+    if(s==AW_STANCE_WEAPON){hand_words(AW_SLOT_RIGHT,id,sizeof(id),what,sizeof(what));Q_snprintf(out,size,"%s",what);return;}
+    if(s==AW_STANCE_FISTS){Q_strcpy_bounded(out,"fists: no weapon equipped",(size_t)size);return;}
+    Q_strcpy_bounded(out,s==AW_STANCE_NONE?"nothing: all put away":"nothing yet: the hands move",(size_t)size);
+}
+/* who made the change: the request that pressed or equipped since the last line, else a press of F or R it did not make
+ * (the player's keys), else the game or a script (a change of form, a bound weapon, a restore) */
+static const char *stance_who(void){
+    if(stance.who && stance.acted>stance.line_at && realtime-stance.acted<3)return stance.who;
+    if(aw_hand_presses!=stance.presses_seen)return "the player (F or R)";
+    return "the game or a script";
+}
+/* a CSV field: no comma or line end in it */
+static void csv_field(const char *in,char *out,int size){
+    int i;
+    for(i=0;in[i] && i<size-1;i++)out[i]=in[i]==',' || in[i]=='\n' || in[i]=='\r'?';':in[i];
+    out[i]=0;
+}
+/* One line for a stance change: the console (the run log with it), and stance.csv (aw_log.c, written as it happens with
+ * dbg logs live on, else kept for Exit game and dbg savelogs). Nothing when the stance and the hands are as the last
+ * line said. */
+static void stance_line(int now){
+    char rid[64],lid[64],right[200],left[200],readied[220],magic[200],c[4][220];const char *who,*from;
+    hand_words(AW_SLOT_RIGHT,rid,sizeof(rid),right,sizeof(right));
+    hand_words(AW_SLOT_LEFT,lid,sizeof(lid),left,sizeof(left));
+    if(stance.last==now+1 && !strcmp(rid,stance.right) && !strcmp(lid,stance.left))return;   /* nothing changed */
+    readied_words(now,readied,sizeof(readied));magic_words(magic,sizeof(magic));
+    who=stance.last?stance_who():"none known (the first line: the stance as found)";
+    from=stance.last?AW_StanceWord(stance.last-1):"unknown";
+    Con_Printf("Stance: %s -> %s at %.1f s, by %s; readied: %s; right hand: %s; left hand: %s; magic selected: %s\n",from,
+               AW_StanceWord(now),realtime,who,readied,right,left,magic);
+    if(!stance_csv){AW_LogHeader(AW_LOG_STANCE,"time_s,from,to,readied,right_hand,left_hand,magic_selected,by\n");stance_csv=1;}
+    csv_field(readied,c[0],sizeof(c[0]));csv_field(right,c[1],sizeof(c[1]));csv_field(left,c[2],sizeof(c[2]));
+    csv_field(magic,c[3],sizeof(c[3]));
+    AW_LogPrintf(AW_LOG_STANCE,"%.2f,%s,%s,%s,%s,%s,%s,%s\n",realtime,from,AW_StanceWord(now),c[0],c[1],c[2],c[3],who);
+    stance.last=now+1;Q_strcpy_bounded(stance.right,rid,sizeof(stance.right));
+    Q_strcpy_bounded(stance.left,lid,sizeof(stance.left));
+    stance.presses_seen=aw_hand_presses;stance.line_at=realtime;
+}
+/* aw_hands.c: the hands came to rest in another stance. A line while the lines are wanted (dbg ready log on, any dbg
+ * ready command since, a fight or autoheal running, a request going, dbg logs live on); else only remembered */
+static void stance_note(int settled){
+    int now=settled==AW_HAND_SETTLED_DOWN?AW_STANCE_NONE:settled==AW_HAND_SETTLED_MAGIC?AW_STANCE_MAGIC:
+            right_weapon()?AW_STANCE_WEAPON:AW_STANCE_FISTS;
+    if(!stance.lines && !stance.on && !fight.on && !heal.on && !AW_LogLive()){
+        aw_inventory_item_t it;   /* remembered with the hands' ids, so a later line says only a real change */
+        stance.last=now+1;stance.presses_seen=aw_hand_presses;
+        Q_strcpy_bounded(stance.right,AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it)?it.id:"",sizeof(stance.right));
+        Q_strcpy_bounded(stance.left,AW_InventoryEquippedItem(AW_SLOT_LEFT,&it)?it.id:"",sizeof(stance.left));
+        return;
+    }
+    stance_line(now);
+}
+/* the inventory window's E on a hand's item (aw_worldui.c inventory_action 1): its script around it (PCSkipEquip,
+ * OnPCEquip), the combat sheet told, its up or down sound (SOUND PARITY: OpenMW's ActionEquip and the window's unequip) */
+static int wear(const aw_inventory_item_t *it,int on){
+    const char *sound=AW_InventoryItemSound(it,on);int ok;
+    if(on && !AW_InventoryCanEquip(it))return 0;
+    AW_CombatEquipmentStore();
+    if(!on){
+        ok=AW_InventoryUnequip(&aw_state,it->id);
+        if(ok && aw_inventory_equip_script)aw_inventory_equip_script(it,2);
+    }else if(aw_inventory_equip_script && aw_inventory_equip_script(it,0))return 0;   /* its script took the equipping */
+    else{
+        ok=AW_InventoryEquip(&aw_state,it);
+        if(ok && aw_inventory_equip_script)aw_inventory_equip_script(it,1);
+    }
+    if(!ok)return 0;
+    AW_CombatEquipmentChanged();
+    if(sound && aw_worldui_sound)aw_worldui_sound(sound);
+    return 1;
+}
+static void stance_ask(int want,const char *who){
+    stance.on=1;stance.want=want;stance.who=who;stance.asked=realtime;stance.acted=-100;stance.waited=0;
+    stance.presses=0;stance.result=AW_STANCE_WAIT;
+    arm();
+}
+/* what holds the hands back, added to WHY */
+static void stance_blocked(char *why,int size){
+    int n=(int)strlen(why),magic=stance.want==AW_STANCE_MAGIC;
+    if(aw_combat_input_locked && aw_combat_input_locked())Q_snprintf(why+n,size-n,"; the player is knocked down or paralysed");
+    /* no fixed key letter in a player-facing text (test_tutorial_texts KeyHintCheck): the keys are the player's own */
+    else if(magic && aw_move_werewolf)Q_snprintf(why+n,size-n,"; a werewolf casts nothing: readying magic is refused");
+    else if(magic && !AW_ControlAllowed(AW_CONTROL_PLAYER|AW_CONTROL_MAGIC))
+        Q_snprintf(why+n,size-n,"; magic is switched off by a script: readying magic does nothing");
+    else if(!magic && !AW_IntroImpulse(202))
+        Q_snprintf(why+n,size-n,"; fighting is switched off (the story or a script's controls): readying the hands does nothing");
+}
+static void stance_end(int result,const char *why){
+    char readied[220];edict_t *p=player();int now=p?stance_now(p):AW_STANCE_MOVING;
+    stance.on=0;stance.result=result;
+    if(result==AW_STANCE_DONE){
+        if(p)stance_line(now);   /* an equip alone moves no hand: its line here */
+        readied_words(now,readied,sizeof(readied));
+        Con_Printf("%s: %s: OK in %.1f s (%d step%s): %s\n",stance.who,AW_StanceWord(stance.want),realtime-stance.asked,
+                   stance.presses,stance.presses==1?"":"s",readied);
+    }else Con_Printf("%s: %s: FAILED: %s\n",stance.who,AW_StanceWord(stance.want),why?why:"unknown");
+    arm();
+}
+static void stance_view_now(edict_t *p,aw_stance_view_t *v){
+    memset(v,0,sizeof(*v));
+    v->want=stance.want;v->state=(int)field(p,"aw_hand_state",0);v->goal=field(p,"aw_hand_goal",0)!=0;
+    v->magic=AW_CastReady();v->weapon=right_weapon();
+    v->kept=stance.kept[0] && AW_StateGet(&aw_state,AW_ITEM,stance.kept)>0;
+    v->presses=stance.presses;v->since_press=(float)(realtime-stance.acted);v->waited=stance.waited;
+}
+/* one step a frame while a request is going: only while the game runs (the hands move only then) */
+static void stance_frame(void){
+    edict_t *p=player();aw_stance_view_t v;aw_inventory_item_t it;char why[240];int r;
+    if(!p){stance_end(AW_STANCE_FAILED,"no game");return;}
+    if(sv.paused || key_dest!=key_game || AW_ModalWorldFrozen()){
+        if(realtime-stance.asked>KEYS_WAIT)stance_end(AW_STANCE_FAILED,"the game never had the keys (the console or a window stayed open)");
+        return;
+    }
+    if(AW_PlayerDead()){stance_end(AW_STANCE_FAILED,"the player is dead");return;}
+    stance.waited+=(float)host_frametime;
+    stance_view_now(p,&v);
+    r=AW_StanceStep(&v,why,sizeof(why));
+    switch(r){
+    case AW_STANCE_WAIT:return;
+    case AW_STANCE_DONE:stance_end(AW_STANCE_DONE,NULL);return;
+    case AW_STANCE_FAILED:stance_blocked(why,sizeof(why));stance_end(AW_STANCE_FAILED,why);return;
+    case AW_STANCE_PRESS_F:
+        if(!AW_IntroImpulse(202)){
+            Q_strcpy_bounded(why,"readying the hands is held back",sizeof(why));stance_blocked(why,sizeof(why));
+            stance_end(AW_STANCE_FAILED,why);return;
+        }
+        Cbuf_AddText("impulse 202\n");                /* F: the player's Hands key */
+        break;
+    case AW_STANCE_PRESS_R:
+        Cbuf_AddText("aw_magicfx ready\n");           /* R: the player's Magic key */
+        break;
+    case AW_STANCE_TAKE_OFF:
+        if(!AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it) || !wear(&it,0)){
+            stance_end(AW_STANCE_FAILED,"the weapon in the right hand could not be taken off (the inventory's rules or its script)");
+            return;
+        }
+        Q_strcpy_bounded(stance.kept,it.id,sizeof(stance.kept));
+        break;
+    case AW_STANCE_PUT_ON:
+        if(!AW_InventoryRead(stance.kept,&it) || !wear(&it,1)){
+            Q_snprintf(why,sizeof(why),"the weapon taken off before (%s) could not be put back on",stance.kept);
+            stance.kept[0]=0;stance_end(AW_STANCE_FAILED,why);return;
+        }
+        stance.kept[0]=0;
+        break;
+    }
+    stance.presses++;stance.acted=realtime;
+}
+void AW_FightStanceAsk(int s,const char *who){
+    if(s>=AW_STANCE_NONE && s<=AW_STANCE_MAGIC)stance_ask(s,who?who:"a caller");
+}
+int AW_FightStanceNow(void){edict_t *p=player();return p?stance_now(p):AW_STANCE_MOVING;}
+
+/* ---- a run's start and end ---- */
+static void frame(void);
+/* DBG-NPCATTACK-NO-SWINGS-73: the attack button is the automated fight's or autoheal's while either plays it (the inspect
+ * HUD passes it, aw_inspect.h) */
+static void owner_now(void){aw_inspect_attack_owner=fight.on?command_names[fight.a.command]:heal.busy?"dbg autoheal":NULL;}
+static void arm(void){owner_now();aw_fight_frame=fight.on || heal.on || stance.on?frame:NULL;}
+static void target_set(edict_t *t){
+    fight.target=t;fight.ref=ref_of(t);Q_strcpy_bounded(fight.name,name_of(t),sizeof(fight.name));
+    fight.target_from=realtime;fight.swings=0;fight.swing_end=-100;fight.best_gap=1e9f;fight.stalled=0;fight.flee_from=0;
+    fight.unanswered=0;fight.off_target=0;fight.pick=-1;fight.trace_at=realtime;
+    memset(&fight.target_sum,0,sizeof(fight.target_sum));counts_now(&fight.target_last);fight.target_heals_from=heal.uses;
+    fight.stage=ST_FIGHT;fight.stage_at=realtime;fight.reach=0;
+}
+static void finish(int end){
+    char line[400],mode[80];edict_t *p=player();
+    const char *word=command_words[fight.a.command];
+    fight_hold(0);
+    fight.sum.heals=heal.uses-fight.heals_from;
+    if(p)mode_words(p,mode,sizeof(mode));else Q_strcpy_bounded(mode,"no game",sizeof(mode));
+    if(fight.a.command==AW_FIGHT_CMD_ALL)
+        AW_FightSummaryLine(line,sizeof(line),end,(float)(realtime-fight.started),fight.enemies,fight.kills,fight.fails,
+                            &fight.sum,mode);
+    else
+        AW_FightResultLine(line,sizeof(line),word,fight.name[0]?fight.name:fight.a.id,fight.ref,end,
+                           (float)(realtime-fight.started),&fight.sum,fight.stage>=ST_OPEN?fight.looted:-1,fight.kinds,mode);
+    Con_Printf("%s\n",line);
+    if(p)place_line(word,p,fight.a.command==AW_FIGHT_CMD_ALL?NULL:fight.target);
+    fight.on=0;fight.target=NULL;arm();
+}
+/* one enemy of fightallhostiles ended: its line, then the next */
+static void enemy_done(int end){
+    char line[400],what[48],mode[80];edict_t *p=player();
+    fight.target_sum.heals=heal.uses-fight.target_heals_from;
+    if(end==AW_FIGHT_KILLED)fight.kills++;
+    else{fight.fails++;if(fight.skips<SKIPPED)fight.skipped[fight.skips++]=fight.ref;}
+    if(p)mode_words(p,mode,sizeof(mode));else mode[0]=0;
+    Q_snprintf(what,sizeof(what),"fightallhostiles: enemy %d",fight.enemies);
+    AW_FightResultLine(line,sizeof(line),what,fight.name,fight.ref,end,(float)(realtime-fight.target_from),
+                       &fight.target_sum,-1,0,mode);
+    Con_Printf("%s\n",line);
+    fight.target=NULL;fight.stage=ST_IDLE;fight.stage_at=realtime-IDLE_LOOK;fight_hold(0);
+}
+static int skipped(unsigned long ref){
+    int i;
+    for(i=0;i<fight.skips;i++)if(fight.skipped[i]==ref)return 1;
+    return 0;
+}
+/* the nearest actor in combat with the player by the combat layer's own state (alive, its target the player, not
+ * passive), within RADIUS; never a scan of every actor loaded */
+static edict_t *nearest_hostile(edict_t *p,float radius){
+    edict_t *list[16],*best=NULL;int n=AW_CombatFighterEdicts(list,16),i,fights;float d,nearest=1e30f;
+    for(i=0;i<n;i++){
+        edict_t *e=list[i];
+        if(AW_CombatSlotState(e,NULL)!=1)continue;
+        fights=0;AW_CombatTargetOf(e,&fights);
+        if(!fights || skipped(ref_of(e)))continue;
+        if((d=gap_between(p,e))>radius || d>=nearest)continue;
+        nearest=d;best=e;
+    }
+    return best;
+}
+/* npcattack's and npcloot's target: the nearest actor here of the id (or the reference), alive (WANT_DEAD 0) or dead;
+ * *OTHER 1 when one is here only in the other state */
+static edict_t *named(edict_t *p,const aw_fight_args_t *a,int want_dead,int *other){
+    edict_t *best=NULL,*e;int i;float d,nearest=1e30f;vec3_t delta;
+    *other=0;
+    for(i=1;i<sv.num_edicts;i++){
+        e=EDICT_NUM(i);
+        if(!actor(e))continue;
+        if(a->reference?ref_of(e)!=a->reference:Q_strcasecmp((char *)id_of(e),(char *)a->id))continue;
+        if(dead(e)!=want_dead){*other=1;continue;}
+        VectorSubtract(e->v.origin,p->v.origin,delta);d=DotProduct(delta,delta);
+        if(d<nearest){nearest=d;best=e;}
+    }
+    return best;
+}
+static void start(const aw_fight_args_t *a){
+    edict_t *p=player(),*t=NULL;int other=0;const char *word=command_words[a->command];
+    if(fight.on){Con_Printf("dbg %s: the run going (dbg %s) stops for this one.\n",word,command_words[fight.a.command]);
+                 finish(AW_FIGHT_STOPPED);}
+    if(!p){Con_Printf("dbg %s: REFUSED: start or load a game first\n",word);return;}
+    if(AW_PlayerDead()){Con_Printf("dbg %s: REFUSED: the player is dead\n",word);return;}
+    if(a->command!=AW_FIGHT_CMD_ALL){
+        t=named(p,a,a->command==AW_FIGHT_CMD_LOOT,&other);
+        if(!t){
+            if(a->reference)Con_Printf("dbg %s: REFUSED: reference %lu is %s\n",word,a->reference,
+                                       other?(a->command==AW_FIGHT_CMD_LOOT?"not dead":"dead already (dbg npcloot searches it)"):
+                                       "not here (dbg tp id takes you to a record id)");
+            else Con_Printf("dbg %s: REFUSED: %s is %s\n",word,a->id,
+                            other?(a->command==AW_FIGHT_CMD_LOOT?"here but not dead":"here but dead already (dbg npcloot searches it)"):
+                            "not here (dbg tp id takes you to it)");
+            return;
+        }
+    }
+    memset(&fight,0,sizeof(fight));
+    fight.a=*a;fight.on=1;fight.started=realtime;fight.heals_from=heal.uses;fight.pick=-1;
+    Q_strcpy_bounded(fight.map,sv.name,sizeof(fight.map));
+    counts_now(&fight.last);
+    if(t){
+        target_set(t);
+        if(a->command==AW_FIGHT_CMD_LOOT){fight.stage=ST_BODY;fight.stage_at=realtime-BODY_SETTLE;}
+        Con_Printf("dbg %s: %s (reference %lu, %s), %.0f units away; the limit %.0f s\n",word,fight.name,fight.ref,id_of(t),
+                   gap_between(p,t),fight.a.limit);
+    }else{
+        fight.stage=ST_IDLE;fight.stage_at=realtime-IDLE_LOOK;
+        Con_Printf("dbg fightallhostiles: %s within %.0f units%s\n",a->mode==AW_FIGHT_ALL_ON?"on: every hostile, newcomers too,":
+                   "once: the hostiles",a->radius,a->limit>0?"":", no limit");
+    }
+    arm();
+}
+
+/* ---- the fight ---- */
+/* this target's end: fightallhostiles goes on to the next one */
+static void stop(int end){if(fight.a.command==AW_FIGHT_CMD_ALL)enemy_done(end);else finish(end);}
+/* DBG-NPCATTACK-NO-SWINGS-73: why the attack button gave no swing, said before the result line */
+static void no_swing_reason(edict_t *p){
+    const char *why;
+    if(aw_combat_input_locked && aw_combat_input_locked())why="the player is knocked down or paralysed";
+    else if(!(AW_IntroButtons(1)&1))why="fighting is switched off (the story or a script's controls): the button is held back";
+    else if(AW_InspectEnabled() && !aw_inspect_attack_owner)why="the inspect HUD (dbg hud on) takes the button as its pin";
+    else if((int)field(p,"aw_hand_state",0)!=2)why="the hands were not ready";
+    else why="not known here (the trace lines above say what the fight saw)";
+    Con_Printf("dbg %s: %d presses of the attack button in %.1f s and no swing: %s\n",command_words[fight.a.command],
+               fight.unanswered,realtime-fight.unanswered_from,why);
+}
+static void fight_step(edict_t *p){
+    edict_t *t=fight.target;aw_fight_view_t v;aw_fight_move_t m;vec3_t mid;float seconds,hit,progress,gap;
+    int want=0,clock,s;aw_fight_counts_t now;const char *kind;
+    if(!t || t->free || ref_of(t)!=fight.ref){stop(AW_FIGHT_GONE);return;}
+    counts_now(&now);
+    AW_FightCountsAdd(&fight.target_sum,&fight.target_last,&now);
+    if(dead(t)){
+        Con_Printf("dbg %s: %s (reference %lu) is dead after %.1f s\n",command_words[fight.a.command],fight.name,fight.ref,
+                   realtime-fight.target_from);
+        if(fight.a.command==AW_FIGHT_CMD_ALL){enemy_done(AW_FIGHT_KILLED);return;}
+        fight_hold(0);
+        if(fight.a.loot==AW_FIGHT_LOOT_NONE){finish(AW_FIGHT_KILLED);return;}
+        fight.stage=ST_BODY;fight.stage_at=realtime;return;
+    }
+    if(aw_combat_player_ranged && aw_combat_player_ranged()){finish(AW_FIGHT_RANGED);return;}
+    /* the weapon's reach: the fight's sheet every 2 s (a weapon changed); before the fight, the character's once */
+    if(!fight.reach || (realtime-fight.reach_at>2 && AW_CombatPlayer()))read_reach();
+    gap=gap_between(p,t);
+    /* a fleeing target is followed; one that keeps getting away is let go */
+    if(AW_CombatActorFleeing(t)){
+        if(!fight.flee_from || gap<fight.best_gap-8){fight.flee_from=realtime;if(gap<fight.best_gap)fight.best_gap=gap;}
+        if(realtime-fight.flee_from>FLEE_CHASE ||
+           (fight.a.command==AW_FIGHT_CMD_ALL && gap>fight.a.radius)){stop(AW_FIGHT_FLED);return;}
+    }else fight.flee_from=0;
+    /* the aim: the target's chest or body middle where it is this frame, the view turned AND tilted to it */
+    aim_point(t,mid,&kind);
+    memset(&v,0,sizeof(v));
+    face(p,mid,&v.yaw_error,&v.pitch_error);
+    v.gap=gap;v.reach=fight.reach;
+    v.hands=(int)field(p,"aw_hand_state",0);v.hands_up=field(p,"aw_hand_goal",0)!=0;v.magic_ready=AW_CastReady();
+    v.attack_held=(fight.held&HOLD_ATTACK)!=0;v.shield=fight.shield;v.swings=fight.swings;
+    v.since_swing=(float)(realtime-fight.swing_end);v.stalled=fight.stalled;
+    clock=AW_CombatSwingClock(t,&seconds,&hit,&progress);
+    v.enemy_winding=clock && progress>=0 && progress<(hit>0 && hit<1?hit:.5f);
+    /* the weapon stance by the stance function (DBG-READY-STANCE-73): asked when the hands rest in another stance and
+     * confirmed before any strike (the decide strikes only from the hands ready with the magic down); never Hands
+     * pressed while they move */
+    if(fight.asked_stance && !stance.on){
+        fight.asked_stance=0;
+        /* its own request failed (autoheal's or a dbg ready command's request in between is theirs to report) */
+        if(stance.result==AW_STANCE_FAILED && stance.who==command_names[fight.a.command]){stop(AW_FIGHT_NO_STANCE);return;}
+    }
+    s=AW_StanceOf(v.hands,v.hands_up,v.magic_ready,1);
+    if((s==AW_STANCE_NONE || s==AW_STANCE_MAGIC) && !stance.on){
+        stance_ask(AW_STANCE_WEAPON,command_names[fight.a.command]);fight.asked_stance=1;
+    }
+    /* the crosshair: turned to the aim point in reach, the pick the inspect HUD uses (aw_inspect.c AW_InspectTarget: the
+     * rendered view's ray against the drawn frames, walls and brushes in front) must hold the target before a strike;
+     * another actor, a static, the world, nothing within its reach or a view in collision is no confirmation */
+    fight.pick=-1;v.off_target=0;
+    if(v.gap<=v.reach*AW_FIGHT_IN_REACH && fabs(v.yaw_error)<=AW_FIGHT_FACE_STRIKE &&
+       fabs(v.pitch_error)<=2*AW_FIGHT_FACE_STRIKE){
+        int n=0;float focal[3];
+        if(AW_InspectTarget(&n,focal)>0)fight.pick=n;
+        if(fight.pick!=NUM_FOR_EDICT(t)){
+            fight.off_target+=(float)host_frametime;
+            v.off_target=fight.off_target>0?fight.off_target:.001f;   /* not confirmed: no strike this frame */
+        }else fight.off_target=0;
+    }else fight.off_target=0;
+    if(fight.off_target>AW_FIGHT_OFF_TARGET){stop(AW_FIGHT_OFF_TARGET_END);return;}
+    /* the swings: one started each time the hands go into the punch */
+    if(v.hands==3 && !fight.swinging){fight.swinging=1;fight.swings++;fight.unanswered=0;}
+    else if(v.hands!=3 && fight.swinging){fight.swinging=0;fight.swing_end=realtime;v.since_swing=0;}
+    AW_FightDecide(&v,&m);
+    /* the walk that does not close in: a sidestep, then "not reached"; each walk is judged from where it began */
+    if(m.phase==AW_FIGHT_PHASE_APPROACH || m.phase==AW_FIGHT_PHASE_UNSTICK){
+        if(fight.phase!=AW_FIGHT_PHASE_APPROACH && fight.phase!=AW_FIGHT_PHASE_UNSTICK){fight.best_gap=gap;fight.stalled=0;}
+        else if(gap<fight.best_gap-8){fight.best_gap=gap;fight.stalled=0;}
+        else fight.stalled+=(float)host_frametime;
+        fight.phase=m.phase;
+        if(fight.stalled>NOT_REACHED){stop(AW_FIGHT_NOT_REACHED);return;}
+    }else{
+        /* walking on while the weapon comes up is still the same walk */
+        int walking=m.forward>0 && (fight.phase==AW_FIGHT_PHASE_APPROACH || fight.phase==AW_FIGHT_PHASE_UNSTICK);
+        if(m.phase!=AW_FIGHT_PHASE_READY && m.phase!=AW_FIGHT_PHASE_TURN)fight.stalled=0;
+        if(!walking)fight.phase=m.phase;
+    }
+    /* DBG-NPCATTACK-NO-SWINGS-73: a press toward a swing is counted until the hands go into the punch; presses that
+     * give none end the run with the reason (before, 80 s of presses went to the inspect HUD's pin unseen) */
+    if(m.attack && m.phase==AW_FIGHT_PHASE_STRIKE && !(fight.held&HOLD_ATTACK)){
+        if(!fight.unanswered)fight.unanswered_from=realtime;
+        fight.unanswered++;
+    }
+    if(fight.unanswered && AW_FightNoSwing(fight.unanswered,(float)(realtime-fight.unanswered_from))){
+        no_swing_reason(p);stop(AW_FIGHT_NO_SWING);return;
+    }
+    if(m.forward>0)want|=HOLD_FORWARD;
+    if(m.forward<0)want|=HOLD_BACK;
+    if(m.side<0)want|=HOLD_LEFT;
+    if(m.side>0)want|=HOLD_RIGHT;
+    if(m.attack)want|=HOLD_ATTACK;
+    if(m.block)want|=HOLD_BLOCK;
+    /* one trace line a second while the combat readout is on (aw_combat_readout, on by default) */
+    if(realtime>=fight.trace_at && Cvar_VariableValue("aw_combat_readout")){
+        aw_fight_trace_t tr;char line[640],held[64];
+        fight.trace_at=realtime+1;
+        memset(&tr,0,sizeof(tr));
+        VectorCopy(t->v.origin,tr.target);VectorCopy(mid,tr.aim);tr.aim_kind=kind;
+        tr.pick=fight.pick;tr.target_edict=NUM_FOR_EDICT(t);held_words(want,held,sizeof(held));tr.held=held;
+        tr.presses=fight.unanswered;
+        AW_FightTraceLine(line,sizeof(line),command_words[fight.a.command],(float)(realtime-fight.target_from),m.phase,&v,&tr);
+        Con_Printf("%s\n",line);
+    }
+    fight_hold(want);
+}
+/* the counts of a run: the combat layer's totals across its encounters */
+static void count(void){
+    aw_fight_counts_t now;
+    counts_now(&now);
+    AW_FightCountsAdd(&fight.sum,&fight.last,&now);
+}
+
+/* ---- the body: walk to it, the use key, its window ---- */
+static void body_step(edict_t *p){
+    edict_t *t=fight.target;vec3_t mid,eye,d;float yaw_left,pitch_left,dist;int want=0;
+    if(!t || t->free || ref_of(t)!=fight.ref){finish(AW_FIGHT_GONE);return;}
+    if(realtime-fight.stage_at<BODY_SETTLE){fight_hold(0);return;}
+    middle(t,mid);
+    face(p,mid,&yaw_left,&pitch_left);
+    VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];
+    VectorSubtract(mid,eye,d);dist=(float)sqrt(DotProduct(d,d));d[2]=0;
+    /* within the use key's reach (the original's iMaxActivateDist) from the eye, or standing over it */
+    if(dist>AW_ActivateDistance()*.85f && DotProduct(d,d)>16*16){
+        if(fabs(yaw_left)<AW_FIGHT_FACE_MOVE)want|=HOLD_FORWARD;
+        fight.near_since=0;fight_hold(want);return;
+    }
+    fight_hold(0);
+    if(!fight.near_since)fight.near_since=realtime;
+    if(fabs(yaw_left)>4 || fabs(pitch_left)>4)return;
+    /* the use key, once the crosshair's search holds the body (aw_corpse.c corpse_target), or tried anyway */
+    if(AW_ActivateActor(p,p->v.v_angle)!=t && realtime-fight.near_since<BODY_AIM)return;
+    Cbuf_AddText("+aw_use\n-aw_use\n");
+    fight.open_tries++;fight.stage=ST_OPEN;fight.stage_at=realtime;
+}
+static void list_sums(const aw_cstrip_list_t *l,int *count,int *kinds){
+    int i;
+    *count=0;*kinds=l->count[AW_CSTRIP_CONTAINER];
+    for(i=0;i<*kinds;i++)*count+=l->row[AW_CSTRIP_CONTAINER][i].count;
+}
+static void open_step(void){
+    const aw_cstrip_list_t *l;
+    if(AW_CStripActive() && (l=AW_CStripList())!=NULL){
+        list_sums(l,&fight.before_count,&fight.before_kinds);
+        Con_Printf("dbg %s: %s's body is open: %d items (%d kinds)\n",command_words[fight.a.command],fight.name,
+                   fight.before_count,fight.before_kinds);
+        fight.stage=ST_TAKE;fight.stage_at=realtime;fight.take_step=0;fight.missing=0;return;
+    }
+    if(realtime-fight.stage_at<OPEN_WAIT)return;
+    if(fight.open_tries>=OPEN_TRIES){finish(AW_FIGHT_NOT_OPENED);return;}
+    fight.stage=ST_BODY;fight.stage_at=realtime-BODY_SETTLE;fight.near_since=0;
+}
+static int entry_of(const aw_cstrip_list_t *l,const char *id){
+    int i;
+    for(i=0;i<l->count[AW_CSTRIP_CONTAINER];i++)if(!Q_strcasecmp(l->row[AW_CSTRIP_CONTAINER][i].id,(char *)id))return i;
+    return -1;
+}
+/* one action of the window a step (WINDOW_PACE apart): its container side, Take All or each named item's stack, Esc */
+static void take_step(void){
+    const aw_cstrip_list_t *l=AW_CStripList();int count,kinds,k;
+    if(!l){finish(fight.looted>0 || !fight.missing?AW_FIGHT_LOOTED:AW_FIGHT_ITEM_NOT_ON);return;}
+    if(realtime-fight.stage_at<WINDOW_PACE)return;
+    fight.stage_at=realtime;
+    if(!fight.take_step){AW_CStripKey('1');fight.take_step=1;return;}
+    if(fight.a.loot==AW_FIGHT_LOOT_ALL && fight.take_step==1){AW_CStripKey('t');fight.take_step=99;return;}
+    if(fight.a.loot==AW_FIGHT_LOOT_NAMED && fight.take_step<=fight.a.items){
+        const char *id=fight.a.item[fight.take_step-1];
+        if((k=entry_of(l,id))<0){
+            Con_Printf("dbg %s: %s is not on %s's body\n",command_words[fight.a.command],id,fight.name);
+            fight.missing++;fight.take_step++;return;
+        }
+        /* the selection moved to it a cell a step (D, A), then Q takes its stack */
+        if(l->selected[AW_CSTRIP_CONTAINER]<k){AW_CStripKey('d');return;}
+        if(l->selected[AW_CSTRIP_CONTAINER]>k){AW_CStripKey('a');return;}
+        AW_CStripKey('q');fight.take_step++;return;
+    }
+    list_sums(l,&count,&kinds);
+    fight.looted=fight.before_count-count;fight.kinds=fight.before_kinds-kinds;
+    if(count)Con_Printf("dbg %s: %s's body keeps %d items\n",command_words[fight.a.command],fight.name,count);
+    AW_CStripKey(K_ESCAPE);
+    finish(fight.missing?AW_FIGHT_ITEM_NOT_ON:AW_FIGHT_LOOTED);
+}
+
+/* ---- fightallhostiles between enemies ---- */
+static void idle_step(edict_t *p){
+    edict_t *t;
+    fight_hold(0);
+    if(realtime-fight.stage_at<IDLE_LOOK)return;
+    fight.stage_at=realtime;
+    if((t=nearest_hostile(p,fight.a.radius))!=NULL){
+        fight.enemies++;target_set(t);
+        Con_Printf("dbg fightallhostiles: enemy %d: %s (reference %lu, %s), %.0f units away\n",fight.enemies,fight.name,
+                   fight.ref,id_of(t),gap_between(p,t));
+        return;
+    }
+    if(fight.a.mode!=AW_FIGHT_ALL_ON)finish(AW_FIGHT_DONE);
+}
+
+/* ---- autoheal ---- */
+#define POTIONS 8
+typedef struct {int n;char id[POTIONS][AW_FIGHT_ID];float total[POTIONS];int count[POTIONS],magnitude[POTIONS],
+                duration[POTIONS];} potions_t;
+static void potion_row(void *ctx,int state_row,const aw_inventory_item_t *it,int file_row){
+    potions_t *c=(potions_t *)ctx;int k,count,mag=0,dur=0,at;float total=0;
+    (void)file_row;
+    if(!it || it->alchemy_kind!=AW_ALCHEMY_POTION || !AW_INV_USABLE_KIND(it) || strlen(it->id)>=AW_FIGHT_ID)return;
+    if((count=(int)AW_ITEM_ROW(&aw_state,state_row)->value)<1)return;
+    for(k=0;k<it->alchemy_count && k<AW_INV_ALCHEMY_EFFECTS;k++)
+        if(it->alchemy[k].effect==AW_FIGHT_RESTORE_HEALTH){
+            total+=AW_FightHealTotal(it->alchemy[k].magnitude,it->alchemy[k].magnitude,it->alchemy[k].duration);
+            if(!mag){mag=it->alchemy[k].magnitude;dur=it->alchemy[k].duration;}
+        }
+    if(!(total>0))return;
+    if(c->n<POTIONS)at=c->n++;
+    else{   /* full: the weakest gives way to a stronger one */
+        for(at=0,k=1;k<POTIONS;k++)if(c->total[k]<c->total[at])at=k;
+        if(c->total[at]>=total)return;
+    }
+    strcpy(c->id[at],it->id);c->total[at]=total;c->count[at]=count;c->magnitude[at]=mag;c->duration[at]=dur;
+}
+/* what decides whether anything heals: the carried counts and the magicka (a spell it now pays for) */
+static unsigned long carried_mark(void){
+    unsigned long m=1;int i,n=AW_ItemCount(&aw_state);
+    for(i=0;i<n;i++)m=m*31+(unsigned long)(AW_ITEM_ROW(&aw_state,i)->value>0?AW_ITEM_ROW(&aw_state,i)->value:0)+(unsigned long)i;
+    m=m*31+(unsigned long)(aw_character.current[1]>0?aw_character.current[1]:0);
+    return m?m:1;
+}
+static int drink(float hp,float max,float line){
+    potions_t c;int k,before,after;aw_inventory_item_t it;edict_t *p;
+    memset(&c,0,sizeof(c));
+    if(AW_InventoryCarried(potion_row,&c)<0 || !c.n || !aw_worldui_use)return 0;
+    k=AW_FightHealPick(c.total,c.n,max-hp);
+    if(k<0 || !AW_InventoryRead(c.id[k],&it))return 0;
+    before=(int)AW_StateGet(&aw_state,AW_ITEM,it.id);
+    if(aw_worldui_use(&it)!=1){
+        Con_Printf("dbg autoheal: %s (%s) cannot be used now (the window says: Cannot use this item now)\n",it.name,it.id);
+        return 0;
+    }
+    after=(int)AW_StateGet(&aw_state,AW_ITEM,it.id);p=player();
+    heal.uses++;
+    Q_snprintf(heal.last,sizeof(heal.last),"drank %s (%s) at health %.0f of %.0f",it.name,it.id,hp,max);
+    Con_Printf("dbg autoheal: health %.0f/%.0f at or below the line %.0f (%d %%): drank %s (%s), carried %d -> %d; Restore "
+               "Health %d a second for %d s (%.0f in all); health now %.0f/%.0f\n",hp,max,line,heal.percent,it.name,it.id,
+               before,after,c.magnitude[k],c.duration[k]<1?1:c.duration[k],c.total[k],p?p->v.health:0,max);
+    return 1;
+}
+typedef struct {int n,kind[POTIONS],index[POTIONS],cost[POTIONS];float total[POTIONS];char name[POTIONS][32];} spells_t;
+static void spell_add(spells_t *s,int kind,int index,int cost,float total,const char *name){
+    if(s->n>=POTIONS || !(total>0))return;
+    s->kind[s->n]=kind;s->index[s->n]=index;s->cost[s->n]=cost;s->total[s->n]=total;
+    Q_strcpy_bounded(s->name[s->n],name,sizeof(s->name[0]));s->n++;
+}
+/* the known spells (and made spells) with a Self Restore Health the magicka now pays for */
+static void spells_known(spells_t *s,float magicka){
+    aw_actor_t *a=AW_ActorPlayer();int known[64],n=a?AW_ActorSpells(a,known,64):0,i,k,ne,type,cost;char name[32];
+    aw_spell_effect_t e[AW_MADE_EFFECTS];float total;
+    s->n=0;
+    for(i=0;i<n;i++){
+        if(!AW_ActorSpellInfo(known[i],&type,name,sizeof(name),&cost) || type!=AW_SPELL_TYPE_SPELL || cost>magicka)continue;
+        ne=AW_ActorSpellEffects(known[i],e,AW_MADE_EFFECTS);
+        for(total=0,k=0;k<ne;k++)if(e[k].effect==AW_FIGHT_RESTORE_HEALTH && e[k].range==AW_RANGE_SELF)
+            total+=AW_FightHealTotal(e[k].magnitude_min,e[k].magnitude_max,e[k].duration);
+        spell_add(s,0,known[i],cost,total,name);
+    }
+    for(i=0;i<AW_MadeSpellCount();i++){
+        const aw_made_spell_t *m=AW_MadeSpellAt(i);
+        if(!m)continue;
+        ne=m->effects>AW_MADE_EFFECTS?AW_MADE_EFFECTS:m->effects;
+        for(total=0,k=0;k<ne;k++)if(m->effect[k].effect==AW_FIGHT_RESTORE_HEALTH && m->effect[k].range==AW_RANGE_SELF)
+            total+=AW_FightHealTotal(m->effect[k].magnitude_min,m->effect[k].magnitude_max,m->effect[k].duration);
+        if(!(total>0) || (cost=AW_DialwinMadeSpellCost(m->effect,ne))<0 || cost>magicka)continue;
+        spell_add(s,1,i,cost,total,m->name);
+    }
+}
+enum {CAST_READY=1,CAST_PRESS,CAST_SWING};
+static int cast_start(edict_t *p,float hp,float max){
+    spells_t s;int k;
+    spells_known(&s,aw_character.current[1]);
+    if(!s.n)return 0;
+    k=AW_FightHealPick(s.total,s.n,max-hp);
+    heal.prev_index=AW_CastSelected(&heal.prev_kind);
+    Q_strcpy_bounded(heal.prev_item,aw_state.magic.selected,sizeof(heal.prev_item));
+    /* the stance to come back to (the hands moving: up = the weapon or the fists, else none) */
+    heal.was_stance=stance_now(p);
+    if(heal.was_stance==AW_STANCE_MOVING)heal.was_stance=field(p,"aw_hand_goal",0)!=0?AW_STANCE_WEAPON:AW_STANCE_NONE;
+    AW_CastSelect(s.kind[k],s.index[k]);
+    Q_strcpy_bounded(heal.spell,s.name[k],sizeof(heal.spell));heal.cost=s.cost[k];
+    heal.hp_before=hp;heal.mp_before=aw_character.current[1];
+    stance_ask(AW_STANCE_MAGIC,"dbg autoheal");               /* R: the spell stance, by the stance function */
+    heal.busy=1;heal.pressed=0;heal.stage=CAST_READY;heal.stage_at=realtime;
+    Con_Printf("dbg autoheal: health %.0f/%.0f at or below the line (%d %%): casting %s (cost %d, magicka %.0f)\n",hp,max,
+               heal.percent,heal.spell,heal.cost,heal.mp_before);
+    return 1;
+}
+static void cast_end(edict_t *p,const char *how){
+    float max=aw_character.maximum[0];int landed=AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_FIGHT_RESTORE_HEALTH,AW_EFFECT_NO_ARG)>0;
+    if(heal.pressed)Cbuf_AddText("-attack\n");
+    /* the stance and the selection as they were: the stance function back to the weapon, the fists or none, the spell
+     * or item selected */
+    if(heal.was_stance!=AW_STANCE_MAGIC)stance_ask(heal.was_stance,"dbg autoheal");
+    if(heal.prev_index>=0)AW_CastSelect(heal.prev_kind,heal.prev_index);
+    else if(heal.prev_item[0]){char line[96];Q_snprintf(line,sizeof(line),"aw_magic select \"%s\"\n",heal.prev_item);Cbuf_AddText(line);}
+    else AW_CastSelect(0,-1);
+    heal.uses++;heal.busy=0;
+    Q_snprintf(heal.last,sizeof(heal.last),"cast %s at health %.0f of %.0f: %s",heal.spell,heal.hp_before,max,how?how:
+               landed?"landed":"failed");
+    Con_Printf("dbg autoheal: cast %s: %s; magicka %.0f -> %.0f, health %.0f -> %.0f of %.0f\n",heal.spell,how?how:
+               landed?"Restore Health landed":"the cast failed (its roll)",heal.mp_before,aw_character.current[1],
+               heal.hp_before,p?p->v.health:0,max);
+}
+static void cast_step(edict_t *p){
+    int hands=(int)field(p,"aw_hand_state",0);
+    if(heal.stage==CAST_READY && !stance.on && stance.result==AW_STANCE_FAILED){
+        cast_end(p,"did not go (the magic stance did not come: the line above)");return;
+    }
+    if(realtime-heal.stage_at>(heal.stage==CAST_READY?AW_STANCE_GIVE_UP+1:4)){
+        cast_end(p,"did not go (the stance or the cast never came)");return;
+    }
+    if(heal.stage==CAST_READY){
+        if(!AW_CastReady() || hands!=2)return;
+        Cbuf_AddText("+attack\n");heal.pressed=1;heal.stage=CAST_PRESS;heal.stage_at=realtime;return;
+    }
+    if(heal.stage==CAST_PRESS){
+        if(hands==3 || aw_character.current[1]<heal.mp_before){heal.stage=CAST_SWING;heal.stage_at=realtime;}
+        return;
+    }
+    if(hands!=3)cast_end(p,NULL);
+}
+static void heal_frame(void){
+    edict_t *p=player();float hp,max,line;int running,falling,used=0;unsigned long mark;
+    if(!p){heal.busy=0;return;}
+    if(heal.busy){
+        if(AW_PlayerDead()){heal.busy=0;return;}
+        if(key_dest==key_game && !AW_ModalWorldFrozen())cast_step(p);
+        return;
+    }
+    if(sv.paused || key_dest!=key_game || AW_ModalWorldFrozen() || AW_PlayerDead())return;
+    hp=p->v.health;max=aw_character.maximum[0];line=max*(float)heal.percent/100.0f;
+    falling=hp<heal.last_health-.01f;heal.last_health=hp;
+    if(hp>line)return;                                        /* the cheap test first: above the line, nothing */
+    running=AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_FIGHT_RESTORE_HEALTH,AW_EFFECT_NO_ARG)>0;
+    if(!AW_FightHealDue(hp,max,heal.percent,running,falling,(float)(realtime-heal.tried)))return;
+    heal.tried=realtime;
+    mark=carried_mark();
+    if(heal.carried && heal.carried==mark)return;             /* nothing heals and nothing carried changed */
+    if((heal.how&AW_HEAL_POTION) && drink(hp,max,line))used=1;
+    else if((heal.how&AW_HEAL_SPELL) && cast_start(p,hp,max))used=1;
+    if(used){
+        if(heal.out_said)Con_Printf("dbg autoheal: healing found again\n");
+        heal.out_said=0;heal.carried=0;return;
+    }
+    heal.carried=mark;
+    if(!heal.out_said){
+        Con_Printf("dbg autoheal: health %.0f/%.0f at or below the line %.0f (%d %%): no %s left\n",hp,max,line,heal.percent,
+                   heal.how==AW_HEAL_POTION?"Restore Health potion":heal.how==AW_HEAL_SPELL?
+                   "known Restore Health spell the magicka pays for":"Restore Health potion or spell");
+        heal.out_said=1;
+    }
+}
+
+/* ---- every frame while something is on ---- */
+static void fight_frame(void){
+    edict_t *p=player();
+    if(!p || strcmp(sv.name,fight.map)){finish(AW_FIGHT_PLACE_CHANGED);return;}
+    if(AW_PlayerDead()){finish(AW_FIGHT_PLAYER_DIED);return;}
+    if(fight.a.limit>0 && realtime-fight.started>fight.a.limit){finish(AW_FIGHT_LIMIT);return;}
+    /* autoheal casts: the fight holds still, and its count of presses without a swing starts again after */
+    if(heal.busy){fight_hold(0);fight.unanswered=0;return;}
+    count();
+    /* the body's window runs while it holds the world */
+    if(fight.stage==ST_OPEN){open_step();return;}
+    if(fight.stage==ST_TAKE){take_step();return;}
+    if(sv.paused || key_dest!=key_game || AW_ModalWorldFrozen()){
+        fight_hold(0);fight.unanswered=0;
+        if(!fight.keys_from){
+            fight.keys_from=realtime;
+            Con_Printf("dbg %s: waiting for the game to have the keys (close the console or the window)\n",
+                       command_words[fight.a.command]);
+        }else if(realtime-fight.keys_from>KEYS_WAIT && fight.a.mode!=AW_FIGHT_ALL_ON)finish(AW_FIGHT_NO_KEYS);
+        return;
+    }
+    fight.keys_from=0;
+    switch(fight.stage){
+    case ST_FIGHT:fight_step(p);break;
+    case ST_BODY:body_step(p);break;
+    case ST_IDLE:idle_step(p);break;
+    }
+}
+static void frame(void){
+    if(stance.on)stance_frame();
+    if(heal.on)heal_frame();
+    if(fight.on)fight_frame();
+    arm();
+}
+
+/* ---- the commands ---- */
+static int words(char **argv,int max){
+    int n,i;
+    for(n=0,i=1;i<Cmd_Argc() && n<max;i++)argv[n++]=Cmd_Argv(i);
+    return n;
+}
+static void status(const char *word){
+    edict_t *p=player();
+    if(!fight.on){Con_Printf("dbg %s: off (no fight running)\n",word);return;}
+    count();
+    Con_Printf("dbg %s: running dbg %s for %.1f s (limit %.0f s, 0 none); %s%s%s, %s, %.0f units, reach %.0f; stance %s; "
+               "%d enemies, %d killed, %d failed; %d swings, %d hits, %d misses, %.0f dealt, %.0f taken\n",word,
+               command_words[fight.a.command],realtime-fight.started,fight.a.limit,fight.target?"target ":"no target",
+               fight.target?fight.name:"",fight.stage==ST_IDLE?" (looking for hostiles)":"",AW_FightPhaseWord(fight.phase),
+               p && fight.target && !fight.target->free?gap_between(p,fight.target):0,fight.reach,
+               AW_StanceWord(p?stance_now(p):AW_STANCE_MOVING),fight.enemies,fight.kills,fight.fails,fight.sum.swings,
+               fight.sum.hits,fight.sum.misses,fight.sum.dealt,fight.sum.taken);
+}
+/* off / status, for any of the three fight commands (one controller) */
+static int common(const char *word,int argc,char **argv){
+    if(argc!=1)return 0;
+    if(!Q_strcasecmp(argv[0],"off")){
+        if(fight.on)finish(AW_FIGHT_STOPPED);else Con_Printf("dbg %s: off (no fight running)\n",word);
+        return 1;
+    }
+    if(!Q_strcasecmp(argv[0],"status")){status(word);return 1;}
+    return 0;
+}
+static void run_command(int command){
+    char *argv[16],why[96];int argc=words(argv,16);aw_fight_args_t a;const char *word=command_words[command];
+    if(common(word,argc,argv))return;
+    if(!AW_FightArgs(command,argc,argv,&a,why,sizeof(why))){
+        Con_Printf("dbg %s: REFUSED: %s\n",word,why);
+        if(command==AW_FIGHT_CMD_ATTACK)Con_Printf("Usage: dbg npcattack <ID / REF> [take ITEM ... / noloot] [limit SECONDS]\n");
+        else if(command==AW_FIGHT_CMD_LOOT)Con_Printf("Usage: dbg npcloot <ID / REF> [ITEM ...]\n");
+        else Con_Printf("Usage: dbg fightallhostiles [once / on] [RADIUS] [LIMIT] / off / status\n");
+        return;
+    }
+    start(&a);
+}
+static void attack_command(void){run_command(AW_FIGHT_CMD_ATTACK);}
+static void loot_command(void){run_command(AW_FIGHT_CMD_LOOT);}
+static void all_command(void){run_command(AW_FIGHT_CMD_ALL);}
+static void heal_status(void){
+    potions_t c;int i;edict_t *p=player();float max=aw_character.maximum[0];
+    if(!heal.on){Con_Printf("dbg autoheal: off\n");return;}
+    Con_Printf("dbg autoheal: on at %d %% (%s): the line %.0f of %.0f, health now %.0f; %d uses; last: %s\n",heal.percent,
+               AW_FightHealHowWord(heal.how),max*(float)heal.percent/100.0f,max,p?p->v.health:0,heal.uses,
+               heal.last[0]?heal.last:"none");
+    if(!p)return;
+    memset(&c,0,sizeof(c));
+    if(AW_InventoryCarried(potion_row,&c)<0){Con_Printf("dbg autoheal: the potions held are not read now (memory)\n");return;}
+    if(!c.n)Con_Printf("dbg autoheal: no Restore Health potion held\n");
+    for(i=0;i<c.n;i++)Con_Printf("dbg autoheal: held: %s x %d (Restore Health %d for %d s, %.0f in all)\n",c.id[i],c.count[i],
+                                 c.magnitude[i],c.duration[i]<1?1:c.duration[i],c.total[i]);
+}
+static void heal_command(void){
+    char *argv[4],why[96];int argc=words(argv,4),percent=0,how=AW_HEAL_POTION,r;
+    r=AW_FightHealArgs(argc,argv,&percent,&how,why,sizeof(why));
+    if(r<0){Con_Printf("dbg autoheal: REFUSED: %s\nUsage: dbg autoheal <PERCENT> [potion / spell / any] / off / status\n",why);
+            return;}
+    if(r==AW_HEAL_CMD_STATUS){heal_status();return;}
+    if(r==AW_HEAL_CMD_OFF){
+        if(heal.busy)cast_end(player(),"stopped (off)");
+        heal.on=0;heal.busy=0;arm();Con_Printf("dbg autoheal: off (%d uses)\n",heal.uses);return;
+    }
+    heal.on=1;heal.percent=percent;heal.how=how;heal.carried=0;heal.out_said=0;heal.tried=-100;
+    heal.last_health=player()?player()->v.health:0;
+    arm();
+    Con_Printf("dbg autoheal: on: at or below %d %% of the maximum health, a %s\n",percent,how==AW_HEAL_POTION?
+               "carried Restore Health potion":how==AW_HEAL_SPELL?"known Restore Health spell":
+               "carried Restore Health potion, else a known Restore Health spell");
+}
+
+/* ---- dbg ready, dbg readycombat, dbg readymagic (DBG-READY-STANCE-73) ---- */
+/* the stance now, as a stance line says it, and the request going */
+static void stance_status(const char *word){
+    edict_t *p=player();char rid[64],lid[64],right[200],left[200],readied[220],magic[200];int now,state;
+    if(!p){Con_Printf("%s: status: no game\n",word);return;}
+    now=stance_now(p);state=(int)field(p,"aw_hand_state",0);
+    hand_words(AW_SLOT_RIGHT,rid,sizeof(rid),right,sizeof(right));hand_words(AW_SLOT_LEFT,lid,sizeof(lid),left,sizeof(left));
+    readied_words(now,readied,sizeof(readied));magic_words(magic,sizeof(magic));
+    Con_Printf("%s: status: %s at %.1f s; readied: %s; right hand: %s; left hand: %s; magic selected: %s; hands %s, goal "
+               "%s; stance lines %s%s%s\n",word,AW_StanceWord(now),realtime,readied,right,left,magic,AW_FightHandsWord(state),
+               field(p,"aw_hand_goal",0)!=0?"up":"down",stance.lines?"on":"off",stance.on?"; asked: ":"",
+               stance.on?AW_StanceWord(stance.want):"");
+}
+static void stance_command(int command,const char *word){
+    char *argv[4],why[96];int argc=words(argv,4),want=AW_STANCE_NONE,r;edict_t *p;aw_stance_view_t v;
+    r=AW_StanceArgs(command,argc,argv,&want,why,sizeof(why));
+    if(r<0){
+        Con_Printf("%s: REFUSED: %s\n",word,why);
+        if(command==AW_STANCE_CMD_READY)Con_Printf("Usage: dbg ready weapon / fists / magic / none / status / log on|off\n");
+        else Con_Printf("Usage: %s on / off / status\n",word);
+        return;
+    }
+    if(r==AW_STANCE_ARG_STATUS){stance_status(word);return;}
+    if(r==AW_STANCE_ARG_LOG_ON || r==AW_STANCE_ARG_LOG_OFF){
+        stance.lines=r==AW_STANCE_ARG_LOG_ON;
+        Con_Printf("%s: stance lines %s\n",word,stance.lines?"on: every change, whoever made it":
+                   "off: the commands' and the fights' own changes only (dbg logs live on: every change)");
+        return;
+    }
+    if(!(p=player())){Con_Printf("%s: REFUSED: start or load a game first\n",word);return;}
+    stance.lines=1;                                          /* from the first stance command on: every change */
+    stance_ask(want,word);
+    /* the same stance again changes nothing and says so at once (a macro need not know where the hands are) */
+    stance_view_now(p,&v);
+    if(AW_StanceStep(&v,why,sizeof(why))==AW_STANCE_DONE){stance_end(AW_STANCE_DONE,NULL);return;}
+    Con_Printf("%s: %s asked (%s now)%s\n",word,AW_StanceWord(want),AW_StanceWord(stance_now(p)),
+               key_dest!=key_game?"; it goes once the game has the keys":"");
+}
+static void ready_command(void){stance_command(AW_STANCE_CMD_READY,"dbg ready");}
+static void readycombat_command(void){stance_command(AW_STANCE_CMD_COMBAT,"dbg readycombat");}
+static void readymagic_command(void){stance_command(AW_STANCE_CMD_MAGIC,"dbg readymagic");}
+
+/* New Game and dbg restartgame end every run, autoheal and the stance request (debug state: a fresh start has none) */
+static void fight_reset(int new_game){
+    (void)new_game;
+    fight_hold(0);
+    memset(&fight,0,sizeof(fight));memset(&heal,0,sizeof(heal));
+    memset(&stance,0,sizeof(stance));aw_inspect_attack_owner=NULL;
+    aw_fight_frame=NULL;
+}
+static unsigned long fight_digest(void){
+    unsigned char s[6];
+    s[0]=(unsigned char)fight.on;s[1]=(unsigned char)heal.on;s[2]=(unsigned char)heal.percent;s[3]=(unsigned char)heal.how;
+    s[4]=(unsigned char)stance.on;s[5]=(unsigned char)stance.lines;
+    return AW_ResetHash(AW_RESET_SEED,s,sizeof(s));
+}
+void AW_FightInit(void){
+    Cmd_AddCommand("aw_npcattack",attack_command);           /* dbg npcattack (DBG-NPC-ATTACK-LOOT-73) */
+    Cmd_AddCommand("aw_npcloot",loot_command);               /* dbg npcloot */
+    Cmd_AddCommand("aw_fightallhostiles",all_command);       /* dbg fightallhostiles (DBG-FIGHTALLHOSTILES-73) */
+    Cmd_AddCommand("aw_autoheal",heal_command);              /* dbg autoheal (DBG-AUTOHEAL-73) */
+    Cmd_AddCommand("aw_ready",ready_command);                /* dbg ready (DBG-READY-STANCE-73) */
+    Cmd_AddCommand("aw_readycombat",readycombat_command);    /* dbg readycombat */
+    Cmd_AddCommand("aw_readymagic",readymagic_command);      /* dbg readymagic */
+    aw_hand_stance_note=stance_note;                         /* the stance lines (aw_hands.c) */
+    AW_ResetRegister("automated fights and autoheal",fight_reset,fight_digest);
+}

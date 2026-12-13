@@ -235,6 +235,18 @@ void AW_SaveActorsFree(aw_save_t *s)
 /* a place's save ID a row may name: one this engine names, or one of an expansion's ranges (named or not: an engine
  * without that expansion's table keeps the row for the save it came from) */
 static int scene_known(int s){return s>=0 && s<AW_LAYER_ROOM_END && (AW_MapName(s)[0] || AW_MapLayer(s));}
+/* The land a map lies in, for the gameplay recorder's place rows (aw_recorder.c, GAME-RECORDER-61): 1 the base game,
+ * 2 Tribunal, 3 Bloodmoon, 0 not a map of the game (aw_maps.h: the room layers, the open world's islands). It lives
+ * here, beside the map tables this file already holds for the saves' place IDs, so the recorder takes no second copy
+ * of them; declared where it is called. */
+int AW_SaveMapGame(const char *map);
+int AW_SaveMapGame(const char *map)
+{
+    int id=map?AW_MapId(map):-1;const char *layer=id>=0?AW_MapLayer(id):NULL,*land;
+    if(layer)return !strcmp(layer,"Tribunal")?2:3;
+    if(map && AW_TerrainId(map)>=0){land=AW_IslandOf(map);return !strcmp(land,"Mournhold")?2:!strcmp(land,"Solstheim")?3:1;}
+    return id>=0?1:0;
+}
 static int angle_byte(float a){return (int)floorf((a-360.0f*floorf(a/360.0f))*256.0f/360.0f+.5f)&255;}
 static int whole16(float h){return h==floorf(h) && h>=-32768.0f && h<=32767.0f;}
 /* what a row writes (ROW_*): 0 when it holds nothing */

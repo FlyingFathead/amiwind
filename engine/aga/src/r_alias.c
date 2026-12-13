@@ -27,6 +27,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_rigidhead.h"
 #include "aw_tryalloc.h"
 #include "aw_items.h"
+#include "aw_gallery_view.h"	/* R_AliasEntityBones (NPC-FACE-GALLERY-RANKED-73) */
 #include "d_local.h"	// FIXME: shouldn't be needed (is needed for patch
                         // right now, but that should move)
 
@@ -1272,6 +1273,27 @@ static int R_AliasSkelFrame16 (const aw_skel_table_t *table, int frame, int key,
     r_apverts16 = slot->verts;
     if (aw_rigidhead.value)
         R_AliasRigidUse ((int)(slot - aw_posed16), talk);
+    return 1;
+}
+
+/* NPC-FACE-GALLERY-RANKED-73 (aw_gallery_view.h; the NPC gallery's views, aw_gallery.c): the bones of entity E's
+ * skeletal frame as R_AliasSkelFrame poses them for its draw (its frame, its yaw and its layers: AW_SkelEntityKey), into
+ * WORLD; the draw's pose cache and its posed frames are left as they are. 0 when E's model is not drawn skeletal. */
+int R_AliasEntityBones (const entity_t *e, float world[][3][4])
+{
+    aliashdr_t				*hdr;
+    const mdl_t				*m;
+    const aw_skel_table_t	*table;
+    int						roots[AW_SKEL_LAYERS] = {-1, -1, -1};
+    float					layers[AW_SKEL_LAYERS] = {0, 0, 0};
+    if (!e || !e->model || e->model->type != mod_alias || !(hdr = (aliashdr_t *)Mod_Extradata (e->model)) || !hdr->aw_skel)
+        return 0;
+    m = (const mdl_t *)((byte *)hdr + hdr->model);
+    table = (const aw_skel_table_t *)hdr->aw_skel_table;
+    if (!table || m->numverts > MAXALIASVERTS || hdr->frames[0].type != ALIAS_SINGLE)
+        return 0;
+    AW_SkelEntityKey (e, e->model, hdr, e->frame, e->angles[YAW], layers, roots, NULL);
+    AW_SkelPoseLayers (table, (float)e->frame, AW_SKEL_LAYERS, layers, roots, world);
     return 1;
 }
 

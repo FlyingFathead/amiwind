@@ -1,0 +1,18 @@
+#% macro 1
+#% what: The dialogue's text variables and Background answers, and Goodbye while a choice waits
+#% feature: dialogue
+#% register: DIALOGUE-BACKGROUND-EMPTY-RANK-67 DIALOGUE-GOODBYE-BLOCKED-HINT-67 DIALOGUE-RANK-WITHOUT-FACTION-67 UI-CONSOLE-FONT-SPECIAL-LETTERS-67
+#% todo: DIALOGUE-TEXT-VARIABLES-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset force-target god teleport
+#% start: map balmora
+#% place: map balmora exterior base
+#% place: exterior base global 57088 -54208 1400 facing 0
+#% expect: target
+#% budget: 420
+#% last-pass: unrecorded
+#% file: tests/sessions/dialogue_background_goodbye.txt
+#% end
+# A pointer: runs tests/sessions/dialogue_background_goodbye.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

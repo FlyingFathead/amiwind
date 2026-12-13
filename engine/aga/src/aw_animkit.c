@@ -1293,6 +1293,22 @@ int AW_AnimKitCombatCycle(edict_t *e) {
     return f->table?1:2;
 }
 void AW_AnimKitStop(void) {release_all();cycle.combat=0;}
+/* NPC-FACE-GALLERY-RANKED-73 (aw_gallery.c, dbg npcgallery view): E stands still in its idle pose for a still. It is
+ * forced as the kit forces an actor (its think held, so the resident idle steps nothing; the send's pick leaves a forced
+ * actor alone) but plays no group: the tick leaves its frame where this puts it, the first frame of its table's idle
+ * group, or of its baked layout's idle group (*IDLE 1; 0: no idle group, the frame it has). Every other forced actor is
+ * given back first. Returns the frame, -1 when E cannot be held. AW_AnimKitStop gives it back. */
+int AW_AnimKitHold(edict_t *e,int *idle) {
+    forced_t *f;const aw_anim_t *a;aw_skel_group_t g;int group;
+    *idle=0;
+    if(!e || e->free)return -1;
+    release_all();
+    if(!(f=take(e)))return -1;
+    f->table=table_of(e);
+    if(f->table && (group=AW_SkelGroup(f->table,"idle"))>=0){AW_SkelGroupAt(f->table,group,&g);e->v.frame=(float)g.first;*idle=1;}
+    else if(!f->table && (a=AW_AnimOf(e))!=NULL && a->g[AW_ANIM_IDLE].present){e->v.frame=(float)a->g[AW_ANIM_IDLE].base;*idle=1;}
+    return (int)e->v.frame;
+}
 /* "weapononehand: slash" for the lead of the combat cycle: its group and, inside an attack group, the phase the
  * frame is in (the latest of the phase start keys at or before it, AW_SkelKeyFrame). */
 int AW_AnimKitLabel(char *out,int size) {

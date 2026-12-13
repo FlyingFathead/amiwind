@@ -83,6 +83,9 @@ float AW_CamTurn(float from,float to);
 #define AW_CAM_ORBIT_RATE_MAX 360.0f  /* either way: a negative speed turns the other way, 0 holds */
 /* RATE one step faster (FASTER 1) or slower (0), held within -AW_CAM_ORBIT_RATE_MAX..AW_CAM_ORBIT_RATE_MAX. */
 float AW_CamOrbitStep(float rate,int faster);
+/* aw_cam.c, shared with dbg facetrack (DBG-FACETRACK-73): the edict of this map whose original reference is REF (the
+ * debug HUD's, dbg cam orbit ref N's), its number; 0 when none */
+int AW_CamRefEdict(long ref);
 /* The model gallery's turn (aw_cam.c): dbg cam orbit around entity NUMBER, framed on its model's whole drawn box (the
  * centre at the box's middle, the distance AW_CamFrameDistance's); 0 = not now (the orbit says why). */
 int AW_CamOrbitEntity(int number,int photo,float rate);
@@ -103,4 +106,37 @@ int AW_CamOrbitEntity(int number,int photo,float rate);
 #define AW_CAM_FRAME_TAN_MIN .0874887f   /* tan 5 degrees: half the fov setting's least (10) */
 #define AW_CAM_FRAME_TAN_MAX 11.430052f  /* tan 85 degrees: half its most (170) */
 float AW_CamFrameDistance(const float half[3],float tan_x,float tan_y);
+
+/* ---- dbg cam fight (DBG-COMBAT-CAMERA-73; aw_view.c, aw_cam.c, docs/CAMERA_MARKS.md "Fight") ----
+ * An observer's camera on a fight: it keeps the player and his current enemy in the picture and follows the fight as it
+ * moves and when the enemy changes. A view only: the player plays on as before (his movement, aim, blows and sight are
+ * the server's and are not touched; the camera writes the drawn view alone). The goal of a frame: the point looked at
+ * is the middle of the two, the camera stands AW_CAM_FIGHT_SIDE degrees off the line from the player to the enemy on
+ * one side (a three-quarter view from behind the player), AW_CAM_FIGHT_PITCH degrees above, at the distance that
+ * frames the sphere around both whole (AW_CamFrameDistance), at least the asked distance. With no enemy: the player
+ * alone, from behind at his own heading. The camera eases to its goal (AW_CamFightFollow), never jumps. The angles
+ * are additions here (the line's heading comes in from the caller's Q_atan2): no sine or tangent. */
+#define AW_CAM_FIGHT_SIDE 60.0f         /* degrees off the line from the player to the enemy */
+#define AW_CAM_FIGHT_PITCH 20.0f        /* degrees down onto the fight */
+#define AW_CAM_FIGHT_DISTANCE 96.0f     /* the least distance by default, map units (384 of the original's) */
+#define AW_CAM_FIGHT_DISTANCE_MAX 1024.0f
+#define AW_CAM_FIGHT_FOLLOW .35f        /* seconds: the share DT/(FOLLOW+DT) of the way to the goal each frame */
+typedef struct {float focal[3],yaw,pitch,distance;} aw_cam_fight_t;
+/* The goal: PLAYER and ENEMY the centres of the two (ENEMY NULL: the player alone), LINE_YAW the heading from the
+ * player to the enemy in degrees (the caller's Q_atan2; with no enemy the player's own heading), R_PLAYER and R_ENEMY
+ * each one's half size, SIDE > 0: the camera looks along the heading turned AW_CAM_FIGHT_SIDE to the left (Quake's
+ * yaw grows to the left), so it stands behind the player on the line's right; else the mirror, on its left;
+ * MIN_DISTANCE the least distance (out of 8..AW_CAM_FIGHT_DISTANCE_MAX: the default), TAN_X and TAN_Y as for
+ * AW_CamFrameDistance. 1 = OUT set; 0 = a value not a number or out of range (OUT not touched). */
+int AW_CamFightGoal(const float player[3],const float *enemy,float line_yaw,float r_player,float r_enemy,int side,
+                    float min_distance,float tan_x,float tan_y,aw_cam_fight_t *out);
+/* NOW eased toward GOAL over DT seconds (0..AW_CAM_SHOT_MAX_DT; not a number: no move): every value the share
+ * DT/(AW_CAM_FIGHT_FOLLOW+DT) of the way, the yaw the shorter way round (AW_CamTurn), the yaw kept in 0..<360. */
+void AW_CamFightFollow(aw_cam_fight_t *now,const aw_cam_fight_t *goal,float dt);
+/* aw_view.c: the camera itself (one camera owner with dbg cam orbit, pan and track: starting one ends the other).
+ * Start with the least DISTANCE (0: the default) and PHOTO (no HUD); 0 = not now (the console says why). */
+int AW_ViewFightStart(float distance,int photo);
+int AW_ViewFightActive(void);
+void AW_ViewFightEnd(int say);
+void AW_ViewFightStatus(void);
 #endif

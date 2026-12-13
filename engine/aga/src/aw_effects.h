@@ -37,6 +37,9 @@
 /* v0.0.62 (MWSCRIPT-GAP-FUNCTIONS-62): a script's base modifier of an effect (OpenMW MagicEffects::modifyBase, by
  * SetResistFire and the like): a constant entry of this source, its magnitude may be below 0, saved as the others */
 #define AW_EFFECT_SOURCE_SCRIPT 0xFFFE
+/* v0.0.73 (DBG-LEVITATE-73): the debug command's own constant entry on the player (dbg levitate, aw_move.c): no worn
+ * slot and no spell; never saved (AW_EffectsExport leaves it out), so a load or a New Game ends it */
+#define AW_EFFECT_SOURCE_DEBUG 0xFFFD
 /* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68 (v0.0.70; aw_spellstore.h): the always-active spells of an actor's list (an
  * ability, disease, blight or curse a script added; OpenMW 0.53 activespells.cpp update 296-308 keeps every such spell
  * of the list active with no end, Flag_SpellStore). Their effects that act once (Fortify, Drain) act on the record

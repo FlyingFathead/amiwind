@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.73-dev3 (11 December 2026)._
+_Last updated with AmiWind v0.0.73-dev7 (13 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -643,7 +643,9 @@ the original size. `dbg render order 2` selects the corrected mesh span ordering
 type 1 keeps the legacy renderer for matched-camera comparisons.
 
 `dbg aw hors 0` resets to Hors (male Nord, Barbarian, The Steed), after Census in
-Seyda Neen square. `dbg tp balmora` creates Hors only without an existing
+Seyda Neen square: the same state as `dbg aw hors` (the census office's own
+scripts run to their end, no tutorial hint left), only placed in the square
+instead of at the office's exit door. `dbg tp balmora` creates Hors only without an existing
 character. `dbg door sounds on/off` controls authored opening/closing samples.
 `dbg inputtrace on/off` logs raw key and mouse events in the console; with
 `-condebug` they also reach the debug log. It accepts `true/false` and `1/0`,

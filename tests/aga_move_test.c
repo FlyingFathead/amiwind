@@ -99,6 +99,18 @@ float AW_EffectsMagnitude(uint32_t owner,int effect,int arg){
 int AW_EffectsCount(void){return slowfall_magnitude>0 || jump_magnitude>0;}
 /* JUMP-LEVITATE-ICARIAN-PHYSICS-72: the end of a Levitate effect while levitation is disabled (none here: no Levitate) */
 int AW_EffectsEnd(aw_actor_t *a,uint32_t owner,int number){(void)a;(void)owner;(void)number;return 0;}
+/* DBG-LEVITATE-73: dbg levitate's effect entry, the player's record and the New Game registry (no game here: no record,
+ * so nothing lands; the flight itself: tests/aga_jump_test.c with the real effect pool) */
+#include "aw_reset.h"
+static int debug_lands,resets;
+int AW_EffectsHasFrom(uint32_t owner,int effect,int source){(void)owner;(void)effect;(void)source;return 0;}
+int AW_EffectsLand(aw_actor_t *a,int effect,int arg,float magnitude,float seconds,int source)
+{(void)a;(void)effect;(void)arg;(void)magnitude;(void)seconds;(void)source;debug_lands++;return 1;}
+unsigned long AW_EffectsGeneration(void){return 1;}
+int AW_EffectsRemoveSource(aw_actor_t *a,int source){(void)a;(void)source;return 0;}
+aw_actor_t *AW_MwscriptPlayerRecord(void){return NULL;}
+int AW_ResetRegister(const char *name,aw_reset_fn reset,aw_reset_digest_fn digest)
+{assert(!strcmp(name,"debug levitate (dbg levitate)") && reset && digest);resets++;return 1;}
 /* the player's hands (aw_hands.c): the goal 1 is a readied weapon, in werewolf form the claws (WEREWOLF-RUN-SPEED-63) */
 static eval_t hand_goal;static int hand_goal_asks;
 eval_t *GetEdictFieldValue(edict_t *ed,char *field){(void)ed;hand_goal_asks++;return !strcmp(field,"aw_hand_goal")?&hand_goal:NULL;}
@@ -161,15 +173,20 @@ int main(void){
     n+=sprintf(settings_text+n,"moverace 1 1 breton\nmoverace 1.25 1 nord\nmoverace 1 0.95 dark elf\nsound miss combat/miss.wav");
 
     /* Registration: three variables (aw_superspeed, default off, not saved; aw_sneak_toggle, default on, saved:
-     * PLAYER-SNEAK-NOT-HELD-69; aw_jump_rules, default on, not saved: JUMP-LEVITATE-ICARIAN-PHYSICS-72) and two commands
-     * (superspeed; aw_jump_status, the readout behind `dbg jump status`: MAGIC-EFFECTS-PARITY-TABLE-72). */
+     * PLAYER-SNEAK-NOT-HELD-69; aw_jump_rules, default on, not saved: JUMP-LEVITATE-ICARIAN-PHYSICS-72) and three
+     * commands (superspeed; aw_jump_status, the readout behind `dbg jump status`: MAGIC-EFFECTS-PARITY-TABLE-72;
+     * aw_levitate, dbg levitate: DBG-LEVITATE-73, with its New Game reset; its flight: tests/aga_jump_test.c). */
     AW_MoveInit();
     assert(variable_count==3 && !strcmp(variables[0]->name,"aw_superspeed") && !variables[0]->archive);
     assert(variables[0]->value==0 && !AW_MoveSuperspeed());
     assert(!strcmp(variables[1]->name,"aw_sneak_toggle") && variables[1]->archive && variables[1]->value==1);
     assert(!strcmp(variables[2]->name,"aw_jump_rules") && !variables[2]->archive && variables[2]->value==1);
     assert(AW_MoveJumpRules());
-    assert(command_count==2 && !strcmp(commands[0],"superspeed") && !strcmp(commands[1],"aw_jump_status"));
+    assert(command_count==3 && !strcmp(commands[0],"superspeed") && !strcmp(commands[1],"aw_jump_status") &&
+           !strcmp(commands[2],"aw_levitate"));
+    assert(resets==1);
+    /* no game (no player record): dbg levitate lands nothing */
+    run("aw_levitate","on");assert(!debug_lands);
     /* This fixture keeps the method before the jump rules (the game logic's jump, the fall's own Slowfall step, Quake's
      * air): aw_jump_rules 0. The rules themselves: tests/aga_jump_test.c. */
     Cvar_SetValue("aw_jump_rules",0);assert(!AW_MoveJumpRules());

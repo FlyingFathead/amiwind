@@ -218,6 +218,88 @@ static void turn_framing(void) {
     assert(AW_CamFrameDistance(bad,1,1)==0);                                       /* no box: the view's distance */
     nan3[2]=not_a_number();assert(AW_CamFrameDistance(nan3,1,1)==0);
 }
+/* dbg cam fight (DBG-COMBAT-CAMERA-73): the goal frames the player and the enemy whole from the camera it gives (every
+ * corner of each one's box, in the view's both fields), stands behind the player on the side asked, keeps the least
+ * distance, takes the player alone at his heading, refuses what is not a number; the ease goes the shorter way round
+ * and reaches the goal. */
+static void fight_camera_place(const aw_cam_fight_t *g,double cam[3],double f[3],double r[3],double u[3]) {
+    double y=g->yaw*3.14159265358979/180,p=g->pitch*3.14159265358979/180;int j;
+    f[0]=cos(p)*cos(y);f[1]=cos(p)*sin(y);f[2]=-sin(p);   /* Quake: a pitch over 0 looks down */
+    r[0]=sin(y);r[1]=-cos(y);r[2]=0;
+    u[0]=r[1]*f[2]-r[2]*f[1];u[1]=r[2]*f[0]-r[0]*f[2];u[2]=r[0]*f[1]-r[1]*f[0];
+    for(j=0;j<3;j++)cam[j]=g->focal[j]-g->distance*f[j];
+}
+/* the sphere of RADIUS round CENTRE (its 8 diagonal points and its 6 poles) in the view of G */
+static void fight_sees(const aw_cam_fight_t *g,const float centre[3],float radius,float fov_x,float fov_y) {
+    double cam[3],f[3],r[3],u[3],half=radius/sqrt(3.0);int c,j;
+    fight_camera_place(g,cam,f,r,u);
+    for(c=0;c<14;c++){
+        double v[3],ahead=0,across=0,upward=0,o[3];
+        if(c<8){o[0]=c&1?half:-half;o[1]=c&2?half:-half;o[2]=c&4?half:-half;}
+        else{o[0]=o[1]=o[2]=0;o[(c-8)/2]=(c&1)?radius:-radius;}
+        for(j=0;j<3;j++)v[j]=centre[j]+o[j]-cam[j];
+        for(j=0;j<3;j++){ahead+=v[j]*f[j];across+=v[j]*r[j];upward+=v[j]*u[j];}
+        assert(ahead>0);
+        assert(frame_deg(atan(fabs(across)/ahead))<=fov_x*.5+1e-3);
+        assert(frame_deg(atan(fabs(upward)/ahead))<=fov_y*.5+1e-3);
+    }
+}
+static void fight_framing(void) {
+    const float you[3]={0,0,24},crab[3]={100,0,12},far[3]={5000,0,0};
+    float fov_y=(float)frame_deg(2*atan(tan(45*3.14159265358979/180)*200.0/320.0)),tx=half_tan(90),ty=half_tan(fov_y);
+    aw_cam_fight_t g,h,now;double cam[3],f[3],r[3],u[3];int i,side;
+    assert(AW_CAM_FIGHT_SIDE==60 && AW_CAM_FIGHT_PITCH==20 && AW_CAM_FIGHT_DISTANCE==96);
+    for(side=-1;side<=1;side+=2){
+        assert(AW_CamFightGoal(you,crab,0,32,16,side,0,tx,ty,&g));
+        assert(close_to(g.focal[0],50,1e-4f) && close_to(g.focal[1],0,1e-4f) && close_to(g.focal[2],18,1e-4f));
+        assert(close_to(g.yaw,side>0?60:300,1e-3f) && g.pitch==AW_CAM_FIGHT_PITCH && g.distance>=AW_CAM_FIGHT_DISTANCE);
+        fight_sees(&g,you,32,90,fov_y);fight_sees(&g,crab,16,90,fov_y);   /* both whole in the picture */
+        fight_camera_place(&g,cam,f,r,u);
+        assert(cam[0]<g.focal[0] && (side>0?cam[1]<0:cam[1]>0) && cam[2]>g.focal[2]);   /* behind, the side asked, above */
+    }
+    /* the sphere around both (half the gap, about 50, and the larger radius, 32) in the narrower field, 10 % more: as
+     * the gallery's framing */
+    {float half[3]={0,0,0};half[0]=(float)(sqrt(100.0*100+12*12)/2)+32;
+     assert(AW_CamFightGoal(you,crab,0,32,16,1,0,tx,ty,&g) && close_to(g.distance,AW_CamFrameDistance(half,tx,ty),1e-3f));}
+    /* the least distance asked holds; one out of range takes the default */
+    assert(AW_CamFightGoal(you,crab,0,32,16,1,300,tx,ty,&g) && close_to(g.distance,300,1e-4f));
+    assert(AW_CamFightGoal(you,crab,0,32,16,1,4,tx,ty,&h) && AW_CamFightGoal(you,crab,0,32,16,1,0,tx,ty,&g) &&
+           close_to(h.distance,g.distance,1e-4f));
+    assert(AW_CamFightGoal(you,crab,0,32,16,1,not_a_number(),tx,ty,&h) && close_to(h.distance,g.distance,1e-4f));
+    /* the player alone: from behind at his own heading, at least the least distance */
+    assert(AW_CamFightGoal(you,NULL,135,32,0,1,0,tx,ty,&g));
+    assert(close_to(g.focal[0],0,1e-6f) && close_to(g.focal[2],24,1e-6f) && close_to(g.yaw,135,1e-4f) &&
+           close_to(g.distance,AW_CAM_FIGHT_DISTANCE,1e-4f));
+    fight_sees(&g,you,32,90,fov_y);
+    /* an enemy far away: the middle, as far as the orbit goes */
+    assert(AW_CamFightGoal(you,far,0,32,16,1,0,tx,ty,&g) && close_to(g.focal[0],2500,1e-3f) &&
+           close_to(g.distance,AW_CAM_FRAME_MAX,1e-3f));
+    /* the heading wraps into 0..<360 */
+    assert(AW_CamFightGoal(you,crab,330,32,16,1,0,tx,ty,&g) && close_to(g.yaw,30,1e-3f));
+    assert(AW_CamFightGoal(you,crab,-720,32,16,-1,0,tx,ty,&g) && close_to(g.yaw,300,1e-3f));
+    /* refusals: OUT untouched */
+    memset(&h,0,sizeof(h));h.yaw=7;
+    {float bad[3]={0,0,0};bad[1]=not_a_number();assert(!AW_CamFightGoal(bad,crab,0,32,16,1,0,tx,ty,&h));
+     assert(!AW_CamFightGoal(you,bad,0,32,16,1,0,tx,ty,&h));}
+    assert(!AW_CamFightGoal(you,crab,not_a_number(),32,16,1,0,tx,ty,&h) && !AW_CamFightGoal(you,crab,0,-1,16,1,0,tx,ty,&h));
+    assert(!AW_CamFightGoal(you,crab,0,32,not_a_number(),1,0,tx,ty,&h) && h.yaw==7);
+    /* the ease: the share DT/(FOLLOW+DT) of the way, the yaw the short way round over 0, no move without time, a long
+     * frame counted as AW_CAM_SHOT_MAX_DT, the goal reached */
+    assert(AW_CamFightGoal(you,crab,0,32,16,1,0,tx,ty,&g));
+    now=g;now.focal[0]=0;now.yaw=350;g.yaw=10;now.distance=g.distance+100;now.pitch=0;h=now;
+    {float k=.1f/(AW_CAM_FIGHT_FOLLOW+.1f);
+     AW_CamFightFollow(&now,&g,.1f);
+     assert(close_to(now.focal[0],50*k,1e-3f) && close_to(now.yaw,350+20*k,1e-3f) &&
+            close_to(now.distance,g.distance+100-100*k,1e-3f) && close_to(now.pitch,20*k,1e-3f));}
+    now.yaw=355;AW_CamFightFollow(&now,&g,AW_CAM_FIGHT_FOLLOW*4);   /* past 360: back into 0..<360 */
+    assert(now.yaw>=0 && now.yaw<10);
+    now=h;AW_CamFightFollow(&now,&g,0);AW_CamFightFollow(&now,&g,-1);AW_CamFightFollow(&now,&g,not_a_number());
+    assert(!memcmp(&h,&now,sizeof(h)));
+    AW_CamFightFollow(&now,&g,10);AW_CamFightFollow(&h,&g,AW_CAM_SHOT_MAX_DT);
+    assert(!memcmp(&h,&now,sizeof(h)));
+    for(i=0;i<200;i++)AW_CamFightFollow(&now,&g,.05f);
+    assert(close_to(now.focal[0],g.focal[0],1e-2f) && close_to(now.yaw,g.yaw,1e-2f) && close_to(now.distance,g.distance,1e-2f));
+}
 int main(int argc,char **argv) {
     fields();refused();
     if(argc>1)public_file(argv[1]);
@@ -228,5 +310,7 @@ int main(int argc,char **argv) {
     puts("orbit steps ok");
     turn_framing();
     puts("turn framing ok");
+    fight_framing();
+    puts("fight framing ok");
     return 0;
 }

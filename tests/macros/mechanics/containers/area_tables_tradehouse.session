@@ -1,0 +1,18 @@
+#% macro 1
+#% what: The per-area lookup tables load with Arrille's Tradehouse and Seyda Neen, and a container's takes and puts hold no frame
+#% feature: containers
+#% register: none
+#% todo: AREA-TABLES-59
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset god teleport
+#% start: map seyda
+#% place: map ri55e77c2e54 cell "Seyda Neen, Arrille's Tradehouse" interior base ref 331661
+#% place: map seyda exterior base ref 172851
+#% expect: target
+#% budget: 600
+#% last-pass: unrecorded
+#% file: tests/sessions/area_tables_tradehouse.txt
+#% end
+# A pointer: runs tests/sessions/area_tables_tradehouse.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

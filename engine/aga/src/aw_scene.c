@@ -2184,7 +2184,8 @@ void (*aw_tp_being_arrive)(void);   /* aw_tpplaces.c AW_TpBeingArrive (bound by 
 /* aw_tpplaces.c being_tick (DBG-TP-BEING-RESIDENT-NOT-FOUND-69): a being arrival that waits for its being to join */
 void (*aw_tp_being_tick)(void);
 /* DBG-HORS-AFTER-CENSUS-67: the bare 'dbg aw hors' from the main menu runs again in play once its quick start has
- * arrived (hors_command); New Game drops it (the scene module's reset below) */
+ * arrived (hors_command); New Game drops it (the scene module's reset below). DBG-HORS0-SCRIPTED-STATE-73: 'dbg aw hors
+ * 0' too: 1 the bare form, 2 the 0 form */
 static int hors_after_start;
 /* DBG-AW-ENDGAME-START-72: the same for 'dbg aw nerevarine' (nerevarine_command) */
 static int nerevarine_after_start;
@@ -2268,7 +2269,9 @@ void AW_SceneSpawn(edict_t *p) {
         load_recovered(p);load_from.valid=0;
         if(aw_scene_followers)aw_scene_followers(p,0);    /* the followers that came along arrive beside the player */
         if(aw_tp_being_arrive)aw_tp_being_arrive();       /* dbg tp to a being: beside it, facing it (DBG-TP-TO-NPC-66) */
-        if(hors_after_start){hors_after_start=0;Cbuf_AddText("aw_debug_hors\n");}   /* DBG-HORS-AFTER-CENSUS-67 */
+        if(hors_after_start){   /* DBG-HORS-AFTER-CENSUS-67; the form given (DBG-HORS0-SCRIPTED-STATE-73) */
+            Cbuf_AddText(hors_after_start==2?"aw_debug_hors 0\n":"aw_debug_hors\n");hors_after_start=0;
+        }
         if(nerevarine_after_start){nerevarine_after_start=0;Cbuf_AddText("aw_debug_nerevarine\n");}   /* DBG-AW-ENDGAME-START-72 */
     } else {
         if(aw_scene_followers)aw_scene_followers(p,-1);   /* another map loaded (a load, a restart): none come along */
@@ -2557,9 +2560,15 @@ extern void (*aw_game_reset)(int new_game);   /* aw_intro.c, bound by aw_loadfai
  * papers' end states, the menus and controls switched on, CharGenState -1, the dagger taken, Sellus Gravius's results:
  * the papers handed in, the journal entry, the package, the directions, the disbursal, the topics); Fargoth's ring from
  * the courtyard barrel; and the player at the census office's exit door into Seyda Neen, facing out, as its door brings
- * a player out. 'dbg aw hors 0' keeps its start (HORS-FROM-MENU-58) and, in play, now the same New Game reset first
- * (HORS-IN-PLAY-NO-NEW-GAME-RESET-67). */
-static void hors_census(void) {
+ * a player out. Until v0.0.73 'dbg aw hors 0' kept its own start (HORS-FROM-MENU-58), in play with the same New Game
+ * reset first (HORS-IN-PLAY-NO-NEW-GAME-RESET-67).
+ * DBG-HORS0-SCRIPTED-STATE-73 (the maintainer, 2026-12-13: 'dbg aw hors 0' is the game's own "census office cleared"
+ * state): 'dbg aw hors 0' is this same state, the one writer of it (no second preset, Sellus Gravius's duties once, by
+ * his own results in AW_AfterCensus), only placed at Seyda Neen's centre (at_centre). Until then it ran the engine's own
+ * preset (AW_CharacterHors with AW_CaptainDuties) without the script, so the opening's message scripts kept their start
+ * values and their boxes came again near the census office: the courtyard barrel's map hint, the street door's journal
+ * hint, inside the clerk's registration and Sellus Gravius's talk hint. */
+static void hors_census(int at_centre) {
     aw_scene_link_t r;int i,scripts;
     if(aw_game_reset)aw_game_reset(1);   /* bound at start-up (aw_loadfail.c); NULL only in the host fixtures */
     else AW_SaveReset();
@@ -2568,43 +2577,42 @@ static void hors_census(void) {
     door_ready=0;door_close=0;
     svs.clients[0].edict->v.health=aw_character.current[0];
     svs.clients[0].edict->v.movetype=MOVETYPE_WALK;noclip_anglehack=false;
-    Con_Printf("Created Hors: Nord, Barbarian, The Steed; walked out of the census office%s.\n",
+    Con_Printf("Created Hors: Nord, Barbarian, The Steed; walked out of the census office%s%s.\n",
+               at_centre?", at Seyda Neen's centre":"",
                scripts?"":" (this disk's scripts have no AW_AfterCensus: the preset alone)");
-    read_links_for("census");
-    for(i=0;i<count;i++)if(links[i].reference==CENSUS_EXIT_DOOR && map_valid(links[i].target)){
-        via("dbg aw hors",0);load_scene(&links[i],1);return;
+    if(!at_centre){
+        read_links_for("census");
+        for(i=0;i<count;i++)if(links[i].reference==CENSUS_EXIT_DOOR && map_valid(links[i].target)){
+            via("dbg aw hors",0);load_scene(&links[i],1);return;
+        }
+        Con_Printf("dbg aw hors: the census exit door is not in this disk's door bank; Seyda Neen's centre instead.\n");
     }
     memset(&r,0,sizeof(r));copy_name(r.target,sizeof(r.target),"seyda");r.arrival[2]=64;r.yaw=90;
-    Con_Printf("dbg aw hors: the census exit door is not in this disk's door bank; Seyda Neen's centre instead.\n");
     via("dbg aw hors",0);load_scene(&r,1);
 }
 static void hors_command(void) {
-    aw_scene_link_t r;
-    /* 'dbg aw hors 0': the preset after Census at Seyda Neen's centre (the bare command did the same until v0.0.67;
+    aw_scene_link_t r;int at_centre;
+    /* 'dbg aw hors 0': the same state at Seyda Neen's centre (the bare command arrived there too until v0.0.67;
      * before that it printed this usage and left the player where they stood, HORS-AFTER-HALLOWEEN-STAYS-ARENA-58) */
     if(Cmd_Argc()>2 || (Cmd_Argc()==2 && strcmp(Cmd_Argv(1),"0"))){
-        Con_Printf("dbg aw hors [0]: a new game as Hors who has walked out of the census office, at its door (0: Hors "
-                   "after Census at Seyda Neen's centre); in play or from the main menu\n");return;
+        Con_Printf("dbg aw hors [0]: a new game as Hors who has walked out of the census office (the game's own scripts "
+                   "run to their end, Sellus Gravius's duties done), at its exit door (0: at Seyda Neen's centre); in "
+                   "play or from the main menu\n");return;
     }
     if(pending){Con_Printf("dbg aw hors: a scene is still loading; try again when it has arrived.\n");return;}
-    if(Cmd_Argc()==1 && sv.active && svs.clients){hors_census();return;}
-    /* HORS-IN-PLAY-NO-NEW-GAME-RESET-67: 'dbg aw hors 0' in play also starts from what New Game resets (the same
-     * reset as the bare form), then the preset as before: no after-census script */
-    if(sv.active && svs.clients && aw_game_reset)aw_game_reset(1);
-    if(!sv.active || !svs.clients){
-        hors_after_start=Cmd_Argc()==1;   /* the bare form: once the quick start has arrived, the census exit (below) */
-        /* From the main menu (HORS-FROM-MENU-58): a fresh game straight to that point of the story, the census
-         * skip's own quick start (Hors, Seyda Neen after the census), so a test needs no game started first. */
-        if(!quick_character()){Con_Printf("Hors preset: character catalogue unavailable.\n");return;}
-        memset(&r,0,sizeof(r));copy_name(r.target,sizeof(r.target),"seyda");r.arrival[2]=64;r.yaw=90;
-        Con_Printf("Created Hors: Nord, Barbarian, The Steed; after Census.\n");quick_go(&r,"Seyda Neen");return;
-    }
-    if(!AW_CharacterHors()){Con_Printf("Hors preset: character catalogue unavailable.\n");return;}
-    door_ready=0;door_close=0;
-    AW_SaveReset();svs.clients[0].edict->v.health=aw_character.current[0];
-    svs.clients[0].edict->v.movetype=MOVETYPE_WALK;noclip_anglehack=false;
+    at_centre=Cmd_Argc()==2;
+    /* in play, both forms (DBG-HORS0-SCRIPTED-STATE-73): New Game's reset (HORS-IN-PLAY-NO-NEW-GAME-RESET-67), Hors,
+     * the census office's end state from the game's scripts, then the place */
+    if(sv.active && svs.clients){hors_census(at_centre);return;}
+    /* From the main menu (HORS-FROM-MENU-58): a fresh game straight to that point of the story, the census skip's own
+     * quick start to Seyda Neen, so a test needs no game started first; on its arrival the command runs again in play
+     * (AW_SceneSpawn), in the form it was given, for the state above (DBG-HORS-AFTER-CENSUS-67) */
+    if(!quick_character()){Con_Printf("Hors preset: character catalogue unavailable.\n");return;}
     memset(&r,0,sizeof(r));copy_name(r.target,sizeof(r.target),"seyda");r.arrival[2]=64;r.yaw=90;
-    Con_Printf("Created Hors: Nord, Barbarian, The Steed; after Census.\n");via("dbg aw hors",0);load_scene(&r,1);
+    hors_after_start=at_centre?2:1;
+    Con_Printf("dbg aw hors: a quick start first; Hors and the census office's end state follow on arrival.\n");
+    quick_go(&r,"Seyda Neen");
+    if(!pending)hors_after_start=0;   /* refused at the door: nothing follows */
 }
 /* DBG-AW-ENDGAME-START-72: the place 'dbg aw nerevarine' starts at. Morrowind.esm's "Dagoth Ur, Facility Cavern"
  * (ri71c3339d8b), the first chamber, where Dagoth Ur's first form stands (dagoth_ur_1, reference 258093), has one way

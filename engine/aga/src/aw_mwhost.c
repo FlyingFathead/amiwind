@@ -1575,6 +1575,7 @@ static uint32_t caster_ref_of(edict_t *caster){
     fx_edict_keep(a->reference,caster);
     return a->reference;
 }
+static int is_actor(const edict_t *e);
 int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,
                         int source,int cost){
     aw_actor_t *a;int i,k=0,harmful=0,on_player=!target || target==sv_player,chances=-1;float health,chance[8];
@@ -1687,7 +1688,17 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
     if(on_player)player_store(a);
     else{
         fx_edict_keep(a->reference,target);
-        if(harmful || a->dyn_cur[0]!=health)AW_CombatSpellHit(target,a->dyn_cur[0],harmful);
+        /* ENCHANTING-61: the fight's "harmful" is the player's attack (the fight with him, the assault, OnPCHitMe, the
+         * kill's crime): an actor's own harmful landing (its spell, its weapon's or its round's enchantment) on another
+         * actor is none of those; the health change and the death go through all the same. A caster this landing does
+         * not know stays the player's, as before. Such a death of an actor in no fight lies down as a script's does
+         * (script_death: the body a fight leaves). */
+        if(harmful || a->dyn_cur[0]!=health){
+            int by_player=!caster || caster==sv_player;
+            if(!AW_CombatSpellHit(target,a->dyn_cur[0],harmful && by_player) && !by_player &&
+               AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0]) && !(a->flags&AWL_DEAD) && is_actor(target))
+                AW_CombatTestEngage(target,1);
+        }
         /* the death first, then its spells go: a Soultrap on it is still there when its death is reported (ENCHANTING-61,
          * OpenMW 0.53 actors.cpp 1831-1833 soulTrap before 1847 clears the spells) */
         if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){if(!(a->flags&AWL_DEAD))AW_ActorKill(a);AW_EffectsForget(a->reference);}
@@ -8440,6 +8451,8 @@ static int actors_export(unsigned char *out,int capacity){
     ACTOR_PART(AW_ActorStateReady()?AW_ActorPlayerSpellsExport(out+n+s+t,capacity-n-s-t-8):0,"the player's spells");
     /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (v0.0.70): each Corprus' worsenings and next due (AWCO; none: no block) */
     ACTOR_PART(AW_SpellStoreCorprusExport(out+n+s+t,capacity-n-s-t-8),"the Corprus stages");
+    /* ENCHANTING-61 (v0.0.73): the charges other actors' enchanted items have left (AWNC; none spent: no block) */
+    ACTOR_PART(AW_ChargesExport(out+n+s+t,capacity-n-s-t-8),"the charges of other actors' items");
     if(aw_mwscript_packages_export)   /* the actors' travel and follow packages (aw_ambient.c, SAVEGAME-COMPLETE-57) */
         ACTOR_PART(aw_mwscript_packages_export(out+n+s+t,capacity-n-s-t-8),"the actors' travel and follow packages");
     put_u32(out+n+s+t,(unsigned long)(s+t));memcpy(out+n+s+t+4,"AWTR",4);
@@ -8455,6 +8468,7 @@ static void actors_import(const unsigned char *data,int bytes){
     AW_WeatherScriptClear();            /* MWSCRIPT-COMPLETE-LANDMARK: no region's weather changed by a script */
     carried_reset();                     /* the carried items' scripts run again from their next equipping */
     AW_StandingReset();AW_CrimeActorsReset();AW_EffectsReset();AW_SoldReset();AW_MadeReset();AW_GemsReset();AW_DialReactionsReset();AW_RevealedReset();AW_MapFogReset();AW_DialHeardReset();
+    AW_ChargesReset();                  /* ENCHANTING-61: every other actor's item full until the save's AWNC says (New Game too) */
     if(aw_mwscript_packages_import)aw_mwscript_packages_import(NULL,0);   /* none until the save's block says */
     if(topic_bytes)memset(known_topics,0,topic_bytes);
     if(data && bytes>=8 && !memcmp(data+bytes-4,"AWTR",4)){
@@ -8563,6 +8577,15 @@ static void actors_import(const unsigned char *data,int bytes){
                     if(k<0)Con_Printf("Saved Corprus stages unreadable: a Corprus starts again from its first stage.\n");
                     else{corprus_saved=p+rest;corprus_bytes=k;rest+=(unsigned long)k;}
                 }
+                if(rest+6<=tail && !memcmp(p+rest,"AWNC",4)){   /* the other actors' items' charges (v0.0.73, ENCHANTING-61) */
+                    int k=AW_ChargesImport(p+rest,(int)(tail-rest));
+                    if(k<0)Con_Printf("Saved charges of other actors' items unreadable: their items are full.\n");
+                    else{
+                        rest+=(unsigned long)k;
+                        /* by reference and item row: a save of other game data keeps none (its rows are not these) */
+                        if(aw_save_migrating){AW_ChargesReset();Con_Printf("Saved charges of other actors' items left out: the save is of other game data.\n");}
+                    }
+                }
                 if(rest+6<=tail && !memcmp(p+rest,"AWPK",4) && aw_mwscript_packages_import &&
                    !aw_mwscript_packages_import(p+rest,(int)(tail-rest)))Con_Printf("Saved actor packages unreadable: none kept.\n");
             }
@@ -8622,6 +8645,8 @@ unsigned long AW_MwscriptDigest(void){
     h=((h^(unsigned long)AW_SpellStoreCorprusCount())*16777619UL)&0xffffffffUL;
     /* the own lists' regenerations (OWN-LIST-REGEN-NOT-ACTING-70): those of the records made so far, as a fresh start */
     h=((h^(unsigned long)AW_SpellStoreRegenCount())*16777619UL)&0xffffffffUL;
+    /* the other actors' items' kept charges (ENCHANTING-61): none at a fresh start; New Game empties them */
+    h=((h^(unsigned long)AW_ChargeCount())*16777619UL)&0xffffffffUL;
     /* the fight orders on the actors' records (MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68): none at a fresh start */
     return ((h^(unsigned long)(AW_ActorStateReady()?AW_ActorOrderCount():0))*16777619UL)&0xffffffffUL;
 }
@@ -8632,7 +8657,10 @@ static long save_migrate(aw_ledger_t *l,void *dropped){return AW_PlacedMigrate(l
 static int save_drop_actor_records(void){return AW_ActorStateReady()?AW_ActorStateDropAll():0;}
 /* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68: a respawned actor's record goes, and its active effects with it (its
  * always-active spells' too: the respawned actor starts from the game data) */
-static int actor_forget(uint32_t reference){AW_SpellStoreForget(reference);AW_EffectsForget(reference);return AW_ActorForget(reference);}
+static int actor_forget(uint32_t reference){
+    (void)AW_ChargesForget(reference);   /* ENCHANTING-61: its items come back new, their charges full */
+    AW_SpellStoreForget(reference);AW_EffectsForget(reference);return AW_ActorForget(reference);
+}
 extern uint32_t (*aw_actors_ref_flags)(uint32_t key,aw_ledger_respawn_t *rule);
 extern int (*aw_actors_forget)(uint32_t reference);
 static void save_notice(const char *line){AW_UISubtitle("",line,8);}
@@ -8718,10 +8746,12 @@ static void script_cause(int instance,const aw_actor_t *a){
 extern void (*aw_inventory_light_out_sound)(void);   /* aw_inventory.c; not in aw_inventory.h (PLAYER-LIGHT-WATER-SOUND-73) */
 static void light_out_sound(void);
 static int ui_sound(const char *id);
+static void hands_item_sound(int up);
 void AW_MwscriptInit(void){
     Cvar_RegisterVariable(&mwscript);
     aw_inventory_light_out_sound=light_out_sound;   /* "torch out" in the water (PLAYER-LIGHT-WATER-SOUND-73) */
     aw_worldui_sound=ui_sound;   /* the inventory window's item and button sounds (DBG-WINDOW-TARGETS-73) */
+    aw_hands_item_sound=hands_item_sound;   /* a weapon, lockpick or probe readied or put away (PICKPROBE-HELD-MODEL-70) */
     stats_hooks();
     aw_actors_ref_flags=actors_ref_flags;aw_actors_forget=actor_forget;aw_save_notice=save_notice;
     /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (aw_spellstore.h): a record's own list acts on it from its spawn, Corprus
@@ -9689,6 +9719,15 @@ static int ui_sound(const char *id){
     S_StartSound(cl.viewentity,0,s,r_origin,gain,0);
     sounds_played++;
     return 1;
+}
+/* PICKPROBE-HELD-MODEL-70 (aw_hand_models.h aw_hands_item_sound): the weapon or the lockpick or probe in the right hand
+ * readied (UP 1) or put away (0) plays its up or down sound through the same player; nothing for the fists, a spell or
+ * the werewolf (whose claws hold nothing: the original's WolfEquip is WEREWOLF-FIGHT-RULES-LEFT-68's). */
+const char *AW_InventoryReadySound(const aw_inventory_item_t *it,int up);   /* aw_inventory.c; not in aw_inventory.h */
+static void hands_item_sound(int up){
+    aw_inventory_item_t it;const char *id;
+    if(aw_move_werewolf || !AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it) || !(id=AW_InventoryReadySound(&it,up)))return;
+    Con_DPrintf("Hands: %s %s\n",id,ui_sound(id)?"played":"not played (not in this build's sound table)");
 }
 static void console_sound(int k,int who,edict_t *e,int command,const aw_mwcon_line_t *l,char *answer,int capacity){
     const char *name=AW_MwConsoleCommandName(command,NULL);int row,i,track,playing,entity;float gain=1,pitch=1;

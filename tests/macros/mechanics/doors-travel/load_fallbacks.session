@@ -1,0 +1,17 @@
+#% macro 1
+#% what: Every load refusal and load failure shows its own box, the player stays or is put back, and the game runs on
+#% feature: doors-travel
+#% register: none
+#% todo: SCENE-LOAD-FAIL-FALLBACK-67 DBG-TP-NOT-FOUND-BOX-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: fault-inject teleport
+#% start: in-play
+#% place: exterior base global -20536 -13960 346 facing 0
+#% expect: target
+#% budget: 1140
+#% last-pass: unrecorded
+#% file: tests/sessions/load_fallbacks.txt
+#% end
+# A pointer: runs tests/sessions/load_fallbacks.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

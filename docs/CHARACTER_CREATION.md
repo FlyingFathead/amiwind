@@ -1,6 +1,6 @@
 # Next milestone: dock and Census Office character creation
 
-_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
+_Last updated with AmiWind v0.0.73-dev7 (13 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -452,8 +452,15 @@ Appearance entry selects Race; zero mouse movement preserves keyboard focus.
 Race, sex, face and hair each have clickable gold left/right arrows. Label clicks
 select a row; arrow clicks change that row. Choose remains the confirmation
 default. The debug preset `dbg aw hors 0` uses normal catalogue rebuilding for
-a male Nord, Barbarian and The Steed (source ID `Charioteer`), then applies the
-post-Census quest/inventory state and starts in Seyda Neen square.
+a male Nord, Barbarian and The Steed (source ID `Charioteer`) and starts in
+Seyda Neen square. Since v0.0.73 it gives the same state as `dbg aw hors`, read
+from the game's own registration scripts (the generated `AW_AfterCensus`): every
+step of the census office, its courtyard and the street door run to its end,
+Sellus Gravius's duties done by his own dialogue results, so none of the
+opening's tutorial hints shows again near the office. The builder checks that
+every script with a message box placed there is ended by that state; the bed's
+hint still shows the first time the bed is used, as in the original for a
+player who did not use it during the registration.
 
 ## Character UI V2: completion controls and remaining artwork
 

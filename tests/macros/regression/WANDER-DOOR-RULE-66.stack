@@ -1,0 +1,16 @@
+#% macro 1
+#% what: After the quicksave's load the census office's street door takes the use key, no wanderer in the way (journey step 9)
+#% feature: npc-ai
+#% register: WANDER-DOOR-RULE-66
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: calm force-cast force-target god noclip set-stats teleport waypoint
+#% start: map seyda
+#% place: map seyda exterior base ref 113833
+#% expect: target
+#% budget: 6180
+#% last-pass: unrecorded
+#% end
+# A stack: the entries below run one after another; it passes when every run passes. Its budget is
+# the sum of theirs.
+run routes/journey_opening steps 9

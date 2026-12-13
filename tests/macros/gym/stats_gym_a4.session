@@ -1,0 +1,17 @@
+#% macro 1
+#% what: The stats gym measurement run: in hurt, the kits worn and taken off, three workouts, a save and load, the world pick at a lock nobody owns, and back with every gain
+#% feature: stats-skills
+#% register: none
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset force-target give-items gym-workout noclip set-stats teleport
+#% start: map seyda
+#% place: map seyda base
+#% place: map gym
+#% expect: in-play
+#% budget: 3600
+#% last-pass: unrecorded
+#% file: tests/sessions/stats_gym_a4.txt
+#% end
+# A pointer: runs tests/sessions/stats_gym_a4.txt as it stands (its checks decide). The budget is a bound set from the
+# file's own wait limits, not a measured run time.

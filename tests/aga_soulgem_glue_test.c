@@ -19,7 +19,8 @@
  *     the charge restored by soul x roll / chance, "Enchant Success" or "Enchant Fail", the Enchant skill's recharge use,
  *     the gem and its soul spent either way (Azura's Star kept), the used-up line when that gem and soul are gone, else
  *     the list again; several souls in one kind of gem: the picker first;
- *   - every other item goes to the hooks that were there before. */
+ *   - every other item goes to the hooks that were there before;
+ *   - dbg soulgem (ENCHANTING-61): a gem given filled with a named creature's soul or empty, the gems held listed. */
 #include "quakedef.h"
 #include "aw_soulgem.h"
 #include "aw_effects.h"
@@ -73,9 +74,9 @@ static int printed;
 void Con_Printf(char *fmt,...){va_list ap;va_start(ap,fmt);vprintf(fmt,ap);va_end(ap);printed++;}
 int Q_strcasecmp(char *a,char *b){return strcasecmp(a,b);}
 int Q_atoi(char *s){return atoi(s);}
-static char *argv1,*argv2,*argv3;
-char *Cmd_Argv(int i){return i==1 && argv1?argv1:i==2 && argv2?argv2:i==3 && argv3?argv3:"";}
-int Cmd_Argc(void){return argv3?4:argv2?3:argv1?2:1;}
+static char *argv1,*argv2,*argv3,*argv4;
+char *Cmd_Argv(int i){return i==1 && argv1?argv1:i==2 && argv2?argv2:i==3 && argv3?argv3:i==4 && argv4?argv4:"";}
+int Cmd_Argc(void){return argv4?5:argv3?4:argv2?3:argv1?2:1;}
 static char cbuf[128];static int cbufs;
 void Cbuf_AddText(char *text){snprintf(cbuf,sizeof(cbuf),"%s",text);cbufs++;}
 /* the box: a timed line (no buttons) or the choice (two buttons), its answer */
@@ -98,6 +99,10 @@ void S_StartSound(int entnum,int channel,sfx_t *s,vec3_t origin,float volume,flo
     VectorCopy(origin,sound_origin);sounds++;
 }
 void S_LocalSound(char *name){snprintf(local_path,sizeof(local_path),"%s",name);local_sounds++;}
+/* ENCHANTING-61: the soul trap's look (aw_magic.c AW_MagicSoulTrapLook, the masters' VFX_Soul_Trap): every ask counted
+ * with its place; it plays unless the table has no such look (look_in_table 0) */
+static int look_asks,look_in_table=1;static float look_at[3];
+int AW_MagicSoulTrapLook(const float origin[3]){look_asks++;VectorCopy(origin,look_at);return look_in_table;}
 /* the menus' click sound switch (aw_ui.c aw_menu_click_sound, UI-CLICK-SOUND-TOGGLE-73), on by default */
 static int click_on=1;
 int AW_UIClickSound(void);
@@ -113,6 +118,13 @@ int AW_ActorString(int index,char *out,int capacity){
     static const char *const ids[]={"","mudcrab","scamp","ghostless","fargoth"};
     if(index<1 || index>4)return 0;
     snprintf(out,(size_t)capacity,"%s",ids[index]);return 1;
+}
+/* a creature's record id to its row (aw_actorstate.c AW_ActorFind; the actor table, AW_MwscriptActors) */
+int AW_MwscriptActors(void){return 1;}
+int AW_ActorFind(const char *id){
+    int i;static const char *const ids[]={"","mudcrab","scamp","ghostless","fargoth"};
+    for(i=1;i<5;i++)if(!strcasecmp(id,ids[i]))return i;
+    return -1;
 }
 char *AW_ActorsBaseText(const char *id,unsigned long *length){
     static const char text[]="{\n\"classname\" \"aw_npc\"\n\"netname\" \"Mudcrab\"\n\"aw_source_id\" \"mudcrab\"\n}";
@@ -171,6 +183,15 @@ int AW_ItemAdd(aw_state_t *s,const char *id,int32_t count){
     assert(s==&aw_state && count==-1);snprintf(taken_id,sizeof(taken_id),"%s",id);taken++;
     if(!strcasecmp(id,"misc_soulgem_petty"))petty_count--;
     if(!strcasecmp(id,"misc_soulgem_common"))common_count--;
+    return 1;
+}
+/* dbg give's grant (aw_inventory.c AW_InventoryGive): every gem given, its id and count; refused when give_refuses */
+static char given_id[40];static int gives,give_refuses;
+int AW_InventoryGive(const char *id,long count){
+    if(give_refuses)return 0;
+    snprintf(given_id,sizeof(given_id),"%s",id);assert(count==1);gives++;
+    if(!strcasecmp(id,"misc_soulgem_petty"))petty_count++;
+    if(!strcasecmp(id,"misc_soulgem_common"))common_count++;
     return 1;
 }
 static float ring_charge=10;static int charges_set;
@@ -258,11 +279,13 @@ int main(void){
     assert(gem_count==1 && !strcmp(gem_id[0],"Misc_SoulGem_Petty") && gem_row[0]==1);
     assert(lines==1 && !strcmp(line,"Your have trapped a soul"));
     assert(sounds==1 && !strcmp(sound_path,"enchant/soul_trap.wav") && sound_origin[0]==64 && sound_origin[2]==8);
-    /* 2. a second one: the other petty copy; no place: the player's own sound */
+    /* ... and the soul trap's look there (actors.cpp 219-223: VFX_Soul_Trap at the creature's position) */
+    assert(look_asks==1 && look_at[0]==64 && look_at[1]==-32 && look_at[2]==8);
+    /* 2. a second one: the other petty copy; no place: the player's own sound, no look */
     assert(AW_SoulGemTrap(&crab,NULL)==1 && gem_count==2 && !strcmp(gem_id[1],"Misc_SoulGem_Petty"));
-    assert(local_sounds==1 && !strcmp(local_path,"enchant/soul_trap.wav"));
+    assert(local_sounds==1 && !strcmp(local_path,"enchant/soul_trap.wav") && look_asks==1);
     /* 3. both petty copies filled: the common gem */
-    assert(AW_SoulGemTrap(&crab,where)==1 && gem_count==3 && !strcmp(gem_id[2],"misc_soulgem_common"));
+    assert(AW_SoulGemTrap(&crab,where)==1 && gem_count==3 && !strcmp(gem_id[2],"misc_soulgem_common") && look_asks==2);
     /* 4. a scamp (100): every gem that holds it is filled (the common gem by case 3, Azura's Star here): nothing, no
      * line, no sound */
     AW_GemAdd("misc_soulgem_azura",1);
@@ -275,9 +298,12 @@ int main(void){
     assert(AW_SoulGemTrap(&crab,where)==0 && !gem_count);
     trap_magnitude=10;
     assert(AW_SoulGemTrap(&fargoth,where)==0 && AW_SoulGemTrap(&ghost,where)==0 && !gem_count && !lines);
-    /* 6. a second caster after one without room: the player's, the first that has room (one gem only) */
-    trap_casters[0]=0x300;trap_casters[1]=AW_ACTOR_PLAYER_REF;trap_count=2;
-    assert(AW_SoulGemTrap(&crab,where)==1 && gem_count==1);
+    assert(look_asks==2);                                         /* no soul trapped in 4 and 5: no look */
+    /* 6. a second caster after one without room: the player's, the first that has room (one gem only); the table
+     * without the soul trap's look (masters without VFX_Soul_Trap): the sound alone, as OpenMW's if (fx) */
+    trap_casters[0]=0x300;trap_casters[1]=AW_ACTOR_PLAYER_REF;trap_count=2;look_in_table=0;
+    assert(AW_SoulGemTrap(&crab,where)==1 && gem_count==1 && look_asks==3 && sounds==1);
+    look_in_table=1;
     AW_SoulGemCounts(counts);
     assert(counts[0]==4 && counts[1]==1 && counts[3]==2);
     /* 7. the invalid target: the player, a person, a creature without a soul; the player's caster told */
@@ -385,6 +411,32 @@ int main(void){
     AW_SoulGemSpend(0);assert(taken==n+1);                      /* no entry: nothing */
     /* 20. the readout */
     printed=0;argv1="soulgem";assert(aw_inventory_command()==1 && printed>0);argv1=NULL;
+    /* 21. dbg soulgem (ENCHANTING-61, aw_console.c's route adds the give word): a gem filled with a named creature's soul
+     * without a fight, as AddSoulGem fills it (the first filled gem is entry 0, ADDSOULGEM-FIRST-GEM-73); an empty gem;
+     * the list; a word that is no soul gem, a creature without a soul, an unknown one, the inventory's refusal and a
+     * full list give nothing */
+    gem_count=0;gives=0;n=taken;
+    argv1="soulgem";argv2="give";argv3="petty";argv4="mudcrab";
+    assert(aw_inventory_command()==1 && gives==1 && !strcasecmp(given_id,"misc_soulgem_petty"));
+    assert(gem_count==1 && !strcmp(gem_id[0],"Misc_SoulGem_Petty") && gem_row[0]==1);   /* the record's id, its soul */
+    argv3="common";argv4=NULL;                                          /* empty */
+    assert(aw_inventory_command()==1 && gives==2 && !strcasecmp(given_id,"misc_soulgem_common") && gem_count==1);
+    argv3="Misc_SoulGem_Azura";argv4="SCAMP";                           /* a record id, any case */
+    assert(aw_inventory_command()==1 && gives==3 && gem_count==2 && gem_row[1]==2);
+    argv3="bottle";argv4="mudcrab";assert(aw_inventory_command()==1 && gives==3);        /* not a soul gem */
+    argv3="misc_soulgem_lesser";assert(aw_inventory_command()==1 && gives==3);           /* not in this catalogue */
+    argv3="petty";argv4="ghostless";assert(aw_inventory_command()==1 && gives==3);       /* no soul */
+    argv4="fargoth";assert(aw_inventory_command()==1 && gives==3);                       /* a person */
+    argv4="nobody";assert(aw_inventory_command()==1 && gives==3 && gem_count==2);        /* no such creature */
+    give_refuses=1;argv4="mudcrab";assert(aw_inventory_command()==1 && gem_count==2);    /* no game or no room */
+    give_refuses=0;
+    while(gem_count<8)AW_GemAdd("misc_soulgem_petty",1);                /* the list full: the gem taken back */
+    assert(aw_inventory_command()==1 && gives==4 && gem_count==8 && taken==n+1 && !strcasecmp(taken_id,"misc_soulgem_petty"));
+    argv3=NULL;argv4=NULL;printed=0;                                    /* the usage */
+    assert(aw_inventory_command()==1 && printed==1 && gives==4);
+    argv2="list";printed=0;                                             /* the gems held: three kinds, eight souls */
+    assert(aw_inventory_command()==1 && printed==3+8+1);
+    argv1=argv2=NULL;gem_count=0;
     printf("soul gem glue: ok\n");
     return 0;
 }

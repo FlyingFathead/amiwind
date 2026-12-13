@@ -39,11 +39,15 @@ enum {AW_EXEC_CMD,AW_EXEC_SLEEP,AW_EXEC_WAITFOR,AW_EXEC_ASSERT,AW_EXEC_IF,AW_EXE
 #define AW_EXEC_TRIES_DEFAULT 10
 /* THE GAME'S STATE (the coordinator 2026-12-11; only what a player can see or learn): "health OP N", "magicka OP N",
  * "fatigue OP N" (the player's current), "bounty OP N", "item ID OP N" (the player's count), "journal QUEST OP N" (the
- * quest's stage), OP one of < <= = != >= >; "dead ID" and "alive ID" (an actor by its record id), "hostile" (someone
- * fights the player), "target NAME" (the actor under the crosshair, its name contains NAME). The engine reads
- * them through aw_exec_value (aw_exec.h); a state this build cannot read fails the step, never counts as false. */
+ * quest's stage), "skill NAME OP N" and "attribute NAME OP N" (the player's, as the stats window shows them: the
+ * macro recorder's repeat until a target, GAME-RECORDER-61; NAME as the window writes it, case, spaces, '-' and '_'
+ * not counted: "skill light armor >= 30", "attribute strength > 50"), OP one of < <= = != >= >; "dead ID" and "alive
+ * ID" (an actor by its record id), "hostile" (someone fights the player), "target NAME" (the actor under the
+ * crosshair, its name contains NAME). The engine reads them through aw_exec_value (aw_exec.h); a state this build
+ * cannot read fails the step, never counts as false. The number conditions run from HEALTH to ATTRIBUTE. */
 enum {AW_EXEC_W_NONE,AW_EXEC_W_LOADED,AW_EXEC_W_MAP,AW_EXEC_W_SCREEN,AW_EXEC_W_LINE,AW_EXEC_W_CLOCK,
       AW_EXEC_W_HEALTH,AW_EXEC_W_MAGICKA,AW_EXEC_W_FATIGUE,AW_EXEC_W_BOUNTY,AW_EXEC_W_ITEM,AW_EXEC_W_JOURNAL,
+      AW_EXEC_W_SKILL,AW_EXEC_W_ATTRIBUTE,
       AW_EXEC_W_DEAD,AW_EXEC_W_ALIVE,AW_EXEC_W_HOSTILE,AW_EXEC_W_TARGET,AW_EXEC_CONDS};
 enum {AW_EXEC_OP_NONE,AW_EXEC_OP_LT,AW_EXEC_OP_LE,AW_EXEC_OP_EQ,AW_EXEC_OP_NE,AW_EXEC_OP_GE,AW_EXEC_OP_GT};
 /* The states of a batch and of each step. A step: submitted (in a batch not yet run), running, then one end: completed,

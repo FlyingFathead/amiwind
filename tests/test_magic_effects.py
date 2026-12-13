@@ -68,6 +68,94 @@ class TableTests(unittest.TestCase):
         self.assertEqual([M.number(x) for x in (1.0, 0.5, -0.0, 12.34567, 1e-6)], ['1', '0.5', '0', '12.3457', '0'])
 
 
+SOULTRAP_ROW = {58: {'index': 58, 'school': 4, 'rgb': (127, 127, 255), 'flags': 0}}   # synthetic, the Soultrap effect
+
+
+def soul_trap(models, look='drawn'):
+    """M.soul_trap_entry on synthetic statics; LOOK what the static's mesh gives ('drawn', 'blank' or a reason)."""
+    asked = []
+
+    def hit_look():
+        asked.append(1)
+        if look == 'drawn':
+            return ({'length': 1.5, 'sprite': 'progs/awmx_05.spr', 'size': 20, 'radius': 0, 'sound': None,
+                     'emitters': [emitter(count=30)]},
+                    {'visual': 'VFX_Soul_Trap', 'mesh': models['vfx_soul_trap'], 'emitters': 1, 'kept': 1,
+                     'particles': 30, 'sprite': 'progs/awmx_05.spr', 'sprite_texture': 'tx_test.dds', 'sound': None})
+        if look == 'blank':
+            return ({'length': 1, 'sprite': None, 'size': 16, 'radius': 0, 'sound': None, 'emitters': []},
+                    {'visual': 'VFX_Soul_Trap', 'mesh': models['vfx_soul_trap']})
+        return None, look
+    entry, report = M.soul_trap_entry(SOULTRAP_ROW, models, hit_look)
+    return entry, report, len(asked)
+
+
+class SoulTrapLookTests(unittest.TestCase):
+    """ENCHANTING-61: the soul trap's look. OpenMW 0.53 apps/openmw/mwmechanics/actors.cpp soulTrap 219-226: the model
+    of the static VFX_Soul_Trap at the creature beside the "conjuration hit" sound, nothing when no master has that
+    static (its if (fx)). The builder reads that static into the looks table beside the effects' HVFX statics."""
+
+    def test_the_table_holds_the_look_when_the_static_is_there(self):
+        entry, report, asked = soul_trap({'vfx_soul_trap': 'e\\test_soultrap.nif'})
+        self.assertEqual(asked, 1)
+        self.assertEqual((entry['name'], entry['mgef'], entry['school'], entry['rgb']),
+                         ('soultrap', M.SOUL_TRAP_MGEF, 'mysticism', [127, 127, 255]))
+        self.assertEqual(list(entry['phases']), ['hit'])                 # the hit alone: cast by no one
+        self.assertIsNone(entry['phases']['hit']['sound'])               # the trap plays the conjuration hit itself
+        self.assertEqual((report['look'], report['mesh']), ('soultrap', 'e\\test_soultrap.nif'))
+        self.assertTrue(report['line'].startswith('Soul trap look: the static VFX_Soul_Trap (e\\test_soultrap.nif) '
+                                                  'is in the selected masters'), report['line'])
+        text = M.table_text(250, sample_effects() + [entry])
+        self.assertIn('fx soultrap 1000 mysticism 127 127 255 0\nph soultrap hit 1.5 progs/awmx_05.spr 20 0 -\n', text)
+        self.assertNotIn('ph soultrap cast', text)
+        table = M.read_table(text)
+        self.assertEqual((table['soultrap']['mgef'], list(table['soultrap']['phases'])), (1000, ['hit']))
+        # the engine's number for it (aw_magic.h) and room for it beside every effect the builder converts
+        header = (SRC / 'aw_magic.h').read_text(encoding='utf-8')
+        self.assertIn('#define AW_MAGIC_SOUL_TRAP_LOOK %d\n' % M.SOUL_TRAP_MGEF, header)
+        self.assertIn('#define AW_MAGIC_EFFECTS 16\n', header)
+        self.assertLessEqual(len(M.EFFECTS) + 1, 16)
+        self.assertNotIn(M.SOUL_TRAP_MGEF, [index for _, index in M.EFFECTS])
+        full = [dict(sample_effects()[1], name='e%s' % chr(97 + i)) for i in range(15)] + [entry]
+        self.assertEqual(len(M.read_table(M.table_text(250, full))), 16)
+
+    def test_no_look_when_the_masters_have_no_such_static(self):
+        entry, report, asked = soul_trap({'vfx_defaulthit': 'e\\test_hit.nif'})
+        self.assertIsNone(entry)
+        self.assertEqual(asked, 0)
+        self.assertEqual((report['look'], report['why']), (None, 'no static VFX_Soul_Trap in the selected masters'))
+        self.assertIn('a trapped soul plays the conjuration hit sound alone', report['line'])
+        self.assertNotIn('soultrap', M.table_text(250, sample_effects()))
+        # a static whose mesh the data lacks, or whose mesh has nothing the table draws: no look either
+        entry, report, _ = soul_trap({'vfx_soul_trap': 'e\\test_soultrap.nif'}, look='no mesh for VFX_Soul_Trap: gone')
+        self.assertIsNone(entry)
+        self.assertEqual(report['why'], 'no mesh for VFX_Soul_Trap: gone')
+        entry, report, _ = soul_trap({'vfx_soul_trap': 'e\\test_soultrap.nif'}, look='blank')
+        self.assertIsNone(entry)
+        self.assertIn('nothing this table draws', report['why'])
+
+    def test_the_table_rules_for_the_look(self):
+        entry, _, _ = soul_trap({'vfx_soul_trap': 'e\\test_soultrap.nif'})
+        no_hit = dict(entry, phases={})
+        with self.assertRaises(ValueError):                              # the look without its hit
+            M.read_table(M.table_text(250, sample_effects() + [no_hit]))
+        bad = sample_effects()
+        del bad[1]['phases']['cast']
+        with self.assertRaises(ValueError):                              # every effect still needs its cast
+            M.read_table(M.table_text(250, bad + [entry]))
+
+    def test_the_image_step_adds_it_and_logs_which_case(self):
+        import inspect
+        prepare = inspect.getsource(M.prepare)
+        self.assertIn("trap, report['soul_trap'] = soul_trap_entry(mgef, models,", prepare)
+        self.assertIn("phase_look(SOUL_TRAP_NAME, 'hit', SOUL_TRAP_STATIC, None)", prepare)
+        self.assertIn("print(report['soul_trap']['line'], file=sys.stderr, flush=True)", prepare)
+        self.assertLess(prepare.index("raise ValueError('No magic effect could be converted')"),
+                        prepare.index('effects.append(trap)'))
+        self.assertLess(prepare.index('effects.append(trap)'), prepare.index('text = table_text(speed, effects)'))
+        self.assertIn("if kind in ('STAT', 'WEAP'):", inspect.getsource(M.read_records))   # the statics are read
+
+
 class MeshRuleTests(unittest.TestCase):
     def test_particle_texture_replaces_only_the_root_texture(self):
         # OpenMW's rule (nifloader.cpp, util.cpp): the effect's texture only where the root names it first
@@ -302,6 +390,7 @@ class EngineRuleTests(unittest.TestCase):
             path = Path(tmp) / 'magic.awm'
             effects = sample_effects()
             effects[0]['phases']['cast']['emitters'] = [emitter(), emitter(count=8)]
+            effects.append(soul_trap({'vfx_soul_trap': 'e\\test_soultrap.nif'})[0])   # ENCHANTING-61: the hit alone
             path.write_text(M.table_text(250, effects), encoding='ascii', newline='\n')
             native.NativeSourceTests().compile_run('aga_magic_rules_test.c', [SRC / 'aw_magic_rules.c'], cflags=UBSAN,
                                                    arguments=(str(path),))
@@ -386,6 +475,27 @@ class EngineWiringTests(unittest.TestCase):
         self.assertIn('if(c->hit_actor)sound_at(c->fx,AW_MAGIC_HIT,c->hit);', magic)
         self.assertIn('\naw_magic_fx 1\n', (ROOT / 'config' / 'game.cfg').read_text(encoding='utf-8'))
         self.assertIn('int AW_MagicHitLook(struct edict_s *on,int mgef,float seconds);', self.code('aw_cast.h'))
+
+    def test_the_soul_trap_look_plays_where_a_soul_is_trapped(self):
+        # ENCHANTING-61 (OpenMW 0.53 actors.cpp soulTrap 219-226): the trap plays the table's soul trap look at the
+        # creature beside its sound; no look in the table (masters without VFX_Soul_Trap), the sound alone
+        gem = self.code('aw_soulgem.c')
+        trap = gem[gem.index('int AW_SoulGemTrap('):]
+        trap = trap[:trap.index('\n}\n')]
+        self.assertLess(trap.index('sound_at(S_SOUL_TRAP,origin);'), trap.index('if(origin && AW_MagicSoulTrapLook(origin))looks++;'))
+        self.assertIn('int AW_MagicSoulTrapLook(const float origin[3]);', self.code('aw_cast.h'))
+        magic = self.code('aw_magic.c')
+        look = magic[magic.index('int AW_MagicSoulTrapLook(const float origin[3]) {'):]
+        look = look[:look.index('\n}\n')]
+        self.assertIn('if(!aw_magic_fx.value ||', look)
+        self.assertIn('if((fx=AW_MagicSoulTrap(table))<0){soul_trap_none++;return 0;}', look)
+        self.assertIn('c->used=1;c->fx=fx;c->mode=MODE_HIT;', look)
+        self.assertNotIn('hit_height', look)                              # no shell: the static's look alone
+        # it is never a school's stand-in for a cast or another effect's hit, and dbg cast plays it at an actor
+        self.assertEqual(magic.count('if(table->fx[fx].mgef==AW_MAGIC_SOUL_TRAP_LOOK)return 0;'), 2)
+        self.assertIn('if(table->fx[fx].mgef==AW_MAGIC_SOUL_TRAP_LOOK){', magic)
+        self.assertIn('AW_MagicSoulTrapLook(EDICT_NUM(who)->v.origin)', magic)
+        self.assertIn('int AW_MagicSoulTrap(const aw_magic_table_t *t) {', self.code('aw_magic_rules.c'))
 
     def test_shell_on_the_body_by_openmw_add_effect(self):
         # MAGIC-SHELL-EGG-STYLE-67: the shell stands at the character's feet at its own scale (OpenMW 0.53

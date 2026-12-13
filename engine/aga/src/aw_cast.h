@@ -170,6 +170,10 @@ int AW_MagicCastLook(int mgef,int range,int fail,float area);
  * lands): the effect record's own hit and sound, its shell held SECONDS for an effect that keeps its hit model for the
  * duration; nothing when the cast's own look already shows it or the looks are off. Its handle, 0 when nothing plays. */
 int AW_MagicHitLook(struct edict_s *on,int mgef,float seconds);
+/* ENCHANTING-61: the soul trap's look (the masters' VFX_Soul_Trap, OpenMW actors.cpp soulTrap) at ORIGIN, where a soul
+ * was trapped (aw_soulgem.c AW_SoulGemTrap); no sound of its own. Its handle, 0 when nothing plays (the looks off, no
+ * such look in the table, no slot free). */
+int AW_MagicSoulTrapLook(const float origin[3]);
 /* CAST-EGG-SYNC-62: the look of a cast that plays the cast animation: started on the animation's frame by CASTER (0 the
  * player, else an actor's edict casting at the player), the hand glow, the cast sound and the shell with it; it waits
  * for AW_MagicCastLookRelease on the frame the spell leaves (OK 1), fails (0, the failure sound) or is dropped (-1).

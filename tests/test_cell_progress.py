@@ -1249,14 +1249,18 @@ class ReleaseUiTests(unittest.TestCase):
         # 2026-12-10 (maintainer, TOOLKIT-PROGRESS-GALLERY-73): "Monitor" is named "Build Monitor"; Seam Check, Gallery and Live
         # Feed buttons after Mesh Compare; in a narrow window the buttons fold behind a three-line menu button (header.js
         # burger), and a Game button first. The logo, the word Toolkit, the version line and the help button are unchanged.
-        self.assertEqual(sha(header), 'fbc0f9c34a4aeebc772ad5471094febf993b7ce46ee86cb82cd81b998d19e833')
+        # 2026-12-13 (maintainer, NPC-FACE-GALLERY-RANKED-73): one more tab button, "Faces" (amiwind-toolkit/faces.html, the
+        # NPC gallery's stills ranked and marked), after Gallery; nothing else in the header changed.
+        self.assertEqual(sha(header), '895e8573dc0f3d4cc8be103d1953f2ae7b9e5e090cc60ed22109be842b531007')
         # 2026-11-10 (maintainer, TOOLKIT-DLC-VIEWS-64): auto-refresh.js loaded by every page; the CSS fingerprint moves with the
         # script tag, the header markup and its rules are unchanged.
         # 2026-11-11 (maintainer): the help button's rule and the frame comment; the header rules themselves are unchanged.
         # 2026-12-10 (maintainer, TOOLKIT-PROGRESS-GALLERY-73): moves with the new buttons and the menu button above (the
         # fingerprint spans the header markup), and the page buttons wrap instead of widening the page (the comment above
         # their rule names header.js); the header rules themselves are unchanged.
-        self.assertEqual(sha(css), 'e3da4ae5e7d70a5086e94538adf4bb4f59ed1d961ec58de786085ed11e43f771')
+        # 2026-12-13 (maintainer, NPC-FACE-GALLERY-RANKED-73): moves with the Faces button above (the fingerprint spans the
+        # header markup); the header rules themselves are unchanged.
+        self.assertEqual(sha(css), '2ecafaa5cfb6f121a585e6c9aa88bc6c2bfb93323bd5c34c2e941958903708bf')
         head = (self.KIT / 'chim-head.js').read_bytes()
         # K-OCEAN (v0.0.36) added the open-sea row on purpose; TRACKER-OCEAN-COUNTED-DONE-36 (maintainer, 2026-10-11) made it silver and renamed it.
         # 2026-10-17: the approved row's label reads "maintainer-approved" (public wording); nothing else changed.

@@ -56,6 +56,7 @@ iframe.active{display:block}
     <button role="tab" id="tab-meshes" aria-selected="false">Mesh Compare</button>
     <button role="tab" id="tab-seam" aria-selected="false">Seam Check</button>
     <button role="tab" id="tab-gallery" aria-selected="false">Gallery</button>
+    <button role="tab" id="tab-faces" aria-selected="false">Faces</button>
     <button role="tab" id="tab-live" aria-selected="false">Live Feed</button>
   </nav></div>
 </header>
@@ -68,6 +69,7 @@ iframe.active{display:block}
   <iframe id="game" title="Game: the features of the game"></iframe>
   <iframe id="seam" title="Seam Check: where neighbouring cells join"></iframe>
   <iframe id="gallery" title="Gallery: your stills and clips"></iframe>
+  <iframe id="faces" title="Faces: the NPC gallery's stills, ranked and marked"></iframe>
   <iframe id="live" title="Live Feed: automated playtests as they run"></iframe>
 </main>
 <script src="header.js"></script>
@@ -78,15 +80,16 @@ iframe.active{display:block}
 // Inspector has its own tab and full-size frame, loaded on first use. "Show in
 // 3D" in the Local view hands its map file here and switches to the inspector. The Monitor (a build as it runs,
 // read-only), Mesh Compare (two .OBJ files side by side), Seam Check, the Gallery (your stills and clips, from a gallery
-// index the server was given) and the Live Feed (automated playtests as they run) are their own tabs too, loaded on first
-// use. Every page opened on its own carries the same list of pages (header.js PAGES), back to this one.
+// index the server was given), Faces (the NPC gallery's stills, ranked and marked) and the Live Feed (automated playtests
+// as they run) are their own tabs too, loaded on first use. Every page opened on its own carries the same list of pages
+// (header.js PAGES), back to this one.
 const frame = document.getElementById('world'), inspector = document.getElementById('inspector'),
   monitorFrame = document.getElementById('monitor'), meshFrame = document.getElementById('meshes'),
   seamFrame = document.getElementById('seam'), galleryFrame = document.getElementById('gallery'), liveFrame = document.getElementById('live'),
-  gameFrame = document.getElementById('game');
-const TABS = ['game', 'world', 'local', 'inspector', 'monitor', 'meshes', 'seam', 'gallery', 'live'];
+  gameFrame = document.getElementById('game'), facesFrame = document.getElementById('faces');
+const TABS = ['game', 'world', 'local', 'inspector', 'monitor', 'meshes', 'seam', 'gallery', 'faces', 'live'];
 const SIMPLE = {game: [gameFrame, 'game.html'], seam: [seamFrame, 'seam-check.html'], gallery: [galleryFrame, 'gallery.html'],
-  live: [liveFrame, 'live.html']};
+  faces: [facesFrame, 'faces.html'], live: [liveFrame, 'live.html']};
 frame.src = 'world-map.html' + location.search;  // ?served=1 from tools/toolkit_serve.py
 let inspectorReady = false, inspectorQueue = null, lastChim = null;
 function mark(m) {

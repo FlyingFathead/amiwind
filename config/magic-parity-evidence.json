@@ -137,8 +137,10 @@
    "tests": [{"file": "tests/test_soulgem.py", "test": "test_engine_trap_at_death_invalid_target_and_lines"},
              {"file": "tests/test_soulgem.py", "test": "test_the_pool_keeps_a_soultraps_caster"},
              {"file": "tests/test_soulgem.py", "test": "test_every_death_reports_the_soul_before_its_spells_go"},
-             {"file": "tests/test_soulgem.py", "test": "test_an_invalid_soultrap_does_not_land"}],
-   "gaps": [{"openmw": "apps/openmw/mwmechanics/actors.cpp soulTrap", "missing": "a Soultrap cast by someone other than the player fills no gem of the caster's, and the trap's own visual (VFX_Soul_Trap) is not shown"}]
+             {"file": "tests/test_soulgem.py", "test": "test_an_invalid_soultrap_does_not_land"},
+             {"file": "tests/test_magic_effects.py", "test": "test_the_table_holds_the_look_when_the_static_is_there"},
+             {"file": "tests/test_magic_effects.py", "test": "test_the_soul_trap_look_plays_where_a_soul_is_trapped"}],
+   "gaps": [{"openmw": "apps/openmw/mwmechanics/actors.cpp soulTrap", "missing": "a Soultrap cast by someone other than the player fills no gem of the caster's"}]
   },
   "Mark": {
    "tests": [{"file": "tests/aga_spellmark_test.c", "test": "AW_SpellMarkAction(AW_EFFECT_MARK,1,1,1)==AW_SPELLMARK_DO_MARK"},

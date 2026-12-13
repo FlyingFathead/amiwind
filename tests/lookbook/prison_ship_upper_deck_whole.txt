@@ -1,0 +1,21 @@
+# Look book page PRISON-SHIP-UPPER-DECK-WHOLE (tests/lookbook/pages.json; docs/lookbook/PRISON-SHIP-UPPER-DECK-WHOLE.md):
+# the Imperial Prison Ship keeps its floors and walls on the upper deck, at the maintainer's spots of
+# PRISON-SHIP-UPPER-DECK-WORLD-GONE-73. The spots are the register entry's own place rows (its place right after the
+# stairs and its sighting on v0.0.73-dev4 at the top of the stairs), written as camera marks by tools/lookbook.py
+# compose (the page's "marks"); no position or view is typed here.
+# The surfaces missing there, measured: the renderer's own count of the view's surfaces it had no room for in its
+# surface table (r_maxsurfs), printed every such frame as "Short N surfaces" (and "Short roughly N edges" for the edge
+# table). At this spot the surfaces dropped were the ship's own floors and walls, drawn after the hold's decorations:
+# 4784 short every frame on the v0.0.72 and v0.0.73-dev3 images, none on v0.0.71.
+spot prison-deck
+overflow prison-deck 10
+cmd aw_debug_hud on
+wait 3
+still prison-deck-first
+cmd aw_debug_hud off
+spot prison-stairs
+overflow prison-stairs 10
+cmd aw_debug_hud on
+wait 3
+still prison-stairs-first
+cmd aw_debug_hud off

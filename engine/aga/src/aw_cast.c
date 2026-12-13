@@ -425,7 +425,7 @@ static void bolts_frame(float dt){
 typedef struct {int n,type;float cost,charge;aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];} item_magic_t;
 static struct {char id[64];int ok;item_magic_t v;} magic_kept[2];   /* the last two enchantments read, by id */
 static int magic_kept_next;
-static unsigned long item_uses,item_refused,item_strikes,npc_strikes,worn_landed,worn_refused;
+static unsigned long item_uses,item_refused,item_strikes,npc_strikes,npc_spent,worn_landed,worn_refused;
 #define ENCHANT_SKILL 9            /* the Enchant skill */
 #define ENCHANT_USE_ITEM 1         /* its uses: Enchant_UseMagicItem, Enchant_CastOnStrike (SKIL SKDT) */
 #define ENCHANT_USE_STRIKE 3
@@ -545,8 +545,6 @@ static int use_item(const aw_inventory_item_t *it){
     return 1;
 }
 /* WEAPON-STRIKE-ENCHANT-NOT-CAST-61 (aw_combat.h aw_combat_strike_enchant): a blow of ATTACKER reached VICTIM */
-#define NPC_CHARGES 16
-static struct {uint32_t ref;int item;float charge;} npc_charge[NPC_CHARGES];static int npc_charge_next;
 static void strike_enchant(edict_t *attacker,edict_t *victim){
     if(!cast_on || !sv.active || !sv_player || !attacker || !victim)return;
     if(attacker==sv_player){
@@ -556,18 +554,21 @@ static void strike_enchant(edict_t *attacker,edict_t *victim){
         if(item_cast(&it,&mg,victim,0))item_strikes++;
         return;
     }
-    {   /* an NPC's or a creature's weapon (its actor table row's held weapon): its charge kept for the session */
-        aw_actor_t *a;int row,item=-1,ench,k,god=(AW_VanishFlags(sv_player)&FL_GODMODE)!=0,cost;aw_enchant_t en;item_magic_t mg;
+    {   /* an NPC's or a creature's weapon (its actor table row's held weapon). ENCHANTING-61: its charge is kept by the
+         * actor's reference and the item's row (aw_actorstate.c AW_ActorCharge: saved with the game, AWNC; cleared by a
+         * load and New Game; recharged with the player's items, AW_MagicFrame); before, 16 were kept for the session, a
+         * 17th weapon's use gave the oldest its whole charge back, and a load did too. OpenMW 0.53 CastSpell::cast(item)
+         * 248-281: the charge (-1: whole) less the caster's cost, nothing cast when it is short. */
+        aw_actor_t *a;int row,item=-1,ench,k,god=(AW_VanishFlags(sv_player)&FL_GODMODE)!=0,cost;float left;
+        aw_enchant_t en;item_magic_t mg;
         if(!(a=AW_MwscriptActorOf(attacker,&row)) || row==AW_ACTOR_NONE)return;
         if((ench=AW_ActorWeaponEnchant(row,&item))==AW_ACTOR_NONE || !AW_ActorEnchant(ench,&en) || en.type!=AW_ENCH_STRIKES-1)return;
         memset(&mg,0,sizeof(mg));mg.n=en.n;
         for(k=0;k<en.n;k++){mg.e[k]=en.effect[k];if(!AW_ActorMagicEffect(en.effect[k].effect,&mg.m[k]))memset(&mg.m[k],0,sizeof(mg.m[k]));}
         cost=AW_CastItemCost(en.cost,AW_ActorStat(a,AWA_SKILL+ENCHANT_SKILL));
-        for(k=0;k<NPC_CHARGES && !(npc_charge[k].ref==a->reference && npc_charge[k].item==item);k++);
-        if(k==NPC_CHARGES){k=npc_charge_next;npc_charge_next=(npc_charge_next+1)%NPC_CHARGES;
-                           npc_charge[k].ref=a->reference;npc_charge[k].item=item;npc_charge[k].charge=en.charge;}
-        if(AW_CastItemCharge(npc_charge[k].charge,cost)<0){Con_DPrintf("Strike: the weapon's charge is spent\n");return;}
-        npc_charge[k].charge-=(float)cost;
+        if((left=AW_CastItemCharge(AW_ActorCharge(a->reference,item,en.charge),cost))<0){
+            npc_spent++;Con_DPrintf("Strike: the weapon's charge is spent\n");return;}
+        AW_ActorChargeSet(a->reference,item,en.charge,left);
         npc_strikes++;
         /* OpenMW CastSpell::cast(item): Self on the attacker, Touch and Target on the victim (god mode: the player
          * takes no harm from it, as from the blow) */
@@ -576,6 +577,40 @@ static void strike_enchant(edict_t *attacker,edict_t *victim){
         AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TOUCH,AW_EFFECT_SOURCE_ITEM,cost);   /* its Absorb gains */
         AW_MwscriptLandFrom(attacker,victim,mg.e,mg.m,mg.n,AW_RANGE_TARGET,AW_EFFECT_SOURCE_ITEM,cost);
     }
+}
+/* ENCHANTING-61 (aw_combat.c aw_combat_shot_enchant): the round of SHOOTER's shot struck VICTIM: the player's round by
+ * its inventory ID, an actor's by its AITM row ITEM. OpenMW 0.53 combat.cpp projectileHit 292-293 and
+ * applyOnStrikeEnchantment 49-69, spellcasting.cpp CastSpell::cast(item) 238-313 (read, not copied): an arrow, a bolt
+ * or a thrown weapon with a Cast When Strikes enchantment casts it on the one it hit; a projectile spends no charge
+ * (248-250: the charge is for When Used, and When Strikes not from a projectile); the player's Enchant has its
+ * Enchant_CastOnStrike use (293-297); every effect lands on the one struck, its Self effects too (299-300), its Touch
+ * and Target (304-310), each with its hit look and sound (AW_MwscriptLandFrom). God mode: the player struck takes no
+ * harm from it, as from the blow. Not here: the area burst of an area effect on the others near the hit, and a round
+ * that hits a wall (projectileHit casts there too, for its area effects). */
+static unsigned long shot_strikes;
+static void shot_enchant(edict_t *shooter,edict_t *victim,const char *id,int item){
+    item_magic_t mg;aw_actor_t *a;int k,cost;edict_t *on;
+    if(!cast_on || !sv.active || !sv_player || !shooter || !victim || victim->free)return;
+    if(id && id[0]){
+        aw_inventory_item_t it;
+        if(!AW_InventoryRead(id,&it) || it.enchant_kind!=AW_ENCH_STRIKES || !item_magic(&it,&mg) || mg.type!=AW_ENCH_STRIKES-1)
+            return;
+    }else{
+        aw_item_t rnd;aw_enchant_t en;
+        if(item<0 || !AW_ActorItem(item,&rnd) || rnd.enchant==AW_ACTOR_NONE || !AW_ActorEnchant(rnd.enchant,&en) ||
+           en.type!=AW_ENCH_STRIKES-1)return;
+        memset(&mg,0,sizeof(mg));mg.type=en.type;mg.cost=en.cost;mg.charge=en.charge;
+        mg.n=en.n>AW_MADE_EFFECTS?AW_MADE_EFFECTS:en.n;
+        for(k=0;k<mg.n;k++){mg.e[k]=en.effect[k];if(!AW_ActorMagicEffect(en.effect[k].effect,&mg.m[k]))memset(&mg.m[k],0,sizeof(mg.m[k]));}
+    }
+    if(victim==sv_player && (AW_VanishFlags(sv_player)&FL_GODMODE))return;
+    a=shooter==sv_player?AW_MwscriptPlayerRecord():AW_MwscriptActorOf(shooter,NULL);
+    cost=AW_CastItemCost(mg.cost,a?AW_ActorStat(a,AWA_SKILL+ENCHANT_SKILL):10.0f);   /* what a Spell Absorption gains */
+    if(shooter==sv_player)AW_LevelupUse(ENCHANT_SKILL,ENCHANT_USE_STRIKE,1);
+    shot_strikes++;
+    on=victim==sv_player?NULL:victim;
+    for(k=AW_RANGE_SELF;k<=AW_RANGE_TARGET;k++)
+        if(AW_MwscriptLandFrom(shooter,on,mg.e,mg.m,mg.n,k,AW_EFFECT_SOURCE_ITEM,cost)>0)landed++;
 }
 /* Constant Effect: each equipment slot's worn item; a changed slot's effects go (undone) and the new item's land, each
  * magnitude rolled once (OpenMW ActiveSpells::update, Flag_Equipment). After a load or a reset every slot again. */
@@ -832,6 +867,10 @@ void AW_CastFrame(void){
     edict_t *p=sv_player;
     aw_magic_castables=window_castables;aw_magic_select=window_select;aw_magic_status=window_status;
     aw_combat_strike_enchant=strike_enchant;
+    {extern void (*aw_magic_actor_recharge)(float seconds,float rate);   /* ENCHANTING-61 (aw_inventory.c AW_MagicFrame) */
+     extern void (*aw_combat_shot_enchant)(struct edict_s *shooter,struct edict_s *victim,const char *id,int item);
+     aw_magic_actor_recharge=AW_ChargesRecharge;
+     aw_combat_shot_enchant=shot_enchant;}   /* ENCHANTING-61: an enchanted round's Cast When Strikes at its hit */
     aw_worldui_cast=inventory_cast;   /* SCROLL-CAST-64: Use on a scroll in the inventory window */
     aw_worldui_enchant_lines=item_magic_lines;   /* INVENTORY-ITEM-INFO-67: an enchantment's lines in its box */
     aw_inventory_give_spell=give_spell_command;  /* DBG-GIVE-SPELL-67: dbg give spell, through the inventory command */
@@ -904,7 +943,7 @@ static void ready_command(void){
     /* READY-MAGIC-SHOWS-WEAPON-65: the spell stance: the empty hands come up (the weapon is put away), and go down
      * with the magic; from the weapon stance the hands stay up and only the weapon goes */
     goal=GetEdictFieldValue(sv_player,"aw_hand_goal");g=goal && goal->_float!=0;
-    AW_HandReadyPress(AW_READY_MAGIC_KEY,&g,&ready);
+    AW_HandReadyKey(AW_READY_MAGIC_KEY,&g,&ready);   /* from the weapon stance: the item's down sound (PICKPROBE-HELD-MODEL-70) */
     if(goal)goal->_float=(float)g;
     if(ready && sel_index<0 && !aw_state.magic.selected[0])say("You have no spell selected.");
     Con_DPrintf("Magic %s.\n",ready?"ready":"lowered");
@@ -932,6 +971,9 @@ static void spell_command(int A){
              Con_Printf("Weapon: %s, charge %.1f of %.0f\n",it.name,AW_MagicCharge(&aw_state,&it),it.charge_max);}
         Con_Printf("Magic items: %lu used, %lu refused, %lu of your strikes cast, %lu NPC strikes cast; worn: %lu effects on, %lu refused\n",
                    item_uses,item_refused,item_strikes,npc_strikes,worn_landed,worn_refused);
+        if(npc_spent || AW_ChargeCount())   /* ENCHANTING-61 */
+            Con_Printf("Other actors' items: %d partly spent charges kept, %lu strikes short of charge\n",AW_ChargeCount(),npc_spent);
+        if(shot_strikes)Con_Printf("Enchanted rounds: %lu cast on the one they struck\n",shot_strikes);   /* ENCHANTING-61 */
         if(vanish_held)Con_Printf("Vanish (dbg vanish): %lu touch or target casts landed on no one\n",vanish_held);
         if(paralysed_refused)Con_Printf("Paralysed: %lu scrolls not used from the inventory\n",paralysed_refused);
         {unsigned long b[4];AW_BoundCounts(b);   /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 */
@@ -945,7 +987,9 @@ static void spell_command(int A){
             aw_effect_info_t e;int k;aw_actor_t *r=AW_MwscriptPlayerRecord();
             for(k=0;AW_EffectsAt(k,&e);k++){
                 if(e.owner!=AW_ACTOR_PLAYER_REF)continue;
-                if(e.source>=AW_EFFECT_SOURCE_CONSTANT)Con_Printf(" effect %d arg %d magnitude %.0f worn (slot %d)\n",e.effect,e.arg,e.magnitude,
+                if(e.source==AW_EFFECT_SOURCE_DEBUG)   /* DBG-LEVITATE-73: dbg levitate's own, no worn slot */
+                    Con_Printf(" effect %d arg %d magnitude %.0f debug (dbg levitate, not saved)\n",e.effect,e.arg,e.magnitude);
+                else if(e.source>=AW_EFFECT_SOURCE_CONSTANT)Con_Printf(" effect %d arg %d magnitude %.0f worn (slot %d)\n",e.effect,e.arg,e.magnitude,
                                                                   e.source-AW_EFFECT_SOURCE_CONSTANT);
                 else Con_Printf(" effect %d arg %d magnitude %.0f %.0f s left%s\n",e.effect,e.arg,e.magnitude,e.left,
                                 e.source>=AW_EFFECT_SOURCE_ITEM?" (an item's)":"");

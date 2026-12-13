@@ -1,0 +1,16 @@
+#% macro 1
+#% what: The held light across a quick save and load: the lantern and the torch, first and third person, hands raised and down
+#% feature: carried-lights
+#% register: HELD-LIGHT-NOT-IN-HAND-65 SAVE-EQUIPMENT-29 TORCH-FUEL-29
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset console-equip force-target
+#% start: map seyda
+#% place: map seyda exterior base
+#% expect: target
+#% budget: 1140
+#% last-pass: unrecorded
+#% file: tests/sessions/held_light_save.txt
+#% end
+# A pointer: runs tests/sessions/held_light_save.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

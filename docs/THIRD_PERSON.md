@@ -1,6 +1,6 @@
 # Third person, vanity camera and the death scene
 
-_Last updated with AmiWind v0.0.72-dev2 (4 December 2026)._
+_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -256,6 +256,16 @@ the draw had run its time. A held light in the left hand rides the stance on its
 weapon together" below). Register: PLAYER-PUNCH-THIRDPERSON-39, TP-DRAW-WEAPON-LAGS-67 ([BUGS.md](BUGS.md)). Tests:
 `tests/test_tp_fists.py`, `tests/aga_animpick_test.c`.
 
+A lockpick or a probe readied in the right hand (v0.0.73) is held in that hand and plays the original's `pickprobe`
+group, as the original's PickProbe type (OpenMW 0.51 `weapontype.cpp`: short group `1h`, long group `pickprobe`;
+`character.cpp`): raising it plays the group's `equip start` to `equip stop`, putting it away `unequip start` to
+`unequip stop`, using it on a lock or a trap `start` to `stop` (no wind-up), and standing, walking or running with it
+plays the one-handed set (`idle1h`, `walkforward1h` ...). A table without the group's draw keys plays the one-handed
+long blade's draw (`weapononehand`), as the original falls back to it. A light in the left hand stays, the pick not
+being a two-handed type. Before, the player body took no stance for a tool: the fists' `handtohand` group played with
+the pick in the hand, and the hands' strike was the only sign of the use. Register: PICKPROBE-DRAWN-EMPTY-HAND-70
+([BUGS.md](BUGS.md)). Tests: `tests/aga_animpick_test.c`, `tests/test_hand_models_native.py`.
+
 ### Every stance, one mapping (v0.0.71)
 
 Since v0.0.71-dev1 every state of the assembled body takes its group from that one mapping, for every race and sex
@@ -456,11 +466,28 @@ weapon showed only while the light was out, raising the hands left the light out
 the inventory picture showed a shield in the left hand but never a light. Register: LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67
 ([BUGS.md](BUGS.md)). Tests: `tests/test_light_and_weapon.py`, `tests/aga_torch_qc_test.c`, `tests/aga_torch_test.c`.
 
+**A lockpick or probe in the hand (v0.0.73).** A readied lockpick or probe is drawn in the right hand with its own
+model, on the Weapon Bone of the arms from parts, as a weapon is; the arms play the original's first-person `pickprobe`
+group in a stance of their own (the table's `pp` stance, the engine's stance 11): its draw (`equip start` to
+`equip stop`), its put-away (`unequip`) and its use (`start` to `stop`, at the hands' strike), and over the one-handed
+idle while held. A clip the skeleton lacks is the one-handed stance's clip (`player-fp-parts.json` "tool_stance"
+names any), and an image whose table has no `pp` stance holds the pick in the one-handed stance. A light in the left
+hand stays. The baked arms have no such stance: with `aw_hand_parts 0`, while a torch is carried or while the shield
+guards, the pick is not drawn (the empty hand, as before). Before, the arms showed the empty hand with a pick or probe
+readied: only weapons were given to them. `dbg camera` names what the right hand holds: "First-person right hand:
+progs/... stance 11 (a lockpick or probe: pickprobe), on the arms' weapon bone", or "First-person right hand: no item
+model drawn". No sound is added: the original plays none for the pick's draw or its use beyond the lock's and the
+trap's own (`Open Lock`, `Open Lock Fail`, `Disarm Trap`, `Disarm Trap Fail`), which were already played. Register:
+PICKPROBE-DRAWN-EMPTY-HAND-70 ([BUGS.md](BUGS.md)). Tests: `tests/test_hand_models_native.py`
+(`tests/aga_hand_pickprobe_test.c`), `tests/test_player_fp_parts.py`.
+
 How it is built (`tools/prepare_player_fp_parts.py`, in the image step after the player view):
 
 - The first-person skeleton (`meshes/base_anim.1st.nif`) becomes a small animation table of its two arms, every finger
-  joint kept (`progs/humanoid_1st.awsk`, 42 bones, 112 frames, about 30 KB): 28 frames for each of the four stances
-  (bare hands, one-handed, two-handed close, two-handed wide) in the same frame order the baked arms use. Its root
+  joint kept (`progs/humanoid_1st.awsk`, 42 bones; at first 112 frames, about 30 KB): 28 frames for each of the four stances
+  (bare hands, one-handed, two-handed close, two-handed wide) in the same frame order the baked arms use; since then the
+  bow, crossbow and thrown stances, the held light's, the three spell stances and (v0.0.73) the lockpick's and probe's
+  `pp` follow, twelve stances of 28 frames (336 frames). Its root
   carries the view (the camera of each stance turned to the view axes), so a posed part is already where the baked
   arms are drawn and the drawn weapon sits on the Weapon Bone as before.
 - Every arm part mesh of the playable races and of every worn piece becomes one model in the shared model table
@@ -548,7 +575,13 @@ they are assembled then, on every change, however often. On the change back the 
 and their open files) and loaded again by the next change; a table a loaded model still uses is kept and given back at
 the next change back (WEREWOLF-TABLES-STAY-LOADED-68). `dbg werewolf` prints the look, each set only when it is
 assembled (with why the arms are not: the hands put away), the model table, the pinned bytes and the werewolf's tables
-held. Tests: `tests/test_werewolf_change.py` (on the real code: four routes of 30 changes each with the claws readied
+held; since v0.0.73 also what each view draws now: the view (first or third person, the death camera), the hands (up or
+put away, their state) and the view model the server sends, whether the last first-person frame drew the arms from parts
+and at which frame, how often the arms were assembled and parts lost from their model slots, each arm part with a note
+when it is no longer in its slot, and the model the third person draws as the body (assembled or baked). A view switch
+in the form keeps the werewolf's arms on the real part sets, model table, hand models and view model draw
+(`tests/test_werewolf_view_switch.py`); a session that loses them after a switch reads these lines before and after
+it. Tests: `tests/test_werewolf_change.py` (on the real code: four routes of 30 changes each with the claws readied
 before, after and never, the tables given back every time; the table store's give-back on the builder's own tables).
 
 The characters a script turns into werewolves (NPC-WEREWOLF-NO-MODEL-66, since v0.0.68: the Skaal hunt at the Felsaad

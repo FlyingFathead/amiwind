@@ -58,7 +58,7 @@ void (*S_StartedHook)(const char *name);     /* snd_dma.c */
 int Q_atoi(char *s){return atoi(s);}
 /* aw_exec_values.c in the engine: the game's state the conditions read, here the fixture's own numbers; magicka,
  * fatigue and target have no reader here (a build that cannot read a state) */
-static int test_health=40,test_gold=25,test_stage=10,test_dead=0,test_fight=0;
+static int test_health=40,test_gold=25,test_stage=10,test_dead=0,test_fight=0,test_skill=35;
 static int test_value(int cond,const char *arg,double *value,char *seen,int size)
 {
     switch(cond){
@@ -68,6 +68,11 @@ static int test_value(int cond,const char *arg,double *value,char *seen,int size
         if(strcmp(arg,"gold_001")){snprintf(seen,size,"no item %s",arg);return 0;}
         *value=test_gold;snprintf(seen,size,"item %s: %d carried",arg,test_gold);return 1;
     case AW_EXEC_W_JOURNAL:*value=test_stage;snprintf(seen,size,"journal %s: stage %d",arg,test_stage);return 1;
+    /* the stats window's numbers (GAME-RECORDER-61: the macro recorder's repeat until a target) */
+    case AW_EXEC_W_SKILL:
+        if(strcmp(arg,"Light Armor")){snprintf(seen,size,"no skill %s (the stats window's names)",arg);return 0;}
+        *value=test_skill;snprintf(seen,size,"Light Armor %d",test_skill);return 1;
+    case AW_EXEC_W_ATTRIBUTE:*value=40;snprintf(seen,size,"Strength 40");return 1;
     case AW_EXEC_W_DEAD:case AW_EXEC_W_ALIVE:
         if(strcmp(arg,"fargoth")){snprintf(seen,size,"no actor %s in the game",arg);return 0;}
         *value=cond==AW_EXEC_W_DEAD?test_dead:!test_dead;snprintf(seen,size,"%s: %s",arg,test_dead?"dead":"alive");return 1;
@@ -344,6 +349,14 @@ static void rules(void)
      assert(!AW_ExecAddStep(&c,"if health 50",why,sizeof why) && contains(why,"if health, magicka, fatigue and bounty take <"));
      assert(!AW_ExecAddStep(&c,"if bounty < x",why,sizeof why) && contains(why,"then a number"));
      assert(!AW_ExecAddStep(&c,"if item < 5",why,sizeof why) && contains(why,"if item and journal take an id"));
+     /* a skill or an attribute by its name in the stats window, a name of two words kept as written */
+     assert(AW_ExecAddStep(&c,"waitfor skill Light Armor >= 30 timeout 5",why,sizeof why) &&
+            c.steps[7].cond==AW_EXEC_W_SKILL && c.steps[7].op==AW_EXEC_OP_GE && c.steps[7].number==30 &&
+            !strcmp(AW_ExecStepArg(&c,7),"Light Armor"));
+     assert(AW_ExecAddStep(&c,"assert attribute strength = 40",why,sizeof why) && c.steps[8].cond==AW_EXEC_W_ATTRIBUTE &&
+            !strcmp(AW_ExecStepArg(&c,8),"strength") && !strcmp(AW_ExecCondName(AW_EXEC_W_ATTRIBUTE),"attribute"));
+     assert(!AW_ExecAddStep(&c,"if skill >= 30",why,sizeof why) && contains(why,"(skill and attribute a name)"));
+     assert(!AW_ExecAddStep(&c,"if attribute strength 40",why,sizeof why) && contains(why,"then a number"));
      assert(!AW_ExecAddStep(&c,"if hostile now",why,sizeof why) && !strcmp(why,"if hostile takes no word after it"));
      assert(!AW_ExecAddStep(&c,"if dead",why,sizeof why) && contains(why,"need the word or text"));
      assert(!strcmp(AW_ExecOpName(AW_EXEC_OP_NE),"!=") && !strcmp(AW_ExecCondName(AW_EXEC_W_TARGET),"target"));
@@ -957,6 +970,26 @@ int main(void)
     run_until("val4",5);
     assert(contains(console,"batch val4 step 1/1 failed in 0.000 s: assert dead vivec (assert failed: dead vivec: not "
                             "readable now (no actor vivec in the game))\n"));
+    /* a skill and an attribute (GAME-RECORDER-61), and the recorder's look at a condition of a batch of its own (its
+     * repeat until a target): 1 true, 0 false, -1 not readable, the value seen in every case */
+    s=AW_ExecStage("valsk","script");
+    assert(AW_ExecAddStep(s,"assert skill Light Armor >= 30",why,sizeof why) &&
+           AW_ExecAddStep(s,"assert attribute strength = 40",why,sizeof why) && AW_ExecSubmit(s));
+    run_until("valsk",5);
+    assert(contains(console,"batch valsk step 1/2 completed in 0.000 s: assert skill Light Armor >= 30 (Light Armor 35)\n"));
+    assert(contains(console,"batch valsk step 2/2 completed in 0.000 s: assert attribute strength = 40 (Strength 40)\n"));
+    {static aw_exec_batch_t until;char seen[160];
+     AW_ExecBatchInit(&until,"recorderuntil","script");
+     assert(AW_ExecAddStep(&until,"assert skill Light Armor >= 40",why,sizeof why));
+     assert(AW_ExecConditionLook(&until,0,seen,sizeof seen)==0 && !strcmp(seen,"Light Armor 35"));
+     test_skill=40;
+     assert(AW_ExecConditionLook(&until,0,seen,sizeof seen)==1 && !strcmp(seen,"Light Armor 40"));
+     test_skill=35;
+     assert(AW_ExecConditionLook(&until,1,seen,sizeof seen)==-1 && !strcmp(seen,"no condition"));
+     AW_ExecBatchInit(&until,"recorderuntil","script");
+     assert(AW_ExecAddStep(&until,"assert skill Nothing Known >= 40",why,sizeof why));
+     assert(AW_ExecConditionLook(&until,0,seen,sizeof seen)==-1 &&
+            contains(seen,"not readable now (no skill Nothing Known (the stats window's names))"));}
     /* a waitfor on a state: true when the state changes */
     s=AW_ExecStage("val5","script");
     assert(AW_ExecAddStep(s,"waitfor health >= 60 timeout 2",why,sizeof why) && AW_ExecSubmit(s));

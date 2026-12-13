@@ -1,0 +1,17 @@
+#% macro 1
+#% what: Look book page: a common robe put on shows on the body in third person and on the arms in first person
+#% feature: player-body
+#% register: ROBE-PART-NOT-BAKED-62
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset force-target
+#% start: map seyda
+#% place: map seyda exterior base
+#% expect: target
+#% budget: 300
+#% last-pass: unrecorded
+#% file: tests/lookbook/robe_worn.txt
+#% page: ROBE-WORN
+#% end
+# A pointer: runs tests/lookbook/robe_worn.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

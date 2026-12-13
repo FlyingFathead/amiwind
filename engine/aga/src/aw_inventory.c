@@ -23,6 +23,7 @@ extern int AW_SceneryCount(void);
 #include "aw_move.h"
 #include "aw_fastrelease.h"
 #include "aw_detect.h"      /* AW_DETECT_HAS_*: Detect Key and Detect Enchantment (AW_InventoryDetect) */
+#include "aw_hand_models.h" /* AW_HAND_PICKPROBE_ITEM: a lockpick or probe held (inv_weapon_item) */
 /* INVENTORY-EQUIP-KINDS-NOT-YET-67: an arrow (weapon 13 = 1 + the original type 12) or a bolt (14) row, equipped in
  * the ammunition slot as its stack (tools/prepare_inventory.py AMMO_WEAPONS) */
 #define INV_AMMO(weapon) ((weapon)==13 || (weapon)==14)
@@ -128,6 +129,18 @@ const char *AW_InventoryItemSound(const aw_inventory_item_t *it,int up){
     default:break;
     }
     return kind<0?NULL:item_sounds[kind][up?1:0];
+}
+/* PICKPROBE-HELD-MODEL-70: the up (UP 1) or down sound of IT readied or put away in the right hand: a weapon's (not
+ * ammunition) or a lockpick's or probe's, the same ids as above; NULL for anything else (OpenMW 0.51 character.cpp
+ * updateWeaponState plays getUpSoundId / getDownSoundId only for isWeaponOrToolType; the fists and a spell none; read,
+ * not copied). Declared here and by its callers (aw_mwhost.c), not in aw_inventory.h: a stage keys that header. Pure. */
+const char *AW_InventoryReadySound(const aw_inventory_item_t *it,int up);
+const char *AW_InventoryReadySound(const aw_inventory_item_t *it,int up){
+    if(!it)return NULL;
+    if(it->category==AW_INV_WEAPON)return it->weapon>=1 && it->weapon<=12?AW_InventoryItemSound(it,up):NULL;
+    if((it->flags&AW_INV_TOOL) && (it->tool_kind==AW_TOOL_PICK || it->tool_kind==AW_TOOL_PROBE))
+        return AW_InventoryItemSound(it,up);
+    return NULL;
 }
 /* The slot a new item clears (OpenMW mwclass/weapon.cpp and armor.cpp canBeEquipped with mwworld/actionequip.cpp):
  * a two-handed weapon takes the shield off the left hand; a shield takes a two-handed weapon out of the right hand.
@@ -1169,11 +1182,16 @@ static int inv_block_item(char id[64],char model[64]){
        item.subtype!=8 || !item.model[0])return 0;
     strcpy(id,item.id);strcpy(model,item.model);return 1;
 }
-/* The right-hand weapon for the first-person arms (aw_hand_models.c, PLAYER-GEAR-VISUAL-59). */
+/* The right-hand weapon for the first-person arms (aw_hand_models.c, PLAYER-GEAR-VISUAL-59). PICKPROBE-HELD-MODEL-70: a
+ * lockpick or probe in the right hand is held there too, as AW_HAND_PICKPROBE_ITEM (the original's PickProbe weapon
+ * type, OpenMW 0.51 weapontype.cpp getActiveWeapon; the same item the strike key uses, aw_security.c tool_in_hand). */
 static int inv_weapon_item(int *weapon,char model[64]){
     aw_inventory_item_t item;
-    if(!AW_InventoryEquippedItem(AW_SLOT_RIGHT,&item) || item.category!=AW_INV_WEAPON || item.weapon<=0 ||
-       !item.model[0])return 0;
+    if(!AW_InventoryEquippedItem(AW_SLOT_RIGHT,&item) || !item.model[0])return 0;
+    if((item.flags&AW_INV_TOOL) && (item.tool_kind==AW_TOOL_PICK || item.tool_kind==AW_TOOL_PROBE)){
+        *weapon=AW_HAND_PICKPROBE_ITEM;strcpy(model,item.model);return 1;
+    }
+    if(item.category!=AW_INV_WEAPON || item.weapon<=0)return 0;
     *weapon=item.weapon;strcpy(model,item.model);return 1;
 }
 /* the right hand holds a bow, crossbow or thrown weapon (aw_combat.c: no melee blow with it) */
@@ -1279,9 +1297,15 @@ float AW_MagicRechargeRate(void){
  * a recorded (below full) charge do any work; their catalogue rows are cached, MAGIC_CACHE of them (by item id,
  * the oldest replaced): a handful of partly spent items is the usual case; more re-read the catalogue in turn. */
 #define MAGIC_CACHE 8
+/* ENCHANTING-61: the charges other actors' items keep (aw_actorstate.c AW_ChargesRecharge; aw_cast.c sets it, NULL in a
+ * fixture) recharge at the same rate in the same time: OpenMW 0.53 rechargeItems every frame for the actors in the
+ * active cells (cellstore.cpp 1188-1225, worldimp.cpp 3307-3321) and for every loaded cell on a rest or a wait
+ * (worldimp.cpp 802-813). Here every kept one, wherever its actor is (the engine keeps no other cells' items apart). */
+void (*aw_magic_actor_recharge)(float seconds,float rate);
 void AW_MagicFrame(float seconds){
     static char ids[MAGIC_CACHE][64];static aw_inventory_item_t rows[MAGIC_CACHE];static int ok[MAGIC_CACHE],next;
     int i,c,k,any=0;float rate;
+    if(aw_magic_actor_recharge && seconds>0 && (rate=AW_MagicRechargeRate())>0)aw_magic_actor_recharge(seconds,rate);
     for(i=0;i<aw_state.items.count && !any;i++)any=AW_ITEM_HAS(&aw_state,i,AW_ITEM_CHARGE)!=0;
     for(k=0;k<AW_ItemInstCount(&aw_state) && !any;k++)any=(AW_ItemInst(&aw_state,k)->flags&AW_ITEM_CHARGE)!=0;
     if(!any || !(seconds>0) || (rate=AW_MagicRechargeRate())<=0)return;
@@ -4560,6 +4584,13 @@ int AW_InventoryContainerOwner(unsigned reference,char *owner,int *faction){
 int AW_PlacedAimNamed(void);
 int AW_PlacedAimNamed(void){
     return aim_is_placed && placed_best>=0 && placed_best<focus_count && focus_rows[placed_best].kind=='N';
+}
+/* DBG-INTERACT-ROUTES-73 (aw_interact.c, dbg interact): the reference of the placed row the last AW_InventoryAimDistance
+ * aimed at (an item, container, plant or named activator), 0 when it aimed at none (or at a dropped item). Declared
+ * here and by its caller. */
+unsigned AW_PlacedAimReference(void);
+unsigned AW_PlacedAimReference(void){
+    return aim_is_placed && placed_best>=0 && placed_best<focus_count?focus_rows[placed_best].reference:0;
 }
 /* PLANT-BOX-AIM-69 (aw_inventory.h) */
 int AW_PlacedAimHolds(float distance){

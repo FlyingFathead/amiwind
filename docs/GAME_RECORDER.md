@@ -1,6 +1,6 @@
 # Gameplay recorder
 
-_Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
+_Last updated with AmiWind v0.0.73-dev6 (13 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,7 +8,14 @@ _Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 - [How to use it](#how-to-use-it)
 - [What a recording holds](#what-a-recording-holds)
 - [How a playback retraces the session](#how-a-playback-retraces-the-session)
+- [Macros: record, save, repeat](#macros-record-save-repeat)
+  - [Recording one](#recording-one)
+  - [The macro file](#the-macro-file)
+  - [Running and repeating one](#running-and-repeating-one)
+  - [Into the library](#into-the-library)
+  - [A session example](#a-session-example)
 - [Budget](#budget)
+  - [Budget of the macros](#budget-of-the-macros)
 - [Checked in game](#checked-in-game)
 - [Not yet covered](#not-yet-covered)
 - [Recordings as benchmarks](#recordings-as-benchmarks)
@@ -22,7 +29,9 @@ _Last updated with AmiWind v0.0.72-dev5 (5 December 2026)._
 
 **In development for v0.0.61** (register: GAME-RECORDER-MISSING-61). The first slice below is in v0.0.61-dev3 and
 records and replays a session on the emulator; the hotkey for benchmark segments, the mouse in windows, replay on the Raspberry Pi 4B and the
-gameplay smoke set are still planned.
+gameplay smoke set are still planned. The v0.0.73 line adds macros: a recording kept as a script of the macro library,
+with the console commands typed during it, run by its name and repeated a number of times or until a target
+([Macros: record, save, repeat](#macros-record-save-repeat); register: GAME-RECORDER-61).
 
 A recorder for testing. It records what the player does in a session, keeps a save of the character and the world at
 the start, and plays the session back in another game instance, so a route played once can be repeated exactly: to
@@ -86,13 +95,130 @@ the same first frame in play. Every random stream the game's logic draws from fo
   not the boot's. When the recorder stops, the boot's start comes back.
 
 Each played frame uses the recorded length instead
-of the measured one, so a slow machine and a fast one run the same frames. The recorded keys go through the game's
+of the measured one, so a slow machine and a fast one run the same frames. The actors' animation follows the same
+lengths: while the recorder records or plays, the clock that times their idles, turns and forced groups (an attack, a
+cast) is the game time of the frames kept or played, not the wall clock, and their animation choices start afresh
+at the first frame, after the seed (register: GAME-RECORDER-WORLD-CLOCK-73; before, a playback's animation ran by the
+wall clock). The recorded keys go through the game's
 own key handling as if typed, and the recorded move and view replace the live ones. Autosaves are off while
 recording and playing back (a save changes the world change list's tables, and nothing is written during play).
 
 Matching checkpoints mean the route was retraced. The first mismatch is reported with its number, time and place: on
 the same build it is a hole in the determinism to fix; on a new build it is a finding (a bug, or a real change of
 behaviour).
+
+## Macros: record, save, repeat
+
+A macro is a recording kept as a script of the macro library ([tests/macros/README.md](../tests/macros/README.md)):
+plain text whose steps replay the recorded play in stretches, with the console commands typed during it between them,
+each where it was typed. It runs by its name like every other script (`dbg script run NAME`), and it can be repeated
+a number of times or until a target, from its save or from where the player stands (register: GAME-RECORDER-61).
+
+### Recording one
+
+- `dbg recorder macro [TYPE/]NAME [feature KEY] [what TEXT]` arms a macro. TYPE is a folder of the library (`gym`,
+  `mechanics`, `sweep`, `quests`, `routes`, `regression`, `smoke`; a name without one goes to `routes/`); `feature`
+  names the row of the game's feature list it tests and `what` says what it does in one line (without it the game
+  writes one from the place, the commands and the time). The version line reads
+  `AmiWind v<version> - Ctrl+R: record macro NAME`.
+- **Ctrl+R** starts it as every recording starts (a save of the character and the world, loaded at once). The console
+  may be opened while it records: while it is open the world holds (nothing moves, nobody thinks) and those frames are
+  left out of the recording, and each command entered there becomes a step of the macro at its frame. A line with
+  several commands (`;` between them) becomes one step each. `dbg recorder lines off`, typed before Ctrl+R, keeps the
+  commands out of the macro: they still run, and the macro replays the play alone. `lines on` is the default, and New
+  Game puts it back.
+- **Ctrl+R** again (or `dbg recorder stop`) writes two files in `awdbg/` of the game folder: `TYPE/NAME.awr`, the
+  recording (the save, the frames, the start place and the checkpoints; text: a line `AWR2 BYTES`, then the bytes in
+  base64, so the library keeps it with the scripts), and `TYPE/NAME.awdbg`, the macro. The console line names both
+  and counts the frames, the game time, the commands kept and the console frames left out.
+- A macro holds at most 40 minutes of game time and 150 console commands; at a limit the recording stops and is saved.
+
+### The macro file
+
+The game writes the header: `what`, `feature` when given, `kind: recorded`, `recording:` (the `.awr` beside it),
+`level: B`, `shortcuts: none`, `start: in-play`, the start place as the debug HUD shows it (`map`, interior or
+exterior, base game, Tribunal or Bloodmoon, the cell and the region, the local and the global position, facing and
+tilt; the region, then the cell, is left out of a line that would be too long), `expect: in-play`, the budget (the
+recorded game time times 1.5, plus two minutes), and `last-pass: unrecorded`. A comment names the build that recorded
+it. Then its steps, as in the library's sample written by the recorder's own code
+([recorded_sample.awdbg](../tests/macros/mechanics/tooling/recorded_sample.awdbg)):
+
+```
+dbg recorder begin mechanics/tooling/recorded_sample
+waitfor line Recorder: mechanics/tooling/recorded_sample begins timeout 300
+dbg recorder frames mechanics/tooling/recorded_sample 0 3
+waitfor line Recorder: mechanics/tooling/recorded_sample frames 0-3 done timeout 61
+echo recorded sample
+dbg recorder frames mechanics/tooling/recorded_sample 3 5
+waitfor line Recorder: mechanics/tooling/recorded_sample frames 3-5 done timeout 61
+dbg recorder end mechanics/tooling/recorded_sample
+waitfor line Recorder: mechanics/tooling/recorded_sample end: match timeout 60
+```
+
+- `dbg recorder begin NAME` reads the recording and loads its save (in a repeat with `here`, it takes the player as
+  he stands instead), then holds the world for the steps that follow.
+- `dbg recorder frames NAME A B` plays frames A to B of the recording through the playback above (the same frame
+  lengths, keys, moves and random rolls) and compares the checkpoints in them; the wait after it allows three times
+  the stretch's game time plus a minute.
+- Each console command runs where it was typed, with the world held, as the open console held it while recording.
+- `dbg recorder end NAME` compares the last checkpoints and prints the run's result line.
+
+A command that cannot be a step is kept as a comment, `# left out (why): ...`: one with `|` or `>>`, one whose first
+word is a word of the step language (`sleep`, `waitfor`, ...), and a script or batch started inside the macro (one
+runs at a time). The file can be edited like any script: commands added or taken out between the stretches; the
+library's checker holds the stretches, their waits and the place rows to what the game wrote.
+
+### Running and repeating one
+
+- `dbg script run TYPE/NAME` runs it once, from its save, and ends with one `RECORDER RESULT` line:
+  `RECORDER RESULT match 7/7 checkpoints, 1830 frames, macro NAME`, or the first difference (below).
+- `dbg recorder repeat TYPE/NAME [N | until CONDITION] [here] [max N]` runs it again and again:
+  - `N` passes (1 to 1000; one without a count);
+  - `until CONDITION`: until the condition holds, looked at on every frame of a pass, at most `max N` passes (100
+    unless given). The conditions are those of the scripts' `waitfor`: `skill NAME OP N` and `attribute NAME OP N`
+    (the stats window's names, `until skill athletics >= 30`, `until attribute speed > 45`), the bars, the bounty, a
+    carried item's count, a quest's stage, `line TEXT` (a console line printed during a pass). A target that holds
+    already, or a name the stats window does not have, is refused before the first pass;
+  - each pass starts from the recording's save by default; with `here` it starts from the character and the place as
+    they are and keeps what each pass gained (the stats gym). A `here` pass starts only within 32 units of the
+    macro's start place on its map; from farther away the game first takes the player there, says so, and refuses the
+    pass when he has not arrived within 150 frames;
+  - the field-by-field compare at each checkpoint: the position (within 0.5 units from the save; with `here`, how far
+    the player moved since the pass started, within 8 units of the recorded move), the place, health, magicka and
+    fatigue (within 0.01; with `here`, their change within 5), the 8 attributes and 27 skills (equal; with `here`, a
+    gain is kept and only a loss below the pass's start differs), the count of carried items and the bounty (equal;
+    with `here`, their change), and, from the save only, the world change list. The first difference stops the
+    repeat and names the field, the pass and the checkpoint:
+    `RECORDER RESULT pass 2/5 differs at checkpoint 4/7 (1:31, frame 914, in Balmora): place Balmora, recorded Seyda Neen; macro NAME`;
+  - one `RECORDER RESULT` line a pass and one at the end:
+    `RECORDER RESULT repeat NAME: 3 of 3 passes match`, `... target reached after pass 4 (4 of 4 passes match): Athletics 31`,
+    `... no target after 100 passes (100 match): Athletics 30`, or `... stopped by Ctrl+R at pass 2 of 3 (1 passes matched)`;
+  - the version line shows the pass: `AmiWind v<version> (PLAYBACK, pass 2/3)`. Ctrl+R or `dbg recorder stop` ends
+    it.
+
+### Into the library
+
+`python3 tools/macro_library.py import GAME/awdbg/TYPE/NAME.awdbg [--type T] [--name NAME] [--feature KEY]
+[--replace]` takes a recorded macro and its recording from a session's game folder into `tests/macros/`: renamed when
+asked (a mechanic goes to `mechanics/<feature>/`), its feature, its shortcuts (from the console commands it keeps) and
+its level set (A when a shortcut is on the feature it tests), checked as the library checks every entry, both files
+listed for the release and [MACROS.md](MACROS.md) written again. The test harness runs it by name like the other
+entries (`tools/engine_smoke.py --macro NAME`), carrying the recording into the remote folder beside the script.
+
+### A session example
+
+In Seyda Neen, outside the Census and Excise Office:
+
+```
+dbg recorder macro mechanics/census-door feature doors-travel
+  (Ctrl+R; walk into the office; open the console and type one command; close it; walk out; Ctrl+R)
+dbg script run mechanics/census-door
+dbg recorder repeat mechanics/census-door 3
+```
+
+then `python3 tools/macro_library.py import GAME/awdbg/mechanics/census-door.awdbg` puts it in the library as
+`mechanics/doors-travel/census-door`. For the stats gym: at a station, `dbg recorder macro gym/athletics-lap feature
+stats-skills`, one lap recorded, then `dbg recorder repeat gym/athletics-lap until skill athletics >= 30 here`.
 
 ## Budget
 
@@ -112,6 +238,42 @@ Measured or counted for this slice on FS-UAE at 32 MB of Fast RAM, 68040 with JI
 - **Disk:** nothing during play. One write when recording stops, one read when a playback starts.
 - **Drawing:** the version line (and, for a few seconds, the saved file's name or the playback result) at the top of
   the screen; a message wider than the screen goes on a second line instead of running past the edge.
+
+### Budget of the macros
+
+Written before the code, from the code's own constants; measured in the game later (not measured yet). A macro is a
+recording kept as a script of the macro library (GAME-RECORDER-61):
+
+- **Off (nothing armed, nothing running):** the hooks above, plus one test when a console line is entered and one test
+  in the rule that decides whether a window holds the world this frame. No allocation, no file access. The static
+  data (the macro's name, feature and line, the start place, a run's and a repeat's state) and the code are resident:
+  counted with the host compiler (x86-64, `-Os`, `size` of the objects against the slice-1 recorder), about 2.4 KB
+  more static data and about 34 KB more code (the recorder, the macro rules and the stats conditions); the Amiga
+  build's own sizes are not read yet. The stats sheet a checkpoint reads (1.2 KB) is on the stack only while it is
+  read, never resident.
+- **Recording a macro:** what a recording costs (above), with these differences:
+  - the console is never in the frame stream: the frames while it is open, and its keys, are left out, and each
+    console command is kept as a step record in the same frame buffer (3 bytes and its text, at most 255 characters);
+  - a checkpoint holds the status a repeat compares (magicka, fatigue, bounty, the count of carried items, the 8
+    attributes and the 27 skills): 136 bytes in place of 48, every 5 seconds, about 1.6 KB a minute; the checkpoints
+    stay in the recorder's one checkpoint buffer (at most 172,800 bytes, as before);
+  - a macro holds at most 40 minutes of game time and 150 console commands (the script file's 64 KiB and the step
+    executor's timeouts): at the limit the recording stops and is saved;
+  - processor: every 5 seconds the status snapshot (35 numbers copied and one pass over the carried items' rows to
+    count them); nothing more per frame than one test for the console;
+  - disk: nothing during play; at the stop two writes in the game's `awdbg/` folder, the recording (`.awr`, its bytes
+    as base64 text: a third more than the bytes) and the macro (`.awdbg`, text, at most 64 KiB).
+- **Running or repeating a macro:**
+  - memory: the recording read once at the first step into one buffer and decoded there (its save, frames and
+    checkpoints, about 85 KB for a minute and a half of play, by the size measured above, read as about 115 KB of
+    text) and held until the run, or the repeat, ends;
+  - processor: per played frame the same as a playback; per checkpoint the field-by-field compare (44 numbers and the
+    place's name); while a repeat waits for a target, one look at its condition per frame (a number read, or a search of the
+    console lines of the last two steps);
+  - the frames between the recorded stretches, while a console command of the macro runs, hold the world (no
+    movement, no thinking), as the open console held it while recording;
+  - disk: one read at the first step; nothing during play.
+- **Drawing:** the version line as above, with the pass while repeating (`(PLAYBACK, pass 2/3)`).
 
 ## Checked in game
 

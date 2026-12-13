@@ -19,6 +19,7 @@
 #include "aw_inventory.h"
 #include "aw_harvest.h"
 const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action);   /* aw_inventory.c */
+const char *AW_InventoryReadySound(const aw_inventory_item_t *it,int up);   /* aw_inventory.c (PICKPROBE-HELD-MODEL-70) */
 static aw_harvest_t h;
 #include "aga_harvest_fixture.h"
 typedef struct {int x,y,width,color;char value[160];} layout_text_t;
@@ -894,6 +895,23 @@ int main(void){
         it.category=AW_INV_POTION;assert(!strcmp(AW_InventoryItemSound(&it,0),"Item Potion Down"));
         it.category=AW_INV_INGREDIENT;assert(!strcmp(AW_InventoryItemSound(&it,1),"Item Ingredient Up"));
         it.category=AW_INV_ALL;assert(!AW_InventoryItemSound(&it,1));
+        /* PICKPROBE-HELD-MODEL-70: readied or put away in the right hand: a weapon's and a lockpick's or probe's sound
+         * only (OpenMW 0.51 character.cpp updateWeaponState, isWeaponOrToolType) */
+        assert(!AW_InventoryReadySound(NULL,1));
+        memset(&it,0,sizeof(it));it.category=AW_INV_WEAPON;it.weapon=2;
+        assert(!strcmp(AW_InventoryReadySound(&it,1),"Item Weapon Longblade Up"));
+        assert(!strcmp(AW_InventoryReadySound(&it,0),"Item Weapon Longblade Down"));
+        it.weapon=12;assert(!strcmp(AW_InventoryReadySound(&it,1),"Item Weapon Blunt Up"));   /* thrown */
+        it.weapon=13;assert(!AW_InventoryReadySound(&it,1));it.weapon=14;assert(!AW_InventoryReadySound(&it,0));
+        it.weapon=0;assert(!AW_InventoryReadySound(&it,1));
+        memset(&it,0,sizeof(it));it.category=AW_INV_MISC;it.flags=AW_INV_TOOL;it.tool_kind=AW_TOOL_PICK;
+        assert(!strcmp(AW_InventoryReadySound(&it,1),"Item Lockpick Up") && !strcmp(AW_InventoryReadySound(&it,0),"Item Lockpick Down"));
+        it.tool_kind=AW_TOOL_PROBE;
+        assert(!strcmp(AW_InventoryReadySound(&it,1),"Item Probe Up") && !strcmp(AW_InventoryReadySound(&it,0),"Item Probe Down"));
+        it.tool_kind=AW_TOOL_REPAIR;assert(!AW_InventoryReadySound(&it,1));             /* never readied */
+        it.flags=AW_INV_LIGHT;it.tool_kind=AW_TOOL_NONE;assert(!AW_InventoryReadySound(&it,1));
+        memset(&it,0,sizeof(it));it.category=AW_INV_ARMOUR;it.subtype=8;assert(!AW_InventoryReadySound(&it,1));
+        memset(&it,0,sizeof(it));it.category=AW_INV_POTION;assert(!AW_InventoryReadySound(&it,0));
         puts("inventory item sounds: every kind's up and down id as OpenMW names it passes");
     }
     return 0;

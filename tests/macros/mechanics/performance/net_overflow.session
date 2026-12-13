@@ -1,0 +1,16 @@
+#% macro 1
+#% what: The frame message in Vivec and on the Bitter Coast: no packet overflow, no dropped update, the live actors counted
+#% feature: performance
+#% register: NET-VIVEC-ENTITY-PACKET-OVERFLOW-66
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport
+#% start: in-play
+#% place: cell "-2,-8" exterior base global -13677 -61720 604
+#% expect: target
+#% budget: 540
+#% last-pass: unrecorded
+#% file: tests/sessions/net_overflow.txt
+#% end
+# A pointer: runs tests/sessions/net_overflow.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

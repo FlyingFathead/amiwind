@@ -380,6 +380,26 @@ int AW_GemRemove(int i);
 int AW_GemSoul(int i);
 int AW_GemsExport(unsigned char *out,int capacity);
 int AW_GemsImport(const unsigned char *p,int bytes);
+/* ENCHANTING-61: the charge of an enchanted item an actor other than the player holds (its Cast When Strikes weapon),
+ * kept once a use spent some (OpenMW 0.53: the item's CellRef enchantment charge, -1 until the first use spends it,
+ * spellcasting.cpp CastSpell::cast(item) 248-281; it recharges at fMagicItemRechargePerSecond, recharge.cpp rechargeItem
+ * 23-37, and a full one is no longer kept apart, containerstore.cpp rechargeItems 606-622; read, not copied). By the
+ * actor's placed REFERENCE and the item's AITM row; FULL its enchantment's whole charge. Charge: what is left (FULL
+ * when nothing is kept). ChargeSet: keep VALUE (at or above FULL: kept no longer; 0 the list is full, the item's charge
+ * is not kept). Recharge: every kept charge by SECONDS at RATE a second. Forget: a respawned actor's (its items new).
+ * Saved: "AWNC" u16 count, each u32 reference, u16 item, f32 charge, f32 full (big-endian bits); Export: bytes written,
+ * 0 none kept (no block), -1 no room; Import: bytes read, -1 a bad block (nothing kept). Reset: a load or a New Game. */
+#define AW_CHARGES_MAX 256
+#define AW_CHARGE_BYTES 14
+void AW_ChargesReset(void);
+int AW_ChargeCount(void);
+float AW_ActorCharge(uint32_t reference,int item,float full);
+int AW_ActorChargeSet(uint32_t reference,int item,float full,float value);
+int AW_ActorChargeAt(int i,uint32_t *reference,int *item,float *charge,float *full);
+void AW_ChargesRecharge(float seconds,float rate);
+int AW_ChargesForget(uint32_t reference);
+int AW_ChargesExport(unsigned char *out,int capacity);
+int AW_ChargesImport(const unsigned char *p,int bytes);
 /* Places a script revealed on the map (ShowMap TEXT: the exterior cells whose name starts with it; saved: AWMP the first
  * 255, "AWP2" u16 the rest, SAVE-REVEALED-PLACES-128-CAP-66), kept for the map's place markers. The list grows from the
  * heap to a guard of 1,024 (was 128 fixed). ExportMore / ImportMore as the made things' above. */

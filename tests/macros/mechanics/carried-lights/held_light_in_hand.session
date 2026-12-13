@@ -1,0 +1,17 @@
+#% macro 1
+#% what: Look book page: a carried light (the debug torch, the glass lantern, a candle) sits in the left hand in first and third person
+#% feature: carried-lights
+#% register: FP-TORCH-OUT-OF-HAND-67 HELD-LIGHT-ALWAYS-TORCH-61 HELD-LIGHT-NOT-IN-HAND-65 LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset console-equip force-target
+#% start: map seyda
+#% place: map seyda exterior base
+#% expect: target
+#% budget: 360
+#% last-pass: unrecorded
+#% file: tests/lookbook/held_light_in_hand.txt
+#% page: HELD-LIGHT-IN-HAND
+#% end
+# A pointer: runs tests/lookbook/held_light_in_hand.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

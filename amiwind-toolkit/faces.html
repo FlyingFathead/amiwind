@@ -1,0 +1,480 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AmiWind Toolkit: Faces</title>
+<style>
+:root{--bg:#101923;--panel:#162433;--ink:#edf3fa;--muted:#9fb3c8;--line:#345;--accent:#ffe28a;
+  --good:#46c37b;--off:#e0a030;--broken:#e0484f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
+a{color:#8bd5ff}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:8px 16px;border-bottom:1px solid var(--line);background:#13202d;position:sticky;top:0;z-index:5}
+#bar label{color:var(--muted);font-size:13px}
+#bar input[type=text],#bar select{background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:4px 6px;font-size:13px}
+#bar input[type=text]{width:11em}
+#status{color:var(--muted);font-size:12px;margin-left:auto}
+#legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:6px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.key{display:inline-flex;align-items:center;gap:5px}
+.sw{display:inline-block;width:16px;height:5px;border-radius:2px}
+#note{padding:14px 16px;color:var(--accent);max-width:70em}
+#note[hidden]{display:none}
+#note pre{background:#203346;border:1px solid #456;border-radius:5px;padding:6px 9px;color:var(--ink);white-space:pre-wrap;word-break:break-all}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:12px;padding:12px 16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+.card.good{box-shadow:inset 4px 0 0 var(--good)}
+.card.off{box-shadow:inset 4px 0 0 var(--off)}
+.card.broken{box-shadow:inset 4px 0 0 var(--broken)}
+.card h3{margin:0 0 2px;font-size:15px;font-weight:600}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted);font-weight:400}
+.meta{color:var(--muted);font-size:12px;line-height:1.4}
+.stills{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:6px 0}
+.stills.ref{grid-template-columns:repeat(5,minmax(0,1fr))}
+.still{position:relative;background:#000;border:1px solid #2d3d4e;border-radius:4px;overflow:hidden;line-height:0;cursor:crosshair;min-height:40px}
+.still img{width:100%;height:auto;display:block}
+.still canvas{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.still .vname{position:absolute;left:4px;top:4px;background:#000b;color:#fff;font-size:11px;line-height:1.4;padding:0 5px;border-radius:3px}
+.still .count{position:absolute;right:4px;top:4px;background:#000b;color:var(--accent);font-size:11px;line-height:1.4;padding:0 5px;border-radius:3px}
+.still .ph{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;color:var(--muted);font-size:11px;line-height:1.3;text-align:center;padding:6px;cursor:default}
+.still.refbox{cursor:default;border-color:#5a6f86}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0}
+.seg{display:inline-flex;border:1px solid #456;border-radius:6px;overflow:hidden}
+.seg button{background:#203346;color:var(--ink);border:0;border-right:1px solid #456;padding:4px 10px;font-size:13px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:#2e4a66;color:var(--accent)}
+.seg button.good[aria-pressed="true"]{background:#1f4a33;color:#bff0d2}
+.seg button.off[aria-pressed="true"]{background:#4d3a14;color:#ffe2a6}
+.seg button.broken[aria-pressed="true"]{background:#4f1d22;color:#ffc4c7}
+textarea,.mk input{background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:4px 6px;font:13px system-ui,sans-serif}
+textarea{width:100%;min-height:2.4em;resize:vertical}
+.saved{color:var(--muted);font-size:11px}
+.saved.bad{color:#ffb3b3}
+details summary{cursor:pointer;color:#8bd5ff;font-size:12px}
+pre.rec{margin:4px 0;white-space:pre-wrap;word-break:break-all;font-size:11px;font-family:ui-monospace,Consolas,monospace;color:#c9d6e3;background:#0d1620;border:1px solid #23313f;border-radius:4px;padding:4px 6px}
+#more{padding:4px 16px 18px}
+#more[hidden]{display:none}
+button.plain{background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:4px 10px;font-size:13px;cursor:pointer}
+#editor{position:fixed;inset:0;background:#000e;z-index:100;display:flex;flex-direction:column}
+#editor[hidden]{display:none}
+#ed-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;background:#13202d;border-bottom:1px solid var(--line)}
+#ed-title{font-weight:600}
+#ed-bar label{color:var(--muted);font-size:13px}
+#ed-bar select{background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:4px 6px;font-size:13px}
+#ed-main{flex:1;display:flex;min-height:0}
+#ed-stage{flex:1;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:10px}
+#ed-wrap{position:relative;line-height:0;flex:0 0 auto}
+#ed-img{display:block;image-rendering:pixelated}
+#ed-canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#ed-side{width:340px;overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:8px 10px;font-size:12px}
+.mk{border-bottom:1px solid #23313f;padding:5px 0;display:flex;flex-direction:column;gap:3px}
+.mk .top{display:flex;align-items:center;gap:6px}
+.mk select{background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;font-size:12px}
+.mk input{width:100%}
+.mk .where{color:var(--muted);font-family:ui-monospace,Consolas,monospace;font-size:11px}
+.mk button{margin-left:auto}
+.small{color:var(--muted);font-size:11px}
+@media (max-width:760px){
+  #cards{grid-template-columns:1fr;padding:8px}
+  .stills,.stills.ref{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #bar input[type=text]{width:8em}
+  #ed-main{flex-direction:column}
+  #ed-side{width:auto;max-height:38vh;border-left:0;border-top:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+<div id="bar">
+  <label>Race <select id="f-race"><option value="">all</option></select></label>
+  <label>Sex <select id="f-sex"><option value="">all</option><option value="female">female</option><option value="male">male</option><option value="?">not known</option></select></label>
+  <label>Head <input type="text" id="f-head" list="heads" placeholder="any head" autocomplete="off"></label>
+  <datalist id="heads"></datalist>
+  <label>Hair <input type="text" id="f-hair" list="hairs" placeholder="any hair" autocomplete="off"></label>
+  <datalist id="hairs"></datalist>
+  <label>Rank <select id="f-rank"><option value="">all</option><option value="none">not ranked</option><option value="good">good</option><option value="off">off</option><option value="broken">broken</option><option value="marked">with marks</option></select></label>
+  <label>Search <input type="text" id="f-text" placeholder="name, record id, cell" autocomplete="off"></label>
+  <span id="status">Loading...</span>
+</div>
+<div id="legend" aria-label="The colours of the fault kinds"></div>
+<div id="note" hidden></div>
+<div id="cards"></div>
+<div id="more" hidden><button type="button" class="plain" id="more-btn">Show more</button></div>
+<div id="editor" hidden role="dialog" aria-label="Mark a still">
+  <div id="ed-bar">
+    <span id="ed-title"></span>
+    <span class="seg" id="ed-tool" role="group" aria-label="Tool"><button type="button" data-tool="pen" aria-pressed="true" title="Freehand (P)">Pen</button><button type="button" data-tool="line" aria-pressed="false" title="A straight line (L)">Line</button></span>
+    <label>Fault <select id="ed-kind"></select></label>
+    <label>Zoom <select id="ed-zoom"><option value="fit">fit</option><option value="1">1x</option><option value="2">2x</option><option value="3">3x</option></select></label>
+    <button type="button" class="plain" id="ed-undo" title="Take back the last mark of this still (Ctrl+Z)">Undo</button>
+    <button type="button" class="plain" id="ed-prev" title="The previous still (left arrow)">&#8592;</button>
+    <button type="button" class="plain" id="ed-next" title="The next still (right arrow)">&#8594;</button>
+    <button type="button" class="plain" id="ed-close" title="Close (Esc)">Close</button>
+    <span class="saved" id="ed-saved"></span>
+  </div>
+  <div id="ed-main">
+    <div id="ed-stage"><div id="ed-wrap"><img id="ed-img" alt=""><canvas id="ed-canvas"></canvas></div></div>
+    <div id="ed-side"><div id="ed-marks"></div><details><summary>Camera record of this still</summary><pre class="rec" id="ed-rec"></pre></details></div>
+  </div>
+</div>
+<script src="header.js"></script>
+<script src="auto-refresh.js"></script>
+<script>
+// The Faces page (NPC-FACE-GALLERY-RANKED-73): the NPC gallery's stills of many characters, one card each with its four
+// views (body, face, left, right) and their camera records, from the set the server was started with (tools/
+// toolkit_serve.py --faces SET; SET/faces.json written by tools/face_gallery.py collect). Each character gets a rank
+// (good, off or broken) and a note; each still takes marks: Pen (freehand) or Line (straight), in the colour of a fault
+// kind, each with its own note. A mark's points are the still's own pixel coordinates (the still's natural size, the
+// middle of pixel i at i + 0.5), so `face_gallery.py unproject` turns them into rays and the model's triangles. Every change
+// is saved by POST into SET/rankings.json (the server adds who and when, and copies the still's camera record beside the
+// marks), and read back and drawn again when the page loads. Nothing here loads anything from outside this server.
+window.AmiWindToolkitHeader.mount('Faces');
+const $ = id => document.getElementById(id);
+const STEP = 60, SAVE_MS = 800, POLL_MS = 10000;
+const S = {cfg: null, index: null, ranks: {characters: {}}, refs: {}, colour: {}, label: {}, shown: STEP, list: [],
+  version: new Map(), timers: new Map(), pending: new Set(), stamp: null};
+const E = {c: null, view: null, tool: 'pen', kind: null, zoom: 'fit', drawing: null};
+let VIEWS = ['body', 'face', 'left', 'right'];
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+function mediaUrl(file) { return '/faces/media/' + file.split('/').map(encodeURIComponent).join('/'); }
+async function getJSON(url) {
+  try {
+    const r = await fetch(url, {cache: 'no-store'});
+    let body = null;
+    try { body = await r.json(); } catch (_) { body = null; }
+    return {ok: r.ok, status: r.status, body};
+  } catch (e) { return {ok: false, status: 0, body: null}; }
+}
+function note(html) { const n = $('note'); n.innerHTML = html; n.hidden = !html; }
+function status(text) { $('status').textContent = text; }
+function entry(id) { return S.ranks.characters[id] || (S.ranks.characters[id] = {rank: '', note: '', marks: []}); }
+function marksOf(id, view) { return (entry(id).marks || []).filter(m => m.view === view); }
+function lineWidth(size) { return Math.max(2, Math.round((size && size[0] || 1024) / 300)); }
+
+async function load() {
+  const c = await getJSON('/faces/config.json');
+  if (!c.ok || !c.body) {
+    note('This page needs the Toolkit server started with a faces set: <pre>python3 tools/toolkit_serve.py --faces SET</pre>' +
+      'SET is the folder that <code>python3 tools/face_gallery.py collect --plan PLAN --out SET SESSION ...</code> wrote ' +
+      '(docs/AMIWIND_TOOLKIT.md, "Faces").');
+    status('No server'); return;
+  }
+  S.cfg = c.body;
+  VIEWS = S.cfg.views || VIEWS;
+  for (const [key, label, colour] of S.cfg.kinds) { S.colour[key] = colour; S.label[key] = label; }
+  E.kind = S.cfg.kinds[0][0];
+  legend();
+  if (!S.cfg.set) {
+    note('No faces set: start the server with <code>--faces SET</code>, the folder that <code>python3 tools/face_gallery.py collect</code> wrote (docs/AMIWIND_TOOLKIT.md, "Faces").');
+    status('No set'); return;
+  }
+  if (!await loadIndex()) return;
+  const r = await getJSON('/faces/rankings.json');
+  if (r.ok && r.body && r.body.characters) S.ranks = r.body;
+  if (S.cfg.reference) { const f = await getJSON('/faces/references.json'); if (f.ok && f.body) S.refs = f.body.files || {}; }
+  const st = await getJSON('/faces/stamp.json');
+  if (st.ok && st.body) S.stamp = st.body.index;
+  fillFilters();
+  render();
+  setInterval(poll, POLL_MS);
+}
+async function loadIndex() {
+  const i = await getJSON('/faces/index.json');
+  if (!i.ok || !i.body || !Array.isArray(i.body.characters)) {
+    note(esc(i.body && i.body.error || 'The set\'s faces.json cannot be read.') + ' Make it with <pre>python3 tools/face_gallery.py collect --plan PLAN --out SET SESSION ...</pre>');
+    status('No index'); return false;
+  }
+  S.index = i.body; note('');
+  return true;
+}
+async function poll() {
+  // a new collect into the set: its characters and stills are read again, the ranks and marks kept as they are
+  const st = await getJSON('/faces/stamp.json');
+  if (!st.ok || !st.body || st.body.index === S.stamp) return;
+  S.stamp = st.body.index;
+  if (await loadIndex()) { fillFilters(); render(); }
+}
+function legend() {
+  $('legend').innerHTML = '<span>Faults:</span>' + S.cfg.kinds.map(([k, label, colour]) =>
+    '<span class="key"><span class="sw" style="background:' + esc(colour) + '"></span>' + esc(label) + '</span>').join('');
+  $('ed-kind').innerHTML = S.cfg.kinds.map(([k, label]) => '<option value="' + esc(k) + '">' + esc(label) + '</option>').join('');
+}
+function fillFilters() {
+  const races = new Set(), heads = new Set(), hairs = new Set();
+  for (const c of S.index.characters) { if (c.race) races.add(c.race); if (c.head) heads.add(c.head); if (c.hair) hairs.add(c.hair); }
+  const keep = $('f-race').value;
+  $('f-race').innerHTML = '<option value="">all</option>' + [...races].sort().map(r => '<option>' + esc(r) + '</option>').join('');
+  $('f-race').value = keep;
+  $('heads').innerHTML = [...heads].sort().map(h => '<option value="' + esc(h) + '">').join('');
+  $('hairs').innerHTML = [...hairs].sort().map(h => '<option value="' + esc(h) + '">').join('');
+}
+function matches(c) {
+  const race = $('f-race').value, sex = $('f-sex').value, head = $('f-head').value.trim().toLowerCase(),
+    hair = $('f-hair').value.trim().toLowerCase(), rank = $('f-rank').value, text = $('f-text').value.trim().toLowerCase();
+  const e = S.ranks.characters[c.id] || {};
+  if (race && c.race !== race) return false;
+  if (sex && (sex === '?' ? c.sex : c.sex !== sex)) return false;
+  if (head && !(c.head || '').toLowerCase().includes(head)) return false;
+  if (hair && !(c.hair || '').toLowerCase().includes(hair)) return false;
+  if (rank === 'none' && e.rank) return false;
+  if (rank === 'marked' && !(e.marks || []).length) return false;
+  if (rank && rank !== 'none' && rank !== 'marked' && e.rank !== rank) return false;
+  if (text && ![c.name, c.id, c.cell, c.class, String(c.number)].some(v => (v || '').toLowerCase().includes(text))) return false;
+  return true;
+}
+function render() {
+  S.list = S.index.characters.filter(matches);
+  const cards = $('cards');
+  cards.textContent = '';
+  for (const c of S.list.slice(0, S.shown)) cards.appendChild(card(c));
+  const left = S.list.length - Math.min(S.shown, S.list.length);
+  $('more').hidden = left <= 0;
+  $('more-btn').textContent = 'Show ' + Math.min(STEP, left) + ' more (' + left + ' left)';
+  const ranked = Object.values(S.ranks.characters).filter(e => e.rank).length;
+  const counts = S.index.counts || {};
+  status(S.list.length + ' of ' + S.index.characters.length + ' characters, ' + ranked + ' ranked; stills: ' +
+    (counts.shown || 0) + ' shown, ' + (counts.not_shown || 0) + ' not shown, ' + (counts.missing || 0) + ' missing');
+}
+function stillBox(c, view) {
+  const s = c.stills[view] || {}, box = document.createElement('div');
+  box.className = 'still'; box.dataset.view = view;
+  if (s.file) {
+    const img = document.createElement('img');
+    img.loading = 'lazy'; img.alt = c.name + ', ' + view; img.src = mediaUrl(s.file);
+    const cv = document.createElement('canvas');
+    img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; paint(cv, c.id, view, s.size); };
+    box.append(img, cv);
+    box.onclick = () => openEditor(c, view);
+    box.title = 'Mark this still (' + view + ')';
+  } else {
+    box.innerHTML = '<div class="ph">' + esc(s.status || 'missing') + (s.reason ? ': ' + esc(s.reason) : '') + '</div>';
+  }
+  const tag = document.createElement('span'); tag.className = 'vname';
+  tag.textContent = view + (s.status && s.status !== 'shown' ? ' (' + s.status + ')' : '');
+  box.appendChild(tag);
+  const n = marksOf(c.id, view).length;
+  if (n) { const k = document.createElement('span'); k.className = 'count'; k.textContent = n + (n === 1 ? ' mark' : ' marks'); box.appendChild(k); }
+  return box;
+}
+function card(c) {
+  const e = entry(c.id), el = document.createElement('section');
+  el.className = 'card' + (e.rank ? ' ' + e.rank : ''); el.dataset.id = c.id;
+  const where = [c.race, c.sex, c.class].filter(Boolean).join(', ');
+  el.innerHTML = '<h3>' + esc(c.name) + ' <span class="id">' + esc(c.id) + ' #' + esc(c.number) + '</span></h3>' +
+    '<div class="meta">' + esc(where) + (c.cell ? ' &middot; ' + esc(c.cell) : '') + '</div>' +
+    '<div class="meta">' + (c.head ? 'head ' + esc(c.head) : 'head not known') + ' &middot; ' + (c.hair ? 'hair ' + esc(c.hair) : 'hair not known') +
+    ' &middot; model ' + esc(c.model || '') + '</div>';
+  const stills = document.createElement('div');
+  stills.className = 'stills';
+  for (const v of VIEWS) stills.appendChild(stillBox(c, v));
+  const ref = S.refs[(c.id || '').toLowerCase()];
+  if (ref) {
+    stills.classList.add('ref');
+    const box = document.createElement('div'); box.className = 'still refbox';
+    box.innerHTML = '<img loading="lazy" alt="Reference still" src="/faces/ref/' + encodeURIComponent(ref) + '"><span class="vname">reference</span>';
+    stills.appendChild(box);
+  }
+  el.appendChild(stills);
+  const row = document.createElement('div'); row.className = 'row';
+  const seg = document.createElement('span'); seg.className = 'seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Rank');
+  for (const r of S.cfg.ranks) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = r; b.textContent = r;
+    b.setAttribute('aria-pressed', e.rank === r ? 'true' : 'false');
+    b.onclick = () => { entry(c.id).rank = entry(c.id).rank === r ? '' : r; changed(c.id); refreshCard(c.id); };
+    seg.appendChild(b);
+  }
+  const saved = document.createElement('span'); saved.className = 'saved'; saved.id = 'saved-' + c.number;
+  saved.textContent = e.when ? 'saved ' + e.when + (e.who ? ' (' + e.who + ')' : '') : '';
+  row.append(seg, saved);
+  el.appendChild(row);
+  const ta = document.createElement('textarea'); ta.placeholder = 'Note on this character'; ta.value = e.note || ''; ta.maxLength = S.cfg.limits.note;
+  ta.oninput = () => { entry(c.id).note = ta.value; changed(c.id); };
+  el.appendChild(ta);
+  const det = document.createElement('details');
+  det.innerHTML = '<summary>Camera records</summary>' + VIEWS.map(v => {
+    const s = c.stills[v] || {};
+    return '<div class="small">' + esc(v) + ': ' + esc(s.status || 'missing') + (s.screen ? ', the game\'s screen at ' + esc(s.screen.join(',')) + ' of the still (' + esc(s.screen_from || '') + ')' : '') + '</div>' +
+      (s.line ? '<pre class="rec">' + esc(s.line) + '</pre>' : '');
+  }).join('');
+  el.appendChild(det);
+  return el;
+}
+function refreshCard(id) {
+  const old = document.querySelector('.card[data-id="' + CSS.escape(id) + '"]');
+  const c = S.index.characters.find(x => x.id === id);
+  if (old && c) old.replaceWith(card(c));
+}
+function paint(cv, id, view, size, extra) {
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const w = lineWidth(size || [cv.width, cv.height]);
+  for (const m of marksOf(id, view).concat(extra ? [extra] : [])) {
+    ctx.strokeStyle = ctx.fillStyle = S.colour[m.kind] || '#fff';
+    ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const p = m.points;
+    if (p.length === 1) { ctx.beginPath(); ctx.arc(p[0][0], p[0][1], w * 1.5, 0, 2 * Math.PI); ctx.fill(); continue; }
+    ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]);
+    for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]);
+    ctx.stroke();
+  }
+}
+
+// ---- saving: each change is sent after a short pause; a reply that comes back after a newer change keeps the newer one
+function changed(id) {
+  S.version.set(id, (S.version.get(id) || 0) + 1);
+  S.pending.add(id);
+  savedText(id, 'not saved yet', false);
+  clearTimeout(S.timers.get(id));
+  S.timers.set(id, setTimeout(() => save(id), SAVE_MS));
+}
+function savedText(id, text, bad) {
+  const c = S.index.characters.find(x => x.id === id);
+  const el = c && $('saved-' + c.number);
+  if (el) { el.textContent = text; el.classList.toggle('bad', !!bad); }
+  if (E.c && E.c.id === id) { $('ed-saved').textContent = text; $('ed-saved').classList.toggle('bad', !!bad); }
+}
+async function save(id) {
+  const v = S.version.get(id), e = entry(id);
+  const body = {id, rank: e.rank || '', note: e.note || '', marks: (e.marks || []).map(m =>
+    ({id: m.id, view: m.view, kind: m.kind, tool: m.tool, points: m.points, note: m.note || ''}))};
+  let r = null, j = null;
+  try {
+    r = await fetch('/faces/rankings.json', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    j = await r.json().catch(() => null);
+  } catch (_) { r = null; }
+  if (!r || !r.ok || !j || !j.ok) { savedText(id, 'NOT SAVED: ' + (j && j.error || (r ? 'the server said ' + r.status : 'no server')), true); return; }
+  // the server's who and when go into the marks the page holds (the same objects the editor's list edits), so a change
+  // made while this save was on its way is kept and sent next
+  const by = new Map(j.entry.marks.map(m => [m.id, m]));
+  for (const m of e.marks || []) {
+    const s = by.get(m.id);
+    if (s) { m.who = s.who; m.when = s.when; if (s.changed) m.changed = s.changed; }
+  }
+  for (const k of ['name', 'number', 'who', 'when', 'first']) e[k] = j.entry[k];
+  if (S.version.get(id) === v) S.pending.delete(id);
+  savedText(id, 'saved ' + j.when + ' (' + j.who + ')', false);
+  if (E.c && E.c.id === id && !$('ed-marks').contains(document.activeElement)) marksList();
+}
+window.addEventListener('beforeunload', ev => { if (S.pending.size) { ev.preventDefault(); ev.returnValue = ''; } });
+
+// ---- the editor: one still at its own pixels, marks drawn in them
+function stillsOf(c) { return VIEWS.filter(v => c.stills[v] && c.stills[v].file); }
+function openEditor(c, view) {
+  E.c = c; E.view = view;
+  const s = c.stills[view];
+  $('ed-title').textContent = c.name + ' (' + c.id + '), ' + view;
+  $('ed-rec').textContent = (s.line || 'no record line') + '\n\nthe game\'s screen in this still: ' + (s.screen ? s.screen.join(',') : 'not known') + ' (' + (s.screen_from || '') + ')';
+  $('ed-saved').textContent = '';
+  const img = $('ed-img'), cv = $('ed-canvas');
+  img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; zoom(); repaint(); };
+  img.src = mediaUrl(s.file);
+  $('ed-kind').value = E.kind;
+  $('editor').hidden = false;
+  marksList();
+}
+function closeEditor() {
+  $('editor').hidden = true;
+  if (E.c) refreshCard(E.c.id);
+  E.c = null; E.drawing = null;
+}
+function zoom() {
+  const img = $('ed-img'), stage = $('ed-stage');
+  let k = Number(E.zoom);
+  if (E.zoom === 'fit') k = Math.min((stage.clientWidth - 20) / img.naturalWidth, (stage.clientHeight - 20) / img.naturalHeight) || 1;
+  img.style.width = Math.round(img.naturalWidth * k) + 'px'; img.style.height = Math.round(img.naturalHeight * k) + 'px';
+}
+function repaint() { if (E.c) paint($('ed-canvas'), E.c.id, E.view, E.c.stills[E.view].size, E.drawing); }
+function at(ev) {
+  // the pointer in the still's own pixels (continuous: the middle of pixel i is i + 0.5), kept inside the still
+  const cv = $('ed-canvas'), r = cv.getBoundingClientRect();
+  const x = (ev.clientX - r.left) * cv.width / r.width, y = (ev.clientY - r.top) * cv.height / r.height;
+  return [Math.round(Math.min(cv.width, Math.max(0, x)) * 10) / 10, Math.round(Math.min(cv.height, Math.max(0, y)) * 10) / 10];
+}
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+const canvas = $('ed-canvas');
+canvas.addEventListener('pointerdown', ev => {
+  if (!E.c || ev.button !== 0) return;
+  canvas.setPointerCapture(ev.pointerId);
+  const p = at(ev);
+  E.drawing = {id: newId(), view: E.view, kind: E.kind, tool: E.tool, points: E.tool === 'line' ? [p, p] : [p], note: ''};
+  repaint();
+});
+canvas.addEventListener('pointermove', ev => {
+  if (!E.drawing) return;
+  const p = at(ev), pts = E.drawing.points;
+  if (E.drawing.tool === 'line') pts[1] = p;
+  else { const q = pts[pts.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) >= 1 && pts.length < S.cfg.limits.points) pts.push(p); }
+  repaint();
+});
+function finish() {
+  const m = E.drawing; E.drawing = null;
+  if (!m) return;
+  if (m.tool === 'line' && Math.hypot(m.points[1][0] - m.points[0][0], m.points[1][1] - m.points[0][1]) < 1) m.tool = 'pen', m.points = [m.points[0]];
+  const e = entry(E.c.id);
+  (e.marks = e.marks || []).push(m);
+  changed(E.c.id); repaint(); marksList();
+}
+canvas.addEventListener('pointerup', finish);
+canvas.addEventListener('pointercancel', () => { E.drawing = null; repaint(); });
+function marksList() {
+  const list = $('ed-marks'), marks = marksOf(E.c.id, E.view);
+  list.innerHTML = '<div class="small">' + (marks.length ? marks.length + (marks.length === 1 ? ' mark' : ' marks') + ' on this still; points in the still\'s own pixels (' + esc(E.c.stills[E.view].size ? E.c.stills[E.view].size.join(' x ') : '?') + ').' : 'No marks on this still yet: pick a fault kind and draw on the picture.') + '</div>';
+  for (const m of marks) {
+    const row = document.createElement('div'); row.className = 'mk';
+    const top = document.createElement('div'); top.className = 'top';
+    const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = S.colour[m.kind];
+    const kind = document.createElement('select');
+    kind.innerHTML = S.cfg.kinds.map(([k, label]) => '<option value="' + esc(k) + '"' + (k === m.kind ? ' selected' : '') + '>' + esc(label) + '</option>').join('');
+    kind.onchange = () => { m.kind = kind.value; sw.style.background = S.colour[m.kind]; changed(E.c.id); repaint(); };
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'plain'; del.textContent = 'Delete';
+    del.onclick = () => { const e = entry(E.c.id); e.marks = e.marks.filter(x => x !== m); changed(E.c.id); repaint(); marksList(); };
+    top.append(sw, kind, del);
+    const where = document.createElement('div'); where.className = 'where';
+    where.textContent = m.tool + ', ' + m.points.length + (m.points.length === 1 ? ' point' : ' points') + ' from ' + m.points[0].join(', ') +
+      (m.when ? '; ' + m.when + (m.who ? ' (' + m.who + ')' : '') : '; not saved yet');
+    const input = document.createElement('input'); input.type = 'text'; input.placeholder = 'Note on this mark'; input.value = m.note || '';
+    input.maxLength = S.cfg.limits.mark_note;
+    input.oninput = () => { m.note = input.value; changed(E.c.id); };
+    row.append(top, where, input);
+    list.appendChild(row);
+  }
+}
+function step(d) {
+  const views = stillsOf(E.c), i = views.indexOf(E.view);
+  if (i + d >= 0 && i + d < views.length) { const c = E.c; openEditor(c, views[i + d]); }
+}
+for (const b of document.querySelectorAll('#ed-tool button')) b.onclick = () => setTool(b.dataset.tool);
+function setTool(t) { E.tool = t; for (const b of document.querySelectorAll('#ed-tool button')) b.setAttribute('aria-pressed', b.dataset.tool === t ? 'true' : 'false'); }
+$('ed-kind').onchange = () => { E.kind = $('ed-kind').value; };
+$('ed-zoom').onchange = () => { E.zoom = $('ed-zoom').value; zoom(); };
+$('ed-undo').onclick = () => undo();
+function undo() {
+  const e = entry(E.c.id), mine = (e.marks || []).filter(m => m.view === E.view);
+  if (!mine.length) return;
+  const last = mine[mine.length - 1];
+  e.marks = e.marks.filter(m => m !== last); changed(E.c.id); repaint(); marksList();
+}
+$('ed-close').onclick = closeEditor;
+$('ed-prev').onclick = () => step(-1);
+$('ed-next').onclick = () => step(1);
+window.addEventListener('resize', () => { if (E.c && E.zoom === 'fit') zoom(); });
+document.addEventListener('keydown', ev => {
+  if ($('editor').hidden) return;
+  if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) { if (ev.key === 'Escape') ev.target.blur(); return; }
+  if (ev.key === 'Escape') closeEditor();
+  else if (ev.key === 'ArrowLeft') step(-1);
+  else if (ev.key === 'ArrowRight') step(1);
+  else if (ev.key === 'p' || ev.key === 'P') setTool('pen');
+  else if (ev.key === 'l' || ev.key === 'L') setTool('line');
+  else if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'Z')) { ev.preventDefault(); undo(); }
+});
+for (const id of ['f-race', 'f-sex', 'f-head', 'f-hair', 'f-rank', 'f-text'])
+  $(id).addEventListener('input', () => { S.shown = STEP; if (S.index) render(); });
+$('more-btn').onclick = () => { S.shown += STEP; render(); };
+load();
+</script>
+</body>
+</html>

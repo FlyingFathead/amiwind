@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 
 LOG_FILES = ('DEBUG.TXT', 'walk-profile.csv', 'frame-stalls.csv', 'frame-profile.txt', 'heap-audit.log',
              'cell-load-profile.tsv', 'cell-visible-profile.tsv', 'bsp-load-profile.txt', 'music-events.csv',
-             'music-profile.txt', 'console-history.txt')
+             'music-profile.txt', 'console-history.txt', 'stance.csv')
 
 
 def section(text, start, end):

@@ -1,6 +1,6 @@
 # Keyboard and command reference
 
-_Last updated with AmiWind v0.0.70-dev7 (30 November 2026)._
+_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -232,6 +232,11 @@ all remappable through gameplay bindings.
 | Gameplay | Ctrl+Alt+H | Hide / show the HUD and the crosshair (also `dbg photomode hud`; not saved) |
 | Photo mode | Ctrl+F | Fog on/off (the fog setting from before photo mode returns when it ends) |
 | Photo mode | Ctrl+H | Debug HUD on/off, the same as `dbg hud on/off` |
+| Face tracking (`dbg facetrack`) | Ctrl+X, Escape, right mouse button | Leave face tracking: back where the command was typed |
+| Face tracking (`dbg facetrack`) | Ctrl+H | Hide / show the `Ctrl+X: leave face tracking` line (and the debug HUD, as in photo mode) |
+| Face tracking (`dbg facetrack orbit`) | + / - / 0 | Orbit faster / slower / hold |
+| Face tracking menu (`dbg facetrack`) | Tab, or Down past the last row | Reach the `Orbit the head` and `Distance` settings under the list |
+| Face tracking menu (`dbg facetrack`) | Space / Left, Right / Enter | Switch `Orbit the head` / step the distance / run the chosen row |
 | Inspect mode (`dbg hud on`) | Left click / right click | Pin the target under the crosshair / leave inspect mode (the same as `dbg hud off`); the hint and the pin are the bottom lines of the screen, under the stat bars |
 | Gameplay | Shift+F5 / Shift+F6 | Previous / next music track |
 | World map | M, Escape | Close map |

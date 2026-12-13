@@ -7,13 +7,15 @@
  * (its GMSTs and SOUN records, id1/enchant/settings.txt). AmiWind's own: a filled gem is a copy of the gem's item plus an
  * entry of the filled-gem list (aw_actorstate.c), so the inventory keeps one row per kind of gem and its information box
  * lists the souls of its filled copies (the original shows each filled gem as a row of its own, "Common Soul Gem
- * (Mudcrab)"); the trap's "VFX_Soul_Trap" look is not shown (no model of it in the build); a Soultrap cast by someone
- * other than the player fills nothing (no one else carries filled gems here).
+ * (Mudcrab)"); the trap's "VFX_Soul_Trap" look is the looks table's soul trap look (tools/prepare_magic.py reads that
+ * static; aw_magic.c AW_MagicSoulTrapLook plays it at the creature; none when the masters lack it); a Soultrap cast by
+ * someone other than the player fills nothing (no one else carries filled gems here).
  *
  * Cost (the budget sheet): resident about 1.2 KB (the settings, lines and sound paths, read at the first use from the
  * 1.5 KB settings file and kept); per creature death one look at the effect pool (64 entries, in memory), and under a
  * Soultrap one pass over the carried kinds (aw_inventory.c AW_InventoryCarried: the records in memory, or one pass over
- * the item file) and one sound; per opened information box of a soul gem one read of each soul's record text; a filled
+ * the item file), one sound and the soul trap's look (one of the looks' slots for its length, nothing resident); per
+ * opened information box of a soul gem one read of each soul's record text; a filled
  * gem's use: the box, then the recharge list's rows on the heap while it is open (48 x 152 bytes, about 7 KB, one pass
  * over the carried kinds) and freed when it closes; per frame one flag test (AW_SoulGemTick); no draw of its own (the
  * message box and the list box draw). */
@@ -64,7 +66,7 @@ static const char *const sound_keys[S_COUNT]={"soul_trap","enchant_success","enc
 static struct {
     int loaded;aw_soulgem_settings_t set;char text[T_COUNT][80],sound[S_COUNT][32];
 } data;
-static unsigned long traps,no_gem,invalid,other_casters;
+static unsigned long traps,no_gem,invalid,other_casters,looks;   /* looks: the soul trap's look shown (ENCHANTING-61) */
 static unsigned long gem_uses,refused_combat,refused_empty,recharges,recharged,gems_used_up;
 static int last_roll=-1;static float last_chance,last_before,last_after;   /* the last recharge, for the readout */
 
@@ -156,6 +158,9 @@ int AW_SoulGemTrap(const aw_actor_t *a,const float *origin){
         Con_DPrintf("Soultrap: the soul (%d) went into a %s\n",(int)b.soul,c.id[k]);
         say(T_SOULTRAP);
         sound_at(S_SOUL_TRAP,origin);
+        /* the static VFX_Soul_Trap's look at the creature (actors.cpp 219-223; aw_magic.c: none when the masters have
+         * no such static, the sound alone, as OpenMW's if (fx)) */
+        if(origin && AW_MagicSoulTrapLook(origin))looks++;
         return 1;
     }
     if(tried){no_gem++;Con_DPrintf("Soultrap: no empty soul gem holds a soul of %d\n",(int)b.soul);}
@@ -430,6 +435,62 @@ static void window_open(void){
 }
 /* aw_inventory use "GEM" (the console's use of a soul gem), aw_inventory soulgem [GEM] (the choice, or the counts),
  * aw_inventory recharge "GEM" [ROW] (the recharge list of that gem and soul: its next round, and for tests) */
+/* ---- dbg soulgem [NAME [SOUL] / list] (ENCHANTING-61, v0.0.73; aw_console.c routes it here): a soul gem without a
+ * fight, for tests and the playtest macros. NAME: petty, lesser, common, greater, grand, azura or a soul gem's record id;
+ * SOUL: a creature's record id with a soul (mudcrab, scamp, "golden saint"), absent for an empty gem. The gem is given
+ * as dbg give gives an item (AW_InventoryGive: a game started, the catalogue's record, the inventory's room); its soul
+ * goes on the filled-gem list as a script's AddSoulGem puts it (aw_mwhost.c AWF_ADDSOULGEM: AW_ActorFind's row, AW_GemAdd's
+ * index, 0 for the first, below 0 refused: ADDSOULGEM-FIRST-GEM-73), and a refused soul takes the gem back. No sound
+ * (a grant, as dbg give). Cost: none until typed; one pass over the carried kinds for list. */
+static const char *const gem_words[][2]={{"petty","misc_soulgem_petty"},{"lesser","misc_soulgem_lesser"},
+    {"common","misc_soulgem_common"},{"greater","misc_soulgem_greater"},{"grand","misc_soulgem_grand"},
+    {"azura","misc_soulgem_azura"}};
+static void gem_give(const char *name,const char *soul){
+    aw_inventory_item_t it;aw_actor_base_t b;const char *id=name;int i,row=-1,entry;char who[48];
+    memset(&b,0,sizeof(b));
+    for(i=0;i<(int)(sizeof(gem_words)/sizeof(gem_words[0]));i++)if(same(name,gem_words[i][0]))id=gem_words[i][1];
+    if(!AW_SoulGemIs(id) || !AW_InventoryRead(id,&it)){
+        Con_Printf("dbg soulgem: \"%s\" is not a soul gem of this game (petty, lesser, common, greater, grand, azura or its "
+                   "record id; dbg soulgem list)\n",name);
+        return;
+    }
+    if(soul && (!AW_MwscriptActors() || (row=AW_ActorFind(soul))<0 || !AW_ActorBase(row,&b) || b.soul<1)){
+        Con_Printf("dbg soulgem: \"%s\" is not a creature with a soul (a creature's record id: mudcrab, scamp, "
+                   "\"golden saint\")\n",soul);
+        return;
+    }
+    if(!AW_InventoryGive(it.id,1))return;         /* no game, or the inventory's refusal: it says which */
+    if(row<0){Con_Printf("Soul gem: %s given empty\n",it.name[0]?it.name:it.id);return;}
+    if((entry=AW_GemAdd(it.id,row))<0){
+        AW_ItemAdd(&aw_state,it.id,-1);
+        Con_Printf("dbg soulgem: the filled-gem list is full; the gem was taken back\n");
+        return;
+    }
+    if(!AW_SoulGemSoulName(row,who,sizeof(who)))snprintf(who,sizeof(who),"%s",soul);
+    Con_Printf("Soul gem: %s with the soul of %s (%d), worth %ld; filled gem %d of %d\n",it.name[0]?it.name:it.id,who,
+               (int)b.soul,AW_SoulGemValue(it.value,(int)b.soul),entry+1,AW_GemCount());
+}
+static void list_row(void *ctx,int state_row,const aw_inventory_item_t *it,int file_row){
+    int *kinds=(int *)ctx;long count;int filled;
+    (void)state_row;(void)file_row;
+    if(!it || it->category!=AW_INV_MISC || !AW_SoulGemIs(it->id))return;
+    count=(long)AW_StateGet(&aw_state,AW_ITEM,it->id);filled=filled_of(it->id);
+    Con_Printf("%s (%s): %ld carried, %d with a soul, %ld empty\n",it->name[0]?it->name:it->id,it->id,count,filled,
+               count-filled>0?count-filled:0);
+    (*kinds)++;
+}
+static void gem_list(void){
+    int i,row,kinds=0,soul;char gem[40],who[48];aw_actor_base_t b;aw_inventory_item_t it;
+    if(AW_InventoryCarried(list_row,&kinds)<0)Con_Printf("dbg soulgem list: the carried items could not be read\n");
+    for(i=0;i<AW_GemCount();i++){
+        if(!AW_GemAt(i,gem,sizeof(gem),&row))continue;
+        soul=AW_ActorBase(row,&b)?(int)b.soul:0;
+        if(!AW_SoulGemSoulName(row,who,sizeof(who)))snprintf(who,sizeof(who),"creature row %d",row);
+        Con_Printf("  %d. %s: %s (%d), worth %ld\n",i+1,gem,who,soul,
+                   AW_InventoryRead(gem,&it)?AW_SoulGemValue(it.value,soul):0L);
+    }
+    Con_Printf("Soul gems: %d kinds carried, %d with a soul (dbg soulgem NAME [SOUL] gives one)\n",kinds,AW_GemCount());
+}
 static int inventory_command(void){
     const char *w=Cmd_Argv(1);
     if(!Q_strcasecmp((char *)w,"use") && Cmd_Argc()==3 && AW_SoulGemIs(Cmd_Argv(2))){
@@ -443,20 +504,31 @@ static int inventory_command(void){
         return 1;
     }
     if(!Q_strcasecmp((char *)w,"soulgem")){
+        /* dbg soulgem list / NAME [SOUL] (ENCHANTING-61; aw_console.c adds the give word): the gems held, one given */
+        if(Cmd_Argc()==3 && !Q_strcasecmp(Cmd_Argv(2),"list")){gem_list();return 1;}
+        if(Cmd_Argc()>=3 && !Q_strcasecmp(Cmd_Argv(2),"give")){
+            if(Cmd_Argc()<4 || Cmd_Argc()>5)
+                Con_Printf("Usage: dbg soulgem NAME [SOUL] (NAME petty, lesser, common, greater, grand, azura or a soul "
+                           "gem's id; SOUL a creature's id, absent: empty) / dbg soulgem list\n");
+            else gem_give(Cmd_Argv(3),Cmd_Argc()==5?Cmd_Argv(4):NULL);
+            return 1;
+        }
         if(Cmd_Argc()>=3){gem_use(Cmd_Argv(2));return 1;}
         /* the settings first: the fatigue term and the settings word read them (in play 2026-12-11 the readout before
          * any trap or use said "fatigue term 0.00" and "settings not on this disk" from the empty table) */
         load();
         {float enchant,intelligence,luck,ft=fatigue_term();
          player_stats(&enchant,&intelligence,&luck);
-         Con_Printf("Soul gems: %d filled carried; %lu traps, %lu without a gem, %lu invalid targets, %lu of other casters; "
+         Con_Printf("Soul gems: %d filled carried; %lu traps (%lu with the soul trap's look), %lu without a gem, %lu invalid "
+                    "targets, %lu of other casters; "
                     "%lu uses (%lu in a fight, %lu without a soul); %lu recharges (%lu restored), %lu gems used up; "
                     "Enchant %.0f, Intelligence %.0f, Luck %.0f, fatigue term %.2f, recharge chance %.1f",AW_GemCount(),
-                    traps,no_gem,invalid,other_casters,gem_uses,refused_combat,refused_empty,recharges,recharged,
+                    traps,looks,no_gem,invalid,other_casters,gem_uses,refused_combat,refused_empty,recharges,recharged,
                     gems_used_up,enchant,intelligence,luck,ft,AW_SoulGemRechargeChance(enchant,intelligence,luck,ft));
          if(last_roll>=0)Con_Printf("; last roll %d against %.1f, charge %.1f -> %.1f",last_roll,last_chance,last_before,
                                     last_after>=0?last_after:last_before);
          Con_Printf("; settings %s.\n",data.sound[S_SUCCESS][0]?"read":"not on this disk");}
+        Con_Printf("dbg soulgem list: the gems held with their souls; dbg soulgem NAME [SOUL]: one given\n");
         return 1;
     }
     return command_before?command_before():0;

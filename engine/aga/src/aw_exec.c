@@ -37,6 +37,7 @@
 #include "aw_exec.h"
 #include "aw_remote.h"
 #include "aw_clock.h"
+#include "aw_fight.h"
 #ifdef AMIGA
 #include <proto/dos.h>
 #endif
@@ -69,6 +70,9 @@ static char seen_prev[SEEN_TEXT],seen_now[SEEN_TEXT];static int seen_len;
 static char sounds[200];static int sounds_len,sounds_more;   /* the sound names started during the running step */
 /* EVENTS (aw_exec.h): the events present at the last look, a handler running, and the batch whose step waits for it */
 unsigned (*aw_exec_events)(void);
+/* DBG-FIGHTALLHOSTILES-73: the debug fight controller and autoheal (aw_fight.c) take their frame here; NULL while
+ * neither is on (and in the fixtures) */
+void (*aw_fight_frame)(void);
 int (*AW_ExecHandlerHook)(const aw_exec_batch_t *b,int event,aw_exec_batch_t *h,char *name,int size);
 static unsigned events_prev;
 static int handling,handler_runs,handler_stopped;
@@ -404,13 +408,20 @@ static int condition(const aw_exec_step_t *s,const char *arg,char *seen,int size
                 return -1;
             }
             snprintf(seen,size,"%s",got);
-            return s->cond<=AW_EXEC_W_JOURNAL?AW_ExecCompare(v,s->op,s->number):v!=0;
+            return s->cond<=AW_EXEC_W_ATTRIBUTE?AW_ExecCompare(v,s->op,s->number):v!=0;
         }
         break;
     }
     snprintf(seen,size,"map %s, scene %s, screen %s, %s",map,AW_SceneName(),AW_RemoteScreen(),
              loaded_now()?"in play":"not in play");
     return ok;
+}
+/* the macro recorder's repeat until a target (aw_recorder.c, GAME-RECORDER-61): step STEP of B (an assert) looked at
+ * now as the running batch's conditions are, with the lines the running batch saw: 1 true, 0 false, -1 not readable */
+int AW_ExecConditionLook(const aw_exec_batch_t *b,int step,char *seen,int size)
+{
+    if(step<0 || step>=b->count){snprintf(seen,size,"no condition");return -1;}
+    return condition(&b->steps[step],AW_ExecStepArg(b,step),seen,size);
 }
 
 /* the running step: its end, when it has one */
@@ -543,6 +554,10 @@ static void chain(void)
 void AW_ExecFrame(void)
 {
     double gap;char why[96],t[24];int pending=again;   /* a repeat set before this frame starts now; one set in it, next */
+    /* the debug fight controller and autoheal (aw_fight.c, DBG-FIGHTALLHOSTILES-73): their inputs go in before the
+     * frame's commands, a batch running or not, a window open or not (the body's window is worked through its keys);
+     * one pointer test while neither is on */
+    if(aw_fight_frame)aw_fight_frame();
     if(!active)return;
     gap=realtime-last_frame;last_frame=realtime;
     if(aw_exec_events && realtime-batch_started<run.timeout &&

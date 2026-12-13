@@ -110,6 +110,17 @@ static int test_keep_round(struct edict_s *e,const char *id){
  * (aw_animkit.c shot_release): 0.2 for the bow here */
 static float test_shot_release(int weapon){return weapon==10?.2f:-1;}
 static int test_player_spend(void){assert(player_rounds>0);player_rounds--;rounds_spent++;return 1;}
+/* ENCHANTING-61: a round's Cast When Strikes at its shot's hit (aw_cast.c shot_enchant): every call counted with what it
+ * names, the struck one's fight state and health at the call kept; with charm_kill set its effects kill the struck one
+ * (a harmful spell's death, AW_CombatSpellHit, as aw_mwhost.c AW_MwscriptLandFrom gives it) */
+static int charms,charm_state,charm_kill,charm_item;static float charm_health;static edict_t *charm_shooter,*charm_victim;
+static char charm_id[40];
+static void test_shot_enchant(struct edict_s *shooter,struct edict_s *victim,const char *id,int item){
+    charms++;charm_shooter=shooter;charm_victim=victim;charm_item=item;
+    strncpy(charm_id,id?id:"",sizeof(charm_id)-1);charm_id[sizeof(charm_id)-1]=0;
+    charm_state=AW_CombatSlotState(victim,&charm_health);
+    if(charm_kill)(void)AW_CombatSpellHit(victim,0,1);
+}
 static int test_sound_event(int event,edict_t *e,int arg,char *what){
     (void)arg;(void)what;assert(e);
     if(event==AW_SE_BOW_DRAW)bow_draws++;
@@ -1858,6 +1869,85 @@ int main(void){
      if(&aw_combat_player_round_id)aw_combat_player_round_id=NULL;
      if(&aw_combat_keep_round)aw_combat_keep_round=NULL;
      aw_character.skills[AW_SK_MARKSMAN]=was_marksman;
+     p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
+     p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
+    /* ENCHANTING-61: an enchanted round's Cast When Strikes at its shot's hit (OpenMW 0.53 combat.cpp projectileHit 244-251
+     * and 292-293). (1) The player (god mode, his shots free, Marksman 50: some miss) shoots 20 enchanted rounds at an
+     * actor that fights him 150 units ahead: every hit casts once, never a miss (as many casts as hits), named with the
+     * round's id, the player and the one struck, alive at the cast. (2) A round that kills (the actor at 1 health) casts on
+     * it living, with the health it had before the shot; it dies after, once. (3) An enchantment whose own effects kill it
+     * (a harmful spell's death): the shot adds no second death. (4) An archer's enchanted round (AITM 40) on the player:
+     * cast with its row, as many casts as its hits. (5) A round not enchanted: no cast (its id asked for the keeping only,
+     * as before). The engine
+     * before cast nothing from a round, and this does not build. (The archer's arrow, AITM 40 of this fixture, reads as
+     * enchanted: its row's enchantment is 0, not AW_ACTOR_NONE.) */
+    {extern int (*aw_combat_player_round_id)(char *id,int capacity) __attribute__((weak));
+     extern void (*aw_combat_shot_enchant)(struct edict_s *shooter,struct edict_s *victim,const char *id,int item);
+     aw_fighter_t b,a;int k,run_no,deaths,was_flags=(int)p->v.flags,was_marksman=aw_character.skills[AW_SK_MARKSMAN];
+     unsigned long hits0,misses0;float was_eye=p->v.view_ofs[2],was_z=p->v.origin[2];edict_t *was_target=target;
+     edict_t was_resident=*resident;
+     for(run_no=0;run_no<4;run_no++){
+         AW_CombatClear();*resident=was_resident;p->v.health=1000;p->v.button0=0;target=NULL;p->v.flags=(float)(was_flags|FL_GODMODE);
+         aw_character.skills[AW_SK_MARKSMAN]=run_no?200:50;
+         p->v.origin[0]=600;p->v.origin[1]=0;p->v.origin[2]=0;p->v.view_ofs[2]=22;
+         p->v.v_angle[0]=0;p->v.v_angle[1]=180;p->v.v_angle[2]=0;
+         resident->v.solid=SOLID_BBOX;resident->v.health=0;resident->v.origin[0]=450;resident->v.origin[1]=0;
+         assert(AW_CombatActorLoad("mevil molor",&b));b.health=b.health_max=run_no==1?1:100000;
+         stationary=1;shot_body=resident;player_rounds=60;rounds_spent=0;round_enchanted=run_no<3;round_id_asks=0;
+         charms=0;charm_kill=run_no==2;charm_state=-1;charm_health=-1;charm_item=-2;charm_id[0]=0;
+         charm_shooter=charm_victim=NULL;deaths=voices[AW_VOICE_DEATH];
+         aw_combat_equipment=test_bow_equipment;aw_combat_player_ranged=test_player_ranged;
+         aw_combat_player_round=test_player_round;aw_combat_player_spend_round=test_player_spend;
+         if(&aw_combat_player_round_id)aw_combat_player_round_id=test_player_round_id;
+         aw_combat_shot_enchant=test_shot_enchant;
+         assert(AW_CombatEngage(resident,&b,NULL));
+         hits0=AW_CombatStats()->player_hits;misses0=AW_CombatStats()->player_misses;
+         for(k=0;k<(run_no?5:20) && AW_CombatSlotState(resident,NULL)!=2;k++){
+             p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);
+             fields[1][0]._float=2;tick(100);
+         }
+         printf("enchanted rounds, run %d: %d cast of %lu hits (%lu misses, %d spent, the id asked %d times: %s), the one "
+                "struck %s at the cast with %.0f health, now %s, %d deaths\n",run_no,charms,
+                AW_CombatStats()->player_hits-hits0,AW_CombatStats()->player_misses-misses0,rounds_spent,round_id_asks,
+                charm_id,charm_state==1?"alive":"not alive",(double)charm_health,
+                AW_CombatSlotState(resident,NULL)==2?"dead":"alive",voices[AW_VOICE_DEATH]-deaths);
+         fflush(stdout);
+         if(run_no==3){   /* (5) not enchanted: its id asked once a shot for the keeping (PLAYER-SHOT-ROUND-NOT-KEPT-70) */
+             assert(charms==0 && !charm_id[0] && round_id_asks==5 && rounds_spent==5 &&
+                    AW_CombatStats()->player_hits-hits0==5);
+             continue;
+         }
+         assert((unsigned long)charms==AW_CombatStats()->player_hits-hits0 && charms>0);   /* every hit, never a miss */
+         assert(round_id_asks==rounds_spent && !strcmp(charm_id,"iron arrow"));
+         assert(charm_shooter==p && charm_victim==resident && charm_item==-1 && charm_state==1);
+         if(run_no==0)assert(rounds_spent==20 && AW_CombatStats()->player_misses-misses0>0 && voices[AW_VOICE_DEATH]==deaths);
+         else assert(charms==1 && AW_CombatSlotState(resident,NULL)==2 && voices[AW_VOICE_DEATH]==deaths+1);
+         if(run_no==1)assert(charm_health==1);                    /* living, its health before the shot */
+         if(run_no==2)assert(charm_health==100000);
+     }
+     /* (4) the archer's round on the player */
+     AW_CombatClear();*resident=was_resident;charm_kill=0;p->v.health=1000;p->v.flags=(float)was_flags;p->v.origin[0]=300;p->v.origin[1]=0;
+     p->v.origin[2]=was_z;p->v.view_ofs[2]=was_eye;p->v.v_angle[1]=0;
+     npc->v.solid=SOLID_BBOX;npc->v.health=0;npc->v.origin[0]=500;npc->v.origin[1]=0;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     a.weapon=10;a.weapon_skill=AW_SK_MARKSMAN;a.skills[AW_SK_MARKSMAN]=200;a.shield=0;
+     a.damage[0][0]=5;a.damage[0][1]=20;a.reach=1;a.speed=1;
+     /* stationary: out of arrows an archer closes in by hand (ACTOR-RANGED-COMBAT-MISSING-66), and that blow is no round's
+      * hit; with the archer held in place every hit counted here is a shot (gate 17767: 3 casts of 4 hits, stationary 0) */
+     ranged_actor=1;arrows=3;removed=0;shot_player=p;shot_body=NULL;stationary=1;charms=0;charm_item=-2;
+     hits0=AW_CombatStats()->npc_hits;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<3000 && removed<3;k++)tick(1);
+     tick(300);
+     printf("enchanted rounds, an archer's: %d cast of %lu hits on the player, row %d, the archer at %.0f (from 500)\n",charms,
+            AW_CombatStats()->npc_hits-hits0,charm_item,(double)npc->v.origin[0]);
+     fflush(stdout);
+     assert(removed==3 && charms>0 && (unsigned long)charms==AW_CombatStats()->npc_hits-hits0);
+     assert(charm_shooter==npc && charm_victim==p && charm_item==40 && !charm_id[0]);
+     AW_CombatClear();ranged_actor=0;shot_player=NULL;stationary=0;aw_combat_shot_enchant=NULL;
+     aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;aw_combat_player_round=NULL;aw_combat_player_spend_round=NULL;
+     if(&aw_combat_player_round_id)aw_combat_player_round_id=NULL;
+     round_enchanted=0;aw_character.skills[AW_SK_MARKSMAN]=was_marksman;
      p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
      p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
     /* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70: the player's bow shot leaves at its group's release key (the animation kit's

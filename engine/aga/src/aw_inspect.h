@@ -10,6 +10,10 @@ int AW_InspectFrameCentre(struct entity_s *candidate,float *out);
 extern int (*aw_inspect_buttons)(int bits);
 extern int (*aw_inspect_crosshair)(void);
 extern void (*aw_inspect_reset)(void);
+/* DBG-NPCATTACK-NO-SWINGS-73: the name of the automated fight or autoheal (aw_fight.c) while it plays the player's attack
+ * button, else NULL. While it is set the button passes to the hands with the inspect HUD on and nothing is pinned;
+ * before, each of its presses was a pin and the fight never swung. */
+extern const char *aw_inspect_attack_owner;
 /* The CHIM placement a view ray hits (INSPECT-CHIM-PLACEMENT-UNNAMED-42): a placed
  * model in a CHIM frame collides as the world, so the pin asks the frame which
  * placement record it was. Set by Chim_Init; NULL without a CHIM map. */

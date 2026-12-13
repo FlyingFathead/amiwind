@@ -1,0 +1,17 @@
+#% macro 1
+#% what: Look book page: the Census and Excise Office keeps its floor, walls and ceiling at the reported spots
+#% feature: interiors
+#% register: CENSUS-FLOOR-CEILING-NOT-DRAWN-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset teleport
+#% start: map seyda
+#% place: map census cell "Seyda Neen, Census and Excise Office" interior base local 51 193 64
+#% expect: target
+#% budget: 720
+#% last-pass: unrecorded
+#% file: tests/lookbook/census_office_whole.txt
+#% page: CENSUS-OFFICE-WHOLE
+#% end
+# A pointer: runs tests/lookbook/census_office_whole.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

@@ -207,6 +207,15 @@ float AW_EffectsMagnitude(uint32_t owner,int effect,int arg){
         if(fx[i].used && fx[i].owner==owner && fx[i].effect==effect && (arg==AW_EFFECT_NO_ARG || fx[i].arg==arg))m+=fx[i].magnitude;
     return m;
 }
+/* DBG-LEVITATE-73 (aw_move.c, dbg levitate's look a frame; declared there, not in aw_effects.h, which world stages
+ * key): 1 = OWNER has an entry of EFFECT from SOURCE; no copy of the list */
+int AW_EffectsHasFrom(uint32_t owner,int effect,int source);
+int AW_EffectsHasFrom(uint32_t owner,int effect,int source){
+    int i;
+    for(i=0;i<AW_EFFECTS_MAX;i++)
+        if(fx[i].used && fx[i].owner==owner && fx[i].effect==effect && fx[i].source==(uint16_t)source)return 1;
+    return 0;
+}
 /* ENCHANTING-61 (aw_effects.h) */
 int AW_EffectsTrapCasters(uint32_t owner,uint32_t *out,int max){
     int i,n=0;
@@ -482,17 +491,19 @@ static float get32(const unsigned char *p){
     unsigned int v=(unsigned int)get_u32(p);float f;
     memcpy(&f,&v,4);return f;}
 int AW_EffectsExport(unsigned char *out,int capacity){
-    int i,n=AW_EffectsCount(),store=0,linked=0,size;unsigned char *p=out;
+    int i,n=0,store=0,linked=0,size;unsigned char *p=out;
     for(i=0;i<AW_EFFECTS_MAX;i++){
-        if(fx[i].used && (fx[i].flags&FL_STORE))store=1;
-        if(fx[i].used && (fx[i].flags&(FL_CASTER|FL_TRAP)))linked=1;
+        if(!fx[i].used || fx[i].source==AW_EFFECT_SOURCE_DEBUG)continue;   /* DBG-LEVITATE-73: a debug entry is never saved */
+        n++;
+        if(fx[i].flags&FL_STORE)store=1;
+        if(fx[i].flags&(FL_CASTER|FL_TRAP))linked=1;
     }
     /* version 4 only with an Absorb's or a Soultrap's caster (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72, ENCHANTING-61),
      * version 3 only with an always-active spell's entry: else the bytes of version 2 */
     size=linked?21:store?17:16;
     if(6+size*n>capacity)return -1;
     memcpy(p,"AWEF",4);p[4]=(unsigned char)(linked?4:store?3:2);p[5]=(unsigned char)n;p+=6;
-    for(i=0;i<AW_EFFECTS_MAX;i++)if(fx[i].used){
+    for(i=0;i<AW_EFFECTS_MAX;i++)if(fx[i].used && fx[i].source!=AW_EFFECT_SOURCE_DEBUG){
         uint32_t o=fx[i].owner;
         *p++=(unsigned char)(o>>24);*p++=(unsigned char)(o>>16);*p++=(unsigned char)(o>>8);*p++=(unsigned char)o;
         *p++=fx[i].effect;*p++=fx[i].arg;*p++=(unsigned char)(fx[i].source>>8);*p++=(unsigned char)fx[i].source;

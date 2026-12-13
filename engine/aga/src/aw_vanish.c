@@ -28,6 +28,7 @@
 extern void (*aw_hud_vanish_draw)(int view_bottom,int lift,int guard_w);   /* aw_ui.c */
 extern int (*aw_fxrow_vanish_reserve)(void);                                /* aw_fxrow.c */
 extern void (*aw_save_load_started)(void);                                  /* aw_save.c */
+extern int con_notify_quiet;                                                /* console.c */
 
 static int vanish_on;
 /* the game program's global aw_player (world.qc: the actors' greeting, idle line and turn to face read it): its slot in
@@ -107,6 +108,15 @@ void AW_VanishEnd(const char *why) {
     if(!vanish_on)return;
     leave(AW_VanishedEdict());
     Con_Printf("vanish OFF (%s)\n",why?why:"ended");
+}
+/* DBG-FACETRACK-73: dbg facetrack's ghost (aw_facetrack.c): vanish set ON (1) or OFF (0) for a camera's owner, its line
+ * kept off the picture (the console only); off puts it back to what the owner found. The previous state returned. */
+int AW_VanishSet(int on) {
+    int was=vanish_on;
+    if(!sv.active || !svs.clients || svs.maxclients<1 || !svs.clients[0].edict)return was;
+    if(on && !vanish_on){con_notify_quiet=1;enter();con_notify_quiet=0;}
+    else if(!on && vanish_on)leave(svs.clients[0].edict);
+    return was;
 }
 static void load_started(void) {AW_VanishEnd("a saved game loads");}
 static void vanish_reset(int new_game) {

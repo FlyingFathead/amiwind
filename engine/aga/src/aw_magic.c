@@ -18,7 +18,9 @@
  * Placement rules follow OpenMW (apps/openmw/mwmechanics/spellcasting.cpp, character.cpp,
  * mwworld/projectilemanager.cpp); the hand glow sits at two points before the caster's chest, not yet on the hand
  * bones. No magicka, skills, chances or effects on actors: the game logic work. Every effect that lands on someone,
- * by any route, shows its own hit there (AW_MagicHitLook, POISON-HIT-VISUAL-69) unless the cast's own look shows it. */
+ * by any route, shows its own hit there (AW_MagicHitLook, POISON-HIT-VISUAL-69) unless the cast's own look shows it.
+ * A trapped soul shows the soul trap's look at the creature (AW_MagicSoulTrapLook, ENCHANTING-61; dbg cast soultrap
+ * plays it at the actor in front) when the masters have the static VFX_Soul_Trap. */
 #include "quakedef.h"
 #include "aw_magic.h"
 #include "aw_animkit.h"
@@ -72,6 +74,7 @@ typedef struct {
 static cast_t last_sync;        /* the last released or failed held cast's frame record */
 static unsigned long look_starts,look_releases,look_fails;   /* held looks (AW_MagicCastLookStart) */
 static unsigned long hit_looks,hit_covered;   /* landings' looks (AW_MagicHitLook, POISON-HIT-VISUAL-69) */
+static unsigned long soul_trap_looks,soul_trap_none;   /* the soul trap's look (AW_MagicSoulTrapLook, ENCHANTING-61) */
 static aw_magic_table_t *table;
 static int table_state;         /* 0 not tried, 1 loaded, -1 refused */
 static char table_why[64];
@@ -714,6 +717,10 @@ static void status(void) {
                view_look()==VIEW_TINTED?"tint (the default)":"veil",look_starts,look_releases,look_fails);
     Con_Printf("Hit looks of landed effects (a trap, a potion, a strike, a spell): %lu shown, %lu shown by the cast's own look\n",
                hit_looks,hit_covered);
+    /* ENCHANTING-61 */
+    Con_Printf("The soul trap's look (VFX_Soul_Trap): %s; %lu shown, %lu trapped souls with no look in the table\n",
+               table_state>0?(AW_MagicSoulTrap(table)>=0?"in the table":"not in the table (the masters have no such static: "
+               "the sound alone)"):"the table not loaded",soul_trap_looks,soul_trap_none);
     if(last_sync.f_start)Con_Printf("Last cast frames: animation %d, look %d, cast sound %d, shell %d, release %d (%s)\n",
                                    last_sync.f_anim,last_sync.f_start,last_sync.f_sound,last_sync.f_shell,last_sync.f_release,
                                    AW_MagicInSync(last_sync.f_anim,last_sync.f_sound,last_sync.f_shell)?"in sync":"NOT in sync");
@@ -755,10 +762,22 @@ static void command(void) {
     if(!sv.active || svs.maxclients!=1 || !sv_player){Con_Printf("dbg cast: single-player game only.\n");return;}
     if(!load_table()){Con_Printf("Magic effects unavailable: %s\n",table_why);return;}
     if(!Q_strcasecmp(a,"list")){
-        for(i=0;i<table->effects;i++)Con_Printf(" %s (%s, effect %d)\n",table->fx[i].name,AW_MagicSchoolName(table->fx[i].school),table->fx[i].mgef);
+        for(i=0;i<table->effects;i++)
+            if(table->fx[i].mgef==AW_MAGIC_SOUL_TRAP_LOOK)   /* ENCHANTING-61 */
+                Con_Printf(" %s (the soul trap's look, VFX_Soul_Trap: plays at the actor in front)\n",table->fx[i].name);
+            else Con_Printf(" %s (%s, effect %d)\n",table->fx[i].name,AW_MagicSchoolName(table->fx[i].school),table->fx[i].mgef);
         return;
     }
     if((fx=AW_MagicFind(table,a))<0){Con_Printf("dbg cast: no effect '%s' (dbg cast list)\n",a);return;}
+    /* ENCHANTING-61: the soul trap's look is cast by no one: it plays where a soul is trapped, here at the actor in
+     * front (within 600 units) */
+    if(table->fx[fx].mgef==AW_MAGIC_SOUL_TRAP_LOOK){
+        int who=npc_caster();
+        if(!who){Con_Printf("dbg cast: the soul trap's look plays at an actor: none in front within 600 units\n");return;}
+        Con_Printf(AW_MagicSoulTrapLook(EDICT_NUM(who)->v.origin)?"The soul trap's look at the actor in front\n":
+                   "dbg cast: every look slot is in use\n");
+        return;
+    }
     for(i=2;i<Cmd_Argc();i++){
         a=Cmd_Argv(i);
         if(!Q_strcasecmp(a,"target"))mode=MODE_TARGET;
@@ -809,6 +828,7 @@ static int look_begin(int caster,int mgef,int range,int fail,float area,int held
     for(i=0;i<table->effects;i++)if(table->fx[i].mgef==mgef){fx=i;break;}
     if(fx<0 && AW_ActorMagicEffect(mgef,&m))for(i=0;i<table->effects;i++)if(table->fx[i].school==m.school){fx=i;break;}
     if(fx<0)return 0;
+    if(table->fx[fx].mgef==AW_MAGIC_SOUL_TRAP_LOOK)return 0;   /* ENCHANTING-61: no cast; never a school's stand-in */
     for(i=0;i<CASTS;i++)if(!casts[i].used){slot=i;break;}
     if(slot<0)return 0;
     memset(&casts[slot],0,sizeof(cast_t));
@@ -840,6 +860,7 @@ int AW_MagicHitLook(edict_t *on,int mgef,float seconds) {
     for(i=0;i<table->effects;i++)if(table->fx[i].mgef==mgef){fx=i;break;}
     if(fx<0 && AW_ActorMagicEffect(mgef,&m))for(i=0;i<table->effects;i++)if(table->fx[i].school==m.school){fx=i;break;}
     if(fx<0)return 0;
+    if(table->fx[fx].mgef==AW_MAGIC_SOUL_TRAP_LOOK)return 0;   /* ENCHANTING-61: the trap's own, never a school's stand-in */
     n=NUM_FOR_EDICT(t);
     for(i=0;i<CASTS;i++){
         c=&casts[i];
@@ -862,6 +883,30 @@ int AW_MagicHitLook(edict_t *on,int mgef,float seconds) {
     if(t==sv_player)view_hit(c);                  /* seen from his own eyes: the small burst before the view */
     if(last_world!=cl.worldmodel){last_world=cl.worldmodel;last_time=cl.time;}
     hit_looks++;
+    return slot+1;
+}
+/* ENCHANTING-61 (aw_cast.h; aw_soulgem.c AW_SoulGemTrap, dbg cast soultrap): the soul trap's look where a soul was
+ * trapped. OpenMW 0.53 actors.cpp soulTrap 219-226 (read, not copied): the model of the masters' static VFX_Soul_Trap
+ * spawned at the creature's position, beside the `conjuration hit` sound (aw_soulgem.c plays it); no such static, no
+ * look (its if (fx)). Here the table's soul trap look (tools/prepare_magic.py, from that static) plays as a landing at
+ * ORIGIN: its hit sprite and particles for the look's length, no sound of its own, no shell (hit_height 0). 0 when the
+ * looks are off, the table has no such look (counted) or every slot is in use. Cost: one of the looks' CASTS slots
+ * for the look's length; nothing resident. */
+int AW_MagicSoulTrapLook(const float origin[3]) {
+    int i,fx,slot=-1;cast_t *c;
+    if(!aw_magic_fx.value || !origin || !sv.active || svs.maxclients!=1 || !sv_player || !load_table())return 0;
+    if((fx=AW_MagicSoulTrap(table))<0){soul_trap_none++;return 0;}
+    for(i=0;i<CASTS;i++)if(!casts[i].used){slot=i;break;}
+    if(slot<0)return 0;
+    c=&casts[slot];memset(c,0,sizeof(*c));
+    c->used=1;c->fx=fx;c->mode=MODE_HIT;c->start=c->land=cl.time;c->shape=-1;c->begun=1;c->landed=1;
+    AngleVectors(cl.viewangles,c->forward,c->right,c->up);
+    VectorCopy(sv_player->v.origin,c->eye);c->eye[2]+=sv_player->v.view_ofs[2];
+    c->hit_actor=1;   /* the hit phase plays at HIT; no target and no height: no shell */
+    for(i=0;i<3;i++)c->hit[i]=origin[i];
+    VectorCopy(c->hit,c->where);
+    if(last_world!=cl.worldmodel){last_world=cl.worldmodel;last_time=cl.time;}
+    soul_trap_looks++;
     return slot+1;
 }
 /* OK 1: the spell left on this frame: the bolt, the touch or the self hit from now; 0: the cast failed: the school's

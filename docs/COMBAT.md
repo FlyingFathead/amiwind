@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
+_Last updated with AmiWind v0.0.73-dev7 (13 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -22,6 +22,8 @@ _Last updated with AmiWind v0.0.72-dev7 (7 December 2026)._
   - [A knocked-down or knocked-out actor (v0.0.71)](#a-knocked-down-or-knocked-out-actor-v0071)
 - [An actor that cannot fight (v0.0.72)](#an-actor-that-cannot-fight-v0072)
 - [Two-handed weapons](#two-handed-weapons)
+- [Automated fights (v0.0.73)](#automated-fights-v0073)
+  - [The stance (v0.0.73)](#the-stance-v0073)
 - [Cost on a 68040](#cost-on-a-68040)
 - [Known limits](#known-limits)
 
@@ -607,6 +609,14 @@ message text the image carries.
   ([MAGIC_EFFECTS.md](MAGIC_EFFECTS.md), "Casting").
 - A weapon with a Cast When Strikes enchantment casts on a landed blow, a hit or a block, and spends charge by the
   striker's Enchant skill, also on a killing blow. Weapons and shields with such enchantments can be equipped.
+- From v0.0.73 an enchanted arrow, bolt or thrown weapon casts its Cast When Strikes enchantment on the one its shot
+  hits, as in the original: the player's round and an actor's, on the player, on another fighter and on an actor in no
+  fight; at a hit only (a missed shot casts nothing), once, before the shot's damage, so that a Soultrap on the round
+  still takes the soul of a creature the shot kills. A round spends no charge. Every effect lands on the one struck
+  with its hit sound and look; the player's Enchant skill gains its strike use. An actor's own harmful spell or
+  enchantment that lands on another actor is no longer counted as the player's attack (no fight with the player, no
+  crime). `dbg combat` counts the rounds' casts and the kills by their effects. Not yet: the area burst of an area
+  effect on the others near the hit, and a round that hits a wall (the original casts there too, for its area effects).
 - Taking an owned item in view of its owner or another witness reports the crime ("Your crime has been reported!"),
   adds a bounty and the witnesses speak their Thief line and attack. Witnesses are looked for only at the moment of the
   take. Guards who pursue to arrest, pickpocketing, trespass, assault and murder are not in yet. Several witnesses
@@ -866,6 +876,145 @@ Bows and crossbows: the Chop column is their damage. The names, by type:
 - **Crossbow** (2): Dwarven Crossbow, Steel Crossbow
 
 <!-- two-handed weapons end -->
+
+## Automated fights (v0.0.73)
+
+Four debug console commands play a fight for a scripted play test the way a player would, through the player's own
+controls. They never set a health value, a hit or a death: every swing lands, misses or is blocked by the combat
+rules above, the enemy's blows land on the player as in play (armour wear, diseases, death), and a fight the player
+loses says so. Added in v0.0.73 and checked by the engine's own tests; not yet seen in a running game.
+
+- `dbg npcattack <ID / REF> [take ITEM ... / noloot] [limit S]` fights the nearest living actor of that record id (or
+  that reference) in the place the player stands in, until it dies or the limit runs out (120 s by default, 5 to
+  3600). Then it walks to the body, opens it with the use key and empties it in the body's own window (Take All), or
+  takes only the named items (up to four; `take ring_keley`). `noloot` leaves the body alone.
+- `dbg npcloot <ID / REF> [ITEM ...]` does only the second half: a dead actor's body, walked to and searched the same
+  way (60 s by default).
+- `dbg fightallhostiles [once / on] [RADIUS] [LIMIT]` fights every actor that is in combat with the player by the
+  combat layer's own state (alive, its target the player, not passive), nearest first, within RADIUS map units (2048
+  by default, 64 to 16384). `once` (the default) ends when none is left or after LIMIT seconds (300 by default);
+  `on` keeps watching for newcomers until `dbg fightallhostiles off`.
+- `dbg autoheal <PERCENT> [potion / spell / any]` heals the player when health falls to PERCENT of its maximum or
+  below: by drinking a carried Restore Health potion exactly as the inventory window's Use does (the potion with the
+  smallest total that still covers the missing health, else the strongest one carried), or by casting a known spell
+  with a Self Restore Health effect that the magicka pays for (raised with the magic stance and cast with the attack
+  button, then the stance and the selected spell or item put back). `potion` is the default; `any` tries a potion
+  first. A second heal waits a second, and none is taken while a Restore Health effect is still running unless health
+  keeps falling. With nothing left to use it says so once, then looks again only when the carried items or the
+  magicka change, and says so when it finds something again. `dbg autoheal off` ends it; `dbg autoheal` alone or
+  `status` lists the potions held.
+
+Every one of them takes `off` and `status` as well. A new command stops the run going; New Game ends every run and
+switches autoheal off.
+
+**The player's controls.** The controller presses and releases the commands the keys are bound to: forward, back,
+the two strafes, attack, Block, the Hands key (the weapon stance), the magic stance and the use key. The weapon stance
+is reached through the stance function below and confirmed (the hands up and ready, the magic down) before any
+strike. Every frame the aim point is worked out again from where the target stands and how its box sits at that
+moment: an NPC's chest (70 % of its height above its feet; an NPC's box is 33.25 units tall, so 23.3 units up where
+the box's middle is 16.6) and a creature's body middle (the middle of its drawn frame, the box the crosshair's pick
+tests; a mudcrab is a low body in a box as tall as an NPC's). The view turns and tilts toward that point as the mouse
+turns it, at most 360 degrees a second. A swing starts only within reach, turned to the aim point (12 degrees across,
+24 up or down) and with the crosshair on the target by the same pick the inspect HUD uses (`dbg hud on`); when the
+crosshair holds something else (a post, another actor) the player sidesteps, left and right in turn, for a clear
+line, and after 10 seconds the run ends. The attack button is held through the swing, as a full-strength blow is
+held. While a fight or autoheal plays the attack button, the inspect HUD passes it on to the hands instead of pinning
+what is under the crosshair (its hint says so); up to v0.0.73-dev7 every press became a pin with the HUD on, and a
+run with the HUD on never swung. The swings come
+in turn as the three attacks by the player's movement rule (standing: chop; strafing, left and right in turn: slash;
+moving forward: thrust), unless "always use the best attack" is on. When the enemy winds up a blow and a shield is
+carried, Block is held. After every third swing the player steps back out of reach for half a second. A walk that does
+not close in sidesteps, left and right in turn; after 10 seconds without getting nearer the target counts as not
+reached. A fleeing target is followed for up to 15 seconds without getting nearer. A readied bow or thrown weapon ends
+the run (the controller plays melee only).
+
+**What it prints.** A line when it starts (the target, its reference, the distance and the limit), one when the target
+dies, one when the body opens (the items on it), and the result:
+
+```
+dbg npcattack: OK: Mudcrab (reference 1234) looted after 23.4 s: 9 swings, 6 hits, 3 misses, 30 health dealt, 7 taken, 0 blocked, 1 heals; looted 2 items (1 kind); normal play
+dbg npcattack: at map ..., Exterior, cell -2,-9 (Bitter Coast Region), local ..., global ..., facing W 270 P:19; Mudcrab at ...
+```
+
+A run that does not succeed says `FAILED` and why: not found here, not dead (npcloot), not reached, fled, player died,
+stopped at the limit, stopped (off), the place changed, the game never got the keys (the console or a window stayed
+open for a minute), its body did not open (three tries with the use key), an item is not on the body, gone from the
+place, a ranged weapon readied, the attack button gave no swing (three presses over two seconds without the hands
+going into the punch; a line before it says what held the button back: fighting switched off by the story or a
+script, the player knocked down, or the inspect HUD), the weapon stance did not come (the stance function's line says
+why), or the crosshair never came onto it. The counts are the combat layer's own (its swings, hits, misses, blocks, health
+dealt and taken), added up across its encounters, and the heals are the ones autoheal used during the run. The last
+word is the run mode: `normal play`, or `assisted:` with each aid that was on (vanish, god mode, notarget, noclip).
+fightallhostiles writes one such line per enemy (`dbg fightallhostiles: enemy 2: OK: ...`) and a summary line with
+the enemies, kills and failures.
+
+Autoheal writes each heal with the health before it, the line, the potion or spell, the count carried before and
+after, the effect's magnitude and seconds, and the health after; a cast names its cost and the magicka before and
+after, and whether the Restore Health effect landed.
+
+While the combat readout is on (`dbg combat readout on`, the default), a fight writes one trace line a second, so a
+run that fails says why:
+
+```
+dbg npcattack: trace 3.0 s: striking; gap 12.4, reach 30.1; target at -947.0 339.0 18.0, aim -947.0 339.0 21.5 (body middle); yaw error 2.1, pitch error -0.8; crosshair on it (entity 6); hands ready, goal up, magic down; held attack; swings 1, presses without a swing 0
+```
+
+The phase, the gap between the two bodies and the weapon's reach, the target's position this frame and the point
+aimed at (chest, body middle, or box middle when the creature's drawn frame is not known), what the view still has
+to turn and tilt, what the crosshair holds, the hands (down, drawing, ready, swinging, lowering) with the stance
+wanted and the magic, the controls held, the swings and the attack presses still without a swing.
+
+### The stance (v0.0.73)
+
+One stance function readies the player's hands as the player readies them, and `dbg ready`, the fights and autoheal
+all use it (`stance_ask` and `stance_frame` in `engine/aga/src/aw_fight.c`, its rules `AW_StanceStep` in
+`aw_fight_rules.c`). It presses the Hands key (F) and the Magic key (R) as the keys send them and takes the weapon off
+or puts it back on as the inventory window's equip does (the item's script around it and its sound); it never writes
+the hands' state itself. It presses only while the hands are still (down, or up and ready), never while they draw,
+swing or lower, gives each press half a second to show, and confirms the stance once the hands are still in it. After
+5 seconds of play or 4 presses it gives up and says why (fighting or magic switched off by a script, the player
+knocked down, magic in werewolf form, the hands still moving).
+
+- `dbg ready weapon` draws the equipped weapon; with none equipped it raises the fists and says so. A weapon that
+  `dbg ready fists` took off goes back on first.
+- `dbg ready fists` raises the empty hands even with a weapon equipped: the weapon is taken off first (and remembered
+  for `dbg ready weapon`).
+- `dbg ready magic` readies the selected spell or enchanted item; with nothing selected the stance still comes up and
+  the line says "nothing selected".
+- `dbg ready none` puts everything away. Readying one stance from another swaps them, as F and R do.
+- `dbg ready status` says the stance now, what is readied, what each hand holds and the magic selected.
+- `dbg readycombat on` / `off` is `dbg ready weapon` / `none`; `dbg readymagic on` / `off` is `dbg ready magic` /
+  `none`.
+
+Each command is idempotent: asking for the stance the hands are already in changes nothing and says OK at once, so a
+macro need not know where the hands are. Its result is one line, `dbg ready: weapon: OK in 0.6 s (1 step): weapon
+Iron Saber (iron saber)` or `dbg ready: weapon: FAILED: ...`.
+
+**The stance lines.** Every stance change writes one line:
+
+```
+Stance: none -> weapon at 812.4 s, by dbg ready; readied: weapon Iron Saber (iron saber); right hand: weapon Iron Saber (iron saber); left hand: nothing; magic selected: nothing selected
+```
+
+From, to, when, who made it (the command or fight that asked, the player's own F or R, or the game or a script: a
+change of form, a bound weapon), what the stance readies, what each hand holds (weapon, shield, light, lockpick or
+probe, by name and record id) and the magic selected (a spell by name and record id, a made spell by name, an
+enchanted item by name and record id, or nothing selected). The same goes to `stance.csv` with the other diagnostic
+logs (written as it happens with `dbg logs live on`, else at Exit game or `dbg savelogs`). The lines are written for
+the commands' and the fights' own changes, and for every change once a `dbg ready` command was used, while
+`dbg ready log on` is set, or while `dbg logs live` is on; `dbg ready log off` returns to the commands' own. Normal
+play writes none.
+
+**Cost.** Nothing while every command is off: the executor's frame tests one pointer, and the hands compare their
+stance with the last one once a frame. On, one pass a frame over the 16 fight slots and the player's numbers, the
+aim point from the target's box, and the crosshair's pick (one trace and one pass over the drawn actors) only while
+turned to the target in reach; autoheal compares the health with its line every frame and reads the carried
+potions only when a heal is due. A stance request: one step a frame while it goes; a stance line reads the two hands'
+items (kept by id) and the magic selected. Under a kilobyte of static state, nothing allocated; the frame time on is not
+measured yet ([the debug cost list](performance/DEBUG_COST.md)).
+
+Not in this first slice: saved profiles of moves, recording a fight, choosing the weapon or spell to fight with, and
+a ranged fight.
 
 ## Cost on a 68040
 

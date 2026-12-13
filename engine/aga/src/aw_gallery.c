@@ -23,6 +23,12 @@
 #include "aw_cycleitems.h"   /* the light test corridor and the item tester (LIGHTTEST-MAP-67, DBG-CYCLEITEMS-67) */
 #include "aw_cam.h"          /* dbg cam orbit's speed step and its start on one entity: the 360 turn (R, - and +) */
 #include "aw_view.h"         /* the camera move that runs (the turn, a dbg cam pan), its speed and its end */
+#include "aw_animkit.h"      /* the actor held in its idle pose for a still (AW_AnimKitHold) */
+#include "aw_skel.h"
+#include "aw_rigidhead.h"    /* the head bone of a person's table (AW_RigidHeadBone) */
+#include "aw_reset.h"        /* the views end with a New Game */
+#include "aw_gallery_view.h" /* the views for stills: the part framed, the camera, the projection (NPC-FACE-GALLERY-RANKED-73) */
+#include "aw_npc_lod.h"      /* the model the renderer draws an actor with (its near or far model) */
 typedef struct {
     int number;char kind[8],model[2][24],id[96],name[96];float size[3];
     char race[32],cls[32],cell[64],mdl[64];   /* v2: the race, class, first cell and the game model of the actor */
@@ -322,9 +328,10 @@ void AW_GalleryMouse(int dx,int dy) {
 /* Another map loads (the next model, the body, the return): a turn running ends first, so the orbit puts the player
  * back before the map goes (aw_view.c AW_ViewOrbitEnd); SAY: the line that says so. */
 static void turn_end(int say) {
-    if(AW_ViewCameraMove()==AW_VIEW_CAM_NONE)return;
+    int kind=AW_ViewCameraMove();
+    if(kind==AW_VIEW_CAM_NONE)return;
     AW_ViewOrbitEnd(0);
-    if(say)Con_Printf("Gallery turn stopped while the model loads (R turns it again).\n");
+    if(say && kind!=AW_VIEW_CAM_FIXED)Con_Printf("Gallery turn stopped while the model loads (R turns it again).\n");
 }
 /* R: a camera move running (the turn, a dbg cam pan or track) ends; else the turn starts round the model on show. */
 static void turn_toggle(void) {
@@ -356,8 +363,251 @@ static void turn_reset(void) {
     if(hud_hidden_here && aw_hud_hidden)AW_HudToggle();
     hud_hidden_here=0;
 }
+/* ---- the views for stills (NPC-FACE-GALLERY-RANKED-73; docs/CHARACTER_MODEL_GALLERY.md "Views for stills") ----
+ * dbg npcgallery view body|face|left|right|off [FOV]: a still camera on the model on show, for automated stills. Body:
+ * the whole model from its front; face: its head from the front; left and right: its head from its left and its right
+ * side (90 degrees round); off: the gallery's own camera again. The view is kept from model to model (next, previous, a
+ * name, a method) until off or the gallery is left. In a view the actor stands still on the first frame of its idle group
+ * (aw_animkit.c AW_AnimKitHold), turned as it spawned; the HUD, the gallery's text and the crosshair are off (the camera
+ * owner's full view); every model in the room has the same light (aw_gallery_view.h AW_GVIEW_AMBIENT); the fov is the
+ * view's (VIEW_FOV_HEAD, VIEW_FOV_BODY or FOV), and what it was comes back at off. The part framed is measured on the
+ * model as the renderer draws it (aw_gallery_view.c, r_alias.c R_AliasEntityBones): a person's head bone's own vertices
+ * (aw_rigidhead.h AW_RigidHeadBone), the top quarter of a model without one (the record says so), every vertex for the
+ * body view. Once the view's camera has drawn VIEW_SETTLE frames unchanged, one console line, the view's record
+ * (view_record), holds what turns a pixel of the still into a ray in the world and a point on the model.
+ * Cost: nothing while no view is set (one test a frame, one a spawn; the light hook is NULL). A view measures its model
+ * once with the bone matrices in a 3 KB block taken and given back at once, and keeps a few numbers. */
+static const char *const view_names[AW_GVIEW_COUNT]={"off","body","face","left","right"};
+enum {VIEW_IDLE,VIEW_WANT,VIEW_SHOWN,VIEW_FAILED};
+#define VIEW_SETTLE 2            /* frames drawn unchanged at the view's camera before the record */
+#define VIEW_WAIT 15.0           /* seconds the model on show has, once the client is in, to show its held pose */
+#define VIEW_FOV_HEAD 20
+#define VIEW_FOV_BODY 40
+#define VIEW_USAGE "Usage: dbg npcgallery view body|face|left|right|off [fov 10..170]\n"
+#define VIEW_REFRAMES 4          /* the drawn model changed under a shown view: framed again at most this often */
+static int view,view_step,view_frame,view_idle,view_held,view_drawn,view_part,view_head,view_points,view_skel,view_fov_set;
+static int view_lod,view_reframes,view_ambient,view_shade;
+static float view_fov,view_fov_back,view_box[6];
+static double view_since;
+static model_t *view_model;     /* the model measured: the one the renderer draws the actor with */
+static aw_gview_actor_t view_actor;
+static aw_gview_camera_t view_cam;
+extern cvar_t scr_fov;
+extern int con_notify_quiet,con_asked_reply;
+extern float pixelAspect,xcenter,ycenter,xscale,yscale,verticalFieldOfView;
+/* a view's line: printed with the console stream off too (a reply a script waits for), never over the view */
+static void view_say(const char *text){con_asked_reply++;con_notify_quiet=1;Con_Printf("%s",text);con_notify_quiet=0;con_asked_reply--;}
+static int view_light(void){return view_step!=VIEW_IDLE && AW_GalleryActive();}
+/* the camera, the hold and the light given back; the view stays set (the next model takes it up) */
+static void view_pause(void){
+    if(AW_ViewCameraMove()==AW_VIEW_CAM_FIXED)AW_ViewOrbitEnd(0);
+    if(view_held){AW_AnimKitStop();view_held=0;}
+    view_step=VIEW_IDLE;view_points=0;aw_gallery_view_light=NULL;
+}
+/* off: the gallery's camera and the fov the view found */
+static void view_reset(void){
+    view_pause();view=0;
+    if(view_fov_set){Cvar_SetValue("fov",view_fov_back);view_fov_set=0;}
+}
+static void view_new_game(int new_game){(void)new_game;view_reset();}
+static void view_off(void){
+    view_say(view?"Gallery view off: the gallery's camera and the fov are back.\n":"Gallery view off.\n");
+    view_reset();
+}
+/* the longest failure line: the longest view name, a record id as long as current.id holds, the widest number and a
+ * reason as long as the gallery's notice (the longest WHY; the others are short literals) */
+#define VIEW_FAIL_LINE (sizeof("Gallery view right:  #-9223372036854775808 not shown: .\n")+sizeof(current.id)+sizeof(notice))
+static void view_fail(const char *why){
+    char line[VIEW_FAIL_LINE];
+    snprintf(line,sizeof(line),"Gallery view %s: %s #%ld not shown: %s.\n",view_names[view],current.id,(long)current.number,why);
+    view_pause();view_step=VIEW_FAILED;
+    view_say(line);
+}
+/* The model on show taken up by the view: a turn or a camera shot ended, the actor held still and turned as it spawned,
+ * the view's fov and light; the camera follows in view_frame_step once the client draws the held pose. */
+static void view_begin(void){
+    int idle=0;
+    if(!view || !shown || shown->free)return;
+    if(AW_ViewCameraMove()!=AW_VIEW_CAM_NONE && AW_ViewCameraMove()!=AW_VIEW_CAM_FIXED)AW_ViewOrbitEnd(0);
+    turntable=0;view_held=0;
+    if(shown==subject){
+        shown->v.angles[0]=shown->v.angles[2]=0;shown->v.angles[1]=270;SV_LinkEdict(shown,false);
+        view_frame=AW_AnimKitHold(shown,&idle);view_held=view_frame>=0;
+    }
+    if(!view_held){view_frame=(int)shown->v.frame;idle=0;}
+    view_idle=idle;
+    if(!view_fov_set){view_fov_back=scr_fov.value;view_fov_set=1;}
+    if(scr_fov.value!=view_fov)Cvar_SetValue("fov",view_fov);
+    view_step=VIEW_WANT;view_since=realtime;view_drawn=view_points=view_reframes=0;view_model=NULL;
+    aw_gallery_view_light=view_light;
+}
+/* The client's entity CE as the renderer draws it (r_main.c R_DrawEntitiesOnList): its near or far NPC model, or a
+ * turned NPC's werewolf body at its race's size, for the draw only (aw_npc_lod.c AW_NpcLodModel); view_drawn_end puts
+ * the entity's own model and scale back. Shared with dbg facetrack (aw_facetrack.c, DBG-FACETRACK-73). */
+typedef aw_gview_own_t view_own_t;
+model_t *AW_GalleryDrawnBegin(entity_t *ce,aw_gview_own_t *own){
+    own->model=ce->model;own->effects=ce->effects;own->scale=ce->aw_sprite_scale;own->zscale=ce->aw_alias_zscale;
+    return ce->model=AW_NpcLodModel(ce);
+}
+void AW_GalleryDrawnEnd(entity_t *ce,const aw_gview_own_t *own){
+    ce->model=own->model;ce->effects=own->effects;ce->aw_sprite_scale=own->scale;ce->aw_alias_zscale=own->zscale;
+}
+#define view_drawn_begin AW_GalleryDrawnBegin
+#define view_drawn_end AW_GalleryDrawnEnd
+/* The client's entity CE as the renderer draws it (its drawn model in place: view_drawn_begin), read for a measure, the
+ * views' and dbg facetrack's (DBG-FACETRACK-73): A the actor's turn and scale (as R_AliasSetUpTransform); a skeletal
+ * model whose drawn pose could be read into BONES (the caller's block of AW_SKEL_MAX_BONES; NULL: none asked): *BLOCK
+ * its stored vertices, *HEAD its head bone (-1: none, a creature's own skeleton), 1; else its frame of byte vertices
+ * *FRAME (NULL when the drawn frame is a group), 0. *NUMVERTS the model's vertices. */
+int AW_GalleryDrawnPose(const entity_t *ce,aw_gview_actor_t *a,float (*bones)[3][4],aw_skel_block_t *block,int *head,
+                        const unsigned char **frame,int *numverts){
+    aliashdr_t *hdr=(aliashdr_t *)Mod_Extradata(ce->model);mdl_t *m=(mdl_t *)((byte *)hdr+hdr->model);int k;
+    memset(a,0,sizeof(*a));
+    VectorCopy(ce->origin,a->origin);VectorCopy(ce->angles,a->angles);
+    for(k=0;k<3;k++){a->axis_scale[k]=R_AliasAxisScale(ce,k);a->scale[k]=m->scale[k];a->scale_origin[k]=m->scale_origin[k];}
+    AW_GViewActorReady(a);
+    *head=-1;*frame=NULL;*numverts=m->numverts;
+    if(bones && hdr->aw_skel && hdr->aw_skel_table &&
+       AW_SkelBlockHead((byte *)hdr+hdr->aw_skel,AW_SKEL_BLOCK_HEAD+(long)m->numverts*AW_SKEL_VERT_BYTES,m->numverts,block) &&
+       R_AliasEntityBones(ce,bones)){
+        const aw_skel_table_t *t=(const aw_skel_table_t *)hdr->aw_skel_table;
+        *head=AW_RigidHeadBone(t->parent,t->bones);
+        return 1;
+    }
+    if(ce->frame>=0 && ce->frame<m->numframes && hdr->frames[ce->frame].type==ALIAS_SINGLE)
+        *frame=(const unsigned char *)hdr+hdr->frames[ce->frame].frame;
+    return 0;
+}
+/* The box of the part the view frames, measured once on the client's entity CE as the renderer draws it (CE carries the
+ * drawn model and scale, view_drawn_begin; OWN its own model): posed by the bones of its drawn frame (a skeletal model)
+ * or from the frame's stored vertices; 0 (and the fail line) without one. */
+static int view_measure(const entity_t *ce,const model_t *own){
+    aw_skel_block_t block;float (*bones)[3][4];const unsigned char *frame;
+    int numverts,part=view==AW_GVIEW_BODY?AW_GVIEW_PART_ALL:AW_GVIEW_PART_HEAD;
+    view_model=ce->model;view_lod=ce->model!=own;
+    /* the light every model of the room has in a view (r_main.c): the baked gallery's own models keep their room clamp */
+    view_ambient=strncmp(ce->model->name,"gallery/",8)?AW_GVIEW_AMBIENT:200;
+    view_shade=strncmp(ce->model->name,"gallery/",8)?AW_GVIEW_SHADE:0;
+    view_head=-1;view_skel=0;view_points=0;
+    if(!(bones=(float (*)[3][4])AW_TryMalloc(sizeof(float)*12*AW_SKEL_MAX_BONES))){view_fail("no memory for its bones");return 0;}
+    view_skel=AW_GalleryDrawnPose(ce,&view_actor,bones,&block,&view_head,&frame,&numverts);
+    if(view_skel){
+        if(part==AW_GVIEW_PART_HEAD && view_head<0)part=AW_GVIEW_PART_TOP;
+        view_points=AW_GViewSkelBox(block.data,numverts,block.rest_scale,(const float (*)[3][4])bones,block.pose_origin,
+                                    block.pose_step,view_head,part,&view_actor,view_box);
+    }
+    free(bones);
+    if(!view_skel){
+        if(part==AW_GVIEW_PART_HEAD)part=AW_GVIEW_PART_TOP;
+        if(!frame){view_fail("its frame is a group, not framed");return 0;}
+        view_points=AW_GViewFrameBox(frame,numverts,part,&view_actor,view_box);
+    }
+    view_part=part;
+    if(view_points<=0){view_fail("no vertices of the part to frame");return 0;}
+    return 1;
+}
+/* The view's record: one line, everything that turns a pixel of the still into a ray and a point on the model. */
+static void view_record(void){
+    char line[1200];
+    const char *part=view_part==AW_GVIEW_PART_HEAD?"head":view_part==AW_GVIEW_PART_TOP?"top":"whole";
+    const vrect_t *r=&r_refdef.vrect;const aw_gview_actor_t *a=&view_actor;const float *b=view_box;
+    snprintf(line,sizeof(line),"Gallery view %s: %s #%ld model=%s lod=%ld frame=%ld pose=%s part=%s bone=%ld points=%ld from=%s "
+             "aim=%.3f,%.3f,%.3f cam=%.3f,%.3f,%.3f angles=%.3f,%.3f,%.3f dist=%.3f fov=%.3f,%.3f "
+             "hfov=%.6f vfov=%.6f vrect=%ld,%ld,%ld,%ld vid=%ld,%ld center=%.3f,%.3f scale=%.4f,%.4f aspect=%.6f "
+             "uv=%.3f origin=%.3f,%.3f,%.3f actor_angles=%.3f,%.3f,%.3f axis_scale=%.5f,%.5f,%.5f "
+             "mdl_scale=%.6f,%.6f,%.6f mdl_origin=%.4f,%.4f,%.4f box=%.3f,%.3f,%.3f,%.3f,%.3f,%.3f light=%ld,%ld\n",
+             view_names[view],current.id,(long)current.number,view_model?view_model->name:"?",(long)view_lod,
+             (long)view_frame,view_idle?"idle":"as-spawned",part,(long)view_head,(long)view_points,view_skel?"posed":"frame",
+             view_cam.aim[0],view_cam.aim[1],view_cam.aim[2],view_cam.origin[0],view_cam.origin[1],view_cam.origin[2],
+             view_cam.angles[0],view_cam.angles[1],view_cam.angles[2],view_cam.distance,r_refdef.fov_x,r_refdef.fov_y,
+             r_refdef.horizontalFieldOfView,verticalFieldOfView,(long)r->x,(long)r->y,(long)r->width,(long)r->height,
+             (long)vid.width,(long)vid.height,xcenter,ycenter,xscale,yscale,pixelAspect,r_aliasuvscale,
+             a->origin[0],a->origin[1],a->origin[2],a->angles[0],a->angles[1],a->angles[2],
+             a->axis_scale[0],a->axis_scale[1],a->axis_scale[2],a->scale[0],a->scale[1],a->scale[2],
+             a->scale_origin[0],a->scale_origin[1],a->scale_origin[2],b[0],b[1],b[2],b[3],b[4],b[5],
+             (long)view_ambient,(long)view_shade);
+    view_say(line);
+}
+/* 1 when two yaws are the same within the network's step (common.c MSG_WriteAngle: 256 steps a turn, the client reads
+ * 270 as -90) */
+static int view_same_yaw(float a,float b){float d=anglemod(a-b);return d<.75f || d>359.25f;}
+/* After each drawn frame (AW_GalleryFrame): the camera framed on the held pose as the client draws it, the record once
+ * it has drawn unchanged; a shown view whose camera was ended goes off, one whose pose or turn changed frames again. */
+static void view_frame_step(void){
+    entity_t *ce;aw_gview_camera_t cam;view_own_t own;model_t *drawn;int n,i,same,ok;
+    if(view_step==VIEW_IDLE || view_step==VIEW_FAILED || !AW_GalleryActive() || !shown || shown->free)return;
+    n=NUM_FOR_EDICT(shown);
+    ce=n>0 && n<MAX_EDICTS?&cl_entities[n]:NULL;
+    if(view_step==VIEW_SHOWN){
+        char line[160];
+        if(AW_ViewCameraMove()==AW_VIEW_CAM_FIXED){
+            if(!ce || !ce->model || ce->frame!=view_frame || (shown==subject && shown->v.angles[1]!=270)){
+                view_begin();return;    /* G, dbg animkit or T moved the actor: held and framed again */
+            }
+            drawn=view_drawn_begin(ce,&own);view_drawn_end(ce,&own);
+            if(drawn==view_model)return;
+            /* the renderer draws another model now (its near or far model): measured and framed again */
+            if(++view_reframes>VIEW_REFRAMES){view_fail("its drawn model keeps changing (the near and far NPC models)");return;}
+            view_step=VIEW_WANT;view_since=realtime;view_drawn=view_points=0;
+            return;
+        }
+        snprintf(line,sizeof(line),"Gallery view %s off: its camera was ended (Esc, R or a camera command).\n",
+                 view_names[view]);
+        view_reset();view_say(line);return;
+    }
+    if(cls.signon!=SIGNONS){view_since=realtime;return;}
+    if(realtime-view_since>VIEW_WAIT){view_fail("its held pose did not reach the view in time");return;}
+    if(!ce || !ce->model || ce->model!=sv.models[(int)shown->v.modelindex] || ce->frame!=view_frame ||
+       !view_same_yaw(ce->angles[YAW],shown->v.angles[YAW])){view_drawn=0;return;}
+    drawn=view_drawn_begin(ce,&own);
+    if(view_points && drawn!=view_model)view_points=0;     /* the near or far model swapped in: measured again */
+    ok=view_points || view_measure(ce,own.model);
+    view_drawn_end(ce,&own);
+    if(!ok)return;
+    AW_GViewCamera(view_box,AW_GViewYaw(view,shown==subject?ce->angles[YAW]+AW_GVIEW_CHARACTER_FRONT:180),
+                   r_refdef.horizontalFieldOfView*.5f,verticalFieldOfView*.5f,AW_GVIEW_FILL,AW_GVIEW_NEAR,&cam);
+    same=AW_ViewCameraMove()==AW_VIEW_CAM_FIXED && fabs(r_refdef.fov_x-view_fov)<.01f;
+    for(i=0;i<3;i++)
+        if(cam.origin[i]!=view_cam.origin[i] || cam.angles[i]!=view_cam.angles[i] || r_refdef.vieworg[i]!=cam.origin[i] ||
+           r_refdef.viewangles[i]!=cam.angles[i])same=0;
+    view_cam=cam;
+    if(!same){
+        view_drawn=0;
+        if(!AW_ViewFixedStart(cam.origin,cam.angles,1))view_fail("no live player to hold the camera");
+        return;
+    }
+    if(++view_drawn<VIEW_SETTLE)return;
+    view_step=VIEW_SHOWN;
+    Con_ClearNotify();      /* the load's and the commands' lines off the view */
+    view_record();
+}
+static void view_state(void){
+    char line[160];
+    if(view_step==VIEW_SHOWN){view_record();return;}
+    snprintf(line,sizeof(line),"Gallery view %s%s.\n",view_names[view],!view?"":view_step==VIEW_WANT?": framing the model":
+             view_step==VIEW_FAILED?": not shown (the line before says why)":": set, for the next model the gallery shows");
+    view_say(line);
+}
+static void view_command(void){
+    int argc=Cmd_Argc(),v;float fov=0;char *end,line[160];
+    if(argc==2){view_state();return;}
+    for(v=0;v<AW_GVIEW_COUNT && Q_strcasecmp(Cmd_Argv(2),(char *)view_names[v]);v++);
+    if(v==AW_GVIEW_COUNT || argc>4){Con_Printf(VIEW_USAGE);return;}
+    if(argc==4){fov=(float)Q_strtod(Cmd_Argv(3),&end);if(*end || !(fov>=10 && fov<=170)){Con_Printf(VIEW_USAGE);return;}}
+    if(combat || torch_test || light_test || arena){
+        Con_Printf("Gallery views: only in the NPC gallery (leave the combat, torch or light test or the arena first).\n");return;
+    }
+    if(v==AW_GVIEW_OFF){view_off();return;}
+    view=v;view_fov=fov>0?fov:(float)(v==AW_GVIEW_BODY?VIEW_FOV_BODY:VIEW_FOV_HEAD);
+    if(AW_GalleryActive() && session && !returning && shown && !shown->free){
+        view_begin();
+        snprintf(line,sizeof(line),"Gallery view %s: framing %s (fov %.1f); its record line follows.\n",view_names[v],current.id,view_fov);
+    }else snprintf(line,sizeof(line),"Gallery view %s set (fov %.1f): it frames the next model the gallery shows.\n",view_names[v],view_fov);
+    view_say(line);
+}
 static void reload(void) {
     char command[48];
+    if(view)view_pause();       /* the view stays set: the next model takes it up once it has spawned */
     turn_end(!arena && !combat && !torch_test && !light_test);
     close_browser();read_voice();editing=help=0;key_dest=key_game;IN_AWClearButtons();
     if(arena){
@@ -378,6 +628,7 @@ static void leave(void) {
     /* A missing return scene must leave the temporary snapshot available. */
     if(AW_SceneMapSize(back_map,NULL,0)<124){strcpy(notice,"Return scene unavailable; snapshot retained.");Con_Printf("%s\n",notice);return;}
     if(!AW_RegionSelect(back_map,back_origin,back_intro)){strcpy(notice,"Return region unavailable; snapshot retained.");return;}
+    view_reset();   /* a view's camera, hold and fov given back */
     turn_end(0);    /* the orbit's player state back first, then the captured game's */
     AW_SaveSnapshotRestore(back_state);
     close_browser();editing=help=0;returning=1;key_dest=key_game;IN_AWClearButtons();
@@ -408,6 +659,8 @@ static int capture_game(void) {
 static void command(void) {
     char search[96];int i,n=0;
     if(Cmd_Argc()==2 && !Q_strcasecmp(Cmd_Argv(1),"exit")){leave();return;}
+    /* dbg npcgallery view body|face|left|right|off [FOV] (NPC-FACE-GALLERY-RANKED-73): the still camera's views */
+    if(Cmd_Argc()>=2 && !Q_strcasecmp(Cmd_Argv(1),"view")){view_command();return;}
     /* dbg npcgallery method [N] (MESH-SEAM-METHOD-62): the reduction method of the models on show, kept until the
      * gallery is left; without N the method in use */
     if(Cmd_Argc()>=2 && Cmd_Argc()<=3 && !Q_strcasecmp(Cmd_Argv(1),"method")){
@@ -551,7 +804,8 @@ static void light_center(edict_t *p){
     SV_LinkEdict(p,false);
 }
 void AW_GalleryLightTestCenter(void){if(AW_LightTestActive() && !returning)light_center(svs.clients[0].edict);}
-void AW_GalleryInit(void){Cmd_AddCommand("aw_charplane",command);Cmd_AddCommand("aw_combattest",combat_command);Cmd_AddCommand("aw_torchtest",torch_command);AW_ArenaInit();}
+void AW_GalleryInit(void){Cmd_AddCommand("aw_charplane",command);Cmd_AddCommand("aw_combattest",combat_command);Cmd_AddCommand("aw_torchtest",torch_command);AW_ArenaInit();
+                          AW_ResetRegister("gallery views (dbg npcgallery view)",view_new_game,NULL);}
 /* ---- the Vivec Arena's session (aw_arena.c) ---- */
 int AW_GalleryArenaEnter(const char *map) {
     edict_t *p;
@@ -722,7 +976,7 @@ void AW_GalleryEntities(void) {
 }
 void AW_GallerySpawn(edict_t *p) {
     float distance;eval_t *goal;
-    if(returning || !AW_GalleryActive()){subject=NULL;turntable=0;turn_reset();}
+    if(returning || !AW_GalleryActive()){subject=NULL;turntable=0;turn_reset();if(view || view_fov_set)view_reset();}
     if(returning){
         if(strcmp(sv.name,back_map)){returning=0;strcpy(notice,"Return scene did not load; snapshot retained.");return;}
         AW_SaveSnapshotRestore(back_state);AW_SaveRelease(back_state);free(back_state);back_state=NULL;
@@ -759,12 +1013,23 @@ void AW_GallerySpawn(edict_t *p) {
     /* v2: the crosshair on the actor's middle, so the game's own actor commands (E talk, dbg animkit) find it */
     if(subject){float eye=17+(p->v.view_ofs[2]>0?p->v.view_ofs[2]:22);p->v.angles[0]=atan2(eye-current.size[2]*.5f,distance)*(180/M_PI);}
     VectorCopy(p->v.angles,cl.viewangles);SV_LinkEdict(p,false);
+    /* a view set (NPC-FACE-GALLERY-RANKED-73) takes up the model now on show, from the player's place just set */
+    if(view && shown)view_begin();
+    else if(view)view_fail(notice[0]?notice:"no model on show");
 }
 int AW_GalleryKey(int key,int down,int shift,int control) {
     int n,rows;
     if(!AW_GalleryActive() || key_dest!=key_game)return 0;
     if(control && (key=='x' || key=='X')){if(down)leave();return 1;}
     if(arena)return AW_ArenaKey(key,down);
+    /* NPC-FACE-GALLERY-RANKED-73: a view's still camera draws no browser, help or name prompt (the camera's full view):
+     * their keys (F1, Enter, Tab, the middle button, b) turn the view off first and then open them; R turns it off */
+    if(view && (view_step==VIEW_WANT || view_step==VIEW_SHOWN) && !combat && !torch_test && !light_test &&
+       (key==K_F1 || key==K_ENTER || key==K_TAB || key==K_MOUSE2 || ((key=='b' || key=='B') && !shift) || key=='r' || key=='R')){
+        if(!down)return 1;
+        view_off();
+        if(key=='r' || key=='R')return 1;
+    }
     if(key==K_F1){if(down){close_browser();editing=0;help=!help;IN_AWClearButtons();}return 1;}
     if(help){if(down && key==K_ESCAPE)help=0;return 1;}
     if(combat || torch_test || light_test)return 0; /* Normal movement, hands and torch bindings. */
@@ -862,8 +1127,10 @@ int AW_GalleryKey(int key,int down,int shift,int control) {
 void AW_GalleryFrame(void) {
     float dt;
     if(subject && (subject->free || !sv.active))subject=NULL;
+    if(view)view_frame_step();      /* NPC-FACE-GALLERY-RANKED-73: a view's camera and record */
     dt=(float)(realtime-turn_last);turn_last=realtime;
-    if(!subject || !turntable || !AW_GalleryActive() || key_dest!=key_game || arena || combat || torch_test || light_test)return;
+    if(!subject || !turntable || view_step!=VIEW_IDLE || !AW_GalleryActive() || key_dest!=key_game || arena || combat || torch_test ||
+       light_test)return;
     if(dt>0 && dt<1)subject->v.angles[1]=anglemod(subject->v.angles[1]+45*dt);
 }
 /* The 360 turn's keys (NPCGALLERY-ORBIT-HOTKEY-70): the info panel's line and the F1 help's three lines. */

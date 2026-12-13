@@ -86,14 +86,23 @@ static float vanity_delay_setting=30;
 /* dbg vanitycamera on: an orbit started by hand runs until any input, also with the automatic orbit off */
 static int vanity_forced;
 static aw_view_t view;
-/* dbg cam orbit, pan and track (the orbit section below): the one camera owner. KIND: AW_VIEW_CAM_ORBIT, PAN or
- * TRACK; a shot (pan, track) moves from FROM to TO and turns START_ANGLES by TURN along SHOT's timeline; BODY: the
- * player's body stays drawn (a shot started in third person, the camera outside it). */
+/* dbg cam orbit, pan and track (the orbit section below): the one camera owner. KIND: AW_VIEW_CAM_ORBIT, PAN,
+ * TRACK or FIXED; a shot (pan, track) moves from FROM to TO and turns START_ANGLES by TURN along SHOT's timeline; the
+ * NPC gallery's still camera (FIXED, AW_ViewFixedStart) holds FROM and START_ANGLES; BODY: the player's body stays drawn
+ * (a shot started in third person, the camera outside it). */
 static struct {
     int active,photo,edict,pending,pending_photo,anglehack,kind,body;double pending_since;
     vec3_t point,offset,origin,angles,view;float yaw,pitch,distance,rate,pending_rate,movetype,flags;
     aw_cam_shot_t shot;vec3_t from,to,start_angles,turn;
 } orbit;
+/* dbg cam fight (the fight section below, DBG-COMBAT-CAMERA-73): ACTIVE, PHOTO (no HUD), SIDE of the line the camera
+ * stands on (aw_cam.h AW_CamFightGoal), TARGET the enemy's entity framed now (0: none), FRAMED how many enemies it took
+ * in turn, FLIPS how often a wall turned it to the other side, MIN_DISTANCE the least distance asked, NOW the camera
+ * easing toward its goal (PLACED once the first goal is set), PULLED_NOW: the last view was pulled in by a wall to under
+ * half its distance; PULLED the seconds it has been (below 0: the wait after a flip) */
+static struct {
+    int active,photo,side,target,placed,pulled_now;unsigned long framed,flips;float min_distance,pulled;aw_cam_fight_t now;
+} fight;
 static aw_death_t death;
 static int death_mouse_x=-1,death_mouse_y=-1;   /* the death box's pointer (MSGBOX-NO-CURSOR-62) */
 static int ready,pov_down,pov_tapped,input_seen,owned,last_view=-1,warned,death_arena,acted;
@@ -417,7 +426,9 @@ static cvar_t hand_parts_cvar={"aw_hand_parts","1",true};
  * HELD-LIGHT-OWN-MODEL-61: aw_hand_models.h AW_HAND_LIGHT_STANCE; an older table has no such frames) */
 /* then the spell stance by range (v0.0.66, PLAYER-CASTING-59: aw_hand_models.h AW_HAND_SPELL_STANCE + self, touch,
  * target; an older table has no such frames: the bare hands) */
-#define HAND_PART_STANCES 11
+/* then a lockpick's or probe's (v0.0.73, PICKPROBE-HELD-MODEL-70: aw_hand_models.h AW_HAND_PICKPROBE_STANCE, the
+ * original's pickprobe group; an older table has no such frames: the one-handed stance holds it) */
+#define HAND_PART_STANCES 12
 #define HAND_PART_MELEE 4       /* the stances every table has */
 static aw_parts_body_t hparts;
 static model_t *hpart_models[AW_PARTS_MAX];
@@ -1297,6 +1308,15 @@ static int stance_pick(stance_pick_t *p,const aw_pick_state_t *s){
     if(!AW_AnimPick(s,stance_has,(void *)parts_table,&o) || (gi=stance_group(parts_table,o.group))<0)return 0;
     p->gi=gi;stance.changes++;
     p->from=stance_key(parts_table,gi,o.start);p->to=stance_key(parts_table,gi,o.stop);
+    /* PICKPROBE-HELD-MODEL-70: a pickprobe group without the draw's or the put-away's keys gives them from the one-handed
+     * long blade's group (as the first-person table's clips do, tools/prepare_player_fp_parts.py TOOL_CLIPS), never the
+     * whole pickprobe group in their place */
+    if((p->from<0 || p->to<p->from) && !strcmp(o.group,"pickprobe") && strcmp(o.start,"start")){
+        int one=stance_group(parts_table,"weapononehand");
+        if(one>=0 && (p->from=stance_key(parts_table,one,o.start))>=0 && (p->to=stance_key(parts_table,one,o.stop))>=p->from){
+            p->gi=gi=one;snprintf(o.group,sizeof(o.group),"%s","weapononehand");
+        }else{p->from=stance_key(parts_table,gi,o.start);p->to=stance_key(parts_table,gi,o.stop);}
+    }
     if(p->from<0 || p->to<p->from){AW_SkelGroupAt(parts_table,gi,&gg);p->from=(int)gg.first;p->to=(int)gg.last;}
     p->lfrom=o.loop_start[0]?stance_key(parts_table,gi,o.loop_start):-1;
     p->lto=o.loop_stop[0]?stance_key(parts_table,gi,o.loop_stop):-1;
@@ -1367,6 +1387,13 @@ static int stance_jump(const stance_pick_t *sp,float dt,int *torso){
         *torso=AW_PickLoopStep(&stance.upper,sp->upper,sp->ufrom,sp->ulfrom,sp->ulto,sp->uto,parts_table->rate,dt);
     return AW_PickJumpFrame(sp->from,sp->lfrom,sp->lto,sp->to,!body_air.airborne && body_air.landing,progress);
 }
+/* PICKPROBE-HELD-MODEL-70: 1 = a lockpick or probe is in the right hand (the held items' kept row, parts_hand_item: no
+ * catalogue read per frame; the same test as aw_security.c tool_in_hand and aw_inventory.c inv_weapon_item) */
+static const aw_inventory_item_t *parts_hand_item(int kind);
+static int body_right_tool(void){
+    const aw_inventory_item_t *right=parts_hand_item(0);
+    return right && (right->flags&AW_INV_TOOL) && (right->tool_kind==AW_TOOL_PICK || right->tool_kind==AW_TOOL_PROBE);
+}
 /* The body's frame for its state (PLAYER-READY-MOVEMENT-39: every state of the assembled body, one mapping: nothing
  * drawn, the fists, every weapon, the spell stance; walking, running, sneaking, turning, standing, jumping, swimming),
  * or -1 (the baked body, its torch pose, no group in the table: the body's own layout). *TORSO: the upper body's frame
@@ -1404,6 +1431,10 @@ static int body_stance_frame(edict_t *p,int group,float dt,float speed,int *tors
      * spot and the reaction to the last blow (hit1..5, knockdown, knockout: AW_CombatPlayerReaction) */
     memset(&in,0,sizeof(in));
     in.weapon=aw_magic_readied?AW_PW_SPELL:AW_InventoryEquippedWeaponType();
+    /* PICKPROBE-HELD-MODEL-70 (v0.0.73): a lockpick or probe in the right hand is the original's PickProbe type (OpenMW
+     * 0.51 weapontype.cpp getActiveWeapon, read not copied): its stance is the one-handed short group's (idle1h, the
+     * one-handed gaits), its use the pickprobe group (aw_animpick_rules.inc AW_PE_USE), drawn in the hand (parts_draws) */
+    if(!aw_magic_readied && body_right_tool())in.weapon=AW_PW_PICKPROBE;
     /* PLAYER-PUNCH-THIRDPERSON-39 / TP-DRAW-WEAPON-LAGS-67: the bare hands rising, striking or lowering play the
      * original's handtohand group (equip, the attack by type, unequip) on the hands' clock, as a drawn weapon plays
      * its own; the ready fists keep their move groups (idlehh, walkforwardhh, runforwardhh: body_fists_ready). Since
@@ -1904,6 +1935,7 @@ static void camera_detach(edict_t *p) {
 int AW_ViewOrbitStart(int edict,const float *focal,int photo,float rate,float distance) {
     edict_t *p=local_player();vec3_t d;float flat;
     if(!p || death.stage!=AW_DEATH_NONE || p->v.health<=0){Con_Printf("Orbit: not now (no live player in a running scene).\n");return 0;}
+    AW_ViewFightEnd(1);    /* one camera owner: the fight camera gives way (DBG-COMBAT-CAMERA-73) */
     camera_detach(p);      /* detached: noclip, god, notarget; the state kept unless a camera move already runs */
     orbit.kind=AW_VIEW_CAM_ORBIT;orbit.body=0;
     orbit.edict=edict>0 && edict<cl.num_entities?edict:0;
@@ -1947,6 +1979,7 @@ static int shot_start(int kind,const float *to,const float *view_turn,float dist
         Con_Printf("Camera %s: not now (no live player in a running scene).\n",shot_name(kind));return 0;
     }
     if(!AW_CamShotBegin(&shot,distance,speed,hold)){Con_Printf("Camera %s: nothing to move.\n",shot_name(kind));return 0;}
+    AW_ViewFightEnd(1);    /* one camera owner: the fight camera gives way (DBG-COMBAT-CAMERA-73) */
     camera_detach(p);
     orbit.kind=kind;orbit.shot=shot;orbit.body=keep_body;
     VectorCopy(r_refdef.vieworg,orbit.from);
@@ -1972,6 +2005,20 @@ int AW_ViewTrackStart(const float *to,const float *view_turn,float speed,float h
     VectorSubtract(to,r_refdef.vieworg,d);
     return shot_start(AW_VIEW_CAM_TRACK,to,view_turn,Length(d),speed,hold,photo);
 }
+/* NPC-FACE-GALLERY-RANKED-73: the still camera of the NPC gallery's views (aw_gallery.c): the orbit's camera owner, the
+ * view held at one point and angles (shot_camera reads them as a shot that never moves), no line, no clock. */
+int AW_ViewFixedStart(const float *origin,const float *angles,int photo) {
+    edict_t *p=local_player();int i;
+    if(!p || death.stage!=AW_DEATH_NONE || p->v.health<=0)return 0;
+    if(!orbit.active || orbit.kind!=AW_VIEW_CAM_FIXED){
+        camera_detach(p);
+        memset(&orbit.shot,0,sizeof(orbit.shot));
+        orbit.kind=AW_VIEW_CAM_FIXED;orbit.body=0;orbit.rate=0;orbit.pending=0;
+    }
+    for(i=0;i<3;i++){orbit.from[i]=orbit.to[i]=origin[i];orbit.start_angles[i]=angles[i];orbit.turn[i]=0;}
+    orbit.photo=photo;orbit.active=1;
+    return 1;
+}
 int AW_ViewCameraMove(void) {return orbit.active?orbit.kind:AW_VIEW_CAM_NONE;}
 static void set_chase(int on);
 void AW_ViewOrbitEnd(int say) {
@@ -1988,6 +2035,7 @@ void AW_ViewOrbitEnd(int say) {
     }
     IN_AWClearButtons();
     set_chase(AW_ViewBehind(&view));
+    if(kind==AW_VIEW_CAM_FIXED)return;      /* the gallery's still camera: its owner says what ended (aw_gallery.c) */
     if(say && !shot)Con_Printf("Orbit ended: position, view, movement and flags restored.\n");
     else if(say){
         snprintf(line,sizeof(line),"Camera %s %s: position, view, movement and flags restored.\n",shot_name(kind),
@@ -2012,6 +2060,8 @@ static void shot_frame(float dt) {
  * (VIEW-VANITY-UNDOES-SET-VIEW-67), and no turn of the orbit. */
 static void orbit_frame(float dt,int forced) {
     if(orbit.active && forced){VectorCopy(cl.viewangles,orbit.view);orbit.angles[YAW]=cl.viewangles[YAW];}
+    /* the gallery's still camera: the player's view held, nothing moves and nothing ends it but its owner or Esc */
+    if(orbit.active && orbit.kind==AW_VIEW_CAM_FIXED){VectorCopy(orbit.view,cl.viewangles);return;}
     if(orbit.active && orbit.kind!=AW_VIEW_CAM_ORBIT){shot_frame(dt);return;}
     if(orbit.pending && !orbit.active){
         int n;vec3_t focal;
@@ -2059,6 +2109,7 @@ static int shot_camera(void) {
 /* The camera owner's one writer of the view: the orbit around its centre, or a shot. */
 static int orbit_camera(void) {
     vec3_t focal,angles,forward,right,up,end,hit;float fraction,d;
+    if(orbit.kind==AW_VIEW_CAM_FIXED){VectorCopy(orbit.from,r_refdef.vieworg);VectorCopy(orbit.start_angles,r_refdef.viewangles);return 1;}
     if(orbit.kind!=AW_VIEW_CAM_ORBIT)return shot_camera();
     orbit_focal(focal);
     angles[PITCH]=orbit.pitch;angles[YAW]=orbit.yaw;angles[ROLL]=0;
@@ -2070,10 +2121,131 @@ static int orbit_camera(void) {
     VectorCopy(angles,r_refdef.viewangles);
     return 1;
 }
+/* ---- dbg cam fight (aw_cam.c, aw_cam.h, docs/CAMERA_MARKS.md "Fight"; DBG-COMBAT-CAMERA-73) ----
+ * An observer's camera on the player's fight, on the third-person view's placement (chase_active, the trace and the
+ * obstacle pull-in) and the orbit's ownership of the view (one camera at a time: an orbit, pan or track ends it, it ends
+ * them). Unlike them it detaches nothing: the player keeps his movement, keys, mouse, flags and place; the camera writes
+ * the drawn view alone (r_refdef), so what he hits, sees and aims at is the server's as before (his aim follows his own
+ * view angles, which the mouse turns as ever; the crosshair is hidden, as it would point from the camera). The enemy is
+ * the combat state's (aw_combat.c): the actor the enemy health bar shows (AW_CombatEnemyNow), else the actor in a fight
+ * slot whose target is the player, the one framed before while it fights on, else the nearest; none: the player alone.
+ * Its goal and ease are aw_cam_rules.c's (AW_CamFightGoal, AW_CamFightFollow); a wall that holds the camera in to under
+ * half its distance for FIGHT_FLIP_SECONDS turns it to the other side, then not again for FIGHT_FLIP_HOLD seconds.
+ * Ends with dbg cam fight off, an orbit, pan or track, the player's death, a new map (New Game, a load and a door to
+ * another map among them), the story taking the view to first person.
+ * Off: one test a frame in first person (AW_ViewFrame; the camera, the crosshair and the HUD's checks below read the
+ * flag only when the view is drawn from outside the player, one test each); nothing allocated. */
+#define FIGHT_FLIP_SECONDS 1.0f
+#define FIGHT_FLIP_HOLD 2.0f
+#define FIGHT_PULLED_SHARE .5f
+edict_t *AW_CombatEnemyNow(void);   /* aw_combat.c (not in aw_combat.h: the CHIM world stage keys that header) */
+int AW_ViewFightActive(void) {return fight.active;}
+/* the middle of entity N's (edict E's) box as drawn (the client's origin when it has a model, else the server's) and
+ * the half of its box's diagonal */
+static void fight_body(int n,edict_t *e,vec3_t centre,float *radius) {
+    vec3_t half;int i;
+    if(n>0 && n<cl.num_entities && cl_entities[n].model){VectorCopy(cl_entities[n].origin,centre);}
+    else{VectorCopy(e->v.origin,centre);}
+    for(i=0;i<3;i++){half[i]=(e->v.maxs[i]-e->v.mins[i])*.5f;centre[i]+=(e->v.maxs[i]+e->v.mins[i])*.5f;}
+    *radius=(float)sqrt(DotProduct(half,half));
+}
+static edict_t *fight_enemy(edict_t *p) {
+    edict_t *e=AW_CombatEnemyNow(),*all[32],*best=NULL;int i,n,fights;float best_d=0,d;vec3_t v;
+    if(e)return e;
+    n=AW_CombatFighterEdicts(all,32);
+    for(i=0;i<n;i++){
+        if(AW_CombatActorState(all[i])!=1)continue;
+        (void)AW_CombatTargetOf(all[i],&fights);
+        if(!fights)continue;
+        if(NUM_FOR_EDICT(all[i])==fight.target)return all[i];   /* the one framed stays while it fights the player */
+        VectorSubtract(all[i]->v.origin,p->v.origin,v);d=DotProduct(v,v);
+        if(!best || d<best_d){best=all[i];best_d=d;}
+    }
+    return best;
+}
+static const char *fight_name(int n) {
+    edict_t *e;
+    if(n<=0 || !sv.active || n>=sv.num_edicts || (e=EDICT_NUM(n))->free || !e->v.netname)return "";
+    return pr_strings+e->v.netname;
+}
+int AW_ViewFightStart(float distance,int photo) {
+    edict_t *p=local_player();
+    if(!p || death.stage!=AW_DEATH_NONE || p->v.health<=0){
+        Con_Printf("Camera fight: not now (no live player in a running scene).\n");return 0;
+    }
+    if(!AW_StoryViewAllowed()){Con_Printf("Camera fight: not now (the story holds the first-person view).\n");return 0;}
+    if(orbit.active)AW_ViewOrbitEnd(1);
+    if(!fight.active){
+        fight.side=1;fight.target=0;fight.placed=fight.pulled_now=0;fight.framed=fight.flips=0;fight.pulled=0;
+        fight.active=1;
+    }
+    fight.min_distance=distance>0?distance:AW_CAM_FIGHT_DISTANCE;fight.photo=photo;
+    Con_Printf("Camera fight: on, at least %.0f units from the fight%s; the player plays on; dbg cam fight off ends it.\n",
+               fight.min_distance,photo?", no HUD":"");
+    return 1;
+}
+void AW_ViewFightEnd(int say) {
+    if(!fight.active)return;
+    fight.active=fight.placed=0;
+    if(say)Con_Printf("Camera fight: off, the view as before.\n");
+}
+void AW_ViewFightStatus(void) {
+    const char *name;
+    if(!fight.active){Con_Printf("Camera fight: not running.\n");return;}
+    name=fight_name(fight.target);
+    if(fight.target)Con_Printf("Camera fight: framing the player and entity %d%s%s%s\n",fight.target,*name?" (":"",name,*name?")":"");
+    else Con_Printf("Camera fight: no enemy in the combat state: the player alone, from behind\n");
+    Con_Printf(" camera %.0f units from the middle, yaw %.0f, pitch %.0f, the %s side; least distance %.0f%s\n",
+               fight.now.distance,fight.now.yaw,fight.now.pitch,fight.side>0?"right":"left",fight.min_distance,
+               fight.photo?", no HUD":"");
+    Con_Printf(" enemies framed %lu, turned by a wall %lu times\n",fight.framed,fight.flips);
+}
+/* every frame while it runs (the end of AW_ViewFrame): the enemy, the goal, the ease, the side. 1 = it runs on (the
+ * view drawn from outside the player); 0 = it ended (the player died). It counts as the player's input for the next
+ * frame's idle check, so no idle (vanity) orbit takes the view from under it. */
+static int fight_frame(edict_t *p,float dt) {
+    edict_t *e;vec3_t you,them,d;float ry,re=0,yaw;int n;aw_cam_fight_t goal;
+    if(p->v.health<=0 || death.stage!=AW_DEATH_NONE){AW_ViewFightEnd(1);return 0;}
+    input_seen=1;
+    e=fight_enemy(p);n=e?NUM_FOR_EDICT(e):0;
+    if(n!=fight.target){if(n)fight.framed++;fight.target=n;}
+    fight_body(cl.viewentity,p,you,&ry);
+    VectorCopy(vec3_origin,them);VectorCopy(vec3_origin,d);
+    if(e){fight_body(n,e,them,&re);VectorSubtract(them,you,d);}
+    yaw=e && d[0]*d[0]+d[1]*d[1]>.01f?(float)(Q_atan2(d[1],d[0])*180/M_PI):cl.viewangles[YAW];
+    /* the view's half width at distance 1 as the renderer projects it, its half height by the engine's own tangent
+     * (mathlib.c Q_TanRad), as the gallery's framing (aw_cam.c AW_CamOrbitEntity) */
+    if(!AW_CamFightGoal(you,e?them:NULL,yaw,ry,re,fight.side,fight.min_distance,r_refdef.horizontalFieldOfView*.5f,
+                        Q_TanRad(r_refdef.fov_y*(float)(M_PI/360)),&goal))return 1;   /* a value not a number: held */
+    if(!fight.placed){fight.now=goal;fight.placed=1;return 1;}
+    if(!cl.paused)AW_CamFightFollow(&fight.now,&goal,dt);
+    if(e && fight.pulled_now){
+        fight.pulled+=dt;
+        if(fight.pulled>FIGHT_FLIP_SECONDS){fight.side=-fight.side;fight.flips++;fight.pulled=-FIGHT_FLIP_HOLD;}
+    }else if(fight.pulled>0)fight.pulled=0;
+    else if(fight.pulled<0 && (fight.pulled+=dt)>0)fight.pulled=0;
+    return 1;
+}
+/* the fight camera's view: from the eased goal, pulled in by a wall as the third-person view is */
+static int fight_camera(void) {
+    vec3_t angles,forward,right,up,focal,end,hit;float fraction,d;
+    if(!fight.placed)return 0;
+    VectorCopy(fight.now.focal,focal);
+    angles[PITCH]=fight.now.pitch;angles[YAW]=fight.now.yaw;angles[ROLL]=0;
+    AngleVectors(angles,forward,right,up);
+    VectorMA(focal,-fight.now.distance,forward,end);
+    trace(focal,end,hit,&fraction);
+    d=AW_ViewObstacle(fight.now.distance,fraction,rules.obstacle);
+    fight.pulled_now=d<fight.now.distance*FIGHT_PULLED_SHARE;
+    VectorMA(focal,-d,forward,r_refdef.vieworg);
+    VectorCopy(angles,r_refdef.viewangles);
+    return 1;
+}
 int AW_ViewCamera(void) {
     vec3_t focal,angles,forward,right,up,end,hit;float fraction,d;entity_t *ent;
     if(!owned)return 0;
     if(orbit.active)return orbit_camera();
+    if(fight.active && fight_camera())return 1;   /* DBG-COMBAT-CAMERA-73 */
     ent=&cl_entities[cl.viewentity];
     /* camera.cpp: the focal point mHeight above the feet (124 x 0.25), not the eye's bob */
     VectorCopy(ent->origin,focal);focal[2]+=rules.height-feet();
@@ -2096,12 +2268,14 @@ void AW_ViewRoll(void) {if(owned)r_refdef.viewangles[ROLL]=0;}
 /* The vanity orbit's full view (screen.c): only while it orbits; any input ends the orbit and brings the HUD back. */
 int AW_ViewVanityFullscreen(void) {
     if(owned && orbit.active)return orbit.photo;
+    if(owned && fight.active)return fight.photo;   /* dbg cam fight photo (DBG-COMBAT-CAMERA-73) */
     return owned && view.mode==AW_VIEW_VANITY && death.stage==AW_DEATH_NONE && fullview_cvar.value!=0;
 }
 int AW_ViewThirdPerson(void) {return owned;}
-/* view.c (PHOTO-CROSSHAIR-51): the camera turns around a centre (vanity, the Toggle POV orbit, dbg cam orbit): no crosshair. */
+/* view.c (PHOTO-CROSSHAIR-51): the camera turns around a centre (vanity, the Toggle POV orbit, dbg cam orbit): no crosshair.
+ * dbg cam fight too: its crosshair would point from the camera, not along the player's aim (DBG-COMBAT-CAMERA-73). */
 static int AW_ViewOrbiting(void) {
-    return owned && (orbit.active || view.mode==AW_VIEW_VANITY || view.mode==AW_VIEW_PREVIEW);
+    return owned && (orbit.active || fight.active || view.mode==AW_VIEW_VANITY || view.mode==AW_VIEW_PREVIEW);
 }
 
 /* ---- the death scene ---- */
@@ -2223,13 +2397,14 @@ void AW_ViewFrame(void) {
     if(dt<0)dt=0;
     if(dt>.25f)dt=.25f;
     p=local_player();
-    if(!p){if(death.stage!=AW_DEATH_NONE)end_death();orbit.active=0;set_chase(0);return;}
+    if(!p){if(death.stage!=AW_DEATH_NONE)end_death();orbit.active=fight.active=0;set_chase(0);return;}
     orbit_frame(dt,forced);
     if(orbit.active){if(p->v.health<=0)AW_ViewOrbitEnd(0);else{set_chase(1);return;}}
     /* Story permission is separate from the saved camera preferences and
      * body availability. Clear pending input so locked Tab taps cannot fire
      * when registration ends, and cancel an orbit carried across new game. */
     if(!AW_StoryViewAllowed()){
+        if(fight.active){fight.active=fight.placed=0;Con_Printf("Camera fight: off (the story holds the first-person view).\n");}
         view.mode=view.primary=AW_VIEW_FIRST;view.idle=view.pov_held=0;
         view.orbit_yaw=view.orbit_pitch=0;vanity_forced=0;
         pov_down=pov_tapped=input_seen=0;last_view=0;
@@ -2296,7 +2471,9 @@ void AW_ViewFrame(void) {
         if(view.distance!=distance_cvar.value)Cvar_SetValue(distance_cvar.name,view.distance);
     }
     input_seen=pov_tapped=0;VectorCopy(cl.viewangles,last_angles);
-    set_chase(AW_ViewBehind(&view));
+    /* dbg cam fight draws from outside the player in any view mode (DBG-COMBAT-CAMERA-73: off, this one test) */
+    if(fight.active && fight_frame(p,dt))set_chase(1);
+    else set_chase(AW_ViewBehind(&view));
     body_motion_check(p);   /* PLAYER-VANITY-WALK-STUCK-67: a camera or control change restarts the body's animation */
 }
 void AW_ViewInput(int key,int down) {
@@ -2313,6 +2490,8 @@ void AW_ViewSceneSpawn(void) {
               if(p->v.movetype==MOVETYPE_NOCLIP && orbit.movetype!=MOVETYPE_NOCLIP){p->v.movetype=orbit.movetype;noclip_anglehack=orbit.anglehack;}}
         set_chase(0);
     }
+    /* and the fight camera (DBG-COMBAT-CAMERA-73): its enemy was the last map's */
+    if(fight.active){fight.active=fight.placed=0;Con_Printf("Camera fight: off (a new map).\n");}
     AW_ViewInventoryClear();
     AW_ItemsAliasClear();held_cursor=held_draw_count=0;
     memset(&body_air,0,sizeof(body_air));
@@ -2403,6 +2582,18 @@ void AW_ViewWerewolfStatus(void) {
                    hparts_were!=look?"; the look changed: its own arms are assembled at the next first-person frame":"");
     else Con_Printf("  arms: none assembled now (%s)\n",up?"the hands are up: assembled at the next first-person frame":
                     "the hands are put away: assembled when the claws or fists are readied in first person");
+    /* WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73, WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73 (v0.0.73): what each
+     * view draws now, for a session that switches views and dies in the form: the view and the hands, the view model
+     * the server sends, what the last first-person frame drew, and the body the third person draws */
+    {eval_t *state=p?GetEdictFieldValue(p,"aw_hand_state"):NULL;
+     Con_Printf("  view: %s (mode %d)%s; the hands %s (state %d); the server's view model %s\n",owned?"third person":
+                "first person",view.mode,death.stage!=AW_DEATH_NONE?", the death camera":"",up?"up":"put away",
+                state?(int)state->_float:-1,p && p->v.weaponmodel?pr_strings+p->v.weaponmodel:"none");
+     Con_Printf("  the last first-person frame: %s (frame %d); the arms assembled %d times, %lu parts lost from their "
+                "slots in all\n",hparts_shown?"the arms from parts":"not the arms from parts",hparts_frame,hparts_built,
+                hparts_lost);
+     Con_Printf("  the body third person draws: %s%s\n",body_model?body_model->name:"none",
+                body_model?(body_parts?" (assembled)":" (baked)"):"");}
     Con_Printf("  the werewolf's tables held now: %s%s%s; given back %lu times, kept %lu times\n",
                were_tables[0][0]?were_tables[0]:"",were_tables[0][0] && were_tables[1][0]?", ":"",
                were_tables[0][0] || were_tables[1][0]?were_tables[1]:"none",were_tables_released,were_tables_kept);
@@ -2431,7 +2622,8 @@ void AW_ViewWerewolfStatus(void) {
                 npc_were_scale_unknown,own?"his race's":parts_were?"the unit":"(not a werewolf)",(double)w,(double)h,
                 were_own.reads);}
     for(i=0;i<parts.count && body_parts;i++)if(part_models[i])Con_Printf("  body part %s (slot %d)\n",part_models[i]->name,parts.slot[i]);
-    for(i=0;i<hparts.count;i++)if(hpart_models[i])Con_Printf("  arm part %s (slot %d)\n",hpart_models[i]->name,hparts.slot[i]);
+    for(i=0;i<hparts.count;i++)if(hpart_models[i])Con_Printf("  arm part %s (slot %d)%s\n",hparts.model[i],hparts.slot[i],
+                                                             hpart_holds(i)?"":": no longer in its model slot");
     Con_Printf("  model table %d slots in use (%d player parts), %lu KB pinned, %lu part models released in all; "
                "animation tables %lu KB index + %lu KB frames held\n",slots,part_slots,aw_cache_pinned_bytes/1024,
                parts_released,index/1024,held/1024);
@@ -2730,6 +2922,15 @@ static void command(void) {
         }else Con_Printf("First-person arms: the baked arms (%s)\n",!hand_parts_cvar.value?"aw_hand_parts 0":
             hparts_failed?"parts unavailable in this image":hparts_noslot_sig[0]?"no model slot for this outfit":
             "parts not drawn yet");
+        /* PICKPROBE-HELD-MODEL-70: the right hand's item model first person drew last, its stance and its place */
+        {   int st,on_bone;const char *m=AW_HandWeaponDrawn(&st,&on_bone);
+            if(m[0])Con_Printf("First-person right hand: %s, stance %d%s, %s\n",m,st,
+                               st==AW_HAND_PICKPROBE_STANCE?" (a lockpick or probe: pickprobe)":
+                               body_right_tool()?" (a lockpick or probe: the one-handed stance, no pickprobe in this "
+                               "image's table)":"",on_bone?"on the arms' weapon bone":"on the baked arms' tag");
+            else Con_Printf("First-person right hand: no item model drawn%s\n",body_right_tool()?
+                            " (a lockpick or probe is in the hand: drawn while readied in first person)":"");
+        }
         {   /* FP-ARMS-NO-MODEL-SLOT-67: the model table by number (the player's parts of old sets are released) */
             int part_slots,used=model_slots_in_use(&part_slots);
             Con_Printf("Model table: %d slots in use of %d known, %d of them player parts; %lu player parts released\n",

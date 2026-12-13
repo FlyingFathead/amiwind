@@ -1,0 +1,16 @@
+#% macro 1
+#% what: The census office's back room after the courtyard and back: the model table read in the courtyard and in the room
+#% feature: interiors
+#% register: ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: force-target noclip teleport waypoint
+#% start: map seyda
+#% place: map ri81a77a6289 cell "Seyda Neen, Census and Excise Office" interior base
+#% expect: target
+#% budget: 3300
+#% last-pass: unrecorded
+#% file: tests/sessions/journey_room_return.txt
+#% end
+# A pointer: runs tests/sessions/journey_room_return.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

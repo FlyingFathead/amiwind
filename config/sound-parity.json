@@ -219,9 +219,10 @@
    "match": [{"kind": "OPENMW", "where": "mwclass/\\w+\\.cpp:\\d+$"}, {"kind": "OPENMW", "where": "mwworld/store\\.cpp:\\d+$"}],
    "state": "partial",
    "plays_at": [["engine/aga/src/aw_worldui.c", "if(ok){AW_CombatEquipmentChanged();inventory_sound(sound);inventory_did(worn?\"Unequipped\":\"Equipped\",1,name);}"],
-                ["engine/aga/src/aw_worldui.c", "if(ok){inventory_sound(up);inventory_sound(down);}"]],
+                ["engine/aga/src/aw_worldui.c", "if(ok){inventory_sound(up);inventory_sound(down);}"],
+                ["engine/aga/src/aw_mwhost.c", "Con_DPrintf(\"Hands: %s %s\\n\",id,ui_sound(id)"]],
    "register": ["ITEM-UP-DOWN-SOUNDS-SILENT-73", "INVENTORY-ACTIONS-NO-SOUND-73"],
-   "note": "the inventory window's equip, unequip and drop (DBG-WINDOW-TARGETS-73, merged in the v0.0.73-dev3 line); a pick-up in the world, the containers, barter and the gold not yet"
+   "note": "the inventory window's equip, unequip and drop (DBG-WINDOW-TARGETS-73, merged in the v0.0.73-dev3 line); a weapon, lockpick or probe readied and put away (PICKPROBE-HELD-MODEL-70, v0.0.73); a pick-up in the world, the containers, barter and the gold not yet"
   },
   {
    "key": "books-journal",

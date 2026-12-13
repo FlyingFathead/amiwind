@@ -1,0 +1,40 @@
+# Look book page CENSUS-OFFICE-WHOLE (tests/lookbook/pages.json; docs/lookbook/CENSUS-OFFICE-WHOLE.md): the Census and
+# Excise Office keeps its floor, walls and ceiling at the maintainer's spots of CENSUS-FLOOR-CEILING-NOT-DRAWN-73. The
+# spots are the register entry's own place rows (its place and its sighting on v0.0.73-dev4), written as camera marks
+# by tools/lookbook.py compose (the page's "marks"); no position or view is typed here.
+# The fault's condition first: a new game in Seyda Neen, whose dead-body list then holds the town's body (on
+# v0.0.73-dev3 and -dev4 that list was not emptied when the next map loaded, and the office's room piece, edict 3 there,
+# was dropped as the body). The count is read before the office loads: no body in the list, no check of the fault.
+mark
+cmd aw_debug_hors 0
+saw 30 Created Hors
+waitfor screen 60 game
+until server seyda 150
+until loaded 150
+boxes
+cmd aw_camera first
+cmd aw_camera vanity off
+probe census_bodies aw_mwscript_status
+pick census_bodies_here census_bodies before at rest or falling here
+expect census_bodies_here >= 1
+spot census-hole
+# The surfaces missing at the spot, measured: the office's room piece that holds the floor and the ceiling there is
+# the one the maintainer clicked (the register's "clicked on": edict 3, func_wall *1, reference 172861). It stands at
+# its map placement 112 224 48 (the "edict 3" readout at the office's load on the v0.0.73-dev4 and -dev5 images); a
+# piece moved off it draws its floor and ceiling somewhere else (v0.0.73-dev4: origin 112 224 -13.7, 61.7 units down).
+probe census_piece edict 3
+pick census_piece_ref census_piece after aw_ref
+pick census_piece_z census_piece after 112.0 224.0
+expect census_piece_ref == 172861
+expect census_piece_z near 48 0.5
+overflow census-hole 10
+cmd aw_debug_hud on
+wait 3
+still census-hole-first
+cmd aw_debug_hud off
+spot census-hall
+overflow census-hall 10
+cmd aw_debug_hud on
+wait 3
+still census-hall-first
+cmd aw_debug_hud off

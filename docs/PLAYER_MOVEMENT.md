@@ -1,6 +1,6 @@
 # Player scale, collision and camera motion
 
-_Last updated with AmiWind v0.0.73-dev3 (10 December 2026)._
+_Last updated with AmiWind v0.0.73 (12 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -166,6 +166,17 @@ flies where he looks, up when he looks up, at the speed above; the jump key does
 effect ends he falls from where he is. While a script has called DisableLevitation, a Levitate effect on the player is
 taken off at once with the game's own line (sLevitateDisabled from the master file), and an always-active Levitate
 does not lift him; EnableLevitation allows it again.
+
+**`dbg levitate`** (v0.0.73, a debug command for checks and footage): `dbg levitate [on [MAGNITUDE] / off / MAGNITUDE /
+status]`, with no argument a toggle. It gives the player his own Levitate effect, magnitude 1 to 100 (default 10), with
+no end until it is switched off: the flight, its speed by the rule above, the fall it stops, the effect's icon on the
+HUD and a script's GetEffect are the effect's own, as for a spell; the effect list shows its source as the debug
+command. It also flies where a script has called DisableLevitation, without changing that switch (a spell's Levitate is
+still taken off there, with the game's line); a Paralyze still holds the player. It is never saved: loading a game or
+starting a New Game switches it off, with a line in the console. A script that removes the player's effects takes it
+for one frame; it is put back on the next. No sound plays: the effect's sounds belong to casting a spell and to its
+hit, and the command casts nothing. `dbg levitate status` prints its magnitude and the flying speed it gives now.
+While off it costs one test a frame ([DEBUG_COST.md](performance/DEBUG_COST.md)).
 
 **The landing's sounds** (v0.0.73). As in the original, every landing from a jump or a fall makes a sound at the
 player: DefaultLand on the ground, DefaultLandWater when his feet are in the water or he comes down into water deep

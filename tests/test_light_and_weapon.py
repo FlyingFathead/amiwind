@@ -51,7 +51,7 @@ class FirstPerson(unittest.TestCase):
         # ride that model (AW_HandWeaponItemApply and AW_HandLightItemApply draw on weapon_base and light_base)
         self.assertIn('hand_weapon(index,0)', both)
         self.assertIn('AW_HandStanceOneHanded(weapon_stance)', both)
-        self.assertIn('aw_hand_parts_apply(race,female,stance,frame) && aw_hand_parts_left_light(frame)', both)
+        self.assertIn('parts_stance_apply(race,female,&stance,frame) && aw_hand_parts_left_light(frame)', both)
         self.assertIn('weapon_base=cl.viewent.model;', both)
         self.assertIn('light_visible=1;light_base=cl.viewent.model;', both)
         # it comes before the light stance alone (the bare hands with the light)

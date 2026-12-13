@@ -1,0 +1,22 @@
+#% macro 1
+#% what: Into the stats gym as yourself, one Security workout of 200 tries at a level 20 lock, and back with every gain
+#% feature: stats-skills
+#% register: none
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: gym-workout teleport
+#% start: in-play
+#% place: anywhere
+#% place: map gym
+#% expect: loaded
+#% budget: 1800
+#% last-pass: unrecorded
+#% end
+# The stats gym's trip and workout (docs/STATS_GYM.md), the steps of the gym sessions of v0.0.73 as one script.
+dbg gym
+waitfor map gym timeout 120
+waitfor line Gym: in the stats gym timeout 120
+call gym/security_both 20 200
+dbg gym leave
+waitfor line Gym: back in timeout 240
+waitfor loaded timeout 120

@@ -5,6 +5,9 @@
 #include "aw_story.h"
 #include "aw_view.h"     /* the camera move kinds (the 360 turn) */
 #include "aw_cam.h"      /* dbg cam orbit's default speed and its start on one entity */
+#include "aw_skel.h"
+#include "aw_reset.h"
+#include "aw_gallery_view.h" /* the views for stills (NPC-FACE-GALLERY-RANKED-73) */
 server_t sv;server_static_t svs;client_state_t cl;viddef_t vid;
 vec3_t vec3_origin;
 int scr_copyeverything;
@@ -13,8 +16,13 @@ qboolean mouse_has_moved,noclip_anglehack;
 kbutton_t in_strafe,in_mlook;
 cvar_t sensitivity={"sensitivity","1",false,1},lookstrafe,m_side,m_pitch,m_yaw,m_forward;
 cvar_t r_fullbright={"r_fullbright","0",false,false,0};
+/* NPC-FACE-GALLERY-RANKED-73: the views set the fov (screen.c scr_fov) and give it back */
+cvar_t scr_fov={"fov","90",false,false,90};static int fov_sets;
 void Cvar_Set(char *name,char *value){assert(!strcmp(name,"r_fullbright"));r_fullbright.value=atof(value);}
-void Cvar_SetValue(char *name,float value){assert(!strcmp(name,"r_fullbright"));r_fullbright.value=value;}
+void Cvar_SetValue(char *name,float value){
+    if(!strcmp(name,"fov")){scr_fov.value=value;fov_sets++;return;}
+    assert(!strcmp(name,"r_fullbright"));r_fullbright.value=value;
+}
 void V_StopPitchDrift(void){}
 qboolean V_ExplicitPitchCentering(void){return false;}
 void AW_MenuMouse(int x,int y){}
@@ -32,7 +40,7 @@ void AW_CharacterMouse(int x,int y){}
 static void (*command)(void),(*combat_command)(void),(*torch_command)(void);static int argc=1,bad,captures,region_selected;static char *args[4];
 static char queued[64],drawn[8192];
 static int opens,restores,missing_return,many,missing_catalog,disabled;
-static char printed[512];
+static char printed[2048];   /* a view's record line is about 900 characters */
 /* Exact console text of a --no-npc-gallery build (regression: friendly notice, not a failure). */
 static const char *no_gallery="This build was made without the NPC gallery (quick playtest build).\n"
     "To include it, build without --no-npc-gallery.\n";
@@ -94,6 +102,132 @@ int AW_CamOrbitEntity(int number,int photo,float rate){
     assert(!cam_move);orbit_starts++;orbit_number=number;orbit_photo=photo;orbit_rate=rate;cam_move=AW_VIEW_CAM_ORBIT;return 1;
 }
 void AW_HudToggle(void){aw_hud_hidden=!aw_hud_hidden;hud_toggles++;}
+/* NPC-FACE-GALLERY-RANKED-73, the views for stills: the camera owner's still camera (aw_view.c AW_ViewFixedStart), the
+ * actor held in its idle pose (aw_animkit.c AW_AnimKitHold), the client's entity, the renderer's projection numbers,
+ * and the model as the renderer holds it (an alias header, its mdl and a skeletal block on a table of the humanoid
+ * stick's 29 parents; the bones of the drawn frame: r_alias.c R_AliasEntityBones, here each bone moved by its own
+ * offset). AngleVectors is the C library's here; the engine's own is mathlib.c's (tests/aga_gallery_view_test.c). */
+static int fixed_starts,holds,hold_stops,clears,bone_calls,con_lines;static float fixed_origin[3],fixed_angles[3];
+int AW_ViewFixedStart(const float *origin,const float *angles,int photo){
+    assert(photo==1 && (cam_move==AW_VIEW_CAM_NONE || cam_move==AW_VIEW_CAM_FIXED));
+    memcpy(fixed_origin,origin,sizeof(fixed_origin));memcpy(fixed_angles,angles,sizeof(fixed_angles));
+    cam_move=AW_VIEW_CAM_FIXED;fixed_starts++;return 1;
+}
+int AW_AnimKitHold(edict_t *e,int *idle){assert(e==&actor);holds++;e->v.frame=40;*idle=1;return 40;}
+void AW_AnimKitStop(void){hold_stops++;}
+void Con_ClearNotify(void){clears++;}
+int con_notify_quiet,con_asked_reply;
+client_static_t cls;
+entity_t cl_entities[MAX_EDICTS];
+float pixelAspect=1,xcenter=159.5f,ycenter=99.5f,xscale,yscale,verticalFieldOfView,r_aliasuvscale=1;
+int (*aw_gallery_view_light)(void);
+void AngleVectors(vec3_t angles,vec3_t forward,vec3_t right,vec3_t up){
+    double y=angles[YAW]*M_PI/180,p=angles[PITCH]*M_PI/180,r=angles[ROLL]*M_PI/180;
+    double sy=sin(y),cy=cos(y),sp=sin(p),cp=cos(p),sr=sin(r),cr=cos(r);
+    forward[0]=cp*cy;forward[1]=cp*sy;forward[2]=-sp;
+    right[0]=-sr*sp*cy+cr*sy;right[1]=-sr*sp*sy-cr*cy;right[2]=-sr*cp;
+    up[0]=cr*sp*cy+sr*sy;up[1]=cr*sp*sy-sr*cy;up[2]=cr*cp;
+}
+static unsigned char view_bank[4096];static aw_skel_table_t view_table;static float bone_lift[AW_SKEL_MAX_BONES][3];
+static int view_nv,lod_on;static model_t lod_model;
+void *Mod_Extradata(model_t *m){assert(m==&actor_model || m==&lod_model);return view_bank;}
+/* aw_npc_lod.c: the render-only swap to an NPC's near model (here the same vertices under another name) */
+model_t *AW_NpcLodModel(entity_t *e){assert(e==&cl_entities[5]);return lod_on?&lod_model:e->model;}
+float R_AliasAxisScale(const entity_t *e,int axis){(void)axis;assert(e==&cl_entities[5]);return 1;}
+int R_AliasEntityBones(const entity_t *e,float world[][3][4]){
+    int b,i,j;assert(e==&cl_entities[5]);bone_calls++;
+    for(b=0;b<AW_SKEL_MAX_BONES;b++)for(i=0;i<3;i++){for(j=0;j<3;j++)world[b][i][j]=i==j;world[b][i][3]=bone_lift[b][i];}
+    return 1;
+}
+static void be16(unsigned char *p,int v){p[0]=(unsigned char)(v>>8);p[1]=(unsigned char)v;}
+static void be32(unsigned char *p,unsigned long v){p[0]=(unsigned char)(v>>24);p[1]=(unsigned char)(v>>16);p[2]=(unsigned char)(v>>8);p[3]=(unsigned char)v;}
+static void bef(unsigned char *p,float f){union{unsigned int u;float f;}x;x.f=f;be32(p,x.u);}
+/* a vertex on BONE (BONE2 weighted W, -1: none) at X Y Z in the model's units (rest scale 1/16, every bone's rest at the
+ * origin, so the posed point is the rest point moved by its bone's offset) */
+static void view_vert(unsigned char *block,int bone,int bone2,int w,float x,float y,float z){
+    unsigned char *v=block+AW_SKEL_BLOCK_HEAD+view_nv++*AW_SKEL_VERT_BYTES;
+    v[0]=(unsigned char)bone;v[1]=(unsigned char)(bone2<0?AW_SKEL_NONE:bone2);v[2]=(unsigned char)w;v[3]=0;
+    be16(v+4,(int)(x*16));be16(v+6,(int)(y*16));be16(v+8,(int)(z*16));
+    be16(v+10,(int)(x*16));be16(v+12,(int)(y*16));be16(v+14,(int)(z*16));
+}
+/* A person (STICK: the humanoid stick's parents, head bone 4) or a creature (another table, no head bone): a body on
+ * bone 1, a head of 7 points on bone 4 alone (one of them with a second bone weighted 0) around (2,1,60), a nape shared
+ * by the head and the neck, and a raised hand on bone 17 above the head, which tops the whole model's box. As drawn the
+ * head bone is 2 up and the hand bone 4 up. */
+static void view_model(int stick){
+    static const short parents[29]={-1,0,1,2,3,3,5,6,7,8,8,10,8,12,3,14,15,16,17,17,19,17,21,1,23,24,1,26,27};
+    aliashdr_t *h=(aliashdr_t *)view_bank;mdl_t *m;unsigned char *block;int at,i,k;
+    memset(view_bank,0,sizeof(view_bank));memset(&view_table,0,sizeof(view_table));memset(bone_lift,0,sizeof(bone_lift));
+    view_nv=0;view_table.bones=29;
+    for(i=0;i<29;i++)view_table.parent[i]=parents[i];
+    if(!stick)view_table.parent[5]=2;
+    bone_lift[4][2]=2;bone_lift[17][2]=4;
+    at=(int)((sizeof(aliashdr_t)+15)&~15);h->model=at;m=(mdl_t *)(view_bank+at);at+=(int)((sizeof(mdl_t)+15)&~15);
+    for(k=0;k<3;k++){m->scale[k]=.5f;m->scale_origin[k]=-64;}
+    h->frames[0].type=ALIAS_SINGLE;h->aw_skel=at;block=view_bank+at;
+    memcpy(block,"AWSB",4);be16(block+4,1);strcpy((char *)block+8,"progs/humanoid.awsk");bef(block+40,1/16.f);
+    view_vert(block,1,-1,0,-10,-5,0);view_vert(block,1,-1,0,10,5,0);view_vert(block,1,-1,0,-10,5,50);view_vert(block,1,-1,0,10,-5,50);
+    view_vert(block,4,-1,0,-2,1,60);view_vert(block,4,-1,0,6,1,60);view_vert(block,4,-1,0,2,-3,60);view_vert(block,4,-1,0,2,5,60);
+    view_vert(block,4,-1,0,2,1,56);view_vert(block,4,-1,0,2,1,64);
+    view_vert(block,4,3,0,2,1,62);          /* a second bone weighted 0: on the head alone */
+    view_vert(block,4,3,128,2,-4,56);       /* the nape: head and neck */
+    view_vert(block,17,-1,0,12,0,80);       /* the raised hand, above the head */
+    be32(block+44,(unsigned long)view_nv);be32(block+48,1);
+    for(k=0;k<3;k++){bef(block+52+4*k,-64);bef(block+64+4*k,.5f);}
+    m->numverts=view_nv;m->numframes=1;
+    h->aw_skel_table=&view_table;
+}
+/* N drawn frames: the client's entity follows the server's actor, the renderer draws from the camera owner's view at the
+ * fov in effect (r_main.c R_ViewChanged on a 320 x 200 view), then the gallery's frame step */
+static void view_frames(int n){
+    int i;
+    for(i=0;i<n;i++){
+        entity_t *ce=&cl_entities[5];int k;
+        ce->model=sv.models[(int)actor.v.modelindex];ce->frame=(int)actor.v.frame;
+        memcpy(ce->origin,actor.v.origin,sizeof(ce->origin));
+        /* the angles as the client reads them (common.c MSG_WriteAngle, MSG_ReadAngle: 270 arrives as -90) */
+        for(k=0;k<3;k++)ce->angles[k]=(signed char)(((int)actor.v.angles[k]*256/360)&255)*(360.0f/256);
+        if(cam_move==AW_VIEW_CAM_FIXED){memcpy(r_refdef.vieworg,fixed_origin,12);memcpy(r_refdef.viewangles,fixed_angles,12);}
+        r_refdef.fov_x=scr_fov.value;r_refdef.vrect.width=320;r_refdef.vrect.height=200;
+        r_refdef.horizontalFieldOfView=(float)(2*tan(scr_fov.value*M_PI/360));verticalFieldOfView=r_refdef.horizontalFieldOfView*200/320;
+        xscale=yscale=320/r_refdef.horizontalFieldOfView;
+        realtime+=.05;AW_GalleryFrame();
+    }
+}
+static float field(const char *name,int index){
+    const char *p=strstr(printed,name);float v[6];
+    assert(p);p+=strlen(name);
+    assert(sscanf(p,"%f,%f,%f,%f,%f,%f",&v[0],&v[1],&v[2],&v[3],&v[4],&v[5])>index);
+    return v[index];
+}
+#define NEAR(a,b) (fabs((a)-(b))<1e-3)
+/* aw_reset.c: the views end with a New Game */
+static aw_reset_fn view_reset_fn;static int resets_registered;
+int AW_ResetRegister(const char *name,aw_reset_fn reset,aw_reset_digest_fn digest){
+    assert(strstr(name,"gallery view") && reset && !digest);view_reset_fn=reset;resets_registered++;return 1;
+}
+/* The camera of a view framing BOX (aim at its middle, YAW, pitch 0) as the fit's own arithmetic, written again here:
+ * the distance at which the box's every corner is inside FILL of the fov's tangents, never nearer than NEAR. */
+static float expect_distance(const float box[6],float yaw,float tan_x,float tan_y){
+    double y=yaw*M_PI/180,dx=box[3]-box[0],dy=box[4]-box[1];
+    double depth=.5*(fabs(cos(y)*dx)+fabs(sin(y)*dy)),side=.5*(fabs(sin(y)*dx)+fabs(cos(y)*dy)),up=.5*(box[5]-box[2]);
+    double d=AW_GVIEW_NEAR+depth;   /* the nearest corner the near side away */
+    if(side/(AW_GVIEW_FILL*tan_x)+depth>d)d=side/(AW_GVIEW_FILL*tan_x)+depth;
+    if(up/(AW_GVIEW_FILL*tan_y)+depth>d)d=up/(AW_GVIEW_FILL*tan_y)+depth;
+    return (float)d;
+}
+/* the record's camera for a view of BOX at YAW: aimed at the box's middle, back along the view by the distance */
+static void check_view(const char *view,float yaw,const float box[6]){
+    char head[64];float aim[3],d,y=(float)(yaw*M_PI/180),hfov=(float)(2*tan(scr_fov.value*M_PI/360));int k;
+    snprintf(head,sizeof(head),"Gallery view %s: ",view);assert(strstr(printed,head)==printed);
+    for(k=0;k<3;k++){aim[k]=.5f*(box[k]+box[k+3]);assert(NEAR(field(" aim=",k),aim[k]));assert(NEAR(field(" box=",k),box[k]) && NEAR(field(" box=",k+3),box[k+3]));}
+    d=expect_distance(box,yaw,hfov*.5f,hfov*200/320*.5f);
+    assert(fabs(field(" dist=",0)-d)<1e-2);
+    assert(fabs(field(" cam=",0)-(aim[0]-d*cos(y)))<1e-2 && fabs(field(" cam=",1)-(aim[1]-d*sin(y)))<1e-2 && NEAR(field(" cam=",2),aim[2]));
+    assert(NEAR(field(" angles=",0),0) && NEAR(field(" angles=",1),yaw) && NEAR(field(" angles=",2),0));
+    /* the camera the record names is the one the still was drawn from */
+    for(k=0;k<3;k++)assert(fabs(field(" cam=",k)-fixed_origin[k])<1e-2 && NEAR(field(" angles=",k),fixed_angles[k]));
+}
 int NUM_FOR_EDICT(edict_t *e){assert(e==&actor);return 5;}
 char *ED_NewString(char *s){strcpy(stringstore+1,s);return stringstore+1;}
 /* MESH-SEAM-METHOD-62: the method-5 copy of the mudcrab (methods/5/<its path>), 2 triangles on 6 vertices */
@@ -459,5 +593,107 @@ int main(void){
     aw_hud_hidden=1;AW_GallerySpawn(&player);assert(aw_hud_hidden);aw_hud_hidden=0;
     /* out of the gallery R and H are the game's again (R readies magic: keys.c AW_ControlsMigrate) */
     argc=1;assert(!AW_GalleryKey('r',1,0,0) && !AW_GalleryKey('h',1,0,0) && orbit_starts==3 && hud_toggles==4);
+    /* NPC-FACE-GALLERY-RANKED-73, the views for stills: dbg npcgallery view body|face|left|right|off [FOV]. The actor
+     * held still on its idle frame, turned as it spawned; a still camera framing the part measured on the model as it
+     * is drawn (a person: its head bone's own vertices, never the box or a share of it; a model without a head bone: its
+     * top quarter, said so); the record line once the camera has drawn; kept from model to model; off gives the
+     * gallery's camera and the fov back. */
+    {
+        float ox,oy,oz,head[6],whole[6],top[6];int ends,stops;
+        assert(resets_registered==1 && !aw_gallery_view_light);
+        view_model(1);cls.signon=SIGNONS;model_named=1;v2cat=1;
+        /* a view asked for outside the gallery is kept for the next model shown */
+        argc=3;args[1]="view";args[2]="face";printed[0]=0;command();
+        assert(strstr(printed,"Gallery view face set (fov 20.0)") && !fov_sets && scr_fov.value==90 && !holds);
+        args[2]="sideways";printed[0]=0;command();assert(strstr(printed,"Usage: dbg npcgallery view"));
+        args[2]="face";argc=4;args[3]="5";printed[0]=0;command();assert(strstr(printed,"Usage: dbg npcgallery view"));
+        argc=2;args[1]="fargoth";queued[0]=0;strcpy(sv.name,"balmora");command();assert(!strcmp(queued,"map charplane\n"));
+        strcpy(actor_model.name,"progs/a_000000000001.mdl");strcpy(lod_model.name,"progs/l0/a_000000000001.mdl");
+        strcpy(sv.name,"charplane");sv.active=false;AW_GalleryEntities();sv.active=true;AW_GallerySpawn(&player);
+        assert(holds==1 && actor.v.frame==40 && actor.v.angles[1]==270 && scr_fov.value==20 && fov_sets==1);
+        assert(aw_gallery_view_light && aw_gallery_view_light() && !fixed_starts && cam_move==AW_VIEW_CAM_NONE);
+        /* the client not in yet: nothing measured, no camera */
+        cls.signon=0;printed[0]=0;view_frames(3);assert(!bone_calls && !fixed_starts && !printed[0]);cls.signon=SIGNONS;
+        /* the first frame with the held pose drawn: measured once, the camera placed; the record waits for its frames */
+        view_frames(1);assert(bone_calls==1 && fixed_starts==1 && cam_move==AW_VIEW_CAM_FIXED && !strstr(printed,"Gallery view face: fargoth"));
+        view_frames(1);assert(!strstr(printed,"Gallery view face: fargoth"));
+        view_frames(1);
+        assert(strstr(printed,"Gallery view face: fargoth #5 model=progs/a_000000000001.mdl lod=0 frame=40 pose=idle part=head bone=4 points=7 from=posed"));
+        assert(strstr(printed," fov=20.000,") && strstr(printed," vrect=0,0,320,200 vid=320,200 center=159.500,99.500")
+               && strstr(printed," aspect=1.000000 uv=1.000") && strstr(printed," light=128,64\n"));
+        assert(clears==1 && bone_calls==1 && fixed_starts==1);
+        /* the actor's angles as the client draws them: 270 arrives as -90 */
+        assert(NEAR(field(" actor_angles=",1),-90) && NEAR(field(" axis_scale=",0),1) && NEAR(field(" mdl_scale=",2),.5f) && NEAR(field(" mdl_origin=",1),-64));
+        ox=field(" origin=",0);oy=field(" origin=",1);oz=field(" origin=",2);
+        /* the head: bone 4's own vertices (the nape it shares with the neck left out), as drawn 2 up, turned with the
+         * actor (its local +Y to world +X): x -3..5, y -6..2, z 58..66 from its origin; the hand above it is not in */
+        head[0]=ox-3;head[1]=oy-6;head[2]=oz+58;head[3]=ox+5;head[4]=oy+2;head[5]=oz+66;
+        check_view("face",180,head);
+        /* drawn again unchanged: no second record */
+        printed[0]=0;view_frames(5);assert(!printed[0] && fixed_starts==1 && bone_calls==1);
+        /* asked without a view: the record again */
+        argc=2;args[1]="view";command();check_view("face",180,head);argc=3;
+        /* the renderer swaps in the NPC's near model (aw_npc_lod.c): the view measures and records the model drawn */
+        lod_on=1;printed[0]=0;view_frames(1);assert(!printed[0] && bone_calls==1);
+        view_frames(3);assert(bone_calls==2 && strstr(printed,"Gallery view face: fargoth #5 model=progs/l0/a_000000000001.mdl lod=1 frame=40"));
+        check_view("face",180,head);
+        lod_on=0;view_frames(4);assert(bone_calls==3 && strstr(printed,"model=progs/a_000000000001.mdl lod=0 frame=40"));
+        /* left and right: the same head from 90 degrees round, on the model's left (+Y) and right (-Y) */
+        argc=3;args[2]="left";printed[0]=0;command();assert(strstr(printed,"Gallery view left: framing fargoth (fov 20.0)") && holds==2);
+        view_frames(4);check_view("left",270,head);assert(bone_calls==4);
+        args[2]="right";command();view_frames(4);check_view("right",90,head);
+        /* body: every vertex, the raised hand's top included, at the body's fov */
+        args[2]="body";command();assert(scr_fov.value==40);view_frames(4);
+        assert(strstr(printed,"Gallery view body: fargoth #5") && strstr(printed,"part=whole bone=4 points=13"));
+        whole[0]=ox-5;whole[1]=oy-12;whole[2]=oz;whole[3]=ox+5;whole[4]=oy+10;whole[5]=oz+84;
+        check_view("body",180,whole);
+        /* a fov of the script's own */
+        args[2]="face";argc=4;args[3]="12";command();assert(scr_fov.value==12);view_frames(4);
+        assert(strstr(printed," fov=12.000,"));check_view("face",180,head);argc=3;
+        /* the view kept from model to model: next, the creature on show (no head bone: its top quarter, said so) */
+        view_model(0);ends=orbit_ends;stops=hold_stops;
+        argc=2;args[1]="next";queued[0]=0;command();
+        assert(!strcmp(queued,"map charplane\n") && orbit_ends==ends+1 && hold_stops==stops+1 && cam_move==AW_VIEW_CAM_NONE);
+        strcpy(actor_model.name,"progs/c_mudcrab.mdl");
+        sv.active=false;AW_GalleryEntities();sv.active=true;AW_GallerySpawn(&player);
+        assert(strstr(parsed,"c_mudcrab") && holds==6 && scr_fov.value==12);
+        view_frames(4);
+        assert(strstr(printed,"Gallery view face: mudcrab #9 model=progs/c_mudcrab.mdl lod=0 frame=40 pose=idle part=top bone=-1 points=3"));
+        /* the top quarter of 0..84 up: the head's top two points and the hand */
+        top[0]=ox+0;top[1]=oy-12;top[2]=oz+64;top[3]=ox+1;top[4]=oy-2;top[5]=oz+84;
+        check_view("face",180,top);
+        /* Esc (aw_view.c orbit_key) or a camera command ends the still camera: the view goes off, the fov back */
+        printed[0]=0;cam_move=AW_VIEW_CAM_NONE;view_frames(1);
+        assert(strstr(printed,"Gallery view face off: its camera was ended") && scr_fov.value==90 && !aw_gallery_view_light);
+        printed[0]=0;view_frames(3);assert(!printed[0] && !cam_move);
+        argc=2;args[1]="view";command();assert(strstr(printed,"Gallery view off."));
+        /* R turns a view off (its release starts no turn); the browser's, help's and the prompt's keys turn it off first,
+         * then open what they open (none of them is drawn over the view's full view) */
+        argc=3;args[1]="view";args[2]="face";command();view_frames(4);assert(cam_move==AW_VIEW_CAM_FIXED && scr_fov.value==20);
+        printed[0]=0;assert(AW_GalleryKey('r',1,0,0) && AW_GalleryKey('r',0,0,0));
+        assert(strstr(printed,"Gallery view off: the gallery's camera and the fov are back") && !cam_move && scr_fov.value==90);
+        view_frames(2);assert(!cam_move && !aw_gallery_view_light);
+        args[2]="body";command();view_frames(4);assert(cam_move==AW_VIEW_CAM_FIXED);
+        printed[0]=0;assert(AW_GalleryKey(K_TAB,1,0,0));
+        assert(strstr(printed,"Gallery view off: the gallery's camera") && AW_GalleryModal() && !cam_move && scr_fov.value==90);
+        AW_GalleryKey(K_TAB,1,0,0);assert(!AW_GalleryModal());
+        /* Shift+B is not a browser key: the view stays */
+        args[2]="face";command();view_frames(4);printed[0]=0;assert(AW_GalleryKey('B',1,1,0) && cam_move==AW_VIEW_CAM_FIXED && !printed[0]);
+        args[2]="off";command();assert(!cam_move);argc=2;
+        /* off, asked: the camera, the hold and the fov given back */
+        argc=3;args[2]="right";command();view_frames(4);assert(strstr(printed,"Gallery view right: mudcrab #9"));
+        ends=orbit_ends;stops=hold_stops;args[2]="off";command();
+        assert(strstr(printed,"Gallery view off: the gallery's camera and the fov are back") && orbit_ends==ends+1 && hold_stops==stops+1);
+        assert(!cam_move && scr_fov.value==90 && !aw_gallery_view_light);
+        /* a New Game ends a view; so does leaving the gallery */
+        args[2]="face";command();assert(scr_fov.value==20 && aw_gallery_view_light);
+        view_reset_fn(1);assert(scr_fov.value==90 && !aw_gallery_view_light);
+        args[2]="left";command();view_frames(4);assert(cam_move==AW_VIEW_CAM_FIXED && scr_fov.value==20);
+        queued[0]=0;AW_GalleryKey('x',1,0,1);assert(!strcmp(queued,"map balmora\n") && !cam_move && scr_fov.value==90);
+        strcpy(sv.name,"balmora");AW_GallerySpawn(&player);assert(!AW_GalleryActive());
+        argc=2;printed[0]=0;command();assert(strstr(printed,"Gallery view off."));
+        assert(holds==12 && hold_stops==stops+3);
+        model_named=0;argc=1;actor_model.name[0]=0;
+    }
     return 0;
 }

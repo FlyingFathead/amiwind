@@ -1,0 +1,16 @@
+#% macro 1
+#% what: What a long walk through busy towns leaves in the save, through a quicksave, a new start of the game and the load
+#% feature: saves
+#% register: SAVE-STATE-FIXED-CAPS-66
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset god teleport
+#% start: in-play
+#% place: exterior base global -20536 -13960 346 facing 0
+#% expect: target
+#% budget: 1320
+#% last-pass: unrecorded
+#% file: tests/sessions/save_rows_busy_town.txt
+#% end
+# A pointer: runs tests/sessions/save_rows_busy_town.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

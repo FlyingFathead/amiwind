@@ -1,6 +1,6 @@
 # AmiWind Toolkit
 
-_Last updated with AmiWind v0.0.73-dev2 (11 December 2026)._
+_Last updated with AmiWind v0.0.73-dev7 (13 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -24,6 +24,7 @@ _Last updated with AmiWind v0.0.73-dev2 (11 December 2026)._
   - [Track your own build](#track-your-own-build)
 - [Monitor](#monitor)
 - [Gallery](#gallery)
+- [Faces](#faces)
 - [Mesh Compare](#mesh-compare)
 - [Seam Check](#seam-check)
 - [Using it for development](#using-it-for-development)
@@ -931,9 +932,9 @@ from what is on disk) says "Was unindexed; indexed by the auto-filler on ..." wi
 written entry is put over it later, the row says it was first indexed by the auto-filler.
 
 The main page's buttons are **Game** (the game's features as a tree; in this version the page says the tree comes
-later), World, Local, 3D Inspector, **Build Monitor** (the Monitor above), Mesh Compare, Seam Check, Gallery and **Live
-Feed** (automated playtests as they run; until one runs, the page says none is running). A page opened on its own shows
-the same list of pages under its header, back to the main page. In a narrow window the list folds behind a three-line
+later), World, Local, 3D Inspector, **Build Monitor** (the Monitor above), Mesh Compare, Seam Check, Gallery,
+[**Faces**](#faces) and **Live Feed** (automated playtests as they run; until one runs, the page says none is running).
+A page opened on its own shows the same list of pages under its header, back to the main page. In a narrow window the list folds behind a three-line
 menu button that opens it.
 
 ```sh
@@ -953,8 +954,8 @@ python3 tools/toolkit_serve.py --gallery INDEX --gallery-media DIR
   The command checks the paths, keeps the file's other settings as they were and refuses to touch a settings file it
   cannot read. The server reads the file again when it changes, so a running server serves the new gallery within a few
   seconds and the page opens it by itself; it opens it again at every start. The server never writes the file: every
-  endpoint is read only. A server started with `--gallery` keeps that gallery and does not read the file's. The other
-  tabs are unchanged.
+  gallery endpoint is read only (the server's one write is the [Faces](#faces) page's rankings file). A server started
+  with `--gallery` keeps that gallery and does not read the file's. The other tabs are unchanged.
 - `--gallery-media DIR`: the folder the stills and clips are in, served read only (no symbolic links followed, plain
   file names only). Every still or clip there without an entry, changed in the last `--gallery-days` days (3), is listed
   at the top as **Unindexed**, so nothing is missed. Repeat it as `NAME=DIR` for extra folders (files kept elsewhere),
@@ -995,6 +996,71 @@ read), `/gallery/media/<path>` (byte ranges for video; with `?download=1` sent a
 row names its `poster` once it is made, and `/gallery/thumb/p-....jpg` sends it with a long cache time),
 `/gallery/text/<path>` (a text link beside the media), `/gallery/thumb/<name>.jpg`. `tests/test_toolkit_gallery.py`
 checks them with an index holding a still, a clip and a broken entry.
+
+## Faces
+
+The **Faces** tab (`amiwind-toolkit/faces.html`) shows the NPC gallery's stills of many characters, one card per
+character: its four stills (body, face, left and right, from `dbg npcgallery view`), its name, record id, gallery
+number, race, sex, class, cell, head and hair parts and model, and each still's camera record (the line the game
+printed for it, [the record line](CHARACTER_MODEL_GALLERY.md#the-record-line)). It is for going through many faces at
+once and saying, per character, what is wrong and where.
+
+```sh
+python3 tools/toolkit_serve.py --faces SET [--faces-reference DIR] [--faces-who NAME]
+```
+
+- `--faces SET`: the set folder: its `faces.json` (format `amiwind-faces-1`,
+  [config/schemas/amiwind-faces-1.json](../config/schemas/amiwind-faces-1.json)), written by
+  `python3 tools/face_gallery.py collect` ([making the stills](CHARACTER_MODEL_GALLERY.md#stills-of-many-characters)), and
+  the stills under it. A new `collect` into the set while the page is open is picked up within ten seconds.
+- `--faces-reference DIR` (optional): a folder of reference stills named by record id (`fargoth.png`,
+  `dralcea_arethi.png`; PNG, JPEG or WebP), for example the same character in OpenMW, shown as a fifth picture beside the
+  four.
+- `--faces-who NAME`: who the saved ranks and marks are recorded as (default `reviewer`).
+
+Then open `http://127.0.0.1:8031/amiwind-toolkit/faces.html` (or the main page's Faces tab).
+
+**Ranking.** Each card has **good**, **off** and **broken** (a second press clears it) and a note. Filters: race, sex,
+head, hair (with the parts of the set to pick from), rank (not ranked, each rank, with marks) and any words (name, record
+id, cell, class, number). The cards come 60 at a time (**Show more**).
+
+**Marking.** Click a still to open it at its own pixels (**Zoom** fit, 1x, 2x, 3x). **Pen** draws freehand, **Line** a
+straight line (keys P and L); pick the fault kind first, each drawn in its own colour, as the legend at the top shows:
+
+| Kind | Colour |
+| --- | --- |
+| Hole or open seam | red |
+| Wrong or missing texture | amber |
+| Face sunk or flattened | violet |
+| Thin or stick limb | cyan |
+| Spike or stray face | pink |
+| Wrong part or placement | green |
+| Other | white |
+
+Each mark is listed beside the still with its kind (it can be changed), its points, a note of its own and **Delete**;
+**Undo** (Ctrl+Z) takes back the still's last mark; the arrow keys go to the character's other stills, Escape closes.
+A mark's points are the still's own pixel coordinates (from its top left, the middle of pixel *i* at *i* + 0.5), never
+the size it is shown at, so `python3 tools/face_gallery.py unproject` turns them into rays and the model's triangles.
+
+**Saving.** Every change is saved by itself a moment later (the card says "saved" with the time, or what went wrong):
+the page sends the character's rank, note and marks to `POST /faces/rankings.json`, and the server checks them against
+`faces.json` and writes them into `SET/rankings.json` (format `amiwind-faces-rankings-1`, in the same schema file),
+each save also appended to `SET/rankings-log.jsonl`. Beside each mark the server copies, from the index, the still's
+file, its size, where the game's screen is in it and its whole camera record; who saved it is the server's
+`--faces-who` and when is the server's clock (the page cannot set either). A mark saved before keeps its first who and
+when, and gets a `changed` time when it changes. The page reads the file back and draws every mark again when it opens.
+
+This is the Toolkit server's one write, and only with `--faces`: the server takes it only as JSON
+(`Content-Type: application/json`, which another site's page cannot send to it without asking first), addressed to
+the server by its own address (127.0.0.1, localhost, ::1 or the `--bind` address), from a page of the server itself
+(its `Origin` and `Sec-Fetch-Site` when the browser sends them), at most 1 MiB; anything else is refused and writes
+nothing, and every other `POST` answers 405. The file is written whole (a new file put in place of the old one).
+
+Endpoints: `/faces/config.json` (the views, ranks, fault kinds with their colours and the limits), `/faces/index.json`
+(the set's `faces.json`), `/faces/rankings.json` (GET the saved ranks; POST one character's), `/faces/stamp.json`
+(what the page polls), `/faces/media/<path>` (a still of the set; PNG, JPEG or WebP under the set folder only),
+`/faces/references.json` and `/faces/ref/<name>`. `tests/test_face_gallery.py` checks the round trip, the refusals and
+that nothing else is written.
 
 ## Mesh Compare
 

@@ -67,7 +67,9 @@ int aw_magic_cast_range=2;
  * puts the weapon away and raises the empty hands (the spell stance); the same key again lowers its own stance. The
  * hands are up (GOAL 1) in both stances; the weapon is drawn only in the weapon stance. */
 int aw_magic_readied;
+unsigned long aw_hand_presses;   /* DBG-READY-STANCE-73 (aw_hand_models.h) */
 void AW_HandReadyPress(int key,int *goal,int *magic) {
+    aw_hand_presses++;
     if(key==AW_READY_MAGIC_KEY){
         if(*magic){*magic=0;*goal=0;}
         else{*magic=1;*goal=1;}
@@ -77,6 +79,16 @@ void AW_HandReadyPress(int key,int *goal,int *magic) {
     else *goal=!*goal;
 }
 int AW_HandShowsWeapon(int goal,int magic) {return goal && !magic;}
+/* PICKPROBE-HELD-MODEL-70 (aw_hand_models.h): a press that takes the weapon stance brings the right hand's item up, one
+ * that leaves it puts the item away, and the hook plays that item's up or down sound, as the original does for a weapon
+ * or a tool (OpenMW 0.51 mwmechanics/character.cpp updateWeaponState 1305-1311, 1414-1417, 1473-1479: isWeaponOrToolType;
+ * read, not copied). Before v0.0.73 neither sound was played. */
+void (*aw_hands_item_sound)(int up);
+void AW_HandReadyKey(int key,int *goal,int *magic) {
+    int was=AW_HandShowsWeapon(*goal,*magic);
+    AW_HandReadyPress(key,goal,magic);
+    if(AW_HandShowsWeapon(*goal,*magic)!=was && aw_hands_item_sound)aw_hands_item_sound(!was);
+}
 
 #ifndef AW_HANDS_HOST_TEST
 #include "quakedef.h"
@@ -107,6 +119,9 @@ float AW_HandDuration(int clip,float fallback) {
     return AW_HandTableReady() && clip>=0 && clip<AW_HAND_CLIPS?hand_table.duration[clip]:fallback;
 }
 float AW_HandCastReleaseNow(float fallback) {return AW_HandTableReady()?AW_HandCastRelease(&hand_table):fallback;}
+/* DBG-READY-STANCE-73 (aw_hand_models.h): the stance lines' hook and the last stance handed on */
+void (*aw_hand_stance_note)(int settled);
+static int hand_settled;
 static float hand_get(edict_t *p,const char *name) {eval_t *v=GetEdictFieldValue(p,(char *)name);return v?v->_float:0;}
 static void hand_set(edict_t *p,const char *name,float value) {eval_t *v=GetEdictFieldValue(p,(char *)name);if(v)v->_float=value;}
 static void hand_begin(edict_t *p,int state) {hand_set(p,"aw_hand_state",(float)state);hand_set(p,"aw_hand_started",(float)sv.time);}
@@ -144,9 +159,13 @@ void AW_HandsTick(void) {
     if(!GetEdictFieldValue(p,"aw_hand_state"))return;      /* progs without hands */
     if(p->v.impulse==202){   /* F: the weapon stance (from the spell stance: the magic goes away, the hands stay up) */
         int g=hand_get(p,"aw_hand_goal")!=0;
-        p->v.impulse=0;AW_HandReadyPress(AW_READY_WEAPON_KEY,&g,&aw_magic_readied);hand_set(p,"aw_hand_goal",(float)g);
+        p->v.impulse=0;AW_HandReadyKey(AW_READY_WEAPON_KEY,&g,&aw_magic_readied);hand_set(p,"aw_hand_goal",(float)g);
     }
     goal=hand_get(p,"aw_hand_goal")!=0;state=(int)hand_get(p,"aw_hand_state");
+    /* DBG-READY-STANCE-73: the stance once the hands are still, handed on when it changes (one compare a frame) */
+    {int settled=state==0 && !goal?AW_HAND_SETTLED_DOWN:state==2 && goal?(aw_magic_readied?AW_HAND_SETTLED_MAGIC:
+                 AW_HAND_SETTLED_READY):0;
+     if(settled && settled!=hand_settled){hand_settled=settled;if(aw_hand_stance_note)aw_hand_stance_note(settled);}}
     /* no valid table in the image: never an invisible raising state that takes V forever */
     if((goal || state) && !AW_HandTableReady()){
         hand_set(p,"aw_hand_goal",0);hand_set(p,"aw_torch",0);hand_begin(p,0);hand_show(p,0);

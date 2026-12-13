@@ -25,7 +25,8 @@ list on the next write.
 Not edited: the root README.md (kept as is), licence texts, generated pages
 (docs/BUGS.md: tools/bug_register.py renders it and its only section is the
 register table; docs/AMIWIND_CONSOLE_COMMANDS.md: rendered whole by
-tools/console_commands_doc.py; the docs index pages: tools/docs_index.py) and frozen
+tools/console_commands_doc.py; the docs index pages: tools/docs_index.py; the macro
+library's index docs/MACROS.md: tools/macro_library.py) and frozen
 history (docs/journals/ except the maintainer's HORSTATORS_* journals, docs/releases/:
 released notes and whitespace baselines, docs/history/checkpoints/BUGS-v0.0.29-RC1.md,
 docs/history/checkpoints/RC2_ISSUE_CHECKPOINT.md).
@@ -66,6 +67,7 @@ GENERATED = {
     'docs/README.md': 'generated whole by tools/docs_index.py from docs/README.topics.json',
     'docs/releases/README.md': 'generated whole by tools/docs_index.py from docs/releases/',
     'docs/history/README.md': 'generated whole by tools/docs_index.py from docs/history/MOVES.json',
+    'docs/MACROS.md': 'generated whole by tools/macro_library.py from the macro library (tests/macros/)',
 }
 # The line every GENERATED page carries under its title, written by its generator (documentation policy of record,
 # 19 October 2026): what it was generated from and the AmiWind version of the source that generated it, no date; a

@@ -1,0 +1,16 @@
+#% macro 1
+#% what: The dialogue conditions that read the live game: a sick player is greeted as the original greets one
+#% feature: dialogue
+#% register: DIALOGUE-CONDITIONS-PARTIAL-67
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset force-target god set-stats
+#% start: map balmora
+#% place: map balmora exterior base
+#% expect: target
+#% budget: 300
+#% last-pass: unrecorded
+#% file: tests/sessions/dialogue_conditions_live.txt
+#% end
+# A pointer: runs tests/sessions/dialogue_conditions_live.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

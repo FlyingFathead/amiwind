@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev4 |
-| Last checked | 11 December 2026, in v0.0.73-dev4, a report (time not recorded) |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540), 11 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 11 December 2026 at 16:00 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
@@ -38,16 +38,33 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev5 line (e60ee9a7d, merged f1e59323e) | 2026-12-11 | tests/aga_console_buffer_test.c through tests/test_aga_native_source.py test_console_reflow_and_scrolled_log_anchor (fails on the v0.0.73-dev4 engine at the title line, passes on the fix); gate 17917 on the branch v0.0.73-contitle | the console no longer sets the high bit on a line printed with Quake's colour prefixes, so the map title and the talk lines print as written; not yet built or seen in a still of the console |
 | shipped | the v0.0.73-dev5 snapshot build | v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) | 2026-12-11 23:48 +0200 | the delivered build's commit 492b54042 holds the fix commits e60ee9a7d, f1e59323e (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session loaded Seyda Neen again, opened the console and paged it back to the map load's title lines: the game's name and version, the server version line and the place's name, Seyda Neen, all read in plain letters. | These title lines were drawn with every letter replaced by an unrelated one on v0.0.73-dev4; on this build they read as written. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev4
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev5 line (e60ee9a7d, merged f1e59323e); tests/aga_console_buffer_test.c through tests/test_aga_native_source.py test_console_reflow_and_scrolled_log_anchor (fails on the v0.0.73-dev4 engine at the title line, passes on the fix); gate 17917 on the branch v0.0.73-contitle: the console no longer sets the high bit on a line printed with Quake's colour prefixes, so the map title and the talk lines print as written; not yet built or seen in a still of the console
 - 2026-12-11 23:48 +0200: shipped: the v0.0.73-dev5 snapshot build, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540); the delivered build's commit 492b54042 holds the fix commits e60ee9a7d, f1e59323e (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session loaded Seyda Neen again, opened the console and paged it back to the map load's title lines: the game's name and version, the server version line and the place's name, Seyda Neen, all read in plain letters.: These title lines were drawn with every letter replaced by an unrelated one on v0.0.73-dev4; on this build they read as written.
 
 <!-- END GENERATED TIMELINE -->
 
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [CONSOLE-HELP-HINT-LINE-JOINED-73](CONSOLE-HELP-HINT-LINE-JOINED-73.md) (open): At a map load the console's help hint is not ended by a line break, so the next console line is drawn on the same row. Why: Both are about the console's title lines at a map load; the hint line follows the title lines
 
 ## Bugs in the same category
 
@@ -72,6 +89,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [CHIM-REGION-DOORS-NO-PROMPT-42](CHIM-REGION-DOORS-NO-PROMPT-42.md): Doors in CHIM region cells show no entrance at all (no prompt, not even Interior unavailable), e.g. every door in Khuul
 - [CLASS-LIST-LAYOUT-62](CLASS-LIST-LAYOUT-62.md): The class choice window runs its lists together without separating lines
 - [COMBAT-NPC-GREETING-SUBTITLE-72](COMBAT-NPC-GREETING-SUBTITLE-72.md): A person fighting the player shows the greeting subtitle "All right, I'm listening" during the fight
+- [CONSOLE-HELP-HINT-LINE-JOINED-73](CONSOLE-HELP-HINT-LINE-JOINED-73.md): At a map load the console's help hint is not ended by a line break, so the next console line is drawn on the same row
 - [CONTAINER-OWNED-PROMPT-WORDING-67](CONTAINER-OWNED-PROMPT-WORDING-67.md): An owned container's aim hint reads "E: Steal" instead of "E: Open" in red, and the container window's "E: Steal" is not red
 - CONTAINER-STRIP-REDRAW-COST-59 (no report page): The container strip redraws the whole screen every frame: about 17 fps while it is open
 - [CONTAINER-STRIP-TAKE-STALL-59](CONTAINER-STRIP-TAKE-STALL-59.md): A take or put in the container strip can hold the game for seconds

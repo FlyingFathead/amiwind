@@ -2,12 +2,14 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 6 times; something has to be done
 
 - Reported with v0.0.71-dev4 at 2026-12-01 17:08 +0200: Seen again right after a death in Mournhold's Royal Palace reception area: the list filled up the moment the player died, as in the Ulummusa mine.
 - Reported with v0.0.72-dev4 at 2026-12-05 04:51 +0200: Seen again in Seyda Neen: the visible entity limit was reached right after a body's loot window opened, twice at the same spot.
 - Reported with v0.0.72-dev7 at 2026-12-07 15:14 +0200: In Akulakhan's Chamber on the v0.0.72-dev7 image a turn on the spot on the arrival ledge fills the list of visible objects (1112) and some objects are not drawn; the turn measured 24.95 frames a second.
 - Reported with v0.0.73-dev4 at 2026-12-11 14:52 +0200: The visible object list also fills (1112 entries) at a plain start in Balmora, with no death involved: the warning appears in most test sessions that start there, from v0.0.57 to v0.0.73-dev4, so some objects may go undrawn in a busy town view.
+- Reported with v0.0.73-dev9 at 2026-12-13 09:47 +0200: Seen again after the player's death in the open in Seyda Neen (cell -2,-9): the visible object list fills (1112) while the death window is up and the frame rate drops to about 7.
+- Reported with v0.0.73-dev9 at 2026-12-13 11:37 +0200: Seen again in v0.0.73-dev9 at the centre of Seyda Neen right after leaving the census office: the console reported the full list of visible objects (1112) and that some objects are not drawn.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -16,8 +18,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 1 December 2026, in v0.0.71-dev2 |
-| Last checked | 11 December 2026 12:52 UTC, in v0.0.73-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev4. |
+| Last checked | 13 December 2026 09:37 UTC, in v0.0.73-dev9, a report |
+| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev9. |
 | Filed | By a build check, on 1 December 2026, time not recorded, in v0.0.71-dev4 |
 | Closed | Not closed |
 | Where | Ulummusa, the player dead after a fight with the mine's people |
@@ -52,6 +54,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-05 04:51 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again in Seyda Neen: the visible entity limit was reached right after a body's loot window opened, twice at the same spot. |
 | 2026-12-07 15:14 +0200 | v0.0.72-dev7 | seen again | 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68 | `rifa4ef181ed` (interior, the base game; map file `Morrowind.esm`) | local -24 320 449; facing N 002, tilt P:-12; cell Akulakhan's Chamber; from a picture's debug HUD | - | session | In Akulakhan's Chamber on the v0.0.72-dev7 image a turn on the spot on the arrival ledge fills the list of visible objects (1112) and some objects are not drawn; the turn measured 24.95 frames a second. |
 | 2026-12-11 14:52 +0200 | v0.0.73-dev4 | seen again | 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7 | `balmora` (exterior, the base game; map file `maps/balmora-chim.chim`) | local -210.0 -1486.0 303.0; cell Balmora; West Gash; from a session report | - | session | The visible object list also fills (1112 entries) at a plain start in Balmora, with no death involved: the warning appears in most test sessions that start there, from v0.0.57 to v0.0.73-dev4, so some objects may go undrawn in a busy town ... |
+| 2026-12-13 09:47 +0200 | v0.0.73-dev9 | seen again | - | - | - | - | - | Seen again after the player's death in the open in Seyda Neen (cell -2,-9): the visible object list fills (1112) while the death window is up and the frame rate drops to about 7. |
+| 2026-12-13 11:37 +0200 | v0.0.73-dev9 | seen again | 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | global -11264 -71680 228; local 0 0 57; facing N 000, tilt P:0; cell -2,-9 Seyda Neen; Bitter Coast Region; from a session report | - | session | Seen again in v0.0.73-dev9 at the centre of Seyda Neen right after leaving the census office: the console reported the full list of visible objects (1112) and that some objects are not drawn. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -60,6 +64,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-05 04:51 +0200: seen again in v0.0.72-dev4: Seen again in Seyda Neen: the visible entity limit was reached right after a body's loot window opened, twice at the same spot.
 - 2026-12-07 15:14 +0200: seen again in v0.0.72-dev7: In Akulakhan's Chamber on the v0.0.72-dev7 image a turn on the spot on the arrival ledge fills the list of visible objects (1112) and some objects are not drawn; the turn measured 24.95 frames a second.
 - 2026-12-11 14:52 +0200: seen again in v0.0.73-dev4: The visible object list also fills (1112 entries) at a plain start in Balmora, with no death involved: the warning appears in most test sessions that start there, from v0.0.57 to v0.0.73-dev4, so some objects may go undrawn in a busy town ...
+- 2026-12-13 09:47 +0200: seen again in v0.0.73-dev9: Seen again after the player's death in the open in Seyda Neen (cell -2,-9): the visible object list fills (1112) while the death window is up and the frame rate drops to about 7.
+- 2026-12-13 11:37 +0200: seen again in v0.0.73-dev9: Seen again in v0.0.73-dev9 at the centre of Seyda Neen right after leaving the census office: the console reported the full list of visible objects (1112) and that some objects are not drawn.
 
 <!-- END GENERATED TIMELINE -->
 

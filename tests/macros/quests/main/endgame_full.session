@@ -1,0 +1,19 @@
+#% macro 1
+#% what: The end of the main quest in one played run, from the first meeting with Dagoth Ur to the Ring of Azura
+#% feature: quest-main-ending
+#% register: DEAD-BODY-FALLS-72 ENDGAME-CHAMBER-COLLAPSE-63 FIRST-KILL-SPHERES-STILL-BLOCK-72 ITEM-SCRIPT-RUNS-TWICE-72 ROOM-SHIFT-ACTOR-ANCHOR-72
+#% todo: ENDGAME-HEART-SESSION-66
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset console-equip force-target give-items god noclip set-stats teleport vanish waypoint
+#% start: map seyda
+#% place: map ri71c3339d8b cell "Dagoth Ur, Facility Cavern" interior base ref 258093 object dagoth_ur_1
+#% place: map rifa4ef181ed cell "Akulakhan's Chamber" interior base local -24 320 472.875 facing 90
+#% place: map rifa4ef181ed cell "Akulakhan's Chamber" interior base ref 197602 object heart_akulakhan
+#% expect: target
+#% budget: 2040
+#% last-pass: unrecorded
+#% file: tests/sessions/endgame_full.txt
+#% end
+# A pointer: runs tests/sessions/endgame_full.txt as it stands (its checks decide). The budget is the file's own wait limits
+# times 1.5 plus two minutes, not a measured run time.

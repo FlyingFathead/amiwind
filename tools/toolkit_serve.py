@@ -6,7 +6,8 @@ Browsers do not let a page opened from disk read other local files, so the
 toolkit normally asks you to pick each file. This tiny server, bound to this
 machine only (127.0.0.1) and read-only, serves the toolkit pages plus the files
 you point it at, so the World Map loads everything at once and the Local view
-opens any map without picking a folder. Python standard library only.
+opens any map without picking a folder. Python standard library only. Its one
+write: the Faces page's rankings file, only when started with --faces SET.
 
   --data DIR   world-progress.json and the local layers (island.png/.json,
                island-world.png/.json, island-cells.json); missing ones are skipped
@@ -69,6 +70,14 @@ Gallery (amiwind-toolkit/gallery.html), read-only: stills and clips of the game 
                clip there without an entry, changed in the last --gallery-days (3), is listed as "unindexed"
   --gallery-posters S the server makes the missing previews itself (ffmpeg) into the thumbs folder beside the index,
                looking again S seconds after a change (30; 0 = off; also "gallery_posters" in the settings file)
+
+Faces (amiwind-toolkit/faces.html): the NPC gallery's stills of many characters, ranked and marked by hand.
+  --faces SET        a set folder holding faces.json (tools/face_gallery.py collect) and the stills under it; the page
+               ranks each character (good / off / broken, a note) and draws marks on its stills, saved by POST into
+               SET/rankings.json (and every save appended to SET/rankings-log.jsonl): the server's only write, taken
+               only as JSON from a page of this server itself (its own address, never another site's page)
+  --faces-reference DIR  optional: reference stills named by record id (fargoth.png), shown beside each character
+  --faces-who NAME   who the saved ranks and marks are recorded as (default: reviewer)
 
 Keeping one server, on the newest checkout (tools/toolkit_supervisor.py; docs/AMIWIND_TOOLKIT.md "Starting it"):
   --follow RECORD --follow-checkout  run the server from the checkout of this repository that has the record's head
@@ -861,6 +870,53 @@ def int_param(query, name, default, lo, hi):
     return max(lo, min(hi, int(v)))
 
 
+# THE FACES PAGE (amiwind-toolkit/faces.html, tools/face_gallery.py; NPC-FACE-GALLERY-RANKED-73): a set's stills and
+# records read only; its rankings.json the server's one write
+FACES_MEDIA = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp'}
+FACES_POST_MAX = 1 << 20      # one character's rank, note and marks: a pen mark of 4,000 points is about 60 KB
+LOOPBACK_NAMES = ('127.0.0.1', 'localhost', '::1')
+
+
+def faces_write_refusal(headers, bound, length):
+    """(status, reason) when a POST of a ranking is not taken, else None. A page of another site can send a POST to this
+    machine (a form, or a fetch with a plain content type) and a renamed address can point at it, so: the body must be
+    JSON (another site's page cannot send that type without asking first, and this server never says yes), the Host
+    must be this server's own address (127.0.0.1, localhost, ::1 or the --bind address), and an Origin or Sec-Fetch-Site,
+    when the browser sends them, this server itself."""
+    ctype = (headers.get('Content-Type') or '').split(';')[0].strip().lower()
+    if ctype != 'application/json':
+        return 415, 'a ranking is sent as application/json'
+    host = headers.get('Host') or ''
+    try:
+        name = urlsplit('//' + host).hostname
+    except ValueError:
+        name = None
+    if not name or name not in LOOPBACK_NAMES + ((bound,) if bound else ()):
+        return 403, 'not addressed to this server by its own address'
+    origin = headers.get('Origin')
+    if origin is not None and origin != 'http://' + host:
+        return 403, 'sent by a page of another site'
+    site = headers.get('Sec-Fetch-Site')
+    if site and site not in ('same-origin', 'none'):
+        return 403, 'sent by a page of another site'
+    if length is None or length <= 0 or length > FACES_POST_MAX:
+        return 413, 'a ranking is 1 to %d bytes' % FACES_POST_MAX
+    return None
+
+
+def faces_references(folder):
+    """{record id: file name} of the reference stills in FOLDER, each named by its record id (casefolded; an id's
+    spaces may be written as _): fargoth.png, dralcea_arethi.png."""
+    out = {}
+    if folder and Path(folder).is_dir():
+        for f in sorted(Path(folder).iterdir()):
+            if f.suffix.lower() in FACES_MEDIA and not f.is_symlink() and f.is_file():
+                stem = f.stem.casefold()
+                out.setdefault(stem, f.name)
+                out.setdefault(stem.replace('_', ' '), f.name)
+    return out
+
+
 class Handler(SimpleHTTPRequestHandler):
     reference = None   # the project's reference progress file, or None
     data_dir = None
@@ -889,6 +945,10 @@ class Handler(SimpleHTTPRequestHandler):
     settings_looked = None   # when the settings file was last looked at (time.monotonic()), or None
     settings_error = None   # why the settings file's gallery is not served, or None
     settings_lock = threading.Lock()
+    faces_dir = None   # --faces SET: the Faces page's set (faces.json, its stills, rankings.json), or None
+    faces_reference = None   # --faces-reference DIR: reference stills named by record id, or None
+    faces_who = 'reviewer'   # --faces-who: who the saved ranks and marks are recorded as
+    faces_lock = threading.Lock()
 
     @staticmethod
     def use_gallery(g, files):
@@ -1484,6 +1544,94 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({'ok': True, 'record': record})
         return self.send_error(404)
 
+    def faces_view(self, parts):
+        """The Faces page's endpoints (GET): /faces/config.json, /faces/index.json (the set's faces.json),
+        /faces/rankings.json, /faces/stamp.json (the versions of both, which the page polls), /faces/media/<path> (a
+        still under the set folder), /faces/references.json and /faces/ref/<name> (--faces-reference)."""
+        import face_gallery
+        root = self.faces_dir
+        if parts == ['config.json']:
+            return self.send_json({'ok': True, 'set': root is not None, 'name': root.name if root else None,
+                                   'index': root is not None and (root / face_gallery.INDEX_NAME).is_file(),
+                                   'reference': self.faces_reference is not None, 'who': self.faces_who,
+                                   'views': list(face_gallery.VIEWS), 'ranks': list(face_gallery.RANKS),
+                                   'kinds': [list(k) for k in face_gallery.KINDS], 'limits': face_gallery.LIMITS,
+                                   'make': 'python3 tools/face_gallery.py collect --plan PLAN --out SET SESSION ...'})
+        if root is None:
+            return self.send_json({'ok': False, 'error': 'no faces set (start the server with --faces SET)'}, 404)
+        index, ranks = root / face_gallery.INDEX_NAME, root / face_gallery.RANKINGS_NAME
+        if parts == ['index.json']:
+            if not index.is_file():
+                return self.send_json({'ok': False, 'error': 'the set has no faces.json yet (python3 '
+                                       'tools/face_gallery.py collect writes it)'}, 404)
+            return self.send_validated(index, 'application/json')
+        if parts == ['rankings.json']:
+            if not ranks.is_file():
+                return self.send_json(face_gallery.empty_rankings())
+            return self.send_bytes(ranks.read_bytes(), 'application/json')
+        if parts == ['stamp.json']:
+            return self.send_json({'ok': True, 'index': file_etag(index) if index.is_file() else None,
+                                   'rankings': file_etag(ranks) if ranks.is_file() else None})
+        if len(parts) >= 2 and parts[0] == 'media':
+            f = root.joinpath(*parts[1:])
+            suffix = f.suffix.lower()
+            if suffix not in FACES_MEDIA or not f.is_file() or not f.resolve().is_relative_to(root):
+                return self.send_json({'ok': False, 'error': 'no such still in the set'}, 404)
+            return self.send_ranged(f, FACES_MEDIA[suffix])
+        if parts == ['references.json']:
+            return self.send_json({'ok': True, 'files': faces_references(self.faces_reference)})
+        if len(parts) == 2 and parts[0] == 'ref':
+            f = self.faces_reference / parts[1] if self.faces_reference else None
+            if f is None or f.suffix.lower() not in FACES_MEDIA or f.is_symlink() or not f.is_file():
+                return self.send_nothing()
+            return self.send_ranged(f, FACES_MEDIA[f.suffix.lower()])
+        return self.send_json({'ok': False, 'error': 'unknown'}, 404)
+
+    def faces_save(self):
+        """POST /faces/rankings.json: one character's rank, note and marks, checked against the set's faces.json
+        (tools/face_gallery.py apply_ranking: the marks keep their pixels and get their still's camera record copied
+        beside them; who and when are the server's), written into rankings.json and appended to rankings-log.jsonl.
+        Answers the saved entry."""
+        import face_gallery
+        if self.faces_dir is None:
+            return self.send_json({'ok': False, 'error': 'no faces set (start the server with --faces SET)'}, 404)
+        try:
+            length = int(self.headers.get('Content-Length') or -1)
+        except ValueError:
+            length = None
+        refused = faces_write_refusal(self.headers, self.server.server_address[0], length)
+        if refused:
+            if length and 0 < length <= FACES_POST_MAX:
+                self.rfile.read(length)                 # read and dropped: the answer reaches the page before the close
+            return self.send_json({'ok': False, 'error': refused[1]}, refused[0])
+        try:
+            body = json.loads(self.rfile.read(length).decode('utf-8'))
+        except (UnicodeDecodeError, ValueError):
+            return self.send_json({'ok': False, 'error': 'the ranking is not JSON'}, 400)
+        root, who, when = self.faces_dir, self.faces_who, face_gallery.utc_now()
+        with Handler.faces_lock:
+            try:
+                index = json.loads((root / face_gallery.INDEX_NAME).read_text(encoding='utf-8'))
+                rankings = face_gallery.read_rankings(root / face_gallery.RANKINGS_NAME)
+                entry = face_gallery.apply_ranking(index, rankings, body, who, when)
+            except OSError:
+                return self.send_json({'ok': False, 'error': 'the set has no readable faces.json'}, 404)
+            except ValueError as e:                     # face_gallery.Refused, or a file that is not JSON
+                return self.send_json({'ok': False, 'error': str(e)}, 400)
+            face_gallery.write_json(root / face_gallery.RANKINGS_NAME, rankings)
+            with open(root / face_gallery.LOG_NAME, 'a', encoding='utf-8', newline='\n') as log:
+                log.write(json.dumps({'when': when, 'who': who, 'id': body['id'], 'entry': entry},
+                                     ensure_ascii=False) + '\n')
+        return self.send_json({'ok': True, 'id': body['id'], 'who': who, 'when': when, 'entry': entry})
+
+    def do_POST(self):
+        """The server's one write: the Faces page's ranking (POST /faces/rankings.json, with --faces). Any other POST is
+        refused (405); PUT, DELETE and the other methods are not served at all."""
+        parts = [p for p in unquote(urlsplit(self.path).path).split('/') if p]
+        if parts == ['faces', 'rankings.json']:
+            return self.faces_save()
+        return self.send_json({'ok': False, 'error': 'read only: the one write is the Faces page\'s ranking'}, 405)
+
     def do_GET(self):
         split = urlsplit(self.path)
         path = unquote(split.path)
@@ -1498,6 +1646,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.mesh(parts[1:], split.query)
         if parts and parts[0] == 'gallery':
             return self.gallery_view(parts[1:], split.query)
+        if parts and parts[0] == 'faces':
+            return self.faces_view(parts[1:])
         if len(parts) == 2 and parts[0] == 'amiwind-toolkit' and parts[1] in INCLUSION_FILES:
             return self.send_inclusion(parts[1])
         if parts == ['amiwind-toolkit', 'version.json']:
@@ -1693,6 +1843,14 @@ def main(argv=None):
     p.add_argument('--gallery-poster-jobs', type=int, metavar='N',
                    help='previews made at once (default half the cores, or "gallery_posters": {"jobs": N})')
     p.add_argument('--gallery-ffmpeg', metavar='PATH', help='the ffmpeg that makes the previews (default: on the PATH)')
+    p.add_argument('--faces', type=Path, metavar='SET',
+                   help='the Faces page (amiwind-toolkit/faces.html): a set folder holding faces.json (tools/'
+                        'face_gallery.py collect) and its stills; ranks and marks are saved into SET/rankings.json, '
+                        'the server\'s only write')
+    p.add_argument('--faces-reference', type=Path, metavar='DIR',
+                   help='the Faces page: reference stills named by record id (fargoth.png), shown beside each character')
+    p.add_argument('--faces-who', default='reviewer', metavar='NAME',
+                   help='the Faces page: who the saved ranks and marks are recorded as (default: reviewer)')
     p.add_argument('--port', type=int, default=8031)
     p.add_argument('--open', action='store_true', help='open the toolkit in your browser')
     p.add_argument('--follow-checkout', action='store_true',
@@ -1774,9 +1932,19 @@ def main(argv=None):
     if a.served_build and not a.served_build.is_dir():
         p.error('--served-build wants an existing folder: %s' % a.served_build)
     Handler.served_build = a.served_build.resolve() if a.served_build else None
-    if not data and not a.build and not monitor and not a.mesh_cache and not worlds and not a.served_build and not a.gallery:
+    if a.faces and not a.faces.is_dir():
+        p.error('--faces wants an existing folder (the set tools/face_gallery.py collect wrote): %s' % a.faces)
+    if a.faces_reference and (not a.faces or not a.faces_reference.is_dir()):
+        p.error('--faces-reference wants --faces SET and an existing folder: %s' % a.faces_reference)
+    if not re.match(r'^[^\x00-\x1f"<>]{1,60}$', a.faces_who):
+        p.error('--faces-who: 1 to 60 printable characters')
+    Handler.faces_dir = a.faces.resolve() if a.faces else None
+    Handler.faces_reference = a.faces_reference.resolve() if a.faces_reference else None
+    Handler.faces_who = a.faces_who
+    if (not data and not a.build and not monitor and not a.mesh_cache and not worlds and not a.served_build
+            and not a.gallery and not a.faces):
         p.error('give --data DIR or --build DIR (or --served-build DIR, the Monitor options --builds / --builds-command, '
-                '--mesh-cache DIR or --gallery INDEX)')
+                '--mesh-cache DIR, --gallery INDEX or --faces SET)')
     if (a.mesh_data_files or a.mesh_docker) and not a.mesh_cache:
         p.error('--mesh-data-files and --mesh-docker need --mesh-cache DIR (where the exports go)')
     if a.mesh_docker and not a.mesh_data_files:
@@ -1876,6 +2044,10 @@ def main(argv=None):
         print('  Gallery: %samiwind-toolkit/gallery.html  index: %s  media: %s%s' %
               (url, a.gallery, gallery_main or 'none (no stills or clips are served)',
                ''.join('  @%s: %s' % kv for kv in sorted(gallery_named.items()))), flush=True)
+    if Handler.faces_dir:
+        print('  Faces: %samiwind-toolkit/faces.html  set: %s%s  (ranks and marks saved into its rankings.json as %s)' %
+              (url, Handler.faces_dir, '  references: %s' % Handler.faces_reference if Handler.faces_reference else '',
+               Handler.faces_who), flush=True)
     if a.on_stall:
         if not Handler.builds:
             p.error('--on-stall needs the Monitor builds (--builds, --monitor-docker or --builds-command)')

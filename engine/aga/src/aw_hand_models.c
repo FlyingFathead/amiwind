@@ -122,6 +122,8 @@ int AW_HandStance(int weapon) {
     case 10:return 3;
     case 11:return 4;
     case 12:return 5;
+    /* PICKPROBE-HELD-MODEL-70: a lockpick or probe (aw_hand_models.h AW_HAND_PICKPROBE_ITEM), the arms from parts only */
+    case AW_HAND_PICKPROBE_ITEM:return AW_HAND_PICKPROBE_STANCE-1;
     }
     return -1;
 }
@@ -150,7 +152,7 @@ int AW_HandView(int magic,int torch,int light) {
 }
 int AW_HandCarriesLeft(int magic) {return !magic;}
 /* LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67 (aw_hand_models.h): the weapon stances a carried light is held beside */
-int AW_HandStanceOneHanded(int stance) {return stance==0 || stance==5;}
+int AW_HandStanceOneHanded(int stance) {return stance==0 || stance==5 || stance==AW_HAND_PICKPROBE_STANCE-1;}
 int AW_HandItemPath(const char *s) {
     int i,n=0,prefix;
     if(!s)return 0;
@@ -371,12 +373,15 @@ static void weapon_reset(void) {
 static int hand_weapon(int index,int with_arms) {
     /* the ranged stances have no baked arms (the arms from parts pose them): their files are absent, the bare hands */
     static const char *suffix[AW_HAND_STANCES]={"_1h.mdl","_2c.mdl","_2w.mdl","_bw.mdl","_xb.mdl","_1t.mdl"};
-    char path[64]={0},arms[64];int weapon=0,stance,n,mark;byte *raw;
+    char path[64]={0},arms[64]={0};int weapon=0,stance,n,mark,tool;byte *raw;
     weapon_visible=0;
     /* READY-MAGIC-SHOWS-WEAPON-65: the spell stance shows the empty hands, never the weapon */
     if(aw_hand_weapon_hidden && aw_hand_weapon_hidden())return 0;
     if(!aw_hand_weapon_item || !aw_hand_weapon_item(&weapon,path) || !memchr(path,0,sizeof(path)) ||
        (stance=AW_HandStance(weapon))<0 || !AW_HandItemPath(path))return 0;
+    /* PICKPROBE-HELD-MODEL-70: a lockpick or probe rides the arms from parts only (no baked arms or tags hold it) */
+    tool=stance==AW_HAND_PICKPROBE_STANCE-1;
+    if(tool && with_arms)return 0;
     if(!weapon_loaded){
         weapon_loaded=1;mark=Hunk_LowMark();raw=COM_LoadHunkFile("gfx/hand-weapons.aww");
         if(!AW_HandWeaponsDecode(&weapon_data,raw,com_filesize)){
@@ -384,10 +389,12 @@ static int hand_weapon(int index,int with_arms) {
         }
         Hunk_FreeToLowMark(mark);
     }
-    if(stance>=weapon_data.stances)return 0;
-    n=(int)strlen(appearances[index].hand);
-    if(n<5 || n-4+7>=(int)sizeof(arms))return 0;
-    memcpy(arms,appearances[index].hand,n-4);strcpy(arms+n-4,suffix[stance]);
+    if(!tool){
+        if(stance>=weapon_data.stances)return 0;
+        n=(int)strlen(appearances[index].hand);
+        if(n<5 || n-4+7>=(int)sizeof(arms))return 0;
+        memcpy(arms,appearances[index].hand,n-4);strcpy(arms+n-4,suffix[stance]);
+    }
     if(stance!=weapon_stance || strcmp(arms,stance_path) || strcmp(path,weapon_path)){
         if(stance_model && stance_path[0])release_owned(stance_model,stance_path);
         weapon_stance=stance;strcpy(stance_path,arms);strcpy(weapon_path,path);stance_model=weapon_model=NULL;
@@ -435,18 +442,33 @@ static int hand_item_on_bone(int hand,const float carried[6],float origin[3],flo
     return 1;
 }
 static int weapon_parts;     /* the weapon rides the arms from parts (1) or the baked stance arms (0) this frame */
+/* PICKPROBE-HELD-MODEL-70 (dbg camera): what the right hand's item drew last (AW_HandWeaponDrawn) */
+static char drawn_path[64];
+static int drawn_stance=-1,drawn_bone;
+const char *AW_HandWeaponDrawn(int *stance,int *on_bone) {
+    if(stance)*stance=drawn_stance;
+    if(on_bone)*on_bone=drawn_bone;
+    return drawn_path;
+}
 int AW_HandWeaponItemApply(void) {
-    float origin[3],angles[3];int frame=cl.viewent.frame-weapon_frame_base;
-    if(!weapon_visible || !weapon_model || weapon_stance<0 || weapon_stance>=weapon_data.stances || !weapon_base ||
-       cl.viewent.model!=weapon_base)return 0;
+    float origin[3],angles[3];int frame=cl.viewent.frame-weapon_frame_base,tool=weapon_stance==AW_HAND_PICKPROBE_STANCE-1,
+                                    bone;
+    drawn_path[0]=0;drawn_stance=-1;drawn_bone=0;
+    if(!weapon_visible || !weapon_model || weapon_stance<0 || (!tool && weapon_stance>=weapon_data.stances) ||
+       !weapon_base || cl.viewent.model!=weapon_base)return 0;
     /* FP-TORCH-HAND-REGRESSION-67: on the arms from parts the weapon takes the one held-item placement, their own Weapon
      * Bone (the baked tags of gfx/hand-weapons.aww agree with it within 0.05 units and 0.4 degrees on the v0.0.67-dev2
-     * image, every stance and frame); the baked stance arms (aw_hand_parts 0) keep their baked tags */
-    if(!weapon_parts || !hand_item_on_bone(AW_HAND_RIGHT,NULL,origin,angles)){
+     * image, every stance and frame); the baked stance arms (aw_hand_parts 0) keep their baked tags. A lockpick or probe
+     * (PICKPROBE-HELD-MODEL-70) has no baked tags: on the bone or not drawn. */
+    bone=weapon_parts && hand_item_on_bone(AW_HAND_RIGHT,NULL,origin,angles);
+    if(!bone){
+        if(tool)return 0;
         if(frame<0)frame=0;
         if(frame>=AW_HAND_WEAPON_FRAMES)frame=AW_HAND_WEAPON_FRAMES-1;
         AW_BlockCompose(cl.viewent.origin,cl.viewent.angles,weapon_data.tag[weapon_stance][frame],origin,angles);
     }
+    snprintf(drawn_path,sizeof(drawn_path),"%s",weapon_path);drawn_bone=bone;
+    drawn_stance=weapon_parts?weapon_frame_base/AW_HAND_WEAPON_FRAMES:weapon_stance+1;   /* the arms' stance applied */
     cl.viewent.model=weapon_model;cl.viewent.frame=0;
     VectorCopy(origin,cl.viewent.origin);VectorCopy(angles,cl.viewent.angles);return 1;
 }
@@ -517,6 +539,16 @@ static int spell_arms(int index) {
        strcmp(spell_model->name,path)){spell_model=NULL;spell_state=0;return 0;}
     return 1;
 }
+/* PICKPROBE-HELD-MODEL-70: the arms from parts at *STANCE; a lockpick's or probe's stance on a table without it (an older
+ * image) gives the one-handed stance (1), as the original takes the one-handed group for a weapon whose group the
+ * skeleton lacks (OpenMW 0.51 character.cpp getWeaponAnimation, read not copied). *STANCE = the stance applied. */
+#if !AMIWIND_SPRITE_HANDS
+static int parts_stance_apply(const char *race,int female,int *stance,int frame) {
+    if(aw_hand_parts_apply(race,female,*stance,frame))return 1;
+    if(*stance!=AW_HAND_PICKPROBE_STANCE)return 0;
+    *stance=1;return aw_hand_parts_apply(race,female,*stance,frame);
+}
+#endif
 int AW_HandModelsApply(void)
 {
 #if !AMIWIND_SPRITE_HANDS
@@ -578,7 +610,7 @@ int AW_HandModelsApply(void)
          * (d98f71c1c, v0.0.61, HELD-LIGHT-OWN-MODEL-61) a held light took the hands' place and the weapon was not drawn
          * while it was lit: the light and the weapon replaced each other. */
         int stance=weapon_stance+1,frame=cl.viewent.frame;
-        if(aw_hand_parts_apply(race,female,stance,frame) && aw_hand_parts_left_light(frame)){
+        if(parts_stance_apply(race,female,&stance,frame) && aw_hand_parts_left_light(frame)){
             weapon_base=cl.viewent.model;weapon_frame_base=stance*AW_HAND_WEAPON_FRAMES;weapon_parts=1;
             light_visible=1;light_base=cl.viewent.model;
             AW_TorchUseHandAssets(1);release_owned(base,"progs/v_nord.mdl");AW_TorchReleaseLegacyCache();
@@ -611,7 +643,7 @@ int AW_HandModelsApply(void)
             AW_TorchUseHandAssets(1);release_owned(base,"progs/v_nord.mdl");AW_TorchReleaseLegacyCache();
             return 1;
         }
-        if(aw_hand_parts_apply(race,female,stance,frame)){
+        if(parts_stance_apply(race,female,&stance,frame)){
             if(armed){weapon_base=cl.viewent.model;weapon_frame_base=stance*AW_HAND_WEAPON_FRAMES;weapon_parts=1;}
             AW_TorchUseHandAssets(1);release_owned(base,"progs/v_nord.mdl");AW_TorchReleaseLegacyCache();
             return 1;

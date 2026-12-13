@@ -298,3 +298,4 @@ static void terminal_section(void){
  remove("console-history.txt");reset_console();Key_ConsoleInit(".");assert(edit_line==0);
 }
 int AW_PhotoKey(int key){(void)key;return 0;}
+int aw_facetrack_on;int AW_FaceTrackKey(int key,int control){(void)key;(void)control;return 0;}   /* dbg facetrack: off */

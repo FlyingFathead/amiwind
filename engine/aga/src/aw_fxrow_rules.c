@@ -63,7 +63,7 @@ void AW_FxTimeText(float left,char *out,int size){
 }
 const char *AW_FxFromName(int from){
     static const char *const names[AW_FX_FROMS]={"spell","potion or item","worn item","ability","blight disease",
-                                                 "disease","curse","power"};
+                                                 "disease","curse","power","debug command"};
     return from>=0 && from<AW_FX_FROMS?names[from]:"";
 }
 static int blank(char c){return c==' ' || c=='\t' || c=='\r' || c=='\n';}

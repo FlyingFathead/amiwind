@@ -47,9 +47,11 @@
 #include "aw_reset.h"
 #include "aw_aimat.h"         /* aw_aim actor / follow: the view to an actor (PARADE-CAMERA-FACES-FIGHTER-69) */
 #include "aw_corpse_rest.h"   /* a dead body rests on the ground where it lies (CORPSE-SINKS-INTO-GROUND-70) */
-#include "aw_vanish.h"        /* dbg vanish, through aw_godmode vanish (DBG-VANISH-72) */
+#include "aw_vanish.h"
+#include "aw_facetrack.h"   /* dbg facetrack (DBG-FACETRACK-73) */        /* dbg vanish, through aw_godmode vanish (DBG-VANISH-72) */
 #include "aw_events.h"        /* dbg events, the game's changes as console lines (DBG-GAME-EVENT-LINES-73) */
 #include "aw_dbgmark.h"       /* dbg mark / dbg recall, the numbered debug marks (DBG-MARK-RECALL-73) */
+#include "aw_fight.h"         /* dbg npcattack / npcloot / fightallhostiles / autoheal (DBG-FIGHTALLHOSTILES-73) */
 void AW_CamInit(void);
 extern trace_t SV_ClipMoveToEntity(edict_t *,vec3_t,vec3_t,vec3_t,vec3_t);
 static edict_t *player(void) {
@@ -350,6 +352,7 @@ static void AW_SessionShift(const float *d) {
  * the hall guard) to 40 units of him; "aw_view walk off" stops. It is ordinary input: every lock after it (the
  * opening, menus, the scripts' control switches) still holds the player. */
 static int walk_mode,walk_role;static vec3_t walk_goal;
+extern void (*aw_interact_frame)(usercmd_t *cmd);   /* aw_interact.c: a dbg goto or interact running, else NULL */
 static void walkto_command(void){
     if(Cmd_Argc()>=3 && !Q_strcasecmp(Cmd_Argv(2),"off")){walk_mode=0;Con_Printf("Walk to: off.\n");return;}
     if(Cmd_Argc()>=4 && !Q_strcasecmp(Cmd_Argv(2),"role")){walk_role=Q_atoi(Cmd_Argv(3));
@@ -362,6 +365,7 @@ static void walkto_command(void){
 static void walkto_move(usercmd_t *cmd){
     vec3_t d;float range,stop=12;edict_t *p,*actor;
     if(aw_aimat_follow.on)AW_AimAtFrame();   /* aw_aim follow: the view kept on its actor; off, this one test a frame */
+    if(aw_interact_frame)aw_interact_frame(cmd);   /* dbg goto / interact (aw_interact.c): NULL while none runs */
     if(!walk_mode || !sv.active || !svs.clients || !(p=svs.clients[0].edict))return;
     if(walk_mode==2){if(!(actor=AW_IntroRole(walk_role)) || !actor->v.modelindex)return;VectorCopy(actor->v.origin,walk_goal);stop=40;}
     VectorSubtract(walk_goal,p->v.origin,d);d[2]=0;range=(float)sqrt(d[0]*d[0]+d[1]*d[1]);
@@ -431,6 +435,8 @@ void AW_DebugInit(void) {
     AW_VanishInit();  /* dbg vanish: its New Game reset, the load's end of it, the HUD mark (DBG-VANISH-72) */
     {void AW_ScreenInit(void);AW_ScreenInit();}   /* dbg screen: the screen report, nothing runs until asked (DBG-SCREEN-REPORT-73) */
     AW_EventsInit();  /* dbg events: the command; every hook NULL until it is on (DBG-GAME-EVENT-LINES-73) */
+    {void AW_InteractInit(void);AW_InteractInit();}   /* dbg goto / interact: nothing runs until asked (DBG-INTERACT-ROUTES-73) */
+    AW_FightInit();   /* dbg npcattack, npcloot, fightallhostiles, autoheal: the commands; the frame hook NULL until one is on */
     AW_GalleryInit();AW_SweepInit();AW_WorldUIInit();AW_PlacedInit();AW_StatsWindowInit();AW_FxRowInit();AW_SpellListInit();AW_TextDefineInit();AW_AlchemyInit();AW_DebugTorchInit();AW_CycleItemsInit();AW_GymInit();    AW_StreamInit();AW_PhotoInit();AW_SpikeInit();Chim_Init();
     /* CHIM's window (type 1 crossings) names a cell's region map through the world directory. */
     {extern int (*chim_cell_map)(int,int,char *,int);chim_cell_map=AW_CellMap;}
@@ -452,6 +458,7 @@ void AW_DebugInit(void) {
     aw_object_labels=AW_StoryObjectLabels;           /* no name or action line on placed objects before the papers */
     AW_NpcPartsInit();     /* aw_npc_tables_areas (NPC-RECIPES-PER-AREA-59) */
     AW_CamInit();AW_DbgMarkInit();AW_InputDebugInit();AW_BoundsInit();AW_ActorClipInit();AW_DoorAudioInit();AW_HingedDoorInit();aw_hinged_story=AW_OpeningHingedStory;AW_TalkInit();AW_MwscriptInit();AW_CompanionInit();AW_CombatInit();AW_AmbientInit();AW_MoveInit();AW_ActorsInit();AW_ViewInit();AW_LavaInit();AW_BreathInit();AW_MagicInit();AW_AnimInit();AW_GlutInit();AW_DialWindowInit();AW_AnimKitInit();AW_CorpseRestInit();AW_HalloweenInit();AW_DemoWindInit();AW_WaitInit();AW_LevelupInit();AW_ConsoleInit();AW_SceneInit();AW_TpPlacesInit();AW_LoadFailInit();AW_CensusInit();AW_UIInit();AW_IconsInit();AW_IntroInit();AW_SaveInit();AW_RecorderInit();
+    AW_FaceTrackInit();   /* dbg facetrack (DBG-FACETRACK-73): after dbg vanish, whose load hook it chains */
     aw_save_entry_refuse=AW_SceneSaveEntryRefuse;   /* a save in a 32 MB place on less Fast RAM (CHIM-32MB-SAVE-ENTRY-48) */
     /* a bad sprite (r_sprite.c) names the CHIM streamed static it belongs to (SPRITE-BAD-TYPE-THREADED-56) */
     {extern const char *(*aw_sprite_describe)(const entity_t *,char *,int);

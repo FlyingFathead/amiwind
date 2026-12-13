@@ -37,10 +37,13 @@ qboolean noclip_anglehack;
 kbutton_t in_mlook;
 static float door_duration;static int audio_open,audio_close;
 float AW_DoorSound(unsigned ref,int close){if(close)audio_close++;else audio_open++;return door_duration;}
-int AW_CharacterHors(void){aw_character.valid=1;strcpy(aw_story.name,"Hors");return 1;}
+/* DBG-HORS0-SCRIPTED-STATE-73: which writer of the after-census state each call took, counted: the engine's preset
+ * (AW_CharacterHors, with Sellus Gravius's duties), or Hors without them and the generated script AW_AfterCensus */
+static int hors_presets,hors_census_presets,after_census_starts;
+int AW_CharacterHors(void){hors_presets++;aw_character.valid=1;strcpy(aw_story.name,"Hors");return 1;}
 /* DBG-HORS-AFTER-CENSUS-67: the bare 'dbg aw hors' (the script host and New Game's reset are not in this fixture) */
-int AW_CharacterHorsCensus(void){aw_character.valid=1;strcpy(aw_story.name,"Hors");return 1;}
-int AW_MwscriptAfterCensus(void){return 0;}
+int AW_CharacterHorsCensus(void){hors_census_presets++;aw_character.valid=1;strcpy(aw_story.name,"Hors");return 1;}
+int AW_MwscriptAfterCensus(void){after_census_starts++;return 0;}
 /* DBG-AW-ENDGAME-START-72: 'dbg aw nerevarine' (the script host's AW_EndgameStart and the levelling module are not in
  * this fixture): counted; the sheet's health as a level-30 Hors's (aw_levelup.c AW_LevelupEndgame) */
 static int endgame_scripts,endgame_sheets,endgame_level;
@@ -1916,6 +1919,57 @@ int main(void){
   assert(!strcmp(queued,"map seyda\n") && save_leaves==leaves+1 && aw_scene_last_game_leaves==kept);
   aw_scene_followers=NULL;aw_game_reset=NULL;AW_SceneLoadReset();while(AW_SceneLoadBoxTake());
   AW_SceneCancelTransition();command_argc=1;
+ }
+ /* DBG-HORS0-SCRIPTED-STATE-73 (the maintainer, 2026-12-13: 'dbg aw hors 0' is the game's own "census office cleared"
+  * state): both forms make the state the one way, New Game's reset, Hors without the engine's own duties
+  * (AW_CharacterHorsCensus) and the generated AW_AfterCensus, and differ only in the place: the census office's exit
+  * door (this fixture's census bank has no door 119659: its fallback, Seyda Neen's centre) or Seyda Neen's centre. From
+  * the main menu both take the quick start (its character only until the run in play resets it), then on arrival run
+  * again in play in the form given. On the code before, 'hors 0' took the engine's preset (AW_CharacterHors, with
+  * Sellus Gravius's duties) and never the script, and its arrival from the menu ran nothing. */
+ {
+  int presets,census,starts,resets;
+  AW_SceneLoadReset();while(AW_SceneLoadBoxTake());AW_SceneCancelTransition();
+  assert(hors);svs.clients[0].edict=&p;aw_game_reset=fixture_game_reset;aw_story.stage=AW_STAGE_RELEASED;
+  ship_available=1;door_wall=0;
+  CL_ClearState();strcpy(sv.name,"seyda");sv.active=true;AW_SceneSpawn(&p);finish_signon(&p);
+  strcpy(cl.levelname,"Seyda Neen");p.v.movetype=MOVETYPE_WALK;p.v.health=73;cls.state=ca_connected;key_dest=key_game;
+  presets=hors_presets;census=hors_census_presets;starts=after_census_starts;resets=fixture_resets;
+  /* in play, the 0 form: the reset, the census state, then Seyda Neen's centre; nothing runs again on arrival */
+  command_argc=2;command_args[0]="aw_debug_hors";command_args[1]="0";queued[0]=0;hors();
+  assert(fixture_resets==resets+1 && hors_census_presets==census+1 && after_census_starts==starts+1);
+  assert(hors_presets==presets && !strcmp(queued,"map seyda\n") && AW_SceneStarting());
+  CL_ClearState();strcpy(sv.name,"seyda");queued[0]=0;AW_SceneSpawn(&p);finish_signon(&p);
+  assert(!AW_SceneStarting() && !queued[0] && p.v.movetype==MOVETYPE_WALK);
+  /* in play, the bare form: the same calls, the same count; only the place differs */
+  command_argc=1;queued[0]=0;hors();
+  assert(fixture_resets==resets+2 && hors_census_presets==census+2 && after_census_starts==starts+2);
+  assert(hors_presets==presets && !strncmp(queued,"map ",4) && strlen(queued)>5 && strlen(queued)<sizeof(sv.name)+4);
+  {char map[64];strcpy(map,queued+4);map[strlen(map)-1]=0;
+   CL_ClearState();strcpy(sv.name,map);queued[0]=0;AW_SceneSpawn(&p);finish_signon(&p);}
+  assert(!queued[0]);
+  /* from the main menu, the 0 form: the quick start first (no reset, no state yet), then the 0 form again in play */
+  sv.active=false;command_argc=2;command_args[1]="0";queued[0]=0;hors();
+  assert(!strcmp(queued,"map seyda\n") && AW_SceneStarting() && fixture_resets==resets+2);
+  assert(hors_census_presets==census+2 && after_census_starts==starts+2);
+  CL_ClearState();strcpy(sv.name,"seyda");sv.active=true;queued[0]=0;AW_SceneSpawn(&p);finish_signon(&p);
+  assert(!strcmp(queued,"aw_debug_hors 0\n"));
+  presets=hors_presets;queued[0]=0;hors();
+  assert(fixture_resets==resets+3 && hors_census_presets==census+3 && after_census_starts==starts+3);
+  assert(hors_presets==presets && !strcmp(queued,"map seyda\n"));
+  CL_ClearState();strcpy(sv.name,"seyda");queued[0]=0;AW_SceneSpawn(&p);finish_signon(&p);
+  assert(!queued[0]);
+  /* from the main menu, the bare form: on arrival the bare form again */
+  sv.active=false;command_argc=1;queued[0]=0;hors();
+  assert(!strcmp(queued,"map seyda\n") && AW_SceneStarting());
+  CL_ClearState();strcpy(sv.name,"seyda");sv.active=true;queued[0]=0;AW_SceneSpawn(&p);finish_signon(&p);
+  assert(!strcmp(queued,"aw_debug_hors\n"));
+  /* New Game drops a pending one: the next quick start's arrival brings nothing */
+  sv.active=false;command_argc=2;command_args[1]="0";queued[0]=0;hors();assert(AW_SceneStarting());
+  AW_SceneLoadReset();AW_SceneCancelTransition();
+  CL_ClearState();strcpy(sv.name,"seyda");sv.active=true;queued[0]=0;AW_SceneSpawn(&p);finish_signon(&p);
+  assert(strcmp(queued,"aw_debug_hors 0\n"));
+  aw_game_reset=NULL;AW_SceneLoadReset();while(AW_SceneLoadBoxTake());AW_SceneCancelTransition();command_argc=1;
  }
  /* DBG-AW-ENDGAME-START-72 (the maintainer, 2026-12-05: a debug character at the door of Dagoth Ur's first chamber,
   * properly equipped): 'dbg aw nerevarine' runs New Game's reset, Hors, the census office's end state, the endgame

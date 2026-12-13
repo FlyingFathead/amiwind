@@ -48,18 +48,24 @@
         'Filter by task or bug ID, by who, run or macro, by version, by how it was indexed (written, auto-filler, unindexed), or by any words.',
         'Rows marked Unindexed are files without an entry yet; a row an auto-filler indexed says so and how it found each field; a red row is an entry that breaks the format.',
         'No gallery found: start the server with --gallery INDEX --gallery-media DIR.'], 'GALLERY_INDEX.md'],
+    faces: ['Faces', 'The NPC gallery\'s stills of many characters (body, face, left and right), one card each, with the camera record of each still: rank each character and mark what is wrong on its stills.',
+      ['Rank a character good, off or broken and add a note; it is saved at once.',
+        'Click a still to mark it: Pen draws freehand, Line a straight line; pick the fault kind first (its colour is in the legend), and give each mark a note. Marks keep the still\'s own pixel coordinates and its camera record.',
+        'Filter by race, sex, head, hair, rank or any words.',
+        'No set found: start the server with --faces SET, the folder that python3 tools/face_gallery.py collect wrote.'], 'AMIWIND_TOOLKIT.md'],
     game: ['Game', 'The game as a tree of its features: the Game of the Year Edition first, with Morrowind, Tribunal and Bloodmoon as branches, each feature with its state.',
       ['A version of the Toolkit or a build without the game data says so on the page; the other pages keep working.'], 'AMIWIND_TOOLKIT.md'],
     live: ['Live Feed', 'Automated playtests as they run, one tile per running session; a run that ends files its recording and result in the Gallery.',
       ['Live feeds start with the automated playtests; until one runs, the page says that none is running.'], 'AMIWIND_TOOLKIT.md']};
   const KEYS = {'Game': 'game', 'World Map': 'world', 'Local': 'local', '3D Map Inspector': 'inspector', 'Build Monitor': 'monitor', 'Monitor': 'monitor',
-    'Mesh Compare': 'meshes', 'Seam Check': 'seam', 'Gallery': 'gallery', 'Live Feed': 'live'};
+    'Mesh Compare': 'meshes', 'Seam Check': 'seam', 'Gallery': 'gallery', 'Faces': 'faces', 'Live Feed': 'live'};
   // Every page of the Toolkit, in the order of the main page's buttons: a page opened on its own shows this list under its header,
   // so every page reaches every other page and the main page (index.html; a page that is a tab of it opens there by its #name).
   // tests/test_toolkit_gallery.py checks that each page here exists and mounts this header, and that index.html has a button for each.
   const PAGES = [['Main page', 'index.html', null], ['Game', 'game.html', 'game'], ['World', 'index.html#world', 'world'], ['Local', 'index.html#local', 'local'],
     ['3D Inspector', 'map-inspector.html', 'inspector'], ['Build Monitor', 'monitor.html', 'monitor'], ['Mesh Compare', 'mesh-compare.html', 'meshes'],
-    ['Seam Check', 'seam-check.html', 'seam'], ['Gallery', 'gallery.html', 'gallery'], ['Live Feed', 'live.html', 'live']];
+    ['Seam Check', 'seam-check.html', 'seam'], ['Gallery', 'gallery.html', 'gallery'], ['Faces', 'faces.html', 'faces'],
+    ['Live Feed', 'live.html', 'live']];
   // In a narrow window (NARROW) the list folds behind a three-line menu button that opens it as a column; the main page's
   // own buttons fold the same way (burger(), used by index.html).
   const NARROW = 760;
