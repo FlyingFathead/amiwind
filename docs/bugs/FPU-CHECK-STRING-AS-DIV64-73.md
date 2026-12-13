@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 12 December 2026, in v0.0.73-dev6 |
 | Last checked | 12 December 2026, in v0.0.73-dev6, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 12 December 2026, in v0.0.73-dev6. |
+| Status reason | Fixed in source in v0.0.73-dev9 (11e434ed), 13 December 2026; not in a release yet. |
 | Filed | By a build check, on 12 December 2026 at 20:39 UTC, in v0.0.73-dev6 |
 | Closed | Not closed |
 | Where | the engine build's 68060 instruction check (tools/check_fpu_unimplemented.py) |
@@ -26,6 +26,23 @@
 | Platform or emulator | not in game (a build check on the build machine; no game ran) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.73-dev9 (11e434ed) | 2026-12-13 | gate 17972 | The engine instruction check no longer counts text stored in the code section as instructions (fix 30cb6530d, merged 2f44c842b); the 68060 engine of the v0.0.73-dev9 build (11e434eda) passes it: 20 sites in 9 library functions, none in engine code, 11 text sites left out. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-12: reported in v0.0.73-dev6
+- 2026-12-13: fixed in source: a gated commit, v0.0.73-dev9 (11e434ed); gate 17972: The engine instruction check no longer counts text stored in the code section as instructions (fix 30cb6530d, merged 2f44c842b); the 68060 engine of the v0.0.73-dev9 build (11e434eda) passes it: 20 sites in 9 library functions, none in ...
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

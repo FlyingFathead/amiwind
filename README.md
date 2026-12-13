@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.73-dev9 (13 December 2026)._
+_Last updated with AmiWind v0.0.73-dev10 (13 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -61,19 +61,26 @@ model shape check yet and ship as an exception (the release notes' Known list). 
 
 ## Current development version
 
-The development snapshot is **v0.0.73-dev9**, the ninth of v0.0.73, Enchant, Automate And Repair, none of it seen in a
-running build yet.
+The development snapshot is **v0.0.73-dev10**, the tenth of v0.0.73, Enchant, Automate And Repair. The game itself is as
+in v0.0.73-dev9; this snapshot carries what test sessions in the emulator saw on v0.0.73-dev9. Seen in play there: held
+lights that burn down, go out in water and come back after a quick load, self-enchanting in its own window with an
+effect editor that offers each effect its own ranges, the repair window and lists, the inventory rows' hover colours,
+the console's help window and its paged listings, the prison ship's upper deck and the census office drawn whole, a
+spell cast just after a load, a test batch's death handler that stays quiet over map loads, guards that leave a dead
+summoned creature alone, and a shrine's blessing box with every button label inside its frame; the fight command that
+swings was seen in play on v0.0.73-dev8. The other changes of the snapshots before it are made and tested but not yet
+seen in play.
 
 **New**
 
-- An equipped lockpick or probe is held in the hand with its own model, in first and third person, and readying or
-  putting away a weapon, lockpick or probe plays the item's sound.
-- `dbg werewolf` prints what each view draws, to find where the werewolf's first-person arms go after a view switch.
-- Look book pages stand at the spots of reported faults, their camera placed from the report's own position rows, and
-  fail on any surface or edge overflow there.
+- Carried lights, repair and enchanting are marked seen in play on the roadmap, and the notes say change by change what
+  was seen in play.
+- Five bug entries are closed as seen working in play on v0.0.73-dev9.
 
-The snapshots before it are in the [changelog](docs/CHANGELOG.md): **v0.0.73-dev8** (macros for the gameplay
-recorder, automated fights made ready, a census office start for tests, the Toolkit's Faces page;
+The snapshots before it are in the [changelog](docs/CHANGELOG.md): **v0.0.73-dev9** (lockpicks and probes held in the
+hand with their own model, `dbg werewolf` printing what each view draws, look book pages at the spots of reported
+faults; [notes](docs/releases/notes/RELEASE-v0.0.73-dev9.md)), **v0.0.73-dev8** (macros for the gameplay recorder,
+automated fights made ready, a census office start for tests, the Toolkit's Faces page;
 [notes](docs/releases/notes/RELEASE-v0.0.73-dev8.md)), **v0.0.73-dev7** (enchanted shots, walking to a person or thing
 and using it, automated fights, face cameras for stills; [notes](docs/releases/notes/RELEASE-v0.0.73-dev7.md)),
 **v0.0.73-dev6** (every character model baked again, so a hair surface no longer pulls a face in behind it;
@@ -83,10 +90,11 @@ gym for testing, the Options window saved on close; [notes](docs/releases/notes/
 sound of the original mapped; [notes](docs/releases/notes/RELEASE-v0.0.73-dev4.md)) and v0.0.73-dev3 to dev1 (the
 inventory sounds, lights that burn out, a progress bar; [dev3](docs/releases/notes/RELEASE-v0.0.73-dev3.md),
 [dev2](docs/releases/notes/RELEASE-v0.0.73-dev2.md), [dev1](docs/releases/notes/RELEASE-v0.0.73-dev1.md)). The detail of
-this snapshot is in [its notes](docs/releases/notes/RELEASE-v0.0.73-dev9.md). Being made: rebaking one character at a
-time, the remaining sounds, more rooms in the stats gym, the other windows tested through the screen report, and the
-character and creature models brought to the model shape check ([the roadmap](docs/ROADMAP.md)). The emulator presets
-are `AmiWind-v0.0.73-dev9-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev9-WinUAE.uae`, both with 32 MB of Fast RAM.
+this snapshot is in [its notes](docs/releases/notes/RELEASE-v0.0.73-dev10.md). Being made: the dialogue topic under the
+pointer lit brighter than the others, rebaking one character at a time, the remaining sounds, more rooms in the stats
+gym, the other windows tested through the screen report, and the character and creature models brought to the model
+shape check ([the roadmap](docs/ROADMAP.md)). The emulator presets are `AmiWind-v0.0.73-dev10-FS-UAE.fs-uae` and
+`AmiWind-v0.0.73-dev10-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## Earlier releases
 
@@ -159,7 +167,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.73**, in development as the snapshot v0.0.73-dev9; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.73**, in development as the snapshot v0.0.73-dev10; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind

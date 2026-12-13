@@ -15,7 +15,9 @@ Fast RAM, which the game needs.
 
 ## New since v0.0.73-dev8
 
-Every change below is described as made, tested and gated; none of them has been seen in a running build yet.
+Every change below is described as made, tested and gated.
+Whether a change has been seen in play comes from the bug tracker's own records, as of 13 December 2026: a change with a
+recorded test session in the emulator says so, and every other change is not yet seen in play.
 
 ### Lockpicks and probes held in the hand
 
@@ -26,7 +28,9 @@ Every change below is described as made, tested and gated; none of them has been
   ([PICKPROBE-DRAWN-EMPTY-HAND-70](../../bugs/PICKPROBE-DRAWN-EMPTY-HAND-70.md); open until seen in play).
 - **Readying or putting away a weapon, lockpick or probe plays the item's own up and down sound,** with F and with the
   step into the spell stance alike; nothing plays for the fists, ammunition or a werewolf.
+  Not yet seen in play.
 - **`dbg camera`** names the first-person item model and its stance.
+  Not yet seen in play.
 - Only the player's first-person parts are built again for this (the first-person table grows from 308 to 336 frames);
   no world, character or creature model changes.
 
@@ -39,6 +43,7 @@ Every change below is described as made, tested and gated; none of them has been
   werewolf's first-person arms to third person and back ten times and the arms are drawn after every switch; it passes
   on the earlier engine too, so the loss of the arms after a view switch is not in those pieces and stays open
   ([WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73](../../bugs/WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73.md)).
+  Not yet seen in play.
 
 ### Look book pages at reported spots
 
@@ -47,9 +52,61 @@ Every change below is described as made, tested and gated; none of them has been
   a row that is missing is refused with its field named. The page checks by number that the engine placed the camera
   there, and a held view with the surface and edge overflow reports on fails the page on any shortage
   ([camera marks](../../CAMERA_MARKS.md), [the look book](../../LOOKBOOK.md)).
+  Seen in play in v0.0.73-dev9: a session put the camera at the reported spot of an entry, taken from the
+  entry's own place rows.
 - **Two pages use it:** the Imperial Prison Ship's upper deck
   ([PRISON-SHIP-UPPER-DECK-WORLD-GONE-73](../../bugs/PRISON-SHIP-UPPER-DECK-WORLD-GONE-73.md)) and the Census and Excise
-  Office ([CENSUS-FLOOR-CEILING-NOT-DRAWN-73](../../bugs/CENSUS-FLOOR-CEILING-NOT-DRAWN-73.md)); both entries stay open.
+  Office ([CENSUS-FLOOR-CEILING-NOT-DRAWN-73](../../bugs/CENSUS-FLOOR-CEILING-NOT-DRAWN-73.md));
+  a session on v0.0.73-dev9 saw both spots drawn whole (seen in play), and both entries stay open.
+
+### Earlier changes seen in play on this snapshot
+
+Test sessions in the emulator on this snapshot saw these changes of earlier snapshots work, as the bug tracker's
+records show (each entry holds the session's steps):
+
+- [ADDSOULGEM-FIRST-GEM-73](../../bugs/ADDSOULGEM-FIRST-GEM-73.md): The first AddSoulGem of a game adds the soul but no
+  gem to the inventory. Seen working in play: The first soul gem a script gives in a game now arrives with its soul,
+  where before only the soul was added.
+- [CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73](../../bugs/CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73.md): The console's title
+  lines at a map load (the game's name and version, the place's name) show scrambled letters, each one replaced by an
+  unrelated plain letter. Seen working in play: These title lines were drawn with every letter replaced by an unrelated
+  one on v0.0.73-dev4; on this build they read as written.
+- [CONSOLE-PAGER-KEYS-TERMINAL-73](../../bugs/CONSOLE-PAGER-KEYS-TERMINAL-73.md): In the default console mode the help
+  window does not scroll and a paged listing ignores Enter and q (q is typed into the input line). Seen working in play:
+  In the default console mode the help window now scrolls and a paged listing takes Enter and q, with q no longer typed
+  into the input line.
+- [DBG-HELP-PAGER-TITLE-SPLIT-67](../../bugs/DBG-HELP-PAGER-TITLE-SPLIT-67.md): The debug command list can end a page on
+  a group's title, its separator line opening the next page. Seen working in play: A group title in the debug command
+  list is never left alone at the end of a page any more.
+- [EFFECT-FIXED-FLAGS-MISSING-73](../../bugs/EFFECT-FIXED-FLAGS-MISSING-73.md): Spellmaking and Enchanting offer every
+  range for every effect and show magnitude or duration on effects that have none. Seen working in play: The effect
+  editor offers each effect only the ranges and settings it has in the original.
+- [ENCHANT-WINDOW-IN-DIALOGUE-LIST-73](../../bugs/ENCHANT-WINDOW-IN-DIALOGUE-LIST-73.md): Self-enchanting is shown as
+  rows of text in the dialogue window's topic list instead of its own window. Seen working in play: Self-enchanting has
+  its own window, as in the original, instead of rows of text in the dialogue window.
+- [HELPWIN-EXTRA-THIN-RULE-73](../../bugs/HELPWIN-EXTRA-THIN-RULE-73.md): The console help window draws an extra thin
+  line under the frame above its footer. Seen working in play: On v0.0.73-dev3 the same window drew a thin line under
+  the list frame above the footer; on this build it is gone.
+- [INVENTORY-ROW-NO-HOVER-73](../../bugs/INVENTORY-ROW-NO-HOVER-73.md): The inventory window draws no hover or pressed
+  colour on the item row under the mouse pointer, which the original's text has. Seen working in play: The item rows now
+  show a hover and a pressed colour, which the window lacked before.
+- [ITEM-INFO-ACTION-LABEL-CUT-73](../../bugs/ITEM-INFO-ACTION-LABEL-CUT-73.md): The item details box cuts its action
+  button's label off mid-word: a repair hammer's "Use to repair items" shows as "Use to repair i". Seen working in play:
+  The details box keeps the whole action label, where it was cut off mid-word before.
+- [LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73](../../bugs/LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73.md): A held Iron Candlestick
+  goes out at once, which fails the look book's held-light page. Seen working in play: A held candle with a burning time
+  now stays lit, where the one used before went out at once.
+- [PLAYER-LIGHT-WATER-NOT-OUT-73](../../bugs/PLAYER-LIGHT-WATER-NOT-OUT-73.md): A light the player holds stays lit and
+  is kept when the player swims; the original puts it out and takes it from the inventory. Seen working in play: A light
+  held in the hand now goes out in the water and is used up, as in the original.
+- [REPAIR-ROW-CONDITION-POINT-LOST-73](../../bugs/REPAIR-ROW-CONDITION-POINT-LOST-73.md): The repair lists show a
+  piece's condition one point below its information box, and a successful repair can lose a point of what it adds. Seen
+  working in play: The repair list now shows the same condition as the details box, and a successful repair keeps every
+  point it adds.
+- [SAVE-EQUIPMENT-29](../../bugs/SAVE-EQUIPMENT-29.md): Quickload returns with hands and torch put away. Seen working in
+  play: A quick load now brings back the held light and the hands as they were saved, instead of putting them away.
+- [TORCH-FUEL-29](../../bugs/TORCH-FUEL-29.md): Torch never burns out; no unlit or fuel state. Seen working in play: A
+  held light now burns down and burns out by its own time, pausing while it is put out, as in the original.
 
 ### Builder and tests
 

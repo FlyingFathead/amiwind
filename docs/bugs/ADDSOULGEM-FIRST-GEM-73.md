@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 10 December 2026, in v0.0.73-dev2 |
-| Last checked | 10 December 2026, in v0.0.73-dev2, a report (time not recorded) |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 10 December 2026 at 20:39 UTC, in v0.0.73-dev2 |
 | Closed | Not closed |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev1 (2d1e98d1) | 2026-12-11 | gate 17529 | Soul trap fills a gem when its target dies, also in a guard's fight; recharge and self-enchant from a filled gem; ranged and thrown weapons get their cast styles; the first AddSoulGem adds its gem (3dfaabb66). Left: NPC charge saving, enchanted projectiles casting on hit, the soul trap visual, the enchanting window |
 | shipped | the v0.0.73-dev4 snapshot build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 15:32 +0200 | the delivered build's commit 3cbaec7ae holds the fix commit 2d1e98d1 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | In a new game a session gave the first soul gem by the script call, a petty gem with a mudcrab soul: the soul gem listing showed no gem before the call and one petty soul gem holding the mudcrab soul after it, still there after the inventory was opened and closed. | The first soul gem a script gives in a game now arrives with its soul, where before only the soul was added. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-10: reported in v0.0.73-dev2
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev1 (2d1e98d1); gate 17529: Soul trap fills a gem when its target dies, also in a guard's fight; recharge and self-enchant from a filled gem; ranged and thrown weapons get their cast styles; the first AddSoulGem adds its gem (3dfaabb66).
 - 2026-12-11 15:32 +0200: shipped: the v0.0.73-dev4 snapshot build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the delivered build's commit 3cbaec7ae holds the fix commit 2d1e98d1 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); In a new game a session gave the first soul gem by the script call, a petty gem with a mudcrab soul: the soul gem listing showed no gem before the call and one petty soul gem holding the mudcrab soul after it, still there after the inventory was opened and closed.: The first soul gem a script gives in a game now arrives with its soul, where before only the soul was added.
 
 <!-- END GENERATED TIMELINE -->
 

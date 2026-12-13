@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 10 December 2026, in v0.0.73-dev2 |
-| Last checked | 10 December 2026, in v0.0.73-dev2, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 13 December 2026, in v0.0.73-dev9 |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e), 13 December 2026. |
 | Filed | By a worker, on 10 December 2026 at 23:52 UTC, in v0.0.73-dev2 |
-| Closed | Not closed |
+| Closed | By the developer, on 13 December 2026 at 13:28 UTC, in v0.0.73-dev9; the maintainer was not asked; fixed (11e434e) |
 | Where | casting right after arriving through a load (a door, a Recall, a teleport), when the new place's clock stands within one cast's length after the time of the last cast in the previous place |
 | Map | `rid3587e40b7` (interior, Tribunal; map file `maps/rid3587e40b7.chim`) |
 | Coordinates | local 62 0 112; facing W 270, tilt P:0; cell Mournhold, Royal Palace: Reception Area; from a picture's debug HUD |
 | First noticed | 10 December 2026, in v0.0.73-dev2 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev2 (last seen) |
+| Persists in | fixed in v0.0.73-dev4 |
 | Severity | medium: the cast does nothing and says nothing; casting again a moment later works |
 | Family | Scene changes, arrivals and handoffs (`transitions-arrivals`) |
 | Feature | Player casting (`casting`) |
@@ -37,12 +37,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev3 (eb19ccc8, after v0.0.73-dev2) | 2026-12-11 | gate 17464 | A cast just after a load goes off: the one-cast lock and a held cast end with the place they began in; 50 Recalls each cast 2 s after an arrival all went off in the confirming run |
 | shipped | the v0.0.73-dev4 snapshot build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 15:32 +0200 | the delivered build's commit 3cbaec7ae holds the fix commit eb19ccc8 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session cast the Recall spell through the game's own cast at once after each of eight arrivals in Mournhold's Royal Palace Reception Area by a load; every cast took the player back to the Mark in Seyda Neen within a second of the cast, the sixth included | A spell cast just after a load goes off; on v0.0.73-dev2 the sixth such cast was dropped without a message |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | The same session run a second time (2 sessions, 16 casts in all): eight Recall casts at once after eight arrivals by a load, each taking the player back to the Mark in Seyda Neen within two seconds | A spell cast just after a load goes off every time |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-10: reported in v0.0.73-dev2
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev3 (eb19ccc8, after v0.0.73-dev2); gate 17464: A cast just after a load goes off: the one-cast lock and a held cast end with the place they began in; 50 Recalls each cast 2 s after an arrival all went off in the confirming run
 - 2026-12-11 15:32 +0200: shipped: the v0.0.73-dev4 snapshot build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the delivered build's commit 3cbaec7ae holds the fix commit eb19ccc8 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session cast the Recall spell through the game's own cast at once after each of eight arrivals in Mournhold's Royal Palace Reception Area by a load; every cast took the player back to the Mark in Seyda Neen within a second of the cast, the sixth included: A spell cast just after a load goes off; on v0.0.73-dev2 the sixth such cast was dropped without a message
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); The same session run a second time (2 sessions, 16 casts in all): eight Recall casts at once after eight arrivals by a load, each taking the player back to the Mark in Seyda Neen within two seconds: A spell cast just after a load goes off every time
 
 <!-- END GENERATED TIMELINE -->
 

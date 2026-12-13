@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.73-dev9 (13 December 2026)._
+_Last updated with AmiWind v0.0.73-dev10 (13 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.73-dev10: tenth snapshot of v0.0.73, 13 December 2026](#v0073-dev10-tenth-snapshot-of-v0073-13-december-2026)
 - [v0.0.73-dev9: ninth snapshot of v0.0.73, 13 December 2026](#v0073-dev9-ninth-snapshot-of-v0073-13-december-2026)
 - [v0.0.73-dev8: eighth snapshot of v0.0.73, 13 December 2026](#v0073-dev8-eighth-snapshot-of-v0073-13-december-2026)
 - [v0.0.73-dev7: seventh snapshot of v0.0.73, 13 December 2026](#v0073-dev7-seventh-snapshot-of-v0073-13-december-2026)
@@ -267,13 +268,54 @@ _Last updated with AmiWind v0.0.73-dev9 (13 December 2026)._
 
 <!-- contents end -->
 
+## v0.0.73-dev10: tenth snapshot of v0.0.73, 13 December 2026
+
+The tenth development snapshot of v0.0.73, Enchant, Automate And Repair, in development ([release
+notes](releases/notes/RELEASE-v0.0.73-dev10.md)). It carries the changes of
+[v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) to [v0.0.73-dev9](releases/notes/RELEASE-v0.0.73-dev9.md), and
+adds the changes below. Emulator presets: `AmiWind-v0.0.73-dev10-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev10-WinUAE.uae`,
+both with 32 MB of Fast RAM. Whether a change is seen in play comes from the bug tracker's own records, as of 13
+December 2026. The game itself is as in v0.0.73-dev9.
+
+**Changed**
+
+- Lights that can be carried, Repair and Enchanting are marked seen in play on the roadmap, each move naming its picture
+  from a v0.0.73-dev9 session and, for repair and enchanting, the tests that check them.
+- The front page, the notes and the changelog say change by change what was seen in play, and a test refuses a page of
+  the line being made that says in one sentence that nothing of a snapshot was seen in play
+  (NOTES-NONE-SEEN-IN-PLAY-STALE-73).
+
+**Seen in play on v0.0.73-dev9**
+
+Test sessions in the emulator saw these changes of earlier snapshots work, as the bug tracker's records show; the
+entries are closed.
+
+- Eight recall spells, each cast shortly after a load, all went off. (CAST-DROPPED-AFTER-LOAD-73)
+- A test batch with a death handler went into the stats gym, back to seyda neen and on to mournhold, and the handler
+  fired on none of the map loads. (EXEC-DEATH-EVENT-ON-MAP-LOAD-73)
+- Guards who killed a creature brought in by the debug spawn command left its body alone afterwards.
+  (GUARD-ORDER-DEAD-SPAWNED-TARGET-72)
+- A shrine's blessing box keeps every button label inside its frame. (SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72)
+- Self-enchanting in its own window, listed as seen in play in the v0.0.73-dev9 notes, is closed too
+  (ENCHANT-WINDOW-IN-DIALOGUE-LIST-73).
+
+**Found since v0.0.73-dev9**
+
+- The dialogue topic under the pointer barely stands out from the other topics, and a held press shows no colour of its
+  own; the original lights the topic under the pointer. (DIALOGUE-HOVER-COLOURS-MISSING-73)
+- Some characters' hair is not drawn: the top of the head shows bare skin where the original has hair.
+  (NPC-HAIR-COLOUR-NOT-DRAWN-73)
+- A page of the paged debug command list is taller than the console shown on screen, so its first lines are out of view.
+  (DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73)
+
 ## v0.0.73-dev9: ninth snapshot of v0.0.73, 13 December 2026
 
 The ninth development snapshot of v0.0.73, Enchant, Automate And Repair, in development ([release
 notes](releases/notes/RELEASE-v0.0.73-dev9.md)). It carries the changes of
 [v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) to [v0.0.73-dev8](releases/notes/RELEASE-v0.0.73-dev8.md), and
 adds the changes below. Emulator presets: `AmiWind-v0.0.73-dev9-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev9-WinUAE.uae`,
-both with 32 MB of Fast RAM. None of the changes is seen in a running build yet.
+both with 32 MB of Fast RAM. Whether a change is seen in play comes from the bug tracker's own records, as of
+13 December 2026; a change without a recorded test session in the emulator is not yet seen in play.
 
 **Changed**
 
@@ -281,13 +323,47 @@ both with 32 MB of Fast RAM. None of the changes is seen in a running build yet.
   and in third person with the original's pickprobe group; readying or putting away a weapon, lockpick or probe plays
   the item's up and down sound; `dbg camera` names the held item's model and stance (PICKPROBE-DRAWN-EMPTY-HAND-70).
   Only the player's first-person parts are built again.
+  Not yet seen in play.
 - `dbg werewolf` prints what each view draws, the arm parts and the third-person body, so a session that switches views
   shows the step that loses the werewolf's first-person arms; a new engine test of ten view switches keeps the arms, so
   the loss is not in those pieces and stays open (WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73).
+  Not yet seen in play.
 - Camera marks are written from a register entry's place rows, and look book pages check the placed camera by number
   and fail on any surface or edge overflow at the spot; two pages stand at the prison ship's upper deck and in the
   census office (PRISON-SHIP-UPPER-DECK-WORLD-GONE-73, CENSUS-FLOOR-CEILING-NOT-DRAWN-73).
+  Seen in play in v0.0.73-dev9: the camera at the reported spots, and both spots drawn whole.
 - The ready sound's lookup is declared in its own file, so the engine builds without a new warning.
+
+**Seen in play on this snapshot**
+
+Test sessions in the emulator saw these changes of earlier snapshots work, as the bug tracker's records show.
+
+- The first soul gem a script gives in a game now arrives with its soul, where before only the soul was added.
+  (ADDSOULGEM-FIRST-GEM-73)
+- The console's title lines at a map load read as written; on v0.0.73-dev4 every letter was replaced by an
+  unrelated one. (CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73)
+- In the default console mode the help window now scrolls and a paged listing takes Enter and q, with q no longer typed
+  into the input line. (CONSOLE-PAGER-KEYS-TERMINAL-73)
+- A group title in the debug command list is never left alone at the end of a page any more.
+  (DBG-HELP-PAGER-TITLE-SPLIT-67)
+- The effect editor offers each effect only the ranges and settings it has in the original.
+  (EFFECT-FIXED-FLAGS-MISSING-73)
+- Self-enchanting has its own window, as in the original, instead of rows of text in the dialogue window.
+  (ENCHANT-WINDOW-IN-DIALOGUE-LIST-73)
+- The console help window no longer draws an extra thin line above its footer, as it did on v0.0.73-dev3.
+  (HELPWIN-EXTRA-THIN-RULE-73)
+- The inventory's item rows show a hover and a pressed colour, which the window lacked before.
+  (INVENTORY-ROW-NO-HOVER-73)
+- The details box keeps the whole action label, where it was cut off mid-word before. (ITEM-INFO-ACTION-LABEL-CUT-73)
+- A held candle with a burning time now stays lit, where the one used before went out at once.
+  (LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73)
+- A light held in the hand now goes out in the water and is used up, as in the original. (PLAYER-LIGHT-WATER-NOT-OUT-73)
+- The repair list now shows the same condition as the details box, and a successful repair keeps every point it adds.
+  (REPAIR-ROW-CONDITION-POINT-LOST-73)
+- A quick load now brings back the held light and the hands as they were saved, instead of putting them away.
+  (SAVE-EQUIPMENT-29)
+- A held light now burns down and burns out by its own time, pausing while it is put out, as in the original.
+  (TORCH-FUEL-29)
 
 **Found since v0.0.73-dev8**
 
@@ -302,28 +378,34 @@ The eighth development snapshot of v0.0.73, Enchant, Automate And Repair, in dev
 notes](releases/notes/RELEASE-v0.0.73-dev8.md)). It carries the changes of
 [v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) to [v0.0.73-dev7](releases/notes/RELEASE-v0.0.73-dev7.md), and
 adds the changes below. Emulator presets: `AmiWind-v0.0.73-dev8-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev8-WinUAE.uae`,
-both with 32 MB of Fast RAM. None of the changes is seen in a running build yet.
+both with 32 MB of Fast RAM. Whether a change is seen in play comes from the bug tracker's own records, as of
+13 December 2026; a change without a recorded test session in the emulator is not yet seen in play.
 
 **Changed**
 
 - The gameplay recorder records macros: `dbg recorder macro [TYPE/]NAME` arms one, Ctrl+R starts and stops it, and the
   console commands typed while it records become steps at their frames; the recording and its script are kept in the
   macro library and run by name, repeated a number of times or until a target (GAME-RECORDER-61).
+  Not yet seen in play.
 - `dbg aw hors 0` starts from the census office's own end at Seyda Neen's centre, the state the game's own scripts
   leave, without the opening's tutorial messages near the office, the barrel or the street door; both forms of the
   start are written by one piece of code read from the original's scripts (DBG-HORS0-TUTORIAL-BOXES-AT-CENSUS-DOOR-73,
   DBG-HORS-TUTORIAL-BOX-LEFT-72).
+  Seen in play in v0.0.73-dev9: the start at the census office door; the bare form is not yet seen in play.
 - The automated fights: with the inspect HUD on, the attack button of a fight or autoheal now reaches the hands instead
   of becoming an inspect pin, which is why `dbg npcattack` made no swing beside a mudcrab in v0.0.73-dev7
   (DBG-NPCATTACK-NO-SWINGS-73); the fight aims every frame at a person's chest or a creature's drawn body's middle,
   turning and tilting the view, strikes only when the crosshair's pick holds the foe, and prints a trace line a second
   with `dbg combat readout on`.
+  Seen in play in v0.0.73-dev8: the fight command swinging with the inspect HUD on.
 - `dbg ready weapon|fists|magic|none|status`, `dbg readycombat on|off` and `dbg readymagic on|off` ready the hands the
   way the player does, only while they are still, readying one stance puts the other away, and each change prints a
   stance line (also in `stance.csv`) naming what is readied and each hand's item by name and record id; the fights and
   autoheal use the same function (DBG-READY-STANCE-73).
+  Not yet seen in play.
 - The Toolkit's Faces tab shows the character gallery's stills of many characters, one card per character with its
   four views, its record and its parts, ranked and marked (NPC-FACE-GALLERY-RANKED-73).
+  Not yet seen in play.
 - The macro numbers are printed with fixed widths; the recorder's texts are copied with one bounded copy and its engine
   code builds without warnings.
 
@@ -333,7 +415,8 @@ The seventh development snapshot of v0.0.73, Enchant, Automate And Repair, in de
 notes](releases/notes/RELEASE-v0.0.73-dev7.md)). It carries the changes of
 [v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) to [v0.0.73-dev6](releases/notes/RELEASE-v0.0.73-dev6.md), and
 adds the changes below. Emulator presets: `AmiWind-v0.0.73-dev7-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev7-WinUAE.uae`,
-both with 32 MB of Fast RAM. None of the changes is seen in a running build yet.
+both with 32 MB of Fast RAM. Whether a change is seen in play comes from the bug tracker's own records, as of
+13 December 2026; a change without a recorded test session in the emulator is not yet seen in play.
 
 **Changed**
 
@@ -343,25 +426,32 @@ both with 32 MB of Fast RAM. None of the changes is seen in a running build yet.
   the soul of a creature the shot kills (a shot spends no charge; the area burst on the others near the hit is not done
   yet); the soul trap shows its look where the soul is trapped; and `dbg soulgem` gives a soul gem, filled or empty, and
   lists the gems and souls held (ENCHANTING-61).
+  Not yet seen in play.
 - `dbg goto` and `dbg interact` walk the player to one placed person, creature or object, by record id or by
   reference, face it and, for `interact`, use it the way the player does (open the dialogue, use the door, take the
   item, open the container), with the player's keys, running, teleporting or choosing by themselves
   (DBG-INTERACT-ROUTES-73, DBGSCRIPT-GOTO-NPC-INTERACT-73). With the word `path` they follow the original's path grids
   and step aside for people in the way (DBG-PATHFIND-73).
+  Not yet seen in play.
 - Automated fights for scripted play tests, through the player's own controls and the combat rules: `dbg npcattack`
   fights a chosen person or creature and loots the body, `dbg npcloot` searches a body, `dbg fightallhostiles` fights
   every enemy that is in combat with the player, and `dbg autoheal` drinks a healing potion or casts a healing spell
   when health falls to a chosen share (DBG-NPC-ATTACK-LOOT-73, DBG-FIGHTALLHOSTILES-73, DBG-AUTOHEAL-73).
+  `dbg npcattack` is seen in play in v0.0.73-dev8; the others are not yet seen in play.
 - The NPC gallery shows each character whole, face on and from the left and the right
   (`dbg npcgallery view body|face|left|right|off`), for stills that are ranked one by one (NPC-FACE-GALLERY-RANKED-73).
+  Not yet seen in play.
 - `dbg levitate` turns levitation on and off as the Levitate spell does, `dbg cam fight` watches a fight from outside
   while the player plays on, and `dbg facetrack ID [orbit] [dist N]` keeps the front of a face or of a thing in the
   middle of the picture, with a menu (DBG-LEVITATE-73, DBG-FACETRACK-73).
+  Not yet seen in play.
 - The stats gym's kits are read from the file `id1/gym-kits.txt` when a kit command runs (`dbg gym kits`, `give`,
   `ditch`), cover every training type and are gym copies only; the gym keeps the health the player arrived with, and its
   levelling is checked against the original's rules by a formula check (DBG-GYM-KITS-73, STATS-GYM-73).
+  Not yet seen in play.
 - One library of test macros in the repository (`tests/macros`), sorted by kind and run by name, each with a header
   saying what it tests (MACRO-LIBRARY-73).
+  Not yet seen in play.
 - The engine build's instruction check reads text stored beside the code as text, and its linear decode runs across
   function starts, so a build no longer stops on a string that looks like an instruction
   (FPU-CHECK-STRING-AS-DIV64-73, FPU-CHECK-MISALIGNED-DECODE-73).

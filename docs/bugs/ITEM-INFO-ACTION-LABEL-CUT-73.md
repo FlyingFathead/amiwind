@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev3 |
-| Last checked | 11 December 2026, in v0.0.73-dev3, a report (time not recorded) |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 11 December 2026 at 05:49 UTC, in v0.0.73-dev3 |
 | Closed | Not closed |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev3 (8ce6e87e, after v0.0.73-dev2) | 2026-12-11 | gate 17547 | the item info box keeps the whole action label (31 characters instead of 15) and widens sideways to fit it; a label too wide for the widest box is drawn in the console font; checked in play on the hammer, lockpick and probe |
 | shipped | the v0.0.73-dev4 snapshot build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 15:32 +0200 | the delivered build's commit 3cbaec7ae holds the fix commit 8ce6e87e (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session opened the details box of an apprentice repair hammer from the inventory: its action button shows the whole label, and the window footer names the same action in full. | The details box keeps the whole action label, where it was cut off mid-word before. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev3
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev3 (8ce6e87e, after v0.0.73-dev2); gate 17547: the item info box keeps the whole action label (31 characters instead of 15) and widens sideways to fit it; a label too wide for the widest box is drawn in the console font; checked in play on the hammer, lockpick and probe
 - 2026-12-11 15:32 +0200: shipped: the v0.0.73-dev4 snapshot build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the delivered build's commit 3cbaec7ae holds the fix commit 8ce6e87e (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session opened the details box of an apprentice repair hammer from the inventory: its action button shows the whole label, and the window footer names the same action in full.: The details box keeps the whole action label, where it was cut off mid-word before.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -61,7 +63,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md) (open): In a shrine's blessing box two button labels are wider than their buttons and run over the frames beside them. Why: both are action labels cut short in a fixed-width box (ITEM-INFO-ACTION-LABEL-CUT-73 the item details box's action line; SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72 the choice box's buttons); one layout rule fixes both (UI-TEXT-FIT-ALL-BOXES-73)
+- Possibly related: [SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md) (fixed in v0.0.73-dev4): In a shrine's blessing box two button labels are wider than their buttons and run over the frames beside them. Why: both are action labels cut short in a fixed-width box (ITEM-INFO-ACTION-LABEL-CUT-73 the item details box's action line; SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72 the choice box's buttons); one layout rule fixes both (UI-TEXT-FIT-ALL-BOXES-73)
 
 ## Bugs in the same category
 
@@ -93,6 +95,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [CONTAINER-STRIP-TAKE-STALL-59](CONTAINER-STRIP-TAKE-STALL-59.md): A take or put in the container strip can hold the game for seconds
 - [CONTAINER-TAKE-NO-CONFIRM-62](CONTAINER-TAKE-NO-CONFIRM-62.md): Taking an item from a container shows only its name; nothing says it was taken
 - [CRIME-RELEASE-LINE-CUT-62](CRIME-RELEASE-LINE-CUT-62.md): The release from jail shows only its first three lines: the skills that changed are cut off
+- [DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73](DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73.md): Each page of the paged debug command list is taller than the console shown on screen, so its first lines, such as a group's title, have scrolled out of view when the more line appears
 - [DBG-HELP-PAGER-TITLE-SPLIT-67](DBG-HELP-PAGER-TITLE-SPLIT-67.md): The debug command list can end a page on a group's title, its separator line opening the next page
 - [DBG-MWSCRIPT-SILENT-56](DBG-MWSCRIPT-SILENT-56.md): dbg mwscript on prints nothing: the switch gives no answer, so it looks as if it did nothing
 - [DBG-TP-TYPED-PLACE-NOT-FOUND-67](DBG-TP-TYPED-PLACE-NOT-FOUND-67.md): dbg tp ghostgate says the place is not found and sends the player to Balmora; the list box reaches Ghostgate but also prints not found

@@ -443,7 +443,7 @@
     "ref": "doors-travel"
    },
    "evidence": "tests/aga_hinged_door_test.c, tests/test_world_doors.py, tests/test_doors.py.",
-   "missing": "The bar counter flaps swing up on their own hinge by their script since v0.0.70, checked by tests, not yet seen in play; other gates, trapdoors and hatches do not move. A lock opens for its key, a lockpick or an Open spell (since v0.0.70: a Touch spell on the door in reach, a Target spell's bolt on the door it reaches), checked by tests and not yet seen in play.",
+   "missing": "The bar counter flaps swing up on their own hinge by their script since v0.0.70, seen in play since v0.0.70-dev2; other gates, trapdoors and hatches do not move. A lock opens for its key, a lockpick or an Open spell (since v0.0.70: a Touch spell on the door in reach, a Target spell's bolt on the door it reaches), checked by tests and not yet seen in play.",
    "bugs": [
     "ARRIVAL-CEILING-28",
     "ARRIVAL-CHECK-EMPTY-65",
@@ -603,7 +603,7 @@
     "ref": "water-lava"
    },
    "evidence": "tests/aga_water_move_test.c, tests/aga_lava_rules_test.c, tests/test_chim_ocean.py, tests/aga_combat_rules_test.c, tests/aga_water_plane_test.c, tests/test_water_level.py, tests/aga_waterwalk_test.c.",
-   "missing": "Breath and drowning are checked by tests but not yet seen to work in play: an Argonian's Water Breathing failed the v0.0.63-dev3 check and was fixed in v0.0.63-dev4. Since v0.0.68 scripts raise and lower a room's water (SetWaterLevel, ModWaterLevel; the level is saved), checked by tests but not yet seen in play; rooms whose water lies under every placement have their water surface too; since v0.0.68 people drown as well in rooms with water, a person knocked out with the feet in water starts drowning at once and a drowning person makes the original's drowning sound (checked by tests, not yet seen in play), but people do not yet swim up for air and do not yet drown in the water outdoors. The water gives no ripples under a swimmer or walker.",
+   "missing": "Breath and drowning are checked by tests but not yet seen to work in play: an Argonian's Water Breathing failed the v0.0.63-dev3 check and was fixed in v0.0.63-dev4. Since v0.0.68 scripts raise and lower a room's water (SetWaterLevel, ModWaterLevel; the level is saved), checked by tests but not yet seen in play; rooms whose water lies under every placement have their water surface too; since v0.0.68 people drown as well in rooms with water (seen in play since v0.0.68-dev2: the flood of Old Mournhold's Temple Sewers West drowns the Black Dart gang), a person knocked out with the feet in water starts drowning at once and a drowning person makes the original's drowning sound (checked by tests, not yet seen in play), but people do not yet swim up for air and do not yet drown in the water outdoors. The water gives no ripples under a swimmer or walker.",
    "bugs": [
     "ACTOR-FIGHT-IN-WATER-LAND-GROUPS-69",
     "CENSUS-LAVA-ROUTE-MISSED-72",
@@ -780,6 +780,7 @@
     "NPC-FLAT-PANEL-BESIDE-HEAD-72",
     "NPC-FOLLOW-FLOORS-33",
     "NPC-GALLERY-SPIKE-33",
+    "NPC-HAIR-COLOUR-NOT-DRAWN-73",
     "NPC-HAIR-STRAND-BYTE-GRID-72",
     "NPC-HEAD-FLOOR-DROPPED-SILENTLY-72",
     "NPC-HEAD-NECK-JOIN-DEV6-REBAKE-73",
@@ -827,7 +828,6 @@
     "CLIP-CAPTION-WALKING-WHILE-IDLE-73",
     "DOCK-GUARD-WALK-HELD-AT-PIECE-JOINT-68",
     "FOCUS-EYE-INSIDE-ACTOR-BOX-68",
-    "GUARD-ORDER-DEAD-SPAWNED-TARGET-72",
     "GUARD-STUCK-FACING-WALL-70",
     "NPC-CONVERSATION-FACING-23",
     "NPC-JOINT-GAPS-33",
@@ -1407,7 +1407,7 @@
     "ref": "death-corpses"
    },
    "evidence": "tests/aga_player_dead_test.c, tests/aga_levelled_contents_test.c; CORPSE-LOOT-60 gated in v0.0.60-dev3. tests/aga_body_search_test.c, tests/test_body_search.py: a body's search reads and changes its actor record (v0.0.71-dev1). tests/aga_corpse_rest_test.c, tests/test_corpse_rest.py: a dead body rests on the ground where its death pose is drawn (v0.0.71-dev2) and, since v0.0.71-dev3, at the height of the ground under its drawn root, not of its standing box's uphill corner.",
-   "missing": "A body's search shows the person's actor record since v0.0.71-dev1, and since v0.0.71-dev2 a dead body rests on the ground where its death pose is drawn, for every kind of actor, at the height of the ground under its drawn root since v0.0.71-dev3, all checked by tests and not yet seen in play; a knocked-out person is still drawn lying away from where it stands.",
+   "missing": "A body's search shows the person's actor record since v0.0.71-dev1, and since v0.0.71-dev2 a dead body rests on the ground where its death pose is drawn, for every kind of actor, at the height of the ground under its drawn root since v0.0.71-dev3 (seen in play on that build), the search of a body checked by tests and not yet seen in play; a knocked-out person is still drawn lying away from where it stands.",
    "bugs": [
     "BARROW-ICE-CORPSE-NOT-DRAWN-72",
     "CORPSE-CLOTHES-NOT-UPDATED-62",
@@ -1559,7 +1559,6 @@
    "bugs": [
     "ACTOR-MAGIC-ON-ACTOR-COUNTED-AS-PLAYER-73",
     "CAST-ANIM-THIRD-PERSON-62",
-    "CAST-DROPPED-AFTER-LOAD-73",
     "CAST-LOOK-AFTER-RELEASE-66",
     "CURE-BLIGHT-CURES-CORPRUS-70",
     "NPC-CAST-MAGICKA-NOT-PAID-66",
@@ -1635,12 +1634,11 @@
     "tracker": "game-features",
     "ref": "enchanting"
    },
-   "evidence": "tests/aga_dial_test.c (the services row of docs/DIALOGUE_FEATURES.md); tests/test_soulgem.py with tests/aga_soulgem_test.c and tests/aga_soulgem_glue_test.c (the soul trap, the recharge and the self-enchant page, checked by tests, not yet seen in play); tests/test_inventory_actions.py (a soul gem's Use).",
-   "missing": "In: the enchanting window at an enchanter, enchanted items that cast, their charge coming back over time, filled soul gems kept in the save, the Soultrap effect filling the player's gem when its target dies, recharging an item from a filled soul gem, enchanting by the player himself from a filled gem, and ranged and thrown weapons with the cast styles of their class (a bow or crossbow when used or constant, a thrown weapon, arrow or bolt when strikes). Not in: a shot's strike enchantment does not cast yet (WEAPON-STRIKE-ENCHANT-NOT-CAST-61), the soul trap's own visual is not shown, a Soultrap cast by someone other than the player fills nothing, and a filled gem shares its inventory row with the empty ones of its kind. The window is checked by tests and not yet seen in play.",
+   "evidence": "tests/aga_dial_test.c (the services row of docs/DIALOGUE_FEATURES.md); tests/test_soulgem.py with tests/aga_soulgem_test.c and tests/aga_soulgem_glue_test.c (the soul trap, the recharge and the self-enchant page, checked by tests; the self-enchant window seen in play since v0.0.73-dev9); tests/test_inventory_actions.py (a soul gem's Use).",
+   "missing": "In: the enchanting window at an enchanter, enchanted items that cast, their charge coming back over time, filled soul gems kept in the save, the Soultrap effect filling the player's gem when its target dies, recharging an item from a filled soul gem, enchanting by the player himself from a filled gem, and ranged and thrown weapons with the cast styles of their class (a bow or crossbow when used or constant, a thrown weapon, arrow or bolt when strikes). Not in: a shot's strike enchantment does not cast yet (WEAPON-STRIKE-ENCHANT-NOT-CAST-61), the soul trap's own visual is not shown, a Soultrap cast by someone other than the player fills nothing, and a filled gem shares its inventory row with the empty ones of its kind. Seen in play since v0.0.73-dev9: the first soul gem a script gives arriving with its soul, self-enchanting in a window of its own, and an effect editor that offers each effect only the ranges and settings it has in the original. The enchanter's window, the soul trap and the recharge are checked by tests and not yet seen in play.",
    "bugs": [
     "ADDSOULGEM-FIRST-GEM-73",
-    "EFFECT-FIXED-FLAGS-MISSING-73",
-    "ENCHANT-WINDOW-IN-DIALOGUE-LIST-73"
+    "EFFECT-FIXED-FLAGS-MISSING-73"
    ],
    "measured": {},
    "todo": {
@@ -2224,7 +2222,7 @@
     "ref": "repair"
    },
    "evidence": "tests/aga_security_test.c (the chance and the points; the window line's percent, most and fatigue share), tests/aga_security_glue_test.c (the list, the tries, a tool used up, the window staying open, the sounds), tests/aga_inventory_ui_test.c (the tools' action words), tests/test_inventory_actions.py; since v0.0.70; the struck piece's wear: tests/aga_combat_rules_test.c, tests/aga_combat_test.c, tests/aga_inventory_test.c (since v0.0.73); docs/GAME_FORMULAS.md, docs/INVENTORY.md.",
-   "missing": "The repair list is AmiWind's list box, not the original's window with the tool's picture; an item's script does not get its OnPCRepair yet; other beings' armour pieces do not wear, and their weapons and shields start every fight at full condition; not yet seen in play.",
+   "missing": "The repair list is AmiWind's list box, not the original's window with the tool's picture; an item's script does not get its OnPCRepair yet; other beings' armour pieces do not wear, and their weapons and shields start every fight at full condition. Seen in play since v0.0.73-dev2: the repair window mending a worn piece and a carried copy of it apart, and a struck armour piece losing condition; and since v0.0.73-dev9 the repair list shows the same condition as the details box and keeps every point a repair adds.",
    "bugs": [
     "REPAIR-ROW-CONDITION-POINT-LOST-73",
     "REPAIR-WORN-COPY-NOT-LISTED-70"
@@ -2687,7 +2685,7 @@
     "ref": "class 6"
    },
    "evidence": "The flap's own script turns it up and back. 2 records, 13 placed.",
-   "missing": "Not yet used in play; the flap turns about its own hinge since v0.0.70-dev2, not yet seen in play.",
+   "missing": "The flap turns about its own hinge since v0.0.70-dev2, seen in play on that build.",
    "bugs": [
     "MWSCRIPT-ROTATE-NO-ENTITY-59"
    ],
@@ -2851,7 +2849,7 @@
     "ref": "class 12"
    },
    "evidence": "Every board's name is in the table the view reads since v0.0.66; in the v0.0.67 release playtest no name showed. 62 records, 615 placed.",
-   "missing": "Fixed in the source since v0.0.70-dev4: the name of a board shows under the view; not yet seen in play.",
+   "missing": "Fixed in the source since v0.0.70-dev4: the name of a board shows under the view, seen in play since v0.0.71.",
    "bugs": [
     "SIGNPOST-NAMES-MISSING-65"
    ],
@@ -2965,7 +2963,7 @@
     "ref": "class 16"
    },
    "evidence": "Their scripts run and call the harm to a colliding or standing actor. 4 records, 27 placed.",
-   "missing": "Fixed in the source since v0.0.70-dev2: the spikes, dicers and tenderizer hurt whoever touches them; not yet seen in play.",
+   "missing": "Fixed in the source since v0.0.70-dev2: the spikes, dicers and tenderizer hurt whoever touches them; the spikes are seen in play to hurt the player since v0.0.70-dev2, the dicers and the tenderizer are not yet seen in play.",
    "bugs": [
     "MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69"
    ],
@@ -3348,7 +3346,7 @@
     "ref": "class 30"
    },
    "evidence": "Taken and held as in the original. 157 records, 2,572 placed.",
-   "missing": "Checked by tests and not yet seen in play: a carried light burning out after its time, a light whose record says it is burnt out going out at once, and a held light going out in water (since v0.0.73-dev1 and v0.0.73-dev2).",
+   "missing": "Seen in play since v0.0.73-dev9: a held light burning down and burning out by its own time and pausing while it is put out, a held light going out in water and being used up, a held candle staying lit with its time counting down, and the held light and the hands kept through a quick save and load. Checked by tests and not yet seen in play: a light whose record says it is burnt out going out at once.",
    "bugs": [],
    "measured": {
     "records": 157,
@@ -3431,7 +3429,7 @@
     "ref": "class 33"
    },
    "evidence": "In the source since v0.0.67-dev3. 134 records, 240 placed.",
-   "missing": "Not yet seen in play.",
+   "missing": "Seen in play since v0.0.70-dev2: a scroll used from the pack casts.",
    "bugs": [],
    "measured": {
     "records": 134,
@@ -3457,7 +3455,7 @@
     "ref": "class 34"
    },
    "evidence": "Keys open their doors. 305 keys, 6 lockpicks, 6 probes and 6 repair tools in the data; the lockpicks and probes are equipped and the repair tools used from the inventory since v0.0.70.",
-   "missing": "Lockpicks and probes pick locks and disarm traps and repair tools repair, since v0.0.70; not yet seen in play; the held tool is drawn as the empty hand.",
+   "missing": "Lockpicks and probes pick locks and disarm traps and repair tools repair, since v0.0.70; the repair tools are seen in play since v0.0.73-dev2 (a hammer used from the inventory opens the repair window and mends); lockpicks and probes are not yet seen in play; the held tool is drawn as the empty hand.",
    "bugs": [],
    "measured": {
     "keys": 305,
@@ -4126,8 +4124,8 @@
   },
   {
    "version": "v0.0.73",
-   "title": "Enchant, Automate And Repair, in development, ninth snapshot v0.0.73-dev9 on 13 December 2026",
-   "text": "Opened on 9 December 2026, after the v0.0.72 release, and in development. The first snapshot, v0.0.73-dev1 ([release notes](releases/notes/RELEASE-v0.0.73-dev1.md)): torches and lanterns burn down and go out by the original's rules, a saved game keeps the light held in hand, and the longer loading screens show a progress bar. The second, v0.0.73-dev2 ([release notes](releases/notes/RELEASE-v0.0.73-dev2.md)): a burnt-out light goes out at once and a held light goes out in water, the dialogue window lights up the topic, link or choice under the pointer in the original's hover colours, and two debug console commands, dbg pointer and dbg dialrows, serve scripted play tests. The third, v0.0.73-dev3 ([release notes](releases/notes/RELEASE-v0.0.73-dev3.md)): the inventory window plays the original's sounds for putting items on, taking them off and dropping them, by the item's kind, and the menu click for its tabs and buttons; the inventory row under the pointer is lit in the original's hover colour; and the debug console commands dbg invrows and dbg events. The fourth, v0.0.73-dev4 ([release notes](releases/notes/RELEASE-v0.0.73-dev4.md)): enchanting with soul gems, by the player too, in a window of its own; armour that wears where a blow lands and a repair window that stays open between tries; message boxes that fit every text; Mark and Recall by the original's rules; the original's sounds for landing, swimming and lava, with every sound record of the original mapped to its event in one checked table; each letter of the game's text drawn as the original draws it; the global Random100 rolled every frame; and, for scripted play tests, a scrolling help window, a switch for the engine's debug text and a screen report of the open windows in the debug console. The fifth, v0.0.73-dev5 ([release notes](releases/notes/RELEASE-v0.0.73-dev5.md)): the Imperial Prison Ship's upper deck and the Census and Excise Office drawn with their floors and walls, and a script's death event that waits for the player's spawn (fixed in the source, not yet seen in play); the console's map titles printed as written; a stats gym for testing, reached from the debug console, with the Security room first; the Options window saved when it closes; a switch for the menus' click sound; a help window that finds commands and lists its topics; the debug console commands dbg tp id, dbg consume, dbg rest, dbg wait and dbg setattr; and a Toolkit gallery in pages. The sixth, v0.0.73-dev6 ([release notes](releases/notes/RELEASE-v0.0.73-dev6.md)): the character bake keeps a reduced head under only the hair that lies at or outside the original head, so a hair surface inside the skull no longer pulls a face in behind it, with the character models baked again (not yet measured on the baked models or seen in play). The seventh, v0.0.73-dev7 ([release notes](releases/notes/RELEASE-v0.0.73-dev7.md)): enchanted arrows, bolts and thrown weapons cast their Cast When Strikes effect on the one they hit, other characters' enchanted weapons keep their spent charge in saved games, the soul trap shows its look, and dbg soulgem gives soul gems; debug commands for scripted play tests that walk to a person, creature or object and use it (dbg goto and dbg interact, with a path word that follows the original's path grids), fight and loot (dbg npcattack, dbg npcloot, dbg fightallhostiles), and heal (dbg autoheal); the character gallery's face, side and body views, dbg levitate, dbg cam fight and dbg facetrack; the stats gym's gear kits read from a file; a library of test macros; and the engine build's instruction check reading text as text (not yet seen in play). The sixth snapshot's Balmora fix is also in the dev6 notes: from 32 MB of Fast RAM the game heap is never under 13 MiB, so Balmora loads every time. In progress: the remaining sounds of the original, each with its register entry in the sound table; and the other game windows tested through the screen report. The stats gym, reached from the debug console and left back to the same place with everything gained kept, has its Security room (a locked and trapped box worked by lockpicks and probes, a log of every attempt and a reference check of the log); the rest of it is still to come: small levels for the other skills (a track, slopes and ledges, a pool, a target), an automatic mode that works them through the normal game rules at high speed, and a log of every attempt and every skill gain. Each skill's gain per use, the level progress, rest and recovery, and their keeping in the save are compared with the original's rules, with debug commands, now in the game, to rest or wait a number of hours, to use a consumable item, to set attributes and to give or take a whole set of gear beside it. A workout that has passed joins a smoke test stack with the main quest and the Tribunal and Bloodmoon quests played through end to end, and runs again only when a change touches what it covers. Also planned: a scripted dialogue test that clicks through topics and choices and checks the journal; the character and creature models, which shipped in v0.0.72 as an exception, brought to the model shape check; the remaining spell effects, repairs and enchanting checked in play and the cutscene videos checked where the game plays them; and the open entries of v0.0.72's list: the werewolf's view, refusal sounds and quick keys, the torches' sparks and ash, the lights of Mournhold's districts, the area palettes, the expansion quests played through, and the rest. No dates."
+   "title": "Enchant, Automate And Repair, in development, tenth snapshot v0.0.73-dev10 on 13 December 2026",
+   "text": "Opened on 9 December 2026, after the v0.0.72 release, and in development. The first snapshot, v0.0.73-dev1 ([release notes](releases/notes/RELEASE-v0.0.73-dev1.md)): torches and lanterns burn down and go out by the original's rules, a saved game keeps the light held in hand, and the longer loading screens show a progress bar. The second, v0.0.73-dev2 ([release notes](releases/notes/RELEASE-v0.0.73-dev2.md)): a burnt-out light goes out at once and a held light goes out in water, the dialogue window lights up the topic, link or choice under the pointer in the original's hover colours, and two debug console commands, dbg pointer and dbg dialrows, serve scripted play tests. The third, v0.0.73-dev3 ([release notes](releases/notes/RELEASE-v0.0.73-dev3.md)): the inventory window plays the original's sounds for putting items on, taking them off and dropping them, by the item's kind, and the menu click for its tabs and buttons; the inventory row under the pointer is lit in the original's hover colour; and the debug console commands dbg invrows and dbg events. Seen in play since v0.0.73-dev9 from the first three snapshots: a held light burning down and out, kept through a quick load and going out in water, and the inventory row under the pointer lit in the hover colour. The fourth, v0.0.73-dev4 ([release notes](releases/notes/RELEASE-v0.0.73-dev4.md)): enchanting with soul gems, by the player too, in a window of its own; armour that wears where a blow lands and a repair window that stays open between tries; message boxes that fit every text; Mark and Recall by the original's rules; the original's sounds for landing, swimming and lava, with every sound record of the original mapped to its event in one checked table; each letter of the game's text drawn as the original draws it; the global Random100 rolled every frame; and, for scripted play tests, a scrolling help window, a switch for the engine's debug text and a screen report of the open windows in the debug console. The fifth, v0.0.73-dev5 ([release notes](releases/notes/RELEASE-v0.0.73-dev5.md)): the Imperial Prison Ship's upper deck and the Census and Excise Office drawn with their floors and walls, and a script's death event that waits for the player's spawn (the drawn decks and offices seen in play since v0.0.73-dev9, the death event fixed in the source and not yet seen in play); the console's map titles printed as written (seen in play since v0.0.73-dev9); a stats gym for testing, reached from the debug console, with the Security room first; the Options window saved when it closes; a switch for the menus' click sound; a help window that finds commands and lists its topics; the debug console commands dbg tp id, dbg consume, dbg rest, dbg wait and dbg setattr; and a Toolkit gallery in pages. The sixth, v0.0.73-dev6 ([release notes](releases/notes/RELEASE-v0.0.73-dev6.md)): the character bake keeps a reduced head under only the hair that lies at or outside the original head, so a hair surface inside the skull no longer pulls a face in behind it, with the character models baked again (not yet measured on the baked models or seen in play). The seventh, v0.0.73-dev7 ([release notes](releases/notes/RELEASE-v0.0.73-dev7.md)): enchanted arrows, bolts and thrown weapons cast their Cast When Strikes effect on the one they hit, other characters' enchanted weapons keep their spent charge in saved games, the soul trap shows its look, and dbg soulgem gives soul gems; debug commands for scripted play tests that walk to a person, creature or object and use it (dbg goto and dbg interact, with a path word that follows the original's path grids), fight and loot (dbg npcattack, dbg npcloot, dbg fightallhostiles), and heal (dbg autoheal); the character gallery's face, side and body views, dbg levitate, dbg cam fight and dbg facetrack; the stats gym's gear kits read from a file; a library of test macros; and the engine build's instruction check reading text as text (of these, dbg npcattack is seen in play since v0.0.73-dev8 and the rest is not yet seen in play). The sixth snapshot's Balmora fix is also in the dev6 notes: from 32 MB of Fast RAM the game heap is never under 13 MiB, so Balmora loads every time. In progress: the remaining sounds of the original, each with its register entry in the sound table; and the other game windows tested through the screen report. The stats gym, reached from the debug console and left back to the same place with everything gained kept, has its Security room (a locked and trapped box worked by lockpicks and probes, a log of every attempt and a reference check of the log); the rest of it is still to come: small levels for the other skills (a track, slopes and ledges, a pool, a target), an automatic mode that works them through the normal game rules at high speed, and a log of every attempt and every skill gain. Each skill's gain per use, the level progress, rest and recovery, and their keeping in the save are compared with the original's rules, with debug commands, now in the game, to rest or wait a number of hours, to use a consumable item, to set attributes and to give or take a whole set of gear beside it. A workout that has passed joins a smoke test stack with the main quest and the Tribunal and Bloodmoon quests played through end to end, and runs again only when a change touches what it covers. Also planned: a scripted dialogue test that clicks through topics and choices and checks the journal; the character and creature models, which shipped in v0.0.72 as an exception, brought to the model shape check; the remaining spell effects, repairs and enchanting checked in play and the cutscene videos checked where the game plays them; and the open entries of v0.0.72's list: the werewolf's view, refusal sounds and quick keys, the torches' sparks and ash, the lights of Mournhold's districts, the area palettes, the expansion quests played through, and the rest. No dates."
   }
  ],
  "reconcile": [

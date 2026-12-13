@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev2 |
-| Last checked | 11 December 2026, in v0.0.73-dev2, a report (time not recorded) |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 11 December 2026 at 05:52 UTC, in v0.0.73-dev3 |
 | Closed | Not closed |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev3 (8ce6e87e, after v0.0.73-dev2) | 2026-12-11 | gate 17547 | The repair lists read each piece's condition in whole points, rounded as the item information shows them (the fix in 41a9c5661), so no repair loses a point; seen in play in session s3: the carried Iron Cuirass set to 1800/2000 lists as 1800/2000 where it listed 1799 before (still s06-repair-window-rows.png, a window with no HUD in the picture) |
 | shipped | the v0.0.73-dev4 snapshot build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 15:32 +0200 | the delivered build's commit 3cbaec7ae holds the fix commit 8ce6e87e (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | Sessions set a carried iron cuirass to 90 and 30 percent and repaired it with an apprentice hammer: at 90 percent the repair list and the details box both show 1800 of 2000, and at 30 percent two successful tries raised 600 to 758 and then to 854, exactly the points the repair rule gives for the rolls shown, with the details box showing the same 854. | The repair list now shows the same condition as the details box, and a successful repair keeps every point it adds. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev2
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev3 (8ce6e87e, after v0.0.73-dev2); gate 17547: The repair lists read each piece's condition in whole points, rounded as the item information shows them (the fix in 41a9c5661), so no repair loses a point; seen in play in session s3: the carried Iron Cuirass set to 1800/2000 lists as ...
 - 2026-12-11 15:32 +0200: shipped: the v0.0.73-dev4 snapshot build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the delivered build's commit 3cbaec7ae holds the fix commit 8ce6e87e (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); Sessions set a carried iron cuirass to 90 and 30 percent and repaired it with an apprentice hammer: at 90 percent the repair list and the details box both show 1800 of 2000, and at 30 percent two successful tries raised 600 to 758 and then to 854, exactly the points the repair rule gives for the rolls shown, with the details box showing the same 854.: The repair list now shows the same condition as the details box, and a successful repair keeps every point it adds.
 
 <!-- END GENERATED TIMELINE -->
 

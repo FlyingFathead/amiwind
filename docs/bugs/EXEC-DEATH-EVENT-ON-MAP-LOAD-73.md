@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 11 December 2026, in v0.0.73-dev4 |
-| Last checked | 11 December 2026, in v0.0.73-dev4, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540), 11 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 13 December 2026, in v0.0.73-dev9 |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e), 13 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 13:30 UTC, in v0.0.73-dev4 |
-| Closed | Not closed |
+| Closed | By the developer, on 13 December 2026 at 13:23 UTC, in v0.0.73-dev9; the maintainer was not asked; fixed (11e434e) |
 | Where | the debug script executor's death event, after a map command in a running game (the stats gym's way in and way back) |
 | Map | `gym` (interior, the base game; map file `maps/gym.bsp`) |
 | Coordinates | local -36 0 16; facing E 090, tilt P:0; cell Stats gym; from a picture's debug HUD |
 | First noticed | 11 December 2026, in v0.0.73-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev4 (last seen) |
+| Persists in | fixed in v0.0.73-dev5 |
 | Severity | low: a test batch with a death handler would run it on a map load; no effect on play has been seen |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev5 line (3a6ddae80, merged 958143d73) | 2026-12-11 | tests/test_exec.py ExecutorWiringTests.test_a_map_load_is_no_death; gate 17915 on the branch v0.0.73-gym2 | the debug script executor reports a death only once the player has spawned, so a map's first frames, when the new player entity's health is still 0, are no death; not yet run in a test batch on a build |
 | shipped | the v0.0.73-dev5 snapshot build | v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) | 2026-12-11 23:48 +0200 | the delivered build's commit 492b54042 holds the fix commits 3a6ddae80, 958143d73 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A debug script file armed a death handler and made three map loads in a running game: into the stats gym, back to Seyda Neen and a teleport into Mournhold's Royal Palace Reception Area; all 13 steps completed and the console showed no death event | The debug script executor reports no death in a map's first frames, before the player has spawned |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev4
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev5 line (3a6ddae80, merged 958143d73); tests/test_exec.py ExecutorWiringTests.test_a_map_load_is_no_death; gate 17915 on the branch v0.0.73-gym2: the debug script executor reports a death only once the player has spawned, so a map's first frames, when the new player entity's health is still 0, are no death; not yet run in a test batch on a build
 - 2026-12-11 23:48 +0200: shipped: the v0.0.73-dev5 snapshot build, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540); the delivered build's commit 492b54042 holds the fix commits 3a6ddae80, 958143d73 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A debug script file armed a death handler and made three map loads in a running game: into the stats gym, back to Seyda Neen and a teleport into Mournhold's Royal Palace Reception Area; all 13 steps completed and the console showed no death event: The debug script executor reports no death in a map's first frames, before the player has spawned
 
 <!-- END GENERATED TIMELINE -->
 

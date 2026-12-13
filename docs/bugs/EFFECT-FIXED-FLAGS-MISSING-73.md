@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev2 |
-| Last checked | 11 December 2026, in v0.0.73-dev2, a report (time not recorded) |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 11 December 2026 at 02:59 UTC, in v0.0.73-dev3 |
 | Closed | Not closed |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev3 (daf6e9e8, after v0.0.73-dev2) | 2026-12-11 | gate 17801 | Enchanting has a full-screen window of its own (aw_enchwin.c) for self-enchanting and the service: the item and soul slots, Select Item, Select Soul Gem, Magic Effects and Customize Effect, in place of the dialogue window's rows; each effect's fixed range, magnitude and duration flags are added to the record's (AW_EffectFixedFlags); played at 32 MB Fast |
 | shipped | the v0.0.73-dev4 snapshot build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 15:32 +0200 | the delivered build's commit 3cbaec7ae holds the fix commit daf6e9e8 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session made an enchanted item from a filled soul gem and opened the effect editor for two effects: Water Walking offered Self, Touch and Target with a duration and, off Self, an area, and no magnitude; Recall offered Self only with no magnitude, duration or area, as the original allows for each. | The effect editor offers each effect only the ranges and settings it has in the original. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev2
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev3 (daf6e9e8, after v0.0.73-dev2); gate 17801: Enchanting has a full-screen window of its own (aw_enchwin.c) for self-enchanting and the service: the item and soul slots, Select Item, Select Soul Gem, Magic Effects and Customize Effect, in place of the dialogue window's rows; each ...
 - 2026-12-11 15:32 +0200: shipped: the v0.0.73-dev4 snapshot build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the delivered build's commit 3cbaec7ae holds the fix commit daf6e9e8 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session made an enchanted item from a filled soul gem and opened the effect editor for two effects: Water Walking offered Self, Touch and Target with a duration and, off Self, an area, and no magnitude; Recall offered Self only with no magnitude, duration or area, as the original allows for each.: The effect editor offers each effect only the ranges and settings it has in the original.
 
 <!-- END GENERATED TIMELINE -->
 

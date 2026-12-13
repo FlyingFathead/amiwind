@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 10 December 2026, in v0.0.73-dev2 |
-| Last checked | 10 December 2026, in v0.0.73-dev2, a report (time not recorded) |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.73-dev3 (980a8cf07, build 2026_12_11_v0.0.73-dev3_full-v0.0.73-dev3_980a8cf), 11 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 10 December 2026 at 20:16 UTC, in v0.0.73-dev2 |
 | Closed | Not closed |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev3 (a28454f2, after v0.0.73-dev2) | 2026-12-11 | gate 17504 | The inventory's row under the pointer is drawn in the original's over and pressed colours, dbg invrows reports each row's rectangle and id for a scripted click, and equipping, taking off, dropping and the window's buttons play the original's sounds per item kind |
 | shipped | the v0.0.73-dev3 snapshot build | v0.0.73-dev3 (980a8cf07, build 2026_12_11_v0.0.73-dev3_full-v0.0.73-dev3_980a8cf) | 2026-12-11 05:55 +0200 | the delivered build's commit 980a8cf07 holds the fix commit a28454f2 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session moved the pointer over the inventory rows: the row under the pointer draws its name in a lighter colour, a held row in a brighter one, and the row returns to its normal colour when the pointer leaves the list, measured on the stills and named by the window readout at each step. | The item rows now show a hover and a pressed colour, which the window lacked before. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-10: reported in v0.0.73-dev2
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev3 (a28454f2, after v0.0.73-dev2); gate 17504: The inventory's row under the pointer is drawn in the original's over and pressed colours, dbg invrows reports each row's rectangle and id for a scripted click, and equipping, taking off, dropping and the window's buttons play the ...
 - 2026-12-11 05:55 +0200: shipped: the v0.0.73-dev3 snapshot build, v0.0.73-dev3 (980a8cf07, build 2026_12_11_v0.0.73-dev3_full-v0.0.73-dev3_980a8cf); the delivered build's commit 980a8cf07 holds the fix commit a28454f2 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session moved the pointer over the inventory rows: the row under the pointer draws its name in a lighter colour, a held row in a brighter one, and the row returns to its normal colour when the pointer leaves the list, measured on the stills and named by the window readout at each step.: The item rows now show a hover and a pressed colour, which the window lacked before.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -78,6 +80,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [CONTAINER-STRIP-TAKE-STALL-59](CONTAINER-STRIP-TAKE-STALL-59.md): A take or put in the container strip can hold the game for seconds
 - [CONTAINER-TAKE-NO-CONFIRM-62](CONTAINER-TAKE-NO-CONFIRM-62.md): Taking an item from a container shows only its name; nothing says it was taken
 - [CRIME-RELEASE-LINE-CUT-62](CRIME-RELEASE-LINE-CUT-62.md): The release from jail shows only its first three lines: the skills that changed are cut off
+- [DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73](DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73.md): Each page of the paged debug command list is taller than the console shown on screen, so its first lines, such as a group's title, have scrolled out of view when the more line appears
 - [DBG-HELP-PAGER-TITLE-SPLIT-67](DBG-HELP-PAGER-TITLE-SPLIT-67.md): The debug command list can end a page on a group's title, its separator line opening the next page
 - [DBG-MWSCRIPT-SILENT-56](DBG-MWSCRIPT-SILENT-56.md): dbg mwscript on prints nothing: the switch gives no answer, so it looks as if it did nothing
 - [DBG-TP-TYPED-PLACE-NOT-FOUND-67](DBG-TP-TYPED-PLACE-NOT-FOUND-67.md): dbg tp ghostgate says the place is not found and sends the player to Balmora; the list box reaches Ghostgate but also prints not found

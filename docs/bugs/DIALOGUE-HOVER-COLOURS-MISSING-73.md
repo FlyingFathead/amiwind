@@ -1,24 +1,36 @@
 # DIALOGUE-HOVER-COLOURS-MISSING-73: The dialogue window shows no hover or pressed colour on topics, links and choices under the pointer, which the original has
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.73-dev9 at 2026-12-13 12:42 +0200: Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics around it, and while the button is held the topic shows the same colour as an unlit one, so the pressed state cannot be seen.
+- Reported with v0.0.73-dev9 at 2026-12-13 16:44 +0200: The topic under the pointer is drawn in a pinkish tone (measured 219,180,155) that is darker than the unlit topics (238,221,170) and outside the window's gold colours: the palette's nearest entry to the requested hover colour is pink. A held press shows the unlit colour.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 10 December 2026, in v0.0.73-dev1 |
-| Last checked | 10 December 2026, in v0.0.73-dev1, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28), 10 December 2026; not confirmed in play yet. |
+| Status | Open, since 13 December 2026, in v0.0.73-dev9 |
+| Last checked | 13 December 2026 14:44 UTC, in v0.0.73-dev9, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.73-dev2 and v0.0.73-dev9). |
 | Filed | By the developer, on 10 December 2026 at 02:07 UTC, in v0.0.73-dev1 |
 | Closed | Not closed |
+| Reopened | &bull; 13 December 2026, 10:42 UTC, version v0.0.73-dev9 |
 | Where | the dialogue window (any conversation; seen with Fargoth in Seyda Neen) |
 | Map | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) |
 | Coordinates | local 16 44 76; cell Seyda Neen; Bitter Coast Region; from a session report |
 | First noticed | 10 December 2026, in v0.0.73-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev1 (last seen) |
-| Severity | medium: the player cannot see which topic or choice the pointer is on before clicking; rows are close together on the small screen |
+| Persists in | v0.0.73-dev9 (last seen) |
+| Severity | high: Regressed in v0.0.73-dev9 (was medium): the player cannot see which topic or choice the pointer is on before clicking; rows are close together on the small s... |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
 | Feature | Dialogue (`dialogue`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.73-dev2 (93655aa) and v0.0.73-dev9 (11e434e) |
 | Playtest version | v0.0.73 pointer probe on the v0.0.72 image |
 | From commit | source 9e3517c, engine 9e3517c, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine 9e3517c, world format unknown |
@@ -31,20 +43,42 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
-| Stage | Who | Where | When | How | Why |
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-10 | v0.0.73-dev1 | noticed | v0.0.73 pointer probe on the v0.0.72 image | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | local 16 44 76; cell Seyda Neen; Bitter Coast Region; from a session report | - | maintainer | - |
+| 2026-12-10T02:07Z | v0.0.73-dev1 | filed | - | - | - | - | the developer | - |
+| 2026-12-13 12:42 +0200 | v0.0.73-dev9 | seen again | - | - | - | - | - | Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics around it, and while the button is held the topic shows the same colour as an unlit one, so the ... |
+| 2026-12-13T10:42Z | v0.0.73-dev9 | came back | 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | global -11264 -71680 228; local 0 0 57; facing E 090, tilt P:0; cell -2,-9 Seyda Neen; Bitter Coast Region; from a picture's debug HUD | - | the developer | Came back between v0.0.73-dev2 (93655aa) and v0.0.73-dev9 (11e434e). |
+| 2026-12-13 16:44 +0200 | v0.0.73-dev9 | seen again | - | - | - | - | - | The topic under the pointer is drawn in a pinkish tone (measured 219,180,155) that is darker than the unlit topics (238,221,170) and outside the window's gold colours: the palette's nearest entry to the requested hover colour is pink. |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.73-dev1 (93655aa1) | 2026-12-10 | gate 17311 | Topics, links and answer choices in the dialogue window now light up under the pointer (the original's over colour, on a palette entry of its own) and go back when it moves off; checked on the drawn pixels of a native run |
-| shipped | the v0.0.73-dev2 snapshot build | v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28) | 2026-12-10 12:53 +0200 | the delivered build's commit 6cd8f28b8 holds the fix commit 93655aa1 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| 1 | 13 December 2026, 10:42 UTC | v0.0.73-dev9 | Came back between v0.0.73-dev2 (93655aa) and v0.0.73-dev9 (11e434e) | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`); global -11264 -71680 228; local 0 0 57; facing E 090, tilt P:0; cell -2,-9 Seyda Neen; Bitter Coast Region; from a picture's debug HUD | Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics around it, and while the button is held the topic shows the same colour as an unlit one, so the ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-10: reported in v0.0.73-dev1
-- 2026-12-10: fixed in source: a gated commit, v0.0.73-dev1 (93655aa1); gate 17311: Topics, links and answer choices in the dialogue window now light up under the pointer (the original's over colour, on a palette entry of its own) and go back when it moves off; checked on the drawn pixels of a native run
-- 2026-12-10 12:53 +0200: shipped: the v0.0.73-dev2 snapshot build, v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28); the delivered build's commit 6cd8f28b8 holds the fix commit 93655aa1 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-10: Before the regression: fixed in source, v0.0.73-dev1 (93655aa1) (a gated commit; gate 17311: Topics, links and answer choices in the dialogue window now light up under the pointer (the original's over colour, on a palette entry of its own) ...
+- 2026-12-10 12:53 +0200: Before the regression: shipped, v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28) (the v0.0.73-dev2 snapshot build; the delivered build's commit 6cd8f28b8 holds the fix commit 93655aa1 (in its git history) ...
+- 2026-12-13 12:42 +0200: seen again in v0.0.73-dev9: Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics around it, and while the button is held the topic shows the same colour as an unlit one, so the ...
+- 2026-12-13 12:42 +0200: v0.0.73-dev9: Came back in v0.0.73-dev9 after its fix (v0.0.73-dev1, v0.0.73-dev2, closed internally) did not hold: Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics ...
+- 2026-12-13 16:44 +0200: seen again in v0.0.73-dev9: The topic under the pointer is drawn in a pinkish tone (measured 219,180,155) that is darker than the unlit topics (238,221,170) and outside the window's gold colours: the palette's nearest entry to the requested hover colour is pink.
+- 2026-12-13T10:42Z: came back in v0.0.73-dev9 (closed internally in v0.0.73-dev2 before): Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics around it, and while the button is held the topic shows the same colour as an unlit one, so the ...
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -78,6 +112,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [CONTAINER-STRIP-TAKE-STALL-59](CONTAINER-STRIP-TAKE-STALL-59.md): A take or put in the container strip can hold the game for seconds
 - [CONTAINER-TAKE-NO-CONFIRM-62](CONTAINER-TAKE-NO-CONFIRM-62.md): Taking an item from a container shows only its name; nothing says it was taken
 - [CRIME-RELEASE-LINE-CUT-62](CRIME-RELEASE-LINE-CUT-62.md): The release from jail shows only its first three lines: the skills that changed are cut off
+- [DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73](DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73.md): Each page of the paged debug command list is taller than the console shown on screen, so its first lines, such as a group's title, have scrolled out of view when the more line appears
 - [DBG-HELP-PAGER-TITLE-SPLIT-67](DBG-HELP-PAGER-TITLE-SPLIT-67.md): The debug command list can end a page on a group's title, its separator line opening the next page
 - [DBG-MWSCRIPT-SILENT-56](DBG-MWSCRIPT-SILENT-56.md): dbg mwscript on prints nothing: the switch gives no answer, so it looks as if it did nothing
 - [DBG-TP-TYPED-PLACE-NOT-FOUND-67](DBG-TP-TYPED-PLACE-NOT-FOUND-67.md): dbg tp ghostgate says the place is not found and sends the player to Balmora; the list box reaches Ghostgate but also prints not found

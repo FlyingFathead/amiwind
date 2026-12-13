@@ -191,6 +191,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69](MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69.md): The script tracker's effect table still describes a function as it was before its fix
 - [MWSCRIPT-TRACKER-MAIN-INERT-63](MWSCRIPT-TRACKER-MAIN-INERT-63.md): The script tracker called Main named by nothing, although the game always starts it and AmiWind carries its work
 - [NOTES-MWSCRIPT-MEASURE-NO-IMAGE-72](NOTES-MWSCRIPT-MEASURE-NO-IMAGE-72.md): A snapshot's notes step measured the script feature page without the previous build's image, so the add-on scripts read as not in the image and the gate's script feature test failed
+- [NOTES-NONE-SEEN-IN-PLAY-STALE-73](NOTES-NONE-SEEN-IN-PLAY-STALE-73.md): The README and the development notes said that nothing in the snapshot had been seen in a running build, while several of its changes had been confirmed in play with pictures and clips
 - [NOTIFY-REFUSED-MESSAGE-SHOWN-SENT-70](NOTIFY-REFUSED-MESSAGE-SHOWN-SENT-70.md): The notification tool reported a refused message as sent
 - [OPENING-WORKER-BASE-RELEASE-VERSION-TRACKER-REFUSAL-70](OPENING-WORKER-BASE-RELEASE-VERSION-TRACKER-REFUSAL-70.md): Worker branches of a newly opened development line were stopped at the pre-gate check by tracker changes made after the release, because their base still carried the release version and the release's copy of the register
 - [PACKAGE-PORTABILITY-28](PACKAGE-PORTABILITY-28.md): Rebundled ZIPs lost exec modes; Windows path aliases accepted

@@ -1336,6 +1336,81 @@
     "entry": "BALMORA-LF5-CACHE-32MB-73"
    },
    "why": "An open fault found in play holds it back."
+  },
+  {
+   "row": "carried-lights",
+   "version": "v0.0.73-dev10",
+   "commit": "11e434eda",
+   "at": "2026-12-13 14:02 UTC",
+   "by": "developer",
+   "why": "Seen in play on v0.0.73-dev9: a carried lantern burns down by its own time, pauses while it is put out and through a save and load, and burns out; a held light goes out in water; a held candle stays lit with its time counting down",
+   "gate": 17972,
+   "from": "tested",
+   "to": "seen",
+   "kind": "forward",
+   "evidence": {
+    "gallery": "g20261213T111535-65a414"
+   }
+  },
+  {
+   "row": "enchanting",
+   "version": "v0.0.73-dev10",
+   "commit": "11e434eda",
+   "at": "2026-12-13 14:02 UTC",
+   "by": "developer",
+   "why": "Seen in play on v0.0.73-dev9: the Enchanting window of its own opened from a filled soul gem, its item list, its effect list with each effect's ranges, and the window closed; checked by tests of soul gems, recharging and self-enchanting",
+   "gate": 17972,
+   "from": "built",
+   "to": "tested",
+   "kind": "forward",
+   "evidence": {
+    "test": "tests/test_soulgem.py"
+   }
+  },
+  {
+   "row": "enchanting",
+   "version": "v0.0.73-dev10",
+   "commit": "11e434eda",
+   "at": "2026-12-13 14:02 UTC",
+   "by": "developer",
+   "why": "Seen in play on v0.0.73-dev9: the Enchanting window of its own opened from a filled soul gem, its item list, its effect list with each effect's ranges, and the window closed; checked by tests of soul gems, recharging and self-enchanting",
+   "gate": 17972,
+   "from": "tested",
+   "to": "seen",
+   "kind": "forward",
+   "evidence": {
+    "gallery": "g20261213T115422-e4d54d"
+   }
+  },
+  {
+   "row": "repair",
+   "version": "v0.0.73-dev10",
+   "commit": "11e434eda",
+   "at": "2026-12-13 14:02 UTC",
+   "by": "developer",
+   "why": "Seen in play on v0.0.73-dev9: an armorer's hammer used from the inventory opens the repair window, each try mends the item by whole points and the window stays open between tries; checked by tests of the repair tools and the shared repair list",
+   "gate": 17972,
+   "from": "built",
+   "to": "tested",
+   "kind": "forward",
+   "evidence": {
+    "test": "tests/test_security.py"
+   }
+  },
+  {
+   "row": "repair",
+   "version": "v0.0.73-dev10",
+   "commit": "11e434eda",
+   "at": "2026-12-13 14:02 UTC",
+   "by": "developer",
+   "why": "Seen in play on v0.0.73-dev9: an armorer's hammer used from the inventory opens the repair window, each try mends the item by whole points and the window stays open between tries; checked by tests of the repair tools and the shared repair list",
+   "gate": 17972,
+   "from": "tested",
+   "to": "seen",
+   "kind": "forward",
+   "evidence": {
+    "gallery": "g20261213T101232-b98b92"
+   }
   }
  ],
  "works": [
@@ -1396,15 +1471,15 @@
     "alchemy": "built",
     "containers": "built",
     "death-corpses": "built",
-    "carried-lights": "tested",
+    "carried-lights": "seen",
     "weather": "built",
     "music": "built",
     "travel": "seen",
     "levelling": "built",
     "rest-wait": "built"
    },
-   "version": "v0.0.73-dev5",
-   "at": "2026-12-11 16:36 UTC"
+   "version": "v0.0.73-dev10",
+   "at": "2026-12-13 14:02 UTC"
   },
   {
    "key": "dialogue",
@@ -1442,9 +1517,9 @@
   {
    "row": "carried-lights",
    "text": "Their frame cost on the Amiga, measured.",
-   "stage": "tested",
-   "version": "v0.0.73-dev3",
-   "at": "2026-12-10 21:45 UTC"
+   "stage": "seen",
+   "version": "v0.0.73-dev10",
+   "at": "2026-12-13 14:02 UTC"
   },
   {
    "row": "player-body",
@@ -1512,9 +1587,9 @@
   {
    "row": "enchanting",
    "text": "The Soultrap effect filling a gem when its target dies, recharging an item from a filled soul gem, and enchanting ranged and thrown weapons.",
-   "stage": "built",
-   "version": "v0.0.73-dev3",
-   "at": "2026-12-10 21:40 UTC"
+   "stage": "seen",
+   "version": "v0.0.73-dev10",
+   "at": "2026-12-13 14:02 UTC"
   },
   {
    "row": "npc-ai",

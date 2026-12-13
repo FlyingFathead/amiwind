@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 6 October 2026, in v0.0.29-rc1 |
-| Last checked | 9 December 2026, in v0.0.73-dev2, a test, the fault not seen (time not recorded) |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.73-dev1 (7a8e8c4d8, build 2026_12_09_v0.0.73-dev1_full-v0.0.73-dev1_7a8e8c4), 9 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on a date not recorded, in a version not recorded |
 | Closed | Not closed |
@@ -33,6 +33,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | confirmed by a test | an in-game session | v0.0.73-dev2 (841f1f319, the gate 17321 engine on the v0.0.72 release image) | 2026-12-09 | sessions burn1 (tests/sessions/held_light_burn.txt) and burn2-torch, FS-UAE at 32 MB Fast, warp off, Seyda Neen cell -2,-9, global XYZ -11264 -71680 228, facing E 090, pitch 29 | The glass lantern (150 s) and the torch (210 s) burn only while lit, keep their time left through a quick save and load, and burn out in game with the console line; after it the left hand is empty, one of two torches is gone, and the next torch held starts at its full time. |
 | fixed in source | a gated commit | v0.0.73-dev2 (841f1f31, after v0.0.73-dev1) | 2026-12-09 | gate 17321 | Lights burn out by their record's time while lit, pause while put out, keep their time left through a save, and on running out leave the hand empty with a burnt-out line; seen in game for the glass lantern (150 s) and the torch (210 s) |
 | shipped | the v0.0.73-dev1 snapshot build | v0.0.73-dev1 (7a8e8c4d8, build 2026_12_09_v0.0.73-dev1_full-v0.0.73-dev1_7a8e8c4) | 2026-12-09 23:27 +0200 | the delivered build's commit 7a8e8c4d8 holds the fix commit 841f1f31 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session held a lit glass lantern: its time fell while it was lit, stayed while it was put out, was kept through a quick save and load, and at the end the lantern burnt out with its message, leaving the left hand empty and the light gone from the scene. | A held light now burns down and burns out by its own time, pausing while it is put out, as in the original. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -43,6 +44,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-09: confirmed by a test: an in-game session, v0.0.73-dev2 (841f1f319, the gate 17321 engine on the v0.0.72 release image); sessions burn1 (tests/sessions/held_light_burn.txt) and burn2-torch, FS-UAE at 32 MB Fast, warp off, Seyda Neen cell -2,-9, global XYZ -11264 -71680 228, facing E 090, pitch 29: The glass lantern (150 s) and the torch (210 s) burn only while lit, keep their time left through a quick save and load, and burn out in game with the console line; after it the left hand is empty, one of two torches is gone, and the next ...
 - 2026-12-09: fixed in source: a gated commit, v0.0.73-dev2 (841f1f31, after v0.0.73-dev1); gate 17321: Lights burn out by their record's time while lit, pause while put out, keep their time left through a save, and on running out leave the hand empty with a burnt-out line; seen in game for the glass lantern (150 s) and the torch (210 s)
 - 2026-12-09 23:27 +0200: shipped: the v0.0.73-dev1 snapshot build, v0.0.73-dev1 (7a8e8c4d8, build 2026_12_09_v0.0.73-dev1_full-v0.0.73-dev1_7a8e8c4); the delivered build's commit 7a8e8c4d8 holds the fix commit 841f1f31 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session held a lit glass lantern: its time fell while it was lit, stayed while it was put out, was kept through a quick save and load, and at the end the lantern burnt out with its message, leaving the left hand empty and the light gone from the scene.: A held light now burns down and burns out by its own time, pausing while it is put out, as in the original.
 
 <!-- END GENERATED TIMELINE -->
 

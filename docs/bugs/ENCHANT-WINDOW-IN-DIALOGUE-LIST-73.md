@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 11 December 2026, in v0.0.73-dev3 |
-| Last checked | 11 December 2026, in v0.0.73-dev3, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev3. |
+| Status | Fixed, since 13 December 2026, in v0.0.73-dev9 |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e), 13 December 2026. |
 | Filed | By the maintainer, on 11 December 2026 at 05:36 UTC, in v0.0.73-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 13 December 2026 at 13:00 UTC, in v0.0.73-dev9; the maintainer was not asked; fixed (3cbaec7) |
 | Where | the enchanting page opened from a filled soul gem (self-enchanting), drawn inside the dialogue window |
 | Map | `seyda` (exterior, the base game; map file `maps/seyda.chim`) |
 | Coordinates | not recorded |
 | First noticed | 11 December 2026, in v0.0.73-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev3 (last seen) |
+| Persists in | fixed in v0.0.73-dev4 |
 | Severity | medium: enchanting works, but its page is a list of text rows in another window, cut off at the edge, with the soul gem shown by its internal record name |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
 | Feature | Enchanting (`enchanting`) |
@@ -26,6 +26,27 @@
 | Platform or emulator | FS-UAE |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| shipped | the v0.0.73-dev4 build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 | the build's commit holds the fix commit daf6e9e86 (git merge-base --is-ancestor) | The window of its own for self-enchanting and the enchanting service is in the delivered development build |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session used a filled soul gem to make an enchanted item: self-enchanting opened its own full-screen Enchanting window with the Name field, the Item and Soul slots, the Effects list and its buttons, then the item picker, the Magic Effects list and Customize Effect, and the window closed with Escape; no rows were added to a dialogue list. | Self-enchanting has its own window, as in the original, instead of rows of text in the dialogue window. |
+| fixed in source | a gated commit | v0.0.73-dev4 (daf6e9e8) | 2026-12-13 | gate 17801 | Self-enchanting and the enchanting service open a window of their own instead of rows in the dialogue window's topic list |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-11: reported in v0.0.73-dev3
+- 2026-12-11: shipped: the v0.0.73-dev4 build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the build's commit holds the fix commit daf6e9e86 (git merge-base --is-ancestor): The window of its own for self-enchanting and the enchanting service is in the delivered development build
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session used a filled soul gem to make an enchanted item: self-enchanting opened its own full-screen Enchanting window with the Name field, the Item and Soul slots, the Effects list and its buttons, then the item picker, the Magic Effects list and Customize Effect, and the window closed with Escape; no rows were added to a dialogue list.: Self-enchanting has its own window, as in the original, instead of rows of text in the dialogue window.
+- 2026-12-13: fixed in source: a gated commit, v0.0.73-dev4 (daf6e9e8); gate 17801: Self-enchanting and the enchanting service open a window of their own instead of rows in the dialogue window's topic list
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -59,6 +80,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [CONTAINER-STRIP-TAKE-STALL-59](CONTAINER-STRIP-TAKE-STALL-59.md): A take or put in the container strip can hold the game for seconds
 - [CONTAINER-TAKE-NO-CONFIRM-62](CONTAINER-TAKE-NO-CONFIRM-62.md): Taking an item from a container shows only its name; nothing says it was taken
 - [CRIME-RELEASE-LINE-CUT-62](CRIME-RELEASE-LINE-CUT-62.md): The release from jail shows only its first three lines: the skills that changed are cut off
+- [DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73](DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73.md): Each page of the paged debug command list is taller than the console shown on screen, so its first lines, such as a group's title, have scrolled out of view when the more line appears
 - [DBG-HELP-PAGER-TITLE-SPLIT-67](DBG-HELP-PAGER-TITLE-SPLIT-67.md): The debug command list can end a page on a group's title, its separator line opening the next page
 - [DBG-MWSCRIPT-SILENT-56](DBG-MWSCRIPT-SILENT-56.md): dbg mwscript on prints nothing: the switch gives no answer, so it looks as if it did nothing
 - [DBG-TP-TYPED-PLACE-NOT-FOUND-67](DBG-TP-TYPED-PLACE-NOT-FOUND-67.md): dbg tp ghostgate says the place is not found and sends the player to Balmora; the list box reaches Ghostgate but also prints not found

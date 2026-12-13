@@ -23,6 +23,7 @@
 | From commit | source and engine 1f65ede |
 | CHIM engine version | none: legacy engine |
 | Build note | a gate run of the test suite on the branch head; no game build is involved |
+| Platform or emulator | not in game (a test of the builder, run by the gate and the build; no game platform is involved) |
 
 <!-- END GENERATED FACTS -->
 

@@ -32,7 +32,7 @@
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [EXEC-DEATH-EVENT-ON-MAP-LOAD-73](EXEC-DEATH-EVENT-ON-MAP-LOAD-73.md) (open): In the first frames after a map loads, before the player has spawned, a test batch reports the player's death. Why: both found in the same batch steps around the stats gym's map loads
+- Possibly related: [EXEC-DEATH-EVENT-ON-MAP-LOAD-73](EXEC-DEATH-EVENT-ON-MAP-LOAD-73.md) (fixed in v0.0.73-dev5): In the first frames after a map loads, before the player has spawned, a test batch reports the player's death. Why: both found in the same batch steps around the stats gym's map loads
 
 ## Bugs in the same category
 

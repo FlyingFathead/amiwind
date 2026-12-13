@@ -15,19 +15,25 @@ of Fast RAM, which the game needs.
 ## New since v0.0.73-dev6
 
 Most of this snapshot is tools for testing the game by script, and a few changes to enchanting. Every change below is
-described as made, tested and gated; none of them has been seen in a running build yet.
+described as made, tested and gated.
+Whether a change has been seen in play comes from the bug tracker's own records, as of 13 December 2026: a change with a
+recorded test session in the emulator says so, and every other change is not yet seen in play.
 
 ### Enchanting
 
 - **Other characters' enchanted weapons keep their spent charge in a saved game,** and a character that respawns
   forgets its charges before its spells and effects, so the respawn leaves a whole record.
+  Not yet seen in play.
 - **An enchanted arrow, bolt or thrown weapon casts its Cast When Strikes effect on the one it hits,** as in the
   original: the player's shots and a character's, at a hit only, once, before the damage, so that a Soultrap on the
   shot still takes the soul of a creature the shot kills. A shot spends no charge. The area burst of an area effect on
   the others near the hit, and a shot that hits a wall, are not done yet ([combat](../../COMBAT.md)).
+  Not yet seen in play.
 - **The soul trap shows its look where the soul is trapped.**
+  Not yet seen in play.
 - **`dbg soulgem`** gives a soul gem, filled with a creature's soul or empty, lists the soul gems carried and the souls
   held, and prints the soul traps, uses and recharges so far, so a test can recharge or enchant at once.
+  Not yet seen in play.
 ### Walking to a thing and using it
 
 - **`dbg goto` and `dbg interact`** walk the player to one placed person, creature or object (by record id, or by
@@ -38,6 +44,7 @@ described as made, tested and gated; none of them has been seen in a running bui
 - **`dbg goto ... path` and `dbg interact ... path`** follow the original's path grids to the target and step aside for
   people in the way, so a walk no longer needs a route saved beforehand where the grids lead there
   ([the pathfinding page](../../NPC_PATHFINDING.md)).
+  Not yet seen in play.
 
 ### Automated fights
 
@@ -46,16 +53,21 @@ described as made, tested and gated; none of them has been seen in a running bui
   body, search a body alone, fight every enemy that is in combat with the player, and drink a healing potion or cast a
   healing spell when health falls to a chosen share. Each prints what it did
   ([automated fights](../../COMBAT.md#automated-fights-v0073)).
+  `dbg npcattack` is seen in play in v0.0.73-dev8
+  ([DBG-NPCATTACK-NO-SWINGS-73](../../bugs/DBG-NPCATTACK-NO-SWINGS-73.md)); the other three are not yet seen in play.
 
 ### Cameras and views for stills
 
 - **The NPC gallery's views:** `dbg npcgallery view body, face, left, right, off` shows each character whole, face on and
   from either side, for stills ranked one by one ([the gallery](../../CHARACTER_MODEL_GALLERY.md)).
+  Not yet seen in play.
 - **`dbg levitate`** turns levitation on and off, moving as the Levitate spell does, and **`dbg cam fight`** watches a
   fight from outside while the player plays on ([camera marks](../../CAMERA_MARKS.md)).
+  Not yet seen in play.
 - **`dbg facetrack ID`** is a camera on the front of a person's or creature's face, or of a thing, keeping the head in
   the middle of the picture at the distance where it fits, optionally circling it (`orbit`, `dist N`), with a menu
   ([face tracking](../../CAMERA_MARKS.md#face-tracking), DBG-FACETRACK-73).
+  Not yet seen in play.
 
 ### The stats gym and the macro library
 
@@ -63,8 +75,10 @@ described as made, tested and gated; none of them has been seen in a running bui
   `give` puts a set of gear on the player at a chosen condition and `ditch` takes exactly that set away again; the
   kits cover every training type and are gym copies only ([the stats gym](../../STATS_GYM.md)). The gym keeps the health the player arrived with, and its
   levelling is checked against the original's rules by a formula check.
+  Not yet seen in play.
 - **One library of test macros** in the repository (`tests/macros`), sorted by kind and run by name, each with a header
   saying what it tests ([macro library](../../MACROS.md), MACRO-LIBRARY-73).
+  Not yet seen in play.
 
 ### Builder and tests
 

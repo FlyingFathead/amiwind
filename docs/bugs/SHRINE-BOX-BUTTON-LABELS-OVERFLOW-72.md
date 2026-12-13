@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 3 December 2026, in v0.0.71 |
-| Last checked | 11 December 2026 01:19 UTC, in v0.0.73-dev2, a report |
-| Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 13 December 2026, in v0.0.73-dev9 |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e), 13 December 2026. |
 | Filed | By a build check, on 4 December 2026, time not recorded, in v0.0.72-dev1 |
-| Closed | Not closed |
+| Closed | By the developer, on 13 December 2026 at 13:32 UTC, in v0.0.73-dev9; the maintainer was not asked; fixed (11e434e) |
 | Where | Message boxes with many buttons: the Tribunal shrine's blessing choice (Balmora Temple and other shrines) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 3 December 2026, in v0.0.71 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.71 (last seen) |
+| Persists in | fixed in v0.0.73-dev4 |
 | Severity | low: the choices stay readable and work, but two labels are drawn over the frames of the buttons beside them |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
 | Feature | Temple and Imperial Cult shrines: a donation, then a blessing or a cure (`shrines-temple`) |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev3 (2d1e98d1, after v0.0.73-dev2) | 2026-12-11 | gate 17529 | Message box buttons are sized to their labels and placed so every label stays inside its frame (rows, one under another, two-line labels, the console font last); 0 faults over every box with buttons of Morrowind, Tribunal and Bloodmoon, and seen in play on the soul gem and Balmora Temple shrine boxes (session s5 stills m01, m02, m04, m05, m06) |
 | shipped | the v0.0.73-dev4 snapshot build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 15:32 +0200 | the delivered build's commit 3cbaec7ae holds the fix commit 2d1e98d1 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session opened a filled soul gem's choice box and the Balmora Temple shrine's donation and blessings boxes; every button label stands inside its button's frame, with the selection moved across the seven blessings | Message box buttons are as wide as their labels and no label runs over a frame |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -44,6 +45,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-03 | v0.0.71 | noticed | v0.0.71 | - | - | - | test | - |
 | 2026-12-04 | v0.0.72-dev1 | filed | - | - | - | - | a build check | - |
 | 2026-12-11 03:19 +0200 | v0.0.73-dev2 | seen again | v0.0.73-enchant on v0.0.73-dev2 | `seyda` (exterior, the base game; map file `maps/seyda.chim`) | global -11071 -71680 226; local 48 0 56; facing N 000, tilt P:0; cell Seyda Neen (-2, -9); Bitter Coast Region; from a picture's debug HUD | - | maintainer | A filled soul gem's choice box draws its two long button labels wider than their buttons, over the frames: the message box layout caps each button at its share of one row instead of stacking the buttons when they do not fit. |
+| 2026-12-13T13:32Z | v0.0.73-dev9 | fixed | 11e434e | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -51,6 +53,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev3 (2d1e98d1, after v0.0.73-dev2); gate 17529: Message box buttons are sized to their labels and placed so every label stays inside its frame (rows, one under another, two-line labels, the console font last); 0 faults over every box with buttons of Morrowind, Tribunal and Bloodmoon ...
 - 2026-12-11 03:19 +0200: seen again in v0.0.73-dev2: A filled soul gem's choice box draws its two long button labels wider than their buttons, over the frames: the message box layout caps each button at its share of one row instead of stacking the buttons when they do not fit.
 - 2026-12-11 15:32 +0200: shipped: the v0.0.73-dev4 snapshot build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the delivered build's commit 3cbaec7ae holds the fix commit 2d1e98d1 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session opened a filled soul gem's choice box and the Balmora Temple shrine's donation and blessings boxes; every button label stands inside its button's frame, with the selection moved across the seven blessings: Message box buttons are as wide as their labels and no label runs over a frame
 
 <!-- END GENERATED TIMELINE -->
 
@@ -101,6 +104,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [CONTAINER-STRIP-TAKE-STALL-59](CONTAINER-STRIP-TAKE-STALL-59.md): A take or put in the container strip can hold the game for seconds
 - [CONTAINER-TAKE-NO-CONFIRM-62](CONTAINER-TAKE-NO-CONFIRM-62.md): Taking an item from a container shows only its name; nothing says it was taken
 - [CRIME-RELEASE-LINE-CUT-62](CRIME-RELEASE-LINE-CUT-62.md): The release from jail shows only its first three lines: the skills that changed are cut off
+- [DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73](DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73.md): Each page of the paged debug command list is taller than the console shown on screen, so its first lines, such as a group's title, have scrolled out of view when the more line appears
 - [DBG-HELP-PAGER-TITLE-SPLIT-67](DBG-HELP-PAGER-TITLE-SPLIT-67.md): The debug command list can end a page on a group's title, its separator line opening the next page
 - [DBG-MWSCRIPT-SILENT-56](DBG-MWSCRIPT-SILENT-56.md): dbg mwscript on prints nothing: the switch gives no answer, so it looks as if it did nothing
 - [DBG-TP-TYPED-PLACE-NOT-FOUND-67](DBG-TP-TYPED-PLACE-NOT-FOUND-67.md): dbg tp ghostgate says the place is not found and sends the player to Balmora; the list box reaches Ghostgate but also prints not found

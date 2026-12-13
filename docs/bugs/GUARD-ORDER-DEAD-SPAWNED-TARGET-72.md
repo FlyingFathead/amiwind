@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 10 December 2026 23:53 UTC, in v0.0.73-dev2, a report |
-| Status reason | The fix shipped in v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7), 11 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 13 December 2026, in v0.0.73-dev9 |
+| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e), 13 December 2026. |
 | Filed | By a worker, on 7 December 2026 at 21:20 UTC, in v0.0.72-dev7 |
-| Closed | Not closed |
+| Closed | By the developer, on 13 December 2026 at 13:36 UTC, in v0.0.73-dev9; the maintainer was not asked; fixed (11e434e) |
 | Where | Seyda Neen, the guards near the census office, after a spawned mudcrab dies |
 | Map | `seyda` (exterior, the base game) |
 | Coordinates | global -11187 -71513 241; local 19 41 60; facing N 341, tilt P:26; cell -2,-9 Seyda Neen; Bitter Coast Region; from a picture's debug HUD |
 | First noticed | 7 December 2026, in v0.0.72-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev7 (last seen) |
+| Persists in | fixed in v0.0.73-dev4 |
 | Severity | low: two combat starts a second for nothing (console lines and combat slots); not seen yet with a creature placed by the game itself |
 | Family | Actors and NPCs (`actors-npc`) |
 | Feature | Wander, idle and travel (`npc-ai`) |
@@ -37,6 +37,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev2 (305b21051, branch v0.0.73-enchant, gate 17526) | 2026-12-11 | a scripted test session on the gated engine: a guard kills a creature brought in by the debug spawn command outside the Seyda Neen census office, then the console log for the three minutes after | a fight death now reaches the actor record in the frame it happens, also when no hostile of the player is left; the guard ended its fight order at the death and took it up no more (before the fix it took it up again every few seconds), and the record counted the creature dead at once |
 | shipped | the v0.0.73-dev4 snapshot build | v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7) | 2026-12-11 15:32 +0200 | the delivered build's commit 3cbaec7ae holds the fix commit 305b21051 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A mudcrab brought in by the debug spawn command outside the Seyda Neen census office attacked, a guard joined and killed it, then the guards were watched for 90 seconds: no fight was started against its body again, and the dead count read 1 from the moment of the kill | A fight death reaches the actor record in the frame it happens; the guard's fight order ends with the death |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -45,6 +46,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-07 | v0.0.72-dev7 | noticed | v0.0.72-dev7 | `seyda` (exterior, the base game) | global -11187 -71513 241; local 19 41 60; facing N 341, tilt P:26; cell -2,-9 Seyda Neen; Bitter Coast Region; from a picture's debug HUD | - | test | - |
 | 2026-12-07T21:20Z | v0.0.72-dev7 | filed | - | - | - | - | a worker | - |
 | 2026-12-11 01:53 +0200 | v0.0.73-dev2 | seen again | v0.0.73-dev2 image with the engine of gate 17523 (54d8c85af, branch v0.0.73-enchant) | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | global -11264 -71680 228; local 0 0 57; facing N 000, tilt P:43; cell -2,-9; Vvardenfell / Bitter Coast Region / Seyda Neen; aimed at Mudcrab (`mudcrab`, reference 14745600); from a picture's debug HUD | `mudcrab`, Mudcrab, reference 14745600; entity entity 74 / frame bounds pick; model `progs/c_f60026f23b07_k.mdl`; position -11264.0 -71560.0 167.9 | session | Seen again in a scripted test session on the v0.0.73 development line: a guard killed a creature brought in by the debug spawn command outside the Seyda Neen census office, then took up its fight order against the body again every few ... |
+| 2026-12-13T13:36Z | v0.0.73-dev9 | fixed | 11e434e | - | - | - | the developer | fixed; the maintainer was not asked |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -52,6 +54,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-11: fixed in source: a gated commit, v0.0.73-dev2 (305b21051, branch v0.0.73-enchant, gate 17526); a scripted test session on the gated engine: a guard kills a creature brought in by the debug spawn command outside the Seyda Neen census office, then the console log for the three minutes after: a fight death now reaches the actor record in the frame it happens, also when no hostile of the player is left; the guard ended its fight order at the death and took it up no more (before the fix it took it up again every few seconds), and ...
 - 2026-12-11 01:53 +0200: seen again in v0.0.73-dev2: Seen again in a scripted test session on the v0.0.73 development line: a guard killed a creature brought in by the debug spawn command outside the Seyda Neen census office, then took up its fight order against the body again every few ...
 - 2026-12-11 15:32 +0200: shipped: the v0.0.73-dev4 snapshot build, v0.0.73-dev4 (3cbaec7ae, build 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7); the delivered build's commit 3cbaec7ae holds the fix commit 305b21051 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A mudcrab brought in by the debug spawn command outside the Seyda Neen census office attacked, a guard joined and killed it, then the guards were watched for 90 seconds: no fight was started against its body again, and the dead count read 1 from the moment of the kill: A fight death reaches the actor record in the frame it happens; the guard's fight order ends with the death
 
 <!-- END GENERATED TIMELINE -->
 
@@ -237,6 +240,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [NPC-FOLLOW-FLOORS-33](NPC-FOLLOW-FLOORS-33.md): The test companion cannot find stairs to another floor of an interior; it is placed beside the player after 6 seconds
 - [NPC-GREETINGS-LIBRARY-MUTE-48](NPC-GREETINGS-LIBRARY-MUTE-48.md): NPCs placed by the actor library had no greeting, and every NPC said only part of its voice vocabulary
 - [NPC-HAIR-BACK-MISSING-53](NPC-HAIR-BACK-MISSING-53.md): Some Suran dancers have no hair at the back of the head
+- [NPC-HAIR-COLOUR-NOT-DRAWN-73](NPC-HAIR-COLOUR-NOT-DRAWN-73.md): Some characters' hair is not drawn: the top of the head shows bare skin where the original has red or dark hair, and a white crest is cut down to a spike
 - [NPC-HEAD-DECIMATION-33](NPC-HEAD-DECIMATION-33.md): NPC heads decimated into unrecognisable faces
 - [NPC-HEAD-NECK-JOIN-DEV6-REBAKE-73](NPC-HEAD-NECK-JOIN-DEV6-REBAKE-73.md): After the v0.0.73-dev6 face rebake, some characters' heads do not join their bodies: Mistress Brara Morvayn's head and collar float above her robe, and Hamvir's head is drawn as a cone with no neck
 - [NPC-HEAD-STARVED-WHOLE-HAIR-54](NPC-HEAD-STARVED-WHOLE-HAIR-54.md): With whole hair some heads got only 28 to 52 triangles: Dark Elf women in robes
