@@ -34,7 +34,7 @@
 | Severity | high: The v0.0.64-dev5 build stopped at its reuse check: about 3 hours of bakes would have run again; no effect on the game. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-09: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
+| Deferred by the maintainer | 2026-12-13: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
 | From commit | source and engine 8a36dfa |
 | CHIM engine version | none: legacy engine |
@@ -82,7 +82,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07: fixed in source: the development line, v0.0.72-dev8 (2c417edf4); unit keys now count only what each unit reads: tests/test_row_keyed_tables.py and tests/test_entry_keyed_tables.py, plus a lookup-only proof against the v0.0.72-dev7 build's stored units (commit 8583979e8, gate 16901): an unrelated change to a shared table or tool file no longer gives every unit a new key, so stored units are reused; a real v0.0.72-dev8 build still has to show it finds every stored unit
 - 2026-12-07 16:34 +0200: seen again in v0.0.72-meshguard: With the actor verdict off, the creature, NPC appearance and resident unit keys and the stage keys that bake them still counted 57 of the verdict's code units, so an edit of the verdict would re-key about 2,950 bakes that never ran it.
 - 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commits 875fe7b87, cc0dc10d4, 2c417edf4 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
-- 2026-12-09: deferred by the maintainer: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
+- 2026-12-13: deferred by the maintainer: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73)
 
 <!-- END GENERATED TIMELINE -->
 

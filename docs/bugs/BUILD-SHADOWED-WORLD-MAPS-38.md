@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.41 (date not recorded) |
 | Last checked | 13 October 2026, in v0.0.38, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.38 (34 releases); the last look: first noticed, 13 October 2026. |
+| Status reason | Not seen or checked since v0.0.38 (35 releases); the last look: first noticed, 13 October 2026. |
 | Filed | By the developer, on 13 October 2026, time not recorded, in v0.0.38 |
 | Closed | Not closed |
 | Where | Final image world routing and exterior BSP payload |

@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 11 December 2026, in v0.0.73-dev3 |
-| Last checked | 13 December 2026, in v0.0.73-dev9, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540), 11 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 13 December 2026, in v0.0.73 |
+| Last checked | 13 December 2026 21:05 UTC, in v0.0.73-dev11, in play, the fault not seen |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.73-dev11 (34bafaec1), 13 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 14:38 UTC, in v0.0.73-dev4 |
-| Closed | Not closed |
+| Closed | By the maintainer, on 13 December 2026 at 21:11 UTC, in v0.0.73; fixed (34bafae, gate 17987) |
 | Where | Census and Excise Office, Seyda Neen: the floor by the stairs, the floor near the back and the ceiling above it |
 | Map | `census` (interior, the base game; map file `maps/census.bsp`) |
 | Coordinates | local 82 205 64; facing NE 062, tilt P:68; cell Seyda Neen, Census and Excise Office (interior 763); unavailable; from a picture's debug HUD |
@@ -16,7 +16,7 @@
 | First noticed | 11 December 2026, in v0.0.73-dev3 |
 | Reproduction | unknown |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev3 (last seen) |
+| Persists in | fixed in v0.0.73-dev5 |
 | Severity | high: the first building of a new game shows black holes in its floor and ceiling |
 | Family | Rendering cost and visibility (`render-performance`) |
 | Feature | Interiors (`interiors`) |
@@ -42,6 +42,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | confirmed by a test | an emulated session at the reported spots | v0.0.73-dev5 (492b54042) | 2026-12-12 | a scripted session on the v0.0.73-dev5 image placed the camera at the four reported spots of the Census and Excise Office from the entry's place rows: local 33 196 64 facing NE 063 tilt 23, local 82 205 64 facing NE 063 tilt 67, local 151 212 64 facing W 270 tilt 49 and facing W 288 tilt -39; the floor, the floor where the hole was reported and the ceiling are drawn, and the engine reported no surface or edge overflow at these spots | the floor and ceiling were reported missing at these spots in v0.0.73-dev3; the fix is in v0.0.73-dev5, and the maintainer's own play is still to confirm it |
 | confirmed by a test | the census journey | v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540) | 2026-12-12 00:34 +0200 | the census fall journey (journey_census_fall.txt) on the dev5 image at 32 MB Fast in FS-UAE: a new game through the opening, the script status and the office piece read on the docks, at the office load and a second later; all 10 of its checks passed | at the office load and a second later the office piece (a wall entity of the room) stays at 112 224 48.0 and no dead body is listed there; on the v0.0.73-dev4 image the same piece was moved as a body to -14.0; the floor, wall and ceiling are not yet seen in a picture or in play |
 | confirmed in play | a test session in the emulator | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 | A session played a new game through the prison ship and the registration into the Census and Excise Office and looked at the four reported views: the floor, the walls and the ceiling were all drawn, and the office's wall piece stayed in its place at every view. | After the opening the census office is drawn whole: its floor, wall and ceiling are no longer moved away. |
+| confirmed by the maintainer | the maintainer | v0.0.73-dev11 (34bafaec1) | 2026-12-13 23:05 +0200 | his own play on the Raspberry Pi 4B stick: a new game, the Census and Excise Office's second room after the paperwork | the floor and the wall of that room are drawn again |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -50,6 +51,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-11 | v0.0.73-dev3 | noticed | v0.0.73-dev3 | `census` (interior, the base game; map file `maps/census.bsp`) | local 82 205 64; facing NE 062, tilt P:68; cell Seyda Neen, Census and Excise Office (interior 763); unavailable; from a picture's debug HUD | `unavailable`, an unnamed func_wall, reference 172861; entity entity 3 / collision pick; model `*1` | maintainer | - |
 | 2026-12-11T14:38Z | v0.0.73-dev4 | filed | - | - | - | - | the developer | - |
 | 2026-12-11 17:37 +0200 | v0.0.73-dev4 | seen again | 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7 | `census` (interior, the base game; map file `maps/census.bsp`) | local 51 193 64; facing NE 052, tilt P:29; cell Seyda Neen, Census and Excise Office (interior 763); unavailable; from a picture's debug HUD | `CharGen Stuff Room`, func_wall / unnamed, reference 172861; entity entity 3 / collision pick; model `*1` | maintainer | Seen again in v0.0.73-dev4 after a new game through character creation: leaving the clerk's room, a section of the office's floor, wall and ceiling is not drawn (a lower floor shows through it) while the player still stands on it. |
+| 2026-12-13T21:11Z | v0.0.73 | fixed | 34bafae | - | - | - | the maintainer | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -60,6 +62,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-12: confirmed by a test: an emulated session at the reported spots, v0.0.73-dev5 (492b54042); a scripted session on the v0.0.73-dev5 image placed the camera at the four reported spots of the Census and Excise Office from the entry's place rows: local 33 196 64 facing NE 063 tilt 23, local 82 205 64 facing NE 063 tilt 67, local 151 212 64 facing W 270 tilt 49 and facing W 288 tilt -39; the floor, the floor where the hole was reported and the ceiling are drawn, and the engine reported no surface or edge overflow at these spots: the floor and ceiling were reported missing at these spots in v0.0.73-dev3; the fix is in v0.0.73-dev5, and the maintainer's own play is still to confirm it
 - 2026-12-12 00:34 +0200: confirmed by a test: the census journey, v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540); the census fall journey (journey_census_fall.txt) on the dev5 image at 32 MB Fast in FS-UAE: a new game through the opening, the script status and the office piece read on the docks, at the office load and a second later; all 10 of its checks passed: at the office load and a second later the office piece (a wall entity of the room) stays at 112 224 48.0 and no dead body is listed there; on the v0.0.73-dev4 image the same piece was moved as a body to -14.0; the floor, wall and ceiling ...
 - 2026-12-13: confirmed in play: a test session in the emulator, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); A session played a new game through the prison ship and the registration into the Census and Excise Office and looked at the four reported views: the floor, the walls and the ceiling were all drawn, and the office's wall piece stayed in its place at every view.: After the opening the census office is drawn whole: its floor, wall and ceiling are no longer moved away.
+- 2026-12-13 23:05 +0200: confirmed by the maintainer: the maintainer, v0.0.73-dev11 (34bafaec1); his own play on the Raspberry Pi 4B stick: a new game, the Census and Excise Office's second room after the paperwork: the floor and the wall of that room are drawn again
 
 <!-- END GENERATED TIMELINE -->
 
@@ -100,6 +103,7 @@ Family: Rendering cost and visibility (`render-performance`). Read the visibilit
 - [MODAL-WORLD-29](MODAL-WORLD-29.md): Head/race and journal backgrounds consume world work
 - [NPC-TARGET-REDUNDANT-31](NPC-TARGET-REDUNDANT-31.md): NPC targeting runs 2-4 times per frame and checks every NPC
 - [PERF-ARENA-PIT-SLOW-48](PERF-ARENA-PIT-SLOW-48.md): The Vivec Arena Pit runs slowly: a large interior with heavy drawn and collision geometry
+- [PI4-OPENING-SHIP-DOCKS-FRAME-RATE-DROP-73](PI4-OPENING-SHIP-DOCKS-FRAME-RATE-DROP-73.md): On the Raspberry Pi 4B the opening's prison ship decks and the Seyda Neen docks run much slower than before, while the stairway and the census office stay fast
 - [POLYCOUNT-CAMPS-ALDRUHN-57](POLYCOUNT-CAMPS-ALDRUHN-57.md): The Ashlander camps and central Ald'ruhn are the hottest cells of the polycount heatmap: the yurts alone carry about half of a camp's faces
 - [PRISON-SHIP-RENDER-COST-56](PRISON-SHIP-RENDER-COST-56.md): The prison ship's hold draws slower than the Vivec Arena Pit: frame rate dips in the opening room
 - [PRISON-SHIP-SHELL-ONE-MODEL-66](PRISON-SHIP-SHELL-ONE-MODEL-66.md): The prison ship hold's shell is one brush model whose box is the whole room: all its 7,997 faces are tested at every heading, though at most headings a few hundred are on screen

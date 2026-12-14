@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 3 November 2026, in v0.0.59 |
 | Last checked | 30 October 2026, in v0.0.56, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.56 (16 releases); the last look: first noticed, 30 October 2026. |
+| Status reason | Not seen or checked since v0.0.56 (17 releases); the last look: first noticed, 30 October 2026. |
 | Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.57 |
 | Closed | Not closed |
 | Where | docs/bugs report pages (PRISON-SHIP-RENDER-COST-56 and others), nine code/test comments |

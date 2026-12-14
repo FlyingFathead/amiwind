@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 November 2026, in v0.0.63 |
 | Last checked | 4 November 2026, in v0.0.60-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.60-dev3 (12 releases); the last look: first noticed, 4 November 2026. |
+| Status reason | Not seen or checked since v0.0.60-dev3 (13 releases); the last look: first noticed, 4 November 2026. |
 | Filed | By a build check, on 5 November 2026, time not recorded, in v0.0.60 |
 | Closed | Not closed |
 | Where | engine aw_npc_parts.c, the earlier method (aw_npc_tables_areas 0) |
@@ -245,6 +245,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [INTERIOR-CREATURES-MISSING-41](INTERIOR-CREATURES-MISSING-41.md): No creature is placed in any interior: the resident stage takes NPC records only, so the demigod Vivec is missing from his palace
 - [INTRO-DOCK-GUARD-BLOCKS-DOOR-62](INTRO-DOCK-GUARD-BLOCKS-DOOR-62.md): Opening: the dock guard turns on the spot on his way to the Census and Excise Office and stops in the doorway
 - INVENTORY-PREVIEW-BAKED-BODY-59 (no report page): Inventory preview draws the race's baked body with its own outfit, not what the player wears
+- [KHAJIIT-STICK-LEGS-73](KHAJIIT-STICK-LEGS-73.md): Khajiit characters are drawn with legs much thinner than the original's
 - [LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71](LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md): A levelled creature point that rolled nothing never rolls again, and with the fixed roll numbers the same points stay empty in every game: about half of the wild's levelled creatures are never met
 - [LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md): The cliff racer's confirmed whole model is not protected by a running check, so a change to the creature bake can break it again unnoticed
 - [MAGIC-DISPEL-NO-EFFECT-72](MAGIC-DISPEL-NO-EFFECT-72.md): Dispel lands on its target but takes no spell away

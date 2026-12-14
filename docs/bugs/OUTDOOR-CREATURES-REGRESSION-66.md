@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 30 November 2026, in v0.0.70-dev7 |
+| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 30 November 2026 10:07 UTC, in v0.0.70-dev7, a report |
-| Status reason | The fix shipped in v0.0.71-dev2 (17a33250f, build 2026_11_30_v0.0.71-dev2_full-v0.0.71-dev2_17a3325), 1 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.67-dev2 and v0.0.70-dev7. |
+| Status reason | Not seen or checked since v0.0.70-dev7 (3 releases); the last look: a return, 30 November 2026. Its last fix step: fixed in source, v0.0.71-dev2 (c21a2cbd), 4 December 2026. Came back 1 time; last between v0.0.67-dev2 and v0.0.70-dev7. |
 | Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Reopened | &bull; 30 November 2026, 10:07 UTC, version v0.0.70-dev7 |
@@ -29,7 +29,7 @@
 | Severity | critical: the island has no wildlife: no creatures to fight, a core part of the game gone |
 | Family | Actors and NPCs (`actors-npc`) |
 | Feature | Creatures (`creatures`) |
-| Deferred by the maintainer | 2026-12-09: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
+| Deferred by the maintainer | 2026-12-13: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73) |
 | Regression guard | test `tests/test_aw_actors_native.py::ActorsNativeTests.test_home_cell_joins_its_levelled_points` ([regression markers](../LOOKBOOK.md#regression-markers)) |
 | Regression window | Came back between v0.0.67-dev2 (0d6f7ab) and v0.0.70-dev7 (commit not recorded) |
 | Playtest version | v0.0.65 |
@@ -81,7 +81,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-30T10:07Z: came back in v0.0.70-dev7 (fixed in v0.0.67-dev2 before): Reported again on the v0.0.70-dev7 image: while roaming outdoors no wandering creatures were met; to be measured with a creature count near the places visited.
 - 2026-12-01 02:04 +0200: shipped: the v0.0.71-dev2 snapshot build, v0.0.71-dev2 (17a33250f, build 2026_11_30_v0.0.71-dev2_full-v0.0.71-dev2_17a3325); the delivered build's commit 17a33250f holds the fix commit c21a2cbd (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-04: fixed in source: a gated commit, v0.0.71-dev2 (c21a2cbd); gate 14794: the item that carried the fix is finished
-- 2026-12-09: deferred by the maintainer: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
+- 2026-12-13: deferred by the maintainer: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -350,6 +350,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [INTERIOR-CREATURES-MISSING-41](INTERIOR-CREATURES-MISSING-41.md): No creature is placed in any interior: the resident stage takes NPC records only, so the demigod Vivec is missing from his palace
 - [INTRO-DOCK-GUARD-BLOCKS-DOOR-62](INTRO-DOCK-GUARD-BLOCKS-DOOR-62.md): Opening: the dock guard turns on the spot on his way to the Census and Excise Office and stops in the doorway
 - INVENTORY-PREVIEW-BAKED-BODY-59 (no report page): Inventory preview draws the race's baked body with its own outfit, not what the player wears
+- [KHAJIIT-STICK-LEGS-73](KHAJIIT-STICK-LEGS-73.md): Khajiit characters are drawn with legs much thinner than the original's
 - [LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71](LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md): A levelled creature point that rolled nothing never rolls again, and with the fixed roll numbers the same points stay empty in every game: about half of the wild's levelled creatures are never met
 - [LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md): The cliff racer's confirmed whole model is not protected by a running check, so a change to the creature bake can break it again unnoticed
 - [MAGIC-DISPEL-NO-EFFECT-72](MAGIC-DISPEL-NO-EFFECT-72.md): Dispel lands on its target but takes no spell away

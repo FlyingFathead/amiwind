@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 30 November 2026, in v0.0.70-dev7 |
+| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 30 November 2026, in v0.0.70-dev7, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.71-dev2 (17a33250f, build 2026_11_30_v0.0.71-dev2_full-v0.0.71-dev2_17a3325), 1 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.70-dev7 (3 releases); the last look: first noticed, 30 November 2026. Its last fix step: fixed in source, v0.0.71-dev2 (c21a2cbd), 4 December 2026. |
 | Filed | By someone not recorded, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
 | Closed | Not closed |
 | Where | engine/aga/src/aw_actors.c: the levelled roll of an outdoor cell's join (TableJoinKinds) and of a room's levelled creature (LevelledEntity) |
@@ -205,6 +205,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [INTERIOR-CREATURES-MISSING-41](INTERIOR-CREATURES-MISSING-41.md): No creature is placed in any interior: the resident stage takes NPC records only, so the demigod Vivec is missing from his palace
 - [INTRO-DOCK-GUARD-BLOCKS-DOOR-62](INTRO-DOCK-GUARD-BLOCKS-DOOR-62.md): Opening: the dock guard turns on the spot on his way to the Census and Excise Office and stops in the doorway
 - INVENTORY-PREVIEW-BAKED-BODY-59 (no report page): Inventory preview draws the race's baked body with its own outfit, not what the player wears
+- [KHAJIIT-STICK-LEGS-73](KHAJIIT-STICK-LEGS-73.md): Khajiit characters are drawn with legs much thinner than the original's
 - [LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md): The cliff racer's confirmed whole model is not protected by a running check, so a change to the creature bake can break it again unnoticed
 - [MAGIC-DISPEL-NO-EFFECT-72](MAGIC-DISPEL-NO-EFFECT-72.md): Dispel lands on its target but takes no spell away
 - [MAGIC-FIGHT-FLEE-EFFECTS-NONE-72](MAGIC-FIGHT-FLEE-EFFECTS-NONE-72.md): Calm, Frenzy, Demoralize, Rally and Turn Undead land on a person or creature and change nothing: a calmed enemy fights on, a frenzied one does not attack

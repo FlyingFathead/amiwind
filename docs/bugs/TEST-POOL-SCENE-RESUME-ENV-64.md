@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026 21:44 UTC, in v0.0.69-dev7, a report |
-| Status reason | Not seen or checked since v0.0.69-dev7 (3 releases); the last look: a sighting, 27 November 2026. Its last fix step: shipped, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev7 (4 releases); the last look: a sighting, 27 November 2026. Its last fix step: shipped, v0.0.72-dev7 (a7fbc6886, build 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68), 7 December 2026. |
 | Filed | By a build check, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
 | Closed | Not closed |
 | Where | tests.test_stage_key_coverage PoolSceneWriteTests, run outside the gate |

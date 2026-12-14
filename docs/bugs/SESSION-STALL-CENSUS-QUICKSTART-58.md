@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
 | Last checked | 1 November 2026, in v0.0.58-dev6, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.58-dev6 (14 releases); the last look: first noticed, 1 November 2026. |
+| Status reason | Not seen or checked since v0.0.58-dev6 (15 releases); the last look: first noticed, 1 November 2026. |
 | Filed | By the developer, on 1 November 2026, time not recorded, in v0.0.58 |
 | Closed | Not closed |
 | Where | aw_quick_start into the census map at 135 172 64, session runner (fsuae_session) |

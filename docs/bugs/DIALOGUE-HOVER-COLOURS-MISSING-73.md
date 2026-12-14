@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.73-dev9 at 2026-12-13 12:42 +0200: Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics around it, and while the button is held the topic shows the same colour as an unlit one, so the pressed state cannot be seen.
 - Reported with v0.0.73-dev9 at 2026-12-13 16:44 +0200: The topic under the pointer is drawn in a pinkish tone (measured 219,180,155) that is darker than the unlit topics (238,221,170) and outside the window's gold colours: the palette's nearest entry to the requested hover colour is pink. A held press shows the unlit colour.
+- Reported with v0.0.73-dev11 at 2026-12-13 21:09 +0200: On the v0.0.73-dev11 build the topic under the pointer is drawn in the lighter gold as intended, but the unlit topics are drawn in a salmon pink instead of the darker gold, and a held press is drawn the same as the pointer colour: the interface palette has no colour close to the darker gold or the near-white press colour. Seen in Seyda Neen, in a conversation with a guard.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -13,24 +14,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 13 December 2026, in v0.0.73-dev9 |
-| Last checked | 13 December 2026 14:44 UTC, in v0.0.73-dev9, a report |
-| Status reason | Came back (reopened 1 time; last between v0.0.73-dev2 and v0.0.73-dev9). |
+| Status | Open, since 13 December 2026, in v0.0.73-dev11 |
+| Last checked | 13 December 2026 19:09 UTC, in v0.0.73-dev11, a report |
+| Status reason | Came back (reopened 2 times; last between v0.0.73-dev11 and v0.0.73-dev11). |
 | Filed | By the developer, on 10 December 2026 at 02:07 UTC, in v0.0.73-dev1 |
 | Closed | Not closed |
-| Reopened | &bull; 13 December 2026, 10:42 UTC, version v0.0.73-dev9 |
+| Reopened | &bull; 13 December 2026, 10:42 UTC, version v0.0.73-dev9<br>&bull; 13 December 2026, 19:09 UTC, version v0.0.73-dev11 |
 | Where | the dialogue window (any conversation; seen with Fargoth in Seyda Neen) |
 | Map | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) |
 | Coordinates | local 16 44 76; cell Seyda Neen; Bitter Coast Region; from a session report |
 | First noticed | 10 December 2026, in v0.0.73-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev9 (last seen) |
-| Severity | high: Regressed in v0.0.73-dev9 (was medium): the player cannot see which topic or choice the pointer is on before clicking; rows are close together on the small s... |
+| Persists in | v0.0.73-dev11 (last seen) |
+| Severity | critical: Regressed in v0.0.73-dev11 (was high): Regressed in v0.0.73-dev9 (was medium): the player cannot see which topic or choice the pointer is on before clicking;... |
 | Family | Menus, HUD, map screen and text (`ui-text`) |
 | Feature | Dialogue (`dialogue`) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
-| Regression window | Came back between v0.0.73-dev2 (93655aa) and v0.0.73-dev9 (11e434e) |
+| Regression window | Came back between v0.0.73-dev2 (93655aa) and v0.0.73-dev9 (11e434e)<br>Came back between v0.0.73-dev11 (687c660) and v0.0.73-dev11 (34bafae) |
 | Playtest version | v0.0.73 pointer probe on the v0.0.72 image |
 | From commit | source 9e3517c, engine 9e3517c, CHIM world unknown |
 | CHIM engine version | CHIM unknown, engine 9e3517c, world format unknown |
@@ -52,29 +53,36 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-13 12:42 +0200 | v0.0.73-dev9 | seen again | - | - | - | - | - | Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics around it, and while the button is held the topic shows the same colour as an unlit one, so the ... |
 | 2026-12-13T10:42Z | v0.0.73-dev9 | came back | 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | global -11264 -71680 228; local 0 0 57; facing E 090, tilt P:0; cell -2,-9 Seyda Neen; Bitter Coast Region; from a picture's debug HUD | - | the developer | Came back between v0.0.73-dev2 (93655aa) and v0.0.73-dev9 (11e434e). |
 | 2026-12-13 16:44 +0200 | v0.0.73-dev9 | seen again | - | - | - | - | - | The topic under the pointer is drawn in a pinkish tone (measured 219,180,155) that is darker than the unlit topics (238,221,170) and outside the window's gold colours: the palette's nearest entry to the requested hover colour is pink. |
+| 2026-12-13 21:09 +0200 | v0.0.73-dev11 | seen again | - | - | - | - | - | On the v0.0.73-dev11 build the topic under the pointer is drawn in the lighter gold as intended, but the unlit topics are drawn in a salmon pink instead of the darker gold, and a held press is drawn the same as the pointer colour: the ... |
+| 2026-12-13T19:09Z | v0.0.73-dev11 | came back | v0.0.73-dev11 | - | - | - | the developer | Came back between v0.0.73-dev11 (687c660) and v0.0.73-dev11 (34bafae). |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
 
 | n | When | Version | Window | Where | What |
 | --- | --- | --- | --- | --- | --- |
 | 1 | 13 December 2026, 10:42 UTC | v0.0.73-dev9 | Came back between v0.0.73-dev2 (93655aa) and v0.0.73-dev9 (11e434e) | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`); global -11264 -71680 228; local 0 0 57; facing E 090, tilt P:0; cell -2,-9 Seyda Neen; Bitter Coast Region; from a picture's debug HUD | Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics around it, and while the button is held the topic shows the same colour as an unlit one, so the ... |
+| 2 | 13 December 2026, 19:09 UTC | v0.0.73-dev11 | Came back between v0.0.73-dev11 (687c660) and v0.0.73-dev11 (34bafae) | not recorded | On the v0.0.73-dev11 build the topic under the pointer is drawn in the lighter gold as intended, but the unlit topics are drawn in a salmon pink instead of the darker gold, and a held press is drawn the same as the pointer colour: the ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-10: reported in v0.0.73-dev1
 - 2026-12-10: Before the regression: fixed in source, v0.0.73-dev1 (93655aa1) (a gated commit; gate 17311: Topics, links and answer choices in the dialogue window now light up under the pointer (the original's over colour, on a palette entry of its own) ...
 - 2026-12-10 12:53 +0200: Before the regression: shipped, v0.0.73-dev2 (6cd8f28b8, build 2026_12_10_v0.0.73-dev2_full-v0.0.73-dev2_6cd8f28) (the v0.0.73-dev2 snapshot build; the delivered build's commit 6cd8f28b8 holds the fix commit 93655aa1 (in its git history) ...
+- 2026-12-13: Before the regression: fixed in source, v0.0.73-dev11 (687c660f7) (the maintainer's pick, made by a build change; unlit topic rows 202,165,96, under the pointer 238,221,170, held 243,237,221, the pane frame one colour ...
 - 2026-12-13 12:42 +0200: seen again in v0.0.73-dev9: Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics around it, and while the button is held the topic shows the same colour as an unlit one, so the ...
 - 2026-12-13 12:42 +0200: v0.0.73-dev9: Came back in v0.0.73-dev9 after its fix (v0.0.73-dev1, v0.0.73-dev2, closed internally) did not hold: Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics ...
 - 2026-12-13 16:44 +0200: seen again in v0.0.73-dev9: The topic under the pointer is drawn in a pinkish tone (measured 219,180,155) that is darker than the unlit topics (238,221,170) and outside the window's gold colours: the palette's nearest entry to the requested hover colour is pink.
+- 2026-12-13 21:09 +0200: seen again in v0.0.73-dev11: On the v0.0.73-dev11 build the topic under the pointer is drawn in the lighter gold as intended, but the unlit topics are drawn in a salmon pink instead of the darker gold, and a held press is drawn the same as the pointer colour: the ...
+- 2026-12-13 21:09 +0200: v0.0.73-dev11: Came back in v0.0.73-dev11 after its fix (v0.0.73-dev11, closed internally) did not hold: On the v0.0.73-dev11 build the topic under the pointer is drawn in the lighter gold as intended, but the unlit topics are drawn in a salmon pink ...
 - 2026-12-13T10:42Z: came back in v0.0.73-dev9 (closed internally in v0.0.73-dev2 before): Seen again in v0.0.73-dev9 in a conversation at Seyda Neen: a topic under the pointer changes colour, but it turns darker than the topics around it, and while the button is held the topic shows the same colour as an unlit one, so the ...
+- 2026-12-13T19:09Z: came back in v0.0.73-dev11 (closed internally in v0.0.73-dev11 before): On the v0.0.73-dev11 build the topic under the pointer is drawn in the lighter gold as intended, but the unlit topics are drawn in a salmon pink instead of the darker gold, and a held press is drawn the same as the pointer colour: the ...
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 

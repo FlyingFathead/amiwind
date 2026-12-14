@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026 23:23 UTC, in v0.0.68-dev8, a report |
-| Status reason | Not seen or checked since v0.0.68-dev8 (4 releases); the last look: a sighting, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev8 (5 releases); the last look: a sighting, 22 November 2026. |
 | Filed | By the developer, on 21 November 2026, time not recorded, in v0.0.68-dev4 |
 | Closed | Not closed |
 | Where | the builder: the outer-measures reduction of actor models (werewolf head part) |

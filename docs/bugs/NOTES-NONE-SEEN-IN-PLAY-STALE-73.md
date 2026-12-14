@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 13 December 2026, in v0.0.73-dev9 |
 | Last checked | 13 December 2026, in v0.0.73-dev9, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.73-dev9 (9622a144), 13 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.73-dev10 (9bfcac7ff, build 2026_12_13_v0.0.73-dev10_full-v0.0.73-dev10_9bfcac7), 13 December 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 13 December 2026 at 12:06 UTC, in v0.0.73-dev9 |
 | Closed | Not closed |
 | Where | the README and the development snapshot notes (v0.0.73-dev7 to v0.0.73-dev9) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev9 (9622a144) | 2026-12-13 | gate 17979 | The front page, the v0.0.73-dev7 to dev9 notes and changelog and the roadmap say per change whether a test session has seen it in play, taken from the register; a test refuses a blanket not-seen sentence on the current line |
+| shipped | the v0.0.73-dev10 snapshot build | v0.0.73-dev10 (9bfcac7ff, build 2026_12_13_v0.0.73-dev10_full-v0.0.73-dev10_9bfcac7) | 2026-12-13 18:40 +0200 | the delivered build's commit 9bfcac7ff holds the fix commit 9622a144 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-13: reported in v0.0.73-dev9
 - 2026-12-13: fixed in source: a gated commit, v0.0.73-dev9 (9622a144); gate 17979: The front page, the v0.0.73-dev7 to dev9 notes and changelog and the roadmap say per change whether a test session has seen it in play, taken from the register; a test refuses a blanket not-seen sentence on the current line
+- 2026-12-13 18:40 +0200: shipped: the v0.0.73-dev10 snapshot build, v0.0.73-dev10 (9bfcac7ff, build 2026_12_13_v0.0.73-dev10_full-v0.0.73-dev10_9bfcac7); the delivered build's commit 9bfcac7ff holds the fix commit 9622a144 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -149,6 +151,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [REGISTER-COPY-DROPS-MERGED-README-70](REGISTER-COPY-DROPS-MERGED-README-70.md): Copying the register's pages into a release line replaced the bug tracking page whole and dropped a rule paragraph that a merged branch had added to it
 - REGISTER-DEFERRAL-EXPIRES-53 (no report page): A maintainer deferral naming a release (deferred to v0.0.52) still counted as a reason inside that release, so deferrals never expired
 - [REGISTER-LIST-PAGES-REINDENT-72](REGISTER-LIST-PAGES-REINDENT-72.md): Listing a new report page rewrites the whole release file list in a different indent
+- [REGISTER-MERGE-DROPS-LOOKBOOK-GUARDS-73](REGISTER-MERGE-DROPS-LOOKBOOK-GUARDS-73.md): Merging the bug register into a development line drops the look-book guards of two entries
 - [REGISTER-REGRESSION-HANDLER-52](REGISTER-REGRESSION-HANDLER-52.md): Requested: a bug that comes back after it was fixed or closed must be found and reopened as a regression, never registered again as new
 - [REGISTER-REPORT-PERSISTS-STALE-64](REGISTER-REPORT-PERSISTS-STALE-64.md): bug_register.py report records a new sighting but leaves the versions the bug persists in unchanged
 - [REGISTER-STATUS-SINCE-NOT-SHOWN-72](REGISTER-STATUS-SINCE-NOT-SHOWN-72.md): A bug page does not say at the top whether the bug is open, fixed or closed or since when, and fixed or closed bugs still head their page and the register's list as persisting
@@ -227,6 +230,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TRACK-STEP-BATCH-SHARED-FILE-RACE-72](TRACK-STEP-BATCH-SHARED-FILE-RACE-72.md): Two batches of closure steps waiting for the register at the same time overwrote each other's list, so one batch's steps were applied under the other's name and one step was lost
 - [TRACK-STEP-PRIVATE-PATH-NOT-REFUSED-69](TRACK-STEP-PRIVATE-PATH-NOT-REFUSED-69.md): A private folder path in a closure step's text reaches the public bug pages; only the release check stops it
 - [TRACK-STEP-REFUSED-BUT-WRITTEN-72](TRACK-STEP-REFUSED-BUT-WRITTEN-72.md): The tracker intake reports a closure step as not written when the register tool failed after writing it
+- [TRACK-STEP-TICKET-DONE-BESIDE-OPEN-73](TRACK-STEP-TICKET-DONE-BESIDE-OPEN-73.md): The tracker's confirmation step closed the work item, failed to set the bug fixed, and printed a ticket showing the item done beside the bug still open
 - [TRACK-TODO-WRITE-NOT-FLUSHED-70](TRACK-TODO-WRITE-NOT-FLUSHED-70.md): Plan file writes were not flushed to the disk before the replace, and every write stored another full backup even when nothing changed
 - [TRACK-TOOLS-CONTAINER-ROOT-RELATIVE-70](TRACK-TOOLS-CONTAINER-ROOT-RELATIVE-70.md): A tracker tool run inside the build tool container wrote its cache into a stray folder in the project root
 - [TRACK-UPDATE-MOVED-ITEM-FIRST-68](TRACK-UPDATE-MOVED-ITEM-FIRST-68.md): Updating a work item whose id also exists as a moved copy in an older version file wrote the note into the old moved copy instead of the live item

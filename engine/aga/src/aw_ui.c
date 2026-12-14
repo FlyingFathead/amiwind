@@ -717,6 +717,8 @@ void AW_UIRoomRefused(const char *first,const char *second) {
     }
     AW_UITextBox(x+10,y+8+(rows+1)*AW_UIHeight(),w-20,AW_UIHeight(),second,-1);
 }
+/* the dialogue window's palette (aw_dialwin.c sets it on its first open frame; NULL: none, in fixtures without it) */
+byte *(*aw_dialogue_palette)(void);
 byte *AW_UIMenuPalette(void){
     if(AW_LoadingScreen()){
         if(AW_LoadingFrozen())return NULL;
@@ -728,6 +730,8 @@ byte *AW_UIMenuPalette(void){
     /* Indexed AGA colour shifts affect UI pixels too. The settled death
      * prompt uses the scene's unshifted palette over its frozen world. */
     if(death_prompt())return host_basepal;
+    /* DIALOGUE-HOVER-COLOURS-MISSING-73: the dialogue window's own palette while it is open (aw_dialwin.c) */
+    if(aw_dialogue_palette){byte *p=aw_dialogue_palette();if(p)return p;}
     return background_state==1 && AW_MenuFrontEnd()?background+8:NULL;
 }
 static void initialize(void) {
@@ -1609,8 +1613,9 @@ static void preview(void){AW_UISubtitle("AmiWind","Proportional text, original b
  * black (a blank loading); and the screen it is read on (the open window as the remote state file names it, else menu,
  * game or console). The look book's MENU-COLOURS-GAME-PALETTE page reads it with each menu of a game open. */
 static void palette_command(void){
-    byte *p=AW_UIMenuPalette();
+    byte *p=AW_UIMenuPalette(),*dialogue=aw_dialogue_palette?aw_dialogue_palette():NULL;
     Con_Printf("UI palette: %s; screen: %s\n",!p?"game palette":p==host_basepal?"game palette (unshifted)":
+        p==dialogue?"game palette (unshifted) with the dialogue's two golds (entries 240 and 253)":
         p==background+8?"title art palette (gfx/menu.awb)":p==loading_background+8?"loading art palette":"black palette (blank loading)",
         AW_WorldUIActive()?AW_WorldUIName():key_dest==key_menu?"menu":key_dest==key_game?"game":"console");
 }

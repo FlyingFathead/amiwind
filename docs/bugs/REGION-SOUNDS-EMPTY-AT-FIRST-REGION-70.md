@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 29 November 2026, in v0.0.70-dev4 |
+| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 29 November 2026, in v0.0.70-dev4, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.70-dev5 (5b6f02c9e, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c), 29 November 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.70-dev4 (3 releases); the last look: first noticed, 29 November 2026. Its last fix step: shipped, v0.0.70-dev5 (5b6f02c9e, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c), 29 November 2026. |
 | Filed | By a build check, on 29 November 2026, time not recorded, in v0.0.70-dev5 |
 | Closed | Not closed |
 | Where | Outdoors in the first region of a session; seen at Seyda Neen (Bitter Coast Region) |

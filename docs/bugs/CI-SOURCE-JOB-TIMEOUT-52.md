@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 October 2026, in v0.0.56 |
 | Last checked | 27 October 2026 09:23 UTC, in v0.0.53, a report |
-| Status reason | Not seen or checked since v0.0.53 (19 releases); the last look: a sighting, 27 October 2026. |
+| Status reason | Not seen or checked since v0.0.53 (20 releases); the last look: a sighting, 27 October 2026. |
 | Filed | By a build check, on 27 October 2026, time not recorded, in v0.0.53 |
 | Closed | Not closed |
 | Where | .github/workflows/source-check.yml (jobs, timeouts), tools/run_tests.py --shard, tools/ci_tools.py |

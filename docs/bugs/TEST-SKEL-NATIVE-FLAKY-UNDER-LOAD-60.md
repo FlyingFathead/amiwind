@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 November 2026, in v0.0.63 |
 | Last checked | 4 November 2026, in v0.0.60-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.60-dev3 (12 releases); the last look: first noticed, 4 November 2026. |
+| Status reason | Not seen or checked since v0.0.60-dev3 (13 releases); the last look: first noticed, 4 November 2026. |
 | Filed | By the maintainer, on 4 November 2026, time not recorded, in v0.0.60-dev3 |
 | Closed | Not closed |
 | Where | native test test_skel_native, case left_arm_takes_the_layer_frame |

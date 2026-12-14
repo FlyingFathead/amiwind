@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.73-dev10 (13 December 2026)._
+_Last updated with AmiWind v0.0.73 (13 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -33,73 +33,53 @@ Morrowind, Tribunal and Bloodmoon, AmiWind builds the three game files into one 
 Vvardenfell, take the road from Ebonheart into Tribunal's Mournhold, and cross the sea to Bloodmoon's Solstheim, with
 their people, creatures, doors and scripts around you. It runs on CHIM Engine v0.2.2 with 32 MB of Fast RAM.
 
-**The newest release is v0.0.72: On The Roadmap Again.** It brings magic by the original's rules, the end of the main
-quest mended, the original's effects drawn and the rooms filled in, with no new space of its own. It is built with the
-verified parts of earlier builds reused, not from an empty workspace. Its character and creature models do not pass the
-model shape check yet and ship as an exception (the release notes' Known list). The headlines:
+**The newest release is v0.0.73: Enchant, Automate And Repair.** It brings enchanting with soul gems, wear and repair
+as in the original, and a game that can be played by script, with no new space of its own. It is built with the verified
+parts of earlier builds reused, not from an empty workspace. Its character and creature models do not pass the model
+shape check yet and ship as an exception, and the dialogue window's topic colours are made and tested but not yet seen in
+play (the release notes' Known list). The headlines:
 
 *New*
 
-- Magic: the Bound spells give their weapon or armour, Detect Animal, Detect Key and Detect Enchantment mark the local
-  map, Night Eye brightens the view, and Spell Absorption, Dispel, Swift Swim, Paralyze, the Absorb effects, the
-  elemental shields, Shield, Charm and the effects on Fight and Flee act; a diseased blow passes its disease on.
-- You jump, move in the air, fall and levitate by the original's rules.
-- The original's waterfall mist, water spray, steam, smoke and bubbles are drawn where the original places them, with
-  see-through smoke, moving particles and sparks.
-- The rooms carry their small decorations, Seyda Neen its lanterns and signs, Uvirith's Grave every stage of the
-  stronghold, and nine room actors that were missing are in their rooms.
-- Character creation offers the original's class choice, a person's head is drawn as one rigid piece, and a looted body
-  loses what was taken from it.
+- Enchanting: a creature that dies under the player's Soultrap fills a soul gem, a filled gem recharges an enchanted
+  item or makes a new one in an enchanting window of its own, and an enchanted arrow, bolt or thrown weapon casts its
+  effect on what it hits.
+- Wear and repair: a worn armour piece wears where a blow lands and is taken off at 0 until repaired, and the repair
+  window stays open between tries and shows what decides a try.
+- Held lights burn down and go out by the original's rules, also in water, and a quick load brings back the light and the
+  hands as saved; lockpicks and probes are held in the hand.
+- The inventory plays the original's sounds and lights the row under the pointer; Mark and Recall work; the original's
+  sounds for landing, swimming and lava play, with every sound record of the original mapped to its event.
+- Rain falls by default in rain and thunderstorms, in first and third person (`dbg atmos 2` stops the drops,
+  `dbg atmos 3` brings them back).
+- Playing by script: a stats gym for testing, debug commands that walk to a person or thing and use it, fight and loot,
+  heal, ready the hands, rest and wait, a recorder for macros that run by name, and a report of every open window.
 
 *Fixed*
 
-- The end of the main quest: the game no longer stops when Dagoth Ur is struck down, the Heart of Lorkhan stays out of
-  the fight, Akulakhan is drawn from the ledge of his chamber, which keeps its dark red, and the way out is open.
-- Each spell shows its own look again, a worn item's script runs once, and every open window holds the world behind it.
-- Large rooms load faster (measured on test builds, not yet seen on the release image), arriving in a town or crossing
-  an area corner no longer stalls, and a long game no longer refuses its saves.
+- The Imperial Prison Ship's upper deck and the Census and Excise Office are drawn whole, Balmora loads at 32 MB of Fast
+  RAM every time, message boxes fit every text, and the console prints a map's title as written.
+- The dialogue window's topics are lit under the pointer in a darker and a lighter gold (made and tested, not yet seen in
+  play).
 
-## Current development version
-
-The development snapshot is **v0.0.73-dev10**, the tenth of v0.0.73, Enchant, Automate And Repair. The game itself is as
-in v0.0.73-dev9; this snapshot carries what test sessions in the emulator saw on v0.0.73-dev9. Seen in play there: held
-lights that burn down, go out in water and come back after a quick load, self-enchanting in its own window with an
-effect editor that offers each effect its own ranges, the repair window and lists, the inventory rows' hover colours,
-the console's help window and its paged listings, the prison ship's upper deck and the census office drawn whole, a
-spell cast just after a load, a test batch's death handler that stays quiet over map loads, guards that leave a dead
-summoned creature alone, and a shrine's blessing box with every button label inside its frame; the fight command that
-swings was seen in play on v0.0.73-dev8. The other changes of the snapshots before it are made and tested but not yet
-seen in play.
-
-**New**
-
-- Carried lights, repair and enchanting are marked seen in play on the roadmap, and the notes say change by change what
-  was seen in play.
-- Five bug entries are closed as seen working in play on v0.0.73-dev9.
-
-The snapshots before it are in the [changelog](docs/CHANGELOG.md): **v0.0.73-dev9** (lockpicks and probes held in the
-hand with their own model, `dbg werewolf` printing what each view draws, look book pages at the spots of reported
-faults; [notes](docs/releases/notes/RELEASE-v0.0.73-dev9.md)), **v0.0.73-dev8** (macros for the gameplay recorder,
-automated fights made ready, a census office start for tests, the Toolkit's Faces page;
-[notes](docs/releases/notes/RELEASE-v0.0.73-dev8.md)), **v0.0.73-dev7** (enchanted shots, walking to a person or thing
-and using it, automated fights, face cameras for stills; [notes](docs/releases/notes/RELEASE-v0.0.73-dev7.md)),
-**v0.0.73-dev6** (every character model baked again, so a hair surface no longer pulls a face in behind it;
-[notes](docs/releases/notes/RELEASE-v0.0.73-dev6.md)), **v0.0.73-dev5** (the Imperial Prison Ship's upper deck, a stats
-gym for testing, the Options window saved on close; [notes](docs/releases/notes/RELEASE-v0.0.73-dev5.md)),
-**v0.0.73-dev4** (enchanting with soul gems, wear and repair, message boxes that fit every text, Mark and Recall, every
-sound of the original mapped; [notes](docs/releases/notes/RELEASE-v0.0.73-dev4.md)) and v0.0.73-dev3 to dev1 (the
-inventory sounds, lights that burn out, a progress bar; [dev3](docs/releases/notes/RELEASE-v0.0.73-dev3.md),
-[dev2](docs/releases/notes/RELEASE-v0.0.73-dev2.md), [dev1](docs/releases/notes/RELEASE-v0.0.73-dev1.md)). The detail of
-this snapshot is in [its notes](docs/releases/notes/RELEASE-v0.0.73-dev10.md). Being made: the dialogue topic under the
-pointer lit brighter than the others, rebaking one character at a time, the remaining sounds, more rooms in the stats
-gym, the other windows tested through the screen report, and the character and creature models brought to the model
-shape check ([the roadmap](docs/ROADMAP.md)). The emulator presets are `AmiWind-v0.0.73-dev10-FS-UAE.fs-uae` and
-`AmiWind-v0.0.73-dev10-WinUAE.uae`, both with 32 MB of Fast RAM.
+Seen in play during the version: held lights burning down, going out in water and coming back after a quick load,
+self-enchanting in its own window with an effect editor that offers each effect its own ranges, the repair window and
+lists, Mark and Recall, the inventory rows' hover colours, the console's help window and its paged listings, the prison
+ship's upper deck and the census office drawn whole, and the fight command that swings; and, by the maintainer on a
+Raspberry Pi 4B, Socucius Ergalla's mouth moving with his voice lines, the census office's second room drawn whole, and
+the rain with its lightning and sounds. The other changes are made and tested but not yet seen in play. On a Raspberry
+Pi 4B the prison ship, the docks and the towns run slower than in v0.0.72 (the release notes' Known list).
 
 ## Earlier releases
 
-The detail of v0.0.72: the [v0.0.72 release notes](docs/releases/notes/RELEASE-v0.0.72.md), with its ten development
-snapshots in the [changelog](docs/CHANGELOG.md). The release before it, **v0.0.71: The Wolf Is Loose**, mended the
+The detail of v0.0.73: the [v0.0.73 release notes](docs/releases/notes/RELEASE-v0.0.73.md), with its eleven development
+snapshots in the [changelog](docs/CHANGELOG.md). Its emulator presets are `AmiWind-v0.0.73-FS-UAE.fs-uae` and
+`AmiWind-v0.0.73-WinUAE.uae`, both with 32 MB of Fast RAM. Being made next: rebaking one character at a time, the
+remaining sounds, more rooms in the stats gym, the other windows tested through the screen report, and the character and
+creature models brought to the model shape check ([the roadmap](docs/ROADMAP.md)).
+
+The release before it, **v0.0.72: On The Roadmap Again**, brought magic by the original's rules and mended the end of the main
+quest ([its notes](docs/releases/notes/RELEASE-v0.0.72.md), with its ten development snapshots in the changelog). Before it, **v0.0.71: The Wolf Is Loose**, mended the
 faults found by playing v0.0.70 and finished the werewolf's dealings with people
 ([its notes](docs/releases/notes/RELEASE-v0.0.71.md)); **v0.0.70: Weather The Storm** gave the world its weather
 and its sounds and brought the fighting, the locks and the magic closer to the original's rules
@@ -107,7 +87,7 @@ and its sounds and brought the fighting, the locks and the magic closer to the o
 the world that v0.0.68 put together ([its notes](docs/releases/notes/RELEASE-v0.0.69.md)); **v0.0.68: Solstheim Is Here**
 brought Bloodmoon's island into the game ([its notes](docs/releases/notes/RELEASE-v0.0.68.md)), and **v0.0.67: Tribunal
 Introduced** brought Tribunal and Mournhold ([its notes](docs/releases/notes/RELEASE-v0.0.67.md)). The emulator presets of
-this version are `AmiWind-v0.0.72-FS-UAE.fs-uae` and `AmiWind-v0.0.72-WinUAE.uae`, both with 32 MB of Fast RAM. Lava's
+v0.0.72 are `AmiWind-v0.0.72-FS-UAE.fs-uae` and `AmiWind-v0.0.72-WinUAE.uae`, both with 32 MB of Fast RAM. Lava's
 harm and god mode, the class choice, the held light, Levitate, Restore Health and Water Walking, the Bound Dagger,
 Detect Animal, the end of the main quest's fixes and Akulakhan seen from the ledge have been seen working in play or in
 scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROADMAP.md)).
@@ -115,7 +95,7 @@ scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROAD
 ## What already works
 
 <!-- BEGIN GENERATED README-WORKS: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**How complete the game is (11 December 2026):** every one of the 2,874 spaces of Vvardenfell, Mournhold and Solstheim is in the game, and of the 117 features in five areas **8 play as the original**, 70 are partial, 0 are missing and 39 are not checked in play yet. In 4 of them AmiWind goes beyond the original.
+**Where the game stands (11 December 2026):** you can go everywhere: every one of the 2,874 places of Vvardenfell, Mournhold and Solstheim (towns, wilderness, rooms, caves and ruins) is in the game. The road below follows 117 parts of the game: 9 for the lands and their places, 45 game systems, 8 for the game's scripts, 37 kinds of things you use in the world and the 18 quest lines. **8 of them play as in the original**, 70 work but are not complete yet, 0 are missing, and 39 are in the game but not yet tried in play. In 4 of them AmiWind does more than the original.
 
 - **Vvardenfell.** 1,390 of its 1,390 outdoor cells of land and seabed and 1,131 of its 1,131 rooms, caves and ruins are in the game on CHIM, streamed as you walk, with the people and creatures the game places in them ([CHIM progress tracker](docs/chim/PROGRESS_TRACKER.md), [the map's colours](docs/chim/CHIM_PROGRESS_MAP.md)); every load door of the base game leads in and back out, except the few that are one-way in the original.
 - **Tribunal, Mournhold.** Its city districts (11 of 11 cells) and 91 of its 91 rooms are in the game, reached from Ebonheart as in the original and walked from the palace to the Plaza, together with Tribunal's additions to Vvardenfell.
@@ -133,7 +113,7 @@ scripted sessions; the rest is still to be seen in play ([the roadmap](docs/ROAD
 - **Death and bodies:** After a lost fight the death question offers a third choice, Retry fight, which puts everyone back where the fight began, with the health and fatigue they had then. (The original: the death question offers only to load the most recent save.)
 - **The in-game map:** Named markers of your own on the map (256 by default), a Markers menu to find, rename and follow them, and a hot marker the compass points to. (The original: the map has no markers of the player's own.)
 
-Every feature with its state, the way it follows and its open work, area by area: the [road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game).
+Every system, place, script, thing you use and quest line by name, with where it stands and what is still missing: the [road to a feature-complete game](docs/ROADMAP.md#the-road-to-a-feature-complete-game).
 <!-- END GENERATED README-WORKS -->
 - **Hardware:** the target is an A1200-class machine with AGA, a 68040 with FPU, 2 MiB Chip and 32 MiB Fast RAM, in
   emulators with JIT; accelerators such as the PiStorm are a route to real hardware. On a Raspberry Pi 4B with
@@ -167,7 +147,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.73**, in development as the snapshot v0.0.73-dev10; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The newest version is v0.0.73**; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -215,9 +195,9 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.73-dev6-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.73-dev6-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.73-dev6-WinUAE.uae`](resources/emulators/AmiWind-v0.0.73-dev6-WinUAE.uae); both start with 32 MB of Fast
-RAM, the requirement (the newest release's are `AmiWind-v0.0.72-FS-UAE.fs-uae` and `AmiWind-v0.0.72-WinUAE.uae`). The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
+[`AmiWind-v0.0.73-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.73-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.73-WinUAE.uae`](resources/emulators/AmiWind-v0.0.73-WinUAE.uae); both start with 32 MB of Fast
+RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).
 

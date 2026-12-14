@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 24 October 2026, in v0.0.50-dev |
+| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 29 November 2026 00:09 UTC, in v0.0.70-dev2, a report |
-| Status reason | Seen within the last 3 releases: last seen 29 November 2026, in v0.0.70-dev2. |
+| Status reason | Not seen or checked since v0.0.70-dev2 (3 releases); the last look: a sighting, 29 November 2026. |
 | Filed | By the maintainer, on 24 October 2026, time not recorded, in v0.0.50 |
 | Closed | Not closed |
 | Where | tools/build_cache.py apply_stage (reuse of a stage record into the new run) |

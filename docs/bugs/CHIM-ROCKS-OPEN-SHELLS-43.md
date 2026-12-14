@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 31 October 2026, in v0.0.57 |
 | Last checked | 27 October 2026 14:58 UTC, in v0.0.54-dev1, a report |
-| Status reason | Not seen or checked since v0.0.54-dev1 (18 releases); the last look: a sighting, 27 October 2026. |
+| Status reason | Not seen or checked since v0.0.54-dev1 (19 releases); the last look: a sighting, 27 October 2026. |
 | Filed | By the maintainer, on 19 October 2026, time not recorded, in v0.0.44 |
 | Closed | Not closed |
 | Where | Bitter Coast cell -4,-6 (terrain_rocks_ai_02, model 1750, ref 476548) and other rock types |

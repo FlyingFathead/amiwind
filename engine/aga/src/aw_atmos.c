@@ -18,8 +18,11 @@
  * no particle simulation. At most SMOKE_DRAW emitters, the nearest in front, are drawn; since v0.0.72
  * (SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72) see-through in each emitter's own colour, below "mesh smoke".
  *
- * aw_atmos (saved, dbg atmos): bit 1 the falling weather, bit 2 the smoke; default 2 (smoke on; the falling weather
- * off until its frame cost is measured at 32 MB on the 68040, the TODO's default-off setting first).
+ * aw_atmos (saved, dbg atmos): bit 1 the falling weather, bit 2 the smoke; default 3 since v0.0.73 (WEATHER-RAIN-67,
+ * RAIN-DROPS-NOT-DRAWN-BY-DEFAULT-73: both, once the falling weather was played on the Raspberry Pi 4B at an even frame
+ * rate in rain; before, 2: the smoke alone, the falling weather off until its frame cost was known). A configuration
+ * saved with the old default gets the falling weather's bit once (aw_fog.c horizon_migrate's defaults level 4,
+ * atmos_migrate below); a 2 set after that stays.
  *
  * The storm sprites (v0.0.70, aw_stormfx.c: small sprites flying almost horizontally in ash storms, blight storms and
  * blizzards) are stepped here each frame outdoors, with their own switch (aw_stormfx, dbg stormsprites), and their two
@@ -38,7 +41,7 @@
 #include "aw_stormfx.h"
 #include "aw_efx.h"
 
-static cvar_t aw_atmos={"aw_atmos","2",true};
+static cvar_t aw_atmos={"aw_atmos","3",true};
 #define ATMOS_PRECIP 1
 #define ATMOS_SMOKE 2
 
@@ -509,9 +512,28 @@ void AW_AtmosUpdate(void)
         double t0=Sys_FloatTime();
         precip_update();
         precip_seconds+=Sys_FloatTime()-t0;precip_frames++;   /* dbg atmos status (WEATHER-RAIN-67) */
-    }else precip_last=-1;
+    }else{
+        /* RAIN-DROPS-NOT-DRAWN-BY-DEFAULT-73 (the maintainer: the way to turn the rain on is said when it rains): with the
+         * falling weather switched off, the first rain of the session prints, once, how to turn its drops on */
+        static int rain_hint_said;int s=0,k;
+        precip_last=-1;
+        if(!rain_hint_said){
+            k=AW_WeatherFalling(&s);
+            if((k==AW_PRECIP_RAIN || k==AW_PRECIP_HEAVY_RAIN) && s>0){
+                rain_hint_said=1;
+                Con_Printf("It is raining, and the falling rain is switched off: dbg atmos 3 turns it on (saved).\n");
+            }
+        }
+    }
     /* the smoke (bit 2) is drawn while the particles are (smoke_draw, the hook aw_smoke_draw) */
     if(aw_glow.value)glow_update();
+}
+/* aw_fog.c horizon_migrate (WEATHER-RAIN-67): a configuration of defaults level LEVEL (below 4) saved while the falling
+ * weather was off by default gets it on, once; the smoke's bit as it was */
+extern void (*aw_atmos_migrate)(int level);
+static void atmos_migrate(int level)
+{
+    if(level<4)Cvar_SetValue(aw_atmos.name,(float)((int)aw_atmos.value|ATMOS_PRECIP));
 }
 void AW_AtmosInit(void)
 {
@@ -523,6 +545,7 @@ void AW_AtmosInit(void)
     aw_streak_tables=streak_ready;aw_streak_draw=D_DrawParticleStreak;aw_part_clock=Sys_FloatTime;
     aw_smoke_draw=smoke_draw;   /* SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72: the smoke's puffs, drawn with the particles' view */
     AW_StormFxInit();      /* BLIGHT-WIND-SPRITES-68: aw_stormfx, aw_stormfx_count and their hook in R_DrawParticles */
+    aw_atmos_migrate=atmos_migrate;   /* the falling weather on for a configuration saved before (defaults level 4) */
     Cvar_RegisterVariable(&aw_glow);
     Cvar_RegisterVariable(&aw_glow_draw);
     Cvar_RegisterVariable(&aw_glow_range);

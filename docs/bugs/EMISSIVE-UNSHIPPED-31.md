@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.34 (date not recorded) |
 | Last checked | 7 October 2026, in v0.0.31-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.31-dev2 (41 releases); the last look: first noticed, 7 October 2026. |
+| Status reason | Not seen or checked since v0.0.31-dev2 (42 releases); the last look: first noticed, 7 October 2026. |
 | Filed | By the maintainer, on 8 October 2026, time not recorded, in v0.0.31 |
 | Closed | Not closed |
 | Where | shipped maps (emissive lantern glass; only the Temple has it) |
@@ -143,11 +143,13 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [LIGHT-OFF-31](LIGHT-OFF-31.md): Lights flagged Off by default would bake as lit
 - [LIGHT-STYLES-UNDEFINED-33](LIGHT-STYLES-UNDEFINED-33.md): The flicker and pulse lightstyles of the light design are never defined, and styles below 32 dim with daylight
 - LIGHT-UV-DISTANCE-29 (no report page): Texture scale changes dynamic-light reach on surfaces
+- [MOONS-SHOWN-IN-RAIN-THUNDER-73](MOONS-SHOWN-IN-RAIN-THUNDER-73.md): In rain and thunderstorms at night the moons are still drawn, following the night sky's clock instead of the weather
 - [NIGHT-0400-DARK-31](NIGHT-0400-DARK-31.md): Exterior suddenly much darker around 04:00
 - [NIGHT-RUST-31](NIGHT-RUST-31.md): Night tint rounds dark colours to rust-red speckle
 - [NPC-LIGHT-COHERENCE-32](NPC-LIGHT-COHERENCE-32.md): Characters are lit by the floor below them, not by the light where they stand
 - [OPENING-BRIGHT-31](OPENING-BRIGHT-31.md): The prison ship hold is brighter than the original
 - [OPENING-JIUB-LANTERN-32](OPENING-JIUB-LANTERN-32.md): The lantern above Jiub gives no warm light and hides its candle
+- [RAIN-DROPS-NOT-DRAWN-BY-DEFAULT-73](RAIN-DROPS-NOT-DRAWN-BY-DEFAULT-73.md): In rain and thunderstorm weather no rain is seen falling in first or third person, while the lightning, the sounds and the darker sky are there
 - RED-MOUNTAIN-MENACE-54 (no report page): Requested: the Red Mountain region, near and inside the Ghostfence, darker, redder and more menacing, from the game's own region and weather data
 - [RED-TINT-FLOOR-ALL-ROOMS-72](RED-TINT-FLOOR-ALL-ROOMS-72.md): The red placement tint's floor applies in every room with red-lit surfaces, while it is meant for Akulakhan's Chamber only
 - [SKY-MIDNIGHT-29](SKY-MIDNIGHT-29.md): Dense clouds still hide the midnight sky

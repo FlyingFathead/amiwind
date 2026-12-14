@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 29 November 2026, in v0.0.70-dev5 |
+| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 29 November 2026, in v0.0.70-dev5, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.70-dev5 (3 releases); the last look: first noticed, 29 November 2026. Its last fix step: shipped, v0.0.70-dev7 (3be4af7ff, build 2026_11_30_v0.0.70-dev7_full-v0.0.70-dev7-try2_3be4af7), 30 November 2026. |
 | Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev6 |
 | Closed | Not closed |
 | Where | fights with bows, crossbows and thrown weapons (engine) |
@@ -202,6 +202,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [INTERIOR-CREATURES-MISSING-41](INTERIOR-CREATURES-MISSING-41.md): No creature is placed in any interior: the resident stage takes NPC records only, so the demigod Vivec is missing from his palace
 - [INTRO-DOCK-GUARD-BLOCKS-DOOR-62](INTRO-DOCK-GUARD-BLOCKS-DOOR-62.md): Opening: the dock guard turns on the spot on his way to the Census and Excise Office and stops in the doorway
 - INVENTORY-PREVIEW-BAKED-BODY-59 (no report page): Inventory preview draws the race's baked body with its own outfit, not what the player wears
+- [KHAJIIT-STICK-LEGS-73](KHAJIIT-STICK-LEGS-73.md): Khajiit characters are drawn with legs much thinner than the original's
 - [LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71](LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md): A levelled creature point that rolled nothing never rolls again, and with the fixed roll numbers the same points stay empty in every game: about half of the wild's levelled creatures are never met
 - [LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md): The cliff racer's confirmed whole model is not protected by a running check, so a change to the creature bake can break it again unnoticed
 - [MAGIC-DISPEL-NO-EFFECT-72](MAGIC-DISPEL-NO-EFFECT-72.md): Dispel lands on its target but takes no spell away

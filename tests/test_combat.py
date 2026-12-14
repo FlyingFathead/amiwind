@@ -165,7 +165,8 @@ class CombatSourceContractTests(unittest.TestCase):
         self.assertIn('\nPLAYTESTING|difficulty|aw_difficulty|', catalogue)
         self.assertIn('Cvar_SetValue("aw_combat_best_attack",Cvar_VariableValue("aw_combat_best_attack")?0:1)', menu)
         self.assertIn('aw_defaults_migrate=AW_CombatDefaultsMigrate;', code('aw_combat.c'))
-        self.assertIn('#define DEFAULTS_LEVEL 3',(SRC / 'aw_fog.c').read_text(encoding='utf-8'))
+        # the defaults level 2 hands a configuration to the combat options; level 4 (v0.0.70) the falling weather on
+        self.assertIn('#define DEFAULTS_LEVEL 4',(SRC / 'aw_fog.c').read_text(encoding='utf-8'))
 
     def test_settings_names_match_the_builder(self):
         names = re.findall(r'"(\w+)"', code('aw_combat_rules.c').split('names[AW_COMBAT_SETTING_COUNT]={')[1].split('};')[0])

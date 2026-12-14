@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 10 November 2026, in v0.0.64-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.64-dev3 (8 releases); the last look: first noticed, 10 November 2026. |
+| Status reason | Not seen or checked since v0.0.64-dev3 (9 releases); the last look: first noticed, 10 November 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64 |
 | Closed | Not closed |
 | Where | tests/test_pool_live_growth.py test_governed_map_grows_at_once |

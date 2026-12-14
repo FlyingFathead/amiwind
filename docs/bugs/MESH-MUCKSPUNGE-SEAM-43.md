@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 20 October 2026, in v0.0.46 |
 | Last checked | 18 October 2026, in v0.0.43-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.43-dev2 (29 releases); the last look: first noticed, 18 October 2026. |
+| Status reason | Not seen or checked since v0.0.43-dev2 (30 releases); the last look: first noticed, 18 October 2026. |
 | Filed | By the maintainer, on 19 October 2026, time not recorded, in v0.0.43 |
 | Closed | Not closed |
 | Where | Azura's Coast, cell 14,7 (global 118239 61369 593), tilted copy of flora_muckspunge_03 |

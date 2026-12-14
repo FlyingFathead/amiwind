@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 28 November 2026, in v0.0.68-dev10, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev10 (4 releases); the last look: first noticed, 28 November 2026. Its last fix step: shipped, v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213), 29 November 2026. |
+| Status | Open, since 28 November 2026, in v0.0.68-dev10 |
+| Last checked | 14 December 2026, in v0.0.73-dev11, in play, the fault not seen (time not recorded) |
+| Status reason | The fix shipped in v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213), 29 November 2026; not confirmed in play yet. |
 | Filed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1 |
 | Closed | Not closed |
 | Where | the engine's weather and sound; the builder stages no weather sound |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev4 (b2a9d08a) | 2026-11-29 | gate 14261 | The weathers have their sounds outdoors as in the original: the rain, the thunderstorm's heavy rain and thunder, the ash storm's, the blight storm's and the blizzard's loops, fading with the weather's change, silent in rooms, on the area sounds' route; the in-play session and its cost lines are left |
 | shipped | the v0.0.70-dev4 snapshot build | v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213) | 2026-11-29 11:35 +0200 | the delivered build's commit 2937213cd holds the fix commit b2a9d08a (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed by the maintainer | the maintainer | v0.0.73-dev11 (34bafaec1) | 2026-12-14 | the maintainer's Raspberry Pi 4B playtest (Amiberry) near Seyda Neen on the Bitter Coast, exterior, rain and thunderstorms | the rain and thunder sounds play outdoors in rain and thunderstorms; the ash storm, blight storm and blizzard sounds are not yet heard in play, so the entry stays open for them |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-28: reported in v0.0.68-dev10
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev4 (b2a9d08a); gate 14261: The weathers have their sounds outdoors as in the original: the rain, the thunderstorm's heavy rain and thunder, the ash storm's, the blight storm's and the blizzard's loops, fading with the weather's change, silent in rooms, on the area ...
 - 2026-11-29 11:35 +0200: shipped: the v0.0.70-dev4 snapshot build, v0.0.70-dev4 (2937213cd, build 2026_11_29_v0.0.70-dev4_full-v0.0.70-dev4_2937213); the delivered build's commit 2937213cd holds the fix commit b2a9d08a (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-14: confirmed by the maintainer: the maintainer, v0.0.73-dev11 (34bafaec1); the maintainer's Raspberry Pi 4B playtest (Amiberry) near Seyda Neen on the Bitter Coast, exterior, rain and thunderstorms: the rain and thunder sounds play outdoors in rain and thunderstorms; the ash storm, blight storm and blizzard sounds are not yet heard in play, so the entry stays open for them
 
 <!-- END GENERATED TIMELINE -->
 

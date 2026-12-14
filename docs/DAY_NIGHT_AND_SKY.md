@@ -187,7 +187,7 @@ the baked flame lights already did: their reach follows lightstyle 33, the strin
 the original's flicker rule (as OpenMW's light controller has it), each light at its own offset, between 80 % and
 100 % of its steady reach. Lanterns burn steady. `dbg torch flame classic` keeps every dynamic light steady.
 
-Rain, snow and storm ash (v0.0.54, WEATHER-RAIN, `dbg atmos 3`; off by default until its frame cost is measured):
+Rain, snow and storm ash (v0.0.54, WEATHER-RAIN, `dbg atmos 3`; on by default since v0.0.73, off before):
 in rain, thunderstorm, snow, blizzard, ash and blight weather, drops, flakes or ash fall in a box around the view
 (the sizes of `Morrowind.ini`: rain diameter 600, heights 200 to 700, precipitation gravity 575 original units, snow at
 a tenth of the speed in its own box since v0.0.68, diameter 800 and heights 400 to 700; the ash blows outward from Red
@@ -217,8 +217,11 @@ quarter of that in local units: 49 down and 18 along the wind a second, where th
 blizzard's fog here; `dbg blizzardlook 0` (not saved) shows the slow drift of before, to compare. `dbg atmos status`
 prints what falls and its cost since the last status: the update's time a frame, the particles drawn and their drawing
 time a frame, the drops started and the streak pixels a frame; for the frame-cost comparison, `dbg atmos 3` against
-`dbg atmos 2` at one place, about 20 seconds each, a status before and after each. The falling weather stays off by
-default until that cost is measured on the 68040 and the Pi 4B. The status always prints both lines (0 frames when
+`dbg atmos 2` at one place, about 20 seconds each, a status before and after each. Since v0.0.73 the falling weather
+is on by default (`aw_atmos 3`), after the maintainer played rain with it on the Raspberry Pi 4B at an even frame rate
+(RAIN-DROPS-NOT-DRAWN-BY-DEFAULT-73 in [the bug register](bugs/README.md); before, it was off until its cost was known);
+a configuration saved before keeps its smoke setting and gets the falling weather once; `dbg atmos 2` keeps the smoke
+alone. The status always prints both lines (0 frames when
 none was drawn since the last one). A debug command routed onto a numeric setting now refuses a word that the
 command's help does not name (an unknown debug command); before, an image whose command list had no `atmos status`
 entry turned `dbg atmos status` into the setting `aw_atmos status`, which reads as 0: the falling weather and the smoke

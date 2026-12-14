@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.66-dev2 at 2026-11-13 20:39 +0000: PERSISTING: still missing in v0.0.66-dev2 and requested again; planned for v0.0.66-dev3. The original offers "Dispose of Corpse" on bodies without the Corpses Persist flag (those otherwise disappear three in-game days after the cell is left, as in dev2); bodies with the flag never offer it.
 - Reported with v0.0.72-dev1 at 2026-12-04 16:04 +0200: Requested again in v0.0.72-dev1: the loot window of a dead person or creature offers to dispose of the body on its bottom row of keys, as the original does, so items under a body can be reached.
+- Reported with v0.0.73-dev11 at 2026-12-14 01:03 +0200: Still missing on v0.0.73-dev11: a body's loot window has no way to dispose of the body.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,8 +15,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 13 November 2026, in v0.0.65 |
-| Last checked | 4 December 2026 14:04 UTC, in v0.0.72-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Last checked | 13 December 2026 23:03 UTC, in v0.0.73-dev11, a report |
+| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.73-dev11. |
 | Filed | By the maintainer, on 15 November 2026, time not recorded, in v0.0.66-dev4 |
 | Closed | Not closed |
 | Where | The loot window of any dead person or creature |
@@ -48,19 +49,21 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-13 20:39 +0000 | v0.0.66-dev2 | seen again | - | - | - | - | - | PERSISTING: still missing in v0.0.66-dev2 and requested again; planned for v0.0.66-dev3. |
 | 2026-11-15 | v0.0.66-dev4 | filed | - | - | - | - | the maintainer | - |
 | 2026-12-04 16:04 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | Requested again in v0.0.72-dev1: the loot window of a dead person or creature offers to dispose of the body on its bottom row of keys, as the original does, so items under a body can be reached. |
+| 2026-12-14 01:03 +0200 | v0.0.73-dev11 | seen again | 2026_12_13_v0.0.73-dev11_full-v0.0.73-dev11_34bafae | - | - | - | maintainer | Still missing on v0.0.73-dev11: a body's loot window has no way to dispose of the body. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-13: reported in v0.0.65
 - 2026-11-13 20:39 +0000: seen again in v0.0.66-dev2: PERSISTING: still missing in v0.0.66-dev2 and requested again; planned for v0.0.66-dev3.
 - 2026-12-04 16:04 +0200: seen again in v0.0.72-dev1: Requested again in v0.0.72-dev1: the loot window of a dead person or creature offers to dispose of the body on its bottom row of keys, as the original does, so items under a body can be reached.
+- 2026-12-14 01:03 +0200: seen again in v0.0.73-dev11: Still missing on v0.0.73-dev11: a body's loot window has no way to dispose of the body.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -348,6 +351,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [PLAYER-HITS-WEAK-AT-MAX-72](PLAYER-HITS-WEAK-AT-MAX-72.md): With the player's attributes at their maximum, a "Spriggan" and a wolf on Solstheim still take many hits to kill
 - [PLAYER-JUMP-ORIGINAL-RULES-48](PLAYER-JUMP-ORIGINAL-RULES-48.md): The jump height and in-air control are still Quake's, not the original's Acrobatics, load and fatigue rules
 - [PLAYER-JUMP-THIRDPERSON-38](PLAYER-JUMP-THIRDPERSON-38.md): Third-person player jump animation is missing
+- [PLAYER-MELEE-MISSES-LOW-CREATURE-73](PLAYER-MELEE-MISSES-LOW-CREATURE-73.md): Standing, the player's melee blows miss a low creature such as a kwama forager; crouched they hit
 - [PLAYER-MOVEMENT-STATS-PARITY-39](PLAYER-MOVEMENT-STATS-PARITY-39.md): Walking/running use fixed debug speeds and do not apply original stats or running fatigue
 - [PLAYER-RANGED-SHOT-MISSING-70](PLAYER-RANGED-SHOT-MISSING-70.md): The player cannot shoot a bow, a crossbow or a thrown weapon: the attack does nothing
 - [PLAYER-READY-MOVEMENT-39](PLAYER-READY-MOVEMENT-39.md): Third-person player cannot move with fists drawn
@@ -449,6 +453,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WEREWOLF-BODY-NOT-DRAWN-63](WEREWOLF-BODY-NOT-DRAWN-63.md): A player turned into a werewolf by a script keeps his own body: the werewolf model is not drawn
 - [WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md): In werewolf form the player can still take items, open containers, read books and use activators, the view keeps his own eye height with no werewolf overlay or field of view, the HUD shows no werewolf icon, and the game's werewolf lines are not in the image
 - [WEREWOLF-KILLS-NOT-RESET-69](WEREWOLF-KILLS-NOT-RESET-69.md): The werewolf's kill count does not start again at zero when the player changes into the werewolf, so a script that asks for this night's kills reads every kill since the first change
+- [WEREWOLF-PLAYER-NO-ATTACK-73](WEREWOLF-PLAYER-NO-ATTACK-73.md): In werewolf form the player cannot attack in first or third person
 - [WEREWOLF-ROBE-STATS-ONLY-SPEED-70](WEREWOLF-ROBE-STATS-ONLY-SPEED-70.md): Wearing the werewolf robe given by the debug command raises only Speed in the statistics window; what the original gives for wearing it is not yet checked
 - [WEREWOLF-RUN-SPEED-63](WEREWOLF-RUN-SPEED-63.md): A player in werewolf form runs at his normal run speed: the werewolf run multiplier is not applied
 - [WEREWOLF-SET-KEPT-WITH-TORCH-68](WEREWOLF-SET-KEPT-WITH-TORCH-68.md): With a torch carried, taking the werewolf robe off by hand kept the werewolf's body and arms in memory until the torch was put away

@@ -102,6 +102,22 @@ class WeatherWiringTests(unittest.TestCase):
         self.assertIn('if(!player_source(source)){last_time=-1;return 0;}', frame)
         self.assertIn('AW_WeatherRegionKeep(&state,AW_RegionIndexAt(source))', weather)
 
+    def test_auto_and_reset_say_which_weather_takes_over(self):
+        # WEATHER-AUTO-SAYS-NOTHING-73: dbg weather auto printed the status line before the next frame applied the
+        # change, so it still named the forced weather and looked as if nothing happened; auto and its synonym reset
+        # now name the region's weather that takes over, and a forced weather says it holds until auto
+        weather = code('aw_weather.c')
+        command = weather[weather.index('static void weather_command(void)'):]
+        self.assertIn('if(!strcmp(s,"auto") || !strcmp(s,"reset")){', command)
+        self.assertIn('w=target_weather(days,ms,source,&region);', command)
+        self.assertIn('Con_Printf("the region\'s weather now is %s.\\n",', command)
+        self.assertIn('Con_Printf("Forced weather %s dropped: ",aw_weather_names[was]);', command)
+        self.assertIn('until dbg weather auto (or reset); not saved.', command)
+        lines = (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8').splitlines()
+        row = [line for line in lines if '|weather|aw_weather_set|' in line][0]
+        self.assertIn('/ auto / reset /', row)
+        self.assertIn('held until auto or reset', row)
+
     def test_the_weather_fogs_and_moves_the_clouds_and_a_blizzard_is_a_storm(self):
         # SOL-WEATHER-SKY-SNOW-68: the storm's own wind (a blizzard north), the weather's fog depth into the exterior fog
         # table (rebuilt only when the distance or the scale moves) and its cloud speed where the Red Mountain pull does

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 November 2026, in v0.0.67 |
 | Last checked | 10 November 2026, in v0.0.64-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.64-dev1 (8 releases); the last look: first noticed, 10 November 2026. |
+| Status reason | Not seen or checked since v0.0.64-dev1 (9 releases); the last look: first noticed, 10 November 2026. |
 | Filed | By a build check, on 11 November 2026, time not recorded, in v0.0.64-dev4 |
 | Closed | Not closed |
 | Where | tests/test_saved_equipment_native.py test_actual_save_write_restore_and_corrupt_intent |

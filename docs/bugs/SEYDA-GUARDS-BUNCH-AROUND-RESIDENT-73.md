@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev3 |
-| Last checked | 11 December 2026, in v0.0.73-dev3, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev3. |
+| Last checked | 13 December 2026 21:19 UTC, in v0.0.73-dev11, a report |
+| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev11. |
 | Filed | By the developer, on 11 December 2026 at 15:08 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | Seyda Neen, the pier and the houses by the lighthouse road |
@@ -27,6 +27,25 @@
 | Platform or emulator | FS-UAE on Linux, 2 MB Chip and 32 MB Fast |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-11 | v0.0.73-dev3 | noticed | v0.0.73-dev3 | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | global -11420 -68167 375; local -39 878 93; facing SE 124, tilt P:16; cell -2,-9 Seyda Neen; Bitter Coast Region; from a picture's debug HUD | `Imperial Guard`, Guard, reference 128965; entity entity 9 / frame bounds pick; model `progs/a_40c7bfe774f5.mdl` | maintainer | - |
+| 2026-12-11T15:08Z | v0.0.73-dev4 | filed | - | - | - | - | the developer | - |
+| 2026-12-13 23:19 +0200 | v0.0.73-dev11 | seen again | 2026_12_13_v0.0.73-dev11_full-v0.0.73-dev11_34bafae | `seyda` (exterior, the base game) | - | - | - | Seen again in Seyda Neen on the Raspberry Pi 4B: residents walking their routes run into Vodunius Nuccius outside the census office and stand pressed against him for a while before they move on |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-11: reported in v0.0.73-dev3
+- 2026-12-13 23:19 +0200: seen again in v0.0.73-dev11: Seen again in Seyda Neen on the Raspberry Pi 4B: residents walking their routes run into Vodunius Nuccius outside the census office and stand pressed against him for a while before they move on
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -185,6 +204,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [INTERIOR-CREATURES-MISSING-41](INTERIOR-CREATURES-MISSING-41.md): No creature is placed in any interior: the resident stage takes NPC records only, so the demigod Vivec is missing from his palace
 - [INTRO-DOCK-GUARD-BLOCKS-DOOR-62](INTRO-DOCK-GUARD-BLOCKS-DOOR-62.md): Opening: the dock guard turns on the spot on his way to the Census and Excise Office and stops in the doorway
 - INVENTORY-PREVIEW-BAKED-BODY-59 (no report page): Inventory preview draws the race's baked body with its own outfit, not what the player wears
+- [KHAJIIT-STICK-LEGS-73](KHAJIIT-STICK-LEGS-73.md): Khajiit characters are drawn with legs much thinner than the original's
 - [LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71](LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md): A levelled creature point that rolled nothing never rolls again, and with the fixed roll numbers the same points stay empty in every game: about half of the wild's levelled creatures are never met
 - [LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md): The cliff racer's confirmed whole model is not protected by a running check, so a change to the creature bake can break it again unnoticed
 - [MAGIC-DISPEL-NO-EFFECT-72](MAGIC-DISPEL-NO-EFFECT-72.md): Dispel lands on its target but takes no spell away

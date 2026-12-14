@@ -655,11 +655,36 @@ static int lit(int below,int r,int g,int b){
     return c;
 }
 /* once a frame (hover_find): LINK = color_link_over 143,155,218 / _pressed 175,184,228 (links, Choice rows and the
- * blue topic rows); else color_normal_over 223,201,159 / _pressed 243,237,221 (color_disabled has the same two) */
+ * blue topic rows); else the gold rows: unlit DIAL_ROW_UNLIT (OpenMW's color_normal 202,165,96), under the pointer
+ * DIAL_ROW_OVER, held DIAL_ROW_PRESSED. DIALOGUE-HOVER-COLOURS-MISSING-73 (the maintainer's pick, 2026-12-13): the
+ * unlit rows were drawn in the console letters' own light colour, so the over colour 223,201,159 came out DARKER and
+ * pinker than the row it lit; now the unlit row is the darker gold and the highlight a lighter gold above it, all
+ * three in the same gold hue (tests/test_dialogue_hover_gold.py). The pane frame stays one colour in every state. */
+#define DIAL_ROW_UNLIT 202,165,96
+#define DIAL_ROW_OVER 238,221,170
+#define DIAL_ROW_PRESSED 243,237,221
+/* The game's palette holds no colour near the unlit or the held gold (the nearest were a status-bar salmon and the
+ * hover colour, measured off the v0.0.73-dev11 stills), so the dialogue screen shows its own palette: the game's with
+ * two entries of the reserved bar bank (tools/ui_palette.py, 225-253) set to those golds. 240 and 253 are near twins
+ * of 239 and 252 and are drawn nowhere on the dialogue screen (0 pixels in the dev11 dialogue stills). aw_ui.c
+ * AW_UIMenuPalette shows it while the window is open (view.c V_UpdatePalette); the hover gold 238,221,170 is the
+ * game palette's own entry. */
+#define DIAL_UNLIT_ENTRY 240
+#define DIAL_PRESSED_ENTRY 253
+extern byte *(*aw_dialogue_palette)(void);
+static byte dial_palette[768];
+static byte *dialogue_palette(void){
+    static const byte unlit[3]={DIAL_ROW_UNLIT},pressed[3]={DIAL_ROW_PRESSED};
+    if(!active || !host_basepal)return NULL;
+    memcpy(dial_palette,host_basepal,768);
+    memcpy(dial_palette+DIAL_UNLIT_ENTRY*3,unlit,3);memcpy(dial_palette+DIAL_PRESSED_ENTRY*3,pressed,3);
+    return dial_palette;
+}
 static void hover_colours(void){
-    int link=lit(AW_UIColor(112,126,207),143,155,218),normal=lit(AW_UIColor(202,165,96),223,201,159);
+    int link=lit(AW_UIColor(112,126,207),143,155,218),normal=lit(DIAL_UNLIT_ENTRY,DIAL_ROW_OVER);
+    aw_dialogue_palette=dialogue_palette;
     hover_link_col=hover_pressed?lit(link,175,184,228):link;
-    hover_normal_col=hover_pressed?lit(normal,243,237,221):normal;
+    hover_normal_col=hover_pressed?DIAL_PRESSED_ENTRY:normal;
 }
 static int hover_colour(int link){return link?hover_link_col:hover_normal_col;}
 /* DBG-SCREEN-REPORT-73: while a screen report is made (AW_DialScreen), where the window's texts go */
@@ -897,7 +922,10 @@ static void draw(void){
                 g=kind==TOPIC_SPECIFIC?AW_UIColor(115,128,204):kind==TOPIC_SPENT?AW_UIColor(77,77,77):AW_UIColor(96,90,80);
             if(greyed(box.shown[box.top+i]))g=AW_UIColor(96,90,80);
             for(;*s && x+char_w()<=right;s++,x+=char_w())char_in(x,y,(unsigned char)*s,g);
-        }else text(list_x()+2,y,label(NULL,box.shown[box.top+i]),right);
+        }else{   /* an unlit topic row: the darker gold (DIALOGUE-HOVER-COLOURS-MISSING-73), below its highlight */
+            const char *s=label(NULL,box.shown[box.top+i]);int x=list_x()+2,g=DIAL_UNLIT_ENTRY;
+            for(;*s && x+char_w()<=right;s++,x+=char_w())char_in(x,y,(unsigned char)*s,g);
+        }
     }
     if(!box.shown_count)text(list_x()+2,list_y(),"(no topics)",right);
     draw_bar(BAR_LIST);

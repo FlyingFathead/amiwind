@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026 22:46 UTC, in v0.0.68-dev8, a report |
-| Status reason | Not seen or checked since v0.0.68-dev8 (4 releases); the last look: a sighting, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev8 (5 releases); the last look: a sighting, 22 November 2026. |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
 | Where | tools/audit_walkability.py Scene.trace on the vpi000 collision |

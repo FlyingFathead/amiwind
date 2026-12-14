@@ -4,11 +4,11 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 4 December 2026, in v0.0.72-dev2 |
-| Last checked | 4 December 2026 07:19 UTC, in v0.0.72-dev2, a report |
-| Status reason | The fix shipped in v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132), 4 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.69-dev6 and v0.0.72-dev2. |
+| Status | Fixed, since 13 December 2026, in v0.0.73 |
+| Last checked | 13 December 2026 21:00 UTC, in v0.0.73-dev11, in play, the fault not seen |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.73-dev11 (34bafaec1), 13 December 2026. |
 | Filed | By the maintainer, on 26 November 2026, time not recorded, in v0.0.69-dev5 |
-| Closed | Not closed |
+| Closed | By the maintainer, on 13 December 2026 at 21:10 UTC, in v0.0.73; fixed (34bafae, gate 17987) |
 | Reopened | &bull; 4 December 2026, 07:19 UTC, version v0.0.72-dev2 |
 | Where | Census and Excise Office, Seyda Neen (the opening) |
 | Map | not recorded |
@@ -16,11 +16,10 @@
 | First noticed | 26 November 2026, in v0.0.69-dev5 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev2 (last seen) |
+| Persists in | fixed in v0.0.72-dev2 |
 | Severity | high: Regressed in v0.0.72-dev2 (was medium): A regression in the opening: the first character the player talks to at length speaks with a still face; other voiced... |
 | Family | Actors and NPCs (`actors-npc`) |
 | Feature | Dialogue (`dialogue`) |
-| Deferred by the maintainer | 2026-12-09: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.69-dev6 (317c49c) and v0.0.72-dev2 (commit not recorded) |
 | Playtest version | v0.0.69-dev5 |
@@ -42,6 +41,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.72-dev3 (3f64e16b0, the gated head of v0.0.72-npcsplit, not merged yet) | 2026-12-04 | tests/aga_talkpack_test.c and tests/aga_npc_face_test.c in gate 15280 | a body drawn from parts in place of a speaker is known by the entity it is drawn for and moves its mouth with that entity's voice; the test fails on 15eb91e11 |
 | fixed in source | a gated commit | v0.0.72-dev2 (86acc38e0, the merge of 3f64e16b0 into the dev2 line) | 2026-12-04 | gate 15280 on 3f64e16b0; tests/aga_talkpack_test.c (a composed copy of a speaker moves its mouth with the voice) fails on the code before | the fix is merged into the dev2 line, so it ships in v0.0.72-dev2, not dev3 as the earlier step said |
 | shipped | the v0.0.72-dev2 snapshot build | v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132) | 2026-12-04 15:39 +0200 | the delivered build's commit 15f8132db holds the fix commits 3f64e16b0, 86acc38e0 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| fixed in source | a gated commit | v0.0.73-dev11 (34bafaec) | 2026-12-13 | gate 17987 | Seen working in play by the maintainer on v0.0.73-dev11 on the Raspberry Pi 4B: Socucius Ergalla's mouth moves with his voice lines in the Census and Excise Office |
+| confirmed by the maintainer | the maintainer | v0.0.73-dev11 (34bafaec1) | 2026-12-13 23:00 +0200 | his own play on the Raspberry Pi 4B stick: a new game, the Census and Excise Office | Socucius Ergalla's mouth moves with his voice lines |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -50,6 +51,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-26 | v0.0.69-dev5 | filed | - | - | - | - | the maintainer | - |
 | 2026-11-26 | v0.0.69-dev5 | noticed | v0.0.69-dev5 | - | - | - | maintainer | - |
 | 2026-12-04T07:19Z | v0.0.72-dev2 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.69-dev6 (317c49c) and v0.0.72-dev2 (commit not recorded). |
+| 2026-12-13T21:10Z | v0.0.73 | fixed | 34bafae | - | - | - | the maintainer | fixed; approved by the maintainer |
 | unknown | v0.0.69-dev6 | fixed | 317c49c | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -68,7 +70,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04: fixed in source: a gated commit, v0.0.72-dev2 (86acc38e0, the merge of 3f64e16b0 into the dev2 line); gate 15280 on 3f64e16b0; tests/aga_talkpack_test.c (a composed copy of a speaker moves its mouth with the voice) fails on the code before: the fix is merged into the dev2 line, so it ships in v0.0.72-dev2, not dev3 as the earlier step said
 - 2026-12-04 15:39 +0200: shipped: the v0.0.72-dev2 snapshot build, v0.0.72-dev2 (15f8132db, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132); the delivered build's commit 15f8132db holds the fix commits 3f64e16b0, 86acc38e0 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-04T07:19Z: came back in v0.0.72-dev2 (fixed in v0.0.69-dev6 before): Under the body method that redraws a character from its parts after an item is taken, the redrawn character's mouth no longer moved with its voice: the talk shapes were applied only to the character's own model, not to the body drawn in ...
-- 2026-12-09: deferred by the maintainer: the fix has shipped; its confirmation deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
+- 2026-12-13: fixed in source: a gated commit, v0.0.73-dev11 (34bafaec); gate 17987: Seen working in play by the maintainer on v0.0.73-dev11 on the Raspberry Pi 4B: Socucius Ergalla's mouth moves with his voice lines in the Census and Excise Office
+- 2026-12-13 23:00 +0200: confirmed by the maintainer: the maintainer, v0.0.73-dev11 (34bafaec1); his own play on the Raspberry Pi 4B stick: a new game, the Census and Excise Office: Socucius Ergalla's mouth moves with his voice lines
 
 <!-- END GENERATED TIMELINE -->
 
@@ -229,6 +232,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [INTERIOR-CREATURES-MISSING-41](INTERIOR-CREATURES-MISSING-41.md): No creature is placed in any interior: the resident stage takes NPC records only, so the demigod Vivec is missing from his palace
 - [INTRO-DOCK-GUARD-BLOCKS-DOOR-62](INTRO-DOCK-GUARD-BLOCKS-DOOR-62.md): Opening: the dock guard turns on the spot on his way to the Census and Excise Office and stops in the doorway
 - INVENTORY-PREVIEW-BAKED-BODY-59 (no report page): Inventory preview draws the race's baked body with its own outfit, not what the player wears
+- [KHAJIIT-STICK-LEGS-73](KHAJIIT-STICK-LEGS-73.md): Khajiit characters are drawn with legs much thinner than the original's
 - [LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71](LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md): A levelled creature point that rolled nothing never rolls again, and with the fixed roll numbers the same points stay empty in every game: about half of the wild's levelled creatures are never met
 - [LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md): The cliff racer's confirmed whole model is not protected by a running check, so a change to the creature bake can break it again unnoticed
 - [MAGIC-DISPEL-NO-EFFECT-72](MAGIC-DISPEL-NO-EFFECT-72.md): Dispel lands on its target but takes no spell away

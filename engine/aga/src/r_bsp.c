@@ -191,6 +191,45 @@ void R_RotateBmodel (void)
 
 /*
 ================
+R_BmodelEdgesOut
+
+A brush model whose clip into the world needs more than MAX_BMODEL_EDGES
+clip edges loses the rest of that face this frame. id printed "Out of edges
+for bmodel" at every such clip, every frame, which filled the console and
+cost a print per clip (BMODEL-EDGES-OUT-SEYDA-72: near Seyda Neen and in the
+wilderness). One console line the first time a model runs out, with its
+name, as R_BmodelFaceSkipped does; r_bmodel_edgeouts counts every clip that
+ran out since start-up. The faces are still cut: the limit is the open entry.
+================
+*/
+#define BMODEL_EDGES_NAMED	8
+int				r_bmodel_edgeouts;	/* clips out of edges since start-up */
+static model_t	*r_bmodel_edgenamed[BMODEL_EDGES_NAMED];
+
+static void R_BmodelEdgesOut (void)
+{
+	int		i;
+	model_t	*m;
+
+	r_bmodel_edgeouts++;
+	m = currententity ? currententity->model : NULL;
+	for (i=0 ; i<BMODEL_EDGES_NAMED ; i++)
+	{
+		if (r_bmodel_edgenamed[i] == m)
+			return;
+		if (!r_bmodel_edgenamed[i])
+		{
+			r_bmodel_edgenamed[i] = m;
+			Con_Printf ("Out of edges for bmodel %s (said once per model)\n",
+				m ? m->name : "?");
+			return;
+		}
+	}
+}
+
+
+/*
+================
 R_RecursiveClipBPoly
 ================
 */
@@ -266,7 +305,7 @@ void R_RecursiveClipBPoly (bedge_t *pedges, mnode_t *pnode, msurface_t *psurf)
 		// FIXME: share the clip edge by having a winding direction flag?
 			if (numbedges >= (MAX_BMODEL_EDGES - 1))
 			{
-				Con_Printf ("Out of edges for bmodel\n");
+				R_BmodelEdgesOut ();
 				return;
 			}
 
@@ -310,7 +349,7 @@ void R_RecursiveClipBPoly (bedge_t *pedges, mnode_t *pnode, msurface_t *psurf)
 	{
 		if (numbedges >= (MAX_BMODEL_EDGES - 2))
 		{
-			Con_Printf ("Out of edges for bmodel\n");
+			R_BmodelEdgesOut ();
 			return;
 		}
 

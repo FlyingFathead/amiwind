@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 12 December 2026, in v0.0.73-dev6 |
 | Last checked | 12 December 2026, in v0.0.73-dev6, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.73-dev9 (11e434ed), 13 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e), 13 December 2026; not confirmed in play yet. |
 | Filed | By a build check, on 12 December 2026 at 20:39 UTC, in v0.0.73-dev6 |
 | Closed | Not closed |
 | Where | the engine build's 68060 instruction check (tools/check_fpu_unimplemented.py) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.73-dev9 (11e434ed) | 2026-12-13 | gate 17972 | The engine instruction check no longer counts text stored in the code section as instructions (fix 30cb6530d, merged 2f44c842b); the 68060 engine of the v0.0.73-dev9 build (11e434eda) passes it: 20 sites in 9 library functions, none in engine code, 11 text sites left out. |
+| shipped | the v0.0.73-dev9 snapshot build | v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e) | 2026-12-13 11:28 +0200 | the delivered build's commit 11e434eda holds the fix commit 11e434ed (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-12: reported in v0.0.73-dev6
 - 2026-12-13: fixed in source: a gated commit, v0.0.73-dev9 (11e434ed); gate 17972: The engine instruction check no longer counts text stored in the code section as instructions (fix 30cb6530d, merged 2f44c842b); the 68060 engine of the v0.0.73-dev9 build (11e434eda) passes it: 20 sites in 9 library functions, none in ...
+- 2026-12-13 11:28 +0200: shipped: the v0.0.73-dev9 snapshot build, v0.0.73-dev9 (11e434eda, build 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e); the delivered build's commit 11e434eda holds the fix commit 11e434ed (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

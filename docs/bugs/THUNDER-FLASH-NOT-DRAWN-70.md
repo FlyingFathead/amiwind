@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 29 November 2026, in v0.0.70-dev3 |
-| Last checked | 29 November 2026, in v0.0.70-dev3, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.70-dev5 (5b6f02c9, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c), 29 November 2026; not confirmed in play yet. |
+| Status | Fixed, since 13 December 2026, in v0.0.73 |
+| Last checked | 14 December 2026, in v0.0.73-dev11, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.73-dev11 (34bafaec1), 14 December 2026. |
 | Filed | By someone not recorded, on 29 November 2026, time not recorded, in v0.0.70-dev4 |
-| Closed | Not closed |
+| Closed | By the maintainer, on 13 December 2026 at 23:43 UTC, in v0.0.73; fixed (34bafae, gate 14340) |
 | Where | the engine's sky and the land's light outdoors in a thunderstorm |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 29 November 2026, in v0.0.70-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.70-dev3 (last seen) |
+| Persists in | fixed in v0.0.70-dev5 |
 | Severity | low: a missing part of the original's storm look; play is not stopped |
 | Family | Lighting, lamps and night (`lighting-night`) |
 | Feature | Weather (`weather`) |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.70-dev5 (6ba686f7) | 2026-11-29 | gate 14340 | A lightning strike now lights up the picture and fades again: a palette shift toward white at the flash's strength, with the original's flash rule and its fall of 4 a second; not yet seen in play |
 | shipped | a development build | v0.0.70-dev5 (5b6f02c9, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c) | 2026-11-29 | the fix commit 6ba686f7 is an ancestor of the delivered v0.0.70-dev5 head 5b6f02c9 (git merge-base --is-ancestor) and not of the v0.0.70-dev4 head 2937213c | a lightning strike brightens the picture and fades again in the delivered v0.0.70-dev5 build; it stays open until a play check shows it |
+| confirmed by the maintainer | the maintainer | v0.0.73-dev11 (34bafaec1) | 2026-12-14 | the maintainer's Raspberry Pi 4B playtest (Amiberry) near Seyda Neen on the Bitter Coast, exterior, rain and thunderstorms | the lightning flashes light up the picture during a thunderstorm; approved as feature complete |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-29: reported in v0.0.70-dev3
 - 2026-11-29: fixed in source: a gated commit, v0.0.70-dev5 (6ba686f7); gate 14340: A lightning strike now lights up the picture and fades again: a palette shift toward white at the flash's strength, with the original's flash rule and its fall of 4 a second; not yet seen in play
 - 2026-11-29: shipped: a development build, v0.0.70-dev5 (5b6f02c9, build 2026_11_29_v0.0.70-dev5_full-v0.0.70-dev5_5b6f02c); the fix commit 6ba686f7 is an ancestor of the delivered v0.0.70-dev5 head 5b6f02c9 (git merge-base --is-ancestor) and not of the v0.0.70-dev4 head 2937213c: a lightning strike brightens the picture and fades again in the delivered v0.0.70-dev5 build; it stays open until a play check shows it
+- 2026-12-14: confirmed by the maintainer: the maintainer, v0.0.73-dev11 (34bafaec1); the maintainer's Raspberry Pi 4B playtest (Amiberry) near Seyda Neen on the Bitter Coast, exterior, rain and thunderstorms: the lightning flashes light up the picture during a thunderstorm; approved as feature complete
 
 <!-- END GENERATED TIMELINE -->
 
@@ -86,11 +88,13 @@ Family: Lighting, lamps and night (`lighting-night`). Morrowind lights become Qu
 - [LIGHT-OFF-31](LIGHT-OFF-31.md): Lights flagged Off by default would bake as lit
 - [LIGHT-STYLES-UNDEFINED-33](LIGHT-STYLES-UNDEFINED-33.md): The flicker and pulse lightstyles of the light design are never defined, and styles below 32 dim with daylight
 - LIGHT-UV-DISTANCE-29 (no report page): Texture scale changes dynamic-light reach on surfaces
+- [MOONS-SHOWN-IN-RAIN-THUNDER-73](MOONS-SHOWN-IN-RAIN-THUNDER-73.md): In rain and thunderstorms at night the moons are still drawn, following the night sky's clock instead of the weather
 - [NIGHT-0400-DARK-31](NIGHT-0400-DARK-31.md): Exterior suddenly much darker around 04:00
 - [NIGHT-RUST-31](NIGHT-RUST-31.md): Night tint rounds dark colours to rust-red speckle
 - [NPC-LIGHT-COHERENCE-32](NPC-LIGHT-COHERENCE-32.md): Characters are lit by the floor below them, not by the light where they stand
 - [OPENING-BRIGHT-31](OPENING-BRIGHT-31.md): The prison ship hold is brighter than the original
 - [OPENING-JIUB-LANTERN-32](OPENING-JIUB-LANTERN-32.md): The lantern above Jiub gives no warm light and hides its candle
+- [RAIN-DROPS-NOT-DRAWN-BY-DEFAULT-73](RAIN-DROPS-NOT-DRAWN-BY-DEFAULT-73.md): In rain and thunderstorm weather no rain is seen falling in first or third person, while the lightning, the sounds and the darker sky are there
 - RED-MOUNTAIN-MENACE-54 (no report page): Requested: the Red Mountain region, near and inside the Ghostfence, darker, redder and more menacing, from the game's own region and weather data
 - [RED-TINT-FLOOR-ALL-ROOMS-72](RED-TINT-FLOOR-ALL-ROOMS-72.md): The red placement tint's floor applies in every room with red-lit surfaces, while it is meant for Akulakhan's Chamber only
 - [SKY-MIDNIGHT-29](SKY-MIDNIGHT-29.md): Dense clouds still hide the midnight sky

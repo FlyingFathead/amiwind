@@ -104,8 +104,9 @@ class Road(unittest.TestCase):
         version = (ROOT / 'VERSION').read_text(encoding='utf-8').strip()
         self.assertIn('AmiWind v%s._' % version, road)
         t = C.tally(self.doc['features'])
-        self.assertIn('**%d play as the original**, %d are partial, %d are missing and %d are not checked in play yet'
-                      % (t['plays'], t['partial'], t['missing'], t['not-checked']), road)
+        self.assertIn('**%d of them play as in the original**, %d work but are not complete yet, %d are missing, and %d '
+                      'are in the game but not yet tried in play' % (t['plays'], t['partial'], t['missing'],
+                                                                     t['not-checked']), road)
         self.assertEqual(sum(t.values()), len(self.doc['features']))
 
     def test_the_road_prints_counts_of_the_work_list_never_its_ids(self):
@@ -333,13 +334,31 @@ class FeatureTree(unittest.TestCase):
         self.assertTrue(lands)
         for f in lands:
             f.update(state='plays', bugs=[], measured={'ready': 10, 'total': 10})
-        lead = 'every one of the %s spaces of Vvardenfell, Mournhold and Solstheim is in the game' % (
+        lead = 'every one of the %s places of Vvardenfell, Mournhold and Solstheim' % (
             '{:,}'.format(10 * len(lands)))
         self.assertIn(lead, C.headline(doc))
         lands[0].update(state='partial', bugs=['ROW-TEST-ENTRY-72'])        # an open fault found in play holds it back
         self.assertIn(lead, C.headline(doc))
         lands[0].update(measured={'ready': 9, 'total': 10})                 # one space not in the game
-        self.assertNotIn('spaces of Vvardenfell', C.headline(doc))
+        self.assertNotIn('places of Vvardenfell', C.headline(doc))
+
+    def test_the_player_summary_names_what_is_in_the_game(self):
+        """The maintainer, 13 December 2026: the road's first lines told a player nothing ("117 features in five
+        areas", "18 quests" meaning 18 quest lines). The first line says what the rows are in the game's words, the
+        summary under it names every row by where it stands, and the method text comes after the tables."""
+        head = C.headline(self.doc)
+        for word in ('features', 'five areas', 'Features'):
+            self.assertNotIn(word, head)
+        quests = sum(1 for f in self.doc['features'] if f['area'] == 'quests')
+        if quests:
+            self.assertIn('the %d quest lines' % quests, head)
+        summary = '\n'.join(C.plain_lists(self.doc))
+        for f in self.doc['features']:
+            self.assertIn(f['name'], summary)
+        block = C.block_complete(self.doc, {})
+        self.assertLess(block.index(head), block.index('### How this road is kept'))
+        first_table = next(n for n, l in enumerate(block) if l.startswith('### ') and l != '### How this road is kept')
+        self.assertLess(first_table, block.index('### How this road is kept'))
 
     def test_the_roadmap_shows_the_parts_and_the_tree_command_lists_them(self):
         road = C.ROADMAP.read_text(encoding='utf-8')

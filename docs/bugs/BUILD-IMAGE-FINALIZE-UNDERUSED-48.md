@@ -32,7 +32,7 @@
 | Severity | critical: Regressed in v0.0.72-dev7 (was high): The image finalize runs on one core again (54 s on 8 allowed cores in v0.0.54-dev1). |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-09: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage) |
+| Deferred by the maintainer | 2026-12-13: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.48 (commit not recorded) and v0.0.54-dev1 (commit not recorded)<br>Came back between v0.0.57 (commit not recorded) and v0.0.72-dev7 (a7fbc68) |
 | Playtest version | 2026_10_22_v0.0.48-dev2_miniwind-balmora-rooms-bsp_1336ba94 |
@@ -78,8 +78,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07T09:14Z: came back in v0.0.72-dev7 (fixed in v0.0.57 before): Came back in the v0.0.72-dev7 build for about a minute and a half: during the serial steps that open the finalize phase, under a quarter of the allowed cores were busy while 1321 units waited.
 - 2026-12-08 12:31 +0200: seen again in v0.0.72-dev9: Seen again in v0.0.72-dev8 and v0.0.72-dev9: the image step spent several minutes on about 1 to 6 of 24 cores (the partitions written one volume per worker, then the finalize phase).
 - 2026-12-08 21:01 +0200: seen again in v0.0.72-dev10: In a v0.0.72-dev10 build the image step again ran on about 3 to 5 of its 24 cores for five minutes.
-- 2026-12-09: deferred by the maintainer: deferred by the maintainer to v0.0.73 (the v0.0.72 release triage)
 - 2026-12-11 13:40 +0200: seen again in v0.0.73-dev4: Seen again in the v0.0.73-dev4 build: the image step's finalize phase took 11 min 6 s at 5 of 24 cores, then the hard-disk file was written by a single-threaded tool for several minutes at under one core.
+- 2026-12-13: deferred by the maintainer: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73)
 
 <!-- END GENERATED TIMELINE -->
 

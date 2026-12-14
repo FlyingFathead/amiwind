@@ -23,7 +23,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026 02:24 UTC, in v0.0.67-dev2, a report |
-| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: a sighting, 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (6 releases); the last look: a sighting, 18 November 2026. |
 | Filed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.34 |
 | Closed | Not closed |
 | Where | town flora/rock profiles, open-world rock scenery, arrival ship (static_lod reduction) |

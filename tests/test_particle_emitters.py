@@ -321,7 +321,8 @@ class ClearTextureTests(unittest.TestCase):
 class AtmosWiringTests(unittest.TestCase):
     def test_engine_wiring(self):
         atmos = code('aw_atmos.c')
-        self.assertIn('static cvar_t aw_atmos={"aw_atmos","2",true};', atmos)    # smoke on, falling weather off
+        # smoke and, since v0.0.70 once its cost was measured (WEATHER-RAIN-67), the falling weather on
+        self.assertIn('static cvar_t aw_atmos={"aw_atmos","3",true};', atmos)
         self.assertIn('kind=AW_WeatherFalling(&strength);', atmos)
         self.assertIn('AW_FxParticles(at,n,half,vel,rand_v,life,r,g,b,0);', atmos)
         # SOL-WEATHER-SKY-SNOW-68: snow and blizzards fall in the Snow box (Morrowind.ini [Weather Snow] Snow Diameter

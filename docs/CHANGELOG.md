@@ -1,10 +1,12 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.73-dev10 (13 December 2026)._
+_Last updated with AmiWind v0.0.73 (13 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.73: Enchant, Automate And Repair, 13 December 2026](#v0073-enchant-automate-and-repair-13-december-2026)
+- [v0.0.73-dev11: eleventh snapshot of v0.0.73, 13 December 2026](#v0073-dev11-eleventh-snapshot-of-v0073-13-december-2026)
 - [v0.0.73-dev10: tenth snapshot of v0.0.73, 13 December 2026](#v0073-dev10-tenth-snapshot-of-v0073-13-december-2026)
 - [v0.0.73-dev9: ninth snapshot of v0.0.73, 13 December 2026](#v0073-dev9-ninth-snapshot-of-v0073-13-december-2026)
 - [v0.0.73-dev8: eighth snapshot of v0.0.73, 13 December 2026](#v0073-dev8-eighth-snapshot-of-v0073-13-december-2026)
@@ -268,6 +270,97 @@ _Last updated with AmiWind v0.0.73-dev10 (13 December 2026)._
 
 <!-- contents end -->
 
+## v0.0.73: Enchant, Automate And Repair, 13 December 2026
+
+Enchant, Automate And Repair, released on 13 December 2026 ([release notes](releases/notes/RELEASE-v0.0.73.md)). It is
+made from the eleventh development snapshot, [v0.0.73-dev11](releases/notes/RELEASE-v0.0.73-dev11.md), with the dialogue
+window's own palette, the road to a feature-complete game opened in plain words, and the version and these documents on
+top; it carries all eleven snapshots, [dev1](releases/notes/RELEASE-v0.0.73-dev1.md) to
+[dev11](releases/notes/RELEASE-v0.0.73-dev11.md). Emulator presets: `AmiWind-v0.0.73-FS-UAE.fs-uae` and
+`AmiWind-v0.0.73-WinUAE.uae`, both with 32 MB of Fast RAM. The release image is built from the release commit, reusing
+the stages of the v0.0.73-dev11 build whose inputs did not change, every reused file checked against its recorded
+SHA-256; the engine and the image are built again. It is not built from an empty workspace.
+
+**New**
+
+- Enchanting with soul gems, by the player too: a creature that dies under the player's Soultrap fills the smallest
+  empty soul gem that holds its soul, a filled gem recharges an enchanted item or opens the enchanting window with the
+  player as the enchanter, and the enchanting service and the player's own enchanting have a window of their own that
+  offers each effect only the ranges, magnitude and duration its record allows
+  ([ENCHANT-WINDOW-IN-DIALOGUE-LIST-73](bugs/ENCHANT-WINDOW-IN-DIALOGUE-LIST-73.md), [EFFECT-FIXED-FLAGS-MISSING-73](bugs/EFFECT-FIXED-FLAGS-MISSING-73.md)).
+  An enchanted arrow, bolt or thrown weapon casts its Cast When Strikes effect on the one it hits, and other
+  characters' enchanted weapons keep their spent charge in saved games. Self-enchanting in its own window was seen in
+  play; the rest is checked by tests and not yet seen in play.
+- Wear and repair: every worn armour piece of the player wears where a blow lands, and a piece at 0 is taken off until
+  repaired ([ARMOUR-PIECE-NO-WEAR-73](bugs/ARMOUR-PIECE-NO-WEAR-73.md)); the repair window stays open between tries and shows what decides a try; its rows read
+  whole points and a successful repair keeps every point it adds ([REPAIR-ROW-CONDITION-POINT-LOST-73](bugs/REPAIR-ROW-CONDITION-POINT-LOST-73.md)). The repair list
+  was seen in play.
+- Lights that burn down and go out by the original's rules, also in water, kept through a quick load with the hands as
+  saved ([TORCH-FUEL-29](bugs/TORCH-FUEL-29.md), [PLAYER-LIGHT-WATER-NOT-OUT-73](bugs/PLAYER-LIGHT-WATER-NOT-OUT-73.md), [SAVE-EQUIPMENT-29](bugs/SAVE-EQUIPMENT-29.md), [LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73](bugs/LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73.md)). Seen in play.
+- The inventory plays the original's sounds for putting items on, taking them off and dropping them, and its rows are
+  lit in the original's hover and pressed colours ([INVENTORY-ACTIONS-NO-SOUND-73](bugs/INVENTORY-ACTIONS-NO-SOUND-73.md), [INVENTORY-ROW-NO-HOVER-73](bugs/INVENTORY-ROW-NO-HOVER-73.md)); the rows' colours were
+  seen in play.
+- Mark and Recall, the game's own spells, kept in the saved game; a spell cast just after a load goes off
+  ([CAST-DROPPED-AFTER-LOAD-73](bugs/CAST-DROPPED-AFTER-LOAD-73.md)). Seen in play.
+- The original's sounds for landing, swimming and lava, and one checked table that maps every sound record of the
+  original to the event that plays it: of the 554 the game uses, 489 play, 10 in part and 55 not yet
+  ([LANDING-SOUND-SILENT-70](bugs/LANDING-SOUND-SILENT-70.md), [UNDERWATER-SOUND-SILENT-70](bugs/UNDERWATER-SOUND-SILENT-70.md), [NEAR-WATER-SOUND-SILENT-70](bugs/NEAR-WATER-SOUND-SILENT-70.md), [LAVA-HURT-SOUND-SILENT-73](bugs/LAVA-HURT-SOUND-SILENT-73.md)).
+- Each byte of the game's text is drawn with the glyph the original shows ([FONT-TTF-COVERAGE-32](bugs/FONT-TTF-COVERAGE-32.md), [FONT-BITMAP-INDEX-32](bugs/FONT-BITMAP-INDEX-32.md),
+  [BOOK-PICTURE-MARKER-SHOWN-67](bugs/BOOK-PICTURE-MARKER-SHOWN-67.md)), and message boxes fit every text ([SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](bugs/SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md)); the box was seen
+  in play.
+- An equipped lockpick or probe is held in the right hand with its own model, in first and third person, and readying
+  it plays the item's sound ([PICKPROBE-DRAWN-EMPTY-HAND-70](bugs/PICKPROBE-DRAWN-EMPTY-HAND-70.md)). Not yet seen in play.
+- The Imperial Prison Ship's upper deck keeps its floors and walls, and the Census and Excise Office is drawn whole
+  after a new game ([PRISON-SHIP-UPPER-DECK-WORLD-GONE-73](bugs/PRISON-SHIP-UPPER-DECK-WORLD-GONE-73.md), [CENSUS-FLOOR-CEILING-NOT-DRAWN-73](bugs/CENSUS-FLOOR-CEILING-NOT-DRAWN-73.md)). Seen in play.
+- The game can be played by script: a stats gym for testing, reached with `dbg gym`; debug console commands that walk
+  to a person, creature or object and use it, fight and loot, heal, ready the hands, rest and wait, set attributes,
+  report every open window and turn the engine's debug text off; a gameplay recorder that records macros kept in a
+  library and run by name ([DBG-NPCATTACK-NO-SWINGS-73](bugs/DBG-NPCATTACK-NO-SWINGS-73.md), [DBG-HORS0-TUTORIAL-BOXES-AT-CENSUS-DOOR-73](bugs/DBG-HORS0-TUTORIAL-BOXES-AT-CENSUS-DOOR-73.md)); look book pages at the
+  spots of reported faults. The automated fight swinging, the census office door start and the camera at a reported
+  spot were seen in play; the rest is not yet seen in play.
+- A character's face is no longer pulled in behind a hair surface, with every character model baked again
+  ([NPC-FACE-TEXTURE-BROKEN-BALMORA-73](bugs/NPC-FACE-TEXTURE-BROKEN-BALMORA-73.md)), and Balmora loads at 32 MB of Fast RAM every time
+  ([BALMORA-LF5-CACHE-32MB-73](bugs/BALMORA-LF5-CACHE-32MB-73.md)). Neither is seen in play yet.
+
+**Changed**
+
+- The dialogue window's topic list lights the topic under the pointer: unlit topics are drawn in a darker gold, the
+  topic under the pointer in a lighter gold and a held press near white, all three in the same gold hue, as picked by
+  the maintainer. While the window is open the screen shows its own palette, the game's with two entries of the
+  reserved status-bar colours set to the darker gold and the near white, because the game's palette had no colour near
+  them and v0.0.73-dev11 drew the unlit topics in a salmon colour. Made and tested; not yet seen in play
+  ([DIALOGUE-HOVER-COLOURS-MISSING-73](bugs/DIALOGUE-HOVER-COLOURS-MISSING-73.md)).
+- The road to a feature-complete game in the roadmap opens in plain words: every place, game system, script, usable
+  thing and quest line by name and where it stands, then the tables, then how the road is kept.
+- The changelog links every bug register entry it names again, and a test refuses an unlinked one.
+- The version is 0.0.73 and the emulator presets are `AmiWind-v0.0.73-FS-UAE.fs-uae` and `AmiWind-v0.0.73-WinUAE.uae`.
+
+**Known**
+
+- The character and creature models ship as an exception, by the maintainer's decision: they do not pass the model
+  shape check ([ACTOR-BAKE-GATE-WARN-ONLY-72](bugs/ACTOR-BAKE-GATE-WARN-ONLY-72.md), [MESH-REDUCTION-SEAMS-62](bugs/MESH-REDUCTION-SEAMS-62.md)). Some characters' hair is not drawn
+  ([NPC-HAIR-COLOUR-NOT-DRAWN-73](bugs/NPC-HAIR-COLOUR-NOT-DRAWN-73.md)), the dialogue topic colours are not yet seen in play
+  ([DIALOGUE-HOVER-COLOURS-MISSING-73](bugs/DIALOGUE-HOVER-COLOURS-MISSING-73.md)), and the werewolf's first-person arms can still go after a view switch
+  ([WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73](bugs/WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73.md)). The full list is in the [release
+  notes](releases/notes/RELEASE-v0.0.73.md#known-in-this-build); every other open entry is in the [bug tracker](BUGS.md).
+
+## v0.0.73-dev11: eleventh snapshot of v0.0.73, 13 December 2026
+
+The eleventh development snapshot of v0.0.73, Enchant, Automate And Repair, in development ([release
+notes](releases/notes/RELEASE-v0.0.73-dev11.md)). It carries the changes of
+[v0.0.73-dev1](releases/notes/RELEASE-v0.0.73-dev1.md) to [v0.0.73-dev10](releases/notes/RELEASE-v0.0.73-dev10.md), and
+adds the change below. Emulator presets: `AmiWind-v0.0.73-dev11-FS-UAE.fs-uae` and `AmiWind-v0.0.73-dev11-WinUAE.uae`,
+both with 32 MB of Fast RAM.
+
+**Changed**
+
+- The dialogue window's topic list now lights the topic under the pointer: unlit topics are drawn in a darker gold, the
+  topic under the pointer in a lighter gold and a held press near white, all three in the same gold hue, as picked by
+  the maintainer; before, unlit topics were drawn in the letters' own light colour, so the topic under the pointer came
+  out darker and pinker than the others. The frame around the list keeps one colour. Made and tested (a test checks the
+  three colours, their order and their hue, and fails on the old code); it has not been seen in play yet, and a test
+  session on this snapshot follows. ([DIALOGUE-HOVER-COLOURS-MISSING-73](bugs/DIALOGUE-HOVER-COLOURS-MISSING-73.md))
+
 ## v0.0.73-dev10: tenth snapshot of v0.0.73, 13 December 2026
 
 The tenth development snapshot of v0.0.73, Enchant, Automate And Repair, in development ([release
@@ -283,30 +376,30 @@ December 2026. The game itself is as in v0.0.73-dev9.
   from a v0.0.73-dev9 session and, for repair and enchanting, the tests that check them.
 - The front page, the notes and the changelog say change by change what was seen in play, and a test refuses a page of
   the line being made that says in one sentence that nothing of a snapshot was seen in play
-  (NOTES-NONE-SEEN-IN-PLAY-STALE-73).
+  ([NOTES-NONE-SEEN-IN-PLAY-STALE-73](bugs/NOTES-NONE-SEEN-IN-PLAY-STALE-73.md)).
 
 **Seen in play on v0.0.73-dev9**
 
 Test sessions in the emulator saw these changes of earlier snapshots work, as the bug tracker's records show; the
 entries are closed.
 
-- Eight recall spells, each cast shortly after a load, all went off. (CAST-DROPPED-AFTER-LOAD-73)
+- Eight recall spells, each cast shortly after a load, all went off. ([CAST-DROPPED-AFTER-LOAD-73](bugs/CAST-DROPPED-AFTER-LOAD-73.md))
 - A test batch with a death handler went into the stats gym, back to seyda neen and on to mournhold, and the handler
-  fired on none of the map loads. (EXEC-DEATH-EVENT-ON-MAP-LOAD-73)
+  fired on none of the map loads. ([EXEC-DEATH-EVENT-ON-MAP-LOAD-73](bugs/EXEC-DEATH-EVENT-ON-MAP-LOAD-73.md))
 - Guards who killed a creature brought in by the debug spawn command left its body alone afterwards.
-  (GUARD-ORDER-DEAD-SPAWNED-TARGET-72)
-- A shrine's blessing box keeps every button label inside its frame. (SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72)
+  ([GUARD-ORDER-DEAD-SPAWNED-TARGET-72](bugs/GUARD-ORDER-DEAD-SPAWNED-TARGET-72.md))
+- A shrine's blessing box keeps every button label inside its frame. ([SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](bugs/SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md))
 - Self-enchanting in its own window, listed as seen in play in the v0.0.73-dev9 notes, is closed too
-  (ENCHANT-WINDOW-IN-DIALOGUE-LIST-73).
+  ([ENCHANT-WINDOW-IN-DIALOGUE-LIST-73](bugs/ENCHANT-WINDOW-IN-DIALOGUE-LIST-73.md)).
 
 **Found since v0.0.73-dev9**
 
 - The dialogue topic under the pointer barely stands out from the other topics, and a held press shows no colour of its
-  own; the original lights the topic under the pointer. (DIALOGUE-HOVER-COLOURS-MISSING-73)
+  own; the original lights the topic under the pointer. ([DIALOGUE-HOVER-COLOURS-MISSING-73](bugs/DIALOGUE-HOVER-COLOURS-MISSING-73.md))
 - Some characters' hair is not drawn: the top of the head shows bare skin where the original has hair.
-  (NPC-HAIR-COLOUR-NOT-DRAWN-73)
+  ([NPC-HAIR-COLOUR-NOT-DRAWN-73](bugs/NPC-HAIR-COLOUR-NOT-DRAWN-73.md))
 - A page of the paged debug command list is taller than the console shown on screen, so its first lines are out of view.
-  (DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73)
+  ([DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73](bugs/DBG-HELP-PAGER-PAGE-TALLER-THAN-VIEW-73.md))
 
 ## v0.0.73-dev9: ninth snapshot of v0.0.73, 13 December 2026
 
@@ -321,16 +414,16 @@ both with 32 MB of Fast RAM. Whether a change is seen in play comes from the bug
 
 - An equipped lockpick or probe is held in the right hand with its own model, in first person at a stance of its own
   and in third person with the original's pickprobe group; readying or putting away a weapon, lockpick or probe plays
-  the item's up and down sound; `dbg camera` names the held item's model and stance (PICKPROBE-DRAWN-EMPTY-HAND-70).
+  the item's up and down sound; `dbg camera` names the held item's model and stance ([PICKPROBE-DRAWN-EMPTY-HAND-70](bugs/PICKPROBE-DRAWN-EMPTY-HAND-70.md)).
   Only the player's first-person parts are built again.
   Not yet seen in play.
 - `dbg werewolf` prints what each view draws, the arm parts and the third-person body, so a session that switches views
   shows the step that loses the werewolf's first-person arms; a new engine test of ten view switches keeps the arms, so
-  the loss is not in those pieces and stays open (WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73).
+  the loss is not in those pieces and stays open ([WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73](bugs/WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73.md)).
   Not yet seen in play.
 - Camera marks are written from a register entry's place rows, and look book pages check the placed camera by number
   and fail on any surface or edge overflow at the spot; two pages stand at the prison ship's upper deck and in the
-  census office (PRISON-SHIP-UPPER-DECK-WORLD-GONE-73, CENSUS-FLOOR-CEILING-NOT-DRAWN-73).
+  census office ([PRISON-SHIP-UPPER-DECK-WORLD-GONE-73](bugs/PRISON-SHIP-UPPER-DECK-WORLD-GONE-73.md), [CENSUS-FLOOR-CEILING-NOT-DRAWN-73](bugs/CENSUS-FLOOR-CEILING-NOT-DRAWN-73.md)).
   Seen in play in v0.0.73-dev9: the camera at the reported spots, and both spots drawn whole.
 - The ready sound's lookup is declared in its own file, so the engine builds without a new warning.
 
@@ -339,38 +432,38 @@ both with 32 MB of Fast RAM. Whether a change is seen in play comes from the bug
 Test sessions in the emulator saw these changes of earlier snapshots work, as the bug tracker's records show.
 
 - The first soul gem a script gives in a game now arrives with its soul, where before only the soul was added.
-  (ADDSOULGEM-FIRST-GEM-73)
+  ([ADDSOULGEM-FIRST-GEM-73](bugs/ADDSOULGEM-FIRST-GEM-73.md))
 - The console's title lines at a map load read as written; on v0.0.73-dev4 every letter was replaced by an
-  unrelated one. (CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73)
+  unrelated one. ([CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73](bugs/CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73.md))
 - In the default console mode the help window now scrolls and a paged listing takes Enter and q, with q no longer typed
-  into the input line. (CONSOLE-PAGER-KEYS-TERMINAL-73)
+  into the input line. ([CONSOLE-PAGER-KEYS-TERMINAL-73](bugs/CONSOLE-PAGER-KEYS-TERMINAL-73.md))
 - A group title in the debug command list is never left alone at the end of a page any more.
-  (DBG-HELP-PAGER-TITLE-SPLIT-67)
+  ([DBG-HELP-PAGER-TITLE-SPLIT-67](bugs/DBG-HELP-PAGER-TITLE-SPLIT-67.md))
 - The effect editor offers each effect only the ranges and settings it has in the original.
-  (EFFECT-FIXED-FLAGS-MISSING-73)
+  ([EFFECT-FIXED-FLAGS-MISSING-73](bugs/EFFECT-FIXED-FLAGS-MISSING-73.md))
 - Self-enchanting has its own window, as in the original, instead of rows of text in the dialogue window.
-  (ENCHANT-WINDOW-IN-DIALOGUE-LIST-73)
+  ([ENCHANT-WINDOW-IN-DIALOGUE-LIST-73](bugs/ENCHANT-WINDOW-IN-DIALOGUE-LIST-73.md))
 - The console help window no longer draws an extra thin line above its footer, as it did on v0.0.73-dev3.
-  (HELPWIN-EXTRA-THIN-RULE-73)
+  ([HELPWIN-EXTRA-THIN-RULE-73](bugs/HELPWIN-EXTRA-THIN-RULE-73.md))
 - The inventory's item rows show a hover and a pressed colour, which the window lacked before.
-  (INVENTORY-ROW-NO-HOVER-73)
-- The details box keeps the whole action label, where it was cut off mid-word before. (ITEM-INFO-ACTION-LABEL-CUT-73)
+  ([INVENTORY-ROW-NO-HOVER-73](bugs/INVENTORY-ROW-NO-HOVER-73.md))
+- The details box keeps the whole action label, where it was cut off mid-word before. ([ITEM-INFO-ACTION-LABEL-CUT-73](bugs/ITEM-INFO-ACTION-LABEL-CUT-73.md))
 - A held candle with a burning time now stays lit, where the one used before went out at once.
-  (LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73)
-- A light held in the hand now goes out in the water and is used up, as in the original. (PLAYER-LIGHT-WATER-NOT-OUT-73)
+  ([LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73](bugs/LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73.md))
+- A light held in the hand now goes out in the water and is used up, as in the original. ([PLAYER-LIGHT-WATER-NOT-OUT-73](bugs/PLAYER-LIGHT-WATER-NOT-OUT-73.md))
 - The repair list now shows the same condition as the details box, and a successful repair keeps every point it adds.
-  (REPAIR-ROW-CONDITION-POINT-LOST-73)
+  ([REPAIR-ROW-CONDITION-POINT-LOST-73](bugs/REPAIR-ROW-CONDITION-POINT-LOST-73.md))
 - A quick load now brings back the held light and the hands as they were saved, instead of putting them away.
-  (SAVE-EQUIPMENT-29)
+  ([SAVE-EQUIPMENT-29](bugs/SAVE-EQUIPMENT-29.md))
 - A held light now burns down and burns out by its own time, pausing while it is put out, as in the original.
-  (TORCH-FUEL-29)
+  ([TORCH-FUEL-29](bugs/TORCH-FUEL-29.md))
 
 **Found since v0.0.73-dev8**
 
 - The game image's flora check refused a valid world index once and passed on the next run
-  (BUILD-FLORA-CHECK-INDEX-ORDER-FAIL-73).
+  ([BUILD-FLORA-CHECK-INDEX-ORDER-FAIL-73](bugs/BUILD-FLORA-CHECK-INDEX-ORDER-FAIL-73.md)).
 - An edit of the character bake table's bookkeeping re-keyed every stage that reads it, so the one-character rebake
-  waits for a builder fix (BUILD-METHOD-TABLE-REKEYS-STAGES-73).
+  waits for a builder fix ([BUILD-METHOD-TABLE-REKEYS-STAGES-73](bugs/BUILD-METHOD-TABLE-REKEYS-STAGES-73.md)).
 
 ## v0.0.73-dev8: eighth snapshot of v0.0.73, 13 December 2026
 
@@ -389,12 +482,12 @@ both with 32 MB of Fast RAM. Whether a change is seen in play comes from the bug
   Not yet seen in play.
 - `dbg aw hors 0` starts from the census office's own end at Seyda Neen's centre, the state the game's own scripts
   leave, without the opening's tutorial messages near the office, the barrel or the street door; both forms of the
-  start are written by one piece of code read from the original's scripts (DBG-HORS0-TUTORIAL-BOXES-AT-CENSUS-DOOR-73,
-  DBG-HORS-TUTORIAL-BOX-LEFT-72).
+  start are written by one piece of code read from the original's scripts ([DBG-HORS0-TUTORIAL-BOXES-AT-CENSUS-DOOR-73](bugs/DBG-HORS0-TUTORIAL-BOXES-AT-CENSUS-DOOR-73.md),
+  [DBG-HORS-TUTORIAL-BOX-LEFT-72](bugs/DBG-HORS-TUTORIAL-BOX-LEFT-72.md)).
   Seen in play in v0.0.73-dev9: the start at the census office door; the bare form is not yet seen in play.
 - The automated fights: with the inspect HUD on, the attack button of a fight or autoheal now reaches the hands instead
   of becoming an inspect pin, which is why `dbg npcattack` made no swing beside a mudcrab in v0.0.73-dev7
-  (DBG-NPCATTACK-NO-SWINGS-73); the fight aims every frame at a person's chest or a creature's drawn body's middle,
+  ([DBG-NPCATTACK-NO-SWINGS-73](bugs/DBG-NPCATTACK-NO-SWINGS-73.md)); the fight aims every frame at a person's chest or a creature's drawn body's middle,
   turning and tilting the view, strikes only when the crosshair's pick holds the foe, and prints a trace line a second
   with `dbg combat readout on`.
   Seen in play in v0.0.73-dev8: the fight command swinging with the inspect HUD on.
@@ -454,11 +547,11 @@ both with 32 MB of Fast RAM. Whether a change is seen in play comes from the bug
   Not yet seen in play.
 - The engine build's instruction check reads text stored beside the code as text, and its linear decode runs across
   function starts, so a build no longer stops on a string that looks like an instruction
-  (FPU-CHECK-STRING-AS-DIV64-73, FPU-CHECK-MISALIGNED-DECODE-73).
+  ([FPU-CHECK-STRING-AS-DIV64-73](bugs/FPU-CHECK-STRING-AS-DIV64-73.md), [FPU-CHECK-MISALIGNED-DECODE-73](bugs/FPU-CHECK-MISALIGNED-DECODE-73.md)).
 - The fight tests find their units in the engine's source list, and the goto, interact and pathfinding units follow
   the events unit.
 - The v0.0.73 release notes before this one no longer end their title with a stray comma, and the dev6 notes name the
-  Balmora memory change (DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73).
+  Balmora memory change ([DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73](bugs/DEV-NOTES-TITLE-COMMA-BALMORA-LINE-73.md)).
 
 **Register**
 
@@ -476,8 +569,8 @@ both with 32 MB of Fast RAM.
 
 - The character bake keeps a reduced head under only the hair that lies at or outside the original head, so a hair
   surface that runs inside the skull no longer pulls the face in behind it; the character models are baked again with
-  it (NPC-FACE-TEXTURE-BROKEN-BALMORA-73). Not yet measured on the baked models or seen in play; the entry stays open.
-- From 32 MB of Fast RAM the game heap is no longer smaller than 13 MiB, and the boot smoke stops on a run with a smaller heap or a heap-gap warning, so Balmora loads every time at 32 MB; a third trip in one session could stop with "Not enough memory to load balmora" (BALMORA-LF5-CACHE-32MB-73). Not yet seen in play; the entry stays open.
+  it ([NPC-FACE-TEXTURE-BROKEN-BALMORA-73](bugs/NPC-FACE-TEXTURE-BROKEN-BALMORA-73.md)). Not yet measured on the baked models or seen in play; the entry stays open.
+- From 32 MB of Fast RAM the game heap is no longer smaller than 13 MiB, and the boot smoke stops on a run with a smaller heap or a heap-gap warning, so Balmora loads every time at 32 MB; a third trip in one session could stop with "Not enough memory to load balmora" ([BALMORA-LF5-CACHE-32MB-73](bugs/BALMORA-LF5-CACHE-32MB-73.md)). Not yet seen in play; the entry stays open.
 
 **Register**
 
@@ -495,19 +588,19 @@ both with 32 MB of Fast RAM.
 **New**
 
 - The Imperial Prison Ship's upper deck keeps its floors and walls, and the Census and Excise Office's floor, a wall and
-  the ceiling are drawn after a new game (PRISON-SHIP-UPPER-DECK-WORLD-GONE-73, CENSUS-FLOOR-CEILING-NOT-DRAWN-73);
+  the ceiling are drawn after a new game ([PRISON-SHIP-UPPER-DECK-WORLD-GONE-73](bugs/PRISON-SHIP-UPPER-DECK-WORLD-GONE-73.md), [CENSUS-FLOOR-CEILING-NOT-DRAWN-73](bugs/CENSUS-FLOOR-CEILING-NOT-DRAWN-73.md));
   fixed in the source, not yet seen in play.
-- The console prints a map's title as written (CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73), and a script's death event
-  waits for the player's spawn, so a map's first frames are no death (EXEC-DEATH-EVENT-ON-MAP-LOAD-73); fixed in the
+- The console prints a map's title as written ([CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73](bugs/CONSOLE-MAP-TITLE-LETTERS-SCRAMBLED-73.md)), and a script's death event
+  waits for the player's spawn, so a map's first frames are no death ([EXEC-DEATH-EVENT-ON-MAP-LOAD-73](bugs/EXEC-DEATH-EVENT-ON-MAP-LOAD-73.md)); fixed in the
   source, not yet seen in play.
 - The stats gym, a training area for testing reached with `dbg gym`: the Security room with lockpick and probe
   workouts, kits of gym copies, a log of every try and a reference check of the log; the game cannot be saved in it.
 - The Options window is saved when it closes with a changed setting.
 - The menus' click sound can be switched off in Options > Audio and with `dbg clicksound`.
 - The console's help window finds commands (F) and opens the topic index (I), and shows no extra thin line above its
-  footer (HELPWIN-EXTRA-THIN-RULE-73).
+  footer ([HELPWIN-EXTRA-THIN-RULE-73](bugs/HELPWIN-EXTRA-THIN-RULE-73.md)).
 - Debug console commands for scripted play tests: `dbg tp id`, `dbg consume`, `dbg rest`, `dbg wait` and `dbg setattr`.
-- The Toolkit's gallery is split into pages of 200 rows (TOOLKIT-GALLERY-PAGINATION-73), and lists more pictures of the
+- The Toolkit's gallery is split into pages of 200 rows ([TOOLKIT-GALLERY-PAGINATION-73](bugs/TOOLKIT-GALLERY-PAGINATION-73.md)), and lists more pictures of the
   game.
 
 **Register**
@@ -528,26 +621,26 @@ notes](releases/notes/RELEASE-v0.0.73-dev4.md)). It carries the changes of
   holds its soul; Soultrap on a person or a soulless creature does not land and says so; a filled soul gem used from
   the inventory recharges an enchanted item or opens the enchanting window with the player as the enchanter. The
   enchanting service and the player's own enchanting have a window of their own, and offer each effect only the ranges,
-  magnitude and duration its record allows (ENCHANT-WINDOW-IN-DIALOGUE-LIST-73, EFFECT-FIXED-FLAGS-MISSING-73).
+  magnitude and duration its record allows ([ENCHANT-WINDOW-IN-DIALOGUE-LIST-73](bugs/ENCHANT-WINDOW-IN-DIALOGUE-LIST-73.md), [EFFECT-FIXED-FLAGS-MISSING-73](bugs/EFFECT-FIXED-FLAGS-MISSING-73.md)).
 - Wear and repair: every worn armour piece of the player wears where a blow lands, and a piece at 0 is taken off until
-  repaired (ARMOUR-PIECE-NO-WEAR-73); the repair window stays open between tries and shows what decides a try; its rows
-  read whole points (REPAIR-ROW-CONDITION-POINT-LOST-73); the item box names a repair tool's action in full
-  (ITEM-INFO-ACTION-LABEL-CUT-73).
+  repaired ([ARMOUR-PIECE-NO-WEAR-73](bugs/ARMOUR-PIECE-NO-WEAR-73.md)); the repair window stays open between tries and shows what decides a try; its rows
+  read whole points ([REPAIR-ROW-CONDITION-POINT-LOST-73](bugs/REPAIR-ROW-CONDITION-POINT-LOST-73.md)); the item box names a repair tool's action in full
+  ([ITEM-INFO-ACTION-LABEL-CUT-73](bugs/ITEM-INFO-ACTION-LABEL-CUT-73.md)).
 - Message boxes fit every text: buttons sized to their labels and placed one under another when a row does not fit, a
   box that grows to keep every line, the console font only as the last resort
-  (SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72).
+  ([SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](bugs/SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md)).
 - Mark and Recall, the game's own spells, kept in the saved game and seen in play; a spell cast just after a load goes
-  off (CAST-DROPPED-AFTER-LOAD-73); numbered debug marks, `dbg mark` and `dbg recall`.
+  off ([CAST-DROPPED-AFTER-LOAD-73](bugs/CAST-DROPPED-AFTER-LOAD-73.md)); numbered debug marks, `dbg mark` and `dbg recall`.
 - The original's landing sound on land and in water, the underwater loop, the water's lapping near the sea and Health
-  Damage in lava (LANDING-SOUND-SILENT-70, UNDERWATER-SOUND-SILENT-70, NEAR-WATER-SOUND-SILENT-70,
-  LAVA-HURT-SOUND-SILENT-73), and one checked table that maps every sound record of the original to the event that
+  Damage in lava ([LANDING-SOUND-SILENT-70](bugs/LANDING-SOUND-SILENT-70.md), [UNDERWATER-SOUND-SILENT-70](bugs/UNDERWATER-SOUND-SILENT-70.md), [NEAR-WATER-SOUND-SILENT-70](bugs/NEAR-WATER-SOUND-SILENT-70.md),
+  [LAVA-HURT-SOUND-SILENT-73](bugs/LAVA-HURT-SOUND-SILENT-73.md)), and one checked table that maps every sound record of the original to the event that
   plays it: of the 554 the game uses, 489 play, 10 in part and 55 not yet.
 - Each byte of the game's text is drawn with the glyph the original shows, and the accented letters of the TrueType face
-  carry the original's accent (FONT-TTF-COVERAGE-32, FONT-BITMAP-INDEX-32, BOOK-PICTURE-MARKER-SHOWN-67).
+  carry the original's accent ([FONT-TTF-COVERAGE-32](bugs/FONT-TTF-COVERAGE-32.md), [FONT-BITMAP-INDEX-32](bugs/FONT-BITMAP-INDEX-32.md), [BOOK-PICTURE-MARKER-SHOWN-67](bugs/BOOK-PICTURE-MARKER-SHOWN-67.md)).
 - The global Random100 is rolled every frame outside the menus, as the game's Main script does
-  (MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69).
+  ([MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69](bugs/MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69.md)).
 - The debug console: `dbg help` opens a scrolling window of every debug command, and the help window and paged
-  listings take their keys in the default console mode (CONSOLE-PAGER-KEYS-TERMINAL-73); `dbg consolestream`,
+  listings take their keys in the default console mode ([CONSOLE-PAGER-KEYS-TERMINAL-73](bugs/CONSOLE-PAGER-KEYS-TERMINAL-73.md)); `dbg consolestream`,
   `dbg all off` and `dbg status` turn the engine's debug text and overlays off; `dbg screen` describes the open windows,
   their texts and click targets; script files answer events and run several command steps a frame.
 - The Toolkit keeps its own server running, serves a copy of a finished build and has a gallery of the pictures and
@@ -597,26 +690,26 @@ and adds the changes below. Emulator presets:
 - The reports filed while this snapshot was made: sounds of the original the game does not play yet, on taking an
   item from the world, books, scrolls and the journal, the dialogue's services, enchanting, a creature's animation, lava,
   the Sound spell effect, six schools' cast sounds, the rest window's and message boxes' buttons, and a short sound
-  started in a long frame (ITEM-UP-DOWN-SOUNDS-SILENT-73, BOOK-OPEN-SOUND-SILENT-73, BOOK-JOURNAL-SOUNDS-SILENT-73,
-  DIALOGUE-SERVICE-SOUNDS-SILENT-73, ENCHANT-SOUNDS-SILENT-73, CREATURE-SOUND-KEYS-SILENT-73,
-  LAVA-HURT-SOUND-SILENT-73, MAGIC-SOUND-EFFECT-SILENT-73, MAGIC-SCHOOL-CAST-SOUNDS-NOT-IN-IMAGE-73,
-  MENU-CLICK-SOUND-MISSING-73, SOUND-LOST-IN-LONG-FRAME-73), and the menus opening without their sound
-  (MENU-SIZE-SOUND-SILENT-73); a frame held for seconds while a sound file was read (SOUND-READ-FIVE-SECOND-FRAME-73);
-  no drag in the inventory (INVENTORY-NO-DRAG-TO-DOLL-OR-WORLD-73); no item information on hover
-  (INVENTORY-HOVER-NO-ITEM-INFO-73); a worn piece sharing a row with a carried copy
-  (INVENTORY-WORN-COPY-SHARES-ROW-73); other characters' gear not keeping its wear (NPC-GEAR-CONDITION-NOT-KEPT-73);
-  the Daedric letters of books and scrolls drawn in the book font (BOOK-DAEDRIC-FACE-DRAWN-LATIN-73); the console
-  slowing the game and its help and paged listings in the default mode (CONSOLE-UP-FRAME-RATE-LOW-73,
-  CONSOLE-PAGER-KEYS-TERMINAL-73); a
+  started in a long frame ([ITEM-UP-DOWN-SOUNDS-SILENT-73](bugs/ITEM-UP-DOWN-SOUNDS-SILENT-73.md), [BOOK-OPEN-SOUND-SILENT-73](bugs/BOOK-OPEN-SOUND-SILENT-73.md), [BOOK-JOURNAL-SOUNDS-SILENT-73](bugs/BOOK-JOURNAL-SOUNDS-SILENT-73.md),
+  [DIALOGUE-SERVICE-SOUNDS-SILENT-73](bugs/DIALOGUE-SERVICE-SOUNDS-SILENT-73.md), [ENCHANT-SOUNDS-SILENT-73](bugs/ENCHANT-SOUNDS-SILENT-73.md), [CREATURE-SOUND-KEYS-SILENT-73](bugs/CREATURE-SOUND-KEYS-SILENT-73.md),
+  [LAVA-HURT-SOUND-SILENT-73](bugs/LAVA-HURT-SOUND-SILENT-73.md), [MAGIC-SOUND-EFFECT-SILENT-73](bugs/MAGIC-SOUND-EFFECT-SILENT-73.md), [MAGIC-SCHOOL-CAST-SOUNDS-NOT-IN-IMAGE-73](bugs/MAGIC-SCHOOL-CAST-SOUNDS-NOT-IN-IMAGE-73.md),
+  [MENU-CLICK-SOUND-MISSING-73](bugs/MENU-CLICK-SOUND-MISSING-73.md), [SOUND-LOST-IN-LONG-FRAME-73](bugs/SOUND-LOST-IN-LONG-FRAME-73.md)), and the menus opening without their sound
+  ([MENU-SIZE-SOUND-SILENT-73](bugs/MENU-SIZE-SOUND-SILENT-73.md)); a frame held for seconds while a sound file was read ([SOUND-READ-FIVE-SECOND-FRAME-73](bugs/SOUND-READ-FIVE-SECOND-FRAME-73.md));
+  no drag in the inventory ([INVENTORY-NO-DRAG-TO-DOLL-OR-WORLD-73](bugs/INVENTORY-NO-DRAG-TO-DOLL-OR-WORLD-73.md)); no item information on hover
+  ([INVENTORY-HOVER-NO-ITEM-INFO-73](bugs/INVENTORY-HOVER-NO-ITEM-INFO-73.md)); a worn piece sharing a row with a carried copy
+  ([INVENTORY-WORN-COPY-SHARES-ROW-73](bugs/INVENTORY-WORN-COPY-SHARES-ROW-73.md)); other characters' gear not keeping its wear ([NPC-GEAR-CONDITION-NOT-KEPT-73](bugs/NPC-GEAR-CONDITION-NOT-KEPT-73.md));
+  the Daedric letters of books and scrolls drawn in the book font ([BOOK-DAEDRIC-FACE-DRAWN-LATIN-73](bugs/BOOK-DAEDRIC-FACE-DRAWN-LATIN-73.md)); the console
+  slowing the game and its help and paged listings in the default mode ([CONSOLE-UP-FRAME-RATE-LOW-73](bugs/CONSOLE-UP-FRAME-RATE-LOW-73.md),
+  [CONSOLE-PAGER-KEYS-TERMINAL-73](bugs/CONSOLE-PAGER-KEYS-TERMINAL-73.md)); a
   checkerboard around a creature hit by Soul Trap, every range offered for every effect in Spellmaking and Enchanting,
   a spell cast just after a load dropped, the first AddSoulGem adding no gem, a debug kill recorded late for scripts
-  (SPELL-HIT-CHECKERBOARD-73, EFFECT-FIXED-FLAGS-MISSING-73, CAST-DROPPED-AFTER-LOAD-73, ADDSOULGEM-FIRST-GEM-73,
-  DEBUG-KILL-DEATH-LATE-TO-RECORD-73); and findings about the builder and the test tools.
-- The inventory's sounds and its lit row, fixed in the source, ship in this snapshot (INVENTORY-ACTIONS-NO-SOUND-73,
-  INVENTORY-ROW-NO-HOVER-73).
+  ([SPELL-HIT-CHECKERBOARD-73](bugs/SPELL-HIT-CHECKERBOARD-73.md), [EFFECT-FIXED-FLAGS-MISSING-73](bugs/EFFECT-FIXED-FLAGS-MISSING-73.md), [CAST-DROPPED-AFTER-LOAD-73](bugs/CAST-DROPPED-AFTER-LOAD-73.md), [ADDSOULGEM-FIRST-GEM-73](bugs/ADDSOULGEM-FIRST-GEM-73.md),
+  [DEBUG-KILL-DEATH-LATE-TO-RECORD-73](bugs/DEBUG-KILL-DEATH-LATE-TO-RECORD-73.md)); and findings about the builder and the test tools.
+- The inventory's sounds and its lit row, fixed in the source, ship in this snapshot ([INVENTORY-ACTIONS-NO-SOUND-73](bugs/INVENTORY-ACTIONS-NO-SOUND-73.md),
+  [INVENTORY-ROW-NO-HOVER-73](bugs/INVENTORY-ROW-NO-HOVER-73.md)).
 - One more report on the open entry about the development snapshots' deliveries: the v0.0.73-dev2 delivery's first
   source hand-over was built before the register held the snapshot's own fixes, and was replaced
-  (DEV-KIT-REGISTER-DOCS-STALE-72).
+  ([DEV-KIT-REGISTER-DOCS-STALE-72](bugs/DEV-KIT-REGISTER-DOCS-STALE-72.md)).
 
 **Planned, not yet in the game**
 
@@ -625,8 +718,8 @@ and adds the changes below. Emulator presets:
 - A training area for testing, with debug commands to rest, wait, use an item, set attributes and give a set of gear.
 - Scripted play tests: the other game windows reporting what can be clicked, a quicker way for the test sessions to
   send their commands, and a command that turns the engine's debug text off.
-- The character and creature models brought to the model shape check (ACTOR-BAKE-GATE-WARN-ONLY-72,
-  MESH-REDUCTION-SEAMS-62).
+- The character and creature models brought to the model shape check ([ACTOR-BAKE-GATE-WARN-ONLY-72](bugs/ACTOR-BAKE-GATE-WARN-ONLY-72.md),
+  [MESH-REDUCTION-SEAMS-62](bugs/MESH-REDUCTION-SEAMS-62.md)).
 
 **Known**
 
@@ -643,19 +736,19 @@ notes](releases/notes/RELEASE-v0.0.73-dev2.md)). It carries the three changes of
 **New**
 
 - A burnt-out light goes out at once, and a lit light the player holds goes out when the player swims, with the
-  original's sound of a torch going out, as in the original (PLAYER-LIGHT-WATER-NOT-OUT-73); the Iron Candlestick, which Bloodmoon gives no burning time, is one of them
-  (LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73). The debug torch never goes out, in water neither
-  (DEBUG-TORCH-OUT-IN-WATER-73).
+  original's sound of a torch going out, as in the original ([PLAYER-LIGHT-WATER-NOT-OUT-73](bugs/PLAYER-LIGHT-WATER-NOT-OUT-73.md)); the Iron Candlestick, which Bloodmoon gives no burning time, is one of them
+  ([LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73](bugs/LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73.md)). The debug torch never goes out, in water neither
+  ([DEBUG-TORCH-OUT-IN-WATER-73](bugs/DEBUG-TORCH-OUT-IN-WATER-73.md)).
 - The dialogue window lights up the topic, link or answer choice under the pointer in the original's hover colour, on a
-  palette entry of its own so the change shows (DIALOGUE-HOVER-COLOURS-MISSING-73).
+  palette entry of its own so the change shows ([DIALOGUE-HOVER-COLOURS-MISSING-73](bugs/DIALOGUE-HOVER-COLOURS-MISSING-73.md)).
 - The debug console commands `dbg pointer` and `dbg dialrows`, for scripted play tests of windows and conversations.
 
 **Planned, not yet in the game**
 
 - A scripted dialogue test that clicks through topics and choices and checks the journal; every game window reporting
   what can be clicked; a training area for testing.
-- The character and creature models brought to the model shape check (ACTOR-BAKE-GATE-WARN-ONLY-72,
-  MESH-REDUCTION-SEAMS-62).
+- The character and creature models brought to the model shape check ([ACTOR-BAKE-GATE-WARN-ONLY-72](bugs/ACTOR-BAKE-GATE-WARN-ONLY-72.md),
+  [MESH-REDUCTION-SEAMS-62](bugs/MESH-REDUCTION-SEAMS-62.md)).
 
 **Known**
 
@@ -674,8 +767,8 @@ no change is merged into it yet. Emulator presets: `AmiWind-v0.0.73-dev1-FS-UAE.
 - Torches and lanterns that burn down and go out by the original's rules.
 - A saved game that keeps the light held in hand.
 - A progress bar on the longer loading screens.
-- The character and creature models brought to the model shape check (ACTOR-BAKE-GATE-WARN-ONLY-72,
-  MESH-REDUCTION-SEAMS-62).
+- The character and creature models brought to the model shape check ([ACTOR-BAKE-GATE-WARN-ONLY-72](bugs/ACTOR-BAKE-GATE-WARN-ONLY-72.md),
+  [MESH-REDUCTION-SEAMS-62](bugs/MESH-REDUCTION-SEAMS-62.md)).
 
 **Known**
 
@@ -705,73 +798,73 @@ in play or in scripted sessions; the rest is fixed in the source, covered by tes
 
 **New**
 
-- Magic: each spell's look follows its effect again (dev8; ENGINE-FLOAT-INT-STORE-CLOBBER-72). The Bound spells give
+- Magic: each spell's look follows its effect again (dev8; [ENGINE-FLOAT-INT-STORE-CLOBBER-72](bugs/ENGINE-FLOAT-INT-STORE-CLOBBER-72.md)). The Bound spells give
   their weapon or armour to the player and their item to any person or creature that casts them (dev9;
-  MAGIC-BOUND-ITEMS-NOT-GIVEN-72); Detect Animal, Detect Key and Detect Enchantment mark the local map and Night Eye
-  brightens the view (dev9; NIGHT-EYE-DETECT-NO-EFFECT-71); Spell Absorption, Dispel, Swift Swim, Paralyze, the Absorb
+  [MAGIC-BOUND-ITEMS-NOT-GIVEN-72](bugs/MAGIC-BOUND-ITEMS-NOT-GIVEN-72.md)); Detect Animal, Detect Key and Detect Enchantment mark the local map and Night Eye
+  brightens the view (dev9; [NIGHT-EYE-DETECT-NO-EFFECT-71](bugs/NIGHT-EYE-DETECT-NO-EFFECT-71.md)); Spell Absorption, Dispel, Swift Swim, Paralyze, the Absorb
   effects' gain for their caster and the elemental shields act (dev9); a Shield lowers the blows its bearer takes
-  (dev8; COMBAT-SHIELD-EFFECT-NO-ARMOR-61); Calm, Frenzy, Demoralize, Rally and Turn Undead change Fight and Flee and a
+  (dev8; [COMBAT-SHIELD-EFFECT-NO-ARMOR-61](bugs/COMBAT-SHIELD-EFFECT-NO-ARMOR-61.md)); Calm, Frenzy, Demoralize, Rally and Turn Undead change Fight and Flee and a
   Charm counts in the disposition (dev8); a diseased blow passes its disease on (dev9). A table of all 143 magic effects:
   works 3, in the engine but not checked in play 80, partial 46, missing 14 ([magic
   effects](MAGIC_EFFECTS.md#every-effect)).
 - Movement: the player's jump, air movement, fall and Levitate follow the original's rules (dev6; `aw_jump_rules 0` for
   the earlier jump; `dbg jump`, dev8).
 - The end of the main quest: striking down Dagoth Ur's first form no longer stops the game, a reset in play no longer
-  carries the last game's place, and the Heart of Lorkhan stays out of the fight (dev5; CRASH-BMODEL-NO-EDGES-CAVERN-72,
-  DAGOTH-UR-CAVERN-VANISHES-72, HEART-SWINGS-AFTER-DAGOTH-DEAD-72). Dead bodies fall, the Ring of Azura spins, Akulakhan
+  carries the last game's place, and the Heart of Lorkhan stays out of the fight (dev5; [CRASH-BMODEL-NO-EDGES-CAVERN-72](bugs/CRASH-BMODEL-NO-EDGES-CAVERN-72.md),
+  [DAGOTH-UR-CAVERN-VANISHES-72](bugs/DAGOTH-UR-CAVERN-VANISHES-72.md), [HEART-SWINGS-AFTER-DAGOTH-DEAD-72](bugs/HEART-SWINGS-AFTER-DAGOTH-DEAD-72.md)). Dead bodies fall, the Ring of Azura spins, Akulakhan
   and the rope bridge are cut into parts for the collapse, the Heart has its own rate and death spin, the way out
   through the turning spheres is open, a worn item's script runs once, and a gain past the script queue starts its
-  carried script (dev6 to dev8). Akulakhan is drawn from the ledge (dev7; CHAMBER-FOG-HIDES-AKULAKHAN-72) and his
-  chamber keeps its dark red, in that chamber only (dev6, dev7; HEART-CHAMBER-COLOURS-TURN-BROWN-72,
-  RED-TINT-FLOOR-ALL-ROOMS-72). `dbg aw nerevarine` starts a level 30 character at the door of the first chamber (dev6).
+  carried script (dev6 to dev8). Akulakhan is drawn from the ledge (dev7; [CHAMBER-FOG-HIDES-AKULAKHAN-72](bugs/CHAMBER-FOG-HIDES-AKULAKHAN-72.md)) and his
+  chamber keeps its dark red, in that chamber only (dev6, dev7; [HEART-CHAMBER-COLOURS-TURN-BROWN-72](bugs/HEART-CHAMBER-COLOURS-TURN-BROWN-72.md),
+  [RED-TINT-FLOOR-ALL-ROOMS-72](bugs/RED-TINT-FLOOR-ALL-ROOMS-72.md)). `dbg aw nerevarine` starts a level 30 character at the door of the first chamber (dev6).
 - Rooms and loading: a room load takes a large pack's length from the file system, reads its packs through more
   handles of its own and skips a seek to where the handle already stands (`chim_open_examine_kib` 1024,
   `chim_room_handles` 12, `aw_seek_same` 1 by default; -1, 4 and 0 give the methods before). Measured on a test build,
   at 32 MB of Fast RAM, from Seyda Neen, with the three fixes off and then on in the same build: Akulakhan's Chamber 43.4
   s to 17.6 s, the Ashunartes Shrine 27.0 s to 6.3 s, Tel Uvirith's Tower Dungeon 18.5 s to 12.5 s, with the same
-  content loaded (ROOM-FIRST-LOAD-SLOW-67). The interior store's packs close at 8 MiB instead of 64 MiB, so a seek
+  content loaded ([ROOM-FIRST-LOAD-SLOW-67](bugs/ROOM-FIRST-LOAD-SLOW-67.md)). The interior store's packs close at 8 MiB instead of 64 MiB, so a seek
   inside a pack walks fewer extension blocks: on two test builds with the three fixes on in both, two pairs of runs, the
   room's read time fell to about a third and the first load went from 19.3-23.1 s to 8.4-10.0 s in Akulakhan's Chamber,
   7.9-8.4 s to 4.0-6.8 s in the Ashunartes Shrine and 4.2-10.1 s to 2.5-2.6 s in Tel Uvirith's Tower Dungeon, with the
   same content loaded and the same Fast RAM free; read together, the two sets of runs take the chamber from about 43 s
   with neither change to about 8-10 s with both (no single pair of runs measured that whole step), the times varying
   with the emulator's speed. Arriving in a town no longer stalls (dev1), and
-  an area corner is crossed without a read in the crossing frame (dev5; CHIM-CROSSING-SLUGGISH-43). The rooms carry their
+  an area corner is crossed without a read in the crossing frame (dev5; [CHIM-CROSSING-SLUGGISH-43](bugs/CHIM-CROSSING-SLUGGISH-43.md)). The rooms carry their
   small decorations, 5,224 in 491 rooms and 79 in the prison ship's hold (dev2, dev3); Uvirith's Grave every stage of
   the stronghold, Seyda Neen its lanterns and signs (dev2); nine room actors their rows (dev5;
-  ROOM-ACTORS-NO-ROW-72); and 268 room maps their placed items in place (dev8; ROOM-SHIFT-ACTOR-ANCHOR-72). Every open
-  window holds the world behind it (dev2; LOOT-WINDOW-GAME-NOT-PAUSED-72).
+  [ROOM-ACTORS-NO-ROW-72](bugs/ROOM-ACTORS-NO-ROW-72.md)); and 268 room maps their placed items in place (dev8; [ROOM-SHIFT-ACTOR-ANCHOR-72](bugs/ROOM-SHIFT-ACTOR-ANCHOR-72.md)). Every open
+  window holds the world behind it (dev2; [LOOT-WINDOW-GAME-NOT-PAUSED-72](bugs/LOOT-WINDOW-GAME-NOT-PAUSED-72.md)).
 - Effects: the original's five effect kinds, waterfall mist, water spray, steam, smoke and bubbles, are drawn where the
-  original places them (dev5; EFFECT-ACTIVATORS-NOT-DRAWN-72); smoke puffs are see-through in their emitter's colour and
+  original places them (dev5; [EFFECT-ACTIVATORS-NOT-DRAWN-72](bugs/EFFECT-ACTIVATORS-NOT-DRAWN-72.md)); smoke puffs are see-through in their emitter's colour and
   the mist, censers and steam of kept statics and lights are drawn (dev8); the ash mires' bubbles, the ritual parts,
   the Sotha Sil lights' sparks, the lava sparks and the lava river steam's sparks move as the original's particles, chosen
-  apart from the steam, smoke and mist (dev9, dev10; OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72); Mournhold's district chimneys
+  apart from the steam, smoke and mist (dev9, dev10; [OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72](bugs/OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72.md)); Mournhold's district chimneys
   smoke (dev9); Sotha Sil's hot oil pools drift in layers (dev3). Per-area palette sets are read, both still the shared
   palette (dev7; [the area palette study](PALETTE_PER_AREA.md)).
-- People and bodies: a person's head is drawn as one rigid piece (dev8; NPC-FACE-POINTS-WOBBLE-IN-IDLE-72;
+- People and bodies: a person's head is drawn as one rigid piece (dev8; [NPC-FACE-POINTS-WOBBLE-IN-IDLE-72](bugs/NPC-FACE-POINTS-WOBBLE-IN-IDLE-72.md);
   `aw_rigidhead`); a looted body loses what was taken from it, by the body method 2 (dev1, dev2;
-  CORPSE-CLOTHES-NOT-UPDATED-62); a weapon, shield or light no longer carried leaves the hand (dev1); an equipped light is
-  held in the left hand (dev1; HELD-LIGHT-NOT-IN-HAND-65); the first-person arms are kept through map changes and a
+  [CORPSE-CLOTHES-NOT-UPDATED-62](bugs/CORPSE-CLOTHES-NOT-UPDATED-62.md)); a weapon, shield or light no longer carried leaves the hand (dev1); an equipped light is
+  held in the left hand (dev1; [HELD-LIGHT-NOT-IN-HAND-65](bugs/HELD-LIGHT-NOT-IN-HAND-65.md)); the first-person arms are kept through map changes and a
   speaker turns to face the player (dev3); the guar family takes the reduction methods picked from the gallery (dev5).
 - Character creation offers the original's class choice, with the officer's questions read from the game's own
-  Morrowind.ini (dev1, dev2; CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71). A save keeps more: no fixed tables of change
-  entries, and moved objects keep their place (dev1; SAVE-CHANGE-ENTRIES-FIXED-TABLES-72). The item information box
-  follows the original's tooltip, and one action rule serves every inventory item (dev5; INVENTORY-ITEM-INFO-67).
+  Morrowind.ini (dev1, dev2; [CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71](bugs/CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71.md)). A save keeps more: no fixed tables of change
+  entries, and moved objects keep their place (dev1; [SAVE-CHANGE-ENTRIES-FIXED-TABLES-72](bugs/SAVE-CHANGE-ENTRIES-FIXED-TABLES-72.md)). The item information box
+  follows the original's tooltip, and one action rule serves every inventory item (dev5; [INVENTORY-ITEM-INFO-67](bugs/INVENTORY-ITEM-INFO-67.md)).
   `dbg vanish` makes the player unseen for clean shots (dev5).
 
 **Builder and tools**
 
 - Building the game needs far less memory: the outdoor world stage keeps one frame at a time, and every build checks its
-  memory in its first minute from the newest measurements (dev1, dev7; BUILD-TESTER-32GB-OOM-67,
-  BUILD-MEMNEED-STALE-HISTORY-72).
-- Build units are keyed by the data each one reads (dev2, dev3, dev8; BUILD-UNIT-KEYS-REACH-64); faster stair units,
+  memory in its first minute from the newest measurements (dev1, dev7; [BUILD-TESTER-32GB-OOM-67](bugs/BUILD-TESTER-32GB-OOM-67.md),
+  [BUILD-MEMNEED-STALE-HISTORY-72](bugs/BUILD-MEMNEED-STALE-HISTORY-72.md)).
+- Build units are keyed by the data each one reads (dev2, dev3, dev8; [BUILD-UNIT-KEYS-REACH-64](bugs/BUILD-UNIT-KEYS-REACH-64.md)); faster stair units,
   actor ground check, guard torches and reuse hashing, and an actor library that starts once the census has passed (dev5,
   dev7).
 - Every placed object of the three game files is counted against the build with a reason for each one left out (dev2 to
   dev8; [world object parity](performance/WORLD_PARITY.md)).
 - Actor models: an outer hull check after each stage that makes them, a gallery stage for the reduction methods, and a
   stop on the cliff racer's whole model in every frame of its table (dev3, dev6;
-  LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72).
+  [LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](bugs/LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md)).
 - The bug register shows each entry's status and since when, and every entry names the part of the game it belongs to
   (dev7).
 - Against the v0.0.72-dev10 build and with that build's settings, four of 55 stages rebuild for the release: the engine,
@@ -780,11 +873,11 @@ in play or in scripted sessions; the rest is fixed in the source, covered by tes
 **Known**
 
 - The character and creature models are today's and do not pass the model shape check; they ship as an exception by the
-  maintainer's decision (ACTOR-BAKE-GATE-WARN-ONLY-72, MESH-REDUCTION-SEAMS-62). The character bake can drop a head's
-  minimum share without a message (NPC-HEAD-FLOOR-DROPPED-SILENTLY-72), and a flat dark panel stands beside an Imperial
-  woman's ear in the model gallery (NPC-FLAT-PANEL-BESIDE-HEAD-72).
+  maintainer's decision ([ACTOR-BAKE-GATE-WARN-ONLY-72](bugs/ACTOR-BAKE-GATE-WARN-ONLY-72.md), [MESH-REDUCTION-SEAMS-62](bugs/MESH-REDUCTION-SEAMS-62.md)). The character bake can drop a head's
+  minimum share without a message ([NPC-HEAD-FLOOR-DROPPED-SILENTLY-72](bugs/NPC-HEAD-FLOOR-DROPPED-SILENTLY-72.md)), and a flat dark panel stands beside an Imperial
+  woman's ear in the model gallery ([NPC-FLAT-PANEL-BESIDE-HEAD-72](bugs/NPC-FLAT-PANEL-BESIDE-HEAD-72.md)).
 - The opening journey test now and then counts an autosave held by a fight on arrival as a failure: a fault of the
-  test, not of the game (JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72).
+  test, not of the game ([JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72](bugs/JOURNEY-AUTOSAVE-HELD-BY-FIGHT-FAILS-72.md)).
 - The open items are listed with their entries in the [release
   notes](releases/notes/RELEASE-v0.0.72.md#known-in-this-build), and the Known lists of the snapshots stand, except
   what is fixed above.
@@ -800,13 +893,13 @@ apart from the steam, smoke and mist, which keep their places and sprites. Emula
 
 - The lava river steam's three spark systems are each a sparkle design of its own, made from that system, and every
   placement gets a row at each spark emitter: 27 rows at 9 placements outdoors and 33 at 11 placements in six rooms,
-  Akulakhan's Chamber among them (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72).
+  Akulakhan's Chamber among them ([LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72](bugs/LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72.md)).
 - The rows that throw their particles all round (the lava sparks, the river steam's sparks, the Sotha Sil lights'
   sparks) are chosen apart: the 4 nearest emit into 64 sprites of their own under their own budget, and every other row
   is chosen, emits and is budgeted as with no thrown row in view (`aw_efx_apart 1`, the default; 0 keeps the one choice
   of before). Replaying the engine's choice of rows on the v0.0.72-dev9 build, the steam of the Dome of Serlyn had no
   sprite in 38.7 % of its views, a regression of v0.0.72-dev9 found by the replay; over 4,165,248 views the new rule
-  pushes no row out and leaves no other row with fewer sprites (OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72). Counted in a
+  pushes no row out and leaves no other row with fewer sprites ([OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72](bugs/OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72.md)). Counted in a
   scripted session on a test build of the ninth snapshot with both changes: the rows that are not thrown emit as on
   v0.0.72-dev9 at every station, with at most 4 thrown rows a frame on top; the effect drawing took 118 microseconds a
   frame at the Dome of Serlyn against 90, and Akulakhan's Chamber ran at 41.9 frames a second against 40.8. No check of
@@ -815,13 +908,13 @@ apart from the steam, smoke and mist, which keep their places and sprites. Emula
   outdoor effect rows) and the CHIM interiors (the room rows of the river steam's sparks); the creature and NPC models,
   the residents, the item models, the terrain, the towns and the world interface keep their keys.
 - The bug register: the book or scroll read from the inventory that asks its script first, closed after its check in
-  play on the v0.0.72-dev9 image (BOOK-USE-SKIPS-SCRIPT-70); the Heart Ring through the turned spherical doors,
+  play on the v0.0.72-dev9 image ([BOOK-USE-SKIPS-SCRIPT-70](bugs/BOOK-USE-SKIPS-SCRIPT-70.md)); the Heart Ring through the turned spherical doors,
   Wraithguard's state after changes of area and the console's item count of Keening, closed after the whole ending was
   played through on the v0.0.72-dev8 image; the outdoor bubbles and sparks entry reopened as the regression above; the
   shipped step of every fix the v0.0.72-dev9 build carries; five new entries (one plain reader for every book and
-  scroll, READER-ONE-VIEW-NO-SCROLL-WINDOW-72; the test state's screen under a message box; a scheduler test's timing;
+  scroll, [READER-ONE-VIEW-NO-SCROLL-WINDOW-72](bugs/READER-ONE-VIEW-NO-SCROLL-WINDOW-72.md); the test state's screen under a message box; a scheduler test's timing;
   two faults of the model checks); sightings, among them the slow first load of Akulakhan's Chamber
-  (ROOM-FIRST-LOAD-SLOW-67). The script features are measured against the v0.0.72-dev9 image: 1,066 of the original
+  ([ROOM-FIRST-LOAD-SLOW-67](bugs/ROOM-FIRST-LOAD-SLOW-67.md)). The script features are measured against the v0.0.72-dev9 image: 1,066 of the original
   game's 1,074 scripts run, as before ([the script features](MWSCRIPT_FEATURES.md)).
 - The version, the emulator presets and the Toolkit's own version follow the version.
 
@@ -829,11 +922,11 @@ apart from the steam, smoke and mist, which keep their places and sprites. Emula
 
 - No v0.0.72-dev10 image existed when these notes were written, so nothing of this snapshot was seen in the emulator on
   its own image; the rows of the two changes were counted on a test build of the ninth snapshot.
-- The creature and NPC models and their checks are those of v0.0.72-dev8 (ACTOR-BAKE-GATE-WARN-ONLY-72); a flat dark
-  panel stands beside an Imperial woman's ear in the model gallery (NPC-FLAT-PANEL-BESIDE-HEAD-72); the actor mesh
-  issue is unresolved (MESH-REDUCTION-SEAMS-62).
-- Entering Akulakhan's Chamber takes a long time (ROOM-FIRST-LOAD-SLOW-67); the sparks and ash of torches, braziers and
-  fire pits are not drawn (TORCH-PARTICLES-NOT-DRAWN-72).
+- The creature and NPC models and their checks are those of v0.0.72-dev8 ([ACTOR-BAKE-GATE-WARN-ONLY-72](bugs/ACTOR-BAKE-GATE-WARN-ONLY-72.md)); a flat dark
+  panel stands beside an Imperial woman's ear in the model gallery ([NPC-FLAT-PANEL-BESIDE-HEAD-72](bugs/NPC-FLAT-PANEL-BESIDE-HEAD-72.md)); the actor mesh
+  issue is unresolved ([MESH-REDUCTION-SEAMS-62](bugs/MESH-REDUCTION-SEAMS-62.md)).
+- Entering Akulakhan's Chamber takes a long time ([ROOM-FIRST-LOAD-SLOW-67](bugs/ROOM-FIRST-LOAD-SLOW-67.md)); the sparks and ash of torches, braziers and
+  fire pits are not drawn ([TORCH-PARTICLES-NOT-DRAWN-72](bugs/TORCH-PARTICLES-NOT-DRAWN-72.md)).
 - The Known lists of [v0.0.72-dev9](releases/notes/RELEASE-v0.0.72-dev9.md#known-in-this-build) and the lists they
   name stand, except what is fixed above.
 
@@ -856,28 +949,28 @@ Mournhold's districts smoke. Emulator presets: `AmiWind-v0.0.72-dev9-FS-UAE.fs-u
   a load).
 - A person or creature that casts a Bound effect carries one item for each active effect of the kind while it lives,
   a bound weapon in its hand when its fight rates it best, a bound armour piece carried, not worn; each bound item is
-  looked up once per run (MAGIC-BOUND-ITEMS-NOT-GIVEN-72, BOUND-ACTORS-LOOKUP-STALL-72). Not seen in play yet.
+  looked up once per run ([MAGIC-BOUND-ITEMS-NOT-GIVEN-72](bugs/MAGIC-BOUND-ITEMS-NOT-GIVEN-72.md), [BOUND-ACTORS-LOOKUP-STALL-72](bugs/BOUND-ACTORS-LOOKUP-STALL-72.md)). Not seen in play yet.
 - Detect Animal marks the creatures in its range on the local map, inside and outdoors, and drops a killed one; `dbg
   cast spell list` prints the marks. Seen in play with the change's engine on the v0.0.72-dev8 image (two scribs
-  marked, one mark left after a kill) (NIGHT-EYE-DETECT-NO-EFFECT-71, DETECT-ANIMAL-DEAD-STILL-MARKED-72).
+  marked, one mark left after a kill) ([NIGHT-EYE-DETECT-NO-EFFECT-71](bugs/NIGHT-EYE-DETECT-NO-EFFECT-71.md), [DETECT-ANIMAL-DEAD-STILL-MARKED-72](bugs/DETECT-ANIMAL-DEAD-STILL-MARKED-72.md)).
 - Detect Key and Detect Enchantment mark keys in yellow and enchanted things in blue on the local map: placed items,
   container contents, the player's drops and what people and creatures carry; the item catalogue gains a key flag, so
-  the key marks need an image of this snapshot (NIGHT-EYE-DETECT-NO-EFFECT-71). Not seen in play yet.
-- Night Eye adds light to the world's surfaces, the lit models and the hands (NIGHT-EYE-DETECT-NO-EFFECT-71); Spell
+  the key marks need an image of this snapshot ([NIGHT-EYE-DETECT-NO-EFFECT-71](bugs/NIGHT-EYE-DETECT-NO-EFFECT-71.md)). Not seen in play yet.
+- Night Eye adds light to the world's surfaces, the lit models and the hands ([NIGHT-EYE-DETECT-NO-EFFECT-71](bugs/NIGHT-EYE-DETECT-NO-EFFECT-71.md)); Spell
   Absorption takes a landing effect and gives the target the spell's cost in magicka
-  (SPELL-ABSORPTION-NOT-IN-ENGINE-72); Dispel takes away whole spells (MAGIC-DISPEL-NO-EFFECT-72); Fire, Lightning and
+  ([SPELL-ABSORPTION-NOT-IN-ENGINE-72](bugs/SPELL-ABSORPTION-NOT-IN-ENGINE-72.md)); Dispel takes away whole spells ([MAGIC-DISPEL-NO-EFFECT-72](bugs/MAGIC-DISPEL-NO-EFFECT-72.md)); Fire, Lightning and
   Frost Shields cost an attacker health and a Shield counts in the flee rating
-  (COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69, MAGIC-SHIELD-NOT-IN-FLEE-RATING-72); Swift Swim makes the player swim
-  faster (MAGIC-SWIFT-SWIM-NO-EFFECT-72); Paralyze holds the player (MAGIC-PARALYZE-DOES-NOT-HOLD-72); an Absorb gives
-  its caster what the target loses (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72); a diseased fighter's blow passes its
-  diseases on (COMBAT-BLOW-PASSES-NO-DISEASE-69). None of these seen in play yet.
+  ([COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69](bugs/COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69.md), [MAGIC-SHIELD-NOT-IN-FLEE-RATING-72](bugs/MAGIC-SHIELD-NOT-IN-FLEE-RATING-72.md)); Swift Swim makes the player swim
+  faster ([MAGIC-SWIFT-SWIM-NO-EFFECT-72](bugs/MAGIC-SWIFT-SWIM-NO-EFFECT-72.md)); Paralyze holds the player ([MAGIC-PARALYZE-DOES-NOT-HOLD-72](bugs/MAGIC-PARALYZE-DOES-NOT-HOLD-72.md)); an Absorb gives
+  its caster what the target loses ([MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](bugs/MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md)); a diseased fighter's blow passes its
+  diseases on ([COMBAT-BLOW-PASSES-NO-DISEASE-69](bugs/COMBAT-BLOW-PASSES-NO-DISEASE-69.md)). None of these seen in play yet.
 - The magic effect table: works 3, in the engine 80, partial 46, missing 14 of 143
   ([every effect](MAGIC_EFFECTS.md#every-effect)); the game features page's magic rows name what it still lacks.
 - The effect table's designs can move as the original's particles (a start box, a throw, a pull, a shrinking end): the
   ash mires' bubbles and the Solstheim ritual parts outdoors, the Sotha Sil lights' sparks in rooms and the lava sparks,
-  drawn as glints (OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72; [the checklist](WORLD_EFFECTS.md)). The chimneys of Mournhold's
-  districts smoke at their drawn place (DISTRICT-SMOKE-NOT-IN-TABLE-72), and an emitter whose texture shows nothing,
-  the two green chimneys of Caldera, draws no smoke (CHIMNEY-CLEAR-TEXTURE-DRAWN-GREY-72). None of these seen in play
+  drawn as glints ([OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72](bugs/OUTDOOR-BUBBLES-SPARKS-NO-ROUTE-72.md); [the checklist](WORLD_EFFECTS.md)). The chimneys of Mournhold's
+  districts smoke at their drawn place ([DISTRICT-SMOKE-NOT-IN-TABLE-72](bugs/DISTRICT-SMOKE-NOT-IN-TABLE-72.md)), and an emitter whose texture shows nothing,
+  the two green chimneys of Caldera, draws no smoke ([CHIMNEY-CLEAR-TEXTURE-DRAWN-GREY-72](bugs/CHIMNEY-CLEAR-TEXTURE-DRAWN-GREY-72.md)). None of these seen in play
   yet.
 - Builder: against the v0.0.72-dev8 build five of 55 stages rebuild, the engine, the image (with the item catalogue's
   key flag), the script stage (the bound items' rows), the world interface stage (the smoke table) and the CHIM
@@ -888,7 +981,7 @@ Mournhold's districts smoke. Emulator presets: `AmiWind-v0.0.72-dev9-FS-UAE.fs-u
   played through in a scripted run on the v0.0.72-dev8 image, confirms in play the Heart Ring through the turned
   spherical doors, the Ring of Azura, the chamber's collapse, Wraithguard's state after changes of area and the
   console's item count of Keening, closing none of their entries; it found Azura's spirit drawn without her fade
-  (AZURA-SPIRIT-NO-FADE-72). The dialogue features page's row for Tribunal and Bloodmoon dialogue is corrected to
+  ([AZURA-SPIRIT-NO-FADE-72](bugs/AZURA-SPIRIT-NO-FADE-72.md)). The dialogue features page's row for Tribunal and Bloodmoon dialogue is corrected to
   partial: the dialogue table holds every add-on topic and quest and the add-on people are placed, and no add-on
   conversation has been seen in play yet ([dialogue features](DIALOGUE_FEATURES.md)). The script
   features are measured against the v0.0.72-dev8 image: 1,066 of the original game's 1,074 scripts run, as before
@@ -899,16 +992,16 @@ Mournhold's districts smoke. Emulator presets: `AmiWind-v0.0.72-dev9-FS-UAE.fs-u
 
 - No v0.0.72-dev9 image existed when these notes were written, so nothing of this snapshot was seen in the emulator on
   its own image; the Bound Dagger and Detect Animal were seen with their own engines on the v0.0.72-dev8 image.
-- The creature and NPC models and their checks are those of v0.0.72-dev8 (ACTOR-BAKE-GATE-WARN-ONLY-72); a flat dark
-  panel stands beside an Imperial woman's ear in the model gallery (NPC-FLAT-PANEL-BESIDE-HEAD-72); the actor mesh
-  issue is unresolved (MESH-REDUCTION-SEAMS-62).
+- The creature and NPC models and their checks are those of v0.0.72-dev8 ([ACTOR-BAKE-GATE-WARN-ONLY-72](bugs/ACTOR-BAKE-GATE-WARN-ONLY-72.md)); a flat dark
+  panel stands beside an Imperial woman's ear in the model gallery ([NPC-FLAT-PANEL-BESIDE-HEAD-72](bugs/NPC-FLAT-PANEL-BESIDE-HEAD-72.md)); the actor mesh
+  issue is unresolved ([MESH-REDUCTION-SEAMS-62](bugs/MESH-REDUCTION-SEAMS-62.md)).
 - A game saved while an Absorb with its caster is active cannot be read whole by an earlier build
-  (SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72); a person's or creature's spell keeps acting after its caster dies
-  (MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72); the lava river steam's sparks are not drawn
-  (LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72).
+  ([SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72](bugs/SAVE-EFFECTS-V4-LOST-IN-OLDER-BUILD-72.md)); a person's or creature's spell keeps acting after its caster dies
+  ([MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72](bugs/MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72.md)); the lava river steam's sparks are not drawn
+  ([LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72](bugs/LAVA-RIVER-STEAM-SPARKS-NOT-DRAWN-72.md)).
 - Detect Key and Detect Enchantment do not look at levelled entries, and their marks are plain squares; in the fight
   with Dagoth Ur's first form two sprites of his spell are left out and his death effect is drawn unlike the
-  original's (SPRITE-BAD-TYPE-THREADED-56, FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72).
+  original's ([SPRITE-BAD-TYPE-THREADED-56](bugs/SPRITE-BAD-TYPE-THREADED-56.md), [FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72](bugs/FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72.md)).
 - The Known lists of [v0.0.72-dev8](releases/notes/RELEASE-v0.0.72-dev8.md#known-in-this-build) and the lists they
   name stand, except what is fixed above.
 
@@ -926,39 +1019,39 @@ of 268 rooms back in their places, a worn item's script run once, and build unit
 - A person's head and hair, the vertices on the head bone alone, are drawn from their rest position through the head
   bone's matrix instead of the rounded pose grid, so the face no longer bends in the idle animation; `aw_rigidhead`, on
   by default, 1,568 bytes; a drawing setting of its own, not one of the build's numbered reduction methods
-  (NPC-FACE-POINTS-WOBBLE-IN-IDLE-72).
+  ([NPC-FACE-POINTS-WOBBLE-IN-IDLE-72](bugs/NPC-FACE-POINTS-WOBBLE-IN-IDLE-72.md)).
 - `aw_pose16` poses skeletal actors on a 16-bit grid; off by default, no stored model changes
-  (SKEL-POSE-GRID-THINS-LIMBS-68).
+  ([SKEL-POSE-GRID-THINS-LIMBS-68](bugs/SKEL-POSE-GRID-THINS-LIMBS-68.md)).
 - The smoke table's puffs are drawn see-through, tinted toward their emitter's own colour, instead of opaque grey-blue;
-  to be checked on this image (SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72).
+  to be checked on this image ([SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72](bugs/SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72.md)).
 - The mist statics, censer lights, cave pool steam and Dwemer pipes and machines get effect rows drawn as design
   variants of their kind; the bake's effect tables grew, measured in the bake only; DemoWind keeps its looks; not seen
-  in play yet (PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72).
+  in play yet ([PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72](bugs/PARTICLE-STATICS-LIGHTS-NOT-DRAWN-72.md)).
 - The world census judges an effect route by what it draws, and a world effects checklist lists each kind placed against
   drawn; a census run without the game data credits a smoke row at a placement's origin only to a placement no other
-  route carries ([the checklist](WORLD_EFFECTS.md); CENSUS-EFFECT-ROW-DRAWS-NOTHING-72).
+  route carries ([the checklist](WORLD_EFFECTS.md); [CENSUS-EFFECT-ROW-DRAWS-NOTHING-72](bugs/CENSUS-EFFECT-ROW-DRAWS-NOTHING-72.md)).
 - Each spell shows and sounds like its own effect again (Spark no longer like Fire): the magic look table's effect
   numbers were stored in the wrong place by the 68040 build; a script's `SetAtStart` keeps each object's own place
-  again; not seen in play yet (ENGINE-FLOAT-INT-STORE-CLOBBER-72).
+  again; not seen in play yet ([ENGINE-FLOAT-INT-STORE-CLOBBER-72](bugs/ENGINE-FLOAT-INT-STORE-CLOBBER-72.md)).
 - A table of the 143 magic effects, each state computed from the game data, the engine and the evidence: works 2 (seen
   in play), in the engine 68, partial 39, missing 34 ([every effect](MAGIC_EFFECTS.md#every-effect)). A Shield effect
   lowers the blows its bearer takes, and a Charm on the speaker counts in its disposition while it lasts
-  (COMBAT-SHIELD-EFFECT-NO-ARMOR-61, DIALOGUE-DISPOSITION-CHARM-ZERO-67). Calm, Frenzy, Demoralize, Rally and Turn Undead
-  change the Fight and Flee of an actor of their own kind (MAGIC-FIGHT-FLEE-EFFECTS-NONE-72). None of these three seen
+  ([COMBAT-SHIELD-EFFECT-NO-ARMOR-61](bugs/COMBAT-SHIELD-EFFECT-NO-ARMOR-61.md), [DIALOGUE-DISPOSITION-CHARM-ZERO-67](bugs/DIALOGUE-DISPOSITION-CHARM-ZERO-67.md)). Calm, Frenzy, Demoralize, Rally and Turn Undead
+  change the Fight and Flee of an actor of their own kind ([MAGIC-FIGHT-FLEE-EFFECTS-NONE-72](bugs/MAGIC-FIGHT-FLEE-EFFECTS-NONE-72.md)). None of these three seen
   in play yet.
 - `dbg jump [status]` prints the last jump and a jump now: its terms, the take-off speed and the flight measured; not
   used in play yet.
 - A room's placement shift comes from the room's own record, so the placed items of 268 of 1,323 room maps are back in
   their places; seen in a scripted session with the change's engine on the v0.0.72-dev7 image
-  (ROOM-SHIFT-ACTOR-ANCHOR-72). A room item just past the reach is focused where the aim meets its drawn box within the
-  reach; not seen in play yet (FOCUS-REACH-ITEM-ORIGIN-58).
+  ([ROOM-SHIFT-ACTOR-ANCHOR-72](bugs/ROOM-SHIFT-ACTOR-ANCHOR-72.md)). A room item just past the reach is focused where the aim meets its drawn box within the
+  reach; not seen in play yet ([FOCUS-REACH-ITEM-ORIGIN-58](bugs/FOCUS-REACH-ITEM-ORIGIN-58.md)).
 - A worn item's script no longer runs a second time as a carried item at every map change; not seen in play yet
-  (ITEM-SCRIPT-RUNS-TWICE-72).
+  ([ITEM-SCRIPT-RUNS-TWICE-72](bugs/ITEM-SCRIPT-RUNS-TWICE-72.md)).
 - Builder: build units count only the table rows their own flow reads, and the v0.0.72-dev7 build's units are found
-  under the earlier key form (BUILD-UNIT-KEYS-REACH-64, UNIT-KEY-WHOLE-FILE-63); the 16-bit posing declarations have a
+  under the earlier key form ([BUILD-UNIT-KEYS-REACH-64](bugs/BUILD-UNIT-KEYS-REACH-64.md), [UNIT-KEY-WHOLE-FILE-63](bugs/UNIT-KEY-WHOLE-FILE-63.md)); the 16-bit posing declarations have a
   header of their own, so the stored creature models keep their key, while the key's own fault, a message that names
-  that header, stays open (UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72); the engine build stops on a decimal-to-whole-number
-  store through the conversion's own scratch register (ENGINE-FLOAT-INT-STORE-CLOBBER-72).
+  that header, stays open ([UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72](bugs/UNIT-KEY-HEADER-NAMED-IN-MESSAGE-72.md)); the engine build stops on a decimal-to-whole-number
+  store through the conversion's own scratch register ([ENGINE-FLOAT-INT-STORE-CLOBBER-72](bugs/ENGINE-FLOAT-INT-STORE-CLOBBER-72.md)).
 - The bug register: the entries and steps since v0.0.72-dev7, closing records for fifteen confirmed entries, and the
   shipped step of every fix the v0.0.72-dev7 build carries (a shipped step is not a confirmation in play). The script
   features are measured against the v0.0.72-dev7 image: 1,066 of the original game's 1,074 scripts run, as before
@@ -970,10 +1063,10 @@ of 268 rooms back in their places, a worn item's script run once, and build unit
 - No v0.0.72-dev8 image existed when these notes were written, so nothing of this snapshot was seen in the emulator on
   its own image; the rigid head and the room frame were seen with their own engines on the v0.0.72-dev7 image, and
   Levitate and Restore Health on that image.
-- The creature and NPC models and their checks are those of v0.0.72-dev7 (ACTOR-BAKE-GATE-WARN-ONLY-72); a flat dark
-  panel stands beside an Imperial woman's ear in the model gallery (NPC-FLAT-PANEL-BESIDE-HEAD-72); the black bear's
+- The creature and NPC models and their checks are those of v0.0.72-dev7 ([ACTOR-BAKE-GATE-WARN-ONLY-72](bugs/ACTOR-BAKE-GATE-WARN-ONLY-72.md)); a flat dark
+  panel stands beside an Imperial woman's ear in the model gallery ([NPC-FLAT-PANEL-BESIDE-HEAD-72](bugs/NPC-FLAT-PANEL-BESIDE-HEAD-72.md)); the black bear's
   claws are separate pieces beside its paws, seen again on v0.0.72-dev7, and the actor mesh issue is unresolved
-  (MESH-REDUCTION-SEAMS-62).
+  ([MESH-REDUCTION-SEAMS-62](bugs/MESH-REDUCTION-SEAMS-62.md)).
 - The Known lists of [v0.0.72-dev7](releases/notes/RELEASE-v0.0.72-dev7.md#known-in-this-build) and the lists they
   name stand, except what is fixed above.
 
@@ -990,24 +1083,24 @@ register that shows each entry's status and the part of the game it belongs to. 
 - The red tint floor (`aw_red_tint_floor`, default 70) applies in Akulakhan's Chamber only, and in the rooms of
   `config/red-tint-floor-rooms.json` (none today); every other red-lit room keeps the plain red light. The 16-red ramp
   stays in the shared palette. Measured against the original's lit colour, the 54 of 207 room records that drew worse than
-  the ramp alone are now 0, and the chamber's fog still draws (47, 3, 3) (RED-TINT-FLOOR-ALL-ROOMS-72).
+  the ramp alone are now 0, and the chamber's fog still draws (47, 3, 3) ([RED-TINT-FLOOR-ALL-ROOMS-72](bugs/RED-TINT-FLOOR-ALL-ROOMS-72.md)).
 - Palette sets per area: the engine reads an area's palette set on the first frame of a map. Set 1 is Solstheim's land and
   sea, set 2 is Akulakhan's Chamber; both still use the shared palette, so nothing looks different yet. `aw_palette_sets 0`
   turns the switching off, and `dbg palette set` shows the set in use ([the design](PALETTE_PER_AREA.md)).
 - Akulakhan's Chamber draws to a distance of at least 900 units (a per-room floor of the large rooms), so Akulakhan is
-  drawn from the arrival ledge; no other room changes (CHAMBER-FOG-HIDES-AKULAKHAN-72).
+  drawn from the arrival ledge; no other room changes ([CHAMBER-FOG-HIDES-AKULAKHAN-72](bugs/CHAMBER-FOG-HIDES-AKULAKHAN-72.md)).
 - The debug start at the end of the main quest waits for the player's body before the gear goes on, and a gain past the
-  script queue starts its carried item's script (DBG-AW-NEREVARINE-HANDS-EMPTY-72, SCRIPT-GAINS-PAST-QUEUE-LOST-72).
+  script queue starts its carried item's script ([DBG-AW-NEREVARINE-HANDS-EMPTY-72](bugs/DBG-AW-NEREVARINE-HANDS-EMPTY-72.md), [SCRIPT-GAINS-PAST-QUEUE-LOST-72](bugs/SCRIPT-GAINS-PAST-QUEUE-LOST-72.md)).
 - The Dwemer entrance of the Heart's cavern and of Akulakhan's Chamber collides with its own plates, so the way through
-  the turning spheres and the drum is open (FIRST-KILL-SPHERES-STILL-BLOCK-72).
-- The world census counts an object that a room cuts into moving parts by its parts (CENSUS-MOVER-PARTS-MISSED-72): 30
+  the turning spheres and the drum is open ([FIRST-KILL-SPHERES-STILL-BLOCK-72](bugs/FIRST-KILL-SPHERES-STILL-BLOCK-72.md)).
+- The world census counts an object that a room cuts into moving parts by its parts ([CENSUS-MOVER-PARTS-MISSED-72](bugs/CENSUS-MOVER-PARTS-MISSED-72.md)): 30
   missing of 357,692 placed.
 - An animation group may run to 255 frames, and the Heart of Lorkhan has its own rate of 24 frames a second; the death
   spin and the death sparkles taken out of v0.0.72-dev6 are applied again, and an early builder check stops a rate that
-  cannot bake (HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72).
+  cannot bake ([HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72](bugs/HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72.md)).
 - Builder: the guard torch candidates are units of their own, the reuse check and the staging of a reused stage hash in
   worker processes, and the outer-hull verdicts written while other stages run no longer stop a stage being reused
-  (IMAGE-GUARD-TORCHES-SLOW-66, BUILD-REUSE-VERIFY-UNDER-CORES-72, BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72).
+  ([IMAGE-GUARD-TORCHES-SLOW-66](bugs/IMAGE-GUARD-TORCHES-SLOW-66.md), [BUILD-REUSE-VERIFY-UNDER-CORES-72](bugs/BUILD-REUSE-VERIFY-UNDER-CORES-72.md), [BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72](bugs/BUILD-PLAYER-VIEW-OUTER-HULL-UNDECLARED-72.md)).
 - The bug register shows every entry's status and since when, with typed filed, closed and reopened records, and every
   entry names its part of the game; a feature row reads partial while an open fault names it, and the roadmap's first
   line keeps the every-space claim.
@@ -1035,18 +1128,18 @@ RAM.
   fall speed; Levitate flying along the view; the DisableLevitation setting); `aw_jump_rules 0` keeps the earlier jump.
   People, creatures and dropped items still fall by Quake's gravity.
 - Akulakhan's Chamber keeps its dark red: the scene palette gains a red ramp of 16 reds and the red tint keeps at least
-  `aw_red_tint_floor` percent (default 70) of its hue on every light row (HEART-CHAMBER-COLOURS-TURN-BROWN-72).
+  `aw_red_tint_floor` percent (default 70) of its hue on every light row ([HEART-CHAMBER-COLOURS-TURN-BROWN-72](bugs/HEART-CHAMBER-COLOURS-TURN-BROWN-72.md)).
 - `dbg aw nerevarine` starts a level 30 character, equipped, at the door of Dagoth Ur's first chamber with the main
   quest done up to its last step.
 - The end of the main quest, in source and not yet seen in play: dead bodies fall; a script's Rotate turns a placed item
   (the Ring of Azura); a script's 3D sound plays on a named object with no entity; Akulakhan and the rope bridge are cut
   into parts for the collapse, with a track file per room and the sounds endboom1 to 4 and ropebridge. The collapse
-  stays unresolved (ENDGAME-CHAMBER-COLLAPSE-63). The Heart of Lorkhan's death and the death sparkles were taken out of
+  stays unresolved ([ENDGAME-CHAMBER-COLLAPSE-63](bugs/ENDGAME-CHAMBER-COLLAPSE-63.md)). The Heart of Lorkhan's death and the death sparkles were taken out of
   this snapshot again: the Heart's faster table made its idle longer than a group can take, and the build could not
-  bake it (HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72).
+  bake it ([HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72](bugs/HEART-TABLE-RATE-IDLE-OVER-LAYOUT-72.md)).
 - The builder stops a build when the cliff racer's model is not whole (the triangles, no open edge, one piece, the
   surface within 0.5 units of the source and its 244 joins closed in every pose of its table); there is no warning mode
-  (LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72).
+  ([LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](bugs/LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md)).
 - The feature list and the roadmap show the exterior world, movement, day and night, and music as partial with what is
   missing; the feature tree follows parts of a feature, the main quest's ending first.
 - The bug register carries the entries and sightings of 5 December.
@@ -1070,39 +1163,39 @@ area crossing and faster builder steps. Emulator presets: `AmiWind-v0.0.72-dev5-
 **Changed**
 
 - Striking down Dagoth Ur's first form no longer stops the game: a brush-model face with no edges is left out and named
-  on the console, and the builder's interior store never keeps one (CRASH-BMODEL-NO-EDGES-CAVERN-72).
+  on the console, and the builder's interior store never keeps one ([CRASH-BMODEL-NO-EDGES-CAVERN-72](bugs/CRASH-BMODEL-NO-EDGES-CAVERN-72.md)).
 - A reset in play (`dbg aw hors`) no longer carries the last game's killed actors into the new game, so Dagoth Ur stays
-  in the Facility Cavern after his greeting (DAGOTH-UR-CAVERN-VANISHES-72).
+  in the Facility Cavern after his greeting ([DAGOTH-UR-CAVERN-VANISHES-72](bugs/DAGOTH-UR-CAVERN-VANISHES-72.md)).
 - An actor that cannot fight (the Heart of Lorkhan) stays out of combat when struck: no swing, no hostile mark, its
   blows, health bar and death only; `dbg combat readout` names every move into combat
-  (HEART-SWINGS-AFTER-DAGOTH-DEAD-72).
+  ([HEART-SWINGS-AFTER-DAGOTH-DEAD-72](bugs/HEART-SWINGS-AFTER-DAGOTH-DEAD-72.md)).
 - Nine room actors the original places get their rows: the town stages write their rooms' creatures and no shipped town
-  configuration leaves a resident out (ROOM-ACTORS-NO-ROW-72).
-- The census courtyard's and the docks' boundary walls hold the player only (COURTYARD-ARRIVAL-STUCK-66).
+  configuration leaves a resident out ([ROOM-ACTORS-NO-ROW-72](bugs/ROOM-ACTORS-NO-ROW-72.md)).
+- The census courtyard's and the docks' boundary walls hold the player only ([COURTYARD-ARRIVAL-STUCK-66](bugs/COURTYARD-ARRIVAL-STUCK-66.md)).
 - Every map reads its own placed flames after a played game and New Game, so the census office's hearth and candles burn
-  (NEWGAME-STATE-RESET-62).
-- The aim at a plant looks past a sprite tree's collision-only placement (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47).
+  ([NEWGAME-STATE-RESET-62](bugs/NEWGAME-STATE-RESET-62.md)).
+- The aim at a plant looks past a sprite tree's collision-only placement ([HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47](bugs/HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47.md)).
 - Crossing an exterior area corner reads nothing in the crossing frame: the next cells are read ahead near a border, the
-  small tables stay resident and the exterior records come first in the area pack (CHIM-CROSSING-SLUGGISH-43).
+  small tables stay resident and the exterior records come first in the area pack ([CHIM-CROSSING-SLUGGISH-43](bugs/CHIM-CROSSING-SLUGGISH-43.md)).
 - The original's five effect kinds (waterfall mist, water spray, steam, smoke, bubbles) are designed by the builder, drawn
   by the game and placed where the original places an effect activator, indoors (556 rows in 101 rooms) and outdoors
   (105 placements), on by default with a per-kind pixel budget; DemoWind effects 10 to 14 show them
-  (EFFECT-ACTIVATORS-NOT-DRAWN-72).
+  ([EFFECT-ACTIVATORS-NOT-DRAWN-72](bugs/EFFECT-ACTIVATORS-NOT-DRAWN-72.md)).
 - The item information box shows the picture in a square on the right, the original's lines by kind and an enchantment's
-  effect icons; Enter closes it without unequipping (INVENTORY-ITEM-INFO-67, ITEM-VIEW-ENTER-UNEQUIPS-67).
+  effect icons; Enter closes it without unequipping ([INVENTORY-ITEM-INFO-67](bugs/INVENTORY-ITEM-INFO-67.md), [ITEM-VIEW-ENTER-UNEQUIPS-67](bugs/ITEM-VIEW-ENTER-UNEQUIPS-67.md)).
 - Every inventory item's action (the use key, Enter, a double-click, the information box's button) acts at once on one
   item and a notice box says what was done (Drank, Ate, Equipped, Unequipped or the refusal); a stack of several is
-  drunk or eaten from the right button's Drink... and Eat... through the count box (INVENTORY-USE-NO-RESULT-NOTICE-72).
+  drunk or eaten from the right button's Drink... and Eat... through the count box ([INVENTORY-USE-NO-RESULT-NOTICE-72](bugs/INVENTORY-USE-NO-RESULT-NOTICE-72.md)).
 - `dbg vanish` makes the player unseen, unhurt and unheard for clean shots.
 - The guar and the White Guar take reduction method 6 and the pack guar method 5; method 6 searches to the engine's
   limits, method 5 keeps its shape tag, the outer-hull check judges worn parts over the body, and the gallery's method
-  copies can be baked for named residents (CREATURE-MESH-HOLES-62, ACTOR-PACK-GUAR-MESH-BROKEN-64,
-  OUTER-HULL-NO-CLEARANCE-72, ACTOR-METHODS-NO-RESIDENTS-72).
+  copies can be baked for named residents ([CREATURE-MESH-HOLES-62](bugs/CREATURE-MESH-HOLES-62.md), [ACTOR-PACK-GUAR-MESH-BROKEN-64](bugs/ACTOR-PACK-GUAR-MESH-BROKEN-64.md),
+  [OUTER-HULL-NO-CLEARANCE-72](bugs/OUTER-HULL-NO-CLEARANCE-72.md), [ACTOR-METHODS-NO-RESIDENTS-72](bugs/ACTOR-METHODS-NO-RESIDENTS-72.md)).
 - Every bracket fungus is seated on the support the build draws, measured in the frame the player sees it in, and the
-  check runs early after the CHIM world stage (HARVEST-HYPHA-FACIA-FLOATING-65).
+  check runs early after the CHIM world stage ([HARVEST-HYPHA-FACIA-FLOATING-65](bugs/HARVEST-HYPHA-FACIA-FLOATING-65.md)).
 - The builder: the outdoor converter's stair collision units go to the workers once each, longest first (the areas phase
   15 min 00 s to 9 min 38 s on the measured stage), and the image step's actor ground check takes 34 s instead of 53 to
-  58 s on the same report (CHIM-STAIR-UNIT-MADE-PER-FRAME-72).
+  58 s on the same report ([CHIM-STAIR-UNIT-MADE-PER-FRAME-72](bugs/CHIM-STAIR-UNIT-MADE-PER-FRAME-72.md)).
 - The measured memory figures of the v0.0.72-dev4 image at 32 and 64 MiB are on the real hardware page; the bug register
   carries the entries and sightings since the fourth snapshot.
 - The version, the emulator presets and the Toolkit's own version follow the version.
@@ -1125,8 +1218,8 @@ image is rebuilt because it shows the version. Emulator presets: `AmiWind-v0.0.7
   quest (Dagoth Ur vanishing from the Facility Cavern and the game stopping when he is struck down, the Heart's swings
   and missing light burst, the chamber's colours), the carry capacity and the inventory's load, a sharp ring at the
   right hand under a common robe, a carried light that only the inventory puts away, and the build's single-core Vivec
-  room batch (for example CRASH-BMODEL-NO-EDGES-CAVERN-72, DAGOTH-UR-CAVERN-VANISHES-72, HEART-SWINGS-AFTER-DAGOTH-DEAD-72,
-  INVENTORY-LOAD-RISES-ON-DROP-72, ROOM-BATCH-VIVEC-ONE-CORE-72).
+  room batch (for example [CRASH-BMODEL-NO-EDGES-CAVERN-72](bugs/CRASH-BMODEL-NO-EDGES-CAVERN-72.md), [DAGOTH-UR-CAVERN-VANISHES-72](bugs/DAGOTH-UR-CAVERN-VANISHES-72.md), [HEART-SWINGS-AFTER-DAGOTH-DEAD-72](bugs/HEART-SWINGS-AFTER-DAGOTH-DEAD-72.md),
+  [INVENTORY-LOAD-RISES-ON-DROP-72](bugs/INVENTORY-LOAD-RISES-ON-DROP-72.md), [ROOM-BATCH-VIVEC-ONE-CORE-72](bugs/ROOM-BATCH-VIVEC-ONE-CORE-72.md)).
 - The scripted actors page describes the end of the main quest as the game data has it (Dagoth Ur's two forms, the Heart
   of Lorkhan, the collapse and Azura).
 - The version, the emulator presets and the Toolkit's own version follow the version.
@@ -1149,12 +1242,12 @@ image yet.
 
 - The first-person arms and the carried weapon are kept through every map change: the arms claim their model slots
   again by name after a map's flush and every frame that draws them checks each part first, so a later model no longer
-  takes an arm part's place after many map changes (VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72).
-- The dock guard's door line in the opening repeats again for a player at the door (DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72),
-  and a speaker turns to face the player while speaking, at the original's turning speed (NPC-CONVERSATION-FACING-23).
+  takes an arm part's place after many map changes ([VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72](bugs/VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72.md)).
+- The dock guard's door line in the opening repeats again for a player at the door ([DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72](bugs/DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72.md)),
+  and a speaker turns to face the player while speaking, at the original's turning speed ([NPC-CONVERSATION-FACING-23](bugs/NPC-CONVERSATION-FACING-23.md)).
 - Sotha Sil's hot oil pools are drawn as the original's drifting oil and crust layers, rippled through the engine's warp;
   `aw_oil` is on by default and `dbg oil 0` draws the baked texture (OIL-POOL-SURFACE-LOOK-72).
-- The Imperial Prison Ship's hold carries its 79 small decorations (PRISON-SHIP-DRESSING-LEFT-OUT-69).
+- The Imperial Prison Ship's hold carries its 79 small decorations ([PRISON-SHIP-DRESSING-LEFT-OUT-69](bugs/PRISON-SHIP-DRESSING-LEFT-OUT-69.md)).
 - The NPC gallery shows an actor's model of each reduction method, with `dbg npcgallery method N` or the keys 1 to 9
   (MESH-SEAM-METHOD-62).
 - The scripted actors page describes the end of the main quest as the game data has it (Dagoth Ur's two forms, the
@@ -1165,11 +1258,11 @@ image yet.
 - New options: `--actor-methods` and `--actor-methods-models` (a test-build stage that bakes the models of each
   reduction method side by side), `--actor-hull-stop` (an outer hull check of every actor model after the stages that make
   them: `ratchet`, `fail` or `warn`) and `--mesh-seam-stop`. None of them changes a stage's key.
-- The world object count reads the engine's smoke and glow tables (CENSUS-EFFECT-TABLES-MISSED-72).
+- The world object count reads the engine's smoke and glow tables ([CENSUS-EFFECT-TABLES-MISSED-72](bugs/CENSUS-EFFECT-TABLES-MISSED-72.md)).
 - The hot oil table is tried in a build's first minute.
-- The release listing test's own checkout ignores the repository variables of its caller (TEST-FIXTURE-GIT-ENV-LEAK-72).
+- The release listing test's own checkout ignores the repository variables of its caller ([TEST-FIXTURE-GIT-ENV-LEAK-72](bugs/TEST-FIXTURE-GIT-ENV-LEAK-72.md)).
 - The actor reduction methods count in an appearance's, a creature model's or a resident's unit key only for a model that
-  uses a method other than method 1, so the default bakes keep their keys and are reused (BUILD-UNIT-KEYS-REACH-64,
+  uses a method other than method 1, so the default bakes keep their keys and are reused ([BUILD-UNIT-KEYS-REACH-64](bugs/BUILD-UNIT-KEYS-REACH-64.md),
   BUILD-ROOM-ACTOR-REKEY-67).
 
 **Known**
@@ -1183,58 +1276,58 @@ The second snapshot of v0.0.72, title to come ([release notes](releases/notes/RE
 what the build left out of the game's places, and every window now holds the world. Emulator presets:
 `AmiWind-v0.0.72-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.72-dev2-WinUAE.uae`, both with 32 MB of Fast RAM. The changes are
 fixed in the source and covered by tests and the gates of their commits; none has been seen in play on this snapshot's
-image yet, except lava and god mode, checked in play on the v0.0.72-dev1 image (LAVA-NO-DAMAGE-63, GODMODE-LAVA-DEATH-62).
+image yet, except lava and god mode, checked in play on the v0.0.72-dev1 image ([LAVA-NO-DAMAGE-63](bugs/LAVA-NO-DAMAGE-63.md), [GODMODE-LAVA-DEATH-62](bugs/GODMODE-LAVA-DEATH-62.md)).
 
 **New**
 
 - The rooms carry their small decorations again (bones, skulls, ribs, stakes, ropes, hooks, hanging baskets: 5,224 in
   491 rooms), within each room's own memory budget: all fit, no room changes its Fast RAM class, 92 models (1.1 MB)
-  more in the room store. The Imperial Prison Ship keeps its decorations out for now (PRISON-SHIP-DRESSING-LEFT-OUT-69).
+  more in the room store. The Imperial Prison Ship keeps its decorations out for now ([PRISON-SHIP-DRESSING-LEFT-OUT-69](bugs/PRISON-SHIP-DRESSING-LEFT-OUT-69.md)).
 - Uvirith's Grave carries every stage of the Telvanni stronghold, each part shown and hidden by its own script as the
-  stronghold grows; before, only the finished stage could appear (UVIRITH-STRONGHOLD-PARTS-NOT-CARRIED-72).
+  stronghold grows; before, only the finished stage could appear ([UVIRITH-STRONGHOLD-PARTS-NOT-CARRIED-72](bugs/UVIRITH-STRONGHOLD-PARTS-NOT-CARRIED-72.md)).
 - A looted body loses what was taken from it: the body method 2 is the default, method 1 stays selectable
-  (CORPSE-CLOTHES-NOT-UPDATED-62).
+  ([CORPSE-CLOTHES-NOT-UPDATED-62](bugs/CORPSE-CLOTHES-NOT-UPDATED-62.md)).
 - The officer's questions of character creation are in this snapshot's image, built with the owned game's Morrowind.ini
-  among the builder's inputs (CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71).
+  among the builder's inputs ([CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71](bugs/CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71.md)).
 - Every window holds the world as in the original: the container and body window, the inventory, dialogue, character
   creation and the console stop people, scripts, the clock and animations, and a voice already playing keeps its
   speaker's mouth moving; the prison ship's name entry and the guard's movement box hold it too
-  (LOOT-WINDOW-GAME-NOT-PAUSED-72, SHIP-PROMPTS-WORLD-NOT-HELD-72).
+  ([LOOT-WINDOW-GAME-NOT-PAUSED-72](bugs/LOOT-WINDOW-GAME-NOT-PAUSED-72.md), [SHIP-PROMPTS-WORLD-NOT-HELD-72](bugs/SHIP-PROMPTS-WORLD-NOT-HELD-72.md)).
 - Every strippable body is put together by one path: women, bodies over the old skin limit and Mournhold's district
   people compose from parts like everyone else, and a body placed dead at the start is a dead actor, searchable and
   drawn in its death pose.
 - The world object count is corrected: the 349 outdoor lava pools and Sotha Sil's 20 hot oil pools are counted, the
   container count opens what a key, a lockpick or the Open spell opens (39,052 of 39,053 open), and traps, locks, keys,
   owners and scripts are checked; 347,065 of 357,692 placed objects are in the build, 6,708 missing
-  (CENSUS-LAVA-ROUTE-MISSED-72, CENSUS-LOCKED-STALE-REASON-72, CENSUS-DISTRICT-CONTAINERS-AS-ROOMS-67).
+  ([CENSUS-LAVA-ROUTE-MISSED-72](bugs/CENSUS-LAVA-ROUTE-MISSED-72.md), [CENSUS-LOCKED-STALE-REASON-72](bugs/CENSUS-LOCKED-STALE-REASON-72.md), [CENSUS-DISTRICT-CONTAINERS-AS-ROOMS-67](bugs/CENSUS-DISTRICT-CONTAINERS-AS-ROOMS-67.md)).
 
 **Fixed**
 
 - The movement page called the Argonians' water breathing an ability; it is the race's spell, cast for 120 seconds, as
-  in the original, and a test now holds the engine's rule (UNDERWATER-BREATH-62).
+  in the original, and a test now holds the engine's rule ([UNDERWATER-BREATH-62](bugs/UNDERWATER-BREATH-62.md)).
 
 **Changed in the builder**
 
 - A changed visual recipe row re-bakes only the areas that read it, as the recipes are keyed by row in the area source
-  units (BUILD-VISUAL-RECIPES-LAYER-ROWS-KEY-67).
+  units ([BUILD-VISUAL-RECIPES-LAYER-ROWS-KEY-67](bugs/BUILD-VISUAL-RECIPES-LAYER-ROWS-KEY-67.md)).
 - The option `--room-fine-dressing` (`budget`, the default; `carried`; `deferred`, the rooms as before), and the
   image's last checks measure every room's class with its decorations.
 - The option `--npc-body-method` and the setting `aw_npc_body_method` default to 2; `--npc-body-method 1` gives the
   bodies as before.
 - After every full build the builder counts every placed object of the three game files against what the build carries
   (new in v0.0.72-dev1), and now matches every placed light with the light bake that lights with it: 5,107 of the 5,127
-  light sources with no model are lit (LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72).
+  light sources with no model are lit ([LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72](bugs/LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72.md)).
 - The plant count no longer allows the stronghold's pods and mushrooms as a known gap.
 - A version opening after a published release moves its four release pins together, and a test checks them against
-  each other and the Toolkit line against the version without git history (VERSION-BUMP-TOOLKIT-HEADER-67,
-  TOOLKIT-VERSION-CHECK-NO-GIT-64).
+  each other and the Toolkit line against the version without git history ([VERSION-BUMP-TOOLKIT-HEADER-67](bugs/VERSION-BUMP-TOOLKIT-HEADER-67.md),
+  [TOOLKIT-VERSION-CHECK-NO-GIT-64](bugs/TOOLKIT-VERSION-CHECK-NO-GIT-64.md)).
 
 **Known**
 
-- New since v0.0.72-dev1: DISTRICT-LIGHTS-NOT-IN-LIGHT-TABLE-72 (Mournhold's district lights) and
-  EFFECT-ACTIVATORS-NOT-DRAWN-72 (no effect objects drawn), LEVELUP-BOX-VALUES-AT-FRAME-EDGE-72,
-  LOOT-WINDOW-OPEN-AFTER-LOAD-72 and MWSCRIPT-GETPOS-STALE-AFTER-POSITION-72; not named in its list before:
-  SEYDA-CROSSROADS-PLAYER-STUCK-72 and SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72. The frames around Uvirith's Grave may need
+- New since v0.0.72-dev1: [DISTRICT-LIGHTS-NOT-IN-LIGHT-TABLE-72](bugs/DISTRICT-LIGHTS-NOT-IN-LIGHT-TABLE-72.md) (Mournhold's district lights) and
+  [EFFECT-ACTIVATORS-NOT-DRAWN-72](bugs/EFFECT-ACTIVATORS-NOT-DRAWN-72.md) (no effect objects drawn), [LEVELUP-BOX-VALUES-AT-FRAME-EDGE-72](bugs/LEVELUP-BOX-VALUES-AT-FRAME-EDGE-72.md),
+  [LOOT-WINDOW-OPEN-AFTER-LOAD-72](bugs/LOOT-WINDOW-OPEN-AFTER-LOAD-72.md) and [MWSCRIPT-GETPOS-STALE-AFTER-POSITION-72](bugs/MWSCRIPT-GETPOS-STALE-AFTER-POSITION-72.md); not named in its list before:
+  [SEYDA-CROSSROADS-PLAYER-STUCK-72](bugs/SEYDA-CROSSROADS-PLAYER-STUCK-72.md) and [SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72](bugs/SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72.md). The frames around Uvirith's Grave may need
   the 32 MB minimum with the stronghold's parts, still to be measured. The Known list of
   [v0.0.72-dev1](releases/notes/RELEASE-v0.0.72-dev1.md#known-in-this-build) otherwise stands.
 
@@ -1251,33 +1344,33 @@ and the gates of their commits.
   converting the world and while checking it (6.7 GiB at most on the whole world, 25.5 GiB before), so a 32 GB computer
   builds every stage without swap; every build checks its memory in its first minute and says what will happen or what
   to change; and the build's memory plan uses a stage's newest figures after its code changes
-  (BUILD-TESTER-32GB-OOM-67, BUILD-CHIM-MAIN-MEMORY-46, BUILD-MEMPLAN-CHIM-5-OF-22-68).
+  ([BUILD-TESTER-32GB-OOM-67](bugs/BUILD-TESTER-32GB-OOM-67.md), [BUILD-CHIM-MAIN-MEMORY-46](bugs/BUILD-CHIM-MAIN-MEMORY-46.md), [BUILD-MEMPLAN-CHIM-5-OF-22-68](bugs/BUILD-MEMPLAN-CHIM-5-OF-22-68.md)).
 - Arriving in a town no longer stalls: the saved changes to its people apply in about 1 ms instead of about 200 ms, and
-  the quarter-second frame after the arrival is gone (CHIM-CROSSING-SLUGGISH-43).
+  the quarter-second frame after the arrival is gone ([CHIM-CROSSING-SLUGGISH-43](bugs/CHIM-CROSSING-SLUGGISH-43.md)).
 - An equipped light is held and lit in the left hand with nothing readied, in first and third person, as in the
-  original (HELD-LIGHT-NOT-IN-HAND-65).
+  original ([HELD-LIGHT-NOT-IN-HAND-65](bugs/HELD-LIGHT-NOT-IN-HAND-65.md)).
 - A save refused while a saved game is still loading says so, instead of naming death
-  (SAVE-REFUSED-MESSAGE-WRONG-REASON-70).
+  ([SAVE-REFUSED-MESSAGE-WRONG-REASON-70](bugs/SAVE-REFUSED-MESSAGE-WRONG-REASON-70.md)).
 - Saves: the save's change entries no longer sit in fixed tables (327,644 bytes less static memory), a v0.0.71 save
   loads and saves again to the same bytes, and objects a script moves, turns or scales keep their place
-  (SAVE-STATE-FIXED-CAPS-66, SAVE-CHANGE-ENTRIES-FIXED-TABLES-72, WORLD-OBJECT-STATE-NOT-SAVED-59).
+  ([SAVE-STATE-FIXED-CAPS-66](bugs/SAVE-STATE-FIXED-CAPS-66.md), [SAVE-CHANGE-ENTRIES-FIXED-TABLES-72](bugs/SAVE-CHANGE-ENTRIES-FIXED-TABLES-72.md), [WORLD-OBJECT-STATE-NOT-SAVED-59](bugs/WORLD-OBJECT-STATE-NOT-SAVED-59.md)).
 - Character creation's class step is as in the original: the officer's questions read aloud, the class list or a custom
   class, a result window with the class picture, and Back on every window. The questions come from the Morrowind.ini of
-  the game install; a build without it greys them out (CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71).
+  the game install; a build without it greys them out ([CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71](bugs/CHARGEN-CLASS-CHOICE-NOT-ORIGINAL-71.md)).
 - People's bodies: a weapon, shield or light a person no longer carries leaves the hand and a body keeps what it died
-  holding (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69, CORPSE-WEAPON-GONE-AFTER-FIGHT-69); every placed person, women
-  included, has a body recipe with their own head and hair (NPC-RECIPE-HELMET-AS-HEAD-72).
+  holding ([ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69](bugs/ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69.md), [CORPSE-WEAPON-GONE-AFTER-FIGHT-69](bugs/CORPSE-WEAPON-GONE-AFTER-FIGHT-69.md)); every placed person, women
+  included, has a body recipe with their own head and hair ([NPC-RECIPE-HELMET-AS-HEAD-72](bugs/NPC-RECIPE-HELMET-AS-HEAD-72.md)).
 
 **Changed in the builder**
 
 - The option `--npc-body-method` (the setting `aw_npc_body_method`, default 1, as before) draws a looted body from its
-  remaining parts: an option to try (CORPSE-CLOTHES-NOT-UPDATED-62 stays open). The character creation stage takes
+  remaining parts: an option to try ([CORPSE-CLOTHES-NOT-UPDATED-62](bugs/CORPSE-CLOTHES-NOT-UPDATED-62.md) stays open). The character creation stage takes
   `--data-files` and `--ffmpeg`. The memory check and the memory figures are in the build guides.
 
 **Known**
 
-- New since v0.0.71: CHARGEN-LINES-TOUCH-IMAGE-FONT-72, COMBAT-NPC-GREETING-SUBTITLE-72 and
-  CONTAINER-ITEM-OWN-STATE-LOST-72. The Known list of
+- New since v0.0.71: [CHARGEN-LINES-TOUCH-IMAGE-FONT-72](bugs/CHARGEN-LINES-TOUCH-IMAGE-FONT-72.md), [COMBAT-NPC-GREETING-SUBTITLE-72](bugs/COMBAT-NPC-GREETING-SUBTITLE-72.md) and
+  [CONTAINER-ITEM-OWN-STATE-LOST-72](bugs/CONTAINER-ITEM-OWN-STATE-LOST-72.md). The Known list of
   [v0.0.71](releases/notes/RELEASE-v0.0.71.md#known-in-this-build) otherwise stands.
 
 ## v0.0.71: The Wolf Is Loose, 2 December 2026
@@ -1301,39 +1394,39 @@ tests and the gates of its commits, and the [bug tracker](BUGS.md) keeps its ent
 **New**
 
 - The werewolf: people attack a werewolf on sight, the weaker ones flee, and no guard arrests it or talks to it; the
-  bounty of the change stays for the change back (dev5; WEREWOLF-FORM-NO-REACTION-71). The image carries the form's
+  bounty of the change stays for the change back (dev5; [WEREWOLF-FORM-NO-REACTION-71](bugs/WEREWOLF-FORM-NO-REACTION-71.md)). The image carries the form's
   settings and the alarm and refusal lines from Bloodmoon, so the box "You have been detected as a known werewolf." shows
   (dev5). In the form the player is refused taking items and plants, reading, opening containers, using activators,
   searching bodies, talking, sleeping in a bed and readying magic, with "You cannot do this as a werewolf."; doors open
-  (dev6; WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69).
+  (dev6; [WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](bugs/WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md)).
 - Bodies: a dead body rests on the ground under the point where its death is drawn, for every kind of actor, on a slope
-  too (dev2, dev3; CORPSE-SINKS-INTO-GROUND-70; `dbg combat bodyrest off` for the earlier method). A knocked-out person,
-  and a creature with a knock group, lies where its fall takes it and gets up there (dev6; ACTOR-KNOCKOUT-DRAWN-AWAY-71;
+  too (dev2, dev3; [CORPSE-SINKS-INTO-GROUND-70](bugs/CORPSE-SINKS-INTO-GROUND-70.md); `dbg combat bodyrest off` for the earlier method). A knocked-out person,
+  and a creature with a knock group, lies where its fall takes it and gets up there (dev6; [ACTOR-KNOCKOUT-DRAWN-AWAY-71](bugs/ACTOR-KNOCKOUT-DRAWN-AWAY-71.md);
   `dbg combat knockrest off`). A body's search lists the actor record: what the game data gave it and every change made
-  while it lived (dev1; BODY-SEARCH-NOT-ACTOR-RECORD-70).
-- Third person: the hands meet the wrists on every race and sex (dev1; PLAYER-3P-HAND-SEAMS-DETACHED-70), gloves and
+  while it lived (dev1; [BODY-SEARCH-NOT-ACTOR-RECORD-70](bugs/BODY-SEARCH-NOT-ACTOR-RECORD-70.md)).
+- Third person: the hands meet the wrists on every race and sex (dev1; [PLAYER-3P-HAND-SEAMS-DETACHED-70](bugs/PLAYER-3P-HAND-SEAMS-DETACHED-70.md)), gloves and
   gauntlets meet the wrist or forearm they are worn on, all but nine listed gauntlet hand parts (dev4;
-  PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71), and the body walks, runs, sneaks and jumps with a weapon drawn instead of gliding
-  on one pose (dev1; PLAYER-READY-MOVEMENT-39; `aw_player_stances 0` for the old way).
+  [PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71](bugs/PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71.md)), and the body walks, runs, sneaks and jumps with a weapon drawn instead of gliding
+  on one pose (dev1; [PLAYER-READY-MOVEMENT-39](bugs/PLAYER-READY-MOVEMENT-39.md); `aw_player_stances 0` for the old way).
 - Fighting: a fighter in a scene of more than 48 animated actors keeps its animation state, so its weapon draw ends and
-  it swings; the opening journey's summoned guard strikes the player again (dev7; JOURNEY-STEP7-FIGHT-NO-DAMAGE-71;
+  it swings; the opening journey's summoned guard strikes the player again (dev7; [JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](bugs/JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md);
   `dbg animkit pick`). The combat readout ends every landed blow with the target's fatigue and health and says when a
-  swing reaches no one (dev1; HAND-TO-HAND-NO-HIT-64).
+  swing reaches no one (dev1; [HAND-TO-HAND-NO-HIT-64](bugs/HAND-TO-HAND-NO-HIT-64.md)).
 - Rooms and creatures: the hammocks' cloth, the see-through parts of tapestries and lanterns and the cobwebs are drawn in
-  rooms (dev3; HAMMOCK-CANVAS-NOT-DRAWN-70; `dbg seethroughplaced`). A levelled creature point that rolled nothing rolls
-  again each time its cell is loaded, as the original does (dev2; LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71;
+  rooms (dev3; [HAMMOCK-CANVAS-NOT-DRAWN-70](bugs/HAMMOCK-CANVAS-NOT-DRAWN-70.md); `dbg seethroughplaced`). A levelled creature point that rolled nothing rolls
+  again each time its cell is loaded, as the original does (dev2; [LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71](bugs/LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md);
   `chim actors reroll 0`).
 
 **Builder and tools**
 
 - The boot smoke stops in the open country (the Bitter Coast and the Ascadian Isles) and fails unless creatures are alive
   near the player, sent and drawn; it reads the game's network status again and checks the third-person stance after a
-  blow (dev2; SMOKE-WILD-STOP-IN-TOWN-71, SMOKE-NETSTAT-READING-NEVER-READ-71); a wild stop calms a fight that holds the
-  autosave (dev3; SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71).
+  blow (dev2; [SMOKE-WILD-STOP-IN-TOWN-71](bugs/SMOKE-WILD-STOP-IN-TOWN-71.md), [SMOKE-NETSTAT-READING-NEVER-READ-71](bugs/SMOKE-NETSTAT-READING-NEVER-READ-71.md)); a wild stop calms a fight that holds the
+  autosave (dev3; [SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71](bugs/SMOKE-WILD-STOP-FIGHT-HOLDS-AUTOSAVE-71.md)).
 - Code that broke once and was fixed carries a regression marker naming the register entry, the commits that broke it
   and fixed it and the test that fails on the old behaviour; the gate and the pregate check each marker (dev2, dev3).
 - The player-view step measures every glove and gauntlet against its arm and stops past 2 units, except the nine listed
-  parts (dev4; PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71).
+  parts (dev4; [PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71](bugs/PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71.md)).
 - `tools/cache_prune.py` lists the build cache's entries that no kept build run uses, removes a fresh list on request
   and verifies afterwards; run folders are never touched (dev5).
 - `dbg creatures near [RANGE]` counts the creatures alive near the player (dev2); `dbg combat hit [FATIGUE]` leaves a
@@ -1343,8 +1436,8 @@ tests and the gates of its commits, and the [bug tracker](BUGS.md) keeps its ent
 
 - The open items of [v0.0.71-dev7](releases/notes/RELEASE-v0.0.71-dev7.md#known-in-this-build) stand, listed with their
   entries in the [release notes](releases/notes/RELEASE-v0.0.71.md#known-in-this-build): the werewolf's refusal sounds,
-  quick keys, view and icon (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69), Night Eye and the Detect effects
-  (NIGHT-EYE-DETECT-NO-EFFECT-71), a hit recovery's travel (ACTOR-HIT-ROOT-TRAVEL-JUMP-71) and the other entries named
+  quick keys, view and icon ([WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](bugs/WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md)), Night Eye and the Detect effects
+  ([NIGHT-EYE-DETECT-NO-EFFECT-71](bugs/NIGHT-EYE-DETECT-NO-EFFECT-71.md)), a hit recovery's travel ([ACTOR-HIT-ROOT-TRAVEL-JUMP-71](bugs/ACTOR-HIT-ROOT-TRAVEL-JUMP-71.md)) and the other entries named
   there.
 
 ## v0.0.71-dev7: seventh snapshot of v0.0.71, 2 December 2026
@@ -1360,7 +1453,7 @@ and the gate of its commits; the opening journey passed 50 of 50 steps with it o
   the opening journey's summoned guard took no health off the player in every snapshot since v0.0.71-dev2, when the
   empty creature points of Seyda Neen began to roll again (53 to 66 creatures). The state is kept per actor, a state in
   use is never taken, a fighter or a turned werewolf takes a resident's place when the table is full, and the table holds
-  96 places; `dbg animkit pick` shows it (JOURNEY-STEP7-FIGHT-NO-DAMAGE-71).
+  96 places; `dbg animkit pick` shows it ([JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](bugs/JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md)).
 
 **Known**
 
@@ -1381,17 +1474,17 @@ were seen lying where their fall took them there; their get-up is still to be se
 - In werewolf form the player can no longer take items or plants, read books, open containers, use activators, search
   bodies, talk or sleep in a bed: each is refused with the game's line "You cannot do this as a werewolf." at the point
   where the original asks it, and readying magic shows the same line. Doors open, and a bed no longer lets a werewolf
-  sleep (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69).
+  sleep ([WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](bugs/WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md)).
 - A knocked-out person, and a creature with a knock group, lies on the ground where its fall takes it and gets up there,
   where it was drawn about 18 units away and jumped back when it got up; a death while it is down rests where it was
-  knocked. `dbg combat knockrest off` switches back to the earlier method (ACTOR-KNOCKOUT-DRAWN-AWAY-71).
+  knocked. `dbg combat knockrest off` switches back to the earlier method ([ACTOR-KNOCKOUT-DRAWN-AWAY-71](bugs/ACTOR-KNOCKOUT-DRAWN-AWAY-71.md)).
 
 **Known**
 
 - The werewolf form still plays no refusal sounds, does not refuse the quick keys and the cycling of weapons and spells,
-  and has no werewolf view, overlay, field of view or icon (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69); Night Eye and the
-  Detect effects do nothing (NIGHT-EYE-DETECT-NO-EFFECT-71); a hit recovery's own travel can move a creature in 13
-  animation tables (ACTOR-HIT-ROOT-TRAVEL-JUMP-71). The other open items of
+  and has no werewolf view, overlay, field of view or icon ([WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](bugs/WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md)); Night Eye and the
+  Detect effects do nothing ([NIGHT-EYE-DETECT-NO-EFFECT-71](bugs/NIGHT-EYE-DETECT-NO-EFFECT-71.md)); a hit recovery's own travel can move a creature in 13
+  animation tables ([ACTOR-HIT-ROOT-TRAVEL-JUMP-71](bugs/ACTOR-HIT-ROOT-TRAVEL-JUMP-71.md)). The other open items of
   [v0.0.71-dev5](releases/notes/RELEASE-v0.0.71-dev5.md#known-in-this-build) stand.
 
 ## v0.0.71-dev5: fifth snapshot of v0.0.71, 1 December 2026
@@ -1409,9 +1502,9 @@ sessions in seven places on the previous snapshot's image with the fixed engine;
   iWereWolfLevelToAttack flee; creatures are unchanged. No guard sets out to arrest a werewolf and no arrest talk opens
   in the form, so the bounty of the change stays for the change back, where it was cleared before. A guard joins a fight
   against a character a script turned into a werewolf, and such a character is no crime's victim
-  (WEREWOLF-FORM-NO-REACTION-71).
+  ([WEREWOLF-FORM-NO-REACTION-71](bugs/WEREWOLF-FORM-NO-REACTION-71.md)).
 - The builder writes the werewolf's settings and the lines of the alarm and the refusal from Bloodmoon, so the box "You
-  have been detected as a known werewolf." shows when a person sees a change (WEREWOLF-FORM-NO-REACTION-71).
+  have been detected as a known werewolf." shows when a person sees a change ([WEREWOLF-FORM-NO-REACTION-71](bugs/WEREWOLF-FORM-NO-REACTION-71.md)).
 
 **Added**
 
@@ -1421,10 +1514,10 @@ sessions in seven places on the previous snapshot's image with the fixed engine;
 
 **Known**
 
-- Night Eye and the Detect effects do nothing (NIGHT-EYE-DETECT-NO-EFFECT-71); the werewolf form still allows taking
+- Night Eye and the Detect effects do nothing ([NIGHT-EYE-DETECT-NO-EFFECT-71](bugs/NIGHT-EYE-DETECT-NO-EFFECT-71.md)); the werewolf form still allows taking
   items, opening containers and reading books, and has no werewolf view or icon
-  (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69); a debug teleport typed while the player is dead names a wrong cause
-  (DBG-TP-WHILE-DEAD-NO-MAP-71). The other open items of
+  ([WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](bugs/WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md)); a debug teleport typed while the player is dead names a wrong cause
+  ([DBG-TP-WHILE-DEAD-NO-MAP-71](bugs/DBG-TP-WHILE-DEAD-NO-MAP-71.md)). The other open items of
   [v0.0.71-dev4](releases/notes/RELEASE-v0.0.71-dev4.md#known-in-this-build) stand.
 
 ## v0.0.71-dev4: fourth snapshot of v0.0.71, 1 December 2026
@@ -1441,20 +1534,20 @@ in the source, covered by tests and the gate of its commit; it has not been seen
   took the split by the mesh's own triangles before. Of 1,123 pairs of a worn hand and an arm (the base game and its two
   expansions), 264 stood more than 2 units apart (the worst 4.44, the Bear gauntlets on an Orc man's forearm), and 37 do
   now, all in 9 listed gauntlet hand parts. 49 of the 118 hand parts take another split, and no hand model draws more
-  than the cap of 32 triangles, or more than before where it already drew more (PLAYER-3P-HAND-SEAMS-DETACHED-70).
+  than the cap of 32 triangles, or more than before where it already drew more ([PLAYER-3P-HAND-SEAMS-DETACHED-70](bugs/PLAYER-3P-HAND-SEAMS-DETACHED-70.md)).
 
 **Added**
 
 - The player-view step measures every glove and gauntlet worn on every race and sex and stops when one stands more than 2
   units off its arm, except the nine listed in `config/player-hand-seams-known.json`, which may not get worse
-  (PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71).
+  ([PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71](bugs/PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71.md)).
 
 **Known**
 
 - Nine gauntlet hand parts stand 2.0 to 3.5 units off some races' arms (the Dark Brotherhood, Ice Armor and Fist of
   Randagulf gauntlets, the Nordic Mail left gauntlet, and the left Daedric gauntlet on a Breton man's bare wrist), whose
-  meshes no split at the cap can hold (PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71); two
-  gloves draw their hands with 45 to 60 triangles, over the 32 a hand is given (PLAYER-3P-GLOVE-PART-OVER-CAP-71). The
+  meshes no split at the cap can hold ([PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71](bugs/PLAYER-3P-GAUNTLET-WRIST-AT-CAP-71.md)); two
+  gloves draw their hands with 45 to 60 triangles, over the 32 a hand is given ([PLAYER-3P-GLOVE-PART-OVER-CAP-71](bugs/PLAYER-3P-GLOVE-PART-OVER-CAP-71.md)). The
   other open items of [v0.0.71-dev3](releases/notes/RELEASE-v0.0.71-dev3.md#known-in-this-build) stand.
 
 ## v0.0.71-dev3: third snapshot of v0.0.71, 1 December 2026
@@ -1471,10 +1564,10 @@ play yet.
   hammocks' cloth, the see-through parts of tapestries and lantern panes, the cobwebs, tents and plants of rooms, which
   since v0.0.64-dev4 were drawn nowhere (953 of the 1,326 rooms of the v0.0.71-dev2 build). `dbg seethroughplaced` has
   three values: 2, the default, is so in rooms and as before outdoors; 1 is so everywhere; 0 is the method before
-  (HAMMOCK-CANVAS-NOT-DRAWN-70).
+  ([HAMMOCK-CANVAS-NOT-DRAWN-70](bugs/HAMMOCK-CANVAS-NOT-DRAWN-70.md)).
 - A rested body takes its height from the ground under the point where its death is drawn, not from its standing box's
   uphill corner, so on a slope it no longer lies over the ground. `dbg combat bodyrest off` keeps a body at the height where
-  the actor fell, for a comparison (CORPSE-SINKS-INTO-GROUND-70).
+  the actor fell, for a comparison ([CORPSE-SINKS-INTO-GROUND-70](bugs/CORPSE-SINKS-INTO-GROUND-70.md)).
 
 **Added**
 
@@ -1483,11 +1576,11 @@ play yet.
 
 **Known**
 
-- A knocked-out person is drawn lying about 18 units from where it stands (ACTOR-KNOCKOUT-DRAWN-AWAY-71); outdoor
-  see-through faces are drawn as before until their pictures are seen (FENCE-PLACED-ORIGIN-68); no outdoor creatures
+- A knocked-out person is drawn lying about 18 units from where it stands ([ACTOR-KNOCKOUT-DRAWN-AWAY-71](bugs/ACTOR-KNOCKOUT-DRAWN-AWAY-71.md)); outdoor
+  see-through faces are drawn as before until their pictures are seen ([FENCE-PLACED-ORIGIN-68](bugs/FENCE-PLACED-ORIGIN-68.md)); no outdoor creatures
   were met on v0.0.70-dev7, which scripted sessions did not reproduce, and the entry stays open
-  (OUTDOOR-CREATURES-REGRESSION-66); the werewolf form draws neither fight nor flight from townsfolk and guards
-  (WEREWOLF-FORM-NO-REACTION-71). The other open items of
+  ([OUTDOOR-CREATURES-REGRESSION-66](bugs/OUTDOOR-CREATURES-REGRESSION-66.md)); the werewolf form draws neither fight nor flight from townsfolk and guards
+  ([WEREWOLF-FORM-NO-REACTION-71](bugs/WEREWOLF-FORM-NO-REACTION-71.md)). The other open items of
   [v0.0.71-dev2](releases/notes/RELEASE-v0.0.71-dev2.md#known-in-this-build) stand.
 
 ## v0.0.71-dev2: second snapshot of v0.0.71, 30 November 2026
@@ -1503,15 +1596,15 @@ play yet.
 - A dead body rests on the ground where its death is drawn, for every kind of actor: the place of the body's root is
   followed over the world from where the actor fell, and the body is set a quarter unit over the ground there, so it no
   longer lies under a slope or in the air. `dbg combat bodyrest off` keeps the earlier method for a comparison
-  (CORPSE-SINKS-INTO-GROUND-70).
+  ([CORPSE-SINKS-INTO-GROUND-70](bugs/CORPSE-SINKS-INTO-GROUND-70.md)).
 - A levelled creature point that rolled nothing rolls again each time its cell is loaded, as the original does; a point
   that gave a creature keeps it. Around one spot of the Ascadian Isles 17 of 29 levelled points had rolled nothing for
   good, the same ones in every game. `chim actors reroll 0` gives the method before
-  (LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71).
+  ([LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71](bugs/LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md)).
 - The boot smoke stops at two spots in the open country (the Bitter Coast and the Ascadian Isles) and after a walk, and
   fails unless creatures are alive near the player, sent and drawn; its one stop before lay in a town map. It reads the
   game's network status lines again, and it checks the third-person stance after a blow
-  (SMOKE-WILD-STOP-IN-TOWN-71, SMOKE-NETSTAT-READING-NEVER-READ-71, PLAYER-READY-MOVEMENT-39).
+  ([SMOKE-WILD-STOP-IN-TOWN-71](bugs/SMOKE-WILD-STOP-IN-TOWN-71.md), [SMOKE-NETSTAT-READING-NEVER-READ-71](bugs/SMOKE-NETSTAT-READING-NEVER-READ-71.md), [PLAYER-READY-MOVEMENT-39](bugs/PLAYER-READY-MOVEMENT-39.md)).
 
 **Added**
 
@@ -1523,9 +1616,9 @@ play yet.
 
 **Known**
 
-- A knocked-out person is drawn lying about 18 units from where it stands (ACTOR-KNOCKOUT-DRAWN-AWAY-71); no outdoor
+- A knocked-out person is drawn lying about 18 units from where it stands ([ACTOR-KNOCKOUT-DRAWN-AWAY-71](bugs/ACTOR-KNOCKOUT-DRAWN-AWAY-71.md)); no outdoor
   creatures were met on v0.0.70-dev7, which scripted sessions did not reproduce, and the entry stays open
-  (OUTDOOR-CREATURES-REGRESSION-66). The other open items of
+  ([OUTDOOR-CREATURES-REGRESSION-66](bugs/OUTDOOR-CREATURES-REGRESSION-66.md)). The other open items of
   [v0.0.71-dev1](releases/notes/RELEASE-v0.0.71-dev1.md#known-in-this-build) stand.
 
 ## v0.0.71-dev1: first snapshot of v0.0.71, 30 November 2026
@@ -1540,27 +1633,27 @@ fixed in the source, covered by tests and the gate of its commit; none has been 
 - A body's search lists the dead person's or creature's actor record: what the game data gave it and every change made
   while it lived (a script's or a conversation's items, a sale, Companion Share), so a hired mercenary's contract gold
   is on his body and what a script took from a person is gone. A take or a put changes the record, never as theft; a
-  saved game's earlier changes to a body move onto its record at its first search (BODY-SEARCH-NOT-ACTOR-RECORD-70).
+  saved game's earlier changes to a body move onto its record at its first search ([BODY-SEARCH-NOT-ACTOR-RECORD-70](bugs/BODY-SEARCH-NOT-ACTOR-RECORD-70.md)).
 - The combat readout ends every landed blow of the player's with the target's fatigue and health left, and down, out or
   dead, and a swing that reaches no one says so. The fists follow the original's rule, fatigue first and health once the
-  target is out, checked number for number against a fight in Ulummusa (HAND-TO-HAND-NO-HIT-64).
+  target is out, checked number for number against a fight in Ulummusa ([HAND-TO-HAND-NO-HIT-64](bugs/HAND-TO-HAND-NO-HIT-64.md)).
 - The player's hands meet the wrists again in third person on every race and sex: the palm, the part of the hand that
   meets the wrist, takes 20 of the hand's 32 triangles, and the build stops on a wrist more than 2 units off its hand
-  (PLAYER-3P-HAND-SEAMS-DETACHED-70).
+  ([PLAYER-3P-HAND-SEAMS-DETACHED-70](bugs/PLAYER-3P-HAND-SEAMS-DETACHED-70.md)).
 - The player's third-person body walks, runs, sneaks and jumps with a weapon drawn: after a damaging blow the ended hit
   was picked again every frame and every looping stance showed its first frame, since v0.0.66-dev4. A played hit is not
   picked again, each looping stance keeps its own clock, every direction has its group, the run key decides walk or
   run, the jump takes off and lands, and a swing while moving plays on the upper body only; `aw_player_stances 0`
-  keeps the old way (PLAYER-READY-MOVEMENT-39).
+  keeps the old way ([PLAYER-READY-MOVEMENT-39](bugs/PLAYER-READY-MOVEMENT-39.md)).
 
 **Known**
 
-- A body can lie mostly under the ground or a floor (CORPSE-SINKS-INTO-GROUND-70); the hammocks of the Ulummusa mine
-  show only their frame (HAMMOCK-CANVAS-NOT-DRAWN-70); no outdoor creatures were met while roaming on v0.0.70-dev7, and
-  the entry is reopened (OUTDOOR-CREATURES-REGRESSION-66); the fungi on the Bitter Coast trees float beside the flat
-  trees and the russulas by them often cannot be picked (FUNGI-FLOATING-62, HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47);
+- A body can lie mostly under the ground or a floor ([CORPSE-SINKS-INTO-GROUND-70](bugs/CORPSE-SINKS-INTO-GROUND-70.md)); the hammocks of the Ulummusa mine
+  show only their frame ([HAMMOCK-CANVAS-NOT-DRAWN-70](bugs/HAMMOCK-CANVAS-NOT-DRAWN-70.md)); no outdoor creatures were met while roaming on v0.0.70-dev7, and
+  the entry is reopened ([OUTDOOR-CREATURES-REGRESSION-66](bugs/OUTDOOR-CREATURES-REGRESSION-66.md)); the fungi on the Bitter Coast trees float beside the flat
+  trees and the russulas by them often cannot be picked ([FUNGI-FLOATING-62](bugs/FUNGI-FLOATING-62.md), [HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47](bugs/HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47.md));
   gloves and gauntlets keep the previous split of the hand; a levelled carried item is picked when the game is built
-  (ACTOR-LEVELLED-ITEMS-BUILD-PICK-70). Eleven entries were moved to this version by the v0.0.70 release: the inland
+  ([ACTOR-LEVELLED-ITEMS-BUILD-PICK-70](bugs/ACTOR-LEVELLED-ITEMS-BUILD-PICK-70.md)). Eleven entries were moved to this version by the v0.0.70 release: the inland
   shoreline, the container window's buttons, a test session's stop after a long frame, the gate's boot smoke and seven
   of the builder. The other open items of [v0.0.70](releases/notes/RELEASE-v0.0.70.md#known-in-this-build) stand.
 
@@ -1586,91 +1679,91 @@ tests and the gates of its commits, and the [bug tracker](BUGS.md) keeps its ent
   blizzards, each storm in its own look by default (big square sprites in ash and blight storms, streaks in blizzards;
   `dbg stormsprites`, five looks, 0 off; at most 192 sprites and 4,096 pixels a frame; DemoWind's effects 5 to 9 show the
   looks) (dev7). Walking into a storm's wind is slower and walking with it faster, outdoors only, for the player and
-  every walking actor (dev1; STORM-WALK-NOT-SLOWED-68). People and the player's third-person body shield their faces
-  facing into the wind (dev6; ACTOR-STORM-POSE-51). A thunderstorm's lightning lights the picture, switched by
-  `aw_weather_flash` (dev5; THUNDER-FLASH-NOT-DRAWN-70). The rain can be drawn as the original's faint streaks and a
+  every walking actor (dev1; [STORM-WALK-NOT-SLOWED-68](bugs/STORM-WALK-NOT-SLOWED-68.md)). People and the player's third-person body shield their faces
+  facing into the wind (dev6; [ACTOR-STORM-POSE-51](bugs/ACTOR-STORM-POSE-51.md)). A thunderstorm's lightning lights the picture, switched by
+  `aw_weather_flash` (dev5; [THUNDER-FLASH-NOT-DRAWN-70](bugs/THUNDER-FLASH-NOT-DRAWN-70.md)). The rain can be drawn as the original's faint streaks and a
   blizzard's snow falls at the original's speed, with the falling weather on, which stays off by default until measured
-  (dev6; BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70).
+  (dev6; [BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70](bugs/BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70.md)).
 - Sound: the weathers' sounds outdoors, faded with the weather's change and silent in rooms, switched by
-  `aw_weather_sounds` (dev4; WEATHER-SOUNDS-MISSING-68); the looping sounds of the sound markers, scripted objects and
+  `aw_weather_sounds` (dev4; [WEATHER-SOUNDS-MISSING-68](bugs/WEATHER-SOUNDS-MISSING-68.md)); the looping sounds of the sound markers, scripted objects and
   placed lights with the original's range and volume, the six loudest at a time, switched by `aw_area_sounds` (dev4;
-  SOUND-MARKERS-SILENT-48); the silt striders' calls and the spike traps' sounds from their animations' sound keys (dev5;
-  ACTIVATOR-OWN-SOUND-SILENT-70); the regions' random sounds outdoors, from the first moment in the region a session
-  starts in (dev5; REGION-AMBIENT-SOUNDS-SILENT-70, REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70); every actor's footsteps on
+  [SOUND-MARKERS-SILENT-48](bugs/SOUND-MARKERS-SILENT-48.md)); the silt striders' calls and the spike traps' sounds from their animations' sound keys (dev5;
+  [ACTIVATOR-OWN-SOUND-SILENT-70](bugs/ACTIVATOR-OWN-SOUND-SILENT-70.md)); the regions' random sounds outdoors, from the first moment in the region a session
+  starts in (dev5; [REGION-AMBIENT-SOUNDS-SILENT-70](bugs/REGION-AMBIENT-SOUNDS-SILENT-70.md), [REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70](bugs/REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70.md)); every actor's footsteps on
   their own channel, so a step no longer cuts a door's closing sound, a landing or a drowning (dev5;
-  STEP-CUTS-BODY-CHANNEL-SOUNDS-70); a refused save names its own cause (dev5; SAVE-REFUSED-MESSAGE-WRONG-REASON-70).
+  [STEP-CUTS-BODY-CHANNEL-SOUNDS-70](bugs/STEP-CUTS-BODY-CHANNEL-SOUNDS-70.md)); a refused save names its own cause (dev5; [SAVE-REFUSED-MESSAGE-WRONG-REASON-70](bugs/SAVE-REFUSED-MESSAGE-WRONG-REASON-70.md)).
 - Shooting: the player shoots a bow, crossbow or thrown weapon, the round leaving along the view by the draw's length
   with the original's draw and release sounds, falling with the original's gravity and striking the first body on its path
-  (dev6; PLAYER-RANGED-SHOT-MISSING-70); arrows and bolts are equipped in the ammunition slot as their stack, with the
-  count saved (dev6; INVENTORY-EQUIP-KINDS-NOT-YET-67); the shot leaves at the weapon's own release key and a round that is
+  (dev6; [PLAYER-RANGED-SHOT-MISSING-70](bugs/PLAYER-RANGED-SHOT-MISSING-70.md)); arrows and bolts are equipped in the ammunition slot as their stack, with the
+  count saved (dev6; [INVENTORY-EQUIP-KINDS-NOT-YET-67](bugs/INVENTORY-EQUIP-KINDS-NOT-YET-67.md)); the shot leaves at the weapon's own release key and a round that is
   not enchanted turns up in the inventory of the actor it hits in a quarter of the hits (dev7;
-  PLAYER-SHOT-RELEASE-AT-SWING-HIT-70, PLAYER-SHOT-ROUND-NOT-KEPT-70); a shot on someone who does not notice the shooter,
-  or is down, does 1.5 times the damage once and never a blow's critical multiplier (dev7; SHOT-UNAWARE-MELEE-CRITICAL-70);
+  [PLAYER-SHOT-RELEASE-AT-SWING-HIT-70](bugs/PLAYER-SHOT-RELEASE-AT-SWING-HIT-70.md), [PLAYER-SHOT-ROUND-NOT-KEPT-70](bugs/PLAYER-SHOT-ROUND-NOT-KEPT-70.md)); a shot on someone who does not notice the shooter,
+  or is down, does 1.5 times the damage once and never a blow's critical multiplier (dev7; [SHOT-UNAWARE-MELEE-CRITICAL-70](bugs/SHOT-UNAWARE-MELEE-CRITICAL-70.md));
   a ranged fighter shoots at the actor it fights and an actor's shot passes every actor it does not fight, with the
-  earlier rule selectable by `dbg combat shotpass off` (dev6; ACTOR-SHOTS-ONLY-AT-PLAYER-69,
-  ACTOR-SHOT-HITS-NON-TARGETS-70, SHOT-STRAY-ACTOR-NO-DAMAGE-70); a thrown weapon flies at its own speeds, an actor aims
-  straight at its target and a shot has no lifetime (dev6; ACTOR-SHOT-FLIGHT-NUMBERS-69).
+  earlier rule selectable by `dbg combat shotpass off` (dev6; [ACTOR-SHOTS-ONLY-AT-PLAYER-69](bugs/ACTOR-SHOTS-ONLY-AT-PLAYER-69.md),
+  [ACTOR-SHOT-HITS-NON-TARGETS-70](bugs/ACTOR-SHOT-HITS-NON-TARGETS-70.md), [SHOT-STRAY-ACTOR-NO-DAMAGE-70](bugs/SHOT-STRAY-ACTOR-NO-DAMAGE-70.md)); a thrown weapon flies at its own speeds, an actor aims
+  straight at its target and a shot has no lifetime (dev6; [ACTOR-SHOT-FLIGHT-NUMBERS-69](bugs/ACTOR-SHOT-FLIGHT-NUMBERS-69.md)).
 - Fighting: fighters swing from their weapon's whole reach, block by the original's rules in a swing's middle and with a
   creature's shield, side step in their weapon's stance and show a swing's strength in its wind-up (dev6;
-  ACTOR-SWING-FROM-80-PERCENT-REACH-69, ACTOR-BLOCK-RULES-DIFFER-69, CREATURE-SHIELD-NEVER-BLOCKS-69,
-  ACTOR-SIDE-STEP-NO-STANCE-69, ACTOR-SWING-STRENGTH-NOT-SHOWN-69); a blow no longer cancels its victim's own swing or
+  [ACTOR-SWING-FROM-80-PERCENT-REACH-69](bugs/ACTOR-SWING-FROM-80-PERCENT-REACH-69.md), [ACTOR-BLOCK-RULES-DIFFER-69](bugs/ACTOR-BLOCK-RULES-DIFFER-69.md), [CREATURE-SHIELD-NEVER-BLOCKS-69](bugs/CREATURE-SHIELD-NEVER-BLOCKS-69.md),
+  [ACTOR-SIDE-STEP-NO-STANCE-69](bugs/ACTOR-SIDE-STEP-NO-STANCE-69.md), [ACTOR-SWING-STRENGTH-NOT-SHOWN-69](bugs/ACTOR-SWING-STRENGTH-NOT-SHOWN-69.md)); a blow no longer cancels its victim's own swing or
   cast, a knockdown is weighed on the damage before armour and a knocked-out fighter gets up over the end of its knockout
-  clip (dev6; ACTOR-HIT-CANCELS-OWN-ATTACK-69, COMBAT-KNOCKDOWN-AFTER-ARMOUR-69, ACTOR-KNOCKOUT-NO-GET-UP-69); a creature
-  aims with its Combat value and its shown attack and its damage are one roll (dev6; CREATURE-HIT-CHANCE-STEALTH-VALUE-69,
-  CREATURE-ATTACK-PICTURE-DAMAGE-APART-69); the player's first blow is a critical strike only on an actor that does not
-  notice him (dev6; COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69); an armed creature with a shield holds it on its shield arm and
+  clip (dev6; [ACTOR-HIT-CANCELS-OWN-ATTACK-69](bugs/ACTOR-HIT-CANCELS-OWN-ATTACK-69.md), [COMBAT-KNOCKDOWN-AFTER-ARMOUR-69](bugs/COMBAT-KNOCKDOWN-AFTER-ARMOUR-69.md), [ACTOR-KNOCKOUT-NO-GET-UP-69](bugs/ACTOR-KNOCKOUT-NO-GET-UP-69.md)); a creature
+  aims with its Combat value and its shown attack and its damage are one roll (dev6; [CREATURE-HIT-CHANCE-STEALTH-VALUE-69](bugs/CREATURE-HIT-CHANCE-STEALTH-VALUE-69.md),
+  [CREATURE-ATTACK-PICTURE-DAMAGE-APART-69](bugs/CREATURE-ATTACK-PICTURE-DAMAGE-APART-69.md)); the player's first blow is a critical strike only on an actor that does not
+  notice him (dev6; [COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69](bugs/COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69.md)); an armed creature with a shield holds it on its shield arm and
   swings its own weapon, and a person with a bow, crossbow or thrown weapon holds it (dev5;
-  CREATURE-SHIELD-ON-STRIKING-HAND-69, CREATURE-ARMED-SWINGS-HANDTOHAND-69, ACTOR-RANGED-WEAPON-NOT-HELD-69); a held
-  weapon or shield is drawn at its holder's size (dev7; ACTOR-HELD-ITEM-NOT-RACE-SCALED-69); a cliff racer and every
-  creature are aimed at and struck in the box of their own model (dev2; CREATURE-RACER-BODY-ABOVE-POSITION-69); the game
+  [CREATURE-SHIELD-ON-STRIKING-HAND-69](bugs/CREATURE-SHIELD-ON-STRIKING-HAND-69.md), [CREATURE-ARMED-SWINGS-HANDTOHAND-69](bugs/CREATURE-ARMED-SWINGS-HANDTOHAND-69.md), [ACTOR-RANGED-WEAPON-NOT-HELD-69](bugs/ACTOR-RANGED-WEAPON-NOT-HELD-69.md)); a held
+  weapon or shield is drawn at its holder's size (dev7; [ACTOR-HELD-ITEM-NOT-RACE-SCALED-69](bugs/ACTOR-HELD-ITEM-NOT-RACE-SCALED-69.md)); a cliff racer and every
+  creature are aimed at and struck in the box of their own model (dev2; [CREATURE-RACER-BODY-ABOVE-POSITION-69](bugs/CREATURE-RACER-BODY-ABOVE-POSITION-69.md)); the game
   has the original's difficulty, Options > Prefs > Difficulty and `dbg difficulty`, -100 to 100, 0 the default, saved
-  (dev7; COMBAT-DIFFICULTY-NOT-SCALED-69).
+  (dev7; [COMBAT-DIFFICULTY-NOT-SCALED-69](bugs/COMBAT-DIFFICULTY-NOT-SCALED-69.md)).
 - Locks, traps and repair: keys open their locks; a lockpick or a probe is equipped in the right hand and its attack picks
   a lock or disarms a trap by the original's rule; the Open and Lock spells work on a lock in reach and a Target bolt works
   on the first lock it reaches (dev2, dev3); a probe disarms the trap of a door or container, the traps have their sounds
   and every landed effect shows its own hit (dev2, dev3); picking an owned lock is trespassing; a trapped door's box says
-  Trapped (dev6; LOCKED-CONTAINERS-NEVER-OPEN-67, DOOR-TRAPS-NOT-SPRUNG-55); repair hammers and tongs repair weapons and
+  Trapped (dev6; [LOCKED-CONTAINERS-NEVER-OPEN-67](bugs/LOCKED-CONTAINERS-NEVER-OPEN-67.md), [DOOR-TRAPS-NOT-SPRUNG-55](bugs/DOOR-TRAPS-NOT-SPRUNG-55.md)); repair hammers and tongs repair weapons and
   armour from the inventory with the Armorer skill, and a worn copy of a piece carried twice has its own row (dev2;
-  REPAIR-WORN-COPY-NOT-LISTED-70).
+  [REPAIR-WORN-COPY-NOT-LISTED-70](bugs/REPAIR-WORN-COPY-NOT-LISTED-70.md)).
 - Books, names and guardians: a skill book read from the inventory raises its skill once, with the line and the sound,
-  kept in saved games; a book or scroll cannot be read from the inventory in a fight (dev4; SKILL-BOOKS-MISSING-62,
-  BOOK-READ-IN-COMBAT-70); looking at a signpost shows the place it names and a bed or a shrine shows its name, an item in
+  kept in saved games; a book or scroll cannot be read from the inventory in a fight (dev4; [SKILL-BOOKS-MISSING-62](bugs/SKILL-BOOKS-MISSING-62.md),
+  [BOOK-READ-IN-COMBAT-70](bugs/BOOK-READ-IN-COMBAT-70.md)); looking at a signpost shows the place it names and a bed or a shrine shows its name, an item in
   a bed's or a shrine's box can be taken and a person before a shrine or a banner keeps the talk (dev4;
-  SIGNPOST-NAMES-MISSING-65, NAMED-ACTIVATOR-FOCUS-66); taking a cursed item or opening a guarded chest summons its guardian,
-  and Bloodmoon's scripted containers open (dev4; MARKS-SUMMON-CARRIERS-NOT-LIVE-63,
-  MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70, CONTAINER-SCRIPT-ACTIVATE-67).
+  [SIGNPOST-NAMES-MISSING-65](bugs/SIGNPOST-NAMES-MISSING-65.md), [NAMED-ACTIVATOR-FOCUS-66](bugs/NAMED-ACTIVATOR-FOCUS-66.md)); taking a cursed item or opening a guarded chest summons its guardian,
+  and Bloodmoon's scripted containers open (dev4; [MARKS-SUMMON-CARRIERS-NOT-LIVE-63](bugs/MARKS-SUMMON-CARRIERS-NOT-LIVE-63.md),
+  [MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70](bugs/MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70.md), [CONTAINER-SCRIPT-ACTIVATE-67](bugs/CONTAINER-SCRIPT-ACTIVATE-67.md)).
 - Magic and scripts: an ability, disease or curse a script adds acts until it is removed, and the shrines' cures and Remove
-  Curse take it away (dev3; MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68); the player's spells are kept in a saved game (dev3;
-  PLAYER-SPELLS-NOT-SAVED-70); a script's Cast and ExplodeSpell cast any spell by its caster (dev3;
-  MWSCRIPT-CAST-PARTIAL-68); a vampire's Sun Damage hurts by daylight, Corprus worsens every 24 game hours and is kept in a
+  Curse take it away (dev3; [MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68](bugs/MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68.md)); the player's spells are kept in a saved game (dev3;
+  [PLAYER-SPELLS-NOT-SAVED-70](bugs/PLAYER-SPELLS-NOT-SAVED-70.md)); a script's Cast and ExplodeSpell cast any spell by its caster (dev3;
+  [MWSCRIPT-CAST-PARTIAL-68](bugs/MWSCRIPT-CAST-PARTIAL-68.md)); a vampire's Sun Damage hurts by daylight, Corprus worsens every 24 game hours and is kept in a
   saved game, the abilities in a character's own spell list act from its spawn, a cure of blight no longer cures Corprus
-  and the regenerations in the list act each second (dev4, dev6; ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70,
-  CURE-BLIGHT-CURES-CORPRUS-70, OWN-LIST-REGEN-NOT-ACTING-70); a Water Walking cast is turned down with the game's own
-  line when its target is more than 1.9 body heights under the water (dev1; WATER-WALKING-DEEP-CAST-NOT-REFUSED-68);
+  and the regenerations in the list act each second (dev4, dev6; [ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70](bugs/ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70.md),
+  [CURE-BLIGHT-CURES-CORPRUS-70](bugs/CURE-BLIGHT-CURES-CORPRUS-70.md), [OWN-LIST-REGEN-NOT-ACTING-70](bugs/OWN-LIST-REGEN-NOT-ACTING-70.md)); a Water Walking cast is turned down with the game's own
+  line when its target is more than 1.9 body heights under the water (dev1; [WATER-WALKING-DEEP-CAST-NOT-REFUSED-68](bugs/WATER-WALKING-DEEP-CAST-NOT-REFUSED-68.md));
   scripts move and turn the scenery they belong to, in the rooms about its own axes, carrying whoever stands on it and
   hurting whoever touches it (the bar counter's flaps, the cranks, the Clockwork City's traps) and outdoors the swinging
-  signs, lanterns and floating crates (dev2, dev3; MWSCRIPT-MOVER-TURN-WRONG-AXIS-70,
-  MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69, MWSCRIPT-ROTATE-NO-ENTITY-59); an item's script learns when the item leaves its
+  signs, lanterns and floating crates (dev2, dev3; [MWSCRIPT-MOVER-TURN-WRONG-AXIS-70](bugs/MWSCRIPT-MOVER-TURN-WRONG-AXIS-70.md),
+  [MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69](bugs/MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69.md), [MWSCRIPT-ROTATE-NO-ENTITY-59](bugs/MWSCRIPT-ROTATE-NO-ENTITY-59.md)); an item's script learns when the item leaves its
   slot by any route, a book or scroll used from the inventory asks its script first and Say from a door or another object
-  without a body of its own is heard (dev3; ONPCEQUIP-NOT-RESET-OFF-SLOT-70, BOOK-USE-SKIPS-SCRIPT-70,
-  SAY-NO-ENTITY-SILENT-70).
+  without a body of its own is heard (dev3; [ONPCEQUIP-NOT-RESET-OFF-SLOT-70](bugs/ONPCEQUIP-NOT-RESET-OFF-SLOT-70.md), [BOOK-USE-SKIPS-SCRIPT-70](bugs/BOOK-USE-SKIPS-SCRIPT-70.md),
+  [SAY-NO-ENTITY-SILENT-70](bugs/SAY-NO-ENTITY-SILENT-70.md)).
 - People and the journal: a companion has a Companion Share entry in its talk window and the share window shows the profit
-  with the game's warning (dev6; DIALOGUE-COMPANION-SHARE-MISSING-68); the journal's Topics open on the original's letter
-  index, A to Z in two columns (dev1; JOURNAL-TOPIC-LETTER-INDEX-68).
+  with the game's warning (dev6; [DIALOGUE-COMPANION-SHARE-MISSING-68](bugs/DIALOGUE-COMPANION-SHARE-MISSING-68.md)); the journal's Topics open on the original's letter
+  index, A to Z in two columns (dev1; [JOURNAL-TOPIC-LETTER-INDEX-68](bugs/JOURNAL-TOPIC-LETTER-INDEX-68.md)).
 
 **Fixed**
 
 - The tutorial boxes after the ring no longer repeat the box before them, and the ready-magic box names its key (dev2;
-  TUTORIAL-BOX-SHOWN-TWICE-65).
+  [TUTORIAL-BOX-SHOWN-TWICE-65](bugs/TUTORIAL-BOX-SHOWN-TWICE-65.md)).
 - Seyda Neen's walking residents start each walk at the path grid point nearest them, and a step along a wall counts as
-  stuck (dev6; GUARD-STUCK-FACING-WALL-70).
+  stuck (dev6; [GUARD-STUCK-FACING-WALL-70](bugs/GUARD-STUCK-FACING-WALL-70.md)).
 - Every magic effect that lands shows its own hit on whoever it lands on, from a trap, a spell, a potion, a strike or a
   script (dev3).
 - The model gallery turns the shown model a full 360 degrees with R, frames the whole model, hides the HUD with H and
-  changes the turn's speed with the minus and plus keys (dev2, dev3; NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70,
-  NPCGALLERY-TURN-FRAMING-70).
+  changes the turn's speed with the minus and plus keys (dev2, dev3; [NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70](bugs/NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70.md),
+  [NPCGALLERY-TURN-FRAMING-70](bugs/NPCGALLERY-TURN-FRAMING-70.md)).
 - A debug command that sets a number refuses a word its help does not name, and `dbg atmos status` prints its cost line
-  every time (dev7; DBG-SETTING-WORD-SILENT-70).
+  every time (dev7; [DBG-SETTING-WORD-SILENT-70](bugs/DBG-SETTING-WORD-SILENT-70.md)).
 
 **Checked and confirmed fixed**
 
@@ -1688,15 +1781,15 @@ tests and the gates of its commits, and the [bug tracker](BUGS.md) keeps its ent
 - The storm sprites cost about 0.1 to 0.6 milliseconds a frame on the emulator, depending on the look; the measurement on
   the Raspberry Pi 4B is still to come, and the falling rain, snow and ash stay off by default until their cost is measured.
 - The image step's room heap check and room actor bake run on its workers, with the same image; about 150 seconds a full
-  build are expected to be saved and the next full build's profile measures it (dev7; IMAGE-ROOM-HEAP-ONE-CORE-66,
-  IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66).
+  build are expected to be saved and the next full build's profile measures it (dev7; [IMAGE-ROOM-HEAP-ONE-CORE-66](bugs/IMAGE-ROOM-HEAP-ONE-CORE-66.md),
+  [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](bugs/IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md)).
 
 **Builder and tools**
 
 - A MiniWind build with the expansions no longer stops in its image step on a solid box in a room the image does not hold
-  (dev7; MINIWIND-SOLID-BOX-ROOM-REFUSED-70).
+  (dev7; [MINIWIND-SOLID-BOX-ROOM-REFUSED-70](bugs/MINIWIND-SOLID-BOX-ROOM-REFUSED-70.md)).
 - A bug still open with the steps of its fix that is seen again in a build holding the fix is reopened by the register
-  tool, the fix's steps moving into its history (dev7; TRACK-SEEN-AFTER-FIX-OLD-STEPS-70).
+  tool, the fix's steps moving into its history (dev7; [TRACK-SEEN-AFTER-FIX-OLD-STEPS-70](bugs/TRACK-SEEN-AFTER-FIX-OLD-STEPS-70.md)).
 - The roadmap is one forward page that opens with the road to a feature-complete game, generated from the game's feature
   list; its own check refuses private work names and the log of earlier versions is on its own history page (dev2, dev3).
 - The clip-recording test waits for the clip's data and a failure names the wait and the recorder's log
@@ -1706,18 +1799,18 @@ tests and the gates of its commits, and the [bug tracker](BUGS.md) keeps its ent
 
 **Known**
 
-- A person or creature hurt in no fight shows no hit recovery (ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70); a person's shield is drawn
-  only in a fight (ACTOR-SHIELD-HIDDEN-OUT-OF-FIGHT-69); what an actor holds is fixed per model when the game is built
-  (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69); a ranged fighter's shot flies as particles, with no round in the hand
-  (ACTOR-SHOT-NO-MODEL-69); a fighter never changes weapon in a fight (ACTOR-FIGHT-WEAPON-NEVER-RERATED-69); a body's
-  search does not show what a script, Companion Share or a kept round gave the person (BODY-SEARCH-NOT-ACTOR-RECORD-70),
+- A person or creature hurt in no fight shows no hit recovery ([ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70](bugs/ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70.md)); a person's shield is drawn
+  only in a fight ([ACTOR-SHIELD-HIDDEN-OUT-OF-FIGHT-69](bugs/ACTOR-SHIELD-HIDDEN-OUT-OF-FIGHT-69.md)); what an actor holds is fixed per model when the game is built
+  ([ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69](bugs/ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69.md)); a ranged fighter's shot flies as particles, with no round in the hand
+  ([ACTOR-SHOT-NO-MODEL-69](bugs/ACTOR-SHOT-NO-MODEL-69.md)); a fighter never changes weapon in a fight ([ACTOR-FIGHT-WEAPON-NEVER-RERATED-69](bugs/ACTOR-FIGHT-WEAPON-NEVER-RERATED-69.md)); a body's
+  search does not show what a script, Companion Share or a kept round gave the person ([BODY-SEARCH-NOT-ACTOR-RECORD-70](bugs/BODY-SEARCH-NOT-ACTOR-RECORD-70.md)),
   which the next version starts with. The storm sprites' see-through parts are not dimmed at night, their cost is not yet
   measured on the Raspberry Pi 4B and the eye-shielding pose is not in first person; the falling rain, snow and ash stay off
   by default until measured. A tree's collision lies across path grid links of Seyda Neen's residents
-  (TREE-COLLISION-ON-PATHGRID-70), each thunder's sample is read in the frame it is chosen
-  (AMBIENT-SOUND-READ-IN-FRAME-68), the held lockpick or probe is drawn as an empty hand (PICKPROBE-DRAWN-EMPTY-HAND-70),
-  the player can end up stuck by the census office door on the pier (PIER-CENSUS-DOOR-PLAYER-STUCK-69) and a creature
-  still collides in the box of a person's width (CREATURE-BOX-NOT-OWN-MODEL-69). The
+  ([TREE-COLLISION-ON-PATHGRID-70](bugs/TREE-COLLISION-ON-PATHGRID-70.md)), each thunder's sample is read in the frame it is chosen
+  ([AMBIENT-SOUND-READ-IN-FRAME-68](bugs/AMBIENT-SOUND-READ-IN-FRAME-68.md)), the held lockpick or probe is drawn as an empty hand ([PICKPROBE-DRAWN-EMPTY-HAND-70](bugs/PICKPROBE-DRAWN-EMPTY-HAND-70.md)),
+  the player can end up stuck by the census office door on the pier ([PIER-CENSUS-DOOR-PLAYER-STUCK-69](bugs/PIER-CENSUS-DOOR-PLAYER-STUCK-69.md)) and a creature
+  still collides in the box of a person's width ([CREATURE-BOX-NOT-OWN-MODEL-69](bugs/CREATURE-BOX-NOT-OWN-MODEL-69.md)). The
   [Known list of the release notes](releases/notes/RELEASE-v0.0.70.md#known-in-this-build) holds the entries carried from
   v0.0.69 and v0.0.68.
 
@@ -1738,31 +1831,31 @@ of its commit, and still to be seen in play.
   and the streaks in blizzards (`dbg stormsprites`, five looks, 0 off), at most 192 and 4,096 pixels a frame, with
   their cost in `dbg atmos status`. DemoWind's effects 5 to 9 show the five looks in the three storms with their cost.
 - A debug command that sets a number refuses a word its help does not name, and `dbg atmos status` prints its cost
-  line every time (DBG-SETTING-WORD-SILENT-70).
+  line every time ([DBG-SETTING-WORD-SILENT-70](bugs/DBG-SETTING-WORD-SILENT-70.md)).
 - A round of the player's that is not enchanted turns up in the inventory of the person or creature it hits in a
-  quarter of the hits (PLAYER-SHOT-ROUND-NOT-KEPT-70), and the player's shot leaves at the bow's, crossbow's or throw's
-  own release key (PLAYER-SHOT-RELEASE-AT-SWING-HIT-70).
+  quarter of the hits ([PLAYER-SHOT-ROUND-NOT-KEPT-70](bugs/PLAYER-SHOT-ROUND-NOT-KEPT-70.md)), and the player's shot leaves at the bow's, crossbow's or throw's
+  own release key ([PLAYER-SHOT-RELEASE-AT-SWING-HIT-70](bugs/PLAYER-SHOT-RELEASE-AT-SWING-HIT-70.md)).
 - A shot on an actor that does not notice the shooter, or is down, does 1.5 times the damage once and never a blow's
-  critical multiplier (SHOT-UNAWARE-MELEE-CRITICAL-70).
+  critical multiplier ([SHOT-UNAWARE-MELEE-CRITICAL-70](bugs/SHOT-UNAWARE-MELEE-CRITICAL-70.md)).
 - A held weapon or shield is drawn at its holder's size, the mean of the actor's own scales
-  (ACTOR-HELD-ITEM-NOT-RACE-SCALED-69).
+  ([ACTOR-HELD-ITEM-NOT-RACE-SCALED-69](bugs/ACTOR-HELD-ITEM-NOT-RACE-SCALED-69.md)).
 - The game has the original's difficulty, Options > Prefs > Difficulty and `dbg difficulty` (-100 to 100, 0 the
-  default, saved): it scales the damage of the hits between the player and another (COMBAT-DIFFICULTY-NOT-SCALED-69).
+  default, saved): it scales the damage of the hits between the player and another ([COMBAT-DIFFICULTY-NOT-SCALED-69](bugs/COMBAT-DIFFICULTY-NOT-SCALED-69.md)).
 - The builder: a MiniWind build with the expansions no longer stops in its image step on a Mournhold solid box
-  (MINIWIND-SOLID-BOX-ROOM-REFUSED-70); the image step's room heap check and its room actor bake run on its workers and
-  read each room's models by their place in the pack, with the same image (IMAGE-ROOM-HEAP-ONE-CORE-66,
-  IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66; about 150 seconds a full build expected, to be measured).
+  ([MINIWIND-SOLID-BOX-ROOM-REFUSED-70](bugs/MINIWIND-SOLID-BOX-ROOM-REFUSED-70.md)); the image step's room heap check and its room actor bake run on its workers and
+  read each room's models by their place in the pack, with the same image ([IMAGE-ROOM-HEAP-ONE-CORE-66](bugs/IMAGE-ROOM-HEAP-ONE-CORE-66.md),
+  [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](bugs/IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md); about 150 seconds a full build expected, to be measured).
 - The register: a bug still open with the steps of its fix that is seen again in a build holding the fix is reopened,
-  its fix's steps moved into its history (TRACK-SEEN-AFTER-FIX-OLD-STEPS-70).
+  its fix's steps moved into its history ([TRACK-SEEN-AFTER-FIX-OLD-STEPS-70](bugs/TRACK-SEEN-AFTER-FIX-OLD-STEPS-70.md)).
 
 **Known**
 
-- A person hurt in no fight shows no hit recovery (ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70); a person's shield is drawn only in
-  a fight (ACTOR-SHIELD-HIDDEN-OUT-OF-FIGHT-69); what an actor holds is fixed per model when the game is built
-  (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69); a ranged fighter's shot flies as particles, with no round in the hand
-  (ACTOR-SHOT-NO-MODEL-69); a fighter never changes weapon in a fight (ACTOR-FIGHT-WEAPON-NEVER-RERATED-69); a body's
+- A person hurt in no fight shows no hit recovery ([ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70](bugs/ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70.md)); a person's shield is drawn only in
+  a fight ([ACTOR-SHIELD-HIDDEN-OUT-OF-FIGHT-69](bugs/ACTOR-SHIELD-HIDDEN-OUT-OF-FIGHT-69.md)); what an actor holds is fixed per model when the game is built
+  ([ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69](bugs/ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69.md)); a ranged fighter's shot flies as particles, with no round in the hand
+  ([ACTOR-SHOT-NO-MODEL-69](bugs/ACTOR-SHOT-NO-MODEL-69.md)); a fighter never changes weapon in a fight ([ACTOR-FIGHT-WEAPON-NEVER-RERATED-69](bugs/ACTOR-FIGHT-WEAPON-NEVER-RERATED-69.md)); a body's
   search does not show what a script, Companion Share or a kept round gave the person
-  (BODY-SEARCH-NOT-ACTOR-RECORD-70). The storm sprites' see-through parts are not dimmed at night and their cost is not
+  ([BODY-SEARCH-NOT-ACTOR-RECORD-70](bugs/BODY-SEARCH-NOT-ACTOR-RECORD-70.md)). The storm sprites' see-through parts are not dimmed at night and their cost is not
   yet measured on the Pi 4B; the falling rain, snow and ash stay off by default until measured. The other open items of
   [v0.0.70-dev6](releases/notes/RELEASE-v0.0.70-dev6.md#known-in-this-build) stand, except what is fixed above.
 
@@ -1780,44 +1873,44 @@ and the gate of its commit, and still to be seen in play.
 
 - The player shoots a bow, crossbow or thrown weapon: the round leaves along the view by the draw's length with the
   original's draw and release sounds, falls with the original's gravity and strikes the first body on its path; with no
-  round the attack shoots nothing (PLAYER-RANGED-SHOT-MISSING-70). Arrows and bolts are equipped in the ammunition
-  slot as their stack and the count is saved (INVENTORY-EQUIP-KINDS-NOT-YET-67).
-- A ranged fighter shoots at the actor it fights (ACTOR-SHOTS-ONLY-AT-PLAYER-69), and an actor's shot passes through
+  round the attack shoots nothing ([PLAYER-RANGED-SHOT-MISSING-70](bugs/PLAYER-RANGED-SHOT-MISSING-70.md)). Arrows and bolts are equipped in the ammunition
+  slot as their stack and the count is saved ([INVENTORY-EQUIP-KINDS-NOT-YET-67](bugs/INVENTORY-EQUIP-KINDS-NOT-YET-67.md)).
+- A ranged fighter shoots at the actor it fights ([ACTOR-SHOTS-ONLY-AT-PLAYER-69](bugs/ACTOR-SHOTS-ONLY-AT-PLAYER-69.md)), and an actor's shot passes through
   every actor it does not fight, as the original's does, while the player's shots strike any actor
-  (ACTOR-SHOT-HITS-NON-TARGETS-70); with the earlier rule (`dbg combat shotpass off`) a shot hurts a person or creature
-  in no fight that it meets (SHOT-STRAY-ACTOR-NO-DAMAGE-70). A thrown weapon flies at its own speeds, an actor aims
-  straight at its target and a shot has no lifetime (ACTOR-SHOT-FLIGHT-NUMBERS-69).
-- Fighters swing from their weapon's whole reach (ACTOR-SWING-FROM-80-PERCENT-REACH-69), block by the original's rules,
-  in a swing's middle and with a creature's shield (ACTOR-BLOCK-RULES-DIFFER-69, CREATURE-SHIELD-NEVER-BLOCKS-69), side
-  step in their weapon's stance (ACTOR-SIDE-STEP-NO-STANCE-69) and show a swing's strength in its wind-up
-  (ACTOR-SWING-STRENGTH-NOT-SHOWN-69).
-- A blow no longer cancels its victim's own swing or cast (ACTOR-HIT-CANCELS-OWN-ATTACK-69), a knockdown is weighed on
-  the damage before armour (COMBAT-KNOCKDOWN-AFTER-ARMOUR-69), and a knocked-out fighter gets up over the end of its
-  knockout clip (ACTOR-KNOCKOUT-NO-GET-UP-69).
-- A creature aims with its Combat value (CREATURE-HIT-CHANCE-STEALTH-VALUE-69), and its shown attack and its damage are
-  one roll, timed by that attack's group (CREATURE-ATTACK-PICTURE-DAMAGE-APART-69).
+  ([ACTOR-SHOT-HITS-NON-TARGETS-70](bugs/ACTOR-SHOT-HITS-NON-TARGETS-70.md)); with the earlier rule (`dbg combat shotpass off`) a shot hurts a person or creature
+  in no fight that it meets ([SHOT-STRAY-ACTOR-NO-DAMAGE-70](bugs/SHOT-STRAY-ACTOR-NO-DAMAGE-70.md)). A thrown weapon flies at its own speeds, an actor aims
+  straight at its target and a shot has no lifetime ([ACTOR-SHOT-FLIGHT-NUMBERS-69](bugs/ACTOR-SHOT-FLIGHT-NUMBERS-69.md)).
+- Fighters swing from their weapon's whole reach ([ACTOR-SWING-FROM-80-PERCENT-REACH-69](bugs/ACTOR-SWING-FROM-80-PERCENT-REACH-69.md)), block by the original's rules,
+  in a swing's middle and with a creature's shield ([ACTOR-BLOCK-RULES-DIFFER-69](bugs/ACTOR-BLOCK-RULES-DIFFER-69.md), [CREATURE-SHIELD-NEVER-BLOCKS-69](bugs/CREATURE-SHIELD-NEVER-BLOCKS-69.md)), side
+  step in their weapon's stance ([ACTOR-SIDE-STEP-NO-STANCE-69](bugs/ACTOR-SIDE-STEP-NO-STANCE-69.md)) and show a swing's strength in its wind-up
+  ([ACTOR-SWING-STRENGTH-NOT-SHOWN-69](bugs/ACTOR-SWING-STRENGTH-NOT-SHOWN-69.md)).
+- A blow no longer cancels its victim's own swing or cast ([ACTOR-HIT-CANCELS-OWN-ATTACK-69](bugs/ACTOR-HIT-CANCELS-OWN-ATTACK-69.md)), a knockdown is weighed on
+  the damage before armour ([COMBAT-KNOCKDOWN-AFTER-ARMOUR-69](bugs/COMBAT-KNOCKDOWN-AFTER-ARMOUR-69.md)), and a knocked-out fighter gets up over the end of its
+  knockout clip ([ACTOR-KNOCKOUT-NO-GET-UP-69](bugs/ACTOR-KNOCKOUT-NO-GET-UP-69.md)).
+- A creature aims with its Combat value ([CREATURE-HIT-CHANCE-STEALTH-VALUE-69](bugs/CREATURE-HIT-CHANCE-STEALTH-VALUE-69.md)), and its shown attack and its damage are
+  one roll, timed by that attack's group ([CREATURE-ATTACK-PICTURE-DAMAGE-APART-69](bugs/CREATURE-ATTACK-PICTURE-DAMAGE-APART-69.md)).
 - The player's first blow is a critical strike only on an actor that does not notice him
-  (COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69).
+  ([COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69](bugs/COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69.md)).
 - Every person and the player's body in third person shield their faces facing into an ash storm, a blight storm or a
-  blizzard (ACTOR-STORM-POSE-51); the rain can be drawn as the original's faint streaks with the falling weather on, and
-  a blizzard's snow falls at the original's speed with the falling weather on (BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70).
-- A trapped door's box says Trapped (DOOR-TRAPS-NOT-SPRUNG-55), and the regenerations in a character's own spell list
-  act each second (OWN-LIST-REGEN-NOT-ACTING-70).
+  blizzard ([ACTOR-STORM-POSE-51](bugs/ACTOR-STORM-POSE-51.md)); the rain can be drawn as the original's faint streaks with the falling weather on, and
+  a blizzard's snow falls at the original's speed with the falling weather on ([BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70](bugs/BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70.md)).
+- A trapped door's box says Trapped ([DOOR-TRAPS-NOT-SPRUNG-55](bugs/DOOR-TRAPS-NOT-SPRUNG-55.md)), and the regenerations in a character's own spell list
+  act each second ([OWN-LIST-REGEN-NOT-ACTING-70](bugs/OWN-LIST-REGEN-NOT-ACTING-70.md)).
 - Seyda Neen's walking residents start each walk at the path grid point nearest them, and a step along a wall counts as
-  stuck (GUARD-STUCK-FACING-WALL-70).
+  stuck ([GUARD-STUCK-FACING-WALL-70](bugs/GUARD-STUCK-FACING-WALL-70.md)).
 - The talk window of a companion has a Companion Share entry and the share window shows the profit with the game's
-  warning (DIALOGUE-COMPANION-SHARE-MISSING-68).
+  warning ([DIALOGUE-COMPANION-SHARE-MISSING-68](bugs/DIALOGUE-COMPANION-SHARE-MISSING-68.md)).
 - The builder: the clip-recording test waits for the clip's data, and a failure names the wait and the recorder's log.
 
 **Known**
 
-- The round a player's shot hits is not kept by the actor (PLAYER-SHOT-ROUND-NOT-KEPT-70) and the shot leaves at the
-  swing's hit moment (PLAYER-SHOT-RELEASE-AT-SWING-HIT-70). A person hurt in no fight shows no hit recovery
-  (ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70), and the player's shot on an actor that does not notice him takes a blow's critical
-  multiplier (SHOT-UNAWARE-MELEE-CRITICAL-70). A fighter never changes weapon in a fight
-  (ACTOR-FIGHT-WEAPON-NEVER-RERATED-69). A tree's collision lies across path grid links of Seyda Neen's residents
-  (TREE-COLLISION-ON-PATHGRID-70), and a body's search does not show what a script or Companion Share gave the person
-  (BODY-SEARCH-NOT-ACTOR-RECORD-70). The storm sprites across the view are being made, and the falling rain, snow and
+- The round a player's shot hits is not kept by the actor ([PLAYER-SHOT-ROUND-NOT-KEPT-70](bugs/PLAYER-SHOT-ROUND-NOT-KEPT-70.md)) and the shot leaves at the
+  swing's hit moment ([PLAYER-SHOT-RELEASE-AT-SWING-HIT-70](bugs/PLAYER-SHOT-RELEASE-AT-SWING-HIT-70.md)). A person hurt in no fight shows no hit recovery
+  ([ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70](bugs/ACTOR-NO-FIGHT-HIT-NOT-SHOWN-70.md)), and the player's shot on an actor that does not notice him takes a blow's critical
+  multiplier ([SHOT-UNAWARE-MELEE-CRITICAL-70](bugs/SHOT-UNAWARE-MELEE-CRITICAL-70.md)). A fighter never changes weapon in a fight
+  ([ACTOR-FIGHT-WEAPON-NEVER-RERATED-69](bugs/ACTOR-FIGHT-WEAPON-NEVER-RERATED-69.md)). A tree's collision lies across path grid links of Seyda Neen's residents
+  ([TREE-COLLISION-ON-PATHGRID-70](bugs/TREE-COLLISION-ON-PATHGRID-70.md)), and a body's search does not show what a script or Companion Share gave the person
+  ([BODY-SEARCH-NOT-ACTOR-RECORD-70](bugs/BODY-SEARCH-NOT-ACTOR-RECORD-70.md)). The storm sprites across the view are being made, and the falling rain, snow and
   ash are off by default until measured. The other open items of
   [v0.0.70-dev5](releases/notes/RELEASE-v0.0.70-dev5.md#known-in-this-build) stand, except what is fixed above.
 
@@ -1837,26 +1930,26 @@ This snapshot's own sounds were read on the emulator and are not yet measured on
 **Fixed**
 
 - The silt striders' calls and the Clockwork City's spike traps' sounds play at their place from their animations' sound
-  keys, quieter with distance and held while the console is open (ACTIVATOR-OWN-SOUND-SILENT-70).
+  keys, quieter with distance and held while the console is open ([ACTIVATOR-OWN-SOUND-SILENT-70](bugs/ACTIVATOR-OWN-SOUND-SILENT-70.md)).
 - The regions' random sounds (the Bitter Coast's winds, the Ashlands' howls, rocks and winds, the wilderness calls of Solstheim) play outdoors one at a time, none
-  in a room (REGION-AMBIENT-SOUNDS-SILENT-70), and from the first moment in the region a session starts in
-  (REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70).
+  in a room ([REGION-AMBIENT-SOUNDS-SILENT-70](bugs/REGION-AMBIENT-SOUNDS-SILENT-70.md)), and from the first moment in the region a session starts in
+  ([REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70](bugs/REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70.md)).
 - Every person's, creature's and the player's footsteps play on their own channel, so a step no longer cuts a door's
   closing sound, a landing or drowning, and the player's steps test for water only when a step is due
-  (STEP-CUTS-BODY-CHANNEL-SOUNDS-70).
+  ([STEP-CUTS-BODY-CHANNEL-SOUNDS-70](bugs/STEP-CUTS-BODY-CHANNEL-SOUNDS-70.md)).
 - A thunderstorm's lightning lights the picture for a moment; the setting `aw_weather_flash` switches it
-  (THUNDER-FLASH-NOT-DRAWN-70).
+  ([THUNDER-FLASH-NOT-DRAWN-70](bugs/THUNDER-FLASH-NOT-DRAWN-70.md)).
 - An armed creature with a shield holds the shield on its shield arm and swings its own weapon, and a person who fights
-  with a bow, crossbow or thrown weapon holds it (CREATURE-SHIELD-ON-STRIKING-HAND-69,
-  CREATURE-ARMED-SWINGS-HANDTOHAND-69, ACTOR-RANGED-WEAPON-NOT-HELD-69).
+  with a bow, crossbow or thrown weapon holds it ([CREATURE-SHIELD-ON-STRIKING-HAND-69](bugs/CREATURE-SHIELD-ON-STRIKING-HAND-69.md),
+  [CREATURE-ARMED-SWINGS-HANDTOHAND-69](bugs/CREATURE-ARMED-SWINGS-HANDTOHAND-69.md), [ACTOR-RANGED-WEAPON-NOT-HELD-69](bugs/ACTOR-RANGED-WEAPON-NOT-HELD-69.md)).
 - A refused save names its own cause: noclip, fly mode, a book open or a load waiting
-  (SAVE-REFUSED-MESSAGE-WRONG-REASON-70).
+  ([SAVE-REFUSED-MESSAGE-WRONG-REASON-70](bugs/SAVE-REFUSED-MESSAGE-WRONG-REASON-70.md)).
 
 **Known**
 
-- The player cannot shoot a bow, crossbow or thrown weapon yet (PLAYER-RANGED-SHOT-MISSING-70), and a ranged fighter
-  shoots only at the player (ACTOR-SHOTS-ONLY-AT-PLAYER-69). People do not shield their faces in ash storms, blight
-  storms and blizzards (ACTOR-STORM-POSE-51). The falling rain, snow and ash are off by default until measured. The
+- The player cannot shoot a bow, crossbow or thrown weapon yet ([PLAYER-RANGED-SHOT-MISSING-70](bugs/PLAYER-RANGED-SHOT-MISSING-70.md)), and a ranged fighter
+  shoots only at the player ([ACTOR-SHOTS-ONLY-AT-PLAYER-69](bugs/ACTOR-SHOTS-ONLY-AT-PLAYER-69.md)). People do not shield their faces in ash storms, blight
+  storms and blizzards ([ACTOR-STORM-POSE-51](bugs/ACTOR-STORM-POSE-51.md)). The falling rain, snow and ash are off by default until measured. The
   other open items of [v0.0.70-dev4](releases/notes/RELEASE-v0.0.70-dev4.md#known-in-this-build) stand, except what is
   fixed above.
 
@@ -1874,32 +1967,32 @@ Raspberry Pi 4B ([the measurements](performance/SOUND-COST.md)).
 
 - The looping sounds of the sound markers, of scripted objects (lava, waterfalls, steam) and of the placed lights
   (torches, fires, Dwemer lamps) play with the original's range and volume, the six loudest at a time and never on a
-  voice's channel; the setting `aw_area_sounds` switches them off (SOUND-MARKERS-SILENT-48).
+  voice's channel; the setting `aw_area_sounds` switches them off ([SOUND-MARKERS-SILENT-48](bugs/SOUND-MARKERS-SILENT-48.md)).
 - The weathers have their sounds outdoors: rain, the thunderstorm's heavy rain and thunder, the ash storm, the blight
   storm and the blizzard, faded with the weather's change and silent in rooms; the setting `aw_weather_sounds` switches
-  them off (WEATHER-SOUNDS-MISSING-68).
+  them off ([WEATHER-SOUNDS-MISSING-68](bugs/WEATHER-SOUNDS-MISSING-68.md)).
 - Taking a cursed item or opening a guarded chest summons its guardian (the Dremora Lord, a dwarven ghost, an ancestor
   ghost), and a creature the game places only in rooms is made from its record
-  (MARKS-SUMMON-CARRIERS-NOT-LIVE-63, MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70).
+  ([MARKS-SUMMON-CARRIERS-NOT-LIVE-63](bugs/MARKS-SUMMON-CARRIERS-NOT-LIVE-63.md), [MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70](bugs/MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70.md)).
 - Bloodmoon's scripted containers open: the Stalhrim deposits with a pick, Hircine's chest and the others
-  (CONTAINER-SCRIPT-ACTIVATE-67).
+  ([CONTAINER-SCRIPT-ACTIVATE-67](bugs/CONTAINER-SCRIPT-ACTIVATE-67.md)).
 - Looking at a signpost shows the place it names and a named object, a bed or a shrine, shows its name; an item lying in a
   bed's or a shrine's box can be taken and a person standing before a shrine or a banner keeps the talk
-  (SIGNPOST-NAMES-MISSING-65, NAMED-ACTIVATOR-FOCUS-66).
+  ([SIGNPOST-NAMES-MISSING-65](bugs/SIGNPOST-NAMES-MISSING-65.md), [NAMED-ACTIVATOR-FOCUS-66](bugs/NAMED-ACTIVATOR-FOCUS-66.md)).
 - A skill book read from the inventory raises its skill once, with the line and the sound, kept in saved games
-  (SKILL-BOOKS-MISSING-62); a book or scroll cannot be read from the inventory in a fight (BOOK-READ-IN-COMBAT-70).
+  ([SKILL-BOOKS-MISSING-62](bugs/SKILL-BOOKS-MISSING-62.md)); a book or scroll cannot be read from the inventory in a fight ([BOOK-READ-IN-COMBAT-70](bugs/BOOK-READ-IN-COMBAT-70.md)).
 - A vampire's Sun Damage hurts outdoors by daylight, Corprus worsens every 24 game hours and is kept in a saved game, and
-  the abilities in a character's own spell list act from its spawn (ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70); a cure of blight
-  no longer cures Corprus (CURE-BLIGHT-CURES-CORPRUS-70).
+  the abilities in a character's own spell list act from its spawn ([ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70](bugs/ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70.md)); a cure of blight
+  no longer cures Corprus ([CURE-BLIGHT-CURES-CORPRUS-70](bugs/CURE-BLIGHT-CURES-CORPRUS-70.md)).
 
 **Known**
 
-- The regenerations in a character's own spell list do not act (OWN-LIST-REGEN-NOT-ACTING-70). A thunderstorm's
-  lightning does not flash (THUNDER-FLASH-NOT-DRAWN-70). A refused save names the wrong reason
-  (SAVE-REFUSED-MESSAGE-WRONG-REASON-70). The held lockpick or probe is drawn as an empty hand
-  (PICKPROBE-DRAWN-EMPTY-HAND-70). NPC weapon use does not
-  follow the original yet; an armed creature with a shield swings in an odd way (CREATURE-SHIELD-ON-STRIKING-HAND-69,
-  CREATURE-ARMED-SWINGS-HANDTOHAND-69). A trapped door's box does not say Trapped (DOOR-TRAPS-NOT-SPRUNG-55). The other
+- The regenerations in a character's own spell list do not act ([OWN-LIST-REGEN-NOT-ACTING-70](bugs/OWN-LIST-REGEN-NOT-ACTING-70.md)). A thunderstorm's
+  lightning does not flash ([THUNDER-FLASH-NOT-DRAWN-70](bugs/THUNDER-FLASH-NOT-DRAWN-70.md)). A refused save names the wrong reason
+  ([SAVE-REFUSED-MESSAGE-WRONG-REASON-70](bugs/SAVE-REFUSED-MESSAGE-WRONG-REASON-70.md)). The held lockpick or probe is drawn as an empty hand
+  ([PICKPROBE-DRAWN-EMPTY-HAND-70](bugs/PICKPROBE-DRAWN-EMPTY-HAND-70.md)). NPC weapon use does not
+  follow the original yet; an armed creature with a shield swings in an odd way ([CREATURE-SHIELD-ON-STRIKING-HAND-69](bugs/CREATURE-SHIELD-ON-STRIKING-HAND-69.md),
+  [CREATURE-ARMED-SWINGS-HANDTOHAND-69](bugs/CREATURE-ARMED-SWINGS-HANDTOHAND-69.md)). A trapped door's box does not say Trapped ([DOOR-TRAPS-NOT-SPRUNG-55](bugs/DOOR-TRAPS-NOT-SPRUNG-55.md)). The other
   open items of [v0.0.70-dev3](releases/notes/RELEASE-v0.0.70-dev3.md#known-in-this-build) stand.
 
 ## v0.0.70-dev3: third snapshot of v0.0.70, 29 November 2026
@@ -1914,21 +2007,21 @@ yet.
 
 - An ability, disease or curse a script adds acts until it is removed, and the shrines' cures and Remove Curse take it
   away; a dead or respawned person's or creature's effects end and an added regeneration ticks
-  (MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68).
+  ([MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68](bugs/MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68.md)).
 - The player's spells (bought, given by a script, a disease caught, the race's and the birthsign's) are kept in a saved
-  game; older saves still load (PLAYER-SPELLS-NOT-SAVED-70).
+  game; older saves still load ([PLAYER-SPELLS-NOT-SAVED-70](bugs/PLAYER-SPELLS-NOT-SAVED-70.md)).
 - A script's Cast and ExplodeSpell cast any spell by its caster, with a bolt as the original, and the effects meet the
-  target's resistances (MWSCRIPT-CAST-PARTIAL-68).
+  target's resistances ([MWSCRIPT-CAST-PARTIAL-68](bugs/MWSCRIPT-CAST-PARTIAL-68.md)).
 - Scripts turn and move the scenery they belong to outdoors: the swinging signs and lanterns and the floating crates
-  (MWSCRIPT-ROTATE-NO-ENTITY-59).
+  ([MWSCRIPT-ROTATE-NO-ENTITY-59](bugs/MWSCRIPT-ROTATE-NO-ENTITY-59.md)).
 - An item's script learns when the item leaves its slot by any route; a book or scroll used from the inventory asks its
   script first; Say from a door or another object without a body of its own is heard and its line shown
-  (ONPCEQUIP-NOT-RESET-OFF-SLOT-70, BOOK-USE-SKIPS-SCRIPT-70, SAY-NO-ENTITY-SILENT-70).
+  ([ONPCEQUIP-NOT-RESET-OFF-SLOT-70](bugs/ONPCEQUIP-NOT-RESET-OFF-SLOT-70.md), [BOOK-USE-SKIPS-SCRIPT-70](bugs/BOOK-USE-SKIPS-SCRIPT-70.md), [SAY-NO-ENTITY-SILENT-70](bugs/SAY-NO-ENTITY-SILENT-70.md)).
 - A Target Open or Lock spell's bolt works on the first lock it reaches.
 - Every magic effect that lands shows its own hit on whoever it lands on, from a trap, a spell, a potion, a strike or a
   script.
 - The model gallery's 360 turn frames the whole model, so a cliff racer's raised wing stays in the picture
-  (NPCGALLERY-TURN-FRAMING-70).
+  ([NPCGALLERY-TURN-FRAMING-70](bugs/NPCGALLERY-TURN-FRAMING-70.md)).
 
 **Changed**
 
@@ -1937,10 +2030,10 @@ yet.
 **Known**
 
 - A vampire's Sun Damage does not hurt, Corprus does not worsen and the abilities in a character's own spell list in the
-  game data do not change its attributes (ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70). The held lockpick or probe is drawn as an
-  empty hand (PICKPROBE-DRAWN-EMPTY-HAND-70). The weathers have no sounds (WEATHER-SOUNDS-MISSING-68). NPC weapon use does not
-  follow the original yet; an armed creature with a shield swings in an odd way (CREATURE-SHIELD-ON-STRIKING-HAND-69,
-  CREATURE-ARMED-SWINGS-HANDTOHAND-69). A trapped door's box does not say Trapped (DOOR-TRAPS-NOT-SPRUNG-55). The other
+  game data do not change its attributes ([ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70](bugs/ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70.md)). The held lockpick or probe is drawn as an
+  empty hand ([PICKPROBE-DRAWN-EMPTY-HAND-70](bugs/PICKPROBE-DRAWN-EMPTY-HAND-70.md)). The weathers have no sounds ([WEATHER-SOUNDS-MISSING-68](bugs/WEATHER-SOUNDS-MISSING-68.md)). NPC weapon use does not
+  follow the original yet; an armed creature with a shield swings in an odd way ([CREATURE-SHIELD-ON-STRIKING-HAND-69](bugs/CREATURE-SHIELD-ON-STRIKING-HAND-69.md),
+  [CREATURE-ARMED-SWINGS-HANDTOHAND-69](bugs/CREATURE-ARMED-SWINGS-HANDTOHAND-69.md)). A trapped door's box does not say Trapped ([DOOR-TRAPS-NOT-SPRUNG-55](bugs/DOOR-TRAPS-NOT-SPRUNG-55.md)). The other
   open items of [v0.0.70-dev2](releases/notes/RELEASE-v0.0.70-dev2.md#known-in-this-build) stand.
 
 ## v0.0.70-dev2: second snapshot of v0.0.70, 29 November 2026
@@ -1955,19 +2048,19 @@ the gate of its commit; none has been seen in play yet.
 
 - Keys open their locks; a lockpick or a probe is equipped in the right hand and its attack picks a lock or disarms a trap
   by the original's rule; the Open and Lock spells work on a lock in reach; a probe disarms the trap of a door or container and the traps have their sounds;
-  picking an owned lock is trespassing (LOCKED-CONTAINERS-NEVER-OPEN-67,
-  DOOR-TRAPS-NOT-SPRUNG-55).
+  picking an owned lock is trespassing ([LOCKED-CONTAINERS-NEVER-OPEN-67](bugs/LOCKED-CONTAINERS-NEVER-OPEN-67.md),
+  [DOOR-TRAPS-NOT-SPRUNG-55](bugs/DOOR-TRAPS-NOT-SPRUNG-55.md)).
 - Repair hammers and tongs repair weapons and armour from the inventory with the Armorer skill; a worn copy of a piece
-  carried twice has its own row (REPAIR-WORN-COPY-NOT-LISTED-70).
+  carried twice has its own row ([REPAIR-WORN-COPY-NOT-LISTED-70](bugs/REPAIR-WORN-COPY-NOT-LISTED-70.md)).
 - A cliff racer and every creature are aimed at and struck in the box of their own model
-  (CREATURE-RACER-BODY-ABOVE-POSITION-69).
+  ([CREATURE-RACER-BODY-ABOVE-POSITION-69](bugs/CREATURE-RACER-BODY-ABOVE-POSITION-69.md)).
 - Scripts move and turn the scenery they name in the rooms about its own axes, carry whoever stands on it and hurt whoever
   touches it: the bar counter's flaps swing up, the cranks turn about their own axes, the Clockwork City's traps hurt
-  (MWSCRIPT-MOVER-TURN-WRONG-AXIS-70, MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69).
+  ([MWSCRIPT-MOVER-TURN-WRONG-AXIS-70](bugs/MWSCRIPT-MOVER-TURN-WRONG-AXIS-70.md), [MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69](bugs/MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69.md)).
 - The model gallery turns the shown model a full 360 degrees with R, hides the HUD with H and makes the turn slower and
-  faster with the minus and plus keys (NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70).
+  faster with the minus and plus keys ([NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70](bugs/NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70.md)).
 - The tutorial boxes after the ring no longer repeat the box before them, and the ready-magic box names its key
-  (TUTORIAL-BOX-SHOWN-TWICE-65).
+  ([TUTORIAL-BOX-SHOWN-TWICE-65](bugs/TUTORIAL-BOX-SHOWN-TWICE-65.md)).
 
 **Changed**
 
@@ -1977,12 +2070,12 @@ the gate of its commit; none has been seen in play yet.
 **Known**
 
 - The held lockpick or probe is drawn as an empty hand. A Target Open spell's bolt does not
-  reach a lock. The signs and lanterns that swing outdoors do not move (MWSCRIPT-ROTATE-NO-ENTITY-59). The weathers have
-  no sounds (WEATHER-SOUNDS-MISSING-68). NPC weapon use does not follow the original yet; an
-  armed creature with a shield swings in an odd way (CREATURE-SHIELD-ON-STRIKING-HAND-69,
-  CREATURE-ARMED-SWINGS-HANDTOHAND-69). The player can end up stuck by the census office door on the pier
-  (PIER-CENSUS-DOOR-PLAYER-STUCK-69) and the talk window has no Companion Share entry
-  (DIALOGUE-COMPANION-SHARE-MISSING-68). The other open items of
+  reach a lock. The signs and lanterns that swing outdoors do not move ([MWSCRIPT-ROTATE-NO-ENTITY-59](bugs/MWSCRIPT-ROTATE-NO-ENTITY-59.md)). The weathers have
+  no sounds ([WEATHER-SOUNDS-MISSING-68](bugs/WEATHER-SOUNDS-MISSING-68.md)). NPC weapon use does not follow the original yet; an
+  armed creature with a shield swings in an odd way ([CREATURE-SHIELD-ON-STRIKING-HAND-69](bugs/CREATURE-SHIELD-ON-STRIKING-HAND-69.md),
+  [CREATURE-ARMED-SWINGS-HANDTOHAND-69](bugs/CREATURE-ARMED-SWINGS-HANDTOHAND-69.md)). The player can end up stuck by the census office door on the pier
+  ([PIER-CENSUS-DOOR-PLAYER-STUCK-69](bugs/PIER-CENSUS-DOOR-PLAYER-STUCK-69.md)) and the talk window has no Companion Share entry
+  ([DIALOGUE-COMPANION-SHARE-MISSING-68](bugs/DIALOGUE-COMPANION-SHARE-MISSING-68.md)). The other open items of
   [v0.0.70-dev1](releases/notes/RELEASE-v0.0.70-dev1.md#known-in-this-build) stand.
 
 ## v0.0.70-dev1: first snapshot of v0.0.70, 28 November 2026
@@ -1996,35 +2089,35 @@ commit; none has been seen in play yet.
 
 - A Water Walking cast is turned down with the game's own line when its target is more than 1.9 body heights under the
   water or has no way up to the surface; the other effects of the spell still land
-  (WATER-WALKING-DEEP-CAST-NOT-REFUSED-68).
+  ([WATER-WALKING-DEEP-CAST-NOT-REFUSED-68](bugs/WATER-WALKING-DEEP-CAST-NOT-REFUSED-68.md)).
 - Walking into the wind of an ash storm, a blight storm or a blizzard is slower and walking with it faster, outdoors only,
-  for the player and every walking actor, by the original's rule (STORM-WALK-NOT-SLOWED-68). The weathers' sounds are
-  still missing (WEATHER-SOUNDS-MISSING-68).
+  for the player and every walking actor, by the original's rule ([STORM-WALK-NOT-SLOWED-68](bugs/STORM-WALK-NOT-SLOWED-68.md)). The weathers' sounds are
+  still missing ([WEATHER-SOUNDS-MISSING-68](bugs/WEATHER-SOUNDS-MISSING-68.md)).
 - The journal's Topics open on the original's letter index, A to Z in two columns; a letter lists its topics and a topic
-  opens its page (JOURNAL-TOPIC-LETTER-INDEX-68).
+  opens its page ([JOURNAL-TOPIC-LETTER-INDEX-68](bugs/JOURNAL-TOPIC-LETTER-INDEX-68.md)).
 
 **Checked and confirmed fixed**
 
 - On 28 November 2026 these entries of earlier versions were confirmed fixed in play on the v0.0.69 build: the walking
-  residents no longer snap back and the standing ones walk (NPC-WALK-RUBBERBAND-69, NPC-WANDER-NOT-EXECUTED-35,
-  AMBIENT-WALK-STUCK-COLLISION-54), voiced characters move their mouths (NPC-TALK-MOUTH-STILL-69), the sneak key toggles
-  (PLAYER-SNEAK-NOT-HELD-69, PLAYER-GAIT-RATE-VELOCITY-STEPS-69), the outdoor creatures are there
-  (OUTDOOR-CREATURES-REGRESSION-66, CHIM-EXTERIOR-ACTORS-MISSING-46), the opening's dock guard greets the player and keeps
-  to his route (PIER-GUARD-WALKS-INTO-DOOR-65, DOCK-GREETING-OUT-OF-REACH-67), the prison ship's dishes stay in the scene
-  (PRISON-SHIP-ITEMS-TAKEABLE-65), god mode holds across a map change (GODMODE-LOST-ON-MAP-CHANGE-64, checked on
-  27 November 2026), and both Ghostgate gate switches work with the use key (WORLD-BUTTONS-62). One entry is proven in
-  part and stays open: the opening guards' spears in a fight (NPC-WEAPON-MESH-33). One was found to work as the
+  residents no longer snap back and the standing ones walk ([NPC-WALK-RUBBERBAND-69](bugs/NPC-WALK-RUBBERBAND-69.md), [NPC-WANDER-NOT-EXECUTED-35](bugs/NPC-WANDER-NOT-EXECUTED-35.md),
+  [AMBIENT-WALK-STUCK-COLLISION-54](bugs/AMBIENT-WALK-STUCK-COLLISION-54.md)), voiced characters move their mouths ([NPC-TALK-MOUTH-STILL-69](bugs/NPC-TALK-MOUTH-STILL-69.md)), the sneak key toggles
+  ([PLAYER-SNEAK-NOT-HELD-69](bugs/PLAYER-SNEAK-NOT-HELD-69.md), [PLAYER-GAIT-RATE-VELOCITY-STEPS-69](bugs/PLAYER-GAIT-RATE-VELOCITY-STEPS-69.md)), the outdoor creatures are there
+  ([OUTDOOR-CREATURES-REGRESSION-66](bugs/OUTDOOR-CREATURES-REGRESSION-66.md), [CHIM-EXTERIOR-ACTORS-MISSING-46](bugs/CHIM-EXTERIOR-ACTORS-MISSING-46.md)), the opening's dock guard greets the player and keeps
+  to his route ([PIER-GUARD-WALKS-INTO-DOOR-65](bugs/PIER-GUARD-WALKS-INTO-DOOR-65.md), [DOCK-GREETING-OUT-OF-REACH-67](bugs/DOCK-GREETING-OUT-OF-REACH-67.md)), the prison ship's dishes stay in the scene
+  ([PRISON-SHIP-ITEMS-TAKEABLE-65](bugs/PRISON-SHIP-ITEMS-TAKEABLE-65.md)), god mode holds across a map change ([GODMODE-LOST-ON-MAP-CHANGE-64](bugs/GODMODE-LOST-ON-MAP-CHANGE-64.md), checked on
+  27 November 2026), and both Ghostgate gate switches work with the use key ([WORLD-BUTTONS-62](bugs/WORLD-BUTTONS-62.md)). One entry is proven in
+  part and stays open: the opening guards' spears in a fight ([NPC-WEAPON-MESH-33](bugs/NPC-WEAPON-MESH-33.md)). One was found to work as the
   original and is closed: of the people who see a theft only those whose alarm is high report it and turn hostile, so a
-  house owner with no alarm only complains (STEAL-WITNESS-NO-ATTACK-69).
+  house owner with no alarm only complains ([STEAL-WITNESS-NO-ATTACK-69](bugs/STEAL-WITNESS-NO-ATTACK-69.md)).
 
 **Known**
 
-- The weathers have no sounds (WEATHER-SOUNDS-MISSING-68). NPC weapon use does not follow the original yet;
+- The weathers have no sounds ([WEATHER-SOUNDS-MISSING-68](bugs/WEATHER-SOUNDS-MISSING-68.md)). NPC weapon use does not follow the original yet;
   an armed creature with a shield swings in an odd way
-  (CREATURE-SHIELD-ON-STRIKING-HAND-69, CREATURE-ARMED-SWINGS-HANDTOHAND-69). A cliff racer is hard to hit and to aim at
-  (CREATURE-RACER-BODY-ABOVE-POSITION-69). The same tutorial box is shown twice (TUTORIAL-BOX-SHOWN-TWICE-65), the
-  player can end up stuck by the census office door on the pier (PIER-CENSUS-DOOR-PLAYER-STUCK-69) and the talk window has no Companion Share entry
-  (DIALOGUE-COMPANION-SHARE-MISSING-68). The other open items of
+  ([CREATURE-SHIELD-ON-STRIKING-HAND-69](bugs/CREATURE-SHIELD-ON-STRIKING-HAND-69.md), [CREATURE-ARMED-SWINGS-HANDTOHAND-69](bugs/CREATURE-ARMED-SWINGS-HANDTOHAND-69.md)). A cliff racer is hard to hit and to aim at
+  ([CREATURE-RACER-BODY-ABOVE-POSITION-69](bugs/CREATURE-RACER-BODY-ABOVE-POSITION-69.md)). The same tutorial box is shown twice ([TUTORIAL-BOX-SHOWN-TWICE-65](bugs/TUTORIAL-BOX-SHOWN-TWICE-65.md)), the
+  player can end up stuck by the census office door on the pier ([PIER-CENSUS-DOOR-PLAYER-STUCK-69](bugs/PIER-CENSUS-DOOR-PLAYER-STUCK-69.md)) and the talk window has no Companion Share entry
+  ([DIALOGUE-COMPANION-SHARE-MISSING-68](bugs/DIALOGUE-COMPANION-SHARE-MISSING-68.md)). The other open items of
   [v0.0.69-dev9](releases/notes/RELEASE-v0.0.69-dev9.md#known-in-this-build) stand.
 
 ## v0.0.69: Fix The World After You Put It Together, 28 November 2026
@@ -2123,25 +2216,25 @@ covered by tests and the gate of its commit; none has been seen in play yet.
   (nobody whose record holds no light is given one): outdoors before
   06:00 and after 20:00 in the weathers that allow lights, indoors in dark rooms where sleeping is allowed; in a fight the
   shield comes first, and a light goes out in water. Each light is drawn as its own model with its flame. All 47 of the 47
-  people who carry one show it now, Fargoth among them; before, 10 did (NPC-CARRIED-LIGHTS-ONLY-GUARDS-69,
-  NPC-TORCH-NOT-PUT-AWAY-69).
+  people who carry one show it now, Fargoth among them; before, 10 did ([NPC-CARRIED-LIGHTS-ONLY-GUARDS-69](bugs/NPC-CARRIED-LIGHTS-ONLY-GUARDS-69.md),
+  [NPC-TORCH-NOT-PUT-AWAY-69](bugs/NPC-TORCH-NOT-PUT-AWAY-69.md)).
 - How many carried lights light their surroundings is a named budget, `dbg guardtorch budget N` (default 2, at most 5);
-  every light keeps its flame. Held items take one class name a level (HELD-ITEM-NAME-HUNK-GROWS-68).
+  every light keeps its flame. Held items take one class name a level ([HELD-ITEM-NAME-HUNK-GROWS-68](bugs/HELD-ITEM-NAME-HUNK-GROWS-68.md)).
 - Ranged fighters shoot the rounds their records carry, and out of rounds they weigh their weapons as the original: the
   bow is put away for their best melee weapon or their fists, and a creature keeps its own attacks. The combat test area's
-  bow, crossbow and thrown fighters no longer start without ammunition (ARENA-RANGED-NO-AMMO-69,
-  CREATURE-ARCHER-NO-DAMAGE-OUT-OF-ROUNDS-69, RANGED-ROUNDS-READ-ONCE-69).
+  bow, crossbow and thrown fighters no longer start without ammunition ([ARENA-RANGED-NO-AMMO-69](bugs/ARENA-RANGED-NO-AMMO-69.md),
+  [CREATURE-ARCHER-NO-DAMAGE-OUT-OF-ROUNDS-69](bugs/CREATURE-ARCHER-NO-DAMAGE-OUT-OF-ROUNDS-69.md), [RANGED-ROUNDS-READ-ONCE-69](bugs/RANGED-ROUNDS-READ-ONCE-69.md)).
 - Scripts that wait for an actor's travel or package to finish get the answer: GetAIPackageDone and GetCurrentAIPackage were
   never answered. Fargoth's night walk goes on to his stump, and so do 35 other scripts that wait on a package (escorts,
-  followers, freed slaves) (MWSCRIPT-PACKAGE-DONE-UNWIRED-69, FARGOTH-STASH-STUMP-69).
+  followers, freed slaves) ([MWSCRIPT-PACKAGE-DONE-UNWIRED-69](bugs/MWSCRIPT-PACKAGE-DONE-UNWIRED-69.md), [FARGOTH-STASH-STUMP-69](bugs/FARGOTH-STASH-STUMP-69.md)).
 - The check after an expansion world stage reads only that stage's own output, so two expansion stages rebuilt side by side
-  no longer stop the build (BUILD-MODULE-STORE-CHECK-RACE-69; it was in the v0.0.69-dev8 build already, and the notes of
+  no longer stop the build ([BUILD-MODULE-STORE-CHECK-RACE-69](bugs/BUILD-MODULE-STORE-CHECK-RACE-69.md); it was in the v0.0.69-dev8 build already, and the notes of
   that snapshot did not name it).
 
 **Known**
 
-- A fighter weighs its weapons again only when its rounds run out or come back (ACTOR-FIGHT-WEAPON-NEVER-RERATED-69), and a
-  broken weapon or shield stays drawn (ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69). The frame cost of the carried lights is not
+- A fighter weighs its weapons again only when its rounds run out or come back ([ACTOR-FIGHT-WEAPON-NEVER-RERATED-69](bugs/ACTOR-FIGHT-WEAPON-NEVER-RERATED-69.md)), and a
+  broken weapon or shield stays drawn ([ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69](bugs/ACTOR-BROKEN-WEAPON-STAYS-DRAWN-69.md)). The frame cost of the carried lights is not
   measured yet. The other open items of [v0.0.69-dev8](releases/notes/RELEASE-v0.0.69-dev8.md#known-in-this-build) stand.
 
 ## v0.0.69-dev8: eighth snapshot of v0.0.69, 28 November 2026
@@ -2153,26 +2246,26 @@ covered by tests and the gate of its commit; none has been seen in play yet exce
 **Fixed**
 
 - The battle music starts in a fight again: the title music ends when play begins, by any route
-  (COMBAT-MUSIC-PLAYGROUND-SILENT-69).
+  ([COMBAT-MUSIC-PLAYGROUND-SILENT-69](bugs/COMBAT-MUSIC-PLAYGROUND-SILENT-69.md)).
 - Seyda Neen draws every outdoor plant of its own cells, 392 plants, 24 green muck discs and 118 plant containers, with a
   build switch for meshes (default) or sprites and a count of undrawn plants after every full build
-  (OUTDOOR-PLANTS-NOT-DRAWN-69); a plant picked outdoors disappears until it refills
-  (PLANT-PICKED-OUTDOOR-STAYS-DRAWN-69).
+  ([OUTDOOR-PLANTS-NOT-DRAWN-69](bugs/OUTDOOR-PLANTS-NOT-DRAWN-69.md)); a plant picked outdoors disappears until it refills
+  ([PLANT-PICKED-OUTDOOR-STAYS-DRAWN-69](bugs/PLANT-PICKED-OUTDOOR-STAYS-DRAWN-69.md)).
 - An object without a name shows its record id in the focus box and in the pick-up notice
-  (ITEM-NAMELESS-NO-NAME-SHOWN-69).
+  ([ITEM-NAMELESS-NO-NAME-SHOWN-69](bugs/ITEM-NAMELESS-NO-NAME-SHOWN-69.md)).
 - The scripts' GameHour, Day, Month, Year and DaysPassed follow the game clock, so the night and day scripts run: Fargoth's
   night walk to his stump, the Bloodmoon werewolf nights, Raven Rock's nights and others
-  (MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69). AddItem works on a placed container from the console and from its own script
-  (CONSOLE-ADDITEM-PLACED-CONTAINER-69).
+  ([MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69](bugs/MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69.md)). AddItem works on a placed container from the console and from its own script
+  ([CONSOLE-ADDITEM-PLACED-CONTAINER-69](bugs/CONSOLE-ADDITEM-PLACED-CONTAINER-69.md)).
 - Creatures with a skeleton of their own keep their weapon and shield bones, every armed creature record is tagged, and
-  creatures that are not two-legged use their own animation groups (CREATURE-OWN-TABLE-NO-ITEM-BONES-69,
-  CREATURE-NIXHOUND-HUMAN-MOVES-67).
+  creatures that are not two-legged use their own animation groups ([CREATURE-OWN-TABLE-NO-ITEM-BONES-69](bugs/CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md),
+  [CREATURE-NIXHOUND-HUMAN-MOVES-67](bugs/CREATURE-NIXHOUND-HUMAN-MOVES-67.md)).
 - The werewolf form follows the game's rules: health, attributes whatever fortified them, run only with the claws put away,
-  no weight carried, rest by waiting only, witnesses and the bounty (WEREWOLF-TRANSFORM-RULES-PARTIAL-68,
-  WEREWOLF-STATS-FORTIFY-ON-TOP-69, WEREWOLF-RUN-SPEED-63); the console's RemoveItem and GetItemCount on the player find
-  items by their catalogue id (CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66).
-- `dbg tp` finds a person or creature by name and stands the player beside it (DBG-TP-BEING-RESIDENT-NOT-FOUND-69).
-- The actor records page and the roadmap name Barilzar by his record, `lich_barilzar` (DOCS-BARILZAR-FILE-NAME-69).
+  no weight carried, rest by waiting only, witnesses and the bounty ([WEREWOLF-TRANSFORM-RULES-PARTIAL-68](bugs/WEREWOLF-TRANSFORM-RULES-PARTIAL-68.md),
+  [WEREWOLF-STATS-FORTIFY-ON-TOP-69](bugs/WEREWOLF-STATS-FORTIFY-ON-TOP-69.md), [WEREWOLF-RUN-SPEED-63](bugs/WEREWOLF-RUN-SPEED-63.md)); the console's RemoveItem and GetItemCount on the player find
+  items by their catalogue id ([CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66](bugs/CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66.md)).
+- `dbg tp` finds a person or creature by name and stands the player beside it ([DBG-TP-BEING-RESIDENT-NOT-FOUND-69](bugs/DBG-TP-BEING-RESIDENT-NOT-FOUND-69.md)).
+- The actor records page and the roadmap name Barilzar by his record, `lich_barilzar` ([DOCS-BARILZAR-FILE-NAME-69](bugs/DOCS-BARILZAR-FILE-NAME-69.md)).
 
 **New**
 
@@ -2184,11 +2277,11 @@ covered by tests and the gate of its commit; none has been seen in play yet exce
 
 - The open items of v0.0.69-dev7 stand ([its Known list](releases/notes/RELEASE-v0.0.69-dev7.md#known-in-this-build)); among
   them NPC weapon use, people who carry a torch not lighting it at night
-  (NPC-CARRIED-LIGHTS-ONLY-GUARDS-69), the combat playground's ranged fighters without ammunition
-  (ARENA-RANGED-NO-AMMO-69), armed creatures with a shield (CREATURE-SHIELD-ON-STRIKING-HAND-69,
-  CREATURE-ARMED-SWINGS-HANDTOHAND-69), the console's Set line (CONSOLE-SET-UNKNOWN-69), the ponds hidden by Seyda Neen's
-  ground (SEYDA-GROUND-BRIDGES-PONDS-69) and the werewolf form's refusals and view
-  (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69).
+  ([NPC-CARRIED-LIGHTS-ONLY-GUARDS-69](bugs/NPC-CARRIED-LIGHTS-ONLY-GUARDS-69.md)), the combat playground's ranged fighters without ammunition
+  ([ARENA-RANGED-NO-AMMO-69](bugs/ARENA-RANGED-NO-AMMO-69.md)), armed creatures with a shield ([CREATURE-SHIELD-ON-STRIKING-HAND-69](bugs/CREATURE-SHIELD-ON-STRIKING-HAND-69.md),
+  [CREATURE-ARMED-SWINGS-HANDTOHAND-69](bugs/CREATURE-ARMED-SWINGS-HANDTOHAND-69.md)), the console's Set line ([CONSOLE-SET-UNKNOWN-69](bugs/CONSOLE-SET-UNKNOWN-69.md)), the ponds hidden by Seyda Neen's
+  ground ([SEYDA-GROUND-BRIDGES-PONDS-69](bugs/SEYDA-GROUND-BRIDGES-PONDS-69.md)) and the werewolf form's refusals and view
+  ([WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](bugs/WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md)).
 
 ## v0.0.69-dev7: seventh snapshot of v0.0.69, 27 November 2026
 
@@ -2202,34 +2295,34 @@ covered by tests and the gate of its commit; none has been seen in play yet.
   window; the option Plant and mushroom picking has the values AmiWind (default) and Original (the container window);
   stashes keep their window.
 - Items without a name are aimed at and taken as in OpenMW, so the Temple Sewers' burned-out torches can be picked up
-  (ITEM-NAMELESS-NOT-TAKEN-69). Plants carry their measured aim boxes (PLANT-BOX-AIM-69), outdoor items are drawn once
-  (OUTDOOR-ITEM-CHIM-COPY-STAYS-69), and Fargoth's stash in the stump opens (FARGOTH-STASH-STUMP-69).
-- The census office keeps the small faces of its table models, so the Iron Dagger is drawn whole (ITEM-AIM-UNDER-OTHERS-69).
-  The opening's item sweep reads the placed list under the room's own number (OPENING-SWEEP-BEFORE-STAMP-69).
+  ([ITEM-NAMELESS-NOT-TAKEN-69](bugs/ITEM-NAMELESS-NOT-TAKEN-69.md)). Plants carry their measured aim boxes ([PLANT-BOX-AIM-69](bugs/PLANT-BOX-AIM-69.md)), outdoor items are drawn once
+  ([OUTDOOR-ITEM-CHIM-COPY-STAYS-69](bugs/OUTDOOR-ITEM-CHIM-COPY-STAYS-69.md)), and Fargoth's stash in the stump opens ([FARGOTH-STASH-STUMP-69](bugs/FARGOTH-STASH-STUMP-69.md)).
+- The census office keeps the small faces of its table models, so the Iron Dagger is drawn whole ([ITEM-AIM-UNDER-OTHERS-69](bugs/ITEM-AIM-UNDER-OTHERS-69.md)).
+  The opening's item sweep reads the placed list under the room's own number ([OPENING-SWEEP-BEFORE-STAMP-69](bugs/OPENING-SWEEP-BEFORE-STAMP-69.md)).
 - Each actor holds the weapon and shield its own record has equipped, through its row in the actor table, and ranged
-  fighters with a tag hold their bow, crossbow or thrown weapon (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69,
-  ACTOR-RANGED-WEAPON-NOT-HELD-69).
+  fighters with a tag hold their bow, crossbow or thrown weapon ([ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69](bugs/ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69.md),
+  [ACTOR-RANGED-WEAPON-NOT-HELD-69](bugs/ACTOR-RANGED-WEAPON-NOT-HELD-69.md)).
 - 47 of the 58 armed creature records hold their own weapon and shield; the rieklings and the lich Barilzar (`lich_barilzar`) wait for the next
-  rebuild of the world (CREATURE-COMBAT-WEAPON-54, CREATURE-OWN-TABLE-NO-ITEM-BONES-69).
-- Every armed person draws its weapon when the item tag tables are full (HELD-ITEM-TABLE-FULL-69).
+  rebuild of the world ([CREATURE-COMBAT-WEAPON-54](bugs/CREATURE-COMBAT-WEAPON-54.md), [CREATURE-OWN-TABLE-NO-ITEM-BONES-69](bugs/CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md)).
+- Every armed person draws its weapon when the item tag tables are full ([HELD-ITEM-TABLE-FULL-69](bugs/HELD-ITEM-TABLE-FULL-69.md)).
 - Each swing and shot lasts its own weapon's animation and lands on the shown hit or release moment; the AmiWind dodge and
-  block on a miss stay the default (ACTOR-ATTACK-ONE-CLOCK-69).
+  block on a miss stay the default ([ACTOR-ATTACK-ONE-CLOCK-69](bugs/ACTOR-ATTACK-ONE-CLOCK-69.md)).
 - The weapon and shield appear at the draw's attach moment and go at the put-away's detach moment, and a draw while moving
-  plays on the torso so the legs keep walking (ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69, ACTOR-DRAW-STOPS-LEGS-69).
+  plays on the torso so the legs keep walking ([ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69](bugs/ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69.md), [ACTOR-DRAW-STOPS-LEGS-69](bugs/ACTOR-DRAW-STOPS-LEGS-69.md)).
 - The prison ship's dock-side guards and props go by the scripts' own Disable, and the census office captain's dialogue values
-  are kept (CAPTAIN-SCRIPT-LOCALS-NOT-KEPT-69).
+  are kept ([CAPTAIN-SCRIPT-LOCALS-NOT-KEPT-69](bugs/CAPTAIN-SCRIPT-LOCALS-NOT-KEPT-69.md)).
 - A creature collides only up to its drawn height, so no invisible wall stands in the open sea off Solstheim, and the
-  world's seams and store edges are checked by a gate test (SOL-SEA-INVISIBLE-BLOCKER-68, ACTOR-CLIP-ABOVE-DRAWN-BODY-69).
-- The actor checks judge every placed actor on the model it stands in (ACTOR-CHECKS-MISS-PLACED-MODELS-69).
-- The script feature page is measured again (MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69), and
-  the werewolf's kill count starts at zero again (WEREWOLF-KILLS-NOT-RESET-69).
+  world's seams and store edges are checked by a gate test ([SOL-SEA-INVISIBLE-BLOCKER-68](bugs/SOL-SEA-INVISIBLE-BLOCKER-68.md), [ACTOR-CLIP-ABOVE-DRAWN-BODY-69](bugs/ACTOR-CLIP-ABOVE-DRAWN-BODY-69.md)).
+- The actor checks judge every placed actor on the model it stands in ([ACTOR-CHECKS-MISS-PLACED-MODELS-69](bugs/ACTOR-CHECKS-MISS-PLACED-MODELS-69.md)).
+- The script feature page is measured again ([MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69](bugs/MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69.md)), and
+  the werewolf's kill count starts at zero again ([WEREWOLF-KILLS-NOT-RESET-69](bugs/WEREWOLF-KILLS-NOT-RESET-69.md)).
 - `dbg tp lordvivec` takes the player to Lord Vivec in his palace.
 
 **Known**
 
 - The open items of v0.0.69-dev6 stand ([its Known list](releases/notes/RELEASE-v0.0.69-dev6.md#known-in-this-build)); NPC
   weapon use beyond the grip, the held weapon and the swing's length, the combat playground's
-  ranged fighters without ammunition (ARENA-RANGED-NO-AMMO-69), the plant pick's outdoor plants and small mushrooms
+  ranged fighters without ammunition ([ARENA-RANGED-NO-AMMO-69](bugs/ARENA-RANGED-NO-AMMO-69.md)), the plant pick's outdoor plants and small mushrooms
   and the open entries of v0.0.68's Known list are open.
 
 ## v0.0.69-dev6: sixth snapshot of v0.0.69, 26 November 2026
@@ -2241,32 +2334,32 @@ covered by tests and the gate of its commit; none has been seen in play yet.
 **Fixed**
 
 - Walking residents no longer stride ahead and snap back: the female walk and the moving groups of root-bone creatures
-  are held in place in the animation table (NPC-WALK-RUBBERBAND-69).
+  are held in place in the animation table ([NPC-WALK-RUBBERBAND-69](bugs/NPC-WALK-RUBBERBAND-69.md)).
 - Armed people hold their weapons in their hands through every attack: a held item follows the frame its actor is sent
-  with (NPC-WEAPON-GRIP-WRONG-69).
+  with ([NPC-WEAPON-GRIP-WRONG-69](bugs/NPC-WEAPON-GRIP-WRONG-69.md)).
 - Items can be dropped in every room, the opening's rooms included; a drop that would pass an invisible wall lands at the
-  player's feet (DROP-REFUSED-CENSUS-ROOM-67).
-- The census office's Limeware Platter can be aimed at and taken (CENSUS-SHELF-PLATE-BAKED-67).
+  player's feet ([DROP-REFUSED-CENSUS-ROOM-67](bugs/DROP-REFUSED-CENSUS-ROOM-67.md)).
+- The census office's Limeware Platter can be aimed at and taken ([CENSUS-SHELF-PLATE-BAKED-67](bugs/CENSUS-SHELF-PLATE-BAKED-67.md)).
 - The opening's two Seyda Neen guards hold their spears: an actor whose layout names a library model as its mover reads
-  that model's weapon data with the data's own frame count (NPC-WEAPON-MESH-33).
+  that model's weapon data with the data's own frame count ([NPC-WEAPON-MESH-33](bugs/NPC-WEAPON-MESH-33.md)).
 - Every voice line moves the speaker's mouth from its own loudness, also a line without a lip file, and every voiced
   character whose face is drawn moves its mouth from the original heads' talk shapes, in conversation and in the world
-  (NPC-TALK-MOUTH-STILL-69, NPC-TALK-POSES-ONLY-OPENING-69).
-- The journal's first-time hint no longer leaves an empty box under the dialogue window (UI-JOURNAL-HINT-EMPTY-BOX-67).
+  ([NPC-TALK-MOUTH-STILL-69](bugs/NPC-TALK-MOUTH-STILL-69.md), [NPC-TALK-POSES-ONLY-OPENING-69](bugs/NPC-TALK-POSES-ONLY-OPENING-69.md)).
+- The journal's first-time hint no longer leaves an empty box under the dialogue window ([UI-JOURNAL-HINT-EMPTY-BOX-67](bugs/UI-JOURNAL-HINT-EMPTY-BOX-67.md)).
 - The sneak key toggles again, with Hold as an option, and the crouched walk plays at the original's rate
-  (PLAYER-SNEAK-NOT-HELD-69).
-- The third-person body's gaits play at the player's own speed (PLAYER-GAIT-RATE-VELOCITY-STEPS-69).
+  ([PLAYER-SNEAK-NOT-HELD-69](bugs/PLAYER-SNEAK-NOT-HELD-69.md)).
+- The third-person body's gaits play at the player's own speed ([PLAYER-GAIT-RATE-VELOCITY-STEPS-69](bugs/PLAYER-GAIT-RATE-VELOCITY-STEPS-69.md)).
 - Residents walk their routes where the collision does not hold the ground and settle when it loads; a step against a face
-  that is too steep slides along it (AMBIENT-WALK-STUCK-COLLISION-54,
-  NPC-WANDER-NOT-EXECUTED-35, ACTOR-STEP-STEEP-CONTACT-REFUSED-69).
+  that is too steep slides along it ([AMBIENT-WALK-STUCK-COLLISION-54](bugs/AMBIENT-WALK-STUCK-COLLISION-54.md),
+  [NPC-WANDER-NOT-EXECUTED-35](bugs/NPC-WANDER-NOT-EXECUTED-35.md), [ACTOR-STEP-STEEP-CONTACT-REFUSED-69](bugs/ACTOR-STEP-STEEP-CONTACT-REFUSED-69.md)).
 - The bug register locks its file and saves by compare-and-swap, so concurrent writers keep every entry, and entries can be
-  linked as probable variants or possibly related (REGISTER-CONCURRENT-WRITE-LOST-67).
+  linked as probable variants or possibly related ([REGISTER-CONCURRENT-WRITE-LOST-67](bugs/REGISTER-CONCURRENT-WRITE-LOST-67.md)).
 
 **Known**
 
 - The open items of v0.0.69-dev5 stand ([its Known list](releases/notes/RELEASE-v0.0.69-dev5.md#known-in-this-build));
-  NPC weapon use beyond the grip, the bow's hand (NPC-BOW-RIGHT-HAND-69) and a creature's
-  carried weapon in combat (CREATURE-COMBAT-WEAPON-54) are open.
+  NPC weapon use beyond the grip, the bow's hand ([NPC-BOW-RIGHT-HAND-69](bugs/NPC-BOW-RIGHT-HAND-69.md)) and a creature's
+  carried weapon in combat ([CREATURE-COMBAT-WEAPON-54](bugs/CREATURE-COMBAT-WEAPON-54.md)) are open.
 
 ## v0.0.69-dev5: fifth snapshot of v0.0.69, 26 November 2026
 
@@ -2277,12 +2370,12 @@ covered by tests and the gate of its commit.
 **Fixed**
 
 - The box shown when a load runs out of memory names the place first and its map file beside it ("Vivec, map
-  vivec_city"); once when there is no name or the two are the same (LF5-BOX-DESTINATION-MAP-NAME-68).
+  vivec_city"); once when there is no name or the two are the same ([LF5-BOX-DESTINATION-MAP-NAME-68](bugs/LF5-BOX-DESTINATION-MAP-NAME-68.md)).
 
 **Known**
 
 - The open items of v0.0.69-dev4 stand ([its Known list](releases/notes/RELEASE-v0.0.69-dev4.md#known-in-this-build));
-  the build monitor's unnamed start-up phases are traced and planned (TOOLKIT-MONITOR-BLIND-PHASES-36).
+  the build monitor's unnamed start-up phases are traced and planned ([TOOLKIT-MONITOR-BLIND-PHASES-36](bugs/TOOLKIT-MONITOR-BLIND-PHASES-36.md)).
 
 ## v0.0.69-dev4: fourth snapshot of v0.0.69, 25 November 2026
 
@@ -2293,7 +2386,7 @@ both with 32 MB of Fast RAM. The change is covered by tests and the gate of its 
 **Fixed**
 
 - The box shown when a load runs out of memory names the place, read from the map itself as the screen's place name
-  shows it, instead of the map file's label (LF5-BOX-DESTINATION-MAP-NAME-68).
+  shows it, instead of the map file's label ([LF5-BOX-DESTINATION-MAP-NAME-68](bugs/LF5-BOX-DESTINATION-MAP-NAME-68.md)).
 
 **Known**
 
@@ -2310,12 +2403,12 @@ seen in play yet.
 
 - A video a script starts follows the script's skip permission: without it the video plays to its end and no key ends
   it; with it, Esc skips as before. The startup logo and the debug video stay skippable
-  (MWSCRIPT-PLAYBINK-SKIP-FLAG-68).
+  ([MWSCRIPT-PLAYBINK-SKIP-FLAG-68](bugs/MWSCRIPT-PLAYBINK-SKIP-FLAG-68.md)).
 
 **Known**
 
 - The open items of v0.0.69-dev2 stand ([its Known list](releases/notes/RELEASE-v0.0.69-dev2.md#known-in-this-build));
-  Water Walking deep under the water is planned next (WATER-WALKING-DEEP-CAST-NOT-REFUSED-68).
+  Water Walking deep under the water is planned next ([WATER-WALKING-DEEP-CAST-NOT-REFUSED-68](bugs/WATER-WALKING-DEEP-CAST-NOT-REFUSED-68.md)).
 
 ## v0.0.69-dev2: second snapshot of v0.0.69, 25 November 2026
 
@@ -2330,7 +2423,7 @@ it has not been seen on an affected graphics card yet.
   the game's screen size). Some Picasso96 setups, one of them on PiStorm, offered no mode or one the game could not use,
   and the start stopped with "Can't FindDisplayInfo()". A refused offer now makes the game search the card's modes for
   the exact size or else the closest larger one, and with no usable card mode the normal AGA screen is opened. Each step
-  is written to the console; a setup whose offered mode was usable keeps it (VIDEO-P96-MODEID-LOOKUP-FAILS-69).
+  is written to the console; a setup whose offered mode was usable keeps it ([VIDEO-P96-MODEID-LOOKUP-FAILS-69](bugs/VIDEO-P96-MODEID-LOOKUP-FAILS-69.md)).
 
 **Known**
 
@@ -2349,14 +2442,14 @@ and was checked in play on the snapshot's image.
 - The world map marks a place on the normal map as soon as the player has explored any one of its own cells, as the
   original does. Before, only the explored state of the place's averaged marker spot counted, so a place whose cells
   spread out, such as Raven Rock on Solstheim, stayed hidden while the player stood in it
-  (MAP-PLACE-HIDDEN-IN-ITS-OWN-CELL-68). Checked in play on the snapshot's image: Raven Rock's marker shows after a
+  ([MAP-PLACE-HIDDEN-IN-ITS-OWN-CELL-68](bugs/MAP-PLACE-HIDDEN-IN-ITS-OWN-CELL-68.md)). Checked in play on the snapshot's image: Raven Rock's marker shows after a
   short walk into it.
 
 **Builder and tools**
 
 - The v0.0.68 release was built again from nothing, in an empty workspace with nothing reused, and every game data file
   came out identical to the released image. The check measured the expansion stages using under half of their cores
-  (TRIBUNAL-STAGE-UNDERUSED-68) and the actor library limited by memory (BUILD-MEMPLAN-CHIM-5-OF-22-68); both are planned
+  ([TRIBUNAL-STAGE-UNDERUSED-68](bugs/TRIBUNAL-STAGE-UNDERUSED-68.md)) and the actor library limited by memory ([BUILD-MEMPLAN-CHIM-5-OF-22-68](bugs/BUILD-MEMPLAN-CHIM-5-OF-22-68.md)); both are planned
   for the next snapshots.
 
 **Known**
@@ -2456,30 +2549,30 @@ it is covered by tests and the gates of the commits; the talk window and persuas
 - The talk window's right column is the original's: the disposition bar with its number out of 100 on top (a person only),
   only the services the speaker offers in the original's order (Persuasion for a person, Barter, Spells, Travel,
   Spellmaking, Enchanting, Training, Repair), a divider row the arrows and the wheel step over, the topics, and Goodbye at
-  the bottom; the speaker's name is on the window's title bar in the game's header font (DIALOGUE-WINDOW-LAYOUT-57, seen in
+  the bottom; the speaker's name is on the window's title bar in the game's header font ([DIALOGUE-WINDOW-LAYOUT-57](bugs/DIALOGUE-WINDOW-LAYOUT-57.md), seen in
   play). `dbg npcs talk` also reaches a creature that has lines.
 - Persuasion seen working in play on the v0.0.68-dev11 image: Admire, Intimidate, Taunt and the three bribes answer and move
-  the disposition (PERSUASION-BROKEN-62).
+  the disposition ([PERSUASION-BROKEN-62](bugs/PERSUASION-BROKEN-62.md)).
 
 **Builder and tools**
 
 - The build cache ages: a unit cache entry (CHIM units, image passes, world terrain) or a pool key of the sound, video,
   script and resident NPC stages is kept while it was used or written within 14 days (`--grace-days`) or by a kept run or
-  the run a kept stage came from; the rest expires with its files (BUILD-CACHE-NO-RETENTION-55,
+  the run a kept stage came from; the rest expires with its files ([BUILD-CACHE-NO-RETENTION-55](bugs/BUILD-CACHE-NO-RETENTION-55.md),
   [the build cache](BUILD_CACHE.md#unit-cache-ageing)).
-- The collector walks the build runs on all its worker processes (GC-RUN-WALK-ONE-CORE-68).
+- The collector walks the build runs on all its worker processes ([GC-RUN-WALK-ONE-CORE-68](bugs/GC-RUN-WALK-ONE-CORE-68.md)).
 
 **Known**
 
-- No Companion Share entry for a companion yet (DIALOGUE-COMPANION-SHARE-MISSING-68); a video started by a script can
-  always be skipped (MWSCRIPT-PLAYBINK-SKIP-FLAG-68); the reuse keys read by lookup record no use, so the collector keeps
-  them whole (CACHE-KEY-LOOKUP-NO-USE-68).
+- No Companion Share entry for a companion yet ([DIALOGUE-COMPANION-SHARE-MISSING-68](bugs/DIALOGUE-COMPANION-SHARE-MISSING-68.md)); a video started by a script can
+  always be skipped ([MWSCRIPT-PLAYBINK-SKIP-FLAG-68](bugs/MWSCRIPT-PLAYBINK-SKIP-FLAG-68.md)); the reuse keys read by lookup record no use, so the collector keeps
+  them whole ([CACHE-KEY-LOOKUP-NO-USE-68](bugs/CACHE-KEY-LOOKUP-NO-USE-68.md)).
 
 **Documentation**
 
 - The README is written again as a short summary: a status without a date, the current snapshot in one paragraph, what
   works and what comes next checked against the bug tracker, and a test that refuses a stale status
-  (README-STATUS-STALE-SCATTERED-68). The roadmap and the releases index name the v0.0.68-dev12 snapshot and presets; the
+  ([README-STATUS-STALE-SCATTERED-68](bugs/README-STATUS-STALE-SCATTERED-68.md)). The roadmap and the releases index name the v0.0.68-dev12 snapshot and presets; the
   docs index is written again.
 
 ## v0.0.68-dev11: eleventh snapshot of v0.0.68, 23 November 2026
@@ -2496,16 +2589,16 @@ play, the rest not yet.
 
 - Each blow read the fighters' whole spell lists from disk again, and the fight's sounds were read in the frame that needed
   them. The lists are now kept from the start of the fight and the sounds are loaded with the area
-  (AMBIENT-SOUND-READ-IN-FRAME-68, MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68). With six fighters the worst fight frame went from
+  ([AMBIENT-SOUND-READ-IN-FRAME-68](bugs/AMBIENT-SOUND-READ-IN-FRAME-68.md), [MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68](bugs/MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68.md)). With six fighters the worst fight frame went from
   219 ms to 50 ms (296 ms to 28 ms with the think cap), and blows read nothing from disk. A voice line's first read still
   happens in its frame. `dbg combat` prints the worst fight frame, the worst think and the fight's sounds; the cvar
   `aw_combat_think_cap` limits the thinks per frame and is off by default.
-- A character in werewolf form can no longer be talked to, as in the original (NPC-WEREWOLF-TALK-OFFERED-68, seen in play).
+- A character in werewolf form can no longer be talked to, as in the original ([NPC-WEREWOLF-TALK-OFFERED-68](bugs/NPC-WEREWOLF-TALK-OFFERED-68.md), seen in play).
 - The creatures that have lines (46 over the three masters, 9 with recorded voices) have rows in the dialogue and voice
-  tables (DIALOGUE-CREATURE-SPEAKERS-66); talking to them is not done yet.
+  tables ([DIALOGUE-CREATURE-SPEAKERS-66](bugs/DIALOGUE-CREATURE-SPEAKERS-66.md)); talking to them is not done yet.
 - A blizzard is a storm blowing north: characters facing into it shield their eyes and its snow drifts with the wind. Each
   weather has its own fog distance and cloud speed scaled from the original's (clear weather unchanged), and snow falls in
-  its own space (BLIZZARD-NOT-A-STORM-68, WEATHER-FOG-CLOUDS-ONE-LOOK-68); `dbg weather look off` gives the old look. Seen in
+  its own space ([BLIZZARD-NOT-A-STORM-68](bugs/BLIZZARD-NOT-A-STORM-68.md), [WEATHER-FOG-CLOUDS-ONE-LOOK-68](bugs/WEATHER-FOG-CLOUDS-ONE-LOOK-68.md)); `dbg weather look off` gives the old look. Seen in
   play on a test image at the glacier: a blizzard's fog about four times nearer, its clouds six times faster.
 - The falling effect for ash and blight storms is a switch, off by default (`dbg ashfall 1` or `2`,
   BLIGHT-WIND-SPRITES-68).
@@ -2513,12 +2606,12 @@ play, the rest not yet.
 **Builder and tools**
 
 - The build volume's cleanup keeps the old runs of a build for good when a finished build request named them
-  (open, JANITOR-KEEPS-RUNS-OF-FINISHED-REQUESTS-68).
+  (open, [JANITOR-KEEPS-RUNS-OF-FINISHED-REQUESTS-68](bugs/JANITOR-KEEPS-RUNS-OF-FINISHED-REQUESTS-68.md)).
 
 **Known**
 
-- Each weather's own cloud picture and the slowed walk in storms are left (WEATHER-CLOUD-TEXTURES-68,
-  STORM-WALK-NOT-SLOWED-68); the chamber behind the broken ice wall cannot be entered (PENUMBRA-ICE-WALL-NO-PASSAGE-68).
+- Each weather's own cloud picture and the slowed walk in storms are left ([WEATHER-CLOUD-TEXTURES-68](bugs/WEATHER-CLOUD-TEXTURES-68.md),
+  [STORM-WALK-NOT-SLOWED-68](bugs/STORM-WALK-NOT-SLOWED-68.md)); the chamber behind the broken ice wall cannot be entered ([PENUMBRA-ICE-WALL-NO-PASSAGE-68](bugs/PENUMBRA-ICE-WALL-NO-PASSAGE-68.md)).
 
 **Documentation**
 
@@ -2538,30 +2631,30 @@ are seen on the PC emulator, the rest not yet in play.
 **Changed**
 
 - The characters a script turns into werewolves (the Skaal hunt, the wild hunt, the maze and the ceremony) are drawn as
-  werewolves, hold nothing, and a dead one stays a werewolf corpse (NPC-WEREWOLF-NO-MODEL-66, seen in play).
+  werewolves, hold nothing, and a dead one stays a werewolf corpse ([NPC-WEREWOLF-NO-MODEL-66](bugs/NPC-WEREWOLF-NO-MODEL-66.md), seen in play).
 - A werewolf fights with its claws only, without weapon, shield, armour or spells, and has its own gear back on the change
   back; the player in werewolf form cannot ready magic; a fleeing actor turns back from a werewolf near it
-  (NPC-WEREWOLF-FIGHTS-ARMED-68). The claws-only fight is seen in play; the refusal to ready magic is not yet.
-- Every werewolf is drawn at its own race's and sex's size (WEREWOLF-RACE-SCALE-68, seen in play for six races).
+  ([NPC-WEREWOLF-FIGHTS-ARMED-68](bugs/NPC-WEREWOLF-FIGHTS-ARMED-68.md)). The claws-only fight is seen in play; the refusal to ready magic is not yet.
+- Every werewolf is drawn at its own race's and sex's size ([WEREWOLF-RACE-SCALE-68](bugs/WEREWOLF-RACE-SCALE-68.md), seen in play for six races).
   UndoWerewolf gives the player's own attributes and skills back and takes the werewolf robe away (seen in play).
 - A script's PlayGroup or LoopGroup on a placed object leaves it in the animation's end pose, drawn and collided together
   and kept in the save: the Halls of Penumbra's ice wall breaks, the Sotha Sil lever doors open and the Bamz-Amschend
-  cave-ins fall (MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68). Seen in play: the ice wall and a lever door in the Outer Flooded Halls.
+  cave-ins fall ([MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68](bugs/MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68.md)). Seen in play: the ice wall and a lever door in the Outer Flooded Halls.
 
 **Builder and tools**
 
 - The plan's completeness report counts the cells inside the towns' frames as built
-  (COMPLETENESS-PLAN-TOWN-CELLS-MISSING-68).
+  ([COMPLETENESS-PLAN-TOWN-CELLS-MISSING-68](bugs/COMPLETENESS-PLAN-TOWN-CELLS-MISSING-68.md)).
 - The public progress tracker is written again from the dev9 build: Solstheim 150 of 150 land cells and 101 of 101 rooms
-  (DOCS-PROGRESS-TRACKER-STALE-64).
+  ([DOCS-PROGRESS-TRACKER-STALE-64](bugs/DOCS-PROGRESS-TRACKER-STALE-64.md)).
 
 **Known**
 
 - The player cannot get past the broken ice wall into the chamber behind it (the quest does not need it,
-  PENUMBRA-ICE-WALL-NO-PASSAGE-68); the use key offers to talk to a werewolf (NPC-WEREWOLF-TALK-OFFERED-68); silver
+  [PENUMBRA-ICE-WALL-NO-PASSAGE-68](bugs/PENUMBRA-ICE-WALL-NO-PASSAGE-68.md)); the use key offers to talk to a werewolf ([NPC-WEREWOLF-TALK-OFFERED-68](bugs/NPC-WEREWOLF-TALK-OFFERED-68.md)); silver
   weapons' extra damage, the werewolf's own sounds and the readier attack on a werewolf are left
-  (WEREWOLF-FIGHT-RULES-LEFT-68); Akulakhan's Chamber keeps its old look, as it cannot hold its end poses within 32 MB yet;
-  creatures get no conversation (DIALOGUE-CREATURE-SPEAKERS-66).
+  ([WEREWOLF-FIGHT-RULES-LEFT-68](bugs/WEREWOLF-FIGHT-RULES-LEFT-68.md)); Akulakhan's Chamber keeps its old look, as it cannot hold its end poses within 32 MB yet;
+  creatures get no conversation ([DIALOGUE-CREATURE-SPEAKERS-66](bugs/DIALOGUE-CREATURE-SPEAKERS-66.md)).
 
 **Documentation**
 
@@ -2582,40 +2675,40 @@ not yet in play.
 **Changed**
 
 - Solstheim's last two open-sea cells, -29,23 and -28,24, are built: the CHIM import names each open-sea cell's island from
-  the master that holds its record, and Solstheim has all 153 cells (TRACKER-OCEAN-CELL-ISLAND-BASE-ONLY-68).
+  the master that holds its record, and Solstheim has all 153 cells ([TRACKER-OCEAN-CELL-ISLAND-BASE-ONLY-68](bugs/TRACKER-OCEAN-CELL-ISLAND-BASE-ONLY-68.md)).
 - A placement that an expansion's script switches off is hidden, matched by its stable reference: the ice covers at
   Stahlman's Gorge and the Caves of Fjalding and the rock at Glenschul's Tomb no longer stay in the way, and 840 placements
-  of Mournhold are hidden as well (EXPANSION-STORE-DISABLE-NOT-HIDDEN-68). Seen in play: the three entrances were entered.
+  of Mournhold are hidden as well ([EXPANSION-STORE-DISABLE-NOT-HIDDEN-68](bugs/EXPANSION-STORE-DISABLE-NOT-HIDDEN-68.md)). Seen in play: the three entrances were entered.
 - A load or hinged door under the crosshair takes the use key from a creature whose use box holds the player's eye: the
-  Unmarked Shipwreck's trapdoor opens with a dreugh attacking (FOCUS-EYE-INSIDE-ACTOR-BOX-68, seen in play).
-- A teleport with a height into water leaves the player at that depth (SWIM-PLAYER-DOES-NOT-STAY-AT-DEPTH-68).
+  Unmarked Shipwreck's trapdoor opens with a dreugh attacking ([FOCUS-EYE-INSIDE-ACTOR-BOX-68](bugs/FOCUS-EYE-INSIDE-ACTOR-BOX-68.md), seen in play).
+- A teleport with a height into water leaves the player at that depth ([SWIM-PLAYER-DOES-NOT-STAY-AT-DEPTH-68](bugs/SWIM-PLAYER-DOES-NOT-STAY-AT-DEPTH-68.md)).
 - A named object whose script reads OnActivate takes the use key: 1,712 placed activators, among them beds, levers,
   cave-ins, shrines, the Skaal stones and the Halls of Penumbra's ice wall, whose question and quest stage work in play
-  (ROOM-SCRIPTED-ACTIVATOR-NO-USE-68).
+  ([ROOM-SCRIPTED-ACTIVATOR-NO-USE-68](bugs/ROOM-SCRIPTED-ACTIVATOR-NO-USE-68.md)).
 - The player in werewolf form is drawn as the werewolf in third person and with its claws in first person, by the script's
   change, the console, `dbg werewolf on|off` and the werewolf robe; the change back is the original's, and the werewolf's
-  animation tables are let go on it (WEREWOLF-BODY-63, WEREWOLF-TABLES-STAY-LOADED-68, WEREWOLF-SET-KEPT-WITH-TORCH-68,
-  DBG-WEREWOLF-STATUS-ARMS-MISREAD-68). Seen in play.
+  animation tables are let go on it (WEREWOLF-BODY-63, [WEREWOLF-TABLES-STAY-LOADED-68](bugs/WEREWOLF-TABLES-STAY-LOADED-68.md), [WEREWOLF-SET-KEPT-WITH-TORCH-68](bugs/WEREWOLF-SET-KEPT-WITH-TORCH-68.md),
+  [DBG-WEREWOLF-STATUS-ARMS-MISREAD-68](bugs/DBG-WEREWOLF-STATUS-ARMS-MISREAD-68.md)). Seen in play.
 - A script's ForceGreeting opens the conversation with someone in a fight or knocked down, and is held back from a werewolf
-  player (MWSCRIPT-FORCEGREETING-TALK-RULES-68). Seen in play for those two cases.
+  player ([MWSCRIPT-FORCEGREETING-TALK-RULES-68](bugs/MWSCRIPT-FORCEGREETING-TALK-RULES-68.md)). Seen in play for those two cases.
 
 **Builder and tools**
 
 - A release candidate or final is refused while a cell, room or load door of a shipped master is missing
-  (RELEASE-GATE-COMPLETENESS-LOST-67); the boot settings size is checked again in the image's last step
-  (CFG-OVER-COMMAND-BUFFER-68).
+  ([RELEASE-GATE-COMPLETENESS-LOST-67](bugs/RELEASE-GATE-COMPLETENESS-LOST-67.md)); the boot settings size is checked again in the image's last step
+  ([CFG-OVER-COMMAND-BUFFER-68](bugs/CFG-OVER-COMMAND-BUFFER-68.md)).
 - The door check judges by what play showed: the walk-out arrival, a door under water used by a swimmer, a door in a
-  neighbouring frame's border copy, and each door of a doorway that scripts switch between (DOOR-USE-COLLISION-EXPANSIONS-68,
-  DOOR-CHECK-NO-SWIM-CASE-68, DOOR-CHECK-DOORWAY-STAGES-68).
-- A reused stage copies a file at the file system's link limit instead of refusing the stage (REUSE-POOL-LINK-LIMIT-68), and
+  neighbouring frame's border copy, and each door of a doorway that scripts switch between ([DOOR-USE-COLLISION-EXPANSIONS-68](bugs/DOOR-USE-COLLISION-EXPANSIONS-68.md),
+  [DOOR-CHECK-NO-SWIM-CASE-68](bugs/DOOR-CHECK-NO-SWIM-CASE-68.md), [DOOR-CHECK-DOORWAY-STAGES-68](bugs/DOOR-CHECK-DOORWAY-STAGES-68.md)).
+- A reused stage copies a file at the file system's link limit instead of refusing the stage ([REUSE-POOL-LINK-LIMIT-68](bugs/REUSE-POOL-LINK-LIMIT-68.md)), and
   the reuse check reads every cache opener, the creature models' caches included.
 - Test sessions run the emulator in its deterministic mode by default; the shipped presets are unchanged.
 
 **Known**
 
 - The Halls of Penumbra's ice wall plays no breaking animation and stays in the way after its quest stage
-  (MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68, being fixed); the people a script turns into werewolves are not drawn as werewolves
-  yet (NPC-WEREWOLF-NO-MODEL-66, being fixed); creatures get no conversation (DIALOGUE-CREATURE-SPEAKERS-66); the rally-game
+  ([MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68](bugs/MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68.md), being fixed); the people a script turns into werewolves are not drawn as werewolves
+  yet ([NPC-WEREWOLF-NO-MODEL-66](bugs/NPC-WEREWOLF-NO-MODEL-66.md), being fixed); creatures get no conversation ([DIALOGUE-CREATURE-SPEAKERS-66](bugs/DIALOGUE-CREATURE-SPEAKERS-66.md)); the rally-game
   trees await the maintainer's choice.
 
 **Documentation**
@@ -2644,9 +2737,9 @@ covered by tests and the gates of the commits (12521, 12541, 12542, 12544, 12545
 - The windows of a running game (inventory and its icons, map, journal, stats, magic) are drawn in the game's palette after a
   start from the main menu by a console command, where they had taken the title art's orange-brown; the interface's colour
   picks skip the ice ramp's 16 entries, so white text and the windows keep their colours, and `dbg ui palette` reads the
-  palette back (MENU-PALETTE-RED-CAST-68). A look book page checks it.
+  palette back ([MENU-PALETTE-RED-CAST-68](bugs/MENU-PALETTE-RED-CAST-68.md)). A look book page checks it.
 - Escape in play opens the in-game menu after such a start, where the main menu had opened over the running game
-  (MENU-TITLE-AFTER-CONSOLE-START-68).
+  ([MENU-TITLE-AFTER-CONSOLE-START-68](bugs/MENU-TITLE-AFTER-CONSOLE-START-68.md)).
 - The in-game menu has the original's rows (Return To Game, New Game, Save Game, Load Game, Options Menu, Exit Game), the
   original's questions with Yes and No before a game in progress is left, restarted or replaced by a load, and a Paused
   caption that can be switched off (`dbg ui paused 0`) (PAUSE-MENU-CONTINUE-CONFIRM-68).
@@ -2654,18 +2747,18 @@ covered by tests and the gates of the commits (12521, 12541, 12542, 12544, 12545
   names it, the zoom and pan keys in the footer, no debug buttons and no lava colour. The map before it stays as version 1
   (`dbg maptype 1`, `dbg dbgmap`) (MAP-VERSION-2-DEFAULT-68).
 - A container or a dead actor's body whose script reads OnActivate gives its use to the script
-  (CONTAINER-SCRIPT-ACTIVATE-67); the script tracker states the effect in play of each of the 259 functions the scripts
+  ([CONTAINER-SCRIPT-ACTIVATE-67](bugs/CONTAINER-SCRIPT-ACTIVATE-67.md)); the script tracker states the effect in play of each of the 259 functions the scripts
   call.
 - Fights started by scripts have sixteen slots instead of four, and a StartCombat is an order kept on the actor's record,
   taken up when a slot frees or the actor loads; a kept fight between two actors starts again against that actor, and
-  `dbg combat calm` ends the orders and the hostile mark (MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68 in part,
-  COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68, DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68, STARTCOMBAT-SHEET-READ-BEFORE-SLOT-68).
+  `dbg combat calm` ends the orders and the hostile mark ([MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68](bugs/MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68.md) in part,
+  [COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68](bugs/COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68.md), [DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68](bugs/DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68.md), [STARTCOMBAT-SHEET-READ-BEFORE-SLOT-68](bugs/STARTCOMBAT-SHEET-READ-BEFORE-SLOT-68.md)).
 - OnPCHitMe is set by the player's blow in reach and by a harmful spell, so the 32 scripts that test it see it
-  (MWSCRIPT-ONPCHITME-NEVER-SET-68).
+  ([MWSCRIPT-ONPCHITME-NEVER-SET-68](bugs/MWSCRIPT-ONPCHITME-NEVER-SET-68.md)).
 - The Mortrag Glacier's nine cells are in the build: the exact-footing collision and the seam-locked simplified shard are
-  the builder's default for its ice models, and all nine fit the 32 MB mark (SOL-ICE-CELLS-RING-OVER-68,
-  COLLISION-ICEBERG-CLIPNODE-BUDGET-67). Six seabed cells and one ocean cell between the islands are built as the main
-  island's sea cells are; Solstheim has 151 built cells (CHIM-SEA-BETWEEN-ISLANDS-64, two cells left).
+  the builder's default for its ice models, and all nine fit the 32 MB mark ([SOL-ICE-CELLS-RING-OVER-68](bugs/SOL-ICE-CELLS-RING-OVER-68.md),
+  [COLLISION-ICEBERG-CLIPNODE-BUDGET-67](bugs/COLLISION-ICEBERG-CLIPNODE-BUDGET-67.md)). Six seabed cells and one ocean cell between the islands are built as the main
+  island's sea cells are; Solstheim has 151 built cells ([CHIM-SEA-BETWEEN-ISLANDS-64](bugs/CHIM-SEA-BETWEEN-ISLANDS-64.md), two cells left).
 - The outdoor draw distance is written by one rule: with the new option Fog distance auto (Options, Video; on) each region's
   own default applies, 300 where a region has none; Solstheim's six regions at 540 are a trial behind `dbg fog region trial`,
   off until the frame rate is measured (REGIONAL-DRAW-DISTANCE-68).
@@ -2673,7 +2766,7 @@ covered by tests and the gates of the commits (12521, 12541, 12542, 12544, 12545
 - Behind switches that are off by default: Solstheim's rally-game trees, made as polygons and see-through panes from the
   original crown, in test builds only (`--chim-sol-tree-copies rally`), and `aw_seethrough_placed`, which draws the
   see-through faces of outdoor models from each placement's own position (SOLSTHEIM-TREES-THREE-LOD-68,
-  FENCE-PLACED-ORIGIN-68, both open until the pictures are seen).
+  [FENCE-PLACED-ORIGIN-68](bugs/FENCE-PLACED-ORIGIN-68.md), both open until the pictures are seen).
 
 **Builder and tools**
 
@@ -2683,7 +2776,7 @@ covered by tests and the gates of the commits (12521, 12541, 12542, 12544, 12545
 - The engine's command buffer is 32,768 bytes instead of 8,192: the image's default settings file had grown to 8,511
   bytes with this snapshot's new settings and was dropped whole, so none of the defaults ran (no outdoor creatures); the
   image step now refuses a start-up settings file at or over half of the buffer (`tools/boot_cfg_fit.py`,
-  CFG-OVER-COMMAND-BUFFER-68).
+  [CFG-OVER-COMMAND-BUFFER-68](bugs/CFG-OVER-COMMAND-BUFFER-68.md)).
 
 **Documentation**
 
@@ -2709,28 +2802,28 @@ checks); the gates of the commits are 12480, 12481, 12460, 12482 and 12328 (the 
   cast at the outdoor light levels instead of turning brown-grey (the palette cannot make them brighter than the light
   allows); about 6 percent of all scenery texels move onto the ramp, each to its nearest colour. Every texture is re-baked
   once. The glacier's nine cells stay out of the build, and from on top of a shard the field around looks empty at the
-  default draw distance (SOL-GLACIER-ICE-BROWN-SHEER-68, open). The carried lantern's and the dock guard's looks are checked
+  default draw distance ([SOL-GLACIER-ICE-BROWN-SHEER-68](bugs/SOL-GLACIER-ICE-BROWN-SHEER-68.md), open). The carried lantern's and the dock guard's looks are checked
   by the look book on this snapshot's image before delivery; not yet made.
 
 **Fixed**
 
 - Going out to the Census and Excise Office's courtyard and back in, the use key's list of reachable things kept the
   courtyard's rows, so the back room's items and doors did not answer it. The list is read from the room at every arrival
-  now (ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68). Two more caches of the game tell a new map only by its model's slot and
-  are not changed here (MAP-CHANGE-TOLD-BY-MODEL-SLOT-68, open).
+  now ([ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68](bugs/ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68.md)). Two more caches of the game tell a new map only by its model's slot and
+  are not changed here ([MAP-CHANGE-TOLD-BY-MODEL-SLOT-68](bugs/MAP-CHANGE-TOLD-BY-MODEL-SLOT-68.md), open).
 - Debug only: switching the free flight off where the player's box touches the world lifts the player clear there and no
-  longer moves the player back to where the flight began (JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68).
+  longer moves the player back to where the flight began ([JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68](bugs/JOURNEY-DOCK-NOCLIP-UNSTUCK-RACE-68.md)).
 
 **Builder and tools**
 
 - The opening journey's first step comes down the ship's plank to the dock guard, whose greeting needs the player within the
-  original's reach (DOCK-GREETING-OUT-OF-REACH-67; the game was right, the check's stop point was out of the guard's reach),
+  original's reach ([DOCK-GREETING-OUT-OF-REACH-67](bugs/DOCK-GREETING-OUT-OF-REACH-67.md); the game was right, the check's stop point was out of the guard's reach),
   and its walk to the crab meat ends beside the table's edge instead of against it
-  (JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68).
-- The bug tracker records the dock guard's first walk held short of the plank's foot (DOCK-GUARD-WALK-HELD-AT-PIECE-JOINT-68),
-  the look book's journey page not judged on delivered development images (LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68), a second
-  emulator session with the same job name failing to start (SESSION-SAME-JOB-NAME-CLASH-68) and the image step's torch check
-  taking about three times its recorded time (IMAGE-TORCHES-GUARD-3X-BASELINE-68, a duplicate of IMAGE-GUARD-TORCHES-SLOW-66);
+  ([JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68](bugs/JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md)).
+- The bug tracker records the dock guard's first walk held short of the plank's foot ([DOCK-GUARD-WALK-HELD-AT-PIECE-JOINT-68](bugs/DOCK-GUARD-WALK-HELD-AT-PIECE-JOINT-68.md)),
+  the look book's journey page not judged on delivered development images ([LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68](bugs/LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68.md)), a second
+  emulator session with the same job name failing to start ([SESSION-SAME-JOB-NAME-CLASH-68](bugs/SESSION-SAME-JOB-NAME-CLASH-68.md)) and the image step's torch check
+  taking about three times its recorded time ([IMAGE-TORCHES-GUARD-3X-BASELINE-68](bugs/IMAGE-TORCHES-GUARD-3X-BASELINE-68.md), a duplicate of [IMAGE-GUARD-TORCHES-SLOW-66](bugs/IMAGE-GUARD-TORCHES-SLOW-66.md));
   see [the bug tracker](BUGS.md).
 
 **Documentation**
@@ -2756,13 +2849,13 @@ expansions' scripts 12441, the builder's wait 12330).
   Plaza's fabricant attacks and rubble, the turning signs, the gate messages, the city gates and Azura's statue outside the
   Temple. On the dev5 build's script file the objects bound and never attached fall from 366 to 0; the file differs only in
   its binding rows (421 change their flags and place). No memory is added. The Temple courtyard's frame (`mh0007`) runs 63
-  more scripts on every frame, and its frame rate is not measured yet (EXPANSION-SCRIPTS-NOT-ATTACHED-66,
-  DISTRICT-FRAME-RATE-LOW-67, both open). Not seen in play.
+  more scripts on every frame, and its frame rate is not measured yet ([EXPANSION-SCRIPTS-NOT-ATTACHED-66](bugs/EXPANSION-SCRIPTS-NOT-ATTACHED-66.md),
+  [DISTRICT-FRAME-RATE-LOW-67](bugs/DISTRICT-FRAME-RATE-LOW-67.md), both open). Not seen in play.
 - A load door that a script has switched off is passed by the use key, the prompt and the map's door markers: where a script
   switches between two doors at one place (Skaal Village's Rigmor's Hut and The Blodskaal's House, the Raven Rock colony's
   stage doors) the door that is on is the one used, and a script's own Activate still acts on the door it names, as in the
   original. The console's door status listing names a door that is switched off. One lookup in the world's change list per
-  door the view ray meets (DOOR-LOAD-DISABLED-STILL-USED-68, open until seen in play; [the door mapping
+  door the view ray meets ([DOOR-LOAD-DISABLED-STILL-USED-68](bugs/DOOR-LOAD-DISABLED-STILL-USED-68.md), open until seen in play; [the door mapping
   page](DOOR_MAPPING.md)). Not seen in play.
 
 **Fixed**
@@ -2771,17 +2864,17 @@ expansions' scripts 12441, the builder's wait 12330).
   201 Solstheim outdoor actors that the stores place are counted as placed, Solstheim's 135 built cells as built, and 74
   people whose scripts only declare dialogue variables as needing no binding. The script tracker on the dev5 build's data:
   1,062 scripts run (927 before), 3 only in an add-on and not in the image (138 before)
-  (EXPANSION-COUNTS-MISS-FRAME-STORES-68, open).
+  ([EXPANSION-COUNTS-MISS-FRAME-STORES-68](bugs/EXPANSION-COUNTS-MISS-FRAME-STORES-68.md), open).
 
 **Builder and tools**
 
 - A Solstheim test image's image step waits for the test world's stages, so a build that reused everything else cannot
-  assemble the image before that world exists; test images only (BUILD-CHIM-SOL-TEST-IMAGE-NO-WAIT-68, open).
+  assemble the image before that world exists; test images only ([BUILD-CHIM-SOL-TEST-IMAGE-NO-WAIT-68](bugs/BUILD-CHIM-SOL-TEST-IMAGE-NO-WAIT-68.md), open).
 - The bug tracker records a build that reuses a run and rebuilds the stages that run had taken from an earlier run
-  (BUILD-REUSE-CHAIN-ABSENT-STAGE-68), a fix recorded for one entry that marks the other entries of its planning item as
-  fixed (TRACK-FIXED-STEPS-WHOLE-HOME-68), the write guard counting the delivery's record of what a build shipped as a write
-  outside the intake (TRACKER-GUARD-SHIPPED-STEP-68), and sightings of CONTAINER-READ-ENOMEM-66,
-  IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66 and BUILD-CHIM-WORLD-POOL-BROKEN-64; see [the bug tracker](BUGS.md).
+  ([BUILD-REUSE-CHAIN-ABSENT-STAGE-68](bugs/BUILD-REUSE-CHAIN-ABSENT-STAGE-68.md)), a fix recorded for one entry that marks the other entries of its planning item as
+  fixed ([TRACK-FIXED-STEPS-WHOLE-HOME-68](bugs/TRACK-FIXED-STEPS-WHOLE-HOME-68.md)), the write guard counting the delivery's record of what a build shipped as a write
+  outside the intake ([TRACKER-GUARD-SHIPPED-STEP-68](bugs/TRACKER-GUARD-SHIPPED-STEP-68.md)), and sightings of [CONTAINER-READ-ENOMEM-66](bugs/CONTAINER-READ-ENOMEM-66.md),
+  [IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66](bugs/IMAGE-ROOM-RESIDENTS-CACHED-ONE-CORE-66.md) and [BUILD-CHIM-WORLD-POOL-BROKEN-64](bugs/BUILD-CHIM-WORLD-POOL-BROKEN-64.md); see [the bug tracker](BUGS.md).
 
 **Documentation**
 
@@ -2805,12 +2898,12 @@ covered by their tests and the gates of their branches (the drowning 12274, the 
   it is not already playing, from the player's drowning sample, again once its length has passed. Water Breathing still
   keeps the person breathing. The drowning table's rows grow from 8 to 12 bytes (32 rows, 384 bytes), and two more
   counters on the breath status lines are cleared by New Game. People still do not swim up for air and do not yet drown in
-  the water outdoors (ACTOR-KNOCKED-OUT-IN-WATER-DROWNS-68, ACTOR-DROWN-SOUND-68; ACTOR-DROWNING-NOT-CARRIED-67 for the
+  the water outdoors (ACTOR-KNOCKED-OUT-IN-WATER-DROWNS-68, ACTOR-DROWN-SOUND-68; [ACTOR-DROWNING-NOT-CARRIED-67](bugs/ACTOR-DROWNING-NOT-CARRIED-67.md) for the
   drowning of people since v0.0.67). Not seen in play.
 - The debug teleport's place list reads the frames of the expansions' own stores: on the v0.0.68-dev4 build's data it
   holds 94 places (82 before; the Mortrag Glacier is the one left, its cells are not in yet) and 1,104 outdoor people and
   creatures (902 before), none of Solstheim's listed as not built (202 before); no earlier row changes
-  (TP-LIST-MODULE-STORE-PLACES-68). Covered by tests and this snapshot's gate; not seen in play.
+  ([TP-LIST-MODULE-STORE-PLACES-68](bugs/TP-LIST-MODULE-STORE-PLACES-68.md)). Covered by tests and this snapshot's gate; not seen in play.
 
 **Builder and tools**
 
@@ -2820,19 +2913,19 @@ covered by their tests and the gates of their branches (the drowning 12274, the 
   side of its core is checked in itself, as a town is: six entrances of Mournhold's Royal Palace courtyard had been listed
   as not usable for that reason alone. On the v0.0.68-dev4 build's stage folders the check reads 1,225 exterior entrances,
   1,224 usable after walking in (1,102 before), 1,222 both ways, 1,210 with the wall traced
-  (DOOR-CHECK-MODULE-FRAME-MAPS-67, open; [the door mapping page](DOOR_MAPPING.md)).
+  ([DOOR-CHECK-MODULE-FRAME-MAPS-67](bugs/DOOR-CHECK-MODULE-FRAME-MAPS-67.md), open; [the door mapping page](DOOR_MAPPING.md)).
 - The 13 entrances that the check cannot reach in the converted collision (seven ice cave doors, Castle Karstaag's Throne
   Room door, Glenschul's Tomb, Rimhull's trapdoor, two Raven Rock houses of later colony stages, the ladder to
   Bamz-Amschend in Mournhold) are on the known list `config/door-check-known.json` with what was measured, so a whole-world
-  image does not stop on them; each leaves the list when the check reaches it (DOOR-USE-COLLISION-EXPANSIONS-68, open).
-- The bug tracker records the glacier ice drawn brown-grey with a sheer drop (SOL-GLACIER-ICE-BROWN-SHEER-68, the fix is not
-  in this snapshot), the creatures the game places dead in rooms that are not spawned (ROOM-PLACED-CORPSES-NOT-SPAWNED-68),
-  the look book's missing colour check (LOOKBOOK-NO-COLOUR-CHECK-68), a palette change that re-bakes Balmora rooms that come
-  out unchanged (BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68), a fresh census stage on few cores
-  (BUILD-CENSUS-PHASE-UNDERUSED-68), a door a script has switched off that the use key can still pick
-  (DOOR-LOAD-DISABLED-STILL-USED-68), and sightings of earlier build entries
-  (STALL-SLOW-STAGE-VS-REUSE-TIME-68, BUILD-RESOURCE-PLAN-UNIT-REUSE-66, BUILD-MODULE-UNIT-CACHE-IN-KEY-67, BUILD-MEMPLAN-CHIM-5-OF-22-68,
-  BUILD-IMAGE-AFTER-OPTIMIZER-SERIAL-68, REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68); see [the bug tracker](BUGS.md).
+  image does not stop on them; each leaves the list when the check reaches it ([DOOR-USE-COLLISION-EXPANSIONS-68](bugs/DOOR-USE-COLLISION-EXPANSIONS-68.md), open).
+- The bug tracker records the glacier ice drawn brown-grey with a sheer drop ([SOL-GLACIER-ICE-BROWN-SHEER-68](bugs/SOL-GLACIER-ICE-BROWN-SHEER-68.md), the fix is not
+  in this snapshot), the creatures the game places dead in rooms that are not spawned ([ROOM-PLACED-CORPSES-NOT-SPAWNED-68](bugs/ROOM-PLACED-CORPSES-NOT-SPAWNED-68.md)),
+  the look book's missing colour check ([LOOKBOOK-NO-COLOUR-CHECK-68](bugs/LOOKBOOK-NO-COLOUR-CHECK-68.md)), a palette change that re-bakes Balmora rooms that come
+  out unchanged ([BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68](bugs/BUILD-BALMORA-KEY-PALETTE-OVERBROAD-68.md)), a fresh census stage on few cores
+  ([BUILD-CENSUS-PHASE-UNDERUSED-68](bugs/BUILD-CENSUS-PHASE-UNDERUSED-68.md)), a door a script has switched off that the use key can still pick
+  ([DOOR-LOAD-DISABLED-STILL-USED-68](bugs/DOOR-LOAD-DISABLED-STILL-USED-68.md)), and sightings of earlier build entries
+  ([STALL-SLOW-STAGE-VS-REUSE-TIME-68](bugs/STALL-SLOW-STAGE-VS-REUSE-TIME-68.md), [BUILD-RESOURCE-PLAN-UNIT-REUSE-66](bugs/BUILD-RESOURCE-PLAN-UNIT-REUSE-66.md), [BUILD-MODULE-UNIT-CACHE-IN-KEY-67](bugs/BUILD-MODULE-UNIT-CACHE-IN-KEY-67.md), [BUILD-MEMPLAN-CHIM-5-OF-22-68](bugs/BUILD-MEMPLAN-CHIM-5-OF-22-68.md),
+  [BUILD-IMAGE-AFTER-OPTIMIZER-SERIAL-68](bugs/BUILD-IMAGE-AFTER-OPTIMIZER-SERIAL-68.md), [REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68](bugs/REUSE-VERIFY-SLOW-BESIDE-MODULE-STAGES-68.md)); see [the bug tracker](BUGS.md).
 
 **Documentation**
 
@@ -2857,14 +2950,14 @@ builder work 12057, 12323 and 12327, the image's disk plan 12011).
   original's markers (turned and scaled by the placement; a plane with no thickness becomes a slab one unit thick), in the
   image's wall table `id1/world-barriers.txt` (1,218 bytes). The engine sweeps them as the opening's boxes, a script's
   Disable switches one off, and a box the player met answers `GetCollidingPC` for a tenth of a second. The opening's
-  boxes keep their tables byte for byte (INVISIBLE-WALLS-NOT-BUILT-68, OPENING-BARRIERS-PER-BOX-68). The boxes' builder is
+  boxes keep their tables byte for byte ([INVISIBLE-WALLS-NOT-BUILT-68](bugs/INVISIBLE-WALLS-NOT-BUILT-68.md), OPENING-BARRIERS-PER-BOX-68). The boxes' builder is
   its own module, so the CHIM world stages keep their keys.
 - The Ghostfence's 132 pylon emitters and the blight cloud's plume are drawn as one baked sprite each (`world/glow.spr`,
   rows in `world/glow.awg`), nearest first, and not drawn once a script disabled their placement; the curtain's three
   layers are composed into one texture once a frame (`world/curtain.awc`). Both behind settings that are not saved: the
   glow off (`aw_glow 0`) until its frame cost is measured, the curtain off (`aw_curtain 0`); `dbg glow`, `dbg glow draw`,
   `dbg glow range` and `dbg curtain`. The curtain table's read bound is 3,584 bytes. Not yet seen in play
-  (GHOSTFENCE-PARTICLES-NOT-DRAWN-68; GHOSTFENCE-NO-ANIMATION-46, open).
+  (GHOSTFENCE-PARTICLES-NOT-DRAWN-68; [GHOSTFENCE-NO-ANIMATION-46](bugs/GHOSTFENCE-NO-ANIMATION-46.md), open).
 - Console commands of the original typed on the console: the interpreter's own opcodes, family 7 (`MenuMode`,
   `OnActivate`, `CellChanged`, `GetSecondsPassed`, `Random`, `XBox`, `GetButtonPressed`, `DontSaveObject`, `Fall`,
   `GetSquareRoot`, by OpenMW's rules; `CellChanged` and `OnActivate` read the target's own script); the cell commands
@@ -2873,7 +2966,7 @@ builder work 12057, 12323 and 12327, the image's disk plan 12011).
   game does not have does nothing); and a row for every function of the script language the list lacked (107 added, 105
   of them already ran when typed; `MessageBox` and `Say3D` stay planned). [The console command list](CONSOLE_COMMANDS_MORROWIND.md)
   counts 502 commands, 428 run through the script interpreter, 36 planned (MW-CONSOLE-COMMANDS-62,
-  CONSOLE-CENSUS-MISSES-FUNCTIONS-68).
+  [CONSOLE-CENSUS-MISSES-FUNCTIONS-68](bugs/CONSOLE-CENSUS-MISSES-FUNCTIONS-68.md)).
 
 **Builder and tools**
 
@@ -2885,25 +2978,25 @@ builder work 12057, 12323 and 12327, the image's disk plan 12011).
   builder's request takes `mesh_method_set` (SOL-GLACIER-METHODS-AB-COMPARE-68; [the glacier page](chim/SOLSTHEIM_GLACIER.md),
   [CHIM import](chim/CHIMPORT.md)). The glacier itself is not in the build yet.
 - The glacier test images: the test world stage goes through a runner of its own, from the shared storage pool and the
-  test folder's own master alone (CHIM-SOL-TEST-MASTERS-NOT-IN-FOLDER-68); the image leaves the Solstheim module out, says
+  test folder's own master alone ([CHIM-SOL-TEST-MASTERS-NOT-IN-FOLDER-68](bugs/CHIM-SOL-TEST-MASTERS-NOT-IN-FOLDER-68.md)); the image leaves the Solstheim module out, says
   so in its plan and records, and a release candidate or final refuses the route; the first-minute check of finished
   cells accepts the missing module only for such a test image on a development version; the image step's new record call
-  is listed in the finalize table (CHIM-SOL-TEST-TWO-CHIMSOL-STORES-68). `--chim-sol-test-look-only` reports the memory
+  is listed in the finalize table ([CHIM-SOL-TEST-TWO-CHIMSOL-STORES-68](bugs/CHIM-SOL-TEST-TWO-CHIMSOL-STORES-68.md)). `--chim-sol-test-look-only` reports the memory
   check instead of stopping and marks the test store as not fitting 32 MB. The tests of the route and of the sets cover each
   of these, and the module runner's set test keeps the module's master list inside the test.
 - The Mortrag Glacier's two icebergs (`bm_ex_iceberg`, 49 flights, and `bm_ex_iceberg_collapsed`, 38) are on the stair
   check's known list: the detector read natural ice terraces as flights, and the meshes keep the original's collision
-  (CHIM-STAIR-METHOD1-UNFIXED-48; the table now counts 14 Bloodmoon rows).
+  ([CHIM-STAIR-METHOD1-UNFIXED-48](bugs/CHIM-STAIR-METHOD1-UNFIXED-48.md); the table now counts 14 Bloodmoon rows).
 - The payload preflight's layout plan counts the stores of the expansions' worlds that the image installs, each store's
   files at their own sizes, so the first plan moves what the boot partition cannot hold; on the v0.0.68-dev3 build's stage
   folders it equals the image's record byte for byte (3,511 files and 152,423,292 bytes for Solstheim, 287 files and
-  20,192,488 bytes for Mournhold) (IMAGE-BOOT-PAYLOAD-OVER-2GIB-48).
+  20,192,488 bytes for Mournhold) ([IMAGE-BOOT-PAYLOAD-OVER-2GIB-48](bugs/IMAGE-BOOT-PAYLOAD-OVER-2GIB-48.md)).
 - The bug tracker records the faults of the 20 to 21 November builds: Fort Frostmoth's dock frame rate
-  (SOL-FROSTMOTH-DOCK-FRAME-RATE-68), the area tables' read on load (AREA-TABLES-SLOW-READ-ON-LOAD-68), the image step's
-  serial minutes after the optimizer check (BUILD-IMAGE-AFTER-OPTIMIZER-SERIAL-68), the werewolf's head left whole by the
-  reduction (WEREWOLF-HEAD-NOT-REDUCED-68), Solstheim's conversion on half the cores (SOL-MODULE-CONVERSION-HALF-CORES-68),
-  the stall check's zero cores (STALL-ZERO-CORES-WHILE-POOLS-BUSY-68), the readiness list's missing options
-  (BUILD-READINESS-MISSES-PLAN-WAIVERS-68), and the two faults of the glacier test route; see [the bug tracker](BUGS.md).
+  ([SOL-FROSTMOTH-DOCK-FRAME-RATE-68](bugs/SOL-FROSTMOTH-DOCK-FRAME-RATE-68.md)), the area tables' read on load ([AREA-TABLES-SLOW-READ-ON-LOAD-68](bugs/AREA-TABLES-SLOW-READ-ON-LOAD-68.md)), the image step's
+  serial minutes after the optimizer check ([BUILD-IMAGE-AFTER-OPTIMIZER-SERIAL-68](bugs/BUILD-IMAGE-AFTER-OPTIMIZER-SERIAL-68.md)), the werewolf's head left whole by the
+  reduction ([WEREWOLF-HEAD-NOT-REDUCED-68](bugs/WEREWOLF-HEAD-NOT-REDUCED-68.md)), Solstheim's conversion on half the cores ([SOL-MODULE-CONVERSION-HALF-CORES-68](bugs/SOL-MODULE-CONVERSION-HALF-CORES-68.md)),
+  the stall check's zero cores ([STALL-ZERO-CORES-WHILE-POOLS-BUSY-68](bugs/STALL-ZERO-CORES-WHILE-POOLS-BUSY-68.md)), the readiness list's missing options
+  ([BUILD-READINESS-MISSES-PLAN-WAIVERS-68](bugs/BUILD-READINESS-MISSES-PLAN-WAIVERS-68.md)), and the two faults of the glacier test route; see [the bug tracker](BUGS.md).
 
 **Documentation**
 
@@ -2936,41 +3029,41 @@ pieces that scripts switch off 12265, the Solstheim branch and the builder work 
   nothing; the list now counts 395 commands, 309 run through the script interpreter, 48 planned
   ([the console command list](CONSOLE_COMMANDS_MORROWIND.md); MW-CONSOLE-COMMANDS-62).
 - `GetEffect` knows all 143 magic effects by their game setting ids, with or without the `sEffect` prefix, or by number;
-  it knew 84 and named three by another name (GETEFFECT-TABLE-84-OF-143-68). The three game files' own `GetEffect` lines
+  it knew 84 and named three by another name ([GETEFFECT-TABLE-84-OF-143-68](bugs/GETEFFECT-TABLE-84-OF-143-68.md)). The three game files' own `GetEffect` lines
   keep their compiled code.
 
 **Fixed**
 
 - Taken and disabled outdoor pieces have no limit: the list held 64 for each map and a piece past it stayed drawn and
-  solid; it is now one bit for each placement a frame owns, sized from the build's count (CHIM-GONE-LIST-64-CAP-68). An id
+  solid; it is now one bit for each placement a frame owns, sized from the build's count ([CHIM-GONE-LIST-64-CAP-68](bugs/CHIM-GONE-LIST-64-CAP-68.md)). An id
   of no loaded frame is refused, counted and named in `chim status`; a piece a mover relinks stays out.
 - Every outdoor piece that a script can disable or enable has its hide row, in Vvardenfell and in Mournhold's districts;
-  before, only carriable lights had one, so a disabled static stayed drawn and solid (OUTDOOR-DISABLE-NOT-HIDDEN-68).
-  The build's check names every scripted target with neither a piece nor an entity (SCRIPTED-TARGETS-NOT-IN-IMAGE-68,
+  before, only carriable lights had one, so a disabled static stayed drawn and solid ([OUTDOOR-DISABLE-NOT-HIDDEN-68](bugs/OUTDOOR-DISABLE-NOT-HIDDEN-68.md)).
+  The build's check names every scripted target with neither a piece nor an entity ([SCRIPTED-TARGETS-NOT-IN-IMAGE-68](bugs/SCRIPTED-TARGETS-NOT-IN-IMAGE-68.md),
   open).
 - A scripted `Drop` leaves what the actor carries, as in the original: closed as not a fault
-  (DROP-ONLY-WHAT-IS-CARRIED-68).
+  ([DROP-ONLY-WHAT-IS-CARRIED-68](bugs/DROP-ONLY-WHAT-IS-CARRIED-68.md)).
 
 **Builder and tools**
 
 - The outdoor world stage is keyed by the base game's files again: a stage reads the expansion layers only by its own
   code, so a change of the expansions' files or of the selection does not rebuild the base world
-  (BUILD-KEY-CHIM-READS-LAYERS-VIA-UNIT-KEY-68).
+  ([BUILD-KEY-CHIM-READS-LAYERS-VIA-UNIT-KEY-68](bugs/BUILD-KEY-CHIM-READS-LAYERS-VIA-UNIT-KEY-68.md)).
 - Collision unions that the compiler's standard format refuses (over 32,767 nodes) are compiled in the larger format for
   the meshes a list names: Solstheim's iceberg shards and the glacier's two icebergs; a union over one image's budget keeps
-  its fallback instead of stopping the stage (CHIM-COLLISION-UNION-FALLBACK-41). The map text is written with LF line ends
+  its fallback instead of stopping the stage ([CHIM-COLLISION-UNION-FALLBACK-41](bugs/CHIM-COLLISION-UNION-FALLBACK-41.md)). The map text is written with LF line ends
   and UTF-8, and the compile's temporary folder is on the list of reviewed temporary folders.
 - A neighbour's model pieces wholly outside a frame are left to the frame of their own cell where there is one, so the 163
   iceberg tiles no longer sit in one corner chunk of each neighbour; a CHIM import converts each region frame as a world
-  of its own (CHIM-FRAME-EDGE-CLAMPS-OUTSIDE-TILES-68; [CHIM import](chim/CHIMPORT.md)).
+  of its own ([CHIM-FRAME-EDGE-CLAMPS-OUTSIDE-TILES-68](bugs/CHIM-FRAME-EDGE-CLAMPS-OUTSIDE-TILES-68.md); [CHIM import](chim/CHIMPORT.md)).
 - Solstheim's world stage reads and feeds the shared storage pool, and the pool's cache now reaches the converter's
-  worker processes (SOL-MODULE-CACHE-NOT-PICKLED-68): in this snapshot's build it took 19,434 units (772.9 MB) a CHIM
+  worker processes ([SOL-MODULE-CACHE-NOT-PICKLED-68](bugs/SOL-MODULE-CACHE-NOT-PICKLED-68.md)): in this snapshot's build it took 19,434 units (772.9 MB) a CHIM
   import of the same cells had made. Nine more Solstheim models with stairs keep the original's collision for their
-  steps and are listed as known, as three were before (CHIM-STAIR-METHOD1-UNFIXED-48, open).
+  steps and are listed as known, as three were before ([CHIM-STAIR-METHOD1-UNFIXED-48](bugs/CHIM-STAIR-METHOD1-UNFIXED-48.md), open).
 - The bug tracker records the night of 20 to 21 November: the memory plan on the outdoor world stage
-  (BUILD-MEMPLAN-CHIM-5-OF-22-68), the scripted outdoor objects missing from the world (SCRIPTED-TARGETS-NOT-IN-IMAGE-68),
-  the slow-stage warning against reuse times (STALL-SLOW-STAGE-VS-REUSE-TIME-68), the memory report's hull planes
-  (CHIM-HEAP-SPLIT-HULL-PLANES-DRAWN-68) and the register's page rendering (REGISTER-STEP-RENDERS-ALL-PAGES-68); see
+  ([BUILD-MEMPLAN-CHIM-5-OF-22-68](bugs/BUILD-MEMPLAN-CHIM-5-OF-22-68.md)), the scripted outdoor objects missing from the world ([SCRIPTED-TARGETS-NOT-IN-IMAGE-68](bugs/SCRIPTED-TARGETS-NOT-IN-IMAGE-68.md)),
+  the slow-stage warning against reuse times ([STALL-SLOW-STAGE-VS-REUSE-TIME-68](bugs/STALL-SLOW-STAGE-VS-REUSE-TIME-68.md)), the memory report's hull planes
+  ([CHIM-HEAP-SPLIT-HULL-PLANES-DRAWN-68](bugs/CHIM-HEAP-SPLIT-HULL-PLANES-DRAWN-68.md)) and the register's page rendering ([REGISTER-STEP-RENDERS-ALL-PAGES-68](bugs/REGISTER-STEP-RENDERS-ALL-PAGES-68.md)); see
   [the bug tracker](BUGS.md).
 
 **Documentation**
@@ -2991,62 +3084,62 @@ with this snapshot's engine; the other changes are covered by their tests and th
 
 - A carried light and a one-handed weapon are held together and both drawn, in first person, in third person and in the
   inventory picture; a two-handed weapon, the bow, the crossbow or readied magic puts the light away until it is
-  sheathed (LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67). The light is lit when the hands are raised; the light key then puts
+  sheathed ([LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67](bugs/LIGHT-AND-WEAPON-REPLACE-EACH-OTHER-67.md)). The light is lit when the hands are raised; the light key then puts
   out or relights only the light, with a notice, and the light stays in the hand while it is out. The light put away for
   a two-handed weapon reads the weapon's own row.
 - Third-person fists draw, punch and lower with the original's hand-to-hand animations, also while running, and the
-  stance key works while the run key is held (PLAYER-PUNCH-THIRDPERSON-39, TP-DRAW-WEAPON-LAGS-67,
-  FIGHT-STANCE-KEY-IGNORED-WHILE-RUNNING-67; [third person](THIRD_PERSON.md)).
-- Readied magic stays readied through doors, teleports and cell changes (HANDS-STATE-LOST-THROUGH-DOORS-67); `dbg hands`
+  stance key works while the run key is held ([PLAYER-PUNCH-THIRDPERSON-39](bugs/PLAYER-PUNCH-THIRDPERSON-39.md), [TP-DRAW-WEAPON-LAGS-67](bugs/TP-DRAW-WEAPON-LAGS-67.md),
+  [FIGHT-STANCE-KEY-IGNORED-WHILE-RUNNING-67](bugs/FIGHT-STANCE-KEY-IGNORED-WHILE-RUNNING-67.md); [third person](THIRD_PERSON.md)).
+- Readied magic stays readied through doors, teleports and cell changes ([HANDS-STATE-LOST-THROUGH-DOORS-67](bugs/HANDS-STATE-LOST-THROUGH-DOORS-67.md)); `dbg hands`
   names the stance the hands keep.
-- Enter in the inventory's item information box only closes it (ITEM-VIEW-ENTER-UNEQUIPS-67; [inventory](INVENTORY.md)).
+- Enter in the inventory's item information box only closes it ([ITEM-VIEW-ENTER-UNEQUIPS-67](bugs/ITEM-VIEW-ENTER-UNEQUIPS-67.md); [inventory](INVENTORY.md)).
 
 **New**
 
 - `SetWaterLevel` and `ModWaterLevel` move a room's water, saved with the game; the water plane, the placements it passes
   and the floating crates of Old Mournhold: Forgotten Sewer follow, and a room whose water lies under every placement
-  gets its plane; `GetWaterLevel` reads the room's own level (MWSCRIPT-WATER-LEVEL-STATIC-67,
-  GETWATERLEVEL-COLUMN-NOT-ROOM-67). Seen in play: Old Mournhold's torch lever floods Temple Sewers West, and the
+  gets its plane; `GetWaterLevel` reads the room's own level ([MWSCRIPT-WATER-LEVEL-STATIC-67](bugs/MWSCRIPT-WATER-LEVEL-STATIC-67.md),
+  [GETWATERLEVEL-COLUMN-NOT-ROOM-67](bugs/GETWATERLEVEL-COLUMN-NOT-ROOM-67.md)). Seen in play: Old Mournhold's torch lever floods Temple Sewers West, and the
   crank of Forgotten Sewer raises the water, floats the crates and opens the trap door into the flooded hall. A scripted
-  object placed in a room without an entity of its own answers `SetPos` and `GetPos` (SETPOS-MOVER-NO-ENTITY-68), and a
-  script reaches by name an object only an expansion places (EXPANSION-TABLES-BASE-ONLY-66).
+  object placed in a room without an entity of its own answers `SetPos` and `GetPos` ([SETPOS-MOVER-NO-ENTITY-68](bugs/SETPOS-MOVER-NO-ENTITY-68.md)), and a
+  script reaches by name an object only an expansion places ([EXPANSION-TABLES-BASE-ONLY-66](bugs/EXPANSION-TABLES-BASE-ONLY-66.md)).
 - People under water in rooms hold their breath for 20 seconds and then lose 3 health a second, by the original's rule,
   the people living in a room included; seen in play: the Black Dart gang drowns in the flood
-  (ACTOR-DROWNING-NOT-CARRIED-67).
+  ([ACTOR-DROWNING-NOT-CARRIED-67](bugs/ACTOR-DROWNING-NOT-CARRIED-67.md)).
 - Console commands of the original typed on the console: `ChangeWeather`, `ModRegion`, `BecomeWerewolf`,
   `SetWerewolfAcrobatics`, `StartScript`, `StopScript`, `ScriptRunning`, `PlaySound`, `PlaySoundVP`, `PlaySound3D`,
   `PlaySound3DVP`, `GetSoundPlaying`, `StreamMusic`, `SayDone`, `PlaceAtPC`, `PlaceAtMe` and `PlaceItem`; a console line
   keeps 13 arguments ([the console command list](CONSOLE_COMMANDS_MORROWIND.md); MW-CONSOLE-COMMANDS-62,
-  CONSOLE-STARTSCRIPT-STOPSCRIPT-67). `ModRegion` keeps the original's chances (MODREGION-KEEPS-UNGIVEN-CHANCES-68).
+  CONSOLE-STARTSCRIPT-STOPSCRIPT-67). `ModRegion` keeps the original's chances ([MODREGION-KEEPS-UNGIVEN-CHANCES-68](bugs/MODREGION-KEEPS-UNGIVEN-CHANCES-68.md)).
 
 **Fixed**
 
 - In an image with the expansions a script's region is the region it names: the end of the main quest changed the
   Grazelands' weather instead of Red Mountain's and Mournhold's weather lines did nothing, because the table counted the
-  base game's regions only (REGION-INDEX-BASE-ONLY-68).
+  base game's regions only ([REGION-INDEX-BASE-ONLY-68](bugs/REGION-INDEX-BASE-ONLY-68.md)).
 
 **Builder and tools**
 
 - The CHIM import converts each cell with a default build's frame settings and converter switches, has a region cell
   shape (each cell as the frame a build installs for it, with its neighbours in an apron), and a build's Solstheim world
   stage takes the units an import stored in the shared pool. Solstheim's open terrain is converted by it but is not in the
-  game, and its build module is work in progress (CHIMPORT-UNITS-NOT-SHARED-WITH-BUILD-68,
-  CHIMPORT-HEAP-NOT-BUILD-FRAMES-68). The import's own settings test is on the release file list.
+  game, and its build module is work in progress ([CHIMPORT-UNITS-NOT-SHARED-WITH-BUILD-68](bugs/CHIMPORT-UNITS-NOT-SHARED-WITH-BUILD-68.md),
+  [CHIMPORT-HEAP-NOT-BUILD-FRAMES-68](bugs/CHIMPORT-HEAP-NOT-BUILD-FRAMES-68.md)). The import's own settings test is on the release file list.
 - The build's memory plan: a full build with no measurement plans from the reference build's stage peaks
   (`config/build-memory.json`), stages that cannot fit side by side run one after another and every reduction is
   logged; the room stages store each resident as it is baked; each CHIM area's source catalogue is kept in the unit
   cache across runs; every table builder's reader runs on the selected game files in the first minute; a module's store
   that cannot fit one partition is named right after its world stage; the table readers' check keeps its merged file in
-  the builder's scratch folder (BUILD-TESTER-32GB-OOM-67, in work).
+  the builder's scratch folder ([BUILD-TESTER-32GB-OOM-67](bugs/BUILD-TESTER-32GB-OOM-67.md), in work).
 - `tools/outer_hull.py` measures a reduced actor model against the original's outer measures, with its test; its first
-  run on the v0.0.67 library failed 77 of 83 creature models (ACTOR-BAKE-NO-SEAM-STOP-68). The reduction that uses it is
+  run on the v0.0.67 library failed 77 of 83 creature models ([ACTOR-BAKE-NO-SEAM-STOP-68](bugs/ACTOR-BAKE-NO-SEAM-STOP-68.md)). The reduction that uses it is
   not in this build; the quadric reducer is unchanged.
 - The bug tracker records the evening of 20 November: the mudcrab copies and the combat music kept after their death
-  (CREATURE-DUPLICATE-SPAWN-WARP-68), the census office re-entry crash (CENSUS-COURTYARD-REENTRY-CRASH-68), the thinned
-  limbs of skeletal models (SKEL-POSE-GRID-THINS-LIMBS-68), the partial werewolf change
-  (WEREWOLF-TRANSFORM-RULES-PARTIAL-68), the console list's missing functions (CONSOLE-CENSUS-MISSES-FUNCTIONS-68),
-  `SetPos` on room placements (SETPOS-MOVER-NO-ENTITY-68), the use key with collision off (USE-KEY-DEAD-IN-NOCLIP-68) and
-  the Solstheim conversion faults (SOL-COVENTINA-NO-GROUND-CLASS-68, SOL-ICE-CELLS-RING-OVER-68); see
+  ([CREATURE-DUPLICATE-SPAWN-WARP-68](bugs/CREATURE-DUPLICATE-SPAWN-WARP-68.md)), the census office re-entry crash ([CENSUS-COURTYARD-REENTRY-CRASH-68](bugs/CENSUS-COURTYARD-REENTRY-CRASH-68.md)), the thinned
+  limbs of skeletal models ([SKEL-POSE-GRID-THINS-LIMBS-68](bugs/SKEL-POSE-GRID-THINS-LIMBS-68.md)), the partial werewolf change
+  ([WEREWOLF-TRANSFORM-RULES-PARTIAL-68](bugs/WEREWOLF-TRANSFORM-RULES-PARTIAL-68.md)), the console list's missing functions ([CONSOLE-CENSUS-MISSES-FUNCTIONS-68](bugs/CONSOLE-CENSUS-MISSES-FUNCTIONS-68.md)),
+  `SetPos` on room placements ([SETPOS-MOVER-NO-ENTITY-68](bugs/SETPOS-MOVER-NO-ENTITY-68.md)), the use key with collision off ([USE-KEY-DEAD-IN-NOCLIP-68](bugs/USE-KEY-DEAD-IN-NOCLIP-68.md)) and
+  the Solstheim conversion faults ([SOL-COVENTINA-NO-GROUND-CLASS-68](bugs/SOL-COVENTINA-NO-GROUND-CLASS-68.md), [SOL-ICE-CELLS-RING-OVER-68](bugs/SOL-ICE-CELLS-RING-OVER-68.md)); see
   [the bug tracker](BUGS.md).
 
 **Documentation**
@@ -3087,11 +3180,11 @@ RAM. The changes are covered by the test suite and the gate; none changes the ga
 - The private word, instruction file and channel lists left the public tree, and the public-text tests' own comments no
   longer name the words they forbid ([PUBLIC-GUARD-SPELLS-TOOL-NAMES-67](bugs/PUBLIC-GUARD-SPELLS-TOOL-NAMES-67.md)).
 - The bug tracker records the faults, sightings and fixes of 20 November: the flooded-room arrival
-  (ROOM-ARRIVAL-FLOODED-ON-ROOF-67), the water level reads and drowning of Old Mournhold's sewers
-  (GETWATERLEVEL-COLUMN-NOT-ROOM-67, ACTOR-DROWNING-NOT-CARRIED-67), the release route's upload step
-  (ROUTE-UPLOAD-AFTER-PUSH-67), the progress tracker's unreadable inputs (CELL-PROGRESS-SOURCE-UNREADABLE-SILENT-67), the
-  performance database's missing import times (PERF-DB-CHIMPORT-NO-WALL-67) and the register's concurrent write
-  (REGISTER-CONCURRENT-WRITE-LOST-67); see [the bug tracker](BUGS.md).
+  ([ROOM-ARRIVAL-FLOODED-ON-ROOF-67](bugs/ROOM-ARRIVAL-FLOODED-ON-ROOF-67.md)), the water level reads and drowning of Old Mournhold's sewers
+  ([GETWATERLEVEL-COLUMN-NOT-ROOM-67](bugs/GETWATERLEVEL-COLUMN-NOT-ROOM-67.md), [ACTOR-DROWNING-NOT-CARRIED-67](bugs/ACTOR-DROWNING-NOT-CARRIED-67.md)), the release route's upload step
+  ([ROUTE-UPLOAD-AFTER-PUSH-67](bugs/ROUTE-UPLOAD-AFTER-PUSH-67.md)), the progress tracker's unreadable inputs ([CELL-PROGRESS-SOURCE-UNREADABLE-SILENT-67](bugs/CELL-PROGRESS-SOURCE-UNREADABLE-SILENT-67.md)), the
+  performance database's missing import times ([PERF-DB-CHIMPORT-NO-WALL-67](bugs/PERF-DB-CHIMPORT-NO-WALL-67.md)) and the register's concurrent write
+  ([REGISTER-CONCURRENT-WRITE-LOST-67](bugs/REGISTER-CONCURRENT-WRITE-LOST-67.md)); see [the bug tracker](BUGS.md).
 
 **Documentation**
 
@@ -3154,10 +3247,10 @@ by the maintainer, and the look book passed 3 of 3 pages on it.
   [OUTDOOR-CREATURES-REGRESSION-66](bugs/OUTDOOR-CREATURES-REGRESSION-66.md), with their measurements in the dev2 entry
   below). The dev3 image's boot smoke again showed an autosave on every map
   change and creatures alive outdoors.
-- The first-person held light is in the left hand again (FP-TORCH-OUT-OF-HAND-67; seen in play on the dev3 image,
+- The first-person held light is in the left hand again ([FP-TORCH-OUT-OF-HAND-67](bugs/FP-TORCH-OUT-OF-HAND-67.md); seen in play on the dev3 image,
   confirmed by the maintainer, and 3 of 3 look book pages passed on it).
 - Race, sex and outfit changes release the parts they replace, so the first-person arms no longer turn into an old hand
-  model with holes (FP-ARMS-NO-MODEL-SLOT-67); the High Elf man draws his own upper legs (dev3).
+  model with holes ([FP-ARMS-NO-MODEL-SLOT-67](bugs/FP-ARMS-NO-MODEL-SLOT-67.md)); the High Elf man draws his own upper legs (dev3).
 - Spell effects show the original's egg-shaped shell and the player takes a short red hue when hurt; creatures move and
   fight by the original's rules; the cliff racer is whole again (dev3).
 - Dialogue: no empty rank words, six conditions read as the original reads them, every topic's answer checked against
@@ -3276,7 +3369,7 @@ in play (see the release notes).
 
 - A race or sex swap or an outfit change releases the parts that are no longer drawn at once; before, after a few
   changes in one place the first-person arms turned into an old hand model with holes and the held light was not
-  drawn (FP-ARMS-NO-MODEL-SLOT-67). In third person the High Elf man draws his own upper legs.
+  drawn ([FP-ARMS-NO-MODEL-SLOT-67](bugs/FP-ARMS-NO-MODEL-SLOT-67.md)). In third person the High Elf man draws his own upper legs.
 - Spell effects show the original's egg-shaped shell sized to each character, and the player takes a short red hue when
   hurt.
 - Creatures move and fight by the original's rules (the nix-hound's own animations, the defender's side-step only where
@@ -3331,24 +3424,24 @@ with 32 MB of Fast RAM.
 
 **Fixed**
 
-- The game no longer stops on a loading screen in busy places (NET-VIVEC-ENTITY-PACKET-OVERFLOW-66): each frame's
+- The game no longer stops on a loading screen in busy places ([NET-VIVEC-ENTITY-PACKET-OVERFLOW-66](bugs/NET-VIVEC-ENTITY-PACKET-OVERFLOW-66.md)): each frame's
   update is built whole and copied in only where it fits, the player, the actors and the nearest things first; the
   game's own connection carries 8 KB; a message that cannot fit is caught whole and dropped; the screen side drops an
   update it cannot read instead of ending the game. In the emulator no "packet overflow" line was printed at Vivec or at
   the Bitter Coast spot, against 4,668 at Vivec with the previous engine.
 - Autosaves are written again on every map change; a script error no longer holds every later save, and a check fails a
-  build in which they stop (SAVE-AUTOSAVE-NOT-WRITTEN-67).
+  build in which they stop ([SAVE-AUTOSAVE-NOT-WRITTEN-67](bugs/SAVE-AUTOSAVE-NOT-WRITTEN-67.md)).
 - Wild creatures are back outdoors: the cell the player arrives in gets its levelled creatures
-  (OUTDOOR-CREATURES-HOME-CELL-67), a new map drops the old map's queue (ACTOR-QUEUE-OTHER-MAP-67), and the build's
-  creature check counts what spawns (BUILD-ACTOR-SPEC-UNSPAWNABLE-67). In the emulator the Bitter Coast has 7 creatures
+  ([OUTDOOR-CREATURES-HOME-CELL-67](bugs/OUTDOOR-CREATURES-HOME-CELL-67.md)), a new map drops the old map's queue ([ACTOR-QUEUE-OTHER-MAP-67](bugs/ACTOR-QUEUE-OTHER-MAP-67.md)), and the build's
+  creature check counts what spawns ([BUILD-ACTOR-SPEC-UNSPAWNABLE-67](bugs/BUILD-ACTOR-SPEC-UNSPAWNABLE-67.md)). In the emulator the Bitter Coast has 7 creatures
   alive 30 seconds after arriving against 1 before, Red Mountain 12, Pelagiad 21 and the Moonmoth Legion Fort 13
   ([OUTDOOR-CREATURES-REGRESSION-66](bugs/OUTDOOR-CREATURES-REGRESSION-66.md)). The creatures now also come back when
-  the same place is loaded again or a save made there is loaded (ACTOR-TABLE-SAME-MAP-RELOAD-67).
+  the same place is loaded again or a save made there is loaded ([ACTOR-TABLE-SAME-MAP-RELOAD-67](bugs/ACTOR-TABLE-SAME-MAP-RELOAD-67.md)).
 - Nothing is taken, opened or harvested before the census papers allow the inventory, and a placed object shows no name
   or action line before then ([PRISON-SHIP-ITEMS-TAKEABLE-65](bugs/PRISON-SHIP-ITEMS-TAKEABLE-65.md)).
 - The collision surface table has the rows of Solstheim's exterior models (appended to the Bloodmoon layer), of
   Mournhold's districts and of the Royal Palace courtyard's banner hanger; a layer's rows are append-only and a unit
-  recorded with a shorter layer still matches (MESH-TABLE-LAYER-GROWS-67).
+  recorded with a shorter layer still matches ([MESH-TABLE-LAYER-GROWS-67](bugs/MESH-TABLE-LAYER-GROWS-67.md)).
 - Seyda Neen's container record ids are read in the containers module, and the converted world's build keys stay as they
   were after the load fallbacks.
 
@@ -3362,7 +3455,7 @@ with 32 MB of Fast RAM.
 
 - The hull chain audit names the models it fails on; the image's flora support check writes into the image's own folder;
   the tracker data stage's diagnostic file is inside its declared outputs, so a later build reuses the stage
-  (BUILD-CELL-PROGRESS-UNDECLARED-OUTPUT-67, fixed in source).
+  ([BUILD-CELL-PROGRESS-UNDECLARED-OUTPUT-67](bugs/BUILD-CELL-PROGRESS-UNDECLARED-OUTPUT-67.md), fixed in source).
 - The early check `outdoor-creature-models` stops a build in its first minutes when an outdoor creature has no model in
   the actor library.
 - The gate and delivery smoke now fail on engine error lines, on a map change without an autosave, on no creatures at
@@ -4006,7 +4099,7 @@ were seen in play on a test build; everything else is checked by tests, not yet 
 
 - Cobwebs, hanging moss and leaves are drawn with their see-through parts instead of solid rectangles, now on by default.
   The console setting is `aw_seethrough_material` (`dbg seethrough`): 0 solid rectangles as before, 1 the default, 2 also
-  from behind; without a value it prints the list (ROOM-DECAL-ALPHA-62).
+  from behind; without a value it prints the list ([ROOM-DECAL-ALPHA-62](bugs/ROOM-DECAL-ALPHA-62.md)).
 - Spell and trap damage meets the target's resistances and weaknesses, from its effects and its race, birthsign and
   spell abilities, with the Willpower and Luck roll; a Nord's frost immunity stops a frost trap.
 - The journal adds an ending entry at or below the quest's current index once, so that ending finishes the quest; the
@@ -4032,7 +4125,7 @@ cast and held under water, the Ghostgate's switches raising the portcullises, th
 checked in play on a test build; everything else is checked by tests, not yet in play.
 
 - Spells, powers and enchantments of the game take effect again: the actor table read 32 of the 39 sections of the compiled
-  scripts file, so no spell effect was found since v0.0.63 (SPELL-EFFECTS-TABLE-CUT-64). The console's id search no longer
+  scripts file, so no spell effect was found since v0.0.63 ([SPELL-EFFECTS-TABLE-CUT-64](bugs/SPELL-EFFECTS-TABLE-CUT-64.md)). The console's id search no longer
   misses `getspell`, a trap's spell or `additem`; Argonian Breathing (Water Breathing for 120 seconds) is the race's
   castable spell and works when cast. A gate test reads every section.
 - The console activates buttons and objects that no script names (the Ghostgate's switches, which raise the portcullises;
@@ -4043,7 +4136,7 @@ checked in play on a test build; everything else is checked by tests, not yet in
   it, so the active and finished lists are right. The expulsion from a faction shows the game's own message, and the
   factions row of the game features page lists what is carried and what is missing.
 - The renderer has a see-through face pass for cobwebs, hanging growths and decals, off by default until a measured
-  comparison on a full build decides (`dbg fence`, ROOM-DECAL-ALPHA-62); the converter marks see-through textures. The
+  comparison on a full build decides (`dbg fence`, [ROOM-DECAL-ALPHA-62](bugs/ROOM-DECAL-ALPHA-62.md)); the converter marks see-through textures. The
   Heart of Lorkhan's fire shield and hidden glows no longer cover it.
 - The builder has star-shaped tree copies for Solstheim's spruces (test builds only, unset by default): 30 faces per tree
   instead of 472 to 724, and the median faces per view of the test area go from 45,964 to 6,096. The unit cache keeps
@@ -4072,7 +4165,7 @@ first snapshot was not published on its own, and its changes are listed in the e
   [docs/performance](performance/SOLSTHEIM-FIRST-FRAME-v0.0.64.md): the memory fits at 32 MB Fast RAM, the trees are most of
   the drawn faces and need the cheaper method before Solstheim ships. The 25 Bloodmoon meshes the collision surface check
   did not know and three meshes of the stair check are covered, so the test frame builds with the shipped defaults, and
-  the base world's key leaves out these expansion rows (CHIM-SOLSTHEIM-HULL-SURFACE-64, CHIM-SOLSTHEIM-STAIR-CHECK-64
+  the base world's key leaves out these expansion rows ([CHIM-SOLSTHEIM-HULL-SURFACE-64](bugs/CHIM-SOLSTHEIM-HULL-SURFACE-64.md), [CHIM-SOLSTHEIM-STAIR-CHECK-64](bugs/CHIM-SOLSTHEIM-STAIR-CHECK-64.md)
   fixed).
 - Register: the build's start-up plan counting stages whose reuse is at risk as reused, and the image step's use of the
   cores, were measured on the previous snapshot's build.
@@ -4635,9 +4728,9 @@ In v0.0.61-dev3 (the third snapshot; [release notes](releases/notes/RELEASE-v0.0
 ## v0.0.49: Build Turnaround, 24 October 2026
 
 - A version change rebuilds only what shows the version (the engine, the image, the tracker data); the CHIM world no
-  longer keys on it, kept by a gate test over every stage of the builder (BUILD-CHIM-KEY-VERSION-48). This release's
+  longer keys on it, kept by a gate test over every stage of the builder ([BUILD-CHIM-KEY-VERSION-48](bugs/BUILD-CHIM-KEY-VERSION-48.md)). This release's
   final was built from the v0.0.49-dev1 build's caches with only the version changed (39 of 43 stages reused); the
-  CHIM world was built once more because of a trace the first form of the fix left (BUILD-VERSION-GETATTR-TRACE-49,
+  CHIM world was built once more because of a trace the first form of the fix left ([BUILD-VERSION-GETATTR-TRACE-49](bugs/BUILD-VERSION-GETATTR-TRACE-49.md),
   repaired for v0.0.50).
 - Release candidates and finals reuse the caches like development builds; `--release-from-scratch` and `--clean`
   build from scratch.
@@ -4827,7 +4920,7 @@ remain separate and pending. No coverage count is promoted.
 
 ## Compiled apron selection, 15 October 2026
 
-CHIM-FRAME-STATIC-SEAM-40 — The full combined conversion found a conservative
+[CHIM-FRAME-STATIC-SEAM-40](bugs/CHIM-FRAME-STATIC-SEAM-40.md) — The full combined conversion found a conservative
 source box overlapping an apron although the compiled rock footprint ends
 0.83 game units outside it. The selection now records and excludes only external
 references whose compiled pieces all miss that apron. Owned originals, reaching
@@ -4842,7 +4935,7 @@ acceptance remain pending; no converted or accepted coverage count is promoted.
 
 ## Paired boundary validation, 15 October 2026
 
-CHIM-FRAME-STATIC-SEAM-40 — The latest v0.0.40 paired conversion passes structural, heap, zone-walk and
+[CHIM-FRAME-STATIC-SEAM-40](bugs/CHIM-FRAME-STATIC-SEAM-40.md) — The latest v0.0.40 paired conversion passes structural, heap, zone-walk and
 stair validation. The 3,836 tested steps and ramps pass; 610 advisory results
 remain recorded. Across 2,816 paired positions, full-static support states agree
 and the maximum supported-height difference is 0.000077 game units. Terrain,
@@ -4881,7 +4974,7 @@ fresh packaging and delivery remain pending; no coverage acceptance is promoted.
 
 ## v0.0.40 - original kelp ownership, 15 October 2026
 
-CHIM-FRAME-STATIC-SEAM-40: Authored collision removes support-state mismatches
+[CHIM-FRAME-STATIC-SEAM-40](bugs/CHIM-FRAME-STATIC-SEAM-40.md): Authored collision removes support-state mismatches
 at2,816compiled boundary samples. The combined gate finds omitted original
 kelp; the successor retains three source meshes and verifies their parity
 against the original scenery index.43focusedchecks pass. Stair-gate memory
@@ -4891,7 +4984,7 @@ failure is preserved; full combined/native/package acceptance remains pending.
 
 ## v0.0.40 - retain authored boundary collision, 15 October 2026
 
-CHIM-FRAME-STATIC-SEAM-40: Compiled apron repair reduces mismatches477to69;
+[CHIM-FRAME-STATIC-SEAM-40](bugs/CHIM-FRAME-STATIC-SEAM-40.md): Compiled apron repair reduces mismatches477to69;
 remaining rock disagreement comes from an authored collision shape omitted
 by the Seyda carrier. A CHIM-only supplement verifies original source and
 visible geometry hashes, preserves the carrier and retains the original
@@ -4901,7 +4994,7 @@ remains pending. [Report](bugs/CHIM-FRAME-STATIC-SEAM-40.md).
 
 ## v0.0.40 - sub-cell scenery apron parity, 15 October 2026
 
-CHIM-FRAME-STATIC-SEAM-40: Sub-cell coverage now retains the explicit scenery
+[CHIM-FRAME-STATIC-SEAM-40](bugs/CHIM-FRAME-STATIC-SEAM-40.md): Sub-cell coverage now retains the explicit scenery
 apron without enlarging logical cores. 75 focused checks pass, including the
 exact coverage union. Compiled, native and package verification remain pending.
 [Report](bugs/CHIM-FRAME-STATIC-SEAM-40.md).
@@ -4909,7 +5002,7 @@ exact coverage union. Compiled, native and package verification remain pending.
 
 ## v0.0.40 - coastal scenery apron guard, 15 October 2026
 
-CHIM-FRAME-STATIC-SEAM-40: The expanded scenery survey permits heightless
+[CHIM-FRAME-STATIC-SEAM-40](bugs/CHIM-FRAME-STATIC-SEAM-40.md): The expanded scenery survey permits heightless
 ocean neighbors while rejecting missing owned-cell terrain. 74 focused checks
 pass; compiled successor, native and package acceptance remain pending.
 [Report](bugs/CHIM-FRAME-STATIC-SEAM-40.md).
@@ -4917,7 +5010,7 @@ pass; compiled successor, native and package acceptance remain pending.
 
 ## v0.0.40 - regional scenery apron repair, 15 October 2026
 
-CHIM-FRAME-STATIC-SEAM-40: Proposed source repair retains adjacent scenery
+[CHIM-FRAME-STATIC-SEAM-40](bugs/CHIM-FRAME-STATIC-SEAM-40.md): Proposed source repair retains adjacent scenery
 dependencies without enlarging owned cells. 73 focused checks pass; compiled
 paired readback, native and package acceptance remain pending.
 [Report](bugs/CHIM-FRAME-STATIC-SEAM-40.md).
@@ -5168,19 +5261,19 @@ pending; the global converted and shipped counts do not change.
 [CHIM-TRACKER-APRON-40](bugs/CHIM-TRACKER-APRON-40.md).
 
 
-BUILD-SEYDA-HULL2-32: 15 October 2026, v0.0.40-dev2: the corrected ocean
+[BUILD-SEYDA-HULL2-32](bugs/BUILD-SEYDA-HULL2-32.md): 15 October 2026, v0.0.40-dev2: the corrected ocean
 seal removes the earlier degenerate-floor failure; actual whole-town compilation
 then exceeds BSP29 node/leaf limits. Preserve the failed output and engine limits.
 [Build blocker](bugs/BUILD-SEYDA-HULL2-32.md).
 
-TEST-TOWN-BOUNDS-40: 15 October 2026, v0.0.40-dev2: full suite ran 4,129 tests
+[TEST-TOWN-BOUNDS-40](bugs/TEST-TOWN-BOUNDS-40.md): 15 October 2026, v0.0.40-dev2: full suite ran 4,129 tests
 with three new record failures, three platform skips and three expected failures.
 Record the palette option in history/classification and regenerate the tracker
 page instead of appending prose to generated content. The original failed gate
 is preserved. [Gate records](bugs/TEST-TOWN-BOUNDS-40.md).
 
 
-CHIM-CELL-FEATURE-LIST-INCOMPLETE-38: 15 October 2026, v0.0.40-dev2:
+[CHIM-CELL-FEATURE-LIST-INCOMPLETE-38](bugs/CHIM-CELL-FEATURE-LIST-INCOMPLETE-38.md): 15 October 2026, v0.0.40-dev2:
 expanded Vivec conversion passed structural, active-heap, allocator and stair
 gates (12,828 steps/ramps; zero failures; 1,464 advisory). Ownership readback
 and canonical tracker ingestion are complete for this offline conversion.
@@ -5259,7 +5352,7 @@ gates pass; native checks and packaging remain pending. Four original
 leveled-creature references remain deferred; packaged coverage is unchanged.
 [Coverage and required original-cell town boundaries](bugs/CHIM-CELL-FEATURE-LIST-INCOMPLETE-38.md).
 
-- BUILD-PLAYER-BODY-BUDGET-FALLBACK-39 — 15 October 2026, v0.0.40-dev2:
+- [BUILD-PLAYER-BODY-BUDGET-FALLBACK-39](bugs/BUILD-PLAYER-BODY-BUDGET-FALLBACK-39.md) — 15 October 2026, v0.0.40-dev2:
   continue past reduced animation fits to seek full action sampling under
   unchanged geometry and memory guards. The canonical Argonian diagnostic
   fits122 frames; production and native verification remain pending.
@@ -6051,13 +6144,13 @@ Public source published 13 October 2026 at
 - Builder fixes since v0.0.33, with measured and estimated time savings in one chart:
   [builder profile](performance/BUILDER_PROFILE.md#builder-fixes-and-time-savings-v0033-and-beyond).
 - The image step's stair walk gives the same rows for about a quarter of the processor time
-  (BUILD-STAIR-WALK-SLOW-33); release candidates and finals walk only the steps of flights, the rows
+  ([BUILD-STAIR-WALK-SLOW-33](bugs/BUILD-STAIR-WALK-SLOW-33.md)); release candidates and finals walk only the steps of flights, the rows
   that can stop a build (`--stair-walk`, project decision).
 - Release candidates and finals may reuse the image step's per-map pass results with
   `--allow-release-reuse` (project decision); every pass receipt counts its hits.
 - A build on a new workspace reads the per-file caches of its `--reuse-from` run
-  (BUILD-CACHE-PER-WORKSPACE-33): a MiniWind on its own volume no longer converts every sound again.
-- The world survey keeps its wall time out of its outputs (BUILD-SURVEY-NOT-REPRODUCIBLE-33).
+  ([BUILD-CACHE-PER-WORKSPACE-33](bugs/BUILD-CACHE-PER-WORKSPACE-33.md)): a MiniWind on its own volume no longer converts every sound again.
+- The world survey keeps its wall time out of its outputs ([BUILD-SURVEY-NOT-REPRODUCIBLE-33](bugs/BUILD-SURVEY-NOT-REPRODUCIBLE-33.md)).
 - CHIM light tracker: every exterior cell gets a lighting audit (lit, partial, unlit). Lit is required for both
   completion levels. Cells waiting only for light show as "awaiting lighting" (zebra). Eligible for v0.0.35 counts
   every done cell ([cell tracker](chim/CELL_TRACKER.md)).
@@ -6067,7 +6160,7 @@ Public source published 13 October 2026 at
   - `baked-e` and `full` are reserved for an increased-memory version.
 - `hybrid` so far:
   - light sources in styles 32-36, never dimmed by daylight, with flicker and pulse strings generated from the
-    original's rates (LIGHT-STYLES-UNDEFINED-33);
+    original's rates ([LIGHT-STYLES-UNDEFINED-33](bugs/LIGHT-STYLES-UNDEFINED-33.md));
   - the night lamp table widened to every class that adds light.
 - NPC model levels of detail: every resident is baked at up to four levels from the
   same frames (near with the head as authored, the map's own model as before, mid
@@ -6088,9 +6181,9 @@ Public source published 13 October 2026 at
 
 - The silt strider's hull is closed: boundary-locked mesh reduction keeps every seam and
   rim in place; the strider is a little smaller than before, so CHIM Balmora's busiest
-  ring has more room (MESH-LOD-OPEN-SEAMS-33, CHIM-STRIDER-RING-33).
+  ring has more room ([MESH-LOD-OPEN-SEAMS-33](bugs/MESH-LOD-OPEN-SEAMS-33.md), [CHIM-STRIDER-RING-33](bugs/CHIM-STRIDER-RING-33.md)).
 - Every placed Bitter Coast mushroom can be picked: a solid that contains a plant no
-  longer hides it from the pick ray (HARVEST-BITTERCOAST-29; 51 of 934 plants were
+  longer hides it from the pick ray ([HARVEST-BITTERCOAST-29](bugs/HARVEST-BITTERCOAST-29.md); 51 of 934 plants were
   unpickable in v0.0.33).
 - New build gates: the seam audit (every reduced mesh, with the profile each converter
   uses) and the harvest pick audit (every placed plant on the final maps).
@@ -6157,11 +6250,11 @@ Public source published 13 October 2026 at
   and uses them in later development builds whose stage fingerprints match;
   entries are written only when the whole build passed. `--prerendered list`,
   `verify` and `prune` (reports only) look after it. The chim stage's unit
-  cache no longer changes its fingerprint (BUILD-CACHE-CHIM-UNITS-33). Details:
+  cache no longer changes its fingerprint ([BUILD-CACHE-CHIM-UNITS-33](bugs/BUILD-CACHE-CHIM-UNITS-33.md)). Details:
   [Speed](chim/build_guide/SPEED.md).
 - Builder: the shipped sky marker no longer contains the folder the build ran
   in, and the image step refuses payload text files that do
-  (BUILD-PATH-IN-PAYLOAD-32).
+  ([BUILD-PATH-IN-PAYLOAD-32](bugs/BUILD-PATH-IN-PAYLOAD-32.md)).
 - Builder: live progress and ETA. Every profiled build keeps
   `build-progress.json` in its run folder up to date (stages, cores in use,
   percent weighted by expected stage durations, ETA and the stages it waits on,
@@ -6171,7 +6264,7 @@ Public source published 13 October 2026 at
   path and waits for job slots, with suggestions. All performance options:
   [BUILD_PROFILE.md](BUILD_PROFILE.md#performance-options).
 - Builder profile: idle-core warnings, the stage table and `optimize` compare a stage's cores with
-  the workers it held over time, not the count it started with (BUILD-PROFILE-JOBS-START-ONLY-33).
+  the workers it held over time, not the count it started with ([BUILD-PROFILE-JOBS-START-ONLY-33](bugs/BUILD-PROFILE-JOBS-START-ONLY-33.md)).
 - A build made with `--no-npc-gallery` says so in game: `dbg npcgallery` and
   the other gallery commands print "This build was made without the NPC gallery
   (quick playtest build). To include it, build without --no-npc-gallery."
@@ -6238,7 +6331,7 @@ Details of the v0.0.32 development line:
   not stored, and the last 31 commands are kept in `console-history.txt`
   (written only on Enter). `aw_console_mode 0` keeps id's classic editor.
   The Amiga Del key now arrives as Delete (was F11); the FS-UAE presets send
-  Home/End (KEYS-AMIGA-EDIT-32). Details: [keymaps](KEYMAPS.md#console-line-editing).
+  Home/End ([KEYS-AMIGA-EDIT-32](bugs/KEYS-AMIGA-EDIT-32.md)). Details: [keymaps](KEYMAPS.md#console-line-editing).
 - `dbg daynight off` holds the game clock at 12:00 midday through the normal
   clock path, so sky, light, lamps, night windows and the HUD show midday;
   it survives map changes, is not saved, and `dbg daynight on` resumes.
@@ -6256,17 +6349,17 @@ Details of the v0.0.32 development line:
   including the image step (one warning when N exceeds the usable CPU threads).
   The image step's per-map passes run in parallel with byte-identical results;
   a private test with known actor findings needs one image pass instead of two
-  (BUILD-IMAGE-SERIAL-32). The scheduler rebalances worker shares while stages
-  run (BUILD-SCHEDULER-JOBSHARE-32); automatic jobs are resolved once per build
-  (BUILD-JOBS-RESOLVE-PER-STAGE-32); palette readers wait for Census
-  (BUILD-PALETTE-RACE-32); xdftool commands stay below ARG_MAX
-  (BUILD-XDFTOOL-ARGMAX-32).
+  ([BUILD-IMAGE-SERIAL-32](bugs/BUILD-IMAGE-SERIAL-32.md)). The scheduler rebalances worker shares while stages
+  run ([BUILD-SCHEDULER-JOBSHARE-32](bugs/BUILD-SCHEDULER-JOBSHARE-32.md)); automatic jobs are resolved once per build
+  ([BUILD-JOBS-RESOLVE-PER-STAGE-32](bugs/BUILD-JOBS-RESOLVE-PER-STAGE-32.md)); palette readers wait for Census
+  ([BUILD-PALETTE-RACE-32](bugs/BUILD-PALETTE-RACE-32.md)); xdftool commands stay below ARG_MAX
+  ([BUILD-XDFTOOL-ARGMAX-32](bugs/BUILD-XDFTOOL-ARGMAX-32.md)).
 - Details: [parallel host builds](history/superseded/PARALLEL_BUILD.md).
 - Builder: the Vivec Arena preview is built by default. Towns a release ships
   are marked `shipped_since` in `config/towns.json`; `--extra-town` adds towns
   not shipped yet, and `--no-extra-town` / `--only-core-towns` leave towns out
   for debugging only. The release coverage check has a matching `extra-towns`
-  feature and records the v0.0.32 file classes (BUILD-EXTRA-TOWN-OPTIN-32).
+  feature and records the v0.0.32 file classes ([BUILD-EXTRA-TOWN-OPTIN-32](bugs/BUILD-EXTRA-TOWN-OPTIN-32.md)).
 
 ## v0.0.31: Lamps, Lanterns and Loading
 
@@ -6280,24 +6373,24 @@ Details of the v0.0.32 development line:
 
 ## v0.0.31-dev6: Lamps, Lanterns and Loading
 
-- Night lamps keep their light while turning and fade out (LAMPS-FLICKER-31).
+- Night lamps keep their light while turning and fade out ([LAMPS-FLICKER-31](bugs/LAMPS-FLICKER-31.md)).
 - Fog distance slider (100..1500), skyline fill, optional location fog.
 - Measured: buildings, rooms and rocks do not block visibility
-  (TOWN-VIS-OCCLUSION-31).
+  ([TOWN-VIS-OCCLUSION-31](bugs/TOWN-VIS-OCCLUSION-31.md)).
 - Details: [release notes](releases/notes/RELEASE-v0.0.31-dev6.md).
 
 ## v0.0.31-dev5: Lamps, Lanterns and Loading
 
 - Night lamps: a torch's worth of warm light at night; lamps ahead
-  win the light slots and fade in (LAMPS-RANGE-31).
+  win the light slots and fade in ([LAMPS-RANGE-31](bugs/LAMPS-RANGE-31.md)).
 - Lantern and window glass glow at night; light hue setting.
-- Guard torches light half as far (GUARD-TORCH-BRIGHT-31).
+- Guard torches light half as far ([GUARD-TORCH-BRIGHT-31](bugs/GUARD-TORCH-BRIGHT-31.md)).
 - Details: [release notes](releases/notes/RELEASE-v0.0.31-dev5.md).
 
 ## v0.0.31-dev4: Revisiting Seyda Neen
 
-- Silent start-up until the main menu's title music (MUSIC-STARTUP-TRACK-31);
-  no title clip while the ship loads (MUSIC-OPENING-CLIP-31).
+- Silent start-up until the main menu's title music ([MUSIC-STARTUP-TRACK-31](bugs/MUSIC-STARTUP-TRACK-31.md));
+  no title clip while the ship loads ([MUSIC-OPENING-CLIP-31](bugs/MUSIC-OPENING-CLIP-31.md)).
 - Shorter wait after the intro video; the ship fades in from black.
 - AmiWind Toolkit: World / Local / 3D Inspector tabs, grid buttons, marker
   highlight, keyboard panning.
@@ -6305,7 +6398,7 @@ Details of the v0.0.32 development line:
 
 ## v0.0.31-dev3: Revisiting Seyda Neen
 
-- Opening-scene and title music start after loading (AUDIO-03, AUDIO-LOGO-31).
+- Opening-scene and title music start after loading ([AUDIO-03](bugs/AUDIO-03.md), [AUDIO-LOGO-31](bugs/AUDIO-LOGO-31.md)).
 - Place names in the location label, from the original cell names.
 - `dbg lightgallery`; opt-in light-space night (`dbg night light`, `dbg night
   tint`) and horizon veil (`dbg horizon veil`); night tint keeps dark greys.
@@ -6336,7 +6429,7 @@ Details of the v0.0.32 development line:
 - Release of the dev3-rc1 work; no changes after rc1 apart from the version.
 - rc1 maintainer playtest (WinUAE, 7 October 2026): Balmora Temple, Census office,
   Balmora, torches and roadside mushroom picking work. WinUAE music crackles
-  at some transitions remain open (AUDIO-LOAD-29 and related).
+  at some transitions remain open ([AUDIO-LOAD-29](bugs/AUDIO-LOAD-29.md) and related).
 - Bug tracking unified: [`docs/bugs/bugs.json`](bugs/bugs.json) generates
   the [register](BUGS.md); rules in [docs/bugs](bugs/README.md).
 - Details: [release notes](releases/notes/RELEASE-v0.0.30.md).

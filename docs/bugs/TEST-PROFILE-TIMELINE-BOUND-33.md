@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.49 |
 | Last checked | 20 October 2026 13:59 UTC, in v0.0.46-dev1, a report |
-| Status reason | Not seen or checked since v0.0.46-dev1 (26 releases); the last look: a sighting, 20 October 2026. |
+| Status reason | Not seen or checked since v0.0.46-dev1 (27 releases); the last look: a sighting, 20 October 2026. |
 | Filed | By a build check, on 9 October 2026, time not recorded, in v0.0.33 |
 | Closed | Not closed |
 | Where | tests/test_build_profile.py test_cpu_and_wall_of_a_stage_and_all_its_children |

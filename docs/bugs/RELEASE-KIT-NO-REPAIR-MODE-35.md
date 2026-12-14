@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.48 |
 | Last checked | 19 October 2026 22:40 UTC, in v0.0.45, a report |
-| Status reason | Not seen or checked since v0.0.45 (27 releases); the last look: a sighting, 19 October 2026. |
+| Status reason | Not seen or checked since v0.0.45 (28 releases); the last look: a sighting, 19 October 2026. |
 | Filed | By the maintainer, on 20 October 2026, time not recorded, in v0.0.46 |
 | Closed | Not closed |
 | Where | Linux transfer kit, publish step |

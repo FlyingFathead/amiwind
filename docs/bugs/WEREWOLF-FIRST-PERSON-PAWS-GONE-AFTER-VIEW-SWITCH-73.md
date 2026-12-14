@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 December 2026, in v0.0.73-dev4 |
-| Last checked | 11 December 2026, in v0.0.73-dev4, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev4. |
+| Last checked | 13 December 2026 23:36 UTC, in v0.0.73-dev11, a report |
+| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.73-dev11. |
 | Filed | By the developer, on 11 December 2026 at 16:08 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
 | Where | the player in werewolf form, first person (seen in Skaal Village) |
@@ -26,6 +26,25 @@
 | Platform or emulator | FS-UAE on Linux, 2 MB Chip and 32 MB Fast |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-11 | v0.0.73-dev4 | noticed | v0.0.73-dev4 | - | - | - | maintainer | - |
+| 2026-12-11T16:08Z | v0.0.73-dev4 | filed | - | - | - | - | the developer | - |
+| 2026-12-14 01:36 +0200 | v0.0.73-dev11 | seen again | 2026_12_13_v0.0.73-dev11_full-v0.0.73-dev11_34bafae | - | - | - | maintainer | Seen again on v0.0.73-dev11: in werewolf form the first-person paws are not drawn, while the third-person werewolf is. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-11: reported in v0.0.73-dev4
+- 2026-12-14 01:36 +0200: seen again in v0.0.73-dev11: Seen again on v0.0.73-dev11: in werewolf form the first-person paws are not drawn, while the third-person werewolf is.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -74,5 +93,9 @@ Family: First-person hands and torch (`torch-hands`). First-person hands, punche
 - [TORCH-HAND-TO-HAND-64](TORCH-HAND-TO-HAND-64.md): With a torch equipped the fists cannot fight, raising them brings the torch back and V cannot put it away
 - [TORCH-INPUT-29](TORCH-INPUT-29.md): F cannot raise hands; V only prints torch state
 - [TORCH-INVENTORY-PICTURE-64](TORCH-INVENTORY-PICTURE-64.md): Unequipping the torch in the inventory still shows a torch in the hand
+
+Related bugs in other categories:
+
+- [WEREWOLF-PLAYER-NO-ATTACK-73](WEREWOLF-PLAYER-NO-ATTACK-73.md): In werewolf form the player cannot attack in first or third person
 
 <!-- END GENERATED CATEGORY -->

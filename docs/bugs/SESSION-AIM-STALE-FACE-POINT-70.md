@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 29 November 2026, in v0.0.70-dev2 |
+| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 29 November 2026, in v0.0.70-dev2, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 29 November 2026, in v0.0.70-dev2. |
+| Status reason | Not seen or checked since v0.0.70-dev2 (3 releases); the last look: first noticed, 29 November 2026. |
 | Filed | By a build check, on 29 November 2026, time not recorded, in v0.0.70-dev4 |
 | Closed | Not closed |
 | Where | the session runner's walker steps (tools/engine_smoke.py: face, aimed) |

@@ -1,12 +1,21 @@
 # PLAYER-WALK-PLAYS-RUN-GROUP-69: A fast walker plays the run animation: the walk or run animation is chosen by the speed, not by whether the character runs
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.73-dev3 at 2026-12-11 17:16 +0200: Seen again in Balmora: a resident wandering the town plays the run animation part of the time and the walk animation the rest, while she only walks.
+- Reported with v0.0.73-dev11 at 2026-12-13 23:16 +0200: Seen again in Seyda Neen on the Raspberry Pi 4B: residents on their routine walks, a woman among them, play the run animation while they walk
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 26 November 2026, in v0.0.69-dev5 |
-| Last checked | 11 December 2026 15:16 UTC, in v0.0.73-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev3. |
+| Last checked | 13 December 2026 21:16 UTC, in v0.0.73-dev11, a report |
+| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev11. |
 | Filed | By a build check, on 26 November 2026, time not recorded, in v0.0.69-dev5 |
 | Closed | Not closed |
 | Where | Third-person player body and every animated actor (the walk and run animation choice) |
@@ -37,13 +46,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-26 | v0.0.69-dev5 | filed | - | - | - | - | a build check | - |
 | 2026-11-26 | v0.0.69-dev5 | noticed | v0.0.69-dev5 | - | - | - | test | - |
 | 2026-12-11 17:16 +0200 | v0.0.73-dev3 | seen again | 2026_12_11_v0.0.73-dev3_full-v0.0.73-dev3_980a8cf | `balmora` (exterior, the base game; map file `maps/balmora-chim.chim`) | global -15901 -12912 483; local 1144 -156 120; facing NE 035, tilt P:-2; cell -2,-2 Balmora; West Gash Region; from a picture's debug HUD | `dralsea arethi`, Dralsea Arethi, reference 41612; entity entity 10 / frame bounds pick; model `progs/a_91760d2ac809.mdl` | maintainer | Seen again in Balmora: a resident wandering the town plays the run animation part of the time and the walk animation the rest, while she only walks. |
+| 2026-12-13 23:16 +0200 | v0.0.73-dev11 | seen again | 2026_12_13_v0.0.73-dev11_full-v0.0.73-dev11_34bafae | `seyda` (exterior, the base game) | - | - | - | Seen again in Seyda Neen on the Raspberry Pi 4B: residents on their routine walks, a woman among them, play the run animation while they walk |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-26: reported in v0.0.69-dev5
 - 2026-12-11 17:16 +0200: seen again in v0.0.73-dev3: Seen again in Balmora: a resident wandering the town plays the run animation part of the time and the walk animation the rest, while she only walks.
+- 2026-12-13 23:16 +0200: seen again in v0.0.73-dev11: Seen again in Seyda Neen on the Raspberry Pi 4B: residents on their routine walks, a woman among them, play the run animation while they walk
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -202,6 +222,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [INTERIOR-CREATURES-MISSING-41](INTERIOR-CREATURES-MISSING-41.md): No creature is placed in any interior: the resident stage takes NPC records only, so the demigod Vivec is missing from his palace
 - [INTRO-DOCK-GUARD-BLOCKS-DOOR-62](INTRO-DOCK-GUARD-BLOCKS-DOOR-62.md): Opening: the dock guard turns on the spot on his way to the Census and Excise Office and stops in the doorway
 - INVENTORY-PREVIEW-BAKED-BODY-59 (no report page): Inventory preview draws the race's baked body with its own outfit, not what the player wears
+- [KHAJIIT-STICK-LEGS-73](KHAJIIT-STICK-LEGS-73.md): Khajiit characters are drawn with legs much thinner than the original's
 - [LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71](LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md): A levelled creature point that rolled nothing never rolls again, and with the fixed roll numbers the same points stay empty in every game: about half of the wild's levelled creatures are never met
 - [LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72](LOOKBOOK-CLIFF-RACER-NOT-ENFORCED-72.md): The cliff racer's confirmed whole model is not protected by a running check, so a change to the creature bake can break it again unnoticed
 - [MAGIC-DISPEL-NO-EFFECT-72](MAGIC-DISPEL-NO-EFFECT-72.md): Dispel lands on its target but takes no spell away

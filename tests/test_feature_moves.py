@@ -303,7 +303,7 @@ class Stages(unittest.TestCase):
         self.refused(doc, moves, bugs, 'no feature and no part')
         moves['enhanced'] = [dict(base, evidence={'commit': 'abc1234', 'gate': 1})]
         self.assertEqual(C.moves_problems(doc, moves, bugs), [])
-        self.assertIn(' In 1 of them AmiWind goes beyond the original.', C.headline(doc, moves))
+        self.assertIn(' In 1 of them AmiWind does more than the original.', C.headline(doc, moves))
         self.assertIn('*(beyond the original)*', '\n'.join(C.block_complete(doc, self.bugs, moves)))
 
     def test_the_parity_tracker_lists_no_ids_by_hand(self):

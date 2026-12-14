@@ -5,7 +5,7 @@
  * nothing is read per frame. aw_weather 1 (saved, default): region weather,
  * sky, fog and the land's light; 2: sky and fog only (the land's light before
  * WEATHER-AMBIENT-SUN-UNUSED-51); 0: the clear sky everywhere (the look before v0.0.46). dbg weather NAME
- * forces one weather until dbg weather auto (not saved).
+ * forces one weather until dbg weather auto or reset (not saved); each says what it did (WEATHER-AUTO-SAYS-NOTHING-73).
  */
 #include "quakedef.h"
 #include "aw_weather.h"
@@ -241,12 +241,34 @@ static void weather_command(void)
 {
     char *s=Cmd_Argv(1);int w;float source[3];const char *now;
     if(Cmd_Argc()==2){
-        if(!strcmp(s,"auto"))forced=-1;
+        /* auto and reset drop a forced weather and say which weather takes over (WEATHER-AUTO-SAYS-NOTHING-73: the
+         * status line below is written before the next frame applies the change, so it still named the old weather) */
+        if(!strcmp(s,"auto") || !strcmp(s,"reset")){
+            int was=forced,days=0,ms=0,region;
+            forced=-1;instant=1;load();
+            if(was>=0)Con_Printf("Forced weather %s dropped: ",aw_weather_names[was]);
+            else Con_Printf("No forced weather: ");
+            if(!loaded || aw_weather.value<=0)Con_Printf("region weather is off (dbg weather on).\n");
+            else if(!player_source(source))Con_Printf("the region's weather takes over outdoors.\n");
+            else{
+                if(AW_ClockEnsure()){
+                    days=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:days");
+                    ms=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms");
+                }
+                w=target_weather(days,ms,source,&region);
+                Con_Printf("the region's weather now is %s.\n",aw_weather_names[w>=0 && w<AW_WEATHERS?w:0]);
+            }
+            return;
+        }
         else if(!strcmp(s,"off") || !strcmp(s,"0")){Cvar_SetValue(aw_weather.name,0);forced=-1;}
         else if(!strcmp(s,"on") || !strcmp(s,"1")){Cvar_SetValue(aw_weather.name,1);forced=-1;}
         else if(!strcmp(s,"skyonly") || !strcmp(s,"2")){Cvar_SetValue(aw_weather.name,2);forced=-1;}
-        else if((w=AW_WeatherIndex(s))>=0)forced=w;
-        else{Con_Printf("Usage: dbg weather [on/off / skyonly / auto / clear cloudy foggy overcast rain thunder ash blight snow blizzard / look on/off / sounds on/off / flash on/off]\n");return;}
+        else if((w=AW_WeatherIndex(s))>=0){
+            forced=w;instant=1;
+            Con_Printf("Weather forced to %s until dbg weather auto (or reset); not saved.\n",aw_weather_names[w]);
+            return;
+        }
+        else{Con_Printf("Usage: dbg weather [on/off / skyonly / auto / reset / clear cloudy foggy overcast rain thunder ash blight snow blizzard / look on/off / sounds on/off / flash on/off]\n");return;}
         instant=1;
     }else if(Cmd_Argc()==3 && !strcmp(s,"look") && (!strcmp(Cmd_Argv(2),"on") || !strcmp(Cmd_Argv(2),"off"))){
         Cvar_SetValue(aw_weather_look.name,!strcmp(Cmd_Argv(2),"on"));   /* the weather's fog depth and cloud speed */
@@ -254,7 +276,7 @@ static void weather_command(void)
         Cvar_SetValue("aw_weather_sounds",!strcmp(Cmd_Argv(2),"on"));   /* the weather's loops and thunder (aw_weathersnd.c) */
     }else if(Cmd_Argc()==3 && !strcmp(s,"flash") && (!strcmp(Cmd_Argv(2),"on") || !strcmp(Cmd_Argv(2),"off"))){
         Cvar_SetValue("aw_weather_flash",!strcmp(Cmd_Argv(2),"on"));    /* the strike's flash (THUNDER-FLASH-NOT-DRAWN-70) */
-    }else if(Cmd_Argc()!=1){Con_Printf("Usage: dbg weather [on/off / auto / NAME / look on/off / sounds on/off / flash on/off]\n");return;}
+    }else if(Cmd_Argc()!=1){Con_Printf("Usage: dbg weather [on/off / auto / reset / NAME / look on/off / sounds on/off / flash on/off]\n");return;}
     load();
     now=aw_weather_names[state.current<0 || state.current>=AW_WEATHERS?0:state.current];
     Con_Printf("Region weather %s%s: %s",aw_weather.value>0?(AW_WeatherLightOn()?"on":"on, sky only"):"off",forced>=0?", forced":"",now);

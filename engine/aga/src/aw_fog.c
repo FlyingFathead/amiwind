@@ -68,10 +68,12 @@ int AW_SkyHazeNow(void) {
  * aw_horizon_defaults is the saved configuration's defaults level: 1 the land outline (v0.0.31), 2 (v0.0.63,
  * BEST-ATTACK-OPTION-62) "Always use best attack" on (aw_defaults_migrate, aw_combat.c), 3 (v0.0.66, CAST-EGG-SYNC-62)
  * the cast look on: a configuration saved while the look was off by default holds aw_magic_fx 0, which no menu set.
- * Each level runs once. */
-#define DEFAULTS_LEVEL 3
+ * 4 (v0.0.73, WEATHER-RAIN-67) the falling weather on (aw_atmos_migrate, aw_atmos.c): a configuration saved while it was
+ * off by default holds aw_atmos 2, which no menu set; its smoke bit stays as it was. Each level runs once. */
+#define DEFAULTS_LEVEL 4
 static cvar_t aw_horizon_defaults={"aw_horizon_defaults","0",true};
 void (*aw_defaults_migrate)(int level);
+void (*aw_atmos_migrate)(int level);
 static void horizon_migrate(void) {
     int level=(int)aw_horizon_defaults.value;
     /* The Auto box (REGIONAL-DRAW-DISTANCE-68): a config.cfg saved before it keeps the player's own value when that was
@@ -82,6 +84,7 @@ static void horizon_migrate(void) {
     if(level<1)Cvar_SetValue("aw_skyline_fill",0);
     if(level<3)Cvar_SetValue("aw_magic_fx",1);
     if(aw_defaults_migrate)aw_defaults_migrate(level);
+    if(level<4 && aw_atmos_migrate)aw_atmos_migrate(level);   /* WEATHER-RAIN-67: the falling weather on */
     Cvar_SetValue("aw_horizon_defaults",DEFAULTS_LEVEL);
 }
 #define SKYLINE_LEVEL 12

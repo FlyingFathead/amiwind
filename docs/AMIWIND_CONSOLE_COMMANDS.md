@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.73-dev10._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.73._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -161,7 +161,7 @@ logs).
 | Command | Also | Arguments and notes |
 | --- | --- | --- |
 | `dbg ashfall` | - | 0..3 (not saved, default 0, a comparison): the ash of ash and blight storms falls as a blizzard's snow, grey in ash storms and brown in blight storms (1), blown at the old ash's speed (2), as the original's own dark specks, fast, as short streaks (3); 0 the thin drift of before; with dbg atmos 1 or 3 |
-| `dbg atmos` | - | 0..3 (saved, default 2): 1 rain, snow and storm ash outdoors (off until measured), 2 chimney, fire and steam smoke; 3 both |
+| `dbg atmos` | - | 0..3 (saved, default 3): 1 rain, snow and storm ash outdoors, 2 chimney, fire and steam smoke; 3 both; 2 the smoke alone, as before v0.0.73 |
 | `dbg atmos status` | - | what falls now, and the cost since the last status: the update's time a frame, the particles drawn and their drawing time a frame, the drops started and the streak pixels a frame (for the dbg atmos 3 against 2 cost A/B); the storm sprites' step, drawing and pixels a frame |
 | `dbg blizzardlook` | - | 0..1 (not saved, default 1): a blizzard's snow falls as the original's, fast and slanted along the wind (1); 0 the slow drift of before, to compare; with dbg atmos 1 or 3 |
 | `dbg cam` | - | [mark NAME / recall NAME / list / orbit [photo] [speed DEG] [ref N / mark NAME] / orbit off / pan / track / fight] (docs/CAMERA_MARKS.md) mark saves place, view, time, headlamp, fog; recall a public mark (bm1..bm5, sn1..sn5, vivec-palace) or yours, as dbg tp; orbit circles the crosshair target, player detached: +/- speed, 0 holds, wheel zoom, right click/Esc ends |
@@ -290,7 +290,7 @@ logs).
 | `dbg torch radius` | - | [32..288] (player + admitted guard lights; default 192, classic 144) |
 | `dbg torch strength` | - | [0..1] (player + admitted guards; default 0.7; local light only) |
 | `dbg warm light` | - | 1/0 torch, lamp and window light takes the light hue (default 1) |
-| `dbg weather` | - | [on/off / skyonly / auto / NAME / look on/off / sounds on/off / flash on/off] region weather (on, saved; skyonly: sky, fog; off: clear sky); NAME (clear .. blizzard) forced until auto; look: fog, clouds; sounds: rain, storms, thunder; flash: lightning (on, saved); no argument: weather, region id (ChangeWeather, ModRegion take it), chances |
+| `dbg weather` | - | [on/off / skyonly / auto / reset / NAME / look on/off / sounds on/off / flash on/off] region weather (on, saved; skyonly: sky, fog; off: clear); NAME (clear .. blizzard) held until auto or reset; look: fog, clouds; sounds: rain, storms, thunder; flash: lightning (saved); none: weather, region id (ChangeWeather, ModRegion take it), chances |
 
 ## Ui / Console
 

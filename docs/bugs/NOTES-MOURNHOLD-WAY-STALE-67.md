@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 19 November 2026, in v0.0.67-dev3, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev3 (5 releases); the last look: first noticed, 19 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev3 (6 releases); the last look: first noticed, 19 November 2026. |
 | Filed | By the maintainer, on 20 November 2026, time not recorded, in v0.0.67 |
 | Closed | Not closed |
 | Where | the release notes of v0.0.67-dev1, -dev2 and -dev3 (Known in this build) |

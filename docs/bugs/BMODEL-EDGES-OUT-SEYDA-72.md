@@ -1,12 +1,21 @@
 # BMODEL-EDGES-OUT-SEYDA-72: Near Seyda Neen the console fills with "Out of edges for bmodel" every frame: a brush model runs out of the renderer's clip edge table and loses faces
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.72-dev4 at 2026-12-05 04:39 +0200: Seen again in v0.0.72-dev4: the out of edges message for a brush model was printed 7,564 times during two stays by a tall rock north of the first report's spot (world -13677 -61720 604, cell -2,-8): 5,739 times in the first stay of about a minute and 1,825 in the second of about 45 seconds.
+- Reported with v0.0.73-dev11 at 2026-12-14 01:15 +0200: Seen again on v0.0.73-dev11 outdoors in the wilderness: the warning filled the console and hid everything else.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 4 December 2026, in v0.0.72-dev1 |
-| Last checked | 5 December 2026 02:39 UTC, in v0.0.72-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 5 December 2026, in v0.0.72-dev4. |
+| Last checked | 13 December 2026 23:15 UTC, in v0.0.73-dev11, a report |
+| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.73-dev11. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | the Bitter Coast outside Seyda Neen (world map -14021 -64634 502) |
@@ -38,11 +47,13 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-04 | v0.0.72-dev3 | filed | - | - | - | - | the maintainer | - |
 | 2026-12-04 | v0.0.72-dev1 | noticed | v0.0.72-dev1 | - | - | - | maintainer | - |
 | 2026-12-05 04:39 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again in v0.0.72-dev4: the out of edges message for a brush model was printed 7,564 times during two stays by a tall rock north of the first report's spot (world -13677 -61720 604, cell -2,-8): 5,739 times in the first stay of about a ... |
+| 2026-12-14 01:15 +0200 | v0.0.73-dev11 | seen again | 2026_12_13_v0.0.73-dev11_full-v0.0.73-dev11_34bafae | - | - | - | maintainer | Seen again on v0.0.73-dev11 outdoors in the wilderness: the warning filled the console and hid everything else. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev1
 - 2026-12-05 04:39 +0200: seen again in v0.0.72-dev4: Seen again in v0.0.72-dev4: the out of edges message for a brush model was printed 7,564 times during two stays by a tall rock north of the first report's spot (world -13677 -61720 604, cell -2,-8): 5,739 times in the first stay of about a ...
+- 2026-12-14 01:15 +0200: seen again in v0.0.73-dev11: Seen again on v0.0.73-dev11 outdoors in the wilderness: the warning filled the console and hid everything else.
 
 <!-- END GENERATED TIMELINE -->
 

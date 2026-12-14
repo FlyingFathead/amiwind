@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (5 releases); the last look: first noticed, 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (6 releases); the last look: first noticed, 18 November 2026. |
 | Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | development builds: on the v0.0.67-dev2 image the held light out of the hand in first person, the dock guard caught in a pier post, the inventory's equip hint and the cliff racer's model, each fixed and seen working before; the gate checks code and numbers, nothing checked what the player had seen |

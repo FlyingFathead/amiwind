@@ -120,9 +120,31 @@ class StreakWiringTests(unittest.TestCase):
         self.assertIn('`dbg atmos status`', page)
         self.assertIn('`dbg rainlook`', page)
 
-    def test_the_falling_weather_stays_off_by_default_until_measured(self):
-        # the default is its own step after the frame cost on the 68040 and the Pi is measured (the coordinator's A/B)
-        self.assertIn('static cvar_t aw_atmos={"aw_atmos","2",true};', code('aw_atmos.c'))
+    def test_the_falling_weather_on_by_default_and_for_a_configuration_saved_before(self):
+        # on by default once its frame cost on the 68040 and the Pi was measured (its own step, merged after that A/B)
+        atmos = code('aw_atmos.c')
+        self.assertIn('static cvar_t aw_atmos={"aw_atmos","3",true};', atmos)
+        # a config.cfg saved with the old default holds aw_atmos 2, which no menu set: the falling weather's bit once
+        self.assertIn('if(level<4)Cvar_SetValue(aw_atmos.name,(float)((int)aw_atmos.value|ATMOS_PRECIP));',
+                      body('aw_atmos.c', 'static void atmos_migrate(int level)'))
+        self.assertIn('aw_atmos_migrate=atmos_migrate;', body('aw_atmos.c', 'void AW_AtmosInit(void)'))
+        fog = code('aw_fog.c')
+        self.assertIn('#define DEFAULTS_LEVEL 4', fog)
+        self.assertIn('if(level<4 && aw_atmos_migrate)aw_atmos_migrate(level);', body('aw_fog.c',
+                                                                                       'static void horizon_migrate(void) {'))
+        row = [l for l in (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8').splitlines()
+               if l.startswith('VIDEO|atmos|aw_atmos|')][0]
+        self.assertIn('(saved, default 3)', row)
+
+    def test_the_way_to_turn_the_rain_on_is_said_when_it_rains(self):
+        # RAIN-DROPS-NOT-DRAWN-BY-DEFAULT-73: with the falling weather switched off, the first rain of the session prints
+        # once how to turn it on; in rain or heavy rain only, never while the drops already fall
+        update = body('aw_atmos.c', 'void AW_AtmosUpdate(void)')
+        hint = update.split('}else{', 1)[1]
+        self.assertIn('if((k==AW_PRECIP_RAIN || k==AW_PRECIP_HEAVY_RAIN) && s>0){', hint)
+        self.assertIn('rain_hint_said=1;', hint)
+        self.assertIn('dbg atmos 3 turns it on', hint)
+        self.assertNotIn('dbg atmos 3 turns it on', update.split('}else{', 1)[0])
 
     def test_listed_and_no_function_the_68040_fpu_lacks(self):
         files = (ROOT / 'tools' / 'release-files.json').read_text(encoding='utf-8')
