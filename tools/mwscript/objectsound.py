@@ -188,7 +188,17 @@ INVENTORY_SOUNDS = tuple('Item %s %s' % (kind, way) for kind in (
     'Weapon Shortblade', 'Weapon Longblade', 'Weapon Blunt', 'Weapon Spear', 'Weapon Bow', 'Weapon Crossbow', 'Ammo',
     'Armor Light', 'Armor Medium', 'Armor Heavy', 'Clothes', 'Ring', 'Gold', 'Misc', 'Book', 'Potion', 'Ingredient',
     'Apparatus', 'Lockpick', 'Probe', 'Repair') for way in ('Up', 'Down')) + ('Menu Click',)
-ENGINE_SOUNDS = ('torch out',) + INVENTORY_SOUNDS
+# WEREWOLF-PLAYER-NO-ATTACK-73: the werewolf's own sounds, every Bloodmoon SOUN record whose id starts with one of the
+# four prefixes the original asks for (OpenMW 0.51, read not copied: mwworld/store.cpp searchRandom 152-170 picks one at
+# random among the ids that start with the prefix): WolfEquip when the claws are readied (mwmechanics/character.cpp
+# 1483-1491), WolfSwing in place of the weapon swish (character.cpp playSwishSound 3068-3087), WolfHit on the victim of a
+# landed claw blow (mwmechanics/combat.cpp getHandToHandDamage 516-523) and WolfRun, looped while the player runs with
+# the claws put away (character.cpp 2516-2544). Played by aw_mwhost.c wolf_sound by prefix; a build without Bloodmoon
+# has none of them, and the engine then plays the weapon swish and nothing else, as the original does without the records.
+WEREWOLF_SOUNDS = (tuple('WolfEquip%d' % n for n in range(1, 6)) + ('WolfSwing',) +
+                   tuple('WolfSwing%d' % n for n in range(1, 4)) + tuple('WolfHit%d' % n for n in range(1, 4)) +
+                   ('WolfRun',))
+ENGINE_SOUNDS = ('torch out',) + INVENTORY_SOUNDS + WEREWOLF_SOUNDS
 
 
 def actor_key_sounds(program, ids=ACTOR_KEY_SOUNDS):

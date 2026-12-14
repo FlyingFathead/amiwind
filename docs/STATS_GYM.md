@@ -1,6 +1,6 @@
 # The stats gym
 
-_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
+_Last updated with AmiWind v0.0.73 (14 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,8 +8,15 @@ _Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
 - [Commands](#commands)
 - [Entering and leaving](#entering-and-leaving)
 - [The Security room](#the-security-room)
+  - [Sounds](#sounds)
 - [Kits](#kits)
+  - [The kits file](#the-kits-file)
+- [Spawning](#spawning)
+- [The menu](#the-menu)
+- [The movement stations](#the-movement-stations)
 - [The log](#the-log)
+- [The casting station](#the-casting-station)
+- [The ring](#the-ring)
 - [The reference model](#the-reference-model)
 - [The formula check](#the-formula-check)
 - [The measurement session](#the-measurement-session)
@@ -22,8 +29,11 @@ _Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
 (`id1/maps/gym.bsp`, built in every image by `tools/build_gym.py`) that the player enters as the same
 character and leaves with every gain made there. Nothing is copied and nothing is multiplied: a skill
 use in the gym is the game's own skill use, through the game's own rules, and the game's clock runs on
-while the player is there. The first room is the Security room. More training types follow (the
-sparring partner, the slope station).
+while the player is there. The stations so far: the Security room, the run lane (Athletics), the jump
+spot (Acrobatics), the casting spot (the magic schools) and the ring (anyone spawned to fight);
+`dbg gym menu` lists every skill and attribute with the station that trains it. At the ring the player
+and a spawned partner can also be held in place for set moves (`dbg gym ring`). More training types
+follow (the fall and slope stations).
 
 The gym is a measuring instrument first and a way to train test characters second. Every
 measurement run writes a log (`dbg gym log on`), and `tools/gym_reference.py` checks that log against
@@ -53,6 +63,13 @@ can check.
 | `dbg gym kits [WORD]` | The kits by training type; with WORD, the kits it matches and what the one it means holds (see [Kits](#kits)). |
 | `dbg gym give KIT [cond N]` | In the gym: gym copies of a kit, worn where the kit says (N: the condition in percent, 0 to 100). |
 | `dbg gym ditch KIT` / `all` | Takes the kit's gym copies out (all: every gym copy) and puts the player's own gear back on. |
+| `dbg gym spawn [ID [model]]` | In the gym: any person or creature of the game at the ring, its script off (see [Spawning](#spawning)). Without ID: the list box of `dbg spawn`. |
+| `dbg gym menu` | In the gym: every skill and attribute in a list box, with the station that trains it (see [The menu](#the-menu)). |
+| `dbg gym run [LAPS]` | In the gym: Athletics on the run lane, LAPS laps (1 by default), each ending in a recall to the start (see [The movement stations](#the-movement-stations)). |
+| `dbg gym jump [TIMES]` | In the gym: Acrobatics at the jump spot, TIMES jumps in place. |
+| `dbg gym cast TRIES [rest or potion ID]` | In the gym: the selected spell cast TRIES times at the casting spot, the magicka brought back by resting (the default) or by a gym copy of the potion ID (see [The casting station](#the-casting-station)). |
+| `dbg gym ring strike`, `take` or `block` `[BLOWS]` | In the gym: the player and the one last spawned with `dbg gym spawn`, held in place face to face for BLOWS blows (10 by default): the player strikes, the partner strikes the player's armour, or the partner strikes the player's shield (see [The ring](#the-ring)). |
+| `dbg gym stop` | Ends the station that runs: the run, the jumps, the casting, the ring or a Security workout. |
 | `dbg gym help`, F2 in the gym | The help, on the console and in a message box. |
 
 ## Entering and leaving
@@ -183,6 +200,62 @@ by the builder (`tools/gym_kits.py`, which reads it the way the engine does) and
 console says the line, and no kit is given). A line here changes what the kit commands list and find;
 what a kit gives is still the rule of its source.
 
+## Spawning
+
+`dbg gym spawn` puts the player at the ring (a station on the open floor beside the Security room, facing
+along the room) and opens the list box of `dbg spawn`: every person and creature the build has a model
+for, searchable, with the buttons All, NPCs and Creatures and the selected one's level, health, magicka and
+Fight. `dbg gym spawn ID` spawns that record at once; `dbg gym spawn ID model` its model only (a
+placeholder to look at). The one chosen appears 30 map units in front of the player, facing him, through
+`dbg spawn`'s own path: the record as the game makes it, with its stats, its behaviour (an aggressive one
+attacks) and its carried items.
+
+In the gym its script stays off. A record's script can change the quests, the game's global values and the
+journal, and the player takes those back from the gym, so a person or creature spawned there never runs it.
+`dbg spawn` typed in the gym goes the same way. The console line and the log's `spawn` event say so, with the
+record id, the reference it was given and its health.
+
+The spawned ones are taken away when the player leaves with `dbg gym leave` (as `dbg despawn all` does), and
+the log has a `despawn` event; `dbg despawn` and `dbg despawn all` work in the gym as anywhere. Leaving the
+gym any other way, or loading a game, leaves the gym's map and them with it. `dbg gym reset` does not take them
+away: they are the station's, not the player's.
+
+## The menu
+
+`dbg gym menu` opens a list box of the 27 skills and the 8 attributes, with the buttons All, Combat,
+Magic, Stealth and Attributes and a search as in `dbg tp`. A skill's row shows its value and its station;
+the line under the list shows its progress to the next point, its governing attribute and the station.
+Enter puts the player at that station, facing its work, and prints the words that run it:
+
+| Skills | Station | Words |
+| --- | --- | --- |
+| Security | the Security room | `dbg gym security ...` |
+| Athletics | the run lane | `dbg gym run LAPS` |
+| Acrobatics | the jump spot | `dbg gym jump TIMES` |
+| Block, the armour skills, Unarmored, the weapon skills, Marksman, Hand-to-hand | the ring | `dbg gym spawn ID`, then `dbg gym ring strike`, `take` or `block` `BLOWS`; `dbg gym kits` for the gear |
+| Alteration, Conjuration, Destruction, Illusion, Mysticism, Restoration | the casting spot | select a spell of the school, then `dbg gym cast TRIES` |
+| Alchemy, Enchant, Armorer, Sneak, Mercantile, Speechcraft | no station yet | they train outside the gym |
+
+An attribute's row lists the skills it governs: an attribute rises only at a level-up, by the raises of
+those skills, so its station is theirs. The menu's labels are made when it opens and freed when it closes.
+
+## The movement stations
+
+Both run through the game's own movement, so every skill use is the game's: Athletics a use for each
+second of running on the ground, Acrobatics a use for each jump.
+
+- The run lane lies along the room's south side, from its start (-130 -80) to the end line at x 120.
+  `dbg gym run LAPS` puts the player at the start facing the line and holds the forward key (as the key
+  does) and the game's forced run (as a script's ForceRun does). At the end line the lap is logged and
+  the player is recalled to the start: a teleport, logged as `return`, that trains nothing. Nobody walks
+  back. The run ends after LAPS laps, or when the player has not moved forward for 3 seconds.
+- The jump spot is at (100 80). `dbg gym jump TIMES` holds the game's forced jump (as a script's
+  ForceJump does) until TIMES jumps are counted, or no jump came for 5 seconds.
+
+The forced run and jump are given back as they were when the station ends (`dbg gym stop`, its count
+reached, `dbg gym leave` or `dbg gym reset`). The log has a `move start` event, each `lap` and `return`,
+and a `move end` event with the laps or jumps, the skill uses and the time, and a state row at both ends.
+
 ## The log
 
 `dbg gym log on [TAG]` opens `saves/gym-NNN.csv` in the game folder (the first free number; the
@@ -196,14 +269,81 @@ console prints the path) and writes, until `dbg gym log off`:
   fatigue, the chance, the roll and the result;
 - `skilluse` rows, apart from the tries (the game raises Security on a success only): the skill, the
   use type, the skill and its progress before and after, a raise;
-- `event` rows: enter, arrive, leave, back, reset, give, ditch, the workout's start and end, a trap
-  sprung or disarmed, the box opened, a load;
+- `event` rows: enter, arrive, leave, back, reset, give, ditch, spawn, despawn, menu, the workout's start
+  and end, a movement station's start, laps, returns and end, the casting station's start, restores and
+  end, the ring's start, stalls, partner resets and end, a trap sprung or disarmed, the box opened, a load;
+- `cast` rows: one a roll of the player's cast (any cast while the log is on): the school, its skill, the
+  spell, its cost, the chance, the roll, the result and the magicka left, before its skill use;
+- `blow` rows: one a melee blow between the player and an actor, either way (any blow while the log is on,
+  the ring's and others): the attacker and the victim (`you` for the player, else the record id), the
+  attack type, the attacker's weapon skill (Hand-to-hand without a weapon, -1 for a creature striking with
+  its own attacks), the swing's
+  strength, the hit chance and its roll, the block chance and its roll (-1 when no shield faced the blow),
+  the outcome (`miss`, `blocked`, `fatigue` or `health`), the damage, a critical hit, a knockdown, a blow
+  of no effect (a normal weapon against a full resistance), whether the victim carries a shield, and the
+  victim's health and fatigue after it; written before the blow's skill uses;
 - `state` rows: the level, the attributes, the skills, the Security progress and a checksum, at the
   log's start, entering, leaving, coming back, at each workout's start and end, on `dbg gym state`;
 - at `log off` an end line with the last checksum and the line count.
 
 Rows are written to the file as they come and flushed once a frame. The log holds the character's
 numbers and the game's, nothing about the player or the machine, so a tester can send it.
+
+## The casting station
+
+The magic schools train by casting, as in the game: a spell cast with success gives its school one use
+(Spellcast_Success), a failed cast gives none. `dbg gym cast TRIES [rest or potion ID]` puts the player at
+the casting spot (100 -20, facing the east wall) and casts the selected spell TRIES times through `dbg
+cast now`: the game's own cast, with its refusals, its roll at the release and its skill use. The spell is
+the one selected in the magic window or with `dbg cast spell N`; the gym picks none itself. One cast at a
+time: the next goes once the roll was seen and the cast's own one-at-a-time lock is over.
+
+When the magicka runs short of the spell's cost it comes back the game's way before the next cast:
+
+- `rest` (the default): `dbg rest 8`, eight hours asleep, as the rest window gives them; the game's clock
+  moves on by those hours;
+- `potion ID`: a gym copy of the potion ID (a restore magicka potion of the game, given as a gym copy)
+  drunk through `dbg consume`, the inventory window's Use.
+
+Every roll is a `cast` row of the log (school, school skill, spell, cost, chance, roll, result, magicka
+left), written before its skill use; every restore is a `restore` event; the end event counts the tries,
+the successes, the skill uses and the restores. The station ends after TRIES rolls, when no cast went off
+three times running, when the magicka did not come back, or with `dbg gym stop`, `dbg gym leave` or
+`dbg gym reset`.
+
+## The ring
+
+The ring trains the fighting skills by blows, one role at a time, with nothing left to chance but the
+game's own rolls. First a partner: `dbg gym spawn ID` puts any person or creature of the game at the ring
+(see [Spawning](#spawning)). Then `dbg gym ring ROLE [BLOWS]` puts the player back at the ring facing along
+the room and the partner 30 map units in front of him, facing him, starts the partner's fight with the
+player (its console line names the ring as the cause) and holds both in place:
+
+- the partner makes none of its own choices: no chase, no flee, no spell, no shot, no step aside after a
+  miss; it stands, turns to the player, and does only what its role asks;
+- the player stands at his spot; the station presses only the keys the role needs, as a player would.
+
+The roles:
+
+| Role | Who strikes | What it trains | Gear |
+| --- | --- | --- | --- |
+| `strike` | the player, with the attack key held to the blow (a full swing), weapon or fists made ready first (`dbg ready`) | the weapon's skill, Hand-to-hand without one | a weapon kit, or `handtohand` for the fists |
+| `take` | the partner, whenever the player is within its reach and its attack is ready again | the armour skill of the piece struck, Unarmored for an empty slot | an armour kit, or `unarmored` |
+| `block` | the partner, the same way; the player holds the block when the game's held block is on (`aw_combat_block 1`) | Block | the `block` kit's shield and a one-handed weapon |
+
+Everything else stays the game's: the hit chance and its roll, the damage, a fist's fatigue blow and the
+knockdown, the block chance (the partner blocks the player's blows by the game's own roll when it carries
+a shield), the armour's share and its wear, the hit recovery and the getting up. A partner that is knocked
+out or worn under a quarter of its health is not healed: between two blows it is taken away and a new one
+of the same id is spawned in its place (a `partner reset` event with the numbers it had). The station ends
+after BLOWS blows of its role, when the player's health falls under a third of its maximum (rest, then go
+on), after three stalls in a row (a press of the attack key without a blow, or no blow of the partner for
+8 seconds), when the partner dies or after twenty partner resets, or with `dbg gym stop`, `dbg gym leave`
+or `dbg gym reset`. A partner that strikes no blow in reach (a passive one, or one with a bow or a thrown
+weapon) is refused for `take` and `block`. Marksman trains by shots, not blows, and has no station yet.
+
+Every blow is a `blow` row of the log, the ring's and any other; the ring's start and end events name the
+role, the partner, the blows, the hits, the blocks, the misses, the skill uses and the partner resets.
 
 ## The reference model
 
@@ -220,7 +360,23 @@ and specialization) and the class in the log's header. It never calls the engine
 - persistence: the state the player left with equals the state he came back with and the state rows
   after it (for example after a save and a load in the world); a reset gives the entry state back; the
   arrival in the gym has the entry state and the health he entered with;
-- gym = world: the same rules over the tries in the gym and at a real lock.
+- gym = world: the same rules over the tries in the gym and at a real lock;
+- stations: a verdict per station, printed as a `GYM STATION` line each. Security: its tries, as above.
+  Run: between a run's start and end, only Athletics run uses; each lap followed at once by its recall
+  to the start and a recall only after a lap, so the way back trains nothing; a run of laps with at least
+  one use. Jump: only Acrobatics jump uses, as many as the jumps counted. Cast: each cast's result from
+  its roll (a roll 0 to 99 at or over the chance cut to a whole number fails, unless the chance is 100 or
+  more), a successful spell followed by its school's use and a failure by none, and the successes against
+  their expectation (|z| at most 3.29). Ring: between a ring's start and its end, each blow's outcome from
+  its rolls (a roll 0 to 99 at or over the hit chance misses; past it a block roll under the block chance
+  blocks; otherwise the blow lands), and right after each blow exactly the skill uses the original makes,
+  each of use type 0: the player's blow past the hit chance trains its weapon's skill (Hand-to-hand
+  without one), blocked or of no effect too, since the original counts the hit before the block and the
+  resistance are weighed; a blow on the player that his shield blocks trains Block; one that lands with
+  health damage trains an armour skill or Unarmored; a fist's fatigue blow on the player trains none. No
+  skill use without its blow; the hits and the blocks against their expectation (|z| at most 3.29 each).
+  Each station's skill uses are checked by the progress rule above. A station without rows is
+  UNVERIFIED; a failing station fails the log.
 
 A cut log, a log without its end line, missing game values or a run without tries are UNVERIFIED, never
 a pass. `tools/gym_reference.py plan --rate P --within H` gives the tries a measurement of a success rate
@@ -269,8 +425,10 @@ arrest talk; the session asserts the bounty is still 0 after the world tries.
 
 Off (the default): nothing of the gym runs. Each place the gym listens at (a try, a skill use, a trap
 look-up, an item read, the frame, an arrival, a key) tests one pointer that stays empty until the gym is
-used: the visit's hooks are set while a visit lasts, the try and skill-use observers and the frame's
-work while a workout runs or the log is on. The gym's own state is about 2 KB (its code and help text
+used: the visit's hooks (the spawn's among them: one pointer test a `dbg spawn`) are set while a visit lasts, the try, skill-use, cast and blow observers (one pointer test a cast that rolls, one a melee blow) and the frame's
+work while a workout or a station runs or the log is on; the ring's hold (one pointer test a fighter's
+think) only while the ring runs. The menu's labels (35 rows of 40 bytes) are held
+only while it is open. The gym's own state is about 2 KB (its code and help text
 apart); no file is opened, and no kit table is kept: the kits are a file on the disk.
 In the gym: the entry record (a saved game in memory, as the debug galleries keep). With the log on:
 one CSV row a try, skill use or event, flushed once a frame. A kit command reads the kits file (one
@@ -292,3 +450,15 @@ the command runs, and nothing of the kits stays in memory. The frame time with t
   `mediumarmor` set only.
 - The kits in play (worn pieces, refusals for a beast race, the sounds and the effect of `cond N` on
   the armour rating and on a weapon's damage) are checked by the source tests, not yet in a running game.
+- A spawn in the gym (its place at the ring, its script off, its removal on leaving) is checked by the
+  source tests, not yet in a running game.
+- The menu and the movement stations are checked by the source tests, not yet in a running game; the
+  reference's per-station verdicts are checked on logs made by the rules and on broken ones, not yet on a
+  log of the game. A fall station needs a taller room (a fall that hurts without knocking the player down
+  trains Acrobatics; the room is 128 units high).
+- The casting station is checked by the source tests, not yet in a running game: whether `dbg rest`
+  is allowed in the gym's room and how many hours a cheap spell needs are still to be seen in play.
+- The ring is checked by the source tests and the reference on logs made by the rules and on broken ones,
+  not yet in a running game: whether the partner stands where it is put on every floor, and the reach
+  at 30 map units for every weapon, are still to be seen in play. The partner is the game's own record
+  with its script off, not a gym copy of it. Marksman (shots) and the slope station are not built yet.

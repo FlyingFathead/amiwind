@@ -348,7 +348,8 @@ class CombatSourceContractTests(unittest.TestCase):
         strike = combat[combat.index('static void npc_strike(slot_t *s,edict_t *p) {'):]
         strike = strike[:strike.index('\n}\n')]
         self.assertIn('player_armour_struck(&s->f,struck_slot());', strike)
-        self.assertLess(strike.index('mapped=swing_sounds(&out,&you,0);'), strike.index('player_armour_struck('))
+        # WEREWOLF-PLAYER-NO-ATTACK-73: the swing's sounds know the attacker's form (a turned character's WolfSwing)
+        self.assertLess(strike.index('mapped=swing_sounds(&out,&you,0,s->were);'), strike.index('player_armour_struck('))
         shot = combat[combat.index('static void shot_hit(slot_t *s,edict_t *p,'):]
         shot = shot[:shot.index('\n}\n')]
         for needle in ('int slot=struck_draw(),c=AW_HIT_CLASS(&you,slot);', 'if(sounds_on && c>=1 && c<=3)sound(SND_LIGHT+c-1);',

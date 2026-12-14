@@ -20,6 +20,25 @@
 #define AW_GYM_STATION_X (-36)
 #define AW_GYM_STATION_Y 0
 #define AW_GYM_STATION_Z 17
+/* the ring (GYM-SPAWN-ANY-ACTOR-73; tools/build_gym.py RING): the player's station on the open floor beside the
+ * Security room, facing +x; dbg gym spawn puts the player there first, so the one spawned stands 30 map units ahead of
+ * him (the game's spawn distance, aw_mwhost.c SPAWN_DISTANCE), facing him */
+#define AW_GYM_RING_X (-60)
+#define AW_GYM_RING_Y 80
+#define AW_GYM_RING_Z 17
+/* the ring's partner stands this far ahead of the player along +x (tools/build_gym.py SPAWN_AHEAD), facing him */
+#define AW_GYM_RING_AHEAD 30
+/* the movement stations (STATS-GYM-73; tools/build_gym.py RUN_LANE, JUMP_SPOT), on the floor (the stations' Z 17), one
+ * way: the run lane from its start along +x to the end line, then recalled to the start (no walking back); the jump spot
+ * where the player jumps in place */
+#define AW_GYM_RUN_START_X (-130)
+#define AW_GYM_RUN_END_X 120
+#define AW_GYM_RUN_Y (-80)
+#define AW_GYM_JUMP_X 100
+#define AW_GYM_JUMP_Y 80
+/* the casting spot (tools/build_gym.py CAST_SPOT): facing the east wall, clear of everything a spell could land on */
+#define AW_GYM_CAST_X 100
+#define AW_GYM_CAST_Y (-20)
 /* the debug token in the box: a gym copy of the Dwemer coin (misc_dwrv_coin00) */
 #define AW_GYM_TOKEN_BASE "misc_dwrv_coin00"
 /* the trap a workout sets when it asks for one and names none: one of the game's own trap spells */

@@ -184,6 +184,9 @@ int AW_CastCommand(void);      /* aw_magicfx's casting words (ready, spell, now,
 void AW_CastFrame(void);       /* the server frame: the ready state, the cast key, the release */
 int AW_CastReady(void);        /* 1 while the player's magic is readied */
 float AW_CastChanceNow(void);  /* the selected spell's chance now, 0..100 */
+/* STATS-GYM-73: the magicka the selected spell still lacks (0 or below: enough); AW_CAST_NO_SPELL without one */
+#define AW_CAST_NO_SPELL (-100000.0f)
+float AW_CastMagickaShort(void);
 /* The selected spell: an ASPT row (KIND 0) or a made spell (KIND 1), INDEX; -1 none. */
 int AW_CastSelected(int *kind);
 void AW_CastSelect(int kind,int index);

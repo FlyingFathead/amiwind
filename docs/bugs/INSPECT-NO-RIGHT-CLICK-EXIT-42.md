@@ -101,6 +101,7 @@ The same test.
 Family: Debug commands and remote control (`debug-commands`). dbg commands, teleports, debug map loads and the remote console. See [families](README.md#families).
 
 - [ACTOR-SCENE-FEET-OUT-OF-FRAME-52](ACTOR-SCENE-FEET-OUT-OF-FRAME-52.md): In a rendered actor scene the actors are cut off at the bottom of the frame from the first frame on; the camera needs to tilt down
+- [AUTODIALOGUE-STEP-EQUALS-REFUSED-74](AUTODIALOGUE-STEP-EQUALS-REFUSED-74.md): dbg autodialogue with a guided step written TOPIC=INFO is refused as an unknown debug command
 - [AW-20260928-14](AW-20260928-14.md): Master debug toggle omits coordinates
 - [COMPANION-PICK-RMB-33](COMPANION-PICK-RMB-33.md): The right mouse button does not pick a companion: "MOUSE3 is unbound"
 - [CONSOLE-CATALOGUE-MISSES-COMMANDS-72](CONSOLE-CATALOGUE-MISSES-COMMANDS-72.md): The console command catalogue, which feeds the in-game help and the console commands page, leaves out 46 of the engine's commands and 187 of its settings
@@ -150,6 +151,9 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GAME-RECORDER-MISSING-61](GAME-RECORDER-MISSING-61.md): Requested: a gameplay recorder that records a play session and plays it back in another game instance
 - [GAME-RECORDER-WORLD-CLOCK-73](GAME-RECORDER-WORLD-CLOCK-73.md): Recorder playback times the actors' animation by the wall clock instead of the recorded frames
 - [GODMODE-LOST-ON-MAP-CHANGE-64](GODMODE-LOST-ON-MAP-CHANGE-64.md): God mode switched on before a teleport, a door or a load is off again after the map change
+- [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
+- [GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74](GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74.md): The stats gym's strike ring ends at the first kill when one blow kills the partner, so the count of blows is never reached
+- [GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74](GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74.md): The stats gym's strike ring lands no blow while the inspect HUD is on: each press of the attack button is taken as a pin
 - HORS-FROM-MENU-58 (no report page): dbg aw hors cannot be started from the main menu
 - [HORS-FROM-MENU-REGRESSED-68](HORS-FROM-MENU-REGRESSED-68.md): From the main menu, dbg aw hors 0 stops on a loading screen and returns to the main menu
 - [HORS-IN-PLAY-NO-NEW-GAME-RESET-67](HORS-IN-PLAY-NO-NEW-GAME-RESET-67.md): dbg aw hors 0 started during play keeps the game before's script state: revealed map places, the explored map, the scripts' instances

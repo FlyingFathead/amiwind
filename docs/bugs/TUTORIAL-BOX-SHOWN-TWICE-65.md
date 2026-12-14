@@ -116,6 +116,7 @@ Family: Menus, HUD, map screen and text (`ui-text`). Menus, HUD, map screen, fon
 - [DIALOGUE-GOODBYE-ONLY-NOT-SEEN-67](DIALOGUE-GOODBYE-ONLY-NOT-SEEN-67.md): Incomplete: after a result script calls Goodbye only the Goodbye button is left in the window, not seen in a built game
 - [DIALOGUE-HOVER-COLOURS-MISSING-73](DIALOGUE-HOVER-COLOURS-MISSING-73.md): The dialogue window shows no hover or pressed colour on topics, links and choices under the pointer, which the original has
 - [DIALOGUE-ITEM-NOTICE-MISSING-61](DIALOGUE-ITEM-NOTICE-MISSING-61.md): An item a dialogue answer gives or takes shows no notice while talking
+- [DIALOGUE-LINK-CHOICE-COLOURS-74](DIALOGUE-LINK-CHOICE-COLOURS-74.md): The dialogue window draws its links in a lighter blue than the original's link colour, and its Choice rows in that blue instead of the original's answer colour
 - DIALOGUE-LINK-MARK-AS-DEFINE-58 (no report page): Dialogue links lose their first two letters to a number, and the link itself, since the text defines table
 - [DIALOGUE-LINKS-62](DIALOGUE-LINKS-62.md): The blue topic words in dialogue text cannot be clicked, a word is highlighted inside a longer word, and asking about a dead person gives "Who?"
 - [DIALOGUE-MSGBOX-BEHIND-60](DIALOGUE-MSGBOX-BEHIND-60.md): Message boxes raised during a conversation open behind the dialogue window

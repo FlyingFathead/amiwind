@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.73-dev7 (13 December 2026)._
+_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -495,7 +495,8 @@ and Options > Audio); NPC and creature footsteps play with the rule. With it on:
 
 | Event | Sound record | Rule from |
 | --- | --- | --- |
-| Every melee swing, hit or miss | Weapon Swish | `character.cpp` prepareHit, playSwishSound |
+| Every melee swing, hit or miss | Weapon Swish (a werewolf's: WolfSwing, since v0.0.74) | `character.cpp` prepareHit, playSwishSound |
+| A werewolf's blow connects (blocked or not) | WolfHit (since v0.0.74) | `combat.cpp` getHandToHandDamage |
 | Your swing misses | miss (only for the player's swings) | `combat/local.lua` onHit |
 | A blow is blocked | the shield's Light, Medium or Heavy Armor Hit | `combat.cpp` blockMeleeAttack |
 | A punch tires (no health damage) | Hand To Hand Hit or Hand To Hand Hit 2 | `combat.cpp` getHandToHandDamage |
@@ -633,6 +634,20 @@ holds for the player in werewolf form and
 for every character a script turns (the Skaal hunt, the wild hunt, the maze of Mortrag Glacier, the ceremony in the
 Tombs of Skaalara, the wilderness werewolves).
 
+- **Ready the claws first (F), then strike.** As in the original, the change of form readies nothing (it only puts a
+  readied spell away), and the attack button strikes only with the claws readied: F readies them (the paws come up into
+  the first-person view and the third-person body takes the hand-to-hand stance) and F again puts them away. With the
+  claws put away the attack button does nothing, in first and in third person alike, and the first-person view shows no
+  paws while standing, walking or running (the werewolf's own first-person groups hold the paws below the view then).
+  With `dbg hud on` the left button pins the inspected target instead of striking: leave the inspect mode with the
+  right button first.
+- **Its own sounds (since v0.0.74).** Every action of the form plays the original's own sound, a record picked at random
+  among Bloodmoon's: WolfEquip when the claws are readied, WolfSwing in place of the weapon swish on every swing (the
+  player's and a turned character's), WolfHit on a blow that connected (blocked or not; a miss plays none), and WolfRun,
+  the panting, looped while the player runs with the claws put away, on foot (not sneaking, not swimming), alive and not
+  knocked down; it stops at once when any of these ends, and while the game is paused or a window is open. A game
+  without the Bloodmoon records plays the weapon swish and nothing else. `dbg mwscript` counts the werewolf sounds asked
+  and played.
 - **No weapon, no shield, no armour.** The change of form takes every item off, so the werewolf strikes hand to hand
   with its own Hand-to-hand skill, never blocks with a shield and is unarmoured (its Unarmored skill counts). It carries
   no load.
@@ -655,9 +670,11 @@ Tombs of Skaalara, the wilderness werewolves).
 
 Rules from OpenMW 0.51, read and not copied: `mechanicsmanagerimp.cpp` setWerewolf, `aicombataction.cpp`
 prepareNextAction, vanillaRateFlee and getMaxAttackDistance, `combat.cpp` getHandToHandDamage, `npc.cpp`
-getEncumbrance, the player controls' ToggleSpell. Cost: about 48 bytes more per fight slot (what a turned character
-held, given back at UndoWerewolf), one bit test per think for a character not turned, one name lookup of the global at
-the change of form; no read in a fight's frame.
+getEncumbrance, the player controls' ToggleWeapon, Use and ToggleSpell, `character.cpp` (the WolfEquip at the claws'
+readying, playSwishSound, the player's WolfRun) and `store.cpp` searchRandom. Cost: about 48 bytes more per fight slot
+(what a turned character held, given back at UndoWerewolf), one bit test per think for a character not turned, one
+name lookup of the global at the change of form; no read in a fight's frame. The sounds: 88 bytes for their rows, found
+in one pass of the sound table at the first one asked; out of the form one compare per frame.
 
 ## A werewolf among people (v0.0.71)
 

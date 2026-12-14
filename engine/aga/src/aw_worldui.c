@@ -2293,6 +2293,61 @@ int AW_JournalEntryFlags(const char *id,int32_t index){
     low[i]=0;
     return quest_status(low,index,NULL);
 }
+/* DBG-AUTODIALOGUE-73, the journal chain (aw_events.h AW_JournalEntryShown): quest ID (lower case) finished by its
+ * dated entries, their status marks replayed in the order earned (aw_questbook.c, OpenMW quest.cpp addEntry); a
+ * Journal command that gives the notice always dates its entry, so the kept stage without a date is not asked */
+static int dated_finished(const char *id){
+    uint32_t hash=AW_LedgerNameHash(id);int i,s,finished=0;
+    for(i=0;i<aw_jhist.count;i++){
+        if(aw_jhist.entry[i].quest!=hash || aw_jhist.entry[i].stage<=0)continue;
+        s=quest_status(id,aw_jhist.entry[i].stage,NULL);
+        if(s&AW_QB_FINISHED)finished=1;
+        else if(s&AW_QB_RESTART)finished=0;
+    }
+    return finished;
+}
+/* ... the quest list's row of ID, as book_quests and AW_QuestBookBuild make it: the catalogue's name (world/quests.awq),
+ * "" for a catalogued quest without one (the list leaves it out), the id with spaces for a quest the catalogue lacks;
+ * the row finished when any quest of that name is (names compared without case) */
+static void quest_row_shown(const char *id,const char *low,char *name,int capacity,int *finished){
+    FILE *f=NULL;byte header[8],row[160];char title[AW_QB_TITLE];int i,count=0,size,pass,found=0;long base;
+    title[0]=0;*finished=0;
+    size=COM_FOpenFile("world/quests.awq",&f);
+    if(f && size>=8 && fread(header,1,8,f)==8 && !memcmp(header,"AWQ1",4) && (count=(int)u32(header+4))>=0 &&
+       count<=AW_QB_QUESTS && size==8+count*160){
+        base=ftell(f);
+        for(pass=0;pass<2 && (!pass || (found && title[0] && !fseek(f,base,SEEK_SET)));pass++)
+            for(i=0;i<count;i++){
+                if(fread(row,1,160,f)!=160 || !memchr(row,0,64) || !memchr(row+64,0,96))break;
+                if(!pass && !strcmp((char *)row,low)){memcpy(title,row+64,sizeof(title));found=1;break;}
+                if(pass && !Q_strcasecmp((char *)row+64,title) && dated_finished((char *)row))*finished=1;
+            }
+    }
+    if(f)fclose(f);
+    if(!found){
+        snprintf(title,sizeof(title),"%s",id);
+        for(i=0;title[i];i++)if(title[i]=='_')title[i]=' ';
+        *finished=dated_finished(low);
+    }
+    if(name)snprintf(name,capacity,"%s",title);
+}
+int AW_JournalEntryShown(const char *id,int32_t index,char *text,int capacity,char *name,int name_capacity,int *finished){
+    char low[AW_QB_ID],*raw;int i,found,done=0;aw_textdef_values_t v;
+    if(text && capacity>0)text[0]=0;
+    if(name && name_capacity>0)name[0]=0;
+    if(finished)*finished=0;
+    if(!id || !text || capacity<2)return 0;
+    for(i=0;i<AW_QB_ID-1 && id[i];i++)low[i]=(char)(id[i]>='A' && id[i]<='Z'?id[i]-'A'+'a':id[i]);
+    low[i]=0;
+    if((name && name_capacity>0) || finished)quest_row_shown(id,low,name_capacity>0?name:NULL,name_capacity,finished?finished:&done);
+    /* the page's text: entry_text and expand_entry, into buffers of this call (the book may be closed) */
+    if(!(raw=(char *)AW_TryMalloc(sizeof(book->raw))))return 0;
+    found=entry_text(low,(int)index,raw,(int)sizeof(book->raw));
+    if(found){AW_TextDefinesPlayer(&v);found=AW_TextDefines(text,capacity,raw,&v)<capacity-1?1:2;}
+    else text[0]=0;
+    free(raw);
+    return found;
+}
 /* the console's marker commands (MAP-MULTI-MARKERS-66), in the style of dbg tp and dbg item's searches */
 static int mm_player_point(float *point){
     edict_t *e;

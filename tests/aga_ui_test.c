@@ -12,6 +12,14 @@ viddef_t vid;refdef_t r_refdef;keydest_t key_dest;double realtime;double host_fr
 client_static_t cls;server_t sv;server_static_t svs;int scr_copyeverything;
 byte pal[768],glyphs[16384],frame[64004];byte *host_basepal=pal,*draw_chars=glyphs;
 int AW_UIColorUsable(int i);   /* aw_ui.c, declared there and by its callers (MENU-PALETTE-RED-CAST-68) */
+/* DIALOGUE-HOVER-COLOURS-MISSING-73: the window inks (aw_ui.c) and the dialogue's golds (aw_dial_links.h); the hook is
+ * aw_dialwin.c dialogue_palette's: the inks' palette while a conversation shows, NULL otherwise */
+#include "aw_dial_links.h"
+int AW_UIInk(int k);
+byte *AW_UIInkPalette(const unsigned long *rgb,int n);
+extern byte *(*aw_dialogue_palette)(void);
+static int dialogue_open;static const unsigned long *dialogue_golds;
+static byte *test_dialogue_palette(void){return dialogue_open?AW_UIInkPalette(dialogue_golds,AW_DIAL_INKS):NULL;}
 const char *AW_UIGameText(const char *key,const char *fallback,char *out,int size);   /* aw_ui.c (PAUSE-MENU-CONTINUE-CONFIRM-68) */
 void AW_UIGameTexts(const char *const keys[],const char *const fallbacks[],char *out,int stride,int count);
 static char *directory;
@@ -167,6 +175,61 @@ int main(int argc,char **argv){
   pal[164*3+1]=4;                                     /* not the ramp's colour there: picked as any entry */
   assert(AW_UIColor(47,3,3)==164 && AW_UIColorUsable(164));
   memcpy(pal,saved,sizeof(saved));assert(AW_UIColorUsable(104) && AW_UIColorUsable(189));
+ }
+ /* DIALOGUE-HOVER-COLOURS-MISSING-73: the dialogue's gold topic rows checked as they REACH THE SCREEN, after the
+  * palette mapping, not as constants. The fixture palette has what the shipped one has (measured on the v0.0.73 image):
+  * no entry near the unlit gold 202,165,96 (its nearest a status-bar salmon 214,154,123 at 233) or the held gold
+  * 243,237,221, the hover cream 238,221,170 at 254, and the bars' green 99,139,43 at 240 and dark yellow 57,44,0 at 253.
+  * v0.0.73-dev11 drew each state in AW_UIColor's pick: unlit came out salmon, held the same cream as the hover. Now each
+  * state is a window ink and the window's palette (what AW_UIMenuPalette hands view.c while the conversation shows)
+  * holds the gold there; nothing else drawn picks an ink; and here the cream is taken out too, so the hover gold is
+  * exact on a palette without it. */
+ {
+  static const unsigned long golds[AW_DIAL_INKS]={AW_DIAL_GOLD_UNLIT,AW_DIAL_GOLD_OVER,AW_DIAL_GOLD_PRESSED};
+  static const int want[AW_DIAL_INKS][3]={{202,165,96},{238,221,170},{243,237,221}};
+  byte saved[768],*shown;int k,j,e,c,ink[AW_DIAL_INKS];
+  memcpy(saved,pal,sizeof(saved));
+  for(k=0;k<256;k++){pal[k*3]=(byte)(k/4);pal[k*3+1]=(byte)(k/8);pal[k*3+2]=(byte)(k/16);}   /* dark ramp, far from gold */
+  pal[233*3]=214;pal[233*3+1]=154;pal[233*3+2]=123;   /* the status-bar salmon, the nearest entry to the unlit gold */
+  pal[254*3]=238;pal[254*3+1]=221;pal[254*3+2]=170;   /* the hover cream */
+  pal[240*3]=99;pal[240*3+1]=139;pal[240*3+2]=43;     /* the green bar's bottom row */
+  pal[253*3]=57;pal[253*3+1]=44;pal[253*3+2]=0;       /* the yellow bar's bottom row */
+  pal[236*3]=111;pal[236*3+1]=158;pal[236*3+2]=100;   /* a bar green no UI art draws */
+  /* why a pick cannot do it: the old way's colours */
+  c=AW_UIColor(202,165,96);assert(c==233);
+  c=AW_UIColor(243,237,221);assert(c==254 && pal[c*3+2]!=221);
+  /* the three inks: three different entries, none of them a pick the UI can make */
+  for(k=0;k<AW_DIAL_INKS;k++){
+   ink[k]=AW_UIInk(k);assert(ink[k]>=225 && ink[k]<=253);assert(!AW_UIColorUsable(ink[k]));
+   for(j=0;j<k;j++)assert(ink[j]!=ink[k]);
+  }
+  assert(AW_UIInk(-1)==-1 && AW_UIInk(AW_DIAL_INKS)==-1);
+  assert(AW_UIColor(99,139,43)!=240 && AW_UIColor(57,44,0)!=253 && AW_UIColor(111,158,100)!=236);   /* their own colours */
+  /* the screen while the conversation shows: what view.c is handed (AW_UIMenuPalette) holds each gold at its ink */
+  aw_dialogue_palette=test_dialogue_palette;dialogue_open=1;dialogue_golds=golds;
+  shown=AW_UIMenuPalette();assert(shown && shown!=host_basepal);
+  for(k=0;k<AW_DIAL_INKS;k++){
+   e=ink[k];
+   assert(shown[e*3]==want[k][0] && shown[e*3+1]==want[k][1] && shown[e*3+2]==want[k][2]);
+  }
+  /* lighter at each step, one gold hue (red over green over blue) */
+  for(k=1;k<AW_DIAL_INKS;k++)
+   assert(shown[ink[k]*3]+shown[ink[k]*3+1]+shown[ink[k]*3+2]>shown[ink[k-1]*3]+shown[ink[k-1]*3+1]+shown[ink[k-1]*3+2]);
+  for(k=0;k<AW_DIAL_INKS;k++)assert(shown[ink[k]*3]>=shown[ink[k]*3+1] && shown[ink[k]*3+1]>=shown[ink[k]*3+2]);
+  /* every other entry is the game palette's own, so nothing else on the screen changes colour */
+  for(k=0;k<256;k++){
+   for(j=0;j<AW_DIAL_INKS && ink[j]!=k;j++);
+   if(j==AW_DIAL_INKS)assert(!memcmp(shown+k*3,pal+k*3,3));
+  }
+  /* on a palette without the hover cream the hover gold is still exact (the v0.0.73 release drew it in the pick) */
+  pal[254*3]=200;pal[254*3+1]=200;pal[254*3+2]=200;
+  shown=AW_UIMenuPalette();e=ink[AW_DIAL_INK_OVER];
+  assert(shown[e*3]==238 && shown[e*3+1]==221 && shown[e*3+2]==170);
+  assert(AW_UIColor(238,221,170)!=e);
+  /* the conversation closed (or the Enchanting window over it, whose icons use those entries): not the inks' palette */
+  dialogue_open=0;assert(AW_UIMenuPalette()!=shown);
+  aw_dialogue_palette=NULL;dialogue_golds=NULL;
+  memcpy(pal,saved,sizeof(saved));
  }
  /* PAUSE-MENU-CONTINUE-CONFIRM-68: the game's own texts from view/settings.txt ('NAME VALUE' lines, a newline written as
   * \n, as tools/prepare_player_view.py writes them): no file or no line gives the fallback, an empty value too; a key is

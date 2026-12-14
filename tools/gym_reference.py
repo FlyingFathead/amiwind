@@ -22,6 +22,22 @@ pass.
                  (a save and a load in the world: dbg gym state TAG); dbg gym reset gives the entry state back; the
                  arrival in the gym has the entry state and the health the player entered with
   gym = world    the same rules hold for the tries in the gym and at a real lock (mode world)
+  stations       a verdict per station (a GYM STATION line each): security (its tries, as above); run (between a
+                 run's start and end events: only Athletics run uses, each lap followed at once by its recall to the
+                 start, a recall only after a lap, so the way back trains nothing; at least one use a run of laps); jump
+                 (only Acrobatics jump uses, as many as the jumps counted); cast (each cast row: its result from its roll,
+                 a failure at a roll 0..99 at or over the chance cut to a whole number unless the chance is 100 or more,
+                 as OpenMW 0.53 spellcasting.cpp CastSpell::cast; a success of a spell followed by its school's
+                 Spellcast_Success use 0, a failure by none; the successes against their expectation, floor(chance) / 100
+                 a cast, |z| at most 3.29); ring (between a ring start and its end: each blow row's outcome from its
+                 rolls, a roll 0..99 at or over the hit chance a miss, past it a block roll under the block chance a
+                 block; the skill uses right after each blow exactly the original's, use 0 each: the player's blow past
+                 the hit chance its weapon's skill or Hand-to-hand, blocked or not (OpenMW 0.53 npc.cpp hit 636-641), a
+                 blow on the player that his shield blocks Block (combat.cpp 173), one that lands with health damage an
+                 armour skill or Unarmored (combat/local.lua applyArmor), a fist's fatigue blow none; no use without its
+                 blow; the hits and the blocks against their expectation, chance / 100 a blow, |z| at most 3.29); each
+                 station's skill uses checked by the mechanical rule above. A station with no rows is unverified; a
+                 failing station fails the log
 
 The game's values come from the masters (--masters, the later file wins) or a values file (--values JSON: {"gmst": {name:
 value}, "skills": {"18": {"specialization": 2, "use": [4 values]}}}); the log's own header names the class and its skills.
@@ -77,11 +93,20 @@ COLUMNS = {'try': ('seq', 'hours', 'mode', 'tool_kind', 'tool', 'quality', 'uses
                         'progress_after', 'result', 'level'),
            'event': ('seq', 'hours', 'mode', 'what', 'detail'),
            'state': ('seq', 'hours', 'mode', 'tag', 'level', 'level_progress', 'checksum', 'attributes', 'skills',
-                     'progress_security', 'health', 'magicka', 'fatigue')}
+                     'progress_security', 'health', 'magicka', 'fatigue'),
+           'cast': ('seq', 'hours', 'mode', 'school', 'skill', 'spell', 'cost', 'chance', 'roll', 'result', 'magicka'),
+           'blow': ('seq', 'hours', 'mode', 'attacker', 'victim', 'attack', 'skill', 'strength', 'chance', 'roll',
+                    'block_chance', 'blocked_roll', 'outcome', 'damage', 'critical', 'knockdown', 'no_effect', 'shield',
+                    'health', 'fatigue')}
 NUMBERS = {'seq', 'hours', 'quality', 'uses_before', 'uses', 'reference', 'level', 'cost', 'agility', 'luck', 'security',
            'fatigue_term', 'fatigue', 'fatigue_max', 'chance', 'roll', 'skill', 'use', 'scale', 'skill_before',
            'progress_before', 'skill_after', 'progress_after', 'level_progress', 'progress_security', 'health',
-           'magicka'}
+           'magicka', 'school', 'attack', 'strength', 'block_chance', 'blocked_roll', 'damage', 'critical', 'knockdown',
+           'no_effect', 'shield'}
+BLOCK = 0                     # the skill ids (components/esm3/loadskil.hpp): Block
+ARMOUR_SKILLS = (2, 3, 21, 17)  # Medium Armor, Heavy Armor, Light Armor, Unarmored (an empty slot)
+# the stations of the gym and the skill uses each may make (skill: its use types; components/esm3/loadskil.hpp)
+STATION_USES = {'run': {8: (0,)}, 'jump': {20: (0,)}, 'cast': {skill: (0,) for skill in range(10, 16)}}
 CHANCE_TOLERANCE = 0.01       # the log keeps the inputs to 3 decimals and the chance to 5
 TERM_TOLERANCE = 0.001
 PROGRESS_TOLERANCE = 1e-5     # the log keeps 6 decimals; the engine adds in single precision
@@ -515,7 +540,204 @@ def mechanical(log, values):
                 faults.append('line %d: progress %.6f + %.6f = %.6f, logged %d at %.6f' % (
                     row['line'], row['progress_before'], gain, after, row['skill_after'], row['progress_after']))
     return {'verdict': 'unverified' if not counts['tries'] else 'pass' if not faults else 'fail',
-            'faults': len(faults), 'first_faults': faults[:FIRST_FAULTS], **counts}
+            'faults': len(faults), 'first_faults': faults[:FIRST_FAULTS], **counts,
+            'fault_lines': sorted({int(f.split()[1].rstrip(':')) for f in faults})}
+
+
+def windows(rows, kind_word):
+    """[(rows of the window, its end event or None)]: the rows between a 'move start' or 'cast start' event whose detail
+    starts with KIND_WORD and the next end event of that station."""
+    start_what, end_what = {'cast': ('cast start', 'cast end'), 'ring': ('ring start', 'ring end')}.get(
+        kind_word, ('move start', 'move end'))
+    if kind_word == 'ring':
+        kind_word = ''                                                       # every role of the ring
+    out, inside = [], None
+    for row in rows:
+        if row['kind'] == 'event' and row['what'] == start_what and row['detail'].startswith(kind_word):
+            inside = []
+        elif inside is not None and row['kind'] == 'event' and row['what'] == end_what:
+            out.append((inside, row))
+            inside = None
+        elif inside is not None:
+            inside.append(row)
+    if inside is not None:
+        out.append((inside, None))
+    return out
+
+
+def cast_succeeds(chance, roll):
+    """aw_cast.c cast_release, as OpenMW 0.53 spellcasting.cpp CastSpell::cast: a roll 0..99 at or over the chance cut to
+    a whole number fails, unless the chance is 100 or more."""
+    return not (roll >= math.floor(chance) and chance < 100)
+
+
+def station_verdict(faults, judged):
+    return 'unverified' if not judged else 'fail' if faults else 'pass'
+
+
+def blow_outcome(row):
+    """What the rules make of a melee blow from its own rolls (OpenMW 0.53 mwmechanics/combat.cpp getHitChance and
+    blockMeleeAttack 71-180, mwclass/npc.cpp hit 584-677; read, not copied): a roll 0..99 at or over the hit chance
+    misses; past it, a block roll 0..99 under the block chance blocks (rolled only when a shield faced the blow: -1
+    otherwise); else the blow lands. None when there is nothing to check (the dice off, -2; a dead victim, -1)."""
+    if row['roll'] < 0:
+        return None
+    if row['roll'] >= row['chance']:
+        return 'miss'
+    if 0 <= row['blocked_roll'] < row['block_chance']:
+        return 'blocked'
+    return 'landed'
+
+
+def blow_uses(row):
+    """The skill uses a blow of the player or on the player makes in the original, all use type 0: the player's blow past
+    the hit chance trains its weapon's skill (Hand-to-hand without one) before the block and the damage are weighed, so a
+    blocked or a resisted blow trains it too (npc.cpp hit 636-641, Weapon_SuccessfulHit); a blow on the player that his
+    shield blocks trains Block (combat.cpp blockMeleeAttack 173, Block_Success); one that lands with health damage
+    trains the armour skill of the piece struck, Unarmored for an empty slot (files/data-mw/scripts/omw/combat/local.lua
+    applyArmor 20-30, Armor_HitByOpponent: only when the health damage is above 0, so a fist's fatigue blow trains
+    none). The armour piece is the game's random pick: any one of the four armour skills is that use."""
+    out = []
+    if row['outcome'] == 'miss':
+        return out
+    if row['attacker'] == 'you' and row['skill'] >= 0:
+        out.append(('weapon', row['skill']))
+    if row['victim'] == 'you':
+        if row['outcome'] == 'blocked':
+            out.append(('block', BLOCK))
+        elif row['outcome'] == 'health' and row['damage'] > 0:
+            out.append(('armour', None))
+    return out
+
+
+def ring_station(rows, bad):
+    """The ring's verdict: between a ring start and its end, each blow row's outcome from its rolls (blow_outcome), the
+    skill uses right after it (up to the next blow) exactly the ones the original makes (blow_uses), each by the
+    mechanical rule; no skill use without its blow; the hits past the hit chance and the blocks under the block chance
+    against their expectation (chance / 100 a blow, |z| at most 3.29 each)."""
+    faults, counts = [], {'stations': 0, 'blows': 0, 'hits': 0, 'blocks': 0, 'skilluses': 0}
+    hit = [0, 0.0, 0.0]
+    block = [0, 0.0, 0.0]
+    for inside, _ in windows(rows, 'ring'):
+        counts['stations'] += 1
+        blow = None
+        expected = []
+        for row in inside + [None]:
+            if row is None or row['kind'] == 'blow':
+                if blow is not None and expected:
+                    faults.append('line %d: the blow made no %s use (skill %s)' % (
+                        blow['line'], expected[0][0], 'of the armour' if expected[0][1] is None else expected[0][1]))
+                if row is None:
+                    break
+                blow, expected = row, blow_uses(row)
+                counts['blows'] += 1
+                want = blow_outcome(row)
+                got = 'landed' if row['outcome'] in ('fatigue', 'health') else row['outcome']
+                if want is not None and want != got:
+                    faults.append('line %d: roll %d against chance %d, block roll %d against %d: %s, logged %s' % (
+                        row['line'], row['roll'], row['chance'], row['blocked_roll'], row['block_chance'], want,
+                        row['outcome']))
+                if want is not None and 0 < row['chance'] < 100:
+                    p = row['chance'] / 100.0
+                    hit[0] += row['roll'] < row['chance']
+                    hit[1], hit[2] = hit[1] + p, hit[2] + p * (1 - p)
+                    counts['hits'] += row['roll'] < row['chance']
+                if want is not None and row['blocked_roll'] >= 0 and 0 < row['block_chance'] < 100:
+                    p = row['block_chance'] / 100.0
+                    block[0] += row['blocked_roll'] < row['block_chance']
+                    block[1], block[2] = block[1] + p, block[2] + p * (1 - p)
+                    counts['blocks'] += row['blocked_roll'] < row['block_chance']
+            elif row['kind'] == 'skilluse':
+                counts['skilluses'] += 1
+                if row['line'] in bad:
+                    faults.append('line %d: its progress does not follow the rule (mechanical)' % row['line'])
+                match = next((k for k, (what, skill) in enumerate(expected) if row['use'] == 0 and (
+                    row['skill'] == skill if skill is not None else row['skill'] in ARMOUR_SKILLS)), None)
+                if blow is None or match is None:
+                    faults.append('line %d: skill %d use %d without a blow that makes it' % (
+                        row['line'], row['skill'], row['use']))
+                else:
+                    expected.pop(match)
+    report = dict(counts)
+    for name, (n, mean, var) in (('hit', hit), ('block', block)):
+        z = round((n - mean) / math.sqrt(var), 3) if var > 0 else 0.0
+        report['%s_expected' % name], report['%s_z' % name] = round(mean, 3), z
+        if abs(z) > Z_LIMIT:
+            faults.append('the %ss %d against an expectation of %.2f: z %.2f' % (name, n, mean, z))
+    report.update({'z_limit': Z_LIMIT, 'faults': faults[:FIRST_FAULTS],
+                   'verdict': station_verdict(faults, counts['blows'])})
+    return report
+
+
+def stations(log, mech, stat):
+    """The verdict per station: what each station's own rows prove, the skill-use arithmetic of its rows taken from the
+    mechanical check (its faults by line)."""
+    rows, bad = log['rows'], set(mech.get('fault_lines', ()))
+    out = {}
+    tries = [r for r in rows if r['kind'] == 'try']
+    out['security'] = {'tries': len(tries), 'verdict': 'unverified' if not tries else
+                       'fail' if any(r['line'] in bad for r in tries) or stat['verdict'] == 'fail' else 'pass'}
+    for name in ('run', 'jump'):
+        uses = STATION_USES[name]
+        faults, counts = [], {'stations': 0, 'laps': 0, 'returns': 0, 'skilluses': 0}
+        for inside, end in windows(rows, 'run' if name == 'run' else 'jumps'):
+            counts['stations'] += 1
+            own = 0
+            for at, row in enumerate(inside):
+                if row['kind'] == 'skilluse':
+                    counts['skilluses'] += 1
+                    if row['use'] not in uses.get(row['skill'], ()):
+                        faults.append('line %d: the %s trained skill %d use %d' % (row['line'], name, row['skill'], row['use']))
+                    else:
+                        own += 1
+                    if row['line'] in bad:
+                        faults.append('line %d: its progress does not follow the rule (mechanical)' % row['line'])
+                elif row['kind'] == 'event' and row['what'] == 'lap':
+                    counts['laps'] += 1
+                    after = inside[at + 1] if at + 1 < len(inside) else None
+                    if after is not None and not (after['kind'] == 'event' and after['what'] == 'return'):
+                        faults.append('line %d: a lap without its recall to the start right after it' % row['line'])
+                elif row['kind'] == 'event' and row['what'] == 'return':
+                    counts['returns'] += 1
+                    before = inside[at - 1] if at else None
+                    if before is None or not (before['kind'] == 'event' and before['what'] == 'lap'):
+                        faults.append('line %d: a recall that does not follow a lap (the way back must train nothing)'
+                                      % row['line'])
+            if name == 'run' and counts['laps'] and not own:
+                faults.append('a run of %d laps without an Athletics use' % counts['laps'])
+            if name == 'jump' and end is not None:
+                done = end['detail'].split(',')[1].split()[0] if ',' in end['detail'] else ''
+                if done.isdigit() and int(done) != own:
+                    faults.append('line %d: %s jumps counted, %d Acrobatics jump uses logged' % (end['line'], done, own))
+        out[name] = {**counts, 'faults': faults[:FIRST_FAULTS], 'verdict': station_verdict(faults, counts['stations'])}
+    casts = [(i, r) for i, r in enumerate(rows) if r['kind'] == 'cast']
+    faults, mean, var, ok = [], 0.0, 0.0, 0
+    for index, row in casts:
+        want = cast_succeeds(row['chance'], row['roll'])
+        if (row['result'] == 'success') != want:
+            faults.append('line %d: roll %d against chance %.4f %s, logged %s' % (
+                row['line'], row['roll'], row['chance'], 'succeeds' if want else 'fails', row['result']))
+        following = next((r for r in rows[index + 1:] if r['kind'] in ('cast', 'skilluse', 'try')), None)
+        used = following is not None and following['kind'] == 'skilluse' and following['skill'] == row['skill']
+        if row['result'] == 'success' and row['skill'] >= 0:
+            ok += 1
+            if not used or following['use'] != 0:
+                faults.append('line %d: a successful cast without its Spellcast_Success use of skill %d' % (
+                    row['line'], row['skill']))
+            elif following['line'] in bad:
+                faults.append('line %d: its progress does not follow the rule (mechanical)' % following['line'])
+        elif used:
+            faults.append('line %d: a failed cast raised a skill use (only a success does)' % row['line'])
+        if 0 < row['chance'] < 100:
+            p = math.floor(row['chance']) / 100.0
+            mean, var = mean + p, var + p * (1 - p)
+    z = round((ok - mean) / math.sqrt(var), 3) if var > 0 else 0.0
+    if abs(z) > Z_LIMIT:
+        faults.append('the successes %d against an expectation of %.2f: z %.2f' % (ok, mean, z))
+    out['cast'] = {'casts': len(casts), 'successes': ok, 'expected': round(mean, 3), 'z': z, 'z_limit': Z_LIMIT,
+                   'faults': faults[:FIRST_FAULTS], 'verdict': station_verdict(faults, casts)}
+    out['ring'] = ring_station(rows, bad)
+    return out
 
 
 def statistical(log):
@@ -631,11 +853,14 @@ def judge(log_path, values):
         return {'verdict': 'unverified', 'error': 'game values missing: ' + ', '.join(lack)}
     header = {key: value[0] if len(value) == 1 else value for key, value in log['header'].items()}
     mech = mechanical(log, values)
+    stat = statistical(log)
     report = {'log': str(log_path), 'header': header, 'integrity': integrity(log), 'mechanical': mech,
-              'statistical': statistical(log), 'persistence': persistence(log), 'gym_world': gym_world(log, mech)}
+              'statistical': stat, 'persistence': persistence(log), 'gym_world': gym_world(log, mech),
+              'stations': stations(log, mech, stat)}
     core = [report[k]['verdict'] for k in ('integrity', 'mechanical', 'statistical')]
-    report['verdict'] = 'fail' if 'fail' in core or 'fail' in (report['persistence']['verdict'],
-                                                                report['gym_world']['verdict']) else \
+    station_fail = any(s['verdict'] == 'fail' for s in report['stations'].values())
+    report['verdict'] = 'fail' if 'fail' in core or station_fail or 'fail' in (report['persistence']['verdict'],
+                                                                                report['gym_world']['verdict']) else \
         'unverified' if 'unverified' in core else 'pass'
     return report
 
@@ -697,6 +922,8 @@ def main(argv=None):
     if args.json:
         args.json.write_text(text + '\n', encoding='utf-8', newline='\n')
     print(text)
+    for name, station in sorted(report.get('stations', {}).items()):
+        print('GYM STATION %s %s' % (name, station['verdict'].upper()))
     print('GYM VERDICT %s' % report['verdict'].upper())
     return {'pass': 0, 'fail': 1}.get(report['verdict'], 2)
 

@@ -1,0 +1,124 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * aw_autodial.h: dbg autodialogue (DBG-AUTODIALOGUE-73; docs/FS-UAE-DEVELOPMENT.md "Talking by script"): a
+ * conversation played by script through the dialogue window's own pointer and left button, as a player clicks:
+ *   dbg autodialogue [id WORDS ...] guided STEP [STEP ...]   the given topics, links, Choice rows and Goodbye in turn
+ *   dbg autodialogue [id WORDS ...] explore                  every topic row the window shows now, in turn
+ *   dbg autodialogue [id WORDS ...] branch                   the Choice rows open now, listed (each is its own run)
+ *   dbg autodialogue status / stop / report
+ * id WORDS: the speaker is reached and talked to first with dbg interact's words (aw_goto_use: a record id [N] or
+ * ref REFERENCE, then walk / run / tp / auto); without id a conversation must be open. A STEP is a target's id as
+ * the screen report writes it (aw_screen.h, docs/DEBUG_SCREEN_REPORT.md): topic:NAME, link:NAME, choice:N or goodbye
+ * (a bare word: a topic); a '_' in NAME stands for a space; "=ENTRY" after it: the INFO entry its answer must be.
+ *
+ * One step, a frame each: the target read by its id from the window's own report (AW_DialScreen: the rectangles a
+ * click tests); the pointer moved to its centre through the mouse's own path (IN_AWMouseEvent); on the next frame the
+ * pointer must be there, the target lit under it and the window's layout unchanged since it was read (changed: read
+ * again, at most AW_AD_REREADS times); the left button pressed (Key_Event K_MOUSE1), released on the next frame; then
+ * what the window asked (AW_DialAsked) must be that target and its answer an INFO entry (the one given, if one was).
+ * The first failure ends the run as exactly one of TARGET NOT FOUND, HOVER FAILED, WRONG SELECTION or WRONG OUTCOME
+ * (docs/DEBUG_SCREEN_REPORT.md "How a scripted run uses it"), with the expected id, what was lit or asked instead, the
+ * layout generation and the pointer. Every step prints its line (the run's trace); the last line is
+ * "Autodialogue: done: OK (...)" or "Autodialogue: done: FAILED step K/N ID: KIND: ..." (or STOPPED), the line a batch
+ * waits for.
+ *
+ * COST: nothing while no run is on (the executor's frame tests one pointer, aw_exec.c); a run allocates its record
+ * (aw_ad_run_t, kept for report until the next run or New Game) and the window's report (aw_screen_t, freed at the
+ * run's end), and reads the window's targets once a frame.
+ *
+ * The pure rules (aw_autodial_rules.c, with the screen report's id rule of aw_screen_rules.c) are native-tested
+ * (tests/aga_autodial_test.c); the glue is aw_autodial.c. Not in quakedef.h's include closure. */
+#ifndef AW_AUTODIAL_H
+#define AW_AUTODIAL_H
+
+#include "aw_screen.h"
+
+#define AW_AD_STEPS 48            /* steps of one run (explore: the topic rows shown, at most this many) */
+#define AW_AD_ARGS 64             /* words of one command */
+#define AW_AD_NAME 64             /* a topic's name */
+#define AW_AD_WORDS 160           /* id's words for dbg interact */
+#define AW_AD_REREADS 3           /* a layout that moves while aimed at is read again this often, then it fails */
+#define AW_AD_START_WAIT 5.0      /* seconds for dbg interact to start (a refusal prints its own line) */
+#define AW_AD_OPEN_WAIT 300.0     /* seconds the walk and the talk may take */
+#define AW_AD_AFTER_TALK 1.0      /* seconds after dbg interact ends for the window to open */
+#define AW_AD_OUT 3000            /* one frame's lines */
+#define AW_AD_WIN "dialogue"      /* the window's name in the screen report */
+
+/* the forms */
+enum {AW_AD_NONE,AW_AD_GUIDED,AW_AD_EXPLORE,AW_AD_BRANCH,AW_AD_STATUS,AW_AD_STOP,AW_AD_REPORT};
+/* how a step or a run ended */
+enum {AW_AD_OK,AW_AD_NOT_FOUND,AW_AD_HOVER_FAILED,AW_AD_WRONG_SELECTION,AW_AD_WRONG_OUTCOME,AW_AD_NOT_OPENED,
+      AW_AD_STOPPED,AW_AD_RESULTS};
+typedef struct {char id[AW_SCREEN_ID];long entry;} aw_ad_step_t;   /* entry -1: any answer */
+typedef struct {
+    int mode;                                  /* AW_AD_GUIDED ... AW_AD_REPORT */
+    char words[AW_AD_WORDS];                   /* id's words, "" none */
+    int steps;
+    aw_ad_step_t step[AW_AD_STEPS];
+} aw_ad_args_t;
+/* the command's words (the words after "dbg autodialogue"): 1, or 0 with the reason in WHY */
+int AW_AdArgs(int argc,char **argv,aw_ad_args_t *a,char *why,int capacity);
+/* one step's word as a target id (topic:NAME, link:NAME, choice:N, button:goodbye) and its INFO entry (-1 any): 1, or
+ * 0 with the reason in WHY */
+int AW_AdStep(const char *word,aw_ad_step_t *s,char *why,int capacity);
+const char *AW_AdResultName(int result);       /* "OK", "TARGET NOT FOUND", ... */
+
+/* the window's targets: the index of the target with this id in the conversation's part of S, -1 none; the one lit
+ * under the pointer, -1 none */
+int AW_AdFind(const aw_screen_t *s,const char *id);
+int AW_AdLit(const aw_screen_t *s);
+
+/* What the engine sees in one frame. */
+typedef struct {
+    int open;                                  /* a conversation's window is open */
+    int input;                                 /* it takes the pointer and the button now (no console, no box over it) */
+    int interact;                              /* dbg interact's run goes on */
+    const aw_screen_t *screen;                 /* the window's part of the screen report, read this frame (open only) */
+    unsigned long mark;                        /* AW_DialScreenMark: moves when the window's texts or targets do */
+    int px,py;                                 /* the window's pointer */
+    unsigned long asked;                       /* AW_DialAsked: the asks so far */
+    int asked_choice;                          /* the last ask's Choice row from 1; 0 a topic */
+    long asked_entry;                          /* its answer's INFO entry, -1 none */
+    char asked_topic[AW_AD_NAME];              /* the last ask's topic */
+    double now;                                /* seconds */
+} aw_ad_seen_t;
+/* what the engine does for the run in that frame */
+enum {AW_AD_ACT_NONE,AW_AD_ACT_TALK,AW_AD_ACT_MOVE,AW_AD_ACT_PRESS,AW_AD_ACT_RELEASE};
+typedef struct {int kind,dx,dy;} aw_ad_act_t;
+/* a step as it went (report) */
+typedef struct {
+    char id[AW_SCREEN_ID],topic[AW_AD_NAME];
+    int result,x,y;
+    unsigned long gen;
+    long entry;
+} aw_ad_record_t;
+typedef struct {
+    aw_ad_args_t a;
+    int on,phase,at,rereads,talk_seen,waiting,held,result,done;
+    double started,phase_at,talk_end;
+    unsigned long mark,gen,gen_read,asked_before;
+    int tx,ty;                                 /* the aimed point */
+    aw_screen_target_t want;                   /* the target as read before the move */
+    char speaker[AW_AD_NAME];
+    aw_ad_record_t rec[AW_AD_STEPS];
+    char last[512];                            /* the result line */
+} aw_ad_run_t;
+/* a run from its words (a guided, explore or branch form) at NOW; its first line into OUT */
+void AW_AdStart(aw_ad_run_t *r,const aw_ad_args_t *a,double now,char *out,int capacity);
+/* one frame: what to do into ACT, the lines to print into OUT ("" none; each ends in a line end); 1 while the run goes
+ * on, 0 at its end (r->result) */
+int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,int capacity);
+/* dbg autodialogue stop: the run ends STOPPED (its line into OUT); 1 when the left button is still held by it (the
+ * engine releases it) */
+int AW_AdStop(aw_ad_run_t *r,char *out,int capacity);
+/* dbg autodialogue status and report (R NULL: no run yet) */
+void AW_AdStatus(const aw_ad_run_t *r,double now,char *out,int capacity);
+void AW_AdReport(const aw_ad_run_t *r,char *out,int capacity);
+
+/* ---- the engine's side ---- */
+void AW_AutodialInit(void);                    /* aw_autodial.c: the command and its New Game reset */
+extern void (*aw_autodial_frame)(void);        /* aw_exec.c AW_ExecFrame calls it; NULL while no run is on */
+/* aw_dialwin.c: the asks so far, and the last one's Choice row (0: a topic), its answer's INFO entry (-1 none) and
+ * its topic's name (TOPIC "" none) */
+unsigned long AW_DialAsked(int *choice_row,long *entry,char *topic,int capacity);
+
+#endif

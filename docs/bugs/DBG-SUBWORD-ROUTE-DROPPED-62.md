@@ -1,12 +1,21 @@
 # DBG-SUBWORD-ROUTE-DROPPED-62: dbg camera fpview/hands/parts and dbg cast casting/now/ready/spell/start/strike reach their command without their own word
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.73-dev2 at 2026-12-11 04:33 +0200: Another debug route had the same fault: the repair window's debug command lost its sub-word and opened nothing. Fixed in source on the repair branch with a console test; the camera and cast routes were not looked at again.
+- Reported with v0.0.74-dev1 at 2026-12-14 16:39 +0200: In v0.0.74-dev1 the stats gym's station words (dbg gym spawn, ring, menu, run, jump, cast and stop) reached the gym without their own word, so each answered with an unknown word; the debug command test now fails on any row that reaches its command the same way as a shorter row does.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 8 November 2026, in v0.0.62-dev2 |
-| Last checked | 11 December 2026 02:33 UTC, in v0.0.73-dev2, a report |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev2. |
+| Last checked | 14 December 2026 14:39 UTC, in v0.0.74-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.74-dev1. |
 | Filed | By someone not recorded, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | Debug catalogue routes of the camera and cast commands (engine/aga/src/aw_console.c) |
@@ -38,13 +47,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-08 | v0.0.62-dev2 | noticed | v0.0.62-dev2 source | - | - | - | review | - |
 | 2026-11-09 | v0.0.62 | filed | - | - | - | - | someone not recorded | - |
 | 2026-12-11 04:33 +0200 | v0.0.73-dev2 | seen again | 617f045a6 | - | - | - | audit | Another debug route had the same fault: the repair window's debug command lost its sub-word and opened nothing. |
+| 2026-12-14 16:39 +0200 | v0.0.74-dev1 | seen again | 2026_12_14_v0.0.74-dev1_full-v0.0.74-dev1_ddea2a4 | `gym` (interior, the base game; map file `maps/gym.bsp`) | local -36 0 16; facing E 090, tilt P:0; cell Stats gym; from a picture's debug HUD | - | session | In v0.0.74-dev1 the stats gym's station words (dbg gym spawn, ring, menu, run, jump, cast and stop) reached the gym without their own word, so each answered with an unknown word; the debug command test now fails on any row that reaches its ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-08: reported in v0.0.62-dev2
 - 2026-12-11 04:33 +0200: seen again in v0.0.73-dev2: Another debug route had the same fault: the repair window's debug command lost its sub-word and opened nothing.
+- 2026-12-14 16:39 +0200: seen again in v0.0.74-dev1: In v0.0.74-dev1 the stats gym's station words (dbg gym spawn, ring, menu, run, jump, cast and stop) reached the gym without their own word, so each answered with an unknown word; the debug command test now fails on any row that reaches its ...
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -233,6 +253,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MAP-MENU-BLOCKED-COURTYARD-65](MAP-MENU-BLOCKED-COURTYARD-65.md): In the opening the courtyard announces the map, but the map key stays blocked until the opening ends
 - [MAP-PLACES-SHOWN-UNVISITED-67](MAP-PLACES-SHOWN-UNVISITED-67.md): The map shows places the player has never visited (Pelagiad, the Moonmoth Legion fort)
 - [MARKS-SUMMON-CARRIERS-NOT-LIVE-63](MARKS-SUMMON-CARRIERS-NOT-LIVE-63.md): The guarded items whose taking summons a guardian are not live references, so the summon never comes
+- [MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74](MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74.md): A blocked or fully resisted melee blow of the player trains no weapon skill
 - [MODREGION-KEEPS-UNGIVEN-CHANCES-68](MODREGION-KEEPS-UNGIVEN-CHANCES-68.md): ModRegion with fewer than ten chances kept the region's own chances for the other weathers and allowed a chance over 100
 - [MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68](MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68.md): The attribute, skill, health, magicka and fatigue effects of an ability, disease or curse a script adds are not applied, and GetEffect and GetSpellEffects do not see such always-active effects (GetEffect asks only about the player)
 - [MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68](MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68.md): SetHello, SetFlee and ModFlee keep their value but nothing uses it: the greeting distance and the decision to flee stay those of the game data
@@ -439,5 +460,9 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [WEREWOLF-TRANSFORM-RULES-PARTIAL-68](WEREWOLF-TRANSFORM-RULES-PARTIAL-68.md): Turning into a werewolf changes only the stats and takes the gear off: health, the readied spell, temporary effects, the closed windows and the witnesses of the change are not carried
 - [WORLD-BUTTONS-62](WORLD-BUTTONS-62.md): Buttons and levers that should act do nothing, for example the Ghostgate gate buttons on both sides
 - [WORLD-OBJECT-STATE-NOT-SAVED-59](WORLD-OBJECT-STATE-NOT-SAVED-59.md): World objects taken or moved are not remembered: they come back when the cell or room reloads, and saves do not keep them
+
+Related bugs in other categories:
+
+- [AUTODIALOGUE-STEP-EQUALS-REFUSED-74](AUTODIALOGUE-STEP-EQUALS-REFUSED-74.md): dbg autodialogue with a guided step written TOPIC=INFO is refused as an unknown debug command
 
 <!-- END GENERATED CATEGORY -->

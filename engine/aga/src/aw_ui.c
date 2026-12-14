@@ -265,14 +265,45 @@ static const byte red_ramp[16][4]={
     {164,47,3,3},{165,38,7,6},{184,47,1,2},{185,27,6,5}};
 #define RAMP_ROWS 32
 static const byte *ramp_row(int k){return k<16?ice_ramp[k]:red_ramp[k-16];}
+/* DIALOGUE-HOVER-COLOURS-MISSING-73: THE WINDOW INKS. The game palette may hold no entry near a colour a window must
+ * show exactly: the dialogue's topic golds (unlit 202,165,96, whose nearest entry is a status-bar salmon 214,154,123;
+ * held 243,237,221, whose nearest is the hover cream 238,221,170: measured off the v0.0.73-dev11 stills, where a pick
+ * by AW_UIColor drew both). AW_UI_INKS entries of the reserved status-bar bank (tools/ui_palette.py, 225-253) carry
+ * such colours instead: a window shows the game palette with its colours written there (AW_UIInkPalette, returned by
+ * its palette hook to AW_UIMenuPalette while it is open), and AW_UIColor never picks them (they are skipped as the
+ * ramps are), so nothing else drawn on such a screen takes an ink's colour. Measured on the v0.0.73 image: 240 and 253
+ * are drawn only in the green and yellow bars' bottom rows (gfx/ui.awu rows 45-47; the bars are not drawn behind a
+ * window), 236 by no UI art, the title bar art and the cursor use none of the three, and none of the engine's colour
+ * picks (its 78 literal AW_UIColor colours) lands on any of them. Item and effect icons do use 240 and 253, so a
+ * screen with icons (the Enchanting window) shows the game palette, not its inks. */
+#define AW_UI_INKS 3
+static const byte ui_ink[AW_UI_INKS]={240,236,253};
 static byte ramp_skip[256],ramp_seen[RAMP_ROWS*3];static const byte *ramp_palette;
 static void ramp_refresh(void) {
     byte now[RAMP_ROWS*3];int k;
-    if(!host_basepal){ramp_palette=NULL;memset(ramp_skip,0,sizeof(ramp_skip));return;}
+    if(!host_basepal){ramp_palette=NULL;memset(ramp_skip,0,sizeof(ramp_skip));for(k=0;k<AW_UI_INKS;k++)ramp_skip[ui_ink[k]]=1;return;}
     for(k=0;k<RAMP_ROWS;k++)memcpy(now+k*3,host_basepal+ramp_row(k)[0]*3,3);
     if(ramp_palette==host_basepal && !memcmp(now,ramp_seen,sizeof(now)))return;
     ramp_palette=host_basepal;memcpy(ramp_seen,now,sizeof(now));memset(ramp_skip,0,sizeof(ramp_skip));
     for(k=0;k<RAMP_ROWS;k++)if(!memcmp(now+k*3,ramp_row(k)+1,3))ramp_skip[ramp_row(k)[0]]=1;
+    for(k=0;k<AW_UI_INKS;k++)ramp_skip[ui_ink[k]]=1;
+}
+/* the palette entry of window ink K (0 .. AW_UI_INKS-1), -1 none (declared here and by its callers) */
+int AW_UIInk(int k);
+int AW_UIInk(int k){return k>=0 && k<AW_UI_INKS?ui_ink[k]:-1;}
+/* the game palette with ink k shown as RGB[k] (0xRRGGBB) for k below N (at most AW_UI_INKS): what a window that needs
+ * exact colours returns from its palette hook while it is open (rebuilt on every call: 768 bytes copied, once a frame);
+ * NULL without a palette */
+byte *AW_UIInkPalette(const unsigned long *rgb,int n);
+static byte ink_palette[768];
+byte *AW_UIInkPalette(const unsigned long *rgb,int n){
+    int k;byte *p;
+    if(!host_basepal || !rgb)return NULL;
+    memcpy(ink_palette,host_basepal,sizeof(ink_palette));
+    for(k=0;k<n && k<AW_UI_INKS;k++){
+        p=ink_palette+ui_ink[k]*3;p[0]=(byte)(rgb[k]>>16);p[1]=(byte)(rgb[k]>>8);p[2]=(byte)rgb[k];
+    }
+    return ink_palette;
 }
 /* 1 when the UI may pick palette entry I (aw_console.c's background colour asks it too; declared here and by its caller,
  * not in a header a CHIM stage keys) */
@@ -717,7 +748,8 @@ void AW_UIRoomRefused(const char *first,const char *second) {
     }
     AW_UITextBox(x+10,y+8+(rows+1)*AW_UIHeight(),w-20,AW_UIHeight(),second,-1);
 }
-/* the dialogue window's palette (aw_dialwin.c sets it on its first open frame; NULL: none, in fixtures without it) */
+/* the dialogue window's palette (aw_dialwin.c sets it at its init; it answers NULL while no conversation shows or the
+ * Enchanting window fills the screen; NULL: none, in fixtures without it) */
 byte *(*aw_dialogue_palette)(void);
 byte *AW_UIMenuPalette(void){
     if(AW_LoadingScreen()){
@@ -730,7 +762,8 @@ byte *AW_UIMenuPalette(void){
     /* Indexed AGA colour shifts affect UI pixels too. The settled death
      * prompt uses the scene's unshifted palette over its frozen world. */
     if(death_prompt())return host_basepal;
-    /* DIALOGUE-HOVER-COLOURS-MISSING-73: the dialogue window's own palette while it is open (aw_dialwin.c) */
+    /* DIALOGUE-HOVER-COLOURS-MISSING-73: the dialogue window's own palette while it is open (aw_dialwin.c: the game
+     * palette with the topic golds in the window inks, AW_UIInkPalette) */
     if(aw_dialogue_palette){byte *p=aw_dialogue_palette();if(p)return p;}
     return background_state==1 && AW_MenuFrontEnd()?background+8:NULL;
 }
@@ -1615,7 +1648,7 @@ static void preview(void){AW_UISubtitle("AmiWind","Proportional text, original b
 static void palette_command(void){
     byte *p=AW_UIMenuPalette(),*dialogue=aw_dialogue_palette?aw_dialogue_palette():NULL;
     Con_Printf("UI palette: %s; screen: %s\n",!p?"game palette":p==host_basepal?"game palette (unshifted)":
-        p==dialogue?"game palette (unshifted) with the dialogue's two golds (entries 240 and 253)":
+        p==dialogue?"game palette (unshifted) with the dialogue's three golds (window inks 240, 236 and 253)":
         p==background+8?"title art palette (gfx/menu.awb)":p==loading_background+8?"loading art palette":"black palette (blank loading)",
         AW_WorldUIActive()?AW_WorldUIName():key_dest==key_menu?"menu":key_dest==key_game?"game":"console");
 }

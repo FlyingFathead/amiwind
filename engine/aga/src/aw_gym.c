@@ -32,6 +32,9 @@
  * shields for Block, the security and armorer tools and the alchemy apparatus of every quality); a kit's armour, weapon
  * or shield put on by the game's own equip rule with its sound; cond N sets each piece's condition to N % of its maximum.
  *
+ * Spawning (GYM-SPAWN-ANY-ACTOR-73, dbg gym spawn [ID [model]]): any person or creature of the build at the ring, through
+ * dbg spawn's own list box and path, its record's script off in the gym (aw_spawn_seen), taken away on dbg gym leave.
+ *
  * Cost (DEBUG COSTS NOTHING BY DEFAULT): off, every hook is NULL (arm()): the callers' one pointer test at a try, a skill
  * use, a trap look-up, an item read, the frame, a spawn and a key, and nothing resident but this file's statics (about
  * 2 KB); no file access until dbg gym log on; the game's lock, open and icon hooks are chained only at the first visit;
@@ -57,6 +60,11 @@
 #include "aw_reset.h"
 #include "aw_statswin.h"
 #include "aw_format.h"
+#include "aw_listbox.h"
+#include "aw_levelup.h"
+#include "aw_move.h"
+#include "aw_cast.h"
+#include "aw_ambient.h"
 #include "amiwind_version.h"
 #ifdef AMIGA
 #include <proto/dos.h>
@@ -72,6 +80,13 @@ extern void (*aw_trap_extra_gone)(unsigned reference,int sprung);
 extern int (*aw_inventory_gym_item)(const char *id,aw_inventory_item_t *out);   /* aw_inventory.c */
 extern int (*aw_focus_own_rows)(unsigned char *rows,int max);
 extern void (*aw_save_load_started)(void);                            /* aw_save.c */
+extern int (*aw_spawn_seen)(const char *id,uint32_t key,edict_t *e,int full);   /* aw_mwhost.c */
+extern void (*aw_cast_seen)(int school,int skill,const char *name,int cost,float chance,int roll,int ok,float magicka);
+extern int (*aw_combat_ring)(edict_t *e);                              /* aw_combat.c */
+extern void (*aw_combat_blow_seen)(edict_t *attacker,edict_t *victim,int attack,const aw_swing_t *out,
+                                   const aw_fighter_t *a,const aw_fighter_t *v);
+void AW_CombatEngageCause(const char *cause);                         /* aw_combat.c, declared by its callers */
+int AW_CombatCannotFight(const aw_fighter_t *f,int stationary);
 float AW_LedgerGameHours(void);                                       /* aw_ledger.c: the game's hours now */
 
 #define PREFIX_LEN (sizeof(AW_GYM_ITEM_PREFIX)-1)
@@ -103,6 +118,32 @@ static struct {
     int skill_start;float progress_start;
 } wo;
 static const char *const kind_name[]={"none","pick","probe","both"};
+
+/* ---- the movement stations (one way, recalled to the start: no walking back) ---- */
+enum {MV_NONE,MV_RUN,MV_JUMP};
+static struct {
+    int on,kind,want,done,force_run,force_jump;
+    float last_x;double started,lap_at,moved_at;
+    unsigned long uses,lap_uses;
+} mv;
+
+/* ---- the casting station ---- */
+enum {CS_READY,CS_TRY,CS_MAGICKA};
+static struct {
+    int on,want,tries,ok,step,restores,stalls,rest;
+    char potion[48];                  /* an item id (the game's are at most 31 characters): its gym copy's id, the
+                                       * prefix and this, fits the 64 of an item id and every line that names it */
+    double until;unsigned long uses;
+} cs;
+
+/* ---- the sparring ring ---- */
+enum {RG_NONE,RG_STRIKE,RG_TAKE,RG_BLOCK};
+static struct {
+    int on,role,want,blows,hits,blocks,misses,stalls,resets,pressed,guard,partner;
+    double until,pressed_at,blow_at;unsigned long uses;
+} rg;
+static char partner_id[40];           /* the last one spawned in the gym (dbg gym spawn): the ring's partner */
+static int partner_num;               /* its entity's number (0: none) */
 
 /* ---- the player's own gear while gym copies are worn ---- */
 static char gear_id[AW_INVENTORY_SLOTS][64];
@@ -227,6 +268,9 @@ static void log_on(const char *tag){
     log_line("# columns,event,seq,hours,mode,what,detail\n");
     log_line("# columns,state,seq,hours,mode,tag,level,level_progress,checksum,attributes,skills,progress_security,"
              "health,magicka,fatigue\n");
+    log_line("# columns,cast,seq,hours,mode,school,skill,spell,cost,chance,roll,result,magicka\n");
+    log_line("# columns,blow,seq,hours,mode,attacker,victim,attack,skill,strength,chance,roll,block_chance,blocked_roll,"
+             "outcome,damage,critical,knockdown,no_effect,shield,health,fatigue\n");
     state_row("log-on");log_flush();arm();
     Con_Printf("Gym: logging to %s\n",log_path);
 }
@@ -726,20 +770,34 @@ static void on_try(const aw_security_try_t *x){
 static void on_use(int sk,int use,float scale,int skill_before,float progress_before,int result){
     if(sk<0 || sk>=27)return;
     if(wo.on){wo.uses++;if(result>0)wo.raises++;}
+    /* a movement station counts its own skill's uses: Athletics a second of running, Acrobatics a jump (aw_move.c) */
+    if(mv.on && ((mv.kind==MV_RUN && sk==AW_LU_ATHLETICS) || (mv.kind==MV_JUMP && sk==AW_LU_ACROBATICS && use==AW_USE_JUMP))){
+        mv.uses++;mv.lap_uses++;
+        if(mv.kind==MV_JUMP){mv.done++;mv.lap_at=realtime;}
+    }
+    if(cs.on && sk>=10 && sk<=15 && use==0)cs.uses++;   /* the magic schools' Spellcast_Success (aw_cast.c) */
+    /* the ring: a hit's weapon skill, a block's Block, a blow's armour or Unarmored (aw_combat.c), all use 0 */
+    if(rg.on && use==0 && (sk==AW_SK_BLOCK || sk==AW_SK_MEDIUM || sk==AW_SK_HEAVY || (sk>=AW_SK_BLUNT && sk<=AW_SK_SPEAR) ||
+                           sk==AW_SK_UNARMORED || sk==AW_SK_LIGHT || sk==AW_SK_SHORT || sk==AW_SK_MARKSMAN || sk==AW_SK_H2H))
+        rg.uses++;
     log_line("skilluse,%lu,%.4f,%s,%d,%d,%.3f,%d,%.6f,%d,%.6f,%d,%d\n",++log_seq,hours(),mode(),sk,use,scale,skill_before,
              progress_before,aw_character.skills[sk],aw_character.progress[sk],result,aw_character.level);
 }
 
 /* ---- the station and the aim ---- */
-static void station(edict_t *p){
-    float eye,dx,dz;
-    p->v.origin[0]=AW_GYM_STATION_X;p->v.origin[1]=AW_GYM_STATION_Y;p->v.origin[2]=AW_GYM_STATION_Z;
+/* the player put at a gym spot (map units), looking along YAW (degrees, 0 = +x) and PITCH (positive looks down); a
+ * teleport within the gym: no move, no fall, no skill use */
+static void put_player(edict_t *p,float x,float y,float z,float yaw,float pitch){
+    p->v.origin[0]=x;p->v.origin[1]=y;p->v.origin[2]=z;
     VectorCopy(p->v.origin,p->v.oldorigin);VectorCopy(vec3_origin,p->v.velocity);
-    eye=p->v.origin[2]+p->v.view_ofs[2];
-    dx=(float)(AW_GYM_BOX_X-13)-p->v.origin[0];dz=eye-(float)AW_GYM_BOX_Z;   /* the box's near face, its middle */
-    p->v.angles[0]=(float)(atan2(dz,dx>1?dx:1)*180.0/M_PI);p->v.angles[1]=0;p->v.angles[2]=0;
+    p->v.angles[0]=pitch;p->v.angles[1]=yaw;p->v.angles[2]=0;
     VectorCopy(p->v.angles,p->v.v_angle);VectorCopy(p->v.angles,cl.viewangles);
     p->v.fixangle=1;SV_LinkEdict(p,false);
+}
+static void station(edict_t *p){
+    float eye=AW_GYM_STATION_Z+p->v.view_ofs[2];
+    float dx=(float)(AW_GYM_BOX_X-13)-AW_GYM_STATION_X,dz=eye-(float)AW_GYM_BOX_Z;   /* the box's near face, its middle */
+    put_player(p,AW_GYM_STATION_X,AW_GYM_STATION_Y,AW_GYM_STATION_Z,0,(float)(atan2(dz,dx>1?dx:1)*180.0/M_PI));
 }
 static int at_station(const edict_t *p){
     float dx=p->v.origin[0]-AW_GYM_STATION_X,dy=p->v.origin[1]-AW_GYM_STATION_Y;
@@ -758,6 +816,424 @@ static int tool_ready(const char *base){
     gear_remember();
     AW_CombatEquipmentStore();AW_InventoryEquip(&aw_state,&it);AW_CombatEquipmentChanged();
     return !strcmp(aw_state.inventory.equipped[AW_SLOT_RIGHT],id);
+}
+
+/* ---- spawning (GYM-SPAWN-ANY-ACTOR-73): any person or creature of the build at the ring, through dbg spawn's own path
+ * (aw_dbgspawn.c's list box or a record id; aw_mwhost.c AW_MwscriptSpawn: the record as the game makes it, its stats,
+ * behaviour and carried items), with its script off in the gym (aw_spawn_seen): a script would act on the quests, the
+ * globals and the journal the player takes back. dbg spawn typed in the gym goes the same way. The spawned ones go when
+ * the player leaves by dbg gym leave (dbg despawn all, while still in the gym); any other way out leaves the gym's map
+ * and them with it. ---- */
+static unsigned long spawned_here;
+/* a number rounded to a whole one for the event lines, held within a billion: printed with %ld, so the line's length
+ * is known to the compiler (a %f of any double could be 300 characters) and no float printing is linked for it */
+static long whole(double v){return v>=1e9?1000000000L:v<=-1e9?-1000000000L:(long)(v<0?v-.5:v+.5);}
+static int spawn_seen(const char *id,uint32_t key,edict_t *e,int full){
+    char d[160];
+    if(!AW_GymActive())return 1;                         /* outside the gym: dbg spawn as ever */
+    spawned_here++;
+    if(e){partner_num=NUM_FOR_EDICT(e);snprintf(partner_id,sizeof(partner_id),"%.39s",id);}   /* the ring's partner */
+    snprintf(d,sizeof(d),"%s ref %lu, %s, script off, health %ld",id,(unsigned long)key,full?"as the game makes it":
+             "its model only",whole(e?e->v.health:0.0f));
+    log_event("spawn",d);log_flush();
+    return 0;
+}
+static void spawn_command(int argc){
+    edict_t *p=player();
+    if(!AW_GymActive() || !p){Con_Printf("Gym: dbg gym spawn works in the gym (dbg gym first).\n");return;}
+    put_player(p,AW_GYM_RING_X,AW_GYM_RING_Y,AW_GYM_RING_Z,0,0);
+    Con_Printf("Gym: at the ring; the one you spawn stands before you, its script off.\n");
+    AW_SpawnCommand(argc>=3?Cmd_Argv(2):NULL,argc>=4?Cmd_Argv(3):NULL);
+}
+/* the gym's spawned ones out while the player is still in the gym (dbg gym leave) */
+static void spawned_out(void){
+    if(!spawned_here || !AW_GymActive())return;
+    AW_MwscriptDespawnAll();
+    log_event("despawn","the spawned ones taken away on leaving");
+    spawned_here=0;partner_num=0;partner_id[0]=0;
+}
+
+/* ---- the movement stations (STATS-GYM-73): the run lane trains Athletics, the jump spot Acrobatics, through the
+ * game's own movement (aw_move.c: a use per second of running on the ground, a use per jump). The run holds the forward
+ * key (+forward, as the key does) and the game's forced run (aw_move_force_run, a script's ForceRun) to the end line,
+ * then recalls the player to the start: a teleport, logged as "return", which trains nothing; nobody walks back. The jump
+ * holds the game's forced jump (aw_move_force_jump, a script's ForceJump). Both forced flags are given back as they
+ * were at the end. Logged: the start, each lap and return, the end with its uses and time, the state at both ends. ---- */
+static void move_end(const char *why){
+    char d[160];long t;
+    if(!mv.on)return;
+    if(mv.kind==MV_RUN){Cbuf_AddText("-forward\n");aw_move_force_run=mv.force_run;}
+    else aw_move_force_jump=mv.force_jump;
+    t=whole((realtime-mv.started)*10);if(t<0)t=0;              /* tenths of a second */
+    snprintf(d,sizeof(d),"%s, %d of %d %s, %lu skill uses, %ld.%ld s (%s)",mv.kind==MV_RUN?"run":"jump",mv.done,mv.want,
+             mv.kind==MV_RUN?"laps":"jumps",mv.uses,t/10,t%10,why);
+    log_event("move end",d);state_row(mv.kind==MV_RUN?"run end":"jump end");log_flush();
+    Con_Printf("Gym: %s.\n",d);
+    mv.on=0;arm();
+}
+static void move_start(int kind,int want){
+    edict_t *p=player();char d[64];
+    if(!AW_GymActive() || !p){Con_Printf("Gym: the movement stations are in the gym (dbg gym first).\n");return;}
+    if(wo.on || mv.on || cs.on || rg.on){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
+    memset(&mv,0,sizeof(mv));
+    mv.on=1;mv.kind=kind;mv.want=want<1?1:want>1000?1000:want;mv.started=mv.lap_at=mv.moved_at=realtime;
+    if(kind==MV_RUN){
+        put_player(p,AW_GYM_RUN_START_X,AW_GYM_RUN_Y,AW_GYM_STATION_Z,0,0);mv.last_x=p->v.origin[0];
+        mv.force_run=aw_move_force_run;aw_move_force_run=1;Cbuf_AddText("+forward\n");
+    }else{
+        put_player(p,AW_GYM_JUMP_X,AW_GYM_JUMP_Y,AW_GYM_STATION_Z,0,0);
+        mv.force_jump=aw_move_force_jump;aw_move_force_jump=1;
+    }
+    snprintf(d,sizeof(d),"%s %d",kind==MV_RUN?"run laps":"jumps",mv.want);
+    log_event("move start",d);state_row(kind==MV_RUN?"run start":"jump start");log_flush();
+    arm();
+    Con_Printf("Gym: %s; dbg gym stop ends it.\n",kind==MV_RUN?"running the lane, recalled to its start at the end line":
+               "jumping in place");
+}
+static void move_frame(void){
+    edict_t *p=player();char d[96];long t;
+    if(!p || !AW_GymActive()){move_end("out of the gym");return;}
+    if(mv.kind==MV_JUMP){
+        if(mv.done>=mv.want)move_end("done");
+        else if(realtime-mv.lap_at>5)move_end("no jump for 5 s");
+        return;
+    }
+    if(p->v.origin[0]>=AW_GYM_RUN_END_X){
+        mv.done++;
+        t=whole((realtime-mv.lap_at)*100);if(t<0)t=0;          /* hundredths of a second */
+        snprintf(d,sizeof(d),"lap %d: %ld.%02ld s, %lu Athletics uses",mv.done,t/100,t%100,mv.lap_uses);
+        log_event("lap",d);
+        if(mv.done>=mv.want){move_end("done");return;}
+        put_player(p,AW_GYM_RUN_START_X,AW_GYM_RUN_Y,AW_GYM_STATION_Z,0,0);
+        log_event("return","recalled to the lane's start: a teleport, no skill use");
+        mv.lap_uses=0;mv.lap_at=mv.moved_at=realtime;mv.last_x=p->v.origin[0];
+        return;
+    }
+    if(p->v.origin[0]>mv.last_x+1){mv.last_x=p->v.origin[0];mv.moved_at=realtime;}
+    else if(realtime-mv.moved_at>3)move_end("no way forward for 3 s");
+}
+
+/* ---- the casting station (STATS-GYM-73): the magic schools trained by casting, through the game's own cast (dbg cast
+ * now: the selected spell, its refusals, its roll at the release, its Spellcast_Success skill use; aw_cast.c). Each roll
+ * is a cast row of the log (aw_cast_seen, before the skill use). When the magicka runs short it comes back the game's
+ * way: dbg rest (sleep, 8 hours) by default, or a gym copy of the named potion drunk through dbg consume (the inventory
+ * window's Use). One cast at a time: the next waits until the roll was seen and the cast's own lock is over. ---- */
+#define CAST_GAP 1.0f                 /* game seconds from a roll to the next cast: over aw_cast.c CAST_SECONDS (.8) */
+#define CAST_WAIT 3.0f                /* game seconds a cast may take to roll before it counts as a stall */
+static void cast_end(const char *why){
+    char d[160];
+    if(!cs.on)return;
+    snprintf(d,sizeof(d),"cast, %d of %d tries, %d succeeded, %lu skill uses, %d restores (%s)",cs.tries,cs.want,cs.ok,
+             cs.uses,cs.restores,why);
+    log_event("cast end",d);state_row("cast end");log_flush();
+    Con_Printf("Gym: %s.\n",d);
+    cs.on=0;arm();
+}
+static void on_cast(int school,int school_skill,const char *name,int cost,float chance,int roll,int ok,float magicka){
+    char n[32];int i;
+    for(i=0;name && name[i] && i<(int)sizeof(n)-1;i++)n[i]=name[i]==',' || (unsigned char)name[i]<32?' ':name[i];
+    n[i]=0;
+    log_line("cast,%lu,%.4f,%s,%d,%d,%s,%d,%.5f,%d,%s,%.1f\n",++log_seq,hours(),mode(),school,school_skill,n,cost,chance,roll,
+             ok?"success":"fail",magicka);
+    if(cs.on && cs.step==CS_TRY){cs.tries++;cs.ok+=ok!=0;cs.step=CS_READY;cs.until=sv.time+CAST_GAP;cs.stalls=0;}
+}
+static void cast_start(int want,char *how,char *potion){
+    edict_t *p=player();char d[128];float s;
+    if(!AW_GymActive() || !p){Con_Printf("Gym: the casting station is in the gym (dbg gym first).\n");return;}
+    if(wo.on || mv.on || cs.on || rg.on){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
+    if((s=AW_CastMagickaShort())<=AW_CAST_NO_SPELL+1){
+        Con_Printf("Gym: no spell selected (the magic window, or dbg cast spell N).\n");return;}
+    if(how && Q_strcasecmp(how,"rest") && (Q_strcasecmp(how,"potion") || !potion || !*potion)){
+        Con_Printf("Usage: dbg gym cast TRIES [rest | potion ID]\n");return;}
+    if(how && !Q_strcasecmp(how,"potion") && strlen(potion)>=sizeof(cs.potion)){
+        Con_Printf("Gym: no item of the game has an id that long.\n");return;}
+    memset(&cs,0,sizeof(cs));
+    cs.on=1;cs.want=want<1?1:want>1000?1000:want;cs.rest=!how || !Q_strcasecmp(how,"rest");cs.until=sv.time;
+    if(!cs.rest)snprintf(cs.potion,sizeof(cs.potion),"%s",potion);
+    put_player(p,AW_GYM_CAST_X,AW_GYM_CAST_Y,AW_GYM_STATION_Z,0,0);
+    snprintf(d,sizeof(d),"%d tries, magicka back by %s%s",cs.want,cs.rest?"resting":"the potion ",cs.rest?"":cs.potion);
+    log_event("cast start",d);state_row("cast start");log_flush();
+    arm();
+    Con_Printf("Gym: casting the selected spell, %s; dbg gym stop ends it.\n",d);
+}
+static void cast_frame(void){
+    char line[96];float s;
+    if(!player() || !AW_GymActive()){cast_end("out of the gym");return;}
+    if(cs.step==CS_TRY){
+        if(sv.time>cs.until){if(++cs.stalls>=3)cast_end("no cast went off three times running");else cs.step=CS_READY;}
+        return;
+    }
+    s=AW_CastMagickaShort();
+    if(cs.step==CS_MAGICKA){
+        if(s<=0){cs.step=CS_READY;cs.until=sv.time+CAST_GAP;}
+        else if(sv.time>cs.until)cast_end("the magicka did not come back");
+        return;
+    }
+    if(cs.tries>=cs.want){cast_end("done");return;}
+    if(sv.time<cs.until)return;
+    if(s<=AW_CAST_NO_SPELL+1){cast_end("no spell selected");return;}
+    if(s>0){                                 /* the magicka back the game's way, then the next cast */
+        if(cs.restores>=cs.want){cast_end("too many restores");return;}
+        if(cs.rest)snprintf(line,sizeof(line),"aw_rest_hours 8\n");
+        else{
+            if(!give(cs.potion,1,-1)){cast_end("the potion is not an item of this game");return;}
+            snprintf(line,sizeof(line),"aw_consume %s%s\n",AW_GYM_ITEM_PREFIX,cs.potion);
+        }
+        Cbuf_AddText(line);
+        line[strlen(line)-1]=0;log_event("restore",line);
+        cs.restores++;cs.step=CS_MAGICKA;cs.until=sv.time+(cs.rest?60:20);
+        return;
+    }
+    Cbuf_AddText("aw_magicfx now\n");        /* dbg cast now: the selected spell, as the attack key with magic ready */
+    cs.step=CS_TRY;cs.until=sv.time+CAST_WAIT;
+}
+
+/* ---- the sparring ring (STATS-GYM-73): the player and the partner spawned at the ring (dbg gym spawn ID) stand in
+ * place facing each other, the partner's own choices off (aw_combat.c aw_combat_ring: no chase, flee, spell or shot), each
+ * with its role a blow: strike, the player strikes and the partner holds (the weapon's skill or Hand-to-hand; the
+ * partner blocks by the game's own roll when it carries a shield); take, the partner strikes and the player holds (the
+ * armour skill of the piece struck, Unarmored for an empty slot); block, the partner strikes and the player holds the
+ * block with a shield and a one-handed weapon (Block). Everything else is the game's: the hit chance, the damage, the
+ * fatigue blows of the fists and the knockdown, the block chance, the armour's share and wear. The player's blows go
+ * through the attack key as in play (+attack held to the blow, as dbg npcattack); each blow is a blow row of the log
+ * (aw_combat_blow_seen, before its skill use). A partner knocked out or worn under a quarter of its health is put back
+ * between blows by a new one of the same id (logged), never healed in the middle of a blow; the station ends when the
+ * player's health falls under a third, or the partner stops striking. The partner's fight ends with the station. ---- */
+#define GYM_RING_HOLD 1               /* aw_combat.c RING_HOLD */
+#define GYM_RING_STRIKE 2             /* aw_combat.c RING_STRIKE */
+#define RING_GAP 0.5f                 /* seconds from the player's blow to his next press of the attack key */
+#define RING_WAIT 4.0f                /* seconds a press, or the partner's next blow, may take before it is a stall */
+#define RING_SAFE 3                   /* the station ends when the player's health falls under a third of its maximum */
+#define RING_WORN 4                   /* the partner is put back under a quarter of its health */
+static const char *const ring_word[4]={"none","strike","take","block"};
+static int ring_role(edict_t *e){
+    return rg.on && rg.partner && e && NUM_FOR_EDICT(e)==rg.partner?(rg.role==RG_STRIKE?GYM_RING_HOLD:GYM_RING_STRIKE):0;
+}
+/* the partner: the last one spawned in the gym, while its entity still holds it */
+static edict_t *partner(void){
+    edict_t *e;eval_t *v;
+    if(partner_num<=0 || partner_num>=sv.num_edicts || !partner_id[0])return NULL;
+    e=EDICT_NUM(partner_num);
+    if(e->free || !(v=GetEdictFieldValue(e,"aw_source_id")) || !v->string || Q_strcasecmp(pr_strings+v->string,partner_id))
+        return NULL;
+    return e;
+}
+/* both at the ring, facing each other: the player at its spot looking along +x, the partner the spawn distance ahead */
+static void ring_place(edict_t *p,edict_t *e){
+    put_player(p,AW_GYM_RING_X,AW_GYM_RING_Y,AW_GYM_RING_Z,0,0);
+    e->v.origin[0]=AW_GYM_RING_X+AW_GYM_RING_AHEAD;e->v.origin[1]=AW_GYM_RING_Y;
+    VectorCopy(e->v.origin,e->v.oldorigin);VectorCopy(vec3_origin,e->v.velocity);
+    e->v.angles[0]=e->v.angles[2]=0;e->v.angles[1]=180;SV_LinkEdict(e,false);
+}
+/* the partner in its fight slot, against the player (its sheet as the game's fights read it); 0 with WHY */
+static int ring_engage(edict_t *e,char *why,int size){
+    aw_fighter_t sheet;const aw_fighter_t *f=AW_CombatFighter(e);
+    if(!f){
+        if(!AW_CombatActorLoad(partner_id,&sheet)){snprintf(why,size,"no combat sheet for %s",partner_id);return 0;}
+        AW_CombatEngageCause("the stats gym's ring");
+        if(!AW_CombatEngage(e,&sheet,NULL) || !(f=AW_CombatFighter(e))){snprintf(why,size,"its fight did not start");return 0;}
+    }
+    if(rg.role!=RG_STRIKE && (AW_CombatCannotFight(f,AW_ActorStationary(e)) || AW_COMBAT_RANGED(f->weapon))){
+        snprintf(why,size,"it strikes no blow in reach (no attack, or a bow or a thrown weapon)");return 0;}
+    return 1;
+}
+static void ring_end(const char *why){
+    edict_t *e=partner();char d[192];
+    if(!rg.on)return;
+    if(rg.pressed)Cbuf_AddText("-attack\n");
+    if(rg.guard)Cbuf_AddText("-aw_alt\n");
+    rg.on=0;arm();                                       /* its own choices back, then its fight ends */
+    if(e && rg.partner && NUM_FOR_EDICT(e)==rg.partner)AW_CombatActorEnd(e);
+    snprintf(d,sizeof(d),"%s, %d of %d blows, %d hits, %d blocked, %d missed, %lu skill uses, %d partner resets (%s)",
+             ring_word[rg.role&3],rg.blows,rg.want,rg.hits,rg.blocks,rg.misses,rg.uses,rg.resets,why);
+    log_event("ring end",d);state_row("ring end");log_flush();
+    Con_Printf("Gym: %s.\n",d);
+}
+/* a partner knocked out or worn out: a new one of the same id in its place, between blows */
+static void ring_reset(const char *why,const aw_fighter_t *f){
+    edict_t *e=partner();char d[192],id[40];
+    snprintf(d,sizeof(d),"%s %s at health %ld of %ld, fatigue %ld: a new one in its place",partner_id,why,whole(f->health),
+             whole(f->health_max),whole(f->fatigue));
+    log_event("partner reset",d);log_flush();
+    if(++rg.resets>20){ring_end("twenty partner resets");return;}
+    if(e)AW_CombatActorEnd(e);
+    rg.partner=0;rg.until=realtime+3;
+    memcpy(id,partner_id,sizeof(id));
+    AW_MwscriptDespawnAll();
+    AW_SpawnCommand(id,NULL);                            /* ahead of the player at the ring: spawn_seen names it */
+}
+static void ring_start(int role,int want){
+    edict_t *p=player(),*e=partner();aw_fighter_t me;const aw_fighter_t *f;char d[192],why[96];
+    if(!AW_GymActive() || !p){Con_Printf("Gym: the ring is in the gym (dbg gym first).\n");return;}
+    if(wo.on || mv.on || cs.on || rg.on){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
+    if(!e){Con_Printf("Gym: no partner at the ring: dbg gym spawn ID first (a person or a creature).\n");return;}
+    AW_CombatPlayerSheet(&me);
+    if(role==RG_BLOCK && (!me.shield || AW_TWO_HANDED(me.weapon))){
+        Con_Printf("Gym: the block needs a shield and a one-handed weapon equipped (dbg gym kits).\n");return;}
+    memset(&rg,0,sizeof(rg));
+    rg.role=role;rg.want=want<1?1:want>1000?1000:want;rg.partner=NUM_FOR_EDICT(e);
+    if(!ring_engage(e,why,sizeof(why))){Con_Printf("Gym: the partner %s: %s.\n",partner_id,why);memset(&rg,0,sizeof(rg));return;}
+    f=AW_CombatFighter(e);
+    rg.on=1;rg.until=realtime+1;rg.blow_at=realtime;
+    ring_place(p,e);
+    if(role==RG_STRIKE)Cbuf_AddText(me.weapon?"aw_ready weapon\n":"aw_ready fists\n");   /* dbg ready */
+    if(role==RG_BLOCK){
+        Cbuf_AddText("aw_ready weapon\n");
+        if(Cvar_VariableValue("aw_combat_block")){Cbuf_AddText("+aw_alt\n");rg.guard=1;}   /* the held block, when it is on */
+    }
+    snprintf(d,sizeof(d),"%s %d, partner %s at health %ld of %ld, fatigue %ld",ring_word[role&3],rg.want,partner_id,
+             whole(f->health),whole(f->health_max),whole(f->fatigue));
+    log_event("ring start",d);state_row("ring start");log_flush();
+    arm();
+    Con_Printf("Gym: the ring, %s; dbg gym stop ends it.%s\n",d,role==RG_TAKE && me.shield && !AW_TWO_HANDED(me.weapon)?
+               " A shield with a one-handed weapon blocks as ever (Block trains too).":"");
+}
+static void ring_frame(void){
+    edict_t *p=player(),*e=partner();const aw_fighter_t *f=NULL;char why[96];
+    if(!p || !AW_GymActive()){ring_end("out of the gym");return;}
+    if(rg.blows>=rg.want){ring_end("done");return;}
+    if(aw_character.valid && p->v.health*RING_SAFE<aw_character.maximum[0]){
+        ring_end("your health fell under a third: rest (dbg rest), then go on");return;}
+    if(!rg.partner){                                     /* a partner put back: the new one, once it stands */
+        if(!e){if(realtime>rg.until)ring_end("no partner came back");return;}
+        rg.partner=NUM_FOR_EDICT(e);
+        if(!ring_engage(e,why,sizeof(why))){ring_end(why);return;}
+        ring_place(p,e);rg.until=realtime+1;rg.blow_at=realtime;
+        return;
+    }
+    if(!e || NUM_FOR_EDICT(e)!=rg.partner || !(f=AW_CombatFighter(e))){ring_end("the partner is gone");return;}
+    if(f->dead){ring_end("the partner died");return;}
+    if(f->knocked==2 || f->health*RING_WORN<f->health_max){ring_reset(f->knocked==2?"knocked out":"worn out",f);return;}
+    if(f->knocked){rg.blow_at=realtime;return;}          /* down: its own getting up, no blow meanwhile */
+    if(rg.role==RG_STRIKE){
+        if(rg.pressed){
+            if(realtime-rg.pressed_at>RING_WAIT){
+                Cbuf_AddText("-attack\n");rg.pressed=0;rg.until=realtime+RING_GAP;
+                log_event("ring stall","a press of the attack key and no blow (out of reach, or the hands not ready)");
+                if(++rg.stalls>=3)ring_end("three presses without a blow");
+            }
+            return;
+        }
+        if(realtime<rg.until)return;
+        {eval_t *v=GetEdictFieldValue(p,"aw_hand_state");
+         if(!v || (int)v->_float!=2){if(realtime-rg.blow_at>2*RING_WAIT)ring_end("the hands are not ready (dbg ready)");return;}}
+        Cbuf_AddText("+attack\n");rg.pressed=1;rg.pressed_at=realtime;   /* held to the blow: the swing's full strength */
+        return;
+    }
+    if(realtime-rg.blow_at>2*RING_WAIT){
+        log_event("ring stall","no blow of the partner");rg.blow_at=realtime;
+        if(++rg.stalls>=3)ring_end("the partner struck no blow three times running");
+    }
+}
+/* every melee blow between the player and an actor (aw_combat.c, before its skill use): a blow row of the log; the ring
+ * counts its own (the player's on the partner in the strike role, the partner's on the player otherwise) */
+static void csv_word(const char *in,char *out,int size){
+    int i;
+    for(i=0;in && in[i] && i<size-1;i++)out[i]=in[i]==',' || (unsigned char)in[i]<32?' ':in[i];
+    out[i]=0;
+}
+static void on_blow(edict_t *ae,edict_t *ve,int attack,const aw_swing_t *out,const aw_fighter_t *a,const aw_fighter_t *v){
+    static const char *const outcome[4]={"miss","blocked","fatigue","health"};
+    edict_t *p=player();char an[32],vn[32];int by_you=ae==p,ours;
+    csv_word(by_you?"you":a->id,an,sizeof(an));csv_word(ve==p?"you":v->id,vn,sizeof(vn));
+    log_line("blow,%lu,%.4f,%s,%s,%s,%d,%d,%.3f,%d,%d,%d,%d,%s,%.3f,%d,%d,%d,%d,%.1f,%.1f\n",++log_seq,hours(),mode(),an,vn,
+             attack,a->weapon?a->weapon_skill:a->creature==1?-1:AW_SK_H2H,out->strength,out->chance,out->roll,
+             out->block_chance,out->blocked_roll,out->outcome>=0 && out->outcome<=3?outcome[out->outcome]:"?",out->damage,
+             out->critical,out->knockdown,out->no_effect,v->shield,v->health,v->fatigue);
+    if(!rg.on || !rg.partner)return;
+    ours=rg.role==RG_STRIKE?by_you && NUM_FOR_EDICT(ve)==rg.partner:ve==p && NUM_FOR_EDICT(ae)==rg.partner;
+    if(!ours)return;
+    rg.blows++;rg.blow_at=realtime;rg.stalls=0;
+    if(out->outcome==AW_HIT_MISS)rg.misses++;else if(out->outcome==AW_HIT_BLOCKED)rg.blocks++;else rg.hits++;
+    if(by_you){Cbuf_AddText("-attack\n");rg.pressed=0;rg.until=realtime+RING_GAP;}
+}
+
+/* ---- the menu (dbg gym menu, STATS-GYM-73): every skill and attribute, the station that trains it; Enter puts the
+ * player at that station and prints its words. The labels are made when the menu opens and freed when it closes. ---- */
+enum {ST_NONE,ST_SECURITY,ST_RUN,ST_JUMP,ST_RING,ST_CAST};
+#define MENU_ROWS 35                  /* the 27 skills, then the 8 attributes */
+#define MENU_LABEL 40
+enum {MC_ALL,MC_COMBAT,MC_MAGIC,MC_STEALTH,MC_ATTRIBUTE,MC_COUNT};
+static char *menu_labels;
+static char menu_line[96];
+static int menu_line_row=-1;
+static int skill_station(int sk){
+    switch(sk){
+    case 18:return ST_SECURITY;
+    case AW_LU_ATHLETICS:return ST_RUN;
+    case AW_LU_ACROBATICS:return ST_JUMP;
+    case 0:case 2:case 3:case 4:case 5:case 6:case 7:case 17:case 21:case 22:case 23:case 26:return ST_RING;
+    case 10:case 11:case 12:case 13:case 14:case 15:return ST_CAST;
+    }
+    return ST_NONE;
+}
+static const char *station_name(int st){
+    return st==ST_SECURITY?"Security room":st==ST_RUN?"run lane":st==ST_JUMP?"jump spot":st==ST_RING?"ring":
+           st==ST_CAST?"casting spot":"no station yet";
+}
+static const char *station_words(int st){
+    return st==ST_SECURITY?"dbg gym security pick LEVEL TRIES / probe TRIES / both LEVEL TRIES":
+           st==ST_RUN?"dbg gym run LAPS":st==ST_JUMP?"dbg gym jump TIMES":
+           st==ST_RING?"dbg gym spawn ID, then dbg gym ring strike|take|block BLOWS; dbg gym kits for the gear":
+           st==ST_CAST?"select a spell of the school, then dbg gym cast TRIES [rest | potion ID]":
+           "it trains outside the gym (docs/STATS_GYM.md)";
+}
+static int specialization(int sk){
+    return aw_levelup_rules.loaded?aw_levelup_rules.spec[sk]%3:sk/9;   /* the original's order: 9 of each, in turn */
+}
+static const char *menu_label(void *ctx,int row){(void)ctx;return menu_labels && row>=0 && row<MENU_ROWS?menu_labels+row*MENU_LABEL:"";}
+static int menu_category(void *ctx,int row){(void)ctx;return row<27?MC_COMBAT+specialization(row):MC_ATTRIBUTE;}
+static const char *menu_detail(void *ctx,int row){
+    int i,n;
+    (void)ctx;
+    if(row==menu_line_row)return menu_line;
+    menu_line_row=row;menu_line[0]=0;
+    if(row>=0 && row<27){
+        snprintf(menu_line,sizeof(menu_line),"%d %% to the next point, by %s\t%s",
+                 (int)(aw_character.progress[row]*100),AW_StatsAttributeName(aw_levelup_rules.loaded?
+                 aw_levelup_rules.attribute[row]:-1),station_name(skill_station(row)));
+    }else if(row>=27 && row<MENU_ROWS){
+        n=snprintf(menu_line,sizeof(menu_line),"raised at a level-up; its skills:");
+        for(i=0;i<27 && n<(int)sizeof(menu_line)-16;i++)
+            if(aw_levelup_rules.loaded && aw_levelup_rules.attribute[i]==row-27)
+                n+=snprintf(menu_line+n,sizeof(menu_line)-n," %s",AW_StatsSkillName(i));
+    }
+    return menu_line;
+}
+static void menu_chosen(void *ctx,int row){
+    edict_t *p=player();int st;char d[96];
+    (void)ctx;
+    if(!p || !AW_GymActive() || row<0 || row>=MENU_ROWS)return;
+    if(row>=27){
+        Con_Printf("Gym: %s rises at a level-up, by the raises of its skills (dbg gym menu, %s).\n",
+                   AW_StatsAttributeName(row-27),menu_detail(NULL,row));return;}
+    st=skill_station(row);
+    if(st==ST_SECURITY)station(p);
+    else if(st==ST_RUN)put_player(p,AW_GYM_RUN_START_X,AW_GYM_RUN_Y,AW_GYM_STATION_Z,0,0);
+    else if(st==ST_JUMP)put_player(p,AW_GYM_JUMP_X,AW_GYM_JUMP_Y,AW_GYM_STATION_Z,0,0);
+    else if(st==ST_RING)put_player(p,AW_GYM_RING_X,AW_GYM_RING_Y,AW_GYM_RING_Z,0,0);
+    else if(st==ST_CAST)put_player(p,AW_GYM_CAST_X,AW_GYM_CAST_Y,AW_GYM_STATION_Z,0,0);
+    snprintf(d,sizeof(d),"%s: the %s",AW_StatsSkillName(row),station_name(st));log_event("menu",d);log_flush();
+    Con_Printf("Gym: %s %d at the %s: %s\n",AW_StatsSkillName(row),aw_character.skills[row],station_name(st),
+               station_words(st));
+}
+static void menu_closed(void *ctx){(void)ctx;free(menu_labels);menu_labels=NULL;menu_line_row=-1;}
+static void menu_command(void){
+    static const char *const names[MC_COUNT]={"All","Combat","Magic","Stealth","Attributes"};
+    aw_listbox_spec_t s;int i;
+    if(!AW_GymActive()){Con_Printf("Gym: the menu is in the gym (dbg gym first).\n");return;}
+    if(AW_ListBoxActive()){Con_Printf("Gym: another list is open.\n");return;}
+    AW_LevelupLoad();   /* the skills' governing attributes and specializations (levelup/settings.txt) */
+    if(!menu_labels && !(menu_labels=(char *)AW_TryMalloc(MENU_ROWS*MENU_LABEL))){Con_Printf("Gym: no memory for the menu.\n");return;}
+    for(i=0;i<MENU_ROWS;i++)
+        if(i<27)snprintf(menu_labels+i*MENU_LABEL,MENU_LABEL,"%s %d\t%s",AW_StatsSkillName(i),aw_character.skills[i],
+                         station_name(skill_station(i)));
+        else snprintf(menu_labels+i*MENU_LABEL,MENU_LABEL,"%s %d\tits skills",AW_StatsAttributeName(i-27),
+                      aw_character.attributes[i-27]);
+    memset(&s,0,sizeof(s));menu_line_row=-1;
+    s.title="Gym: train a skill or attribute";s.count=MENU_ROWS;s.label=menu_label;s.chosen=menu_chosen;
+    s.closed=menu_closed;s.category_names=names;s.categories=MC_COUNT;s.category=menu_category;s.detail=menu_detail;
+    if(!AW_ListBoxOpen(&s)){Con_Printf("Gym: the menu cannot open now.\n");menu_closed(NULL);}
 }
 
 /* ---- the workout ---- */
@@ -887,6 +1363,9 @@ static void workout_frame(void){
 }
 /* armed only while a workout runs or the log is on (arm()): off, the frame costs the caller's one pointer test */
 static void frame(void){
+    if(mv.on)move_frame();
+    if(cs.on)cast_frame();
+    if(rg.on)ring_frame();
     if(wo.on)workout_frame();
     log_flush();
 }
@@ -895,9 +1374,12 @@ static void frame(void){
 static void free_record(aw_save_t **s){if(*s){AW_SaveRelease(*s);free(*s);*s=NULL;}}
 static void session_end(const char *why,int clean_up){
     if(wo.on)workout_end(why);
+    if(mv.on)move_end(why);
+    if(cs.on)cast_end(why);
+    if(rg.on)ring_end(why);
     if(clean_up)clean(why);
     free_record(&entry);free_record(&back);
-    session=returning=0;memset(&box,0,sizeof(box));arm();
+    session=returning=0;memset(&box,0,sizeof(box));spawned_here=0;arm();
 }
 static void chain(void){
     if(aw_object_lock!=box_object_lock){object_lock_before=aw_object_lock;aw_object_lock=box_object_lock;}
@@ -950,6 +1432,10 @@ static void leave(void){
     if(AW_SceneMapSize(back_map,NULL,0)<124){Con_Printf("Gym: %s cannot be loaded; you stay (the record is kept).\n",back_map);return;}
     if(!AW_RegionSelect(back_map,back_origin,back_intro)){Con_Printf("Gym: the way back is not available; you stay.\n");return;}
     if(wo.on)workout_end("leave");
+    if(mv.on)move_end("leave");
+    if(cs.on)cast_end("leave");
+    if(rg.on)ring_end("leave");                          /* the partner's fight ends before it is taken away */
+    spawned_out();
     clean("leave");
     /* the return record: the entry's world (its actors, story, place), the character and the state as they leave */
     if(!(back=(aw_save_t *)AW_TryMalloc(sizeof(*back)))){Con_Printf("Gym: no memory for the way back; you stay.\n");return;}
@@ -1021,6 +1507,9 @@ static void reset(void){
     edict_t *p=player();
     if(!AW_GymActive() || !entry || !p){Con_Printf("Gym: dbg gym reset works in the gym.\n");return;}
     if(wo.on)workout_end("reset");
+    if(mv.on)move_end("reset");
+    if(cs.on)cast_end("reset");
+    if(rg.on)ring_end("reset");
     clean("reset");
     state_row("reset-before");
     AW_CombatEquipmentStore();AW_SaveSnapshotRestore(entry);AW_CombatEquipmentChanged();
@@ -1039,19 +1528,21 @@ static void state_command(const char *tag){
 
 /* ---- the help and the menu ---- */
 static const char help_text[]=
-    "Stats gym (docs/STATS_GYM.md): you are here as yourself; every gain counts and goes back with you.\n"
-    " dbg gym leave: back where you came from, with every gain\n"
-    " dbg gym reset: the state you came in with, back (logged)\n"
-    " dbg gym report: entry, now and the difference of every value\n"
-    " dbg gym log on [TAG] / off: the CSV log, saves/gym-NNN.csv (no log, no verdict)\n"
-    " dbg gym seed SEED: the rolls' seed (as aw_seed), written in the log\n"
-    " dbg gym state [TAG]: the character's numbers and checksum\n"
-    " dbg gym security pick LEVEL TRIES [PICK] / probe TRIES [PROBE] [TRAP] / both LEVEL TRIES [TRAP] / stop\n"
-    " dbg gym security world TRIES [TOOL]: outside the gym, your own tool, at the real lock you aim at\n"
-    " dbg gym pace FRAMES: one try every FRAMES frames (1: every frame)\n"
-    " dbg gym box LEVEL [TRAP|none]: the box set by hand (E opens it, the attack key picks or probes)\n"
-    " dbg gym kits [WORD]: the gym kits by training type, searchable\n"
-    " dbg gym give KIT [cond N] / ditch KIT|all: gym copies, N % condition\n"
+    "Stats gym (docs/STATS_GYM.md): gains go back with you. dbg gym WORD:\n"
+    " leave: back where you came from | reset: as you came in\n"
+    " report: entry, now, the difference | state [TAG]: numbers, checksum\n"
+    " log on [TAG] / off: the CSV log, saves/gym-NNN.csv (no log, no verdict)\n"
+    " seed NUM: the rolls' seed | pace FRAMES: a step every FRAMES frames\n"
+    " security pick LEVEL TRIES [PICK] / probe TRIES [PROBE] [TRAP] / both LEVEL TRIES [TRAP]\n"
+    " security world TRIES [TOOL]: your tool at the lock you aim at, outside\n"
+    " box LEVEL [TRAP|none]: the box by hand (E opens, attack picks/probes)\n"
+    " kits [WORD]: the kits by training type\n"
+    " give KIT [cond N] / ditch KIT|all: gym copies, N % condition\n"
+    " spawn [ID [model]]: anyone at the ring, its script off\n"
+    " menu: every skill and attribute, its station | stop: ends a station\n"
+    " run LAPS / jump TIMES: Athletics, Acrobatics (back to the start)\n"
+    " cast TRIES [rest|potion ID]: the selected spell, magicka back as in play\n"
+    " ring strike|take|block [BLOWS]: you and the spawned one, held in place\n"
     " F2: this help";
 static void help(int box_too){
     Con_Printf("%s\n",help_text);
@@ -1113,6 +1604,24 @@ static void command(void){
         give_kit(Cmd_Argv(2),condition);return;
     }
     if(!Q_strcasecmp(w,"ditch") && argc>=3){ditch(Cmd_Argv(2));return;}
+    if(!Q_strcasecmp(w,"spawn")){spawn_command(argc);return;}
+    if(!Q_strcasecmp(w,"menu")){menu_command();return;}
+    if(!Q_strcasecmp(w,"run")){move_start(MV_RUN,argc>=3?Q_atoi(Cmd_Argv(2)):1);return;}
+    if(!Q_strcasecmp(w,"jump")){move_start(MV_JUMP,argc>=3?Q_atoi(Cmd_Argv(2)):1);return;}
+    if(!Q_strcasecmp(w,"cast") && argc>=3){cast_start(Q_atoi(Cmd_Argv(2)),argc>=4?Cmd_Argv(3):NULL,argc>=5?Cmd_Argv(4):NULL);return;}
+    if(!Q_strcasecmp(w,"ring") && argc>=3){
+        char *r=Cmd_Argv(2);int role=!Q_strcasecmp(r,"strike")?RG_STRIKE:!Q_strcasecmp(r,"take")?RG_TAKE:
+                                     !Q_strcasecmp(r,"block")?RG_BLOCK:RG_NONE;
+        if(role==RG_NONE)Con_Printf("Usage: dbg gym ring strike|take|block [BLOWS]\n");
+        else ring_start(role,argc>=4?Q_atoi(Cmd_Argv(3)):10);
+        return;
+    }
+    if(!Q_strcasecmp(w,"stop")){
+        if(mv.on)move_end("stopped");else if(cs.on)cast_end("stopped");else if(rg.on)ring_end("stopped");
+        else if(wo.on)workout_end("stopped");
+        else Con_Printf("Gym: no station runs.\n");
+        return;
+    }
     Con_Printf("dbg gym: unknown \"%s\" (dbg gym help).\n",w);
 }
 
@@ -1120,11 +1629,14 @@ static void command(void){
 static void gym_reset(int new_game){
     (void)new_game;
     if(session || wo.on)log_event("newgame","a new game: the gym visit ends");
+    if(mv.on){if(mv.kind==MV_RUN)aw_move_force_run=mv.force_run;else aw_move_force_jump=mv.force_jump;}
+    memset(&mv,0,sizeof(mv));memset(&cs,0,sizeof(cs));memset(&rg,0,sizeof(rg));partner_num=0;partner_id[0]=0;
     memset(&wo,0,sizeof(wo));free_record(&entry);free_record(&back);session=returning=0;memset(&box,0,sizeof(box));
-    gear_kept=0;stripped=0;pace=1;arm();
+    gear_kept=0;stripped=0;pace=1;spawned_here=0;arm();
 }
 static unsigned long gym_digest(void){
-    int s[6];s[0]=session;s[1]=returning;s[2]=wo.on;s[3]=box.lock+box.armed;s[4]=pace;s[5]=(int)stripped;
+    int s[9];s[0]=session;s[1]=returning;s[2]=wo.on;s[3]=box.lock+box.armed;s[4]=pace;s[5]=(int)stripped;s[6]=mv.on;
+    s[7]=cs.on;s[8]=rg.on;
     return AW_ResetHash(AW_RESET_SEED,s,sizeof(s));
 }
 /* DEBUG COSTS NOTHING BY DEFAULT: every hook is set only while it is needed, so a game that never uses the gym pays the
@@ -1132,12 +1644,13 @@ static unsigned long gym_digest(void){
  * visit lasts; the try and skill-use observers and the frame while a workout runs or the log is on. The game's own
  * lock, open and icon hooks are chained at the first visit (chain()), never at start. */
 static void arm(void){
-    int listen=wo.on || log_file;
+    int listen=wo.on || mv.on || cs.on || rg.on || log_file;
     aw_gym_spawn=session?gym_spawn:NULL;aw_gym_key=session?gym_key:NULL;
     aw_trap_extra=session?box_trap:NULL;aw_trap_extra_gone=session?box_trap_gone:NULL;
-    aw_inventory_gym_item=session?gym_item:NULL;aw_focus_own_rows=session?own_rows:NULL;
+    aw_inventory_gym_item=session?gym_item:NULL;aw_focus_own_rows=session?own_rows:NULL;aw_spawn_seen=session?spawn_seen:NULL;
     aw_gym_frame=listen?frame:NULL;
-    aw_security_try=listen?on_try:NULL;aw_levelup_use_seen=listen?on_use:NULL;
+    aw_security_try=listen?on_try:NULL;aw_levelup_use_seen=listen?on_use:NULL;aw_cast_seen=listen?on_cast:NULL;
+    aw_combat_blow_seen=listen?on_blow:NULL;aw_combat_ring=rg.on?ring_role:NULL;
 }
 void AW_GymInit(void){
     Cmd_AddCommand("aw_gym",command);

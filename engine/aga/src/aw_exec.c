@@ -38,6 +38,7 @@
 #include "aw_remote.h"
 #include "aw_clock.h"
 #include "aw_fight.h"
+#include "aw_autodial.h"
 #ifdef AMIGA
 #include <proto/dos.h>
 #endif
@@ -73,6 +74,8 @@ unsigned (*aw_exec_events)(void);
 /* DBG-FIGHTALLHOSTILES-73: the debug fight controller and autoheal (aw_fight.c) take their frame here; NULL while
  * neither is on (and in the fixtures) */
 void (*aw_fight_frame)(void);
+/* DBG-AUTODIALOGUE-73: dbg autodialogue's run (aw_autodial.c) takes its frame beside them; NULL while no run is on */
+void (*aw_autodial_frame)(void);
 int (*AW_ExecHandlerHook)(const aw_exec_batch_t *b,int event,aw_exec_batch_t *h,char *name,int size);
 static unsigned events_prev;
 static int handling,handler_runs,handler_stopped;
@@ -558,6 +561,7 @@ void AW_ExecFrame(void)
      * frame's commands, a batch running or not, a window open or not (the body's window is worked through its keys);
      * one pointer test while neither is on */
     if(aw_fight_frame)aw_fight_frame();
+    if(aw_autodial_frame)aw_autodial_frame();   /* dbg autodialogue's pointer and button, the same way */
     if(!active)return;
     gap=realtime-last_frame;last_frame=realtime;
     if(aw_exec_events && realtime-batch_started<run.timeout &&

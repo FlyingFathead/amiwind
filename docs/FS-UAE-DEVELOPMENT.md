@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.73-dev6 (13 December 2026)._
+_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -9,6 +9,7 @@ _Last updated with AmiWind v0.0.73-dev6 (13 December 2026)._
   - [Batches](#batches)
   - [Scripts](#scripts)
   - [Go to and use](#go-to-and-use)
+  - [Talking by script](#talking-by-script)
   - [The macro library](#the-macro-library)
 - [Which interface does what?](#which-interface-does-what)
 - [Start with an isolated development configuration](#start-with-an-isolated-development-configuration)
@@ -508,6 +509,67 @@ The first `waitfor` holds whatever the outcome; the second fails the step, and w
 another one. The lines print with the debug text switched off too, as the lines of `dbg events` do. While nothing
 runs, the commands cost one test of a pointer in each frame's move; a `path` run reads the grids only when it
 plans its route, and keeps only the route's points while it walks.
+
+### Talking by script
+
+Since v0.0.74 `dbg autodialogue` holds a conversation the way a player does, by clicking the dialogue window's own
+topics, highlighted words, Choice rows and Goodbye, so a test checks the window as well as what the conversation does:
+
+- `dbg autodialogue guided STEP [STEP ...]`: the steps in turn, in the conversation that is open. A step is a target's
+  id as the [screen report](DEBUG_SCREEN_REPORT.md) writes it: `topic:NAME` (a row of the topic list), `link:NAME` (a
+  highlighted word in the text), `choice:N` (a Choice row, from 1) or `goodbye`; a bare word is a topic, and `_` in a
+  name stands for a space (`topic:little_secret`). `=ENTRY` after a topic, word or Choice row is the INFO entry its
+  answer must be (`ring=22579`).
+- `dbg autodialogue explore`: every topic row the window shows now, in its order. An answer that opens a Choice ends
+  it there, with the Choice's rows listed.
+- `dbg autodialogue branch`: the Choice rows open now, listed, nothing clicked; each is a run of its own from the same
+  save (`guided choice:N`).
+- `id WORDS` before any of the three: first `dbg interact WORDS` (the speaker's record id or `ref REFERENCE`, then
+  `walk`, `run`, `tp` or `auto`), then the steps once its conversation is open, as in `dbg autodialogue id fargoth
+  walk guided ring`.
+- `dbg autodialogue status`, `stop` (a button the run holds is let go) and `report` (the last run's steps: each
+  target's id, where it was clicked, the topic asked and its answer's INFO entry).
+
+A step takes four frames, through the mouse's own input. The target is read by its id from the window's report (the
+rectangle a click tests) and the pointer is moved to its centre. On the next frame the pointer must be there, the
+target lit under it and the window's layout unchanged since it was read: a layout that moved is read again, at most
+three times, and never clicked where it was. Then the left button is pressed, and let go on the next frame, and what
+the window asked must be that target, answered by an INFO entry (the one given, if one was). The first failure ends
+the run as exactly one of these:
+
+- `TARGET NOT FOUND`: the id is not among the window's targets, it takes no click now (a topic while a Choice is open),
+  or the layout kept changing.
+- `HOVER FAILED`: the pointer did not reach the spot, or the target did not light up under it.
+- `WRONG SELECTION`: the click asked another topic or Choice row, or nothing.
+- `WRONG OUTCOME`: the right one was asked and got no answer or another INFO entry than the one given, or Goodbye left
+  the window open.
+
+Every step prints its lines, with the layout's generation and the pointer, and the run ends with one `done` line:
+
+```
+Autodialogue: guided, 1 step: topic:ring=22579
+Autodialogue: conversation open (Fargoth), generation 1
+Autodialogue step 1/1 topic:ring: "ring" at 202 101 104 8, generation 1: pointer 160 100 to 254 105
+Autodialogue step 1/1 topic:ring: lit under the pointer at 254 105, generation 1: press
+Autodialogue step 1/1 topic:ring: release
+Autodialogue step 1/1 topic:ring: OK: topic "ring", INFO entry 22579, generation 2
+Autodialogue: done: OK (1 step, Fargoth)
+Autodialogue: done: FAILED step 1/1 topic:duties: TARGET NOT FOUND: expected topic:duties, not in the conversation's targets (lit: nothing) (generation 1, pointer 160 100)
+```
+
+A macro waits for the done line and checks it, as for `dbg interact`:
+
+```
+dbg autodialogue id fargoth walk guided ring=22579
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+```
+
+While the console or a box is over the conversation the run waits, and says so once. Only the topic rows the window
+shows are reached (the run does not scroll the list yet). The journal's notice, entry and quest status are the lines
+of `dbg events journal`, which a macro waits for after the step that should change them. New Game ends a run. While
+no run is on, the command costs one test of a pointer in each frame; a run holds its record and, while it goes on, a
+copy of the window's targets.
 
 ### The macro library
 

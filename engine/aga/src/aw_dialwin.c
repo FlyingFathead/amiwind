@@ -53,6 +53,8 @@
 #include "aw_spelllist.h"    /* an effect's line (AW_SpellEffectText) for the Enchanting window */
 #include "aw_enchwin.h"      /* the Enchanting window (ENCHANT-WINDOW-73) */
 #include "aw_fxrow.h"        /* its effect pictures and descriptions */
+#include "aw_events.h"       /* dbg events: the journal notice's line (DBG-AUTODIALOGUE-73) */
+#include "aw_autodial.h"     /* dbg autodialogue: what the window asked (AW_DialAsked, DBG-AUTODIALOGUE-73) */
 
 #define BOX_X 8
 #define BOX_Y 6
@@ -655,36 +657,31 @@ static int lit(int below,int r,int g,int b){
     return c;
 }
 /* once a frame (hover_find): LINK = color_link_over 143,155,218 / _pressed 175,184,228 (links, Choice rows and the
- * blue topic rows); else the gold rows: unlit DIAL_ROW_UNLIT (OpenMW's color_normal 202,165,96), under the pointer
- * DIAL_ROW_OVER, held DIAL_ROW_PRESSED. DIALOGUE-HOVER-COLOURS-MISSING-73 (the maintainer's pick, 2026-12-13): the
- * unlit rows were drawn in the console letters' own light colour, so the over colour 223,201,159 came out DARKER and
- * pinker than the row it lit; now the unlit row is the darker gold and the highlight a lighter gold above it, all
- * three in the same gold hue (tests/test_dialogue_hover_gold.py). The pane frame stays one colour in every state. */
-#define DIAL_ROW_UNLIT 202,165,96
-#define DIAL_ROW_OVER 238,221,170
-#define DIAL_ROW_PRESSED 243,237,221
-/* The game's palette holds no colour near the unlit or the held gold (the nearest were a status-bar salmon and the
- * hover colour, measured off the v0.0.73-dev11 stills), so the dialogue screen shows its own palette: the game's with
- * two entries of the reserved bar bank (tools/ui_palette.py, 225-253) set to those golds. 240 and 253 are near twins
- * of 239 and 252 and are drawn nowhere on the dialogue screen (0 pixels in the dev11 dialogue stills). aw_ui.c
- * AW_UIMenuPalette shows it while the window is open (view.c V_UpdatePalette); the hover gold 238,221,170 is the
- * game palette's own entry. */
-#define DIAL_UNLIT_ENTRY 240
-#define DIAL_PRESSED_ENTRY 253
+ * blue topic rows); else the gold rows: unlit AW_DIAL_GOLD_UNLIT (OpenMW's color_normal 202,165,96), under the pointer
+ * AW_DIAL_GOLD_OVER, held AW_DIAL_GOLD_PRESSED (aw_dial_links.h). DIALOGUE-HOVER-COLOURS-MISSING-73 (the maintainer's
+ * pick, 2026-12-13): the unlit rows were drawn in the console letters' own light colour, so the over colour
+ * 223,201,159 came out DARKER and pinker than the row it lit; now the unlit row is the darker gold and the highlight a
+ * lighter gold above it, all three in the same gold hue. The pane frame stays one colour in every state.
+ * THE DRAWN COLOUR, NOT THE ASKED ONE: the game palette holds no entry near the unlit or the held gold, so a pick
+ * (AW_UIColor) drew the unlit rows in a status-bar salmon 214,154,123 and the held row in the hover cream (v0.0.73-dev11,
+ * measured off its stills). The three states are drawn in the UI's window inks (aw_ui.c AW_UIInk) and the screen is
+ * shown through the game palette with the golds written into them (dialogue_palette below), so what reaches the screen
+ * is the gold itself; tests/aga_ui_test.c checks the colour each state shows after that mapping. */
+static const unsigned long dial_golds[AW_DIAL_INKS]={AW_DIAL_GOLD_UNLIT,AW_DIAL_GOLD_OVER,AW_DIAL_GOLD_PRESSED};
+int AW_UIInk(int k);                                         /* aw_ui.c, the window inks */
+byte *AW_UIInkPalette(const unsigned long *rgb,int n);
 extern byte *(*aw_dialogue_palette)(void);
-static byte dial_palette[768];
+/* the dialogue screen's palette (aw_ui.c AW_UIMenuPalette, view.c V_UpdatePalette): the game's with the three golds in
+ * the window inks while a conversation shows; NULL otherwise and while the Enchanting window fills the screen (its item
+ * and effect icons use those entries) */
 static byte *dialogue_palette(void){
-    static const byte unlit[3]={DIAL_ROW_UNLIT},pressed[3]={DIAL_ROW_PRESSED};
-    if(!active || !host_basepal)return NULL;
-    memcpy(dial_palette,host_basepal,768);
-    memcpy(dial_palette+DIAL_UNLIT_ENTRY*3,unlit,3);memcpy(dial_palette+DIAL_PRESSED_ENTRY*3,pressed,3);
-    return dial_palette;
+    if(!active || ew_on())return NULL;
+    return AW_UIInkPalette(dial_golds,AW_DIAL_INKS);
 }
 static void hover_colours(void){
-    int link=lit(AW_UIColor(112,126,207),143,155,218),normal=lit(DIAL_UNLIT_ENTRY,DIAL_ROW_OVER);
-    aw_dialogue_palette=dialogue_palette;
+    int link=lit(AW_UIColor(112,126,207),143,155,218);
     hover_link_col=hover_pressed?lit(link,175,184,228):link;
-    hover_normal_col=hover_pressed?DIAL_PRESSED_ENTRY:normal;
+    hover_normal_col=AW_UIInk(hover_pressed?AW_DIAL_INK_PRESSED:AW_DIAL_INK_OVER);
 }
 static int hover_colour(int link){return link?hover_link_col:hover_normal_col;}
 /* DBG-SCREEN-REPORT-73: while a screen report is made (AW_DialScreen), where the window's texts go */
@@ -923,7 +920,7 @@ static void draw(void){
             if(greyed(box.shown[box.top+i]))g=AW_UIColor(96,90,80);
             for(;*s && x+char_w()<=right;s++,x+=char_w())char_in(x,y,(unsigned char)*s,g);
         }else{   /* an unlit topic row: the darker gold (DIALOGUE-HOVER-COLOURS-MISSING-73), below its highlight */
-            const char *s=label(NULL,box.shown[box.top+i]);int x=list_x()+2,g=DIAL_UNLIT_ENTRY;
+            const char *s=label(NULL,box.shown[box.top+i]);int x=list_x()+2,g=AW_UIInk(AW_DIAL_INK_UNLIT);
             for(;*s && x+char_w()<=right;s++,x+=char_w())char_in(x,y,(unsigned char)*s,g);
         }
     }
@@ -1061,10 +1058,20 @@ static void answer_with(int topic,int answer,const char *heading,int journal){
     topics_sync();                   /* the result's AddTopic */
     refresh();
 }
+/* DBG-AUTODIALOGUE-73: what the window asked last, for dbg autodialogue's outcome check (aw_autodial.c,
+ * AW_DialAsked): a topic (a list row, a link, Enter) or a Choice row (from 1), its answer's INFO entry, and a count */
+static unsigned long asked_count;
+static int asked_topic=-1,asked_choice;
+static long asked_entry=-1;
+static void asked(int topic,int choice_row,int answer){
+    asked_count++;asked_topic=topic;asked_choice=choice_row;
+    asked_entry=answer>=0 && answer<conv.answers?(long)conv.answer[answer].entry:-1L;
+}
 static void answer_of(int topic,const char *heading){
     int a=AW_DialFind(&conv,topic)<0?-1:AW_DialAnswer(&conv,topic,&state);
     /* DBG-AUTODIALOGUE-73: the answer picked, as the file's INFO entry index (the receipt's response id) */
     Con_DPrintf("Dial answer: topic %d, answer %d, INFO entry %ld\n",topic,a,a>=0 && a<conv.answers?(long)conv.answer[a].entry:-1L);
+    asked(topic,0,a);
     answer_with(topic,a,heading,1);
 }
 static void ask_topic(int topic){answer_of(topic,NULL);}
@@ -1838,6 +1845,7 @@ static void pick_choice(int k){
     conv.cond.choice=choice_number[k];choice_count=0;choice_focus=-1;hint_until=0;
     answer=topic>=0 && AW_DialFind(&conv,topic)>=0?AW_DialAnswer(&conv,topic,&state):-1;
     Con_DPrintf("Dialogue: choice %d (row %d) answered by %d\n",choice_number[k],k+1,answer);
+    asked(topic,k+1,answer);   /* DBG-AUTODIALOGUE-73 */
     if(answer>=0)answer_with(topic,answer,"",1);  /* answer_of(topic,"") with the answer known */
     else{conv.cond.choice=-1;refresh();}          /* nothing in the topic answers it: the list comes back */
 }
@@ -2396,11 +2404,15 @@ static int journal_entry_marked(int entry,char *out,int capacity,unsigned short 
 }
 /* "Your journal has been updated." (OpenMW Journal::addEntry: messageBox #{sJournalEntry}, no sound of its own): the
  * game's own GMST from the table's words, shown as a timed notice; 1 read, nothing kept */
+/* DBG-AUTODIALOGUE-73, the journal chain (aw_events.h): dbg events binds it while its journal kind is on; NULL: off */
+void (*aw_event_journal_notice)(const char *text,int shown);
 static void journal_updated(void){
     char words[AW_DIAL_UI_TEXT+1];
     if(!load() || !read_journal(table.at_ui_texts+(long)AW_DIAL_UI_TEXT*AW_DIAL_TEXT_JOURNAL_ENTRY,words,sizeof(words)))return;
     words[AW_DIAL_UI_TEXT-1]=0;
-    if(words[0])AW_MsgBoxShow(words,NULL,0);
+    if(!words[0])return;
+    AW_MsgBoxShow(words,NULL,0);
+    if(aw_event_journal_notice)aw_event_journal_notice(words,AW_UISubtitleIs(words));   /* the line on screen now? */
 }
 /* aw_topic_colours [0|1]: the topic colours off or on, no argument shows the setting (TOPIC-COLOURS-62) */
 static void topic_colours_command(void){
@@ -2419,6 +2431,20 @@ static void hover_report(void){
         Con_Printf("Dial hover: link topic %d (%s)\n",hits[hover_index].topic,hover_pressed?"pressed":"over");
     else if(hover_kind==HOVER_CHOICE)Con_Printf("Dial hover: choice %d (%s)\n",hover_index,hover_pressed?"pressed":"over");
     else Con_Printf("Dial hover: %s\n",kind[0]);
+}
+/* DIALOGUE-HOVER-COLOURS-MISSING-73: the colours the gold topic rows reach the screen in: each state's ink and the
+ * colour it has in the palette the screen is shown through now (aw_ui.c AW_UIMenuPalette; the game palette when none,
+ * before the gamma), beside the gold it should be, so a scripted check compares the drawn colour, not the asked one */
+static void inks_report(void){
+    static const char *ink_state[AW_DIAL_INKS]={"unlit","over","pressed"};
+    byte *p=AW_UIMenuPalette();int k,e;
+    if(!p)p=host_basepal;
+    if(!p)return;
+    for(k=0;k<AW_DIAL_INKS;k++){
+        e=AW_UIInk(k);
+        Con_Printf("Dial ink %s: entry %d shows %d %d %d, gold %d %d %d\n",ink_state[k],e,p[e*3],p[e*3+1],p[e*3+2],
+                   (int)(dial_golds[k]>>16&255),(int)(dial_golds[k]>>8&255),(int)(dial_golds[k]&255));
+    }
 }
 /* DBG-AUTODIALOGUE-73, the first slice: the window reports what it draws for a click: the generation, then each visible
  * topic row with its screen rectangle (x y w h) and its label, then what lights up under the pointer, so a scripted
@@ -2443,10 +2469,11 @@ static void rows_command(void){
         Con_Printf("Dial row %d: %d %d %d %d %s\n",listrow,list_x(),list_y()-1+i*row_h(),LIST_W,row_h(),label(NULL,listrow));
     }
     hover_report();
+    inks_report();
 }
-/* DBG-AUTODIALOGUE-73, the first slice: the pointer moved and the left button pressed by a command through the SAME
- * entry points the Intuition handler calls (sys_amiga.c: IDCMP_MOUSEMOVE -> IN_AWMouseEvent, IECODE_LBUTTON ->
- * Key_Event(K_MOUSE1)), so a world window's own pointer, hit-test and click run exactly as for a real mouse (every world
+/* DBG-AUTODIALOGUE-73, the first slice: the pointer moved and a button pressed by a command through the SAME entry
+ * points the Intuition handler calls (sys_amiga.c: IDCMP_MOUSEMOVE -> IN_AWMouseEvent, IECODE_LBUTTON ->
+ * Key_Event(K_MOUSE1), IECODE_RBUTTON -> Key_Event(K_MOUSE3)), so a world window's own pointer, hit-test and click run exactly as for a real mouse (every world
  * window, not only this one; kept here, outside the files the host mouse tests link and the world build's keys). Each
  * step prints a "Pointer" line (the event trace of a run's receipt). */
 void IN_AWMouseEvent(int dx,int dy);
@@ -2479,8 +2506,12 @@ static void pointer_command(void){
     }
     if(!Q_strcasecmp(w,"down")){Con_Printf("Pointer injected press\n");Key_Event(K_MOUSE1,true);return;}
     if(!Q_strcasecmp(w,"up")){Con_Printf("Pointer injected release\n");Key_Event(K_MOUSE1,false);return;}
+    /* DBG-POINTER-RIGHT-BUTTON-73: the right button, as sys_amiga.c gives it (IECODE_RBUTTON -> K_MOUSE3): the
+     * inventory's item menu, the map's marker */
+    if(!Q_strcasecmp(w,"rdown")){Con_Printf("Pointer injected right press\n");Key_Event(K_MOUSE3,true);return;}
+    if(!Q_strcasecmp(w,"rup")){Con_Printf("Pointer injected right release\n");Key_Event(K_MOUSE3,false);return;}
     if(!Q_strcasecmp(w,"where")){pointer_report();return;}
-    Con_Printf("aw_pointer move DX DY | to X Y | down | up | where\n");
+    Con_Printf("aw_pointer move DX DY | to X Y | down | up | rdown | rup | where\n");
 }
 void AW_DialWindowInit(void){
     Cmd_AddCommand("aw_dial_rows",rows_command);Cmd_AddCommand("aw_pointer",pointer_command);   /* the journal book's topic pages read through these (aw_worldui.c) */
@@ -2488,6 +2519,7 @@ void AW_DialWindowInit(void){
     aw_journal_topic_name=AW_DialWindowTopicName;aw_journal_entry_text=journal_entry_filled;
     aw_journal_entry_marked=journal_entry_marked;aw_journal_updated=journal_updated;
     aw_ui_dialogue_backdrop=AW_DialWindowActive;   /* DIALOGUE-BACKDROP-HUD-60: plain black, no HUD behind the window */
+    aw_dialogue_palette=dialogue_palette;          /* DIALOGUE-HOVER-COLOURS-MISSING-73: the golds shown exactly */
     aw_stats_standing=stats_standing;              /* FACTION-STATS-PAGE-64 */
     Cvar_RegisterVariable(&topic_colours);Cmd_AddCommand("aw_topic_colours",topic_colours_command);
 }
@@ -2578,6 +2610,14 @@ void AW_DialScreen(const aw_screen_sink_t *k){
                   AW_DialBar(total,visible,first,bar_h(which)-2*AW_DIAL_BAR_ARROW,&pos,&len),bar_at(px,py)==which,0,NULL);
     }
     report_sink=NULL;
+}
+/* DBG-AUTODIALOGUE-73 (aw_autodial.h): the asks so far, and the last one's Choice row (0 a topic), its answer's INFO
+ * entry (-1 none) and its topic's name */
+unsigned long AW_DialAsked(int *choice_row,long *entry,char *topic,int capacity){
+    if(choice_row)*choice_row=asked_choice;
+    if(entry)*entry=asked_entry;
+    if(topic && capacity>0 && (asked_topic<0 || !AW_DialWindowTopicName(asked_topic,topic,capacity)))topic[0]=0;
+    return asked_count;
 }
 /* its change mark for the push: what moves the window's texts or targets (never the pointer or the selection) */
 unsigned long AW_DialScreenMark(void){

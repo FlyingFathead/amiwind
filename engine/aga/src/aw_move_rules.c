@@ -81,6 +81,10 @@ float AW_MoveSwimSpeed(const aw_move_settings_t *s,const aw_move_inputs_t *in) {
     float base=in->running?AW_MoveRunSpeed(s,in):AW_MoveWalkSpeed(s,in);
     return base*(1+.01f*in->swift_swim)*(s->fSwimRunBase+.01f*in->athletics*s->fSwimRunAthleticsMult);
 }
+/* WEREWOLF-PLAYER-NO-ATTACK-73 (aw_move.h): character.cpp 2516-2544, the WolfRun loop's rule */
+int AW_MoveWolfRunSound(const aw_move_inputs_t *in,int moving) {
+    return in && moving && in->werewolf==1 && !in->dead && !in->knocked && in->running && !in->sneaking && !in->swimming;
+}
 float AW_MoveMaxSpeed(const aw_move_settings_t *s,const aw_move_inputs_t *in) {
     float e;
     if(in->paralyzed || in->knocked || in->dead)return 0;

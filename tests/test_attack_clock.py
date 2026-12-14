@@ -75,14 +75,18 @@ class AttackClockWiringTests(unittest.TestCase):
         self.assertIn('AW_AnimKitAttackTiming(s->e,s->attack,&seconds,&hit)', clock)
         self.assertIn('s->swing_time=seconds/speed;s->swing_hit=hit;s->swing_clock=2;', clock)
         think = body(self.combat, 'static void think(slot_t *s,edict_t *p,float dt) {')
+        # the melee swing starts in one place, the chase's and the stats gym ring's alike (STATS-GYM-73)
+        swing = body(self.combat, 'static void melee_swing(slot_t *s) {')
+        self.assertIn('melee_swing(s);', think)
         # the shot (the bow, crossbow or thrown weapon's speed) and the melee swing (the weapon's speed, 1 without one)
         self.assertIn('swing_clock(s,s->f.speed>0?s->f.speed:1);', think)
-        self.assertIn('swing_clock(s,s->f.weapon && s->f.speed>0?s->f.speed:1);', think)
+        self.assertIn('swing_clock(s,s->f.weapon && s->f.speed>0?s->f.speed:1);', swing)
         self.assertNotIn('swing_time=duration(s,G_ATTACK)', think)
+        self.assertNotIn('swing_time=duration(s,G_ATTACK)', swing)
         # the attack type is chosen before the clock is asked
         self.assertLess(think.index('s->attack=0;'), think.index('swing_clock(s,s->f.speed>0?s->f.speed:1);'))
-        self.assertLess(think.index('s->attack=(unsigned char)AW_CombatBestAttack(&s->f,&rng);'),
-                        think.index('swing_clock(s,s->f.weapon && s->f.speed>0?s->f.speed:1);'))
+        self.assertLess(swing.index('s->attack=(unsigned char)AW_CombatBestAttack(&s->f,&rng);'),
+                        swing.index('swing_clock(s,s->f.weapon && s->f.speed>0?s->f.speed:1);'))
 
     def test_the_blow_and_the_release_land_at_this_swings_share(self):
         physics = body(self.combat, 'void AW_CombatPhysics(void) {')

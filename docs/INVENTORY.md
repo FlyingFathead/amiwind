@@ -1,6 +1,6 @@
 # Inventory
 
-_Last updated with AmiWind v0.0.73-dev9 (13 December 2026)._
+_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -210,8 +210,8 @@ that lights up is the row a click picks. Nothing lights while the count box, the
 menu is over the list. Where the original shows its item grid, the item under the pointer brings up the item's
 information (its tooltip); that box on hover is not in yet (P or the right button's Info opens it). For scripted play
 tests, `dbg invrows` lists the visible rows (screen rectangle, count, worn mark, record id and name, with the list's
-layout generation) and the row under the pointer, and `dbg pointer` moves the pointer and presses the button through
-the mouse's own input path.
+layout generation) and the row under the pointer, and `dbg pointer` moves the pointer and presses the left button
+(`down`, `up`) or the right one (`rdown`, `rup`: the item menu over a row) through the mouse's own input path.
 
 The window's sounds (v0.0.73): every action in the window plays the original's sound for it, by the game's own sound
 records. Putting an item on plays the item's "up" sound and taking it off its "down" sound; dropping one item plays the

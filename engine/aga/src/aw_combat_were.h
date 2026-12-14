@@ -52,4 +52,19 @@ int AW_CombatWerewolfFightMod(int attacker_npc,int target_werewolf,int target_kn
  * crime rules' isAggressive (aw_mwhost.c crime_witness) and the dialogue's ShouldAttack (aw_mwhost.c speaker_pair). */
 int AW_CombatWerewolfFightAdd(int npc);
 
+/* WEREWOLF-PLAYER-NO-ATTACK-73 (v0.0.74): a werewolf's own swing sounds, for the player and any turned character. OpenMW
+ * 0.51 (read, not copied): mwmechanics/character.cpp playSwishSound 3068-3087 plays a random WolfSwing record in place of
+ * the "Weapon Swish" for a werewolf NPC (the swish stays when the game has no such record); mwmechanics/combat.cpp
+ * getHandToHandDamage 516-523 plays a random WolfHit record on the victim of a werewolf's blow that connected (it runs
+ * for every hit the roll let through, before the block: npc.cpp hit 630, blockMeleeAttack 667). The swing's other
+ * sounds (the block's, the armour's, the health damage's) stay as AW_CombatSwingSounds gives them. OUT NULL: a swing
+ * that reached nobody. The bits of the Wolf sounds the swing asks for. Pure. */
+#define AW_WOLF_SWING 1
+#define AW_WOLF_HIT 2
+int AW_CombatWerewolfSwingSounds(const aw_swing_t *out);
+/* The script host's player of a SOUN record picked at random among the ids that start with PREFIX (OpenMW store.cpp
+ * searchRandom 152-170): "WolfSwing", "WolfHit", "WolfEquip", "WolfRun" (aw_mwhost.c wolf_sound; the ids the script stage
+ * interns, tools/mwscript/objectsound.py WEREWOLF_SOUNDS). 1 played, 0 no such record or file. NULL: none (fixtures). */
+extern int (*aw_combat_wolf_sound)(const char *prefix);
+
 #endif

@@ -317,5 +317,47 @@ class RightColumn(unittest.TestCase):
         self.assertIn('AW_DialSpecialEntries', (ROOT / 'tests' / 'aga_dial_links_test.c').read_text(encoding='utf-8'))
 
 
+class PointerButtons(unittest.TestCase):
+    """dbg pointer (aw_pointer, DBG-AUTODIALOGUE-73 slice 1; DBG-POINTER-RIGHT-BUTTON-73): each button goes in through the
+    key the Amiga's own mouse handler gives it (sys_amiga.c IDCMP_MOUSEBUTTONS), so a window's click test runs as for a
+    real mouse. The right button is K_MOUSE3 there (the middle one is K_MOUSE2): before, no command pressed it, so no
+    session could open the inventory's item menu."""
+
+    def amiga_key(self, code_name):
+        handler = code('sys_amiga.c')
+        handler = handler[handler.index('case IDCMP_MOUSEBUTTONS:'):]
+        m = re.search(r'case %s:\s*Key_Event \((K_MOUSE\d), true\);' % code_name, handler)
+        self.assertIsNotNone(m, code_name)
+        up = re.search(r'case %s \+ IECODE_UP_PREFIX:\s*Key_Event \(%s, false\);' % (code_name, m.group(1)), handler)
+        self.assertIsNotNone(up, code_name)
+        return m.group(1)
+
+    def test_left_and_right_buttons_through_the_amiga_keys(self):
+        command = body(code('aw_dialwin.c'), 'static void pointer_command(void){')
+        left, right = self.amiga_key('IECODE_LBUTTON'), self.amiga_key('IECODE_RBUTTON')
+        self.assertEqual((left, right), ('K_MOUSE1', 'K_MOUSE3'))
+        for word, key, down in (('down', left, 'true'), ('up', left, 'false'), ('rdown', right, 'true'),
+                                ('rup', right, 'false')):
+            m = re.search(r'if\(!Q_strcasecmp\(w,"%s"\)\)\{Con_Printf\("[^"]*"\);Key_Event\((K_MOUSE\d),(true|false)\);return;\}'
+                          % word, command)
+            self.assertIsNotNone(m, word)
+            self.assertEqual((m.group(1), m.group(2)), (key, down), word)
+        self.assertIn('rdown | rup', command)   # the usage line
+
+    def test_the_inventory_menu_opens_on_the_right_button(self):
+        ui = code('aw_worldui.c')
+        self.assertIn('if(key==K_MOUSE3 || key==K_MOUSE2){', ui)   # the item menu over a row
+        native = (ROOT / 'tests' / 'aga_inventory_ui_test.c').read_text(encoding='utf-8')
+        self.assertIn('AW_WorldUIKey(K_MOUSE3,1);draw();assert(strstr(drawn,"Equip"));', native)
+
+    def test_help_row_and_page_name_the_right_button(self):
+        rows = [l for l in (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8').splitlines()
+                if l.startswith('INPUT|pointer|aw_pointer|')]
+        self.assertEqual(len(rows), 1)
+        self.assertIn('rdown / rup', rows[0])
+        page = (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
+        self.assertIn('| `dbg pointer` | - | move DX DY / to X Y / down / up / rdown / rup / where', page)
+
+
 if __name__ == '__main__':
     unittest.main()

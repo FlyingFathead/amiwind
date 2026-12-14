@@ -437,6 +437,7 @@ void AW_DebugInit(void) {
     AW_EventsInit();  /* dbg events: the command; every hook NULL until it is on (DBG-GAME-EVENT-LINES-73) */
     {void AW_InteractInit(void);AW_InteractInit();}   /* dbg goto / interact: nothing runs until asked (DBG-INTERACT-ROUTES-73) */
     AW_FightInit();   /* dbg npcattack, npcloot, fightallhostiles, autoheal: the commands; the frame hook NULL until one is on */
+    {void AW_AutodialInit(void);AW_AutodialInit();}   /* dbg autodialogue: the command; the frame hook NULL until a run (DBG-AUTODIALOGUE-73) */
     AW_GalleryInit();AW_SweepInit();AW_WorldUIInit();AW_PlacedInit();AW_StatsWindowInit();AW_FxRowInit();AW_SpellListInit();AW_TextDefineInit();AW_AlchemyInit();AW_DebugTorchInit();AW_CycleItemsInit();AW_GymInit();    AW_StreamInit();AW_PhotoInit();AW_SpikeInit();Chim_Init();
     /* CHIM's window (type 1 crossings) names a cell's region map through the world directory. */
     {extern int (*chim_cell_map)(int,int,char *,int);chim_cell_map=AW_CellMap;}

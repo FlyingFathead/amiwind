@@ -333,6 +333,8 @@ static unsigned loop_reference(int instance,int target){
 /* MWSCRIPT-SOUND-NO-ENTITY-72: the script sounds started, those at a placement without an entity, and those not played
  * (aw_mwscript_status); the transforms' reference (below) and a placement adopted as a mover (aw_hinged_door.c) */
 static unsigned long sounds_played,sounds_placed,sounds_missed;
+static unsigned long wolf_sounds_asked,wolf_sounds_played;   /* the werewolf's (WEREWOLF-PLAYER-NO-ATTACK-73) */
+static void wolf_run_tick(int want);static int wolf_sound(const char *prefix);   /* below, with the other Wolf sounds */
 static uint32_t transform_reference(int instance,int target);
 int AW_MoverAdopt(unsigned reference,const float *near);
 static void host_sound(int instance,int target,int sound,int how,float gain,float pitch){
@@ -3451,6 +3453,11 @@ static int place_here(int row,const place_row_t *r,const vec3_t local,float yaw)
  * stays while its place is loaded; leaving or a load does not bring it back (the next spawn in its slot forgets the old
  * row and script values). Cost: one base read from the actor table and a few binary-search reads; nothing per frame. */
 #define SPAWN_DISTANCE (120*0.25f)
+/* GYM-SPAWN-ANY-ACTOR-73 (aw_gym.c sets it while a gym visit lasts; NULL elsewhere: one pointer test a spawn): told of
+ * every dbg spawn (the record ID, its KEY, its entity E, FULL); 0 keeps the record's script off. In the stats gym a
+ * spawned one is the record's stats, behaviour and items without its script: a script would act on the quests, the
+ * globals and the journal the player takes back from the gym (docs/STATS_GYM.md "Spawning"). */
+int (*aw_spawn_seen)(const char *id,uint32_t key,edict_t *e,int full);
 static unsigned long spawns_made,spawns_refused,spawns_removed;
 static int spawn_cursor;
 static string_t placeholder_class;static void *placeholder_map;
@@ -3499,7 +3506,7 @@ static int bound_script(uint32_t h,int *script){
 }
 int AW_MwscriptSpawn(const char *id,int full){
     unsigned long n=0;char *text,*out,tail[40],folded[64];vec3_t base,local;float yaw;edict_t *e;int t,i,slot,script=-1;
-    uint32_t key;const char *how="";
+    uint32_t key;const char *how="";int script_off;
     if(!sv.active || !sv_player || !id || !*id){Con_Printf("dbg spawn: start the game first.\n");return 0;}
     if(!(text=AW_ActorsBaseText(id,&n))){
         Con_Printf("dbg spawn: %s has no model in this build (only the people and creatures it makes can be spawned).\n",id);
@@ -3524,7 +3531,10 @@ int AW_MwscriptSpawn(const char *id,int full){
         return 0;
     }
     edict_refs_refresh();
-    if(full){
+    /* GYM-SPAWN-ANY-ACTOR-73: the stats gym is told before the script attaches; in the gym the script stays off */
+    script_off=aw_spawn_seen && !aw_spawn_seen(id,key,e,full);
+    if(full && script_off)how=", its script off (the stats gym)";
+    else if(full){
         for(i=0;id[i] && i<(int)sizeof(folded)-1;i++)folded[i]=(char)tolower((unsigned char)id[i]);
         folded[i]=0;
         if(AW_MwvmLevelledScript(AW_MwvmTextHash(folded,i),&script) || bound_script(AW_MwvmTextHash(folded,i),&script)){
@@ -7057,6 +7067,9 @@ void AW_MwscriptServerReset(void){
 }
 void AW_MwscriptTick(float dt){
     int k,n,i;vec3_t player;
+    /* WEREWOLF-PLAYER-NO-ATTACK-73: WolfRun while the move's rule holds and the game runs (one compare out of the form) */
+    wolf_run_tick(aw_move_werewolf && sv.active && cls.signon==SIGNONS && sv_player && !sv.paused && key_dest==key_game &&
+                  !AW_ModalWorldFrozen() && AW_MoveWolfRun());
     /* no game running (a load, the main menu): a script's message box goes with it */
     if(!sv.active || cls.signon!=SIGNONS || !sv_player){AW_MsgBoxClear();return;}
     AW_SoulGemTick();   /* a soul gem's choice box answered (ENCHANTING-61; before the scripts take a box's button) */
@@ -7327,6 +7340,8 @@ static void status_counts(void){
     Con_Printf("Placed items turned by a script's Rotate: %lu; script sounds: %lu played, %lu of them at a placement "
                "without an entity, %lu not played (no place, no sample)\n",placed_turns,sounds_played,sounds_placed,
                sounds_missed);
+    Con_Printf("Werewolf sounds (WolfEquip, WolfSwing, WolfHit, WolfRun): %lu asked, %lu played\n",wolf_sounds_asked,
+               wolf_sounds_played);   /* WEREWOLF-PLAYER-NO-ATTACK-73 */
     {int AW_MoverAdoptedCounts(unsigned long out[4]);unsigned long ad[4];AW_MoverAdoptedCounts(ad);
      /* MWSCRIPT-ROTATE-NO-ENTITY-59, MWSCRIPT-HURTCOLLIDING-TRAPS-NO-HARM-69 (v0.0.70) */
      Con_Printf("Room placements a script names that no table lists: %lu movers now (%lu made, %lu refused: full, %lu "
@@ -8752,6 +8767,7 @@ void AW_MwscriptInit(void){
     aw_inventory_light_out_sound=light_out_sound;   /* "torch out" in the water (PLAYER-LIGHT-WATER-SOUND-73) */
     aw_worldui_sound=ui_sound;   /* the inventory window's item and button sounds (DBG-WINDOW-TARGETS-73) */
     aw_hands_item_sound=hands_item_sound;   /* a weapon, lockpick or probe readied or put away (PICKPROBE-HELD-MODEL-70) */
+    aw_combat_wolf_sound=wolf_sound;        /* the werewolf's WolfSwing and WolfHit (WEREWOLF-PLAYER-NO-ATTACK-73) */
     stats_hooks();
     aw_actors_ref_flags=actors_ref_flags;aw_actors_forget=actor_forget;aw_save_notice=save_notice;
     /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (aw_spellstore.h): a record's own list acts on it from its spawn, Corprus
@@ -9721,12 +9737,82 @@ static int ui_sound(const char *id){
     return 1;
 }
 /* PICKPROBE-HELD-MODEL-70 (aw_hand_models.h aw_hands_item_sound): the weapon or the lockpick or probe in the right hand
- * readied (UP 1) or put away (0) plays its up or down sound through the same player; nothing for the fists, a spell or
- * the werewolf (whose claws hold nothing: the original's WolfEquip is WEREWOLF-FIGHT-RULES-LEFT-68's). */
+ * readied (UP 1) or put away (0) plays its up or down sound through the same player; nothing for the fists or a spell;
+ * the werewolf's claws readied play a WolfEquip (below, WEREWOLF-PLAYER-NO-ATTACK-73). */
 const char *AW_InventoryReadySound(const aw_inventory_item_t *it,int up);   /* aw_inventory.c; not in aw_inventory.h */
+/* WEREWOLF-PLAYER-NO-ATTACK-73 (v0.0.74; aw_combat_were.h aw_combat_wolf_sound): the werewolf's own sounds. OpenMW 0.51
+ * (read, not copied) picks a SOUN record at random among the ids that start with a prefix (mwworld/store.cpp
+ * searchRandom 152-170): WolfEquip when the claws are readied (mwmechanics/character.cpp 1483-1491), WolfSwing in place
+ * of the swish (playSwishSound 3068-3087), WolfHit on a blow that connected (combat.cpp getHandToHandDamage 516-523),
+ * WolfRun looped while the player runs with the claws put away (character.cpp 2516-2544). The rows are the ones the
+ * script stage interned (tools/mwscript/objectsound.py WEREWOLF_SOUNDS: Bloodmoon's WolfEquip1-5, WolfSwing and
+ * WolfSwing1-3, WolfHit1-3, WolfRun), found by their prefix in one pass of the sound table at the first one asked and
+ * kept (88 bytes); a game without them plays none (the swing keeps its swish). Played on the listener at the record's
+ * volume as ui_sound plays (channel 0, never cutting another of the player's sounds); the run on its own channel, so it
+ * can be stopped. Before v0.0.74 the werewolf made no sound of its own. */
+#define WOLF_PREFIXES 4
+#define WOLF_ROWS 5
+#define CHAN_WOLF_RUN 6
+static const char *const wolf_prefix[WOLF_PREFIXES]={"WolfEquip","WolfSwing","WolfHit","WolfRun"};
+static struct {int count,row[WOLF_ROWS];} wolf_rows[WOLF_PREFIXES];
+static int wolf_rows_of=-1;                   /* the sound table's size they were found in; -1 not looked yet */
+static unsigned long wolf_roll=0x2545f491UL;  /* the pick's own roll: no fight or script draws from it */
+static double wolf_run_until;                 /* the WolfRun playing now ends then (realtime); 0 none playing */
+static int wolf_row(const char *prefix){
+    int k,j,i,n,len;char s[64];
+    if(!AW_MwvmScriptCount())return -1;
+    for(k=0;k<WOLF_PREFIXES && Q_strcasecmp((char *)wolf_prefix[k],(char *)prefix);k++);
+    if(k==WOLF_PREFIXES)return -1;
+    if(wolf_rows_of!=(n=AW_MwvmSoundCount())){
+        memset(wolf_rows,0,sizeof(wolf_rows));wolf_rows_of=n;
+        for(j=0;j<n;j++)
+            if(read_string(AW_MwvmSoundName(j),s,sizeof(s)))
+                for(i=0;i<WOLF_PREFIXES;i++){
+                    len=(int)strlen(wolf_prefix[i]);
+                    if(!Q_strncasecmp(s,(char *)wolf_prefix[i],len) && wolf_rows[i].count<WOLF_ROWS)
+                        wolf_rows[i].row[wolf_rows[i].count++]=j;
+                }
+    }
+    if(!wolf_rows[k].count)return -1;
+    wolf_roll^=(wolf_roll<<13)&0xffffffffUL;wolf_roll^=wolf_roll>>17;wolf_roll^=(wolf_roll<<5)&0xffffffffUL;
+    return wolf_rows[k].row[(wolf_roll>>8)%(unsigned long)wolf_rows[k].count];
+}
+/* the row on the listener on CHANNEL at the record's volume; SECONDS its length. 1 played. */
+static int wolf_play(int row,int channel,double *seconds){
+    unsigned char hash[8];int centis,vol,near_units,far_units;sfx_t *s;float gain;
+    if(row<0 || !AW_MwvmSound(row,hash,&centis,&vol,&near_units,&far_units) || !(s=pool_sound(hash))){
+        sounds_missed++;return 0;}
+    (void)near_units;(void)far_units;
+    gain=vol/255.0f;
+    if(gain>1)gain=1;
+    S_StartSound(cl.viewentity,channel,s,r_origin,gain,0);
+    if(seconds)*seconds=centis>0?centis/100.0:1.0;
+    sounds_played++;wolf_sounds_played++;
+    return 1;
+}
+static int wolf_sound(const char *prefix){wolf_sounds_asked++;return wolf_play(wolf_row(prefix),0,NULL);}
+/* WolfRun (character.cpp 2516-2544, the player only): WANT is the move's rule (aw_move.c AW_MoveWolfRun: moving, running,
+ * not sneaking, not swimming, the claws put away, alive, not down, in the form) while the game runs; the record replayed
+ * as each play ends (the original loops it), stopped at once when the rule ends. */
+static void wolf_run_tick(int want){
+    double seconds;
+    if(!want){
+        if(wolf_run_until>0){S_StopSound(cl.viewentity,CHAN_WOLF_RUN);wolf_run_until=0;}
+        return;
+    }
+    if(realtime<wolf_run_until)return;   /* still playing */
+    wolf_sounds_asked++;
+    wolf_run_until=realtime+(wolf_play(wolf_row("WolfRun"),CHAN_WOLF_RUN,&seconds)?seconds:1.0);   /* none: asked again in 1 s */
+}
 static void hands_item_sound(int up){
     aw_inventory_item_t it;const char *id;
-    if(aw_move_werewolf || !AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it) || !(id=AW_InventoryReadySound(&it,up)))return;
+    /* WEREWOLF-PLAYER-NO-ATTACK-73: the claws readied (the hand-to-hand weapon type taken in the form) play a WolfEquip;
+     * put away, nothing (character.cpp 1483-1491) */
+    if(aw_move_werewolf){
+        if(up)Con_DPrintf("Hands: WolfEquip %s\n",wolf_sound("WolfEquip")?"played":"not played (not in this build's sound table)");
+        return;
+    }
+    if(!AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it) || !(id=AW_InventoryReadySound(&it,up)))return;
     Con_DPrintf("Hands: %s %s\n",id,ui_sound(id)?"played":"not played (not in this build's sound table)");
 }
 static void console_sound(int k,int who,edict_t *e,int command,const aw_mwcon_line_t *l,char *answer,int capacity){

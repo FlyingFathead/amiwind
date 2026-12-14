@@ -34,6 +34,31 @@ GIB = 1 << 30
 FIXTURE = Path(__file__).resolve().parent / 'build_memory_v0071_fixture.json'
 
 
+def figures_cover(ref, pinned, release_version):
+    """None when the shipped figures REF may stand for the previous release PINNED, else why not. They may when they
+    are the release's own from-scratch build or a newer one; or when every release after theirs, up to and including
+    PINNED, was made without a from-scratch build by the maintainer's decision and is written in the figures'
+    'waived_releases' rows (version, figures_from = the figures' own version, why). tools/memory_need.py ship writes
+    the file anew without those rows, so new from-scratch figures end the waivers."""
+    measured, _ = release_version(ref['version'])
+    previous, _ = release_version(pinned)
+    if measured >= previous:
+        return None
+    rows = {}
+    for row in ref.get('waived_releases') or []:
+        if row.get('figures_from') == ref['version'] and str(row.get('why') or '').strip():
+            rows[release_version(row['version'])[0]] = row
+    if not rows:
+        return 'ship the newest from-scratch figures: tools/memory_need.py ship RUN'
+    if measured[:2] != previous[:2]:
+        return 'the figures are of v%s and the previous release is v%s: ship from-scratch figures' % (
+            ref['version'], pinned)
+    for patch in range(measured[2] + 1, previous[2] + 1):
+        if measured[:2] + (patch,) not in rows:
+            return 'v%d.%d.%d has no waived_releases row: ship from-scratch figures' % (measured[:2] + (patch,))
+    return None
+
+
 def got(memory_gb, swap_gb=0.0):
     return {'memory_bytes': int(memory_gb * GIB), 'memory_source': 'test memory', 'swap_bytes': int(swap_gb * GIB),
             'swap_source': 'test swap'}
@@ -112,12 +137,28 @@ class FigureTests(unittest.TestCase):
     def test_the_figures_are_not_older_than_the_previous_release(self):
         import disk_need
         ref = mn.reference()
-        measured, _ = disk_need.release_version(ref['version'])
         pin = json.loads((ROOT / 'tools' / 'previous-release.json').read_text(encoding='utf-8'))
-        previous, _ = disk_need.release_version(pin['version'])
-        self.assertGreaterEqual(measured, previous, 'ship the newest from-scratch figures: tools/memory_need.py ship RUN')
+        self.assertIsNone(figures_cover(ref, pin['version'], disk_need.release_version))
         self.assertIn('v%s from-scratch build' % ref['version'], ref['measured_in_short'])
         self.assertTrue(re.fullmatch(r'\d{4}_\d{2}_\d{2}_v%s_.+_[0-9a-f]{7,}' % re.escape(ref['version']), ref['build']))
+
+    def test_only_a_waived_release_lets_older_figures_through(self):
+        import disk_need
+        rows = [{'version': '0.0.73', 'figures_from': '0.0.72', 'why': 'built with reuse'}]
+        ref = {'version': '0.0.72', 'waived_releases': rows}
+        self.assertIsNone(figures_cover(ref, '0.0.73', disk_need.release_version))
+        self.assertIsNone(figures_cover({'version': '0.0.73'}, '0.0.73', disk_need.release_version))
+        # no row for the release: older figures fail
+        self.assertIn('ship the newest', figures_cover({'version': '0.0.72'}, '0.0.73', disk_need.release_version))
+        # the next release without its own row: they fail
+        self.assertIn('0.0.74', figures_cover(ref, '0.0.74', disk_need.release_version))
+        # a release between the figures and the pin without its own row: they fail
+        later = {'version': '0.0.72', 'waived_releases': [dict(rows[0], version='0.0.74')]}
+        self.assertIn('0.0.73', figures_cover(later, '0.0.74', disk_need.release_version))
+        # a row that names other figures, or gives no reason, does not count
+        for bad in ({'version': '0.0.73', 'figures_from': '0.0.71', 'why': 'x'}, {'version': '0.0.73', 'figures_from': '0.0.72'}):
+            self.assertIsNotNone(figures_cover({'version': '0.0.72', 'waived_releases': [bad]}, '0.0.73',
+                                               disk_need.release_version))
 
     def test_the_figures_and_the_check_ship(self):
         files = json.loads((ROOT / 'tools' / 'release-files.json').read_text(encoding='utf-8'))
@@ -152,11 +193,15 @@ class FigureTests(unittest.TestCase):
             (run / 'build-progress.json').write_text(json.dumps({'memory': {'peak_gib': 43.12, 'peak_stages': ['chim']}}),
                                                      encoding='utf-8')
             target = Path(tmp) / 'build-memory.json'
-            target.write_text(json.dumps({'schema': mn.SCHEMA, 'about': 'kept', 'stages': {}}), encoding='utf-8')
+            target.write_text(json.dumps({'schema': mn.SCHEMA, 'about': 'kept', 'stages': {},
+                                          'waived_releases': [{'version': '0.0.70', 'figures_from': '0.0.68', 'why': 'x'}]}),
+                              encoding='utf-8')
             doc = mn.ship(run, target)
             written = json.loads(target.read_text(encoding='utf-8'))
             self.assertEqual(written, doc)
             self.assertEqual(doc['about'], 'kept')
+            # new from-scratch figures end the waivers of the releases before them
+            self.assertNotIn('waived_releases', doc)
             self.assertEqual(list(doc['stages']), ['chim'])              # under 1 GiB left out
             self.assertEqual(doc['stages']['chim'], {'peak_bytes': 41 * GIB, 'largest_process_bytes': 25 * GIB,
                                                      'workers': 22, 'wall_seconds': 13718.5, 'cpu_seconds': 255365.7,

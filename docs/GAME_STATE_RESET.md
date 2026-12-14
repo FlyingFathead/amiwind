@@ -1,6 +1,6 @@
 # Game state reset and failed loads
 
-_Last updated with AmiWind v0.0.73-dev8 (13 December 2026)._
+_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
 
 ## One reset for every game state
 
@@ -18,7 +18,9 @@ player's air inertia", see `docs/PLAYER_MOVEMENT.md`), the debug Levitate switch
 `dbg npcloot`, `dbg fightallhostiles`, `dbg autoheal`, and a stance asked with `dbg ready`; the module
 "automated fights and autoheal", see [COMBAT.md](COMBAT.md#automated-fights-v0073)): New Game stops it, lets go of
 every control it held, gives the attack button back to the inspect HUD and switches the stance lines back to the
-commands' own; and the gameplay recorder's macro settings (the module "the macro recorder's settings": a macro armed by `dbg recorder macro` and
+commands' own; a conversation played by `dbg autodialogue` (the module "the dialogue autoclicker (dbg
+autodialogue)", see [FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md#talking-by-script)): New Game ends the run, lets
+go of the left button it holds and forgets its record; and the gameplay recorder's macro settings (the module "the macro recorder's settings": a macro armed by `dbg recorder macro` and
 `dbg recorder lines off` go back to none armed and commands kept; a recording, a macro's run or a repeat going on is left
 as it is, since a macro may start a new game as one of its steps and its recording's save holds its start; see
 `docs/GAME_RECORDER.md`).

@@ -76,8 +76,11 @@ class PickProbeWiring(unittest.TestCase):
         self.assertIn('aw_hands_item_sound=hands_item_sound;', host)
         hook = host[host.index('static void hands_item_sound(int up){'):]
         hook = hook[:hook.index('\n}\n')]
-        self.assertIn('aw_move_werewolf || !AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it) || !(id=AW_InventoryReadySound(&it,up))',
-                      hook)
+        self.assertIn('if(!AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it) || !(id=AW_InventoryReadySound(&it,up)))return;', hook)
+        # WEREWOLF-PLAYER-NO-ATTACK-73: in werewolf form no item sound (the claws hold nothing): a WolfEquip at the
+        # readying, before the item is looked at (tests/test_werewolf_sounds.py)
+        self.assertLess(hook.index('if(aw_move_werewolf){'), hook.index('AW_InventoryEquippedItem('))
+        self.assertIn('wolf_sound("WolfEquip")', hook[:hook.index('AW_InventoryEquippedItem(')])
         self.assertIn('ui_sound(id)', hook)
         import sys
         sys.path.insert(0, str(ROOT / 'tools'))

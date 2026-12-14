@@ -23,6 +23,11 @@ HEIGHT = 128
 BOX = ((-14, -10, 0), (14, 10, 18))   # the Security room's box (engine AW_GYM_BOX_*: its centre 0 0 9)
 BOX_REF = 16776960      # above every reference of the masters (index x 2^22 + number: below 12,582,912); exact as a float
 STATION = (-36, 0, 17)  # the player's station before the box, facing +x (engine AW_GYM_STATION_*)
+RING = (-60, 80, 17)    # the ring's station on the open floor, facing +x: a spawned one stands 30 units ahead (AW_GYM_RING_*)
+SPAWN_AHEAD = 30        # the game's spawn distance in map units (engine aw_mwhost.c SPAWN_DISTANCE, 120 x 0.25)
+RUN_LANE = ((-130, -80), (120, -80))   # the run lane: its start and its end line's x, at y -80 (AW_GYM_RUN_*)
+JUMP_SPOT = (100, 80)   # where the player jumps in place (AW_GYM_JUMP_*)
+CAST_SPOT = (100, -20)  # where the player casts, facing the east wall (AW_GYM_CAST_*)
 MINLIGHT = 96           # an even, plain light everywhere (the grid readable on every face)
 ENTITIES = (b'worldspawn', b'func_wall', b'info_player_start')
 
@@ -100,7 +105,8 @@ def build(palette, output, work, qbsp, vis, light):
     if output.read_bytes() != raw:
         raise ValueError('Stats gym readback differs')
     report.update(format='AmiWind procedural stats gym 1', commands=commands,
-                  room_bounds=[[-HALF_X, -HALF_Y, 0], [HALF_X, HALF_Y, HEIGHT]], station=list(STATION),
+                  room_bounds=[[-HALF_X, -HALF_Y, 0], [HALF_X, HALF_Y, HEIGHT]], station=list(STATION), ring=list(RING),
+                  run_lane=[list(p) for p in RUN_LANE], jump_spot=list(JUMP_SPOT), cast_spot=list(CAST_SPOT),
                   box=[list(BOX[0]), list(BOX[1])], box_reference=BOX_REF, minlight=MINLIGHT,
                   palette_sha256=hashlib.sha256(palette).hexdigest(),
                   source='Procedural grid room and box, grid artwork; no source-game textures')

@@ -7,6 +7,7 @@
 #include <stdarg.h>
 #include "quakedef.h"
 #include "aw_events.h"
+#include "aw_tryalloc.h"     /* the journal entry's buffer (AW_TryMalloc) */
 #include "aw_state.h"
 #include "aw_pcstanding.h"
 #include "aw_actorstate.h"
@@ -53,12 +54,47 @@ static void quest_marks(const char *quest,int32_t index){
     if(flags&AW_QB_RESTART)line(AW_EV_QUEST,"Quest restarted (id: %s, index %ld)",quest,(long)index);
 }
 
+/* DBG-AUTODIALOGUE-73, the journal chain: the entry as the journal page reads it and the quest's row in the quest list
+ * (aw_worldui.c AW_JournalEntryShown, the book's own readers). The text is printed whole, on one line, from a buffer of
+ * its own (an entry is longer than a line's): up to ENTRY_TEXT bytes, inside console.c's 4096-byte print. */
+#define ENTRY_TEXT 3600
+static void journal_page(const char *quest,int32_t index){
+    char name[AW_QB_TITLE],*text=NULL;int r=0,finished=0,i;
+    name[0]=0;
+    if(aw_events_mask&AW_EV_JOURNAL){
+        if(!(text=(char *)AW_TryMalloc(ENTRY_TEXT)))
+            line(AW_EV_JOURNAL,"Journal entry (id: %s, index %ld, not read: no memory)",quest,(long)index);
+        else if(!(r=AW_JournalEntryShown(quest,index,text,ENTRY_TEXT,name,sizeof(name),&finished)))
+            line(AW_EV_JOURNAL,"Journal entry (id: %s, index %ld, none in the journal table)",quest,(long)index);
+        else{
+            for(i=0;text[i];i++)if(text[i]=='\n' || text[i]=='\r' || text[i]=='\t')text[i]=' ';
+            counts[0]++;   /* the journal kind's count, as line() keeps it */
+            con_asked_reply++;
+            Con_Printf("Event: Journal entry (id: %s, index %ld, text: %s)%s\n",quest,(long)index,text,r==2?" (cut)":"");
+            con_asked_reply--;
+        }
+    }
+    if(aw_events_mask&AW_EV_QUEST)quest_marks(quest,index);
+    if(text){
+        if(name[0])line(AW_EV_JOURNAL,"Quest status (id: %s, name: %s, %s)",quest,name,finished?"finished":"active");
+        else line(AW_EV_JOURNAL,"Quest status (id: %s, no name: not in the quest list)",quest);
+        free(text);
+    }
+}
+
 /* ---- the hooks (aw_events.h) ---- */
 static void on_journal(const char *quest,int32_t index,int32_t was,int how){
     if(!quest)return;
-    if(how)line(AW_EV_JOURNAL,"Journal index set (id: %s, index %ld, was %ld)",quest,(long)index,(long)was);
-    else line(AW_EV_JOURNAL,"Journal updated (id: %s, index %ld)",quest,(long)index);
-    if(aw_events_mask&AW_EV_QUEST)quest_marks(quest,index);
+    if(how){
+        line(AW_EV_JOURNAL,"Journal index set (id: %s, index %ld, was %ld)",quest,(long)index,(long)was);
+        if(aw_events_mask&AW_EV_QUEST)quest_marks(quest,index);
+        return;
+    }
+    line(AW_EV_JOURNAL,"Journal updated (id: %s, index %ld)",quest,(long)index);
+    journal_page(quest,index);
+}
+static void on_journal_notice(const char *text,int shown){
+    line(AW_EV_JOURNAL,"Journal notice (text: %s, %s)",text?text:"",shown?"shown":"not shown yet: a held notice first");
 }
 static void on_topic(int row){
     char name[128];
@@ -108,6 +144,7 @@ static void on_global(int global,int32_t before,int32_t after,int script_name){
 static void bind(void){
     unsigned m=aw_events_mask;
     aw_event_journal=m&(AW_EV_JOURNAL|AW_EV_QUEST)?on_journal:NULL;
+    aw_event_journal_notice=m&AW_EV_JOURNAL?on_journal_notice:NULL;
     aw_event_topic=m&AW_EV_TOPIC?on_topic:NULL;
     aw_item_count_changed=m&AW_EV_ITEM?on_item:NULL;
     aw_standing_changed=m&(AW_EV_BOUNTY|AW_EV_FACTION)?on_standing:NULL;

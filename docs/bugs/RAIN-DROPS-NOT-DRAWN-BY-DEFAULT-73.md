@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 13 December 2026, in v0.0.73-dev11 |
 | Last checked | 14 December 2026, in v0.0.73-dev11, in play, the fault not seen (time not recorded) |
-| Status reason | Fixed in source in v0.0.73 (0a5df9f6), 14 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.73 (7accb2870, build 2026_12_14_v0.0.73_full-v0.0.73-release_7accb28), 14 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 13 December 2026 at 22:14 UTC, in v0.0.73 |
 | Closed | Not closed |
 | Where | outdoors in rain and thunderstorm weather (seen on the Bitter Coast near Seyda Neen) |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | confirmed by the maintainer | the maintainer | v0.0.73-dev11 (34bafaec1) | 2026-12-14 | the maintainer's Raspberry Pi 4B playtest (Amiberry) near Seyda Neen on the Bitter Coast, exterior, the falling rain switched on from the console as the default now has it | the rain falls in first and third person with the thunderstorm's lightning and sounds; the maintainer approved rain and thunder as feature complete once the falling rain is on by default |
 | fixed in source | a gated commit | v0.0.73 (0a5df9f6) | 2026-12-14 | gate 17989 | The falling rain, snow and ash are drawn by default (aw_atmos 3; the change is 46006e129, carried by the gated release head), once for a configuration saved before, and the console says how to turn them on when it rains while they are off |
+| shipped | the v0.0.73 release build | v0.0.73 (7accb2870, build 2026_12_14_v0.0.73_full-v0.0.73-release_7accb28) | 2026-12-14 03:59 +0200 | the delivered build's commit 7accb2870 holds the fix commit 0a5df9f6 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-13: reported in v0.0.73-dev11
 - 2026-12-14: confirmed by the maintainer: the maintainer, v0.0.73-dev11 (34bafaec1); the maintainer's Raspberry Pi 4B playtest (Amiberry) near Seyda Neen on the Bitter Coast, exterior, the falling rain switched on from the console as the default now has it: the rain falls in first and third person with the thunderstorm's lightning and sounds; the maintainer approved rain and thunder as feature complete once the falling rain is on by default
 - 2026-12-14: fixed in source: a gated commit, v0.0.73 (0a5df9f6); gate 17989: The falling rain, snow and ash are drawn by default (aw_atmos 3; the change is 46006e129, carried by the gated release head), once for a configuration saved before, and the console says how to turn them on when it rains while they are off
+- 2026-12-14 03:59 +0200: shipped: the v0.0.73 release build, v0.0.73 (7accb2870, build 2026_12_14_v0.0.73_full-v0.0.73-release_7accb28); the delivered build's commit 7accb2870 holds the fix commit 0a5df9f6 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 

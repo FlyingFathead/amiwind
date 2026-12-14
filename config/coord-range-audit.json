@@ -703,6 +703,12 @@
    "contains": "(features&4096)",
    "class": "unrelated",
    "note": "the saved game's feature bit of the explored map's own section (MAP-EXPLORED-SAVE-BLOCK-66), a bit, not a position"
+  },
+  {
+   "file": "engine/aga/src/aw_events.c",
+   "contains": "inside console.c's 4096-byte print",
+   "class": "unrelated",
+   "note": "the console's print buffer (console.c MAXPRINTMSG) that dbg events' journal entry line must fit in (DBG-AUTODIALOGUE-73, ENTRY_TEXT), a buffer size, not a position"
   }
  ]
 }

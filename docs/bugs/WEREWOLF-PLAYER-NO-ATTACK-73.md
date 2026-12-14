@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 13 December 2026, in v0.0.73-dev11 |
-| Last checked | 13 December 2026, in v0.0.73-dev11, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev11. |
+| Last checked | 14 December 2026, in v0.0.74-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | The fix shipped in v0.0.74-dev1 (ddea2a49b, build 2026_12_14_v0.0.74-dev1_full-v0.0.74-dev1_ddea2a4), 14 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 13 December 2026 at 23:53 UTC, in v0.0.73 |
 | Closed | Not closed |
 | Where | The player in werewolf form (BecomeWerewolf, or dbg werewolf on), outdoors; the attack button in first or third person |
@@ -26,6 +26,27 @@
 | Platform or emulator | Raspberry Pi 4B (Amiberry) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed in play | a scripted session on the v0.0.74-dev1 image | v0.0.74-dev1 ddea2a49b | 2026-12-14 | session wolfgym3: dbg werewolf on, F, then dbg gym ring strike against a mudcrab in first and in third person, with dbg overlay on (the Stats gym (map gym, maps/gym.bsp, interior), local -60 69 16 / -60 80 16, facing E 090, tilt 0) | with the claws readied (F, as in the original) the claw blow lands in first and in third person: 125 health at a full swing (Hand-to-Hand 100 x 0.5 x WerewolfClawMult 25 x fHandtoHandHealthPer 0.1, the original sum), the third-person one with a knockdown; WolfEquip plays on readying |
+| fixed in source | a gated commit | v0.0.74-dev1 (ddea2a49) | 2026-12-14 | gate 17995 | The werewolf attacks with its claws once they are readied with F, as in the original, in first and third person, with the form's own sounds; seen in play in v0.0.74-dev1. |
+| shipped | the v0.0.74-dev1 snapshot build | v0.0.74-dev1 (ddea2a49b, build 2026_12_14_v0.0.74-dev1_full-v0.0.74-dev1_ddea2a4) | 2026-12-14 17:47 +0200 | the delivered build's commit ddea2a49b holds the fix commit ddea2a49 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-13: reported in v0.0.73-dev11
+- 2026-12-14: confirmed in play: a scripted session on the v0.0.74-dev1 image, v0.0.74-dev1 ddea2a49b; session wolfgym3: dbg werewolf on, F, then dbg gym ring strike against a mudcrab in first and in third person, with dbg overlay on (the Stats gym (map gym, maps/gym.bsp, interior), local -60 69 16 / -60 80 16, facing E 090, tilt 0): with the claws readied (F, as in the original) the claw blow lands in first and in third person: 125 health at a full swing (Hand-to-Hand 100 x 0.5 x WerewolfClawMult 25 x fHandtoHandHealthPer 0.1, the original sum), the third-person one ...
+- 2026-12-14: fixed in source: a gated commit, v0.0.74-dev1 (ddea2a49); gate 17995: The werewolf attacks with its claws once they are readied with F, as in the original, in first and third person, with the form's own sounds; seen in play in v0.0.74-dev1.
+- 2026-12-14 17:47 +0200: shipped: the v0.0.74-dev1 snapshot build, v0.0.74-dev1 (ddea2a49b, build 2026_12_14_v0.0.74-dev1_full-v0.0.74-dev1_ddea2a4); the delivered build's commit ddea2a49b holds the fix commit ddea2a49 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -215,6 +236,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [MAP-MENU-BLOCKED-COURTYARD-65](MAP-MENU-BLOCKED-COURTYARD-65.md): In the opening the courtyard announces the map, but the map key stays blocked until the opening ends
 - [MAP-PLACES-SHOWN-UNVISITED-67](MAP-PLACES-SHOWN-UNVISITED-67.md): The map shows places the player has never visited (Pelagiad, the Moonmoth Legion fort)
 - [MARKS-SUMMON-CARRIERS-NOT-LIVE-63](MARKS-SUMMON-CARRIERS-NOT-LIVE-63.md): The guarded items whose taking summons a guardian are not live references, so the summon never comes
+- [MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74](MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74.md): A blocked or fully resisted melee blow of the player trains no weapon skill
 - [MODREGION-KEEPS-UNGIVEN-CHANCES-68](MODREGION-KEEPS-UNGIVEN-CHANCES-68.md): ModRegion with fewer than ten chances kept the region's own chances for the other weathers and allowed a chance over 100
 - [MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68](MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68.md): The attribute, skill, health, magicka and fatigue effects of an ability, disease or curse a script adds are not applied, and GetEffect and GetSpellEffects do not see such always-active effects (GetEffect asks only about the player)
 - [MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68](MWSCRIPT-ACTOR-SETTINGS-NOT-USED-68.md): SetHello, SetFlee and ModFlee keep their value but nothing uses it: the greeting distance and the decision to flee stay those of the game data
@@ -423,6 +445,10 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 
 Related bugs in other categories:
 
+- [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
+- [GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74](GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74.md): The stats gym's strike ring ends at the first kill when one blow kills the partner, so the count of blows is never reached
+- [GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74](GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74.md): The stats gym's strike ring lands no blow while the inspect HUD is on: each press of the attack button is taken as a pin
 - [WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73](WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73.md): In werewolf form, switching to third person and back to first person leaves the werewolf paws undrawn
+- [WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74](WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74.md): In werewolf form, sneaking in first person with the claws put away shows no paws, while the original shows them
 
 <!-- END GENERATED CATEGORY -->

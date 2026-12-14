@@ -488,8 +488,19 @@ void AW_MoveJumpStatus(unsigned long *jumps,float *last_jump,float *landed_heigh
 /* After the move: running, swimming and sneaking cost fatigue per second of
  * input (character.cpp), a jump costs its own (physicssystem.cpp). The jump is
  * seen as leaving the ground upwards with the jump button held. */
+/* WEREWOLF-PLAYER-NO-ATTACK-73 (aw_move.h AW_MoveWolfRun): the WolfRun rule for this move, read before the move's state
+ * is cleared below; out of the form nothing is read */
+static int wolf_run;
+int AW_MoveWolfRun(void) {return wolf_run;}
+static int wolf_run_now(edict_t *p) {
+    aw_move_inputs_t in;
+    if(!p || !aw_move_werewolf || last_factor<=0)return 0;
+    AW_MovePlayerInputs(&in);in.swimming=last_swimming;in.running=last_running;in.sneaking=last_sneaking;
+    return AW_MoveWolfRunSound(&in,1);
+}
 static void after(float seconds) {
     edict_t *p=sv_player;aw_move_inputs_t in;float loss;int ground_now,jumped,rules;
+    wolf_run=wolf_run_now(p);
     if(!p)return;
     if(dbg_lev.on)debug_levitate_keep();   /* DBG-LEVITATE-73: off, this one test */
     /* DBG-SUPERSPEED-62: endless stamina while superspeed is on: whatever spent fatigue (a run, a jump, a swing, a block,

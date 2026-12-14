@@ -273,6 +273,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 
 Related bugs in other categories:
 
+- [GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74](GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74.md): The stats gym's strike ring lands no blow while the inspect HUD is on: each press of the attack button is taken as a pin
 - [PLAYER-MELEE-MISSES-LOW-CREATURE-73](PLAYER-MELEE-MISSES-LOW-CREATURE-73.md): Standing, the player's melee blows miss a low creature such as a kwama forager; crouched they hit
 - [WEST-GASH-DARK-PLANES-AT-MUDCRAB-73](WEST-GASH-DARK-PLANES-AT-MUDCRAB-73.md): Large flat black triangles are drawn across the water around a mudcrab on the West Gash shore
 

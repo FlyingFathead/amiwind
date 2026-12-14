@@ -18,8 +18,8 @@ import test_aga_native_source as native
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'engine' / 'aga' / 'src'
 CHECKED = ['-fsanitize=address,undefined', '-fno-sanitize-recover=all']
-HOOKS = ('aw_event_journal', 'aw_event_topic', 'aw_item_count_changed', 'aw_standing_changed', 'aw_actor_spell_changed',
-         'aw_actor_died', 'aw_mwvm_global_changed')
+HOOKS = ('aw_event_journal', 'aw_event_journal_notice', 'aw_event_topic', 'aw_item_count_changed', 'aw_standing_changed',
+         'aw_actor_spell_changed', 'aw_actor_died', 'aw_mwvm_global_changed')
 
 
 def code(name):
@@ -58,6 +58,37 @@ class OnePlaceEach(unittest.TestCase):
         self.assertIn('if(aw_event_journal && was!=index)aw_event_journal(name,index,was,1);', body)
         self.assertEqual(body.count('aw_event_journal('), 2)
         self.assertEqual(uncommented(code('aw_mwhost.c')).count('aw_event_journal('), 2)
+
+    def test_journal_chain_notice_entry_and_quest_row(self):
+        # DBG-AUTODIALOGUE-73: the notice's line goes out where the notice is put on the screen, after it, once
+        win = uncommented(code('aw_dialwin.c'))
+        body = function(win, 'static void journal_updated(void){')
+        self.assertLess(body.index('AW_MsgBoxShow(words,NULL,0);'),
+                        body.index('if(aw_event_journal_notice)aw_event_journal_notice(words,AW_UISubtitleIs(words));'))
+        self.assertEqual(win.count('aw_event_journal_notice('), 1)
+        # the entry and the quest's row after "Journal updated", read by the journal book's own readers; the quest
+        # kind's finished or restarted line before the row; SetJournalIndex gives neither (no entry, no notice)
+        events = uncommented(code('aw_events.c'))
+        on = function(events, 'static void on_journal(const char *quest,int32_t index,int32_t was,int how){')
+        self.assertLess(on.index('"Journal updated (id: %s, index %ld)"'), on.index('journal_page(quest,index);'))
+        set_index = on.index('if(how){')
+        self.assertLess(set_index, on.index('"Journal index set'))
+        self.assertLess(on.index('"Journal index set'), on.index('quest_marks(quest,index);\n        return;\n    }'))
+        self.assertLess(on.index('return;\n    }'), on.index('journal_page(quest,index);'))
+        page = function(events, 'static void journal_page(const char *quest,int32_t index){')
+        self.assertIn('r=AW_JournalEntryShown(quest,index,text,ENTRY_TEXT,name,sizeof(name),&finished)', page)
+        self.assertLess(page.index('Event: Journal entry (id: %s, index %ld, text: %s)%s'), page.index('quest_marks(quest,index);'))
+        self.assertLess(page.index('quest_marks(quest,index);'), page.index('"Quest status (id: %s, name: %s, %s)"'))
+        self.assertIn('if(text[i]==\'\\n\' || text[i]==\'\\r\' || text[i]==\'\\t\')text[i]=\' \';', page)   # one line
+        self.assertIn('counts[0]++;', page)
+        ui = uncommented(code('aw_worldui.c'))
+        shown = function(ui, 'int AW_JournalEntryShown(const char *id,int32_t index,char *text,int capacity,char *name,'
+                             'int name_capacity,int *finished){')
+        self.assertIn('found=entry_text(low,(int)index,raw,(int)sizeof(book->raw));', shown)
+        self.assertIn('AW_TextDefinesPlayer(&v);found=AW_TextDefines(text,capacity,raw,&v)<capacity-1?1:2;', shown)
+        self.assertIn('free(raw);', shown)
+        replay = function(ui, 'static int dated_finished(const char *id){')
+        self.assertIn('if(s&AW_QB_FINISHED)finished=1;\n        else if(s&AW_QB_RESTART)finished=0;', replay)
 
     def test_topics_through_one_function_the_save_import_silent(self):
         host = uncommented(code('aw_mwhost.c'))
@@ -144,7 +175,8 @@ class SwitchOnly(unittest.TestCase):
         for text in ('Journal updated (id: ', 'Journal index set (id: ', 'Quest finished (id: ', 'Quest restarted (id: ',
                      'Topic added (id: ', 'Item added (id: ', 'Item removed (id: ', 'Bounty changed (now ',
                      'Reputation changed (now ', 'Faction rank changed (id: ', 'Faction reputation changed (id: ',
-                     'Faction expelled (id: ', 'Faction expulsion cleared (id: ', 'Global set (id: ', 'Death (id: '):
+                     'Faction expelled (id: ', 'Faction expulsion cleared (id: ', 'Global set (id: ', 'Death (id: ',
+                     'Journal notice (text: ', 'Journal entry (id: ', 'Quest status (id: '):
             self.assertIn('Event: ' + text, header, text)
             self.assertIn(text, events, text)
         self.assertIn('Con_Printf("Event: %s\\n",text);', events)

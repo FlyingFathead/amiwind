@@ -9,6 +9,8 @@
 #include "aw_mapfog.h"
 #include "aw_mapmarks.h"
 #include "aw_msgbox.h"
+#include "aw_questbook.h"
+#include "aw_events.h"      /* AW_JournalEntryShown (DBG-AUTODIALOGUE-73) */
 #include <assert.h>
 server_t sv;server_static_t svs;client_state_t cl;client_static_t cls;viddef_t vid;
 aw_story_t aw_story;aw_character_t aw_character;
@@ -175,6 +177,7 @@ static void word(FILE *f,unsigned n){int i;for(i=0;i<4;i++)fputc((n>>(8*i))&255,
 /* v2 fixture: 0 = AWM1; 2 = AWM2 with a 4x4-texel square pool and a sub-pixel triangle;
  * 3 = AWM2 with a broken section (point outside its bounds). Terrain avoids the lava index. */
 static int map_version;
+static int journal_marks;   /* DBG-AUTODIALOGUE-73: the journal index with its status marks (AWJ2), see COM_FOpenFile */
 #define LAVA_INDEX 201
 /* MAP-WORLD-TAB-BLANK-67: map_island = an AWM1 map of the island's size, as world/map.awm of v0.0.67-dev1: 512 x 443
  * pixels over source x -229376..196608, y -131072..237568 (52 x 45 cells, 832 units a pixel), all land of index
@@ -208,9 +211,12 @@ int COM_FOpenFile(char *name,FILE **out){
         }
     }else if(!strcmp(name,"world/quests.awq")){fputs("AWQ1",f);word(f,1);fixed(f,"quest",64);fixed(f,title,96);
     }else if(!strcmp(name,"world/journal.awj")){
-        fputs("AWJ1",f);word(f,2);
-        fixed(f,"quest",64);word(f,1);word(f,0);word(f,strlen(body)+1);
+        /* DBG-AUTODIALOGUE-73: journal_marks 1 or 2 writes the AWJ2 form with the quest status marks (1 finished,
+         * 2 restart): 1, entry 10 finishes the quest; 2, entry 1 finishes it and entry 10 restarts it */
+        fputs(journal_marks?"AWJ2":"AWJ1",f);word(f,2);
+        fixed(f,"quest",64);word(f,1);word(f,0);word(f,strlen(body)+1);if(journal_marks)word(f,journal_marks==2?1:0);
         fixed(f,"quest",64);word(f,10);word(f,strlen(body)+1);word(f,sizeof(body)-strlen(body)-1);
+        if(journal_marks)word(f,journal_marks==2?2:1);
     }else if(!strcmp(name,"world/entries.dat"))fwrite(body,1,sizeof(body),f);
     else if(!strcmp(name,"world/region-names.awn")){
         /* MAP-ORIGINAL-POI-66: one region, four places, four cells (sorted by x, y); the two Vivec cells are one marker.
@@ -872,6 +878,26 @@ int main(int argc,char **argv){
     AW_WorldUIKey(K_BACKSPACE,1);draw();assert(strstr(drawn,"Page 1/1") && strstr(drawn,"16 Last Seed (Day 1)"));
     assert(!AW_WorldUIKey(K_F10,1));assert(!AW_WorldUIActive() && key_dest==key_game);
     assert(aw_state.journal_count==2 && AW_StateGet(&aw_state,AW_JOURNAL,"quest")==10);
+    /* DBG-AUTODIALOGUE-73, the journal chain's lines (dbg events): the entry as its page reads it (the text defines
+     * filled, as drawn above), cut to a short buffer; none for an index without an entry; the quest list's row, its
+     * name and its state from the marks replayed in the order earned (the quests "quest" 1 then 10, dated above) */
+    {char text[64],name[AW_QB_TITLE];int finished=-1;
+     assert(AW_JournalEntryShown("Quest",1,text,sizeof(text),name,sizeof(name),&finished)==1);
+     assert(!strcmp(text,"Welcome Hors. An earned event.") && !strcmp(name,title) && finished==0);
+     assert(AW_JournalEntryShown("quest",10,text,sizeof(text),NULL,0,NULL)==1 && !strcmp(text,"Another earned event."));
+     assert(AW_JournalEntryShown("quest",5,text,sizeof(text),name,sizeof(name),&finished)==0 && !text[0]);
+     assert(!strcmp(name,title) && finished==0);
+     assert(AW_JournalEntryShown("quest",1,text,12,NULL,0,NULL)==2 && strlen(text)<12 && !strncmp(text,"Welcome",7));
+     journal_marks=1;   /* entry 10 finishes the quest */
+     assert(AW_JournalEntryShown("quest",10,text,sizeof(text),name,sizeof(name),&finished)==1 && finished==1);
+     journal_marks=2;   /* entry 1 finishes it, entry 10 (earned after) restarts it: active */
+     assert(AW_JournalEntryShown("quest",10,text,sizeof(text),name,sizeof(name),&finished)==1 && finished==0);
+     journal_marks=0;
+     /* a dated quest the catalogue lacks: listed by its id with spaces, as the book lists it; no entry of its own */
+     assert(AW_JHistAdd(&aw_jhist,AW_LedgerNameHash("side_quest"),5,0,9)==2);
+     assert(AW_JournalEntryShown("Side_Quest",5,text,sizeof(text),name,sizeof(name),&finished)==0);
+     assert(!strcmp(name,"Side Quest") && finished==0);
+     before=opens;assert(AW_JournalEntryShown("quest",1,text,sizeof(text),NULL,0,NULL)==1 && opens==before+2);}
     map_command();key_dest=key_game;assert(!AW_WorldUIDraw() && !AW_WorldUIActive());
     journal_command();assert(AW_WorldUIActive());AW_WorldUIKey('j',1);
     strcpy(sv.name,"census");map_command();before=region_calls;draw();assert(strstr(drawn,"no exterior position"));

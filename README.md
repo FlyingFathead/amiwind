@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.73 (13 December 2026)._
+_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -69,6 +69,15 @@ ship's upper deck and the census office drawn whole, and the fight command that 
 Raspberry Pi 4B, Socucius Ergalla's mouth moving with his voice lines, the census office's second room drawn whole, and
 the rain with its lightning and sounds. The other changes are made and tested but not yet seen in play. On a Raspberry
 Pi 4B the prison ship, the docks and the towns run slower than in v0.0.72 (the release notes' Known list).
+
+## Current development version
+
+The development line is **v0.0.74-dev1**, the first snapshot of v0.0.74, made after the v0.0.73 release (the newest
+release stays v0.0.73). It adds the werewolf form's own sounds and a claws-readied attack, the stats gym's stations
+(spawn, menu, run lane, jump spot, casting station), `dbg autodialogue` for talking to a character by script, and the
+dialogue window's own colours. Each is made and tested; the snapshot's notes say per change what is seen in play
+([release notes](docs/releases/notes/RELEASE-v0.0.74-dev1.md)). Its emulator presets are
+`AmiWind-v0.0.74-dev1-FS-UAE.fs-uae` and `AmiWind-v0.0.74-dev1-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## Earlier releases
 
@@ -147,7 +156,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The newest version is v0.0.73**; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.74**, in development as the snapshot v0.0.74-dev1; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -195,8 +204,8 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.73-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.73-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.73-WinUAE.uae`](resources/emulators/AmiWind-v0.0.73-WinUAE.uae); both start with 32 MB of Fast
+[`AmiWind-v0.0.74-dev1-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.74-dev1-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.74-dev1-WinUAE.uae`](resources/emulators/AmiWind-v0.0.74-dev1-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

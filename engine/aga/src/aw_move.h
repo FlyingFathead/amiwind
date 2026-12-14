@@ -251,6 +251,14 @@ extern int aw_move_force_jump,aw_move_force_move_jump;   /* v0.0.63: ForceJump /
 int AW_MovePlayerRunning(void);   /* v0.0.63: GetPCRunning: the last move ran (not sneaking, not swimming) */
 /* WEREWOLF-RUN-SPEED-63: 1 while the player is in werewolf form (aw_mwhost.c sets it with the form). */
 extern int aw_move_werewolf;
+/* WEREWOLF-PLAYER-NO-ATTACK-73 (v0.0.74): the player's WolfRun, the werewolf's panting loop. OpenMW 0.51
+ * mwmechanics/character.cpp 2516-2544 (read, not copied): the player only, while he moves (MOVING), with no weapon type
+ * (the claws put away: IN's werewolf 1; or being put away, the hands' goal already 0), in the form, alive, not knocked
+ * down (the hit state none), running, not sneaking, not swimming. 1: it plays (looped), 0: it stops. Pure. */
+int AW_MoveWolfRunSound(const aw_move_inputs_t *in,int moving);
+/* The rule for the player's last move (aw_move.c, the move's after step); the script host plays the loop (aw_mwhost.c
+ * wolf_run_tick). 0 out of the form. */
+int AW_MoveWolfRun(void);
 /* The player's inputs as the rules see them this frame (live character sheet). */
 void AW_MovePlayerInputs(aw_move_inputs_t *in);
 /* ENCUMBRANCE-INCOMPLETE-61 (INVENTORY-ORIGINAL-LIMITS-61): the magnitudes of the Burden and Feather effects on the

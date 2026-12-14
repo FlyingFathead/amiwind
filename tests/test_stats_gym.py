@@ -90,6 +90,191 @@ def make_log(tries=400, seed=7, level=10, bias=0, mode='gym', fatigue=(300.0, 30
     return '\n'.join(lines) + '\n'
 
 
+VALUES_ALL = {'gmst': dict(VALUES['gmst']),
+              'skills': {**VALUES['skills'], '8': {'specialization': 0, 'use': [0.5, 1.0, 0.0, 0.0]},
+                         '20': {'specialization': 2, 'use': [0.15, 0.5, 0.0, 0.0]},
+                         '10': {'specialization': 1, 'use': [1.0, 0.0, 0.0, 0.0]},
+                         '26': {'specialization': 2, 'use': [1.0, 0.0, 0.0, 0.0]},
+                         '0': {'specialization': 0, 'use': [2.5, 0.0, 0.0, 0.0]},
+                         '21': {'specialization': 2, 'use': [1.0, 0.0, 0.0, 0.0]}}}
+
+
+def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None):
+    """A gym log of the run, the jumps, the casting station and the ring as the engine writes them, the skill uses made
+    by the rules; BROKEN names one deliberate fault."""
+    rng = random.Random(seed)
+    lines = ['# AWGYM1,stats gym log', '# engine,v0.0.73-test', '# image,test', '# tag,stations', '# seed,3,dbg gym seed',
+             '# class,test_class,2,' + ' '.join(map(str, CLASS_SKILLS))]
+    klass = ref.header_class({'class': ['test_class,2,' + ' '.join(map(str, CLASS_SKILLS))]})
+    seq, skills = [0], {8: [30, 0.0], 20: [30, 0.0], 10: [30, 0.0], 26: [30, 0.0], 0: [30, 0.0], 21: [30, 0.0]}
+
+    def row(kind, *fields):
+        seq[0] += 1
+        lines.append(','.join([kind, str(seq[0]), '%.4f' % (seq[0] / 1000.0), 'gym'] + [str(f) for f in fields]))
+
+    def state(tag):
+        row('state', tag, 1, 0, '0000cccc', '40 40 40 40 40 40 40 40', ' '.join(['5'] * 27), '0.000000', '100.0', '50.0',
+            '300.0')
+
+    def use(skill, kind=0):
+        base, before = skills[skill]
+        after = before + VALUES_ALL['skills'][str(skill)]['use'][kind] / ref.requirement(VALUES_ALL, klass, skill, base)
+        raised = after >= 1
+        skills[skill] = [base + 1, 0.0] if raised else [base, after]
+        row('skilluse', skill, kind, '1.000', base, '%.6f' % before, skills[skill][0], '%.6f' % skills[skill][1],
+            int(raised), 1)
+    state('enter')
+    row('event', 'move start', 'run laps %d' % laps)
+    for lap in range(laps):
+        use(8)
+        use(8)
+        row('event', 'lap', 'lap %d: 2.10 s, 2 Athletics uses' % (lap + 1))
+        if lap < laps - 1:
+            if broken == 'walk back':
+                use(8)                                                       # running back trains: never allowed
+            row('event', 'return', "recalled to the lane's start: a teleport, no skill use")
+    row('event', 'move end', 'run, %d of %d laps, %d skill uses, 6.3 s (done)' % (laps, laps, 2 * laps))
+    row('event', 'move start', 'jumps %d' % jumps)
+    for _ in range(jumps):
+        use(20, 1 if broken == 'jump as fall' else 0)
+    row('event', 'move end', 'jump, %d of %d jumps, %d skill uses, 3.0 s (done)' % (
+        jumps + (broken == 'jump count'), jumps, jumps))
+    row('event', 'cast start', '%d tries, magicka back by resting' % casts)
+    dropped = extra = False
+    for i in range(casts):
+        chance = 30.5 + (i % 40)
+        roll = rng.randrange(100)
+        if broken == 'cast bias':
+            roll = max(0, roll - 15)
+        ok = ref.cast_succeeds(chance, roll)
+        logged = (not ok) if broken == 'cast result' and i == 7 else ok
+        row('cast', 0, 10, 'Fire Bite', 5, '%.5f' % chance, roll, 'success' if logged else 'fail', '45.0')
+        if ok and broken == 'cast no use' and not dropped:
+            dropped = True
+            continue
+        if ok:
+            use(10)
+        elif broken == 'failed cast uses' and not extra:
+            extra = True
+            use(10)
+        if i % 10 == 9:
+            row('event', 'restore', 'aw_rest_hours 8')
+    row('event', 'cast end', 'cast, %d of %d tries (done)' % (casts, casts))
+
+    def blow(attacker, victim, skill, chance, block_chance, lands, at):
+        roll = rng.randrange(100)
+        if broken == 'hit bias':
+            roll = max(0, roll - 15)
+        blocked_roll = rng.randrange(100)
+        outcome = 'miss' if roll >= chance else 'blocked' if blocked_roll < block_chance else lands
+        logged = 'health' if broken == 'blow result' and at == 5 and outcome == 'miss' else outcome
+        row('blow', attacker, victim, 1, skill, '1.000', chance, roll, block_chance, blocked_roll, logged,
+            '0.000' if outcome in ('miss', 'blocked') else '4.500', 0, 0, 0, 1, '80.0', '200.0')
+        return outcome
+    # the strike role: the player's fists on a partner with a shield (its block rolled at every blow past the chance)
+    row('event', 'ring start', 'strike %d, partner imperial guard at health 80 of 80, fatigue 200' % blows)
+    missed = unblocked = False
+    for i in range(blows):
+        outcome = blow('you', 'imperial guard', 26, 60, 30, 'fatigue', i)
+        if outcome == 'blocked' and broken == 'blocked blow no use' and not unblocked:
+            unblocked = True                                                 # AmiWind before: no use on a block
+            continue
+        if outcome != 'miss':
+            use(26)                                                          # past the hit chance: its weapon's skill
+        elif broken == 'miss uses' and not missed:
+            missed = True
+            use(26)
+    row('event', 'ring end', 'strike, %d of %d blows (done)' % (blows, blows))
+    # the block role: the partner's blade on the player with a shield and light armour
+    row('event', 'ring start', 'block %d, partner imperial guard at health 80 of 80, fatigue 200' % blows)
+    dropped = extra = False
+    for i in range(blows):
+        lands = 'fatigue' if broken == 'fatigue blow armour' else 'health'
+        outcome = blow('imperial guard', 'you', 5, 55, 40, lands, i)
+        if outcome == 'blocked':
+            if broken == 'block no use' and not dropped:
+                dropped = True
+            else:
+                use(0)                                                       # Block_Success
+        elif outcome == 'health':
+            use(21)                                                          # the light armour struck
+        elif outcome == 'fatigue' and broken == 'fatigue blow armour' and not extra:
+            extra = True
+            use(21)                                                          # a fatigue blow trains no armour
+    row('event', 'ring end', 'block, %d of %d blows (done)' % (blows, blows))
+    state('leave')
+    lines.append('# end,0000cccc,%d' % (len(lines) + 1))
+    return '\n'.join(lines) + '\n'
+
+
+class Stations(unittest.TestCase):
+    """The verdict per station (STATS-GYM-73): a log made by the rules passes every station it holds; each deliberately
+    broken one fails its own station and the log."""
+    def judge(self, text):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'gym-002.csv'
+            path.write_text(text, encoding='utf-8', newline='\n')
+            return ref.judge(path, VALUES_ALL)
+
+    def test_stations_made_by_the_rules_pass(self):
+        report = self.judge(station_log())
+        stations = report['stations']
+        self.assertEqual({k: v['verdict'] for k, v in stations.items()},
+                         {'security': 'unverified', 'run': 'pass', 'jump': 'pass', 'cast': 'pass', 'ring': 'pass'},
+                         stations)
+        self.assertEqual((stations['run']['laps'], stations['run']['returns'], stations['run']['skilluses']), (3, 2, 6))
+        self.assertEqual(stations['jump']['skilluses'], 4)
+        self.assertGreater(stations['cast']['successes'], 100)
+        self.assertLess(abs(stations['cast']['z']), ref.Z_LIMIT)
+        ring = stations['ring']
+        self.assertEqual((ring['stations'], ring['blows']), (2, 600))
+        self.assertGreater(ring['blocks'], 50)
+        self.assertLess(abs(ring['hit_z']), ref.Z_LIMIT)
+        self.assertLess(abs(ring['block_z']), ref.Z_LIMIT)
+        self.assertEqual(report['mechanical']['faults'], 0, report['mechanical'])
+        self.assertNotEqual(report['verdict'], 'fail')
+
+    def test_the_blow_rules(self):
+        row = {'roll': 59, 'chance': 60, 'blocked_roll': 29, 'block_chance': 30}
+        self.assertEqual(ref.blow_outcome(row), 'blocked')
+        self.assertEqual(ref.blow_outcome({**row, 'roll': 60}), 'miss')                # at the chance: a miss
+        self.assertEqual(ref.blow_outcome({**row, 'blocked_roll': 30}), 'landed')      # at the block chance: lands
+        self.assertEqual(ref.blow_outcome({**row, 'blocked_roll': -1}), 'landed')      # no shield faced it
+        self.assertIsNone(ref.blow_outcome({**row, 'roll': -2}))                        # the dice off
+        blocked = {'attacker': 'you', 'victim': 'guard', 'skill': 26, 'outcome': 'blocked', 'damage': 0}
+        self.assertEqual(ref.blow_uses(blocked), [('weapon', 26)])                     # a blocked blow trains too
+        self.assertEqual(ref.blow_uses({**blocked, 'outcome': 'miss'}), [])
+        on_you = {'attacker': 'guard', 'victim': 'you', 'skill': 5, 'outcome': 'health', 'damage': 4.5}
+        self.assertEqual(ref.blow_uses(on_you), [('armour', None)])
+        self.assertEqual(ref.blow_uses({**on_you, 'outcome': 'fatigue'}), [])         # a fist's fatigue blow: none
+        self.assertEqual(ref.blow_uses({**on_you, 'outcome': 'blocked', 'damage': 0}), [('block', 0)])
+
+    def test_each_broken_station_fails(self):
+        for broken, station in (('walk back', 'run'), ('jump as fall', 'jump'), ('jump count', 'jump'),
+                                ('cast result', 'cast'), ('cast no use', 'cast'), ('failed cast uses', 'cast'),
+                                ('cast bias', 'cast'), ('blocked blow no use', 'ring'), ('miss uses', 'ring'),
+                                ('blow result', 'ring'), ('hit bias', 'ring'), ('block no use', 'ring'),
+                                ('fatigue blow armour', 'ring')):
+            report = self.judge(station_log(broken=broken))
+            self.assertEqual(report['stations'][station]['verdict'], 'fail', (broken, report['stations'][station]))
+            self.assertEqual(report['verdict'], 'fail', broken)
+            others = [k for k, v in report['stations'].items() if v['verdict'] == 'fail' and k != station]
+            self.assertEqual(others, [], broken)                               # the fault is told apart
+
+    def test_the_cast_roll_is_against_the_whole_chance(self):
+        self.assertFalse(ref.cast_succeeds(40.9, 40))                          # 40.9 cut to 40: a roll of 40 fails
+        self.assertTrue(ref.cast_succeeds(40.9, 39))
+        self.assertTrue(ref.cast_succeeds(100.0, 99))
+        self.assertFalse(ref.cast_succeeds(0.5, 0))
+        self.assertEqual(ref.station_verdict([], 0), 'unverified')               # no rows: never a pass
+
+    def test_no_station_rows_is_unverified(self):
+        stations = self.judge(make_log(tries=50))['stations']
+        self.assertEqual(stations['security']['verdict'], 'pass')
+        for name in ('run', 'jump', 'cast', 'ring'):
+            self.assertEqual(stations[name]['verdict'], 'unverified', name)
+
+
 class Reference(unittest.TestCase):
     def judge(self, text):
         with tempfile.TemporaryDirectory() as temp:
@@ -517,13 +702,19 @@ class Engine(unittest.TestCase):
         self.assertNotIn('chain()', init)                                    # the game's hooks chained at a visit only
         self.assertNotRegex(init, r'aw_\w+=(gym_spawn|frame|gym_key|on_try|on_use|box_trap|gym_item|own_rows);')
         arm = gym[gym.index('static void arm(void){'):gym.index('void AW_GymInit(void){')]
+        self.assertIn('script_off=aw_spawn_seen && !aw_spawn_seen(id,key,e,full);', code('aw_mwhost.c'))
         for hook, when in (('aw_gym_spawn', 'session'), ('aw_gym_key', 'session'), ('aw_trap_extra', 'session'),
                            ('aw_inventory_gym_item', 'session'), ('aw_focus_own_rows', 'session'),
+                           ('aw_spawn_seen', 'session'), ('aw_cast_seen', 'listen'), ('aw_combat_blow_seen', 'listen'),
+                           ('aw_combat_ring', r'rg\.on'),
                            ('aw_gym_frame', 'listen'), ('aw_security_try', 'listen'), ('aw_levelup_use_seen', 'listen')):
             self.assertRegex(arm, r'%s=%s\?\w+:NULL;' % (hook, when))
-        self.assertIn('int listen=wo.on || log_file;', arm)
+        self.assertIn('int listen=wo.on || mv.on || cs.on || rg.on || log_file;', arm)
+        combat = code('aw_combat.c')
+        self.assertIn('if(aw_combat_ring && (ring=aw_combat_ring(s->e))!=0){ring_think(s,p,ring,dt);return;}', combat)
+        self.assertEqual(combat.count('if(aw_combat_blow_seen)aw_combat_blow_seen('), 2)   # the npc's and the player's
         for where in ('log_on', 'log_off', 'workout_start', 'world_start', 'workout_end', 'session_end', 'enter',
-                      'gym_reset'):
+                      'gym_reset', 'move_start', 'move_end', 'cast_start', 'cast_end', 'ring_start', 'ring_end'):
             body = gym[gym.index('static void %s(' % where):]
             body = body[:body.index('\n}\n')]
             self.assertIn('arm();', body, where)
@@ -560,6 +751,24 @@ class Engine(unittest.TestCase):
         joined = re.sub(r'"\s*\n\s*"', '', gym)                               # the C string literals joined
         for name, columns in ref.COLUMNS.items():                             # the engine's header names the same columns
             self.assertIn('"# columns,%s,%s\\n"' % (name, ','.join(columns)), joined)
+
+    def test_the_station_lines_have_a_length_the_compiler_can_bound(self):
+        # the build refuses a possible truncation (-Wformat-truncation): the stations' event lines print their times and
+        # health as whole numbers (a %f of any double may be 300 characters, and links float printing), and the potion's
+        # id is held short enough that its gym copy's id and every line naming it fit
+        gym = code('aw_gym.c')
+        self.assertIn('static long whole(double v){', gym)
+        directive = re.compile(r'snprintf\([^;]*"[^"]*%[-+ #0-9.]*[eEfFgG]')
+        for head in ('static int spawn_seen(', 'static void move_end(', 'static void move_frame(',
+                     'static void cast_start(', 'static void cast_end(', 'static void cast_frame('):
+            self.assertNotRegex(self.body(gym, head), directive, head)
+        self.assertIn('"lap %d: %ld.%02ld s, %lu Athletics uses",mv.done,t/100,t%100,', gym)
+        held = int(re.search(r'char potion\[(\d+)\];', gym)[1])
+        prefix = re.search(r'#define AW_GYM_ITEM_PREFIX "([^"]*)"', (SRC / 'aw_gym.h').read_text(encoding='latin-1'))[1]
+        self.assertGreater(held, 31)                                          # the game's longest ids
+        self.assertLessEqual(len(prefix) + held - 1, 63)                      # the gym copy's id in an item's 64
+        start = self.body(gym, 'static void cast_start(')
+        self.assertLess(start.index('strlen(potion)>=sizeof(cs.potion)'), start.index('memset(&cs,0,sizeof(cs));'))
 
     def test_kits_are_gym_copies_and_taken_out(self):
         gym = code('aw_gym.c')
@@ -658,6 +867,188 @@ class Engine(unittest.TestCase):
         self.assertLess(len(text), limit)                                    # the message box keeps the whole help
         self.assertIn('kits [WORD]', text)
         self.assertIn('give KIT [cond N] / ditch KIT|all', text)
+        for word in ('spawn [ID [model]]', 'menu', 'run LAPS / jump TIMES', 'stop'):
+            self.assertIn(word, text)
+        for line in text.splitlines():
+            self.assertLessEqual(len(line), 100, line)                         # a line the console shows whole
+
+    def test_the_movement_stations_go_through_the_games_own_movement(self):
+        # STATS-GYM-73: Athletics by running (a use a second on the ground), Acrobatics by jumping (a use a jump), as the
+        # game counts them in aw_move.c; the gym only holds the keys a player or a script would
+        move = code('aw_move.c')
+        self.assertIn('in->running=(in_speed.state&1)!=0 || aw_move_force_run;', move)
+        self.assertIn('if(jumped)AW_LevelupUse(AW_LU_ACROBATICS,AW_USE_JUMP,1);', move)
+        gym = code('aw_gym.c')
+        start = self.body(gym, 'static void move_start(')
+        self.assertIn('mv.force_run=aw_move_force_run;aw_move_force_run=1;Cbuf_AddText("+forward\\n");', start)
+        self.assertIn('mv.force_jump=aw_move_force_jump;aw_move_force_jump=1;', start)
+        self.assertIn('if(wo.on || mv.on || cs.on || rg.on)', start)            # one station at a time
+        end = self.body(gym, 'static void move_end(')
+        self.assertIn('if(mv.kind==MV_RUN){Cbuf_AddText("-forward\\n");aw_move_force_run=mv.force_run;}', end)
+        self.assertIn('else aw_move_force_jump=mv.force_jump;', end)          # the script's own flags given back
+        frame = self.body(gym, 'static void move_frame(')
+        lap = frame.index('if(p->v.origin[0]>=AW_GYM_RUN_END_X){')
+        recall = frame.index('put_player(p,AW_GYM_RUN_START_X,AW_GYM_RUN_Y,AW_GYM_STATION_Z,0,0);', lap)
+        self.assertLess(frame.index('log_event("lap",d);', lap), recall)
+        self.assertIn('log_event("return","recalled to the lane\'s start: a teleport, no skill use");', frame[recall:])
+        self.assertIn('else if(realtime-mv.moved_at>3)move_end(', frame)       # a blocked run ends, never spins
+        self.assertIn('else if(realtime-mv.lap_at>5)move_end(', frame)
+        use = self.body(gym, 'static void on_use(')
+        self.assertIn('(mv.kind==MV_RUN && sk==AW_LU_ATHLETICS) || (mv.kind==MV_JUMP && sk==AW_LU_ACROBATICS && use==AW_USE_JUMP)', use)
+        self.assertIn('if(mv.on)move_frame();\n    if(cs.on)cast_frame();\n    if(rg.on)ring_frame();\n'
+                      '    if(wo.on)workout_frame();', gym)
+        for head in ('static void leave(', 'static void reset(', 'static void session_end('):
+            self.assertIn('if(mv.on)move_end(', self.body(gym, head), head)
+            self.assertIn('if(rg.on)ring_end(', self.body(gym, head), head)
+        reset = self.body(gym, 'static void gym_reset(')
+        self.assertLess(reset.index('aw_move_force_run=mv.force_run;'), reset.index('memset(&mv,0,sizeof(mv));'))
+        self.assertIn('s[6]=mv.on;', self.body(gym, 'static unsigned long gym_digest('))
+        self.assertNotIn('AW_LevelupMoveSeconds', gym)                         # never a use of its own
+
+    def test_the_casting_station_goes_through_the_games_own_cast(self):
+        # STATS-GYM-73: the selected spell cast by dbg cast now (its refusals, its roll at the release, its skill use);
+        # the gym only sees the roll and asks for the magicka back the game's way
+        cast = code('aw_cast.c')
+        self.assertIn('void (*aw_cast_seen)(int school,int skill,const char *name,int cost,float chance,int roll,int ok,'
+                      'float magicka);', cast)
+        release = self.body(cast, 'static void cast_release(void){')
+        seen = release.index('if(aw_cast_seen)aw_cast_seen(')
+        self.assertLess(release.index('roll=AW_Roll(100);'), seen)
+        self.assertLess(seen, release.index('if(roll>=(int)chance && chance<100){'))
+        self.assertLess(seen, release.index('AW_LevelupUse(AW_CastSchoolSkill(spell.school),0,1);'))
+        self.assertIn('!(roll>=(int)chance && chance<100),p->dyn_cur[1]);', release)   # the game's own verdict
+        self.assertIn('return (float)spell.cost-p->dyn_cur[1];', self.body(cast, 'float AW_CastMagickaShort(void){'))
+        self.assertIn('if(!Q_strcasecmp((char *)w,"now")){cast_now();return 1;}', cast)
+        gym = code('aw_gym.c')
+        frame = self.body(gym, 'static void cast_frame(')
+        self.assertIn('Cbuf_AddText("aw_magicfx now\\n");', frame)             # dbg cast now
+        self.assertIn('snprintf(line,sizeof(line),"aw_rest_hours 8\\n");', frame)   # dbg rest: sleep
+        self.assertLess(frame.index('if(!give(cs.potion,1,-1))'),
+                        frame.index('snprintf(line,sizeof(line),"aw_consume %s%s\\n",AW_GYM_ITEM_PREFIX,cs.potion);'))
+        self.assertIn('log_event("restore",line);', frame)
+        self.assertIn('if(sv.time<cs.until)return;', frame)                    # one cast at a time
+        self.assertIn('#define CAST_GAP 1.0f', gym)
+        self.assertGreater(1.0, float(re.search(r'#define CAST_SECONDS ([.\d]+)f', (SRC / 'aw_cast.c').read_text(
+            encoding='latin-1'))[1]))
+        seen = self.body(gym, 'static void on_cast(')
+        self.assertIn('log_line("cast,', seen)
+        self.assertIn("name[i]==',' ||", seen)                                   # a comma never breaks the row
+        self.assertIn('if(cs.on && sk>=10 && sk<=15 && use==0)cs.uses++;', self.body(gym, 'static void on_use('))
+        self.assertIn('if(cs.on)cast_frame();', self.body(gym, 'static void frame('))
+        for head in ('static void leave(', 'static void reset(', 'static void session_end('):
+            self.assertIn('if(cs.on)cast_end(', self.body(gym, head), head)
+        self.assertIn('memset(&cs,0,sizeof(cs));', self.body(gym, 'static void gym_reset('))
+        self.assertIn('s[7]=cs.on;', self.body(gym, 'static unsigned long gym_digest('))
+
+    def test_the_menu_names_a_station_for_every_skill(self):
+        gym = code('aw_gym.c')
+        menu = self.body(gym, 'static void menu_command(')
+        self.assertIn('menu_labels=(char *)AW_TryMalloc(MENU_ROWS*MENU_LABEL)', menu)   # made when it opens
+        self.assertIn('s.closed=menu_closed;', menu)
+        self.assertIn('free(menu_labels);menu_labels=NULL;', self.body(gym, 'static void menu_closed('))
+        self.assertIn('#define MENU_ROWS 35', gym)
+        self.assertIn('{"All","Combat","Magic","Stealth","Attributes"}', menu)
+        stations = self.body(gym, 'static int skill_station(')
+        # the stations built so far: Security, Athletics, Acrobatics and the fighting skills at the ring
+        self.assertIn('case 18:return ST_SECURITY;', stations)
+        self.assertIn('case AW_LU_ATHLETICS:return ST_RUN;', stations)
+        self.assertIn('case AW_LU_ACROBATICS:return ST_JUMP;', stations)
+        self.assertIn('case 10:case 11:case 12:case 13:case 14:case 15:return ST_CAST;', stations)
+        ring = re.search(r'((?:case \d+:)+)return ST_RING;', stations)[1]
+        self.assertEqual(sorted(int(n) for n in re.findall(r'\d+', ring)), [0, 2, 3, 4, 5, 6, 7, 17, 21, 22, 23, 26])
+        chosen = self.body(gym, 'static void menu_chosen(')
+        for st, call in (('ST_SECURITY', 'station(p);'), ('ST_RUN', 'put_player(p,AW_GYM_RUN_START_X'),
+                         ('ST_JUMP', 'put_player(p,AW_GYM_JUMP_X'), ('ST_RING', 'put_player(p,AW_GYM_RING_X'),
+                         ('ST_CAST', 'put_player(p,AW_GYM_CAST_X')):
+            self.assertIn('if(st==%s)%s' % (st, call), chosen)
+        self.assertIn('log_event("menu",d);', chosen)
+        self.assertIn('if(!Q_strcasecmp(w,"menu")){menu_command();return;}', gym)
+        # no table of its own kept resident: the menu's only brace-initialised array is its five button names
+        section = gym[gym.index('enum {ST_NONE,'):]
+        section = section[:section.index('\n}\n', section.index('static void menu_command('))]
+        self.assertEqual(re.findall(r'(\w+)\[[^\]]*\]=\{', section), ['names'])
+        doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
+        for words in ('`dbg gym menu`', '`dbg gym run [LAPS]`', '`dbg gym jump [TIMES]`', '`dbg gym stop`', '## The menu',
+                      '## The movement stations'):
+            self.assertIn(words, doc)
+        catalogue = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
+        for word in ('menu', 'run', 'jump', 'stop', 'cast'):
+            self.assertIn('PLAYTESTING|gym %s|aw_gym|' % word, catalogue)
+
+    def test_the_ring_holds_both_in_place_and_leaves_the_blows_to_the_game(self):
+        # STATS-GYM-73: the set moves; the partner's own choices off (aw_combat.c think), the player's keys only
+        combat = code('aw_combat.c')
+        think = self.body(combat, 'static void think(')
+        hook = think.index('if(aw_combat_ring && (ring=aw_combat_ring(s->e))!=0){ring_think(s,p,ring,dt);return;}')
+        # after the knockdown, the hit recovery, the block and the side step (the game's own), before every choice
+        for own in ('if(s->state==S_KNOCK){', 'if(s->state==S_HIT){', 'if(s->state==S_DODGE){', 'AW_Vanished(p)'):
+            self.assertLess(think.index(own), hook, own)
+        for choice in ('if(s->state==S_FLEE){', 'AW_CombatFleeDecisionVs(', 'choose_spell(s,p);', 'AW_CombatShootNow(',
+                       'melee_swing(s);', 'AW_PathThink(&s->path'):
+            self.assertLess(hook, think.index(choice), choice)
+        self.assertIn('!(aw_combat_ring && aw_combat_ring(s->e))', think[think.index('if(s->state==S_DODGE){'):hook])
+        ring = self.body(combat, 'static void ring_think(')
+        self.assertIn('if(ring!=RING_STRIKE)return;', ring)                   # holding: never a blow of its own
+        self.assertLess(ring.index('if(ring!=RING_STRIKE)return;'), ring.index('melee_swing(s);'))
+        self.assertIn('if(gap>reach || dz>reach || dz<-reach || s->cooldown>0 || AW_AnimKitDrawing(s->e))return;', ring)
+        for never in ('AW_ActorStep', 'AW_PathThink', 'start_cast', 'AW_CombatSwing', 'set_state(s,S_FLEE'):
+            self.assertNotIn(never, ring)                                     # no step, no spell, no outcome of its own
+        swing = self.body(combat, 'static void melee_swing(')
+        self.assertIn('s->attack=(unsigned char)AW_CombatBestAttack(&s->f,&rng);', swing)
+        self.assertIn('set_state(s,S_SWING,G_ATTACK);s->f.attacking=1;', swing)
+        # the blow seen before its skill use, both ways
+        npc = self.body(combat, 'static void npc_strike(')
+        self.assertLess(npc.index('if(aw_combat_blow_seen)aw_combat_blow_seen(s->e,p,'), npc.index('AW_LevelupUse('))
+        you = self.body(combat, 'static void player_strike(')
+        self.assertLess(you.index('if(aw_combat_blow_seen)aw_combat_blow_seen(p,t,'), you.index('AW_LevelupUse('))
+        gym = code('aw_gym.c')
+        self.assertRegex(gym, r'#define GYM_RING_HOLD 1 ')
+        self.assertRegex(gym, r'#define GYM_RING_STRIKE 2 ')
+        self.assertIn('#define RING_HOLD 1\n#define RING_STRIKE 2\n', combat)  # the two values agree
+        role = self.body(gym, 'static int ring_role(')
+        self.assertIn('rg.role==RG_STRIKE?GYM_RING_HOLD:GYM_RING_STRIKE', role)   # only the partner, only while on
+        self.assertIn('NUM_FOR_EDICT(e)==rg.partner', role)
+        start = self.body(gym, 'static void ring_start(')
+        self.assertIn('if(wo.on || mv.on || cs.on || rg.on)', start)            # one station at a time
+        self.assertIn('if(role==RG_BLOCK && (!me.shield || AW_TWO_HANDED(me.weapon)))', start)
+        self.assertLess(start.index('ring_engage(e,why,sizeof(why))'), start.index('rg.on=1;'))
+        self.assertIn('Cbuf_AddText(me.weapon?"aw_ready weapon\\n":"aw_ready fists\\n");', start)
+        engage = self.body(gym, 'static int ring_engage(')
+        self.assertIn('AW_CombatEngageCause("the stats gym\'s ring");', engage)
+        self.assertIn('AW_CombatCannotFight(f,AW_ActorStationary(e)) || AW_COMBAT_RANGED(f->weapon)', engage)
+        frame = self.body(gym, 'static void ring_frame(')
+        # the player strikes with the attack key, held to the blow; the observer lets it go
+        self.assertIn('Cbuf_AddText("+attack\\n");rg.pressed=1;', frame)
+        self.assertIn('(int)v->_float!=2', frame)                               # only with the hands ready
+        blow = self.body(gym, 'static void on_blow(')
+        self.assertIn('if(by_you){Cbuf_AddText("-attack\\n");rg.pressed=0;', blow)
+        # never healed in the middle: a worn or knocked-out partner is put back between blows, logged
+        self.assertIn('if(f->knocked==2 || f->health*RING_WORN<f->health_max){ring_reset(', frame)
+        self.assertLess(frame.index('ring_end("your health fell under a third'), frame.index('ring_reset('))
+        reset = self.body(gym, 'static void ring_reset(')
+        self.assertIn('log_event("partner reset",d);', reset)
+        self.assertIn('AW_SpawnCommand(id,NULL);', reset)
+        for heal in ('health=', 'health_max=', 'fatigue='):
+            self.assertNotIn('f->' + heal, reset)
+            self.assertNotIn('f->' + heal, frame)
+        end = self.body(gym, 'static void ring_end(')
+        self.assertIn('rg.on=0;arm();', end)
+        self.assertLess(end.index('rg.on=0;arm();'), end.index('AW_CombatActorEnd(e);'))
+        self.assertIn('if(rg.pressed)Cbuf_AddText("-attack\\n");', end)
+        self.assertIn('if(rg.guard)Cbuf_AddText("-aw_alt\\n");', end)
+        self.assertIn('if(!Q_strcasecmp(w,"ring") && argc>=3){', gym)
+        self.assertIn('else if(rg.on)ring_end("stopped");', self.body(gym, 'static void command('))
+        new_game = self.body(gym, 'static void gym_reset(')
+        self.assertIn('memset(&rg,0,sizeof(rg));partner_num=0;partner_id[0]=0;', new_game)
+        self.assertIn('s[8]=rg.on;', self.body(gym, 'static unsigned long gym_digest('))
+        self.assertIn('partner_num=0;partner_id[0]=0;', self.body(gym, 'static void spawned_out('))
+        self.assertIn('# columns,blow,seq,hours,mode,attacker,victim,attack,skill,strength,chance,roll,block_chance,', gym)
+        self.assertEqual(ref.COLUMNS['blow'][-3:], ('shield', 'health', 'fatigue'))
+        catalogue = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('PLAYTESTING|gym ring|aw_gym|strike / take / block [BLOWS] in the stats gym:', catalogue)
+        doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
+        for words in ('## The ring', '`dbg gym ring strike`', '`blow` rows'):
+            self.assertIn(words, doc)
 
     def test_the_arrival_keeps_the_health_he_came_with(self):
         # the health recorded on the way in is the one the first gym frame reads: the arrival sets the entity and the
@@ -676,9 +1067,62 @@ class Engine(unittest.TestCase):
         self.assertLess(scene.index('p->v.health=aw_character.current[0]>0 && aw_character.current[0]<='),
                         scene.index('if(aw_gym_spawn)aw_gym_spawn(p);'))
 
+    def test_a_spawn_in_the_gym_runs_no_script_and_goes_on_leaving(self):
+        # GYM-SPAWN-ANY-ACTOR-73: dbg spawn's own path, told to the gym before the record's script attaches
+        host = code('aw_mwhost.c')
+        self.assertIn('int (*aw_spawn_seen)(const char *id,uint32_t key,edict_t *e,int full);', host)
+        spawn = self.body(host, 'int AW_MwscriptSpawn(const char *id,int full)')
+        told = spawn.index('script_off=aw_spawn_seen && !aw_spawn_seen(id,key,e,full);')
+        self.assertLess(spawn.index('e=out && AW_ActorsPlaceRow('), told)            # the entity exists when told
+        self.assertLess(told, spawn.index('if(full && script_off)how=", its script off (the stats gym)";'))
+        self.assertLess(spawn.index('if(full && script_off)'), spawn.index('else if(full){'))
+        self.assertLess(spawn.index('else if(full){'), spawn.index('attach_script(key,script,'))   # off: never attached
+        gym = code('aw_gym.c')
+        seen = self.body(gym, 'static int spawn_seen(')
+        self.assertIn('if(!AW_GymActive())return 1;', seen)                          # outside the gym: as ever
+        self.assertIn('log_event("spawn",d);', seen)
+        self.assertTrue(seen.rstrip().endswith('return 0;'))                          # in the gym: the script off
+        word = self.body(gym, 'static void spawn_command(')
+        self.assertIn('if(!AW_GymActive() || !p)', word)
+        self.assertLess(word.index('put_player(p,AW_GYM_RING_X,AW_GYM_RING_Y,AW_GYM_RING_Z,0,0);'),
+                        word.index('AW_SpawnCommand(argc>=3?Cmd_Argv(2):NULL,argc>=4?Cmd_Argv(3):NULL);'))
+        self.assertIn('if(!Q_strcasecmp(w,"spawn")){spawn_command(argc);return;}', gym)
+        out = self.body(gym, 'static void spawned_out(')
+        self.assertIn('if(!spawned_here || !AW_GymActive())return;', out)          # only on the gym's own map
+        self.assertIn('AW_MwscriptDespawnAll();', out)
+        leave = self.body(gym, 'static void leave(')
+        self.assertLess(leave.index('spawned_out();'), leave.index('clean("leave");'))
+        for head in ('static void session_end(', 'static void gym_reset('):
+            self.assertIn('spawned_here=0;', self.body(gym, head), head)
+        catalogue = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('PLAYTESTING|gym spawn|aw_gym|[ID [model]] in the stats gym:', catalogue)
+        self.assertIn('`dbg gym spawn [ID [model]]`', (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8'))
+
     def test_the_room_matches_the_engine(self):
-        from build_gym import BOX, BOX_REF, STATION
+        from build_gym import BOX, BOX_REF, CAST_SPOT, HALF_X, HALF_Y, JUMP_SPOT, RING, RUN_LANE, SPAWN_AHEAD, STATION
         header = (SRC / 'aw_gym.h').read_text(encoding='latin-1')
+        for axis, value in zip('XYZ', RING):
+            self.assertRegex(header, r'#define AW_GYM_RING_%s \(?%d\)?\n' % (axis, value))
+        for name, value in (('RUN_START_X', RUN_LANE[0][0]), ('RUN_END_X', RUN_LANE[1][0]), ('RUN_Y', RUN_LANE[0][1]),
+                            ('JUMP_X', JUMP_SPOT[0]), ('JUMP_Y', JUMP_SPOT[1])):
+            self.assertRegex(header, r'#define AW_GYM_%s \(?%d\)?\n' % (name, value))
+        # the run lane and the jump spot: inside the room, clear of the box, the ring and each other
+        self.assertEqual(RUN_LANE[0][1], RUN_LANE[1][1])
+        for name, value in (('CAST_X', CAST_SPOT[0]), ('CAST_Y', CAST_SPOT[1])):
+            self.assertRegex(header, r'#define AW_GYM_%s \(?%d\)?\n' % (name, value))
+        for x, y in (RUN_LANE[0], RUN_LANE[1], JUMP_SPOT, CAST_SPOT):
+            self.assertLess(abs(x) + 24, HALF_X)
+            self.assertLess(abs(y) + 24, HALF_Y)
+        self.assertGreater(abs(RUN_LANE[0][1]) - 16, BOX[1][1] + 16)               # the lane passes the box
+        self.assertGreater(math.hypot(JUMP_SPOT[0] - RING[0] - SPAWN_AHEAD, JUMP_SPOT[1] - RING[1]), 60)
+        # the one spawned at the ring stands inside the room, clear of the Security room's box and its station
+        self.assertIn('#define SPAWN_DISTANCE (%d*0.25f)' % (SPAWN_AHEAD * 4), code('aw_mwhost.c'))
+        ahead = (RING[0] + SPAWN_AHEAD, RING[1])
+        for x, y in (RING[:2], ahead):
+            self.assertLess(abs(x) + 24, HALF_X)
+            self.assertLess(abs(y) + 24, HALF_Y)
+            self.assertGreater(abs(y - BOX[1][1]), 40)
+            self.assertGreater(math.hypot(x - STATION[0], y - STATION[1]), 40)
         self.assertIn('#define AW_GYM_BOX_REF %du' % BOX_REF, header)
         centre = [(BOX[0][i] + BOX[1][i]) // 2 for i in range(3)]
         for axis, value in zip('XYZ', centre):

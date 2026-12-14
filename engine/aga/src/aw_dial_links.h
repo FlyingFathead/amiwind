@@ -34,6 +34,15 @@ int AW_DialChoiceStep(int count,int focus,int dir);
 #define AW_DIAL_BAR_DIM 0x3e3524u      /* 62,53,36: the window's frame brown, darkened */
 #define AW_DIAL_BAR_TRACK 0x967e50u    /* 150,126,80: the frame's lit colour */
 #define AW_DIAL_BAR_THUMB 0xdfc99fu    /* 223,201,159 */
+/* DIALOGUE-HOVER-COLOURS-MISSING-73: the gold topic rows' three states (the maintainer's pick, 2026-12-13): unlit the
+ * original's color_normal (Morrowind.ini [FontColor]), under the pointer the lighter gold, held the original's
+ * color_normal_pressed; one hue, each lighter than the one before. The window draws them in the UI's window inks
+ * (aw_ui.c AW_UIInk 0, 1, 2) and shows them exactly through its own palette (AW_UIInkPalette), never as the game
+ * palette's nearest entries. */
+#define AW_DIAL_GOLD_UNLIT 0xcaa560u   /* 202,165,96 */
+#define AW_DIAL_GOLD_OVER 0xeeddaau    /* 238,221,170 */
+#define AW_DIAL_GOLD_PRESSED 0xf3edddu /* 243,237,221 */
+enum {AW_DIAL_INK_UNLIT,AW_DIAL_INK_OVER,AW_DIAL_INK_PRESSED,AW_DIAL_INKS};
 /* TOTAL lines, VISIBLE on screen, FIRST the top one shown, on a track TRACK pixels long: 1 and the thumb's start
  * (*POS, from the track's top) and length (*LEN) when the pane overflows, 0 (no thumb, both 0) when it fits */
 int AW_DialBar(int total,int visible,int first,int track,int *pos,int *len);

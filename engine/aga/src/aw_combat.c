@@ -776,14 +776,22 @@ const char *AW_CombatSoundPath(int key) {
 int AW_CombatSoundPlay(int key) {if(!*AW_CombatSoundPath(key))return 0;sound(key);return 1;}
 /* With the sounds rule on (AW_RULE_SOUNDS): the swing's sounds by AW_CombatSwingSounds (out NULL: a swing that reached nobody). 0 when
  * the switch is off (the caller plays the earlier sounds). */
-static int swing_sounds(const aw_swing_t *out,const aw_fighter_t *victim,int by_player) {
-    int list[4],n,i;unsigned long x=sound_state;
+/* WEREWOLF-PLAYER-NO-ATTACK-73 (aw_combat_were.h): the script host's player of the Wolf sounds (aw_mwhost.c) */
+int (*aw_combat_wolf_sound)(const char *prefix);
+/* WERE: the attacker is a werewolf (the player in the form, a turned character): its swing is a WolfSwing in place of
+ * the swish when the game has one, and a blow that connected a WolfHit besides (AW_CombatWerewolfSwingSounds). Before
+ * v0.0.74 a werewolf swung and struck with a person's sounds. */
+static int swing_sounds(const aw_swing_t *out,const aw_fighter_t *victim,int by_player,int were) {
+    int list[4],n,i,wolf=0;unsigned long x=sound_state;
     /* ARMOUR-PIECE-NO-WEAR-73: the roll is drawn with the sounds off too: it is also the slot the blow lands on (the
      * piece that wears and the Armor skill that trains, struck_slot), a new one for every swing */
     x^=(x<<13)&0xffffffffUL;x^=x>>17;x^=(x<<5)&0xffffffffUL;sound_state=x;
     if(!sounds_on)return 0;
     n=AW_CombatSwingSounds(out,victim,by_player,x>>8,list);
-    for(i=0;i<n;i++)sound(list[i]);
+    if(were && aw_combat_wolf_sound)wolf=AW_CombatWerewolfSwingSounds(out);
+    if((wolf&AW_WOLF_SWING) && !aw_combat_wolf_sound("WolfSwing"))wolf&=~AW_WOLF_SWING;   /* none: the swish stays */
+    for(i=0;i<n;i++)if(list[i]!=AW_SND_SWISH || !(wolf&AW_WOLF_SWING))sound(list[i]);
+    if(wolf&AW_WOLF_HIT)aw_combat_wolf_sound("WolfHit");
     return 1;
 }
 static void shield_sound(const aw_fighter_t *f) {sound(SND_LIGHT+(f->shield_class<=2?f->shield_class:0));}
@@ -1746,6 +1754,11 @@ static void elemental_shields(edict_t *ae,const aw_fighter_t *a,edict_t *ve);   
  * AW_CastDiseaseThreshold). A shot passes none (combat.cpp projectileHit has no contact). */
 void (*aw_combat_disease_contact)(struct edict_s *victim,struct edict_s *carrier);
 static unsigned long disease_contacts;
+/* STATS-GYM-73: the stats gym's blow observer (aw_gym.c sets it while a ring station runs or its log is on; NULL: none,
+ * one pointer test a blow): a melee blow between the player and an actor once its outcome is known and before its skill
+ * use, with the attacker's and the victim's sheets after it. Not in aw_combat.h (the CHIM world's key). */
+void (*aw_combat_blow_seen)(struct edict_s *attacker,struct edict_s *victim,int attack,const aw_swing_t *out,
+                            const aw_fighter_t *a,const aw_fighter_t *v);
 /* The NPC struck at its hit key: resolve against the player. */
 static void npc_strike(slot_t *s,edict_t *p) {
     aw_swing_t out;float dz,gap=gap_to(s->e,p,&dz),reach=AW_CombatReach(&aw_combat_settings,&s->f)*SCALE;int mapped;
@@ -1753,7 +1766,7 @@ static void npc_strike(slot_t *s,edict_t *p) {
     you.health=p->v.health;
     if(gap>reach || dz>dzr || dz<-dzr || you.dead){
         s->f.fatigue-=aw_combat_settings.fFatigueAttackBase+(s->f.weapon?s->f.weight*s->strength*aw_combat_settings.fWeaponFatigueMult:0);
-        totals.npc_swings++;totals.npc_misses++;swing_sounds(NULL,NULL,0);
+        totals.npc_swings++;totals.npc_misses++;swing_sounds(NULL,NULL,0,s->were);
         if(readout.value)Con_Printf("Combat: %s swings, out of reach\n",s->f.name);
         return;
     }
@@ -1776,8 +1789,9 @@ static void npc_strike(slot_t *s,edict_t *p) {
       * counts as god (AW_VanishFlags, DBG-VANISH-72) */
      if(AW_VanishFlags(p)&FL_GODMODE){AW_CombatGodVictim(&you,&before,&out);god_blows++;}}
     you.block_off=0;
+    if(aw_combat_blow_seen)aw_combat_blow_seen(s->e,p,s->attack,&out,&s->f,&you);   /* STATS-GYM-73 */
     totals.npc_swings++;cost.swings++;
-    mapped=swing_sounds(&out,&you,0);
+    mapped=swing_sounds(&out,&you,0,s->were);
     if(out.outcome==AW_HIT_BLOCKED){
         totals.npc_misses++;totals.player_blocks++;if(!mapped)shield_sound(&you);p->v.punchangle[0]=-4;p->v.punchangle[2]=3;
         block_shown_until=(float)sv.time+block_seconds*(1-block_hit);
@@ -1870,7 +1884,7 @@ static void npc_strike_actor(slot_t *s,slot_t *v) {
     AW_CombatSwingClaws(&aw_combat_settings,&s->f,&v->f,s->attack,s->strength,bearing(v->e,s->e,90),!v->f.moving,
                         claws_of(s),&rng,&out);
     v->f.aware=1;actor_strikes++;
-    if(p && original_distance(s->e,p)<1024)swing_sounds(&out,&v->f,0);
+    if(p && original_distance(s->e,p)<1024)swing_sounds(&out,&v->f,0,s->were);
     if(out.outcome!=AW_HIT_MISS && out.outcome!=AW_HIT_BLOCKED)actor_hits++;
     if(readout.value)print_swing(s->f.name,v->f.name,s->attack,s->f.creature==1,&out);
     /* the victim fights back (OpenMW onHit: the attacked actor takes the attacker as its target) unless it fights
@@ -2263,7 +2277,7 @@ static void player_strike(edict_t *p) {
     totals.player_swings++;
     if(!s || s->f.dead || gap_to(p,t,&dz)>reach){
         if(!((int)p->v.flags&FL_GODMODE))you.fatigue-=aw_combat_settings.fFatigueAttackBase;   /* god mode: attacks are free */
-        totals.player_misses++;you_store(p);swing_sounds(NULL,NULL,1);
+        totals.player_misses++;you_store(p);swing_sounds(NULL,NULL,1,aw_move_werewolf);
         if(s && !s->f.dead){enemy=t;enemy_until=(float)sv.time+aw_combat_settings.fNPCHealthBarTime;}
         /* HAND-TO-HAND-NO-HIT-64: a swing that meets no one in reach is no hit and no miss (OpenMW 0.51 npc.cpp hit
          * 584-593: no victim, or one out of melee reach, ends the blow before its outcome), but it leaves its line too,
@@ -2299,8 +2313,9 @@ static void player_strike(edict_t *p) {
      /* GODMODE-COMBAT-DAMAGE-61: no fatigue, no weapon wear in god mode (OpenMW combat.cpp) */
      if((int)p->v.flags&FL_GODMODE)AW_CombatGodAttacker(&you,&before,&out);}
     s->f.aware=1;cost.swings++;
+    if(aw_combat_blow_seen)aw_combat_blow_seen(p,t,attack,&out,&you,&s->f);         /* STATS-GYM-73 */
     if(out.no_effect)resist_notice();
-    mapped=swing_sounds(&out,&s->f,1);
+    mapped=swing_sounds(&out,&s->f,1,aw_move_werewolf);
     if(out.outcome==AW_HIT_BLOCKED){
         totals.player_misses++;totals.npc_blocks++;if(!mapped)shield_sound(&s->f);
         blocked(s);                                    /* ACTOR-BLOCK-RULES-DIFFER-69 */
@@ -2956,7 +2971,7 @@ static void shot_hit_actor(slot_t *s,slot_t *v,float strength,const unsigned cha
     if(v->f.dead)return;
     shot_swing(&s->f,chop,s->e,1,&v->f,v->e,strength,&before,&out);
     v->f.aware=1;
-    if(p && original_distance(s->e,p)<1024)swing_sounds(&out,&v->f,0);
+    if(p && original_distance(s->e,p)<1024)swing_sounds(&out,&v->f,0,0);
     if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED)shots_missed++;
     else{
         shots_hit_actors++;
@@ -2996,7 +3011,7 @@ static void shot_hit_bystander(slot_t *s,edict_t *t,float strength,const unsigne
     victim.aware=1;                                    /* an unaware victim is the player's shot alone (projectileHit) */
     shot_swing(&s->f,chop,s->e,1,&victim,t,strength,&before,&out);
     if(aw_combat_attacked)aw_combat_attacked(t);      /* GetAttacked: struck by an actor it does not fight (onHit) */
-    if(p && original_distance(s->e,p)<1024)swing_sounds(&out,&victim,0);
+    if(p && original_distance(s->e,p)<1024)swing_sounds(&out,&victim,0,0);
     if(readout.value)print_swing(s->f.name,victim.name,0,s->f.creature==1,&out);
     if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED){shots_missed++;return;}
     shots_bystander_hits++;
@@ -3102,7 +3117,7 @@ static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned 
     if((int)p->v.flags&FL_GODMODE)AW_CombatGodAttacker(&you,&you_before,&out);
     s->f.aware=1;cost.swings++;
     if(out.no_effect)resist_notice();
-    mapped=swing_sounds(&out,&s->f,1);
+    mapped=swing_sounds(&out,&s->f,1,0);
     if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED){totals.player_misses++;shots_missed++;}
     else{
         totals.player_hits++;player_shot_hits++;
@@ -3206,8 +3221,46 @@ static void shots_update(edict_t *p,float dt) {
     }
 }
 static void shots_clear(void) {memset(shots,0,sizeof(shots));}
+/* An actor's melee swing starts (AiCombat: the best attack, the swing's strength, then its cooldown at the swing's end).
+ * CREATURE-ATTACK-PICTURE-DAMAGE-APART-69: a creature that attacks with its own attack1..N rolls the one among them it
+ * plays, and its blow's type follows it (attack1 chop, attack2 slash, attack3 thrust: OpenMW 0.53 character.cpp 894-907,
+ * 1083-1146); the picture rolled its own before, so a creature with two attack groups still dealt its third attack's
+ * damage. The chase's swing and the ring's (ring_think) alike. */
+static void melee_swing(slot_t *s) {
+    int own=s->f.creature?AW_AnimKitOwnAttacks(s->e):0;
+    if(own>0){s->attack=(unsigned char)(AW_CombatRoll100(&rng)%own);own_attack_swings++;}
+    else s->attack=(unsigned char)AW_CombatBestAttack(&s->f,&rng);
+    s->strength=AW_CombatRoll01(&rng);
+    s->struck=0;s->shooting=0;swing_clock(s,s->f.weapon && s->f.speed>0?s->f.speed:1);
+    voice(s->e,AW_VOICE_SWING);
+    set_state(s,S_SWING,G_ATTACK);s->f.attacking=1;
+}
+/* STATS-GYM-73: the stats gym's sparring ring (aw_gym.c sets the hook only while a ring station runs; NULL: none, one
+ * pointer test a think). The value for a fighter: 0 the fighter as ever; RING_HOLD it stands in its place facing its
+ * target with none of its own choices (no flee, spell, shot, chase or swing): it takes the blows, and blocks by the
+ * game's own roll when it carries a shield; RING_STRIKE it stands the same way and swings whenever its target is within
+ * its reach and its cooldown is over. Everything else stays the game's: the hit recovery, the knockdown and the getting
+ * up, the block, the swing's own rules; a miss's side step plays in place. Not in aw_combat.h (the CHIM world's key):
+ * aw_gym.c declares it with the same two values (GYM_RING_HOLD, GYM_RING_STRIKE). */
+#define RING_HOLD 1
+#define RING_STRIKE 2
+int (*aw_combat_ring)(struct edict_s *e);
+static unsigned long ring_thinks,ring_swings;
+static void ring_think(slot_t *s,edict_t *p,int ring,float dt) {
+    float dz,gap,reach;
+    ring_thinks++;s->f.moving=0;
+    AW_PathIdle(&s->path,(int)s->e->v.origin[0],(int)s->e->v.origin[1]);
+    face_player(s->e,p);
+    if(s->state==S_SWING || s->state==S_CAST)return;     /* its blow and its end: per frame */
+    if(s->state==S_FLEE || (s->state!=S_BLOCK && s->group!=G_IDLE))set_state(s,S_CHASE,G_IDLE);   /* a flee ends */
+    if(ring!=RING_STRIKE)return;
+    if(s->cooldown>0)s->cooldown-=dt;
+    reach=AW_CombatReach(&aw_combat_settings,&s->f)*SCALE;gap=gap_to(s->e,p,&dz);
+    if(gap>reach || dz>reach || dz<-reach || s->cooldown>0 || AW_AnimKitDrawing(s->e))return;   /* it never steps in */
+    melee_swing(s);ring_swings++;
+}
 static void think(slot_t *s,edict_t *p,float dt) {
-    int self[3],goal[3],heading,moved=0,step;float dz,gap,reach;aw_path_io_t io;unsigned long before;
+    int self[3],goal[3],heading,moved=0,step,ring;float dz,gap,reach;aw_path_io_t io;unsigned long before;
     s->f.moving=0;s->f.attacking=s->state==S_SWING;
     /* fatigue back after a knockout: the get-up plays (ACTOR-KNOCKOUT-NO-GET-UP-69); it stood up at once before */
     if(AW_CombatRecover(&aw_combat_settings,&s->f,dt)){if(s->state==S_KNOCK)knockout_ends(s);else set_state(s,S_CHASE,G_IDLE);}
@@ -3239,7 +3292,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
      * replaces its picture; standing, the block's clip plays out. It held the defender still for the whole clip. */
     if(s->state==S_BLOCK && s->state_time>=(s->has_block?duration(s,G_BLOCK):block_seconds))set_state(s,S_CHASE,G_IDLE);
     if(s->state==S_DODGE){
-        if(s->dodged<DODGE_UNITS && !AW_ActorStationary(s->e)){
+        if(s->dodged<DODGE_UNITS && !AW_ActorStationary(s->e) && !(aw_combat_ring && aw_combat_ring(s->e))){
             float yaw=(s->e->v.angles[1]+90)*(float)M_PI/180,dstep=DODGE_UNITS*dt/DODGE_SECONDS;vec3_t move;
             if(dstep>DODGE_UNITS-s->dodged)dstep=DODGE_UNITS-s->dodged;
             move[0]=Q_SinRad(yaw)*dstep*s->dodge_dir;move[1]=-Q_CosRad(yaw)*dstep*s->dodge_dir;move[2]=0;
@@ -3261,6 +3314,8 @@ static void think(slot_t *s,edict_t *p,float dt) {
      * drops the attack and flees; without a pathgrid it runs directly away
      * for 1.0 s, then stands and watches; the decision is retaken every
      * 3.0 s, so it fights again as soon as the player is reachable. */
+    /* STATS-GYM-73: a fighter the ring holds makes none of its own choices below, a flee included (ring_think) */
+    if(aw_combat_ring && (ring=aw_combat_ring(s->e))!=0){ring_think(s,p,ring,dt);return;}
     if(s->state==S_FLEE){
         if(s->state_time<1.0f && !AW_ActorStationary(s->e)){
             vec3_t away;float len;int fled;
@@ -3288,7 +3343,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
         set_state(s,S_CHASE,G_IDLE);
     }
     face_player(s->e,p);
-    if(s->state==S_CAST)return;                          /* the cast and its release: per frame */
+    if(s->state==S_CAST)return;                         /* the cast and its release: per frame */
     /* A flyer near the player holds its striking place in the air (COMBAT-FLYER-FLEES-57 reopened: it fought from
      * inside the player, drawn at the player's feet): in front of the player, at 70 % of its striking gap from the
      * player's hull, a little above the player's eyes (Quake's 22 when view_ofs is unset), moving there at the chase speed
@@ -3419,17 +3474,8 @@ static void think(slot_t *s,edict_t *p,float dt) {
         if(s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);   /* its block plays on until it swings */
         AW_PathIdle(&s->path,(int)s->e->v.origin[0],(int)s->e->v.origin[1]);
         if(s->cooldown<=0 && !AW_AnimKitDrawing(s->e)){   /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: not under the draw */
-            /* AiCombat: best attack, swing strength, then a cooldown. CREATURE-ATTACK-PICTURE-DAMAGE-APART-69: a creature
-             * that attacks with its own attack1..N rolls the one among them it plays, and its blow's type follows it
-             * (attack1 chop, attack2 slash, attack3 thrust: OpenMW 0.53 character.cpp 894-907, 1083-1146); the picture
-             * rolled its own before, so a creature with two attack groups still dealt its third attack's damage */
-            {int own=s->f.creature?AW_AnimKitOwnAttacks(s->e):0;
-             if(own>0){s->attack=(unsigned char)(AW_CombatRoll100(&rng)%own);own_attack_swings++;}
-             else s->attack=(unsigned char)AW_CombatBestAttack(&s->f,&rng);}
-            s->strength=AW_CombatRoll01(&rng);
-            s->struck=0;s->shooting=0;swing_clock(s,s->f.weapon && s->f.speed>0?s->f.speed:1);
-            voice(s->e,AW_VOICE_SWING);
-            set_state(s,S_SWING,G_ATTACK);s->f.attacking=1;
+            /* AiCombat: best attack, swing strength, then a cooldown (melee_swing) */
+            melee_swing(s);
         }
         return;
     }

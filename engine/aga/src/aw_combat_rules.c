@@ -405,6 +405,11 @@ void AW_CombatWerewolfClaws(const aw_combat_settings_t *s,aw_fighter_t *f) {
     f->hit_classes=0;f->armor=AW_CombatUnarmoredRating(s,f);
     f->encumbrance=0;
 }
+/* WEREWOLF-PLAYER-NO-ATTACK-73: playSwishSound 3068-3087 (every swing: WolfSwing), getHandToHandDamage 516-523 (a blow
+ * the roll let through, blocked or not: WolfHit; a miss or a swing at nothing: none) */
+int AW_CombatWerewolfSwingSounds(const aw_swing_t *out) {
+    return AW_WOLF_SWING|(out && out->outcome!=AW_HIT_MISS?AW_WOLF_HIT:0);
+}
 /* getMaxAttackDistance 363-375: hand to hand (dist 1) times the combat distance, the werewolf's by 1 + the mod */
 float AW_CombatWerewolfAttackDistance(const aw_combat_settings_t *s,int werewolf,float mod) {
     return s->fCombatDistance*(werewolf?mod+1.0f:1.0f);

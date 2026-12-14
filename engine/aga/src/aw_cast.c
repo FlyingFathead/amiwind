@@ -86,6 +86,15 @@ static unsigned long vanish_held;   /* DBG-VANISH-72: the vanished player's touc
 static unsigned long paralysed_refused;   /* MAGIC-PARALYZE-DOES-NOT-HOLD-72: the scrolls a paralysed player did not use */
 
 int AW_CastReady(void){return ready;}
+/* STATS-GYM-73 (aw_gym.c sets it while a gym station casts or the gym's log is on; NULL otherwise: one pointer test a
+ * cast that rolls): each roll of the player's cast as the game made it, before its skill use (aw_gym.h) */
+void (*aw_cast_seen)(int school,int skill,const char *name,int cost,float chance,int roll,int ok,float magicka);
+/* the magicka the selected spell still lacks (0 or below: enough), AW_CAST_NO_SPELL without a spell selected */
+float AW_CastMagickaShort(void){
+    aw_actor_t *p;
+    if(sel_index<0 || !spell.valid || !(p=AW_MwscriptPlayerRecord()))return AW_CAST_NO_SPELL;
+    return (float)spell.cost-p->dyn_cur[1];
+}
 int AW_CastSelected(int *kind){if(kind)*kind=sel_kind;return sel_index;}
 
 static int load_spell(void){
@@ -753,6 +762,8 @@ static void cast_release(void){
     chance=god?100.0f:AW_CastChanceNow();
     if(spell.type==AW_SPELL_TYPE_SPELL && !god){p->dyn_cur[1]-=(float)spell.cost;AW_MwscriptPlayerStore(p);}
     roll=AW_Roll(100);
+    if(aw_cast_seen)aw_cast_seen(spell.school,spell.type==AW_SPELL_TYPE_SPELL?AW_CastSchoolSkill(spell.school):-1,spell.name,
+                                 spell.cost,chance,roll,!(roll>=(int)chance && chance<100),p->dyn_cur[1]);
     if(roll>=(int)chance && chance<100){   /* CastSpell::cast: roll0to99 >= chance fails */
         /* sMagicSkillFail; the school's failure sound comes with the look (aw_magic_fx), not yet without it */
         fails++;say("You failed casting the spell.");

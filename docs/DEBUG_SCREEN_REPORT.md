@@ -1,6 +1,6 @@
 # The screen report (dbg screen, schema aw-screen 1)
 
-_Last updated with AmiWind v0.0.73 (11 December 2026)._
+_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -203,6 +203,10 @@ the original's mouse does. `dbg pointer` moves the box's own pointer while a box
    next report. Another target: WRONG SELECTION. The right one with the wrong result: WRONG OUTCOME.
 5. A target whose label is not among the window's drawn texts in its rectangle, or a state the game reports that no
    drawn text shows (a notice), is NOT SHOWN.
+
+In a conversation, `dbg autodialogue` takes steps 2 to 4 itself, frame by frame, with the window's own targets and
+pointer, and ends each run with the first of the four failures above or OK
+([Talking by script](FS-UAE-DEVELOPMENT.md#talking-by-script)).
 
 `tools/screen_report.py` reads the lines (the reference reader: `parse` gives the complete reports and refuses a line
 that is not of the schema; `window`, `target`, `centre`, `texts_in` and `shown` answer the questions above; run on a

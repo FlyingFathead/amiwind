@@ -1,6 +1,6 @@
 {
  "schema": "amiwind-build-memory-1",
- "about": "The memory the stages of a whole build reached, measured in the newest from-scratch build of the whole game (its build-profile.json: peak_bytes = the stage's process tree at its peak, largest_process_bytes = its largest single process, workers = the most workers it ran, wall_seconds, cpu_seconds and start_seconds = its time, its CPU time and when it started; build_peak_bytes = the build's memory in use at its peak, from build-progress.json). Written by tools/memory_need.py ship RUN from a passing from-scratch run. Read by the memory check in a build's first minute (tools/memory_need.py: the memory a whole build needs at its workers and at least, against the memory and swap it has; a first build that cannot fit a stage even with the swap is refused at once), by the resource plan as the last-resort measurement of a stage no earlier build of its workspace measured (tools/resource_plan.py gather: its memory only, not its time), and by a failed build's advice (tools/build_failure.py): a stage whose largest process holds most of its peak is not helped by fewer workers. Stages under 1 GiB are left out. Measurements, not limits: nothing is built from this file, so no stage key reads it.",
+ "about": "The memory the stages of a whole build reached, measured in the newest from-scratch build of the whole game (its build-profile.json: peak_bytes = the stage's process tree at its peak, largest_process_bytes = its largest single process, workers = the most workers it ran, wall_seconds, cpu_seconds and start_seconds = its time, its CPU time and when it started; build_peak_bytes = the build's memory in use at its peak, from build-progress.json). Written by tools/memory_need.py ship RUN from a passing from-scratch run. Read by the memory check in a build's first minute (tools/memory_need.py: the memory a whole build needs at its workers and at least, against the memory and swap it has; a first build that cannot fit a stage even with the swap is refused at once), by the resource plan as the last-resort measurement of a stage no earlier build of its workspace measured (tools/resource_plan.py gather: its memory only, not its time), and by a failed build's advice (tools/build_failure.py): a stage whose largest process holds most of its peak is not helped by fewer workers. Stages under 1 GiB are left out. Measurements, not limits: nothing is built from this file, so no stage key reads it. A release made without a from-scratch build is written in waived_releases (its version, the version of these figures and why); the test suite then accepts these figures for it, and the next ship writes the file without those rows.",
  "measured_in": "the v0.0.72 from-scratch build of the whole game (9 December 2026, --jobs 22, 44 GiB given)",
  "measured_in_short": "the v0.0.72 from-scratch build",
  "version": "0.0.72",
@@ -11,6 +11,13 @@
  "build_peak_stages": [
   "chim",
   "chim-room-batches"
+ ],
+ "waived_releases": [
+  {
+   "version": "0.0.73",
+   "figures_from": "0.0.72",
+   "why": "v0.0.73 was released from a build that reused the earlier world, without a from-scratch build, by the maintainer's decision; these figures stay the v0.0.72 from-scratch build's until the next from-scratch build, whose tools/memory_need.py ship writes this file anew without this row"
+  }
  ],
  "stages": {
   "actor-library": {"peak_bytes": 34320560128, "largest_process_bytes": 1711861760, "workers": 21, "wall_seconds": 9792.1, "cpu_seconds": 79343.9, "start_seconds": 23903.2},

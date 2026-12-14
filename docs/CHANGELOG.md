@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.73 (13 December 2026)._
+_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.74-dev1: first snapshot of v0.0.74, 14 December 2026](#v0074-dev1-first-snapshot-of-v0074-14-december-2026)
 - [v0.0.73: Enchant, Automate And Repair, 13 December 2026](#v0073-enchant-automate-and-repair-13-december-2026)
 - [v0.0.73-dev11: eleventh snapshot of v0.0.73, 13 December 2026](#v0073-dev11-eleventh-snapshot-of-v0073-13-december-2026)
 - [v0.0.73-dev10: tenth snapshot of v0.0.73, 13 December 2026](#v0073-dev10-tenth-snapshot-of-v0073-13-december-2026)
@@ -269,6 +270,37 @@ _Last updated with AmiWind v0.0.73 (13 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.74-dev1: first snapshot of v0.0.74, 14 December 2026
+
+The first development snapshot of v0.0.74, made after the v0.0.73 release ([release
+notes](releases/notes/RELEASE-v0.0.74-dev1.md)). Emulator presets: `AmiWind-v0.0.74-dev1-FS-UAE.fs-uae` and
+`AmiWind-v0.0.74-dev1-WinUAE.uae`, both with 32 MB of Fast RAM. Each change below is tested and gated and has not been
+seen in play yet.
+
+**New**
+
+- The werewolf form has its own sounds: readying the claws, every swing, a blow that connects and a breathing loop while
+  the player in the form runs on foot ([COMBAT.md](COMBAT.md#the-werewolfs-claws-v0068)). The claws strike only once they
+  are readied, as in the original, and the first-person view shows no paws while they are put away
+  ([WEREWOLF-PLAYER-NO-ATTACK-73](bugs/WEREWOLF-PLAYER-NO-ATTACK-73.md),
+  [WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74](bugs/WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74.md)).
+- The stats gym has its stations: spawning a person or creature at the ring, a menu of every skill and attribute with the
+  station that trains it, the run lane, the jump spot and the casting station, with a verdict for each station in the
+  reference check of a gym log ([the stats gym](STATS_GYM.md)).
+- `dbg autodialogue` talks to a character by script (guided steps, exploring every topic, listing the open Choices),
+  checks each row lit under the pointer before pressing it, and ends every run with one `Autodialogue: done:` line.
+- The dialogue window's topic colours are drawn from palette entries reserved for the window; the journal prints event
+  lines when it changes (`dbg events journal`); `dbg pointer` presses the right mouse button too.
+
+**Known**
+
+- The Known list of [v0.0.73](releases/notes/RELEASE-v0.0.73.md#known-in-this-build) stands, with the werewolf's claws made
+  to strike once readied (not yet seen in play). New in the register: the dialogue window's links and Choice rows in a
+  light blue that is not the original's colours ([DIALOGUE-LINK-CHOICE-COLOURS-74](bugs/DIALOGUE-LINK-CHOICE-COLOURS-74.md)),
+  a sneaking werewolf's missing paws in first person, the test suite's uneven parts and the engine stage's use of its
+  workers ([CI-TEST-SHARDS-UNBALANCED-73](bugs/CI-TEST-SHARDS-UNBALANCED-73.md),
+  [BUILD-ENGINE-STAGE-UNDERUSED-73](bugs/BUILD-ENGINE-STAGE-UNDERUSED-73.md)).
 
 ## v0.0.73: Enchant, Automate And Repair, 13 December 2026
 

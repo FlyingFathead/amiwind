@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.73-dev3 (980a8cf0) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.73 (7accb287) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "1 open fault found in play (BALMORA-LF5-CACHE-32MB-73).",
    "bugs": [
     "BALMORA-LF5-CACHE-32MB-73"
@@ -108,7 +108,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.73-dev3 (980a8cf0) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.73 (7accb287) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "1 open fault found in play (ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72).",
    "bugs": [
     "ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72"
@@ -137,7 +137,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.73-dev3 (980a8cf0) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.73 (7accb287) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -164,7 +164,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.73-dev3 (980a8cf0) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.73 (7accb287) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -191,7 +191,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.73-dev3 (980a8cf0) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.73 (7accb287) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -218,7 +218,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.73-dev3 (980a8cf0) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.73 (7accb287) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -1100,7 +1100,9 @@
     "VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72",
     "VIEW-VANITY-UNDOES-SET-VIEW-67",
     "WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73",
-    "WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73"
+    "WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73",
+    "WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74",
+    "WEREWOLF-FP-CLAWS-NOT-GREY-74"
    ],
    "measured": {},
    "todo": {
@@ -1184,6 +1186,7 @@
    "evidence": "tests/aga_statswin_test.c, tests/test_race_stats.py, docs/ACTOR_RECORDS.md (the index of every value a being can hold), docs/GAME_FORMULAS.md (every calculation and its status).",
    "missing": "The stat window, levelling, rest and the combat sheets still read their own copies instead of the one set of stats every being now carries (docs/ACTOR_STATS.md).",
    "bugs": [
+    "GYM-HELP-READ-AS-FIXED-KEY-74",
     "SKILL-BOOKS-MISSING-62",
     "SKILL-RAISE-NOT-SEEN-62",
     "UI-RACE-STATS-RETURN-SPACING-67",
@@ -1373,6 +1376,7 @@
     "HAND-PUNCH-TRANSITION-29",
     "HELD-ITEM-TABLE-FULL-69",
     "HELD-WEAPON-WRONG-MODEL-62",
+    "MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74",
     "NPC-BOW-RIGHT-HAND-69",
     "NPC-GEAR-CONDITION-NOT-KEPT-73",
     "NPC-SPEAR-ATTACK-REGRESSION-39",
@@ -1857,6 +1861,7 @@
     "DIALOGUE-GOODBYE-ONLY-NOT-SEEN-67",
     "DIALOGUE-HOVER-COLOURS-MISSING-73",
     "DIALOGUE-KNOWN-TOPICS-NOT-CHECKED-67",
+    "DIALOGUE-LINK-CHOICE-COLOURS-74",
     "DIALOGUE-LINKS-62",
     "DIALOGUE-OPENMW-AB-MISSING-67",
     "DIALOGUE-RANK-WITHOUT-FACTION-67",
@@ -4128,6 +4133,11 @@
    "version": "v0.0.73",
    "title": "Enchant, Automate And Repair, released on 13 December 2026",
    "text": "Released on 13 December 2026, made from the eleventh snapshot with the dialogue window's own palette and the road to a feature-complete game opened in plain words, and built with the verified parts of earlier builds reused ([release notes](releases/notes/RELEASE-v0.0.73.md); snapshots [dev1](releases/notes/RELEASE-v0.0.73-dev1.md) to [dev11](releases/notes/RELEASE-v0.0.73-dev11.md)). Enchanting works with soul gems: a creature that dies under the player's Soultrap fills a soul gem, a filled gem recharges an enchanted item or makes a new one in an enchanting window of its own, an enchanted arrow, bolt or thrown weapon casts its effect on what it hits, and other characters' spent charges are kept in saved games. Worn armour wears where a blow lands and repair follows the original, in a window that stays open between tries. Torches and lanterns burn down and go out by the original's rules, also in water, and a saved game keeps the light held in hand; lockpicks and probes are held in the hand; the inventory plays the original's sounds and lights the row under the pointer; Mark and Recall work; the original's sounds for landing, swimming and lava play, with every sound record of the original mapped to its event in one checked table; every letter of the game's text is drawn as the original draws it; and the Imperial Prison Ship's upper deck and the Census and Excise Office are drawn whole. The game can be played by script: a stats gym for testing with its Security room, debug console commands that walk to a person, creature or object and use it, fight and loot, heal, ready the hands, rest and wait, set attributes and report every open window, and a recorder that records macros kept in a library and run by name. Seen in play: held lights, self-enchanting in its own window, the repair list, Mark and Recall, the inventory rows' hover colours, the console's help window, the prison ship's upper deck and the census office, and the automated fight swinging; the rest is checked by tests and not yet seen in play. The dialogue window lights the topic under the pointer in a darker and a lighter gold on a palette of its own, made and tested and not yet seen in play. The character and creature models ship as an exception: they do not pass the model shape check yet. Moved to v0.0.74: the character and creature models kept to the original's outer measurements with a build that stops on a model that is not, rebaking one character at a time, the remaining sounds of the original, more rooms in the stats gym, the other game windows tested through the screen report, the quests played through end to end by script, the werewolf's view, refusal sounds and quick keys, the torches' sparks and ash, the lights of Mournhold's districts, the area palettes, and the rest of the open entries."
+  },
+  {
+   "version": "v0.0.74",
+   "title": "In development, first snapshot v0.0.74-dev1 on 14 December 2026",
+   "text": "In development; the first snapshot, v0.0.74-dev1, is made after the v0.0.73 release ([release notes](releases/notes/RELEASE-v0.0.74-dev1.md)). The work on this line, in order: the debug automation, which plays the game by script (the dialogue command, `dbg autodialogue`, is in the snapshot, and the rest of the in-game windows follow); the stats gym, the debug training area that measures each skill and attribute against the original's numbers (its spawn, menu, run lane, jump spot, casting station and per-station verdicts are in the snapshot; the sparring ring and the remaining stations follow); automated playthroughs; the werewolf form working properly (its own sounds and the claws that strike once readied are in the snapshot; the first-person paws while sneaking and the fight itself still need checking in play); and the in-play checks of everything that is made and tested but not yet seen in play. Nothing named here has been seen in play yet."
   }
  ],
  "reconcile": [
