@@ -1,0 +1,47 @@
+#% macro 1
+#% what: A Temple shrine: a donation at the Shrine of St. Rilm in Balmora's temple buys Rilm's Grace
+#% feature: shrines-temple
+#% register: none
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset teleport waypoint force-target give-items
+#% start: map seyda
+#% place: map bmtemple cell "Balmora, Temple" interior base local 1271 935 3686 ref 243391 object Furn_shrine_Rilm_cure_01
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# The seen-in-play sweep (tests/macros/sweep.json, row shrines-temple). Furn_shrine_Rilm_cure_01 runs shrineRilm: a
+# player outside the Temple pays 35 gold; its first box asks for the donation (Yes is the first button, key 1), the
+# second asks which blessing (Rilm's Grace is the fourth, key 4), which casts Rilm's Grace on the player and removes
+# the 35 gold. The boxes' texts are read from the screen reports (dbg screen push).
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+batch sweepshrinego timeout 240
+dbg give money 100
+dbg tp id Furn_shrine_Rilm_cure_01 1
+waitfor line "dbg tp id: facing" timeout 180
+end
+rec sweep_shrine
+batch sweepshrineuse timeout 120
+dbg events on item
+dbg screen push on
+dbg interact ref 243391
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: message box" timeout 1
+waitfor line "receive a blessing" timeout 5
+end
+key 1
+batch sweepshrineask timeout 60
+waitfor line "What blessing do you ask for" timeout 10
+end
+key 4
+batch sweepshrinegrace timeout 60
+waitfor line "Event: Item removed" timeout 10
+waitfor screen game timeout 10
+dbg screen push off
+end
+shot sweep_shrine
+recstop

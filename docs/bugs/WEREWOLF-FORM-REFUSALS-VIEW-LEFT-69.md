@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026, in v0.0.69-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.69-dev7 (4 releases); the last look: first noticed, 27 November 2026. Its last fix step: shipped, v0.0.71-dev6 (3c57851c5, build 2026_12_02_v0.0.71-dev6_full-v0.0.71-dev6_3c57851), 2 December 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev7 (4 releases); the last look: first noticed, 27 November 2026. Its last fix step: fixed in source, v0.0.74-dev3 (d16914745, merged as 43df365d3 into v0.0.74-dev3line), 14 December 2026. |
 | Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev7 |
 | Closed | Not closed |
 | Where | the werewolf form: item use and activation, the first-person view, the HUD, the builder's settings lines |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.71-dev6 (10d2f3c3, after v0.0.71-dev5) | 2026-12-01 | gate 14930 | the refusals in werewolf form: taking, reading, opening, using an activator, talking, searching a body, a bed and readying magic now show the game's refusal line and do nothing; doors still open. The first-person view, its overlay and field of view and the HUD icon stay open |
 | shipped | the v0.0.71-dev6 snapshot build | v0.0.71-dev6 (3c57851c5, build 2026_12_02_v0.0.71-dev6_full-v0.0.71-dev6_3c57851) | 2026-12-02 03:36 +0200 | the delivered build's commit 3c57851c5 holds the fix commit 10d2f3c3 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| fixed in source | a gated commit | v0.0.74-dev3 (d16914745, merged as 43df365d3 into v0.0.74-dev3line) | 2026-12-14 | gate 17998 passed (all six parts exit 0) | The werewolf's first-person view gets the original's wider field of view, its overlay, eye height and HUD hand; new tests aga_were_view_test.c and test_werewolf_first_person_view.py fail on the old code |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-27: reported in v0.0.69-dev7
 - 2026-12-01: fixed in source: a gated commit, v0.0.71-dev6 (10d2f3c3, after v0.0.71-dev5); gate 14930: the refusals in werewolf form: taking, reading, opening, using an activator, talking, searching a body, a bed and readying magic now show the game's refusal line and do nothing; doors still open.
 - 2026-12-02 03:36 +0200: shipped: the v0.0.71-dev6 snapshot build, v0.0.71-dev6 (3c57851c5, build 2026_12_02_v0.0.71-dev6_full-v0.0.71-dev6_3c57851); the delivered build's commit 3c57851c5 holds the fix commit 10d2f3c3 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-14: fixed in source: a gated commit, v0.0.74-dev3 (d16914745, merged as 43df365d3 into v0.0.74-dev3line); gate 17998 passed (all six parts exit 0): The werewolf's first-person view gets the original's wider field of view, its overlay, eye height and HUD hand; new tests aga_were_view_test.c and test_werewolf_first_person_view.py fail on the old code
 
 <!-- END GENERATED TIMELINE -->
 
@@ -221,6 +223,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [JOURNAL-LOWER-INDEX-ENTRY-64](JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice
 - [JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md): In the opening journey's fight step the summoned guard fights but takes no health off the player, since v0.0.71-dev2
 - [LAVA-NO-DAMAGE-63](LAVA-NO-DAMAGE-63.md): Lava does no damage and is not drawn in the Red Mountain lava pool
+- [LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74](LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74.md): In the Seyda Neen lighthouse the Unarmored skill book on the table cannot be aimed at: the use key finds nothing at its spot
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
 - [MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md): An Absorb effect takes from its target but gives the one who cast it nothing

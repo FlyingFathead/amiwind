@@ -166,6 +166,44 @@ class RefusalTests(unittest.TestCase):
                               ['dbg god on', 'echo with god mode'])
         self.assertEqual(f.check(), [])
 
+    def test_the_scripted_walk_and_talk_are_shortcuts(self):
+        """dbg goto and dbg interact walk by script (waypoint), teleport with tp or auto, and interact turns to its
+        target and uses it (force-target); dbg autodialogue alone clicks the open window as a player does."""
+        lib = ml.Library(ROOT)
+        for line, found in (('dbg goto fargoth', {'waypoint'}), ('dbg goto ref 363698 walk path', {'waypoint'}),
+                            ('dbg goto ref 363698 auto path', {'waypoint', 'teleport'}),
+                            ('aw_goto fargoth tp', {'waypoint', 'teleport'}),
+                            ('dbg interact ref 67647 walk', {'waypoint', 'force-target'}),
+                            ('aw_goto_use ref 32637 auto', {'waypoint', 'teleport', 'force-target'}),
+                            ('dbg autodialogue id fargoth walk guided ring', {'waypoint', 'force-target'}),
+                            ('dbg autodialogue id fargoth tp guided ring', {'waypoint', 'teleport', 'force-target'}),
+                            ('dbg autodialogue guided topic:orders choice:1', set()),
+                            ('dbg goto status', set()), ('dbg interact stop', set())):
+            self.assertEqual(lib.shortcuts_in([line]), found, line)
+        steps = ['dbg interact ref 67647 auto path', 'waitfor line "interact: done" timeout 60']
+        f = Fixture(self).add('mechanics/tooling/walker.awdbg', head() + steps)
+        self.assertRefused(f.check(), 'force-target, teleport, waypoint, not declared')
+        f = Fixture(self).add('mechanics/tooling/walker.awdbg', head(
+            shortcuts='teleport, waypoint, force-target', kind='teleport-assisted') + steps)
+        self.assertEqual(f.check(), [])
+
+    def test_a_strike_is_aimed_first(self):
+        """GYM-RING-AIM-CENTRE-MASS-74 (aim for the centre of mass by default, pan and tilt): the attack pressed by the
+        console with no aim at the target before it is refused; the view follow, the automated fight and the gym's ring
+        (it keeps the view on its partner) aim first; an aim turned off is no aim; an aim after the strike is late."""
+        self.assertEqual(ml.strikes_without_aim(['+attack', 'wait 1', '-attack']), ['+attack'])
+        self.assertEqual(ml.strikes_without_aim(['aw_press attack 1']), ['aw_press attack 1'])
+        self.assertEqual(ml.strikes_without_aim(['dbg aim follow off', '+attack']), ['+attack'])
+        self.assertEqual(ml.strikes_without_aim(['+attack', 'dbg aim follow mudcrab']), ['+attack'])
+        for aim in ('dbg aim follow mudcrab', 'aw_aim follow mudcrab', 'dbg aim actor fargoth', 'aw_aim actor',
+                    'dbg fight mudcrab', 'dbg fightallhostiles once', 'dbg gym ring strike 10', 'aimed mudcrab',
+                    'face 0.7 967.5 -46'):
+            self.assertEqual(ml.strikes_without_aim([aim, '+attack']), [], aim)
+        f = Fixture(self).add('smoke/swing.awdbg', head() + ['+attack', 'wait 1', '-attack'])
+        self.assertRefused(f.check(), 'smoke/swing', 'it strikes (+attack) with no aim at the target first')
+        f = Fixture(self).add('smoke/swing.awdbg', head() + ['dbg aim follow mudcrab', '+attack', 'wait 1', '-attack'])
+        self.assertFalse([x for x in f.check() if 'with no aim' in x])
+
     def test_a_level_the_shortcuts_rule_out(self):
         steps = ['dbg tp balmora', 'waitfor loaded timeout 60']
         f = Fixture(self).add('mechanics/doors-travel/tp.awdbg', head(
@@ -477,14 +515,18 @@ int main(void){
         lines = []
         for group in self.CASES:
             lines += group + ['@@']
-        # every step of the real library, each .awdbg file as one batch (its macros' lines in place)
+        # every step of the real library (its macros' lines in place), each .awdbg file in the parts the executor
+        # sends it in (aw_script.c fill_part: up to 64 steps, never cutting a block), each part one batch
         lib = ml.Library(ROOT)
         library = []
         for e in lib.entries.values():
             if e['format'] == 'awdbg' and not e['header'].get('args'):
-                steps = [r['text'] for r, _ in lib.expand(e, [])]
-                library.append(steps)
-                lines += steps + ['@@']
+                cut = []
+                lib.parts(e, lib.expand(e, []), [], cut)
+                self.assertEqual(sum(len(p) for p in cut), len(lib.expand(e, [])), e['name'])
+                for steps in cut:
+                    library.append(steps)
+                    lines += steps + ['@@']
         run = subprocess.run([str(work / 'rules')], input='\n'.join(lines) + '\n', capture_output=True, text=True,
                              check=True)
         native = run.stdout.splitlines()
@@ -656,6 +698,156 @@ rc(){ echo "$1" >> $R/sent
         self.assertIn('FINISH FAIL script smoke/silent: no end in', out)
         _, out = run([], 'script_run smoke/ok sometimes')
         self.assertIn('FINISH FAIL script smoke/ok: not an option: sometimes', out)
+
+
+FLAP_PLACE = 'map bmmeldor cell "Balmora, Meldor: Armorer" interior base local 38 73 17 ref 41661 object Active_De_Bar_Door'
+
+
+class SweepTests(unittest.TestCase):
+    """The seen-in-play sweep list (SEEN-IN-PLAY-SWEEP-73, tests/macros/sweep.json): it names only entries and rows that
+    exist, its places and proofs are its entries' own, a row moved to seen in play leaves it, every row not checked in
+    play is on it, and a run folder is read into SEEN or NOT SEEN."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.lib = ml.Library(ROOT)
+        cls.sweep = cls.lib.sweep()
+        cls.stages = cls.lib.row_stages()
+
+    def refusals(self, sweep=None, stages=None, coverage=True):
+        return ml.sweep_problems(self.lib, json.loads(json.dumps(sweep or self.sweep)), stages or self.stages,
+                                 coverage)
+
+    def test_the_list_names_only_entries_and_rows_that_exist(self):
+        self.assertTrue(self.sweep and self.sweep['rows'], 'tests/macros/sweep.json')
+        self.assertTrue(self.stages, 'docs/complete-game.json unread')
+        self.assertEqual(self.refusals(), [])
+        for r in self.sweep['rows']:
+            e = self.lib.get(r['macro'])
+            self.assertIsNotNone(e, r['macro'])
+            self.assertEqual(e['header']['feature'], r['row'])
+            self.assertIn(r['row'], self.stages)
+            self.assertNotIn(self.stages[r['row']][0], ml.SEEN_STAGES, r['row'])
+        for r in self.sweep['left']:
+            self.assertIn(r['row'], self.stages)
+        sweep = json.loads(json.dumps(self.sweep))
+        sweep['rows'][0]['macro'] = 'sweep/no_such_entry'
+        sweep['left'][0]['row'] = 'no-such-row'
+        bad = self.refusals(sweep)
+        self.assertTrue(any('sweep/no_such_entry is not in the library' in x for x in bad), bad)
+        self.assertTrue(any('no-such-row names no row' in x for x in bad), bad)
+
+    def test_a_row_moved_to_seen_in_play_leaves_the_list(self):
+        for at, kind in ((self.sweep['rows'][0], 'seen'), (self.sweep['left'][-1], 'plays')):
+            stages = dict(self.stages)
+            stages[at['row']] = (kind, stages[at['row']][1])
+            bad = self.refusals(stages=stages)
+            self.assertTrue(any('row %s has moved to %s: it leaves the sweep list' % (at['row'], kind) in x
+                                for x in bad), bad)
+
+    def test_every_row_not_checked_in_play_is_on_the_list(self):
+        sweep = json.loads(json.dumps(self.sweep))
+        gone = sweep['left'].pop()['row']
+        self.assertTrue(any('row %s is not checked in play and not on the list' % gone in x
+                            for x in self.refusals(sweep)))
+        sweep['left'].append({'row': sweep['rows'][0]['row'], 'why': 'Named twice on purpose by this test.'})
+        self.assertTrue(any('is on the list twice' in x for x in self.refusals(sweep)))
+        self.assertFalse(any('not checked in play' in x for x in self.refusals(sweep, coverage=False)))
+
+    def test_a_place_or_proof_that_is_not_the_entrys_is_refused(self):
+        sweep = json.loads(json.dumps(self.sweep))
+        row = sweep['rows'][0]
+        row['place'] = re.sub(r' ref ([0-9]+)', lambda m: ' ref %d' % (int(m.group(1)) + 1), row['place'])
+        row['proof'] = ['waitfor line "not in the entry" timeout 1', 'dbg tp id fargoth 1']
+        bad = self.refusals(sweep)
+        self.assertTrue(any('is not one of entry' in x for x in bad), bad)
+        self.assertTrue(any('is not a step of entry' in x for x in bad), bad)
+        self.assertTrue(any('is not a waitfor or assert step' in x for x in bad), bad)
+        row['place'] = 'interior base cell "Somewhere" object thing'
+        self.assertTrue(any('its place has no ref, local or global X Y Z' in x for x in self.refusals(sweep)))
+
+    def test_a_sweep_entrys_batch_steps_by_the_executors_rules(self):
+        f = Fixture(self).add('sweep/flap.session', head(feature='bar-flaps', kind='teleport-assisted',
+                                                         shortcuts='teleport', place=FLAP_PLACE, budget='300')
+                              + ['batch flapgo timeout 60', 'dbg tp id Active_De_Bar_Door 2', 'dbg nosuchword here',
+                                 'waitfor line "interact: done: lever moved" timeout 1', 'end'])
+        f.add('sweep.json', [json.dumps({'schema': 'sweep 1', 'rows': [
+            {'row': 'bar-flaps', 'macro': 'sweep/flap', 'place': FLAP_PLACE,
+             'proof': ['waitfor line "interact: done: lever moved" timeout 1']}], 'left': []})])
+        bad = f.check()
+        self.assertTrue(any("batch step 'dbg nosuchword here' is no console command" in x for x in bad), bad)
+        self.assertEqual([x for x in bad if 'nosuchword' not in x], [])
+        f.add('sweep.json', ['{"schema": "sweep 1", "rows": ['])
+        self.assertTrue(any('does not read as JSON' in x for x in f.check()))
+
+    def test_every_sweep_entry_is_a_session_of_harness_words(self):
+        import engine_smoke
+        probe = engine_smoke.PROBE
+        loop = probe[probe.index('while IFS= read -r line <&3'):probe.index('done 3< $R/script.txt')]
+        words = set(re.findall(r'^\s+([a-z]+)(?:\\ \*)?\)', loop, re.M))
+        for r in self.sweep['rows']:
+            text, start = self.lib.session_text(r['macro'])
+            self.assertTrue(start, r['macro'])
+            lines = text.split('\n')
+            i = 0
+            while i < len(lines):
+                w = lines[i].split(' ')[0]
+                if w == 'batch':
+                    i = lines.index('end', i) + 1
+                    continue
+                if lines[i] and not lines[i].startswith('#'):
+                    self.assertIn(w, words, '%s: %s' % (r['macro'], lines[i]))
+                i += 1
+            self.assertTrue(ml.sweep_media(self.lib, self.lib.get(r['macro'])), r['macro'])
+            plan = self.lib.plan(r['macro'])
+            self.assertEqual(plan[-1]['commands'][-1]['argv'][1:], ['tools/macro_library.py', 'sweep', 'verdict',
+                                                                     self.lib.get(r['macro'])['name'], '{out}'])
+
+    def write_run(self, row, done=True, media=True):
+        run = Path(tempfile.mkdtemp(prefix='sweeprun-'))
+        self.addCleanup(shutil.rmtree, run, True)
+        (run / 'logs').mkdir()
+        (run / 'shots').mkdir()
+        console = ['dbg tp id: at Bar Door: map bmmeldor, Interior, base game, cell "Balmora, Meldor: Armorer", local '
+                   '30 70 17, facing E 92 P 12']
+        trace = []
+        for k, p in enumerate(row['proof'], 1):
+            m = re.match(r'^waitfor line "(.*)"', p)
+            if m:
+                console.append(m.group(1) + ': at the place')
+            trace.append('awx1 sweepx %d/%d running t=1 f=1 took=0 | %s | |' % (k, len(row['proof']), p))
+            trace.append('awx1 sweepx %d/%d %s t=2 f=9 took=1 | %s | ok | -' % (
+                k, len(row['proof']), 'completed' if done or k > 1 else 'timed-out', p))
+        (run / 'logs/console.log').write_text('\n'.join(console) + '\n', encoding='utf-8')
+        (run / 'logs/batch-sweepx.trace').write_text('\n'.join(trace) + '\n', encoding='utf-8')
+        if media:
+            for word, stem in ml.sweep_media(self.lib, self.lib.get(row['macro'])):
+                (run / 'shots' / (stem + ('.png' if word == 'shot' else '.mp4'))).write_bytes(b'x')
+        return run
+
+    def test_the_verdict_reads_a_run_folder(self):
+        row = next(r for r in self.sweep['rows'] if r['row'] == 'bar-flaps')
+        seen, lines = ml.sweep_verdict(self.lib, row['macro'], self.write_run(row))
+        self.assertTrue(seen, lines)
+        self.assertIn('PLACE listed: ' + row['place'], lines)
+        self.assertTrue(any(x.startswith('PLACE run: dbg tp id: at Bar Door') for x in lines), lines)
+        self.assertTrue(lines[-1].startswith('SWEEP RESULT SEEN row bar-flaps'), lines)
+        seen, lines = ml.sweep_verdict(self.lib, row['macro'], self.write_run(row, done=False))
+        self.assertFalse(seen)
+        self.assertTrue(lines[-1].startswith('SWEEP RESULT NOT SEEN row bar-flaps'), lines)
+        seen, lines = ml.sweep_verdict(self.lib, row['macro'], self.write_run(row, media=False))
+        self.assertFalse(seen)
+        self.assertIn('missing rec sweep_bar_flap; shot sweep_bar_flap', lines[-1])
+        self.assertIn('STILL sweep_bar_flap: missing', lines)
+        with self.assertRaises(ml.MacroError):
+            ml.sweep_verdict(self.lib, 'smoke/in_play', self.write_run(row))
+
+    def test_the_sweep_schema_is_json_schema(self):
+        schema = json.loads((ROOT / ml.SWEEP_SCHEMA).read_text(encoding='utf-8'))
+        self.assertEqual(schema['$schema'], 'https://json-schema.org/draft/2020-12/schema')
+        self.assertEqual(set(schema['$defs']['row']['properties']), set(ml.SWEEP_ROW_KEYS))
+        self.assertEqual(set(schema['$defs']['left']['properties']), set(ml.SWEEP_LEFT_KEYS))
+        self.assertEqual(schema['properties']['schema']['const'], self.sweep['schema'])
 
 
 class CommandLineTests(unittest.TestCase):

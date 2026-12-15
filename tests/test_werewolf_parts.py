@@ -358,6 +358,149 @@ class Route(unittest.TestCase):
         self.assertTrue(H.problems(H.measure(named, sp, cut, groups)))
 
 
+def finger_and_claw():
+    """A finger with a claw as the original's first-person werewolf has them (meshes/wolf/skin.1st.nif): a square tube
+    along x (0 to 4) mapped onto a tan picture, and at its end a small pyramid (x 4 to 4.8) on vertices of its own,
+    mapped onto a dark square (a texture chart of its own). Then the fingertip as the shared-vertex route folds it at a
+    low count: the tube from x 0 to 3 and a fan from its x 3 ring to the claw's tip. Returns (source shape, reduced
+    points, reduced faces, the fan's face indices)."""
+    ring = [(0.0, 0.5, 0.5), (0.0, -0.5, 0.5), (0.0, -0.5, -0.5), (0.0, 0.5, -0.5)]
+    pts, uv, faces = [], [], []
+    for x in range(5):                                  # the finger: 5 rings of 4, u along it, v around it
+        for k, (_, y, z) in enumerate(ring):
+            pts.append((float(x), y, z))
+            uv.append((0.05 + 0.1 * x, 0.05 + 0.1 * k))
+    for x in range(4):
+        for k in range(4):
+            a, b = 4 * x + k, 4 * x + (k + 1) % 4
+            faces += [(a, b, b + 4), (a, b + 4, a + 4)]
+    base = len(pts)                                     # the claw: its own base ring and its tip, on the dark square
+    for k, (_, y, z) in enumerate(ring):
+        pts.append((4.0, y, z))
+        uv.append((0.8 + 0.05 * (k % 2), 0.8 + 0.05 * (k // 2)))
+    pts.append((4.8, 0.0, 0.0))
+    uv.append((0.9, 0.9))
+    faces += [(base + k, base + (k + 1) % 4, base + 4) for k in range(4)]
+    pts = np.array(pts)
+    shape = {'name': 'Tri Chest 0', 'positions': pts[None], 'faces': np.array(faces), 'uv': np.array(uv),
+             'colours': np.ones((len(pts), 4)), 'material': 0}
+    points = np.concatenate((pts[:16], [(4.8, 0.0, 0.0)]))      # rings x 0..3 and the claw's tip
+    reduced = [f for f in faces[:24]]                             # the tube to x 3
+    tip = len(points) - 1
+    fan = [(12 + k, 12 + (k + 1) % 4, tip) for k in range(4)]     # the x 3 ring to the tip: the folded claw
+    return shape, points, np.array(reduced + fan), list(range(len(reduced), len(reduced) + len(fan)))
+
+
+# The colours as the first-person werewolf's bake meets them (measured 14 December 2026 on v0.0.74-dev1): the original's
+# claw texel (tx_creature_werewolf_1st's dark square), the finger end's mean under the fingertip faces of the old model,
+# and the game palette's entries those land on (gfx/palette.lmp: 208, and the tans 60, 63, 67, 116, 35).
+CLAW_RGB = (24, 20, 21)
+FINGER_RGB = (93, 67, 42)
+GREY_RGB = (128, 122, 120)
+PALETTE_ENTRIES = [(25, 23, 17), (99, 75, 49), (88, 65, 41), (83, 64, 38), (81, 52, 32), (109, 86, 59), (130, 123, 119)]
+CLAW_TOLERANCE = 10      # every channel of a claw texel's palette colour within this of the original's, and its
+                         # channels within this of each other (the original's spread is 4, entry 208's is 8)
+
+
+def texture_and_palette():
+    """The picture the finger and claw are mapped on (64 x 64: tan up to u, v 0.6, the dark square from 0.75, the
+    light grey between) and a palette of the game's entries (the rest far from every colour used)."""
+    image = np.empty((64, 64, 4), np.uint8)
+    image[...] = GREY_RGB + (255,)
+    image[:39, :39, :3] = FINGER_RGB
+    image[48:, 48:, :3] = CLAW_RGB
+    palette = [(255, 0, 255)] * 256
+    palette[:len(PALETTE_ENTRIES)] = PALETTE_ENTRIES
+    return image, bytes(c for rgb in palette for c in rgb)
+
+
+def drawn_colours(parts, palette_bytes, image):
+    """Each reduced face's palette colours as the model draws them: the parts through npc_geometry.shared_vertex_mdl
+    (the atlas and the palette, as the bake), then the texels under each face's three corners and centre."""
+    from npc_geometry import shared_vertex_mdl
+    materials = [{'texture_index': 'tx', 'diffuse': [1.0, 1.0, 1.0]}]
+    _, faces, st, skin = shared_vertex_mdl(parts, materials, {'tx': image}, palette_bytes)
+    index = np.asarray(skin)
+    colours = np.frombuffer(palette_bytes, np.uint8).reshape(256, 3).astype(int)
+    out = []
+    for f in faces:
+        corners = st[f].astype(float)
+        spots = np.vstack((corners, corners.mean(0)[None])).astype(int)
+        out.append(colours[index[spots[:, 1], spots[:, 0]]])
+    return np.array(out)
+
+
+@unittest.skipUnless(GEOMETRY, 'scipy and PIL are needed for the shared-vertex route')
+class Claws(unittest.TestCase):
+    """WEREWOLF-FP-CLAWS-NOT-GREY-74: the first-person claws keep the original's dark grey when the reduction folds
+    them into the fingertips; the hand keeps its colours and the geometry is the route's own."""
+
+    def test_a_folded_claw_keeps_its_colour_and_the_hand_its_own(self):
+        import outer_reduce as R
+        shape, points, faces, fan = finger_and_claw()
+        image, palette = texture_and_palette()
+        owner = np.zeros(len(faces), int)
+        old_parts, old_facts = R.shared_shapes([shape], points, faces, owner)
+        new_parts, new_facts = WW.detail_shapes([shape], points, faces, owner)
+        old, new = drawn_colours(old_parts, palette, image), drawn_colours(new_parts, palette, image)
+        hand = [i for i in range(len(faces)) if i not in fan]
+        # the old route: the fingertip faces take the finger's chart and draw the finger's tan (the fault)
+        self.assertGreater(np.ptp(old[fan].reshape(-1, 3).mean(0)), 40)
+        # the claw: every texel of the fingertip faces is the original's dark grey, hue-free within the tolerance
+        claw = new[fan].reshape(-1, 3)
+        self.assertTrue(np.all(np.abs(claw - CLAW_RGB) <= CLAW_TOLERANCE), claw.tolist())
+        self.assertTrue(np.all(np.ptp(claw, axis=1) <= CLAW_TOLERANCE), claw.tolist())
+        # the hand: every other face draws exactly the texels it drew before, so its mean colour is unchanged
+        np.testing.assert_array_equal(new[hand], old[hand])
+        self.assertEqual(new_facts['details'], {'charts': 1, 'faces': len(fan)})
+        self.assertEqual(old_facts['charts'], 1)
+        self.assertEqual(new_facts['charts'], 2)
+        # the geometry is the route's own: every face on the same points, in the same order
+        for parts in (old_parts, new_parts):
+            p = parts[0]
+            np.testing.assert_allclose(p['positions'][0][p['faces']], points[faces])
+
+    def test_without_a_vanished_chart_it_is_the_route_itself(self):
+        import outer_reduce as R
+        shape, _, _, _ = finger_and_claw()
+        points, faces = shape['positions'][0], shape['faces']          # the source itself: every chart has faces
+        owner = np.zeros(len(faces), int)
+        old_parts, old_facts = R.shared_shapes([shape], points, faces, owner)
+        new_parts, new_facts = WW.detail_shapes([shape], points, faces, owner)
+        for key in ('positions', 'faces', 'uv', 'colours'):
+            np.testing.assert_array_equal(new_parts[0][key], old_parts[0][key])
+        self.assertEqual(new_facts, dict(old_facts, details={'charts': 0, 'faces': 0}))
+
+    def test_a_chart_out_of_its_own_reach_gives_nothing(self):
+        import outer_reduce as R
+        shape, points, faces, _ = finger_and_claw()
+        apart = shape['positions'].copy()
+        apart[0, 20:] += (0.0, 3.0, 0.0)        # the claw 3 units off the finger: its nearest reduced point is 2.24
+        shape = dict(shape, positions=apart)    # away, over its own box's 1.62 diagonal
+        owner = np.zeros(len(faces), int)
+        parts, facts = WW.detail_shapes([shape], points, faces, owner)
+        old, old_facts = R.shared_shapes([shape], points, faces, owner)
+        self.assertEqual(old_facts['charts'], 1)                    # no face takes the claw's chart: it vanished
+        self.assertEqual(facts['details'], {'charts': 0, 'faces': 0})
+        np.testing.assert_array_equal(parts[0]['uv'], old[0]['uv'])
+
+    def test_the_first_person_bake_keeps_the_claws_and_the_route_is_restored(self):
+        import outer_reduce as R
+        source = (ROOT / 'tools/werewolf_parts.py').read_text(encoding='utf-8')
+        first = source[source.index('def bake_first_person('):source.index('def _kinds(')]
+        body = source[source.index('def bake_body('):source.index('def bake_first_person(')]
+        self.assertRegex(first, r'with keeping_details\(\):[^\n]*\n\s+raw, model = needed_model\(')
+        self.assertNotIn('keeping_details', body)       # the third person's model is left as it was
+        original = R.shared_shapes
+        with WW.keeping_details():
+            self.assertIs(R.shared_shapes, WW.detail_shapes)
+        self.assertIs(R.shared_shapes, original)
+        with self.assertRaises(KeyError):
+            with WW.keeping_details():
+                raise KeyError('a failing bake')
+        self.assertIs(R.shared_shapes, original)
+
+
 class EmptyPart(unittest.TestCase):
     """NPC-WEREWOLF-NO-MODEL-66: an appearance with a part that holds no shape gets a model without it."""
 

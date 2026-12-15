@@ -243,11 +243,23 @@ class Stations(unittest.TestCase):
         self.assertIsNone(ref.blow_outcome({**row, 'roll': -2}))                        # the dice off
         blocked = {'attacker': 'you', 'victim': 'guard', 'skill': 26, 'outcome': 'blocked', 'damage': 0}
         self.assertEqual(ref.blow_uses(blocked), [('weapon', 26)])                     # a blocked blow trains too
+        resisted = {**blocked, 'skill': 5, 'outcome': 'health', 'no_effect': 1}
+        self.assertEqual(ref.blow_uses(resisted), [('weapon', 5)])                    # and one of no effect
         self.assertEqual(ref.blow_uses({**blocked, 'outcome': 'miss'}), [])
         on_you = {'attacker': 'guard', 'victim': 'you', 'skill': 5, 'outcome': 'health', 'damage': 4.5}
         self.assertEqual(ref.blow_uses(on_you), [('armour', None)])
         self.assertEqual(ref.blow_uses({**on_you, 'outcome': 'fatigue'}), [])         # a fist's fatigue blow: none
         self.assertEqual(ref.blow_uses({**on_you, 'outcome': 'blocked', 'damage': 0}), [('block', 0)])
+
+    def test_the_strike_role_passes_with_blocked_blows_that_train(self):
+        # MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74: the strike role against a partner with a shield, made by the rules: the
+        # player's blocked blows each followed by the weapon's use, and the ring passes; without that use it fails
+        text = station_log()
+        rows = [line.split(',') for line in text.splitlines() if line.startswith('blow,')]
+        blocked = [r for r in rows if r[4] == 'you' and r[13] == 'blocked']   # attacker, outcome (ref.COLUMNS)
+        self.assertGreater(len(blocked), 20)
+        self.assertEqual(self.judge(text)['stations']['ring']['verdict'], 'pass')
+        self.assertEqual(self.judge(station_log(broken='blocked blow no use'))['stations']['ring']['verdict'], 'fail')
 
     def test_each_broken_station_fails(self):
         for broken, station in (('walk back', 'run'), ('jump as fall', 'jump'), ('jump count', 'jump'),
@@ -719,6 +731,20 @@ class Engine(unittest.TestCase):
             body = body[:body.index('\n}\n')]
             self.assertIn('arm();', body, where)
 
+    def test_the_strike_ring_owns_the_attack_button_under_the_inspect_hud(self):
+        # GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74: with the inspect HUD on, each press of the strike ring was a pin and
+        # no blow came (as the automated fight's before DBG-NPCATTACK-NO-SWINGS-73); the ring is the button's owner
+        # while it strikes, and only its own ownership is given back
+        gym = code('aw_gym.c')
+        self.assertIn('#include "aw_inspect.h"', gym)
+        arm = gym[gym.index('static void arm(void){'):gym.index('void AW_GymInit(void){')]
+        self.assertIn('if(rg.on && rg.role==RG_STRIKE)aw_inspect_attack_owner=ring_owner;', arm)
+        self.assertIn('else if(aw_inspect_attack_owner==ring_owner)aw_inspect_attack_owner=NULL;', arm)
+        for where in ('ring_start', 'ring_end', 'gym_reset'):            # each change of the ring goes through arm()
+            body = gym[gym.index('static void %s(' % where):]
+            self.assertIn('arm();', body[:body.index('\n}\n')], where)
+        self.assertIn('if(aw_inspect_attack_owner){held=down;return bits;}', code('aw_inspect.c'))
+
     def test_the_driver_goes_through_the_games_own_paths(self):
         gym = code('aw_gym.c')
         self.assertIn('AW_SecurityStrike();', gym)
@@ -1049,6 +1075,40 @@ class Engine(unittest.TestCase):
         doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
         for words in ('## The ring', '`dbg gym ring strike`', '`blow` rows'):
             self.assertIn(words, doc)
+
+    def test_the_ring_aims_at_the_partners_centre_of_mass(self):
+        # GYM-RING-AIM-CENTRE-MASS-74 (the maintainer's rule: aim for the centre of mass by default, turn and tilt; a
+        # small creature below the view is tilted down to): the ring keeps the view on its partner through the view
+        # follow (aw_aim follow: the chest or body middle, every frame), from its start, after every partner put back,
+        # and lets it go at its end; before, the view stayed level along +x over a mudcrab
+        gym = code('aw_gym.c')
+        aim = self.body(gym, 'static void ring_aim(')
+        self.assertIn('if(!on){Cbuf_AddText("aw_aim follow off\\n");return;}', aim)
+        self.assertIn('snprintf(c,sizeof(c),"aw_aim follow %s\\n",partner_id);Cbuf_AddText(c);', aim)
+        self.assertIn('strpbrk(partner_id,";\\"\\n\\r")', aim)                  # no id ends the command
+        self.assertIn('ring_place(p,e);ring_aim(1);', self.body(gym, 'static void ring_start('))
+        frame = self.body(gym, 'static void ring_frame(')
+        self.assertIn('ring_place(p,e);ring_aim(1);', frame[:frame.index('if(!e || NUM_FOR_EDICT(e)!=rg.partner')])
+        end = self.body(gym, 'static void ring_end(')
+        self.assertIn('ring_aim(0);', end)
+        self.assertLess(end.index('rg.on=0;arm();'), end.index('ring_aim(0);'))
+        # the follow aims at the chest or body middle, turned and tilted (aw_aimat.c)
+        aimat = code('aw_aimat.c')
+        self.assertIn('V_StopPitchDrift();cl.viewangles[0]=pitch;cl.viewangles[1]=yaw;', aimat)
+
+    def test_a_partner_killed_in_the_strike_ring_is_put_back(self):
+        # GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74: in play (v0.0.74-dev1) a mudcrab killed by the first blow (a long blade's
+        # 16.1, the werewolf's claws' 125) ended the strike ring at 1 of 10 blows; the strike role puts a killed partner
+        # back as a worn one, take and block still end on a death, and it is never healed
+        gym = code('aw_gym.c')
+        frame = self.body(gym, 'static void ring_frame(')
+        dead = 'if(f->dead){if(rg.role==RG_STRIKE){ring_reset("killed",f);return;}ring_end("the partner died");return;}'
+        self.assertIn(dead, frame)
+        self.assertLess(frame.index(dead), frame.index('if(f->knocked==2 || f->health*RING_WORN<f->health_max)'))
+        self.assertLess(frame.index('if(!e || NUM_FOR_EDICT(e)!=rg.partner || !(f=AW_CombatFighter(e)))'), frame.index(dead))
+        self.assertIn('if(++rg.resets>20){ring_end("twenty partner resets");return;}', self.body(gym, 'static void ring_reset('))
+        doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
+        self.assertIn('in `strike`, killed by the player\'s blow', doc)
 
     def test_the_arrival_keeps_the_health_he_came_with(self):
         # the health recorded on the way in is the one the first gym frame reads: the arrival sets the entity and the

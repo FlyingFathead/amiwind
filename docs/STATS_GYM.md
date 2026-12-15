@@ -1,6 +1,6 @@
 # The stats gym
 
-_Last updated with AmiWind v0.0.73 (14 December 2026)._
+_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -334,12 +334,17 @@ The roles:
 Everything else stays the game's: the hit chance and its roll, the damage, a fist's fatigue blow and the
 knockdown, the block chance (the partner blocks the player's blows by the game's own roll when it carries
 a shield), the armour's share and its wear, the hit recovery and the getting up. A partner that is knocked
-out or worn under a quarter of its health is not healed: between two blows it is taken away and a new one
-of the same id is spawned in its place (a `partner reset` event with the numbers it had). The station ends
-after BLOWS blows of its role, when the player's health falls under a third of its maximum (rest, then go
-on), after three stalls in a row (a press of the attack key without a blow, or no blow of the partner for
-8 seconds), when the partner dies or after twenty partner resets, or with `dbg gym stop`, `dbg gym leave`
-or `dbg gym reset`. A partner that strikes no blow in reach (a passive one, or one with a bow or a thrown
+out or worn under a quarter of its health, or, in `strike`, killed by the player's blow, is not healed:
+between two blows it is taken away and a new one of the same id is spawned in its place (a `partner reset`
+event with the numbers it had). The station ends after BLOWS blows of its role, when the player's health
+falls under a third of its maximum (rest, then go on), after three stalls in a row (a press of the attack
+key without a blow, or no blow of the partner for 8 seconds), when the partner dies in `take` or `block`
+or after twenty partner resets, or with `dbg gym stop`, `dbg gym leave` or `dbg gym reset`. With the
+inspect HUD on (`dbg hud on`), the strike ring plays the attack button as the automated fight does: its
+presses reach the hands and nothing is pinned. While the ring runs the view is kept on the partner's
+centre of mass (a person's chest, a creature's body middle), turned and tilted every frame as
+`dbg aim follow` keeps it: a small creature below the view is looked down at, so the crosshair and the
+blows are on it. A partner that strikes no blow in reach (a passive one, or one with a bow or a thrown
 weapon) is refused for `take` and `block`. Marksman trains by shots, not blows, and has no station yet.
 
 Every blow is a `blow` row of the log, the ring's and any other; the ring's start and end events name the
@@ -442,7 +447,10 @@ the command runs, and nothing of the kits stays in memory. The frame time with t
 - The attack swing itself (its animation and any fatigue it costs) is not played by the driver: the
   driver runs the strike's work directly. Whether a pick or probe swing costs fatigue in the original is
   not checked here; until it is, a workout runs at the fatigue the player has.
-- More training types (the sparring partner, the slope station) and kits for them.
+- More training types (the fall and slope stations) and kits for them.
+- The stations are not a page of the confirmed look book yet ([LOOKBOOK.md](LOOKBOOK.md)): the book lists
+  the page to write, and it is written once a workout has passed in play and been confirmed, its logged
+  run then the baseline that a change to the rules it goes through must pass again.
 - The kits are given from the console only; there is no kits menu in the gym yet. There are no kits for
   the magic schools, for Enchant or for the stealth and speech skills beyond Security, and the alchemy
   kit gives apparatus only, no ingredients.
@@ -458,7 +466,9 @@ the command runs, and nothing of the kits stays in memory. The frame time with t
   trains Acrobatics; the room is 128 units high).
 - The casting station is checked by the source tests, not yet in a running game: whether `dbg rest`
   is allowed in the gym's room and how many hours a cheap spell needs are still to be seen in play.
-- The ring is checked by the source tests and the reference on logs made by the rules and on broken ones,
-  not yet in a running game: whether the partner stands where it is put on every floor, and the reach
-  at 30 map units for every weapon, are still to be seen in play. The partner is the game's own record
+- The ring is checked by the source tests and the reference on logs made by the rules and on broken ones.
+  It first ran in a game in v0.0.74-dev1, against a mudcrab: strike with a long blade and with the
+  werewolf's claws, take in light armour, block with a shield; the ring station of those logs passes the
+  reference. Whether the partner stands where it is put on every floor, and the reach at 30 map units for
+  every other weapon, are still to be seen in play. The partner is the game's own record
   with its script off, not a gym copy of it. Marksman (shots) and the slope station are not built yet.

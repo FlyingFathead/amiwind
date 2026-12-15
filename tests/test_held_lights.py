@@ -94,7 +94,7 @@ class Wiring(unittest.TestCase):
         # the one held-item placement on the left hand's bone (FP-TORCH-HAND-REGRESSION-67, tests/test_fp_held_item.py)
         self.assertIn('hand_item_on_bone(AW_HAND_LEFT,l->offset,light_pose,light_pose+3)', hands)
         self.assertIn('if(AW_HandLightItemApply()){', r_main)
-        self.assertIn('#define HAND_PART_STANCES 12', view)      # the light (7), the spell stances (8-10), pickprobe (11)
+        self.assertIn('#define HAND_PART_STANCES 14', view)      # light 7, spells 8-10, pickprobe 11, sneak 12-13
         self.assertIn('AW_BlockCompose(origin,angles,light->offset,out->origin,out->angles);', view)
         self.assertIn('aw_items_player_layer=player_light_layer;', view)
         self.assertIn('AW_HeldLightDraw ();', code('view.c'))

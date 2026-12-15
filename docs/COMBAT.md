@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
+_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -385,7 +385,9 @@ your own master file when the image is built.
   seed replays a fight swing for swing when both fighters act the same.
 - Levelling: your stats in these rolls are your character's own (skills, attributes, level), so a skill or
   attribute raised by levelling changes your hit, block and damage chances from the next fight on. Your blows that
-  land train their weapon's skill (Hand-to-hand for fists), a block trains Block, and a blow that hurts you trains
+  pass the hit chance train their weapon's skill (Hand-to-hand for fists), a blocked one and one of no effect too, as
+  in the original (since v0.0.74-dev2; before, only a blow that landed with an effect trained it; reference:
+  `npc.cpp` hit, the use before the block), a block trains Block, and a blow that hurts you trains
   the armour skill of the piece it lands on (Unarmored for an empty slot). Reference: `combat/local.lua`. The rules
   of the training and the level-up: [Levelling](CHARACTER_CREATION.md#levelling).
 - The red hue when you are hurt (v0.0.67): the screen takes a short red hue whenever your health drops, from a
@@ -558,7 +560,8 @@ original (OpenMW 0.51 `combat.cpp` `resistNormalWeapon` and `isNormalWeapon`):
 - The blow's damage, right after the weapon's own damage and its wear, is multiplied by 1 - min(1, resistance -
   weakness), with both as fractions of 100 (Resist Normal Weapons and Weakness to Normal Weapons). A weakness makes the
   blow stronger.
-- At 100 % or more the blow does nothing (no hit sound, no hit recovery, no skill use) and the player is shown the
+- At 100 % or more the blow does nothing (no hit sound, no hit recovery; the weapon's skill use still counts, as in
+  the original, since v0.0.74-dev2) and the player is shown the
   game's own message box, the setting `sMagicTargetResistsWeapons` ("Your weapon has no effect." in the original
   data), also on a miss, as OpenMW does.
 - The same rule applies to the player when an NPC strikes with a weapon (an NPC's weapon counts as ordinary: the NPC
@@ -639,6 +642,10 @@ Tombs of Skaalara, the wilderness werewolves).
   the first-person view and the third-person body takes the hand-to-hand stance) and F again puts them away. With the
   claws put away the attack button does nothing, in first and in third person alike, and the first-person view shows no
   paws while standing, walking or running (the werewolf's own first-person groups hold the paws below the view then).
+  While it sneaks with the claws put away the paws are in the view, as in the original (since v0.0.74): standing, they
+  move on the original's sneaking idle; moving, on the sneak gait of the movement (forward, back, or to a side when the
+  side movement is over twice the forward one), its lead-in once and then its loop, at the movement's pace. They go
+  below the view again when the sneak ends ([THIRD_PERSON.md](THIRD_PERSON.md#the-werewolf)).
   With `dbg hud on` the left button pins the inspected target instead of striking: leave the inspect mode with the
   right button first.
 - **Its own sounds (since v0.0.74).** Every action of the form plays the original's own sound, a record picked at random
@@ -1155,7 +1162,8 @@ the four fighters (about 0.3 MB each).
   from the ammunition slot (a thrown weapon is its own round, one off its stack) and leaves it; with none of the
   weapon's kind there the attack shoots nothing, as in the original. The round falls with the original's projectile
   gravity and strikes the first body on its path as the player's blow does (a resident not fighting starts its fight,
-  the hit roll by Marksman, the weapon's and the round's damage, Marksman's skill use on a hit); `dbg combat` counts
+  the hit roll by Marksman, the weapon's and the round's damage, Marksman's skill use on every shot past the hit
+  chance, one of no effect too since v0.0.74-dev2); `dbg combat` counts
   the player's shots. Since v0.0.70-dev7 a round of the player's that is not enchanted turns up in the inventory of the
   person or creature it hits in a quarter of the hits (fProjectileThrownStoreChance, 25), as the rounds of an actor's
   shots do and as in the original (reference: `combat.cpp` projectileHit); before, the player's rounds were never

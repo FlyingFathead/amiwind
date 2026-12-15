@@ -1,6 +1,18 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.73-dev6 (13 December 2026)._
+_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [The layout](#the-layout)
+- [The header](#the-header)
+- [Running one](#running-one)
+- [Quest runs](#quest-runs)
+- [The seen-in-play sweep](#the-seen-in-play-sweep)
+- [Adding one](#adding-one)
+
+<!-- contents end -->
 
 Every automated play test of AmiWind in one place, each run by its name the same way from the game's console, from
 the test harness and from a test farm. The index of every entry, by type, feature, quest, register entry and last
@@ -17,7 +29,7 @@ is its type:
 | --- | --- |
 | `gym/` | stats gym workouts and the macros they call |
 | `mechanics/FEATURE/` | one mechanic each; FEATURE is the row of `docs/complete-game.json` it tests |
-| `sweep/` | runs over many places or objects (a whole region, every door of a town) |
+| `sweep/` | runs over many places or objects (a whole region, every door of a town), and the seen-in-play sweep's entries (below) |
 | `quests/main/`, `quests/tribunal/`, `quests/bloodmoon/`, `quests/guilds/`, `quests/side/` | quest play, by quest line (guilds and great houses under `guilds/`) |
 | `routes/` | journeys: long routes played through many mechanics |
 | `regression/` | one stack per fixed regression of the register, named by its register id |
@@ -82,8 +94,11 @@ The shortcuts: `teleport`, `god`, `noclip`, `vanish`, `give-items`, `set-stats`,
 `mark-recall`, `kill-hostiles`, `kill`, `checkpoint` (a save loaded that the entry did not make), `journal-set`,
 `force-target` (the aim or the talk forced), `waypoint` (a scripted walk), `time-set`, `fault-inject`, `calm`,
 `force-cast`, `gym-workout`, `console-equip` and `unlock`. The checker finds them in the steps and refuses one that
-is not declared. A shortcut on the mechanic under test caps the entry at A (a teleport cannot prove the doors, given
-items cannot prove the barter), and C needs full gameplay from the title menu or a save.
+is not declared. `dbg goto` and `dbg interact` walk by script (`waypoint`), with `tp` or `auto` also `teleport`;
+`dbg interact` and `dbg autodialogue id` also turn to the target and use it (`force-target`). `dbg autodialogue` in a
+conversation that is open clicks the window as a player does and is no shortcut. A shortcut on the mechanic under
+test caps the entry at A (a teleport cannot prove the doors, given items cannot prove the barter), and C needs full
+gameplay from the title menu or a save.
 
 ## Running one
 
@@ -97,11 +112,107 @@ items cannot prove the barter), and C needs full gameplay from the title menu or
 After a pass: `python3 tools/macro_library.py record NAME --version V --commit SHA --run RUN` writes its last-pass
 row, and `python3 tools/macro_library.py index write` renders the index again.
 
+## Quest runs
+
+A quest is played as one macro per stage of the quest, on the game's own executor: the way there (`dbg goto` and
+`dbg interact`), the conversation clicked as a player clicks it (`dbg autodialogue`), a fight on the way
+(`dbg fightallhostiles`, `dbg autoheal`) and assertions on the journal, the items and the player's health. The first
+is `quests/main/opening_seyda_to_caius`: from the census office in Seyda Neen with the package and the orders
+(`dbg aw hors`), by road to Caius Cosades in Balmora, the package handed over and the Blades joined, the first orders
+and the orders to see Hasphat Antabolis, all of it kept over a quicksave and its load.
+
+Run it with the harness, then read its log with the verdict:
+
+```
+python3 tools/engine_smoke.py --macro quests/main/opening_seyda_to_caius --map seyda --out RUN [the emulator's arguments]
+python3 tools/quest_ladder.py RUN/logs/console.log
+```
+
+(`python3 tools/macro_library.py plan quests/main/opening_seyda_to_caius` prints the first command for a farm.) The
+verdict ends with one line, `QUEST RESULT PASS ...` (exit 0) or `QUEST RESULT FAIL rung N NAME (stage S): what
+failed` (exit 1); `--json` writes the same as JSON. Above it: each stage's step time, each road leg's outcome, way
+(full gameplay, waypoint-assisted or teleport-assisted), place, time, tries and fights, the dialogue entries picked,
+the events the run met, and the evidence of every rung.
+
+The quest failure ladder, in order; the first rung without its evidence is the failure's kind:
+
+| Rung | Holds when |
+| --- | --- |
+| 0 | the start state is there: the character, the journal index and the items the stage begins with |
+| 1 | the NPC is present, enabled and in the expected cell (alive, on its map) |
+| 2 | the approach is possible: every road leg reached, and the last steps up to the speaker |
+| 3 | the dialogue window is open |
+| 4 | the topic is offered (the topic row is there to click) |
+| 5 | the INFO is picked: the topic asked and its answer's entry, every Choice row clicked |
+| 6 | its script ran: the items and factions its answers change (`dbg events` lines) |
+| 7 | the journal index changed to the one the master gives |
+| 8 | the Journal Updated notice was shown after it |
+| 9 | the state is kept over a save and its load |
+
+How the run marks it for the verdict:
+
+- Each stage starts with a step `echo ladder STAGE: what it does`; the road's legs with `echo ladder road: leg N of
+  M, ...`. The stages and what each must show (the topics, the effects, the journal index, with the master's dialogue
+  records they come from) are the quest's row in `QUESTS` of `tools/quest_ladder.py`, read from the master's data.
+- `dbg events on journal quest topic item faction death` at its start, so the log holds the changes as lines.
+- `on death`, `on arrest`, `on messagebox` and `on levelup` call `quests/main/stop_on_event EVENT`: a screen report
+  into the log, then the run stops with the event named, read as the step it interrupted failing.
+- Each command whose outcome matters is followed by a `waitfor line` on its done line and a second one, `timeout 1`,
+  on the outcome wanted, so the step that fails is the one that names the outcome.
+
+A road leg walks along the path grid within a map and teleports where the walk cannot go on (the next map, no route,
+blocked); its done line says which, so a run's kind is `teleport-assisted` until a walk can cross from one map to the
+next. A conversation the run did not open (a greeting forced on the player on the way) has no handler yet: the
+`dialogue` event cannot have one, since the run's own `dbg interact` opens a conversation too.
+`tests/test_quest_ladder.py` plays the macro's own steps against a model of the game's lines: one run passes, and the
+broken ones fail at each rung.
+
+## The seen-in-play sweep
+
+The rows of the complete game's table (`docs/complete-game.json`) that are built but not yet seen in play are listed
+in [sweep.json](sweep.json) (its schema: [sweep.schema.json](sweep.schema.json)). A row there names its entry in
+`sweep/`, the place it is run at and the steps that prove it; a row without an entry yet is under `left`, with the
+reason. Each entry is a harness session that:
+
+1. starts the released test character at Seyda Neen (`dbg aw hors 0`);
+2. goes to a real place of the thing from the game's data with `dbg tp id RECORD N` (the record id and its placement,
+   the same reference the place row names): the view faces it and is tilted to its middle, and the console says
+   where, with the map, the cell, the position and the facing;
+3. starts a clip (`rec`), does the thing as a player does (`dbg interact ref REFERENCE` for the use key, a
+   conversation through `dbg autodialogue`, a scroll cast with the cast button), and waits for what proves it
+   (`waitfor line` on the use's outcome, the journal, an item count, a skill, the screen);
+4. takes a still (`shot`) and stops the clip.
+
+Every entry's shortcuts are declared, so each stays at evidence level A until a play without them confirms it.
+
+To run one (32 MB of Fast RAM, as every session):
+
+```
+python3 tools/macro_library.py sweep list
+python3 tools/engine_smoke.py --macro sweep/NAME --out RUN ...
+python3 tools/macro_library.py sweep verdict sweep/NAME RUN
+```
+
+`python3 tools/macro_library.py plan sweep/NAME` gives both commands. The verdict reads the run folder: the listed
+place, the run's own place lines (`dbg tp id: at`, `dbg tp id: facing`, the `interact: done` line), each proof step's
+end in the batch traces (a `waitfor line` also needs its line in the console log), the still and the clip; its last
+line is `SWEEP RESULT SEEN row ROW entry NAME` or `SWEEP RESULT NOT SEEN ...: missing ...` (exit 0 or 1). A row seen
+this way is moved to seen in play with its still and clip in the gallery (`tools/complete_game.py move ROW --to seen
+--gallery ID ...`), and then it leaves the list: the checker refuses a row that has moved to seen in play, a row of
+the table not checked in play that is not on the list, an entry that does not exist or tests another row, a place
+that is not one of the entry's place rows (the type, the game, the cell, a point, the reference and the object), a
+proof that is not one of its `waitfor` or `assert` steps, and a batch step the game's executor would refuse.
+
 ## Adding one
 
 1. Choose the folder and a name that says what it tests; read `python3 tools/macro_library.py list` first, so the
    same test is never added under a second name.
-2. Write the header and the steps. To make an existing session file runnable by name, write a pointer to it.
+2. Write the header and the steps. To make an existing session file runnable by name, write a pointer to it. A
+   strike is aimed first, at the target's centre of mass (a person's chest, so the head stays in view; a creature's
+   body middle, a small one below the view looked down at), turned and tilted: `dbg aim follow NAME` keeps the view on
+   it every frame, the automated fight (`dbg fight`, `dbg fightallhostiles`) and the stats gym's ring aim by
+   themselves, and the harness's `face X Y Z` turns to a fixed point. The check refuses the attack pressed with no aim
+   before it.
 3. `python3 tools/macro_library.py check` and `python3 tools/macro_library.py index write`, then list the new file in
    `tools/release-files.json`.
 

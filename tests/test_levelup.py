@@ -197,6 +197,26 @@ class LevelupSourceContractTests(unittest.TestCase):
         self.assertIn('AW_LevelupUse(AW_SK_BLOCK,0,1);', combat)
         self.assertIn('AW_LevelupUse(you.weapon?you.weapon_skill:AW_SK_H2H,0,1);', combat)
         self.assertIn('AW_LevelupUse(c==1?AW_SK_LIGHT:c==2?AW_SK_MEDIUM:c==3?AW_SK_HEAVY:AW_SK_UNARMORED,0,1);', combat)
+        # MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74: the player's blow past the hit chance trains its weapon's skill whatever
+        # follows it, a block or a full resistance (OpenMW 0.53 npc.cpp hit 636-641, before blockMeleeAttack at 667);
+        # before, only the branch of a blow that landed with an effect made the use
+        strike = combat[combat.index('static void player_strike(edict_t *p) {'):]
+        strike = strike[:strike.index('\n}\n')]
+        use = 'if(out.outcome!=AW_HIT_MISS)AW_LevelupUse(you.weapon?you.weapon_skill:AW_SK_H2H,0,1);'
+        self.assertEqual(strike.count('AW_LevelupUse('), 1)
+        self.assertIn(use, strike)
+        self.assertLess(strike.index('AW_CombatSwingClaws('), strike.index(use))      # after the blow's own rolls
+        self.assertLess(strike.index(use), strike.index('if(out.outcome==AW_HIT_BLOCKED){'))
+        self.assertLess(strike.index(use), strike.index('else if(out.no_effect){'))
+        # the shot likewise: every shot past the hit chance trains Marksman (or the thrown weapon's skill), one of no
+        # effect too (combat.cpp projectileHit 244-276); a shot is never blocked
+        shot = combat[combat.index('static void player_shot_hit('):]
+        shot = shot[:shot.index('\n}\n')]
+        marks = 'AW_LevelupUse(you.weapon?you.weapon_skill:AW_SK_MARKSMAN,0,1);'
+        self.assertEqual(shot.count('AW_LevelupUse('), 1)
+        self.assertLess(shot.index('if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED)'), shot.index(marks))
+        self.assertLess(shot.index(marks), shot.index('if(!out.no_effect){'))
+        self.assertIn('victim->block_off=1;', combat[combat.index('static void shot_swing('):])
         move = code('aw_move.c')
         self.assertIn('if(jumped)AW_LevelupUse(AW_LU_ACROBATICS,AW_USE_JUMP,1);', move)
         self.assertIn('(p->v.button2 || prev_jump)', move)     # a tapped jump counts (SKILL-RAISE-NOT-SEEN-62)

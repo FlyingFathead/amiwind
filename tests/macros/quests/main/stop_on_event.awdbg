@@ -1,0 +1,23 @@
+#% macro 1
+#% what: The quest runs' answer to an event they do not play through: the screen reported, then the run stopped with the event named
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 60
+#% last-pass: unrecorded
+#% args: EVENT
+#% end
+# A handler (on EVENT call quests/main/stop_on_event EVENT): one screen report into the log, so the run log shows the
+# box, the window or the death screen; then a line naming the event, and an assert that never holds (no screen has
+# that name), so the waiting step fails and the run stops with the handler and the event named. tools/quest_ladder.py
+# reads it as the run interrupted by EVENT at the rung it was on.
+dbg screen
+sleep 1
+echo quest run stopped: event $1, which this run has no answer for
+assert screen stopped-by-$1

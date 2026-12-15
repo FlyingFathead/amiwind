@@ -303,12 +303,15 @@ def hand_times(rig):
 
 def first_person_table(rig):
     """prepare_player_fp_parts.fp_table of the werewolf's first-person rig with every stance on its hand-to-hand
-    frames (the weapon stances, the held light, the three spell stances, the lockpick's and probe's): (table bytes,
-    bones, view, times)."""
+    frames (the weapon stances, the held light, the three spell stances, the lockpick's and probe's), then the two
+    sneak stances with the claws put away (werewolf_sneak, v0.0.74: idlesneak and the four sneak gaits, each frame on
+    its own camera): (table bytes, bones, view, times)."""
     import prepare_player_fp_parts as fp
+    import werewolf_sneak
     hh = hand_times(rig)
-    return fp.fp_table(rig, stances=[(s, hh) for s in fp.STANCES], spells=[(s, hh) for s in fp.SPELL_STANCES],
-                       light=hh, tools=[(s, hh) for s in fp.TOOL_STANCES])
+    sneak, seen = werewolf_sneak.table_stances(rig, hh, fp.FRAMES)
+    return fp.fp_table(seen, stances=[(s, hh) for s in fp.STANCES], spells=[(s, hh) for s in fp.SPELL_STANCES],
+                       light=hh, tools=[(s, hh) for s in fp.TOOL_STANCES] + sneak)
 
 
 def item_bones(bone_names):
@@ -319,6 +322,113 @@ def item_bones(bone_names):
 
 
 # ---------------------------------------------------------------- the reduction
+
+# The claws' colour (WEREWOLF-FP-CLAWS-NOT-GREY-74). In the original each claw is a small cone of its own texture
+# chart, mapped onto the flat near-black square in the texture's corner (RGB 24, 20, 21 in tx_creature_werewolf_1st),
+# so the claws read dark grey. The shared-vertex route (outer_reduce.shared_shapes) gives every reduced face the chart
+# of the source triangle nearest its centre; at the first person's 362 faces each claw is folded into its fingertip
+# (the claws' charts are 1.87 of the arms' 231.9 square units), no reduced face's centre lies nearest a claw, and the
+# fingertip faces take the hand picture's finger ends instead: on v0.0.74-dev1 nine of the ten claw tips were drawn
+# in palette entries 35, 60, 61, 63, 67 and 116 (mean RGB 88..100, 64..75, 40..48), one in entry 208 (25, 23, 17).
+# detail_shapes keeps such a vanished chart's colour where the reduction left it a point: a chart of a shape that no
+# reduced face takes, whose nearest reduced point lies within the chart's own size (its source box's diagonal), gives
+# its chart to the faces at that point (the first person: nine claw charts, 30 fingertip faces, 30 vertices more). The
+# geometry is not touched: the same points, faces and bones, only which chart (and so which texture coordinates) a
+# face takes; the outer-hull row of the model is the same number for number. Only the first person's bake runs it
+# (bake_first_person): in the third person's model the charts no face takes are other pieces (14 charts in 7 shapes
+# at its 1,214 faces, measured 14 December 2026), which this rule would recolour; that model is left as it was.
+
+
+def vanished_details(src, sf, chart, points, mine, face_chart):
+    """{reduced face (index into MINE): chart} for the charts of a shape (source points SRC, faces SF, CHART per
+    source face) that no reduced face of MINE (faces on POINTS) takes by FACE_CHART: each such chart, nearest first,
+    gives itself to the faces at the reduced point nearest its source surface when that point lies within the
+    diagonal of the chart's source box; a face keeps the first chart it is given."""
+    from outer_reduce import nearest_triangles
+    import numpy as np
+    used = np.unique(mine)
+    tris = src[sf]
+    found = []
+    for c in np.unique(chart):
+        if np.any(face_chart == c):
+            continue
+        own = np.flatnonzero(chart == c)
+        corners = src[np.unique(sf[own])]
+        reach = float(np.linalg.norm(corners.max(0) - corners.min(0)))
+        _, _, d = nearest_triangles(points[used], tris[own])
+        j = int(np.argmin(d))
+        if d[j] <= reach:
+            found.append((float(d[j]), int(c), int(used[j])))
+    given = {}
+    for _, c, point in sorted(found):
+        for i in np.flatnonzero((mine == point).any(1)):
+            given.setdefault(int(i), c)
+    return given
+
+
+def detail_shapes(shapes, points, faces, owner):
+    """outer_reduce.shared_shapes (the same parts, built the same way) with the vanished charts kept
+    (vanished_details); facts['details'] counts the charts kept and the faces they took."""
+    import numpy as np
+    from outer_reduce import charts, nearest_triangles
+    points = np.asarray(points, float)
+    faces = np.asarray(faces)[:, :3]
+    out, chart_count, kept, taken = [], 0, set(), 0
+    for i, s in enumerate(shapes):
+        mine = faces[np.asarray(owner) == i]
+        src = np.asarray(s['positions'][0], float)
+        sf = np.asarray(s['faces'])[:, :3]
+        colours = np.asarray(s.get('colours', np.ones((len(src), 4))), float)
+        base = {k: val for k, val in s.items() if k not in ('positions', 'faces', 'uv', 'colours', 'bone_name')}
+        if not len(mine) or not len(sf):
+            out.append({**base, 'positions': np.zeros((1, 0, 3)), 'faces': np.zeros((0, 3), int),
+                        'uv': np.zeros((0, 2)), 'colours': np.ones((0, 4))})
+            continue
+        tris, uvt, colt = src[sf], np.asarray(s['uv'], float)[sf], colours[sf]
+        chart = charts(sf, len(src))
+        face_chart = chart[nearest_triangles(points[mine].mean(1), tris)[0]]
+        given = vanished_details(src, sf, chart, points, mine, face_chart)
+        for f, c in given.items():
+            face_chart[f] = c
+        kept.update((i, c) for c in given.values())
+        taken += len(given)
+        pts, uv, col = [], [], []
+        local = np.zeros(mine.shape, int)
+        for c in np.unique(face_chart):
+            in_chart = np.flatnonzero(face_chart == c)
+            used, inverse = np.unique(mine[in_chart], return_inverse=True)
+            own = np.flatnonzero(chart == c)
+            t, b, _ = nearest_triangles(points[used], tris[own])
+            local[in_chart] = sum(len(p) for p in pts) + np.asarray(inverse).reshape(-1, 3)
+            pts.append(points[used])
+            uv.append((b[:, :, None] * uvt[own][t]).sum(1))
+            col.append((b[:, :, None] * colt[own][t]).sum(1))
+        chart_count += len(np.unique(face_chart))
+        out.append({**base, 'positions': np.concatenate(pts)[None], 'faces': local,
+                    'uv': np.clip(np.concatenate(uv), 0.0, 1.0), 'colours': np.concatenate(col)})
+    return out, {'vertices': int(sum(s['positions'].shape[1] for s in out)), 'charts': int(chart_count),
+                 'details': {'charts': len(kept), 'faces': int(taken)}}
+
+
+def keeping_details():
+    """A context: outer_reduce's shared-vertex route with detail_shapes as its shared_shapes, for the length of the
+    block (the first person's werewolf bake only: outer_reduce is the same file outside it, so the other models of that
+    route, the guar's and the werewolf body's among them, keep their units, keys and bytes). needed_model's
+    facts['reducer'] then carries 'details', the charts kept and the faces they took. Everything is inside the
+    function, nothing at import time, so the unit key of a bake that does not call it stays as it was."""
+    import contextlib
+    import outer_reduce
+
+    @contextlib.contextmanager
+    def swapped():
+        original = outer_reduce.shared_shapes
+        outer_reduce.shared_shapes = detail_shapes
+        try:
+            yield
+        finally:
+            outer_reduce.shared_shapes = original
+    return swapped()
+
 
 def needed_model(shapes, materials, textures, palette, sources, rest_world, actor_scale, table_bytes, bone_names,
                  table_path, parents, **bake_args):
@@ -454,6 +564,7 @@ def bake_body(task):
 def bake_first_person(task):
     """Worker: the first person's werewolf arms. task = (data, palette, part, cap) as the first-person parts'
     (first_person_part). Returns (model path, model bytes, report) with the table in report['_files']."""
+    import werewolf_sneak
     import time
     import numpy as np
     from prepare_player_parts import part_path, quotas_for
@@ -476,9 +587,10 @@ def bake_first_person(task):
 
     def rest_world(name):
         return np.asarray(rest(name), float) @ view
-    raw, model = needed_model(shapes, materials, textures, palette, sources, rest_world, [.25, .25, .25], table, bones,
-                              TABLE_1ST, parents, budgets=(cap,), quotas=quotas_for(shapes, cap), head_detail='budget',
-                              body_skin_rows=480)
+    with keeping_details():     # the claws keep their colour (WEREWOLF-FP-CLAWS-NOT-GREY-74); the geometry is the route's
+        raw, model = needed_model(shapes, materials, textures, palette, sources, rest_world, [.25, .25, .25], table,
+                                  bones, TABLE_1ST, parents, budgets=(cap,), quotas=quotas_for(shapes, cap),
+                                  head_detail='budget', body_skin_rows=480)
     out = part_path(SKELETON_1ST, part)
     return out, raw, {'id': part['id'], 'slot': part['slot'], 'mesh': part['mesh'], 'skeleton': SKELETON_1ST,
                       'model': out, 'bytes': len(raw), 'faces': model['faces'], 'vertices': model['vertices'],
@@ -488,7 +600,8 @@ def bake_first_person(task):
                       'shapes': {'skin': [s['name'] for s in shapes], 'skin_left_out': left},
                       'table': TABLE_1ST, 'table_bytes': len(table), 'table_sha256': hashlib.sha256(table).hexdigest(),
                       'table_bones': len(bones), 'item_bones': item_bones(bones),
-                      'stances': 'every stance on the hand-to-hand frames (the werewolf has no other group)',
+                      'stances': 'every stance on the hand-to-hand frames (the werewolf has no other group); '
+                                 + werewolf_sneak.report_text(),
                       'topology': model.get('topology'), 'skin_textures': {}, 'skin_tint': None,
                       'textures': sorted(str(t) for t in textures), 'seconds': round(time.time() - t0, 1),
                       '_files': {'table': table}}

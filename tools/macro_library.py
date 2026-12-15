@@ -20,6 +20,10 @@ session file "session" writes for any harness that takes --script) and from a te
   macro_library.py plan NAME               the runs of NAME (JSON): runner, file, start, budget, the commands in order
   macro_library.py verdict NAME JUDGE_OUT  a journey entry run for some of its steps: PASS or FAIL from the journey
                                            judge's lines of those steps (exit 0 / 1)
+  macro_library.py sweep list              the seen-in-play sweep (tests/macros/sweep.json): each row, its entry, its
+                                           place and what proves it, then the rows left for a later pass and why
+  macro_library.py sweep verdict NAME RUN  a sweep entry's run folder read: its place lines, each proof step SEEN or
+                                           NOT SEEN, its stills and clip; SWEEP RESULT SEEN or NOT SEEN (exit 0 / 1)
   macro_library.py record NAME --version V --commit SHA --run RUN [--date YYYY-MM-DD]
                                            after a PASS: the entry's last-pass row, written here, never typed
   macro_library.py import FILE [--type T] [--name NAME] [--feature F] [--replace]
@@ -47,6 +51,11 @@ The rules the schema cannot say (each refusal names the file, the line or the fi
     form: the line "AWR2 BYTES", then base64) and of the sizes its head says; its place rows as the game wrote them,
     the same place as the recording's; its steps the recorder's begin, its stretches over every frame in order, each
     with its wait, and its end; no recording without its macro
+  - the seen-in-play sweep (SEEN-IN-PLAY-SWEEP-73, tests/macros/sweep.json, its schema sweep.schema.json): each row a
+    feature row of docs/complete-game.json below seen in play (a row moved to seen or plays leaves the list), named
+    once (in rows or in left); a row's entry exists, passes, tests that feature and has the row's place as one of its
+    place rows (the type, the game, the cell, a point, the reference and the object); each proof a waitfor or assert
+    step of that entry; every row not checked in play is on the list, as a row or left with the reason
 Standard library only. Nothing of it is resident in the engine: the game reads a script file when it is run.
 """
 import argparse
@@ -66,7 +75,15 @@ INDEX = 'docs/MACROS.md'
 SUFFIXES = {'.awdbg': 'awdbg', '.session': 'session', '.stack': 'stack'}
 TYPES = ('gym', 'mechanics', 'sweep', 'quests', 'routes', 'regression', 'smoke')
 QUEST_GROUPS = ('main', 'tribunal', 'bloodmoon', 'guilds', 'side')
-LIBRARY_DOCS = ('README.md', 'macro.schema.json')
+SWEEP = LIBRARY + '/sweep.json'
+SWEEP_SCHEMA = LIBRARY + '/sweep.schema.json'
+LIBRARY_DOCS = ('README.md', 'macro.schema.json', 'sweep.json', 'sweep.schema.json')
+SWEEP_ROW_KEYS = ('row', 'macro', 'place', 'proof')
+SWEEP_LEFT_KEYS = ('row', 'why')
+SEEN_STAGES = ('seen', 'plays')   # tools/complete_game.py MOVE_STAGES from seen in play on
+SWEEP_PLACE_NEEDS = ('type', 'game', 'cell', 'ref', 'object')
+SWEEP_PLACE_LINES = ('dbg tp id: at ', 'dbg tp id: facing ', 'dbg tp id: use on ', 'dbg tp id: used ',
+                     'interact: done', 'Autodialogue: done')
 NAME_MAX = 57                    # NAME.awdbg under the executor's 64 characters (aw_script.c SCRIPT_NAME)
 HEADER_START = '#% macro 1'
 HEADER_END = '#% end'
@@ -149,6 +166,11 @@ SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
      'journal-set'),
     (r'^aw_placed\b.*\baim\b|^(aw_aim|dbg aim|dbg npcs talk)\b', 'force-target'),
     (r'^aw_view walk\b', 'waypoint'),
+    # dbg goto and dbg interact (aw_goto, aw_goto_use) and dbg autodialogue id: a scripted walk to a placed target,
+    # interact also turning to it and pressing use; tp and auto teleport (auto where the walk cannot go on)
+    (r'^(dbg (goto|interact)|aw_goto(_use)?)\s+(?!(stop|status)\s*$)\S|^(dbg |aw_)autodialogue id\b', 'waypoint'),
+    (r'^(dbg (goto|interact)|aw_goto(_use)?|(dbg |aw_)autodialogue id)\b.*\s(tp|auto)\b', 'teleport'),
+    (r'^(dbg interact|aw_goto_use)\s+(?!(stop|status)\s*$)\S|^(dbg |aw_)autodialogue id\b', 'force-target'),
     (r'^(dbg time \S|set gamehour|aw_time set)', 'time-set'),
     (r'^(dbg (loadfail|hosterror|mempurge test)|aw_load_fail|aw_host_error)\b', 'fault-inject'),
     (r'^dbg combat calm\b', 'calm'),
@@ -160,6 +182,30 @@ SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
 # the harness's own words that steer the player (tools/engine_smoke.py WALKER-STEPS)
 HOST_SHORTCUTS = {'walkto': 'waypoint', 'face': 'force-target', 'aimed': 'force-target', 'lookat': 'force-target'}
 KIND_NEEDS = {'teleport-assisted': 'teleport', 'waypoint-assisted': 'waypoint', 'forced-target': 'force-target'}
+
+
+# THE AIM (GYM-RING-AIM-CENTRE-MASS-74; the maintainer's rule: aim for the centre of mass by default, pan and tilt, a
+# person's chest so the head stays in view, a small creature below the view looked down at): a step that strikes (the
+# attack pressed by the console) comes after one that puts the view on the target: aw_aim / dbg aim follow or actor
+# (the chest or body middle, turned and tilted every frame), the automated fight (dbg fight, dbg fightallhostiles,
+# aw_fight: its own aim point), the gym's ring (it keeps the view on its partner itself) or the harness's aimed /
+# lookat words and its face X Y Z (yaw and pitch from the eye to that point: the target's own point, tools/engine_smoke.py).
+STRIKE_LINE = re.compile(r'^(?:\+attack|aw_press\s+attack)\b', re.I)
+AIM_LINE = re.compile(r'^(?:(?:aw_aim|dbg\s+aim)\s+(?:follow|actor)\b(?!\s+off\b)|dbg\s+(?:fight|fightallhostiles)\b|'
+                      r'aw_fight\b|(?:dbg\s+gym|aw_gym)\s+ring\b|aimed\b|lookat\b|'
+                      r'face\s+-?[\d.]+\s+-?[\d.]+\s+-?[\d.]+\s*$)', re.I)
+
+
+def strikes_without_aim(lines):
+    """The console lines among LINES that strike before any line has aimed (in order)."""
+    out, aimed = [], False
+    for line in lines:
+        text = line.strip()
+        if AIM_LINE.match(text):
+            aimed = True
+        elif STRIKE_LINE.match(text) and not aimed:
+            out.append(text)
+    return out
 
 
 class MacroError(Exception):
@@ -804,8 +850,8 @@ class Library:
                 self.recordings[rel[:-len(RECORDING)]] = p
                 continue
             if p.suffix not in SUFFIXES:
-                self.errors.append('%s: not a library file (%s, a recorded macro\'s %s, or the README and the schema)'
-                                   % (shown(p, self.root), ', '.join(SUFFIXES), RECORDING))
+                self.errors.append('%s: not a library file (%s, a recorded macro\'s %s, or the README, the schemas '
+                                   'and the sweep list)' % (shown(p, self.root), ', '.join(SUFFIXES), RECORDING))
                 continue
             e = read_entry(p, self.base, self.root)
             key = e['name'].lower()
@@ -813,10 +859,45 @@ class Library:
                 self.errors.append('%s: the name %s twice (%s)' % (e['path'], e['name'], self.entries[key]['path']))
                 continue
             self.entries[key] = e
-        self._features = self._register = self._pages = self._names = None
+        self._features = self._register = self._pages = self._names = self._stages = None
 
     def get(self, name):
         return self.entries.get(str(name).lower())
+
+    def sweep(self):
+        """The seen-in-play sweep list (sweep.json of the library folder): its JSON, {'_error': why} when it does not
+        read, None when the library has none."""
+        p = self.base / 'sweep.json'
+        if not p.is_file():
+            return None
+        try:
+            return json.loads(p.read_text(encoding='utf-8'))
+        except (OSError, ValueError) as err:
+            return {'_error': str(err)}
+
+    def row_stages(self):
+        """{row key: (stage, state)} of every feature and part of docs/complete-game.json, the stage as
+        tools/complete_game.py stages() reads it with docs/feature-moves.json (a part's state None); {} unread."""
+        if self._stages is None:
+            sys.path.insert(0, str(self.root / 'tools'))
+            try:
+                import complete_game
+                doc = complete_game.load(self.root / 'docs/complete-game.json')
+                moves = complete_game.load_moves(self.root / 'docs/feature-moves.json')
+                states = {f['key']: f.get('state') for f in doc['features']}
+                self._stages = {k: (v[0], states.get(k)) for k, v in complete_game.stages(doc, moves).items()}
+            except (ImportError, OSError, ValueError, KeyError, TypeError):
+                self._stages = {}
+            finally:
+                sys.path.pop(0)
+        return self._stages
+
+    def entry_lines(self, e):
+        """The lines of entry E as it runs (a pointer's file too), each stripped and its spaces folded."""
+        text = Path(e['abs']).read_text(encoding='utf-8')
+        if e['header'].get('file'):
+            text += '\n' + (self.target_text(e) or '')
+        return {fold(x) for x in text.splitlines() if x.strip() and not x.startswith('#')}
 
     # the tables, read when first asked
     def features(self):
@@ -1026,9 +1107,9 @@ class Library:
             errors.append('%s: it has no steps' % e['path'])
         return out
 
-    def parts(self, e, steps, errors):
+    def parts(self, e, steps, errors, cut=None):
         """The parts the executor cuts the steps into (aw_script.c fill_part): their count; ERRORS gets a block or a
-        call longer than one part."""
+        call longer than one part; CUT, when given, gets each part's step texts."""
         units = []
         for rec, u in steps:
             if units and units[-1][0] == u:
@@ -1062,6 +1143,8 @@ class Library:
                     i = outer
                 break
             n += 1
+            if cut is not None:
+                cut.append([r['text'] for _, recs in units[start:i] for r in recs])
         return n
 
     def shortcuts_in(self, lines, saved=None):
@@ -1118,6 +1201,20 @@ class Library:
             elif w[0] in HOST_SHORTCUTS:
                 out.append(line)
         return out
+
+    def console_lines(self, e, steps=None):
+        """The entry's console lines and harness words in their order (a stack's parts are checked as entries of their
+        own: none here; an awdbg entry without its expanded STEPS: none)."""
+        r = self.runner(e)
+        if r == 'dbgscript':
+            return [rec['text'] for rec, _ in steps or [] if rec['kind'] == 'command']
+        if r == 'stack':
+            return []
+        text = self.target_text(e) if e['header'].get('file') else '\n'.join(s['text'] for s in e['steps'])
+        if r == 'lookbook':
+            prelude = self.root / 'tests/lookbook/prelude.txt'
+            text = (prelude.read_text(encoding='utf-8') if prelude.is_file() else '') + '\n' + (text or '')
+        return self.session_lines(text or '')
 
     def used_shortcuts(self, e, steps=None):
         r = self.runner(e)
@@ -1203,7 +1300,7 @@ class Library:
                                   'save reference' % (p, st['save'], st['from'], st['from']))
             # the format's own rules
             r = self.runner(e)
-            uses = set()
+            uses, expanded = set(), None
             if e['format'] == 'awdbg':
                 uses_args = any(re.search(r'\$[1-9]', s.get('raw') or s.get('text') or '') for s in e['steps'])
                 if uses_args and not h.get('args'):
@@ -1214,6 +1311,7 @@ class Library:
                     steps = self.expand(e, errors)
                     self.parts(e, steps, errors)
                     uses = self.used_shortcuts(e, steps)
+                    expanded = steps
                     key = ('awdbg', tuple(r_['text'] for r_, _ in steps), tuple(sorted(h['register'])))
                     if key in bodies:
                         errors.append('%s: the same steps and register ids as %s (the same test under two names)'
@@ -1322,6 +1420,12 @@ class Library:
                 uses = self.used_shortcuts(e)
                 if self.stack_cycle(e):
                     errors.append('%s: its stacks run each other in a circle' % p)
+            # the aim: a strike only at a target the view is on (GYM-RING-AIM-CENTRE-MASS-74)
+            if not (e['format'] == 'awdbg' and h.get('args')):
+                for line in strikes_without_aim(self.console_lines(e, expanded)):
+                    errors.append('%s: it strikes (%s) with no aim at the target first: aim for the centre of mass by '
+                                  'default, pan and tilt (dbg aim follow NAME or aw_aim follow NAME before it, or the '
+                                  'automated fight: dbg fight, dbg fightallhostiles)' % (p, line))
             # the shortcuts, the kind and the level
             declared = set(h['shortcuts'])
             if uses - declared:
@@ -1344,6 +1448,10 @@ class Library:
             if stem not in claimed:
                 errors.append('%s: a recording without its macro (a recorded macro %s.awdbg beside it whose recording '
                               'row names it)' % (shown(path, self.root), stem.split('/')[-1]))
+        # the seen-in-play sweep list (the real library's is required, a test library's checked when it has one)
+        sweep = self.sweep()
+        if sweep is not None or self.coverage:
+            errors += sweep_problems(self, sweep, self.row_stages(), self.coverage)
         # coverage: every session file and look book session page has its entry
         if not self.coverage:
             return errors
@@ -1557,6 +1665,9 @@ class Library:
         if r in ('dbgscript', 'smoke'):
             run['commands'] = [cmd(['tools/engine_smoke.py', '--macro', e['name']] + start + ['--out', '{out}',
                                                                                              '{harness}'])]
+            if any(isinstance(x, dict) and str(x.get('macro', '')).lower() == e['name'].lower()
+                   for x in (self.sweep() or {}).get('rows') or []):   # a sweep row: seen or not, from its run
+                run['commands'].append(cmd(['tools/macro_library.py', 'sweep', 'verdict', e['name'], '{out}']))
         elif r == 'journey':
             parts = re.findall(r'^part ([A-Z])', self.target_text(e) or '', re.M)
             parts = ['A'] + [x for x in parts if x != 'A']
@@ -1612,6 +1723,198 @@ def verdict(selection, judge_text):
                                                           len(keep), '; no line for step %s' % ','.join(
                                                               map(str, missing)) if missing else '')
     return passed, keep + [tail]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# THE SEEN-IN-PLAY SWEEP (SEEN-IN-PLAY-SWEEP-73; tests/macros/sweep.json, tests/macros/README.md)
+
+def fold(text):
+    """TEXT stripped, its runs of spaces one space (a step as the list and the run's trace write it)."""
+    return ' '.join(str(text).split())
+
+
+def batch_lines(text):
+    """The steps of the batches of a harness session TEXT ("batch ID ...", the steps, "end"), "#" lines left out."""
+    out, batch, depth = [], False, 0
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        w = line.split(' ', 1)[0]
+        if not batch:
+            batch, depth = w == 'batch', 0
+            continue
+        if line == 'end' and depth == 0:
+            batch = False
+            continue
+        if w in ('if', 'until'):
+            depth += 1
+        elif w in ('end', 'endif'):
+            depth -= 1
+        out.append(line)
+    return out
+
+
+def sweep_problems(lib, sweep, stages, coverage=True):
+    """The refusals of the seen-in-play sweep list SWEEP (Library.sweep) against the library LIB and the rows' STAGES
+    ({row key: (stage, state)}, Library.row_stages). COVERAGE: every feature row not checked in play must be on it."""
+    if sweep is None:
+        return ['%s is missing: the seen-in-play sweep list (every row not checked in play: its entry, place and proof, '
+                'or the reason it waits)' % SWEEP]
+    if '_error' in sweep:
+        return ['%s does not read as JSON: %s' % (SWEEP, sweep['_error'])]
+    errs = []
+    if sweep.get('schema') != 'sweep 1':
+        errs.append('%s: schema is "sweep 1" (%s)' % (SWEEP, SWEEP_SCHEMA))
+    extra = sorted(set(sweep) - {'schema', 'about', 'rows', 'left'})
+    if extra:
+        errs.append('%s: keys %s are not the list\'s (schema, about, rows, left)' % (SWEEP, ', '.join(extra)))
+    rows, left = sweep.get('rows'), sweep.get('left')
+    if not isinstance(rows, list) or not isinstance(left, list):
+        return errs + ['%s: rows and left are lists' % SWEEP]
+    if not stages:
+        return errs + ['docs/complete-game.json cannot be read: no sweep row can be checked (an unread table is never '
+                       'a pass)']
+    named = {}
+
+    def row_ok(at, key):
+        if not isinstance(key, str) or key not in stages:
+            errs.append('%s: row %s names no row of docs/complete-game.json' % (at, key))
+            return False
+        if key in named:
+            errs.append('%s: row %s is on the list twice (%s)' % (at, key, named[key]))
+            return False
+        named[key] = at
+        if stages[key][0] in SEEN_STAGES:
+            errs.append('%s: row %s has moved to %s: it leaves the sweep list' % (at, key, stages[key][0]))
+            return False
+        return True
+    for i, r in enumerate(rows):
+        at = '%s rows[%d]' % (SWEEP, i)
+        if not isinstance(r, dict) or sorted(r) != sorted(SWEEP_ROW_KEYS):
+            errs.append('%s: a row has exactly the keys %s' % (at, ', '.join(SWEEP_ROW_KEYS)))
+            continue
+        if not row_ok(at, r['row']):
+            continue
+        e = lib.get(r['macro'])
+        if not e:
+            errs.append('%s: entry %s is not in the library' % (at, r['macro']))
+            continue
+        h = e['header']
+        if e['errors'] or not h:
+            errs.append('%s: entry %s does not pass the library check' % (at, r['macro']))
+            continue
+        if h['feature'] != r['row']:
+            errs.append('%s: entry %s tests %s, not the row %s' % (at, e['name'], h['feature'], r['row']))
+        try:
+            place = parse_place(r['place']) if isinstance(r['place'], str) else None
+        except MacroError as err:
+            place = None
+            errs.append('%s: %s' % (at, err))
+        if place is not None:
+            lacks = [k for k in SWEEP_PLACE_NEEDS if k not in place]
+            if 'local' not in place and 'global' not in place:
+                lacks.append('local or global X Y Z')
+            if lacks:
+                errs.append('%s: its place has no %s (the place rows: from the game\'s data, never guessed)'
+                            % (at, ', '.join(lacks)))
+            if place not in (h.get('place') or []):
+                errs.append('%s: its place is not one of entry %s\'s place rows (the list copies the header\'s row)'
+                            % (at, e['name']))
+        proof = r['proof']
+        if not isinstance(proof, list) or not proof or not all(isinstance(p, str) and p.strip() for p in proof):
+            errs.append('%s: proof is a list of the entry\'s steps that show the row works' % at)
+            continue
+        lines = lib.entry_lines(e)
+        for p in proof:
+            if not re.match(r'^(waitfor|assert) ', p.strip()):
+                errs.append('%s: proof %r is not a waitfor or assert step' % (at, p))
+            elif fold(p) not in lines:
+                errs.append('%s: proof %r is not a step of entry %s' % (at, p, e['name']))
+        # a session's batch steps by the executor's own rules, every console line a command of this tree
+        if e['format'] == 'session':
+            text = lib.target_text(e) if h.get('file') else Path(e['abs']).read_text(encoding='utf-8')
+            for step in batch_lines(text or ''):
+                try:
+                    rec = parse_step(step)
+                except StepError as err:
+                    errs.append('%s: entry %s: batch step %r: %s' % (at, e['name'], step, err))
+                    continue
+                if rec['kind'] == 'command' and not lib.command_known(rec['text']):
+                    errs.append('%s: entry %s: batch step %r is no console command, dbg word or console function '
+                                'of this tree' % (at, e['name'], step))
+    for i, r in enumerate(left):
+        at = '%s left[%d]' % (SWEEP, i)
+        if not isinstance(r, dict) or sorted(r) != sorted(SWEEP_LEFT_KEYS):
+            errs.append('%s: a left row has exactly the keys %s' % (at, ', '.join(SWEEP_LEFT_KEYS)))
+            continue
+        if row_ok(at, r['row']) and not (isinstance(r['why'], str) and len(r['why'].split()) >= 4):
+            errs.append('%s: row %s needs its reason (why: a sentence)' % (at, r['row']))
+    if coverage:
+        for key, (stage, state) in sorted(stages.items()):
+            if state == 'not-checked' and stage not in SEEN_STAGES and key not in named:
+                errs.append('%s: row %s is not checked in play and not on the list (a row with its entry, or left '
+                            'with why)' % (SWEEP, key))
+    return errs
+
+
+def sweep_media(lib, e):
+    """[(word, name)] of the stills (shot NAME) and clips (rec NAME) entry E's session takes."""
+    text = Path(e['abs']).read_text(encoding='utf-8') + '\n' + (lib.target_text(e) or '')
+    return [(m.group(1), m.group(2)) for m in re.finditer(r'^(shot|rec) +([A-Za-z0-9_.-]+)\s*$', text, re.M)]
+
+
+def sweep_verdict(lib, name, run):
+    """(seen, lines) of sweep entry NAME's run folder RUN (tools/engine_smoke.py --out): the listed place and the
+    run's own place lines (console log), each proof step's end in the batch traces (a waitfor line also needs its
+    text in the console log), the stills and clip the entry takes; seen when every proof completed and every picture
+    is there."""
+    sweep = lib.sweep() or {}
+    row = next((r for r in sweep.get('rows') or [] if isinstance(r, dict) and str(r.get('macro', '')).lower()
+                == str(name).lower()), None)
+    e = lib.get(name)
+    if not row or not e:
+        raise MacroError('%s is no entry of the sweep list (%s)' % (name, SWEEP))
+    run = Path(run)
+    if not run.is_dir():
+        raise MacroError('%s is not a run folder' % run)
+    console = '\n'.join(p.read_text(encoding='utf-8', errors='replace') for p in sorted(run.rglob('console.log')))
+    ends = {}
+    for p in sorted(run.rglob('batch-*.trace')):
+        for line in p.read_text(encoding='utf-8', errors='replace').splitlines():
+            parts = line.split(' | ')
+            head = parts[0].split()
+            if len(head) < 4 or head[0] != 'awx1' or len(parts) < 2:
+                continue
+            if head[3] in ('running', 'screen', 'event') or head[2].split('/')[0] in ('0', ''):
+                continue
+            ends[fold(parts[1])] = head[3]
+    out = ['SWEEP row %s, entry %s' % (row['row'], e['name']), 'PLACE listed: %s' % row['place']]
+    places = [x.strip() for x in console.splitlines() if x.strip().startswith(SWEEP_PLACE_LINES)]
+    out += ['PLACE run: %s' % x for x in places] or ['PLACE run: no place line in the console log']
+    missing = []
+    for p in row['proof']:
+        end = ends.get(fold(p))
+        m = re.match(r'^waitfor line "(.*)"', p.strip())
+        found = bool(m) and m.group(1) in console
+        ok = end == 'completed' and (not m or found)
+        out.append('%s %s (step %s%s)' % ('SEEN' if ok else 'NOT SEEN', p, end or 'not run',
+                                          '' if not m else ', its line %s in the console log' %
+                                          ('found' if found else 'not')))
+        if not ok:
+            missing.append(p)
+    for word, stem in sweep_media(lib, e):   # the harness's shots/NAME.png (shot) and shots/NAME.mp4 (rec)
+        hit = sorted(x for x in run.rglob(stem + ('.png' if word == 'shot' else '.mp4')) if x.is_file())
+        out.append('%s %s: %s' % ('STILL' if word == 'shot' else 'CLIP', stem,
+                                  ', '.join(x.relative_to(run).as_posix() for x in hit) or 'missing'))
+        if not hit:
+            missing.append('%s %s' % (word, stem))
+    seen = not missing and bool(places)
+    if not places:
+        missing.append('the place lines')
+    out.append('SWEEP RESULT %s row %s entry %s%s' % ('SEEN' if seen else 'NOT SEEN', row['row'], e['name'],
+                                                     '' if seen else ': missing ' + '; '.join(missing)))
+    return seen, out
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1672,6 +1975,7 @@ def render_index(lib, version=None):
                 esc(h['what']) + (' (draft)' if h.get('status') == 'draft' else ''), h['kind'], level_text(h),
                 ', '.join(h['shortcuts']) or 'none', h['budget'], last_pass_text(h)))
         out.append('')
+    out += render_sweep(lib, link)
     out += ['## By feature', '']
     for key in [k for k in feats if any(e['header']['feature'] == k for e in entries)]:
         out.append('- **%s** (`%s`): %s' % (esc(feats[key]), key, ', '.join(link(e) for e in entries
@@ -1701,6 +2005,36 @@ def render_index(lib, version=None):
     out.append('- not recorded yet: %d entries' % (len(entries) - len(passed)))
     out.append('')
     return '\n'.join(out)
+
+
+def render_sweep(lib, link):
+    """The index's section of the seen-in-play sweep (tests/macros/sweep.json): its rows, then the rows left."""
+    sweep = lib.sweep() or {}
+    rows = [r for r in sweep.get('rows') or [] if isinstance(r, dict)]
+    left = [r for r in sweep.get('left') or [] if isinstance(r, dict)]
+    feats = lib.features()
+    out = ['## The seen-in-play sweep', '',
+           'The rows of the complete game\'s table not yet seen in play, from [tests/macros/sweep.json]'
+           '(../tests/macros/sweep.json): for each, the entry that goes to a real place of it from the game\'s data, '
+           'turns the view to the thing, does it and waits for what proves it, with a still and a clip. How to run '
+           'them and read a run: [tests/macros/README.md](../tests/macros/README.md#the-seen-in-play-sweep). A row '
+           'leaves the list once it has moved to seen in play.', '',
+           '%d rows with an entry, %d left for a later pass.' % (len(rows), len(left)), '']
+    if rows:
+        out += ['| Row | Entry | Place | What proves it |', '| --- | --- | --- | --- |']
+        for r in rows:
+            e = lib.get(r.get('macro', ''))
+            out.append('| %s (`%s`) | %s | `%s` | %s |' % (
+                esc(feats.get(r.get('row'), r.get('row'))), r.get('row'), link(e) if e else esc(r.get('macro')),
+                esc(r.get('place')), '<br>'.join('`%s`' % esc(p) for p in r.get('proof') or [])))
+        out.append('')
+    if left:
+        out += ['Left for a later pass:', '']
+        for r in left:
+            out.append('- **%s** (`%s`): %s' % (esc(feats.get(r.get('row'), r.get('row'))), r.get('row'),
+                                               esc(r.get('why'))))
+        out.append('')
+    return out
 
 
 def index_body(text):
@@ -1883,7 +2217,7 @@ def import_recorded(lib, source, kind_type=None, name=None, feature=None, replac
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('command', choices=('check', 'list', 'show', 'index', 'session', 'plan', 'verdict', 'record',
-                                        'import'))
+                                        'import', 'sweep'))
     ap.add_argument('args', nargs='*')
     ap.add_argument('--root', type=Path, default=ROOT)
     ap.add_argument('--type')
@@ -1966,6 +2300,25 @@ def main(argv=None):
             ok, lines = verdict([int(x) for x in a.steps.split(',')], Path(a.args[1]).read_text(encoding='utf-8'))
             print('\n'.join(lines))
             return 0 if ok else 1
+        if a.command == 'sweep':
+            if a.args[:1] == ['list'] and len(a.args) == 1:
+                sweep = lib.sweep() or {}
+                bad = sweep_problems(lib, lib.sweep(), lib.row_stages(), lib.coverage)
+                for r in sweep.get('rows') or []:
+                    print('ROW %-22s %s\n    place %s\n    proof %s' % (r.get('row'), r.get('macro'), r.get('place'),
+                                                                     '\n          '.join(r.get('proof') or [])))
+                for r in sweep.get('left') or []:
+                    print('LEFT %-21s %s' % (r.get('row'), r.get('why')))
+                for line in bad:
+                    print('REFUSED ' + line)
+                print('sweep: %d rows, %d left, %s' % (len(sweep.get('rows') or []), len(sweep.get('left') or []),
+                                                       '%d refusals' % len(bad) if bad else 'ok'))
+                return 1 if bad else 0
+            if a.args[:1] == ['verdict'] and len(a.args) == 3:
+                seen, lines = sweep_verdict(lib, a.args[1], a.args[2])
+                print('\n'.join(lines))
+                return 0 if seen else 1
+            raise MacroError('sweep list | sweep verdict NAME RUN_FOLDER')
         if a.command == 'record':
             if not (a.args and a.version and a.commit and a.run):
                 raise MacroError('record NAME --version V --commit SHA --run RUN')

@@ -428,7 +428,10 @@ static cvar_t hand_parts_cvar={"aw_hand_parts","1",true};
  * target; an older table has no such frames: the bare hands) */
 /* then a lockpick's or probe's (v0.0.73, PICKPROBE-HELD-MODEL-70: aw_hand_models.h AW_HAND_PICKPROBE_STANCE, the
  * original's pickprobe group; an older table has no such frames: the one-handed stance holds it) */
-#define HAND_PART_STANCES 12
+/* then, in the werewolf's table only, its sneak's two (v0.0.74, WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74:
+ * aw_hand_models.h AW_HAND_WERE_SNEAK_STANCE; the player's own table and an older werewolf table have no such frames:
+ * nothing is shown while sneaking, hand_were_sneak): AW_HAND_WERE_SNEAK_STANCE + AW_HAND_WERE_SNEAK_STANCES */
+#define HAND_PART_STANCES 14
 #define HAND_PART_MELEE 4       /* the stances every table has */
 static aw_parts_body_t hparts;
 static model_t *hpart_models[AW_PARTS_MAX];
@@ -2481,6 +2484,11 @@ void AW_ViewInput(int key,int down) {
     /* game keys only: the console's own keys (typing a command, closing the console) are not play input */
     if(down && key_dest==key_game)input_seen=1;
 }
+/* WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74: the werewolf's sneak paws' clock (hand_were_sneak, below), the client time
+ * it last stepped at (-1 none) and the frame the last draw asked for (dbg werewolf; -1 none) */
+static aw_were_sneak_t were_sneak={-1,0,0};
+static double were_sneak_at=-1;
+static int were_sneak_frame=-1;
 void AW_ViewSceneSpawn(void) {
     /* a new map ends an orbit (the arrival places the player); its detachment goes with it */
     if(orbit.active){
@@ -2496,6 +2504,8 @@ void AW_ViewSceneSpawn(void) {
     AW_ItemsAliasClear();held_cursor=held_draw_count=0;
     memset(&body_air,0,sizeof(body_air));
     body_sig.valid=0;   /* PLAYER-VANITY-WALK-STUCK-67: the new map's first frame restarts the body's animation */
+    /* WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74: the werewolf's sneak paws start again from idlesneak's start */
+    were_sneak.move=-1;were_sneak_at=-1;were_sneak_frame=-1;
     if(death.stage!=AW_DEATH_NONE)end_death();
     body_model=held_model=NULL;body_race=-2;body_torch=body_water=held_visible=torch_failed=water_failed=0;body_emitter.count=0;
     held_path[0]=0;held_next=0;
@@ -2558,6 +2568,41 @@ int AW_ViewRaceBeast(const char *race,int female) {
 }
 /* aw_hand_models.c (aw_hand_werewolf, WEREWOLF-BODY-63): the first-person arms are the werewolf's now */
 static int hand_werewolf(void){return were_look(aw_character.valid && aw_character.female?1:0);}
+/* aw_hand_models.c and aw_hands.c (aw_hand_were_sneak, WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74, v0.0.74): the
+ * werewolf's sneak paws' frame, -1 none. Shown while the look is the werewolf's, the player sneaks (AW_MoveSneaking), the
+ * hands are put away (state 0, not wanted up), the view is first person and the werewolf's arms' table holds the sneak
+ * stances (an older image's has none: nothing is shown, as before). The movement and the gait's rate from the player's
+ * own velocity against the view's heading, as the third-person body reads them (body_stance_frame, AW_PickSneakRate);
+ * the clock steps once per client time (ADVANCE 1, the view model's draw) and starts again whenever the paws were not
+ * shown (and at a new map, AW_ViewSceneSpawn). The clock: were_sneak (above AW_ViewSceneSpawn). */
+static int hand_were_sneak(int advance) {
+    const char *race="nord";int female=0,move;float yaw,fwd,side,speed,dt;edict_t *p=local_player();eval_t *v;
+    if(aw_character.valid && aw_character.race>=0 && aw_character.race<aw_race_count){
+        race=aw_races[aw_character.race].id;female=aw_character.female?1:0;
+    }
+    if(!p || owned || !were_look(female) || !AW_MoveSneaking() || !(v=GetEdictFieldValue(p,"aw_hand_state")) ||
+       (int)v->_float!=0 || ((v=GetEdictFieldValue(p,"aw_hand_goal")) && v->_float!=0) ||
+       !hand_parts_ready(race,female) ||
+       hparts_table->frames<(AW_HAND_WERE_SNEAK_STANCE+AW_HAND_WERE_SNEAK_STANCES)*HAND_PART_FRAMES){
+        were_sneak.move=-1;were_sneak_at=-1;
+        if(advance)were_sneak_frame=-1;
+        return -1;
+    }
+    yaw=cl.viewangles[YAW]*(float)M_PI/180;
+    fwd=p->v.velocity[0]*Q_CosRad(yaw)+p->v.velocity[1]*Q_SinRad(yaw);
+    side=p->v.velocity[0]*Q_SinRad(yaw)-p->v.velocity[1]*Q_CosRad(yaw);
+    speed=(float)sqrt(p->v.velocity[0]*p->v.velocity[0]+p->v.velocity[1]*p->v.velocity[1]);
+    move=AW_HandWereSneakMove(fwd,side,speed);
+    if(!advance){
+        /* the server only asks: the frame the clock shows now, without a step */
+        aw_were_sneak_t c=were_sneak;
+        return AW_HandWereSneakStep(&c,c.move<0?move:c.move,0,1);
+    }
+    dt=were_sneak_at<0?0:(float)(cl.time-were_sneak_at);
+    were_sneak_at=cl.time;
+    were_sneak_frame=AW_HandWereSneakStep(&were_sneak,move,dt,AW_PickSneakRate(speed));
+    return were_sneak_frame;
+}
 /* aw_view.h (WEREWOLF-BODY-63, dbg werewolf): the look and its sets by number */
 void AW_ViewWerewolfStatus(void) {
     int female=aw_character.valid && aw_character.female?1:0,slots,part_slots,i,look=were_look(female),up;
@@ -2581,7 +2626,8 @@ void AW_ViewWerewolfStatus(void) {
         Con_Printf("  arms: %d parts on %s (%s)%s\n",hparts.count,hparts.table,hparts_were?"the werewolf":"own",
                    hparts_were!=look?"; the look changed: its own arms are assembled at the next first-person frame":"");
     else Con_Printf("  arms: none assembled now (%s)\n",up?"the hands are up: assembled at the next first-person frame":
-                    "the hands are put away: assembled when the claws or fists are readied in first person");
+                    "the hands are put away: assembled when the claws or fists are readied in first person, or when it "
+                    "sneaks in first person");
     /* WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73, WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73 (v0.0.73): what each
      * view draws now, for a session that switches views and dies in the form: the view and the hands, the view model
      * the server sends, what the last first-person frame drew, and the body the third person draws */
@@ -2592,6 +2638,22 @@ void AW_ViewWerewolfStatus(void) {
      Con_Printf("  the last first-person frame: %s (frame %d); the arms assembled %d times, %lu parts lost from their "
                 "slots in all\n",hparts_shown?"the arms from parts":"not the arms from parts",hparts_frame,hparts_built,
                 hparts_lost);
+     /* WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74 (v0.0.74): the paws while it sneaks with the claws put away, the
+      * original's group and frame they are on, or why none are shown */
+     if(were_sneak_frame>=0){
+         static const char *const gaits[4]={"sneakforward","sneakback","sneakleft","sneakright"};
+         int f=were_sneak_frame,g=(f-AW_HAND_WERE_SNEAK_IDLE_FRAMES)/(AW_HAND_WERE_SNEAK_LEAD_FRAMES+
+                                                                      AW_HAND_WERE_SNEAK_LOOP_FRAMES),
+             in=(f-AW_HAND_WERE_SNEAK_IDLE_FRAMES)%(AW_HAND_WERE_SNEAK_LEAD_FRAMES+AW_HAND_WERE_SNEAK_LOOP_FRAMES);
+         Con_Printf("  sneaking with the claws put away: the paws on %s%s, sneak frame %d (stance %d, frame %d)\n",
+                    f<AW_HAND_WERE_SNEAK_IDLE_FRAMES?"idlesneak":gaits[g&3],f<AW_HAND_WERE_SNEAK_IDLE_FRAMES?"":
+                    in<AW_HAND_WERE_SNEAK_LEAD_FRAMES?" (its lead-in)":" (its loop)",f,
+                    AW_HAND_WERE_SNEAK_STANCE+f/HAND_PART_FRAMES,f%HAND_PART_FRAMES);
+     }else
+         Con_Printf("  sneaking with the claws put away: no paws drawn now (sneaking %s; the werewolf's arms' table %s)\n",
+                    AW_MoveSneaking()?"yes":"no",!hparts_table || !hparts_were?"not assembled":
+                    hparts_table->frames>=(AW_HAND_WERE_SNEAK_STANCE+AW_HAND_WERE_SNEAK_STANCES)*HAND_PART_FRAMES?
+                    "holds the sneak stances":"has no sneak stances (an older image)");
      Con_Printf("  the body third person draws: %s%s\n",body_model?body_model->name:"none",
                 body_model?(body_parts?" (assembled)":" (baked)"):"");}
     Con_Printf("  the werewolf's tables held now: %s%s%s; given back %lu times, kept %lu times\n",
@@ -3076,6 +3138,7 @@ void AW_ViewInit(void) {
     Cvar_RegisterVariable(&stances_cvar);
     aw_hand_weapon_hidden=weapon_hidden;aw_hand_parts_apply=hand_parts_apply;aw_view_hand_part=hand_part;aw_inventory_preview_pending=parts_pending;
     aw_hand_werewolf=hand_werewolf;   /* WEREWOLF-BODY-63: the werewolf's arms, the bare hands' stance */
+    aw_hand_were_sneak=hand_were_sneak;   /* WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74: its paws while sneaking */
     aw_npc_were_model=npc_were_model;   /* NPC-WEREWOLF-NO-MODEL-66: the turned NPCs drawn with the werewolf set */
     aw_npc_were_scale=npc_were_scale;   /* WEREWOLF-RACE-SCALE-68: each at its own race's size */
     aw_torch_put_away=left_put_away;   /* READY-MAGIC-SHOWS-WEAPON-65: the carried light put away while magic is ready */

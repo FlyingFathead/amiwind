@@ -1,6 +1,6 @@
 # The confirmed look book
 
-_Generated from tests/lookbook/pages.json with AmiWind v0.0.73-dev6._
+_Generated from tests/lookbook/pages.json with AmiWind v0.0.73._
 
 Every look and behaviour the maintainer has confirmed in play, checked on every development build before it is delivered ([LOOKBOOK.md](../LOOKBOOK.md)). One reference page per page below.
 
@@ -36,3 +36,4 @@ From the register's confirmations, the maintainer's confirmations and the regres
 - Close-ups of NPCs and creatures with their open-edge counts
 - The shell of the egg-shaped magic effect drawn in the original's style
 - The creatures' attack table: each creature attacks with its own moves
+- The stats gym's stations: each workout's log judged by the reference model (tools/gym_reference.py), a pass on every station (a gate page on the logged run, once a workout has passed in play and been confirmed) ([LEVEL-UP-MISSING-57](../bugs/LEVEL-UP-MISSING-57.md), [SKILL-RAISE-NOT-SEEN-62](../bugs/SKILL-RAISE-NOT-SEEN-62.md))

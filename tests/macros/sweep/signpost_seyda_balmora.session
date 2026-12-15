@@ -1,0 +1,30 @@
+#% macro 1
+#% what: A signpost board names its place: the Balmora board at Seyda Neen's crossroads is in focus as Balmora
+#% feature: signposts
+#% register: SIGNPOST-NAMES-MISSING-65
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset teleport
+#% start: map seyda
+#% place: exterior base cell "Seyda Neen" region "Bitter Coast Region" global -11426 -67151 283 ref 363698 object active_sign_balmora_01
+#% expect: in-play
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# The seen-in-play sweep (tests/macros/sweep.json, row signposts). active_sign_balmora_01 is a named activator, Balmora
+# (Morrowind.esm), its board one of seven on the post north of Seyda Neen. dbg tp id faces and tilts the view to the
+# board's own middle; its use line names the focus as the game's own aim finds it.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+rec sweep_signpost
+batch sweepsign timeout 240
+dbg tp id active_sign_balmora_01 2 use
+waitfor line "dbg tp id: facing" timeout 180
+waitfor line "dbg tp id: use on" timeout 30
+waitfor line "(Balmora)" timeout 1
+sleep 2
+end
+shot sweep_signpost
+recstop

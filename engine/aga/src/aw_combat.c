@@ -2314,6 +2314,11 @@ static void player_strike(edict_t *p) {
      if((int)p->v.flags&FL_GODMODE)AW_CombatGodAttacker(&you,&before,&out);}
     s->f.aware=1;cost.swings++;
     if(aw_combat_blow_seen)aw_combat_blow_seen(p,t,attack,&out,&you,&s->f);         /* STATS-GYM-73 */
+    /* LEVEL-UP-58: Weapon_SuccessfulHit for the weapon's skill, Hand-to-hand for fists. MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74:
+     * on every blow past the hit chance, a blocked one and one of no effect too (OpenMW 0.53 mwclass/npc.cpp hit 636-641:
+     * the use comes after the hit roll, 600-606, and the resistance, 624, and before blockMeleeAttack, 667; read, not
+     * copied); it came only with a blow that landed with an effect */
+    if(out.outcome!=AW_HIT_MISS)AW_LevelupUse(you.weapon?you.weapon_skill:AW_SK_H2H,0,1);
     if(out.no_effect)resist_notice();
     mapped=swing_sounds(&out,&s->f,1,aw_move_werewolf);
     if(out.outcome==AW_HIT_BLOCKED){
@@ -2325,15 +2330,13 @@ static void player_strike(edict_t *p) {
         else if(!mapped)sound(SND_MISS);                                       /* original: the miss sound */
     }
     else if(out.no_effect){
-        /* the blow lands and does nothing: no hit sound, no skill use, no hit recovery (damage 0) */
+        /* the blow lands and does nothing: no hit sound, no hit recovery (damage 0); its skill use came above */
         totals.player_hits++;
         if(!mapped)sound(SND_MISS);
     }
     else{
         totals.player_hits++;
         if(out.outcome==AW_HIT_HEALTH)totals.dealt_health+=out.damage;else totals.dealt_fatigue+=out.damage;
-        /* LEVEL-UP-58: Weapon_SuccessfulHit for the weapon's skill, Hand-to-hand for fists (OpenMW combat local.lua) */
-        AW_LevelupUse(you.weapon?you.weapon_skill:AW_SK_H2H,0,1);
         if(!mapped)sound(out.critical?SND_CRITICAL:out.outcome==AW_HIT_HEALTH?SND_HEALTH:SND_PUNCH);
     }
     print_swing_at("You",s->f.name,attack,0,&out,&s->f);   /* HAND-TO-HAND-NO-HIT-64: with what the victim has left */
@@ -3121,9 +3124,12 @@ static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned 
     if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED){totals.player_misses++;shots_missed++;}
     else{
         totals.player_hits++;player_shot_hits++;
+        /* Weapon_SuccessfulHit (Marksman) on every shot past the hit chance, one of no effect too
+         * (MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74; OpenMW 0.53 combat.cpp projectileHit 244-276: the use comes after the hit
+         * roll and the resistance, 272; a shot is never blocked); it came only with a shot that had an effect */
+        AW_LevelupUse(you.weapon?you.weapon_skill:AW_SK_MARKSMAN,0,1);
         if(!out.no_effect){
             if(out.outcome==AW_HIT_HEALTH)totals.dealt_health+=out.damage;else totals.dealt_fatigue+=out.damage;
-            AW_LevelupUse(you.weapon?you.weapon_skill:AW_SK_MARKSMAN,0,1);   /* Weapon_SuccessfulHit (Marksman) */
             if(!mapped)sound(out.critical?SND_CRITICAL:SND_HEALTH);
         }
         if(round && round[0] && aw_combat_keep_round && AW_CombatRoll100(&rng)<SHOT_STORE_CHANCE &&

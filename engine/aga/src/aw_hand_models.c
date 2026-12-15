@@ -429,6 +429,9 @@ int (*aw_hand_parts_bone_tag)(int hand,float tag[6]);
 int (*aw_hand_parts_left_light)(int frame);
 /* aw_view.c (aw_hand_models.h, WEREWOLF-BODY-63): the arms are the werewolf's; NULL in fixtures */
 int (*aw_hand_werewolf)(void);
+/* aw_view.c (aw_hand_models.h, WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74): the werewolf's sneak paws' frame, -1 none;
+ * NULL in fixtures */
+int (*aw_hand_were_sneak)(int advance);
 /* aw_view.c (aw_hand_models.h, HELD-LIGHT-NOT-IN-HAND-65): nothing readied and a light held in the left hand (aw_torch.c
  * AW_HeldLightDown); NULL in fixtures */
 int (*aw_hand_light_down)(void);
@@ -586,9 +589,16 @@ int AW_HandModelsApply(void)
     /* WEREWOLF-BODY-63 (v0.0.68): the werewolf's arms (aw_view.c) at the bare hands' stance, before everything else: no
      * weapon, light, torch or spell stance on them (the change of form takes every item off; with the robe worn by
      * hand, dbg give werewolfrobe, what is still equipped is not drawn); its claws strike on the fists' frames */
-    if(aw_hand_werewolf && aw_hand_werewolf() && aw_hand_parts_apply && aw_hand_parts_apply(race,female,0,cl.viewent.frame)){
-        AW_TorchUseHandAssets(1);release_owned(base,"progs/v_nord.mdl");AW_TorchReleaseLegacyCache();
-        return 1;
+    /* WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74 (v0.0.74): sneaking with the claws put away (the server sends the arms
+     * then, aw_hands.c hands_down), its sneak paws at their own frame of the sneak stances (aw_view.c hand_were_sneak) */
+    if(aw_hand_werewolf && aw_hand_werewolf() && aw_hand_parts_apply){
+        int sneak=aw_hand_were_sneak?aw_hand_were_sneak(1):-1;
+        if(sneak>=0?aw_hand_parts_apply(race,female,AW_HAND_WERE_SNEAK_STANCE+sneak/AW_HAND_WEAPON_FRAMES,
+                                        sneak%AW_HAND_WEAPON_FRAMES):
+           aw_hand_parts_apply(race,female,0,cl.viewent.frame)){
+            AW_TorchUseHandAssets(1);release_owned(base,"progs/v_nord.mdl");AW_TorchReleaseLegacyCache();
+            return 1;
+        }
     }
     /* READY-MAGIC-SHOWS-WEAPON-65 (v0.0.66): readied magic first, whatever is equipped (AW_HandView); before, the lit
      * torch and a held light came first and R showed the right hand's fist beside them (v0.0.66-dev1). The torch and

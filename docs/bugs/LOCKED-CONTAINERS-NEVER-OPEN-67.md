@@ -290,6 +290,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [JOURNAL-LOWER-INDEX-ENTRY-64](JOURNAL-LOWER-INDEX-ENTRY-64.md): A Journal command at or below the quest index adds no entry, no finished or restart mark and no notice
 - [JOURNEY-STEP7-FIGHT-NO-DAMAGE-71](JOURNEY-STEP7-FIGHT-NO-DAMAGE-71.md): In the opening journey's fight step the summoned guard fights but takes no health off the player, since v0.0.71-dev2
 - [LAVA-NO-DAMAGE-63](LAVA-NO-DAMAGE-63.md): Lava does no damage and is not drawn in the Red Mountain lava pool
+- [LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74](LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74.md): In the Seyda Neen lighthouse the Unarmored skill book on the table cannot be aimed at: the use key finds nothing at its spot
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md): An Absorb effect takes from its target but gives the one who cast it nothing
 - [MAGIC-BOUND-ITEMS-NOT-GIVEN-72](MAGIC-BOUND-ITEMS-NOT-GIVEN-72.md): The Bound spells give no weapon or armour

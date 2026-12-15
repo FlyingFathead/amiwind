@@ -1,0 +1,33 @@
+#% macro 1
+#% what: A bar counter flap in a Balmora shop swings up when used: its own script turns it
+#% feature: bar-flaps
+#% register: MWSCRIPT-ROTATE-NO-ENTITY-59
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset teleport waypoint force-target
+#% start: map seyda
+#% place: map bmmeldor cell "Balmora, Meldor: Armorer" interior base local 38 73 17 ref 41661 object Active_De_Bar_Door
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# The seen-in-play sweep (tests/macros/sweep.json, row bar-flaps). Active_De_Bar_Door runs the script BarDoor: on use
+# it turns 110 degrees about x for a second (Rotate), the next use turns it back and SetAtStart. The use is judged by
+# dbg interact: "lever moved" is a scripted mover away from its start that was not before the use.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+batch sweepflapgo timeout 240
+dbg tp id Active_De_Bar_Door 2
+waitfor line "dbg tp id: facing" timeout 180
+end
+rec sweep_bar_flap
+batch sweepflapuse timeout 120
+dbg interact ref 41661
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: lever moved" timeout 1
+sleep 2
+end
+shot sweep_bar_flap
+recstop

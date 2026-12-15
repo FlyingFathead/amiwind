@@ -1,0 +1,38 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "tests/macros/sweep.schema.json",
+ "title": "The seen-in-play sweep list (tests/macros/sweep.json)",
+ "description": "Every feature row of docs/complete-game.json not yet seen in play: the library entry that shows it at a real place, or the reason it waits. tools/macro_library.py check holds the list to this schema and to the rules it cannot say: a row of the table below seen in play, named once; the entry exists, passes and tests that row; the place is one of the entry's place rows; each proof is one of its steps; every row not checked in play is on the list.",
+ "type": "object",
+ "required": ["schema", "rows", "left"],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {"const": "sweep 1"},
+  "about": {"type": "string"},
+  "rows": {"type": "array", "items": {"$ref": "#/$defs/row"}},
+  "left": {"type": "array", "items": {"$ref": "#/$defs/left"}}
+ },
+ "$defs": {
+  "key": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "A row key of docs/complete-game.json."},
+  "row": {
+   "type": "object",
+   "required": ["row", "macro", "place", "proof"],
+   "additionalProperties": false,
+   "properties": {
+    "row": {"$ref": "#/$defs/key"},
+    "macro": {"type": "string", "description": "The library entry's name (its path under tests/macros/ without the suffix)."},
+    "place": {"type": "string", "description": "One of the entry's place rows, as its header writes it: interior or exterior, base, tribunal or bloodmoon, the cell, the local or global X Y Z, the reference and the object (the map too for a room)."},
+    "proof": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "^(waitfor|assert) "}, "description": "The entry's own steps that show the row works, as its file writes them; sweep verdict reads each one's end from the run's traces."}
+   }
+  },
+  "left": {
+   "type": "object",
+   "required": ["row", "why"],
+   "additionalProperties": false,
+   "properties": {
+    "row": {"$ref": "#/$defs/key"},
+    "why": {"type": "string", "minLength": 20, "description": "Why the row has no sweep entry yet, and what covers it or what it needs."}
+   }
+  }
+ }
+}

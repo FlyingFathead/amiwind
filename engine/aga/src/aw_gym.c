@@ -65,6 +65,7 @@
 #include "aw_move.h"
 #include "aw_cast.h"
 #include "aw_ambient.h"
+#include "aw_inspect.h"
 #include "amiwind_version.h"
 #ifdef AMIGA
 #include <proto/dos.h>
@@ -1025,6 +1026,17 @@ static void ring_place(edict_t *p,edict_t *e){
     VectorCopy(e->v.origin,e->v.oldorigin);VectorCopy(vec3_origin,e->v.velocity);
     e->v.angles[0]=e->v.angles[2]=0;e->v.angles[1]=180;SV_LinkEdict(e,false);
 }
+/* GYM-RING-AIM-CENTRE-MASS-74 (the maintainer's rule: aim for the centre of mass by default, the direction AND the tilt;
+ * the automated fight does, aw_fight.c aim_point): while the ring runs the view is kept on the partner's chest or body
+ * middle every frame by the view follow (aw_aim follow, aw_aimat.c), turned and tilted down to a low creature. Before,
+ * the ring left the view level along +x and a mudcrab 30 units ahead was under the crosshair's line. ON 0: the follow
+ * off. A record id that could end the command (a ';', a quote, a line end) is not followed. */
+static void ring_aim(int on){
+    char c[80];
+    if(!on){Cbuf_AddText("aw_aim follow off\n");return;}
+    if(!partner_id[0] || strpbrk(partner_id,";\"\n\r"))return;
+    snprintf(c,sizeof(c),"aw_aim follow %s\n",partner_id);Cbuf_AddText(c);
+}
 /* the partner in its fight slot, against the player (its sheet as the game's fights read it); 0 with WHY */
 static int ring_engage(edict_t *e,char *why,int size){
     aw_fighter_t sheet;const aw_fighter_t *f=AW_CombatFighter(e);
@@ -1043,6 +1055,7 @@ static void ring_end(const char *why){
     if(rg.pressed)Cbuf_AddText("-attack\n");
     if(rg.guard)Cbuf_AddText("-aw_alt\n");
     rg.on=0;arm();                                       /* its own choices back, then its fight ends */
+    ring_aim(0);
     if(e && rg.partner && NUM_FOR_EDICT(e)==rg.partner)AW_CombatActorEnd(e);
     snprintf(d,sizeof(d),"%s, %d of %d blows, %d hits, %d blocked, %d missed, %lu skill uses, %d partner resets (%s)",
              ring_word[rg.role&3],rg.blows,rg.want,rg.hits,rg.blocks,rg.misses,rg.uses,rg.resets,why);
@@ -1075,7 +1088,7 @@ static void ring_start(int role,int want){
     if(!ring_engage(e,why,sizeof(why))){Con_Printf("Gym: the partner %s: %s.\n",partner_id,why);memset(&rg,0,sizeof(rg));return;}
     f=AW_CombatFighter(e);
     rg.on=1;rg.until=realtime+1;rg.blow_at=realtime;
-    ring_place(p,e);
+    ring_place(p,e);ring_aim(1);
     if(role==RG_STRIKE)Cbuf_AddText(me.weapon?"aw_ready weapon\n":"aw_ready fists\n");   /* dbg ready */
     if(role==RG_BLOCK){
         Cbuf_AddText("aw_ready weapon\n");
@@ -1098,11 +1111,14 @@ static void ring_frame(void){
         if(!e){if(realtime>rg.until)ring_end("no partner came back");return;}
         rg.partner=NUM_FOR_EDICT(e);
         if(!ring_engage(e,why,sizeof(why))){ring_end(why);return;}
-        ring_place(p,e);rg.until=realtime+1;rg.blow_at=realtime;
+        ring_place(p,e);ring_aim(1);rg.until=realtime+1;rg.blow_at=realtime;
         return;
     }
     if(!e || NUM_FOR_EDICT(e)!=rg.partner || !(f=AW_CombatFighter(e))){ring_end("the partner is gone");return;}
-    if(f->dead){ring_end("the partner died");return;}
+    /* GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74: a partner the player's blow killed is put back as a worn one is, so the
+     * strike count is reached against a partner one blow can kill (a mudcrab under a long blade or the werewolf's claws);
+     * in take and block the player strikes no blow, and a death there still ends the station */
+    if(f->dead){if(rg.role==RG_STRIKE){ring_reset("killed",f);return;}ring_end("the partner died");return;}
     if(f->knocked==2 || f->health*RING_WORN<f->health_max){ring_reset(f->knocked==2?"knocked out":"worn out",f);return;}
     if(f->knocked){rg.blow_at=realtime;return;}          /* down: its own getting up, no blow meanwhile */
     if(rg.role==RG_STRIKE){
@@ -1643,8 +1659,14 @@ static unsigned long gym_digest(void){
  * callers' pointer tests and nothing else: the arrival, the key, the box, the item reads and the focus rows while a gym
  * visit lasts; the try and skill-use observers and the frame while a workout runs or the log is on. The game's own
  * lock, open and icon hooks are chained at the first visit (chain()), never at start. */
+/* GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74: the strike ring plays the attack button as the automated fight does
+ * (DBG-NPCATTACK-NO-SWINGS-73); while it runs it is the button's owner, so with the inspect HUD on (dbg hud on, the
+ * place rows of a still) its presses reach the hands instead of each being a pin (aw_inspect.h) */
+static const char ring_owner[]="dbg gym ring";
 static void arm(void){
     int listen=wo.on || mv.on || cs.on || rg.on || log_file;
+    if(rg.on && rg.role==RG_STRIKE)aw_inspect_attack_owner=ring_owner;
+    else if(aw_inspect_attack_owner==ring_owner)aw_inspect_attack_owner=NULL;
     aw_gym_spawn=session?gym_spawn:NULL;aw_gym_key=session?gym_key:NULL;
     aw_trap_extra=session?box_trap:NULL;aw_trap_extra_gone=session?box_trap_gone:NULL;
     aw_inventory_gym_item=session?gym_item:NULL;aw_focus_own_rows=session?own_rows:NULL;aw_spawn_seen=session?spawn_seen:NULL;

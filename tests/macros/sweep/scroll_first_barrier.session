@@ -1,0 +1,40 @@
+#% macro 1
+#% what: A scroll found and cast: the Scroll of The First Barrier taken in Veloth Ancestral Tomb lands its Shield and is used up
+#% feature: scrolls
+#% register: none
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset teleport waypoint force-target god force-cast
+#% start: map seyda
+#% place: map ri39b6e74785 cell "Veloth Ancestral Tomb" interior base local 64 -1456 435 ref 388910 object sc_firstbarrier
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# The seen-in-play sweep (tests/macros/sweep.json, row scrolls). sc_firstbarrier: Cast Once, Shield 5 on Self for 30
+# seconds (Morrowind.esm enchantment sc_firstbarrier_en). A selected scroll is cast by the cast button with no success
+# roll and used up (aw_cast.c); dbg cast now presses that button once. God mode: the tomb's dead may attack.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+batch sweepscrollgo timeout 240
+dbg tp id sc_firstbarrier 4 god
+waitfor line "dbg tp id: facing" timeout 180
+end
+rec sweep_scroll
+batch sweepscrollcast timeout 120
+dbg events on item
+dbg interact ref 388910
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: item taken" timeout 1
+assert item sc_firstbarrier >= 1
+aw_magic select sc_firstbarrier
+sleep 1
+dbg cast now
+waitfor item sc_firstbarrier = 0 timeout 20
+dbg cast spell
+waitfor line "Shield" timeout 5
+end
+shot sweep_scroll
+recstop

@@ -291,6 +291,7 @@
   {"what": "New Game after play leaves no state of the game before", "register": [], "source": "the regression tour asked for on 2026-11-07", "status": "to write"},
   {"what": "Close-ups of NPCs and creatures with their open-edge counts", "register": [], "source": "the regression tour asked for on 2026-11-07", "status": "to write"},
   {"what": "The shell of the egg-shaped magic effect drawn in the original's style", "register": [], "source": "a report of 2026-11-18", "status": "to write"},
-  {"what": "The creatures' attack table: each creature attacks with its own moves", "register": [], "source": "a report of 2026-11-18", "status": "to write"}
+  {"what": "The creatures' attack table: each creature attacks with its own moves", "register": [], "source": "a report of 2026-11-18", "status": "to write"},
+  {"what": "The stats gym's stations: each workout's log judged by the reference model (tools/gym_reference.py), a pass on every station (a gate page on the logged run, once a workout has passed in play and been confirmed)", "register": ["LEVEL-UP-MISSING-57", "SKILL-RAISE-NOT-SEEN-62"], "source": "the maintainer, 2026-12-10: a passed gym workout becomes part of the regression guard", "status": "to write"}
  ]
 }

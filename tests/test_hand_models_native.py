@@ -62,7 +62,7 @@ class PickProbeWiring(unittest.TestCase):
 
     def test_the_arms_read_the_pickprobe_stance(self):
         view = (SRC / 'aw_view.c').read_text(encoding='utf-8')
-        self.assertIn('#define HAND_PART_STANCES 12', view)
+        self.assertIn('#define HAND_PART_STANCES 14', view)   # pickprobe (11), the werewolf's sneak (12, 13)
         hands = (SRC / 'aw_hand_models.h').read_text(encoding='utf-8')
         self.assertIn('#define AW_HAND_PICKPROBE_ITEM 64', hands)
         self.assertIn('#define AW_HAND_PICKPROBE_STANCE 11', hands)

@@ -628,6 +628,9 @@ static void every_entry_translates(void){
    if(sub && ((!strcmp(handler,"aw_camera") && !strncmp(bar1+1,"camera ",7)) ||
               (!strcmp(handler,"aw_magicfx") && !strncmp(bar1+1,"cast ",5)) ||
               (!strcmp(handler,"aw_cam") && !strncmp(bar1+1,"cam ",4)) ||
+              /* dbg gym cast / jump / menu / ring / run / spawn / stop: the gym's station word (DBG-SUBWORD-ROUTE-DROPPED-62,
+               * v0.0.74-dev1: this check expected it dropped, as the route did) */
+              (!strcmp(handler,"aw_gym") && !strncmp(bar1+1,"gym ",4)) ||
               /* dbg help here / type / win / window: the help command's word (DBG-HELP-WINDOW-73) */
               (!strcmp(handler,"aw_console_help") && !strncmp(bar1+1,"help ",5))))
        snprintf(expect,sizeof expect,"%s%s\n",handler,sub);
@@ -643,11 +646,69 @@ static void every_entry_translates(void){
  fclose(f);assert(checked>=100);
  printf("every catalogue entry reaches its handler: %d\n",checked);
 }
+/* DBG-SUBWORD-ROUTE-DROPPED-62: a row "A B ..." whose handler is also the handler of the row "A" must reach it as a
+ * different command line than "A" does, typed bare; the same line means the route dropped the row's own word and the
+ * row is dead (v0.0.74-dev1: dbg gym spawn, ring, menu, run, jump, cast and stop all reached the gym as plain aw_gym,
+ * and dbg gym spawn mudcrab as aw_gym mudcrab). The check above could not see it: it wrote the dropped word in as
+ * expected. This one needs no list of commands. */
+static void subword_rows_differ(void){
+ static char words[400][48],handler[400][48];
+ FILE *f=fopen(catalogue_path,"rb");char line[512],a[48],b[48],out_long[160],out_short[160],*argv[16],*w;
+ int rows=0,i,k,argc,checked=0,r_long,r_short;
+ assert(f);
+ while(fgets(line,sizeof line,f) && rows<400){
+  char *bar1,*bar2,*bar3;size_t n=strlen(line);
+  while(n && (line[n-1]=='\n' || line[n-1]=='\r'))line[--n]=0;
+  if(!n || line[0]=='#' || !strcmp(line,"AWDC1"))continue;
+  bar1=strchr(line,'|');bar2=bar1?strchr(bar1+1,'|'):NULL;bar3=bar2?strchr(bar2+1,'|'):NULL;
+  assert(bar1 && bar2 && bar3);*bar2=0;*bar3=0;
+  snprintf(words[rows],sizeof words[0],"%s",bar1+1);snprintf(handler[rows],sizeof handler[0],"%s",bar2+1);rows++;
+ }
+ fclose(f);
+ for(i=0;i<rows;i++){
+  char *space=strchr(words[i],' ');
+  if(!space)continue;
+  snprintf(a,sizeof a,"%.*s",(int)(space-words[i]),words[i]);
+  for(k=0;k<rows;k++)if(!strcmp(words[k],a) && !strcmp(handler[k],handler[i]))break;
+  if(k==rows)continue;
+  snprintf(b,sizeof b,"%s",words[i]);
+  argv[0]="dbg";argc=1;for(w=strtok(b," ");w && argc<16;w=strtok(NULL," "))argv[argc++]=w;
+  r_long=AW_DebugTranslate(argc,argv,out_long,sizeof(out_long));
+  argv[0]="dbg";argv[1]=a;
+  r_short=AW_DebugTranslate(2,argv,out_short,sizeof(out_short));
+  if(r_long==1 && r_short==1 && !strcmp(out_long,out_short)){
+   printf("a row reaches its handler as its first word's row does (its own word dropped): dbg %s and dbg %s -> %s",
+          words[i],a,out_long);assert(0);
+  }
+  checked++;
+ }
+ assert(checked>=20);
+ printf("every row with more words reaches its handler apart from its first word's row: %d\n",checked);
+}
 int main(int count,char **values){
  char output[160];byte atlas[16384];int i;
  char *compass[]={"dbg","compass","true"};
  assert(count==2);catalogue_path=values[1];
  every_entry_translates();
+ subword_rows_differ();
+ { /* DBG-SUBWORD-ROUTE-DROPPED-62 (v0.0.74-dev1): the gym's station words reach it with what follows them */
+   char *spawn[]={"dbg","gym","spawn","mudcrab"},*ring[]={"dbg","gym","ring","strike","10"},*menu[]={"dbg","gym","menu"},
+        *log[]={"dbg","gym","log","on","wolf"};
+   assert(AW_DebugTranslate(4,spawn,output,sizeof output)==1 && !strcmp(output,"aw_gym spawn mudcrab\n"));
+   assert(AW_DebugTranslate(5,ring,output,sizeof output)==1 && !strcmp(output,"aw_gym ring strike 10\n"));
+   assert(AW_DebugTranslate(3,menu,output,sizeof output)==1 && !strcmp(output,"aw_gym menu\n"));
+   assert(AW_DebugTranslate(5,log,output,sizeof output)==1 && !strcmp(output,"aw_gym log on wolf\n"));
+   ring[4]="10;quit";assert(AW_DebugTranslate(5,ring,output,sizeof output)==0);
+ }
+ { /* AUTODIALOGUE-STEP-EQUALS-REFUSED-74: a guided step's TOPIC=INFO passes the autodialogue route as typed (its docs'
+    * own form); '=' stays refused everywhere else, and a separator after it is refused there too */
+   char *talk[]={"dbg","autodialogue","id","fargoth","walk","guided","ring=22579"},*other[]={"dbg","spawn","a=b"};
+   assert(AW_DebugTranslate(7,talk,output,sizeof output)==1 &&
+          !strcmp(output,"aw_autodialogue id fargoth walk guided ring=22579\n"));
+   talk[6]="ring=22579;quit";assert(AW_DebugTranslate(7,talk,output,sizeof output)==0);
+   talk[6]="ring=\"x\"";assert(AW_DebugTranslate(7,talk,output,sizeof output)==0);
+   assert(AW_DebugTranslate(3,other,output,sizeof output)==0);
+ }
  { /* Numeric/name race aliases use one handler; quoted names retain one argument. */
    char *race[]={"dbg","set","race","1"};
    char *alias[]={"dbg","set","playerrace","High Elf"};

@@ -32,6 +32,7 @@
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
+- Probable variant of the same fault: [DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74](DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74.md) (open): A debug script's wait for a console line misses the reply of a command that loads a place. Why: the same cause: the script executor kept only the newest 2,047 bytes of a step's console text, so a reply followed by a map load's lines in the same step was lost; one change fixes both
 - Possibly related: [EXEC-DEATH-EVENT-ON-MAP-LOAD-73](EXEC-DEATH-EVENT-ON-MAP-LOAD-73.md) (fixed in v0.0.73-dev5): In the first frames after a map loads, before the player has spawned, a test batch reports the player's death. Why: both found in the same batch steps around the stats gym's map loads
 
 ## Bugs in the same category
@@ -142,6 +143,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [LOOKBOOK-NO-COLOUR-CHECK-68](LOOKBOOK-NO-COLOUR-CHECK-68.md): The look book checks only numbers on its pages, so a palette change that alters the colours of every confirmed look cannot fail any page
 - [MWAD-NAME-CLASH-66](MWAD-NAME-CLASH-66.md): tools/mwad.py has the name of the src/mwad package and hides it for any process with tools before src
 - [MWAD-TEXT-WRITER-LF-35](MWAD-TEXT-WRITER-LF-35.md): Some JSON and text writers do not pin LF and UTF-8
+- [NEXT-DEV-BUILD-WAITS-PREVIOUS-KIT-74](NEXT-DEV-BUILD-WAITS-PREVIOUS-KIT-74.md): A development build cannot start until the previous snapshot's release kit has been checked
 - [NOTES-MOURNHOLD-WAY-STALE-67](NOTES-MOURNHOLD-WAY-STALE-67.md): The development notes of v0.0.67 said the way to Mournhold was not in the build, while the trip to Mournhold and back already worked
 - [OPENING-SWEEP-BEFORE-STAMP-69](OPENING-SWEEP-BEFORE-STAMP-69.md): The image step's opening item check read the prison ship's room maps before their room numbers were written and stopped the build on 79 items the game can take
 - [OPS-GATE-UNLISTED-TESTS-36](OPS-GATE-UNLISTED-TESTS-36.md): The gate runs only the tests listed in the public file list, and nothing checked that every test file is listed

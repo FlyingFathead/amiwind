@@ -346,6 +346,9 @@ WEAK void AW_BlockCompose(const float base_origin[3],const float base_angles[3],
 WEAK void (*aw_torch_notice)(int lit);
 WEAK int (*aw_hand_parts_left_light)(int frame);
 WEAK int (*aw_hand_light_down)(void);
+/* WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74: the werewolf's sneak paws (aw_hand_models.c holds it, aw_hands.c asks it):
+ * a fixture with aw_hands.c and without aw_hand_models.c has none */
+WEAK int (*aw_hand_were_sneak)(int advance);
 WEAK void AW_HeldFlameDraw(const vec3_t origin,const float shape[4],int view){(void)origin;(void)shape;(void)view;}
 WEAK const aw_held_light_t *(*aw_held_light_now)(void);
 WEAK int (*aw_view_held_flames)(vec3_t out[AW_HELD_FLAMES]);

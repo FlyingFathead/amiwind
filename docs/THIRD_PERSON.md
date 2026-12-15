@@ -1,6 +1,6 @@
 # Third person, vanity camera and the death scene
 
-_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
+_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -536,7 +536,13 @@ Bloodmoon's werewolf robe:
 - the first-person arms as one part model on `progs/werewolf_1st.awsk`, in the first-person table's own frame contract
   (28 frames a stance, the engine's stance order, the root carrying the view): the werewolf's file
   (`wolf/xskin.1st.kf`) has only the hand-to-hand group, so every stance the engine can ask for (the weapons, the held
-  light, the spells) stands on the hand-to-hand frames, as a werewolf fights with its claws only;
+  light, the spells) stands on the hand-to-hand frames, as a werewolf fights with its claws only; then, since v0.0.74,
+  two stances for the sneak with the claws put away (`tools/werewolf_sneak.py`, the engine's stances 12 and 13): the 8
+  frames of `idlesneak` and, per sneak gait (`sneakforward`, `sneakback`, `sneakleft`, `sneakright`), the 4 frames of
+  its lead-in (`start` to `loop start`) and the 8 of its loop (`loop start` to `loop stop`), each frame seen from its own
+  camera (the original's first-person camera is the skeleton's `Camera` node at every frame, and over a sneak gait it
+  moves by 11 to 14 units); a file that lacks one of these groups, or whose group lasts otherwise than the engine plays
+  it (2 s for the idle, 1.333 s for each lead-in and loop), stops the bake;
 - the recipes' rows: the pseudo-race `werewolf` of both sexes on the skeleton letter `w` (`T w progs/werewolf.awsk ...`,
   `A w 0|1 view/parts_wm.txt`, `R werewolf 0|1 w 1.0000 1.0000`, `S werewolf 0|1 3 <the body part>`; in
   `view/parts_1st.txt` `T w progs/werewolf_1st.awsk ...`, `A w 0|1 -`, `R`, and `S werewolf 0|1 6 <the arms>`), no
@@ -560,6 +566,28 @@ November 2026 (the source as drawn; the reduced model on shared vertices):
 | Body (third person) | 3,666 triangles, 2,918 vertices | 1,214 triangles, 1,180 vertices | extent 1.005 / 0.999 / 0.998, least girth 0.85 (right hand), nothing lost, hull 99.4 %, no new open edge, joins closed | 124,960 bytes | 431,734 bytes, 1,599 frames, 40 bones, 74 groups |
 | Arms (first person) | 2,562 triangles, 1,375 vertices | 362 triangles, 208 vertices | extent 1.003 / 1.000 / 1.006, least girth 0.91 (left upper arm), nothing lost, hull 100 %, no new open edge, joins closed | 78,176 bytes | 80,460 bytes, 308 frames, 41 bones |
 
+With the sneak stances (since v0.0.74; measured on the game's data on 14 December 2026, the bake's own report and the
+decoded table) the arms keep the same model (362 triangles, 208 vertices; the reducer's row: extent 0.997 / 1.001 /
+1.006, least girth 0.938 at the right hand, nothing lost, no new open edge) and the table holds 392 frames in 109,284
+bytes (336 frames and 87,716 bytes before). Three bones that barely move in the earlier stances (both collarbones and
+the weapon bone) were stored at the middle of their range and now carry their positions, so those stances are stored
+closer to the original: the largest bone-position error over their 336 frames goes from 0.77 to 0.02 units, and the
+sneak frames' is 0.01. Posed as the engine poses them and projected as the first-person view draws them, 35 to 45 % of
+the model's vertices are in the view on every one of the 56 sneak frames (37 to 44 % on the hand-to-hand idle).
+
+The arms' claws keep the original's colour (since v0.0.74-dev2, WEREWOLF-FP-CLAWS-NOT-GREY-74). In the original each
+claw is a small cone with a texture piece of its own on the dark square of the first-person texture (RGB 24, 20, 21).
+The reduction folds the claws into the fingertips, and the shared-vertex route gives a reduced face the texture piece
+of the original triangle nearest its centre, so before, nine of the ten fingertips took the finger's end of the hand
+picture and were drawn reddish-brown (palette colours around RGB 88..100, 64..75, 40..48). Now a texture piece that no
+reduced face takes, whose nearest reduced point lies within its own size, is given to the faces at that point
+(`werewolf_parts.detail_shapes`, the first-person bake only): 30 fingertip faces take the ten claws' dark square and are
+drawn in palette colour 25, 23, 17. The shape is the same: the same 362 triangles on the same points and bones, the
+same outer-hull row; the model has 238 shared vertices (30 more, the claws' own texture coordinates), 79,136 bytes. The
+other 332 faces keep their texture coordinates and draw the same texels; the third-person body is unchanged (in its
+model the pieces no face takes are other parts, which this rule would recolour). Measured on the game's data on 14
+December 2026.
+
 With the head part whole (`part`) the body passes at no count up to 1,600 triangles: the route leaves the head part
 itself whole (WEREWOLF-HEAD-NOT-REDUCED-68). Each model is a unit of the player-parts or player-fp-parts unit cache,
 keyed also by the code that bakes it. Tests: `tests/test_werewolf_parts.py`.
@@ -569,20 +597,33 @@ script's `BecomeWerewolf` and `UndoWerewolf` (the same change, the original's ru
 taken off by hand after `dbg give werewolfrobe`. The look is checked once a frame before anything is drawn, so the set
 of the look that ended is let go at the next frame even when that frame draws neither the assembled body nor the arms
 from parts (a torch carried has its own baked body and arms). In first person the werewolf's arms are drawn when its
-claws are readied (the ready-weapon key), as the original draws nothing in first person while the claws are put away;
-they are assembled then, on every change, however often. On the change back the werewolf's two animation tables
-(`progs/werewolf.awsk`, `progs/werewolf_1st.awsk`) are given back with its part models (their indexes, the frames read
-and their open files) and loaded again by the next change; a table a loaded model still uses is kept and given back at
-the next change back (WEREWOLF-TABLES-STAY-LOADED-68). `dbg werewolf` prints the look, each set only when it is
-assembled (with why the arms are not: the hands put away), the model table, the pinned bytes and the werewolf's tables
-held; since v0.0.73 also what each view draws now: the view (first or third person, the death camera), the hands (up or
-put away, their state) and the view model the server sends, whether the last first-person frame drew the arms from parts
-and at which frame, how often the arms were assembled and parts lost from their model slots, each arm part with a note
-when it is no longer in its slot, and the model the third person draws as the body (assembled or baked). A view switch
-in the form keeps the werewolf's arms on the real part sets, model table, hand models and view model draw
-(`tests/test_werewolf_view_switch.py`); a session that loses them after a switch reads these lines before and after
-it. Tests: `tests/test_werewolf_change.py` (on the real code: four routes of 30 changes each with the claws readied
-before, after and never, the tables given back every time; the table store's give-back on the builder's own tables).
+claws are readied (the ready-weapon key), and since v0.0.74 while it sneaks with the claws put away
+(WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74), as in the original: there the first-person idle, walk and run with the
+claws put away hold the paws below the view, and the sneak groups hold them in it (`character.cpp`: `idlesneak` while
+sneaking, the sneak gait by the movement, sideways only when the side movement is over twice the forward one, the gait's
+lead-in once and then its loop, at the movement's speed over the sneak's own; `camera.cpp`: the camera on the `Camera`
+node). Standing, the paws move on `idlesneak` (2 s, looped, from its start whenever the movement stops); moving, on the
+gait of the movement, from its start whenever the gait changes. The server sends the arms while the paws show
+(`aw_hands.c`), the client picks the frame (`aw_view.c`); in third person, with an older image whose table lacks the
+sneak stances, or with the claws readied, it is as before. They are assembled then, on every change, however often. On
+the change back the werewolf's two animation tables (`progs/werewolf.awsk`, `progs/werewolf_1st.awsk`) are given back
+with its part models (their indexes, the frames read and their open files) and loaded again by the next change; a table
+a loaded model still uses is kept and given back at the next change back (WEREWOLF-TABLES-STAY-LOADED-68). `dbg
+werewolf` prints the look, each set only when it is assembled (with why the arms are not: the hands put away), the model
+table, the pinned bytes and the werewolf's tables held; since v0.0.73 also what each view draws now: the view (first or
+third person, the death camera), the hands (up or put away, their state) and the view model the server sends, whether
+the last first-person frame drew the arms from parts and at which frame, how often the arms were assembled and parts
+lost from their model slots, each arm part with a note when it is no longer in its slot, and the model the third person
+draws as the body (assembled or baked); since v0.0.74 also the sneak with the claws put away: the group the paws are on
+(`idlesneak`, or a gait's lead-in or loop), the sneak frame, its stance and frame, or why no paws are drawn while
+sneaking (the arms not assembled, or a table without the sneak stances). A view switch in the form keeps the werewolf's
+arms on the real part sets, model table, hand models and view model draw (`tests/test_werewolf_view_switch.py`); a
+session that loses them after a switch reads these lines before and after it. Tests: `tests/test_werewolf_change.py` (on
+the real code: four routes of 30 changes each with the claws readied before, after and never, the tables given back
+every time; the table store's give-back on the builder's own tables); `tests/test_werewolf_sneak_paws.py` (the sneak
+stances in the table, each frame on its own camera; on the real server hands, part sets and view model draw, the paws on
+`idlesneak` and on each gait's lead-in and loop, and none when not sneaking, in third person, with the claws readied or
+with an older table).
 
 The characters a script turns into werewolves (NPC-WEREWOLF-NO-MODEL-66, since v0.0.68: the Skaal hunt at the Felsaad
 Coast, the ceremony's and the maze's werewolves, the Wild Hunt, Tharsten Heart-Fang, the wilderness werewolves the

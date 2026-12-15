@@ -600,6 +600,14 @@ commands for a farm, and `index write` renders [MACROS.md](MACROS.md). In the ga
 `dbg script run NAME` from `awdbg/` of the remote folder or the game folder. Nothing of the library stays in the
 game's memory: a script is read when it is run.
 
+Since v0.0.74 a quest is played as one macro per stage of the quest on the same executor: `dbg goto` and `dbg
+interact` for the way, `dbg autodialogue` for the conversation, `dbg fightallhostiles` and `dbg autoheal` for a fight
+on the way, `on EVENT call` for what the run has no answer for, and assertions on the journal and the items. The first
+is `quests/main/opening_seyda_to_caius`, the main quest's opening. `tools/quest_ladder.py RUN/logs/console.log` reads
+the run's log and names the first rung of the quest failure ladder that failed (the NPC there, the approach, the
+window, the topic, the answer picked, its script, the journal, its notice, the state over a save); how to run one and
+the ladder itself: [tests/macros/README.md](../tests/macros/README.md), "Quest runs".
+
 ## Which interface does what?
 
 | Interface | Useful work | Evidence and limits |

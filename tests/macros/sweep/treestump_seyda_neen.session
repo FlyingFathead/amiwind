@@ -1,0 +1,38 @@
+#% macro 1
+#% what: A container whose own script takes the opening: the hollow treestump of Seyda Neen opens through its script
+#% feature: scripted-containers
+#% register: CONTAINER-SCRIPT-ACTIVATE-67
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset teleport waypoint force-target
+#% start: map seyda
+#% place: exterior base cell "Seyda Neen" region "Bitter Coast Region" global -12745 -70974 -212 ref 479183 object flora_treestump_unique
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# The seen-in-play sweep (tests/macros/sweep.json, row scripted-containers). flora_treestump_unique runs
+# treestumpScript: on use it checks the journal MS_Lookout and then opens itself with Activate, so the container window
+# opens only through the script.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+batch sweepstumpgo timeout 240
+dbg tp id flora_treestump_unique 1
+waitfor line "dbg tp id: facing" timeout 180
+end
+rec sweep_treestump
+batch sweepstumpopen timeout 120
+dbg interact ref 479183
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: container opened" timeout 1
+waitfor screen container timeout 5
+sleep 2
+end
+shot sweep_treestump
+key Escape
+batch sweepstumpclose timeout 60
+waitfor screen game timeout 20
+end
+recstop

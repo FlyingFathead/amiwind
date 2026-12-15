@@ -1,0 +1,46 @@
+#% macro 1
+#% what: The Open effect on a locked door: a shack door of Seyda Neen refuses the use, opens after an Open scroll
+#% feature: locked-doors
+#% register: none
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset teleport waypoint force-target give-items force-cast
+#% start: map seyda
+#% place: exterior base cell "Seyda Neen" region "Bitter Coast Region" global -12891 -70650 112 ref 113957 object Ex_De_Shack_Door
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# The seen-in-play sweep (tests/macros/sweep.json, row locked-doors). The door of Indrele Rathryon's Shack is locked at
+# level 15 with no key (Morrowind.esm, cell Seyda Neen, its FLTV). sc_ondusisunhinging is Cast Once, Open 40 to 60 on
+# Touch (enchantment sc_ondusisunhinging_en): cast at the door in reach it unlocks it, and the use then goes through.
+# No vanish here: vanish opens every lock.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+batch sweepopengo timeout 240
+dbg tp id Ex_De_Shack_Door 43
+waitfor line "dbg tp id: facing" timeout 180
+end
+rec sweep_open_door
+batch sweepopenlocked timeout 120
+dbg interact ref 113957
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: failed: refused" timeout 1
+end
+batch sweepopencast timeout 120
+dbg events on item
+dbg give sc_ondusisunhinging 1
+aw_magic select sc_ondusisunhinging
+sleep 1
+dbg cast now
+waitfor item sc_ondusisunhinging = 0 timeout 20
+sleep 2
+dbg interact ref 113957
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: door used" timeout 1
+waitfor loaded timeout 120
+end
+shot sweep_open_door
+recstop

@@ -1,0 +1,35 @@
+#% macro 1
+#% what: A cursed item: taking the glass dagger from the altar of the Ramimilk shrine calls up a Dremora Lord
+#% feature: summon-on-pickup
+#% register: MARKS-SUMMON-CARRIERS-NOT-LIVE-63
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset teleport waypoint force-target god
+#% start: map seyda
+#% place: map ric8bc98e71e cell "Ramimilk, Shrine" interior base local 7 202 -59 ref 408467 object "glass dagger_Dae_cursed"
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# The seen-in-play sweep (tests/macros/sweep.json, row summon-on-pickup). "glass dagger_Dae_cursed" runs
+# BILL_MarksDaedraSummon: on its first use (the take) PlaceAtPC "Dremora_lord" 1 128 1, then Activate (the take
+# itself). God mode keeps the player alive against the Dremora Lord.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+batch sweepcursego timeout 240
+dbg tp id "glass dagger_Dae_cursed" 1 god
+waitfor line "dbg tp id: facing" timeout 180
+end
+rec sweep_cursed_dagger
+batch sweepcursetake timeout 120
+dbg events on item death
+dbg interact ref 408467
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: item taken" timeout 1
+waitfor alive Dremora_lord timeout 20
+sleep 3
+end
+shot sweep_cursed_dagger
+recstop

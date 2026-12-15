@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 14 December 2026, in v0.0.74-dev1 |
 | Last checked | 14 December 2026, in v0.0.74-dev1, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.74-dev2 add6c5815, 14 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed), 14 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 14 December 2026 at 15:25 UTC, in v0.0.74-dev1 |
 | Closed | Not closed |
 | Where | The stats gym's ring station (dbg gym ring strike N) with dbg hud on, a Mudcrab (mudcrab) as the partner |
@@ -37,11 +37,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a commit on the v0.0.74-dev2 line | v0.0.74-dev2 add6c5815 | 2026-12-14 | tests/test_stats_gym.py Engine.test_the_strike_ring_owns_the_attack_button_under_the_inspect_hud | while the strike ring runs it owns the attack button, so the inspect HUD passes its presses to the hands |
+| shipped | the v0.0.74-dev2 snapshot build | v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed) | 2026-12-14 23:27 +0200 | the delivered build's commit 716b1ed52 holds the fix commit add6c5815 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-14: reported in v0.0.74-dev1
 - 2026-12-14: fixed in source: a commit on the v0.0.74-dev2 line, v0.0.74-dev2 add6c5815; tests/test_stats_gym.py Engine.test_the_strike_ring_owns_the_attack_button_under_the_inspect_hud: while the strike ring runs it owns the attack button, so the inspect HUD passes its presses to the hands
+- 2026-12-14 23:27 +0200: shipped: the v0.0.74-dev2 snapshot build, v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed); the delivered build's commit 716b1ed52 holds the fix commit add6c5815 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -85,6 +87,8 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - DBG-TP-SAME-MAP-54 (no report page): dbg tp X Y finds no map for a point on a MiniWind CHIM frame
 - [DBG-TP-TOWN-STARTS-NEW-GAME-72](DBG-TP-TOWN-STARTS-NEW-GAME-72.md): In a session started without a character, a debug teleport to a town creates the quick character and starts a new game: the clock goes back to 09:00 and the day/night cycle setting is lost, while a teleport to a named place keeps the game as it is
 - [DBG-TP-WHILE-DEAD-NO-MAP-71](DBG-TP-WHILE-DEAD-NO-MAP-71.md): A debug teleport typed while the player is dead is refused with a message that no map holds the place, for places the image holds
+- [DBGSCRIPT-LINE-UNSEEN-SILENT-74](DBGSCRIPT-LINE-UNSEEN-SILENT-74.md): A debug script run with the console silent never sees a console line its waits and checks name
+- [DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74](DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74.md): A debug script's wait for a console line misses the reply of a command that loads a place
 - DEBUG-ALIASES-29 (no report page): Discoverable video-player aliases and disk-backed help
 - [DEBUG-GOD-LOCKED-DOORS-51](DEBUG-GOD-LOCKED-DOORS-51.md): Requested: in god mode a locked door opens, with a framed notice God mode used to enter a locked door
 - [DEBUG-KILL-DEATH-LATE-TO-RECORD-73](DEBUG-KILL-DEATH-LATE-TO-RECORD-73.md): The debug kill of someone not fighting leaves their death unrecorded for scripts until a script reads that actor
@@ -113,6 +117,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [INSPECT-NO-RIGHT-CLICK-EXIT-42](INSPECT-NO-RIGHT-CLICK-EXIT-42.md): Inspect mode cannot be left with the mouse: only the console command dbg hud off
 - [INSPECT-OVER-VIEWPORT-42](INSPECT-OVER-VIEWPORT-42.md): Inspect mode (dbg hud) draws its hint and pinned panel on black boxes over the 3D view
 - [INSPECT-PIN-LOAD-DOOR-51](INSPECT-PIN-LOAD-DOOR-51.md): The inspect pin at an exterior load door names the building shell around it, not the door: the drawn door looks absent
+- [INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74](INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74.md): The debug interact route walks onto a low target and looks straight down, so the use key picks something else
 - [MAP-TELEPORT-28](MAP-TELEPORT-28.md): F10 map teleport intermittently fails
 - [MENU-TITLE-AFTER-CONSOLE-START-68](MENU-TITLE-AFTER-CONSOLE-START-68.md): After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it
 - [MINIWIND-CITY-COORD-TP-36](MINIWIND-CITY-COORD-TP-36.md): dbg tp X Y Z does not work inside the whole-city Vivec MiniWind: Coordinate teleport unavailable (no map on this disk holds that point)

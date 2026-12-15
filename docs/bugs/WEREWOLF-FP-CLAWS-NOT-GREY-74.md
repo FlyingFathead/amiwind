@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 14 December 2026, in v0.0.74-dev1 |
 | Last checked | 14 December 2026, in v0.0.74-dev1, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.74-dev1. |
+| Status reason | The fix shipped in v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed), 14 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 14 December 2026 at 16:01 UTC, in v0.0.74-dev1 |
 | Closed | Not closed |
 | Where | The werewolf form in first person, the paws, in the stats gym's ring with a mudcrab before them |
@@ -26,6 +26,25 @@
 | Platform or emulator | FS-UAE |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.74-dev2 (353d97b6d) | 2026-12-14 | tests/test_werewolf_parts.py Claws (4 tests: the old route draws tan at the tip, the new one within 10 of the original's dark grey) and a rebake of the first-person arms measured face by face | the first-person claws keep the original's dark grey: the claw areas the reduction folded into the fingertips give their colour to the fingertip faces, all ten tips draw near-black (25, 23, 17) against the original's (24, 20, 21); the shape is unchanged |
+| shipped | the v0.0.74-dev2 snapshot build | v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed) | 2026-12-14 23:27 +0200 | the delivered build's commit 716b1ed52 holds the fix commit 353d97b6d (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-14: reported in v0.0.74-dev1
+- 2026-12-14: fixed in source: a gated commit, v0.0.74-dev2 (353d97b6d); tests/test_werewolf_parts.py Claws (4 tests: the old route draws tan at the tip, the new one within 10 of the original's dark grey) and a rebake of the first-person arms measured face by face: the first-person claws keep the original's dark grey: the claw areas the reduction folded into the fingertips give their colour to the fingertip faces, all ten tips draw near-black (25, 23, 17) against the original's (24, 20, 21); the ...
+- 2026-12-14 23:27 +0200: shipped: the v0.0.74-dev2 snapshot build, v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed); the delivered build's commit 716b1ed52 holds the fix commit 353d97b6d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -76,5 +95,9 @@ Family: First-person hands and torch (`torch-hands`). First-person hands, punche
 - [TORCH-INVENTORY-PICTURE-64](TORCH-INVENTORY-PICTURE-64.md): Unequipping the torch in the inventory still shows a torch in the hand
 - [WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73](WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73.md): In werewolf form, switching to third person and back to first person leaves the werewolf paws undrawn
 - [WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74](WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74.md): In werewolf form, sneaking in first person with the claws put away shows no paws, while the original shows them
+
+Related bugs in other categories:
+
+- [WEREWOLF-FP-CLAWS-CUT-BACK-74](WEREWOLF-FP-CLAWS-CUT-BACK-74.md): In werewolf form the first-person model has nine of its ten claws cut back to the fingertips, and the reduction check passes it
 
 <!-- END GENERATED CATEGORY -->

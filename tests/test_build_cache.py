@@ -1759,6 +1759,9 @@ class DiagnosticOutputTests(unittest.TestCase):
                                       'never a stage input or output',
             'tools/face_gallery.py': 'the face gallery page (not a builder stage) reads the game console of its own '
                                      'emulator session, read-only, to pair each still with its framing record',
+            'tools/macro_library.py': 'the seen-in-play sweep verdict (not a builder stage) reads the game console of '
+                                      'a sweep entry\'s own emulator session, read-only, for its place and proof lines '
+                                      '(SEEN-IN-PLAY-SWEEP-73)',
             'tools/lookbook.py': 'the look book judge (not a builder stage) reads the prep.log of its own emulator '
                                  'session, read-only, to check that the composed camera marks were placed '
                                  '(RENDER-OVERFLOW-GUARD-73)'}

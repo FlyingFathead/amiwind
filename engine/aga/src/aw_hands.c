@@ -89,6 +89,51 @@ void AW_HandReadyKey(int key,int *goal,int *magic) {
     AW_HandReadyPress(key,goal,magic);
     if(AW_HandShowsWeapon(*goal,*magic)!=was && aw_hands_item_sound)aw_hands_item_sound(!was);
 }
+/* ---- WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74: the werewolf's sneak paws, pure (aw_hand_models.h) ----
+ * As the original plays the werewolf's first-person sneak (OpenMW 0.51 mwmechanics/character.cpp, read not copied): the
+ * movement by the side rule of a first-person player (2088: sideways when the side movement is over twice the forward
+ * one; 2300-2321); a gait from its 'start', its lead-in once and then its loop (refreshMovementAnims 752-753), at the
+ * speed over the sneak's own (2403-2408, the rate given); the same gait goes on where it is, another starts at its start
+ * (705-708); standing, idlesneak from its start (a movement that ends starts the idle again, 641-646), looped
+ * (refreshIdleAnims 816-825). */
+int AW_HandWereSneakMove(float fwd,float side,float speed) {
+    if(!(speed>=1))return AW_WERE_SNEAK_STILL;
+    if(side*side>4*fwd*fwd)return side>0?AW_WERE_SNEAK_RIGHT:AW_WERE_SNEAK_LEFT;
+    return fwd>=0?AW_WERE_SNEAK_FORWARD:AW_WERE_SNEAK_BACK;
+}
+int AW_HandWereSneakStep(aw_were_sneak_t *c,int move,float dt,float rate) {
+    const float lead=AW_HAND_WERE_SNEAK_GAIT_SECONDS,loop=AW_HAND_WERE_SNEAK_GAIT_SECONDS;
+    int f,base;
+    if(move<AW_WERE_SNEAK_STILL || move>AW_WERE_SNEAK_RIGHT)move=AW_WERE_SNEAK_STILL;
+    if(!(dt>0))dt=0;
+    if(dt>.25f)dt=.25f;
+    if(!(rate>0))rate=0;
+    if(rate>10)rate=10;
+    if(move!=c->move){c->move=move;c->idle=c->gait=0;}   /* a group starts at its start */
+    else if(move==AW_WERE_SNEAK_STILL)c->idle+=dt;
+    else c->gait+=dt*rate;
+    /* the loops wrap by subtraction: a step is at most 2.5 s (no fmod: the 68040 has no FPU remainder) */
+    while(c->idle>=AW_HAND_WERE_SNEAK_IDLE_SECONDS)c->idle-=AW_HAND_WERE_SNEAK_IDLE_SECONDS;
+    while(c->gait>=lead+loop)c->gait-=loop;
+    if(move==AW_WERE_SNEAK_STILL){
+        f=(int)(c->idle*(float)AW_HAND_WERE_SNEAK_IDLE_FRAMES/AW_HAND_WERE_SNEAK_IDLE_SECONDS);
+        if(f>=AW_HAND_WERE_SNEAK_IDLE_FRAMES)f=AW_HAND_WERE_SNEAK_IDLE_FRAMES-1;
+        if(f<0)f=0;
+        return f;
+    }
+    base=AW_HAND_WERE_SNEAK_IDLE_FRAMES+(move-AW_WERE_SNEAK_FORWARD)*(AW_HAND_WERE_SNEAK_LEAD_FRAMES+
+                                                                       AW_HAND_WERE_SNEAK_LOOP_FRAMES);
+    if(c->gait<lead){
+        f=(int)(c->gait*(float)AW_HAND_WERE_SNEAK_LEAD_FRAMES/lead);
+        if(f>=AW_HAND_WERE_SNEAK_LEAD_FRAMES)f=AW_HAND_WERE_SNEAK_LEAD_FRAMES-1;
+        if(f<0)f=0;
+        return base+f;
+    }
+    f=(int)((c->gait-lead)*(float)AW_HAND_WERE_SNEAK_LOOP_FRAMES/loop);
+    if(f>=AW_HAND_WERE_SNEAK_LOOP_FRAMES)f=AW_HAND_WERE_SNEAK_LOOP_FRAMES-1;
+    if(f<0)f=0;
+    return base+AW_HAND_WERE_SNEAK_LEAD_FRAMES+f;
+}
 
 #ifndef AW_HANDS_HOST_TEST
 #include "quakedef.h"
@@ -138,10 +183,16 @@ static void hand_show(edict_t *p,int on) {
  * visible); then the arms at the draw's first frame (the hands down, where F starts from), on which the first-person
  * view draws the light stance alone, the left arm holding the light (aw_hand_models.c). Before (v0.0.72-dev1) the arms
  * were never shown with the hands down, so a light held with nothing readied could not be drawn in first person. */
+/* WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74 (v0.0.74): and while the werewolf sneaks with its claws put away, the arms
+ * too, on which the first-person view draws its sneak paws at their own frame (aw_hand_models.c, aw_view.c
+ * hand_were_sneak), as the original's werewolf holds its paws in the view while sneaking; before, the hands down sent no
+ * arms in werewolf form, so the sneak showed nothing. */
 static void hands_down(edict_t *p) {
     int held=AW_HeldLightDown() && AW_HandTableReady();
-    hand_show(p,held);
+    int paws=!held && aw_hand_were_sneak && aw_hand_were_sneak(0)>=0;
+    hand_show(p,held || paws);
     if(held)p->v.weaponframe=(float)AW_HandClipFrame(&hand_table,AW_HAND_DRAW,0);
+    else if(paws)p->v.weaponframe=0;
 }
 /* PLAYER-CASTING-59: magic ready takes the attack button before the hands (aw_cast.c); a cast that goes plays the
  * attack clip here, the spell stance's cast (the arms show it at the spell stance, aw_hand_models.c) */

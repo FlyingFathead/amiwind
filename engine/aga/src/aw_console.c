@@ -128,7 +128,7 @@ static int help_names(const char *help,const char *word) {
     return 0;
 }
 static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capacity) {
-    int used,n,k,setting,quoted,spaced;char *token;const char *flip;cvar_t *var;
+    int used,n,k,setting,quoted,spaced,equals;char *token;const char *flip;cvar_t *var;
     /* dbg tp X Y [Z]: a fourth number is refused; a place's name as the list shows it may take more words (dbg tp
      * reception area, DBG-TP-EXPANSION-ARRIVALS-66), at most 8 */
     if(!strcmp(r->command,"aw_teleport") && argc-j>3 &&
@@ -179,10 +179,13 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
      * command's own word goes with what follows; up to v0.0.62-dev2 the route dropped it ("aw_camera off") */
     /* dbg combat hit (PLAYER-READY-MOVEMENT-39): the test blow, aw_combat_cmd hit, a row of its own */
     /* dbg help here|type|win|window (DBG-HELP-WINDOW-73): the help command's word, aw_console_help here ... */
+    /* dbg gym cast|jump|menu|ring|run|spawn|stop (DBG-SUBWORD-ROUTE-DROPPED-62): the gym command's station word; in
+     * v0.0.74-dev1 the route dropped it, so dbg gym spawn mudcrab reached the gym as aw_gym mudcrab (an unknown word) */
     if((!strcmp(r->command,"aw_camera") && !strncmp(r->words,"camera ",7)) ||
        (!strcmp(r->command,"aw_magicfx") && !strncmp(r->words,"cast ",5)) ||
        (!strcmp(r->command,"aw_cam") && !strncmp(r->words,"cam ",4)) ||
        (!strcmp(r->command,"aw_combat_cmd") && !strcmp(r->words,"combat hit")) ||
+       (!strcmp(r->command,"aw_gym") && !strncmp(r->words,"gym ",4)) ||
        (!strcmp(r->command,"aw_console_help") && !strncmp(r->words,"help ",5))){
         const char *sub=strchr(r->words,' ');
         n=(int)strlen(sub);if(used+n+2>capacity)return 0;
@@ -359,6 +362,10 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
      * unknown debug command, DBG-TP-EXPANSION-ARRIVALS-66): they pass in a quoted word, as Quake's parser splits at a
      * colon as well. */
     spaced=!setting;
+    /* AUTODIALOGUE-STEP-EQUALS-REFUSED-74: a guided step names its INFO entry as TOPIC=INFO (ring=22579, the form its
+     * help and docs give); '=' is no separator in Quake's parser, so it passes for the autodialogue route only. Before,
+     * dbg autodialogue ... ring=22579 was refused as an unknown debug command */
+    equals=!strcmp(r->command,"aw_autodialogue");
     for(;j<argc;j++){
         token=argv[j];
         /* A route straight onto a setting gets 1/0 for the toggle words the
@@ -379,7 +386,7 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
         if(!n || used+n+(quoted?5:3)>capacity)return 0;
         for(k=0;k<n;k++)if(!((token[k]>='a'&&token[k]<='z') ||
             (token[k]>='A'&&token[k]<='Z') || (token[k]>='0'&&token[k]<='9') ||
-            token[k]=='-' || token[k]=='+' || token[k]=='.' || token[k]=='_' ||
+            token[k]=='-' || token[k]=='+' || token[k]=='.' || token[k]=='_' || (equals && token[k]=='=') ||
             (spaced && (token[k]==' ' || token[k]=='\'' || token[k]==',' || token[k]==':'))))return 0;
         out[used++]=' ';if(quoted)out[used++]='"';
         memcpy(out+used,token,n);used+=n;if(quoted)out[used++]='"';

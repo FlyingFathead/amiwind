@@ -103,6 +103,40 @@ extern int (*aw_hand_parts_left_light)(int frame);
  * has it): AW_HandModelsApply then draws the arms from parts at the bare hands' stance whatever is equipped, readied or
  * carried (a werewolf holds nothing, its claws strike as the fists do). NULL in fixtures without it. */
 extern int (*aw_hand_werewolf)(void);
+/* WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74 (v0.0.74): the werewolf's paws while it sneaks with its claws put away, as
+ * the original draws them (OpenMW 0.51, read not copied: no rule of its own, the werewolf's own first-person animation
+ * holds the paws below the view in its idle, walk and run and in the view in its sneak groups;
+ * mwmechanics/character.cpp idlesneak 2381-2382, the sneak gaits 2300-2321 with the side rule 2088, the lead-in and loop
+ * 752-753, the rate 740-748 and 2403-2408; the full account in tools/werewolf_parts.py SNEAK_STANCES). Only the
+ * werewolf's first-person table holds them, as two stances after the lockpick's: AW_HAND_WERE_SNEAK_FRAMES frames,
+ * idlesneak's AW_HAND_WERE_SNEAK_IDLE_FRAMES over its loop, then per gait (forward, back, left, right)
+ * AW_HAND_WERE_SNEAK_LEAD_FRAMES of its lead-in and AW_HAND_WERE_SNEAK_LOOP_FRAMES of its loop; the durations are the
+ * original's. A table without them (an older image) shows nothing while sneaking, as before. */
+#define AW_HAND_WERE_SNEAK_STANCE 12
+#define AW_HAND_WERE_SNEAK_STANCES 2
+#define AW_HAND_WERE_SNEAK_FRAMES (AW_HAND_WERE_SNEAK_STANCES*AW_HAND_WEAPON_FRAMES)
+#define AW_HAND_WERE_SNEAK_IDLE_FRAMES 8
+#define AW_HAND_WERE_SNEAK_LEAD_FRAMES 4
+#define AW_HAND_WERE_SNEAK_LOOP_FRAMES 8
+#define AW_HAND_WERE_SNEAK_IDLE_SECONDS 2.0f
+#define AW_HAND_WERE_SNEAK_GAIT_SECONDS (4.0f/3.0f)   /* each gait's lead-in, and its loop */
+enum {AW_WERE_SNEAK_STILL,AW_WERE_SNEAK_FORWARD,AW_WERE_SNEAK_BACK,AW_WERE_SNEAK_LEFT,AW_WERE_SNEAK_RIGHT};
+/* The sneak's movement at FWD and SIDE (units a second along the view's heading and to its right) and the ground SPEED:
+ * still under 1 unit a second (aw_anim.c's moving line), sideways when the side movement is over twice the forward one
+ * (character.cpp 2088), else forward (FWD >= 0) or back. Pure. */
+int AW_HandWereSneakMove(float fwd,float side,float speed);
+/* The paws' clock: MOVE the group played (-1: not sneaking, the next show starts again), IDLE the seconds into
+ * idlesneak, GAIT into the gait from its 'start' (its lead-in, then its loop). */
+typedef struct {int move;float idle,gait;} aw_were_sneak_t;
+/* One step of DT seconds at MOVE (AW_WERE_SNEAK_*) and the gait's RATE (AW_PickSneakRate): a group other than the one
+ * played starts at its start (the idle too, after a movement); the frame of the sneak stances it shows, 0 ..
+ * AW_HAND_WERE_SNEAK_FRAMES-1 (the stance AW_HAND_WERE_SNEAK_STANCE + frame / 28, at frame % 28). Pure. */
+int AW_HandWereSneakStep(aw_were_sneak_t *clock,int move,float dt,float rate);
+/* aw_view.c installs it: the sneak stances' frame (0 .. AW_HAND_WERE_SNEAK_FRAMES-1) while the first-person view shows
+ * the werewolf's sneak paws (the werewolf's look, sneaking, the hands put away, first person, its arms' table holding
+ * the stances), else -1. ADVANCE 1 (the view model's draw, aw_hand_models.c) steps the clock to the client's time; 0
+ * (the server's hands, aw_hands.c hands_down, which then sends the arms) only asks. NULL in fixtures without it. */
+extern int (*aw_hand_were_sneak)(int advance);
 /* HELD-LIGHT-NOT-IN-HAND-65: aw_view.c installs it (aw_torch.c AW_HeldLightDown): not 0 while nothing is readied and an
  * equipped light is held in the left hand; AW_HandModelsApply then draws the light stance alone (the hands down), never a
  * weapon. NULL in fixtures without it. */

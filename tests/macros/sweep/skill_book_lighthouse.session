@@ -1,0 +1,39 @@
+#% macro 1
+#% what: A skill book read where it lies: the first read of the Seyda Neen lighthouse's book raises Unarmored by one
+#% feature: skill-books
+#% register: SKILL-BOOKS-MISSING-62
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset teleport waypoint force-target
+#% start: map seyda
+#% place: map lighthouse cell "Seyda Neen, Lighthouse" interior base local 45 45 -40 ref 483473 object bookskill_unarmored1
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# The seen-in-play sweep (tests/macros/sweep.json, row skill-books). The book "The Wraith's Wedding Dowry" teaches
+# Unarmored (Morrowind.esm BKDT skill 17). Hors is a Barbarian, for whom Unarmored is a minor skill: 15 at the start
+# (the class record's minor skills, no racial bonus for a Nord), so the first read makes it 16.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+batch sweepbookgo timeout 240
+assert skill unarmored = 15
+dbg tp id bookskill_unarmored1 1
+waitfor line "dbg tp id: facing" timeout 180
+end
+rec sweep_skill_book
+batch sweepbookread timeout 120
+dbg interact ref 483473
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: book opened" timeout 1
+waitfor skill unarmored >= 16 timeout 10
+sleep 2
+end
+shot sweep_skill_book
+key Escape
+batch sweepbookclose timeout 60
+waitfor screen game timeout 20
+end
+recstop

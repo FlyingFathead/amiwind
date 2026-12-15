@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 6 times; something has to be done
+## PERSISTING: reported 7 times; something has to be done
 
 - Reported with v0.0.71-dev4 at 2026-12-01 17:08 +0200: Seen again right after a death in Mournhold's Royal Palace reception area: the list filled up the moment the player died, as in the Ulummusa mine.
 - Reported with v0.0.72-dev4 at 2026-12-05 04:51 +0200: Seen again in Seyda Neen: the visible entity limit was reached right after a body's loot window opened, twice at the same spot.
@@ -10,6 +10,7 @@
 - Reported with v0.0.73-dev4 at 2026-12-11 14:52 +0200: The visible object list also fills (1112 entries) at a plain start in Balmora, with no death involved: the warning appears in most test sessions that start there, from v0.0.57 to v0.0.73-dev4, so some objects may go undrawn in a busy town view.
 - Reported with v0.0.73-dev9 at 2026-12-13 09:47 +0200: Seen again after the player's death in the open in Seyda Neen (cell -2,-9): the visible object list fills (1112) while the death window is up and the frame rate drops to about 7.
 - Reported with v0.0.73-dev9 at 2026-12-13 11:37 +0200: Seen again in v0.0.73-dev9 at the centre of Seyda Neen right after leaving the census office: the console reported the full list of visible objects (1112) and that some objects are not drawn.
+- Reported with v0.0.74-dev1 at 2026-12-14 21:31 +0200: Seen again in v0.0.74-dev1: the visible object limit is reached on the death camera's view of Skaal Village after the player dies there, so some objects are not drawn.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -18,8 +19,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 1 December 2026, in v0.0.71-dev2 |
-| Last checked | 13 December 2026 09:37 UTC, in v0.0.73-dev9, a report |
-| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev9. |
+| Last checked | 14 December 2026 19:31 UTC, in v0.0.74-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.74-dev1. |
 | Filed | By a build check, on 1 December 2026, time not recorded, in v0.0.71-dev4 |
 | Closed | Not closed |
 | Where | Ulummusa, the player dead after a fight with the mine's people |
@@ -56,6 +57,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-11 14:52 +0200 | v0.0.73-dev4 | seen again | 2026_12_11_v0.0.73-dev4_full-v0.0.73-dev4_3cbaec7 | `balmora` (exterior, the base game; map file `maps/balmora-chim.chim`) | local -210.0 -1486.0 303.0; cell Balmora; West Gash; from a session report | - | session | The visible object list also fills (1112 entries) at a plain start in Balmora, with no death involved: the warning appears in most test sessions that start there, from v0.0.57 to v0.0.73-dev4, so some objects may go undrawn in a busy town ... |
 | 2026-12-13 09:47 +0200 | v0.0.73-dev9 | seen again | - | - | - | - | - | Seen again after the player's death in the open in Seyda Neen (cell -2,-9): the visible object list fills (1112) while the death window is up and the frame rate drops to about 7. |
 | 2026-12-13 11:37 +0200 | v0.0.73-dev9 | seen again | 2026_12_13_v0.0.73-dev9_full-v0.0.73-dev9_11e434e | `seyda` (exterior, the base game; map file `maps/seyda-chim.chim`) | global -11264 -71680 228; local 0 0 57; facing N 000, tilt P:0; cell -2,-9 Seyda Neen; Bitter Coast Region; from a session report | - | session | Seen again in v0.0.73-dev9 at the centre of Seyda Neen right after leaving the census office: the console reported the full list of visible objects (1112) and that some objects are not drawn. |
+| 2026-12-14 21:31 +0200 | v0.0.74-dev1 | seen again | - | - | - | - | - | Seen again in v0.0.74-dev1: the visible object limit is reached on the death camera's view of Skaal Village after the player dies there, so some objects are not drawn. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -66,6 +68,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-11 14:52 +0200: seen again in v0.0.73-dev4: The visible object list also fills (1112 entries) at a plain start in Balmora, with no death involved: the warning appears in most test sessions that start there, from v0.0.57 to v0.0.73-dev4, so some objects may go undrawn in a busy town ...
 - 2026-12-13 09:47 +0200: seen again in v0.0.73-dev9: Seen again after the player's death in the open in Seyda Neen (cell -2,-9): the visible object list fills (1112) while the death window is up and the frame rate drops to about 7.
 - 2026-12-13 11:37 +0200: seen again in v0.0.73-dev9: Seen again in v0.0.73-dev9 at the centre of Seyda Neen right after leaving the census office: the console reported the full list of visible objects (1112) and that some objects are not drawn.
+- 2026-12-14 21:31 +0200: seen again in v0.0.74-dev1: Seen again in v0.0.74-dev1: the visible object limit is reached on the death camera's view of Skaal Village after the player dies there, so some objects are not drawn.
 
 <!-- END GENERATED TIMELINE -->
 

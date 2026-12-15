@@ -1102,6 +1102,7 @@
     "WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73",
     "WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73",
     "WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74",
+    "WEREWOLF-FP-CLAWS-CUT-BACK-74",
     "WEREWOLF-FP-CLAWS-NOT-GREY-74"
    ],
    "measured": {},
@@ -4136,8 +4137,8 @@
   },
   {
    "version": "v0.0.74",
-   "title": "In development, first snapshot v0.0.74-dev1 on 14 December 2026",
-   "text": "In development; the first snapshot, v0.0.74-dev1, is made after the v0.0.73 release ([release notes](releases/notes/RELEASE-v0.0.74-dev1.md)). The work on this line, in order: the debug automation, which plays the game by script (the dialogue command, `dbg autodialogue`, is in the snapshot, and the rest of the in-game windows follow); the stats gym, the debug training area that measures each skill and attribute against the original's numbers (its spawn, menu, run lane, jump spot, casting station and per-station verdicts are in the snapshot; the sparring ring and the remaining stations follow); automated playthroughs; the werewolf form working properly (its own sounds and the claws that strike once readied are in the snapshot; the first-person paws while sneaking and the fight itself still need checking in play); and the in-play checks of everything that is made and tested but not yet seen in play. Nothing named here has been seen in play yet."
+   "title": "In development, second snapshot v0.0.74-dev2 on 14 December 2026",
+   "text": "In development; the second snapshot, v0.0.74-dev2, is made after the v0.0.73 release ([release notes](releases/notes/RELEASE-v0.0.74-dev2.md); the first snapshot's notes: [v0.0.74-dev1](releases/notes/RELEASE-v0.0.74-dev1.md)). The work on this line, in order: the debug automation, which plays the game by script (the dialogue command, `dbg autodialogue`, is in the first snapshot, with the console's station words and guided steps fixed in the second, and the rest of the in-game windows follow); the stats gym, the debug training area that measures each skill and attribute against the original's numbers (its spawn, menu, run lane, jump spot, casting station and per-station verdicts are in the first snapshot, the sparring ring in strike, take and block was seen in play on its image against a mudcrab, and the second holds the ring's two fixes and its aim at the partner's centre of mass, made and tested and not seen in play yet; the remaining stations follow); automated playthroughs (the main quest's opening as one macro with a verdict, and the first ten macros of the seen-in-play sweep, made and tested and not run in the game yet); the werewolf form working properly (its own sounds and the claws that strike once readied are in the first snapshot, and the claws striking for the original's damage in first and third person was seen in play on its image; the second adds the first-person paws while sneaking, made and tested and not seen in play yet, and the paws while running still need checking); the weapon skills trained by every blow that passes the hit chance, made and tested and not seen in play yet; and the in-play checks of everything that is made and tested but not yet seen in play."
   }
  ],
  "reconcile": [

@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
+_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.74-dev2: second snapshot of v0.0.74, 14 December 2026](#v0074-dev2-second-snapshot-of-v0074-14-december-2026)
 - [v0.0.74-dev1: first snapshot of v0.0.74, 14 December 2026](#v0074-dev1-first-snapshot-of-v0074-14-december-2026)
 - [v0.0.73: Enchant, Automate And Repair, 13 December 2026](#v0073-enchant-automate-and-repair-13-december-2026)
 - [v0.0.73-dev11: eleventh snapshot of v0.0.73, 13 December 2026](#v0073-dev11-eleventh-snapshot-of-v0073-13-december-2026)
@@ -270,6 +271,47 @@ _Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.74-dev2: second snapshot of v0.0.74, 14 December 2026
+
+The second development snapshot of v0.0.74 ([release notes](releases/notes/RELEASE-v0.0.74-dev2.md)). Emulator presets:
+`AmiWind-v0.0.74-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.74-dev2-WinUAE.uae`, both with 32 MB of Fast RAM. Each change
+below is tested and gated; the notes say which is seen in play.
+
+**New**
+
+- A sneaking werewolf shows its paws in first person with the claws put away, on the original's sneaking idle and sneak
+  gaits, and they go below the view when the sneak ends ([THIRD_PERSON.md](THIRD_PERSON.md#the-werewolf),
+  [WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74](bugs/WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74.md)). Not seen in play
+  yet.
+- The werewolf's first-person claws are drawn in the original's dark grey instead of a reddish brown: the fingertip
+  faces the claws were folded into take the claws' own colour; the model's shape is unchanged
+  ([THIRD_PERSON.md](THIRD_PERSON.md#the-werewolf),
+  [WEREWOLF-FP-CLAWS-NOT-GREY-74](bugs/WEREWOLF-FP-CLAWS-NOT-GREY-74.md)). Not seen in play yet; the tips are blunt
+  ([WEREWOLF-FP-CLAWS-CUT-BACK-74](bugs/WEREWOLF-FP-CLAWS-CUT-BACK-74.md)).
+- The stats gym's ring (strike, take, block) was seen in play on the v0.0.74-dev1 image against a mudcrab, and its logs
+  pass the reference model. With the inspect HUD on its presses are no longer taken as pins, a partner killed by one blow
+  is put back so the strike count is reached, and the view is kept on the partner's centre of mass while it runs
+  ([the stats gym](STATS_GYM.md),
+  [GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74](bugs/GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74.md),
+  [GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74](bugs/GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74.md),
+  [GYM-RING-AIM-CENTRE-MASS-74](bugs/GYM-RING-AIM-CENTRE-MASS-74.md)). The werewolf's claws strike once readied was seen
+  in play on the same image, for the original's damage, in first and in third person.
+- The player's blow that is blocked or has no effect, and a shot that has no effect, train the weapon's skill, as in the
+  original ([COMBAT.md](COMBAT.md),
+  [MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74](bugs/MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74.md)).
+- The stats gym's station words and the autodialogue's `TOPIC=INFO` steps reach their commands
+  ([DBG-SUBWORD-ROUTE-DROPPED-62](bugs/DBG-SUBWORD-ROUTE-DROPPED-62.md),
+  [AUTODIALOGUE-STEP-EQUALS-REFUSED-74](bugs/AUTODIALOGUE-STEP-EQUALS-REFUSED-74.md)).
+- Automated playthroughs: the main quest's opening as one macro with a ten-rung verdict, and the first ten macros of the
+  seen-in-play sweep; the macro library refuses a macro that presses the attack with no aim at the target
+  ([MACROS.md](MACROS.md)). Not run in the game yet.
+
+**Known**
+
+- The Known list of [v0.0.74-dev1](releases/notes/RELEASE-v0.0.74-dev1.md#known-in-this-build) stands. New in the
+  register: the werewolf's first-person claws drawn reddish-brown where the original's read dark grey
+  ([WEREWOLF-FP-CLAWS-NOT-GREY-74](bugs/WEREWOLF-FP-CLAWS-NOT-GREY-74.md)).
 
 ## v0.0.74-dev1: first snapshot of v0.0.74, 14 December 2026
 

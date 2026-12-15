@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.67-dev1 at 2026-11-17 21:14 +0200: Gate 11301 (the autosave branch, 8a8cb8c4) stopped its suite on this timing test, the only failure of 4478 tests run (fail-fast), on a busy machine with two other gates; the same head passed gate 11302 with all 8182 tests.
 - Reported with v0.0.67-dev2 at 2026-11-18 (time not recorded): Seen again on a gate of the expansions branch while two other gates ran: test_build_stall's startup watch test failed alone (1 of 4,655 tests, fail-fast stopped the suite there); the commit's own changes do not reach the stall watch.
 - Reported with v0.0.68-dev8 at 2026-11-23 07:09 +0200: Seen again on a gate while two other gates ran: the startup watch test failed alone (1 of 4,764 tests, fail-fast stopped the suite there); the commit's own changes do not reach the stall watch.
 - Reported with v0.0.72-dev7 at 2026-12-07 21:36 +0200: Seen again in a gate on 7 December 2026: the startup watch test read the status before the watch had written it (starting instead of failed) while the gate ran beside others; the only failure of 5904 tests.
+- Reported with v0.0.74-dev3 at 2026-12-14 23:20 +0200: Seen again on the v0.0.74-dev3 line in a full suite run under load: the startup timing test failed once and passed when run alone.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -16,8 +17,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 17 November 2026, in v0.0.67-dev1 |
-| Last checked | 7 December 2026 19:36 UTC, in v0.0.72-dev7, a report |
-| Status reason | Seen within the last 3 releases: last seen 7 December 2026, in v0.0.72-dev7. |
+| Last checked | 14 December 2026 21:20 UTC, in v0.0.74-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.74-dev3. |
 | Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | tests/test_build_stall.py StartupAndReaderTests.test_a_watch_started_before_the_run_name_writes_once_it_has_one |
@@ -52,6 +53,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-18 | v0.0.67-dev2 | seen again | - | - | - | - | - | Seen again on a gate of the expansions branch while two other gates ran: test_build_stall's startup watch test failed alone (1 of 4,655 tests, fail-fast stopped the suite there); the commit's own changes do not reach the stall watch. |
 | 2026-11-23 07:09 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Seen again on a gate while two other gates ran: the startup watch test failed alone (1 of 4,764 tests, fail-fast stopped the suite there); the commit's own changes do not reach the stall watch. |
 | 2026-12-07 21:36 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Seen again in a gate on 7 December 2026: the startup watch test read the status before the watch had written it (starting instead of failed) while the gate ran beside others; the only failure of 5904 tests. |
+| 2026-12-14 23:20 +0200 | v0.0.74-dev3 | seen again | - | - | - | - | - | Seen again on the v0.0.74-dev3 line in a full suite run under load: the startup timing test failed once and passed when run alone. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -60,6 +62,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: seen again in v0.0.67-dev2: Seen again on a gate of the expansions branch while two other gates ran: test_build_stall's startup watch test failed alone (1 of 4,655 tests, fail-fast stopped the suite there); the commit's own changes do not reach the stall watch.
 - 2026-11-23 07:09 +0200: seen again in v0.0.68-dev8: Seen again on a gate while two other gates ran: the startup watch test failed alone (1 of 4,764 tests, fail-fast stopped the suite there); the commit's own changes do not reach the stall watch.
 - 2026-12-07 21:36 +0200: seen again in v0.0.72-dev7: Seen again in a gate on 7 December 2026: the startup watch test read the status before the watch had written it (starting instead of failed) while the gate ran beside others; the only failure of 5904 tests.
+- 2026-12-14 23:20 +0200: seen again in v0.0.74-dev3: Seen again on the v0.0.74-dev3 line in a full suite run under load: the startup timing test failed once and passed when run alone.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -68,7 +71,7 @@ _Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 18 November 2026](#status-18-november-2026)
 - [Symptom](#symptom)
@@ -242,6 +245,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [LOOKBOOK-NO-COLOUR-CHECK-68](LOOKBOOK-NO-COLOUR-CHECK-68.md): The look book checks only numbers on its pages, so a palette change that alters the colours of every confirmed look cannot fail any page
 - [MWAD-NAME-CLASH-66](MWAD-NAME-CLASH-66.md): tools/mwad.py has the name of the src/mwad package and hides it for any process with tools before src
 - [MWAD-TEXT-WRITER-LF-35](MWAD-TEXT-WRITER-LF-35.md): Some JSON and text writers do not pin LF and UTF-8
+- [NEXT-DEV-BUILD-WAITS-PREVIOUS-KIT-74](NEXT-DEV-BUILD-WAITS-PREVIOUS-KIT-74.md): A development build cannot start until the previous snapshot's release kit has been checked
 - [NOTES-MOURNHOLD-WAY-STALE-67](NOTES-MOURNHOLD-WAY-STALE-67.md): The development notes of v0.0.67 said the way to Mournhold was not in the build, while the trip to Mournhold and back already worked
 - [OPENING-SWEEP-BEFORE-STAMP-69](OPENING-SWEEP-BEFORE-STAMP-69.md): The image step's opening item check read the prison ship's room maps before their room numbers were written and stopped the build on 79 items the game can take
 - [OPS-GATE-UNLISTED-TESTS-36](OPS-GATE-UNLISTED-TESTS-36.md): The gate runs only the tests listed in the public file list, and nothing checked that every test file is listed

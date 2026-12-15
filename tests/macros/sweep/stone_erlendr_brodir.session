@@ -1,0 +1,42 @@
+#% macro 1
+#% what: A blessing stone of Solstheim: the Stone of Erlendr at Brodir Grove casts its gift of speed on the player
+#% feature: blessing-stones
+#% register: none
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset teleport waypoint force-target journal-set
+#% start: map seyda
+#% place: exterior bloodmoon cell "Solstheim, Brodir Grove" region "Brodir Grove Region" global -184065 168678 1264 ref 2111068 object Act_BM_stone_erlendr
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# The seen-in-play sweep (tests/macros/sweep.json, row blessing-stones). Act_BM_stone_erlendr runs
+# stoneErlendrScript: from the journal BM_BrodirGrove 90 on, its use casts stone_erlendr (Fortify Speed 10) on the
+# player and says so in a box. The quest's stage is set first (the stones wake only after the grove's quest):
+# SetJournalIndex, which needs no journal entry of that stage.
+cmd dbg aw hors 0
+wait 5
+until loaded 180
+batch sweepstonego timeout 300
+setjournalindex BM_BrodirGrove 90
+waitfor journal BM_BrodirGrove >= 90 timeout 10
+dbg tp id Act_BM_stone_erlendr 1
+waitfor line "dbg tp id: facing" timeout 240
+end
+rec sweep_stone
+batch sweepstoneuse timeout 120
+dbg screen push on
+dbg interact ref 2111068
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: message box" timeout 1
+waitfor line "gift of Erlendr" timeout 5
+end
+shot sweep_stone
+key Return
+batch sweepstoneclose timeout 60
+waitfor screen game timeout 20
+dbg screen push off
+end
+recstop
