@@ -2,8 +2,11 @@
  * aw_interact_rules.c alone (DBG-INTERACT-ROUTES-73, DBGSCRIPT-GOTO-NPC-INTERACT-73): the words of dbg goto and dbg
  * interact; a reference found in the id table across its blocks, in either form; the point a person or creature is
  * faced at (the upper chest, three quarters of its height) and an object (its middle); the view's angles to it; the
- * straight walk's verdicts (arrived only with a clear line, stalled, too long); and what a use changed, in the order
- * it is told, with the changes that end the watch at once. */
+ * straight walk's verdicts (arrived only with a clear line, stalled, too long); where the player may stand to use it
+ * (INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74: a low target in reach without a walk, never over it, a step back when the
+ * view would tilt past its limit, none on a level too far above or below); the aim points over a measured box
+ * (LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74); and what a use changed, in the order it is told, with the changes that end the
+ * watch at once. */
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -163,6 +166,115 @@ static void walk_checks(void){
     assert(AW_InteractWalkJudge(&w,1000,48,1,90)==AW_IX_TOO_LONG);
 }
 
+/* ---- where the player may stand to use it (INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74) ---- */
+/* the verdict from an eye at EYE for an aim point AT of half width HALF, asked as aw_interact.c stand_now asks it */
+static int stand_at(const float eye[3],const float at[3],float half,float reach,float stop){
+    float x=at[0]-eye[0],y=at[1]-eye[1];
+    return AW_InteractStand((float)sqrt(x*x+y*y),half,at[2]-eye[2],reach,stop);
+}
+/* an object's use reach (the original's activation distance, 192 units of the original: 48) and the walk's stop (16
+ * less, AW_ActivateDistance()-16); a person's or creature's talk reach and stop */
+#define THING_REACH 48.0f
+#define THING_STOP 32.0f
+#define TALK_REACH 72.0f
+#define TALK_STOP 48.0f
+static void stand_checks(void){
+    /* The Seyda Neen lighthouse (map lighthouse, Interior, base game, room 772): the Unarmored skill book
+     * (bookskill_unarmored1, reference 483473) on the floor under the bench, its placed point local 44.55 44.62 -40.35;
+     * the player as dbg tp id set him there, HUD local 30 59 -24 facing SE 135 P:57, his eye 32 over the floor (-8.94),
+     * the book 37.5 from it. The run that failed: the walk started from there, climbed the bench and stood over the
+     * book (HUD local 44 44 -16 facing E 088 P:80, the eye 0), the crosshair past it. */
+    static const float book[3]={44.55f,44.62f,-40.35f},tp_eye[3]={30.5f,59.5f,-8.94f},bench_eye[3]={44.0f,44.5f,0.0f};
+    float eye[3],at[3],yaw=0,pitch;aw_ix_walk_t w;
+    /* from where dbg tp id set him: good (no walk), the view 57 degrees down */
+    assert(stand_at(tp_eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    AW_InteractView(tp_eye,book,&yaw,&pitch);assert(pitch>50 && pitch<60);
+    /* the old verdict, the eye's distance against the stop, walked on from there (37.5 past 32): within 32 of an eye 31.4
+     * over the book is within 6 of it on the level, over it, the view clamped at 80 */
+    AW_InteractWalkStart(&w,0);
+    assert(AW_TpReach(tp_eye,book,0)>32 && AW_InteractWalkJudge(&w,AW_TpReach(tp_eye,book,0),THING_STOP,1,0)==AW_IX_GOING);
+    eye[0]=book[0]-5;eye[1]=book[1];eye[2]=tp_eye[2];
+    AW_InteractWalkStart(&w,0);assert(AW_InteractWalkJudge(&w,AW_TpReach(eye,book,0),THING_STOP,1,0)==AW_IX_ARRIVED);
+    AW_InteractView(eye,book,&yaw,&pitch);assert(pitch==80);
+    /* there the new verdict steps back, and on the bench (the eye 40.35 over the book, past the reach less the margin)
+     * no place on that level is good: never arrived over it, the top-down aim */
+    assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);
+    assert(stand_at(bench_eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OUT);
+    /* walking to it on the floor: nearer while past the level distance the reach less the margin allows (24.8 from an
+     * eye 31.4 over it), good from there in to where the view tilts 70 degrees down (11.4), a step back nearer still */
+    eye[2]=tp_eye[2];eye[1]=book[1];
+    eye[0]=book[0]-30;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
+    eye[0]=book[0]-25.5f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
+    eye[0]=book[0]-24.0f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    eye[0]=book[0]-12.0f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    AW_InteractView(eye,book,&yaw,&pitch);assert(pitch<=AW_IX_TILT_DOWN);
+    eye[0]=book[0]-11.0f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);
+    eye[0]=book[0];assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);   /* straight over it */
+    /* its measured box (the focus box, half width 6.9): the level distance counts from its side */
+    eye[0]=book[0]-31.0f;assert(stand_at(eye,book,6.9f,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    eye[0]=book[0]-32.0f;assert(stand_at(eye,book,6.9f,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
+    /* Balmora, Meldor: Armorer (map bmmeldor): the bar's flap (Active_De_Bar_Door 2 of 11, reference 41661), its
+     * measured middle local 38 72 17, half width 23.9; dbg tp id set the player at HUD local 70 104 33 facing SW 225
+     * P:35, the flap 38.5 from the eye: good, no walk. The run walked 56 units over it to local 37 72 34 facing NE 044
+     * P:80: there a step back */
+    {static const float flap[3]={38,72,17},flap_tp[3]={70,104,49},flap_over[3]={37,72,50};
+     assert(fabs(AW_TpReach(flap_tp,flap,23.9f)-38.5f)<.5f);
+     assert(stand_at(flap_tp,flap,23.9f,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+     assert(stand_at(flap_over,flap,23.9f,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);}
+    /* at eye height nothing changed: good within the stop of its box (the old verdict's distance), nearer past it */
+    at[0]=100;at[1]=0;at[2]=0;eye[0]=eye[1]=eye[2]=0;
+    eye[0]=100-32;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    eye[0]=100-33;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
+    eye[0]=100-42;assert(stand_at(eye,at,10,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    eye[0]=100;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);       /* inside it: no tilt */
+    eye[0]=100-48;assert(stand_at(eye,at,0,TALK_REACH,TALK_STOP)==AW_IX_STAND_OK);     /* a person's stop */
+    eye[0]=100-49;assert(stand_at(eye,at,0,TALK_REACH,TALK_STOP)==AW_IX_STAND_NEARER);
+    /* above the eye (a high shelf, 30 up): good between 17.3 (60 degrees up) and 26.5 on the level */
+    at[2]=30;
+    eye[0]=100-20;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    eye[0]=100-16;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);
+    eye[0]=100-28;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
+    /* far below (a lower floor, 45 down): no good place on this level; nearer until the view would tilt past 70,
+     * then not usable from here, never walked onto */
+    at[2]=-45;
+    eye[0]=100-30;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
+    eye[0]=100-16;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OUT);
+    eye[0]=100;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OUT);
+    /* a bad distance reads as none */
+    assert(AW_InteractStand(-1,-1,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+}
+
+/* ---- the aim points over a measured box (LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74) ---- */
+static int at_point(const float *p,float x,float y,float z){return near(p[0],x,.01f) && near(p[1],y,.01f) && near(p[2],z,.01f);}
+static void aim_try_checks(void){
+    /* the skill book's focus box (its model's box with the focus margin of 1) seen from where dbg tp id set the player:
+     * the x side faces him most (9.3 out of the box against 7.9 on y) */
+    static const float lo[3]={39.84f,37.68f,-42.1f},hi[3]={49.07f,51.56f,-38.6f},eye[3]={30.5f,59.5f,-8.94f};
+    float p[3],mx=(39.84f+49.07f)/2,my=(37.68f+51.56f)/2,mz=(-42.1f-38.6f)/2;int k;
+    assert(AW_InteractAimTry(lo,hi,eye,0,p) && at_point(p,mx,my,mz));                         /* the middle */
+    assert(AW_InteractAimTry(lo,hi,eye,1,p) && at_point(p,39.84f+1.5f,my,mz));                /* the side facing him */
+    assert(AW_InteractAimTry(lo,hi,eye,2,p) && at_point(p,39.84f+1.5f,51.56f-1.5f,mz));       /* the near corner */
+    assert(AW_InteractAimTry(lo,hi,eye,3,p) && at_point(p,mx,51.56f-1.5f,mz));                /* the other near side */
+    assert(AW_InteractAimTry(lo,hi,eye,4,p) && at_point(p,mx,my,-38.6f-1.5f));                /* the top */
+    p[0]=p[1]=p[2]=7;assert(!AW_InteractAimTry(lo,hi,eye,AW_IX_AIM_TRIES,p) && p[0]==7 && p[2]==7);
+    assert(!AW_InteractAimTry(lo,hi,eye,-1,p));
+    /* every point lies in the box */
+    for(k=0;k<AW_IX_AIM_TRIES;k++){
+        int a;assert(AW_InteractAimTry(lo,hi,eye,k,p));
+        for(a=0;a<3;a++)assert(p[a]>=lo[a] && p[a]<=hi[a]);
+        assert(AW_InteractAimTryName(k)[0]);
+    }
+    /* seen from the other side, the y side facing most: the sides toward that eye */
+    {static const float other[3]={45,80,0};
+     assert(AW_InteractAimTry(lo,hi,other,1,p) && at_point(p,mx,51.56f-1.5f,mz));
+     assert(AW_InteractAimTry(lo,hi,other,3,p) && at_point(p,49.07f-1.5f,my,mz));}
+    /* a box thinner than twice the inset: the point at its middle on that axis */
+    {static const float thin_lo[3]={0,0,0},thin_hi[3]={10,10,1},from[3]={-20,5,20};
+     assert(AW_InteractAimTry(thin_lo,thin_hi,from,4,p) && at_point(p,5,5,.5f));
+     assert(AW_InteractAimTry(thin_lo,thin_hi,from,1,p) && at_point(p,1.5f,5,.5f));}
+    assert(!strcmp(AW_InteractAimTryName(0),"middle") && !strcmp(AW_InteractAimTryName(2),"near corner"));
+}
+
 /* ---- what a use changed ---- */
 static aw_ix_seen_t seen(int screen,const char *scene,long items,int gone,int movers,int door){
     aw_ix_seen_t s;
@@ -226,6 +338,8 @@ int main(void){
     reference_checks();
     facing_checks();
     walk_checks();
+    stand_checks();
+    aim_try_checks();
     change_checks();
     puts("aga_goto_test: ok");
     return 0;

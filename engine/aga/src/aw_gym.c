@@ -35,9 +35,17 @@
  * Spawning (GYM-SPAWN-ANY-ACTOR-73, dbg gym spawn [ID [model]]): any person or creature of the build at the ring, through
  * dbg spawn's own list box and path, its record's script off in the gym (aw_spawn_seen), taken away on dbg gym leave.
  *
+ * The fall shaft (GYM-FALL-STATION-74, dbg gym fall TIMES [HEIGHT]): Acrobatics by falling, the player put up the shaft
+ * at the drop's height and the game's own fall taking him to the floor, each landing logged with what the rule read and
+ * gave (aw_move.c aw_move_fall_seen).
+ *
+ * The shooting line (GYM-MARKSMAN-STATION-74, dbg gym shoot [SHOTS] [bow|crossbow|thrown]): Marksman by the player's own
+ * shots at the ring's partner, held in place (the strike ring with shots), each shot logged when it is loosed, when its
+ * hit is rolled and when it stops without one (aw_combat.c aw_combat_shot_seen).
+ *
  * Cost (DEBUG COSTS NOTHING BY DEFAULT): off, every hook is NULL (arm()): the callers' one pointer test at a try, a skill
- * use, a trap look-up, an item read, the frame, a spawn and a key, and nothing resident but this file's statics (about
- * 2 KB); no file access until dbg gym log on; the game's lock, open and icon hooks are chained only at the first visit;
+ * use, a trap look-up, an item read, the frame, a spawn, a key, a judged landing and a shot's moments, and nothing
+ * resident but this file's statics (about 2 KB); no file access until dbg gym log on; the game's lock, open and icon hooks are chained only at the first visit;
  * the entry record (a saved game in memory, as the gallery's) only while in the gym. With the log on: one fputs a row,
  * flushed once a frame that wrote rows (the C library's buffer). Its row: docs/performance/DEBUG_COST.md
  * (DEBUG-ZERO-COST-DEFAULT-73). */
@@ -66,6 +74,8 @@
 #include "aw_cast.h"
 #include "aw_ambient.h"
 #include "aw_inspect.h"
+#include "aw_vanish.h"
+#include "aw_rest.h"
 #include "amiwind_version.h"
 #ifdef AMIGA
 #include <proto/dos.h>
@@ -86,6 +96,12 @@ extern void (*aw_cast_seen)(int school,int skill,const char *name,int cost,float
 extern int (*aw_combat_ring)(edict_t *e);                              /* aw_combat.c */
 extern void (*aw_combat_blow_seen)(edict_t *attacker,edict_t *victim,int attack,const aw_swing_t *out,
                                    const aw_fighter_t *a,const aw_fighter_t *v);
+extern void (*aw_move_fall_seen)(float height,float acrobatics,float jump,float fatigue,float fatigue_max,float loss,
+                                 int knockdown,float health_before);   /* aw_move.c */
+extern void (*aw_combat_shot_seen)(edict_t *p,edict_t *t,int event,float strength,const aw_swing_t *out,
+                                   const aw_fighter_t *a,const aw_fighter_t *v);   /* aw_combat.c */
+/* the round for the weapon in the right hand (aw_combat.c, set by aw_inventory.c; read here, never set) */
+extern int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);
 void AW_CombatEngageCause(const char *cause);                         /* aw_combat.c, declared by its callers */
 int AW_CombatCannotFight(const aw_fighter_t *f,int stationary);
 float AW_LedgerGameHours(void);                                       /* aw_ledger.c: the game's hours now */
@@ -141,10 +157,19 @@ static struct {
 enum {RG_NONE,RG_STRIKE,RG_TAKE,RG_BLOCK};
 static struct {
     int on,role,want,blows,hits,blocks,misses,stalls,resets,pressed,guard,partner;
-    double until,pressed_at,blow_at;unsigned long uses;
+    int shoot,flying,strays,lost;     /* the shooting line: the strike role with shots, one in flight, its stops, its losses */
+    double until,pressed_at,blow_at,flying_at;unsigned long uses;
 } rg;
 static char partner_id[40];           /* the last one spawned in the gym (dbg gym spawn): the ring's partner */
 static int partner_num;               /* its entity's number (0: none) */
+
+/* ---- the fall shaft (dropped from a height, put back up after each landing: no climb) ---- */
+enum {FS_SETTLE,FS_READY,FS_AIR,FS_REST};
+static struct {
+    int on,want,done,step,kind,landed,stalls,restores,hurt,knocked;
+    float asked,height,floor_z,health_rest;
+    double until;unsigned long uses;
+} fl;
 
 /* ---- the player's own gear while gym copies are worn ---- */
 static char gear_id[AW_INVENTORY_SLOTS][64];
@@ -272,6 +297,10 @@ static void log_on(const char *tag){
     log_line("# columns,cast,seq,hours,mode,school,skill,spell,cost,chance,roll,result,magicka\n");
     log_line("# columns,blow,seq,hours,mode,attacker,victim,attack,skill,strength,chance,roll,block_chance,blocked_roll,"
              "outcome,damage,critical,knockdown,no_effect,shield,health,fatigue\n");
+    log_line("# columns,fall,seq,hours,mode,height,acrobatics,jump,fatigue,fatigue_max,loss,knockdown,health_before,"
+             "health_after\n");
+    log_line("# columns,shot,seq,hours,mode,event,weapon,skill,strength,target,chance,roll,outcome,damage,critical,"
+             "no_effect,health,fatigue\n");
     state_row("log-on");log_flush();arm();
     Con_Printf("Gym: logging to %s\n",log_path);
 }
@@ -777,6 +806,7 @@ static void on_use(int sk,int use,float scale,int skill_before,float progress_be
         if(mv.kind==MV_JUMP){mv.done++;mv.lap_at=realtime;}
     }
     if(cs.on && sk>=10 && sk<=15 && use==0)cs.uses++;   /* the magic schools' Spellcast_Success (aw_cast.c) */
+    if(fl.on && sk==AW_LU_ACROBATICS && use==AW_USE_FALL)fl.uses++;   /* a landing's Acrobatics_Fall (aw_move.c) */
     /* the ring: a hit's weapon skill, a block's Block, a blow's armour or Unarmored (aw_combat.c), all use 0 */
     if(rg.on && use==0 && (sk==AW_SK_BLOCK || sk==AW_SK_MEDIUM || sk==AW_SK_HEAVY || (sk>=AW_SK_BLUNT && sk<=AW_SK_SPEAR) ||
                            sk==AW_SK_UNARMORED || sk==AW_SK_LIGHT || sk==AW_SK_SHORT || sk==AW_SK_MARKSMAN || sk==AW_SK_H2H))
@@ -854,6 +884,9 @@ static void spawned_out(void){
     spawned_here=0;partner_num=0;partner_id[0]=0;
 }
 
+/* one station at a time: a workout, the run or the jumps, the casting, the ring or the falls */
+static int busy(void){return wo.on || mv.on || cs.on || rg.on || fl.on;}
+
 /* ---- the movement stations (STATS-GYM-73): the run lane trains Athletics, the jump spot Acrobatics, through the
  * game's own movement (aw_move.c: a use per second of running on the ground, a use per jump). The run holds the forward
  * key (+forward, as the key does) and the game's forced run (aw_move_force_run, a script's ForceRun) to the end line,
@@ -875,7 +908,7 @@ static void move_end(const char *why){
 static void move_start(int kind,int want){
     edict_t *p=player();char d[64];
     if(!AW_GymActive() || !p){Con_Printf("Gym: the movement stations are in the gym (dbg gym first).\n");return;}
-    if(wo.on || mv.on || cs.on || rg.on){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
+    if(busy()){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
     memset(&mv,0,sizeof(mv));
     mv.on=1;mv.kind=kind;mv.want=want<1?1:want>1000?1000:want;mv.started=mv.lap_at=mv.moved_at=realtime;
     if(kind==MV_RUN){
@@ -941,7 +974,7 @@ static void on_cast(int school,int school_skill,const char *name,int cost,float 
 static void cast_start(int want,char *how,char *potion){
     edict_t *p=player();char d[128];float s;
     if(!AW_GymActive() || !p){Con_Printf("Gym: the casting station is in the gym (dbg gym first).\n");return;}
-    if(wo.on || mv.on || cs.on || rg.on){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
+    if(busy()){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
     if((s=AW_CastMagickaShort())<=AW_CAST_NO_SPELL+1){
         Con_Printf("Gym: no spell selected (the magic window, or dbg cast spell N).\n");return;}
     if(how && Q_strcasecmp(how,"rest") && (Q_strcasecmp(how,"potion") || !potion || !*potion)){
@@ -1057,7 +1090,10 @@ static void ring_end(const char *why){
     rg.on=0;arm();                                       /* its own choices back, then its fight ends */
     ring_aim(0);
     if(e && rg.partner && NUM_FOR_EDICT(e)==rg.partner)AW_CombatActorEnd(e);
-    snprintf(d,sizeof(d),"%s, %d of %d blows, %d hits, %d blocked, %d missed, %lu skill uses, %d partner resets (%s)",
+    if(rg.shoot)                                         /* the shooting line: shots, their hits, misses and stops */
+        snprintf(d,sizeof(d),"shoot, %d of %d shots, %d hits, %d missed, %d stopped short, %d lost, %lu skill uses, "
+                 "%d partner resets (%s)",rg.blows,rg.want,rg.hits,rg.misses,rg.strays,rg.lost,rg.uses,rg.resets,why);
+    else snprintf(d,sizeof(d),"%s, %d of %d blows, %d hits, %d blocked, %d missed, %lu skill uses, %d partner resets (%s)",
              ring_word[rg.role&3],rg.blows,rg.want,rg.hits,rg.blocks,rg.misses,rg.uses,rg.resets,why);
     log_event("ring end",d);state_row("ring end");log_flush();
     Con_Printf("Gym: %s.\n",d);
@@ -1075,16 +1111,16 @@ static void ring_reset(const char *why,const aw_fighter_t *f){
     AW_MwscriptDespawnAll();
     AW_SpawnCommand(id,NULL);                            /* ahead of the player at the ring: spawn_seen names it */
 }
-static void ring_start(int role,int want){
+static void ring_start(int role,int want,int shoot){
     edict_t *p=player(),*e=partner();aw_fighter_t me;const aw_fighter_t *f;char d[192],why[96];
     if(!AW_GymActive() || !p){Con_Printf("Gym: the ring is in the gym (dbg gym first).\n");return;}
-    if(wo.on || mv.on || cs.on || rg.on){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
+    if(busy()){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
     if(!e){Con_Printf("Gym: no partner at the ring: dbg gym spawn ID first (a person or a creature).\n");return;}
     AW_CombatPlayerSheet(&me);
     if(role==RG_BLOCK && (!me.shield || AW_TWO_HANDED(me.weapon))){
         Con_Printf("Gym: the block needs a shield and a one-handed weapon equipped (dbg gym kits).\n");return;}
     memset(&rg,0,sizeof(rg));
-    rg.role=role;rg.want=want<1?1:want>1000?1000:want;rg.partner=NUM_FOR_EDICT(e);
+    rg.role=role;rg.want=want<1?1:want>1000?1000:want;rg.partner=NUM_FOR_EDICT(e);rg.shoot=shoot!=0;
     if(!ring_engage(e,why,sizeof(why))){Con_Printf("Gym: the partner %s: %s.\n",partner_id,why);memset(&rg,0,sizeof(rg));return;}
     f=AW_CombatFighter(e);
     rg.on=1;rg.until=realtime+1;rg.blow_at=realtime;
@@ -1094,8 +1130,8 @@ static void ring_start(int role,int want){
         Cbuf_AddText("aw_ready weapon\n");
         if(Cvar_VariableValue("aw_combat_block")){Cbuf_AddText("+aw_alt\n");rg.guard=1;}   /* the held block, when it is on */
     }
-    snprintf(d,sizeof(d),"%s %d, partner %s at health %ld of %ld, fatigue %ld",ring_word[role&3],rg.want,partner_id,
-             whole(f->health),whole(f->health_max),whole(f->fatigue));
+    snprintf(d,sizeof(d),"%s %d, partner %s at health %ld of %ld, fatigue %ld",rg.shoot?"shoot":ring_word[role&3],rg.want,
+             partner_id,whole(f->health),whole(f->health_max),whole(f->fatigue));
     log_event("ring start",d);state_row("ring start");log_flush();
     arm();
     Con_Printf("Gym: the ring, %s; dbg gym stop ends it.%s\n",d,role==RG_TAKE && me.shield && !AW_TWO_HANDED(me.weapon)?
@@ -1122,11 +1158,23 @@ static void ring_frame(void){
     if(f->knocked==2 || f->health*RING_WORN<f->health_max){ring_reset(f->knocked==2?"knocked out":"worn out",f);return;}
     if(f->knocked){rg.blow_at=realtime;return;}          /* down: its own getting up, no blow meanwhile */
     if(rg.role==RG_STRIKE){
+        /* GYM-MARKSMAN-STATION-74: a shot loosed waits for its end (a roll on an actor, or a stop: on_shot); three shots
+         * running that ended without a roll on the partner, or never ended, end the station (here, never inside the
+         * game's shot) */
+        if(rg.shoot && rg.stalls>=3){ring_end("three shots running without a roll on the partner (the aim, or out of rounds)");return;}
+        if(rg.flying){
+            if(realtime-rg.flying_at>RING_WAIT){
+                rg.flying=0;rg.lost++;rg.stalls++;rg.until=realtime+RING_GAP;
+                log_event("ring stall","a shot loosed and never ended (cleared in flight)");
+            }
+            return;
+        }
         if(rg.pressed){
             if(realtime-rg.pressed_at>RING_WAIT){
                 Cbuf_AddText("-attack\n");rg.pressed=0;rg.until=realtime+RING_GAP;
-                log_event("ring stall","a press of the attack key and no blow (out of reach, or the hands not ready)");
-                if(++rg.stalls>=3)ring_end("three presses without a blow");
+                log_event("ring stall",rg.shoot?"a press of the attack key and no shot (no round for the weapon in hand, "
+                          "or the hands not ready)":"a press of the attack key and no blow (out of reach, or the hands not ready)");
+                if(++rg.stalls>=3)ring_end(rg.shoot?"three presses without a shot":"three presses without a blow");
             }
             return;
         }
@@ -1163,10 +1211,223 @@ static void on_blow(edict_t *ae,edict_t *ve,int attack,const aw_swing_t *out,con
     if(out->outcome==AW_HIT_MISS)rg.misses++;else if(out->outcome==AW_HIT_BLOCKED)rg.blocks++;else rg.hits++;
     if(by_you){Cbuf_AddText("-attack\n");rg.pressed=0;rg.until=realtime+RING_GAP;}
 }
+/* GYM-MARKSMAN-STATION-74: every shot of the player (aw_combat.c aw_combat_shot_seen): a shot row of the log when it is
+ * loosed, when its hit is rolled on an actor (before its skill use) and when it stops without a roll; the shooting line
+ * lets the attack key go at the release and counts the shot at its end. The weapon's skill as the use names it (aw_combat.c
+ * player_shot_hit: the weapon's, Marksman without one). Nothing here ends a station: this runs inside the game's shot. */
+static void on_shot(edict_t *p,edict_t *t,int event,float strength,const aw_swing_t *out,const aw_fighter_t *a,
+                    const aw_fighter_t *v){
+    static const char *const outcome[4]={"miss","blocked","fatigue","health"};
+    static const char *const what[3]={"loosed","rolled","stopped"};
+    char tn[32];
+    (void)p;
+    if(event<0 || event>2)return;
+    if(event==1)csv_word(v?v->id:"?",tn,sizeof(tn));
+    else csv_word(event==0?"-":!t?"none":t==sv.edicts?"world":t->v.classname?pr_strings+t->v.classname:"?",tn,sizeof(tn));
+    log_line("shot,%lu,%.4f,%s,%s,%d,%d,%.3f,%s,%d,%d,%s,%.3f,%d,%d,%.1f,%.1f\n",++log_seq,hours(),mode(),what[event],
+             a?a->weapon:-1,a?(a->weapon?a->weapon_skill:AW_SK_MARKSMAN):-1,strength,tn,out?out->chance:-1,out?out->roll:-1,
+             !out?"-":out->outcome>=0 && out->outcome<=3?outcome[out->outcome]:"?",out?out->damage:0.0f,
+             out?out->critical:0,out?out->no_effect:0,v?v->health:-1.0f,v?v->fatigue:-1.0f);
+    if(!rg.on || !rg.shoot)return;
+    if(event==0){                                        /* loosed: the key let go, as the player lets the draw go */
+        if(rg.pressed){Cbuf_AddText("-attack\n");rg.pressed=0;}
+        rg.flying=1;rg.flying_at=realtime;return;
+    }
+    if(!rg.flying)return;                                /* a shot loosed before the station */
+    rg.flying=0;rg.until=realtime+RING_GAP;
+    /* a roll on an actor is a shot of the line (the partner: the gym holds no other actor); a stop is not */
+    if(event!=1){rg.strays++;rg.stalls++;log_event("ring stall","a shot stopped short of the partner");return;}
+    rg.blows++;rg.blow_at=realtime;rg.stalls=0;
+    if(out->outcome==AW_HIT_MISS)rg.misses++;else if(out->outcome==AW_HIT_BLOCKED)rg.blocks++;else rg.hits++;
+}
+
+/* ---- the shooting line (GYM-MARKSMAN-STATION-74, STATS-GYM-73; dbg gym shoot [SHOTS] [bow|crossbow|thrown]): Marksman by
+ * the player's own shots at the ring's partner, held in place as in the strike role (it is the strike ring with shots:
+ * the partner holds, the player's attack key is pressed and held to the release, as the original draws and lets go).
+ * Everything else is the game's (aw_combat.c player_shoot and player_shot_hit; OpenMW 0.53 combat.cpp projectileHit
+ * 224-276): the round spent, the flight, the hit chance by Marksman, the weapon's and the round's damage by the draw,
+ * armour, the Marksman use on a hit only (one of no effect too), a miss and a shot that strikes no actor training none.
+ * BOW, CROSSBOW or THROWN puts the marksman kit's gym copy of that weapon on (dbg gym give marksman gave it) by the
+ * game's own equip rule, a bow's arrows or a crossbow's bolts with it; no word: the weapon in hand. ---- */
+static char *const shoot_kind[3]={"bow","crossbow","thrown"};
+/* the marksman kit's WEAPON (10 bow, 11 crossbow, 12 thrown) and its ammunition worn; NULL, or why not */
+static const char *shoot_wear(int weapon,sounds_t *snd){
+    aw_gym_kit_t mk;kit_row_t rows[KIT_ROWS];int i,j=0,n,ammo=AW_GymKitAmmo(weapon);char id[64];const char *why;
+    memset(&mk,0,sizeof(mk));mk.skill=AW_SK_MARKSMAN;mk.source=AW_GK_WEAPONS;   /* the marksman kit's rule */
+    if((n=kit_weapons(&mk,rows,KIT_ROWS))<0)return "the weapon kit is unreadable";
+    for(i=0;i<n && rows[i].weapon!=weapon;i++);
+    if(ammo)for(j=0;j<n && rows[j].weapon!=ammo;j++);
+    if(i==n || (ammo && j==n))return "the weapon kit has none";
+    gym_id(rows[i].id,id,sizeof(id));
+    if(AW_StateGet(&aw_state,AW_ITEM,id)<1)return "not carried (dbg gym give marksman first)";
+    if((why=wear(rows[i].id,snd)))return why;
+    if(!ammo)return NULL;
+    gym_id(rows[j].id,id,sizeof(id));
+    if(AW_StateGet(&aw_state,AW_ITEM,id)<1)return "its rounds are not carried (dbg gym give marksman)";
+    return wear(rows[j].id,snd);
+}
+static void shoot_start(int want,char *kind){
+    edict_t *p=player();aw_fighter_t me;sounds_t snd;unsigned char chop[2];int k,enchanted=0,count=0;const char *why;
+    if(!AW_GymActive() || !p){Con_Printf("Gym: the shooting is at the ring in the gym (dbg gym first).\n");return;}
+    if(busy()){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
+    if(!partner()){Con_Printf("Gym: no target at the ring: dbg gym spawn ID first (a person or a creature).\n");return;}
+    if(kind){
+        for(k=0;k<3 && Q_strcasecmp(kind,shoot_kind[k]);k++);
+        if(k==3){Con_Printf("Usage: dbg gym shoot [SHOTS] [bow|crossbow|thrown]\n");return;}
+        memset(&snd,0,sizeof(snd));
+        gear_remember();AW_CombatEquipmentStore();
+        why=shoot_wear(10+k,&snd);
+        AW_CombatEquipmentChanged();sounds_play(&snd);
+        if(why){Con_Printf("Gym: the marksman kit's %s: %s.\n",shoot_kind[k],why);return;}
+    }
+    AW_CombatPlayerSheet(&me);
+    if(!AW_COMBAT_RANGED(me.weapon)){
+        Con_Printf("Gym: no bow, crossbow or thrown weapon in hand (dbg gym give marksman, then dbg gym shoot SHOTS bow).\n");
+        return;}
+    if(!aw_combat_player_round || !aw_combat_player_round(chop,&enchanted,&count) || count<1){
+        Con_Printf("Gym: no round for the %s in hand (dbg gym give marksman).\n",shoot_kind[me.weapon-10]);return;}
+    ring_start(RG_STRIKE,want,1);
+}
+
+/* ---- the fall shaft (GYM-FALL-STATION-74, STATS-GYM-73): Acrobatics by falling, through the game's own fall (aw_move.c
+ * player_fall: the height fallen while in the air; the landing's health loss by fFallDamageDistanceMin,
+ * fFallDistanceBase, fFallDistanceMult, fFallAcroBase and fFallAcroMult and the fatigue term; a knockdown when the damage
+ * is over Acrobatics x the fatigue term; the Health Damage sound; the Acrobatics_Fall use of a landing that costs health
+ * and does not knock down; OpenMW 0.53 character.cpp 282-311 and 2243-2277). Each drop puts the player over the fall
+ * spot at the drop's height (a teleport up the shaft, logged as "drop": no climb, no skill use) and the game's fall takes
+ * him to the floor; each landing is a fall row of the log (aw_move_fall_seen, after the hurt and before the use). Without
+ * a height the drops take turns: just over the lowest that costs health, the middle of the band, just under a knockdown,
+ * worked out before each drop by the game's own AW_MoveFallLoss from the player's Acrobatics, Jump and fatigue then.
+ * A drop that would leave under a third of the health waits for a rest (dbg rest, 8 hours asleep: health 0.1 x
+ * Endurance an hour). Refused in god mode and dbg vanish, which hold the landing's damage. ---- */
+#define FALL_GAP 0.5f                 /* game seconds on the floor from a landing to the next drop */
+#define FALL_SETTLE 3.0f              /* game seconds the player may take to stand at the fall spot */
+#define FALL_SAFE 3                   /* a drop that would leave under a third of the health waits for a rest */
+static const char *const fall_word[4]={"asked","low","middle","high"};
+static int fall_hit(const aw_move_inputs_t *in,float height,int knock){
+    int k=0;float loss=AW_MoveFallLoss(height,in->acrobatics,in->jump,in->fatigue,in->fatigue_max,&k);
+    return knock?k:loss>0;
+}
+/* the lowest drop (original units) whose landing costs health (KNOCK 0) or knocks down (KNOCK 1), to a hundredth;
+ * AW_GYM_FALL_MAX + 1 when no drop up to the shaft's top does */
+static float fall_edge(const aw_move_inputs_t *in,int knock){
+    float lo=0,hi=(float)AW_GYM_FALL_MAX;int i;
+    if(!fall_hit(in,hi,knock))return (float)AW_GYM_FALL_MAX+1;
+    for(i=0;i<24;i++){float m=(lo+hi)*.5f;if(fall_hit(in,m,knock))hi=m;else lo=m;}
+    return hi;
+}
+/* the next drop: the asked height, else low, middle and high in turn; 0 with WHY when no drop can be planned */
+static float fall_plan(const aw_move_inputs_t *in,char *why,int size){
+    float h0,hk,top,margin;
+    if(fl.asked>0){fl.kind=0;return fl.asked;}
+    h0=fall_edge(in,0);hk=fall_edge(in,1);
+    if(h0>AW_GYM_FALL_MAX){snprintf(why,size,"no drop up to the shaft's top costs health at Acrobatics %ld",
+                                    whole(in->acrobatics));return 0;}
+    top=hk>AW_GYM_FALL_MAX?(float)AW_GYM_FALL_MAX:hk;
+    margin=(top-h0)/20>4?(top-h0)/20:4;
+    if(top-h0<3*margin){
+        snprintf(why,size,"every drop that costs health knocks down at Acrobatics %ld: no Acrobatics use to train",
+                 whole(in->acrobatics));return 0;}
+    fl.kind=1+fl.done%3;
+    return fl.kind==1?h0+margin:fl.kind==2?(h0+top)*.5f:hk>AW_GYM_FALL_MAX?top:top-margin;
+}
+static void fall_end(const char *why){
+    char d[192];
+    if(!fl.on)return;
+    snprintf(d,sizeof(d),"fall, %d of %d falls, %d hurt, %d knocked down, %lu skill uses, %d rests (%s)",fl.done,fl.want,
+             fl.hurt,fl.knocked,fl.uses,fl.restores,why);
+    fl.on=0;arm();
+    log_event("fall end",d);state_row("fall end");log_flush();
+    Con_Printf("Gym: %s.\n",d);
+}
+/* every landing the game judges (aw_move.c, after the hurt and its sound, before the Acrobatics use): a fall row of the
+ * log; the shaft counts its own drops' landings */
+static void on_fall(float height,float acrobatics,float jump,float fatigue,float fatigue_max,float loss,int knockdown,
+                    float health_before){
+    edict_t *p=player();
+    log_line("fall,%lu,%.4f,%s,%.3f,%.3f,%.3f,%.3f,%.3f,%.5f,%d,%.3f,%.3f\n",++log_seq,hours(),mode(),height,acrobatics,jump,
+             fatigue,fatigue_max,loss,knockdown,health_before,p?p->v.health:0.0f);
+    if(!fl.on || fl.step!=FS_AIR)return;
+    fl.landed=1;fl.done++;
+    if(loss>0){fl.hurt++;if(knockdown)fl.knocked++;}
+}
+static void fall_start(int want,char *height){
+    edict_t *p=player();aw_move_inputs_t in;char d[192];float h=0,h0,hk;
+    if(!AW_GymActive() || !p){Con_Printf("Gym: the fall shaft is in the gym (dbg gym first).\n");return;}
+    if(busy()){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
+    if(AW_VanishFlags(p)&FL_GODMODE){
+        Con_Printf("Gym: god mode and dbg vanish hold a fall's damage: switch them off first.\n");return;}
+    if(height && *height){
+        h=Q_atof(height);
+        if(!(h>=1 && h<=AW_GYM_FALL_MAX)){Con_Printf("Gym: a height of 1 to %d original units (4 to a map unit).\n",
+                                                     AW_GYM_FALL_MAX);return;}
+    }
+    memset(&fl,0,sizeof(fl));
+    fl.on=1;fl.want=want<1?1:want>1000?1000:want;fl.asked=h;fl.step=FS_SETTLE;fl.until=sv.time+.3;
+    put_player(p,AW_GYM_FALL_X,AW_GYM_FALL_Y,AW_GYM_STATION_Z,0,0);
+    AW_MovePlayerInputs(&in);h0=fall_edge(&in,0);hk=fall_edge(&in,1);
+    if(h>0)snprintf(d,sizeof(d),"falls %d from %ld original units; at Acrobatics %ld health is lost from %ld, a knockdown "
+                    "from %ld",fl.want,whole(h),whole(in.acrobatics),whole(h0),whole(hk));
+    else snprintf(d,sizeof(d),"falls %d, low, middle and high in turn; at Acrobatics %ld health is lost from %ld, a "
+                  "knockdown from %ld",fl.want,whole(in.acrobatics),whole(h0),whole(hk));
+    log_event("fall start",d);state_row("fall start");log_flush();
+    arm();
+    Con_Printf("Gym: the fall shaft, %s original units; dbg gym stop ends it.\n",d);
+}
+/* the next drop, or a rest first when it would leave under a third of the health */
+static void fall_drop(edict_t *p){
+    aw_move_inputs_t in;char why[128],d[160];float h,loss,full=aw_character.valid?aw_character.maximum[0]:0;int knock=0;
+    AW_MovePlayerInputs(&in);why[0]=0;
+    if(!(h=fall_plan(&in,why,sizeof(why)))){fall_end(why);return;}
+    loss=AW_MoveFallLoss(h,in.acrobatics,in.jump,in.fatigue,in.fatigue_max,&knock);
+    if((p->v.health-loss)*FALL_SAFE<full){
+        if(p->v.health<full-.5f){             /* the health back the game's way, then this drop */
+            if(fl.restores>=fl.want){fall_end("too many rests");return;}
+            Cbuf_AddText("aw_rest_hours 8\n");log_event("restore","aw_rest_hours 8");
+            fl.restores++;fl.health_rest=p->v.health;fl.step=FS_REST;fl.until=realtime+60;
+            return;
+        }
+        if(p->v.health-loss<1){fall_end("this drop would cost all of your health");return;}
+    }
+    put_player(p,AW_GYM_FALL_X,AW_GYM_FALL_Y,fl.floor_z+h*AW_MOVE_UNIT_SCALE,0,0);
+    fl.height=h;fl.landed=0;fl.step=FS_AIR;fl.until=sv.time+sqrt(2*h/AW_MOVE_GRAVITY)+3;
+    snprintf(d,sizeof(d),"drop %d of %d: %ld original units over the floor (%s): put at the top, a teleport, no climb",
+             fl.done+1,fl.want,whole(h),fall_word[fl.kind&3]);
+    log_event("drop",d);log_flush();
+}
+static void fall_frame(void){
+    edict_t *p=player();
+    if(!p || !AW_GymActive()){fall_end("out of the gym");return;}
+    if(p->v.health<=0){fall_end("the player died");return;}
+    if(fl.step==FS_SETTLE){                   /* standing at the spot: the floor's height for the drops */
+        if(sv.time<fl.until)return;
+        if((int)p->v.flags&FL_ONGROUND){fl.floor_z=p->v.origin[2];fl.step=FS_READY;fl.until=sv.time+FALL_GAP;}
+        else if(sv.time>fl.until+FALL_SETTLE)fall_end("the player did not stand at the fall spot");
+        return;
+    }
+    if(fl.step==FS_AIR){
+        if(fl.landed){fl.stalls=0;fl.step=FS_READY;fl.until=sv.time+FALL_GAP;return;}
+        if(sv.time>fl.until){
+            log_event("fall stall","no landing seen (a levitation, a slow fall or water holds it)");log_flush();
+            if(++fl.stalls>=3){fall_end("three drops without a landing");return;}
+            put_player(p,AW_GYM_FALL_X,AW_GYM_FALL_Y,fl.floor_z,0,0);fl.step=FS_SETTLE;fl.until=sv.time+.3;
+        }
+        return;
+    }
+    if(fl.step==FS_REST){                     /* the hours of the rest passing (GetPCSleep), then the next drop */
+        if(AW_RestSleeping()){fl.until=realtime+5;return;}
+        if(p->v.health>fl.health_rest+.05f){fl.step=FS_READY;fl.until=sv.time+FALL_GAP;return;}
+        if(realtime>fl.until)fall_end("the health did not come back by resting (dbg rest refused, or no hours passed)");
+        return;
+    }
+    if(fl.done>=fl.want){fall_end("done");return;}
+    if(sv.time<fl.until)return;
+    fall_drop(p);
+}
 
 /* ---- the menu (dbg gym menu, STATS-GYM-73): every skill and attribute, the station that trains it; Enter puts the
  * player at that station and prints its words. The labels are made when the menu opens and freed when it closes. ---- */
-enum {ST_NONE,ST_SECURITY,ST_RUN,ST_JUMP,ST_RING,ST_CAST};
+enum {ST_NONE,ST_SECURITY,ST_RUN,ST_JUMP,ST_RING,ST_CAST,ST_SHOOT};
 #define MENU_ROWS 35                  /* the 27 skills, then the 8 attributes */
 #define MENU_LABEL 40
 enum {MC_ALL,MC_COMBAT,MC_MAGIC,MC_STEALTH,MC_ATTRIBUTE,MC_COUNT};
@@ -1178,20 +1439,22 @@ static int skill_station(int sk){
     case 18:return ST_SECURITY;
     case AW_LU_ATHLETICS:return ST_RUN;
     case AW_LU_ACROBATICS:return ST_JUMP;
-    case 0:case 2:case 3:case 4:case 5:case 6:case 7:case 17:case 21:case 22:case 23:case 26:return ST_RING;
+    case 0:case 2:case 3:case 4:case 5:case 6:case 7:case 17:case 21:case 22:case 26:return ST_RING;
+    case 23:return ST_SHOOT;
     case 10:case 11:case 12:case 13:case 14:case 15:return ST_CAST;
     }
     return ST_NONE;
 }
 static const char *station_name(int st){
-    return st==ST_SECURITY?"Security room":st==ST_RUN?"run lane":st==ST_JUMP?"jump spot":st==ST_RING?"ring":
-           st==ST_CAST?"casting spot":"no station yet";
+    return st==ST_SECURITY?"Security room":st==ST_RUN?"run lane":st==ST_JUMP?"jump spot or fall shaft":st==ST_RING?"ring":
+           st==ST_CAST?"casting spot":st==ST_SHOOT?"ring, shooting":"no station yet";
 }
 static const char *station_words(int st){
     return st==ST_SECURITY?"dbg gym security pick LEVEL TRIES / probe TRIES / both LEVEL TRIES":
-           st==ST_RUN?"dbg gym run LAPS":st==ST_JUMP?"dbg gym jump TIMES":
+           st==ST_RUN?"dbg gym run LAPS":st==ST_JUMP?"dbg gym jump TIMES, or dbg gym fall TIMES [HEIGHT] in the shaft":
            st==ST_RING?"dbg gym spawn ID, then dbg gym ring strike|take|block BLOWS; dbg gym kits for the gear":
            st==ST_CAST?"select a spell of the school, then dbg gym cast TRIES [rest | potion ID]":
+           st==ST_SHOOT?"dbg gym give marksman, dbg gym spawn ID, then dbg gym shoot SHOTS [bow|crossbow|thrown]":
            "it trains outside the gym (docs/STATS_GYM.md)";
 }
 static int specialization(int sk){
@@ -1228,6 +1491,7 @@ static void menu_chosen(void *ctx,int row){
     else if(st==ST_RUN)put_player(p,AW_GYM_RUN_START_X,AW_GYM_RUN_Y,AW_GYM_STATION_Z,0,0);
     else if(st==ST_JUMP)put_player(p,AW_GYM_JUMP_X,AW_GYM_JUMP_Y,AW_GYM_STATION_Z,0,0);
     else if(st==ST_RING)put_player(p,AW_GYM_RING_X,AW_GYM_RING_Y,AW_GYM_RING_Z,0,0);
+    else if(st==ST_SHOOT)put_player(p,AW_GYM_RING_X,AW_GYM_RING_Y,AW_GYM_RING_Z,0,0);
     else if(st==ST_CAST)put_player(p,AW_GYM_CAST_X,AW_GYM_CAST_Y,AW_GYM_STATION_Z,0,0);
     snprintf(d,sizeof(d),"%s: the %s",AW_StatsSkillName(row),station_name(st));log_event("menu",d);log_flush();
     Con_Printf("Gym: %s %d at the %s: %s\n",AW_StatsSkillName(row),aw_character.skills[row],station_name(st),
@@ -1379,6 +1643,7 @@ static void workout_frame(void){
 }
 /* armed only while a workout runs or the log is on (arm()): off, the frame costs the caller's one pointer test */
 static void frame(void){
+    if(fl.on)fall_frame();
     if(mv.on)move_frame();
     if(cs.on)cast_frame();
     if(rg.on)ring_frame();
@@ -1393,6 +1658,7 @@ static void session_end(const char *why,int clean_up){
     if(mv.on)move_end(why);
     if(cs.on)cast_end(why);
     if(rg.on)ring_end(why);
+    if(fl.on)fall_end(why);
     if(clean_up)clean(why);
     free_record(&entry);free_record(&back);
     session=returning=0;memset(&box,0,sizeof(box));spawned_here=0;arm();
@@ -1451,6 +1717,7 @@ static void leave(void){
     if(mv.on)move_end("leave");
     if(cs.on)cast_end("leave");
     if(rg.on)ring_end("leave");                          /* the partner's fight ends before it is taken away */
+    if(fl.on)fall_end("leave");
     spawned_out();
     clean("leave");
     /* the return record: the entry's world (its actors, story, place), the character and the state as they leave */
@@ -1526,6 +1793,7 @@ static void reset(void){
     if(mv.on)move_end("reset");
     if(cs.on)cast_end("reset");
     if(rg.on)ring_end("reset");
+    if(fl.on)fall_end("reset");
     clean("reset");
     state_row("reset-before");
     AW_CombatEquipmentStore();AW_SaveSnapshotRestore(entry);AW_CombatEquipmentChanged();
@@ -1546,19 +1814,21 @@ static void state_command(const char *tag){
 static const char help_text[]=
     "Stats gym (docs/STATS_GYM.md): gains go back with you. dbg gym WORD:\n"
     " leave: back where you came from | reset: as you came in\n"
-    " report: entry, now, the difference | state [TAG]: numbers, checksum\n"
-    " log on [TAG] / off: the CSV log, saves/gym-NNN.csv (no log, no verdict)\n"
+    " report: entry and now | state [TAG]: numbers, checksum\n"
+    " log on [TAG] / off: the CSV log, saves/gym-NNN.csv\n"
     " seed NUM: the rolls' seed | pace FRAMES: a step every FRAMES frames\n"
     " security pick LEVEL TRIES [PICK] / probe TRIES [PROBE] [TRAP] / both LEVEL TRIES [TRAP]\n"
-    " security world TRIES [TOOL]: your tool at the lock you aim at, outside\n"
-    " box LEVEL [TRAP|none]: the box by hand (E opens, attack picks/probes)\n"
-    " kits [WORD]: the kits by training type\n"
+    " security world TRIES [TOOL]: your own tool at a real lock\n"
+    " box LEVEL [TRAP|none]: the box by hand\n"
+    " kits [WORD]: by training type\n"
     " give KIT [cond N] / ditch KIT|all: gym copies, N % condition\n"
-    " spawn [ID [model]]: anyone at the ring, its script off\n"
+    " spawn [ID [model]]: anyone at the ring, script off\n"
     " menu: every skill and attribute, its station | stop: ends a station\n"
-    " run LAPS / jump TIMES: Athletics, Acrobatics (back to the start)\n"
-    " cast TRIES [rest|potion ID]: the selected spell, magicka back as in play\n"
+    " run LAPS / jump TIMES: Athletics, Acrobatics\n"
+    " fall TIMES [HEIGHT]: Acrobatics in the shaft\n"
+    " cast TRIES [rest|potion ID]: the selected spell\n"
     " ring strike|take|block [BLOWS]: you and the spawned one, held in place\n"
+    " shoot [SHOTS] [bow|crossbow|thrown]: Marksman at the spawned one\n"
     " F2: this help";
 static void help(int box_too){
     Con_Printf("%s\n",help_text);
@@ -1629,11 +1899,19 @@ static void command(void){
         char *r=Cmd_Argv(2);int role=!Q_strcasecmp(r,"strike")?RG_STRIKE:!Q_strcasecmp(r,"take")?RG_TAKE:
                                      !Q_strcasecmp(r,"block")?RG_BLOCK:RG_NONE;
         if(role==RG_NONE)Con_Printf("Usage: dbg gym ring strike|take|block [BLOWS]\n");
-        else ring_start(role,argc>=4?Q_atoi(Cmd_Argv(3)):10);
+        else ring_start(role,argc>=4?Q_atoi(Cmd_Argv(3)):10,0);
         return;
     }
+    if(!Q_strcasecmp(w,"shoot")){                        /* dbg gym shoot [SHOTS] [bow|crossbow|thrown] */
+        char *a=argc>=3?Cmd_Argv(2):"";
+        if(*a>='0' && *a<='9')shoot_start(Q_atoi(a),argc>=4?Cmd_Argv(3):NULL);
+        else shoot_start(10,*a?a:NULL);
+        return;
+    }
+    if(!Q_strcasecmp(w,"fall")){fall_start(argc>=3?Q_atoi(Cmd_Argv(2)):3,argc>=4?Cmd_Argv(3):NULL);return;}
     if(!Q_strcasecmp(w,"stop")){
         if(mv.on)move_end("stopped");else if(cs.on)cast_end("stopped");else if(rg.on)ring_end("stopped");
+        else if(fl.on)fall_end("stopped");
         else if(wo.on)workout_end("stopped");
         else Con_Printf("Gym: no station runs.\n");
         return;
@@ -1647,12 +1925,13 @@ static void gym_reset(int new_game){
     if(session || wo.on)log_event("newgame","a new game: the gym visit ends");
     if(mv.on){if(mv.kind==MV_RUN)aw_move_force_run=mv.force_run;else aw_move_force_jump=mv.force_jump;}
     memset(&mv,0,sizeof(mv));memset(&cs,0,sizeof(cs));memset(&rg,0,sizeof(rg));partner_num=0;partner_id[0]=0;
+    memset(&fl,0,sizeof(fl));
     memset(&wo,0,sizeof(wo));free_record(&entry);free_record(&back);session=returning=0;memset(&box,0,sizeof(box));
     gear_kept=0;stripped=0;pace=1;spawned_here=0;arm();
 }
 static unsigned long gym_digest(void){
-    int s[9];s[0]=session;s[1]=returning;s[2]=wo.on;s[3]=box.lock+box.armed;s[4]=pace;s[5]=(int)stripped;s[6]=mv.on;
-    s[7]=cs.on;s[8]=rg.on;
+    int s[11];s[0]=session;s[1]=returning;s[2]=wo.on;s[3]=box.lock+box.armed;s[4]=pace;s[5]=(int)stripped;s[6]=mv.on;
+    s[7]=cs.on;s[8]=rg.on;s[9]=fl.on;s[10]=rg.shoot;
     return AW_ResetHash(AW_RESET_SEED,s,sizeof(s));
 }
 /* DEBUG COSTS NOTHING BY DEFAULT: every hook is set only while it is needed, so a game that never uses the gym pays the
@@ -1664,7 +1943,7 @@ static unsigned long gym_digest(void){
  * place rows of a still) its presses reach the hands instead of each being a pin (aw_inspect.h) */
 static const char ring_owner[]="dbg gym ring";
 static void arm(void){
-    int listen=wo.on || mv.on || cs.on || rg.on || log_file;
+    int listen=wo.on || mv.on || cs.on || rg.on || fl.on || log_file;
     if(rg.on && rg.role==RG_STRIKE)aw_inspect_attack_owner=ring_owner;
     else if(aw_inspect_attack_owner==ring_owner)aw_inspect_attack_owner=NULL;
     aw_gym_spawn=session?gym_spawn:NULL;aw_gym_key=session?gym_key:NULL;
@@ -1672,7 +1951,8 @@ static void arm(void){
     aw_inventory_gym_item=session?gym_item:NULL;aw_focus_own_rows=session?own_rows:NULL;aw_spawn_seen=session?spawn_seen:NULL;
     aw_gym_frame=listen?frame:NULL;
     aw_security_try=listen?on_try:NULL;aw_levelup_use_seen=listen?on_use:NULL;aw_cast_seen=listen?on_cast:NULL;
-    aw_combat_blow_seen=listen?on_blow:NULL;aw_combat_ring=rg.on?ring_role:NULL;
+    aw_combat_blow_seen=listen?on_blow:NULL;aw_combat_ring=rg.on?ring_role:NULL;aw_move_fall_seen=listen?on_fall:NULL;
+    aw_combat_shot_seen=listen?on_shot:NULL;
 }
 void AW_GymInit(void){
     Cmd_AddCommand("aw_gym",command);

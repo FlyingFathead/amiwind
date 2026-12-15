@@ -7,7 +7,7 @@ quest macro's run and names the first rung of the quest failure ladder that fail
 
 The ladder, in order; the first rung without its evidence is the failure's kind:
 
-  0  the start state (the character, the journal and the items a stage begins with)
+  0  the start state (the character, and the journal and the items a stage begins with, each checked after the load)
   1  NPC present, enabled, in the expected cell
   2  approach possible (the road and the last steps to the speaker)
   3  dialogue window open
@@ -58,7 +58,11 @@ QUESTS = {
         'stages': (
             {'id': 'start', 'kind': 'start',
              'lines': ((r'^Created Hors: ', 'the preset character out of the census office (dbg aw hors)'),),
-             'master': 'A1_1_FindSpymaster 1 (the orders and the package from Sellus Gravius), '
+             'state': ((r'^(?:assert|waitfor) journal A1_1_FindSpymaster = 1(?: timeout [0-9.]+)?$',
+                        'the journal A1_1_FindSpymaster at 1'),
+                       (r'^(?:assert|waitfor) item bk_a1_1_caiuspackage = 1(?: timeout [0-9.]+)?$',
+                        'the package bk_a1_1_caiuspackage carried')),
+             'master':'A1_1_FindSpymaster 1 (the orders and the package from Sellus Gravius), '
                        'bk_a1_1_caiuspackage carried'},
             {'id': 'road', 'kind': 'road', 'legs': 9},
             {'id': 'report', 'kind': 'talk', 'speaker': 'caius cosades', 'map': 'bmcaius', 'approach': True,
@@ -329,6 +333,13 @@ class Verdict:
         missing = [what for rx, what in spec.get('lines', ()) if not any(re.search(rx, t) for t in texts(st))]
         if missing:
             return self.no(0, st.id, 'no line for %s' % ', '.join(missing))
+        # the game's state as well as the line: each state check a completed step after the load (a log that ends
+        # between the line and them shows the line alone)
+        loaded = completed(st, 'waitfor loaded')
+        after = [s for s in st.steps if loaded and s.no > loaded[0].no and s.state == 'completed']
+        missing = [what for rx, what in spec.get('state', ()) if not any(re.search(rx, s.text) for s in after)]
+        if missing:
+            return self.no(0, st.id, 'no completed check after the load of %s' % ', '.join(missing))
         got = [t for t in texts(st) if any(re.search(rx, t) for rx, _ in spec.get('lines', ()))]
         self.yes(0, st.id, '; '.join(got[:1] + [s.shown() for s in st.steps if s.text.startswith('assert ')]) +
                  ' (the master: %s)' % spec['master'])

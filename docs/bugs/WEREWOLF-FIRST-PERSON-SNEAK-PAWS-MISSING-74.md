@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 14 December 2026, in v0.0.73 |
-| Last checked | 14 December 2026, in v0.0.73, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.73. |
+| Last checked | 15 December 2026, in v0.0.74-dev2, in play, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 15 December 2026, in v0.0.74-dev2, in play, the fault not seen (time not recorded). |
 | Filed | By a worker, on 14 December 2026 at 11:32 UTC, in v0.0.73 |
 | Closed | Not closed |
 | Where | the player in werewolf form, first person, sneaking with the claws put away (anywhere; checked at Skaal Village) |
@@ -25,6 +25,23 @@
 | Unknown because | found in the code of the v0.0.73 release line and the original's animation data, not from a build receipt |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed in play | a scripted session | v0.0.74-dev2 (716b1ed52) | 2026-12-15 | a scripted emulator session at 32 MB Fast in the stats gym (map gym.bsp, interior), local -36 0 16 facing east (090), tilt 0; werewolf form, claws put away, player->ForceSneak; stills standing, walking forward (local -23 0 16) and stepping left (local -23 19 16), and a clip | the paws are drawn in the first-person view while sneaking with the claws put away, standing (dbg werewolf: the paws on idlesneak, stance 12, frames 5 and 3) and while moving forward and sideways; standing up again they leave the view (no paws drawn, not sneaking), as in the original. The moving gait's group was not named by a status line in this run; the stills show the paws only. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-14: reported in v0.0.73
+- 2026-12-15: confirmed in play: a scripted session, v0.0.74-dev2 (716b1ed52); a scripted emulator session at 32 MB Fast in the stats gym (map gym.bsp, interior), local -36 0 16 facing east (090), tilt 0; werewolf form, claws put away, player->ForceSneak; stills standing, walking forward (local -23 0 16) and stepping left (local -23 19 16), and a clip: the paws are drawn in the first-person view while sneaking with the claws put away, standing (dbg werewolf: the paws on idlesneak, stance 12, frames 5 and 3) and while moving forward and sideways; standing up again they leave the view (no ...
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

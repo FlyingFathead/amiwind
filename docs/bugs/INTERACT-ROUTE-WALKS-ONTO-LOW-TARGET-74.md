@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 14 December 2026, in v0.0.74-dev1 |
 | Last checked | 14 December 2026, in v0.0.74-dev1, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.74-dev3 line (80041140d, branch v0.0.74-bookfocus 6c98505e2), 14 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c), 15 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 14 December 2026 at 18:40 UTC, in v0.0.74-dev1 |
 | Closed | Not closed |
 | Where | Balmora, Meldor: Armorer (the counter flap) and the Seyda Neen lighthouse (the skill book on the bench) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.74-dev3 line (80041140d, branch v0.0.74-bookfocus 6c98505e2) | 2026-12-14 | gate 18002: the suite (11435 tests), the native focus and goto tests (aga_focus_pickup_test.c, aga_goto_test.c), host parity, the engine and the boot smoke | placed_target takes the item the view ray meets over a near-origin guess; AW_InteractStand stops the walk beside a low target within reach |
+| shipped | the v0.0.74-dev3 snapshot build | v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c) | 2026-12-15 04:33 +0200 | the delivered build's commit d3b490c4d holds the fix commits 80041140d, 6c98505e2 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-14: reported in v0.0.74-dev1
 - 2026-12-14: fixed in source: a gated commit, v0.0.74-dev3 line (80041140d, branch v0.0.74-bookfocus 6c98505e2); gate 18002: the suite (11435 tests), the native focus and goto tests (aga_focus_pickup_test.c, aga_goto_test.c), host parity, the engine and the boot smoke: placed_target takes the item the view ray meets over a near-origin guess; AW_InteractStand stops the walk beside a low target within reach
+- 2026-12-15 04:33 +0200: shipped: the v0.0.74-dev3 snapshot build, v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c); the delivered build's commit d3b490c4d holds the fix commits 80041140d, 6c98505e2 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -51,6 +53,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 Family: Debug commands and remote control (`debug-commands`). dbg commands, teleports, debug map loads and the remote console. See [families](README.md#families).
 
 - [ACTOR-SCENE-FEET-OUT-OF-FRAME-52](ACTOR-SCENE-FEET-OUT-OF-FRAME-52.md): In a rendered actor scene the actors are cut off at the bottom of the frame from the first frame on; the camera needs to tilt down
+- [AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74](AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74.md): dbg autodialogue refuses every guided step written as topic:NAME: the console splits the colon into a word of its own
 - [AUTODIALOGUE-STEP-EQUALS-REFUSED-74](AUTODIALOGUE-STEP-EQUALS-REFUSED-74.md): dbg autodialogue with a guided step written TOPIC=INFO is refused as an unknown debug command
 - [AW-20260928-14](AW-20260928-14.md): Master debug toggle omits coordinates
 - [COMPANION-PICK-RMB-33](COMPANION-PICK-RMB-33.md): The right mouse button does not pick a companion: "MOUSE3 is unbound"
@@ -103,9 +106,11 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GAME-RECORDER-MISSING-61](GAME-RECORDER-MISSING-61.md): Requested: a gameplay recorder that records a play session and plays it back in another game instance
 - [GAME-RECORDER-WORLD-CLOCK-73](GAME-RECORDER-WORLD-CLOCK-73.md): Recorder playback times the actors' animation by the wall clock instead of the recorded frames
 - [GODMODE-LOST-ON-MAP-CHANGE-64](GODMODE-LOST-ON-MAP-CHANGE-64.md): God mode switched on before a teleport, a door or a load is off again after the map change
+- [GYM-PICK-COPY-SWITCH-UNCHECKED-74](GYM-PICK-COPY-SWITCH-UNCHECKED-74.md): In the stats gym's lock workout, the pick try after a probe turn or a broken pick uses a different copy that is already partly used, so the reference check cannot confirm one use spent per try
 - [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
 - [GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74](GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74.md): The stats gym's strike ring ends at the first kill when one blow kills the partner, so the count of blows is never reached
 - [GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74](GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74.md): The stats gym's strike ring lands no blow while the inspect HUD is on: each press of the attack button is taken as a pin
+- [GYM-SHOOT-RANGED-WEAPON-UNSEEN-74](GYM-SHOOT-RANGED-WEAPON-UNSEEN-74.md): dbg gym shoot refuses every bow, crossbow and thrown weapon: the station reads a weapon sheet that holds melee weapons only
 - HORS-FROM-MENU-58 (no report page): dbg aw hors cannot be started from the main menu
 - [HORS-FROM-MENU-REGRESSED-68](HORS-FROM-MENU-REGRESSED-68.md): From the main menu, dbg aw hors 0 stops on a loading screen and returns to the main menu
 - [HORS-IN-PLAY-NO-NEW-GAME-RESET-67](HORS-IN-PLAY-NO-NEW-GAME-RESET-67.md): dbg aw hors 0 started during play keeps the game before's script state: revealed map places, the explored map, the scripts' instances
@@ -115,6 +120,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [INSPECT-NO-RIGHT-CLICK-EXIT-42](INSPECT-NO-RIGHT-CLICK-EXIT-42.md): Inspect mode cannot be left with the mouse: only the console command dbg hud off
 - [INSPECT-OVER-VIEWPORT-42](INSPECT-OVER-VIEWPORT-42.md): Inspect mode (dbg hud) draws its hint and pinned panel on black boxes over the 3D view
 - [INSPECT-PIN-LOAD-DOOR-51](INSPECT-PIN-LOAD-DOOR-51.md): The inspect pin at an exterior load door names the building shell around it, not the door: the drawn door looks absent
+- [INTERACT-AIMS-UNMEASURED-PLACED-POINT-74](INTERACT-AIMS-UNMEASURED-PLACED-POINT-74.md): The debug teleport and interact commands aim at a standing stone's or a signpost's placement point instead of its shape, and the use misses
 - [MAP-TELEPORT-28](MAP-TELEPORT-28.md): F10 map teleport intermittently fails
 - [MENU-TITLE-AFTER-CONSOLE-START-68](MENU-TITLE-AFTER-CONSOLE-START-68.md): After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it
 - [MINIWIND-CITY-COORD-TP-36](MINIWIND-CITY-COORD-TP-36.md): dbg tp X Y Z does not work inside the whole-city Vivec MiniWind: Coordinate teleport unavailable (no map on this disk holds that point)

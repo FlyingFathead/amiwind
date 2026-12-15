@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 52 times; something has to be done
+## PERSISTING: reported 53 times; something has to be done
 
 - Reported with v0.0.54 at 2026-10-27 18:21 +0200: Seen first in v0.0.54 (not registered then): the tests of gates 4250 and 4252 failed with "Cannot allocate memory" in the gate's compiler wrapper while several gates, builds and an emulator session ran.
 - Reported with v0.0.66-dev10 at 2026-11-16 (time not recorded): Seen again under load: a pregate run failed every check with "Cannot allocate memory" while a long build check ran.
@@ -56,6 +56,7 @@
 - Reported with v0.0.72-dev7 at 2026-12-07 02:19 +0200: Reads in the development containers failed again with out-of-memory errors while analysis jobs without a memory limit held most of the container memory; the analysis jobs now run with an explicit memory limit.
 - Reported with v0.0.73-dev2 at 2026-12-11 04:35 +0200: A gate's engine step stopped with a Cannot allocate memory error while three gates ran at once; the change under test touched no engine file, so the smoke behind it did not run.
 - Reported with v0.0.73-dev8 at 2026-12-13 08:27 +0200: Seen again during a delivery's register step while a build ran beside it: a file read in the shell container failed once with an out-of-memory error and passed on the retry.
+- Reported with v0.0.74-dev3 at 2026-12-15 04:44 +0200: Seen again: a register write inside the shell container failed once with an out-of-memory error while most of the memory was free but fragmented, and worked when run again.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -64,8 +65,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 November 2026, in v0.0.66-dev10 |
-| Last checked | 13 December 2026 06:27 UTC, in v0.0.73-dev8, a report |
-| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev8. |
+| Last checked | 15 December 2026 02:44 UTC, in v0.0.74-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev3. |
 | Filed | By the developer, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
 | Where | the development container: file reads of the register tool, the pregate and the native tests |
@@ -148,6 +149,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-07 02:19 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Reads in the development containers failed again with out-of-memory errors while analysis jobs without a memory limit held most of the container memory; the analysis jobs now run with an explicit memory limit. |
 | 2026-12-11 04:35 +0200 | v0.0.73-dev2 | seen again | - | - | - | - | - | A gate's engine step stopped with a Cannot allocate memory error while three gates ran at once; the change under test touched no engine file, so the smoke behind it did not run. |
 | 2026-12-13 08:27 +0200 | v0.0.73-dev8 | seen again | - | - | - | - | - | Seen again during a delivery's register step while a build ran beside it: a file read in the shell container failed once with an out-of-memory error and passed on the retry. |
+| 2026-12-15 04:44 +0200 | v0.0.74-dev3 | seen again | - | - | - | - | developer | Seen again: a register write inside the shell container failed once with an out-of-memory error while most of the memory was free but fragmented, and worked when run again. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -205,6 +207,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07 02:19 +0200: seen again in v0.0.72-dev7: Reads in the development containers failed again with out-of-memory errors while analysis jobs without a memory limit held most of the container memory; the analysis jobs now run with an explicit memory limit.
 - 2026-12-11 04:35 +0200: seen again in v0.0.73-dev2: A gate's engine step stopped with a Cannot allocate memory error while three gates ran at once; the change under test touched no engine file, so the smoke behind it did not run.
 - 2026-12-13 08:27 +0200: seen again in v0.0.73-dev8: Seen again during a delivery's register step while a build ran beside it: a file read in the shell container failed once with an out-of-memory error and passed on the retry.
+- 2026-12-15 04:44 +0200: seen again in v0.0.74-dev3: Seen again: a register write inside the shell container failed once with an out-of-memory error while most of the memory was free but fragmented, and worked when run again.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -213,7 +216,7 @@ _Last updated with AmiWind v0.0.66-dev11 (16 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 52 times; something has to be done](#persisting-reported-52-times-something-has-to-be-done)
+- [PERSISTING: reported 53 times; something has to be done](#persisting-reported-53-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 16 November 2026](#status-16-november-2026)
 - [Symptom](#symptom)
@@ -427,12 +430,14 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [SESSION-CLIP-MUSIC-CRACKLE-68](SESSION-CLIP-MUSIC-CRACKLE-68.md): The music crackles in one of two emulator session recordings made in the same session
 - [SESSION-CLIP-UNPLAYABLE-ON-STALL-67](SESSION-CLIP-UNPLAYABLE-ON-STALL-67.md): The screen recording of an emulator session that stalls cannot be opened: the recorder is cut off before it writes the index of the MP4 file, so the clip of the session that showed the stall is lost
 - [SESSION-ENGINE-NOT-A-FILE-67](SESSION-ENGINE-NOT-A-FILE-67.md): An emulator session given an engine path that is not a file runs the image with no engine and waits 320 s for the remote control, instead of refusing at once
+- [SESSION-GALLERY-MAP-CHIM-ONLY-74](SESSION-GALLERY-MAP-CHIM-ONLY-74.md): The emulator session runner lists stills taken in a test room under the session's start map
 - [SESSION-MINIWIND-START-STOPS-IN-CHARGEN-72](SESSION-MINIWIND-START-STOPS-IN-CHARGEN-72.md): A scripted emulator session on a MiniWind playtest build stops in the quick character creation's birthsign window, so the build's own setup line never runs
 - [SESSION-PASS-DEAD-ENGINE-57](SESSION-PASS-DEAD-ENGINE-57.md): The scripted test session reported PASS while the engine had crashed
 - [SESSION-SAME-JOB-NAME-CLASH-68](SESSION-SAME-JOB-NAME-CLASH-68.md): A second emulator session with the same job name fails to start on the container name, and its journey reports every check failed
 - [SESSION-SLOT-HELD-WHILE-WAITING-68](SESSION-SLOT-HELD-WHILE-WAITING-68.md): A test session that waits for another emulator run holds an emulator slot meanwhile, and a gate's smoke waits for it
 - [SESSION-STALL-CENSUS-QUICKSTART-58](SESSION-STALL-CENSUS-QUICKSTART-58.md): On the v0.0.58-dev6 image a session that quick-starts into the Census and Excise Office at 135 172 64 stalls before its first still: the runner reports game stalled with the game clock frozen at 23.23 s
 - [SESSION-STALL-EMPTY-STATE-READ-67](SESSION-STALL-EMPTY-STATE-READ-67.md): A scripted test session ends as a game stall when one read of the game's state comes back empty, although the game runs on
+- [SESSION-WAIT-FRACTION-KILLS-RUN-74](SESSION-WAIT-FRACTION-KILLS-RUN-74.md): The emulator session runner accepts a fractional wait, then stops at it mid-run and still reports success
 - [SMOKE-DELIVERY-OLD-COPY-58](SMOKE-DELIVERY-OLD-COPY-58.md): The playtest delivery ran an old copy of the boot smoke: the v0.0.58 release smoke failed four times on a working image
 - [SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64](SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64.md): A scripted session whose last step closes the console is judged as ended outside play while the game is in play
 - [SMOKE-IDE-TRACE-LOG-63](SMOKE-IDE-TRACE-LOG-63.md): The gate smoke runs the emulator with its IDE trace log on, about 41 MB per two-minute run

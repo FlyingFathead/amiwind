@@ -116,6 +116,43 @@ static char *names[8];static xcommand_t functions[8];static int ncommands;
 void Cmd_AddCommand(char *name,xcommand_t f){names[ncommands]=name;functions[ncommands++]=f;}
 static int aborted;
 static char pending_map[64];static int load_frames;static model_t world;
+/* DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74: what `dbg aw hors` printed in the quest run of 14 December 2026 (v0.0.74-dev2),
+ * one print a line as the game printed them: its reply (the third line), then, in the same step, the new game's map
+ * load, 20 lines of 2,102 bytes */
+static const char *const census_lines[]={
+    "New Game reset: 30 states, all as at a fresh boot.\n",
+    "Event: Item added (id: ring_keley, count 1, now 1)\n",
+    "Created Hors: Nord, Barbarian, The Steed; walked out of the census office.\n",
+    "New game: seyda is left as the last game had it; nothing of it is kept.\n",
+    "Loading AmiWind v0.0.74-dev2: seyda...\n",
+    "Heap maps/seyda-chim.chim outgoing: low 9769968 high 0 peak 9878064 / 13631488, gap 3861520 peak gap 3753424; cache "
+    "3288768 peak 4746368, zone largest 19256\n",
+    "Heap seyda after-unload: low 425168 high 0 peak 425168 / 13631488, gap 13206320 peak gap 13206320; cache 3288768 peak "
+    "3288768, zone largest 19256\n",
+    "Loading step: plaque: 11 ticks, 20 ms (disk 4 ms, 2 lookups), bar 0% to 0%\n",
+    "Seyda Neen: CHIM frame map maps/seyda-chim.chim.\n",
+    "Heap maps/seyda-chim.chim before-bsp: low 866144 high 0 peak 866144 / 13631488, gap 12765344 peak gap 12765344; cache "
+    "3288768 peak 3288768, zone largest 19256\n",
+    "Loading step: server: progs: 16 ticks, 11 ms (disk 7 ms, 1 lookups), bar 0% to 1%\n",
+    "Heap maps/seyda-chim.chim after-bsp: low 1094624 high 0 peak 1094624 / 13631488, gap 12536864 peak gap 12536864; cache "
+    "3288768 peak 3288768, zone largest 19256\n",
+    "Loading step: server: world model: 165 ticks, 16 ms (disk 11 ms, 1 lookups), bar 1% to 2%\n",
+    "Loading step: server: inline models: 1 ticks, 1 ms (disk 0 ms, 0 lookups), bar 2% to 2%\n",
+    "Loading step: server: scenery: 58 ticks, 124 ms (disk 87 ms, 5 lookups), bar 5% to 52%\n",
+    "Heap maps/seyda-chim.chim after-actors: low 8169104 high 112 peak 8174560 / 13631488, gap 5462272 peak gap 5456928; "
+    "cache 4111440 peak 4742960, zone largest 19256\n",
+    "Mem maps/seyda-chim.chim after-actors: hunk low 8169104 high 112; zone largest 19256 free 33120; cache 4111440 peak "
+    "4742960; fast 1408392 largest 1370704; chip 1796360 largest 1796320\n",
+    "Loading step: server: entities: 7100 ticks, 1975 ms (disk 1715 ms, 110 lookups), bar 68% to 70%\n",
+    "Loading step: server: settle frame 1: 742 ticks, 257 ms (disk 250 ms, 12 lookups), bar 73% to 78%\n",
+    "Loading step: server: settle frame 2: 0 ticks, 1 ms (disk 0 ms, 0 lookups), bar 78% to 79%\n",
+    "Loading step: server: baseline: 0 ticks, 1 ms (disk 0 ms, 0 lookups), bar 79% to 79%\n",
+    "Loading step: after the server spawn: 0 ticks, 0 ms (disk 0 ms, 0 lookups), bar 79% to 80%\n",
+    "Loading step: client: connect local: 1 ticks, 1 ms (disk 0 ms, 0 lookups), bar 80% to 80%\n",
+};
+#define CENSUS_LINES ((int)(sizeof census_lines/sizeof *census_lines))
+/* a line that comes frames after its command, as dbg goto's done line does */
+static char arrive_text[128];static int arrive_frames,legs_tried;
 static void tokenize(const char *line)
 {
     char *p=argbuf;const char *q=line;
@@ -153,6 +190,26 @@ static void run_line(const char *line)
     if(!strcmp(argv_[0],"spin")){Cbuf_InsertText("wait\nspin\n");return;}   /* never reaches what follows it */
     if(!strcmp(argv_[0],"closeboxes")){test_ev=0;return;}   /* every box and window closed, no event present */
     if(!strcmp(argv_[0],"later")){Cbuf_AddText("echo fr-added\n");return;}   /* text a command adds at the end */
+    if(!strcmp(argv_[0],"census")){   /* dbg aw hors as the quest run printed it, and the load it starts */
+        for(i=0;i<CENSUS_LINES;i++)Con_Printf("%s",census_lines[i]);
+        snprintf(pending_map,sizeof pending_map,"%s",sv.name);load_frames=3;in_play=0;sv.active=0;return;}
+    if(!strcmp(argv_[0],"fill") && argc_==3){   /* TEXT and its newline, then N bytes of lines (63 dots and a newline) */
+        int n=atoi(argv_[1]),k;char piece[65];
+        Con_Printf("%s\n",argv_[2]);
+        for(;n>0;n-=k){k=n<64?n:64;memset(piece,'.',k-1);piece[k-1]='\n';piece[k]=0;Con_Printf("%s",piece);}
+        return;}
+    if(!strcmp(argv_[0],"pieces")){   /* each word one print, '~' a newline, +N that many letters with no newline */
+        for(i=1;i<argc_;i++){
+            char *p;
+            if(argv_[i][0]=='+'){int n=atoi(argv_[i]+1);assert(n>0 && n<(int)sizeof text);memset(text,'y',n);text[n]=0;}
+            else snprintf(text,sizeof text,"%s",argv_[i]);
+            for(p=text;*p;p++)if(*p=='~')*p='\n';
+            Con_Printf("%s",text);
+        }
+        return;}
+    if(!strcmp(argv_[0],"goleg")){   /* a road leg: its done line two frames later, blocked the first time */
+        snprintf(arrive_text,sizeof arrive_text,"%s",legs_tried++?"leg-done: reached\n":"leg-done: failed: blocked\n");
+        arrive_frames=2;return;}
     AW_ExecUnknown(argv_[0]);
     Con_Printf("Unknown command \"%s\"\n",argv_[0]);
 }
@@ -181,6 +238,7 @@ static void frame(double dt)
         sv.active=1;snprintf(sv.name,sizeof sv.name,"%s",pending_map);snprintf(scene,sizeof scene,"%s",pending_map);
         cls.signon=SIGNONS;cl.worldmodel=&world;in_play=1;
     }
+    if(arrive_frames && !--arrive_frames)Con_Printf("%s",arrive_text);
     AW_RemotePoll();AW_ExecFrame();execute();
 }
 #define DIR "aw-exec/"
@@ -669,6 +727,127 @@ static void scripts(void)
     assert(!con_asked_reply);
 }
 
+/* LINE CONDITIONS (aw_exec.c; DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74): a line printed while the step before ran is
+ * found however much that step printed after it. Each check is written and counted before the part fails, so a run
+ * against an older executor names every check it does not pass */
+static int line_fails;
+static void line_check(int ok,const char *what){if(!ok){printf("FAILED: %s\n",what);line_fails++;}}
+static int step_said(const char *id,int k,int n,const char *state,const char *text)   /* a line of ID's step K/N in STATE
+                                                                                          * (holding TEXT), each try's */
+{
+    char head[400],line[1024];const char *p,*e;
+    snprintf(head,sizeof head,"batch %s step %d/%d %s in ",id,k,n,state);
+    for(p=strstr(console,head);p;p=strstr(p+1,head)){
+        e=strchr(p,'\n');
+        snprintf(line,sizeof line,"%.*s",(int)(e?e-p:(long)strlen(p)),p);
+        if(!text || strstr(line,text))return 1;
+    }
+    return 0;
+}
+static aw_exec_batch_t *stage_steps(const char *id,const char *const *steps,int n,int on_error_continue)
+{
+    aw_exec_batch_t *s=AW_ExecStage(id,"script");char why[200];int i;
+    for(i=0;i<n;i++){if(!AW_ExecAddStep(s,steps[i],why,sizeof why)){printf("%s: %s\n",steps[i],why);assert(0);}}
+    s->on_error_continue=on_error_continue;
+    return s;
+}
+static void lines_after_loads(void)
+{
+    aw_exec_batch_t *s;char why[200],seen[160],step[96],step2[96];int i,after=0;
+    console[0]=0;line_fails=0;
+    for(i=0;i<CENSUS_LINES;i++)if(i>2)after+=(int)strlen(census_lines[i]);
+    assert(after==2102 && strstr(census_lines[2],"Created Hors: ")==census_lines[2]);   /* the run's own measure */
+    for(i=0;i<8 && !sv.active;i++)frame(FRAME);
+
+    /* 1. the quest run's steps 3 and 4: the reply, then the map load's 2,102 bytes in the same step; the waitfor that
+     * follows finds the reply at once, and the batch goes on to the loaded map */
+    {static const char *const st[]={"census","waitfor line \"Created Hors\" timeout 2","waitfor loaded timeout 5"};
+     AW_ExecSubmit(stage_steps("ld1",st,3,1));}
+    run_until("ld1",10);
+    line_check(step_said("ld1",2,3,"completed","waitfor line \"Created Hors\" timeout 2"),
+               "the census reply, found after the load's 2,102 bytes in the same step");
+    line_check(contains(console,"batch ld1 done: completed (3 completed, 0 failed, 0 timed-out,"),"the census batch completes");
+
+    /* 2. the edge of the old window (the newest 2,047 bytes of a step's text): the reply and its newline with the bytes
+     * after it 2,047 in all (just inside) and 2,048 (just outside); both found now, and one 20,000 bytes before the end */
+    snprintf(step,sizeof step,"fill %d edge-inside",2047-(int)strlen("edge-inside\n"));
+    snprintf(step2,sizeof step2,"fill %d edge-outside",2048-(int)strlen("edge-outside\n"));
+    {const char *const st[]={step,"waitfor line edge-inside timeout 1",step2,"waitfor line edge-outside timeout 1",
+                             "fill 20000 edge-far","waitfor line edge-far timeout 1"};
+     AW_ExecSubmit(stage_steps("ld2",st,6,1));}
+    run_until("ld2",10);
+    line_check(step_said("ld2",2,6,"completed",NULL),"a reply 2,047 bytes before its step's end (just inside)");
+    line_check(step_said("ld2",4,6,"completed",NULL),"a reply 2,048 bytes before its step's end (just outside)");
+    line_check(step_said("ld2",6,6,"completed",NULL),"a reply 20,000 bytes before its step's end");
+
+    /* 3. a reply in parts: two prints; three, one shorter than a word; the first part after an unfinished line of 400
+     * letters (more than the bytes kept of it); a newline between the parts makes two lines, never a match */
+    {static const char *const st[]={"pieces \"Split \" \"reply-a done~\"","waitfor line \"Split reply-a\" timeout 1",
+                                    "pieces Spl \"it r\" eply-b~","waitfor line \"Split reply-b\" timeout 1",
+                                    "pieces +400 \"Split \" reply-c~","waitfor line \"yySplit reply-c\" timeout 1",
+                                    "pieces \"Split \" ~ reply-d~","waitfor line \"Split reply-d\" timeout 0.5"};
+     AW_ExecSubmit(stage_steps("ld3",st,8,1));}
+    run_until("ld3",10);
+    line_check(step_said("ld3",2,8,"completed",NULL),"a reply in two prints");
+    line_check(step_said("ld3",4,8,"completed",NULL),"a reply in three prints");
+    line_check(step_said("ld3",6,8,"completed",NULL),"a reply whose first part ends a long unfinished line");
+    line_check(step_said("ld3",8,8,"timed-out",NULL),"two lines are never one match");
+
+    /* 4. only the step before and this one: a line two steps back is not seen; a road leg (until ... end, the quest
+     * macro's form) whose done line comes frames later, during the waitfor, blocked on the first try and reached on
+     * the second: the end sees the waitfor's lines */
+    legs_tried=0;
+    {static const char *const st[]={"echo two-back","echo between","assert line two-back",
+                                    "until line \"leg-done: reached\" tries 3","goleg","waitfor line leg-done timeout 2",
+                                    "end"};
+     AW_ExecSubmit(stage_steps("ld4",st,7,1));}
+    run_until("ld4",10);
+    line_check(step_said("ld4",3,7,"failed",NULL),"a line printed two steps before is not seen");
+    line_check(step_said("ld4",7,7,"completed","false after try 1 of 3, again"),"the road leg's until: blocked first");
+    line_check(step_said("ld4",7,7,"completed","true after 2 of 3 tries"),"the road leg's until: reached on its second try");
+
+    /* 5. a handler's held copy: a line printed while the waitfor waits, before its handler runs, counts for the step
+     * after it; the handler's own lines are its own (its assert sees them; the waitfor it interrupted does not) */
+    write_text(DIR "awdbg/m-held.awdbg","echo held-reply\nassert line held-reply\ncloseboxes\n");
+    write_text(DIR "awdbg/t30.awdbg","on messagebox call m-held\necho before-box\nwaitfor line held-reply timeout 2\n"
+                                     "assert line gamma-line\n");
+    test_ev=0;
+    type_line("dbgscript run t30 --continue");
+    for(i=0;i<5;i++)frame(FRAME);
+    assert(aw_exec_step_running());
+    Con_Printf("gamma-line\n");   /* a game line while the waitfor waits */
+    test_ev=1u<<AW_EXEC_EV_MESSAGEBOX;
+    run_until_text("dbgscript t30.awdbg done: ",30);
+    test_ev=0;
+    line_check(contains(console," event messagebox: handler m-held.awdbg\n"),"the handler ran");
+    line_check(contains(console," completed in 0.000 s: assert line held-reply ("),"the handler's assert sees its own line");
+    line_check(contains(console," step 2/3 timed-out in 2.000 s: waitfor line held-reply timeout 2 ("),
+               "the handler's line does not end the waitfor it interrupted");
+    line_check(contains(console," step 3/3 completed in 0.000 s: assert line gamma-line ("),
+               "the line before the handler counts for the step after the waitfor");
+
+    /* 6. the macro recorder's until (a batch of its own, looked at from outside): matched from its first look, through
+     * a step that printed 3,000 bytes after it, and still seen when the batch has ended (a repeat's pass end); a later
+     * batch that does not print it does not see it */
+    {static aw_exec_batch_t until;
+     AW_ExecBatchInit(&until,"recorderuntil","script");
+     assert(AW_ExecAddStep(&until,"assert line until-reply",why,sizeof why));
+     line_check(AW_ExecConditionLook(&until,0,seen,sizeof seen)==0,"the recorder's line: not seen before its pass");
+     {static const char *const st[]={"fill 3000 until-reply","sleep 0.25"};AW_ExecSubmit(stage_steps("ld6",st,2,0));}
+     run_until("ld6",5);
+     line_check(AW_ExecConditionLook(&until,0,seen,sizeof seen)==1,
+                "the recorder's line, 3,000 bytes before its step's end, seen when the pass has ended");
+     {static const char *const st[]={"echo other","sleep 0.25"};AW_ExecSubmit(stage_steps("ld7",st,2,0));}
+     run_until("ld7",5);
+     line_check(AW_ExecConditionLook(&until,0,seen,sizeof seen)==0,"the recorder's line: not seen in a batch without it");}
+
+    if(line_fails)printf("line conditions: %d check(s) failed\n",line_fails);
+    fflush(stdout);   /* the checks' lines reach the test's report before the assert ends the program */
+    assert(!line_fails);
+    puts("executor: line conditions after a map load's lines, at the old window's edge, in parts, two steps back, "
+         "an until's leg, a handler's held copy, the recorder's until");
+}
+
 int main(void)
 {
     char big[5000];const char *trace,*l;aw_exec_batch_t *s;char why[200];int i;
@@ -1041,6 +1220,8 @@ int main(void)
 
     /* 9. dbgscript (DBG-SCRIPT-LOADFILE-73): the same executor, its steps from one line or a file */
     scripts();
+    /* 10. line conditions after a map load (DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74) */
+    lines_after_loads();
     puts("executor: batches on frames through the command file, every state, the trace file, the seam");
     return 0;
 }

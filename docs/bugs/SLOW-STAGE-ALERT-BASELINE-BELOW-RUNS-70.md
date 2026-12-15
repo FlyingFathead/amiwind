@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 13 times; something has to be done
+## PERSISTING: reported 14 times; something has to be done
 
 - Reported with v0.0.71-dev1 at 2026-11-30 15:42 +0200: Seen again in the v0.0.71-dev1 build: the alert called a reused stage of 31 seconds slow against a recorded 5 seconds.
 - Reported with v0.0.71-dev2 at 2026-11-30 22:48 +0200: Seen again in the v0.0.71-dev2 build: the alert called a reused stage of 17 seconds slow against a recorded 5 seconds.
@@ -17,6 +17,7 @@
 - Reported with v0.0.72-dev4 at 2026-12-05 01:50 +0200: Seen again on a small development build: a stage of a few seconds reported as a stall at 19 s against a recorded 5 s, while other work shared the machine.
 - Reported with v0.0.72-dev6 at 2026-12-06 05:02 +0200: The slow-stage alert again compared a stage whose residents were mostly baked fresh with a recorded time from a run where they came from the cache.
 - Reported with v0.0.72-dev6 at 2026-12-06 11:20 +0200: A reused stage's time includes verifying every stored file; the slow-stage alert compares it with a recorded time that leaves that out, so a reused stage is reported as slow.
+- Reported with v0.0.74-dev3 at 2026-12-15 02:26 +0200: Seen again in the v0.0.74-dev3 build, the other way round: a stage that was planned as reused but had to run (its input had changed) was reported as slow against the reuse's time.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -25,8 +26,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 30 November 2026, in v0.0.70 |
-| Last checked | 6 December 2026 09:20 UTC, in v0.0.72-dev6, a report |
-| Status reason | Seen within the last 3 releases: last seen 6 December 2026, in v0.0.72-dev6. |
+| Last checked | 15 December 2026 00:26 UTC, in v0.0.74-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev3. |
 | Filed | By the developer, on 30 November 2026, time not recorded, in v0.0.70 |
 | Closed | Not closed |
 | Where | tooling: the build's slow-stage alert (the stall reports of the build monitor) |
@@ -70,6 +71,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-05 01:50 +0200 | v0.0.72-dev4 | seen again | - | - | - | - | - | Seen again on a small development build: a stage of a few seconds reported as a stall at 19 s against a recorded 5 s, while other work shared the machine. |
 | 2026-12-06 05:02 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | The slow-stage alert again compared a stage whose residents were mostly baked fresh with a recorded time from a run where they came from the cache. |
 | 2026-12-06 11:20 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | A reused stage's time includes verifying every stored file; the slow-stage alert compares it with a recorded time that leaves that out, so a reused stage is reported as slow. |
+| 2026-12-15 02:26 +0200 | v0.0.74-dev3 | seen again | 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c | - | - | - | - | Seen again in the v0.0.74-dev3 build, the other way round: a stage that was planned as reused but had to run (its input had changed) was reported as slow against the reuse's time. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -87,13 +89,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-05 01:50 +0200: seen again in v0.0.72-dev4: Seen again on a small development build: a stage of a few seconds reported as a stall at 19 s against a recorded 5 s, while other work shared the machine.
 - 2026-12-06 05:02 +0200: seen again in v0.0.72-dev6: The slow-stage alert again compared a stage whose residents were mostly baked fresh with a recorded time from a run where they came from the cache.
 - 2026-12-06 11:20 +0200: seen again in v0.0.72-dev6: A reused stage's time includes verifying every stored file; the slow-stage alert compares it with a recorded time that leaves that out, so a reused stage is reported as slow.
+- 2026-12-15 02:26 +0200: seen again in v0.0.74-dev3: Seen again in the v0.0.74-dev3 build, the other way round: a stage that was planned as reused but had to run (its input had changed) was reported as slow against the reuse's time.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 13 times; something has to be done](#persisting-reported-13-times-something-has-to-be-done)
+- [PERSISTING: reported 14 times; something has to be done](#persisting-reported-14-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -131,6 +134,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHECK-EARLIER-CHECKOUT-KEYS-ONE-CORE-73](BUILD-CHECK-EARLIER-CHECKOUT-KEYS-ONE-CORE-73.md): The build's reuse check spends about a minute on one core for each earlier build in the reuse chain before it plans any stage, although the analysis of each of those builds is taken from its store
 - [BUILD-CHECK-ONE-CORE-66](BUILD-CHECK-ONE-CORE-66.md): The build's reuse check runs about six minutes on one core, and every snapshot runs it twice before its build starts
 - [BUILD-CHECK-REPEATED-AFTER-PASSED-CHECK-68](BUILD-CHECK-REPEATED-AFTER-PASSED-CHECK-68.md): Before building, the builder checks the plan again even when an identical check passed a few minutes earlier
+- [BUILD-CHIM-CACHED-REBUILD-PARENT-BOUND-74](BUILD-CHIM-CACHED-REBUILD-PARENT-BOUND-74.md): When the CHIM stage reruns over cached area units, its 24 pool workers wait on the main process and the stage uses about a third of its cores
 - [BUILD-CHIM-CONVERTER-CHANGE-FULL-REBUILD-46](BUILD-CHIM-CONVERTER-CHANGE-FULL-REBUILD-46.md): A change in the shared collision converter rebuilds every CHIM frame and everything after it, even where the output is identical
 - [BUILD-CHIM-FRAME-SWAP-LATE-36](BUILD-CHIM-FRAME-SWAP-LATE-36.md): The image step builds 335 legacy maps of cells already on CHIM, then removes them before packing
 - [BUILD-CHIM-KEY-SKY-OVERLAY-TABLE-59](BUILD-CHIM-KEY-SKY-OVERLAY-TABLE-59.md): The CHIM world stage and its ocean units are keyed by the whole sky palette overlay module, so a new image file extension rebuilds the CHIM world

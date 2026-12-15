@@ -122,6 +122,33 @@ void AW_ViewBodyRestart(aw_anim_play_t *play,aw_anim_air_t *air);
 void AW_ViewZoom(aw_view_t *v,const aw_view_rules_t *r,float delta);
 /* The camera stands behind the player (every mode but first person). */
 int AW_ViewBehind(const aw_view_t *v);
+/* WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73: the frame's list of entities to draw is made (cl_main.c CL_RelinkEntities) before
+ * the view decides its camera (aw_view.c, from V_RenderView), and the list takes the player's body only while the camera
+ * already stands outside the player. On the frame the camera moves out (the death camera's start, a switch to third
+ * person, an orbit) the body was therefore missing for that one frame. This puts it in: when the camera was not behind
+ * the player as the list was made (BEHIND_AT_LIST 0), is behind now (BEHIND_NOW) and the player's entity was in the
+ * last update (IN_PACKET), DRAW(CTX) gives the body to draw (NULL: none, nothing added) and FURTHER(CTX, body) its other
+ * parts and held items until NULL (at most 32, as the list's own loop); ADD(CTX, entry) puts one into the list (0: the
+ * list is full, counted there). Returns the entries added; 0 in every other case, so the body is never listed twice. */
+int AW_ViewBodyJoin(int behind_at_list,int behind_now,int in_packet,void *(*draw)(void *ctx),
+                    void *(*further)(void *ctx,void *body),int (*add)(void *ctx,void *entry),void *ctx);
+/* The way back: the list was made while the camera stood behind the player (BEHIND_AT_LIST), and in the same frame the
+ * camera moved into the player (BEHIND_NOW 0: the death camera's end on a retry, a switch back to first person), so the
+ * list holds the body, its parts and items, which would be drawn from the first-person eye beside the hands. The COUNT
+ * entries for which OWN(CTX, i) is 1 are taken out, the others kept in their order (MOVE(CTX, to, from) moves one down);
+ * returns the new count, COUNT unchanged in every other case. */
+int AW_ViewBodyLeave(int behind_at_list,int behind_now,int count,int (*own)(void *ctx,int i),
+                     void (*move)(void *ctx,int to,int from),void *ctx);
+/* dbg drawlist: one frame's draw list written out, to name what a frame drew (the death camera's first frame first).
+ * MODE is what is armed: nothing, the next frame, or the next frame the death camera starts. AW_DrawListDue gives 1 for
+ * the frame to write and puts MODE back to nothing (one frame per arming); 0 otherwise. */
+enum {AW_DRAWLIST_OFF, AW_DRAWLIST_NEXT, AW_DRAWLIST_DEATH};
+int AW_DrawListDue(int *mode,int death_camera_started);
+/* Where the entry at POS of the frame's list came from: the relink (before RELINK_END: the server's entities, the
+ * temporary ones, and the body while the camera stood behind the player), the body join (before JOIN_END), or later in
+ * the frame (the statics, the NPCs' copies drawn from parts, the scenery). */
+enum {AW_DRAWN_RELINK, AW_DRAWN_JOIN, AW_DRAWN_LATER};
+int AW_DrawListFrom(int pos,int relink_end,int join_end);
 /* camera.cpp updatePosition: the distance after an obstacle at fraction (0..1) of the preferred
  * distance; the camera stays obstacle units in front of it. */
 float AW_ViewObstacle(float preferred,float fraction,float obstacle);

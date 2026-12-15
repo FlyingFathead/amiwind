@@ -561,6 +561,9 @@ R_DrawEntitiesOnList
 */
 int (*aw_fall_far_event)(int edict);   /* aw_fall.c sets it (none in the native tests) */
 int (*aw_gallery_view_light)(void);    /* aw_gallery.c sets it (aw_gallery_view.h; none in the native tests) */
+/* dbg drawlist (aw_view.c sets it; none in the native tests): the frame's draw list written out after its entities were
+ * drawn, when it was asked for this frame (WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73) */
+void (*aw_drawlist_hook)(void);
 static int r_far_event_pass, r_far_event_pending;
 void R_DrawEntitiesOnList (void)
 {
@@ -1287,6 +1290,8 @@ SetVisibilityByPassages ();
 	AW_RT_BEGIN(t0);
 	AW_Mark(1); R_DrawEntitiesOnList (); AW_EndMark(1);
 	AW_RT_END(RT_ALIAS, t0);
+	if (aw_drawlist_hook)
+		aw_drawlist_hook ();	/* dbg drawlist: the list as drawn, when asked for */
 
 	if (r_dspeeds.value)
 	{

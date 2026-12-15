@@ -251,6 +251,31 @@ static flight_t jump_once(float dt, int run, int air_forward, float limit)
 }
 static int near(float a, float b, float tolerance) { return fabs(a - b) <= tolerance; }
 
+/* GYM-FALL-STATION-74: the stats gym's fall observer (aw_move.c, declared there and by the gym, not in aw_move.h): what
+ * the landing's rule took in and gave out, with the hurts and the Acrobatics uses counted at the moment of the call */
+extern void (*aw_move_fall_seen)(float height, float acrobatics, float jump, float fatigue, float fatigue_max, float loss,
+                                 int knockdown, float health_before);
+static struct { int calls, knockdown, falls_at_call, sounds_at_call; float height, acrobatics, jump, fatigue, fatigue_max,
+                loss, before, hurt_at_call; } seen;
+static void fall_seen(float height, float acrobatics, float jump, float fatigue, float fatigue_max, float loss, int knockdown,
+                      float health_before)
+{
+    seen.calls++; seen.height = height; seen.acrobatics = acrobatics; seen.jump = jump; seen.fatigue = fatigue;
+    seen.fatigue_max = fatigue_max; seen.loss = loss; seen.knockdown = knockdown; seen.before = health_before;
+    seen.falls_at_call = falls_reported; seen.hurt_at_call = hurt_total; seen.sounds_at_call = health_sounds;
+}
+/* the gym's drop (aw_gym.c put_player): the player put HEIGHT original units over the floor, still, then the game's own
+ * fall to the floor and the after-move step of the next frame, at OpenMW's 1/60 s step */
+static void gym_drop(float height)
+{
+    int i;
+    stand(0); frame(1/60.0f, 0, 0); frame(1/60.0f, 0, 0);
+    p.v.origin[2] += height*AW_MOVE_UNIT_SCALE;
+    VectorCopy(p.v.origin, p.v.oldorigin); VectorCopy(vec3_origin, p.v.velocity);
+    for (i = 0; i < 2 || !grounded(); i++) { frame(1/60.0f, 0, 0); assert(i < 600); }
+    frame(1/60.0f, 0, 0);
+}
+
 /* ---- the reference numbers (OpenMW 0.53's rules, the originals' settings) ---- */
 #define V35 307.593f                /* getJump at Acrobatics 35: ((35/15)^4 + 128) x 1.5 x 1.25 + 627.2, / 3 */
 #define V1035 7753.73f              /* at 1035: (128 + (50/15)^4 + 3 x 985 x 4) x 1.5 x 1.25 + 627.2, / 3 */
@@ -639,6 +664,49 @@ int main(void)
      frame(.05f, 0, 0);
      printf("landing sounds in water: %d (a shallow landing and a dive), on the ground %d\n", lands_water - w0, lands - l0);
      assert(lands == l0 && lands_water == w0 + 2);}
+
+    /* 9. GYM-FALL-STATION-74 (STATS-GYM-73: the gym's fall shaft): the landing tells the gym's observer the height fallen,
+     * the Acrobatics and Jump the rule read, the fatigue, the health lost, the knockdown and the health before, after the
+     * hurt and before the Acrobatics use. At Acrobatics 35, full fatigue (term 1.25), no Jump (OpenMW 0.53 character.cpp
+     * 282-311 and 2243-2277 with Morrowind.esm's fFallDamageDistanceMin 400, fFallDistanceBase 0, fFallDistanceMult 0.07,
+     * fFallAcroBase 0.25, fFallAcroMult 0.01): 300 units cost nothing (under 400; the observer still sees the landing);
+     * 460 cost (460 - 400 - 52.5) x 0.07 x 0.9 = 0.4725 damage, 0.325 health, a use; 800 cost 21.89 damage, 15.05 health, a
+     * use; 1300 cost 53.39 damage, over 35 x 1.25 = 43.75: a knockdown, 36.71 health and no use. In god mode the landing is
+     * not judged and the observer sees nothing. Before the change there was no observer (this does not link). */
+    {static const float heights[] = {300, 460, 800, 1300};
+     static const int hurt[] = {0, 1, 1, 1}, knocked[] = {0, 0, 0, 1};
+     static const float loss[] = {0, .3248f, 15.05f, 36.71f};
+     stand(0); frame(1/60.0f, 0, 0);
+     assert(!aw_move_fall_seen);                                     /* nothing listens until the gym does */
+     aw_move_fall_seen = fall_seen;
+     for (i = 0; i < 4; i++) {
+         float damage, term; int falls0 = falls_reported, sounds0 = health_sounds, calls0 = seen.calls;
+         fatigue = 200; hurt_total = 0; hurts = 0;
+         gym_drop(heights[i]);
+         term = 1.25f;
+         damage = AW_MoveFallDamage(&s, seen.height, 35, 0);
+         printf("gym drop %.0f: seen height %.2f, Acrobatics %.0f, Jump %.0f, fatigue %.0f of %.0f, loss %.4f (damage %.4f), "
+                "knockdown %d, health before %.1f; uses %d at the call, %d after\n", heights[i], seen.height, seen.acrobatics,
+                seen.jump, seen.fatigue, seen.fatigue_max, seen.loss, damage, seen.knockdown, seen.before,
+                seen.falls_at_call - falls0, falls_reported - falls0);
+         assert(seen.calls == calls0 + 1 && near(seen.height, heights[i], .5f));
+         assert(seen.acrobatics == 35 && seen.jump == 0 && seen.fatigue == 200 && seen.fatigue_max == 200 && seen.before == 100);
+         assert(near(seen.loss, loss[i], .01f) && near(seen.loss, AW_MoveFallHealthLoss(damage, term), 1e-4f));
+         assert(seen.knockdown == knocked[i] && seen.knockdown == AW_MoveFallKnockdown(damage, 35, term));
+         assert(hurts == hurt[i] && near(hurt_total, seen.loss, 1e-6f) && near(seen.hurt_at_call, seen.loss, 1e-6f));
+         assert(seen.sounds_at_call == sounds0 + hurt[i]);           /* the Health Damage before the call */
+         assert(seen.falls_at_call == falls0);                       /* the use after it */
+         assert(falls_reported == falls0 + (hurt[i] && !knocked[i]));
+     }
+     /* god mode: no judged landing, nothing seen (the gym refuses god mode and dbg vanish) */
+     {int calls0 = seen.calls; stand(0); p.v.flags = (float)((int)p.v.flags | FL_GODMODE);
+      frame(1/60.0f, 0, 0); p.v.origin[2] += 800*AW_MOVE_UNIT_SCALE; VectorCopy(vec3_origin, p.v.velocity);
+      for (i = 0; i < 2 || !grounded(); i++) { frame(1/60.0f, 0, 0); assert(i < 600); }
+      frame(1/60.0f, 0, 0);
+      assert(seen.calls == calls0);
+      p.v.flags = (float)((int)p.v.flags & ~FL_GODMODE);}
+     aw_move_fall_seen = NULL;
+     printf("gym fall observer: 4 drops seen with the rule's inputs and outputs, the use after the call; god mode unseen\n");}
 
     puts("jump rules: getJump from the live Acrobatics (307.6 at 35, 7753.7 under Icarian Flight), the original's gravity "
          "in 1/60 s steps with MaxFallSpeed, the air move x 0.675 / 1, the running jump's 0.707 shares and inertia, the fall "

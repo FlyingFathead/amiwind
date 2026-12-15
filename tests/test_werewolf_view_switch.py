@@ -52,7 +52,9 @@ class WerewolfStatusLinks(unittest.TestCase):
     def test_dbg_werewolf_prints_what_each_view_draws(self):
         status = body(code('aw_view.c'), 'void AW_ViewWerewolfStatus(void) {')
         self.assertIn('"  view: %s (mode %d)%s; the hands %s (state %d); the server\'s view model %s\\n"', status)
-        self.assertIn('death.stage!=AW_DEATH_NONE?", the death camera":""', status)
+        # at death: the death camera named only while it runs (its mode), and a death without it said so (v0.0.74)
+        self.assertIn('death.stage==AW_DEATH_NONE?"":view.mode==AW_VIEW_DEATH?", the death camera":', status)
+        self.assertIn('", dead without the death camera"', status)
         self.assertIn('p && p->v.weaponmodel?pr_strings+p->v.weaponmodel:"none"', status)
         self.assertIn('hparts_shown?"the arms from parts":"not the arms from parts",hparts_frame,hparts_built', status)
         self.assertIn('"  the body third person draws: %s%s\\n",body_model?body_model->name:"none"', status)

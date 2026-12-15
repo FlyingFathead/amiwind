@@ -16,7 +16,7 @@ static model_t world,world2;
 char *pr_strings;
 static char strings[16];
 static int room_draws,taken,take_reference,notices,disabled;
-static byte focus_file[8+12+96+28],item_file[8+2*512],placed_file[8+16+48];
+static byte focus_file[8+12+96+28],item_file[8+2*512],placed_file[8+16+2*48];
 static int placed_size,focus_size=8+12+96;   /* AWF2: the rows alone; AWF3 (CELL-CHANGES-59): the owners list too */
 static void put32(byte *p,unsigned long v);
 static const char hud_text[]="iMaxActivateDist 192\nsWeight Weight\nsValue Value\nsTake Grab\n";
@@ -63,14 +63,23 @@ int COM_FOpenFile(char *name,FILE **file){
 /* WORLD-OBJECT-PLACEMENT-59: the placed item list (tools/prepare_item_models.py pack_placed) and the drawing side's
  * hooks (aw_placed.c in the game): what was offered, where and with which model. */
 static int admitted,refuse_models;static unsigned admitted_ref;static float admitted_at[3],admitted_scale;static char admitted_stem[17];
-static int fake_begin(void){admitted=0;return 1;}
+static unsigned drawn_refs[8];   /* LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74: the reference each drawn number was given to */
+static int fake_begin(void){admitted=0;memset(drawn_refs,0,sizeof(drawn_refs));return 1;}
 static int fake_admit(unsigned reference,const char *stem,const float local[3],const float angles[3],float scale){
     (void)angles;if(refuse_models)return 0;
     admitted_ref=reference;memcpy(admitted_at,local,sizeof(admitted_at));admitted_scale=scale;strcpy(admitted_stem,stem);
+    if(admitted+1<8)drawn_refs[admitted+1]=reference;
     return ++admitted;
 }
-static float ray_hit;static int ray_drawn;
-static float fake_ray(int drawn,const float *eye,const float *dir){(void)eye;(void)dir;ray_drawn=drawn;return ray_hit;}
+/* the view ray against a drawn model: RAY_HIT for every one, or with by_ref set the distance of the reference's own
+ * model (hit_refs[k] at hit_at[k], -1 a miss) */
+static float ray_hit;static int ray_drawn,by_ref;static unsigned hit_refs[2];static float hit_at[2];
+static float fake_ray(int drawn,const float *eye,const float *dir){
+    int k;(void)eye;(void)dir;ray_drawn=drawn;
+    if(!by_ref)return ray_hit;
+    for(k=0;k<2;k++)if(drawn>0 && drawn<8 && drawn_refs[drawn]==hit_refs[k])return hit_at[k];
+    return -1;
+}
 /* FOCUS-REACH-ITEM-ORIGIN-58: a stand-in for chim_room.c ChimRoom_RayRef (where the view ray enters the quill's drawn
  * placement box in the room, map units along the ray; -1 a miss) */
 static float room_hit;
@@ -83,7 +92,22 @@ static void placed_table(unsigned reference){
     put32(placed_file+8,763);put32(placed_file+12,0);put32(placed_file+16,1);put32(placed_file+20,1);
     put32(row,reference);row[4]=0;row[5]=0;row[6]=0x00;row[7]=0x18;          /* model row 0, scale 0x1800 = 1.5 */
     for(k=0;k<6;k++){memcpy(&bits,&v[k],4);put32(row+8+4*k,bits);}
-    memcpy(row+32,"0123456789abcdef",16);placed_size=sizeof(placed_file);
+    memcpy(row+32,"0123456789abcdef",16);placed_size=8+16+48;
+}
+/* LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74: the placed list drawing FIRST then SECOND (the stacked table's two rows; where the
+ * list puts them is the drawing side's, the stand-in ray reads only the reference) */
+static void placed_pair(unsigned first,unsigned second){
+    unsigned refs_of[2];byte *row;float v[6];int k,n;unsigned long bits;
+    refs_of[0]=first;refs_of[1]=second;
+    memset(placed_file,0,sizeof(placed_file));memcpy(placed_file,"AWP1",4);put32(placed_file+4,1);
+    put32(placed_file+8,763);put32(placed_file+12,0);put32(placed_file+16,2);put32(placed_file+20,1);
+    for(n=0;n<2;n++){
+        row=placed_file+8+16+48*n;v[0]=(float)(80+2*n);v[1]=0;v[2]=112;v[3]=0;v[4]=0;v[5]=0;
+        put32(row,refs_of[n]);row[6]=0x00;row[7]=0x10;                      /* scale 0x1000 = 1 */
+        for(k=0;k<6;k++){memcpy(&bits,&v[k],4);put32(row+8+4*k,bits);}
+        memcpy(row+32,"0123456789abcdef",16);
+    }
+    placed_size=sizeof(placed_file);
 }
 int AW_WorldToSource(const char *name,const float *local,float *out){(void)name;(void)local;(void)out;return 0;}
 int AW_SourceToWorld(const char *name,const float *in,float *local){(void)name;(void)in;(void)local;return 0;}
@@ -280,6 +304,10 @@ static int detect_call(float range,int want,unsigned long seen[4]){
 }
 extern int (*aw_plant_pick_amiwind)(void);
 const char *AW_PlacedPlantHint(int *owned);
+/* aw_inventory.c, declared there and by their callers: the aimed placed row's reference (dbg interact), where the ray
+ * meets a placed-list item's model (LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74) */
+unsigned AW_PlacedAimReference(void);
+float AW_PlacedRayRef(unsigned reference,const float *eye,const float *dir);
 extern void (*aw_plant_pick_sound)(void);
 extern int (*aw_plant_hide)(unsigned reference,int hide);
 static int pick_sounds,plant_hides,plant_original;static unsigned hidden_ref;
@@ -763,6 +791,46 @@ int main(void){
     assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !taken);
     holder_blocks=0;inner_entity=0;
     stacked=0;ref_edicts=0;view_entity=0;
+    /* LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74: the Seyda Neen lighthouse's bench (map lighthouse, room 772): the Unarmored skill
+     * book (483473) on the floor under the bench's edge, the paper (369104) and the bread on the bench over it, all
+     * drawn by the placed list. Here the two stacked rows, both drawn by the list (the room draws neither), their
+     * origins 20 and 20.5 map units ahead and one unit under the crosshair line (within the near-the-origin test's 4).
+     * The crosshair on the book: the view ray meets the book's model 24 units out with a clear line, and passes beside
+     * the paper's (missed). The original's focus is the drawn object the ray meets: E takes the book. Fails on the code
+     * before, which ranked the missed paper by its origin (20, nearer than 24) and gave it the focus and E, the met row
+     * first or last. */
+    {unsigned roles[2][2]={{PLATE,CRAB},{CRAB,PLATE}};int o;float d;
+     stacked_tables();stacked=1;aw_placed_begin=fake_begin;aw_placed_admit=fake_admit;aw_placed_ray=fake_ray;by_ref=1;
+     for(o=0;o<2;o++){
+         unsigned paper=roles[o][0],book=roles[o][1];
+         placed_pair(PLATE,CRAB);
+         /* the ray meets the book (24 out), misses the paper: the book, whichever row comes first */
+         hit_refs[0]=book;hit_at[0]=24;hit_refs[1]=paper;hit_at[1]=-1;
+         level(0);
+         assert(AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && admitted==2);
+         d=AW_InventoryAimDistance();
+         if(AW_PlacedAimReference()!=book)
+             fprintf(stderr,"order %d: the ray meets %u, the focus is %u\n",o,book,AW_PlacedAimReference()),assert(0);
+         if(!(d>23.9f && d<24.1f))fprintf(stderr,"order %d: aim distance %g, not 24\n",o,(double)d),assert(0);
+         assert(AW_InventoryUse() && taken==1 && take_reference==(int)book);
+         /* the ray meets the paper's model first (19 out) and the book's past it: the paper, the nearer met */
+         hit_refs[1]=paper;hit_at[1]=19;level(0);
+         assert(AW_InventoryUse() && take_reference==(int)paper);
+         /* the ray meets neither: the near-the-origin guess as before, the nearer origin (the plate's, 20) */
+         hit_at[0]=hit_at[1]=-1;level(0);
+         assert(AW_InventoryUse() && take_reference==(int)PLATE);
+         /* the ray meets the book only past the reach (60): the book is not aimed, the paper's guess as before */
+         hit_at[0]=60;level(0);
+         assert(AW_InventoryUse() && take_reference==(int)paper);
+     }
+     /* AW_PlacedRayRef (dbg interact's measure of a placed-list item): the list's ray for that reference's model, -1
+      * for one it does not draw */
+     hit_refs[0]=CRAB;hit_at[0]=24;hit_refs[1]=PLATE;hit_at[1]=-1;level(0);
+     {float eye[3]={0,0,29},dir[3]={1,0,0};
+      (void)AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned);
+      assert(AW_PlacedRayRef(CRAB,eye,dir)==24 && AW_PlacedRayRef(PLATE,eye,dir)==-1 && AW_PlacedRayRef(QUILL,eye,dir)==-1);
+      assert(AW_PlacedRayRef(0,eye,dir)==-1);}
+     by_ref=0;stacked=0;aw_placed_begin=NULL;aw_placed_admit=NULL;aw_placed_ray=NULL;placed_size=0;}
     /* FOCUS-REACH-ITEM-ORIGIN-58: the reach (48 map units) is measured to where the view ray meets the item, as OpenMW
      * measures it to the hit point on the drawn mesh (worldimp.cpp getFocusObject, renderingmanager.cpp
      * castCameraToViewportRay), not to the item's origin. The room draws the quill with its origin 52 units ahead, on

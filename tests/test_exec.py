@@ -117,6 +117,21 @@ class ExecutorWiringTests(unittest.TestCase):
         self.assertNotIn('S_StartedHook=AW_ExecSound', code('snd_dma.c'))
         self.assertIn('S_StartedHook=NULL;', code('aw_exec.c'))
 
+    def test_every_printed_line_reaches_the_line_conditions(self):
+        # DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74: a line condition sees every line the console prints while a batch
+        # runs, at each level of the console stream that prints it: on, and silent (dbgscript --silent: a reply a step
+        # asked for goes to its result file and the remote log only, and to the line conditions too)
+        con = code('console.c')
+        body = con[con.index('void Con_Printf (char *fmt, ...)'):]
+        body = body[:body.index('\n}\n')]
+        silent = body[body.index('if (want == 1)'):]
+        silent = silent[:silent.index('return;')]
+        self.assertIn('AW_ExecConsole (msg);', silent)
+        self.assertIn('AW_ExecConsole (msg);', body[body.index('con_stream_prints[0]++;'):])
+        # matched as printed (aw_exec.c LINE CONDITIONS), no window of the newest bytes that a map load's lines push
+        # the awaited one out of (tests/aga_exec_test.c part 10 runs it)
+        self.assertNotIn('SEEN_TEXT', code('aw_exec.c'))
+
     def test_the_command_file_goes_to_the_executor_first(self):
         remote = code('aw_remote.c')
         body = remote[remote.index('static void run_commands(void)'):remote.index('static const char *fixed(')]

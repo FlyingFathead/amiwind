@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 6 times; something has to be done
+## PERSISTING: reported 7 times; something has to be done
 
 - Reported with v0.0.67-dev2 at 2026-11-18 (time not recorded): Seen again on 2026-11-18 at about 12:37, this time on the save of docs/bugs/bugs.json itself: the report was not saved and the run stopped; the file stayed whole (the open failed before any write) and a second run saved it. A failure in the middle of a write would leave the file cut short, so the tool should write to a temporary file and rename it, and try again on this error.
 - Reported with v0.0.67-dev3 at 2026-11-19 03:27 +0200: Seen again on the v0.0.67-dev3 line: writing the bug list from the shell container failed once with an invalid-argument error; the next write worked and the list was intact.
@@ -10,6 +10,7 @@
 - Reported with v0.0.68 at 2026-11-20 12:19 +0200: Seen again while two jobs wrote the register: writing an archive file of the bug list failed with an invalid-argument error after the new entry had been written, and the intake reported that nothing was written; the entry was there without its work-list item until it was added by hand.
 - Reported with v0.0.68-dev8 at 2026-11-23 08:42 +0200: Seen again on 23 November 2026: the register tool stopped twice with the same error while writing other files after a new entry; the first time only the new page was left, the second time the entry was saved without its work item, which was then added.
 - Reported with v0.0.68-dev9 at 2026-11-23 13:16 +0200: Twice more today a register page write failed with an invalid argument error in the middle of a filing, leaving the entry without its plan item until it was finished by hand.
+- Reported with v0.0.74-dev4 at 2026-12-15 06:40 +0200: Seen twice again during v0.0.74-dev4 work: the feature page sync after a register write stopped with an invalid argument error opening docs/complete-game.json; running the sync again a few minutes later passed.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -17,9 +18,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 23 November 2026 11:16 UTC, in v0.0.68-dev9, a report |
-| Status reason | Not seen or checked since v0.0.68-dev9 (5 releases); the last look: a sighting, 23 November 2026. |
+| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Last checked | 15 December 2026 04:40 UTC, in v0.0.74-dev4, a report |
+| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev4. |
 | Filed | By the developer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | tools/bug_register.py report or add, run in the project's shell container on a worktree of the shared project folder: the entry is saved in docs/bugs/bugs.json, then writing the rendered docs/BUGS.md fails with OSError Errno 22 (Invalid argument) in pathlib write_text; a second render a minute later succeeds. Seen twice on 2026-11-18 within half an hour (SCROLL-CAST-MISSING-64 and NPC-WEREWOLF-NO-MODEL-66 reports), and earlier days. |
@@ -55,6 +56,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-20 12:19 +0200 | v0.0.68 | seen again | - | - | - | - | - | Seen again while two jobs wrote the register: writing an archive file of the bug list failed with an invalid-argument error after the new entry had been written, and the intake reported that nothing was written; the entry was there without ... |
 | 2026-11-23 08:42 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Seen again on 23 November 2026: the register tool stopped twice with the same error while writing other files after a new entry; the first time only the new page was left, the second time the entry was saved without its work item, which ... |
 | 2026-11-23 13:16 +0200 | v0.0.68-dev9 | seen again | - | - | - | - | - | Twice more today a register page write failed with an invalid argument error in the middle of a filing, leaving the entry without its plan item until it was finished by hand. |
+| 2026-12-15 06:40 +0200 | v0.0.74-dev4 | seen again | - | - | - | - | - | Seen twice again during v0.0.74-dev4 work: the feature page sync after a register write stopped with an invalid argument error opening docs/complete-game.json; running the sync again a few minutes later passed. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -65,13 +67,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-20 12:19 +0200: seen again in v0.0.68: Seen again while two jobs wrote the register: writing an archive file of the bug list failed with an invalid-argument error after the new entry had been written, and the intake reported that nothing was written; the entry was there without ...
 - 2026-11-23 08:42 +0200: seen again in v0.0.68-dev8: Seen again on 23 November 2026: the register tool stopped twice with the same error while writing other files after a new entry; the first time only the new page was left, the second time the entry was saved without its work item, which ...
 - 2026-11-23 13:16 +0200: seen again in v0.0.68-dev9: Twice more today a register page write failed with an invalid argument error in the middle of a filing, leaving the entry without its plan item until it was finished by hand.
+- 2026-12-15 06:40 +0200: seen again in v0.0.74-dev4: Seen twice again during v0.0.74-dev4 work: the feature page sync after a register write stopped with an invalid argument error opening docs/complete-game.json; running the sync again a few minutes later passed.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 6 times; something has to be done](#persisting-reported-6-times-something-has-to-be-done)
+- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -223,12 +226,14 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [SESSION-CLIP-MUSIC-CRACKLE-68](SESSION-CLIP-MUSIC-CRACKLE-68.md): The music crackles in one of two emulator session recordings made in the same session
 - [SESSION-CLIP-UNPLAYABLE-ON-STALL-67](SESSION-CLIP-UNPLAYABLE-ON-STALL-67.md): The screen recording of an emulator session that stalls cannot be opened: the recorder is cut off before it writes the index of the MP4 file, so the clip of the session that showed the stall is lost
 - [SESSION-ENGINE-NOT-A-FILE-67](SESSION-ENGINE-NOT-A-FILE-67.md): An emulator session given an engine path that is not a file runs the image with no engine and waits 320 s for the remote control, instead of refusing at once
+- [SESSION-GALLERY-MAP-CHIM-ONLY-74](SESSION-GALLERY-MAP-CHIM-ONLY-74.md): The emulator session runner lists stills taken in a test room under the session's start map
 - [SESSION-MINIWIND-START-STOPS-IN-CHARGEN-72](SESSION-MINIWIND-START-STOPS-IN-CHARGEN-72.md): A scripted emulator session on a MiniWind playtest build stops in the quick character creation's birthsign window, so the build's own setup line never runs
 - [SESSION-PASS-DEAD-ENGINE-57](SESSION-PASS-DEAD-ENGINE-57.md): The scripted test session reported PASS while the engine had crashed
 - [SESSION-SAME-JOB-NAME-CLASH-68](SESSION-SAME-JOB-NAME-CLASH-68.md): A second emulator session with the same job name fails to start on the container name, and its journey reports every check failed
 - [SESSION-SLOT-HELD-WHILE-WAITING-68](SESSION-SLOT-HELD-WHILE-WAITING-68.md): A test session that waits for another emulator run holds an emulator slot meanwhile, and a gate's smoke waits for it
 - [SESSION-STALL-CENSUS-QUICKSTART-58](SESSION-STALL-CENSUS-QUICKSTART-58.md): On the v0.0.58-dev6 image a session that quick-starts into the Census and Excise Office at 135 172 64 stalls before its first still: the runner reports game stalled with the game clock frozen at 23.23 s
 - [SESSION-STALL-EMPTY-STATE-READ-67](SESSION-STALL-EMPTY-STATE-READ-67.md): A scripted test session ends as a game stall when one read of the game's state comes back empty, although the game runs on
+- [SESSION-WAIT-FRACTION-KILLS-RUN-74](SESSION-WAIT-FRACTION-KILLS-RUN-74.md): The emulator session runner accepts a fractional wait, then stops at it mid-run and still reports success
 - [SMOKE-DELIVERY-OLD-COPY-58](SMOKE-DELIVERY-OLD-COPY-58.md): The playtest delivery ran an old copy of the boot smoke: the v0.0.58 release smoke failed four times on a working image
 - [SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64](SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64.md): A scripted session whose last step closes the console is judged as ended outside play while the game is in play
 - [SMOKE-IDE-TRACE-LOG-63](SMOKE-IDE-TRACE-LOG-63.md): The gate smoke runs the emulator with its IDE trace log on, about 41 MB per two-minute run

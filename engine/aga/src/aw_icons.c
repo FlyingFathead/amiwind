@@ -8,6 +8,7 @@
 #include "aw_iteminfo.h"
 #include "aw_story.h"
 #include "aw_move.h"
+#include "aw_were_view.h"   /* the werewolf's hand-to-hand picture's key (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69) */
 #define ICON_ROW 160
 aw_icon_stats_t aw_icon_stats;
 static int icons_direct;   /* AREA-TABLES-59: a read for the area tables' picture cache goes to the pack itself */
@@ -155,7 +156,7 @@ void AW_IconDraw(const aw_icon_t *icon,int x,int y){
 #define HUD_BOX 20
 #define HUD_BAR 4
 static cvar_t hud_icons={"aw_hud_icons","1",true};
-enum {SLOT_BOX,SLOT_BAR,SLOT_TRACK_WEAPON,SLOT_TRACK_MAGIC,SLOT_WEAPON,SLOT_MAGIC,SLOT_SNEAK,SLOTS};
+enum {SLOT_BOX,SLOT_BAR,SLOT_TRACK_WEAPON,SLOT_TRACK_MAGIC,SLOT_WEAPON,SLOT_MAGIC,SLOT_SNEAK,SLOT_WEREWOLF,SLOTS};
 static aw_icon_t hud_slot[SLOTS];
 static int hud_frame(int x,int y) {
     if(!AW_IconLoad(&hud_slot[SLOT_BOX],"hud:box") || !AW_IconLoad(&hud_slot[SLOT_BAR],"hud:bar") ||
@@ -184,6 +185,18 @@ static void hud_icon(int slot,const char *key,int x,int y) {
     if(AW_IconLoad(f,inv) && f->w<=HUD_BOX-2 && f->h<=HUD_BOX-2)
         AW_IconDraw(f,x+(HUD_BOX-2-f->w)/2,y+(HUD_BOX-2-f->h)/2);
 }
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (v0.0.74; OpenMW 0.51 mwgui/hud.cpp unsetSelectedWeapon 447-451): unarmed in
+ * werewolf form the box shows the werewolf's hand (icons\k\tx_werewolf_hand.dds, row hud:werewolf); an image without
+ * that row (no Bloodmoon, or built before v0.0.74) shows the player's own, as before. Its own slot: the row is looked
+ * up once, found or not. -1 not drawn in the form yet, 0 the image has none, 1 drawn (dbg werewolf). */
+static int hud_were_hand_state=-1;
+int AW_IconsWerewolfHand(void) {return hud_were_hand_state;}
+static int hud_were_hand(int x,int y) {
+    aw_icon_t *t=&hud_slot[SLOT_WEREWOLF];
+    hud_were_hand_state=AW_IconLoad(t,AW_WERE_HUD_KEY) && t->w==HUD_BOX-2 && t->h==HUD_BOX-2;
+    if(hud_were_hand_state)AW_IconDraw(t,x,y);
+    return hud_were_hand_state;
+}
 static int hud_original_boxes(int y,int boxes) {
     aw_inventory_item_t item;char key[72];int x;
     if((int)vid.width<140 || y<0 || y+HUD_BOX+HUD_BAR>(int)vid.height)return 1;
@@ -191,7 +204,7 @@ static int hud_original_boxes(int y,int boxes) {
         int armed=AW_InventoryEquippedItem(AW_SLOT_RIGHT,&item) && item.category==AW_INV_WEAPON;
         x=85;if(!hud_frame(x,y))return 0;
         if(armed)sprintf(key,"item:%s",item.id);else strcpy(key,"skill:26");
-        hud_icon(SLOT_WEAPON,key,x+1,y+1);
+        if(armed || !aw_move_werewolf || !hud_were_hand(x+1,y+1))hud_icon(SLOT_WEAPON,key,x+1,y+1);
         if(armed)hud_track(SLOT_TRACK_WEAPON,"hud:track:weapon",x+1,y+HUD_BOX+1,item.health>0?AW_InventoryCondition(item.id):1);
     }
     if(boxes&AW_HUD_MAGIC){

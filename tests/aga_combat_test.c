@@ -251,6 +251,25 @@ void AW_CombatSheathed(edict_t *e) __attribute__((weak));
 /* aw_levelup.c (its own fixture aga_levelup_rules_test.c): the skill uses the fights report, counted by skill. */
 static int skill_uses[27];
 int AW_LevelupUse(int skill,int use,float scale){assert(skill>=0 && skill<27 && use==0 && scale==1);skill_uses[skill]++;return 0;}
+/* GYM-MARKSMAN-STATION-74: the player's shots as the stats gym sees them (aw_combat.c aw_combat_shot_seen): loosed, then
+ * rolled on an actor or stopped; each event's arguments checked; at the end the Marksman uses so far are kept, so the
+ * test sees the shot's use come after it (uses_at_end), and whether it was a hit (last_hit: one use expected) */
+static struct {int loosed,rolled,stopped,hits,misses,flying,skill,weapon,uses_at_end,last_hit;edict_t *on;} seen_shot;
+static void test_shot_seen(struct edict_s *p,struct edict_s *t,int event,float strength,const aw_swing_t *out,
+                           const aw_fighter_t *a,const aw_fighter_t *v){
+    assert(p && strength>=0 && strength<=1);
+    if(event==0){
+        assert(!t && !out && a && !v && !seen_shot.flying);
+        seen_shot.loosed++;seen_shot.flying=1;seen_shot.skill=a->weapon_skill;seen_shot.weapon=a->weapon;return;}
+    assert(seen_shot.flying);seen_shot.flying=0;seen_shot.on=t;seen_shot.uses_at_end=skill_uses[AW_SK_MARKSMAN];
+    if(event==1){
+        assert(t && out && a && v && out->outcome!=AW_HIT_BLOCKED);       /* a shot is never blocked */
+        seen_shot.rolled++;seen_shot.last_hit=out->outcome!=AW_HIT_MISS;
+        if(seen_shot.last_hit)seen_shot.hits++;else seen_shot.misses++;
+        assert((out->roll>=out->chance)==!seen_shot.last_hit);           /* a roll 0..99 at or over the chance misses */
+        return;}
+    assert(event==2 && !out && !a && !v);seen_shot.stopped++;seen_shot.last_hit=0;
+}
 static char strings[256];static int string_at=1;
 static edict_t edicts[16];static client_t client;static dprograms_t program;static model_t model;
 static eval_t fields[16][8];
@@ -1950,6 +1969,49 @@ int main(void){
      round_enchanted=0;aw_character.skills[AW_SK_MARKSMAN]=was_marksman;
      p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[1]=0;target=was_target;
      p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
+    /* GYM-MARKSMAN-STATION-74 (STATS-GYM-73): the stats gym's shot observer (aw_combat_shot_seen, declared in aw_combat.c,
+     * set by aw_gym.c). The player (god mode, his shots free, Marksman 50: some miss) shoots 30 arrows at an actor that
+     * fights him 150 units ahead, then one turned away and down at the floor. Every arrow is seen loosed (the bow's skill)
+     * and then rolled on the actor, its outcome seen before its skill use: a hit trains Marksman once (one of no effect
+     * too), a miss never (OpenMW 0.53 combat.cpp projectileHit 244-276); the arrow at the floor is seen stopped on
+     * nothing, no use. The engine before had no observer (weak here, so this file builds there and fails by its check). */
+    {extern void (*aw_combat_shot_seen)(struct edict_s *p,struct edict_s *t,int event,float strength,const aw_swing_t *out,
+                                        const aw_fighter_t *a,const aw_fighter_t *v) __attribute__((weak));
+     aw_fighter_t b;int k,uses0,was_flags=(int)p->v.flags,was_marksman=aw_character.skills[AW_SK_MARKSMAN];
+     float was_eye=p->v.view_ofs[2],was_z=p->v.origin[2];edict_t *was_target=target;unsigned long hits0;
+     assert(&aw_combat_shot_seen);                                        /* the observer exists */
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;target=NULL;p->v.flags=(float)(was_flags|FL_GODMODE);
+     aw_character.skills[AW_SK_MARKSMAN]=50;
+     p->v.origin[0]=600;p->v.origin[1]=0;p->v.origin[2]=0;p->v.view_ofs[2]=22;
+     p->v.v_angle[0]=0;p->v.v_angle[1]=180;p->v.v_angle[2]=0;
+     resident->v.solid=SOLID_BBOX;resident->v.health=0;resident->v.origin[0]=450;resident->v.origin[1]=0;
+     assert(AW_CombatActorLoad("mevil molor",&b));b.health=b.health_max=100000;
+     stationary=1;shot_body=resident;player_rounds=31;rounds_spent=0;round_enchanted=0;
+     aw_combat_equipment=test_bow_equipment;aw_combat_player_ranged=test_player_ranged;
+     aw_combat_player_round=test_player_round;aw_combat_player_spend_round=test_player_spend;
+     aw_combat_shot_seen=test_shot_seen;memset(&seen_shot,0,sizeof(seen_shot));
+     assert(AW_CombatEngage(resident,&b,NULL));
+     uses0=skill_uses[AW_SK_MARKSMAN];hits0=AW_CombatStats()->player_hits;
+     for(k=0;k<31;k++){
+         if(k==30){p->v.v_angle[0]=45;p->v.v_angle[1]=0;}                /* the last one away from it, down at the floor */
+         p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);
+         fields[1][0]._float=2;tick(100);
+         assert(!seen_shot.flying);                                       /* each shot ended before the next */
+         assert(skill_uses[AW_SK_MARKSMAN]==seen_shot.uses_at_end+seen_shot.last_hit);   /* the use after the roll */
+     }
+     printf("shot observer: %d loosed, %d rolled (%d hits, %d misses), %d stopped on %s; Marksman uses %d\n",
+            seen_shot.loosed,seen_shot.rolled,seen_shot.hits,seen_shot.misses,seen_shot.stopped,
+            seen_shot.on?"an edict":"nothing",skill_uses[AW_SK_MARKSMAN]-uses0);
+     fflush(stdout);
+     assert(rounds_spent==31 && seen_shot.loosed==31 && seen_shot.rolled==30 && seen_shot.stopped==1 && !seen_shot.on);
+     assert(seen_shot.hits>0 && seen_shot.misses>0 && seen_shot.skill==AW_SK_MARKSMAN && seen_shot.weapon==10);
+     assert(skill_uses[AW_SK_MARKSMAN]-uses0==seen_shot.hits);           /* a hit trains, a miss and a stop never */
+     assert(AW_CombatStats()->player_hits-hits0==(unsigned long)seen_shot.hits);   /* the observer's hits are the game's */
+     AW_CombatClear();shot_body=NULL;stationary=0;aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;
+     aw_combat_player_round=NULL;aw_combat_player_spend_round=NULL;aw_combat_shot_seen=NULL;
+     aw_character.skills[AW_SK_MARKSMAN]=was_marksman;
+     p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[0]=0;p->v.v_angle[1]=0;
+     target=was_target;p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
     /* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70: the player's bow shot leaves at its group's release key (the animation kit's
      * share of the swing, here 0.2: the crossbow's, aw_combat_rules.c AW_CombatShotReleaseShare): 0.18 s into the 0.9 s
      * swing; with the share not known (NULL) at the punch's hit moment, 0.71 x 0.9 = 0.64 s, as every shot left before.

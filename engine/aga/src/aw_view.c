@@ -41,6 +41,8 @@
 #include "aw_cam.h"        /* the camera shots' timeline (dbg cam pan, dbg cam track; aw_cam_rules.c) */
 #include "aw_weather.h"    /* the storm and its pose's clock for the body (ACTOR-STORM-POSE-51) */
 #include "aw_vanish.h"     /* dbg vanish: no body drawn, no death by dbg camera die (DBG-VANISH-72) */
+#include "aw_were_view.h"  /* the werewolf's first-person view (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69) */
+#include "aw_icons.h"      /* which picture the HUD's hand-to-hand box showed in the form (dbg werewolf) */
 
 extern cvar_t chase_active;
 /* The hooks (defined beside their callers, NULL in fixtures without this file). */
@@ -2384,6 +2386,142 @@ void AW_ViewDraw(void) {
     }
 }
 
+/* ---- WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (v0.0.74): the werewolf's first-person view ----
+ * As the original (aw_were_view.h, OpenMW 0.51 player.cpp 469-482): while the player is a werewolf in his own first
+ * person the view is drawn with Morrowind.ini's Werewolf FOV (screen.c asks view_fov) and the werewolf's overlay over it
+ * (screen.c calls view_overlay right after the world is drawn); the eye is the werewolf's first-person Camera height in
+ * the form, in either view (the third person's focal point is the actor's height either way, camera.cpp). The two
+ * numbers come from combat/settings.txt ("werewolf General_Werewolf_FOV", "werewolf eye_1st_ratio",
+ * tools/werewolf_view.py), read at the first frame in the form; the overlay's map (gfx/werewolf-overlay.awo, 4,108 bytes)
+ * is read at its first frame and kept. Nothing is read, held or drawn before the first change of form.
+ * aw_werewolf_overlay 0 draws no overlay (OpenMW's [GUI] werewolf overlay setting). dbg werewolf prints all of it. */
+static cvar_t were_overlay_cvar={"aw_werewolf_overlay","1",true};
+extern int r_framecount;                          /* r_misc.c: the world's frame, one more each time it is drawn */
+extern const unsigned char *r_texel_palette;      /* r_sky.c: the shared palette while a palette set shows another */
+static struct {
+    int read,fov_line,ratio_line;         /* combat/settings.txt read; its two lines found */
+    float fov,ratio;                      /* the werewolf's field of view (0: none) and eye ratio (0: own eye) */
+    int map_state;                        /* 0 not asked, 1 loaded, -1 not in the image */
+    aw_were_overlay_t *map;
+    int last_frame,texel_said,eye_in;
+    unsigned long overlay_frames,eye_moves;
+    long last_pixels;
+    float last_ms,fov_drawn;
+} were_view;
+static void were_view_read(void) {
+    FILE *f=NULL;char line[128],name[64];float value;
+    were_view.read=1;were_view.fov=AW_WERE_VIEW_FOV_SHIPPED;were_view.ratio=0;
+    if(COM_FOpenFile("combat/settings.txt",&f)<0 || !f)return;
+    while(fgets(line,sizeof(line),f)){
+        if(Q_sscanf(line,"werewolf %63s %f",name,&value)!=2)continue;
+        if(!Q_strcasecmp(name,"General_Werewolf_FOV")){were_view.fov=value;were_view.fov_line=1;}
+        else if(!Q_strcasecmp(name,"eye_1st_ratio") && value>.25f && value<4){were_view.ratio=value;were_view.ratio_line=1;}
+    }
+    fclose(f);
+}
+static int were_overlay_load(void) {
+    FILE *f=NULL;int size;unsigned char *raw;aw_were_overlay_t *map;
+    if(were_view.map_state)return were_view.map_state>0;
+    were_view.map_state=-1;
+    size=COM_FOpenFile("gfx/werewolf-overlay.awo",&f);
+    if(!f)return 0;
+    if(size<AW_WERE_OVERLAY_HEAD || size>AW_WERE_OVERLAY_HEAD+AW_WERE_OVERLAY_MAX*AW_WERE_OVERLAY_MAX){fclose(f);return 0;}
+    raw=AW_TryMalloc(size);map=AW_TryMalloc(sizeof(*map));
+    if(raw && map && fread(raw,1,size,f)==(size_t)size && AW_WereOverlayParse(raw,size,map)){were_view.map=map;map=NULL;}
+    fclose(f);
+    if(raw)free(raw);
+    if(map)free(map);
+    if(!were_view.map){Con_Printf("Werewolf overlay: gfx/werewolf-overlay.awo is not a werewolf overlay (rebuild the image).\n");return 0;}
+    were_view.map_state=1;
+    return 1;
+}
+/* 1 while the view is the werewolf's own first person */
+static int were_first(void) {
+    edict_t *p;
+    if(!aw_move_werewolf)return 0;
+    p=local_player();
+    return p && AW_WereViewFirstPerson(1,owned,AW_Vanished(p),AW_ViewCameraMove()!=AW_VIEW_CAM_NONE || AW_PhotoModeActive());
+}
+static const char *were_first_why(void) {
+    edict_t *p=local_player();
+    if(!aw_move_werewolf)return "not in the form";
+    if(!p)return "no game running";
+    if(owned)return "the third-person camera holds the view";
+    if(AW_Vanished(p))return "vanished (dbg vanish)";
+    if(AW_ViewCameraMove()!=AW_VIEW_CAM_NONE)return "a debug camera holds the view";
+    if(AW_PhotoModeActive())return "photo mode";
+    return "the werewolf's first person";
+}
+/* screen.c aw_view_fov: the field of view the view is drawn with */
+static float view_fov(float fov) {
+    int first=were_first();
+    if(first && !were_view.read)were_view_read();
+    return were_view.fov_drawn=AW_WereViewFov(fov,first,were_view.fov);
+}
+/* screen.c aw_view_overlay: the overlay over the view just drawn, once per frame of the world */
+static void view_overlay(void) {
+    int first=were_first(),texel=r_texel_palette!=NULL,x,y,w,h;double t0;
+    if(!first || !were_overlay_cvar.value)return;
+    if(!AW_WereViewOverlayOn(first,1,were_overlay_load(),texel,r_framecount,were_view.last_frame)){
+        if(texel && !were_view.texel_said){
+            were_view.texel_said=1;
+            Con_Printf("Werewolf overlay: not drawn while a palette set shows a palette of its own (the light table is the "
+                       "shared palette's).\n");
+        }
+        return;
+    }
+    were_view.last_frame=r_framecount;
+    x=r_refdef.vrect.x;y=r_refdef.vrect.y;w=r_refdef.vrect.width;h=r_refdef.vrect.height;
+    if(x<0 || y<0 || x+w>(int)vid.width || y+h>(int)vid.height)return;
+    t0=Sys_FloatTime();
+    were_view.last_pixels=AW_WereOverlayDraw(vid.buffer,vid.rowbytes,x,y,w,h,were_view.map,host_colormap);
+    were_view.last_ms=(float)((Sys_FloatTime()-t0)*1000);
+    were_view.overlay_frames++;
+}
+/* AW_ViewFrame: the eye height of the form, set once when the view offset stands at the other form's eye */
+static void were_eye_frame(edict_t *p) {
+    float own,out,d;
+    if(!aw_move_werewolf && !were_view.eye_in)return;
+    if(!were_view.read)were_view_read();
+    own=AW_CharacterEyeHeight();
+    if(AW_WereViewEyeFix(p->v.view_ofs[2],own,p->v.mins[2],aw_move_werewolf!=0,were_view.ratio,&out)){
+        p->v.view_ofs[2]=out;were_view.eye_moves++;
+    }
+    /* out of the form it is asked until the own eye stands (a knockdown's fall across the change ends first) */
+    d=p->v.view_ofs[2]-(own+p->v.mins[2]);
+    if(aw_move_werewolf)were_view.eye_in=1;
+    else if(!(own>0) || (d<.01f && d>-.01f))were_view.eye_in=0;
+}
+/* dbg werewolf: the lines of the first-person view */
+static void were_view_status(void) {
+    extern cvar_t scr_fov;
+    int first=were_first(),hud=AW_IconsWerewolfHand();edict_t *p=local_player();
+    float own=AW_CharacterEyeHeight();
+    if(!were_view.read)were_view_read();
+    Con_Printf("  field of view: %g in the werewolf's first person (%s), the setting's %g otherwise; drawn now with %g "
+               "(%s)\n",(double)AW_WereViewFov(scr_fov.value,1,were_view.fov),were_view.fov_line?
+               "Morrowind.ini's Werewolf FOV, from the image":"no line in the image: Morrowind.ini's shipped 100",
+               (double)scr_fov.value,(double)AW_WereViewFov(scr_fov.value,first,were_view.fov),were_first_why());
+    Con_Printf("  overlay: %s; aw_werewolf_overlay %g; its picture %s; drawn over %lu frames, %ld pixels the last (%.1f ms)\n",
+               !first?"off (not the werewolf's first person)":!were_overlay_cvar.value?"off (the setting)":
+               were_view.map_state<0?"off (no picture in this image)":r_texel_palette?
+               "off (a palette set shows a palette of its own)":"on",(double)were_overlay_cvar.value,
+               were_view.map_state>0?"loaded (gfx/werewolf-overlay.awo)":were_view.map_state<0?
+               "not in this image (gfx/werewolf-overlay.awo)":"not read yet",were_view.overlay_frames,were_view.last_pixels,
+               (double)were_view.last_ms);
+    if(were_view.map_state>0)
+        Con_Printf("    the picture: %d x %d cells, colour %d %d %d (left out), %u bytes held\n",were_view.map->w,
+                   were_view.map->h,were_view.map->rgb[0],were_view.map->rgb[1],were_view.map->rgb[2],
+                   (unsigned)sizeof(*were_view.map));
+    Con_Printf("  eye: own %.2f above the feet, in the form %.2f (%s); the view offset now %.2f above the feet; moved "
+               "%lu times\n",(double)own,(double)AW_WereViewEye(own,1,were_view.ratio),were_view.ratio_line?
+               "x the werewolf's first-person Camera height over the player's, from the image":
+               "no line in the image: the own eye",p?(double)(p->v.view_ofs[2]-p->v.mins[2]):0.0,were_view.eye_moves);
+    if(were_view.ratio_line)Con_Printf("    the ratio: %.6f\n",(double)were_view.ratio);
+    Con_Printf("  HUD hand-to-hand box in the form: %s\n",hud<0?"not drawn in the form yet":hud?
+               "the werewolf's hand (hud:werewolf)":"the player's own hand (this image has no hud:werewolf picture)");
+}
+
 /* ---- the frame ---- */
 static void set_chase(int on) {
     if(on && !owned){owned=1;Cvar_SetValue("chase_active",1);}
@@ -2401,6 +2539,7 @@ void AW_ViewFrame(void) {
     if(dt>.25f)dt=.25f;
     p=local_player();
     if(!p){if(death.stage!=AW_DEATH_NONE)end_death();orbit.active=fight.active=0;set_chase(0);return;}
+    were_eye_frame(p);  /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the werewolf's eye height in the form, the own one out of it */
     orbit_frame(dt,forced);
     if(orbit.active){if(p->v.health<=0)AW_ViewOrbitEnd(0);else{set_chase(1);return;}}
     /* Story permission is separate from the saved camera preferences and
@@ -2478,6 +2617,151 @@ void AW_ViewFrame(void) {
     if(fight.active && fight_frame(p,dt))set_chase(1);
     else set_chase(AW_ViewBehind(&view));
     body_motion_check(p);   /* PLAYER-VANITY-WALK-STUCK-67: a camera or control change restarts the body's animation */
+}
+/* WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73 (aw_view.h AW_ViewBodyJoin): the frame's list was made before this frame's camera
+ * was decided (cl_main.c CL_RelinkEntities skips the player while chase_active is 0; AW_ViewFrame runs after it, from
+ * V_RenderView), so on the frame the camera moves out of the player (the death camera's start, a switch to third person,
+ * an orbit) the body was not drawn for that frame. The body and its parts and items join the list now, as the list's own
+ * loop adds them. */
+static unsigned long body_joins,body_join_last;
+static void *join_draw(void *ctx) {return AW_ViewBody((entity_t *)ctx);}
+static void *join_further(void *ctx,void *drawn) {(void)ctx;return view_held((entity_t *)drawn);}
+static int join_add(void *ctx,void *entry) {
+    (void)ctx;
+    if(cl_numvisedicts>=MAX_VISEDICTS){AW_VisedictDropped();return 0;}
+    cl_visedicts[cl_numvisedicts++]=(entity_t *)entry;
+    return 1;
+}
+/* The way back (aw_view.h AW_ViewBodyLeave): on the frame the camera moves into the player after the list was made (the
+ * death camera's end on a retry, a switch back to first person) the list holds the body, which would be drawn from the
+ * first-person eye beside the hands; the view's own entities are taken out of that frame's list. They are the body, its
+ * parts, its held items and its torch (view_held hands out no other). */
+static unsigned long body_leaves,body_leave_last;
+static int own_entity(const entity_t *e) {
+    return e==&body || e==&held_body || (e>=part_ents && e<part_ents+AW_PARTS_MAX) ||
+           (e>=inventory_held && e<inventory_held+2);
+}
+static int leave_own(void *ctx,int i) {(void)ctx;return own_entity(cl_visedicts[i]);}
+static void leave_move(void *ctx,int to,int from) {(void)ctx;cl_visedicts[to]=cl_visedicts[from];}
+/* dbg drawlist (aw_view.h AW_DrawListDue, WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73): one frame's draw list written out, every
+ * entity in it, to the console and drawlist.txt in the remote folder, for the next frame or for the frame the death
+ * camera starts. The renderer calls the writer after it drew the entities (r_main.c aw_drawlist_hook), so the list is
+ * the one drawn, the NPCs' copies from parts in it, and a skeletal model's box is its pose of that frame. Least memory:
+ * a few numbers kept, nothing allocated; a write uses one 2 KB buffer on the stack, appended to the file when full. */
+extern void (*aw_drawlist_hook)(void);   /* r_main.c */
+extern const entity_t *(*aw_talk_original)(const entity_t *e);   /* aw_talkpack.c: the entity an NPC's copy stands for */
+void AW_RemoteAppend(const char *name,const char *data,int len);   /* aw_remote.c (declared in aw_exec.h) */
+void AW_RemotePath(char *out,int size,const char *name);
+#define DRAWLIST_FILE "drawlist.txt"
+static int drawlist_mode,drawlist_due,drawlist_why,drawlist_relink_end,drawlist_join_end,drawlist_last_count;
+static unsigned long drawlist_written;
+static long drawlist_last_frame;
+typedef struct {char buf[2048];int len;} drawlist_out_t;
+static void drawlist_flush(drawlist_out_t *o) {if(o->len>0)AW_RemoteAppend(DRAWLIST_FILE,o->buf,o->len);o->len=0;}
+static void drawlist_put(drawlist_out_t *o,const char *line) {
+    int n=(int)strlen(line);
+    Con_Printf("%s\n",line);
+    if(o->len+n+1>(int)sizeof(o->buf))drawlist_flush(o);
+    if(n+1>(int)sizeof(o->buf))return;
+    memcpy(o->buf+o->len,line,n);o->len+=n;o->buf[o->len++]='\n';
+}
+/* what the entry is: a client entity by number, a static, a temporary one, the player's body, an NPC's copy drawn
+ * from parts (by the entity it stands for), or another module's own (a guard's torch pair, scenery, placed objects) */
+static void drawlist_who(char *out,int size,const entity_t *listed,const entity_t *drawn) {
+    const entity_t *o;
+    if(listed>=cl_entities && listed<cl_entities+MAX_EDICTS)
+        snprintf(out,size,"entity %d%s",(int)(listed-cl_entities),
+                 listed==&cl_entities[cl.viewentity]?" (the player's: not drawn)":"");
+    else if(listed>=cl_static_entities && listed<cl_static_entities+MAX_STATIC_ENTITIES)
+        snprintf(out,size,"static %d",(int)(listed-cl_static_entities));
+    else if(listed>=cl_temp_entities && listed<cl_temp_entities+MAX_TEMP_ENTITIES)
+        snprintf(out,size,"temporary %d",(int)(listed-cl_temp_entities));
+    else if(own_entity(listed))
+        snprintf(out,size,"%s",listed==&body?"the player's body":"the player's body part or item");
+    else if(aw_talk_original && (o=aw_talk_original(listed))!=NULL)
+        snprintf(out,size,"an NPC's copy from parts for entity %d",
+                 o>=cl_entities && o<cl_entities+MAX_EDICTS?(int)(o-cl_entities):-1);
+    else if(!drawn)snprintf(out,size,"a guard's torch pair, not drawn (its models left the cache)");
+    else if(drawn!=listed)snprintf(out,size,"a guard's torch pair, its entity %d drawn (its models left the cache)",
+                                   drawn>=cl_entities && drawn<cl_entities+MAX_EDICTS?(int)(drawn-cl_entities):-1);
+    else snprintf(out,size,"a module's own entity");
+}
+/* its model: name, kind, frames, a released slot or data out of the cache, and an alias model's drawn box (its own
+ * space, scaled: r_alias.c R_AliasEntityBox, the pose of this frame for a skeletal one) */
+static void drawlist_model(char *out,int size,const entity_t *e) {
+    const model_t *m=e?e->model:NULL;const aliashdr_t *h;float lo[3],hi[3];int n;
+    if(!e){snprintf(out,size,"nothing drawn");return;}
+    if(!m){snprintf(out,size,"no model");return;}
+    h=m->type==mod_alias?(const aliashdr_t *)m->cache.data:NULL;
+    n=snprintf(out,size,"%s (%s, %d frames%s%s)",m->name,
+               m->type==mod_alias?(h && h->aw_skel?"skeletal":"alias"):m->type==mod_brush?"brush":"sprite",m->numframes,
+               m->needload==VIEW_NL_UNREFERENCED?", its slot released":"",m->type==mod_alias && !h?", not in the cache":"");
+    if(n>0 && n<size && m->type==mod_alias && R_AliasEntityBox(e,lo,hi))
+        snprintf(out+n,size-n,", box %.0f %.0f %.0f .. %.0f %.0f %.0f",lo[0],lo[1],lo[2],hi[0],hi[1],hi[2]);
+}
+static void drawlist_frame(void) {
+    drawlist_out_t out;char line[512],who[96],what[256],path[MAX_OSPATH];int i,from[3]={0,0,0};
+    const entity_t *player=cl.viewentity>0 && cl.viewentity<MAX_EDICTS?&cl_entities[cl.viewentity]:NULL;
+    if(!drawlist_due)return;
+    drawlist_due=0;out.len=0;
+    for(i=0;i<cl_numvisedicts;i++)from[AW_DrawListFrom(i,drawlist_relink_end,drawlist_join_end)]++;
+    AW_RemotePath(path,sizeof path,DRAWLIST_FILE);
+    snprintf(line,sizeof line,"Draw list (dbg drawlist), frame f%ld, %s: %d entries (%d from the relink, %d from the body "
+             "join, %d later in the frame; %d at most); map %s; camera %.0f %.0f %.0f, facing %.0f, tilt %.0f; the player "
+             "at %.0f %.0f %.0f; written to %s",(long)host_framecount,drawlist_why==AW_DRAWLIST_DEATH?
+             "the death camera's first frame":"the next frame asked",cl_numvisedicts,from[AW_DRAWN_RELINK],from[AW_DRAWN_JOIN],
+             from[AW_DRAWN_LATER],MAX_VISEDICTS,cl.worldmodel?cl.worldmodel->name:"none",r_refdef.vieworg[0],
+             r_refdef.vieworg[1],r_refdef.vieworg[2],r_refdef.viewangles[YAW],r_refdef.viewangles[PITCH],
+             player?player->origin[0]:0,player?player->origin[1]:0,player?player->origin[2]:0,path);
+    drawlist_put(&out,line);
+    for(i=0;i<cl_numvisedicts;i++){
+        entity_t *listed=cl_visedicts[i],*drawn;const entity_t *e;int k;
+        if(!listed){snprintf(line,sizeof line,"#%d (empty)",i);drawlist_put(&out,line);continue;}
+        drawn=AW_GuardTorchEntity(listed);   /* what the renderer draws for it (r_main.c R_DrawEntitiesOnList) */
+        e=drawn?drawn:listed;
+        drawlist_who(who,sizeof who,listed,drawn);
+        drawlist_model(what,sizeof what,drawn);
+        k=snprintf(line,sizeof line,"#%d %s, %s: %s; origin %.0f %.0f %.0f, angles %.0f %.0f %.0f, frame %d, skin %d",i,
+                   AW_DrawListFrom(i,drawlist_relink_end,drawlist_join_end)==AW_DRAWN_RELINK?"relink":
+                   AW_DrawListFrom(i,drawlist_relink_end,drawlist_join_end)==AW_DRAWN_JOIN?"body join":"later",
+                   who,what,e->origin[0],e->origin[1],e->origin[2],e->angles[0],e->angles[1],e->angles[2],e->frame,e->skinnum);
+        if(k>0 && k<(int)sizeof line && (e->effects&AW_EF_ALIAS_SCALE))
+            snprintf(line+k,sizeof line-k,", scale %.2f, height %.2f",e->aw_sprite_scale,e->aw_alias_zscale);
+        drawlist_put(&out,line);
+    }
+    snprintf(line,sizeof line,"Draw list end: %d entries.",cl_numvisedicts);
+    drawlist_put(&out,line);
+    drawlist_flush(&out);
+    drawlist_written++;drawlist_last_count=cl_numvisedicts;drawlist_last_frame=(long)host_framecount;
+}
+static void drawlist_command(void) {
+    char *a=Cmd_Argc()>1?Cmd_Argv(1):"",path[MAX_OSPATH];
+    AW_RemotePath(path,sizeof path,DRAWLIST_FILE);
+    if(!Q_strcasecmp(a,"next"))drawlist_mode=AW_DRAWLIST_NEXT;
+    else if(!Q_strcasecmp(a,"death"))drawlist_mode=AW_DRAWLIST_DEATH;
+    else if(!Q_strcasecmp(a,"off"))drawlist_mode=AW_DRAWLIST_OFF;
+    else if(a[0]){
+        Con_Printf("dbg drawlist [next / death / off; no argument: the status]: one frame's draw list to the console and "
+                   "%s\n",path);
+        return;
+    }
+    Con_Printf("Draw list: %s; written %lu times",drawlist_mode==AW_DRAWLIST_NEXT?"armed for the next frame":
+               drawlist_mode==AW_DRAWLIST_DEATH?"armed for the frame the death camera starts (with dbg camera death on)":
+               "not armed",drawlist_written);
+    if(drawlist_written)Con_Printf(" (the last: frame f%ld, %d entries)",drawlist_last_frame,drawlist_last_count);
+    Con_Printf(", to the console and %s\n",path);
+}
+static void view_frame(void) {
+    int behind_at_list=owned,death_at_list=view.mode==AW_VIEW_DEATH,n,count;entity_t *ent=NULL;
+    AW_ViewFrame();
+    if(cl.viewentity>0 && cl.viewentity<cl.num_entities)ent=&cl_entities[cl.viewentity];
+    n=AW_ViewBodyJoin(behind_at_list,owned,ent && ent->model && ent->msgtime==cl.mtime[0],join_draw,join_further,join_add,ent);
+    if(n){body_joins++;body_join_last=(unsigned long)n;}
+    count=AW_ViewBodyLeave(behind_at_list,owned,cl_numvisedicts,leave_own,leave_move,NULL);
+    if(count<cl_numvisedicts){body_leaves++;body_leave_last=(unsigned long)(cl_numvisedicts-count);cl_numvisedicts=count;}
+    /* dbg drawlist: this frame's marks, and whether its list is written after the entities are drawn */
+    drawlist_join_end=cl_numvisedicts;drawlist_relink_end=cl_numvisedicts-n;drawlist_why=drawlist_mode;
+    drawlist_due=AW_DrawListDue(&drawlist_mode,view.mode==AW_VIEW_DEATH && !death_at_list);
 }
 void AW_ViewInput(int key,int down) {
     (void)key;
@@ -2631,9 +2915,12 @@ void AW_ViewWerewolfStatus(void) {
     /* WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73, WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73 (v0.0.73): what each
      * view draws now, for a session that switches views and dies in the form: the view and the hands, the view model
      * the server sends, what the last first-person frame drew, and the body the third person draws */
+    /* the death camera only when it runs (begin_death: aw_camera death on and a body); with it off the dead player
+     * stays in first person and the line says so (WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73, the session with it off) */
     {eval_t *state=p?GetEdictFieldValue(p,"aw_hand_state"):NULL;
      Con_Printf("  view: %s (mode %d)%s; the hands %s (state %d); the server's view model %s\n",owned?"third person":
-                "first person",view.mode,death.stage!=AW_DEATH_NONE?", the death camera":"",up?"up":"put away",
+                "first person",view.mode,death.stage==AW_DEATH_NONE?"":view.mode==AW_VIEW_DEATH?", the death camera":
+                ", dead without the death camera",up?"up":"put away",
                 state?(int)state->_float:-1,p && p->v.weaponmodel?pr_strings+p->v.weaponmodel:"none");
      Con_Printf("  the last first-person frame: %s (frame %d); the arms assembled %d times, %lu parts lost from their "
                 "slots in all\n",hparts_shown?"the arms from parts":"not the arms from parts",hparts_frame,hparts_built,
@@ -2656,6 +2943,8 @@ void AW_ViewWerewolfStatus(void) {
                     "holds the sneak stances":"has no sneak stances (an older image)");
      Con_Printf("  the body third person draws: %s%s\n",body_model?body_model->name:"none",
                 body_model?(body_parts?" (assembled)":" (baked)"):"");}
+    /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (v0.0.74): the field of view, the overlay, the eye and the HUD's box */
+    were_view_status();
     Con_Printf("  the werewolf's tables held now: %s%s%s; given back %lu times, kept %lu times\n",
                were_tables[0][0]?were_tables[0]:"",were_tables[0][0] && were_tables[1][0]?", ":"",
                were_tables[0][0] || were_tables[1][0]?were_tables[1]:"none",were_tables_released,were_tables_kept);
@@ -3046,6 +3335,11 @@ static void command(void) {
                 body_air.airborne?"jumping":body_air.landing?"landing":"no",motion.rate_switches,motion.switches,
                 motion.rate_air,motion.air_flips,motion.restarts,motion.why[0]?motion.why:"none",
                 body_restart_on?"":" [restart off: dbg camera motion restart on]");
+            /* WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73: the body put into the frame's list when the camera moved out */
+            Con_Printf("Body at a camera's move out of the player: put into that frame's list %lu times (%lu entries the "
+                       "last)\n",body_joins,body_join_last);
+            Con_Printf("Body at a camera's move into the player: taken out of that frame's list %lu times (%lu entries "
+                       "the last)\n",body_leaves,body_leave_last);
         }
         return;
     }
@@ -3151,10 +3445,11 @@ void AW_ViewInit(void) {
     Cmd_AddCommand("aw_view_zoom",zoom_command);Cmd_AddCommand("aw_camera",command);
     Cmd_AddCommand("aw_vanitycam",vanity_command);
     Cmd_AddCommand("aw_setpov",setpov_command);   /* dbg setpov: the view locked for the test stills */
+    Cmd_AddCommand("aw_drawlist",drawlist_command);aw_drawlist_hook=drawlist_frame;   /* dbg drawlist */
     aw_death_input_locked=AW_DeathLocked;
     aw_death_mouse=AW_ViewDeathMouse;   /* the death box's pointer (MSGBOX-NO-CURSOR-62) */
     aw_death_prompt_active=death_prompt_active;
-    aw_view_frame=AW_ViewFrame;aw_view_camera=AW_ViewCamera;aw_view_body=AW_ViewBody;aw_view_hide_hands=AW_ViewThirdPerson;
+    aw_view_frame=view_frame;aw_view_camera=AW_ViewCamera;aw_view_body=AW_ViewBody;aw_view_hide_hands=AW_ViewThirdPerson;
     aw_view_held=view_held;aw_view_torch_emitter=view_torch_emitter;aw_view_torch_light=view_torch_light;
     /* HELD-LIGHT-OWN-MODEL-61: the held light's place, flames and arm pose in both views */
     aw_view_held_flames=view_held_flames;aw_view_held_light=view_held_light;aw_hand_parts_bone_tag=hand_parts_bone_tag;
@@ -3166,5 +3461,8 @@ void AW_ViewInit(void) {
     if(!R_AliasTorchLayer)R_AliasTorchLayer=AW_ItemsTorchLayer;
     aw_view_input=AW_ViewInput;aw_view_key=AW_ViewKey;aw_view_draw=AW_ViewDraw;aw_view_fullscreen=AW_ViewVanityFullscreen;
     aw_view_orbiting=AW_ViewOrbiting;aw_view_turned=view_turned;
+    /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the werewolf's field of view and overlay (screen.c) */
+    {extern float (*aw_view_fov)(float fov);extern void (*aw_view_overlay)(void);
+     Cvar_RegisterVariable(&were_overlay_cvar);aw_view_fov=view_fov;aw_view_overlay=view_overlay;}
     combat_scene=aw_combat_scene;aw_combat_scene=scene_spawn;   /* after AW_CombatInit (aw_debug.c) */
 }

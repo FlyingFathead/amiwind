@@ -24,7 +24,10 @@ OPAQUE={'.cfg','.dat','.json','.lip','.rc','.tsv','.txt','.wav','.awc','.awj','.
         '.awnb','.awnp','.awnd',
         # a carried light's held place and flame points beside its item model (tools/held_lights.py,
         # HELD-LIGHT-OWN-MODEL-61): plain ASCII numbers, no pixels
-        '.hld'}
+        '.hld',
+        # the werewolf's overlay (tools/werewolf_view.py, WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69): light-table rows 0..63
+        # and an RGB colour, no palette indices
+        '.awo'}
 # Every extension spans() parses as indexed pixels or metadata (besides OPAQUE and the named files below).
 # .awk: a shared actor skin (tools/payload_share.py): indexed pixels only; a model that points to one carries no
 # pixels of its own (skin type AWSK, IMAGE-ACTOR-SKIN-REPEATS-46).

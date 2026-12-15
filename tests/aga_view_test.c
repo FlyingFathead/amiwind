@@ -315,9 +315,122 @@ static void body_restart(void) {
     last.valid=0;assert(AW_ViewBodySigChanged(&last,&now));     /* a new map (AW_ViewSceneSpawn) */
     assert(!AW_ViewBodySigChanged(&last,&now));
 }
+/* WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73: the frame's list of entities is made before the view decides its camera, and the
+ * player's body is listed only while the camera is already outside the player: on the death camera's first frame the
+ * body was missing (seen at the werewolf's death in Skaal Village). AW_ViewBodyJoin puts it in on that frame, once. */
+typedef struct {void *list[40];int count,max,draws,furthers,dropped,parts,parts_given;} join_ctx_t;
+static int join_body,join_part[40],join_npc;
+static void *join_draw(void *c) {join_ctx_t *x=c;x->draws++;x->parts_given=0;return x->parts<0?NULL:&join_body;}
+static void *join_further(void *c,void *body) {
+    join_ctx_t *x=c;assert(body==&join_body);x->furthers++;
+    return x->parts_given<x->parts?&join_part[x->parts_given++]:NULL;
+}
+static int join_add(void *c,void *e) {
+    join_ctx_t *x=c;
+    if(x->count>=x->max){x->dropped++;return 0;}
+    x->list[x->count++]=e;return 1;
+}
+static int listed(const join_ctx_t *x,void *e) {int i,n=0;for(i=0;i<x->count;i++)n+=x->list[i]==e;return n;}
+/* one frame: the list made with the camera as it stood (the player's body only when behind, as cl_main.c), then the
+ * view's decision (BEHIND_NOW), then the join */
+static int join_frame(join_ctx_t *x,int behind_at_list,int behind_now) {
+    int i;
+    x->count=0;x->list[x->count++]=&join_npc;
+    if(behind_at_list){x->list[x->count++]=join_draw(x);for(i=0;i<32;i++){void *e=join_further(x,&join_body);if(!e)break;x->list[x->count++]=e;}}
+    return AW_ViewBodyJoin(behind_at_list,behind_now,1,join_draw,join_further,join_add,x);
+}
+static void body_join(void) {
+    join_ctx_t x;int i;
+    memset(&x,0,sizeof(x));x.max=40;x.parts=2;
+    /* first person: no body */
+    assert(join_frame(&x,0,0)==0 && x.count==1 && !listed(&x,&join_body));
+    /* the death camera starts in this frame (begin_death: the view goes behind after the list was made): the body, its
+     * two parts, in the list's own order */
+    assert(join_frame(&x,0,1)==3 && x.count==4 && listed(&x,&join_body)==1);
+    assert(x.list[1]==&join_body && x.list[2]==&join_part[0] && x.list[3]==&join_part[1]);
+    /* the next frames: the list takes it itself, never a second time */
+    for(i=0;i<3;i++){assert(join_frame(&x,1,1)==0 && listed(&x,&join_body)==1 && x.count==4);}
+    /* back to first person: nothing added */
+    assert(join_frame(&x,1,0)==0);
+    assert(join_frame(&x,0,0)==0 && !listed(&x,&join_body));
+    /* not in the last update (no entity to draw), or no body to draw (vanished, an orbit without it, no body in the
+     * image): nothing, and the parts are not asked */
+    x.count=0;assert(AW_ViewBodyJoin(0,1,0,join_draw,join_further,join_add,&x)==0 && x.count==0);
+    x.parts=-1;x.furthers=0;assert(AW_ViewBodyJoin(0,1,1,join_draw,join_further,join_add,&x)==0 && x.furthers==0 && !x.count);
+    /* a full list: what fits goes in, the rest is counted as dropped */
+    x.parts=2;x.count=0;x.max=2;x.dropped=0;
+    assert(AW_ViewBodyJoin(0,1,1,join_draw,join_further,join_add,&x)==2 && x.dropped==1);
+    /* at most 32 further entries, as the list's own loop */
+    x.parts=40;x.count=0;x.max=40;x.dropped=0;
+    assert(AW_ViewBodyJoin(0,1,1,join_draw,join_further,join_add,&x)==33 && x.count==33);
+    /* no callbacks: nothing */
+    assert(AW_ViewBodyJoin(0,1,1,NULL,join_further,join_add,&x)==0 && AW_ViewBodyJoin(0,1,1,join_draw,NULL,NULL,&x)==0);
+    x.count=0;assert(AW_ViewBodyJoin(0,1,1,join_draw,NULL,join_add,&x)==1 && x.list[0]==&join_body);
+}
+/* The way back: the list was made with the camera behind the player and the camera moved into the player in the same
+ * frame (a retry ends the death camera, a switch back to first person): the body, its parts and items are taken out of
+ * that frame's list, the rest kept in its order, so nothing of the body is drawn from the first-person eye beside the
+ * hands. */
+static int leave_own(void *c,int i) {
+    join_ctx_t *x=c;void *e=x->list[i];
+    return e==&join_body || (e>=(void *)join_part && e<(void *)(join_part+40));
+}
+static void leave_move(void *c,int to,int from) {join_ctx_t *x=c;assert(to<from);x->list[to]=x->list[from];}
+static int leave_frame(join_ctx_t *x,int behind_at_list,int behind_now) {
+    int i;
+    x->count=0;x->list[x->count++]=&join_npc;
+    if(behind_at_list){x->list[x->count++]=join_draw(x);for(i=0;i<32;i++){void *e=join_further(x,&join_body);if(!e)break;x->list[x->count++]=e;}}
+    x->list[x->count++]=&join_npc;   /* an entity listed after the player's (the relink goes on past it) */
+    return x->count=AW_ViewBodyLeave(behind_at_list,behind_now,x->count,leave_own,leave_move,x);
+}
+static void body_leave(void) {
+    join_ctx_t x;int i;
+    memset(&x,0,sizeof(x));x.max=40;x.parts=2;
+    /* behind the player, staying there: the body and both parts stay (5 entries) */
+    assert(leave_frame(&x,1,1)==5 && listed(&x,&join_body)==1 && listed(&x,&join_part[1])==1);
+    /* the camera moves into the player in this frame: the body and its parts out, the two others kept in order */
+    assert(leave_frame(&x,1,0)==2 && !listed(&x,&join_body) && !listed(&x,&join_part[0]) && !listed(&x,&join_part[1]));
+    assert(x.list[0]==&join_npc && x.list[1]==&join_npc);
+    /* first person before and after: nothing taken (the body was never listed) */
+    assert(leave_frame(&x,0,0)==2);
+    /* the camera moves out (the join's case): nothing taken out here */
+    assert(leave_frame(&x,0,1)==2);
+    /* with the most parts the list's loop takes (32): all out */
+    x.parts=32;assert(leave_frame(&x,1,0)==2 && !listed(&x,&join_body));
+    /* only the view's own entities go, wherever they stand in the list */
+    x.count=0;
+    for(i=0;i<6;i++)x.list[x.count++]=i&1?(void *)&join_part[i]:(void *)&join_npc;
+    assert(AW_ViewBodyLeave(1,0,x.count,leave_own,leave_move,&x)==3);
+    for(i=0;i<3;i++)assert(x.list[i]==&join_npc);
+    /* no callbacks or an empty list: the count unchanged */
+    assert(AW_ViewBodyLeave(1,0,6,NULL,leave_move,&x)==6 && AW_ViewBodyLeave(1,0,6,leave_own,NULL,&x)==6);
+    assert(AW_ViewBodyLeave(1,0,0,leave_own,leave_move,&x)==0);
+}
+/* dbg drawlist: one frame's list written, for the next frame or for the frame the death camera starts, once per arming;
+ * each entry named by the part of the frame that listed it */
+static void drawlist(void) {
+    int mode=AW_DRAWLIST_OFF,i;
+    /* not armed: never written, the death camera's start included */
+    assert(!AW_DrawListDue(&mode,0) && !AW_DrawListDue(&mode,1) && mode==AW_DRAWLIST_OFF);
+    /* the next frame: that one, then not again */
+    mode=AW_DRAWLIST_NEXT;
+    assert(AW_DrawListDue(&mode,0) && mode==AW_DRAWLIST_OFF && !AW_DrawListDue(&mode,0));
+    /* the death camera: armed through any number of frames without it, written on the frame it starts, then off */
+    mode=AW_DRAWLIST_DEATH;
+    for(i=0;i<5;i++)assert(!AW_DrawListDue(&mode,0) && mode==AW_DRAWLIST_DEATH);
+    assert(AW_DrawListDue(&mode,1) && mode==AW_DRAWLIST_OFF);
+    assert(!AW_DrawListDue(&mode,1));
+    assert(!AW_DrawListDue(NULL,1));
+    /* the marks: the relink's entries, the body join's, the rest added later in the frame (statics, NPCs' copies) */
+    assert(AW_DrawListFrom(0,3,5)==AW_DRAWN_RELINK && AW_DrawListFrom(2,3,5)==AW_DRAWN_RELINK);
+    assert(AW_DrawListFrom(3,3,5)==AW_DRAWN_JOIN && AW_DrawListFrom(4,3,5)==AW_DRAWN_JOIN);
+    assert(AW_DrawListFrom(5,3,5)==AW_DRAWN_LATER && AW_DrawListFrom(900,3,5)==AW_DRAWN_LATER);
+    /* no join in the frame: nothing is named the body join */
+    for(i=0;i<8;i++)assert(AW_DrawListFrom(i,4,4)!=AW_DRAWN_JOIN);
+}
 int main(void) {
     defaults();toggle();tap();vanity();orbit_hold();zoom();death();body_layers();compact_body_layers();player_torch_emitters();
-    held_torch_readmission();body_restart();
+    held_torch_readmission();body_restart();body_join();body_leave();drawlist();
     puts("view rules ok");
     return 0;
 }

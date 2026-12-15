@@ -90,23 +90,34 @@ def make_log(tries=400, seed=7, level=10, bias=0, mode='gym', fatigue=(300.0, 30
     return '\n'.join(lines) + '\n'
 
 
-VALUES_ALL = {'gmst': dict(VALUES['gmst']),
+FALL_VALUES = {'fFallDamageDistanceMin': 400.0, 'fFallDistanceBase': 0.0, 'fFallDistanceMult': 0.07,
+               'fFallAcroBase': 0.25, 'fFallAcroMult': 0.01}
+VALUES_ALL = {'gmst': {**VALUES['gmst'], **FALL_VALUES},
               'skills': {**VALUES['skills'], '8': {'specialization': 0, 'use': [0.5, 1.0, 0.0, 0.0]},
                          '20': {'specialization': 2, 'use': [0.15, 0.5, 0.0, 0.0]},
                          '10': {'specialization': 1, 'use': [1.0, 0.0, 0.0, 0.0]},
                          '26': {'specialization': 2, 'use': [1.0, 0.0, 0.0, 0.0]},
                          '0': {'specialization': 0, 'use': [2.5, 0.0, 0.0, 0.0]},
-                         '21': {'specialization': 2, 'use': [1.0, 0.0, 0.0, 0.0]}}}
+                         '21': {'specialization': 2, 'use': [1.0, 0.0, 0.0, 0.0]},
+                         '23': {'specialization': 2, 'use': [1.0, 1.0, 1.0, 1.0]}}}   # Marksman (the masters' SKIL 23)
 
 
-def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None):
-    """A gym log of the run, the jumps, the casting station and the ring as the engine writes them, the skill uses made
-    by the rules; BROKEN names one deliberate fault."""
+def fall_rule(height, acrobatics, term=1.25):
+    """The original's landing (OpenMW 0.53 character.cpp 282-311, 2243-2277) with FALL_VALUES, written out again here:
+    (the health lost, the knockdown)."""
+    damage = 0.0 if height < 400 else 0.07 * max(0.0, height - 400 - 1.5 * acrobatics) * (0.25 + 0.01 * (100 - acrobatics))
+    return (damage * (1 - 0.25 * term) if damage > 0 else 0.0), damage > 0 and damage > acrobatics * term
+
+
+def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None, falls=6, shots=300):
+    """A gym log of the run, the jumps, the casting station, the ring, the fall shaft and the shooting line as the engine
+    writes them, the skill uses made by the rules; BROKEN names one deliberate fault."""
     rng = random.Random(seed)
     lines = ['# AWGYM1,stats gym log', '# engine,v0.0.73-test', '# image,test', '# tag,stations', '# seed,3,dbg gym seed',
              '# class,test_class,2,' + ' '.join(map(str, CLASS_SKILLS))]
     klass = ref.header_class({'class': ['test_class,2,' + ' '.join(map(str, CLASS_SKILLS))]})
-    seq, skills = [0], {8: [30, 0.0], 20: [30, 0.0], 10: [30, 0.0], 26: [30, 0.0], 0: [30, 0.0], 21: [30, 0.0]}
+    seq, skills = [0], {8: [30, 0.0], 20: [30, 0.0], 10: [30, 0.0], 26: [30, 0.0], 0: [30, 0.0], 21: [30, 0.0],
+                        23: [30, 0.0]}
 
     def row(kind, *fields):
         seq[0] += 1
@@ -134,9 +145,16 @@ def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None):
                 use(8)                                                       # running back trains: never allowed
             row('event', 'return', "recalled to the lane's start: a teleport, no skill use")
     row('event', 'move end', 'run, %d of %d laps, %d skill uses, 6.3 s (done)' % (laps, laps, 2 * laps))
+    def landing(height, health=100.0, lost=None):
+        loss, knock = fall_rule(height, skills[20][0])
+        logged = loss if lost is None else lost
+        row('fall', '%.3f' % height, '%.3f' % skills[20][0], '0.000', '300.000', '300.000', '%.5f' % logged, int(knock),
+            '%.3f' % health, '%.3f' % max(0.0, health - logged))
+        return loss, knock
     row('event', 'move start', 'jumps %d' % jumps)
     for _ in range(jumps):
         use(20, 1 if broken == 'jump as fall' else 0)
+        landing(78.0)                                                        # a jump's landing: judged, no health lost
     row('event', 'move end', 'jump, %d of %d jumps, %d skill uses, 3.0 s (done)' % (
         jumps + (broken == 'jump count'), jumps, jumps))
     row('event', 'cast start', '%d tries, magicka back by resting' % casts)
@@ -202,6 +220,118 @@ def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None):
             extra = True
             use(21)                                                          # a fatigue blow trains no armour
     row('event', 'ring end', 'block, %d of %d blows (done)' % (blows, blows))
+    # the fall shaft: low, middle and high in turn (worked out from the Acrobatics then, as the engine's fall_plan), a
+    # rest when a drop would leave under a third of the health; then one asked drop past a knockdown, one under any loss
+    health, broke = [100.0], set()
+
+    def drop(height, word, n, want):
+        row('event', 'drop', 'drop %d of %d: %d original units over the floor (%s): put at the top, a teleport, no climb'
+            % (n, want, round(height), word))
+        if broken == 'fall lost drop' and 'lost' not in broke:
+            broke.add('lost')
+            return 0
+        fell = height + (40.0 if broken == 'fall climb' and n == 2 else 0.0)
+        lost = None
+        if broken == 'fall loss' and n == 2:
+            lost = fall_rule(fell, skills[20][0])[0] * 1.5
+        loss, knock = landing(fell, health[0], lost)
+        health[0] = max(0.0, health[0] - (loss if lost is None else lost))
+        uses = 0
+        if loss > 0 and not knock:
+            if broken == 'fall no use' and 'no use' not in broke:
+                broke.add('no use')
+            else:
+                use(20, 1)
+                uses += 1
+        elif knock and broken == 'fall knockdown uses':
+            use(20, 1)
+            uses += 1
+        if broken == 'fall other use' and n == 1:
+            use(8)
+        return uses
+
+    def edges(acrobatics):
+        h0 = 400 + 1.5 * acrobatics
+        return h0, h0 + acrobatics * 1.25 / (0.07 * (0.25 + 0.01 * (100 - acrobatics)))
+    row('event', 'fall start', 'falls %d, low, middle and high in turn; at Acrobatics %d health is lost from %d, a '
+        'knockdown from %d' % ((falls, skills[20][0]) + tuple(round(e) for e in edges(skills[20][0]))))
+    done = uses = rests = 0
+    for n in range(falls):
+        h0, hk = edges(skills[20][0])
+        margin = max(4.0, (hk - h0) / 20)
+        kind = n % 3
+        height = (h0 + margin, (h0 + hk) / 2, hk - margin)[kind]
+        if (health[0] - fall_rule(height, skills[20][0])[0]) * 3 < 100:
+            row('event', 'restore', 'aw_rest_hours 8')
+            rests += 1
+            health[0] = 100.0
+        got = drop(height, ('low', 'middle', 'high')[kind], n + 1, falls)
+        uses += got
+        done += 1
+    if broken == 'fall stray use':
+        use(20, 1)                                                           # a fall use without its landing
+    row('event', 'fall end', 'fall, %d of %d falls, %d hurt, 0 knocked down, %d skill uses, %d rests (done)' % (
+        done - (broken == 'fall lost drop') + (broken == 'fall count'), falls, done, uses, rests))
+    health[0] = 100.0
+    row('event', 'fall start', 'falls 2 from 1300 original units; at Acrobatics %d health is lost from %d, a knockdown '
+        'from %d' % ((skills[20][0],) + tuple(round(e) for e in edges(skills[20][0]))))
+    knocked = drop(1300.0, 'asked', 1, 2)
+    health[0] = 100.0
+    knocked += drop(300.0, 'asked', 2, 2)
+    row('event', 'fall end', 'fall, 2 of 2 falls, 1 hurt, 1 knocked down, %d skill uses, 0 rests (done)' % knocked)
+    # the shooting line (GYM-MARKSMAN-STATION-74): the bow at a partner held in place, each shot loosed, then rolled (a
+    # hit, the first of no effect, trains Marksman use 0; a miss none) or stopped on the wall (none); one lost in flight
+    row('event', 'ring start', 'shoot %d, partner mudcrab at health 25 of 25, fatigue 50' % shots)
+    rolled = hits = misses = stopped = lost = uses = 0
+    dropped = extra = resisted = blocked = False
+    for i in range(shots):
+        row('shot', 'loosed', 10, 23, '1.000', '-', -1, -1, '-', '0.000', 0, 0, '-1.0', '-1.0')
+        if i == 7:                                                           # on the wall: no roll, no use
+            row('shot', 'stopped', -1, -1, '1.000', 'world', -1, -1, '-', '0.000', 0, 0, '-1.0', '-1.0')
+            row('event', 'ring stall', 'a shot stopped short of the partner')
+            stopped += 1
+            if broken == 'shot stop uses':
+                use(23)
+                uses += 1
+            continue
+        if i == 11:                                                          # cleared in flight: no end
+            if broken != 'shot unended':
+                row('event', 'ring stall', 'a shot loosed and never ended (cleared in flight)')
+                lost += 1
+            continue
+        chance = 55
+        roll = rng.randrange(100)
+        if broken == 'shot bias':
+            roll = max(0, roll - 15)
+        outcome = 'miss' if roll >= chance else 'health'
+        no_effect = 0
+        if outcome != 'miss' and not resisted:
+            resisted, no_effect = True, 1                                    # a hit of no effect: it trains too
+        logged = outcome
+        if broken == 'shot result' and i == 5:
+            logged = 'health' if outcome == 'miss' else 'miss'
+        if broken == 'shot blocked' and outcome != 'miss' and i > 20 and not blocked:
+            logged, blocked = 'blocked', True                                # a shot is never blocked
+        row('shot', 'rolled', 10, 23, '1.000', 'mudcrab', chance, roll, logged,
+            '0.000' if outcome == 'miss' or no_effect else '6.500', 0, no_effect, '20.0', '50.0')
+        rolled += 1
+        if outcome != 'miss':
+            hits += 1
+            if broken == 'shot hit no use' and no_effect and not dropped:
+                dropped = True                                               # the use of a hit of no effect dropped
+                continue
+            use(23)
+            uses += 1
+        else:
+            misses += 1
+            if broken == 'shot miss uses' and not extra:
+                extra = True
+                use(23)
+                uses += 1
+    if broken == 'shot stray use':
+        use(23)                                                              # a Marksman use without its shot
+    row('event', 'ring end', 'shoot, %d of %d shots, %d hits, %d missed, %d stopped short, %d lost, %d skill uses, '
+        '0 partner resets (done)' % (rolled + (broken == 'shot count'), shots, hits, misses, stopped, lost, uses))
     state('leave')
     lines.append('# end,0000cccc,%d' % (len(lines) + 1))
     return '\n'.join(lines) + '\n'
@@ -220,8 +350,19 @@ class Stations(unittest.TestCase):
         report = self.judge(station_log())
         stations = report['stations']
         self.assertEqual({k: v['verdict'] for k, v in stations.items()},
-                         {'security': 'unverified', 'run': 'pass', 'jump': 'pass', 'cast': 'pass', 'ring': 'pass'},
-                         stations)
+                         {'security': 'unverified', 'run': 'pass', 'jump': 'pass', 'cast': 'pass', 'ring': 'pass',
+                          'fall': 'pass', 'shoot': 'pass'}, stations)
+        shoot = stations['shoot']
+        # 300 loosed: 298 rolled on the partner, one stopped on the wall, one lost in flight; a use for every hit only
+        self.assertEqual((shoot['stations'], shoot['loosed'], shoot['rolled'], shoot['stopped']), (1, 300, 298, 1), shoot)
+        self.assertEqual(shoot['skilluses'], shoot['hits'])                  # a hit trains, one of no effect too
+        self.assertGreater(shoot['misses'], 50)
+        self.assertEqual(shoot['hits'] + shoot['misses'], 298)
+        self.assertLess(abs(shoot['hit_z']), ref.Z_LIMIT)
+        fall = stations['fall']
+        # 6 drops of the turn (low, middle, high twice) and 2 asked (a knockdown, one under any loss), 4 jump landings
+        self.assertEqual((fall['stations'], fall['drops'], fall['landed'], fall['falls']), (2, 8, 8, 12), fall)
+        self.assertEqual((fall['hurt'], fall['knockdowns'], fall['skilluses']), (7, 1, 6), fall)
         self.assertEqual((stations['run']['laps'], stations['run']['returns'], stations['run']['skilluses']), (3, 2, 6))
         self.assertEqual(stations['jump']['skilluses'], 4)
         self.assertGreater(stations['cast']['successes'], 100)
@@ -251,6 +392,27 @@ class Stations(unittest.TestCase):
         self.assertEqual(ref.blow_uses({**on_you, 'outcome': 'fatigue'}), [])         # a fist's fatigue blow: none
         self.assertEqual(ref.blow_uses({**on_you, 'outcome': 'blocked', 'damage': 0}), [('block', 0)])
 
+    def test_the_shot_rules(self):
+        # GYM-MARKSMAN-STATION-74: OpenMW 0.53 combat.cpp projectileHit 224-276: a roll 0..99 at or over the hit chance
+        # misses and returns before the use; past it the Marksman use (Weapon_SuccessfulHit) comes with or without damage;
+        # a shot that struck no actor makes none
+        row = {'roll': 54, 'chance': 55}
+        self.assertEqual(ref.shot_outcome(row), 'hit')
+        self.assertEqual(ref.shot_outcome({**row, 'roll': 55}), 'miss')                  # at the chance: a miss
+        self.assertIsNone(ref.shot_outcome({**row, 'roll': -2}))                          # the dice off
+        self.assertEqual(ref.MARKSMAN, 23)
+        self.assertEqual(ref.COLUMNS['shot'][3:], ('event', 'weapon', 'skill', 'strength', 'target', 'chance', 'roll',
+                                                   'outcome', 'damage', 'critical', 'no_effect', 'health', 'fatigue'))
+        # the melee ring's windows leave the shooting line out, and the shooting line's take only it
+        rows = [{'kind': 'event', 'what': 'ring start', 'detail': 'strike 1, partner x', 'line': 1},
+                {'kind': 'skilluse', 'line': 2},
+                {'kind': 'event', 'what': 'ring end', 'detail': 'strike, 1 of 1 blows', 'line': 3},
+                {'kind': 'event', 'what': 'ring start', 'detail': 'shoot 1, partner x', 'line': 4},
+                {'kind': 'skilluse', 'line': 5},
+                {'kind': 'event', 'what': 'ring end', 'detail': 'shoot, 1 of 1 shots', 'line': 6}]
+        self.assertEqual([[r['line'] for r in inside] for inside, _ in ref.windows(rows, 'ring')], [[2]])
+        self.assertEqual([[r['line'] for r in inside] for inside, _ in ref.windows(rows, 'shoot')], [[5]])
+
     def test_the_strike_role_passes_with_blocked_blows_that_train(self):
         # MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74: the strike role against a partner with a shield, made by the rules: the
         # player's blocked blows each followed by the weapon's use, and the ring passes; without that use it fails
@@ -266,7 +428,12 @@ class Stations(unittest.TestCase):
                                 ('cast result', 'cast'), ('cast no use', 'cast'), ('failed cast uses', 'cast'),
                                 ('cast bias', 'cast'), ('blocked blow no use', 'ring'), ('miss uses', 'ring'),
                                 ('blow result', 'ring'), ('hit bias', 'ring'), ('block no use', 'ring'),
-                                ('fatigue blow armour', 'ring')):
+                                ('fatigue blow armour', 'ring'), ('fall knockdown uses', 'fall'), ('fall no use', 'fall'),
+                                ('fall loss', 'fall'), ('fall climb', 'fall'), ('fall other use', 'fall'),
+                                ('fall stray use', 'fall'), ('fall lost drop', 'fall'), ('fall count', 'fall'),
+                                ('shot miss uses', 'shoot'), ('shot hit no use', 'shoot'), ('shot stop uses', 'shoot'),
+                                ('shot result', 'shoot'), ('shot blocked', 'shoot'), ('shot bias', 'shoot'),
+                                ('shot stray use', 'shoot'), ('shot unended', 'shoot'), ('shot count', 'shoot')):
             report = self.judge(station_log(broken=broken))
             self.assertEqual(report['stations'][station]['verdict'], 'fail', (broken, report['stations'][station]))
             self.assertEqual(report['verdict'], 'fail', broken)
@@ -283,8 +450,35 @@ class Stations(unittest.TestCase):
     def test_no_station_rows_is_unverified(self):
         stations = self.judge(make_log(tries=50))['stations']
         self.assertEqual(stations['security']['verdict'], 'pass')
-        for name in ('run', 'jump', 'cast', 'ring'):
+        for name in ('run', 'jump', 'cast', 'ring', 'fall', 'shoot'):
             self.assertEqual(stations[name]['verdict'], 'unverified', name)
+
+    def test_the_fall_rule(self):
+        # GYM-FALL-STATION-74: OpenMW 0.53 character.cpp getFallDamage 282-311 and the landing 2243-2277, with the
+        # masters' settings; at Acrobatics 35 and full fatigue (term 1.25): nothing under 452.5, a knockdown past 43.75
+        gmst = VALUES_ALL['gmst']
+        row = {'height': 460.0, 'acrobatics': 35.0, 'jump': 0.0, 'fatigue': 200.0, 'fatigue_max': 200.0}
+        damage, loss, knock, use, _ = ref.fall_outcome(gmst, row)
+        self.assertAlmostEqual(damage, 0.07 * 7.5 * 0.9, places=6)
+        self.assertAlmostEqual(loss, damage * (1 - 0.25 * 1.25), places=6)
+        self.assertEqual((knock, use), (False, True))
+        self.assertEqual(ref.fall_outcome(gmst, {**row, 'height': 452.0})[:4], (0.0, 0.0, False, False))  # under: none
+        self.assertEqual(ref.fall_outcome(gmst, {**row, 'height': 1300.0})[2:4], (True, False))   # knocked down: no use
+        self.assertEqual(ref.fall_outcome(gmst, {**row, 'jump': 10.0, 'height': 462.0})[:4], (0.0, 0.0, False, False))
+        tired = ref.fall_outcome(gmst, {**row, 'height': 1000.0, 'fatigue': 0.0})              # term 0.75: a lower line
+        self.assertEqual(tired[2], True)
+        self.assertFalse(ref.fall_outcome(gmst, {**row, 'height': 1000.0})[2])
+        # the engine's own numbers (tests/aga_jump_test.c section 9: 800 and 1300 at Acrobatics 35)
+        self.assertAlmostEqual(ref.fall_outcome(gmst, {**row, 'height': 800.0})[1], 15.0511, places=3)
+        self.assertAlmostEqual(ref.fall_outcome(gmst, {**row, 'height': 1300.0})[1], 36.7073, places=3)
+
+    def test_the_fall_station_needs_the_fall_settings(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'gym-003.csv'
+            path.write_text(station_log(), encoding='utf-8', newline='\n')
+            report = ref.judge(path, VALUES)                                   # no fall settings
+        self.assertEqual(report['stations']['fall']['verdict'], 'unverified')
+        self.assertIn('fFallDistanceMult', report['stations']['fall']['note'])
 
 
 class Reference(unittest.TestCase):
@@ -718,15 +912,20 @@ class Engine(unittest.TestCase):
         for hook, when in (('aw_gym_spawn', 'session'), ('aw_gym_key', 'session'), ('aw_trap_extra', 'session'),
                            ('aw_inventory_gym_item', 'session'), ('aw_focus_own_rows', 'session'),
                            ('aw_spawn_seen', 'session'), ('aw_cast_seen', 'listen'), ('aw_combat_blow_seen', 'listen'),
-                           ('aw_combat_ring', r'rg\.on'),
+                           ('aw_combat_ring', r'rg\.on'), ('aw_move_fall_seen', 'listen'),
+                           ('aw_combat_shot_seen', 'listen'),
                            ('aw_gym_frame', 'listen'), ('aw_security_try', 'listen'), ('aw_levelup_use_seen', 'listen')):
             self.assertRegex(arm, r'%s=%s\?\w+:NULL;' % (hook, when))
-        self.assertIn('int listen=wo.on || mv.on || cs.on || rg.on || log_file;', arm)
+        self.assertIn('int listen=wo.on || mv.on || cs.on || rg.on || fl.on || log_file;', arm)
+        self.assertEqual(code('aw_move.c').count('if(aw_move_fall_seen)aw_move_fall_seen('), 1)   # a judged landing
         combat = code('aw_combat.c')
         self.assertIn('if(aw_combat_ring && (ring=aw_combat_ring(s->e))!=0){ring_think(s,p,ring,dt);return;}', combat)
         self.assertEqual(combat.count('if(aw_combat_blow_seen)aw_combat_blow_seen('), 2)   # the npc's and the player's
+        # the player's shot: loosed, rolled, stopped (shot_stray); one pointer test each
+        self.assertEqual(combat.count('if(aw_combat_shot_seen)aw_combat_shot_seen('), 3)
         for where in ('log_on', 'log_off', 'workout_start', 'world_start', 'workout_end', 'session_end', 'enter',
-                      'gym_reset', 'move_start', 'move_end', 'cast_start', 'cast_end', 'ring_start', 'ring_end'):
+                      'gym_reset', 'move_start', 'move_end', 'cast_start', 'cast_end', 'ring_start', 'ring_end',
+                      'fall_start', 'fall_end'):
             body = gym[gym.index('static void %s(' % where):]
             body = body[:body.index('\n}\n')]
             self.assertIn('arm();', body, where)
@@ -893,7 +1092,8 @@ class Engine(unittest.TestCase):
         self.assertLess(len(text), limit)                                    # the message box keeps the whole help
         self.assertIn('kits [WORD]', text)
         self.assertIn('give KIT [cond N] / ditch KIT|all', text)
-        for word in ('spawn [ID [model]]', 'menu', 'run LAPS / jump TIMES', 'stop'):
+        for word in ('spawn [ID [model]]', 'menu', 'run LAPS / jump TIMES', 'stop', 'fall TIMES [HEIGHT]',
+                     'shoot [SHOTS] [bow|crossbow|thrown]'):
             self.assertIn(word, text)
         for line in text.splitlines():
             self.assertLessEqual(len(line), 100, line)                         # a line the console shows whole
@@ -908,7 +1108,8 @@ class Engine(unittest.TestCase):
         start = self.body(gym, 'static void move_start(')
         self.assertIn('mv.force_run=aw_move_force_run;aw_move_force_run=1;Cbuf_AddText("+forward\\n");', start)
         self.assertIn('mv.force_jump=aw_move_force_jump;aw_move_force_jump=1;', start)
-        self.assertIn('if(wo.on || mv.on || cs.on || rg.on)', start)            # one station at a time
+        self.assertIn('if(busy())', start)                                      # one station at a time
+        self.assertIn('static int busy(void){return wo.on || mv.on || cs.on || rg.on || fl.on;}', gym)
         end = self.body(gym, 'static void move_end(')
         self.assertIn('if(mv.kind==MV_RUN){Cbuf_AddText("-forward\\n");aw_move_force_run=mv.force_run;}', end)
         self.assertIn('else aw_move_force_jump=mv.force_jump;', end)          # the script's own flags given back
@@ -930,6 +1131,62 @@ class Engine(unittest.TestCase):
         self.assertLess(reset.index('aw_move_force_run=mv.force_run;'), reset.index('memset(&mv,0,sizeof(mv));'))
         self.assertIn('s[6]=mv.on;', self.body(gym, 'static unsigned long gym_digest('))
         self.assertNotIn('AW_LevelupMoveSeconds', gym)                         # never a use of its own
+
+    def test_the_fall_shaft_goes_through_the_games_own_fall(self):
+        # GYM-FALL-STATION-74 (STATS-GYM-73): Acrobatics by falling. The player is put up the shaft at the drop's height
+        # (a teleport, logged as a drop) and the game's own fall (aw_move.c player_fall) takes him down: its height, its
+        # health loss and knockdown by the original's rule, its Health Damage sound and its Acrobatics_Fall use; the gym
+        # never sets a health or makes a use, and sees each landing after the hurt and before the use
+        move = code('aw_move.c')
+        fall = self.body(move, 'static void player_fall(')
+        seen = fall.index('if(aw_move_fall_seen)aw_move_fall_seen(fall_height,in.acrobatics,jump,in.fatigue,'
+                          'in.fatigue_max,loss,knockdown,')
+        self.assertLess(fall.index('AW_CombatHurtPlayer(loss,"a fall");'), seen)
+        self.assertLess(fall.index('AW_CombatSoundPlay(AW_SND_HEALTH);'), seen)
+        self.assertLess(seen, fall.index('if(!knockdown)AW_LevelupUse(AW_LU_ACROBATICS,AW_USE_FALL,1);'))
+        self.assertIn('loss=AW_MoveFallLoss(fall_height,in.acrobatics,jump,in.fatigue,in.fatigue_max,&knockdown);', fall)
+        gym = code('aw_gym.c')
+        self.assertIn('extern void (*aw_move_fall_seen)(', gym)
+        start = self.body(gym, 'static void fall_start(')
+        self.assertIn('if(busy())', start)                                      # one station at a time
+        self.assertIn('if(AW_VanishFlags(p)&FL_GODMODE){', start)             # they hold the landing's damage
+        self.assertIn('h>=1 && h<=AW_GYM_FALL_MAX', start)
+        drop = self.body(gym, 'static void fall_drop(')
+        self.assertIn('put_player(p,AW_GYM_FALL_X,AW_GYM_FALL_Y,fl.floor_z+h*AW_MOVE_UNIT_SCALE,0,0);', drop)
+        self.assertLess(drop.index('put_player(p,AW_GYM_FALL_X'), drop.index('log_event("drop",d);'))
+        self.assertIn('a teleport, no climb', drop)
+        self.assertIn('Cbuf_AddText("aw_rest_hours 8\\n");log_event("restore","aw_rest_hours 8");', drop)  # dbg rest
+        plan = self.body(gym, 'static float fall_plan(')
+        self.assertIn('fl.kind=1+fl.done%3;', plan)                             # low, middle, high in turn
+        for name in ('fall_drop', 'fall_frame', 'fall_start', 'fall_plan', 'fall_edge', 'on_fall'):
+            body = self.body(gym, 'static %s %s(' % ('float' if name in ('fall_plan', 'fall_edge') else 'void', name))
+            for never in ('health=', 'AW_LevelupUse(', 'AW_CombatHurtPlayer(', 'AW_CombatSoundPlay(', 'velocity'):
+                self.assertNotIn(never, body.replace('health_rest=', '').replace('==', ''), (name, never))
+        seen = self.body(gym, 'static void on_fall(')
+        self.assertIn('log_line("fall,%lu,%.4f,%s,%.3f,%.3f,%.3f,%.3f,%.3f,%.5f,%d,%.3f,%.3f\\n"', seen)
+        self.assertIn('if(!fl.on || fl.step!=FS_AIR)return;', seen)            # only its own drops counted
+        self.assertIn('if(fl.on && sk==AW_LU_ACROBATICS && use==AW_USE_FALL)fl.uses++;', self.body(gym, 'static void on_use('))
+        frame = self.body(gym, 'static void fall_frame(')
+        self.assertIn('if(AW_RestSleeping()){fl.until=realtime+5;return;}', frame)   # the rest's hours, the game's way
+        self.assertIn('if(p->v.health>fl.health_rest+.05f){fl.step=FS_READY;', frame)  # never a health set
+        self.assertIn('if(++fl.stalls>=3){fall_end("three drops without a landing");return;}', frame)
+        self.assertIn('if(fl.on)fall_frame();\n    if(mv.on)move_frame();', gym)
+        for head in ('static void leave(', 'static void reset(', 'static void session_end('):
+            self.assertIn('if(fl.on)fall_end(', self.body(gym, head), head)
+        self.assertIn('else if(fl.on)fall_end("stopped");', self.body(gym, 'static void command('))
+        self.assertIn('if(!Q_strcasecmp(w,"fall")){fall_start(', gym)
+        self.assertIn('memset(&fl,0,sizeof(fl));', self.body(gym, 'static void gym_reset('))
+        self.assertIn('s[9]=fl.on;', self.body(gym, 'static unsigned long gym_digest('))
+        self.assertIn('# columns,fall,seq,hours,mode,height,acrobatics,jump,fatigue,fatigue_max,loss,knockdown,'
+                      'health_before,"\n             "health_after', gym)
+        self.assertEqual(ref.COLUMNS['fall'][3:], ('height', 'acrobatics', 'jump', 'fatigue', 'fatigue_max', 'loss',
+                                                   'knockdown', 'health_before', 'health_after'))
+        catalogue = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('PLAYTESTING|gym fall|aw_gym|', catalogue)
+        doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
+        for words in ('## The fall shaft', '`dbg gym fall [TIMES] [HEIGHT]`', '`fall` rows'):
+            self.assertIn(words, doc)
+        self.assertIn('`dbg gym fall', (ROOT / 'docs/AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8'))
 
     def test_the_casting_station_goes_through_the_games_own_cast(self):
         # STATS-GYM-73: the selected spell cast by dbg cast now (its refusals, its roll at the release, its skill use);
@@ -978,14 +1235,17 @@ class Engine(unittest.TestCase):
         # the stations built so far: Security, Athletics, Acrobatics and the fighting skills at the ring
         self.assertIn('case 18:return ST_SECURITY;', stations)
         self.assertIn('case AW_LU_ATHLETICS:return ST_RUN;', stations)
-        self.assertIn('case AW_LU_ACROBATICS:return ST_JUMP;', stations)
+        self.assertIn('case AW_LU_ACROBATICS:return ST_JUMP;', stations)       # the jump spot or the fall shaft
+        self.assertIn('dbg gym fall TIMES [HEIGHT] in the shaft', self.body(gym, 'static const char *station_words('))
         self.assertIn('case 10:case 11:case 12:case 13:case 14:case 15:return ST_CAST;', stations)
         ring = re.search(r'((?:case \d+:)+)return ST_RING;', stations)[1]
-        self.assertEqual(sorted(int(n) for n in re.findall(r'\d+', ring)), [0, 2, 3, 4, 5, 6, 7, 17, 21, 22, 23, 26])
+        self.assertEqual(sorted(int(n) for n in re.findall(r'\d+', ring)), [0, 2, 3, 4, 5, 6, 7, 17, 21, 22, 26])
+        self.assertIn('case 23:return ST_SHOOT;', stations)                   # Marksman: the shooting line at the ring
+        self.assertIn('dbg gym shoot SHOTS [bow|crossbow|thrown]', self.body(gym, 'static const char *station_words('))
         chosen = self.body(gym, 'static void menu_chosen(')
         for st, call in (('ST_SECURITY', 'station(p);'), ('ST_RUN', 'put_player(p,AW_GYM_RUN_START_X'),
                          ('ST_JUMP', 'put_player(p,AW_GYM_JUMP_X'), ('ST_RING', 'put_player(p,AW_GYM_RING_X'),
-                         ('ST_CAST', 'put_player(p,AW_GYM_CAST_X')):
+                         ('ST_CAST', 'put_player(p,AW_GYM_CAST_X'), ('ST_SHOOT', 'put_player(p,AW_GYM_RING_X')):
             self.assertIn('if(st==%s)%s' % (st, call), chosen)
         self.assertIn('log_event("menu",d);', chosen)
         self.assertIn('if(!Q_strcasecmp(w,"menu")){menu_command();return;}', gym)
@@ -1035,7 +1295,7 @@ class Engine(unittest.TestCase):
         self.assertIn('rg.role==RG_STRIKE?GYM_RING_HOLD:GYM_RING_STRIKE', role)   # only the partner, only while on
         self.assertIn('NUM_FOR_EDICT(e)==rg.partner', role)
         start = self.body(gym, 'static void ring_start(')
-        self.assertIn('if(wo.on || mv.on || cs.on || rg.on)', start)            # one station at a time
+        self.assertIn('if(busy())', start)                                      # one station at a time
         self.assertIn('if(role==RG_BLOCK && (!me.shield || AW_TWO_HANDED(me.weapon)))', start)
         self.assertLess(start.index('ring_engage(e,why,sizeof(why))'), start.index('rg.on=1;'))
         self.assertIn('Cbuf_AddText(me.weapon?"aw_ready weapon\\n":"aw_ready fists\\n");', start)
@@ -1110,6 +1370,73 @@ class Engine(unittest.TestCase):
         doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
         self.assertIn('in `strike`, killed by the player\'s blow', doc)
 
+    def test_the_shooting_line_goes_through_the_players_own_shot(self):
+        # GYM-MARKSMAN-STATION-74 (STATS-GYM-73): Marksman by the player's own shots at the ring's partner, held in place.
+        # The shot is the game's (aw_combat.c player_shoot, player_shot_hit; OpenMW 0.53 combat.cpp projectileHit
+        # 224-276): the gym presses the attack key, lets it go when the shot is loosed and sees each shot's end; it never
+        # works out an outcome or makes a use. Before, Marksman had no station and no shot was logged.
+        combat = code('aw_combat.c')
+        self.assertIn('void (*aw_combat_shot_seen)(struct edict_s *p,struct edict_s *t,int event,float strength,'
+                      'const aw_swing_t *out,\n                            const aw_fighter_t *a,const aw_fighter_t *v);',
+                      combat)
+        self.assertNotIn('aw_combat_shot_seen', (SRC / 'aw_combat.h').read_text(encoding='latin-1'))   # the world's key
+        shoot = self.body(combat, 'static void player_shoot(edict_t *p) {')
+        loosed = shoot.index('if(aw_combat_shot_seen)aw_combat_shot_seen(p,NULL,0,strength,NULL,&you,NULL);')
+        self.assertLess(shoot.index('if(aw_combat_player_spend_round && !aw_combat_player_spend_round())return;'), loosed)
+        self.assertLess(shoot.index('if(AW_Vanished(p)){vanish_blows++;return;}'), loosed)   # no shot, nothing seen
+        hit = self.body(combat, 'static void player_shot_hit(edict_t *p,edict_t *t,float strength,'
+                                'const unsigned char chop[2],const char *round) {')
+        rolled = hit.index('if(aw_combat_shot_seen)aw_combat_shot_seen(p,t,1,strength,&out,&you,&s->f);')
+        self.assertLess(hit.index('shot_swing(&you,chop,p,you.weapon_normal,&s->f,t,strength,&victim_before,&out);'), rolled)
+        self.assertLess(hit.index('AW_CombatGodAttacker(&you,&you_before,&out);'), rolled)
+        self.assertLess(rolled, hit.index('AW_LevelupUse(you.weapon?you.weapon_skill:AW_SK_MARKSMAN,0,1);'))
+        self.assertEqual(hit.count('shot_stray(p,t,strength);return;'), 5)  # every stop without a roll is seen
+        self.assertNotIn('{shots_missed++;return;}', hit)
+        self.assertIn('if(AW_Vanished(p)){shots_missed++;vanish_blows++;return;}', hit)   # vanish: never seen, never logged
+        stray = self.body(combat, 'static void shot_stray(edict_t *p,edict_t *t,float strength) {')
+        self.assertIn('shots_missed++;', stray)
+        self.assertIn('if(aw_combat_shot_seen)aw_combat_shot_seen(p,t && !t->free?t:NULL,2,strength,NULL,NULL,NULL);', stray)
+        gym = code('aw_gym.c')
+        self.assertIn('extern void (*aw_combat_shot_seen)(', gym)
+        start = self.body(gym, 'static void shoot_start(')
+        self.assertIn('if(busy())', start)                                      # one station at a time
+        self.assertIn('if(!AW_COMBAT_RANGED(me.weapon)){', start)
+        self.assertIn('!aw_combat_player_round(chop,&enchanted,&count) || count<1', start)   # a round to shoot
+        self.assertIn('ring_start(RG_STRIKE,want,1);', start)                  # the strike ring with shots
+        self.assertLess(start.index('AW_CombatEquipmentStore();'), start.index('why=shoot_wear(10+k,&snd);'))
+        self.assertLess(start.index('why=shoot_wear(10+k,&snd);'), start.index('AW_CombatEquipmentChanged();sounds_play(&snd);'))
+        wear = self.body(gym, 'static const char *shoot_wear(')
+        self.assertIn('mk.skill=AW_SK_MARKSMAN;mk.source=AW_GK_WEAPONS;', wear)   # the marksman kit's own rule
+        self.assertIn('ammo=AW_GymKitAmmo(weapon)', wear)                      # a bow's arrows, a crossbow's bolts
+        self.assertIn('return wear(rows[j].id,snd);', wear)                    # by the game's equip rule, with its sound
+        self.assertIn('rg.shoot=shoot!=0;', self.body(gym, 'static void ring_start('))
+        seen = self.body(gym, 'static void on_shot(')
+        self.assertIn('log_line("shot,%lu,%.4f,%s,%s,%d,%d,%.3f,%s,%d,%d,%s,%.3f,%d,%d,%.1f,%.1f\\n"', seen)
+        self.assertIn('if(rg.pressed){Cbuf_AddText("-attack\\n");rg.pressed=0;}', seen)   # let go at the release
+        for never in ('AW_LevelupUse(', 'ring_end(', 'ring_reset(', 'AW_CombatHurt', 'AW_CombatActorEnd('):
+            self.assertNotIn(never, seen, never)                               # nothing decided, nothing ended inside
+        self.assertNotRegex(seen, r'(out|v|a|t)->\w+(\.\w+|\[\w+\])*\s*([-+*/]?=[^=]|\+\+|--)')   # the shot's own data read only
+        frame = self.body(gym, 'static void ring_frame(')
+        self.assertIn('if(rg.shoot && rg.stalls>=3){ring_end(', frame)         # the ends come from the frame
+        self.assertLess(frame.index('if(rg.flying){'), frame.index('if(rg.pressed){'))
+        end = self.body(gym, 'static void ring_end(')
+        self.assertIn('"shoot, %d of %d shots, %d hits, %d missed, %d stopped short, %d lost, %lu skill uses, "', end)
+        self.assertTrue(ref.SHOT_END.match('shoot, 10 of 10 shots, 6 hits, 4 missed, 1 stopped short, 0 lost, 6 skill uses, '
+                                           '0 partner resets (done)'))
+        self.assertIn('aw_combat_shot_seen=listen?on_shot:NULL;', self.body(gym, 'static void arm(void){'))
+        self.assertIn('s[10]=rg.shoot;', self.body(gym, 'static unsigned long gym_digest(void){'))
+        self.assertIn('memset(&rg,0,sizeof(rg));', self.body(gym, 'static void gym_reset(int new_game){'))   # its new state
+        self.assertIn('if(!Q_strcasecmp(w,"shoot")){', gym)
+        self.assertIn('# columns,shot,seq,hours,mode,event,weapon,skill,strength,target,chance,roll,outcome,damage,'
+                      'critical,"\n             "no_effect,health,fatigue', gym)
+        catalogue = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
+        self.assertIn('PLAYTESTING|gym shoot|aw_gym|', catalogue)
+        doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
+        for words in ('## The shooting line', '`dbg gym shoot [SHOTS] [bow|crossbow|thrown]`', '`shot` rows'):
+            self.assertIn(words, doc)
+        self.assertNotIn('has no station yet', doc)
+        self.assertIn('`dbg gym shoot', (ROOT / 'docs/AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8'))
+
     def test_the_arrival_keeps_the_health_he_came_with(self):
         # the health recorded on the way in is the one the first gym frame reads: the arrival sets the entity and the
         # sheet to it after the scene's spawn has set the sheet's health or its maximum (a map without a door)
@@ -1175,6 +1502,29 @@ class Engine(unittest.TestCase):
             self.assertLess(abs(y) + 24, HALF_Y)
         self.assertGreater(abs(RUN_LANE[0][1]) - 16, BOX[1][1] + 16)               # the lane passes the box
         self.assertGreater(math.hypot(JUMP_SPOT[0] - RING[0] - SPAWN_AHEAD, JUMP_SPOT[1] - RING[1]), 60)
+        # GYM-FALL-STATION-74: the fall spot under the shaft, the standing player (16 either side) inside its opening;
+        # clear of the box, the ring's two, the jump spot and the run lane; the highest drop's top under the cap, and
+        # the highest drop over the knockdown height at Acrobatics 100 and full fatigue by the masters' settings
+        from build_gym import FALL_SHAFT, FALL_SPOT, FALL_TOP, HEIGHT
+        for name, value in (('FALL_X', FALL_SPOT[0]), ('FALL_Y', FALL_SPOT[1]), ('FALL_TOP', FALL_TOP)):
+            self.assertRegex(header, r'#define AW_GYM_%s \(?%d\)?\n' % (name, value))
+        (sx0, sy0), (sx1, sy1) = FALL_SHAFT
+        self.assertTrue(sx0 <= FALL_SPOT[0] - 16 and FALL_SPOT[0] + 16 <= sx1, FALL_SHAFT)
+        self.assertTrue(sy0 <= FALL_SPOT[1] - 16 and FALL_SPOT[1] + 16 <= sy1, FALL_SHAFT)
+        self.assertTrue(-HALF_X <= sx0 < sx1 <= HALF_X and -HALF_Y <= sy0 < sy1 <= HALF_Y)
+        for x, y in (RING[:2], (RING[0] + SPAWN_AHEAD, RING[1]), JUMP_SPOT, CAST_SPOT, STATION[:2]):
+            self.assertGreater(math.hypot(FALL_SPOT[0] - x, FALL_SPOT[1] - y), 56, (x, y))
+        self.assertGreater(FALL_SPOT[1] - 16, RUN_LANE[0][1] + 16)
+        self.assertGreater(FALL_SPOT[1] - 16, BOX[1][1])
+        fall_max = int(re.search(r'#define AW_GYM_FALL_MAX (\d+)', header)[1])
+        self.assertLess(fall_max * 0.25 + STATION[2] + 17, FALL_TOP)            # the origin 17 over the feet, the top 17
+        self.assertLess(FALL_TOP + 16, 4096)                                    # in the map's coordinates
+        self.assertGreater(FALL_TOP, HEIGHT)
+        acrobatics, gmst = 100, FALL_VALUES
+        knock = gmst['fFallDamageDistanceMin'] + 1.5 * acrobatics + (acrobatics * 1.25 / (
+            gmst['fFallAcroBase'] + gmst['fFallAcroMult'] * (100 - acrobatics)) - gmst['fFallDistanceBase']) / \
+            gmst['fFallDistanceMult']
+        self.assertGreater(fall_max, knock)                                     # about 7,693: every band fits
         # the one spawned at the ring stands inside the room, clear of the Security room's box and its station
         self.assertIn('#define SPAWN_DISTANCE (%d*0.25f)' % (SPAWN_AHEAD * 4), code('aw_mwhost.c'))
         ahead = (RING[0] + SPAWN_AHEAD, RING[1])
@@ -1215,6 +1565,27 @@ class Engine(unittest.TestCase):
 @unittest.skipUnless(TOOLS and all((TOOLS / name).is_file() for name in ('qbsp', 'vis', 'light')),
                      'set ERICW_BIN to the cached BSP tools')
 class Room(unittest.TestCase):
+    @staticmethod
+    def contents(data, hull, point):
+        """The world model's contents at POINT in HULL (BSP29: hull 0 through the nodes and leafs, a clip hull through
+        its clip nodes), as the engine's point contents walks them: -1 empty, -2 solid."""
+        import struct
+        head = struct.unpack_from('<4i', data[14], 36)[hull]
+
+        def side(planenum):
+            nx, ny, nz, dist = struct.unpack_from('<4f', data[1], planenum * 20)
+            return nx * point[0] + ny * point[1] + nz * point[2] - dist >= 0
+        num = head
+        if hull == 0:
+            while num >= 0:
+                planenum, front, back = struct.unpack_from('<i2h', data[5], num * 24)
+                num = front if side(planenum) else back
+            return struct.unpack_from('<i', data[10], (-num - 1) * 28)[0]
+        while num >= 0:
+            planenum, front, back = struct.unpack_from('<i2h', data[9], num * 8)
+            num = front if side(planenum) else back
+        return num
+
     def test_compiled_lit_room_with_its_box(self):
         from build_gym import BOX_REF, build, validate
         from player_hull import lumps, pack_lumps
@@ -1227,6 +1598,22 @@ class Room(unittest.TestCase):
             data = lumps(output.read_bytes())
             self.assertTrue(data[8] and any(data[8]))                       # lit
             self.assertEqual(len(data[14]) // 64, 2)                         # the world and the box
+            # GYM-FALL-STATION-74: the shaft is open in the compiled map: the standing player's hull (hull 1) fits at the
+            # fall spot from the floor to the highest drop, its walls and cap close it (the player's box against them in
+            # hull 1, the walls and the space beyond them solid in hull 0)
+            from build_gym import FALL_SHAFT, FALL_SPOT, FALL_TOP, HEIGHT, STATION
+            header = (SRC / 'aw_gym.h').read_text(encoding='latin-1')
+            top = STATION[2] + int(re.search(r'#define AW_GYM_FALL_MAX (\d+)', header)[1]) * 0.25
+            for z in (STATION[2], HEIGHT, (HEIGHT + top) / 2, top):
+                self.assertEqual(self.contents(data, 1, (FALL_SPOT[0], FALL_SPOT[1], z)), -1, z)   # empty
+                self.assertEqual(self.contents(data, 0, (FALL_SPOT[0], FALL_SPOT[1], z)), -1, z)
+            middle = (HEIGHT + top) / 2
+            self.assertEqual(self.contents(data, 1, (FALL_SHAFT[1][0] - 2, FALL_SPOT[1], middle)), -2)
+            self.assertEqual(self.contents(data, 1, (FALL_SPOT[0], FALL_SPOT[1], FALL_TOP - 8)), -2)
+            self.assertEqual(self.contents(data, 0, (FALL_SHAFT[1][0] + 40, FALL_SPOT[1], middle)), -2)
+            self.assertEqual(self.contents(data, 0, (FALL_SPOT[0], FALL_SPOT[1], FALL_TOP + 40)), -2)
+            self.assertEqual(self.contents(data, 0, (FALL_SPOT[0] - 80, FALL_SPOT[1], HEIGHT + 8)), -2)   # the ceiling
+            self.assertEqual(report['fall_top'], FALL_TOP)
             self.assertIn(b'"aw_ref" "%d"' % BOX_REF, bytes(data[0]))
             self.assertEqual(report['box_reference'], BOX_REF)
             data[8] = bytearray(len(data[8]))

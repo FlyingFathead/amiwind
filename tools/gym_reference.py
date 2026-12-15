@@ -35,8 +35,24 @@ pass.
                  the hit chance its weapon's skill or Hand-to-hand, blocked or not (OpenMW 0.53 npc.cpp hit 636-641), a
                  blow on the player that his shield blocks Block (combat.cpp 173), one that lands with health damage an
                  armour skill or Unarmored (combat/local.lua applyArmor), a fist's fatigue blow none; no use without its
-                 blow; the hits and the blocks against their expectation, chance / 100 a blow, |z| at most 3.29); each
-                 station's skill uses checked by the mechanical rule above. A station with no rows is unverified; a
+                 blow; the hits and the blocks against their expectation, chance / 100 a blow, |z| at most 3.29); fall
+                 (every fall row of the log, a landing the game judged: its health lost and knockdown worked out again
+                 from its logged height, Acrobatics, Jump and fatigue by OpenMW 0.53 character.cpp getFallDamage
+                 282-311 (nothing under fFallDamageDistanceMin; else (fFallDistanceBase + fFallDistanceMult x max(0,
+                 height - fFallDamageDistanceMin - 1.5 Acrobatics - Jump)) x (fFallAcroBase + fFallAcroMult x (100 -
+                 Acrobatics))) and the landing 2243-2277 (the health lost that x (1 - 0.25 x the fatigue term), a
+                 knockdown when it is over Acrobatics x the fatigue term), the health after it the health before less
+                 that, and right after it the Acrobatics_Fall use (skill 20, use 1) exactly when the landing costs health
+                 and does not knock down, never otherwise; no fall use without its landing; between a fall start and its
+                 end each drop landed from its own height (within 4 units: the shaft's recall up is a teleport, never a
+                 climb), no other skill trained, and the end's counts the window's); shoot (every rolled shot row: its
+                 outcome from its roll, a roll 0..99 at or over the hit chance a miss, never blocked, a bow's, crossbow's
+                 or thrown weapon's shot of Marksman; right after it its skill's use 0 exactly when it hit, of no effect
+                 too, none after a miss (OpenMW 0.53 combat.cpp projectileHit 244-251 returns before the use, 275-276)
+                 and none after a shot stopped without a roll; no Marksman use without its shot, inside the shooting line
+                 no use at all without one; between the line's start and end each shot loosed ended or was logged lost
+                 before the next, the end's counts the window's; the hits against their expectation, |z| at most 3.29);
+                 each station's skill uses checked by the mechanical rule above. A station with no rows is unverified; a
                  failing station fails the log
 
 The game's values come from the masters (--masters, the later file wins) or a values file (--values JSON: {"gmst": {name:
@@ -66,6 +82,7 @@ bracer in its gauntlet's slot), and the set of most slots, then of the lowest va
 import argparse
 import json
 import math
+import re
 import struct
 import sys
 from fractions import Fraction
@@ -79,6 +96,8 @@ SECURITY = 18
 Z_LIMIT = 3.29
 GMSTS = ('fPickLockMult', 'fTrapCostMult', 'fFatigueBase', 'fFatigueMult', 'fMajorSkillBonus', 'fMinorSkillBonus',
          'fMiscSkillBonus', 'fSpecialSkillBonus')
+# the fall's settings (OpenMW 0.53 character.cpp getFallDamage 282-311): the fall station is unverified without them
+FALL_GMSTS = ('fFallDamageDistanceMin', 'fFallDistanceBase', 'fFallDistanceMult', 'fFallAcroBase', 'fFallAcroMult')
 # the levelling settings the formula check needs (integer game settings)
 LEVEL_GMSTS = ('iLevelupTotal', 'iLevelupMajorMult', 'iLevelupMinorMult', 'iLevelupMajorMultAttribute',
                'iLevelupMinorMultAttribute', 'iLevelupMiscMultAttriubte', 'iLevelupSpecialization')
@@ -97,12 +116,16 @@ COLUMNS = {'try': ('seq', 'hours', 'mode', 'tool_kind', 'tool', 'quality', 'uses
            'cast': ('seq', 'hours', 'mode', 'school', 'skill', 'spell', 'cost', 'chance', 'roll', 'result', 'magicka'),
            'blow': ('seq', 'hours', 'mode', 'attacker', 'victim', 'attack', 'skill', 'strength', 'chance', 'roll',
                     'block_chance', 'blocked_roll', 'outcome', 'damage', 'critical', 'knockdown', 'no_effect', 'shield',
-                    'health', 'fatigue')}
+                    'health', 'fatigue'),
+           'fall': ('seq', 'hours', 'mode', 'height', 'acrobatics', 'jump', 'fatigue', 'fatigue_max', 'loss', 'knockdown',
+                    'health_before', 'health_after'),
+           'shot': ('seq', 'hours', 'mode', 'event', 'weapon', 'skill', 'strength', 'target', 'chance', 'roll', 'outcome',
+                    'damage', 'critical', 'no_effect', 'health', 'fatigue')}
 NUMBERS = {'seq', 'hours', 'quality', 'uses_before', 'uses', 'reference', 'level', 'cost', 'agility', 'luck', 'security',
            'fatigue_term', 'fatigue', 'fatigue_max', 'chance', 'roll', 'skill', 'use', 'scale', 'skill_before',
            'progress_before', 'skill_after', 'progress_after', 'level_progress', 'progress_security', 'health',
            'magicka', 'school', 'attack', 'strength', 'block_chance', 'blocked_roll', 'damage', 'critical', 'knockdown',
-           'no_effect', 'shield'}
+           'no_effect', 'shield', 'height', 'acrobatics', 'jump', 'loss', 'health_before', 'health_after', 'weapon'}
 BLOCK = 0                     # the skill ids (components/esm3/loadskil.hpp): Block
 ARMOUR_SKILLS = (2, 3, 21, 17)  # Medium Armor, Heavy Armor, Light Armor, Unarmored (an empty slot)
 # the stations of the gym and the skill uses each may make (skill: its use types; components/esm3/loadskil.hpp)
@@ -157,11 +180,11 @@ def read_log(path):
 
 
 def read_masters(paths):
-    """The GMSTS (floats), the LEVEL_GMSTS (integers) and the skills' governing attribute, specialization and use values
-    from TES3 masters (the later file wins)."""
+    """The GMSTS and FALL_GMSTS (floats), the LEVEL_GMSTS (integers) and the skills' governing attribute,
+    specialization and use values from TES3 masters (the later file wins)."""
     from mwad.esm import records, subrecords, string
     values = {'gmst': {}, 'skills': {}}
-    wanted = {name.casefold(): name for name in GMSTS}
+    wanted = {name.casefold(): name for name in GMSTS + FALL_GMSTS}
     integers = {name.casefold(): name for name in LEVEL_GMSTS}
     for path in paths:
         for tag, flags, body in records(Path(path).read_bytes()):
@@ -546,14 +569,18 @@ def mechanical(log, values):
 
 def windows(rows, kind_word):
     """[(rows of the window, its end event or None)]: the rows between a 'move start' or 'cast start' event whose detail
-    starts with KIND_WORD and the next end event of that station."""
-    start_what, end_what = {'cast': ('cast start', 'cast end'), 'ring': ('ring start', 'ring end')}.get(
-        kind_word, ('move start', 'move end'))
-    if kind_word == 'ring':
-        kind_word = ''                                                       # every role of the ring
+    starts with KIND_WORD and the next end event of that station. 'ring': every role of the ring but the shooting line;
+    'shoot': the shooting line (the ring's start whose detail starts with shoot)."""
+    start_what, end_what = {'cast': ('cast start', 'cast end'), 'ring': ('ring start', 'ring end'),
+                            'shoot': ('ring start', 'ring end'),
+                            'fall': ('fall start', 'fall end')}.get(kind_word, ('move start', 'move end'))
+    skip = 'shoot' if kind_word == 'ring' else None                          # the shooting line is judged apart
+    if kind_word in ('ring', 'fall'):
+        kind_word = ''                                                       # every role of the ring, every fall
     out, inside = [], None
     for row in rows:
-        if row['kind'] == 'event' and row['what'] == start_what and row['detail'].startswith(kind_word):
+        if row['kind'] == 'event' and row['what'] == start_what and row['detail'].startswith(kind_word) and \
+                not (skip and row['detail'].startswith(skip)):
             inside = []
         elif inside is not None and row['kind'] == 'event' and row['what'] == end_what:
             out.append((inside, row))
@@ -669,7 +696,235 @@ def ring_station(rows, bad):
     return report
 
 
-def stations(log, mech, stat):
+MARKSMAN = 23                  # components/esm3/loadskil.hpp: Marksman; the bow's, the crossbow's and a thrown weapon's
+RANGED = (10, 11, 12)          # the engine's weapon codes (1 + the original's type): bow, crossbow, thrown
+SHOT_END = re.compile(r'shoot, (\d+) of \d+ shots, (\d+) hits, (\d+) missed, (\d+) stopped short, (\d+) lost, (\d+) skill uses')
+
+
+def shot_outcome(row):
+    """What the rules make of a shot's roll (OpenMW 0.53 combat.cpp projectileHit 242-251, getHitChance; read, not
+    copied): a roll 0..99 at or over the hit chance misses, else it hits; a shot is never blocked. None when there is
+    nothing to check (the dice off, -2; a dead target, -1)."""
+    if row['roll'] < 0:
+        return None
+    return 'miss' if row['roll'] >= row['chance'] else 'hit'
+
+
+def shoot_station(rows, bad):
+    """The shooting line's verdict (GYM-MARKSMAN-STATION-74): every rolled shot of the log, its outcome from its roll
+    (shot_outcome), never blocked, a bow's, crossbow's or thrown weapon's shot of Marksman; right after it (up to the next
+    shot or blow) its skill's use 0 exactly when it got past the hit chance, one of no effect too, and none after a miss
+    (projectileHit returns before the use, 244-251) or after a shot that stopped without a roll (no actor struck: 230,
+    268-276); between the shooting line's start and end every loosed shot ended (rolled or stopped) or logged lost before
+    the next, no skill use but a shot's, the end's counts the window's; the hits against their expectation (chance / 100
+    a shot, |z| at most 3.29)."""
+    faults, made = [], set()
+    counts = {'stations': 0, 'loosed': 0, 'rolled': 0, 'stopped': 0, 'hits': 0, 'misses': 0, 'skilluses': 0}
+    hit = [0, 0.0, 0.0]
+    for index, row in enumerate(rows):
+        if row['kind'] != 'shot':
+            continue
+        if row['event'] in counts:
+            counts[row['event']] += 1
+        if row['event'] not in ('rolled', 'stopped'):
+            continue
+        following = next((r for r in rows[index + 1:] if r['kind'] in ('shot', 'skilluse', 'blow')), None)
+        use = following if following is not None and following['kind'] == 'skilluse' else None
+        if row['event'] == 'stopped':
+            if use is not None and (use['skill'], use['use']) == (MARKSMAN, 0):
+                faults.append('line %d: a shot that struck no actor made a Marksman use' % use['line'])
+                made.add(use['line'])
+            continue
+        got = 'miss' if row['outcome'] == 'miss' else 'blocked' if row['outcome'] == 'blocked' else 'hit'
+        want = shot_outcome(row)
+        if got == 'blocked':
+            faults.append('line %d: a shot logged blocked (a shot is never blocked)' % row['line'])
+        elif want is not None and want != got:
+            faults.append('line %d: roll %d against chance %d: %s, logged %s' % (
+                row['line'], row['roll'], row['chance'], want, row['outcome']))
+        if row['weapon'] in RANGED and row['skill'] != MARKSMAN:
+            faults.append('line %d: a shot of weapon %d trains skill %d, the original Marksman' % (
+                row['line'], row['weapon'], row['skill']))
+        if want is not None and 0 < row['chance'] < 100:
+            p = row['chance'] / 100.0
+            hit[0] += row['roll'] < row['chance']
+            hit[1], hit[2] = hit[1] + p, hit[2] + p * (1 - p)
+        counts['hits'] += got == 'hit'
+        counts['misses'] += got == 'miss'
+        own = use is not None and (use['skill'], use['use']) == (row['skill'], 0)
+        if got != 'miss' and not own:
+            faults.append('line %d: a shot past the hit chance made no use of skill %d' % (row['line'], row['skill']))
+        elif own and got == 'miss':
+            faults.append('line %d: a missed shot made a skill %d use (a miss trains none)' % (use['line'], row['skill']))
+        if own:
+            made.add(use['line'])
+            counts['skilluses'] += 1
+            if use['line'] in bad:
+                faults.append('line %d: its progress does not follow the rule (mechanical)' % use['line'])
+    # a Marksman use with no shot before it: inside the shooting line, any use; elsewhere a Marksman use (the melee ring's
+    # windows are the ring's to judge, so a fault there is told apart)
+    ringed = {r['line'] for inside, _ in windows(rows, 'ring') for r in inside}
+    shooting = {r['line'] for inside, _ in windows(rows, 'shoot') for r in inside}
+    for row in rows:
+        if row['kind'] == 'skilluse' and row['line'] not in made and (
+                row['line'] in shooting or ((row['skill'], row['use']) == (MARKSMAN, 0) and row['line'] not in ringed)):
+            faults.append('line %d: skill %d use %d without a shot that makes it' % (row['line'], row['skill'], row['use']))
+    for inside, end in windows(rows, 'shoot'):
+        counts['stations'] += 1
+        flying, rolled, hits, misses, stopped, lost, uses = None, 0, 0, 0, 0, 0, 0
+        for row in inside:
+            if row['kind'] == 'skilluse':
+                uses += 1
+            elif row['kind'] == 'event' and row['what'] == 'ring stall' and 'never ended' in row['detail']:
+                lost += 1
+                flying = None
+            elif row['kind'] == 'shot' and row['event'] == 'loosed':
+                if flying is not None:
+                    faults.append('line %d: a shot loosed while the one of line %d had not ended' % (
+                        row['line'], flying['line']))
+                flying = row
+            elif row['kind'] == 'shot':
+                if flying is None:                                           # loosed before the start: not the line's
+                    continue
+                flying = None
+                if row['event'] == 'rolled':
+                    rolled += 1
+                    hits += row['outcome'] != 'miss'
+                    misses += row['outcome'] == 'miss'
+                else:
+                    stopped += 1
+        told = SHOT_END.match(end['detail']) if end is not None else None
+        if told and tuple(int(n) for n in told.groups()) != (rolled, hits, misses, stopped, lost, uses):
+            faults.append('line %d: the end counts %s shots, %s hits, %s missed, %s stopped, %s lost, %s uses; the '
+                          'window %d, %d, %d, %d, %d, %d' % ((end['line'],) + told.groups() +
+                                                              (rolled, hits, misses, stopped, lost, uses)))
+    report = dict(counts)
+    z = round((hit[0] - hit[1]) / math.sqrt(hit[2]), 3) if hit[2] > 0 else 0.0
+    report.update({'hit_expected': round(hit[1], 3), 'hit_z': z, 'z_limit': Z_LIMIT})
+    if abs(z) > Z_LIMIT:
+        faults.append('the hits %d against an expectation of %.2f: z %.2f' % (hit[0], hit[1], z))
+    report.update({'faults': faults[:FIRST_FAULTS], 'verdict': station_verdict(faults, counts['rolled'])})
+    return report
+
+
+ACROBATICS = 20
+FALL_USE = 1                  # Acrobatics_Fall (components/esm3/loadskil.hpp 65-77)
+LOSS_TOLERANCE = 0.002        # the log keeps the health lost to 5 decimals and its inputs to 3; the engine adds in
+HEALTH_STEP_TOLERANCE = 0.002  # single precision
+DROP_TOLERANCE = 4.0          # original units between a drop's height and the height its landing fell
+
+
+def fall_damage(gmst, height, acrobatics, jump):
+    """OpenMW 0.53 character.cpp getFallDamage 282-311 (read, not copied): nothing under fFallDamageDistanceMin; else
+    (fFallDistanceBase + fFallDistanceMult x max(0, height - fFallDamageDistanceMin - (1.5 x Acrobatics + Jump))) x
+    (fFallAcroBase + fFallAcroMult x (100 - Acrobatics))."""
+    if height < gmst['fFallDamageDistanceMin']:
+        return 0.0
+    x = max(0.0, height - gmst['fFallDamageDistanceMin'] - (1.5 * acrobatics + jump))
+    return (gmst['fFallDistanceBase'] + gmst['fFallDistanceMult'] * x) * (
+        gmst['fFallAcroBase'] + gmst['fFallAcroMult'] * (100 - acrobatics))
+
+
+def fall_outcome(gmst, row):
+    """What the original makes of a landing (character.cpp 2243-2277): (the damage, the health lost, the knockdown, the
+    Acrobatics_Fall use, near: the knockdown within a hair of its line, either side allowed). The health lost is the damage
+    x (1 - 0.25 x the fatigue term); a knockdown when the damage is over Acrobatics x the fatigue term; the use (the
+    player's) when the damage is over 0 and there is no knockdown."""
+    damage = fall_damage(gmst, row['height'], row['acrobatics'], row['jump'])
+    term = fatigue_term(gmst, row['fatigue'], row['fatigue_max'])
+    line = row['acrobatics'] * term
+    knockdown = damage > 0 and damage > line
+    near = damage > 0 and abs(damage - line) <= max(1e-3, 1e-5 * line)
+    return damage, damage * (1 - 0.25 * term) if damage > 0 else 0.0, knockdown, damage > 0 and not knockdown, near
+
+
+def fall_station(rows, values, bad):
+    """The fall's verdict (fall_outcome per fall row; the use right after it; the drops of the fall shaft): unverified
+    without the fall's settings or without a fall row."""
+    gmst = values.get('gmst', {})
+    lack = [name for name in FALL_GMSTS if name not in gmst]
+    falls = [(i, r) for i, r in enumerate(rows) if r['kind'] == 'fall']
+    counts = {'falls': len(falls), 'hurt': 0, 'knockdowns': 0, 'skilluses': 0, 'stations': 0, 'drops': 0, 'landed': 0,
+              'stalls': 0}
+    if lack or not falls:
+        return {**counts, 'faults': [], 'verdict': 'unverified',
+                'note': 'the fall settings missing: ' + ', '.join(lack) if lack else 'no fall rows'}
+    faults = []
+    after = {}                                                           # a fall use's line: its landing
+    # the run lane's and the jump spot's windows: their uses are the movement station's to judge (only their own skill
+    # and use type), so a wrong use there is told apart from a fall's; the landings in them are still judged here
+    moving = {r['line'] for inside, _ in windows(rows, '') for r in inside}
+    for index, row in falls:
+        damage, loss, knockdown, use, near = fall_outcome(gmst, row)
+        if abs(row['loss'] - loss) > max(LOSS_TOLERANCE, 1e-4 * loss):
+            faults.append('line %d: a fall of %.3f at Acrobatics %g lost %.5f health, the rule gives %.5f' % (
+                row['line'], row['height'], row['acrobatics'], row['loss'], loss))
+        if bool(row['knockdown']) != knockdown and not near:
+            faults.append('line %d: knockdown %d, the rule gives %d (damage %.4f against %.4f)' % (
+                row['line'], row['knockdown'], knockdown, damage, row['acrobatics'] * fatigue_term(
+                    gmst, row['fatigue'], row['fatigue_max'])))
+        if abs(row['health_after'] - max(0.0, row['health_before'] - row['loss'])) > HEALTH_STEP_TOLERANCE:
+            faults.append('line %d: health %.3f before, %.3f after: not the %.5f lost' % (
+                row['line'], row['health_before'], row['health_after'], row['loss']))
+        counts['hurt'] += loss > 0
+        counts['knockdowns'] += knockdown
+        if row['line'] in moving:
+            continue
+        following = next((r for r in rows[index + 1:] if r['kind'] in ('fall', 'skilluse')), None)
+        used = following is not None and following['kind'] == 'skilluse' and \
+            (following['skill'], following['use']) == (ACROBATICS, FALL_USE)
+        want = (not row['knockdown'] and loss > 0) if near else use       # at the line: the logged side's rule
+        if want and not used:
+            faults.append('line %d: a landing that cost health without a knockdown, and no Acrobatics fall use' %
+                          row['line'])
+        elif used and not want:
+            faults.append('line %d: a %s made an Acrobatics fall use' % (
+                following['line'], 'knockdown' if loss > 0 else 'landing that cost no health'))
+        if used:
+            after[following['line']] = row
+    for row in rows:
+        if row['kind'] == 'skilluse' and (row['skill'], row['use']) == (ACROBATICS, FALL_USE) and \
+                row['line'] not in moving:
+            counts['skilluses'] += 1
+            if row['line'] not in after:
+                faults.append('line %d: an Acrobatics fall use without its landing' % row['line'])
+            if row['line'] in bad:
+                faults.append('line %d: its progress does not follow the rule (mechanical)' % row['line'])
+    for inside, end in windows(rows, 'fall'):
+        counts['stations'] += 1
+        drops = landed = uses = 0
+        for at, row in enumerate(inside):
+            if row['kind'] == 'skilluse':
+                if (row['skill'], row['use']) != (ACROBATICS, FALL_USE):
+                    faults.append('line %d: the fall shaft trained skill %d use %d' % (row['line'], row['skill'],
+                                                                                       row['use']))
+                else:
+                    uses += 1
+            elif row['kind'] == 'event' and row['what'] == 'drop':
+                drops += 1
+                asked = re.search(r': (-?\d+) original units', row['detail'])
+                nxt = next((r for r in inside[at + 1:] if r['kind'] == 'fall' or (
+                    r['kind'] == 'event' and r['what'] in ('drop', 'fall stall'))), None)
+                if nxt is not None and nxt['kind'] == 'event' and nxt['what'] == 'fall stall':
+                    counts['stalls'] += 1
+                elif nxt is None or nxt['kind'] != 'fall':
+                    faults.append('line %d: a drop without its landing' % row['line'])
+                else:
+                    landed += 1
+                    if asked and abs(nxt['height'] - int(asked[1])) > DROP_TOLERANCE:
+                        faults.append('line %d: the landing fell %.3f, its drop was %s (not the recall up)' % (
+                            nxt['line'], nxt['height'], asked[1]))
+        counts['drops'] += drops
+        counts['landed'] += landed
+        told = re.match(r'fall, (\d+) of \d+ falls, \d+ hurt, \d+ knocked down, (\d+) skill uses', end['detail']) \
+            if end is not None else None
+        if told and (int(told[1]), int(told[2])) != (landed, uses):
+            faults.append('line %d: the end counts %s falls and %s uses, the window %d and %d' % (
+                end['line'], told[1], told[2], landed, uses))
+    return {**counts, 'faults': faults[:FIRST_FAULTS], 'verdict': station_verdict(faults, falls)}
+
+
+def stations(log, mech, stat, values=None):
     """The verdict per station: what each station's own rows prove, the skill-use arithmetic of its rows taken from the
     mechanical check (its faults by line)."""
     rows, bad = log['rows'], set(mech.get('fault_lines', ()))
@@ -737,6 +992,8 @@ def stations(log, mech, stat):
     out['cast'] = {'casts': len(casts), 'successes': ok, 'expected': round(mean, 3), 'z': z, 'z_limit': Z_LIMIT,
                    'faults': faults[:FIRST_FAULTS], 'verdict': station_verdict(faults, casts)}
     out['ring'] = ring_station(rows, bad)
+    out['fall'] = fall_station(rows, values or {}, bad)
+    out['shoot'] = shoot_station(rows, bad)
     return out
 
 
@@ -856,7 +1113,7 @@ def judge(log_path, values):
     stat = statistical(log)
     report = {'log': str(log_path), 'header': header, 'integrity': integrity(log), 'mechanical': mech,
               'statistical': stat, 'persistence': persistence(log), 'gym_world': gym_world(log, mech),
-              'stations': stations(log, mech, stat)}
+              'stations': stations(log, mech, stat, values)}
     core = [report[k]['verdict'] for k in ('integrity', 'mechanical', 'statistical')]
     station_fail = any(s['verdict'] == 'fail' for s in report['stations'].values())
     report['verdict'] = 'fail' if 'fail' in core or station_fail or 'fail' in (report['persistence']['verdict'],

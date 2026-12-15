@@ -2,11 +2,12 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 3 times; something has to be done
+## PERSISTING: reported 4 times; something has to be done
 
 - Reported with v0.0.69-dev7 at 2026-11-27 12:57 +0200: Seen again while copying the bug register into the next snapshot: page writes failed with an invalid-argument error and succeeded on later tries; the copy now retries and the register check runs after it.
 - Reported with v0.0.72-dev2 at 2026-12-04 11:40 +0200: Seen again on the v0.0.72-dev2 line: the MWScript features page render failed once with the invalid-argument error when writing its JSON file and succeeded on the second try.
 - Reported with v0.0.74-dev2 at 2026-12-14 19:45 +0200: Seen again on 14 December 2026: the generated roadmap page write failed twice with the invalid-argument error from the container's view of the drive and succeeded on the third try.
+- Reported with v0.0.74-dev3 at 2026-12-15 04:20 +0200: Seen again: the register's feature page sync inside the shell container failed twice with an invalid-argument error when writing a page, and worked when run again.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -15,8 +16,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 26 November 2026, in v0.0.69-dev5 |
-| Last checked | 14 December 2026 17:45 UTC, in v0.0.74-dev2, a report |
-| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.74-dev2. |
+| Last checked | 15 December 2026 02:20 UTC, in v0.0.74-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev3. |
 | Filed | By a build check, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | the build container's mounted source tree, tools/docs_index.py write |
@@ -49,6 +50,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-27 12:57 +0200 | v0.0.69-dev7 | seen again | - | - | - | - | - | Seen again while copying the bug register into the next snapshot: page writes failed with an invalid-argument error and succeeded on later tries; the copy now retries and the register check runs after it. |
 | 2026-12-04 11:40 +0200 | v0.0.72-dev2 | seen again | - | - | - | - | - | Seen again on the v0.0.72-dev2 line: the MWScript features page render failed once with the invalid-argument error when writing its JSON file and succeeded on the second try. |
 | 2026-12-14 19:45 +0200 | v0.0.74-dev2 | seen again | - | - | - | - | - | Seen again on 14 December 2026: the generated roadmap page write failed twice with the invalid-argument error from the container's view of the drive and succeeded on the third try. |
+| 2026-12-15 04:20 +0200 | v0.0.74-dev3 | seen again | - | - | - | - | developer | Seen again: the register's feature page sync inside the shell container failed twice with an invalid-argument error when writing a page, and worked when run again. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -56,6 +58,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-27 12:57 +0200: seen again in v0.0.69-dev7: Seen again while copying the bug register into the next snapshot: page writes failed with an invalid-argument error and succeeded on later tries; the copy now retries and the register check runs after it.
 - 2026-12-04 11:40 +0200: seen again in v0.0.72-dev2: Seen again on the v0.0.72-dev2 line: the MWScript features page render failed once with the invalid-argument error when writing its JSON file and succeeded on the second try.
 - 2026-12-14 19:45 +0200: seen again in v0.0.74-dev2: Seen again on 14 December 2026: the generated roadmap page write failed twice with the invalid-argument error from the container's view of the drive and succeeded on the third try.
+- 2026-12-15 04:20 +0200: seen again in v0.0.74-dev3: Seen again: the register's feature page sync inside the shell container failed twice with an invalid-argument error when writing a page, and worked when run again.
 
 <!-- END GENERATED TIMELINE -->
 

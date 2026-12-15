@@ -1005,6 +1005,10 @@ def prepare(data_files, id1, jobs=None, fighters=None):
     lines += movement_lines(kinds, settings)
     lines += [f'ai {name} {settings[name]:.6g}' for name in AI_SETTINGS]
     lines += [f'werewolf {name} {settings[name]:.6g}' for name in WEREWOLF_SETTINGS if name in settings]
+    # WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the werewolf's first-person field of view and eye (tools/werewolf_view.py)
+    from werewolf_view import combat_lines as werewolf_view_lines
+    were_lines, were_view = werewolf_view_lines(data_files, assets)
+    lines += were_lines
     lines += [f'crime {name} {settings[name]:.6g}' for name in CRIME_SETTINGS]
     lines += [f'breath {name} {settings[name]:.6g}' for name in BREATH_SETTINGS]
     sounds = {}
@@ -1077,7 +1081,8 @@ def prepare(data_files, id1, jobs=None, fighters=None):
               'sound_generators': {'creatures': generator_text.count('\n') - 1, 'sounds': converted,
                                    'bytes': generator_bytes, 'missing': missing},
               'actors': {'count': count, 'bytes': size, 'skipped_non_ascii_or_long_ids': skipped},
-              'near_water': {'records': near_records, 'values': near_values, 'fallback': near_notes}}
+              'near_water': {'records': near_records, 'values': near_values, 'fallback': near_notes},
+              'werewolf_view': were_view}
     preset = json.loads((ROOT / 'config/arena_player.json').read_text(encoding='utf-8'))
     player_text, report['arena_player'] = player_file(kinds, settings, preset)
     (id1 / 'arena').mkdir(parents=True, exist_ok=True)

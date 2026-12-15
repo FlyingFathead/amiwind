@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.74-dev2._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.74-dev3._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -100,8 +100,8 @@ logs).
 | `dbg difficulty` | - | [-100 to 100; no argument: query] the game's difficulty (default 0, saved; also Options > Prefs): above 0 the hits that strike you do more and yours less, below 0 the other way, by the game's fDifficultyMult (5); 0 as the hits are |
 | `dbg fightallhostiles` | - | [once / on] [RADIUS] [LIMIT] / off / status: every actor in combat with the player within RADIUS map units (default 2048; LIMIT s, once 300), nearest first, fought as npcattack fights; a line per enemy, then enemies, killed, failed, heals and the run mode; on keeps watching (cost when on: one pass over the 16 fight slots a frame) |
 | `dbg give money` | `dbg give coin`, `dbg give rich` | [N] N gold (default 1000000; at most 999999999, the gold limit, which every gold gain keeps to), saved like any grant, with a message |
-| `dbg goto` | - | <record id> [N] / ref <reference>, then walk / run / tp / auto (default walk), and path; stop; status: to a placed person, creature or object (docs/FS-UAE-DEVELOPMENT.md): the player's keys, straight; path: along the path grid, aside for people in the way, or no route named; tp, auto: teleport; goto: done: reached / failed: REASON, the place, the route |
-| `dbg gym` | `dbg gym cast`, `dbg gym jump`, `dbg gym menu`, `dbg gym ring`, `dbg gym run`, `dbg gym spawn`, `dbg gym stop` | [leave / reset / report / state / log on/off / seed N / security pick/probe/both/world/stop / pace N / box LEVEL [TRAP] / kits [WORD] / give KIT [cond N] / ditch KIT or all / help] the stats gym (docs/STATS_GYM.md): enter as yourself, leave with every gain; F2 there: every word; kits by training type, gym copies only; cost: off none, log on a CSV row a try |
+| `dbg goto` | - | <record id> [N] / ref <reference>, then walk / run / tp / auto (default walk), and path; stop; status: to a placed person, creature or thing (docs/FS-UAE-DEVELOPMENT.md): the player's keys, straight, never onto it; path: along the path grid, aside for people, or no route named; tp, auto: teleport; goto: done: reached / failed: REASON, the place, the route |
+| `dbg gym` | `dbg gym cast`, `dbg gym fall`, `dbg gym jump`, `dbg gym menu`, `dbg gym ring`, `dbg gym run`, `dbg gym shoot`, `dbg gym spawn`, `dbg gym stop` | [leave / reset / report / state / log on/off / seed N / security pick/probe/both/world/stop / pace N / box LEVEL [TRAP] / kits [WORD] / give KIT [cond N] / ditch KIT or all / help] the stats gym (docs/STATS_GYM.md): enter as yourself, leave with every gain; F2 there: every word; kits by training type, gym copies only; cost: off none, log on a CSV row a try |
 | `dbg halloween` | - | [dagoth / skeletons / bench [skeletons] / fps on/off / camera wide/director / stop / status] Halloween scene (docs/HALLOWEEN.md, an image with the cast): skeletons, Desele's dancers, Dagoth Ur dance on the beat; dagoth (default) or skeletons alone; bench: the standard benchmark, one result line |
 | `dbg halloweentest` | - | [same words as halloween] the Halloween scene with the FPS counter on (bottom left) |
 | `dbg hosterror` | - | [script / client / now] test aid: an error in play on purpose, in the next script step, in the next server message read or now; the place loads again (the same error within a minute: the last autosave, then the previous map) and the OK box says why (dbg loadfail N for a load) |
@@ -141,7 +141,7 @@ logs).
 | `dbg tpscene` | - | [list/headselection] (fresh debug scene; resets unsaved progress) |
 | `dbg ver` | `dbg version` | (the AmiWind build version, the build commit and date as the image records them, and the CHIM engine version) |
 | `dbg wait` | - | <HOURS 1..24> wait as the rest window does, without it: its refusals and lines, fatigue only (no health or magicka, no roll, no level-up); where the window offers Rest it waits anyway (a debug intervention, said so); before and after on the console; last line OK or REFUSED |
-| `dbg werewolf` | - | [on / off; no argument: the status] the werewolf form as the script's BecomeWerewolf and UndoWerewolf make it (items off, the werewolf robe worn, the werewolf drawn, the inventory and magic windows shut; off: own stats back, the robe away, nothing put back on); alone: the form, parts, tables, model slots, what each view draws now |
+| `dbg werewolf` | - | [on / off; no argument: the status] the werewolf form as BecomeWerewolf and UndoWerewolf make it (items off, the robe worn, the werewolf drawn, inventory and magic shut; off: own stats back, the robe away); alone: the form, parts, tables, model slots, what each view draws now, its field of view, overlay, eye height and hand-to-hand box |
 
 ## Audio
 
@@ -349,6 +349,7 @@ logs).
 | `dbg coords` | - | on/off |
 | `dbg creaturebox` | - | [on/off, true/false or 1/0; no argument toggles] creatures are aimed at and struck in the box of their own model (on in a default build; off: the person box for every actor); aw_aim actor prints the box and the melee contact height (not saved) |
 | `dbg dimensions` | - | - |
+| `dbg drawlist` | - | [next / death / off; bare: status] one frame's draw list to the console and drawlist.txt in the remote folder: every entity (number, model, origin, angles, frame, skin, drawn box; listed by the relink, the body join or later; an NPC from parts by its entity); next = the next frame, death = the death camera's first frame; nothing kept while off |
 | `dbg ent` | - | print and pin the current crosshair target; raw entity, source id/ref when retained, model and position. Snapshot, not live; merged scenery may have no source identity. |
 | `dbg events` | - | [on [KIND ...] / off / status; no argument: status] the game's changes as console lines with record ids (Event: Journal updated (id: QUEST, index N) ...); KIND: journal (with its notice, page entry and quest row), quest, topic, item, bounty, faction, spell, global (a script's set), death; none named: all. Off by default, not saved; changes nothing |
 | `dbg eyeheight` | - | [offset above player origin] |

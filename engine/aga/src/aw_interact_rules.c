@@ -151,6 +151,42 @@ int AW_InteractWalkJudge(aw_ix_walk_t *w,float distance,float stop,int clear,dou
     if(now-w->best_at>=AW_IX_STALL_SECONDS)return AW_IX_STALLED;
     return AW_IX_GOING;
 }
+/* INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74 (aw_interact.h): the good places on the level lie between LEAST (nearer, the
+ * view tilts past its limit) and MOST (further, the reach or the stop is passed) from the aim point */
+int AW_InteractStand(float flat,float half,float dz,float reach,float stop){
+    float room=reach-AW_IX_REACH_MARGIN,height=(float)fabs(dz),least,most,level;
+    if(!(flat>=0))flat=0;
+    if(!(half>=0))half=0;
+    least=height/(dz<0?AW_IX_TILT_DOWN_TAN:AW_IX_TILT_UP_TAN);
+    level=room>height?(float)sqrt(room*room-height*height):-1;
+    most=level<0?-1:half+(level<stop?level:stop);
+    if(flat<least)return most>=least?AW_IX_STAND_BACK:AW_IX_STAND_OUT;
+    if(most<least || flat>most)return AW_IX_STAND_NEARER;
+    return AW_IX_STAND_OK;
+}
+/* LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74 (aw_interact.h) */
+static const char *const aim_try_names[AW_IX_AIM_TRIES]={"middle","side facing the eye","near corner","other near side",
+                                                         "top"};
+const char *AW_InteractAimTryName(int k){return k>=0 && k<AW_IX_AIM_TRIES?aim_try_names[k]:"middle";}
+int AW_InteractAimTry(const float lo[3],const float hi[3],const float eye[3],int k,float out[3]){
+    float mid[3],side[3],out_by[2],inset[3];int a,first;
+    if(k<0 || k>=AW_IX_AIM_TRIES)return 0;
+    for(a=0;a<3;a++){
+        mid[a]=(lo[a]+hi[a])*.5f;
+        inset[a]=(hi[a]-lo[a])*.5f;
+        if(inset[a]>AW_IX_AIM_INSET)inset[a]=AW_IX_AIM_INSET;
+        if(!(inset[a]>0))inset[a]=0;
+        side[a]=eye[a]<mid[a]?lo[a]+inset[a]:hi[a]-inset[a];   /* the side toward the eye */
+    }
+    for(a=0;a<2;a++)out_by[a]=eye[a]<lo[a]?lo[a]-eye[a]:eye[a]>hi[a]?eye[a]-hi[a]:0;
+    first=out_by[1]>out_by[0];                               /* 0: the x side faces the eye most, 1: the y side */
+    out[0]=mid[0];out[1]=mid[1];out[2]=mid[2];
+    if(k==1)out[first]=side[first];
+    else if(k==2){out[0]=side[0];out[1]=side[1];}
+    else if(k==3)out[!first]=side[!first];
+    else if(k==4)out[2]=hi[2]-inset[2];
+    return 1;
+}
 
 /* ---- what a use changed ---- */
 int AW_InteractScreen(const char *name){

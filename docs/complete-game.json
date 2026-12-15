@@ -1384,6 +1384,7 @@
     "NPC-WEAPON-MESH-33",
     "PLAYER-HITS-WEAK-AT-MAX-72",
     "PLAYER-MELEE-MISSES-LOW-CREATURE-73",
+    "PLAYER-SHOT-ROLLED-AS-HAND-TO-HAND-74",
     "PUNCH-AUDIO-COVERAGE-29",
     "RESIST-NORMAL-WEAPONS-61",
     "SESSION-PLAYER-ATTACK-CONSOLE-71",
@@ -1689,9 +1690,11 @@
     "INVENTORY-ROW-NO-HOVER-73",
     "INVENTORY-USE-NO-RESULT-NOTICE-72",
     "INVENTORY-WORN-COPY-SHARES-ROW-73",
+    "ITEM-ADDED-COPIES-TAKE-ONE-COPYS-WEAR-74",
     "ITEM-AIM-UNDER-OTHERS-69",
     "ITEM-ICONS-MISSING-62",
     "ITEM-INFO-ACTION-LABEL-CUT-73",
+    "ITEM-LAST-COPY-WORN-AS-WHOLE-74",
     "LOOKBOOK-CANDLE-BURNS-OUT-AT-ONCE-73",
     "MWVM-PARKING-STORE-SMALL-66",
     "PLAYER-EQUIPMENT-NOT-WORN-54",
@@ -4137,8 +4140,8 @@
   },
   {
    "version": "v0.0.74",
-   "title": "In development, second snapshot v0.0.74-dev2 on 14 December 2026",
-   "text": "In development; the second snapshot, v0.0.74-dev2, is made after the v0.0.73 release ([release notes](releases/notes/RELEASE-v0.0.74-dev2.md); the first snapshot's notes: [v0.0.74-dev1](releases/notes/RELEASE-v0.0.74-dev1.md)). The work on this line, in order: the debug automation, which plays the game by script (the dialogue command, `dbg autodialogue`, is in the first snapshot, with the console's station words and guided steps fixed in the second, and the rest of the in-game windows follow); the stats gym, the debug training area that measures each skill and attribute against the original's numbers (its spawn, menu, run lane, jump spot, casting station and per-station verdicts are in the first snapshot, the sparring ring in strike, take and block was seen in play on its image against a mudcrab, and the second holds the ring's two fixes and its aim at the partner's centre of mass, made and tested and not seen in play yet; the remaining stations follow); automated playthroughs (the main quest's opening as one macro with a verdict, and the first ten macros of the seen-in-play sweep, made and tested and not run in the game yet); the werewolf form working properly (its own sounds and the claws that strike once readied are in the first snapshot, and the claws striking for the original's damage in first and third person was seen in play on its image; the second adds the first-person paws while sneaking, made and tested and not seen in play yet, and the paws while running still need checking); the weapon skills trained by every blow that passes the hit chance, made and tested and not seen in play yet; and the in-play checks of everything that is made and tested but not yet seen in play."
+   "title": "In development, third snapshot v0.0.74-dev3 on 15 December 2026",
+   "text": "In development; the third snapshot, v0.0.74-dev3, is made after the v0.0.73 release ([release notes](releases/notes/RELEASE-v0.0.74-dev3.md); the earlier snapshots' notes: [v0.0.74-dev2](releases/notes/RELEASE-v0.0.74-dev2.md), [v0.0.74-dev1](releases/notes/RELEASE-v0.0.74-dev1.md)). The work on this line, in order: the debug automation, which plays the game by script (the dialogue command, `dbg autodialogue`, is in the first snapshot, the console's station words and guided steps were fixed in the second, and in the third a line condition finds a command's reply however much the step printed after it, so a wait survives a place load, and the walk to an object stops beside a low target and the item under the view takes the focus, made and tested and not run in the game yet; the rest of the in-game windows follow); the stats gym, the debug training area that measures each skill and attribute against the original's numbers (its spawn, menu, run lane, jump spot, casting station and per-station verdicts are in the first snapshot, the sparring ring in strike, take and block was seen in play on its image against a mudcrab, the second holds the ring's two fixes and its aim, and the third adds the fall shaft that trains Acrobatics through the game's own fall and the shooting line that trains Marksman through the player's own shots, made and tested and not seen in play yet; the remaining stations follow); automated playthroughs (the main quest's opening as one macro with a verdict, and the first ten macros of the seen-in-play sweep, two of which passed in the game on the first snapshot's image, the others made and tested and not run in the game yet); the werewolf form working properly (its own sounds and the claws that strike once readied are in the first snapshot, and the claws striking for the original's damage in first and third person was seen in play on its image; the second adds the first-person paws while sneaking, and the third the first-person view as the original has it and the death camera's body on its first frame with `dbg drawlist` to name the shape drawn at the death, all made and tested and not seen in play yet, and the paws while running still need checking); the weapon skills trained by every blow that passes the hit chance, made and tested and not seen in play yet; and the in-play checks of everything that is made and tested but not yet seen in play."
   }
  ],
  "reconcile": [

@@ -364,6 +364,18 @@ def prepare(assets, id1, items, palette, colours, inventory=None, jobs=1, effect
         source, image = read_icon(assets, SNEAK[1]); store(SNEAK[0], source, icon_picture(image, palette))
     attempt(SNEAK[0], sneak)
 
+    # WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the hand-to-hand box's picture in werewolf form, as the player's own, and the
+    # werewolf's overlay picture (tools/werewolf_view.py). Only game data with Bloodmoon has them: one missing is
+    # recorded, not held (the engine then shows the player's own picture, and no overlay).
+    import werewolf_view
+    try:
+        source, image = read_icon(assets, werewolf_view.HAND[1])
+    except ValueError as error:
+        report['werewolf_hand'] = {'absent': str(error)}
+    else:
+        store(werewolf_view.HAND[0], source, icon_picture(image, palette)); report['werewolf_hand'] = {'source': source}
+    report['werewolf_overlay'] = werewolf_view.write_overlay(assets, id1)
+
     # Item icons: read the originals here (one archive reader), convert in a process pool.
     jobs_list = []
     def queue(key, source_icon, background_name, size, cell=False):

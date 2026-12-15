@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
+_Last updated with AmiWind v0.0.74-dev3 (15 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -72,15 +72,19 @@ Pi 4B the prison ship, the docks and the towns run slower than in v0.0.72 (the r
 
 ## Current development version
 
-The development line is **v0.0.74-dev2**, the second snapshot of v0.0.74, made after the v0.0.73 release (the newest
+The development line is **v0.0.74-dev3**, the third snapshot of v0.0.74, made after the v0.0.73 release (the newest
 release stays v0.0.73). The first snapshot added the werewolf form's own sounds and a claws-readied attack, the stats
 gym's stations, `dbg autodialogue` for talking to a character by script, and the dialogue window's own colours; the
-second adds the werewolf's paws while sneaking, the stats gym's ring made to hold up in play and aimed at its partner,
-weapon skills trained by every blow that passes the hit chance, two fixes of the debug console, and the first
-automated playthroughs. Each is made and tested; the notes say per change what is seen in play: the claws striking once
-readied and the gym's ring were seen on the first snapshot's image
-([release notes](docs/releases/notes/RELEASE-v0.0.74-dev2.md), [the first snapshot's](docs/releases/notes/RELEASE-v0.0.74-dev1.md)).
-Its emulator presets are `AmiWind-v0.0.74-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.74-dev2-WinUAE.uae`, both with 32 MB of
+second the werewolf's paws while sneaking, the gym's ring made to hold up in play, weapon skills trained by every blow
+that passes the hit chance, and the first automated playthroughs; the third adds the werewolf's first-person view as the
+original has it, the werewolf's death camera drawing the body from its first frame and `dbg drawlist` to name what a
+frame drew, the item under the view taking the focus and the automated walk stopping beside a low target, the gym's fall
+shaft and shooting line, and a debug script's line condition that survives a place load. Each is made and tested; the
+notes say per change what is seen in play: the claws striking once readied and the gym's ring were seen on the first
+snapshot's image, and two macros of the seen-in-play sweep passed in the game on it
+([release notes](docs/releases/notes/RELEASE-v0.0.74-dev3.md), [the second snapshot's](docs/releases/notes/RELEASE-v0.0.74-dev2.md),
+[the first snapshot's](docs/releases/notes/RELEASE-v0.0.74-dev1.md)).
+Its emulator presets are `AmiWind-v0.0.74-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.74-dev3-WinUAE.uae`, both with 32 MB of
 Fast RAM.
 
 ## Earlier releases
@@ -160,7 +164,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.74**, in development as the snapshot v0.0.74-dev2; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.74**, in development as the snapshot v0.0.74-dev3; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -208,8 +212,8 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.74-dev2-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.74-dev2-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.74-dev2-WinUAE.uae`](resources/emulators/AmiWind-v0.0.74-dev2-WinUAE.uae); both start with 32 MB of Fast
+[`AmiWind-v0.0.74-dev3-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.74-dev3-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.74-dev3-WinUAE.uae`](resources/emulators/AmiWind-v0.0.74-dev3-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

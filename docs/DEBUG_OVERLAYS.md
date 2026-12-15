@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.73-dev7 (13 December 2026)._
+_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -259,7 +259,7 @@ setting decides how much of that a player gets. It has three levels:
 | --- | --- | --- |
 | On (the default) | `dbg consolestream on` | Every console line, as before. |
 | Off | `dbg consolestream off` | No running feed: lines nobody asked for are not printed, logged or drawn over the view. The replies to commands typed at the console, replies a script asks for, the game's own messages and errors to act on still show. |
-| Silent | `dbg consolestream silent` or `dbg quietconsole` | The replies are not shown either. Only errors to act on reach the screen (the load error's block, the start-up notice box) and the switch's own replies. A reply a script or the remote console asked for still goes to its result file and to the remote log while that is on, so automated tests lose nothing. |
+| Silent | `dbg consolestream silent` or `dbg quietconsole` | The replies are not shown either. Only errors to act on reach the screen (the load error's block, the start-up notice box) and the switch's own replies. A reply a script or the remote console asked for still goes to its result file and to the remote log while that is on, and a script's `waitfor line` still sees it, so automated tests lose nothing. |
 
 `dbg verbose`, `dbg consoleout` and `dbg consolelog` are the same command as `dbg consolestream`. `dbg consolestream
 status` (or the command alone) prints the level, what still shows, and how many lines were printed, left unformatted

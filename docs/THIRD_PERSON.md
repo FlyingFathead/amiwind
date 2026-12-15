@@ -45,7 +45,17 @@ fills them only when the key is free).
 1. The player dies (in a fight, in lava or any other way): talking, activating, attacking, waiting and moving
    stop at once; nobody can be talked to any more.
 2. The camera moves behind the character (the original's death camera) and the body plays its death
-   animation. The death music plays (the original's death track).
+   animation. The death music plays (the original's death track). The body is drawn from the death camera's first
+   frame on; until v0.0.74 it was missing on that one frame, because the frame's list of objects to draw was made
+   before the camera moved out of the player (WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73; the same held for a switch to third
+   person and an orbit). `dbg camera` counts these frames ("Body at a camera's move out of the player"). The way back
+   is handled the same way: on the frame the camera moves back into the player (a retry ends the death camera, a
+   switch to first person) the body is taken out of that frame's list, so it is no longer drawn from the first-person
+   eye beside the hands for one frame ("Body at a camera's move into the player"). To see what a frame drew,
+   `dbg drawlist death` writes the draw list of the frame the death camera starts (`dbg drawlist next`: the next
+   frame) to the console and to drawlist.txt in the remote folder: every entity in it with its number, model, origin,
+   angles, frame, skin and drawn box, and whether the relink, the body join or a later step of the frame listed it
+   (an NPC drawn from parts is named by its entity). It keeps nothing in memory while it is off.
 3. When the animation has finished, the original question appears: *"The most recent Save Game is '...'.
    Would you like to load it?"* **Yes** loads it, **No** goes to the main menu. The text and the button
    labels are the game's own settings (`sLoadLastSaveMsg`, `sYes`, `sNo`). With no save at all the original
@@ -624,6 +634,43 @@ every time; the table store's give-back on the builder's own tables); `tests/tes
 stances in the table, each frame on its own camera; on the real server hands, part sets and view model draw, the paws on
 `idlesneak` and on each gait's lead-in and loop, and none when not sneaking, in third person, with the claws readied or
 with an older table).
+
+The view in werewolf form is the original's since v0.0.74 (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 in the
+[bug register](BUGS.md); before, the form kept the player's own view, eye height and HUD picture). While the player is a
+werewolf in his own first person (OpenMW 0.51, read for the rules only: `mwworld/player.cpp`, `mwgui/hud.cpp`,
+`mwgui/windowmanagerimp.cpp`, `mwrender/camera.cpp`):
+
+- **The field of view** is Morrowind.ini's `Werewolf FOV` ([General], 100 as the game ships it; 0 leaves the view as it
+  is), in place of the `fov` setting's value (90 by default). It is applied in the setting's own unit, the horizontal
+  angle (OpenMW applies it as its own, vertical, field of view). The setting itself is not changed: out of the form, in
+  third person, an orbit, the death camera, photo mode, `dbg vanish` or a debug camera shot the view is drawn with the
+  setting's value, and the arms keep their own projection. The builder writes the value into `combat/settings.txt`
+  (`werewolf General_Werewolf_FOV`, `tools/werewolf_view.py`; 100 when no Morrowind.ini is found).
+- **The overlay.** The original lays the picture `textures\werewolfoverlay.dds` over the whole screen: a dark red frame,
+  clear in the middle (its opacity 12 of 255 at the centre, up to 230 in the corners). Here the view is darkened by the
+  picture's opacity through the game's light table (`gfx/colormap.lmp`): the builder writes the picture as a 64 x 64 map
+  of light-table rows, `gfx/werewolf-overlay.awo` (4,108 bytes in the image; read at the first frame in the form and kept,
+  4,108 bytes of memory), and each pixel of the view goes through the row of the cell over it, once per frame the world
+  is drawn, under every line and box drawn over the view. The picture's own colour (RGB 23, 12, 12) is left out: the edges
+  are the scene darkened, not tinted red. `aw_werewolf_overlay 0` (saved) draws none, as OpenMW's `werewolf overlay`
+  setting. While a palette set shows a palette of its own (none does today) it is not drawn, as the light table is the
+  shared palette's.
+- **The eye height.** The original's first-person camera is the first-person skeleton's `Camera` node, and the werewolf
+  has its own (`meshes\wolf\skin.1st.nif`): at "idle: start" it stands 114.58 units over the feet against the player's
+  124.71 (`meshes\base_anim.1st.nif`), 0.918787 of it (measured on the game's data on 14 December 2026). In the form the
+  eye is the player's own times that ratio, in either view (the third person's focal point is the character's height in
+  both forms): for a race of height 1, 28.64 units over the feet instead of 31.18. The builder measures the ratio from the
+  game's files (`werewolf eye_1st_ratio`); an image without it keeps the own eye. Not carried: the werewolf's camera also
+  sits about 17 units (4.3 here) further forward than the player's, and it rises and falls with its idle and walk groups.
+- **The HUD.** Unarmed in the form, the hand-to-hand box shows the werewolf's hand (`icons\k\tx_werewolf_hand.dds`, the
+  icon table's row `hud:werewolf`, 18 x 18 like the player's own); an image without it shows the player's own hand.
+
+`dbg werewolf` prints the field of view (the form's, the setting's and the one drawn now, with why), the overlay (on or
+off and why, its picture, the frames and pixels it darkened and its time on the last frame), the eye (the own, the form's
+and the view offset now) and which picture the HUD's box showed. Cost: in the form's first person, one light-table lookup
+per pixel of the view per frame (48,640 on the 320 x 152 view; the time on a 68040 is not measured yet); nothing outside
+the form. Tests: `tests/test_werewolf_first_person_view.py` (the rules and the overlay's drawing natively, the HUD box with
+and without the werewolf's picture, the builder on synthetic pictures).
 
 The characters a script turns into werewolves (NPC-WEREWOLF-NO-MODEL-66, since v0.0.68: the Skaal hunt at the Felsaad
 Coast, the ceremony's and the maze's werewolves, the Wild Hunt, Tharsten Heart-Fang, the wilderness werewolves the

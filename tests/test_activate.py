@@ -271,11 +271,25 @@ class ActivateSourceTests(unittest.TestCase):
         # CONTAINER-BRUSH-ROWS-67: a container drawn as a brush of its own the same way
         self.assertIn("if((row->kind=='I' || row->kind=='C') && row->live && view_ref && row->reference==view_ref){",
                       placed)
-        self.assertIn('nearest=view_hit;best=i;continue;', placed)
+        self.assertIn('nearest=view_hit;best=i;guess=0;shape=1;continue;', placed)
         self.assertIn('(hit=aw_room_ray(row->reference,eye,f))>=0 && hit<along)rank=hit;', placed)
-        self.assertIn('if(!aim_takes(i,rank,best,nearest,reach,shift,eye,f))continue;', placed)   # PLANT-BOX-AIM-69
+        # PLANT-BOX-AIM-69; LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74: within the reach the row asks the one rule against the
+        # best so far; a row the ray met (its room box: rank<along) asks it as if nothing were aimed when the best so far
+        # is only a near-the-origin guess
+        self.assertIn('if(!aim_takes(i,rank,met && guess?-1:best,met && guess?reach:nearest,reach,shift,eye,f))continue;',
+                      placed)
         self.assertIn('nearest=rank;best=i;', placed)
         self.assertNotIn('nearest=along;best=i;', placed)
+        # LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74 (the Unarmored skill book under the lighthouse's paper and bread): a row
+        # aimed only by the near-the-origin guess never takes the aim from an item whose own shape the ray met, and a
+        # row's shape met (an edict's brush, the furniture's inner hit, a placed-list model, a room box) takes it from a
+        # guess whatever their distances (the host C test aga_focus_pickup_test.c, the lighthouse case)
+        self.assertIn('met=rank<along;', placed)
+        self.assertIn('if(!met && best>=0 && shape)continue;', placed)
+        self.assertLess(placed.index('met=rank<along;'), placed.index('if(!met && best>=0 && shape)continue;'))
+        self.assertLess(placed.index('if(!met && best>=0 && shape)continue;'), placed.index('if(length>reach*reach){'))
+        self.assertIn('nearest=rank;best=i;guess=!met;shape=met;', placed)
+        self.assertIn('nearest=hit;best=i;guess=0;shape=1;continue;', placed)    # the placed list's model
         view = body('aw_inventory.c', 'static unsigned view_reference(')
         self.assertIn('tr=SV_Move(eye,vec3_origin,vec3_origin,end,MOVE_NOMONSTERS,p);', view)
         self.assertIn('GetEdictFieldValue(tr.ent,"aw_ref")', view)
@@ -297,7 +311,9 @@ class ActivateSourceTests(unittest.TestCase):
         self.assertIn('inner_ref=view_inner_reference(view_met,eye,f,reach,&inner_hit);', placed)
         self.assertIn("if(row->kind=='I' && row->live && inner_ref && row->reference==inner_ref && inner_ref!=view_ref){",
                       placed)
-        self.assertIn('nearest=inner_hit;best=i;continue;', placed)
+        self.assertIn('nearest=inner_hit;best=i;guess=0;shape=1;continue;', placed)
+        # anything met before it still wins: the one rule against the best so far (a near-the-origin guess is no shape)
+        self.assertIn('if(!aim_takes(i,inner_hit,guess?-1:best,guess?reach:nearest,reach,shift,eye,f))continue;', placed)
         self.assertIn('in it, the ray meets reference %u at %.1f', body('aw_inventory.c', 'void AW_PlacedAimReport(void){'))
 
     def test_what_stands_in_a_plants_box_wins_over_the_plant(self):
@@ -311,10 +327,23 @@ class ActivateSourceTests(unittest.TestCase):
         # 8 since FOCUS-REACH-ITEM-ORIGIN-58: a room item past the reach by its origin, met by the ray within it, asks
         # the same rule at its ray hit (rank) before its sight line
         self.assertEqual(placed.count('aim_takes(i,'), 8)
-        self.assertIn('if(!(rank<along) || !aim_takes(i,rank,best,nearest,reach,shift,eye,f))continue;', placed)
-        for t in ('view_hit', 'inner_hit', 'rank'):
-            self.assertIn('aim_takes(i,%s,best,nearest,reach,shift,eye,f)' % t, placed)
-        self.assertEqual(placed.count('aim_takes(i,hit,best,nearest,reach,shift,eye,f)'), 4)
+        # past the reach only the ray's hit (its room box) takes the row, by the same rule
+        self.assertIn('met=rank<along;', placed)
+        self.assertIn('if(!met || !aim_takes(i,rank,guess?-1:best,guess?reach:nearest,reach,shift,eye,f))continue;', placed)
+        # LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74: an item's own shape met (view_hit, inner_hit, the placed list's model hit,
+        # a room box's rank) asks the rule against the best so far, or as if nothing were aimed when that best is only a
+        # near-the-origin guess (an item's guess has no box, so what stands in it is no question); the coarse boxes (a
+        # named activator, a container: the plant) ask it against the best always
+        for t in ('view_hit', 'inner_hit', 'rank', 'hit'):
+            self.assertIn('aim_takes(i,%s,guess?-1:best,guess?reach:nearest,reach,shift,eye,f)' % t, placed)
+        self.assertIn('aim_takes(i,rank,met && guess?-1:best,met && guess?reach:nearest,reach,shift,eye,f)', placed)
+        self.assertEqual(placed.count('aim_takes(i,hit,best,nearest,reach,shift,eye,f)'), 3)
+        self.assertEqual(placed.count('guess?-1:best,guess?reach:nearest'), 4)
+        # the guess is set only by the near-the-origin branch, and only a row that is not a coarse box counts as a shape:
+        # a plant's box (shape=0) never keeps out what stands in it
+        self.assertEqual(placed.count('guess=!met;'), 1)
+        self.assertEqual(placed.count('guess=0;shape=0;continue;'), 3)
+        self.assertEqual(placed.count('guess=0;shape=1;continue;'), 4)
         # the eye inside a container's box (standing in the bush): the box says nothing of where the plant is along the
         # ray and would take every aim; the container is aimed at its point instead, as before the boxes
         box = placed[placed.index("if(row->kind=='C' && row->box>=0 && row->box<focus_boards){"):]

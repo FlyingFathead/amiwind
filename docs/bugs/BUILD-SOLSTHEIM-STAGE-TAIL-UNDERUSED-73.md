@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 13 December 2026, in v0.0.73-dev5 |
-| Last checked | 13 December 2026, in v0.0.73-dev5, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 13 December 2026, in v0.0.73-dev5. |
+| Last checked | 15 December 2026 00:10 UTC, in v0.0.74-dev3, a report |
+| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev3. |
 | Filed | By a build check, on 13 December 2026 at 03:51 UTC, in v0.0.73-dev8 |
 | Closed | Not closed |
 | Where | the builder's Solstheim world stage (bloodmoon-solstheim) |
@@ -26,6 +26,25 @@
 | Platform or emulator | not in game (a fault of the builder's stage scheduling, not of the image) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-13 | v0.0.73-dev5 | noticed | v0.0.73-dev8 build | - | - | - | build | - |
+| 2026-12-13T03:51Z | v0.0.73-dev8 | filed | - | - | - | - | a build check | - |
+| 2026-12-15 02:10 +0200 | v0.0.74-dev3 | seen again | 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c | - | - | - | - | Seen again in the v0.0.74-dev3 build: the Solstheim world stage used 4 to 7 of its allowed 12 to 24 cores with a full queue at its start. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-13: reported in v0.0.73-dev5
+- 2026-12-15 02:10 +0200: seen again in v0.0.74-dev3: Seen again in the v0.0.74-dev3 build: the Solstheim world stage used 4 to 7 of its allowed 12 to 24 cores with a full queue at its start.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -59,6 +78,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [BUILD-CHECK-EARLIER-CHECKOUT-KEYS-ONE-CORE-73](BUILD-CHECK-EARLIER-CHECKOUT-KEYS-ONE-CORE-73.md): The build's reuse check spends about a minute on one core for each earlier build in the reuse chain before it plans any stage, although the analysis of each of those builds is taken from its store
 - [BUILD-CHECK-ONE-CORE-66](BUILD-CHECK-ONE-CORE-66.md): The build's reuse check runs about six minutes on one core, and every snapshot runs it twice before its build starts
 - [BUILD-CHECK-REPEATED-AFTER-PASSED-CHECK-68](BUILD-CHECK-REPEATED-AFTER-PASSED-CHECK-68.md): Before building, the builder checks the plan again even when an identical check passed a few minutes earlier
+- [BUILD-CHIM-CACHED-REBUILD-PARENT-BOUND-74](BUILD-CHIM-CACHED-REBUILD-PARENT-BOUND-74.md): When the CHIM stage reruns over cached area units, its 24 pool workers wait on the main process and the stage uses about a third of its cores
 - [BUILD-CHIM-CONVERTER-CHANGE-FULL-REBUILD-46](BUILD-CHIM-CONVERTER-CHANGE-FULL-REBUILD-46.md): A change in the shared collision converter rebuilds every CHIM frame and everything after it, even where the output is identical
 - [BUILD-CHIM-FRAME-SWAP-LATE-36](BUILD-CHIM-FRAME-SWAP-LATE-36.md): The image step builds 335 legacy maps of cells already on CHIM, then removes them before packing
 - [BUILD-CHIM-KEY-SKY-OVERLAY-TABLE-59](BUILD-CHIM-KEY-SKY-OVERLAY-TABLE-59.md): The CHIM world stage and its ocean units are keyed by the whole sky palette overlay module, so a new image file extension rebuilds the CHIM world

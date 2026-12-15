@@ -4414,8 +4414,19 @@ static int aim_takes(int i,float t,int best,float nearest,float reach,const floa
 /* OPEN-SPELL-TARGET-BOLT-LOCKS-70: placed_target asked along a longer line for one kind of row (a Target spell's bolt:
  * the containers within the whole of its flight, AW_InventoryContainerInLine); 0: the use's reach, every kind */
 static float placed_reach;static int placed_only;
+/* LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74: the Unarmored skill book on the Seyda Neen lighthouse's floor, under the paper and
+ * the bread on the bench, drawn by the placed list: with the crosshair on the book the view ray met the book's model
+ * with a clear line, passed beside the paper (its model missed) and the paper took the focus and E (Steal) by the
+ * near-the-origin test: its origin, 4 units off the line, lay nearer along the view than the point where the ray met
+ * the book. The original's focus is the drawn object the ray meets (OpenMW 0.53 worldimp.cpp getFocusObject,
+ * castCameraToViewportRay), and a near-the-origin guess is the ray missing every shape. So an item whose own drawn shape
+ * the ray meets (an edict's brush, a placed-list model, a room's placement box) takes the aim from a row aimed only by
+ * that guess, whatever their order and distances, and such a guess never takes it from one; a container's or a named
+ * activator's coarse box keeps its rule (what lies inside it wins, PLANT-BOX-AIM-69). The guess stays for a row the ray
+ * meets nothing of (a small item aimed just beside it). */
 static int placed_target(void){
-    int i,best=-1;float reach=placed_reach>0?placed_reach:AW_ActivateDistance(),nearest,along,side,length,shift[3],hit,rank,view_hit,inner_hit;
+    int i,best=-1,guess=0,shape=0,met;
+    float reach=placed_reach>0?placed_reach:AW_ActivateDistance(),nearest,along,side,length,shift[3],hit,rank,view_hit,inner_hit;
     edict_t *p;vec3_t f,r,u,eye,delta,at;unsigned view_ref,inner_ref;
     trace_t tr;
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict))return -1;
@@ -4441,24 +4452,25 @@ static int placed_target(void){
          * that point, wherever on it the ray lands (as a drawn row by its model); nothing lies in front of it.
          * CONTAINER-BRUSH-ROWS-67: a container drawn as a brush of its own the same way */
         if((row->kind=='I' || row->kind=='C') && row->live && view_ref && row->reference==view_ref){
-            if(!aim_takes(i,view_hit,best,nearest,reach,shift,eye,f))continue;      /* PLANT-BOX-AIM-69 */
-            nearest=view_hit;best=i;continue;
+            /* PLANT-BOX-AIM-69; LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74: over a near-the-origin guess, whatever its distance */
+            if(!aim_takes(i,view_hit,guess?-1:best,guess?reach:nearest,reach,shift,eye,f))continue;
+            nearest=view_hit;best=i;guess=0;shape=1;continue;
         }
         /* CENSUS-SHELF-PLATE-BAKED-67: an item drawn as an edict of its own standing in the furniture the view ray met
          * first (view_inner_reference: the Limeware Platter in the census office's bookshelf) is aimed at where the
          * ray meets it past that furniture; anything met before it still wins (the nearest) */
         if(row->kind=='I' && row->live && inner_ref && row->reference==inner_ref && inner_ref!=view_ref){
-            if(!aim_takes(i,inner_hit,best,nearest,reach,shift,eye,f))continue;
-            nearest=inner_hit;best=i;continue;
+            if(!aim_takes(i,inner_hit,guess?-1:best,guess?reach:nearest,reach,shift,eye,f))continue;
+            nearest=inner_hit;best=i;guess=0;shape=1;continue;
         }
         /* the ray asked only of drawn rows whose origin is within the reach and 64 units (the longest item) */
         if(row->kind=='I' && row->drawn>0 && aw_placed_ray && length<=(reach+64)*(reach+64) &&
            (hit=aw_placed_ray(row->drawn,eye,f))>=0){
-            if(!aim_takes(i,hit,best,nearest,reach,shift,eye,f))continue;
+            if(!aim_takes(i,hit,guess?-1:best,guess?reach:nearest,reach,shift,eye,f))continue;
             VectorMA(eye,hit,f,at);
             tr=SV_Move(eye,vec3_origin,vec3_origin,at,MOVE_NOMONSTERS,p);
             if(tr.fraction<1 && (1-tr.fraction)*hit>6)continue;        /* something in front of the item */
-            nearest=hit;best=i;continue;
+            nearest=hit;best=i;guess=0;shape=1;continue;
         }
         /* SIGNPOST-NAMES-MISSING-65: a named board is aimed at where the view ray meets its box (as the original and
          * OpenMW test the ray against the object), within the reach, with a clear line to that point; never by the
@@ -4475,7 +4487,7 @@ static int placed_target(void){
             VectorMA(eye,hit,f,delta);
             tr=SV_Move(eye,vec3_origin,vec3_origin,delta,MOVE_NOMONSTERS,p);
             if(tr.fraction<1 && (1-tr.fraction)*hit>6)continue;        /* a wall in front of the board */
-            nearest=hit;best=i;continue;
+            nearest=hit;best=i;guess=0;shape=0;continue;
         }
         /* ROOM-OBJECTS-MISSING-62: a room's container is aimed at where the view ray meets its drawn placement box
          * (the 6-unit test at its reference point missed most urns and sacks), with the same clear line to that point */
@@ -4485,7 +4497,7 @@ static int placed_target(void){
             VectorMA(eye,hit,f,at);
             tr=SV_Move(eye,vec3_origin,vec3_origin,at,MOVE_NOMONSTERS,p);
             if(tr.fraction<1 && (1-tr.fraction)*hit>6)continue;        /* a wall in front of the container */
-            nearest=hit;best=i;continue;
+            nearest=hit;best=i;guess=0;shape=0;continue;
         }
         /* OUTDOOR-CONTAINER-AIM-66: an exterior container (no room record) is aimed at where the view ray meets its
          * measured box, as a named board is; the near-the-origin test missed nearly every sack, barrel and chest */
@@ -4499,7 +4511,7 @@ static int placed_target(void){
                 VectorMA(eye,hit,f,delta);
                 tr=SV_Move(eye,vec3_origin,vec3_origin,delta,MOVE_NOMONSTERS,p);
                 if(tr.fraction<1 && (1-tr.fraction)*hit>6)continue;    /* a wall in front of the container */
-                nearest=hit;best=i;continue;
+                nearest=hit;best=i;guess=0;shape=0;continue;
             }
         }
         VectorAdd(row->at,shift,at);along=DotProduct(delta,f);
@@ -4513,6 +4525,10 @@ static int placed_target(void){
         rank=along;
         if(row->kind=='I' && !row->live && row->drawn<=0 && !focus_outdoor && aw_room_ray &&
            (hit=aw_room_ray(row->reference,eye,f))>=0 && hit<along)rank=hit;
+        /* LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74: met (its room placement box) or only near the origin, a guess, which never
+         * takes the aim from an item the ray met */
+        met=rank<along;
+        if(!met && best>=0 && shape)continue;
         /* FOCUS-REACH-ITEM-ORIGIN-58: the reach is measured to where the view ray meets the item, not to its origin.
          * OpenMW 0.53 takes the nearest drawn mesh the camera ray hits (renderingmanager.cpp castCameraToViewportRay,
          * the hit point) and refuses it past iMaxActivateDist (worldimp.cpp getFocusObject); a room item whose origin
@@ -4520,16 +4536,16 @@ static int placed_target(void){
          * edge of a plate) was refused before. Only such a ray hit takes a row past the reach, with a clear line to
          * that point; one the ray misses there stays out (no hit, no focus), and within the reach nothing changes */
         if(length>reach*reach){
-            if(!(rank<along) || !aim_takes(i,rank,best,nearest,reach,shift,eye,f))continue;
+            if(!met || !aim_takes(i,rank,guess?-1:best,guess?reach:nearest,reach,shift,eye,f))continue;
             VectorMA(eye,rank,f,at);
             tr=SV_Move(eye,vec3_origin,vec3_origin,at,MOVE_NOMONSTERS,p);
             if(tr.fraction<1 && (1-tr.fraction)*rank>6)continue;      /* a wall in front of the item */
-            nearest=rank;best=i;continue;
+            nearest=rank;best=i;guess=0;shape=1;continue;
         }
-        if(!aim_takes(i,rank,best,nearest,reach,shift,eye,f))continue;
+        if(!aim_takes(i,rank,met && guess?-1:best,met && guess?reach:nearest,reach,shift,eye,f))continue;
         tr=SV_Move(eye,vec3_origin,vec3_origin,at,MOVE_NOMONSTERS,p);
         if(tr.fraction<1 && (1-tr.fraction)*sqrt(length)>6)continue;      /* a wall between: not in view */
-        nearest=rank;best=i;
+        nearest=rank;best=i;guess=!met;shape=met;
     }
     /* what the use key takes or opens (placed_use): an item or a container.
      * SIGNPOST-NAMES-MISSING-65, NAMED-ACTIVATOR-FOCUS-66: and every named activator: the original's focus is the ONE
@@ -4591,6 +4607,22 @@ int AW_PlacedAimNamed(void){
 unsigned AW_PlacedAimReference(void);
 unsigned AW_PlacedAimReference(void){
     return aim_is_placed && placed_best>=0 && placed_best<focus_count?focus_rows[placed_best].reference:0;
+}
+/* LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74 (aw_interact.c measure, dbg interact): where the ray from EYE along DIR meets the
+ * model the placed list draws for item REFERENCE (aw_placed.c placed_ray: the box the focus aims at, placed_target),
+ * map units; -1 when the list draws no such item in this scene, or a miss. dbg interact measured only a room's own
+ * placements (aw_room_ray), so such an item was aimed at its placed point, which for the lighthouse's skill book lies
+ * under the bench's edge. Declared here and by its caller. */
+float AW_PlacedRayRef(unsigned reference,const float *eye,const float *dir);
+float AW_PlacedRayRef(unsigned reference,const float *eye,const float *dir){
+    int i;edict_t *p;
+    if(!reference || !aw_placed_ray || !sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict))
+        return -1;
+    focus_refresh(p);
+    for(i=0;i<focus_count;i++)
+        if(focus_rows[i].kind=='I' && focus_rows[i].reference==reference && focus_rows[i].drawn>0)
+            return aw_placed_ray(focus_rows[i].drawn,eye,dir);
+    return -1;
 }
 /* PLANT-BOX-AIM-69 (aw_inventory.h) */
 int AW_PlacedAimHolds(float distance){

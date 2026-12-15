@@ -18,11 +18,21 @@ static byte screen[200][320];
 static int opens,placeholders,armed,selected;
 static const char *armed_id="steel longsword";
 static float condition=.5f,charge=5;
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the werewolf's hand-to-hand picture (hud:werewolf, colour 25); built with
+ * -DAW_TEST_NO_WERE_ROW the table has none, as an image without Bloodmoon or built before v0.0.74
+ * (tests/test_werewolf_first_person_view.py) */
+#ifndef AW_TEST_NO_WERE_ROW
+static const char *keys[]={"hud:bar","hud:box","hud:sneak","hud:track:magic","hud:track:weapon","hud:werewolf","inv:iron claymore","inv:steel longsword","inv:steel longsword:equip","item:steel longsword","item:test_ring","skill:26","ui:head:block","ui:head:left","ui:head:right"};
+static const int sizes[][3]={{20,4,11},{20,20,12},{18,18,23},{18,2,13},{18,2,14},{18,18,25},{16,16,24},{16,16,21},{16,16,22},{18,18,15},{18,18,16},{18,18,17},{154,12,18},{1,12,19},{1,12,20}};
+#define ROWS 15
+#else
 static const char *keys[]={"hud:bar","hud:box","hud:sneak","hud:track:magic","hud:track:weapon","inv:iron claymore","inv:steel longsword","inv:steel longsword:equip","item:steel longsword","item:test_ring","skill:26","ui:head:block","ui:head:left","ui:head:right"};
 static const int sizes[][3]={{20,4,11},{20,20,12},{18,18,23},{18,2,13},{18,2,14},{16,16,24},{16,16,21},{16,16,22},{18,18,15},{18,18,16},{18,18,17},{154,12,18},{1,12,19},{1,12,20}};
 #define ROWS 14
+#endif
 static int sneaking;
 int AW_MoveSneaking(void){return sneaking;}
+int aw_move_werewolf;   /* aw_move.c: the player's werewolf form */
 /* AREA-TABLES-59: no area tables in this test (aw_inventory.c is not linked): every picture comes from the table */
 int AW_AreaIcon(const char *key,int *w,int *h,unsigned char *pixels,int maxw,int maxh){
     (void)key;(void)w;(void)h;(void)pixels;(void)maxw;(void)maxh;return 0;}
@@ -132,6 +142,23 @@ int main(void){
     /* SNEAK-58: the sneak indicator beside the boxes only while sneaking */
     memset(screen,0,sizeof(screen));assert(aw_hud_item_boxes(y,AW_HUD_ALL));assert(count(130,y+1,18,18,23)==0);
     sneaking=1;assert(aw_hud_item_boxes(y,AW_HUD_ALL));assert(count(130,y+1,18,18,23)==18*18);sneaking=0;
+    /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (OpenMW 0.51 hud.cpp unsetSelectedWeapon): unarmed in werewolf form the box
+     * shows the werewolf's hand, looked up once; out of the form the player's own again; armed, the weapon (the change
+     * of form takes every item off, so only a script's Equip can arm it); a table without the werewolf's row: the
+     * player's own, its miss looked up once */
+    assert(AW_IconsWerewolfHand()==-1);
+    memset(screen,0,sizeof(screen));armed=0;aw_move_werewolf=1;assert(aw_hud_item_boxes(y,AW_HUD_ALL));
+#ifndef AW_TEST_NO_WERE_ROW
+    assert(count(86,y+1,18,18,25)==18*18 && AW_IconsWerewolfHand()==1);
+#else
+    assert(count(86,y+1,18,18,17)==18*18 && AW_IconsWerewolfHand()==0);
+#endif
+    assert(count(86,y+21,18,2,14)==0);   /* no condition bar for the claws */
+    reads=opens;for(i=0;i<8;i++)assert(aw_hud_item_boxes(y,AW_HUD_ALL));assert(opens==reads);
+    memset(screen,0,sizeof(screen));aw_move_werewolf=0;assert(aw_hud_item_boxes(y,AW_HUD_ALL));
+    assert(count(86,y+1,18,18,17)==18*18);
+    memset(screen,0,sizeof(screen));aw_move_werewolf=1;armed=1;assert(aw_hud_item_boxes(y,AW_HUD_ALL));
+    assert(count(86,y+1,18,18,15)==18*18);aw_move_werewolf=0;
     /* HUD-WEAPON-BOX-EMPTY-59: a weapon without its own HUD picture shows its 16 x 16 inventory picture, centred in
      * the 18 x 18 interior; read once, not every frame. */
     memset(screen,0,sizeof(screen));armed_id="iron claymore";assert(aw_hud_item_boxes(y,AW_HUD_ALL));

@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
+_Last updated with AmiWind v0.0.74-dev3 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.74-dev3: third snapshot of v0.0.74, 15 December 2026](#v0074-dev3-third-snapshot-of-v0074-15-december-2026)
 - [v0.0.74-dev2: second snapshot of v0.0.74, 14 December 2026](#v0074-dev2-second-snapshot-of-v0074-14-december-2026)
 - [v0.0.74-dev1: first snapshot of v0.0.74, 14 December 2026](#v0074-dev1-first-snapshot-of-v0074-14-december-2026)
 - [v0.0.73: Enchant, Automate And Repair, 13 December 2026](#v0073-enchant-automate-and-repair-13-december-2026)
@@ -271,6 +272,44 @@ _Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.74-dev3: third snapshot of v0.0.74, 15 December 2026
+
+The third development snapshot of v0.0.74 ([release notes](releases/notes/RELEASE-v0.0.74-dev3.md)). Emulator presets:
+`AmiWind-v0.0.74-dev3-FS-UAE.fs-uae` and `AmiWind-v0.0.74-dev3-WinUAE.uae`, both with 32 MB of Fast RAM. Each change
+below is tested and gated; the notes say which is seen in play.
+
+**New**
+
+- The werewolf's first-person view is the original's: the game's werewolf field of view, the dark red frame of its
+  overlay, the lower eye and the werewolf's hand in the HUD's hand-to-hand box; `dbg werewolf` prints each
+  ([THIRD_PERSON.md](THIRD_PERSON.md#the-werewolf),
+  [WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69](bugs/WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69.md)). Not seen in play yet.
+- The werewolf's death camera draws the body from its first frame and takes it out of the list when the view moves
+  back into the player; `dbg werewolf` names the death camera only while it runs, and the new `dbg drawlist` writes one
+  frame's draw list ([THIRD_PERSON.md](THIRD_PERSON.md#the-werewolf),
+  [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md),
+  [WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73](bugs/WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73.md)). Not seen in play yet; the shape
+  drawn at the death is still open.
+- The item the view ray meets wins over a near-origin guess, so the Seyda Neen lighthouse's skill book takes the focus
+  ([LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74](bugs/LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74.md)); the automated interact walk stops beside a low target instead of walking onto
+  it ([INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74](bugs/INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74.md)). Not seen in play yet.
+- The stats gym's fall shaft trains Acrobatics through the game's own fall (`dbg gym fall`), and its shooting line
+  trains Marksman through the player's own shots with a bow, crossbow or thrown weapon (`dbg gym shoot`)
+  ([the stats gym](STATS_GYM.md)). Checked by tests, not seen in play yet.
+- A debug script's line condition finds a reply however much its step printed after it, so a wait for a command's reply
+  survives a place load, also with the console stream silent ([DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74](bugs/DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74.md),
+  [DBGSCRIPT-LINE-UNSEEN-SILENT-74](bugs/DBGSCRIPT-LINE-UNSEEN-SILENT-74.md),
+  [EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73](bugs/EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73.md)); the quest ladder's start rung also
+  checks the journal and the package after the load ([MACROS.md](MACROS.md)). Not run in the game yet.
+- The seen-in-play sweep records its first two passes in the game, on the v0.0.74-dev1 image: the scroll of The First
+  Barrier cast once, and the shack door of Seyda Neen opened with an Open scroll ([MACROS.md](MACROS.md)).
+
+**Known**
+
+- The Known list of [v0.0.74-dev2](releases/notes/RELEASE-v0.0.74-dev2.md#known-in-this-build) stands, and the shape
+  drawn at the werewolf's death is still open
+  ([WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73](bugs/WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73.md)).
 
 ## v0.0.74-dev2: second snapshot of v0.0.74, 14 December 2026
 

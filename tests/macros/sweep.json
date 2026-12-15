@@ -28,7 +28,7 @@
    "proof": [
     "waitfor line \"interact: done: item taken\" timeout 1",
     "waitfor item sc_firstbarrier = 0 timeout 20",
-    "waitfor line \"Shield\" timeout 5"
+    "waitfor line \"effect 3 arg -1 magnitude 5\" timeout 5"
    ]
   },
   {

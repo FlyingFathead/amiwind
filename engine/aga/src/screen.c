@@ -235,6 +235,14 @@ static int SCR_AWFullView (void)
         return 1;
     return AW_PhotoModeActive () || (aw_view_fullscreen && aw_view_fullscreen ()) || aw_hud_hidden;
 }
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (aw_view.c, NULL in fixtures without it): the field of view the view is drawn
+ * with, from the setting's (the werewolf's in its first person), and the werewolf's overlay over the view just drawn */
+float (*aw_view_fov)(float fov);
+void (*aw_view_overlay)(void);
+static float SCR_ViewFov (void)
+{
+    return aw_view_fov ? aw_view_fov (scr_fov.value) : scr_fov.value;
+}
 
 static void SCR_CalcRefdef (void)
 {
@@ -261,7 +269,9 @@ static void SCR_CalcRefdef (void)
     if (scr_fov.value > 170)
         Cvar_Set ("fov","170");
 
-    r_refdef.fov_x = scr_fov.value;
+    /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the werewolf's field of view in its first person (aw_view.c); the setting
+     * itself is never changed, so the arms (R_DrawViewModel, r_fov_greater_than_90) and the saved config keep it */
+    r_refdef.fov_x = SCR_ViewFov ();
     r_refdef.fov_y = CalcFov (r_refdef.fov_x, r_refdef.vrect.width, r_refdef.vrect.height);
 
 // intermission is always full screen; so are photo mode (dbg photomode) and the vanity orbit (aw_vanity_fullview)
@@ -965,9 +975,10 @@ void SCR_UpdateScreen (void)
 //
 // check for vid changes
 //
-    if (oldfov != scr_fov.value)
+    /* the field of view drawn: the setting's, or the werewolf's in its first person (WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69) */
+    if (oldfov != SCR_ViewFov ())
     {
-        oldfov = scr_fov.value;
+        oldfov = SCR_ViewFov ();
         vid.recalc_refdef = true;
     }
 
@@ -1019,6 +1030,10 @@ void SCR_UpdateScreen (void)
     }
 
     D_EnableBackBufferAccess ();	// of all overlay stuff if drawing directly
+    /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the werewolf's overlay over the world just drawn, under every line and box
+     * drawn after it (aw_view.c; it darkens a frame only once, the frame the world was drawn) */
+    if (aw_view_overlay && !AW_DemoWindActive () && !AW_ModalWorldHidden ())
+        aw_view_overlay ();
     AW_DemoWindDraw ();
     if(AW_ModalWorldHidden()) {
         if(!(aw_listbox_restore && aw_listbox_restore ()))

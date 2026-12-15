@@ -1,6 +1,6 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
+_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -138,7 +138,7 @@ The quest failure ladder, in order; the first rung without its evidence is the f
 
 | Rung | Holds when |
 | --- | --- |
-| 0 | the start state is there: the character, the journal index and the items the stage begins with |
+| 0 | the start state is there: the character (its command's line), and the journal index and the items the stage begins with, each a completed check after the load |
 | 1 | the NPC is present, enabled and in the expected cell (alive, on its map) |
 | 2 | the approach is possible: every road leg reached, and the last steps up to the speaker |
 | 3 | the dialogue window is open |

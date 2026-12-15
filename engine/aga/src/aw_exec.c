@@ -64,10 +64,26 @@ static int frame_steps;                /* steps started in this frame */
 static unsigned batch_ends;            /* batch_end calls so far (a handler's end included) */
 static char frame_place[96];           /* the map and scene when this frame's first step started */
 static char step_why[160],state_line[96];
-/* the console's text (the executor's own lines left out) printed while the step before ran and while this one runs,
- * the newest SEEN_TEXT-1 bytes of each: waitfor line looks in both, so the reply of the command just before it counts */
-#define SEEN_TEXT 2048                 /* a map load prints a few hundred bytes of lines after the one awaited */
-static char seen_prev[SEEN_TEXT],seen_now[SEEN_TEXT];static int seen_len;
+/* LINE CONDITIONS (waitfor, assert, if and until line TEXT): true when TEXT was printed on the console (the executor's
+ * own lines left out) while the step before ran or while this one runs, so the reply of the command just before it
+ * counts however much that command printed after it. No copy of the console is kept: each print is matched as it comes
+ * against the texts the batch's line conditions name (each text once, at most 64), and each text keeps two bits,
+ * printed in the running step's time and printed in the step before's. A text split over two prints is found through
+ * the unfinished line's last bytes (a text never holds a newline: the step parser refuses control characters).
+ * Until v0.0.74-dev2 the newest 2,047 bytes of each step's text were kept and searched instead. On 2026-12-14 `dbg aw
+ * hors` printed "Created Hors: ..." and then, in the same step, the new game's map load printed 20 lines, 2,102 bytes
+ * (the heap, memory and loading-step lines, all in one frame of 4.19 s), and the next step's waitfor never saw the
+ * reply (DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74); the stats gym's entry line went the same way after 2,191 bytes
+ * (EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73). The macro recorder's until (AW_ExecConditionLook with a batch of its own) has
+ * one text more, slot 0, matched from its first look and kept while it is looked at. */
+#define LINE_NOW 1                     /* printed while the running step runs */
+#define LINE_PREV 2                    /* printed while the step before it ran */
+#define LINE_TEXTS (AW_EXEC_MAX_STEPS+1)
+static signed char line_step[LINE_TEXTS];        /* text K (1..lines): the argument of this step of the running batch */
+static unsigned char line_seen[LINE_TEXTS];      /* LINE_NOW, LINE_PREV for each text (0: the recorder's) */
+static int lines,line_max,tail_len,extra_looked; /* texts; the longest; the unfinished line's bytes kept; a look came */
+static char line_extra[AW_EXEC_STEP_TEXT+1];     /* the recorder's text ("": none) */
+static char line_tail[AW_EXEC_STEP_TEXT+1];      /* the unfinished line's last line_max-1 bytes */
 static char sounds[200];static int sounds_len,sounds_more;   /* the sound names started during the running step */
 /* EVENTS (aw_exec.h): the events present at the last look, a handler running, and the batch whose step waits for it */
 unsigned (*aw_exec_events)(void);
@@ -81,10 +97,41 @@ static unsigned events_prev;
 static int handling,handler_runs,handler_stopped;
 static struct {
     aw_exec_batch_t run;
-    int current,ended,jump_to,again,end_as,clock_prev,seen_len,sounds_len,sounds_more;
+    int current,ended,jump_to,again,end_as,clock_prev,tail_len,sounds_len,sounds_more;
     double started,paused;             /* the batch's start; when its step was suspended */
-    char seen_prev[SEEN_TEXT],seen_now[SEEN_TEXT],sounds[200],name[64];
+    unsigned char line_seen[LINE_TEXTS];
+    char line_tail[AW_EXEC_STEP_TEXT+1],sounds[200],name[64];
 } held;
+/* LINE CONDITIONS (above): text I, the running batch's texts, the text of a line condition seen or not */
+static const char *line_text(int i){return i?AW_ExecStepArg(&run,line_step[i]):line_extra;}
+static void lines_watch(void)          /* the running batch's texts, each once: a batch accepted, a handler's start or end */
+{
+    int i,k,n;const char *a;
+    lines=0;line_max=(int)strlen(line_extra);
+    for(i=0;i<run.count;i++){
+        if(run.steps[i].cond!=AW_EXEC_W_LINE)continue;
+        a=AW_ExecStepArg(&run,i);
+        for(k=1;k<=lines && strcmp(line_text(k),a);k++);
+        if(k<=lines)continue;
+        line_step[++lines]=(signed char)i;
+        if((n=(int)strlen(a))>line_max)line_max=n;
+    }
+}
+static void line_extra_watch(const char *arg)   /* the recorder's text, from its first look on */
+{
+    int n;
+    extra_looked=1;
+    if(!strcmp(line_extra,arg))return;
+    snprintf(line_extra,sizeof(line_extra),"%s",arg);
+    line_seen[0]=0;held.line_seen[0]=0;
+    if((n=(int)strlen(line_extra))>line_max)line_max=n;
+}
+static int line_found(const char *arg)
+{
+    int i;
+    for(i=1;i<=lines;i++)if(!strcmp(line_text(i),arg))return line_seen[i]!=0;
+    return line_extra[0] && !strcmp(line_extra,arg) && line_seen[0];
+}
 /* THE TRACE FOLLOWS THE BATCH: written when the channel (aw_remote) was on as the batch was accepted, to its end, even
  * after a step switched the channel off (the channel benchmark's off window); never for a batch accepted with it off
  * (no remote folder there: a normal game never calls a file for it) */
@@ -285,7 +332,7 @@ static int handler_start(int event)
     memcpy(&held.run,&run,sizeof(run));
     held.current=current;held.ended=ended;held.jump_to=jump_to;held.again=again;held.end_as=end_as;
     held.clock_prev=clock_prev;held.started=batch_started;held.paused=realtime;
-    memcpy(held.seen_prev,seen_prev,sizeof(seen_prev));memcpy(held.seen_now,seen_now,sizeof(seen_now));held.seen_len=seen_len;
+    memcpy(held.line_seen,line_seen,sizeof(line_seen));memcpy(held.line_tail,line_tail,tail_len);held.tail_len=tail_len;
     memcpy(held.sounds,sounds,sizeof(sounds));held.sounds_len=sounds_len;held.sounds_more=sounds_more;
     snprintf(held.name,sizeof(held.name),"%.63s",name);   /* a macro's name: under 64 */
     /* the handler: its own batch, within what is left of the batch's time, stopping at its first step that does not
@@ -295,7 +342,7 @@ static int handler_start(int event)
     run.hang=held.run.hang;run.on_error_continue=0;
     for(i=0;i<run.count;i++)run.steps[i].state=AW_EXEC_SUBMITTED;
     current=-1;ended=0;end_as=0;jump_to=-1;again=0;batch_started=realtime;handling=1;handler_runs++;
-    seen_prev[0]=0;seen_now[0]=0;seen_len=0;sounds_len=0;sounds_more=0;sounds[0]=0;
+    lines_watch();memset(line_seen,0,sizeof(line_seen));tail_len=0;sounds_len=0;sounds_more=0;sounds[0]=0;
     AW_ExecSeconds(t,sizeof(t),run.timeout);
     snprintf(text,sizeof(text),"batch %s accepted: %d steps, the handler of %s for step %d/%d of %s, within %s s\n",run.id,
              run.count,AW_ExecEventName(event),held.current+1,held.run.count,held.run.id,t);
@@ -328,7 +375,8 @@ static void handler_end(void)
     memcpy(&run,&held.run,sizeof(run));
     current=held.current;ended=held.ended;jump_to=held.jump_to;again=held.again;end_as=held.end_as;
     clock_prev=held.clock_prev;batch_started=held.started;settle_frames=0;
-    memcpy(seen_prev,held.seen_prev,sizeof(seen_prev));memcpy(seen_now,held.seen_now,sizeof(seen_now));seen_len=held.seen_len;
+    lines_watch();memcpy(line_seen,held.line_seen,sizeof(line_seen));
+    memcpy(line_tail,held.line_tail,held.tail_len);tail_len=held.tail_len;
     memcpy(sounds,held.sounds,sizeof(sounds));sounds_len=held.sounds_len;sounds_more=held.sounds_more;
     handling=0;
     run.steps[current].started+=paused;   /* its clock stood still while the handler ran */
@@ -394,7 +442,7 @@ static int condition(const aw_exec_step_t *s,const char *arg,char *seen,int size
     case AW_EXEC_W_MAP:ok=(s->kind!=AW_EXEC_WAITFOR?loaded_now():settled()) && (strstr(map,arg) || strstr(AW_SceneName(),arg));
         break;
     case AW_EXEC_W_SCREEN:ok=!strcmp(AW_RemoteScreen(),arg);break;
-    case AW_EXEC_W_LINE:ok=strstr(seen_prev,arg) || strstr(seen_now,arg);break;
+    case AW_EXEC_W_LINE:ok=line_found(arg);break;
     case AW_EXEC_W_CLOCK:
         m=clock_minute();
         ok=m>=0 && AW_ExecClockPassed(clock_prev,m,s->minute);
@@ -420,10 +468,12 @@ static int condition(const aw_exec_step_t *s,const char *arg,char *seen,int size
     return ok;
 }
 /* the macro recorder's repeat until a target (aw_recorder.c, GAME-RECORDER-61): step STEP of B (an assert) looked at
- * now as the running batch's conditions are, with the lines the running batch saw: 1 true, 0 false, -1 not readable */
+ * now as the running batch's conditions are, with the lines the running batch saw: 1 true, 0 false, -1 not readable.
+ * A line text of its own is matched from this first look on (LINE CONDITIONS, the top of this file) */
 int AW_ExecConditionLook(const aw_exec_batch_t *b,int step,char *seen,int size)
 {
     if(step<0 || step>=b->count){snprintf(seen,size,"no condition");return -1;}
+    if(b!=&run && b->steps[step].cond==AW_EXEC_W_LINE)line_extra_watch(AW_ExecStepArg(b,step));
     return condition(&b->steps[step],AW_ExecStepArg(b,step),seen,size);
 }
 
@@ -517,12 +567,12 @@ static void skip_step(int i)   /* a step in the branch an if did not take: its o
 /* step I starts (a try of its own, or of its until) */
 static void start_step(int i)
 {
-    aw_exec_step_t *s=&run.steps[i];char show[AW_EXEC_STEP_TEXT+24];
+    aw_exec_step_t *s=&run.steps[i];char show[AW_EXEC_STEP_TEXT+24];int k;
     current=i;
     if(s->tried<255)s->tried++;
     s->state=AW_EXEC_RUNNING;s->started=realtime;s->frame=host_framecount;
     trace(&run,current+1,AW_EXEC_RUNNING,0,shown(current,show,sizeof(show)),NULL);
-    memcpy(seen_prev,seen_now,seen_len+1);seen_len=0;seen_now[0]=0;
+    for(k=0;k<=lines;k++)line_seen[k]=line_seen[k]&LINE_NOW?LINE_PREV:0;   /* the step before's text: the one ending */
     clock_prev=-1;settle_frames=0;sounds_len=0;sounds_more=0;sounds[0]=0;
     if(s->kind==AW_EXEC_CMD)start_command(AW_ExecStepText(&run,current));
 }
@@ -611,7 +661,8 @@ int AW_ExecSubmit(aw_exec_batch_t *b)
     for(i=0;i<run.count;i++)run.steps[i].state=AW_EXEC_SUBMITTED;
     active=1;current=-1;ended=0;end_as=0;jump_to=-1;again=0;batch_started=realtime;last_frame=realtime;trace_on=AW_RemoteLogging();
     handling=0;handler_runs=0;handler_stopped=0;events_prev=aw_exec_events?aw_exec_events():0;   /* what is there now is no event */
-    seen_prev[0]=0;seen_now[0]=0;seen_len=0;
+    if(!extra_looked)line_extra[0]=0;   /* the recorder's text: kept only while it is looked at */
+    extra_looked=0;lines_watch();memset(line_seen,0,sizeof(line_seen));tail_len=0;
     S_StartedHook=AW_ExecSound;
     if(trace_on)trace_open();
     if(aw_exec_screen_hook)*aw_exec_screen_hook=AW_ExecScreenLine;
@@ -671,18 +722,38 @@ void AW_ExecScreenLine(const char *summary)
     trace(&run,running()?current+1:0,AW_EXEC_SCREEN,0,s,NULL);
 }
 
-/* console.c Con_Printf: every print, kept for waitfor line (the newest bytes when it is full) */
+/* console.c Con_Printf: every print while a batch runs, matched against the texts its line conditions name (LINE
+ * CONDITIONS, the top of this file); nothing kept but the unfinished line's last bytes. A batch without a line
+ * condition: one more test */
 void AW_ExecConsole(const char *text)
 {
-    int n,keep;
-    if(!active || printing || !text)return;
+    char edge[2*AW_EXEC_STEP_TEXT+1];const char *t,*nl;int i,n,e,len,from,keep=line_max-1;
+    if(!active || printing || !text || (!lines && !line_extra[0]))return;
     n=(int)strlen(text);
-    if(n>=SEEN_TEXT){text+=n-(SEEN_TEXT-1);n=SEEN_TEXT-1;}
-    if(seen_len+n>=SEEN_TEXT){
-        keep=SEEN_TEXT-1-n;
-        memmove(seen_now,seen_now+seen_len-keep,keep);seen_len=keep;
+    if(tail_len>keep)tail_len=keep>0?keep:0;
+    if(tail_len){   /* the unfinished line's bytes and the print's first ones: a text split over two prints */
+        e=n<keep?n:keep;
+        memcpy(edge,line_tail,tail_len);memcpy(edge+tail_len,text,e);edge[tail_len+e]=0;
     }
-    memcpy(seen_now+seen_len,text,n);seen_len+=n;seen_now[seen_len]=0;
+    for(i=line_extra[0]?0:1;i<=lines;i++){
+        if(line_seen[i]&LINE_NOW)continue;
+        t=line_text(i);
+        if(strstr(text,t))line_seen[i]|=LINE_NOW;
+        else if(tail_len){   /* only a match that ends in this print: one wholly in the kept bytes was looked at before */
+            from=tail_len-(int)strlen(t)+1;
+            if(strstr(edge+(from>0?from:0),t))line_seen[i]|=LINE_NOW;
+        }
+    }
+    /* the unfinished line now: what follows the print's last newline, or the one before with the print added */
+    nl=strrchr(text,'\n');
+    if(nl){t=nl+1;len=n-(int)(t-text);tail_len=0;}
+    else{t=text;len=n;}
+    if(keep<=0)tail_len=0;
+    else if(len>=keep){memcpy(line_tail,t+len-keep,keep);tail_len=keep;}
+    else{
+        if(tail_len+len>keep){memmove(line_tail,line_tail+tail_len+len-keep,keep-len);tail_len=keep-len;}
+        memcpy(line_tail+tail_len,t,len);tail_len+=len;
+    }
 }
 
 /* 1 while a batch step runs: its command's replies are asked for (the debug text switch lets them reach console.log) */

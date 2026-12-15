@@ -357,6 +357,14 @@ float AW_MoveFallLoss(float height,float acrobatics,float jump,float fatigue,flo
  * as well (the fall damage is applied in the same step, not in god mode). */
 static float fall_height,fall_z,fall_landed_height;static int fall_air,land_air;
 static unsigned long falls_hurt;static float fall_last;
+/* GYM-FALL-STATION-74 (STATS-GYM-73, the stats gym's fall shaft, aw_gym.c): every landing that is judged (in the air
+ * with a fall height, not in water, not in god mode) told to the gym with what the rule took in and gave out: the height
+ * (original units), the Acrobatics and the Jump the rule read, the fatigue and its maximum, the health lost, the
+ * knockdown, the health before; called after the hurt and its sound and before the Acrobatics use. Declared here and by
+ * the gym, not in aw_move.h (the CHIM world stage keys that header); NULL while the gym does not listen: one pointer test
+ * a landing (DEBUG-ZERO-COST-DEFAULT-73). */
+void (*aw_move_fall_seen)(float height,float acrobatics,float jump,float fatigue,float fatigue_max,float loss,int knockdown,
+                          float health_before);
 int AW_GlutLand(edict_t *e,int water);   /* aw_glut.c; declared here, not in aw_glut.h (the CHIM world stage keys it) */
 /* RULES (JUMP-LEVITATE-ICARIAN-PHYSICS-72): the original's gravity moves the player (aw_walk_fall below), which applies
  * Slowfall in its own steps; the fall height is the same either way. Levitate stops the fall's height only while the
@@ -388,14 +396,17 @@ static void player_fall(edict_t *p,float seconds,int ground_now,int rules) {
     }else{
         if(fall_air && slow>=1 && !water && z<fall_z)fall_height+=(fall_z-z)/AW_MOVE_UNIT_SCALE;
         if(fall_air && fall_height>0 && !water && !((int)p->v.flags&FL_GODMODE)){
-            aw_move_inputs_t in;float loss;int knockdown=0;
+            aw_move_inputs_t in;float loss,jump,before=p->v.health;int knockdown=0;
             AW_MovePlayerInputs(&in);
-            loss=AW_MoveFallLoss(fall_height,in.acrobatics,rules?in.jump:
-                                 AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_JUMP,AW_EFFECT_NO_ARG),
-                                 in.fatigue,in.fatigue_max,&knockdown);
+            jump=rules?in.jump:AW_EffectsMagnitude(AW_ACTOR_PLAYER_REF,AW_EFFECT_JUMP,AW_EFFECT_NO_ARG);
+            loss=AW_MoveFallLoss(fall_height,in.acrobatics,jump,in.fatigue,in.fatigue_max,&knockdown);
             fall_landed_height=fall_height;
             if(loss>0){falls_hurt++;fall_last=loss;AW_CombatHurtPlayer(loss,"a fall");
                 AW_CombatSoundPlay(AW_SND_HEALTH);   /* character.cpp: Health Damage on the fall damage */
+            }
+            if(aw_move_fall_seen)aw_move_fall_seen(fall_height,in.acrobatics,jump,in.fatigue,in.fatigue_max,loss,knockdown,
+                                                   before);
+            if(loss>0){
                 /* LEVEL-UP-INGAME-62: a hurting landing that does not knock the player down is an Acrobatics_Fall
                  * use (OpenMW 0.51 character.cpp, after the fall damage) */
                 if(!knockdown)AW_LevelupUse(AW_LU_ACROBATICS,AW_USE_FALL,1);}

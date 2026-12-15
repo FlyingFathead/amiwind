@@ -280,3 +280,40 @@ int AW_DeathKey(aw_death_t *d,int key) {
     return -1;
 }
 void AW_DeathEnd(aw_death_t *d) {memset(d,0,sizeof(*d));}
+
+/* WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73 (aw_view.h) */
+int AW_ViewBodyJoin(int behind_at_list,int behind_now,int in_packet,void *(*draw)(void *ctx),
+                    void *(*further)(void *ctx,void *body),int (*add)(void *ctx,void *entry),void *ctx) {
+    void *body,*e;int n=0,i;
+    if(behind_at_list || !behind_now || !in_packet || !draw || !add)return 0;
+    if(!(body=draw(ctx)))return 0;
+    n+=add(ctx,body)?1:0;
+    /* the body's other parts and its held items, as the list's own loop asks them (cl_main.c: at most 32) */
+    for(i=0;further && i<32 && (e=further(ctx,body));i++)n+=add(ctx,e)?1:0;
+    return n;
+}
+/* the way back (aw_view.h) */
+int AW_ViewBodyLeave(int behind_at_list,int behind_now,int count,int (*own)(void *ctx,int i),
+                     void (*move)(void *ctx,int to,int from),void *ctx) {
+    int i,n=0;
+    if(!behind_at_list || behind_now || !own || !move || count<=0)return count;
+    /* an entry is read at its own place before anything is moved onto it (n <= i) */
+    for(i=0;i<count;i++){
+        if(own(ctx,i))continue;
+        if(n!=i)move(ctx,n,i);
+        n++;
+    }
+    return n;
+}
+/* dbg drawlist (aw_view.h) */
+int AW_DrawListDue(int *mode,int death_camera_started) {
+    int due;
+    if(!mode)return 0;
+    due=*mode==AW_DRAWLIST_NEXT || (*mode==AW_DRAWLIST_DEATH && death_camera_started);
+    if(due)*mode=AW_DRAWLIST_OFF;
+    return due;
+}
+int AW_DrawListFrom(int pos,int relink_end,int join_end) {
+    if(pos<relink_end)return AW_DRAWN_RELINK;
+    return pos<join_end?AW_DRAWN_JOIN:AW_DRAWN_LATER;
+}

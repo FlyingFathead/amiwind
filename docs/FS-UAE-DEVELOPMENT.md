@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
+_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -150,7 +150,11 @@ step is a console line as typed, or one of two words of the game's own:
   - `map NAME` is the same, on a map or scene whose name holds NAME.
   - `screen NAME` reads the same screen names as the state file.
   - `line TEXT` finds TEXT in the console's lines printed while the step before it and this one ran, so the reply of
-    the command just before it counts.
+    the command just before it counts, however much that command printed after it (a map load prints dozens of lines
+    after the reply of the command that started it). A line two steps back is not seen. TEXT is found within one line,
+    also when the game printed that line in parts, never across two lines. Every line the console prints counts,
+    whatever the console stream's level (`dbgscript --quiet` and `--silent` included). The lines are matched as they
+    are printed, against the texts the batch's line conditions name; no copy of the console is kept.
   - `clock HH:MM` holds once the game's clock has reached that time.
   - The game's state, only what a player can see or learn in the game: `health OP N`, `magicka OP N` and `fatigue OP N`
     (the character's current bars), `bounty OP N`, `item ID OP N` (how many the player carries), `journal QUEST OP N`
@@ -432,13 +436,25 @@ How the player gets there is the last word:
   when the player's or the target's has none, the run ends with `no route` and names it (`auto` teleports instead).
   The grids are the base game's: an expansion's cell or room has none yet.
 
-A walk ends when the eye is close enough with a clear line to the target: 48 units from a person's or creature's box
-(the talk reach is 72), up to 56 from an object within its use reach. Stopped against something within the use reach
-with a clear line, it has also arrived. It has stalled when it gets no 8 units nearer for 1.5 seconds, and it ends
-after 90 seconds. Then the target is faced: a person or creature at three quarters of its height above its feet (the
-upper chest, with the head in the frame), an object at the middle of its box (in a room the box is measured as `dbg tp
-id` measures it; elsewhere its placed point). The view rests there for at least three frames and a quarter of a
-second, so that the game's focus is worked out from it.
+A walk ends at a good place to use the target from, with a clear line to it: the eye within the use reach less 8 units
+(the talk reach of 72 for a person or creature; an object's own use reach, 48 for most), on the level at most 48 units
+from a person's or creature's box and 16 less than the use reach from an object's (32 for most, at most 56), and the
+view to the aim point tilted at most 70 degrees down or 60 up. A target low on the floor is thus used from beside it, never from on top of
+it: the eye stands some 32 units over the floor, as far as such an object's stop. When the player already stands at
+such a place with a clear line, nothing is walked (`reached ...: (in reach where the player stands: no walk)`). Over
+the target or right under it, where the view would tilt further, he takes a step back with the back key until the
+place is good (`a step back from ...`; a wall behind ends the run with `blocked`). When no place on the player's level
+is within the reach (the target more than about the reach below or above the eye), the run ends with `out of reach`
+once the view would tilt past its limit, before he walks onto it (`auto` teleports instead). Stopped against something
+within the use reach less 8 with a clear line, the walk has also arrived. It has stalled when it gets no 8 units nearer
+for 1.5 seconds, and it ends after 90 seconds. Then the target is faced: a person or creature at three quarters of its
+height above its feet (the upper chest, with the head in the frame), an object at the middle of its box (measured as
+`dbg tp id` measures a room's placement, and an item the placed list draws by its model, the box the use key's focus
+aims at; elsewhere its placed point). The view rests there for at least three frames and a quarter of a second, so that
+the game's focus is worked out from it. When the focus is not the target, the crosshair is moved over what shows of
+a measured object, as a player does, each point resting the same time: the middle of the side facing the player, the
+near corner, the other near side and the top; the run fails only when none of them gives it the focus, and says how
+many points were tried.
 
 A `path` walk reaches each grid point within 1.2 times the player's half width and two frames of his step, by the
 same keys with the view turned to the point. A person or creature that is not fighting the player and would meet
@@ -461,6 +477,7 @@ Every line starts with `goto:` or `interact:`, and the run's last line is always
 ```
 goto: start: KIND ID, reference R, LAYER, map M (Interior) at X Y Z; by WAY
 goto: walk to ID from PLACE
+goto: a step back from ID: from here the view to it tilts past 70 down or 60 up (D from it on the level, its aim point H below the eye); at PLACE
 goto: path: grid route, N points over C cells from X,Y to X,Y (S seams between them), L units of grid from cell X,Y point P (D from the player) to cell X,Y point P (D from the target)
 goto: point K of N (cell X,Y point P, over the cell border) at local X Y Z
 goto: side step to the left round ID in the way; at PLACE
@@ -473,6 +490,8 @@ goto: done: reached: ID faced, D from the eye (use reach R), disposition N; at P
 goto: done: reached: ID faced, ...; at PLACE; waypoint-assisted; route grid, K of N points walked, S seams, A side steps, R times round
 goto: done: failed: no route: ID cell X,Y (the target's) has no path grid; ...; at PLACE; full gameplay; route none
 interact: use on ID: the focus is it (KIND), D from the eye; the use key's command
+interact: use on ID: the focus is it (KIND), D from the eye, aimed at its near corner; the use key's command
+interact: reached KIND ID: (in reach where the player stands: no walk); D from the eye (use reach R), aimed at its measured middle; PLACE
 interact: done: dialogue opened: ID (with NAME, reference R, disposition N, was N); at PLACE; full gameplay; route straight
 interact: done: failed: REASON: ID DETAIL; at PLACE; teleport-assisted; route teleport fallback (WHY)
 ```

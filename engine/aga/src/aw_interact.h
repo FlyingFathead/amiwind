@@ -79,6 +79,35 @@ typedef struct {double started,best_at;float best;int judged;} aw_ix_walk_t;
 void AW_InteractWalkStart(aw_ix_walk_t *w,double now);
 int AW_InteractWalkJudge(aw_ix_walk_t *w,float distance,float stop,int clear,double now);
 
+/* Where the player may stand to use it (INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74), judged from where he stands. FLAT: the
+ * level distance from the eye to the aim point; HALF: its half width (0 not measured); DZ: the aim point's height over
+ * the eye (below: negative); REACH: the use reach; STOP: the walk's stop. A place is good when the eye is within REACH
+ * less AW_IX_REACH_MARGIN of it (dbg tp id's AW_TpReach: FLAT less HALF, then with DZ), at most STOP from its box on the
+ * level, and the view to the aim point tilts at most AW_IX_TILT_DOWN down or AW_IX_TILT_UP up (the view's range is 80
+ * down and 70 up; a steeper aim puts the crosshair past a low target). The eye 32 units over the floor is 32 from an
+ * object lying there, so the eye's own distance alone (the walk's stop before) was met only standing on top of it.
+ *   OK: a good place.          NEARER: too far on the level (or no good place on this level: the ground may change).
+ *   BACK: too steep, over it or right under it, with a good place further back on the level: a step back.
+ *   OUT: too steep and no good place on this level at all (more than about the reach less the margin below or above
+ *   the eye): not usable from this floor. */
+#define AW_IX_REACH_MARGIN 8.0f
+#define AW_IX_TILT_DOWN 70
+#define AW_IX_TILT_UP 60
+#define AW_IX_TILT_DOWN_TAN 2.7474774f   /* tan(70 degrees): no tangent call (mathlib.c's FPU-safe trig only) */
+#define AW_IX_TILT_UP_TAN 1.7320508f     /* tan(60 degrees) */
+enum {AW_IX_STAND_NEARER,AW_IX_STAND_OK,AW_IX_STAND_BACK,AW_IX_STAND_OUT};
+int AW_InteractStand(float flat,float half,float dz,float reach,float stop);
+/* The aim points over an object's measured box LO..HI seen from EYE, tried in turn while the use key's focus is not the
+ * target (LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74: the skill book on the lighthouse's floor shows only its strip in front of
+ * the bench; its middle lies under the bench's edge, behind the paper on it), as a player moves the crosshair over what
+ * shows of it: 0 the middle, 1 the middle of the side facing the eye most on the level, 2 the near corner, 3 the middle
+ * of the other near side, 4 the middle of its top; each AW_IX_AIM_INSET inside the box (half its size at most), at the
+ * box's middle height but for the top. 0 for K past the last (OUT untouched). */
+#define AW_IX_AIM_TRIES 5
+#define AW_IX_AIM_INSET 1.5f
+int AW_InteractAimTry(const float lo[3],const float hi[3],const float eye[3],int k,float out[3]);
+const char *AW_InteractAimTryName(int k);
+
 /* What a use changed. The screen by the remote console's names (aw_remote.c screen_name, AW_RemoteScreen). */
 enum {AW_IX_SCREEN_GAME,AW_IX_SCREEN_DIALOGUE,AW_IX_SCREEN_CONTAINER,AW_IX_SCREEN_BOOK,AW_IX_SCREEN_MESSAGEBOX,
       AW_IX_SCREEN_OTHER};

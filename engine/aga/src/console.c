@@ -486,6 +486,7 @@ void Con_Printf (char *fmt, ...)
 	{	// silent: a reply asked for goes to its result file and the remote log, never to the screen
 		con_stream_prints[2]++;
 		AW_TestBoxPrint (msg);
+		AW_ExecConsole (msg);	// and a batch's line conditions, as with the stream on (aw_exec.c)
 		if (AW_RemoteLogging ())
 			AW_RemoteLog (msg);
 		return;

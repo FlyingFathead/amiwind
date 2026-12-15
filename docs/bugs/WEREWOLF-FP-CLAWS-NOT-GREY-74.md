@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 14 December 2026, in v0.0.74-dev1 |
-| Last checked | 14 December 2026, in v0.0.74-dev1, a report (time not recorded) |
+| Last checked | 15 December 2026, in v0.0.74-dev2, in play, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed), 14 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 14 December 2026 at 16:01 UTC, in v0.0.74-dev1 |
 | Closed | Not closed |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.74-dev2 (353d97b6d) | 2026-12-14 | tests/test_werewolf_parts.py Claws (4 tests: the old route draws tan at the tip, the new one within 10 of the original's dark grey) and a rebake of the first-person arms measured face by face | the first-person claws keep the original's dark grey: the claw areas the reduction folded into the fingertips give their colour to the fingertip faces, all ten tips draw near-black (25, 23, 17) against the original's (24, 20, 21); the shape is unchanged |
 | shipped | the v0.0.74-dev2 snapshot build | v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed) | 2026-12-14 23:27 +0200 | the delivered build's commit 716b1ed52 holds the fix commit 353d97b6d (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a scripted session | v0.0.74-dev2 (716b1ed52) | 2026-12-15 | a scripted emulator session at 32 MB Fast in the stats gym (map gym.bsp, interior), local -36 0 16 facing east (090), tilt 0; werewolf form, claws readied by the F key; a still, a 3x crop of its bottom and a clip | the readied first-person claw tips are drawn dark and near-neutral (their pixels from (7,5,3) to (20,20,15) in the gym's dim light) on the brown fur, no longer the fur's reddish brown; the shade against the original's dark grey is still to be judged by the maintainer on the stills |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-14: reported in v0.0.74-dev1
 - 2026-12-14: fixed in source: a gated commit, v0.0.74-dev2 (353d97b6d); tests/test_werewolf_parts.py Claws (4 tests: the old route draws tan at the tip, the new one within 10 of the original's dark grey) and a rebake of the first-person arms measured face by face: the first-person claws keep the original's dark grey: the claw areas the reduction folded into the fingertips give their colour to the fingertip faces, all ten tips draw near-black (25, 23, 17) against the original's (24, 20, 21); the ...
 - 2026-12-14 23:27 +0200: shipped: the v0.0.74-dev2 snapshot build, v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed); the delivered build's commit 716b1ed52 holds the fix commit 353d97b6d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-15: confirmed in play: a scripted session, v0.0.74-dev2 (716b1ed52); a scripted emulator session at 32 MB Fast in the stats gym (map gym.bsp, interior), local -36 0 16 facing east (090), tilt 0; werewolf form, claws readied by the F key; a still, a 3x crop of its bottom and a clip: the readied first-person claw tips are drawn dark and near-neutral (their pixels from (7,5,3) to (20,20,15) in the gym's dim light) on the brown fur, no longer the fur's reddish brown; the shade against the original's dark grey is still to ...
 
 <!-- END GENERATED TIMELINE -->
 

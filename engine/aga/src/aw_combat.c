@@ -3049,6 +3049,18 @@ static void shot_hit_bystander(slot_t *s,edict_t *t,float strength,const unsigne
  * two hooks, aw_combat_player_round and aw_combat_player_spend_round, are defined once, above beside
  * aw_combat_player_ranged (INVENTORY-EQUIP-KINDS-NOT-YET-67). */
 static unsigned long player_shots,player_shot_hits,player_no_round,player_rounds_kept;
+/* GYM-MARKSMAN-STATION-74 (STATS-GYM-73): the stats gym's shot observer (aw_gym.c sets it while its shooting runs or its
+ * log is on; NULL: none, one pointer test a shot): the player's shot at its moments. EVENT 0: loosed (player_shoot, the
+ * round spent, the shot in flight; T NULL, A the player's sheet). 1: it struck an actor in a fight and its hit was rolled
+ * (player_shot_hit, OUT the outcome, before its skill use; A the player's sheet, V the target's after it). 2: it stopped
+ * without a roll (the world, an object, a body, an actor that could not be fought; T what it met; OUT, A and V NULL). A
+ * shot cleared in flight (far away, its shooter gone) has no end. Not in aw_combat.h (the CHIM world's key). */
+void (*aw_combat_shot_seen)(struct edict_s *p,struct edict_s *t,int event,float strength,const aw_swing_t *out,
+                            const aw_fighter_t *a,const aw_fighter_t *v);
+static void shot_stray(edict_t *p,edict_t *t,float strength) {
+    shots_missed++;
+    if(aw_combat_shot_seen)aw_combat_shot_seen(p,t && !t->free?t:NULL,2,strength,NULL,NULL,NULL);
+}
 static void player_shoot(edict_t *p) {
     unsigned char chop[2]={0,0};int i,enchanted=0,count=0;vec3_t from,f,r,u;float speed,strength;char round[SHOT_ROUND_ID];
     char charm[SHOT_ROUND_ID];
@@ -3084,6 +3096,7 @@ static void player_shoot(edict_t *p) {
     if(!((int)p->v.flags&FL_GODMODE))   /* god mode: attacks are free, as a blow */
         you.fatigue-=aw_combat_settings.fFatigueAttackBase+you.weight*strength*aw_combat_settings.fWeaponFatigueMult;
     totals.player_swings++;player_shots++;shots_fired++;
+    if(aw_combat_shot_seen)aw_combat_shot_seen(p,NULL,0,strength,NULL,&you,NULL);   /* GYM-MARKSMAN-STATION-74 */
     shot_sound(p,you.weapon,1);
     you_store(p);
     if(readout.value)Con_Printf("You shoot (%d left)\n",count-1);
@@ -3096,28 +3109,29 @@ static void player_shoot(edict_t *p) {
  * round of an actor's shot (shot_hit_actor). It never did for the player's own shots. */
 static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned char chop[2],const char *round) {
     slot_t *s;char id[32];aw_fighter_t sheet,victim_before,you_before;aw_swing_t out;int mapped,charm_dead=0;unsigned char aware;
-    if(!t || t==sv.edicts || t==p || t->free){shots_missed++;return;}
+    if(!t || t==sv.edicts || t==p || t->free){shot_stray(p,t,strength);return;}
     /* DBG-VANISH-72: a round the player loosed before vanish lands harmlessly: no hit, no fight, no assault */
     if(AW_Vanished(p)){shots_missed++;vanish_blows++;return;}
     if(!(s=slot_of(t))){
         eval_t *v=GetEdictFieldValue(t,"aw_source_id");
-        if(strcmp(pr_strings+t->v.classname,"aw_npc") || !v || !v->string || !*(pr_strings+v->string)){shots_missed++;return;}
+        if(strcmp(pr_strings+t->v.classname,"aw_npc") || !v || !v->string || !*(pr_strings+v->string)){shot_stray(p,t,strength);return;}
         strncpy(id,pr_strings+v->string,sizeof(id)-1);id[sizeof(id)-1]=0;
         aware=opening_aware(t);                      /* COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69, as the player's blow */
         if(aw_combat_assault)aw_combat_assault(t);   /* CRIME-59, as the player's blow */
         if(aw_combat_attacked)aw_combat_attacked(t);
         if((s=slot_of(t))!=NULL)s->f.aware=aware;
-        else if(!AW_CombatActorLoad(id,&sheet)){shots_missed++;return;}
+        else if(!AW_CombatActorLoad(id,&sheet)){shot_stray(p,t,strength);return;}
         else{sheet.aware=aware;AW_CombatEngageCause("the player's shot");
-             if(!AW_CombatEngage(t,&sheet,NULL)){shots_missed++;return;}s=slot_of(t);if(s)s->f.aware=aware;}
+             if(!AW_CombatEngage(t,&sheet,NULL)){shot_stray(p,t,strength);return;}s=slot_of(t);if(s)s->f.aware=aware;}
     }
-    if(!s || s->f.dead || s->state==S_DEAD){shots_missed++;return;}
+    if(!s || s->f.dead || s->state==S_DEAD){shot_stray(p,t,strength);return;}
     enemy=t;enemy_until=(float)sv.time+aw_combat_settings.fNPCHealthBarTime;
     if(aw_combat_pc_hit)aw_combat_pc_hit(t);         /* OnPCHitMe */
     you.weapon_normal=(unsigned char)(you.weapon && (!aw_combat_player_weapon_normal || aw_combat_player_weapon_normal()));
     you_before=you;
     shot_swing(&you,chop,p,you.weapon_normal,&s->f,t,strength,&victim_before,&out);
     if((int)p->v.flags&FL_GODMODE)AW_CombatGodAttacker(&you,&you_before,&out);
+    if(aw_combat_shot_seen)aw_combat_shot_seen(p,t,1,strength,&out,&you,&s->f);   /* GYM-MARKSMAN-STATION-74 */
     s->f.aware=1;cost.swings++;
     if(out.no_effect)resist_notice();
     mapped=swing_sounds(&out,&s->f,1,0);

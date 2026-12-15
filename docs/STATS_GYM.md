@@ -14,9 +14,11 @@ _Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
 - [Spawning](#spawning)
 - [The menu](#the-menu)
 - [The movement stations](#the-movement-stations)
+- [The fall shaft](#the-fall-shaft)
 - [The log](#the-log)
 - [The casting station](#the-casting-station)
 - [The ring](#the-ring)
+- [The shooting line](#the-shooting-line)
 - [The reference model](#the-reference-model)
 - [The formula check](#the-formula-check)
 - [The measurement session](#the-measurement-session)
@@ -30,10 +32,11 @@ _Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
 character and leaves with every gain made there. Nothing is copied and nothing is multiplied: a skill
 use in the gym is the game's own skill use, through the game's own rules, and the game's clock runs on
 while the player is there. The stations so far: the Security room, the run lane (Athletics), the jump
-spot (Acrobatics), the casting spot (the magic schools) and the ring (anyone spawned to fight);
-`dbg gym menu` lists every skill and attribute with the station that trains it. At the ring the player
-and a spawned partner can also be held in place for set moves (`dbg gym ring`). More training types
-follow (the fall and slope stations).
+spot and the fall shaft (Acrobatics), the casting spot (the magic schools), the ring (anyone spawned
+to fight) and the shooting line at the ring (Marksman); `dbg gym menu` lists every skill and attribute
+with the station that trains it. At the ring the player and a spawned partner can also be held in place
+for set moves (`dbg gym ring`) or for the player's shots (`dbg gym shoot`). More training types follow
+(the slope station).
 
 The gym is a measuring instrument first and a way to train test characters second. Every
 measurement run writes a log (`dbg gym log on`), and `tools/gym_reference.py` checks that log against
@@ -67,9 +70,11 @@ can check.
 | `dbg gym menu` | In the gym: every skill and attribute in a list box, with the station that trains it (see [The menu](#the-menu)). |
 | `dbg gym run [LAPS]` | In the gym: Athletics on the run lane, LAPS laps (1 by default), each ending in a recall to the start (see [The movement stations](#the-movement-stations)). |
 | `dbg gym jump [TIMES]` | In the gym: Acrobatics at the jump spot, TIMES jumps in place. |
+| `dbg gym fall [TIMES] [HEIGHT]` | In the gym: Acrobatics in the fall shaft, TIMES falls (3 by default), each from HEIGHT original units, or without it low, middle and high in turn; the player is put back up the shaft after each landing (see [The fall shaft](#the-fall-shaft)). |
 | `dbg gym cast TRIES [rest or potion ID]` | In the gym: the selected spell cast TRIES times at the casting spot, the magicka brought back by resting (the default) or by a gym copy of the potion ID (see [The casting station](#the-casting-station)). |
 | `dbg gym ring strike`, `take` or `block` `[BLOWS]` | In the gym: the player and the one last spawned with `dbg gym spawn`, held in place face to face for BLOWS blows (10 by default): the player strikes, the partner strikes the player's armour, or the partner strikes the player's shield (see [The ring](#the-ring)). |
-| `dbg gym stop` | Ends the station that runs: the run, the jumps, the casting, the ring or a Security workout. |
+| `dbg gym shoot [SHOTS] [bow|crossbow|thrown]` | In the gym: Marksman at the one last spawned with `dbg gym spawn`, held in place at the ring: SHOTS shots (10 by default) with the weapon in the right hand, or with the marksman kit's bow, crossbow or thrown weapons put on first (see [The shooting line](#the-shooting-line)). |
+| `dbg gym stop` | Ends the station that runs: the run, the jumps, the casting, the ring, the shooting, the falls or a Security workout. |
 | `dbg gym help`, F2 in the gym | The help, on the console and in a message box. |
 
 ## Entering and leaving
@@ -231,8 +236,9 @@ Enter puts the player at that station, facing its work, and prints the words tha
 | --- | --- | --- |
 | Security | the Security room | `dbg gym security ...` |
 | Athletics | the run lane | `dbg gym run LAPS` |
-| Acrobatics | the jump spot | `dbg gym jump TIMES` |
-| Block, the armour skills, Unarmored, the weapon skills, Marksman, Hand-to-hand | the ring | `dbg gym spawn ID`, then `dbg gym ring strike`, `take` or `block` `BLOWS`; `dbg gym kits` for the gear |
+| Acrobatics | the jump spot or the fall shaft | `dbg gym jump TIMES`, or `dbg gym fall TIMES [HEIGHT]` |
+| Block, the armour skills, Unarmored, the weapon skills, Hand-to-hand | the ring | `dbg gym spawn ID`, then `dbg gym ring strike`, `take` or `block` `BLOWS`; `dbg gym kits` for the gear |
+| Marksman | the ring, shooting | `dbg gym give marksman`, `dbg gym spawn ID`, then `dbg gym shoot SHOTS [bow|crossbow|thrown]` |
 | Alteration, Conjuration, Destruction, Illusion, Mysticism, Restoration | the casting spot | select a spell of the school, then `dbg gym cast TRIES` |
 | Alchemy, Enchant, Armorer, Sneak, Mercantile, Speechcraft | no station yet | they train outside the gym |
 
@@ -256,6 +262,40 @@ The forced run and jump are given back as they were when the station ends (`dbg 
 reached, `dbg gym leave` or `dbg gym reset`). The log has a `move start` event, each `lap` and `return`,
 and a `move end` event with the laps or jumps, the skill uses and the time, and a state row at both ends.
 
+## The fall shaft
+
+Acrobatics trains by falling as well as by jumping: in the original a landing that costs health and does
+not knock the player down gives Acrobatics one use (Acrobatics_Fall). The fall shaft is a 64 x 64 opening
+in the ceiling over the fall spot (40 96), walled up to 2,048 map units, so every drop the rule needs
+fits: a knockdown at Acrobatics 100 takes a fall of about 7,700 original units (4 to a map unit).
+
+`dbg gym fall [TIMES] [HEIGHT]` stands the player at the fall spot, then for each drop puts him over it at
+the drop's height, a teleport logged as a `drop` event (nobody climbs), and the game's own fall takes him
+to the floor. The height fallen, the health lost, the knockdown, the Health Damage sound and the skill
+use are the game's, by the original's rule: nothing under `fFallDamageDistanceMin` (400 original units);
+above it the damage grows with the height past 1.5 x Acrobatics + Jump and shrinks as Acrobatics rises
+(`fFallDistanceBase`, `fFallDistanceMult`, `fFallAcroBase`, `fFallAcroMult`); the health lost is that
+damage x (1 - 0.25 x the fatigue term); the player is knocked down when the damage is over Acrobatics x
+the fatigue term, and only a landing without a knockdown trains.
+
+- With HEIGHT (1 to 8,000 original units) every drop is from there.
+- Without it the drops take turns: just over the lowest that costs health, the middle of the band, and
+  just under a knockdown, worked out before each drop by the game's own fall rule from the player's
+  Acrobatics, Jump and fatigue then. When every drop that costs health would knock the player down (a low
+  Acrobatics when tired) the station says so and ends: no fall would train.
+- A drop that would leave the player under a third of his health waits for a rest first: `dbg rest 8`,
+  eight hours asleep as at the casting station (the game's clock moves on, and health comes back at 0.1 x
+  Endurance an hour). At full health a drop is made unless it would cost all of it.
+- God mode and `dbg vanish` hold a fall's damage, so the station is refused while either is on.
+
+The station ends after TIMES landings, after three drops without a landing (a levitation, a slow fall or
+water holds the player; each is a `fall stall` event), when a rest brought no health back within a
+minute of its end, when the player dies, or with `dbg gym stop`, `dbg gym leave` or `dbg gym reset`. The log has a
+`fall start` event (the drops asked for and, at the player's Acrobatics, the height from which a fall
+costs health and the height of a knockdown), a `drop` event a drop, a `restore` event a rest, a `fall` row
+a landing, and a `fall end` event with the landings, the hurt ones, the knockdowns, the skill uses and
+the rests, and a state row at both ends.
+
 ## The log
 
 `dbg gym log on [TAG]` opens `saves/gym-NNN.csv` in the game folder (the first free number; the
@@ -271,7 +311,8 @@ console prints the path) and writes, until `dbg gym log off`:
   use type, the skill and its progress before and after, a raise;
 - `event` rows: enter, arrive, leave, back, reset, give, ditch, spawn, despawn, menu, the workout's start
   and end, a movement station's start, laps, returns and end, the casting station's start, restores and
-  end, the ring's start, stalls, partner resets and end, a trap sprung or disarmed, the box opened, a load;
+  end, the ring's and the shooting line's start, stalls, partner resets and end, the fall shaft's start,
+  drops, restores, stalls and end, a trap sprung or disarmed, the box opened, a load;
 - `cast` rows: one a roll of the player's cast (any cast while the log is on): the school, its skill, the
   spell, its cost, the chance, the roll, the result and the magicka left, before its skill use;
 - `blow` rows: one a melee blow between the player and an actor, either way (any blow while the log is on,
@@ -282,6 +323,17 @@ console prints the path) and writes, until `dbg gym log off`:
   the outcome (`miss`, `blocked`, `fatigue` or `health`), the damage, a critical hit, a knockdown, a blow
   of no effect (a normal weapon against a full resistance), whether the victim carries a shield, and the
   victim's health and fatigue after it; written before the blow's skill uses;
+- `fall` rows: one a landing the game judges (any landing while the log is on: the fall shaft's, a jump's,
+  a fall anywhere; none in water or in god mode): the height fallen in original units, Acrobatics, the
+  Jump magnitude, fatigue and its maximum, the health lost, a knockdown, and the health before and after
+  it; written after the hurt and before the landing's skill use;
+- `shot` rows: the player's shots (any shot of his while the log is on, the shooting line's and others),
+  each at its moments: `loosed` when it leaves (the weapon, its skill and the draw's strength), `rolled`
+  when it strikes an actor in a fight and its hit is rolled (the target's record id, the hit chance and its
+  roll, the outcome `miss`, `fatigue` or `health`, the damage, a critical hit, a shot of no effect, the
+  target's health and fatigue after it; written before its skill use) and `stopped` when it ends without a
+  roll (on the floor or a wall: `world`, on nothing, or on something that is not an actor in a fight); a
+  shot cleared in flight (far away) has no end row;
 - `state` rows: the level, the attributes, the skills, the Security progress and a checksum, at the
   log's start, entering, leaving, coming back, at each workout's start and end, on `dbg gym state`;
 - at `log off` an end line with the last checksum and the line count.
@@ -345,10 +397,38 @@ presses reach the hands and nothing is pinned. While the ring runs the view is k
 centre of mass (a person's chest, a creature's body middle), turned and tilted every frame as
 `dbg aim follow` keeps it: a small creature below the view is looked down at, so the crosshair and the
 blows are on it. A partner that strikes no blow in reach (a passive one, or one with a bow or a thrown
-weapon) is refused for `take` and `block`. Marksman trains by shots, not blows, and has no station yet.
+weapon) is refused for `take` and `block`. Marksman trains by shots, not blows: see
+[The shooting line](#the-shooting-line).
 
 Every blow is a `blow` row of the log, the ring's and any other; the ring's start and end events name the
 role, the partner, the blows, the hits, the blocks, the misses, the skill uses and the partner resets.
+
+## The shooting line
+
+Marksman trains by the player's shots, as in the original: a shot that strikes an actor and gets past the
+hit chance gives Marksman one use (Weapon_SuccessfulHit, use type 0, worth 1 by the masters' Marksman
+record), with damage or without it (a hit of no effect trains too); a shot that misses gives none, and a
+shot that strikes no actor (the floor, a wall) gives none (OpenMW's `combat.cpp`, projectileHit, lines
+224 to 276: the miss returns before the use, and the use is the player's only, inside the actor test). A
+shot is never blocked.
+
+`dbg gym shoot [SHOTS] [bow|crossbow|thrown]` is the ring with shots: the one last spawned with
+`dbg gym spawn` stands 30 map units in front of the player, held in place as in the `strike` role (it
+makes none of its own choices and turns to the player), and the player shoots it SHOTS times (10 by
+default). The shot is the game's own: the station presses the attack key, as a player draws, and lets it
+go when the shot leaves; the round spent, the flight, the hit chance by Marksman, the damage by the draw
+and the armour, the round kept by the one struck and the skill use are the game's. With a word, the
+marksman kit's bow (and its arrows), crossbow (and its bolts) or thrown weapons are put on first by the
+game's own equip rule (`dbg gym give marksman` gives them; the station refuses when they are not
+carried); without one the weapon in the right hand shoots, and it must be a bow, a crossbow or a thrown
+weapon with a round for it. As in the ring, the view is kept on the partner's centre of mass.
+
+The station ends after SHOTS shots rolled on the partner, after three shots in a row that ended without a
+roll on it (one that stopped short, at the floor or a wall, or one cleared in flight), after three presses
+of the attack key without a shot (no round left, or the hands not ready), or with `dbg gym stop`,
+`dbg gym leave` or `dbg gym reset`; the other ends are the ring's (the player's health, the partner's
+resets). Every shot is a `shot` row of the log; the start and end events name the shots, the hits, the
+misses, the shots that stopped short, the ones lost in flight, the skill uses and the partner resets.
 
 ## The reference model
 
@@ -380,6 +460,20 @@ and specialization) and the class in the log's header. It never calls the engine
   resistance are weighed; a blow on the player that his shield blocks trains Block; one that lands with
   health damage trains an armour skill or Unarmored; a fist's fatigue blow on the player trains none. No
   skill use without its blow; the hits and the blocks against their expectation (|z| at most 3.29 each).
+  Fall: every `fall` row's health lost and knockdown worked out again from its height, Acrobatics, Jump
+  and fatigue by the original's rule (the five fall settings read from the masters; without them the
+  station is UNVERIFIED), the health after it the health before less that, and right after it the
+  Acrobatics fall use exactly when the landing costs health without a knockdown, never otherwise; no fall
+  use without its landing (inside a run or jump station's window the uses are that station's to judge);
+  between a fall start and its end each drop followed by its landing from the drop's height (within 4
+  original units: the way up is a teleport, never a climb), no other skill trained, and the end's counts
+  those of the window. Shoot: every `rolled` shot's outcome from its roll (a roll 0 to 99 at or over the
+  hit chance misses, otherwise it hits; never blocked), a bow's, crossbow's or thrown weapon's shot of
+  Marksman, and right after it its skill's use 0 exactly when it hit (of no effect too), none after a miss
+  and none after a `stopped` shot; no Marksman use without its shot (inside the shooting line no skill use
+  at all without one); between the shooting line's start and end each shot loosed ended, or was logged
+  lost, before the next, and the end's counts those of the window; the hits against their expectation
+  (|z| at most 3.29).
   Each station's skill uses are checked by the progress rule above. A station without rows is
   UNVERIFIED; a failing station fails the log.
 
@@ -429,8 +523,8 @@ arrest talk; the session asserts the bounty is still 0 after the world tries.
 ## Cost
 
 Off (the default): nothing of the gym runs. Each place the gym listens at (a try, a skill use, a trap
-look-up, an item read, the frame, an arrival, a key) tests one pointer that stays empty until the gym is
-used: the visit's hooks (the spawn's among them: one pointer test a `dbg spawn`) are set while a visit lasts, the try, skill-use, cast and blow observers (one pointer test a cast that rolls, one a melee blow) and the frame's
+look-up, an item read, the frame, an arrival, a key, a landing, a shot) tests one pointer that stays empty until the gym is
+used: the visit's hooks (the spawn's among them: one pointer test a `dbg spawn`) are set while a visit lasts, the try, skill-use, cast, blow, landing and shot observers (one pointer test a cast that rolls, one a melee blow, one a landing the game judges, one when the player's shot leaves and one at its end) and the frame's
 work while a workout or a station runs or the log is on; the ring's hold (one pointer test a fighter's
 think) only while the ring runs. The menu's labels (35 rows of 40 bytes) are held
 only while it is open. The gym's own state is about 2 KB (its code and help text
@@ -447,7 +541,7 @@ the command runs, and nothing of the kits stays in memory. The frame time with t
 - The attack swing itself (its animation and any fatigue it costs) is not played by the driver: the
   driver runs the strike's work directly. Whether a pick or probe swing costs fatigue in the original is
   not checked here; until it is, a workout runs at the fatigue the player has.
-- More training types (the fall and slope stations) and kits for them.
+- More training types (the slope station) and kits for them.
 - The stations are not a page of the confirmed look book yet ([LOOKBOOK.md](LOOKBOOK.md)): the book lists
   the page to write, and it is written once a workout has passed in play and been confirmed, its logged
   run then the baseline that a change to the rules it goes through must pass again.
@@ -462,8 +556,16 @@ the command runs, and nothing of the kits stays in memory. The frame time with t
   source tests, not yet in a running game.
 - The menu and the movement stations are checked by the source tests, not yet in a running game; the
   reference's per-station verdicts are checked on logs made by the rules and on broken ones, not yet on a
-  log of the game. A fall station needs a taller room (a fall that hurts without knocking the player down
-  trains Acrobatics; the room is 128 units high).
+  log of the game.
+- The fall shaft is checked by the source tests, by the movement test (`tests/aga_jump_test.c`: the
+  player put 300, 460, 800 and 1,300 original units over the floor at Acrobatics 35 lands from exactly
+  that height, with the original's health loss, knockdown, sound and use), by the compiled room (the
+  standing player fits up the shaft to the highest drop) and by the reference on logs made by the rules
+  and on broken ones; not yet in a running game. Whether `dbg rest` is allowed in the gym's room is to be
+  seen in play, as for the casting station.
+- In god mode the original still gives a fall that costs health and does not knock down its Acrobatics
+  use (only the damage and the knockdown are held back); the game here judges no landing in god mode. The
+  fall shaft is refused in god mode, so its logs are not touched by it.
 - The casting station is checked by the source tests, not yet in a running game: whether `dbg rest`
   is allowed in the gym's room and how many hours a cheap spell needs are still to be seen in play.
 - The ring is checked by the source tests and the reference on logs made by the rules and on broken ones.
@@ -471,4 +573,11 @@ the command runs, and nothing of the kits stays in memory. The frame time with t
   werewolf's claws, take in light armour, block with a shield; the ring station of those logs passes the
   reference. Whether the partner stands where it is put on every floor, and the reach at 30 map units for
   every other weapon, are still to be seen in play. The partner is the game's own record
-  with its script off, not a gym copy of it. Marksman (shots) and the slope station are not built yet.
+  with its script off, not a gym copy of it. The slope station is not built yet.
+- The shooting line is checked by the source tests, by the combat test (`tests/aga_combat_test.c`: 30
+  arrows at Marksman 50 at an actor, each seen loosed and then rolled before its use, a use for every hit
+  and none for a miss, and an arrow at the floor seen stopped, with no use) and by the reference on logs
+  made by the rules and on broken ones; not yet in a running game. Whether every shot of the kit's bow,
+  crossbow and thrown weapons reaches the partner at 30 map units, and how a creature's small body takes
+  the aim, are to be seen in play. A shot while `dbg vanish` is on strikes no one and is not logged; a shot
+  cleared in flight has no end row and is counted as lost by the station.

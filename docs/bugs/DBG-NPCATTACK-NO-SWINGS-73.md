@@ -217,6 +217,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - [TRACK-AREA-HINT-OUTSIDE-KEYS-MISSING-70](TRACK-AREA-HINT-OUTSIDE-KEYS-MISSING-70.md): The intake's area hint named only the roadmap's feature lines, so the outside parts such as tooling and builder were never offered
 - [TRACK-CONFIG-TREE-STALE-73](TRACK-CONFIG-TREE-STALE-73.md): The tracker checks read the feature rows of an old development line, so a row moved in the current one still counted as playing
 - [TRACK-FIX-EVIDENCE-UNTESTED-GATE-70](TRACK-FIX-EVIDENCE-UNTESTED-GATE-70.md): The fix record accepted a gate that ran on the working folder instead of an export of the commit
+- [TRACK-FIXED-CLOSES-BIG-HOME-74](TRACK-FIXED-CLOSES-BIG-HOME-74.md): Marking one register entry fixed closes its whole work item, even when the item holds other open work
 - [TRACK-FIXED-CLOSES-UMBRELLA-HOME-69](TRACK-FIXED-CLOSES-UMBRELLA-HOME-69.md): The tracker's fix command marks a work item done when any one of its bugs is fixed
 - [TRACK-FIXED-DONE-BEFORE-SHIPPED-69](TRACK-FIXED-DONE-BEFORE-SHIPPED-69.md): Recording a fix marks its work item done at once, while the bug entry waits for a shipped build, so the tracker check refuses every gate in between
 - [TRACK-FIXED-STEPS-WHOLE-HOME-68](TRACK-FIXED-STEPS-WHOLE-HOME-68.md): Recording a fix of one register entry through its planning item marks every other entry of that item as fixed by the same commit

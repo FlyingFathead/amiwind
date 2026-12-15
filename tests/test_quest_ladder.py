@@ -444,6 +444,13 @@ class LadderTests(unittest.TestCase):
                          0, 'start', 'assert journal A1_1_FindSpymaster = 1', 'stage 0')
         self.assertFails(MadeRun(change={('dbg aw hors', 1): {'out': ['dbg aw hors: not in a game']}}).log(),
                          0, 'start', 'waitfor line "Created Hors"')
+        # the line alone is not the start state: a log that ends after it, before the state checks after the load,
+        # fails rung 0 naming what was not checked (DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74)
+        self.assertFails(MadeRun(cut=4).log(), 0, 'start', 'no completed check after the load of the journal '
+                         'A1_1_FindSpymaster at 1, the package bk_a1_1_caiuspackage carried')
+        self.assertFails(MadeRun(cut=8).log(), 0, 'start', 'no completed check after the load of the package '
+                         'bk_a1_1_caiuspackage carried')
+        self.assertTrue(any(t.startswith('Created Hors: ') for t in MadeRun(cut=4).log()))   # the line was there
 
     def test_rung_1_the_npc_present_in_its_cell(self):
         self.assertFails(MadeRun(change={('dbg interact ref 32637 auto path', 1): {'game': {'alive': False}}}).log(),

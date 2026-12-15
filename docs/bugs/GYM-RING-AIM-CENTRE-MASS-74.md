@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 14 December 2026, in v0.0.74-dev1 |
-| Last checked | 14 December 2026, in v0.0.74-dev1, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed), 14 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 14 December 2026, in v0.0.74-dev2 |
+| Last checked | 15 December 2026, in v0.0.74-dev2, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.74-dev2 (716b1ed52), 15 December 2026. |
 | Filed | By the developer, on 14 December 2026 at 15:51 UTC, in v0.0.74-dev1 |
-| Closed | Not closed |
+| Closed | By the developer, on 14 December 2026 at 23:44 UTC, in v0.0.74-dev2; the maintainer was not asked; fixed: seen in play on the v0.0.74-dev2 image: the ring aims at its partner by itself in both views (716b1ed, gate 17997) |
 | Where | The stats gym's ring station (dbg gym ring strike N) with a Mudcrab (mudcrab) as the partner |
 | Map | `gym` (interior, the base game; map file `maps/gym.bsp`) |
 | Coordinates | local -60 69 16; facing E 090, tilt P:0; cell Stats gym; from a picture's debug HUD |
 | First noticed | 14 December 2026, in v0.0.74-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.74-dev1 (last seen) |
+| Persists in | fixed in v0.0.74-dev2 |
 | Severity | medium: Automated strikes in the gym are not aimed at the target, so tests of the player's blows do not show the blow landing where the player would aim. |
 | Family | Debug commands and remote control (`debug-commands`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -37,12 +37,16 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a commit on the development line | v0.0.74-dev2 (fe6b81c46, 6c13c9074) | 2026-12-14 | tests/test_stats_gym.py (the ring aims at its partner on start, on a partner reset, and stops at its end); tests/test_macro_library.py test_a_strike_is_aimed_first | The ring keeps the view on its partner's centre of mass, turned and tilted every frame (a person's chest, a creature's body middle); the macro library refuses a macro or session that presses the attack with no aim at the target before it. |
 | shipped | the v0.0.74-dev2 snapshot build | v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed) | 2026-12-14 23:27 +0200 | the delivered build's commit 716b1ed52 holds the fix commits fe6b81c46, 6c13c9074 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a scripted session | v0.0.74-dev2 (716b1ed52) | 2026-12-15 | a scripted emulator session at 32 MB Fast in the stats gym (map gym.bsp, interior), the ring station, local -60 75 16 facing east (081), with no aim line in the script; a mudcrab spawned at the ring, the ring started in first person and again in third person; stills with the HUD and two clips | the ring itself starts the aim: the console names the follow on the mudcrab at 35 units, yaw 0.0, pitch 32.2, and the HUD's tilt reads 31 down in both views (local -60 75 16 and -60 80 16), with the crosshair on the crab's body and its name shown; the run's blows were held back by the inspect HUD the script had switched on, which disables the attack, so the hits are not part of this check |
+| fixed in source | a gated commit | v0.0.74-dev2 (716b1ed5) | 2026-12-15 | gate 17997 | The stats gym's ring keeps the view on its partner's centre of mass, turned and tilted, by itself; seen in play on the v0.0.74-dev2 image in first and third person with no aim step in the session |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-14: reported in v0.0.74-dev1
 - 2026-12-14: fixed in source: a commit on the development line, v0.0.74-dev2 (fe6b81c46, 6c13c9074); tests/test_stats_gym.py (the ring aims at its partner on start, on a partner reset, and stops at its end); tests/test_macro_library.py test_a_strike_is_aimed_first: The ring keeps the view on its partner's centre of mass, turned and tilted every frame (a person's chest, a creature's body middle); the macro library refuses a macro or session that presses the attack with no aim at the target before it.
 - 2026-12-14 23:27 +0200: shipped: the v0.0.74-dev2 snapshot build, v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed); the delivered build's commit 716b1ed52 holds the fix commits fe6b81c46, 6c13c9074 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-15: confirmed in play: a scripted session, v0.0.74-dev2 (716b1ed52); a scripted emulator session at 32 MB Fast in the stats gym (map gym.bsp, interior), the ring station, local -60 75 16 facing east (081), with no aim line in the script; a mudcrab spawned at the ring, the ring started in first person and again in third person; stills with the HUD and two clips: the ring itself starts the aim: the console names the follow on the mudcrab at 35 units, yaw 0.0, pitch 32.2, and the HUD's tilt reads 31 down in both views (local -60 75 16 and -60 80 16), with the crosshair on the crab's body and its ...
+- 2026-12-15: fixed in source: a gated commit, v0.0.74-dev2 (716b1ed5); gate 17997: The stats gym's ring keeps the view on its partner's centre of mass, turned and tilted, by itself; seen in play on the v0.0.74-dev2 image in first and third person with no aim step in the session
 
 <!-- END GENERATED TIMELINE -->
 
@@ -53,6 +57,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 Family: Debug commands and remote control (`debug-commands`). dbg commands, teleports, debug map loads and the remote console. See [families](README.md#families).
 
 - [ACTOR-SCENE-FEET-OUT-OF-FRAME-52](ACTOR-SCENE-FEET-OUT-OF-FRAME-52.md): In a rendered actor scene the actors are cut off at the bottom of the frame from the first frame on; the camera needs to tilt down
+- [AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74](AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74.md): dbg autodialogue refuses every guided step written as topic:NAME: the console splits the colon into a word of its own
 - [AUTODIALOGUE-STEP-EQUALS-REFUSED-74](AUTODIALOGUE-STEP-EQUALS-REFUSED-74.md): dbg autodialogue with a guided step written TOPIC=INFO is refused as an unknown debug command
 - [AW-20260928-14](AW-20260928-14.md): Master debug toggle omits coordinates
 - [COMPANION-PICK-RMB-33](COMPANION-PICK-RMB-33.md): The right mouse button does not pick a companion: "MOUSE3 is unbound"
@@ -105,8 +110,10 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GAME-RECORDER-MISSING-61](GAME-RECORDER-MISSING-61.md): Requested: a gameplay recorder that records a play session and plays it back in another game instance
 - [GAME-RECORDER-WORLD-CLOCK-73](GAME-RECORDER-WORLD-CLOCK-73.md): Recorder playback times the actors' animation by the wall clock instead of the recorded frames
 - [GODMODE-LOST-ON-MAP-CHANGE-64](GODMODE-LOST-ON-MAP-CHANGE-64.md): God mode switched on before a teleport, a door or a load is off again after the map change
+- [GYM-PICK-COPY-SWITCH-UNCHECKED-74](GYM-PICK-COPY-SWITCH-UNCHECKED-74.md): In the stats gym's lock workout, the pick try after a probe turn or a broken pick uses a different copy that is already partly used, so the reference check cannot confirm one use spent per try
 - [GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74](GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74.md): The stats gym's strike ring ends at the first kill when one blow kills the partner, so the count of blows is never reached
 - [GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74](GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74.md): The stats gym's strike ring lands no blow while the inspect HUD is on: each press of the attack button is taken as a pin
+- [GYM-SHOOT-RANGED-WEAPON-UNSEEN-74](GYM-SHOOT-RANGED-WEAPON-UNSEEN-74.md): dbg gym shoot refuses every bow, crossbow and thrown weapon: the station reads a weapon sheet that holds melee weapons only
 - HORS-FROM-MENU-58 (no report page): dbg aw hors cannot be started from the main menu
 - [HORS-FROM-MENU-REGRESSED-68](HORS-FROM-MENU-REGRESSED-68.md): From the main menu, dbg aw hors 0 stops on a loading screen and returns to the main menu
 - [HORS-IN-PLAY-NO-NEW-GAME-RESET-67](HORS-IN-PLAY-NO-NEW-GAME-RESET-67.md): dbg aw hors 0 started during play keeps the game before's script state: revealed map places, the explored map, the scripts' instances
@@ -116,6 +123,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [INSPECT-NO-RIGHT-CLICK-EXIT-42](INSPECT-NO-RIGHT-CLICK-EXIT-42.md): Inspect mode cannot be left with the mouse: only the console command dbg hud off
 - [INSPECT-OVER-VIEWPORT-42](INSPECT-OVER-VIEWPORT-42.md): Inspect mode (dbg hud) draws its hint and pinned panel on black boxes over the 3D view
 - [INSPECT-PIN-LOAD-DOOR-51](INSPECT-PIN-LOAD-DOOR-51.md): The inspect pin at an exterior load door names the building shell around it, not the door: the drawn door looks absent
+- [INTERACT-AIMS-UNMEASURED-PLACED-POINT-74](INTERACT-AIMS-UNMEASURED-PLACED-POINT-74.md): The debug teleport and interact commands aim at a standing stone's or a signpost's placement point instead of its shape, and the use misses
 - [INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74](INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74.md): The debug interact route walks onto a low target and looks straight down, so the use key picks something else
 - [MAP-TELEPORT-28](MAP-TELEPORT-28.md): F10 map teleport intermittently fails
 - [MENU-TITLE-AFTER-CONSOLE-START-68](MENU-TITLE-AFTER-CONSOLE-START-68.md): After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it

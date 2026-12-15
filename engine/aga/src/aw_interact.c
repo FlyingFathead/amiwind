@@ -39,6 +39,7 @@ int AW_DialWindowActive(void);
 int AW_WorldContains(const char *name,const float *local);   /* aw_world.c: inside the map's terrain */
 int AW_TpIdBusy(unsigned long *runs);                         /* aw_tpplaces.c: dbg tp id has not arrived yet */
 unsigned AW_PlacedAimReference(void);                         /* aw_inventory.c: the aimed placed row's reference */
+float AW_PlacedRayRef(unsigned reference,const float *eye,const float *dir);   /* aw_inventory.c: a placed-list item */
 int AW_DoorFocus(unsigned reference,int *level);              /* aw_hinged_door.c: bit 1 locked */
 int AW_MwscriptSpeakerDisposition(const char *record,unsigned long reference,int fallback);   /* aw_mwhost.c */
 extern int con_asked_reply;                                   /* console.c: printed with the debug text off too */
@@ -76,6 +77,8 @@ static struct {
     double started,stage_at,first_change,cell_at;
     aw_ix_walk_t walk;
     float walked,last[3],aim[3],half,yaw,pitch;
+    float lo[3],hi[3];               /* an object's measured box (ix.measured) */
+    int aim_try,backing;             /* the aim point tried (AW_InteractAimTry); stepping back (AW_IX_STAND_BACK) */
     long cell[2];int cell_known;
     aw_ix_seen_t before;unsigned bits;int used_frame;
     char scene[64];                  /* the scene the stage began in */
@@ -202,26 +205,41 @@ static edict_t *being_now(const float *near){
     if(best)ix.edict=NUM_FOR_EDICT(best);
     return best;
 }
-/* a room's object measured by its drawn placement box (aw_room_ray, as dbg tp id): the middle and the half width */
-static int measure(const float *point,float *centre,float *half){
+/* where a ray meets the target's drawn shape: PLACED 0 its room's placement box (aw_room_ray, as dbg tp id), 1 the model
+ * the placed list draws for it (LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74: an item its room leaves to that list, as the
+ * lighthouse's skill book, the box the use key's focus aims at, aw_inventory.c placed_target); -1 a miss */
+static float target_ray(int placed,const float *eye,const float *dir){
+    float d;
+    if(!placed)return aw_room_ray((unsigned)ix.reference,eye,dir);
+    if((d=AW_PlacedRayRef((unsigned)ix.reference,eye,dir))<0 && AW_InteractRefOther(ix.reference)!=ix.reference)
+        d=AW_PlacedRayRef((unsigned)AW_InteractRefOther(ix.reference),eye,dir);
+    return d;
+}
+/* an object measured by its drawn shape (target_ray, rays along the axes through POINT): the middle, the half width and
+ * its box (ix.lo, ix.hi) */
+static int measure_by(int placed,const float *point,float *centre,float *half){
     static const int axes[3]={2,0,1};
     vec3_t eye,dir,at;float d,lo[3],hi[3];int a,k,s;
-    if(!ix.map[0] || !aw_room_ray || !ix.reference)return 0;
     VectorCopy(point,at);
     for(a=0;a<3;a++){
         k=axes[a];
         for(s=0;s<2;s++){
             VectorCopy(at,eye);dir[0]=dir[1]=dir[2]=0;
             eye[k]+=s?256:-256;dir[k]=s?-1.0f:1.0f;
-            if((d=aw_room_ray((unsigned)ix.reference,eye,dir))<0)return 0;
+            if((d=target_ray(placed,eye,dir))<0)return 0;
             if(s)hi[k]=eye[k]-d;else lo[k]=eye[k]+d;
         }
         if(hi[k]<lo[k])return 0;
         at[k]=(lo[k]+hi[k])*.5f;
     }
-    VectorCopy(at,centre);
+    VectorCopy(at,centre);VectorCopy(lo,ix.lo);VectorCopy(hi,ix.hi);
     *half=(hi[0]-lo[0]>hi[1]-lo[1]?hi[0]-lo[0]:hi[1]-lo[1])*.5f;
     return 1;
+}
+static int measure(const float *point,float *centre,float *half){
+    if(!ix.reference)return 0;
+    if(ix.map[0] && aw_room_ray && measure_by(0,point,centre,half))return 1;
+    return measure_by(1,point,centre,half);
 }
 /* the aim point now (ix.aim, ix.half): a being's upper chest (its own box for a creature), an object's middle (its
  * measured box in a room, else its placed point); 0 when it is not in this scene now */
@@ -275,6 +293,29 @@ static const char *line_blocker(edict_t *p,float *short_by){
     if(e->v.netname && pr_strings[e->v.netname])return pr_strings+e->v.netname;
     return e->v.classname?pr_strings+e->v.classname:"an entity";
 }
+/* INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74: whether the player may use it from where he stands (aw_interact.h
+ * AW_InteractStand): the level distance from the eye to the aim point, its half width and its height over the eye */
+static int stand_now(edict_t *p){
+    float eye[3],x,y;
+    eye_of(p,eye);x=ix.aim[0]-eye[0];y=ix.aim[1]-eye[1];
+    return AW_InteractStand((float)sqrt(x*x+y*y),ix.half,ix.aim[2]-eye[2],use_reach(),stop_distance());
+}
+static void to_teleport(void);
+/* no place on the player's level to use it from (AW_IX_STAND_OUT): named, or the teleport for auto */
+static void no_stand(edict_t *p){
+    float eye[3];long by;
+    eye_of(p,eye);by=(long)(ix.aim[2]-eye[2]);
+    stop_run_key();
+    if(ix.how==AW_IX_AUTO){
+        Q_snprintf(ix.route_why,sizeof(ix.route_why),"no place on the player's level is within its use reach");
+        say("%s: its aim point is %ld %s the eye, no place on this level is within the use reach %ld of it; "
+            "teleport-assisted",verb(),by<0?-by:by,by<0?"below":"above",(long)use_reach());
+        to_teleport();return;
+    }
+    fail("out of reach","its aim point is %ld %s the eye: no place on this level is within the use reach %ld of it with "
+         "the view tilted at most %d down or %d up",by<0?-by:by,by<0?"below":"above",(long)use_reach(),AW_IX_TILT_DOWN,
+         AW_IX_TILT_UP);
+}
 /* what the player's box meets right ahead on the way to TO (the walk's stall) */
 static const char *walk_blocker(edict_t *p,const float *to){
     vec3_t end,d;trace_t t;float len;edict_t *e;
@@ -323,6 +364,7 @@ static void to_face(edict_t *p,const char *how){
         return;
     }
     if(ix.kind==AW_TPI_PERSON && ix.disposition<0)ix.disposition=AW_MwscriptSpeakerDisposition(ix.id,ix.reference,-1);
+    ix.aim_try=0;ix.backing=0;
     set_view(p,1);
     eye_of(p,eye);
     place_words(p,place,sizeof(place));
@@ -511,7 +553,7 @@ static void route_frame(edict_t *p,usercmd_t *cmd){
 }
 /* KEYS: the game has the keys and the scene is in play; then the target is checked and the way chosen */
 static void keys_frame(edict_t *p){
-    float local[3];int is_here;
+    float local[3],short_by=0;int is_here,stand;
     if(!game_has_keys()){
         if(realtime>ix.stage_at+IX_KEYS_WAIT)fail("interrupted","the game never got the keys (the console or a window "
                                                  "stayed open %ld s)",(long)IX_KEYS_WAIT);
@@ -536,12 +578,53 @@ static void keys_frame(edict_t *p){
         return;
     }
     if(!aim_now()){fail("missing reference","is not in this scene now");return;}
+    /* INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74: already in reach with a clear line and the view within its tilt: no walk
+     * (the walk went on to the target's own place: onto a bench to the book under it, over the bar's flap); no place
+     * on this level: named (a path run first walks its route: the grid may climb to it) */
+    stand=stand_now(p);
+    if(stand==AW_IX_STAND_OK && !line_blocker(p,&short_by)){to_face(p,"(in reach where the player stands: no walk)");return;}
+    if(stand==AW_IX_STAND_OUT && !ix.path){no_stand(p);return;}
     start_walk(p);
     if(ix.path)plan_route(p);
 }
+/* INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74, AW_IX_STAND_BACK: the view to it tilts past its limit from here (over it, or
+ * right under it): the player's own back key, the view turned to it and level, until the place is good (walk_frame);
+ * no gain for a second and a half (a wall behind) or too long: blocked, named (auto: the teleport) */
+static void step_back(edict_t *p,const float *eye,usercmd_t *cmd){
+    float x=ix.aim[0]-eye[0],y=ix.aim[1]-eye[1],flat=(float)sqrt(x*x+y*y),behind[3];int verdict;long by;
+    const char *what;char place[256];
+    by=(long)(ix.aim[2]-eye[2]);
+    if(ix.backing!=1){
+        ix.backing=1;AW_InteractWalkStart(&ix.walk,realtime);
+        place_words(p,place,sizeof(place));
+        say("%s: a step back from %s: from here the view to it tilts past %d down or %d up (%ld from it on the level, its "
+            "aim point %ld %s the eye); at %s",verb(),ix.label,AW_IX_TILT_DOWN,AW_IX_TILT_UP,(long)flat,by<0?-by:by,
+            by<0?"below":"above",place);
+    }
+    verdict=AW_InteractWalkJudge(&ix.walk,-flat,-1e30f,1,realtime);   /* the gain: further from it on the level */
+    if(verdict!=AW_IX_GOING){
+        behind[0]=2*p->v.origin[0]-ix.aim[0];behind[1]=2*p->v.origin[1]-ix.aim[1];behind[2]=p->v.origin[2];
+        what=walk_blocker(p,behind);
+        stop_run_key();
+        place_words(p,place,sizeof(place));
+        say("%s: step back stopped %ld from %s on the level after %ld s: %s, in the way: %s; at %s",verb(),(long)flat,
+            ix.label,(long)(realtime-ix.walk.started),verdict==AW_IX_TOO_LONG?"too long":"no further for a second and a "
+            "half",what,place);
+        if(ix.how==AW_IX_AUTO){
+            Q_snprintf(ix.route_why,sizeof(ix.route_why),"no room to step back from it, in the way: %s",what);
+            say("%s: teleport-assisted from here",verb());to_teleport();return;
+        }
+        fail("blocked","no room to step back from it to a view within the tilt, %ld from it on the level, in the way: %s",
+             (long)flat,what);
+        return;
+    }
+    cl.viewangles[1]=(float)(Q_atan2(y,x)*180/M_PI);
+    cl.viewangles[0]=0;cl.viewangles[2]=0;
+    cmd->forwardmove=-walk_speed();cmd->sidemove=0;cmd->upmove=0;
+}
 /* WALK: the forward key held and the view turned to it, judged each frame */
 static void walk_frame(edict_t *p,usercmd_t *cmd){
-    float eye[3],distance,short_by=0;int verdict;const char *blocker;char place[256];
+    float eye[3],distance,short_by=0;int verdict,stand;const char *blocker;char place[256];
     if(!game_has_keys() || strcmp(sv.name,ix.scene) || AW_PlayerDead()){
         fail("interrupted","the walk was stopped: %s",AW_PlayerDead()?"the player died":strcmp(sv.name,ix.scene)?
              "the scene changed":"a window or the console opened");
@@ -553,13 +636,22 @@ static void walk_frame(edict_t *p,usercmd_t *cmd){
     eye_of(p,eye);
     distance=AW_TpReach(eye,ix.aim,ix.half);
     blocker=line_blocker(p,&short_by);
-    verdict=AW_InteractWalkJudge(&ix.walk,distance,stop_distance(),blocker==NULL,realtime);
+    /* INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74: there when the place is good (aw_interact.h AW_InteractStand: within the
+     * reach, the stop on the level, the view's tilt), never by the eye's distance alone: for a low target that was met
+     * only standing on it. Too steep: a step back; no place on this level: named. */
+    stand=stand_now(p);
+    if(stand==AW_IX_STAND_OUT){no_stand(p);return;}
+    if(stand==AW_IX_STAND_BACK){step_back(p,eye,cmd);return;}
+    if(ix.backing==1){ix.backing=2;AW_InteractWalkStart(&ix.walk,realtime);}   /* stepped back: judged afresh */
+    if(stand==AW_IX_STAND_OK && (!blocker || ix.backing))verdict=AW_IX_ARRIVED;   /* stepped back: the face decides */
+    else verdict=AW_InteractWalkJudge(&ix.walk,distance,-1,blocker==NULL,realtime);
     /* stopped against something (a counter, a table) but within the use reach with a clear line: there */
-    if(verdict==AW_IX_STALLED && !blocker && distance<=use_reach()-8)verdict=AW_IX_ARRIVED;
+    if(verdict==AW_IX_STALLED && !blocker && distance<=use_reach()-AW_IX_REACH_MARGIN)verdict=AW_IX_ARRIVED;
     if(verdict==AW_IX_ARRIVED){
         char how[96];
         stop_run_key();
-        Q_snprintf(how,sizeof(how),"(walked %ld units in %ld s)",(long)ix.walked,(long)(realtime-ix.walk_began));
+        Q_snprintf(how,sizeof(how),"(walked %ld units in %ld s%s)",(long)ix.walked,(long)(realtime-ix.walk_began),
+                   ix.backing?", after a step back":"");
         to_face(p,how);
         return;
     }
@@ -604,6 +696,13 @@ static void tp_frame(edict_t *p){
     }
     to_face(p,"(dbg tp id's teleport)");
 }
+/* the aim points the face tried over its box, for a failure's words ("" when only the middle) */
+static const char *tried_words(void){
+    static char text[48];
+    if(!ix.aim_try)return "";
+    Q_snprintf(text,sizeof(text),"; %d aim points over its box tried",ix.aim_try+1);
+    return text;
+}
 /* FACE: the view on the aim point; then goto ends, interact uses it */
 static void face_frame(edict_t *p){
     float eye[3],short_by=0,distance;int focus;const char *blocker,*name;edict_t *actor;unsigned aimed;
@@ -640,20 +739,27 @@ static void face_frame(edict_t *p){
         if(aimed && (aimed==ix.reference || aimed==AW_InteractRefOther(ix.reference)))focus=-1;
     }
     if(focus>=0){
-        if(distance>use_reach())fail("out of reach","is %ld from the eye, the use reach %ld; the focus is %s",
-                                     (long)distance,(long)use_reach(),focus_word(focus));
+        /* LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74: the crosshair moved over what shows of it, as a player does (an object's
+         * measured box, aw_interact.h AW_InteractAimTry), before the focus is called another's */
+        if(!ix.being && ix.measured && ix.aim_try+1<AW_IX_AIM_TRIES &&
+           AW_InteractAimTry(ix.lo,ix.hi,eye,ix.aim_try+1,ix.aim)){
+            ix.aim_try++;stage(IX_FACE);return;
+        }
+        if(distance>use_reach())fail("out of reach","is %ld from the eye, the use reach %ld; the focus is %s%s",
+                                     (long)distance,(long)use_reach(),focus_word(focus),tried_words());
         else if((blocker=line_blocker(p,&short_by))!=NULL)
-            fail("blocked","the line from the eye meets %s %ld short of it; the focus is %s",blocker,(long)short_by,
-                 focus_word(focus));
-        else fail("refused","the use key's focus is %s%s%s%s, not it (%ld from the eye)",focus_word(focus),
-                  name && *name?" (":"",name && *name?name:"",name && *name?")":"",(long)distance);
+            fail("blocked","the line from the eye meets %s %ld short of it; the focus is %s%s",blocker,(long)short_by,
+                 focus_word(focus),tried_words());
+        else fail("refused","the use key's focus is %s%s%s%s, not it (%ld from the eye%s)",focus_word(focus),
+                  name && *name?" (":"",name && *name?name:"",name && *name?")":"",(long)distance,tried_words());
         return;
     }
     if(ix.kind==AW_TPI_DOOR)ix.locked=AW_DoorFocus((unsigned)ix.reference,&ix.lock_level)&1;
     /* what the game looks like before the use, then the activate key's own command, pressed and released */
     look(&ix.before);
-    say("%s: use on %s: the focus is it (%s), %ld from the eye; the use key's command",verb(),ix.label,
-        ix.being?"a person or creature":focus_word(AW_SceneFocusKind()),(long)distance);
+    say("%s: use on %s: the focus is it (%s), %ld from the eye%s%s; the use key's command",verb(),ix.label,
+        ix.being?"a person or creature":focus_word(AW_SceneFocusKind()),(long)distance,ix.aim_try?", aimed at its ":"",
+        ix.aim_try?AW_InteractAimTryName(ix.aim_try):"");
     Cbuf_AddText("+aw_use\n-aw_use\n");
     ix.bits=0;ix.first_change=0;ix.used_frame=host_framecount;
     stage(IX_USED);

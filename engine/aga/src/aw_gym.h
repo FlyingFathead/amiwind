@@ -39,6 +39,15 @@
 /* the casting spot (tools/build_gym.py CAST_SPOT): facing the east wall, clear of everything a spell could land on */
 #define AW_GYM_CAST_X 100
 #define AW_GYM_CAST_Y (-20)
+/* the fall shaft (GYM-FALL-STATION-74; tools/build_gym.py FALL_SPOT, FALL_TOP): the fall spot on the floor under a
+ * 64 x 64 shaft through the ceiling, its cap's underside at FALL_TOP map units; dbg gym fall puts the player over the
+ * spot at the drop's height (a teleport) and the game's own fall takes him to the floor */
+#define AW_GYM_FALL_X 40
+#define AW_GYM_FALL_Y 96
+#define AW_GYM_FALL_TOP 2048
+/* the highest drop, in original units (4 to a map unit): the standing player's top stays 14 map units under the cap
+ * ((2048 - 17 - 17 - 14) x 4); over the knockdown height at Acrobatics 100 and full fatigue (about 7,693) */
+#define AW_GYM_FALL_MAX 8000
 /* the debug token in the box: a gym copy of the Dwemer coin (misc_dwrv_coin00) */
 #define AW_GYM_TOKEN_BASE "misc_dwrv_coin00"
 /* the trap a workout sets when it asks for one and names none: one of the game's own trap spells */

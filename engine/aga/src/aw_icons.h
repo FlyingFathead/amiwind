@@ -43,4 +43,7 @@ extern aw_icon_stats_t aw_icon_stats;
 void AW_IconStats(void);
 /* Console aw_magic (selection, diagnostic charge, stats). */
 void AW_MagicCommand(void);
+/* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the HUD's hand-to-hand box in werewolf form (dbg werewolf): -1 not drawn in the
+ * form yet, 0 the image has no werewolf hand (the player's own shown), 1 the werewolf's hand shown */
+int AW_IconsWerewolfHand(void);
 #endif

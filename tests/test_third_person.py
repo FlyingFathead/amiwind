@@ -143,6 +143,123 @@ class ViewEngineContracts(unittest.TestCase):
         loop = relink[relink.index('for (i=1,ent=cl_entities+1'):]
         self.assertIsNone(re.search(r'(?<![\w.>=!<])\bent\s*=(?!=)', loop[loop.index('{'):]))
 
+    def test_the_body_is_drawn_on_the_frame_the_camera_moves_out(self):
+        # WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73: the frame's list is made (CL_RelinkEntities) before the view decides its
+        # camera (AW_ViewFrame, from V_RenderView), and it takes the player's body only while chase_active is already
+        # on: on the death camera's first frame the body was missing. The view's hook now runs AW_ViewFrame and then
+        # puts the body, its parts and items into that frame's list when the camera moved out after the list was made
+        # (the rule AW_ViewBodyJoin: tests/aga_view_test.c body_join).
+        view = code('aw_view.c')
+        init = body(view, 'void AW_ViewInit(void)')
+        self.assertIn('aw_view_frame=view_frame;', init)
+        self.assertNotIn('aw_view_frame=AW_ViewFrame;', init)
+        frame = body(view, 'static void view_frame(void)')
+        self.assertLess(frame.index('int behind_at_list=owned'), frame.index('AW_ViewFrame();'))
+        self.assertLess(frame.index('AW_ViewFrame();'), frame.index('AW_ViewBodyJoin(behind_at_list,owned,'))
+        self.assertIn('ent && ent->model && ent->msgtime==cl.mtime[0],join_draw,join_further,join_add,ent);', frame)
+        self.assertIn('return AW_ViewBody((entity_t *)ctx);', body(view, 'static void *join_draw(void *ctx)'))
+        self.assertIn('return view_held((entity_t *)drawn);', body(view, 'static void *join_further(void *ctx,void *drawn)'))
+        add = body(view, 'static int join_add(void *ctx,void *entry)')
+        self.assertIn('if(cl_numvisedicts>=MAX_VISEDICTS){AW_VisedictDropped();return 0;}', add)
+        self.assertIn('cl_visedicts[cl_numvisedicts++]=(entity_t *)entry;', add)
+        # the list's own rules the join mirrors, and the order that makes it needed
+        relink = body(code('cl_main.c'), 'void CL_RelinkEntities')
+        self.assertIn('cl_numvisedicts = 0;', relink)
+        self.assertIn('if (ent->msgtime != cl.mtime[0])', relink)
+        self.assertIn('if (i == cl.viewentity && !chase_active.value)', relink)
+        self.assertIn('for(held=0;held<32;held++){', relink)
+        render = body(code('view.c'), 'void V_RenderView')
+        self.assertLess(render.index('aw_view_frame ();'), render.index('V_CalcRefdef ();'))
+        self.assertLess(render.index('aw_view_frame ();'), render.index('V_RenderCameraView ();'))
+        status = body(view, 'static void command(void)')
+        self.assertIn('put into that frame\'s list %lu times (%lu entries the "', status)
+
+    def test_the_body_leaves_the_list_on_the_frame_the_camera_moves_in(self):
+        # WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73, the way back: when the camera moves into the player after the list was
+        # made (a retry ends the death camera, a switch back to first person), that frame's list held the body, its
+        # parts and items, drawn from the first-person eye beside the hands. The hook takes the view's own entities
+        # out after the view decided (the rule AW_ViewBodyLeave: tests/aga_view_test.c body_leave).
+        view = code('aw_view.c')
+        frame = body(view, 'static void view_frame(void)')
+        self.assertLess(frame.index('AW_ViewFrame();'),
+                        frame.index('count=AW_ViewBodyLeave(behind_at_list,owned,cl_numvisedicts,leave_own,leave_move,NULL);'))
+        self.assertIn('if(count<cl_numvisedicts){body_leaves++;body_leave_last=(unsigned long)(cl_numvisedicts-count);'
+                      'cl_numvisedicts=count;}', frame)
+        self.assertIn('return own_entity(cl_visedicts[i]);', body(view, 'static int leave_own(void *ctx,int i)'))
+        self.assertIn('cl_visedicts[to]=cl_visedicts[from];', body(view, 'static void leave_move(void *ctx,int to,int from)'))
+        # the view's own entities are exactly those view_held and AW_ViewBody hand out
+        own = body(view, 'static int own_entity(const entity_t *e)')
+        for text in ('e==&body', 'e==&held_body', 'e>=part_ents && e<part_ents+AW_PARTS_MAX',
+                     'e>=inventory_held && e<inventory_held+2'):
+            self.assertIn(text, own)
+        handed = set(re.findall(r'held_draws\[held_draw_count\+\+\]=([^;]+);', view))
+        self.assertEqual(handed, {'&part_ents[i]', 'out', '&held_body'})
+        self.assertEqual(set(re.findall(r'entity_t \*out=([^;]+);', view)), {'&inventory_held[kind]'})
+        self.assertIn('return &body;', body(view, 'entity_t *AW_ViewBody(entity_t *ent)'))
+        status = body(view, 'static void command(void)')
+        self.assertIn('taken out of that frame\'s list %lu times (%lu entries "', status)
+
+    def test_dbg_drawlist_writes_one_frames_list_as_drawn(self):
+        # WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73: to name what the death camera's first frame drew, dbg drawlist writes one
+        # frame's draw list (every entity: what it is, its model, origin, angles, frame, skin, its drawn box and the
+        # part of the frame that listed it) to the console and drawlist.txt in the remote folder, for the next frame or
+        # the frame the death camera starts (the rules: tests/aga_view_test.c drawlist)
+        view = code('aw_view.c')
+        init = body(view, 'void AW_ViewInit(void)')
+        self.assertIn('Cmd_AddCommand("aw_drawlist",drawlist_command);aw_drawlist_hook=drawlist_frame;', init)
+        # the renderer writes it after the entities are drawn: the NPCs' copies from parts are in the list then, and a
+        # skeletal model's box is the pose of that frame
+        rmain = code('r_main.c')
+        self.assertIn('void (*aw_drawlist_hook)(void);', rmain)
+        render = body(rmain, 'void R_RenderView_ (void)')
+        self.assertLess(render.index('R_DrawEntitiesOnList ();'), render.index('aw_drawlist_hook ();'))
+        self.assertLess(render.index('aw_drawlist_hook ();'), render.index('R_DrawViewModel();'))
+        # armed in the view's hook: the marks of the frame (relink, the body join) and the death camera's start
+        frame = body(view, 'static void view_frame(void)')
+        self.assertIn('death_at_list=view.mode==AW_VIEW_DEATH', frame)
+        self.assertIn('drawlist_join_end=cl_numvisedicts;drawlist_relink_end=cl_numvisedicts-n;drawlist_why=drawlist_mode;',
+                      frame)
+        self.assertLess(frame.index('AW_ViewBodyLeave('), frame.index('drawlist_due=AW_DrawListDue(&drawlist_mode,'
+                                                                       'view.mode==AW_VIEW_DEATH && !death_at_list);'))
+        write = body(view, 'static void drawlist_frame(void)')
+        self.assertLess(write.index('if(!drawlist_due)return;'), write.index('AW_RemotePath('))
+        self.assertLess(write.index('drawlist_due=0;'), write.index('drawlist_put('))
+        for text in ('drawn=AW_GuardTorchEntity(listed);', 'drawlist_who(who,sizeof who,listed,drawn);',
+                     'drawlist_model(what,sizeof what,drawn);', 'e->origin[0],e->origin[1],e->origin[2],e->angles[0],'
+                     'e->angles[1],e->angles[2],e->frame,e->skinnum', 'drawlist_flush(&out);', 'r_refdef.vieworg[0]',
+                     'cl.worldmodel?cl.worldmodel->name:"none"'):
+            self.assertIn(text, write)
+        who = body(view, 'static void drawlist_who(char *out,int size,const entity_t *listed,const entity_t *drawn)')
+        for text in ('listed>=cl_entities && listed<cl_entities+MAX_EDICTS', 'cl_static_entities+MAX_STATIC_ENTITIES',
+                     'cl_temp_entities+MAX_TEMP_ENTITIES', 'own_entity(listed)', 'aw_talk_original(listed)'):
+            self.assertIn(text, who)
+        model = body(view, 'static void drawlist_model(char *out,int size,const entity_t *e)')
+        self.assertIn('m->needload==VIEW_NL_UNREFERENCED?", its slot released":""', model)
+        self.assertIn('R_AliasEntityBox(e,lo,hi)', model)
+        self.assertIn('AW_RemoteAppend(DRAWLIST_FILE,o->buf,o->len);', body(view, 'static void drawlist_flush('))
+        self.assertIn('#define DRAWLIST_FILE "drawlist.txt"', view)
+        # least memory: nothing allocated, the 2 KB buffer only on the stack of a write, a few numbers kept
+        names = re.findall(r'^static [^(\n=;]*?\b(drawlist_\w+)\(', view, flags=re.M)
+        self.assertEqual(sorted(names), ['drawlist_command', 'drawlist_flush', 'drawlist_frame', 'drawlist_model',
+                                         'drawlist_put', 'drawlist_who'])
+        for name in names:
+            text = body(view, name + '(')
+            for alloc in ('malloc', 'calloc', 'realloc', 'Z_Malloc', 'Hunk_', 'Cache_Alloc', 'AW_TryMalloc', 'strdup'):
+                self.assertNotIn(alloc, text, name)
+        self.assertEqual(re.findall(r'\bdrawlist_out_t\s+(\w+)\s*;', view), ['out'])
+        self.assertNotIn('static drawlist_out_t', view)
+        command = body(view, 'static void drawlist_command(void)')
+        for word in ('"next"', '"death"', '"off"'):
+            self.assertIn(word, command)
+        # the help, the commands page and the feature page in the same change
+        rows = (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8')
+        row = next(line for line in rows.splitlines() if line.startswith('DIAGNOSTICS|drawlist|aw_drawlist|'))
+        for words in ('next', 'death', 'off', 'drawlist.txt', 'remote folder'):
+            self.assertIn(words, row)
+        page = (ROOT / 'docs/AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8')
+        self.assertIn(row.split('|', 3)[3], page)
+        self.assertIn('`dbg drawlist death`', (ROOT / 'docs/THIRD_PERSON.md').read_text(encoding='utf-8'))
+
     def test_held_torch_comes_back_after_eviction_and_shows_in_the_inventory(self):
         # PLAYER-TORCH-THIRDPERSON-38: the held torch alias was drawn only while Cache_Check found it;
         # after any eviction the raised arm stayed (the renderer reloads the body) and the torch never
