@@ -138,8 +138,10 @@ class Wiring(unittest.TestCase):
         reset = function(fight, 'fight_reset')
         self.assertIn('fight_hold(0);', reset)   # every control it held let go
         self.assertIn('memset(&fight,0,sizeof(fight));memset(&heal,0,sizeof(heal));', reset)
-        # the stance request and the attack button's owner go with them
-        self.assertIn('memset(&stance,0,sizeof(stance));aw_inspect_attack_owner=NULL;', reset)
+        # the stance request and the fights' own hold of the attack button go with them (only their own name: the gym's
+        # strike ring lets go of its own, GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74)
+        self.assertIn('memset(&stance,0,sizeof(stance));', reset)
+        self.assertIn('AW_InspectAttackSwap(&button_owner,NULL);', reset)
 
 
 class NoSwingsAimAndStance(unittest.TestCase):
@@ -149,12 +151,15 @@ class NoSwingsAimAndStance(unittest.TestCase):
 
     def test_the_inspect_hud_passes_the_fights_attack_button(self):
         fight = uncommented(code('aw_fight.c'))
-        # the fight or autoheal owns the button while it plays it; arm() keeps that current, the reset clears it
-        self.assertIn('aw_inspect_attack_owner=fight.on?command_names[fight.a.command]:heal.busy?"dbg autoheal":NULL;',
+        # the fight or autoheal owns the button while it plays it; arm() keeps that current, the reset lets go of it.
+        # It takes and lets go of its own name only (GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74: the stance request of the
+        # gym ring's dbg ready wrote "no owner" over the ring's name; tests/aga_inspect_test.c drives that route)
+        self.assertIn('AW_InspectAttackSwap(&button_owner,fight.on?command_names[fight.a.command]:heal.busy?heal_owner:NULL);',
                       fight)
+        self.assertIn('static const char heal_owner[]="dbg autoheal";', fight)
         self.assertIn('owner_now();', function(fight, 'arm'))
         buttons = function(uncommented(code('aw_inspect.c')), 'buttons')
-        self.assertLess(buttons.index('if(aw_inspect_attack_owner){held=down;return bits;}'), buttons.index('if(enabled)'))
+        self.assertLess(buttons.index('if(AW_InspectAttackOwner()){held=down;return bits;}'), buttons.index('if(enabled)'))
         # presses that give no swing end the run with the reason, never 80 silent seconds
         step = function(fight, 'fight_step')
         self.assertIn('AW_FightNoSwing(fight.unanswered,', step)
@@ -164,12 +169,14 @@ class NoSwingsAimAndStance(unittest.TestCase):
         fight = uncommented(code('aw_fight.c'))
         step = function(fight, 'fight_step')
         # the aim point every frame from the target as it is (its origin and box now), turned and tilted to it
-        self.assertIn('aim_point(t,mid,&kind);', step)
+        self.assertIn('aim_point(t,mid,&aimed);', step)
         self.assertNotIn('middle(t,mid)', step)           # the box's middle: an NPC's belly, above a mudcrab
-        self.assertLess(step.index('aim_point(t,mid,&kind);'), step.index('face(p,mid,&v.yaw_error,&v.pitch_error);'))
+        self.assertLess(step.index('aim_point(t,mid,&aimed);'), step.index('face(p,mid,&v.yaw_error,&v.pitch_error);'))
+        # the one aim point of the automated aims (AIM-LEVEL-WALK-CENTRE-MASS-74, tests/test_aimpoint.py): a person at
+        # three quarters of its drawn height, a creature at its drawn frame's middle (the crosshair's pick box)
         aim = function(fight, 'aim_point')
-        self.assertIn('AW_FightAimHeight(creature,e->v.origin[2]+e->v.mins[2],e->v.origin[2]+e->v.maxs[2],known,', aim)
-        self.assertIn('AW_InspectFrameCentre(&cl_entities[n],body)', aim)
+        self.assertIn('AW_AimPointOf(e,aimed);', aim)
+        self.assertIn('AW_InspectFrameCentre(&cl_entities[n],in.frame_centre)', code('aw_aimpoint.c'))
         self.assertIn('cl.viewangles[PITCH]+=e;', function(fight, 'face'))
         # a strike only with the inspect HUD's own pick on the target
         self.assertIn('AW_InspectTarget(&n,focal)', step)

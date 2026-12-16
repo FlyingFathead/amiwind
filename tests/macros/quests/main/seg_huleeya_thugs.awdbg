@@ -1,0 +1,34 @@
+#% macro 1
+#% what: The thugs' attack as Huleeya follows the player (her answer starts their fight), fought until no one fights the player, then all three read dead
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri1e494fb6c9 interior base cell "Vivec, Black Shalk Cornerclub" ref 217852 object "urven davor"
+#% place: map ri1e494fb6c9 interior base cell "Vivec, Black Shalk Cornerclub" ref 217853 object "ethys savil"
+#% place: map ri1e494fb6c9 interior base cell "Vivec, Black Shalk Cornerclub" ref 217854 object "favel gobor"
+#% expect: health > 0
+#% budget: 1300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, rung 10, the fight path (a declared stage of its own, outside the ladder, played): Huleeya's
+# answer (INFO 23461218033190417363) gives the three thugs ModFight 40 and StartCombat on the player. Stage thugs: the
+# fight is waited for, fought by dbg fightallhostiles (Huleeya, a follower of the player, takes his side), again while
+# anyone still fights the player, and the three are read dead. A follower in a fight does not come through a door
+# with the player (aw_ambient.c AW_AmbientFollowersOf, as OpenMW's getFollowers), so the walk waits for the fight's end.
+echo ladder thugs: the three thugs who attack as Huleeya follows the player, fought (the fight path, a declared stage)
+waitfor hostile timeout 30
+dbg fightallhostiles once
+waitfor line "killed, " timeout 600
+sleep 3
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 600
+end
+waitfor dead "urven davor" timeout 30
+waitfor dead "ethys savil" timeout 30
+waitfor dead "favel gobor" timeout 30
+assert health > 0

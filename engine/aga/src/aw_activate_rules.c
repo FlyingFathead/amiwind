@@ -112,6 +112,19 @@ float AW_FocusDistance(const aw_focus_aim_t *aim,int kind){
     }
     return -1;
 }
+/* TELEKINESIS-EFFECT-73 (aw_activate.h) */
+float AW_TelekinesisReach(float magnitude){
+    if(!(magnitude>0))return 0;
+    if(magnitude>100000.0f)magnitude=100000.0f;   /* far past any map; keeps the product finite */
+    return magnitude*AW_TELEKINESIS_UNITS_PER_FOOT*AW_TELEKINESIS_MAP_SCALE;
+}
+int AW_UseAtRange(float distance,float base){return distance>base;}
+int AW_FocusTelekinesis(int kind,float distance,float base,int open){
+    if(kind<=AW_FOCUS_NONE || kind>=AW_FOCUS_KINDS || !AW_UseAtRange(distance,base))return kind;
+    if(kind==AW_FOCUS_ACTOR)return AW_FOCUS_NONE;            /* mwclass/actor.cpp 60-63 */
+    if(kind==AW_FOCUS_DOOR && open)return AW_FOCUS_NONE;     /* mwclass/door.cpp 247-253 */
+    return kind;                                              /* mwworld/class.hpp 320 */
+}
 /* HUD-TEXTS-OVERLAP-67 (aw_activate.h): the kinds in the order a tie goes */
 int AW_FocusChoose(const aw_focus_aim_t *aim,int previous){
     static const int order[4]={AW_FOCUS_ACTOR,AW_FOCUS_THING,AW_FOCUS_HINGED,AW_FOCUS_DOOR};
@@ -136,4 +149,45 @@ int AW_FocusChoose(const aw_focus_aim_t *aim,int previous){
        !(previous==AW_FOCUS_ACTOR && actor_out) && (held=AW_FocusDistance(aim,previous))>=0 && held-best_d<AW_FOCUS_HOLD)
         return previous;
     return best;
+}
+/* PLAYER-MELEE-MISSES-LOW-CREATURE-73 (aw_activate.h): the sine of looking at the point ALONG the ground and UP from the
+ * eye (0 at the eye itself) */
+static float sine_at(float along,float up){
+    float n=(float)sqrt(along*along+up*up);
+    return n>0?up/n:0;
+}
+int AW_MeleeColumn(const aw_melee_aim_t *a,const float mins[3],const float maxs[3],float *near_hit,float aim[2]){
+    float flat=(float)sqrt(a->dir[0]*a->dir[0]+a->dir[1]*a->dir[1]),lo=0,hi=a->limit,d,t0,t1,q,up,down,top,bottom,at,z;
+    int j;
+    if(!(a->limit>=0))return 0;
+    /* the column along the ground: where its line enters and leaves the box's ground plan (a 2D slab test from 0) */
+    for(j=0;j<2;j++){
+        d=flat>.001f?a->dir[j]/flat:0;
+        if(fabs(d)<0.00001f){             /* along the other axis, or looking straight up or down: the eye's own line */
+            if(a->eye[j]<mins[j] || a->eye[j]>maxs[j])return 0;
+            continue;
+        }
+        t0=(mins[j]-a->eye[j])/d;t1=(maxs[j]-a->eye[j])/d;
+        if(t0>t1){q=t0;t0=t1;t1=q;}
+        if(t0>lo)lo=t0;
+        if(t1<hi)hi=t1;
+        if(lo>hi)return 0;
+    }
+    /* the reach up and down: OpenMW isInMeleeReach's height difference, between the two bodies here */
+    if(mins[2]-a->top>=a->reach || a->feet-maxs[2]>=a->reach)return 0;
+    /* the body's highest and lowest sines in the column: a top above the eye is steepest at the near side, a top below
+     * it at the far end; a bottom below the eye is steepest at the near side, one above it at the far end */
+    up=maxs[2]-a->eye[2];down=mins[2]-a->eye[2];
+    top=sine_at(up>0?lo:hi,up);bottom=sine_at(down<0?lo:hi,down);
+    if(a->dir[2]-a->angle_z>top || a->dir[2]+a->angle_z<bottom)return 0;
+    if(near_hit)*near_hit=lo;
+    if(aim){
+        at=lo+(hi-lo<2?(hi-lo)*.5f:1);
+        z=flat>.001f?a->eye[2]+at*a->dir[2]/flat:(mins[2]+maxs[2])*.5f;
+        q=(maxs[2]-mins[2])*.25f;
+        if(z<mins[2]+q)z=mins[2]+q;
+        if(z>maxs[2]-q)z=maxs[2]-q;
+        aim[0]=at;aim[1]=z;
+    }
+    return 1;
 }

@@ -38,6 +38,11 @@ WEAK void (*aw_screen_after_frame)(void);
 #include "aw_actor_clip.h"
 WEAK int AW_CreatureOwnBox(const edict_t *e,float mins[3],float maxs[3]){(void)e;(void)mins;(void)maxs;return 0;}
 WEAK float AW_CreatureContactHeight(const edict_t *e){return e->v.maxs[2]-e->v.mins[2];}
+/* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the exact melee target (aw_scene.c): a fixture without the scene finds none there,
+ * so the player's blow goes on to the view's ray (AW_NPCTargetReach, its own stub) as before */
+WEAK edict_t *AW_NPCMeleeTarget(edict_t *p,float drop,float limit,float reach,float angle_z,int (*dead)(edict_t *e),
+                                float *near_hit){
+    (void)p;(void)drop;(void)limit;(void)reach;(void)angle_z;(void)dead;if(near_hit)*near_hit=-1;return NULL;}
 /* HUD-TEXTS-OVERLAP-67: the frame's one focus (aw_scene.c): a fixture without the scene has none */
 #include "aw_activate.h"
 WEAK aw_focus_aim_t aw_focus_last={-1,-1,-1,-1,-1};
@@ -117,6 +122,8 @@ WEAK int AW_WeatherFrame(int days,int milliseconds,aw_weather_blend_t *out){(voi
 WEAK const unsigned char *R_InteriorFogColours(int r,int g,int b){(void)r;(void)g;(void)b;return 0;}
 /* The combat layer's death hook (aw_combat.c, COMBAT-PACK-SLOTS-57): fixtures linking aw_actors.c without it. */
 WEAK void (*aw_combat_actor_died)(struct edict_s *e);
+/* and its first-think hook (aw_combat.c AW_CombatEngage, GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74) */
+WEAK void (*aw_combat_actor_stand)(struct edict_s *e);
 /* A fight's state (aw_combat.c): the use key's box of a body asks it (aw_scene.c, FOCUS-NPC-OVERRIDES-ITEM-62);
  * fixtures without the fights have no body */
 WEAK int AW_CombatSlotState(edict_t *e,float *health){(void)e;if(health)*health=0;return 0;}
@@ -198,12 +205,16 @@ WEAK int AW_IntroPromptActive(void){return 0;}
 WEAK int AW_ActorTurnToward(edict_t *actor,const vec3_t target,float rate,double dt){(void)actor;(void)target;(void)rate;(void)dt;return 0;}
 WEAK int AW_InventoryFocus(const char **name,char *weight_line,char *value_line,int line_size,int *owned){(void)name;(void)weight_line;(void)value_line;(void)line_size;(void)owned;return 0;}
 WEAK float AW_ActivateDistance(void){return 48;}
+/* TELEKINESIS-EFFECT-73: aw_scene.c gives the items' module the reach the effect adds (aw_inventory.c in the engine) */
+WEAK void AW_InventoryReachExtra(float extra){(void)extra;}
 WEAK int AW_ConsoleWidth(void){return 38;}   /* aw_console.c: dbg give weapons lines its table up to it */
 WEAK int AW_MoveSneaking(void){return 0;}   /* aw_move.c (SNEAK-58): the HUD's sneak indicator asks it */
 /* aw_move.c (PLAYER-SNEAK-NOT-HELD-69): the sneak key's press (cl_input.c) and the toggled state (aw_loadfail.c's reset) */
 WEAK void AW_MoveSneakPress(void){}
 WEAK int AW_MoveSneakOn(void){return 0;}
 WEAK void AW_MoveSneakSet(int on){(void)on;}
+/* aw_move.c (DBG-INTERACT-PLACE-POINT-CROUCH-74): the drawn eye's drop while sneaking, which the focus asks */
+WEAK float AW_MoveEyeDrop(const struct edict_s *p){(void)p;return 0;}
 WEAK float (*aw_view_sneak)(void);   /* view.c's hook (SNEAK-58), for fixtures with aw_move.c and no view.c */
 /* WATER-WALKING-NOT-ON-SURFACE-68: aw_walk.c's Water Walking hook and aw_combat.c's effect hook, which aw_move.c sets
  * and asks, for fixtures with aw_move.c and neither of them (NULL: no hook) */

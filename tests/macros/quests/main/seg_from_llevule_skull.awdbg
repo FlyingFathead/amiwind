@@ -1,0 +1,28 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save llevule_skull: the events on, the place and the journal the save holds checked after its load, the skull carried
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 2559.9 4401.1 13262.0 ref 376620 object misc_skull_llevule
+#% expect: loaded; map ri8c361151ce; journal A1_4_MuzgobInformant = 12; item misc_skull_llevule = 1
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save llevule_skull (left by
+# quests/main/from_sharn_errand_to_llevule_skull: its quicksave in Andrano Ancestral Tomb, after the skull of Llevule
+# Andrano was taken). The harness loads that save before the script runs (tests/macros/README.md, "Running one"); this
+# rung checks, after the load, the state the save must hold. The event lines go on first.
+echo ladder start: from the waypoint save llevule_skull in Andrano Ancestral Tomb, the skull carried
+dbg events on journal quest topic item faction death
+waitfor loaded timeout 300
+assert map ri8c361151ce
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 12
+assert item misc_skull_llevule = 1
+assert health > 0
+dbg autoheal 50 any

@@ -71,6 +71,13 @@ Gallery (amiwind-toolkit/gallery.html), read-only: stills and clips of the game 
   --gallery-posters S the server makes the missing previews itself (ffmpeg) into the thumbs folder beside the index,
                looking again S seconds after a change (30; 0 = off; also "gallery_posters" in the settings file)
 
+Live Feed (amiwind-toolkit/live.html), read-only: scripted test sessions as they run, one tile each with its picture.
+  --live DIR         the live folder your sessions write into (tools/live_feed.py, docs/LIVE_FEED.md: a folder per
+               session with its status.json and newest frame.png or frame.jpg); without it, the folder the settings
+               file names ("live", set by tools/live_feed.py settings), read again when it changes. A picture is served
+               only when it is a whole PNG or JPEG, so one caught half written is never shown
+  --live-keep-hours H  a session whose status has not moved for H hours (an ended run) is no longer listed (12)
+
 Faces (amiwind-toolkit/faces.html): the NPC gallery's stills of many characters, ranked and marked by hand.
   --faces SET        a set folder holding faces.json (tools/face_gallery.py collect) and the stills under it; the page
                ranks each character (good / off / broken, a note) and draws marks on its stills, saved by POST into
@@ -103,6 +110,7 @@ from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import toolkit_supervisor  # noqa: E402  (the start-up helpers and the checkout follower)
+import live_feed  # noqa: E402  (the Live Feed's format and its reader)
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_FILES =('world-progress.json', 'island.png', 'island.json', 'island-world.png', 'island-world.json',
@@ -710,9 +718,19 @@ SETTINGS_MAX = 64 * 1024   # the largest settings body or file read
 
 
 def default_settings():
-    """The Toolkit's own settings file: the gallery's location ("gallery", written by tools/gallery_index.py settings)
-    and the preview schedule ("gallery_posters"); --settings changes it. The server only reads it."""
+    """The Toolkit's own settings file: the gallery's location ("gallery", written by tools/gallery_index.py settings),
+    the preview schedule ("gallery_posters") and the Live Feed's folder ("live", written by tools/live_feed.py
+    settings); --settings changes it. The server only reads it."""
     return Path.home() / '.amiwind-toolkit' / 'settings.json'
+
+
+def live_settings_command(path=None):
+    """The command that sets the Live Feed's folder in the settings file PATH, as the Live Feed page shows it when no
+    folder is set (the server never writes the file)."""
+    out = 'python3 tools/live_feed.py settings --live /full/path/to/live'
+    if path is not None and Path(path) != default_settings():
+        out += ' --settings %s' % shlex.quote(str(path))
+    return out
 
 
 def settings_command(path=None):
@@ -949,6 +967,16 @@ class Handler(SimpleHTTPRequestHandler):
     faces_reference = None   # --faces-reference DIR: reference stills named by record id, or None
     faces_who = 'reviewer'   # --faces-who: who the saved ranks and marks are recorded as
     faces_lock = threading.Lock()
+    live_dir = None   # the Live Feed's folder (--live DIR, or the settings file's "live" folder), or None
+    live_fixed = False   # True when --live was given: the settings file's folder is not read
+    live_settings = None   # without --live: the settings file whose "live" folder is shown, or None
+    live_keep_hours = live_feed.KEEP_HOURS   # --live-keep-hours
+    live_looked = None   # when the settings file was last looked at for the live folder (time.monotonic()), or None
+    live_seen = None   # the settings file's (write time, size) when its live folder was last read, or None
+    live_error = None   # why the settings file's live folder is not shown, or None
+    live_lock = threading.Lock()
+    live_cache = (None, 0.0, None)   # (folder, when made (time.monotonic()), the listing): one listing per LIVE_CACHE_S
+    LIVE_CACHE_S = 1.0
 
     @staticmethod
     def use_gallery(g, files):
@@ -1505,6 +1533,94 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({'ok': False, 'error': 'unreadable'}, 404)
         return self.send_json({'ok': False, 'error': 'unknown'}, 404)
 
+    # THE LIVE FEED (amiwind-toolkit/live.html, tools/live_feed.py; TOOLKIT-LIVE-TEST-VIEW-73): the scripted sessions a
+    # live folder holds, each with its status and newest picture, read only. The folder: --live DIR, else the settings
+    # file's "live" (tools/live_feed.py settings), looked at again at most every two seconds and read again only when it
+    # changed, so a folder set while the server runs is shown without a restart.
+    @staticmethod
+    def live_folder():
+        """The live folder now shown, or None."""
+        if Handler.live_fixed or Handler.live_settings is None:
+            return Handler.live_dir
+        with Handler.live_lock:
+            now = time.monotonic()
+            if Handler.live_looked is not None and now - Handler.live_looked < 2.0:
+                return Handler.live_dir
+            Handler.live_looked = now
+            try:
+                st = Path(Handler.live_settings).stat()
+                seen = (st.st_mtime_ns, st.st_size)
+            except OSError:
+                seen = None
+            if seen == Handler.live_seen:
+                return Handler.live_dir
+            Handler.live_seen = seen
+            chosen = read_settings(Handler.live_settings).get('live') if seen else None
+            folder = chosen.get('folder') if isinstance(chosen, dict) else None
+            Handler.live_dir, Handler.live_error = None, None
+            if folder:
+                try:
+                    Handler.live_dir = live_feed.check_folder(folder, full=True)
+                except live_feed.Refused as e:
+                    Handler.live_error = str(e)
+                    print('Live Feed folder from %s not shown: %s' % (Handler.live_settings, e), flush=True)
+            return Handler.live_dir
+
+    @staticmethod
+    def live_list(folder):
+        """The listing of FOLDER (tools/live_feed.py list_sessions), made at most once per LIVE_CACHE_S for every page
+        that asks."""
+        with Handler.live_lock:
+            have, at, doc = Handler.live_cache
+            now = time.monotonic()
+            if have != folder or doc is None or now - at > Handler.LIVE_CACHE_S:
+                doc = live_feed.list_sessions(folder, keep_hours=Handler.live_keep_hours)
+                Handler.live_cache = (folder, now, doc)
+            return doc
+
+    def live_view(self, parts):
+        """The Live Feed's read-only endpoints (GET only): /live/config.json (whether a folder is shown, and without one
+        the command that sets it), /live/sessions.json (the sessions, tools/live_feed.py list_sessions: running and
+        stalled ones in the order they started, then the ended ones, newest first), /live/frame/<session> (its newest
+        picture, only when it is a whole PNG or JPEG; with an ETag, so an unchanged one is a 304)."""
+        folder = Handler.live_folder()
+        if parts == ['config.json']:
+            can_set = Handler.live_settings is not None and not Handler.live_fixed
+            return self.send_json({'ok': True, 'folder': folder is not None, 'path': str(folder) if folder else None,
+                                   'keep_hours': Handler.live_keep_hours, 'can_set': can_set,
+                                   'set_command': live_settings_command(Handler.live_settings) if can_set else None,
+                                   'settings': str(Handler.live_settings) if Handler.live_settings else None,
+                                   'settings_error': Handler.live_error})
+        if folder is None:
+            return self.send_json({'ok': False, 'error': 'no live folder (start the server with --live DIR)'}, 404)
+        if parts == ['sessions.json']:
+            doc = Handler.live_list(folder)
+            return self.send_json(doc, 200 if doc.get('ok') else 404)
+        if len(parts) == 2 and parts[0] == 'frame':
+            try:
+                data, ctype = live_feed.read_frame(folder, parts[1])
+            except live_feed.Refused as e:
+                return self.send_json({'ok': False, 'error': str(e)}, 404)
+            except OSError:
+                return self.send_json({'ok': False, 'error': 'unreadable'}, 404)
+            import hashlib
+            etag = '"%s"' % hashlib.blake2b(data, digest_size=10).hexdigest()
+            if etag in [t.strip() for t in (self.headers.get('If-None-Match') or '').split(',')]:
+                self.send_response(304)
+                self.send_header('ETag', etag)
+                self.send_header('Cache-Control', 'no-cache')
+                self.end_headers()
+                return None
+            self.send_response(200)
+            self.send_header('Content-Type', ctype)
+            self.send_header('Content-Length', str(len(data)))
+            self.send_header('ETag', etag)
+            self.send_header('Cache-Control', 'no-cache')
+            self.end_headers()
+            self.wfile.write(data)
+            return None
+        return self.send_json({'ok': False, 'error': 'unknown'}, 404)
+
     def mesh(self, parts, query):
         """Mesh Compare's endpoints (GET only): /mesh/config.json, /mesh/list.json, /mesh/file/<name>.obj|.mtl (a file of
         the cache, by its plain name), /mesh/export.json?mesh=meshes/...nif&methods=original,current (export it first
@@ -1646,6 +1762,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.mesh(parts[1:], split.query)
         if parts and parts[0] == 'gallery':
             return self.gallery_view(parts[1:], split.query)
+        if parts and parts[0] == 'live':
+            return self.live_view(parts[1:])
         if parts and parts[0] == 'faces':
             return self.faces_view(parts[1:])
         if len(parts) == 2 and parts[0] == 'amiwind-toolkit' and parts[1] in INCLUSION_FILES:
@@ -1832,10 +1950,18 @@ def main(argv=None):
                         'entry are listed as unindexed. Repeat as NAME=DIR for extra folders, named @NAME/ in the index')
     p.add_argument('--gallery-days', type=float, default=3.0,
                    help='a still or clip without an entry is listed as unindexed when it changed in this many days (3)')
+    p.add_argument('--live', type=Path, metavar='DIR',
+                   help='the Live Feed (amiwind-toolkit/live.html): the folder your scripted sessions write their status '
+                        'and newest picture into (tools/live_feed.py, docs/LIVE_FEED.md), read only; without it, the '
+                        'settings file\'s "live" folder (tools/live_feed.py settings --live DIR)')
+    p.add_argument('--live-keep-hours', type=float, default=live_feed.KEEP_HOURS, metavar='H',
+                   help='the Live Feed lists a session until its status has not moved for H hours (default %g)'
+                        % live_feed.KEEP_HOURS)
     p.add_argument('--settings', type=Path, metavar='FILE',
-                   help='without --gallery: the settings file whose gallery is served (default '
+                   help='without --gallery (or --live): the settings file whose gallery (or live folder) is served (default '
                         '~/.amiwind-toolkit/settings.json), read again when it changes; the server never writes it: '
-                        'tools/gallery_index.py settings --index INDEX --media-root DIR sets the gallery there')
+                        'tools/gallery_index.py settings --index INDEX --media-root DIR sets the gallery there, '
+                        'tools/live_feed.py settings --live DIR the live folder')
     p.add_argument('--gallery-posters', type=float, metavar='SECONDS',
                    help='the gallery\'s previews: the server makes the missing ones itself, looking again every SECONDS '
                         'after a change (default %g, or "gallery_posters": {"every": S} in the settings file); 0 = off '
@@ -1914,6 +2040,16 @@ def main(argv=None):
         Handler.gallery_settings = a.settings or default_settings()
         Handler.gallery_days = max(0.0, a.gallery_days)
         Handler.follow_settings()
+    if a.live:
+        if not a.live.is_dir():
+            p.error('--live wants an existing folder (the live folder your sessions write into): %s' % a.live)
+        Handler.live_dir, Handler.live_fixed, Handler.live_settings = a.live.resolve(), True, None
+    else:
+        # no --live: the folder the settings file names (tools/live_feed.py settings), read again when it changes
+        Handler.live_dir, Handler.live_fixed, Handler.live_settings = None, False, a.settings or default_settings()
+        Handler.live_looked = Handler.live_seen = None
+        Handler.live_folder()
+    Handler.live_keep_hours = a.live_keep_hours
     build_progress = build_data = None
     if a.build:
         build_progress, build_data = build_folders(a.build)
@@ -1942,9 +2078,9 @@ def main(argv=None):
     Handler.faces_reference = a.faces_reference.resolve() if a.faces_reference else None
     Handler.faces_who = a.faces_who
     if (not data and not a.build and not monitor and not a.mesh_cache and not worlds and not a.served_build
-            and not a.gallery and not a.faces):
+            and not a.gallery and not a.faces and not a.live):
         p.error('give --data DIR or --build DIR (or --served-build DIR, the Monitor options --builds / --builds-command, '
-                '--mesh-cache DIR, --gallery INDEX or --faces SET)')
+                '--mesh-cache DIR, --gallery INDEX, --faces SET or --live DIR)')
     if (a.mesh_data_files or a.mesh_docker) and not a.mesh_cache:
         p.error('--mesh-data-files and --mesh-docker need --mesh-cache DIR (where the exports go)')
     if a.mesh_docker and not a.mesh_data_files:
@@ -2044,6 +2180,9 @@ def main(argv=None):
         print('  Gallery: %samiwind-toolkit/gallery.html  index: %s  media: %s%s' %
               (url, a.gallery, gallery_main or 'none (no stills or clips are served)',
                ''.join('  @%s: %s' % kv for kv in sorted(gallery_named.items()))), flush=True)
+    if Handler.live_dir:
+        print('  Live Feed: %samiwind-toolkit/live.html  folder: %s%s' %
+              (url, Handler.live_dir, '' if Handler.live_fixed else ' (from %s)' % Handler.live_settings), flush=True)
     if Handler.faces_dir:
         print('  Faces: %samiwind-toolkit/faces.html  set: %s%s  (ranks and marks saved into its rankings.json as %s)' %
               (url, Handler.faces_dir, '  references: %s' % Handler.faces_reference if Handler.faces_reference else '',

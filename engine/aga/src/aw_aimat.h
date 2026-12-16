@@ -11,17 +11,17 @@
 /* aw_aim's pitch range (positive looks down) */
 #define AW_AIMAT_PITCH_MIN (-70.0f)
 #define AW_AIMAT_PITCH_MAX 80.0f
-/* the share of the box's height the view looks at: the chest */
-#define AW_AIMAT_CHEST (2.0f/3.0f)
-/* a box under one unit high (no size set): the residents' standing box, 0 to 33.25 above the origin (aw_arena.c,
- * world.qc aw_npc_floor) */
-#define AW_AIMAT_STANDING_HEIGHT 33.25f
 /* the copies a follow keeps of its actor's name and record id (the game's fields hold up to 32 characters) */
 #define AW_AIMAT_NAME 40
 
-/* The view from EYE to the chest of a box standing at ORIGIN whose height is ZMIN..ZMAX above the origin (two thirds
- * up): *YAW 0..<360 (left as given when the point is straight above or below the eye) and *PITCH in aw_aim's range
- * (positive looks down). Returns the distance from the eye to that point. */
+/* The view from EYE to the point AT: *YAW 0..<360 (left as given when the point is straight above or below the eye)
+ * and *PITCH in aw_aim's range (positive looks down). Returns the distance from the eye to that point. The point is
+ * the one aim point of the automated aims (aw_aimpoint.h, AIM-LEVEL-WALK-CENTRE-MASS-74: a person at three quarters of
+ * its drawn height above its feet, a creature at the middle of its drawn body; aw_aimat.c aimat_view). */
+float AW_AimAtView(const float eye[3], const float at[3], float *yaw, float *pitch);
+/* The same view to a person standing at ORIGIN whose box is ZMIN..ZMAX above the origin, when only its box is known
+ * (its race and scale not: the rule's person of race height 1 at scale 1, three quarters of 33.25 above its feet, the
+ * box's bottom; a box under one unit high: the residents' standing box, 0 to 33.25 above the origin). */
 float AW_AimAtAngles(const float eye[3], const float origin[3], float zmin, float zmax, float *yaw, float *pitch);
 
 /* One slot of the pick as the engine sees it (an edict) */

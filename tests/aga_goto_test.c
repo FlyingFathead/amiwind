@@ -1,18 +1,26 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_interact_rules.c alone (DBG-INTERACT-ROUTES-73, DBGSCRIPT-GOTO-NPC-INTERACT-73): the words of dbg goto and dbg
- * interact; a reference found in the id table across its blocks, in either form; the point a person or creature is
- * faced at (the upper chest, three quarters of its height) and an object (its middle); the view's angles to it; the
+ * interact; a reference found in the id table across its blocks, in either form; the point a person is faced at with
+ * its box alone (the upper chest, three quarters of a person's height: the one aim rule, aw_aimpoint_rules.c), a
+ * creature and an object (the box's middle); the view's angles to it; the
  * straight walk's verdicts (arrived only with a clear line, stalled, too long); where the player may stand to use it
  * (INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74: a low target in reach without a walk, never over it, a step back when the
  * view would tilt past its limit, none on a level too far above or below); the aim points over a measured box
- * (LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74); and what a use changed, in the order it is told, with the changes that end the
- * watch at once. */
+ * (LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74); the aim point on an object's box, its point nearest the eye and where the line
+ * to it enters the box (aw_listbox_rules.c AW_BoxAim, INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, with the image's boxes of
+ * the stone, the stump and the bar's flap); the orbit (DBG-INTERACT-PLACE-POINT-CROUCH-74, ARK-PUZZLE-BOX-NO-FOCUS-74):
+ * its words, rings, stand order, strafe keys and crosshair positions, run as the engine runs it in small worlds of
+ * boxes (the Dwemer puzzle box on the open lower board of the Dwemer bookshelf in Arkngthand, Cells of Hollow Hand, with
+ * the spot where the line met the shelf and the spot where the focus was the box; one reached only crouched, one behind
+ * a post, one from another side only), and the player's whole view range for a target far above the eye; and what a
+ * use changed, in the order it is told, with the changes that end the watch at once. */
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include "aw_listbox.h"
 #include "aw_interact.h"
+#include "aw_aimpoint.h"
 
 static int near(float a,float b,float e){return fabs(a-b)<=e;}
 
@@ -118,13 +126,16 @@ static void reference_checks(void){
 /* ---- facing it ---- */
 static void facing_checks(void){
     float o[3]={100,200,10},at[3],eye[3]={0,0,40},yaw,pitch,d;
-    /* a person 0..66 above his feet: three quarters of it, 49.5 (his head in the frame); an object: its middle */
-    AW_InteractAimPoint(o,0,66,1,at);assert(at[0]==100 && at[1]==200 && near(at[2],10+49.5f,.001f));
-    AW_InteractAimPoint(o,-24,32,1,at);assert(near(at[2],10-24+56*.75f,.001f));
-    AW_InteractAimPoint(o,-10,10,0,at);assert(near(at[2],10,.001f));
+    /* AIM-LEVEL-WALK-CENTRE-MASS-74 (the one aim rule, aw_aimpoint_rules.c): a person three quarters of a person's
+     * height above his feet whatever his box (its race and scale not known here: 33.25 x .75 = 24.9; until v0.0.74 three
+     * quarters of the box, 49.5 in a box 0..66); a creature and an object: the box's middle */
+    AW_InteractAimPoint(o,0,66,AW_AIMPOINT_PERSON,at);assert(at[0]==100 && at[1]==200 && near(at[2],10+24.9375f,.001f));
+    AW_InteractAimPoint(o,-24,32,AW_AIMPOINT_PERSON,at);assert(near(at[2],10-24+33.25f*.75f,.001f));
+    AW_InteractAimPoint(o,0,66,AW_AIMPOINT_CREATURE,at);assert(near(at[2],10+33,.001f));
+    AW_InteractAimPoint(o,-10,10,AW_AIMPOINT_OBJECT,at);assert(near(at[2],10,.001f));
     /* no box (under one unit high): the residents' standing box */
-    AW_InteractAimPoint(o,0,0,1,at);assert(near(at[2],10+33.25f*.75f,.001f));
-    AW_InteractAimPoint(o,5,5.5f,0,at);assert(near(at[2],10+33.25f*.5f,.001f));
+    AW_InteractAimPoint(o,0,0,AW_AIMPOINT_PERSON,at);assert(near(at[2],10+33.25f*.75f,.001f));
+    AW_InteractAimPoint(o,5,5.5f,AW_AIMPOINT_OBJECT,at);assert(near(at[2],10+33.25f*.5f,.001f));
     /* the view: east 0, north 90, west 180, south 270; down is a positive pitch */
     at[0]=100;at[1]=0;at[2]=40;yaw=7;d=AW_InteractView(eye,at,&yaw,&pitch);
     assert(near(yaw,0,.01f) && near(pitch,0,.01f) && near(d,100,.01f));
@@ -201,14 +212,17 @@ static void stand_checks(void){
     assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);
     assert(stand_at(bench_eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OUT);
     /* walking to it on the floor: nearer while past the level distance the reach less the margin allows (24.8 from an
-     * eye 31.4 over it), good from there in to where the view tilts 70 degrees down (11.4), a step back nearer still */
+     * eye 31.4 over it), good from there in to where the view tilts 80 degrees down, the player's own limit (5.5; until
+     * DBG-INTERACT-PLACE-POINT-CROUCH-74 70 degrees, 11.4), a step back nearer still */
     eye[2]=tp_eye[2];eye[1]=book[1];
     eye[0]=book[0]-30;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
     eye[0]=book[0]-25.5f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
     eye[0]=book[0]-24.0f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
     eye[0]=book[0]-12.0f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
-    AW_InteractView(eye,book,&yaw,&pitch);assert(pitch<=AW_IX_TILT_DOWN);
-    eye[0]=book[0]-11.0f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);
+    eye[0]=book[0]-11.0f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    eye[0]=book[0]-6.0f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    AW_InteractView(eye,book,&yaw,&pitch);assert(pitch<=AW_IX_TILT_DOWN && pitch>75);
+    eye[0]=book[0]-5.0f;assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);
     eye[0]=book[0];assert(stand_at(eye,book,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);   /* straight over it */
     /* its measured box (the focus box, half width 6.9): the level distance counts from its side */
     eye[0]=book[0]-31.0f;assert(stand_at(eye,book,6.9f,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
@@ -229,16 +243,20 @@ static void stand_checks(void){
     eye[0]=100;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);       /* inside it: no tilt */
     eye[0]=100-48;assert(stand_at(eye,at,0,TALK_REACH,TALK_STOP)==AW_IX_STAND_OK);     /* a person's stop */
     eye[0]=100-49;assert(stand_at(eye,at,0,TALK_REACH,TALK_STOP)==AW_IX_STAND_NEARER);
-    /* above the eye (a high shelf, 30 up): good between 17.3 (60 degrees up) and 26.5 on the level */
+    /* above the eye (a high shelf, 30 up): good between 10.9 (70 degrees up, the player's own limit; until
+     * DBG-INTERACT-PLACE-POINT-CROUCH-74 60 degrees, 17.3) and 26.5 on the level */
     at[2]=30;
     eye[0]=100-20;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
-    eye[0]=100-16;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);
+    eye[0]=100-16;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    eye[0]=100-11;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
+    eye[0]=100-10;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_BACK);
     eye[0]=100-28;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
-    /* far below (a lower floor, 45 down): no good place on this level; nearer until the view would tilt past 70,
-     * then not usable from here, never walked onto */
+    /* far below (a lower floor, 45 down): no good place on this level; nearer until the view would tilt past 80 (7.9
+     * on the level), then not usable from here, never walked onto */
     at[2]=-45;
     eye[0]=100-30;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
-    eye[0]=100-16;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OUT);
+    eye[0]=100-16;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_NEARER);
+    eye[0]=100-7;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OUT);
     eye[0]=100;assert(stand_at(eye,at,0,THING_REACH,THING_STOP)==AW_IX_STAND_OUT);
     /* a bad distance reads as none */
     assert(AW_InteractStand(-1,-1,0,THING_REACH,THING_STOP)==AW_IX_STAND_OK);
@@ -273,6 +291,441 @@ static void aim_try_checks(void){
      assert(AW_InteractAimTry(thin_lo,thin_hi,from,4,p) && at_point(p,5,5,.5f));
      assert(AW_InteractAimTry(thin_lo,thin_hi,from,1,p) && at_point(p,1.5f,5,.5f));}
     assert(!strcmp(AW_InteractAimTryName(0),"middle") && !strcmp(AW_InteractAimTryName(2),"near corner"));
+}
+
+/* ---- the box's aim point (INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, BAR-FLAP-MELDOR-NO-FOCUS-74) ---- */
+/* AXIS: a box turned DEGREES about the vertical with half extents HX HY HZ */
+static void turned(float axis[3][3],float hx,float hy,float hz,float degrees){
+    float a=degrees*3.14159265358979f/180,c=(float)cos(a),s=(float)sin(a);
+    axis[0][0]=c*hx;axis[0][1]=s*hx;axis[0][2]=0;axis[1][0]=-s*hy;axis[1][1]=c*hy;axis[1][2]=0;
+    axis[2][0]=0;axis[2][1]=0;axis[2][2]=hz;
+}
+/* P lies inside the box, at least INSET in from every face */
+static int inside_by(const float *p,const float *centre,const float axis[3][3],float inset){
+    int k;float len,o;
+    for(k=0;k<3;k++){
+        len=(float)sqrt(axis[k][0]*axis[k][0]+axis[k][1]*axis[k][1]+axis[k][2]*axis[k][2]);
+        o=((p[0]-centre[0])*axis[k][0]+(p[1]-centre[1])*axis[k][1]+(p[2]-centre[2])*axis[k][2])/len;
+        if(fabs(o)>len-inset+.01f)return 0;
+    }
+    return 1;
+}
+static void box_aim_checks(void){
+    float axis[3][3],centre[3],lo[3],hi[3],aim[3],eye[3],hw,hh,d;
+    /* an upright box from its corners, its extent and its corners again */
+    lo[0]=-30;lo[1]=-20;lo[2]=-10;hi[0]=30;hi[1]=20;hi[2]=50;
+    AW_BoxFromBounds(lo,hi,centre,axis);
+    assert(at_point(centre,0,0,20) && near(axis[0][0],30,.001f) && near(axis[1][1],20,.001f) && near(axis[2][2],30,.001f));
+    assert(axis[0][1]==0 && axis[1][0]==0 && axis[2][0]==0);
+    AW_BoxExtent((const float (*)[3])axis,&hw,&hh);assert(near(hw,30,.001f) && near(hh,30,.001f));
+    AW_BoxBounds(centre,(const float (*)[3])axis,aim,eye);assert(at_point(aim,-30,-20,-10) && at_point(eye,30,20,50));
+    /* seen from the side at the eye's height: the face's point AW_BOX_AIM_DEPTH in, the line entering at the face */
+    eye[0]=100;eye[1]=0;eye[2]=20;
+    d=AW_BoxAim(eye,centre,(const float (*)[3])axis,aim);
+    assert(at_point(aim,30-AW_BOX_AIM_DEPTH,0,20) && near(d,70,.01f));
+    /* off to one side and above it: the nearest point, kept in */
+    eye[0]=100;eye[1]=60;eye[2]=90;
+    d=AW_BoxAim(eye,centre,(const float (*)[3])axis,aim);
+    assert(at_point(aim,18,8,38) && inside_by(aim,centre,(const float (*)[3])axis,AW_BOX_AIM_DEPTH-.01f));
+    assert(d>0 && d<(float)sqrt((100-18)*(100-18)+(60-8)*(60-8)+(90-38)*(90-38)));
+    /* the eye inside it: 0 */
+    eye[0]=5;eye[1]=5;eye[2]=20;assert(AW_BoxAim(eye,centre,(const float (*)[3])axis,aim)==0);
+    /* a small object, no deeper than AW_BOX_AIM_DEPTH each way (a skill book, a chest, the bar's flap): its middle.
+     * Balmora, Meldor: Armorer: the flap's own board (the image's box of reference 41661, a quarter of 152 251 70) seen
+     * from where dbg tp id set the player on v0.0.74-dev3 (HUD local 70 104 33, the eye 13.3 over it): the line enters
+     * the board 58 from the eye, past the use reach, while the old measure (the hinge cube's middle 38 72 17, half width
+     * 23.9: AW_TpReach) said 38.5 */
+    turned(axis,8.01f,10.3f,.625f,0);centre[0]=38;centre[1]=62.75f;centre[2]=17.5f;
+    eye[0]=70;eye[1]=104;eye[2]=46.3f;
+    d=AW_BoxAim(eye,centre,(const float (*)[3])axis,aim);
+    assert(at_point(aim,38,62.75f,17.5f) && d>48 && d<60);
+    {static const float hinge[3]={38,72,17};assert(AW_TpReach(eye,hinge,23.9f)<40);}
+    /* Solstheim, Brodir Grove: the Stone of Erlendr (Act_BM_stone_erlendr, reference 2111068), the image's box round
+     * 63 185 316 (25.4 by 13 by 116.1 half, turned 34.4 degrees); the eye of a player on the ground beside it, 42.7
+     * under its middle: aimed level, at the eye's height, inside its near face; its middle's old reach (AW_TpReach) was
+     * past the use reach from every spot of that ground */
+    turned(axis,25.4f,13.0f,116.1f,-34.4f);centre[0]=63;centre[1]=185;centre[2]=316;
+    eye[0]=63-40;eye[1]=185;eye[2]=273.3f;
+    d=AW_BoxAim(eye,centre,(const float (*)[3])axis,aim);
+    assert(near(aim[2],273.3f,.01f) && inside_by(aim,centre,(const float (*)[3])axis,AW_BOX_AIM_DEPTH-.01f));
+    assert(d>0 && d<=48-4);
+    assert(AW_TpReach(eye,centre,0)>48);                      /* the old aim: its middle */
+    /* Seyda Neen: the Hollow Treestump (flora_treestump_unique, reference 479183), the image's box round -370.25 177
+     * -50.25 (67.36 by 34.58 by 70.28 half, turned 103 degrees), its top 20 over the ground; its placed point under the
+     * ground. From an eye 30 over the ground off its long side: down to its rim, never its buried middle */
+    turned(axis,67.36f,34.58f,70.28f,103.0f);centre[0]=-370.25f;centre[1]=177;centre[2]=-50.25f;
+    eye[0]=-370.25f-0.225f*90;eye[1]=177+0.974f*90;eye[2]=29.9f;
+    d=AW_BoxAim(eye,centre,(const float (*)[3])axis,aim);
+    assert(near(aim[2],-50.25f+70.28f-AW_BOX_AIM_DEPTH,.01f) && d>0 && d<=48-4);
+    assert(inside_by(aim,centre,(const float (*)[3])axis,AW_BOX_AIM_DEPTH-.01f));
+}
+
+/* ---- the orbit (DBG-INTERACT-PLACE-POINT-CROUCH-74) ---- */
+/* A model world of upright boxes and the run's orbit in it, by the rules the engine's orbit asks (aw_interact.c
+ * orbit_frame): the use key's focus along a view is the target when the line from the eye meets its box before any
+ * other box, within the use reach, the view's angles cut to the steps the server receives them in (360/256 of a turn);
+ * the player's box (16 each way on the level, 24 under the origin, 32 over it) stops against a box. */
+typedef struct {float lo[3],hi[3];const char *name;} sim_box_t;
+typedef struct {
+    sim_box_t target,walls[8];int walls_n;
+    float eye,drop;                      /* the eye over the player's origin standing, and the sneak stance's drop */
+    float origin_z;                      /* the player's origin's height (his floor plus 24) */
+} sim_world_t;
+#define SIM_REACH 48.0f
+#define SIM_STOP 32.0f
+#define SIM_HALF 16.0f
+#define SIM_SPEED 100.0f
+#define SIM_DT .05f
+static float ray_box(const float *eye,const float *dir,const sim_box_t *b){
+    float t0=0,t1=1e9f,a,b0,b1,t;int k;
+    for(k=0;k<3;k++){
+        if(fabs(dir[k])<1e-9){if(eye[k]<b->lo[k] || eye[k]>b->hi[k])return -1;continue;}
+        b0=(b->lo[k]-eye[k])/dir[k];b1=(b->hi[k]-eye[k])/dir[k];
+        if(b0>b1){a=b0;b0=b1;b1=a;}
+        if(b0>t0)t0=b0;
+        if(b1<t1)t1=b1;
+        if(t0>t1)return -1;
+    }
+    t=t0;return t;
+}
+static float step_angle(float a){return (float)floor(a*256/360+.5)*360/256;}
+/* the focus from EYE along YAW PITCH: 1 the target, else 0 and *WHAT the box met first ("nothing") */
+static int sim_focus(const sim_world_t *w,const float *eye,float yaw,float pitch,const char **what){
+    float dir[3],y=(float)(step_angle(yaw)*3.14159265358979/180),p=(float)(step_angle(pitch)*3.14159265358979/180),best,t;
+    int i;const char *hit="nothing";
+    dir[0]=(float)(cos(p)*cos(y));dir[1]=(float)(cos(p)*sin(y));dir[2]=(float)-sin(p);
+    best=ray_box(eye,dir,&w->target);
+    for(i=0;i<w->walls_n;i++)if((t=ray_box(eye,dir,&w->walls[i]))>=0 && (best<0 || t<best)){best=-2;break;}
+    if(best>=0 && best<=SIM_REACH){if(what)*what="it";return 1;}
+    if(best==-2)hit=w->walls[i].name;
+    else if(best>SIM_REACH)hit="it, past the use reach";
+    if(what)*what=hit;
+    return 0;
+}
+static void sim_eye(const sim_world_t *w,const float *pos,int crouched,float *eye){
+    eye[0]=pos[0];eye[1]=pos[1];eye[2]=w->origin_z+w->eye-(crouched?w->drop:0);
+}
+static void sim_middle(const sim_world_t *w,float *mid){int a;for(a=0;a<3;a++)mid[a]=(w->target.lo[a]+w->target.hi[a])*.5f;}
+/* the player's box at POS meets a box */
+static int sim_blocked(const sim_world_t *w,const float *pos){
+    int i;const sim_box_t *b;
+    for(i=0;i<=w->walls_n;i++){
+        b=i<w->walls_n?&w->walls[i]:&w->target;
+        if(pos[0]+SIM_HALF>b->lo[0] && pos[0]-SIM_HALF<b->hi[0] && pos[1]+SIM_HALF>b->lo[1] && pos[1]-SIM_HALF<b->hi[1] &&
+           w->origin_z+32>b->lo[2] && w->origin_z-24<b->hi[2])return 1;
+    }
+    return 0;
+}
+/* the sweep at one stand in one stance (aw_interact.c: the crosshair positions of AW_InteractSweepPoint): 1 and *K when
+ * the focus is it */
+static int sim_sweep(const sim_world_t *w,const float *pos,int crouched,int *k,float *yaw,float *pitch){
+    float eye[3],p[3];int i;
+    sim_eye(w,pos,crouched,eye);
+    for(i=0;i<AW_IX_SWEEP;i++){
+        assert(AW_InteractSweepPoint(w->target.lo,w->target.hi,eye,i,p));
+        AW_InteractView(eye,p,yaw,pitch);
+        if(sim_focus(w,eye,*yaw,*pitch,NULL)){*k=i;return 1;}
+    }
+    return 0;
+}
+typedef struct {
+    int found,crouched,position,strafing,stand,ring,step,stands,blocked[2],side,rings;
+    float at[2],yaw,pitch,radius;
+} sim_orbit_t;
+/* The orbit from START as the engine runs it: the rings, the first side by the two first stands, then each stand
+ * walked to by the strafe keys with the view held on its middle (the focus read each frame), standing, and at each
+ * stand the sweep standing, then crouched when its middle is lower than the standing eye. */
+static sim_orbit_t sim_orbit(const sim_world_t *w,const float start[2],int crouch_allowed){
+    sim_orbit_t r;aw_ix_orbit_t o;aw_ix_walk_t walk;float mid[3],eye[3],pos[2],stand[2],radius[AW_IX_ORBIT_RINGS],least,
+    most,half,flat,theta,shorts[2],facing[2],fwd,side,left,remaining,was[2],next[2],yaw,pitch;
+    int rings,step,s,k,crouched=0,verdict,stance;double t=0;
+    memset(&r,0,sizeof(r));
+    sim_middle(w,mid);
+    half=(w->target.hi[0]-w->target.lo[0])*.5f;
+    if((w->target.hi[1]-w->target.lo[1])*.5f>half)half=(w->target.hi[1]-w->target.lo[1])*.5f;
+    pos[0]=start[0];pos[1]=start[1];
+    sim_eye(w,pos,0,eye);
+    flat=(float)sqrt((mid[0]-pos[0])*(mid[0]-pos[0])+(mid[1]-pos[1])*(mid[1]-pos[1]));
+    assert(AW_InteractStandBand(half,mid[2]-eye[2],SIM_REACH,SIM_STOP,&least,&most));
+    rings=AW_InteractOrbitRings(flat,least,most,SIM_HALF+half+2,radius);
+    assert(rings>=1);r.rings=rings;
+    /* the first side: the line from each first stand's eye to its middle, clear (0) or not (1) */
+    AW_InteractOrbitStart(&o,mid,pos,radius,rings,1);
+    for(s=0;s<2;s++){
+        AW_InteractOrbitStandAt(&o,s?-1:1,stand);sim_eye(w,stand,0,eye);
+        AW_InteractView(eye,mid,&yaw,&pitch);shorts[s]=sim_focus(w,eye,yaw,pitch,NULL)?0.0f:1.0f;
+    }
+    r.side=AW_InteractOrbitFirstSide(shorts[0],shorts[1]);
+    AW_InteractOrbitStart(&o,mid,pos,radius,rings,r.side);
+    do{
+        theta=0;
+        while(AW_InteractOrbitNext(&o,&step)){
+            /* the strafe to the stand: the view on its middle, the keys from the rules, judged as a walk */
+            AW_InteractWalkStart(&walk,t);
+            for(;;){
+                left=(float)(step*AW_IX_ORBIT_STEP)-theta;
+                facing[0]=mid[0]-pos[0];facing[1]=mid[1]-pos[1];
+                remaining=AW_InteractOrbitKeys(mid,o.radius[o.ring],pos,facing,left,&fwd,&side);
+                verdict=AW_InteractWalkJudge(&walk,remaining,AW_IX_ORBIT_REACHED,1,t);
+                if(verdict!=AW_IX_GOING)break;
+                {float f[2],l=(float)sqrt(facing[0]*facing[0]+facing[1]*facing[1]);
+                 f[0]=facing[0]/l;f[1]=facing[1]/l;
+                 next[0]=pos[0]+SIM_SPEED*SIM_DT*(fwd*f[0]+side*f[1]);next[1]=pos[1]+SIM_SPEED*SIM_DT*(fwd*f[1]-side*f[0]);}
+                assert(fwd*fwd+side*side<=1.0001f);
+                t+=SIM_DT;
+                /* against a box: along it on one axis, as the engine's move slides along a wall, else no move */
+                if(sim_blocked(w,next)){
+                    float alone[2];
+                    alone[0]=next[0];alone[1]=pos[1];
+                    if(!sim_blocked(w,alone)){next[0]=alone[0];next[1]=alone[1];}
+                    else{alone[0]=pos[0];alone[1]=next[1];
+                         if(sim_blocked(w,alone))continue;
+                         next[0]=alone[0];next[1]=alone[1];}
+                }
+                was[0]=pos[0];was[1]=pos[1];pos[0]=next[0];pos[1]=next[1];
+                theta+=AW_InteractTurned(mid,was,pos);
+                sim_eye(w,pos,crouched,eye);AW_InteractView(eye,mid,&yaw,&pitch);
+                if(sim_focus(w,eye,yaw,pitch,NULL)){
+                    r.found=1;r.strafing=1;r.crouched=crouched;r.position=-1;r.ring=o.ring+1;r.step=step;
+                    r.stand=o.stands+1;r.at[0]=pos[0];r.at[1]=pos[1];r.yaw=yaw;r.pitch=pitch;r.radius=o.radius[o.ring];
+                    r.stands=o.stands;r.blocked[0]=o.blocked[0];r.blocked[1]=o.blocked[1];return r;
+                }
+            }
+            AW_InteractOrbitMoved(&o,verdict==AW_IX_ARRIVED);
+            if(verdict!=AW_IX_ARRIVED)continue;
+            /* the sweep at the stand: standing, then crouched when crouching may help; up again for the next strafe */
+            sim_eye(w,pos,0,eye);
+            for(stance=0;stance<2;stance++){
+                if(stance && (!crouch_allowed || !AW_InteractCrouchHelps(mid[2],eye[2])))continue;
+                crouched=stance;
+                if(sim_sweep(w,pos,crouched,&k,&yaw,&pitch)){
+                    r.found=1;r.crouched=crouched;r.position=k;r.ring=o.ring+1;r.step=step;r.stand=o.stands;
+                    r.at[0]=pos[0];r.at[1]=pos[1];r.yaw=yaw;r.pitch=pitch;r.radius=o.radius[o.ring];
+                    r.stands=o.stands;r.blocked[0]=o.blocked[0];r.blocked[1]=o.blocked[1];return r;
+                }
+            }
+            crouched=0;
+        }
+    }while(AW_InteractOrbitNextRing(&o,pos));
+    r.stands=o.stands;r.blocked[0]=o.blocked[0];r.blocked[1]=o.blocked[1];
+    return r;
+}
+static float bearing(const float *centre,const float *p){
+    float b=(float)(atan2(p[1]-centre[1],p[0]-centre[0])*180/3.14159265358979);
+    return b<0?b+360:b;
+}
+static void orbit_rules_checks(void){
+    aw_ix_orbit_t o;float radius[AW_IX_ORBIT_RINGS],centre[2]={0,0},from[2]={0,-30},p[2],q[2],f[2],fwd,side;
+    int step,steps[16],n=0,k;aw_ix_args_t a;
+    /* the switch: noorbit beside the way and path, once */
+    assert(parse("fargoth",&a) && !a.noorbit);
+    assert(parse("misc_dwrv_ark_cube00 auto path noorbit",&a) && a.noorbit && a.path && a.how==AW_IX_AUTO &&
+           !strcmp(a.id,"misc_dwrv_ark_cube00"));
+    assert(parse("ref 369136 NOORBIT run",&a) && a.noorbit && a.reference==369136ul && a.how==AW_IX_RUN);
+    assert(!parse("fargoth noorbit noorbit",&a) && !parse("noorbit",&a));
+    /* the rings: where it stands kept within the band, then further out, then nearer in; none apart from another */
+    assert(AW_InteractOrbitRings(31.4f,4.06f,34.5f,20.5f,radius)==2 && near(radius[0],31.4f,.01f) &&
+           near(radius[1],22.5f,.01f));
+    assert(AW_InteractOrbitRings(20,4,34,20,radius)==2 && near(radius[0],20,.01f) && near(radius[1],32,.01f));
+                                                                          /* 22 is within 4 of 20: not a ring */
+    assert(AW_InteractOrbitRings(26,4,34,18,radius)==3 && near(radius[0],26,.01f) && near(radius[1],32,.01f) &&
+           near(radius[2],20,.01f));
+    assert(AW_InteractOrbitRings(60,4,34,18,radius)>=1 && near(radius[0],34,.01f));   /* clamped into the band */
+    assert(!AW_InteractOrbitRings(30,20,10,16,radius));                   /* no band */
+    /* the order round a ring: its start, one step right, then left round to the stand before the right one's */
+    radius[0]=30;AW_InteractOrbitStart(&o,centre,from,radius,1,1);
+    while(AW_InteractOrbitNext(&o,&step) && n<16){steps[n++]=step;AW_InteractOrbitMoved(&o,1);}
+    assert(n==12 && steps[0]==0 && steps[1]==1 && steps[2]==-1 && steps[3]==-2 && steps[11]==-10 && o.stands==12);
+    /* the left first; the left blocked at its third stand: the rest from the right, past the first right one */
+    AW_InteractOrbitStart(&o,centre,from,radius,1,-1);n=0;
+    while(AW_InteractOrbitNext(&o,&step) && n<16){steps[n++]=step;AW_InteractOrbitMoved(&o,step!=-3);}
+    assert(steps[0]==0 && steps[1]==-1 && steps[2]==1 && steps[3]==2 && steps[4]==3 && o.blocked[0]==0 && o.blocked[1]==0);
+    AW_InteractOrbitStart(&o,centre,from,radius,1,1);n=0;
+    while(AW_InteractOrbitNext(&o,&step) && n<16){steps[n++]=step;AW_InteractOrbitMoved(&o,step!=-3);}
+    assert(steps[0]==0 && steps[1]==1 && steps[2]==-1 && steps[3]==-2 && steps[4]==-3 && steps[5]==2 && steps[6]==3);
+    assert(o.blocked[1]==1 && o.blocked[0]==0 && steps[n-1]==9 && o.stands==12);   /* 0 1 -1 -2 then 2..9: once round */
+    /* both ways blocked at once: the start and nothing more; the start not reached: the ring given up */
+    AW_InteractOrbitStart(&o,centre,from,radius,1,1);n=0;
+    while(AW_InteractOrbitNext(&o,&step) && n<16){steps[n++]=step;AW_InteractOrbitMoved(&o,!step);}
+    assert(n==3 && o.stands==1);
+    AW_InteractOrbitStart(&o,centre,from,radius,1,1);
+    assert(AW_InteractOrbitNext(&o,&step) && !step);AW_InteractOrbitMoved(&o,0);assert(!AW_InteractOrbitNext(&o,&step));
+    /* the stands: thirty degrees each, + to the right of a player facing it (counterclockwise seen from above) */
+    AW_InteractOrbitStart(&o,centre,from,radius,1,1);
+    AW_InteractOrbitStandAt(&o,0,p);assert(near(p[0],0,.001f) && near(p[1],-30,.001f));
+    AW_InteractOrbitStandAt(&o,1,p);assert(near(p[0],15,.001f) && near(p[1],-25.98f,.01f));
+    AW_InteractOrbitStandAt(&o,-1,p);assert(near(p[0],-15,.001f) && near(p[1],-25.98f,.01f));
+    AW_InteractOrbitStandAt(&o,6,p);assert(near(p[0],0,.001f) && near(p[1],30,.001f));
+    AW_InteractOrbitStandAt(&o,-11,q);AW_InteractOrbitStandAt(&o,1,p);assert(near(p[0],q[0],.001f) && near(p[1],q[1],.001f));
+    /* the next ring starts the way the player stands now */
+    radius[1]=20;AW_InteractOrbitStart(&o,centre,from,radius,2,1);
+    p[0]=30;p[1]=0;assert(AW_InteractOrbitNextRing(&o,p) && o.ring==1);
+    AW_InteractOrbitStandAt(&o,0,q);assert(near(q[0],20,.001f) && near(q[1],0,.001f));
+    assert(!AW_InteractOrbitNextRing(&o,p));
+    assert(AW_InteractOrbitFirstSide(0,0)==1 && AW_InteractOrbitFirstSide(5,0)==-1 && AW_InteractOrbitFirstSide(0,3)==1);
+    /* the progress round it: + to the right */
+    p[0]=0;p[1]=-30;q[0]=15;q[1]=-25.98f;assert(near(AW_InteractTurned(centre,p,q),30,.05f));
+    assert(near(AW_InteractTurned(centre,q,p),-30,.05f));
+    /* the keys: facing it from the south, a stand to the right is reached by the strafe right key (east), one to the
+     * left by the strafe left key; the forward key only to keep on the ring; slower near the stand */
+    p[0]=0;p[1]=-30;f[0]=0;f[1]=1;
+    assert(AW_InteractOrbitKeys(centre,30,p,f,30,&fwd,&side)>15 && side>.9f && fabs(fwd)<.2f);
+    AW_InteractOrbitKeys(centre,30,p,f,-30,&fwd,&side);assert(side<-.9f && fabs(fwd)<.2f);
+    AW_InteractOrbitKeys(centre,20,p,f,0,&fwd,&side);assert(fwd>.24f && fabs(side)<.01f);   /* in to a nearer ring */
+    AW_InteractOrbitKeys(centre,30,p,f,2,&fwd,&side);assert(side>0 && side<.25f+.01f && fwd*fwd+side*side<.1f);
+    assert(near(AW_InteractOrbitKeys(centre,30,p,f,0,&fwd,&side),0,.01f));
+    /* the crosshair positions: the middle, the four over its box, four a little round its middle, all in the box */
+    {static const float lo[3]={876.5f,691.5f,3678.5f},hi[3]={881.5f,696.5f,3683.5f},eye[3]={880,655,3704};
+     float pt[3],yaw,pitch,yaw0,pitch0;
+     assert(AW_InteractSweepPoint(lo,hi,eye,0,pt) && at_point(pt,879,694,3681));
+     AW_InteractView(eye,pt,&yaw0,&pitch0);
+     for(k=0;k<AW_IX_SWEEP;k++){
+         int a2;assert(AW_InteractSweepPoint(lo,hi,eye,k,pt) && AW_InteractSweepName(k)[0]);
+         for(a2=0;a2<3;a2++)assert(pt[a2]>=lo[a2]-.01f && pt[a2]<=hi[a2]+.01f);
+     }
+     assert(!AW_InteractSweepPoint(lo,hi,eye,AW_IX_SWEEP,pt) && !AW_InteractSweepPoint(lo,hi,eye,-1,pt));
+     AW_InteractSweepPoint(lo,hi,eye,5,pt);AW_InteractView(eye,pt,&yaw,&pitch);assert(pitch<pitch0-.5f);  /* above */
+     AW_InteractSweepPoint(lo,hi,eye,6,pt);AW_InteractView(eye,pt,&yaw,&pitch);assert(pitch>pitch0+.5f);  /* below */
+     AW_InteractSweepPoint(lo,hi,eye,7,pt);AW_InteractView(eye,pt,&yaw,&pitch);assert(yaw>yaw0+.5f);      /* left */
+     AW_InteractSweepPoint(lo,hi,eye,8,pt);AW_InteractView(eye,pt,&yaw,&pitch);assert(yaw<yaw0-.5f);      /* right */
+     assert(!strcmp(AW_InteractSweepName(0),"its middle") && !strcmp(AW_InteractSweepName(5),"a little above its middle"));}
+    /* no box: its placed point and two degrees round it */
+    {static const float pt0[3]={100,0,0},eye[3]={0,0,0};float pt[3];
+     assert(AW_InteractSweepPoint(pt0,pt0,eye,0,pt) && at_point(pt,100,0,0));
+     assert(AW_InteractSweepPoint(pt0,pt0,eye,1,pt) && near(pt[2],3.49f,.01f) && near(pt[0],100,.01f));
+     assert(AW_InteractSweepPoint(pt0,pt0,eye,5,pt) && near(pt[2],6.98f,.02f));}
+    /* crouching may help only under the eye */
+    assert(AW_InteractCrouchHelps(3681,3704) && !AW_InteractCrouchHelps(3710,3704));
+}
+/* The Dwemer puzzle box in Arkngthand, Cells of Hollow Hand (map ri273ed45816, Interior, base game): the item
+ * misc_dwrv_ark_cube00, reference 369136, placed at local 880 695 3682, its drawn model's middle measured at 879 694
+ * 3681, on the open lower board of the Dwemer bookshelf. Two runs of the v0.0.74-dev5 image: the teleport fallback's
+ * stand point, local 850 682 3688 facing NE 067 P:35, where the line from the eye met the shelf 11 short of the box
+ * (failed: blocked); and the grid route's walk to local 845 693 3688 facing E 088 P:34, the focus the box 37 from the
+ * eye, the item taken. Modelled from those two runs alone (the shelf's own mesh is not read here): the box (5 units),
+ * a part of the shelf south-west of it whose near face lies where the first run's line met it (11 short of its
+ * middle), the lower board under the box and the wall behind; the eye 16 over the origin (the pitch of both runs), the
+ * sneak drop 10 (a quarter of the eye's 40 over the feet, view.c SNEAK_DROP). */
+static const sim_world_t ark={{{876.5f,691.5f,3678.5f},{881.5f,696.5f,3683.5f},"the box"},
+    {{{870.8f,686,3660},{874,692.8f,3720},"the shelf"},{{866,688,3660},{895,705,3678.5f},"the lower board"},
+     {{895,600,3600},{905,800,3800},"the wall"}},3,16,10,3688};
+static void orbit_world_checks(void){
+    static const float blocked[2]={850,682},good[2]={845,693};
+    float pos[3],eye[3],mid[3],yaw,pitch;int k;const char *what;sim_orbit_t r;char line[256];aw_ix_try_t t;
+    sim_middle(&ark,mid);
+    /* from the teleport's stand point: every crosshair position meets the shelf, standing and crouched */
+    pos[0]=blocked[0];pos[1]=blocked[1];sim_eye(&ark,pos,0,eye);
+    AW_InteractView(eye,mid,&yaw,&pitch);
+    {char view[24];AW_InteractViewWords(yaw,pitch,view,sizeof(view));assert(!strncmp(view,"NE 067 P:3",10));}
+    assert(!sim_focus(&ark,eye,yaw,pitch,&what) && !strcmp(what,"the shelf"));
+    {float dir[3],l;int a2;for(a2=0;a2<3;a2++)dir[a2]=mid[a2]-eye[a2];
+     l=(float)sqrt(dir[0]*dir[0]+dir[1]*dir[1]+dir[2]*dir[2]);for(a2=0;a2<3;a2++)dir[a2]/=l;
+     assert(near(l-ray_box(eye,dir,&ark.walls[0]),11,.5f));}            /* 11 short of its middle */
+    assert(!sim_sweep(&ark,pos,0,&k,&yaw,&pitch) && !sim_sweep(&ark,pos,1,&k,&yaw,&pitch));
+    /* from the walk's place: the box, its middle */
+    pos[0]=good[0];pos[1]=good[1];sim_eye(&ark,pos,0,eye);
+    AW_InteractView(eye,mid,&yaw,&pitch);
+    {char view[24];AW_InteractViewWords(yaw,pitch,view,sizeof(view));assert(!strcmp(view,"E 088 P:34"));}
+    assert(sim_focus(&ark,eye,yaw,pitch,&what) && !strcmp(what,"it"));
+    assert(sim_sweep(&ark,pos,0,&k,&yaw,&pitch) && k==0);
+    /* the orbit from the teleport's stand point: the left first (its first stand clear, the right's behind the board),
+     * the focus on the box while strafing toward the walk's place, standing */
+    r=sim_orbit(&ark,blocked,1);
+    assert(r.found && r.side==-1 && !r.crouched && r.ring==1 && r.step==-1 && r.strafing);
+    assert(bearing(mid,r.at)<bearing(mid,blocked) && bearing(mid,r.at)>bearing(mid,good)-30);
+    assert(!sim_blocked(&ark,r.at));
+    /* its line names the try */
+    memset(&t,0,sizeof(t));t.stand=r.stand;t.ring=r.ring;t.step=r.step;t.radius=r.radius;t.crouched=r.crouched;
+    t.position=r.position;t.yaw=r.yaw;t.pitch=r.pitch;t.focus="it";
+    AW_InteractTryWords(&t,line,sizeof(line));
+    assert(strstr(line,"orbit stand 2 of ring 1 (30 degrees to the left of where the ring starts, 31 from its middle)"));
+    assert(strstr(line,", standing, strafing, the crosshair on its middle, facing ") && strstr(line,": the focus is it"));
+    t.step=0;t.crouched=1;t.position=5;t.stand=1;t.yaw=2;t.pitch=34.6f;t.focus="a hinged door";
+    AW_InteractTryWords(&t,line,sizeof(line));
+    assert(!strcmp(line,"orbit stand 1 of ring 1 (where the ring starts, 31 from its middle), crouched, the crosshair on a "
+                        "little above its middle, facing E 088 P:34: the focus is a hinged door"));
+    /* without the crouch the same: standing, on the way round */
+    r=sim_orbit(&ark,blocked,0);assert(r.found && !r.crouched && r.strafing);
+}
+/* a small object on a low board with a higher board over it, a cubby open only at the front: from the front standing
+ * the line meets the higher board; crouched (the eye 10 lower) it passes under it; from every other side a board */
+static const sim_world_t cubby={{{-2,-2,10},{2,2,14},"the cup"},
+    {{{-10,-12,20},{10,10,22},"the higher board"},{{-10,-12,8},{10,10,10},"the low board"},
+     {{-11,-12,0},{-10,12,40},"the left side"},{{10,-12,0},{11,12,40},"the right side"},
+     {{-11,10,0},{11,12,40},"the back"}},5,16,10,24};
+/* an object on a table with a post between it and the player: a step round it clears the line */
+static const sim_world_t post={{{-3,-3,17},{3,3,23},"the jar"},
+    {{{-10,-10,0},{10,10,17},"the table"},{{-2,-14,0},{2,-10,60},"the post"}},2,16,10,24};
+/* an object in a nook open only to the north, the player south of it, a crate to his left on the way round */
+static const sim_world_t nook={{{-3,-3,17},{3,3,23},"the urn"},
+    {{{-8,-6,0},{8,8,17},"the stand"},{{-8,-8,0},{8,-6,60},"the south wall"},{{-10,-8,0},{-8,8,60},"the west wall"},
+     {{8,-8,0},{10,8,60},"the east wall"},{{-40,-34,0},{-20,-22,60},"the crate"}},5,16,10,24};
+static void orbit_case_checks(void){
+    float pos[2],mid[3];int k;float yaw,pitch;sim_orbit_t r;
+    /* reachable only crouched: at the first stand, standing fails and crouched the focus is it */
+    pos[0]=0;pos[1]=-30;
+    assert(!sim_sweep(&cubby,pos,0,&k,&yaw,&pitch) && sim_sweep(&cubby,pos,1,&k,&yaw,&pitch));
+    r=sim_orbit(&cubby,pos,1);
+    assert(r.found && r.crouched && r.ring==1 && r.step==0 && r.stand==1 && !r.strafing && r.position==0);
+    r=sim_orbit(&cubby,pos,0);assert(!r.found && r.stands>=1);             /* without the crouch: never */
+    /* behind a post: a strafe round it */
+    pos[0]=0;pos[1]=-32;
+    assert(!sim_sweep(&post,pos,0,&k,&yaw,&pitch) && !sim_sweep(&post,pos,1,&k,&yaw,&pitch));
+    r=sim_orbit(&post,pos,1);
+    assert(r.found && !r.crouched && r.ring==1 && (r.step==1 || r.step==-1) && r.stands<=2);
+    /* only from the other side: the way to the left stopped by the crate, then round to the right to the north */
+    pos[0]=0;pos[1]=-32;sim_middle(&nook,mid);
+    assert(!sim_sweep(&nook,pos,0,&k,&yaw,&pitch) && !sim_sweep(&nook,pos,1,&k,&yaw,&pitch));
+    r=sim_orbit(&nook,pos,1);
+    assert(r.found && r.blocked[1] && !r.blocked[0] && r.at[1]>mid[1] && r.step>=2);
+    assert(!sim_blocked(&nook,r.at));
+}
+/* a target far above the eye (a flying creature 300 up, 140 off on the level: 65 degrees up): the views of the
+ * automated aims reach it, as the player's own view does (70 up); the stand rule takes the player's whole range (until
+ * DBG-INTERACT-PLACE-POINT-CROUCH-74 60 up: a step back where the player looks at it) */
+static void high_target_checks(void){
+    static const float eye[3]={0,0,40},racer[3]={140,0,340},overhead[3]={.001f,0,340},below[3]={.001f,0,-300};
+    float yaw=0,pitch,want=(float)(-atan2(300,140)*180/3.14159265358979);
+    AW_InteractView(eye,racer,&yaw,&pitch);assert(near(pitch,want,.05f) && pitch<-60);
+    assert(near(AW_TpPitch(eye,racer),want,.05f));
+    AW_InteractView(eye,overhead,&yaw,&pitch);assert(pitch==-AW_IX_VIEW_UP && pitch==-70);
+    AW_InteractView(eye,below,&yaw,&pitch);assert(pitch==AW_IX_VIEW_DOWN && pitch==80);
+    assert(AW_TpPitch(eye,overhead)==-AW_IX_VIEW_UP && AW_TpPitch(eye,below)==AW_IX_VIEW_DOWN);
+    assert(AW_IX_TILT_UP==AW_IX_VIEW_UP && AW_IX_TILT_DOWN==AW_IX_VIEW_DOWN);
+    assert(near(AW_IX_TILT_UP_TAN,(float)tan(70*3.14159265358979/180),.0001f));
+    assert(near(AW_IX_TILT_DOWN_TAN,(float)tan(80*3.14159265358979/180),.0001f));
+    /* within a reach that long (a spell's, 400) the place 140 off is good, not a step back */
+    assert(AW_InteractStand(140,0,300,400,300)==AW_IX_STAND_OK);
+    assert(AW_InteractStand(100,0,300,400,300)==AW_IX_STAND_BACK);       /* 71.6 up: past the player's own view */
+}
+/* DBG-TP-DOOR-REACH-MISMATCH-74, a v0.0.74-dev5 run in Andrano Ancestral Tomb (map ri8c361151ce): after the teleport
+ * fallback the player stood at local 220 1430 3456, facing E 090 P:-11, knocked down (his eye near the floor, looking up
+ * 11 degrees at the door's point 248 1430 3450). dbg tp id gave the door in_velothismall_ndoor_01 (reference 332331)
+ * 16.1 from the eye, the box's entry from the eye; the face then gave 49, out of reach (48): the distance to the
+ * crosshair point it tried last (the middle of the box's top), less the half width of the first. The door's box here is
+ * built to give the run's three numbers (16.1, the point 248 1430 3450, 49), not read from the room: the box where the
+ * line enters it is the one measure (aw_interact.c reach_of, aw_tpplaces.c tpid_aim), whatever point the face tries. */
+static void door_reach_checks(void){
+    float lo[3]={236,1406,3438},hi[3]={260,1454,3493},centre[3],axis[3][3],down_eye[3]={220,1430,3444.6f};
+    float up_eye[3]={220,1430,3472},aim[3],point[3],in,seg[3],length,flat,half,old;int k;
+    AW_BoxFromBounds(lo,hi,centre,axis);
+    /* knocked down: the point dbg tp id faced and its 16.1 */
+    in=AW_BoxAim(down_eye,centre,(const float (*)[3])axis,aim);
+    assert(near(aim[0],248,.01f) && near(aim[1],1430,.01f) && near(aim[2],3450,.01f));
+    assert(near(in,16.1f,.5f) && in<48);
+    assert(near(AW_TpPitch(down_eye,aim),-11,.5f));
+    /* the old face: its half width from that first point (box_aim), then the reach to each crosshair point */
+    for(k=0;k<3;k++)seg[k]=aim[k]-down_eye[k];
+    length=(float)sqrt(seg[0]*seg[0]+seg[1]*seg[1]+seg[2]*seg[2]);flat=(float)sqrt(seg[0]*seg[0]+seg[1]*seg[1]);
+    half=flat*(length-in)/length;
+    assert(AW_InteractAimTry(lo,hi,down_eye,AW_IX_AIM_TRIES-1,point));
+    old=AW_TpReach(down_eye,point,half);
+    assert((long)old==49 && old>48);                                     /* "out of reach: 49 from the eye" */
+    /* the old measure moved with the crosshair point (the box's middle: 26, in reach), the box's entry does not */
+    assert(AW_InteractAimTry(lo,hi,down_eye,0,point) && (long)AW_TpReach(down_eye,point,half)==26);
+    /* up again, from the standing eye: level with its middle band, the near face 16 away, in reach */
+    in=AW_BoxAim(up_eye,centre,(const float (*)[3])axis,aim);
+    assert(near(in,16,.01f) && near(aim[2],3472,.01f) && in<48);
 }
 
 /* ---- what a use changed ---- */
@@ -340,6 +793,12 @@ int main(void){
     walk_checks();
     stand_checks();
     aim_try_checks();
+    box_aim_checks();
+    orbit_rules_checks();
+    orbit_world_checks();
+    orbit_case_checks();
+    high_target_checks();
+    door_reach_checks();
     change_checks();
     puts("aga_goto_test: ok");
     return 0;

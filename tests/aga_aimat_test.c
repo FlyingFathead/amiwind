@@ -25,10 +25,13 @@ static void put(int i,float x,float y,float z,const char *name,const char *id,in
 }
 
 int main(void){
-    float eye[3]={0,0,30},at[3],yaw,pitch,d,chest=33.25f*2/3;
+    /* AIM-LEVEL-WALK-CENTRE-MASS-74: a person's aim point with its box alone is three quarters of a person's height
+     * above its feet (the one rule, aw_aimpoint_rules.c; race height 1, scale 1: 24.94; until v0.0.74 two thirds of the
+     * box, 22.17) */
+    float eye[3]={0,0,30},at[3],yaw,pitch,d,chest=33.25f*.75f;
     aw_aimat_follow_t f;aw_aimat_actor_t now;char longname[64];int i;
 
-    /* in front (east, +x): yaw 0, a little down to the chest (22.17 above the feet, the eye at 30) */
+    /* in front (east, +x): yaw 0, a little down to the chest (24.94 above the feet, the eye at 30) */
     at[0]=100;at[1]=0;at[2]=0;yaw=123;
     d=AW_AimAtAngles(eye,at,0,33.25f,&yaw,&pitch);
     assert(near(yaw,0,.01f) && near(pitch,(float)(atan2(30-chest,100)*180/3.14159265358979),.01f) && pitch>0);
@@ -53,9 +56,12 @@ int main(void){
     /* a box with no height set: the residents' standing box (the same angles as 0..33.25) */
     at[0]=100;at[1]=0;at[2]=0;AW_AimAtAngles(eye,at,0,0,&yaw,&pitch);
     {float y2=0,p2;AW_AimAtAngles(eye,at,0,33.25f,&y2,&p2);assert(near(pitch,p2,.001f) && near(yaw,y2,.001f));}
-    /* a creature's own box (a taller one, its origin in the middle): two thirds up that box */
+    /* a taller box, its origin in the middle: the person's point from the box's bottom (its feet), not from its height */
     AW_AimAtAngles(eye,at,-20,40,&yaw,&pitch);
-    assert(near(pitch,(float)(-atan2(-20+60*2.0/3-30,100)*180/3.14159265358979),.01f));
+    assert(near(pitch,(float)(-atan2(-20+chest-30,100)*180/3.14159265358979),.01f));
+    /* the view to a point (the aim point the engine hands it, aw_aimpoint.c): the same angles */
+    {float y2=0,p2,point[3]={100,0,chest};AW_AimAtView(eye,point,&y2,&p2);
+     AW_AimAtAngles(eye,at,0,33.25f,&yaw,&pitch);assert(near(pitch,p2,.001f) && near(yaw,y2,.001f));}
 
     /* names: any case, NULL is empty */
     assert(AW_AimAtSameName("Hlaalu Guard","hlaalu GUARD") && !AW_AimAtSameName("Hlaalu Guard","Hlaalu Guar"));

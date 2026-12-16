@@ -24,6 +24,7 @@
  * only moving doors (at most one second each) are turned and tested. */
 #include "quakedef.h"
 #include "aw_hinged_door.h"
+#include "aw_activate.h"   /* AW_EFFECT_TELEKINESIS (TELEKINESIS-EFFECT-73) */
 #include "aw_activated.h"
 #include "aw_state.h"
 #include "aw_inventory.h"
@@ -31,6 +32,7 @@
 #include "aw_vanish.h"
 #include "chim/chim.h"
 #include "aw_trackplay.h"
+#include "aw_move.h"
 
 #define HD_ROWS 2048		/* placed doors in the table (the original game has 1,026) */
 #define HD_BASES 256		/* DOOR base records named by the rows */
@@ -312,6 +314,11 @@ int AW_DoorOwner(unsigned reference,char *owner,int size,int *faction){
  * its Touch and Target effects on the player) and the trap is used up. The key that opens the lock disarms it. A
  * used-up or disarmed trap is the named fact "amiwind:trap:<reference>" = 1 (aw_state.h: saved with the world change
  * list, cleared by New Game). Cost: a binary search of at most 768 rows per use; nothing per frame. */
+/* TELEKINESIS-EFFECT-73: 1 while the use of this moment lies past the use's own reach (through Telekinesis): a trap it
+ * springs goes off at the object, not at the player (OpenMW 0.53 mwworld/actiontrap.cpp 20-27: cast on the trapped
+ * object itself). The masters' traps reach at most 5 feet (110 game units, 1 for most), well inside the activation
+ * distance (192), so the player at range takes none of it. */
+static int trap_far;
 int (*aw_trap_cast)(const char *spell);   /* aw_mwhost.c: the spell's ASPT row cast on the player; 1 landed */
 static const hd_trap_t *trap_row(unsigned reference){
     int low=0,high,mid;
@@ -351,7 +358,8 @@ int AW_TrapSpring(unsigned reference){
     if(sv.active && svs.clients && AW_Vanished(svs.clients[0].edict))return 0;
     if(!trap_row(reference)){if(aw_trap_extra_gone)aw_trap_extra_gone(reference,1);}   /* STATS-GYM-73: the gym's box */
     else {trap_fact(reference,id,sizeof(id));AW_StateSet(&aw_state,AW_GLOBAL,id,1);}
-    if(aw_trap_cast && aw_trap_cast(spell))traps_sprung++;else traps_missed++;
+    if(trap_far)traps_sprung++;   /* TELEKINESIS-EFFECT-73: gone off at the object, nothing cast on the player */
+    else if(aw_trap_cast && aw_trap_cast(spell))traps_sprung++;else traps_missed++;
     if(aw_trap_sound)aw_trap_sound(reference,1);   /* "Disarm Trap Fail" (OpenMW: the trap action's sound) */
     return 1;
 }
@@ -401,9 +409,10 @@ static int container_lock_pass(unsigned reference,const char *key){
 }
 /* aw_scene.c (through aw_load_door_lock): a load door's lock. USE 0: 1 when it is locked now (the prompt says
  * Locked). USE 1, the player's use: 1 = refused (the LockedDoor sound to the player), 0 = through (unlocked, the
- * key, god mode, dbg doorlocks off). A script's Lock / Unlock counts (aw_object_lock_level). */
+ * key, god mode, dbg doorlocks off). USE 2 (TELEKINESIS-EFFECT-73): the player's use at range, the same, its trap going
+ * off at the door. A script's Lock / Unlock counts (aw_object_lock_level). */
 int AW_HingedDoorLoadLock(unsigned reference,int use){
-    int level=AW_HingedDoorOriginalLock(reference);
+    int level=AW_HingedDoorOriginalLock(reference),sprung;
     if(level<0)level=0;
     if(aw_object_lock_level)level=aw_object_lock_level(reference,level);
     if(level>0 && door_locks){
@@ -411,7 +420,14 @@ int AW_HingedDoorLoadLock(unsigned reference,int use){
         if(!lock_pass(reference)){AW_HingedDoorLockedSound();return 1;}
     }else if(!use)return 0;
     /* a trapped load door springs its trap instead of taking the player through (TRAPS-WHEN-OPENED-63) */
-    return AW_TrapSpring(reference);
+    trap_far=use==2;sprung=AW_TrapSpring(reference);trap_far=0;
+    return sprung;
+}
+/* TELEKINESIS-EFFECT-73 (aw_inventory.c through aw_trap_spring_far): a container's trap sprung at range */
+static int trap_spring_far(unsigned reference){
+    int sprung;
+    trap_far=1;sprung=AW_TrapSpring(reference);trap_far=0;
+    return sprung;
 }
 static int sound_entity(const hd_door_t *d){return d->edict?d->edict:MAX_EDICTS+(int)(d-placed);}
 static void play(hd_door_t *d,int sample){
@@ -505,7 +521,7 @@ static hd_door_t *aimed_in(float reach){
     aimed_at=-1;
     if(!placed_count || !sv.active || !svs.clients)return NULL;
     p=svs.clients[0].edict;if(!p || p->v.movetype!=MOVETYPE_WALK)return NULL;
-    VectorAdd(p->v.origin,p->v.view_ofs,eye);
+    VectorAdd(p->v.origin,p->v.view_ofs,eye);eye[2]-=AW_MoveEyeDrop(p);
     for(i=0;i<placed_count && !near_eye(&placed[i],eye,reach);i++);
     if(i==placed_count)return NULL;
     AngleVectors(cl.viewangles,forward,right,up);VectorMA(eye,reach,forward,end);
@@ -522,7 +538,11 @@ static hd_door_t *aimed_in(float reach){
     if(best)aimed_at=nearest*reach;
     return best;
 }
-static hd_door_t *aimed(void){return aimed_in(HD_REACH);}
+/* TELEKINESIS-EFFECT-73 (aw_activate.h AW_TelekinesisReach): the map units the player's Telekinesis adds to the use's
+ * reach now, 0 without it; aw_scene.c sets it through aw_hinged_reach with the frame's one focus */
+static float use_extra;
+static void reach_extra(float extra){use_extra=extra>0?extra:0;}
+static hd_door_t *aimed(void){return aimed_in(HD_REACH+use_extra);}
 float AW_HingedDoorAimDistance(void){return aimed()?aimed_at:-1;}
 static int door_lock_of(hd_door_t *d,unsigned *reference,float origin[3],char *name,int size,int *level,int *original,
                         int *story_lock);
@@ -556,11 +576,30 @@ static int door_lock_of(hd_door_t *d,unsigned *reference,float origin[3],char *n
  * takes the use of the door REFERENCE (the original's rule); it opens on the script's Activate. */
 int (*aw_hinged_intercept)(unsigned reference);
 static int use_door(hd_door_t *d,int force);
+/* TELEKINESIS-EFFECT-73 (aw_mwhost.c sets it: aw_magic.c AW_MagicGlow; NULL in fixtures without the looks): the glow of
+ * effect MGEF's colour over the box MINS..MAXS for SECONDS */
+int (*aw_door_glow)(const float mins[3],const float maxs[3],int mgef,float seconds);
+/* the door's box in the running map: its edict's, else its placement's reach around its point */
+static void door_box(const hd_door_t *d,vec3_t lo,vec3_t hi){
+    int k;
+    if(d->edict){VectorCopy(EDICT_NUM(d->edict)->v.absmin,lo);VectorCopy(EDICT_NUM(d->edict)->v.absmax,hi);return;}
+    for(k=0;k<3;k++){lo[k]=d->origin[k]-d->radius;hi[k]=d->origin[k]+d->radius;}
+}
 static int use(int force){
-    hd_door_t *d=aimed();
+    hd_door_t *d=aimed();int done;
     if(!d)return 0;
     if(!force && aw_hinged_intercept && aw_hinged_intercept(d->ref))return 1;
-    return use_door(d,force);
+    /* TELEKINESIS-EFFECT-73: used past the use's own reach (the effect's longer one), the door glows in the effect's
+     * colour for a second, whatever comes of the use, a lock included (OpenMW 0.53 mwclass/door.cpp 125-139), and a trap
+     * it springs goes off at it */
+    if(!force && aimed_at>HD_REACH){   /* aw_activate.h AW_UseAtRange's rule: strictly farther */
+        vec3_t lo,hi;
+        door_box(d,lo,hi);
+        if(aw_door_glow)aw_door_glow(lo,hi,AW_EFFECT_TELEKINESIS,1.0f);
+        trap_far=1;
+    }
+    done=use_door(d,force);trap_far=0;
+    return done;
 }
 /* A script's Activate on a placed door (aw_mwhost.c): its own use, locks kept. 0 when REFERENCE is no door here. */
 int AW_HingedDoorActivate(unsigned reference){
@@ -1127,6 +1166,9 @@ void AW_HingedDoorInit(void){
     aw_hinged_locked_sound=AW_HingedDoorLockedSound;
     aw_load_door_lock=AW_HingedDoorLoadLock;
     aw_trap_spring=AW_TrapSpring;   /* the containers' traps (aw_inventory.c container_open) */
+    /* TELEKINESIS-EFFECT-73: a container's trap sprung at range; the reach the effect adds (aw_scene.c) */
+    {extern int (*aw_trap_spring_far)(unsigned reference);aw_trap_spring_far=trap_spring_far;}
+    {extern void (*aw_hinged_reach)(float extra);aw_hinged_reach=reach_extra;}
     {extern const char *(*aw_trap_armed)(unsigned reference);aw_trap_armed=AW_TrapSpell;}   /* and the box's Trapped line */
     /* DOOR-TRAPS-NOT-SPRUNG-55: a door's own box, its lock and its trap (aw_scene.c) */
     {extern int (*aw_door_focus)(unsigned reference,int *level);aw_door_focus=AW_DoorFocus;}

@@ -30,6 +30,7 @@
 #include "aw_vanish.h"
 #include "aw_world.h"
 #include "aw_inspect.h"
+#include "aw_aimpoint.h"     /* the one aim point of the automated aims (AIM-LEVEL-WALK-CENTRE-MASS-74) */
 #include "aw_story.h"
 #include "aw_log.h"
 #include "aw_move.h"
@@ -203,24 +204,16 @@ static void middle(edict_t *e,float *out){
     if(dead(e))out[2]+=8;                         /* a body lying: just above its origin (aw_corpse.c) */
     else out[2]+=(e->v.mins[2]+e->v.maxs[2])*.5f;
 }
-/* an NPC or a creature: the fight's sheet, else the actor table (kind 1 a creature), else its class */
-static int is_creature(edict_t *e){
-    const aw_fighter_t *f=AW_CombatFighter(e);aw_actor_base_t b;int row;
-    if(f)return f->creature!=0;
-    if((row=AW_ActorFind(id_of(e)))!=AW_ACTOR_NONE && AW_ActorBase(row,&b))return b.kind==1;
-    return e->v.classname && !strcmp(pr_strings+e->v.classname,"aw_creature");
-}
-/* DBG-NPCATTACK-NO-SWINGS-73: the point aimed at on a living target, from its origin and box as they are this frame
- * (aw_fight.h AW_FightAimHeight): an NPC's chest; a creature's drawn body's middle (the centre of its drawn frame's box,
- * the box the crosshair's pick tests, aw_inspect.c AW_InspectFrameCentre), else its box's middle. Before, every living
- * target was aimed at its box's middle: an NPC's belly, and 16.6 over a mudcrab's feet whatever its body. *KIND: the
- * trace line's words. */
-static void aim_point(edict_t *e,float *out,const char **kind){
-    float body[3]={0,0,0};int n=NUM_FOR_EDICT(e),creature=is_creature(e),known=0;
-    VectorCopy(e->v.origin,out);
-    if(creature && n<cl.num_entities && AW_InspectFrameCentre(&cl_entities[n],body)){known=1;out[0]=body[0];out[1]=body[1];}
-    out[2]=AW_FightAimHeight(creature,e->v.origin[2]+e->v.mins[2],e->v.origin[2]+e->v.maxs[2],known,body[2]);
-    *kind=!creature?"chest":known?"body middle":"box middle";
+/* DBG-NPCATTACK-NO-SWINGS-73, AIM-LEVEL-WALK-CENTRE-MASS-74: the point aimed at on a living target, as it stands this
+ * frame: the one aim point of the automated aims (aw_aimpoint.c AW_AimPointOf, the same as dbg interact's face and
+ * aw_aim's): a person at three quarters of its drawn height above its feet (its race's height and its own scale: the
+ * upper body with the head in the view), a creature at the middle of its drawn body (the centre of its drawn frame's
+ * box, the box the crosshair's pick tests, aw_inspect.c AW_InspectFrameCentre), else of its own box or its box. Before
+ * v0.0.73 every living target was aimed at its box's middle (an NPC's belly, 16.6 over a mudcrab's feet whatever its
+ * body); until v0.0.74 an NPC at 70 % of its box, 33.25 high whatever its race. *AIMED: the point and its words. */
+static void aim_point(edict_t *e,float *out,aw_aimpoint_t *aimed){
+    AW_AimPointOf(e,aimed);
+    VectorCopy(aimed->point,out);
 }
 static void held_words(int held,char *out,int size){
     static const char *const names[6]={"forward","back","left","right","attack","block"};int k,n;
@@ -438,8 +431,14 @@ int AW_FightStanceNow(void){edict_t *p=player();return p?stance_now(p):AW_STANCE
 /* ---- a run's start and end ---- */
 static void frame(void);
 /* DBG-NPCATTACK-NO-SWINGS-73: the attack button is the automated fight's or autoheal's while either plays it (the inspect
- * HUD passes it, aw_inspect.h) */
-static void owner_now(void){aw_inspect_attack_owner=fight.on?command_names[fight.a.command]:heal.busy?"dbg autoheal":NULL;}
+ * HUD passes it, aw_inspect.h). GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74: it takes and lets go of its own name only; a
+ * stance request (dbg ready), a fight's end or a reset with nothing of its own running leaves another player of the
+ * button alone (in v0.0.74-dev2 the strike ring's own dbg ready wrote "no owner" over the ring's name) */
+static const char heal_owner[]="dbg autoheal";
+static const char *button_owner;   /* the name it holds the button by, NULL when none */
+static void owner_now(void){
+    AW_InspectAttackSwap(&button_owner,fight.on?command_names[fight.a.command]:heal.busy?heal_owner:NULL);
+}
 static void arm(void){owner_now();aw_fight_frame=fight.on || heal.on || stance.on?frame:NULL;}
 static void target_set(edict_t *t){
     fight.target=t;fight.ref=ref_of(t);Q_strcpy_bounded(fight.name,name_of(t),sizeof(fight.name));
@@ -554,7 +553,7 @@ static void no_swing_reason(edict_t *p){
     const char *why;
     if(aw_combat_input_locked && aw_combat_input_locked())why="the player is knocked down or paralysed";
     else if(!(AW_IntroButtons(1)&1))why="fighting is switched off (the story or a script's controls): the button is held back";
-    else if(AW_InspectEnabled() && !aw_inspect_attack_owner)why="the inspect HUD (dbg hud on) takes the button as its pin";
+    else if(AW_InspectEnabled() && !AW_InspectAttackOwner())why="the inspect HUD (dbg hud on) takes the button as its pin";
     else if((int)field(p,"aw_hand_state",0)!=2)why="the hands were not ready";
     else why="not known here (the trace lines above say what the fight saw)";
     Con_Printf("dbg %s: %d presses of the attack button in %.1f s and no swing: %s\n",command_words[fight.a.command],
@@ -562,7 +561,7 @@ static void no_swing_reason(edict_t *p){
 }
 static void fight_step(edict_t *p){
     edict_t *t=fight.target;aw_fight_view_t v;aw_fight_move_t m;vec3_t mid;float seconds,hit,progress,gap;
-    int want=0,clock,s;aw_fight_counts_t now;const char *kind;
+    int want=0,clock,s;aw_fight_counts_t now;aw_aimpoint_t aimed;
     if(!t || t->free || ref_of(t)!=fight.ref){stop(AW_FIGHT_GONE);return;}
     counts_now(&now);
     AW_FightCountsAdd(&fight.target_sum,&fight.target_last,&now);
@@ -584,8 +583,9 @@ static void fight_step(edict_t *p){
         if(realtime-fight.flee_from>FLEE_CHASE ||
            (fight.a.command==AW_FIGHT_CMD_ALL && gap>fight.a.radius)){stop(AW_FIGHT_FLED);return;}
     }else fight.flee_from=0;
-    /* the aim: the target's chest or body middle where it is this frame, the view turned AND tilted to it */
-    aim_point(t,mid,&kind);
+    /* the aim: the target's aim point where it is this frame (a person's upper chest at its race's height, a creature's
+     * body middle), the view turned AND tilted to it */
+    aim_point(t,mid,&aimed);
     memset(&v,0,sizeof(v));
     face(p,mid,&v.yaw_error,&v.pitch_error);
     v.gap=gap;v.reach=fight.reach;
@@ -654,10 +654,11 @@ static void fight_step(edict_t *p){
     if(m.block)want|=HOLD_BLOCK;
     /* one trace line a second while the combat readout is on (aw_combat_readout, on by default) */
     if(realtime>=fight.trace_at && Cvar_VariableValue("aw_combat_readout")){
-        aw_fight_trace_t tr;char line[640],held[64];
+        aw_fight_trace_t tr;char line[640],held[64],aim_words[160];
         fight.trace_at=realtime+1;
         memset(&tr,0,sizeof(tr));
-        VectorCopy(t->v.origin,tr.target);VectorCopy(mid,tr.aim);tr.aim_kind=kind;
+        AW_AimPointWords(&aimed,aim_words,sizeof(aim_words));
+        VectorCopy(t->v.origin,tr.target);VectorCopy(mid,tr.aim);tr.aim_kind=aim_words;
         tr.pick=fight.pick;tr.target_edict=NUM_FOR_EDICT(t);held_words(want,held,sizeof(held));tr.held=held;
         tr.presses=fight.unanswered;
         AW_FightTraceLine(line,sizeof(line),command_words[fight.a.command],(float)(realtime-fight.target_from),m.phase,&v,&tr);
@@ -1075,7 +1076,8 @@ static void fight_reset(int new_game){
     (void)new_game;
     fight_hold(0);
     memset(&fight,0,sizeof(fight));memset(&heal,0,sizeof(heal));
-    memset(&stance,0,sizeof(stance));aw_inspect_attack_owner=NULL;
+    memset(&stance,0,sizeof(stance));
+    AW_InspectAttackSwap(&button_owner,NULL);   /* its own name only: the gym lets go of the ring's */
     aw_fight_frame=NULL;
 }
 static unsigned long fight_digest(void){

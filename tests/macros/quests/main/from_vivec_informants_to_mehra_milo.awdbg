@@ -1,0 +1,35 @@
+#% macro 1
+#% what: From the waypoint save vivec_informants: to the Library of Vivec, Mehra Milo met, followed to the back of the library and asked about Progress of Truth and the Nerevarine cult, kept over mehra_milo
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save vivec_informants from quests/main/from_blades_apprentice_to_vivec_informants
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map rif10106a691 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
+#% expect: journal A1_10_MehraMilo = 50; journal A1_V_VivecInformants = 1; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: mehra_milo
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 9 and the first of Caius's three Vivec informants
+# (Morrowind.esm, quest A1_10_MehraMilo). It starts from the save vivec_informants that
+# quests/main/from_blades_apprentice_to_vivec_informants leaves (the harness loads it first: tests/macros/README.md,
+# "Running one"). The stages: start (seg_from_vivec_informants, the save's state and the level read after the load);
+# library (seg_mehra_milo, one leg from Balmora to Mehra Milo in the Library of Vivec: a teleport, declared, as the
+# ride's travel menu cannot be chosen from a script yet, DBG-TRAVEL-RIDE-SCRIPTED-74); milo (her greeting: she asks the
+# player to follow her and walks off to the back of the library, AiTravel); backroom (seg_mehra_backroom: spoken to
+# again until her walk is done and her other greeting answers, index 20); truth and milocult (Progress of Truth, 30,
+# and the Nerevarine cult, 50, the index Caius's report needs); milokept (seg_kept_mehra: the journal over a quicksave
+# and its load, the waypoint save mehra_milo). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_vivec_informants
+call quests/main/seg_mehra_milo
+call quests/main/seg_mehra_backroom
+call quests/main/seg_kept_mehra
+call quests/main/seg_end

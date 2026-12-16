@@ -115,9 +115,12 @@ int AW_InventoryContainerInLine(float reach,float *distance,unsigned *reference,
 /* STATS-GYM-73 (docs/STATS_GYM.md): one pick or probe try as aw_security.c made it, told before its lock, sound, line
  * and skill use: the tool (its id, quality, uses before the try and its full uses), the lock (reference, level, trap
  * spell or NULL), the chance's inputs (agility, luck, Security, the fatigue term, the trap's cost), the chance, the
- * roll (0..99) and the result (AW_SEC_*). aw_gym.c sets aw_security_try (NULL elsewhere: one pointer test a try). */
+ * roll (0..99) and the result (AW_SEC_*). aw_gym.c sets aw_security_try (NULL elsewhere: one pointer test a try).
+ * GYM-PICK-COPY-SWITCH-UNCHECKED-74: COPY names the copy in the hand: its instance's serial, 0 for the kind's only copy
+ * (aw_state.h equipped_serial), so a log follows each copy's uses (a copy put away keeps them, OpenMW 0.53
+ * mwworld/containerstore.cpp 397-400: a partly used item never stacks again). */
 typedef struct {
-    int probe;const char *tool;float quality;int uses_before,uses;
+    int probe;const char *tool;float quality;int uses_before,uses;unsigned long copy;
     unsigned reference;int level;const char *trap;
     float agility,luck,security,fatigue_term,chance;int roll,result,cost;
 } aw_security_try_t;

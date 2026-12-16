@@ -247,11 +247,13 @@ class StartupWatch:
         if self.stop_event.is_set():
             return
         self.stop_event.set()
+        # the loop's write under way ends first, so the final beat is the last one written
+        # (TEST-BUILD-STALL-STARTUP-TIMING-67: written before the join, a periodic "starting" landed after it)
+        if self.thread.is_alive():
+            self.thread.join(timeout=5)
         if final and self.status:
             data = self.snapshot()
             data['status'] = final
             self.status.heartbeat(heartbeat_of(data))
         if self.saved is not None and isinstance(sys.stdout, _Tee):
             sys.stdout = self.saved
-        if self.thread.is_alive():
-            self.thread.join(timeout=5)

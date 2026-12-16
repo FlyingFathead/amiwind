@@ -334,6 +334,8 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 
 Related bugs in other categories:
 
+- [ACTOR-RANGED-RATING-MELEE-REACH-74](ACTOR-RANGED-RATING-MELEE-REACH-74.md): An actor weighing its ranged weapon judges itself beyond the enemy's reach by the enemy's melee reach, even when the enemy holds a bow
+- [ACTOR-THROWN-WEAPON-KEEPS-CONDITION-74](ACTOR-THROWN-WEAPON-KEEPS-CONDITION-74.md): An actor's thrown weapon keeps the record's condition on its fight sheet, so its shots wear it and its damage falls
 - [BUILD-ACTOR-SPEC-EXPANSIONS-66](BUILD-ACTOR-SPEC-EXPANSIONS-66.md): With the expansions selected, the image stage stopped on the actor spec check: its room counts were not like for like, and the places the build sets aside counted as missing
 - [COMBAT-CHASE-SPEED-FIXED-66](COMBAT-CHASE-SPEED-FIXED-66.md): Every fighter chased, fled and flew at one fixed speed instead of its own Speed and Athletics
 - [COMBAT-WEAPON-CHOICE-SKILL-66](COMBAT-WEAPON-CHOICE-SKILL-66.md): The weapon a fighter took into a fight ignored its skills: the highest maximum damage won

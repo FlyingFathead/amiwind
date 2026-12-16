@@ -1,0 +1,32 @@
+#% macro 1
+#% what: From the waypoint save sharn_notes: Sharn's notes taken to Caius Cosades, the promotion to Blades Apprentice and his scrolls, the journal kept over the waypoint save blades_apprentice
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save sharn_notes from quests/main/from_llevule_skull_to_sharn_notes
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A1_4_MuzgobInformant = 55; item bk_a1_4_sharnsnotes = 0; item sc_divineintervention >= 1; health > 0
+#% budget: 2400
+#% last-pass: v0.0.74-dev5 de107114e 2026-12-15 2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711
+#% saves: blades_apprentice
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry. It starts from the save sharn_notes that
+# quests/main/from_llevule_skull_to_sharn_notes leaves (the harness loads it first: tests/macros/README.md, "Running
+# one") and plays the next rung of the main quest: seg_from_sharn_notes (stage start, the save's state checked after
+# the load), seg_caius_promotion (stage caiusagain, a road of one leg to Caius Cosades; promoted, the notes handed over
+# under orders, journal A1_4_MuzgobInformant 25 and the rank of Blades Apprentice; apprentice, his scrolls under Blades
+# Apprentice, 55) and seg_kept_apprentice (stage apprenticekept, the journal over a quicksave and its load). That
+# quicksave is the waypoint save blades_apprentice. The next orders (A1_V_VivecInformants) need the character at level
+# 3: the rung after this one starts with a declared gym segment. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_sharn_notes
+call quests/main/seg_caius_promotion
+call quests/main/seg_kept_apprentice
+call quests/main/seg_end

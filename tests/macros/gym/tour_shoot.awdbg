@@ -1,0 +1,27 @@
+#% macro 1
+#% what: The gym's shooting line from a new game as Hors at a mudcrab: ten shots each with the marksman kit's bow, crossbow and thrown weapons, then back
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, give-items, gym-workout
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 3000
+#% last-pass: unrecorded
+#% end
+# MACRO-LIBRARY-73, the gym tours (docs/STATS_GYM.md "The shooting line"; tools/engine_smoke.py --macro
+# gym/tour_shoot). The shooting line has not run in a game before this. Each weapon's end line must count every shot
+# rolled; the report reader then checks Marksman's uses against the hits on each line ("U Marksman uses" = "H hits").
+call smoke/hors_new_game
+call gym/gym_enter shoot 74
+call gym/kit_give marksman 100
+call gym/ring_partner mudcrab
+call gym/ring_shoot 10 bow
+call gym/ring_shoot 10 crossbow
+call gym/ring_shoot 10 thrown
+call gym/kit_ditch all
+call gym/gym_close shoot

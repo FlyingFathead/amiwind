@@ -1,0 +1,42 @@
+#% macro 1
+#% what: The rung after the promotion, at level 3: Caius Cosades's next orders, three informants to question in Vivec, with 200 gold and his note naming them
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A1_V_VivecInformants = 1; item bk_a1_v_vivecinformants = 1; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's next rung (Morrowind.esm, quest A1_V_VivecInformants): with A1_4_MuzgobInformant
+# at 25 or more and the character at level 3 or more, Caius Cosades's first matching answer to orders is INFO
+# 140525241648531121 (Player->AddItem "Gold_001" 200, Player->AddItem "bk_A1_V_VivecInformants" 1, Journal
+# A1_V_VivecInformants 1); the entries before it in the file need later stages, a dead informant or the player
+# expelled; below level 3 it is INFO 7418104811174331576, which sends the player away with no journal change. Caius is
+# in the same house as the bed of the level-ups, so the stage walks up to him (the approach) with no road of its own.
+# The topic list draws only its first rows. A guided topic step once read only the rows drawn and missed a topic
+# that sorts below them (AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74); it now scrolls the list by its bar, a line a
+# click, four frames a click. A link needs no scroll and works the same on an image with that fix or without it.
+# So orders is asked by its link in Caius's greeting
+# (INFO 2618730816270503334, "Are you here to discuss your orders"), the text drawn when the window opens.
+echo ladder informants: Caius Cosades's orders at level 3, three informants to question in Vivec, 200 gold and his note
+waitfor alive "caius cosades" timeout 30
+assert map bmcaius
+assert journal A1_4_MuzgobInformant = 55
+dbg interact ref 67647 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided link:orders
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_V_VivecInformants = 1 timeout 10
+waitfor item bk_a1_v_vivecinformants = 1 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

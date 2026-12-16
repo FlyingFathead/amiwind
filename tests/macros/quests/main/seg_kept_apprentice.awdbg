@@ -1,0 +1,36 @@
+#% macro 1
+#% what: The promotion rung's journal over a quicksave and its load in Caius's house: every stage so far, the notes given, the scrolls carried, the quests' status; the waypoint save blades_apprentice
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: loaded; map bmcaius; journal A1_4_MuzgobInformant = 55; item bk_a1_4_sharnsnotes = 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, after Caius Cosades took Sharn's notes,
+# promoted the player and gave the scrolls. Every journal stage set so far is read back by an assert
+# (A1_1_FindSpymaster 18, A1_2_AntabolisInformant 20, A1_4_MuzgobInformant 55, which the expansions' journal marks as
+# finished), the items too, and each quest's status by dbg quest. The quicksave is the waypoint save blades_apprentice
+# (slot 0 of the run's character). Not checked from a macro: the journal book's own pages and the Blades rank on the
+# stats window (both open windows that only a key closes again; the rank's Event line is in the log).
+echo ladder apprenticekept: the journal over a quicksave and its load after the promotion, the waypoint save blades_apprentice
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map bmcaius
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 55
+assert item bk_a1_4_sharnsnotes = 0
+assert item sc_divineintervention >= 1
+dbg quest A1_4_MuzgobInformant
+waitfor line "stage 55 now, finished" timeout 10
+waitfor alive "caius cosades" timeout 30
+assert health > 0

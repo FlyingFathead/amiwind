@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
+_Last updated with AmiWind v0.0.74-dev4 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -412,20 +412,28 @@ game, Tribunal or Bloodmoon); nothing moves. `dbg tp id imperial guard 3` then t
 
 A person or creature is reached the way the list's Beings entries are (above): beside it on a free spot of its
 floor, and since this command is for looking at the thing, within the reach at which it can be talked to (72 units
-from the eye to its body), facing it and tilted to the middle of its body. Anything else is reached on a floor near it
-whose eye is within the use reach (48 units) of its middle, with nothing between the eye and the thing, facing it and
-tilted to its middle. In a room the thing's drawn size is measured from the room's own placement boxes; outdoors (and
-for a being that is not in the scene) the console says the height was not measured and the view is aimed at the
-placed point. The floor is the map's own: the back of a creature or the top of a thing is never stood on. When no
-such spot exists (a being with no free floor beside it, an object walled in), the console
-counts why each of the 48 spots tried was turned down (in a wall or a thing, no floor, out of reach, something
-between) and you stay where the teleport put you, turned and tilted to its middle.
+from the eye to its body), facing it and tilted to the middle of its body. Anything else is reached by its box, in a
+room as outdoors: first the box the use key's focus itself tests (a named activator's, such as a sign board, a shrine,
+a standing stone or a bar's hinged flap, and an outdoor container's, such as a hollow stump), then the room's own
+placement, then the model the placed list draws for an item. It is reached on a floor near it from which the line
+from the eye to the box's point nearest the eye (kept 12 units in from its faces, so a small thing's middle) enters
+the box within the use reach (48 units), with nothing between the eye and the thing, facing that point. An object
+the use key can aim at in its scene (an item, container, plant or named activator the scene's use key data holds; not
+a door) is reached only where the use key's own focus, from that eye turned and tilted to that point, is the object:
+a spot below a table's edge, where the table top stands between the eye and a book on it, or one where an urn stands
+in front of a scroll, is passed over, and the console counts the spots passed over and names the last focus met there.
+A thing with none of these boxes (and a being that is not in the scene) is aimed at its placed point, and the console
+says so and why. The floor is the map's own: the back of a creature or the top of a thing is never stood on. When no
+such spot exists (a being with no free floor beside it, an object walled in), the console counts why each of the 48
+spots tried was turned down (in a wall or a thing, no floor, out of reach, something between, and for an object the
+use key can aim at, its focus on something else) and you stay where the teleport put you, turned and tilted to its
+middle (an object: the point of its box nearest the eye).
 
 The console then says where you are as the debug position display does: the map, Interior or Exterior, the game
 part, the cell, the local and global points, the heading and the tilt written as that display's row writes them
 (`facing W 270 P:19`: the compass point, the heading with north 000 and east 090, the tilt positive looking down), then what you face:
-its kind, id, stable reference number (the one the position display shows for a selected thing), its middle and its
-distance from the eye.
+its kind, id, stable reference number (the one the position display shows for a selected thing), the point faced and
+its distance from the eye (to where the line enters the box), and which box it was.
 
 The words after it:
 

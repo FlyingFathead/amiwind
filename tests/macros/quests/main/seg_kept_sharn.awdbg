@@ -1,0 +1,40 @@
+#% macro 1
+#% what: Caius's orders rung's journal over a quicksave and its load in his house: every stage so far, the notes given, the three quests' status read back; the waypoint save sharn_orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: loaded; map bmcaius; journal A1_2_AntabolisInformant = 20; journal A1_4_MuzgobInformant = 1; item bk_a1_2_antabolistocosades = 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, after Caius Cosades took Hasphat's notes
+# and sent the player to Sharn gra-Muzgob. Every journal stage set so far is read back by an assert
+# (A1_1_FindSpymaster 18; A1_2_AntabolisInformant 20, which the expansions' journal marks as finished;
+# A1_4_MuzgobInformant 1), the notes too (given), and each quest's status as the game holds it by dbg quest (its head
+# line: "stage N now, finished" or "active"). The quicksave is the waypoint save sharn_orders (slot 0 of the run's
+# character). Not checked from a macro: the journal book's own Quests page and its dated pages (aw_journal opens the
+# book, and only a key closes it again).
+echo ladder sharnkept: the journal over a quicksave and its load after Caius's orders, the waypoint save sharn_orders
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map bmcaius
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 1
+assert item bk_a1_2_antabolistocosades = 0
+dbg quest A1_1_FindSpymaster
+waitfor line "stage 18 now, finished" timeout 10
+dbg quest A1_2_AntabolisInformant
+waitfor line "stage 20 now, finished" timeout 10
+dbg quest A1_4_MuzgobInformant
+waitfor line "stage 1 now, active" timeout 10
+waitfor alive "caius cosades" timeout 30
+assert health > 0

@@ -1,0 +1,32 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save mehra_milo: the events on, the place, the journal and Caius's note the save holds checked after its load, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rif10106a691 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
+#% expect: loaded; map rif10106a691; journal A1_10_MehraMilo = 50; journal A1_V_VivecInformants = 1
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save mehra_milo (left by
+# quests/main/from_vivec_informants_to_mehra_milo: its quicksave in the Library of Vivec, after Mehra Milo's answers).
+# The harness loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks, after
+# the load, the state the save must hold, and the level (3).
+echo ladder start: from the waypoint save mehra_milo in the Library of Vivec, Mehra Milo's answers given
+dbg events on journal quest topic item faction death
+waitfor loaded timeout 300
+assert map rif10106a691
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 55
+assert journal A1_V_VivecInformants = 1
+assert journal A1_10_MehraMilo = 50
+assert item bk_a1_v_vivecinformants = 1
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

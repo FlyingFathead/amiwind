@@ -76,7 +76,8 @@ Prefs     Show crosshairs, Crosshair colour, Crosshair shape, Mouse cursor,
           Autosave history, Difficulty
 Audio     Master, Music, Effects, Dialogue (sliders)
 Controls  Mouse sensitivity (slider), Invert Y axis, the gameplay actions,
-          Combat style, Dice rolls, Blocking, Weapon sway, Reset to defaults
+          Combat style, Dice rolls, Blocking, Weapon sway, Sneak key,
+          Melee hits, Reset to defaults
 Video     Fog distance outdoors, Fog distance auto, Fog distance indoors,
           Fog in large rooms, Far detail, Photo mode, Area loading,
           Load method, Read-ahead buffer, Extra RAM, Tree crowns
@@ -154,7 +155,10 @@ selected spell, [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md)), and after `dbg recorder` 
 window. In the dialogue window Up and Down move the highlighted topic or answer, Enter
 picks it and Tab switches to the conversation text, where Up and Down scroll it. Weapon sway has two styles, the
 AmiWind groove and a stiff one with still hands. Sneak key: Toggle (the default: one press sneaks, the next stands
-up) or Hold (sneak while the key is held), the console's `aw_sneak_toggle` 1 or 0. Greyed rows are planned
+up) or Hold (sneak while the key is held), the console's `aw_sneak_toggle` 1 or 0. Melee hits: Exact (the default:
+your melee blow strikes the actor on the crosshair's vertical line, a low creature too, within the original's
+up-and-down tolerance) or Morrowind cone (the original's rule: the nearest actor in reach inside the cone around your
+facing), the console's `dbg combat melee exact` or `cone` ([COMBAT.md](COMBAT.md) "How combat works"). Greyed rows are planned
 actions (quick keys) with their intended
 keys. They become selectable when the action exists. The action table
 and the steps for adding one are documented in `engine/aga/src/aw_menu.c`.

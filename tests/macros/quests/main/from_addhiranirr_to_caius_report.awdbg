@@ -1,0 +1,32 @@
+#% macro 1
+#% what: From the waypoint save addhiranirr: a copy of Progress of Truth given (declared), back to Caius in Balmora, the report under orders and the rank of Blades Journeyman, kept over caius_report
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target, give-items
+#% start: save addhiranirr from quests/main/from_huleeya_to_addhiranirr
+#% place: map rid26e0399e6 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A1_V_VivecInformants = 50; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% saves: caius_report
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 12, the report on the three Vivec informants (Morrowind.esm,
+# quest A1_V_VivecInformants). It starts from the save addhiranirr that quests/main/from_huleeya_to_addhiranirr leaves
+# (the harness loads it first: tests/macros/README.md, "Running one"). The stages: start (seg_from_addhiranirr);
+# truthbook (seg_truth_book: a copy of Progress of Truth given, declared give-items: without it Caius sends the player
+# for one before he takes the report); caiusreport and report (seg_caius_vivec_report: one leg to Caius in Balmora, a
+# declared teleport, and orders: index 50, the rank of Blades Journeyman, 200 gold); reportkept (seg_kept_report: the
+# journal over a quicksave and its load, the waypoint save caius_report). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_addhiranirr
+call quests/main/seg_truth_book
+call quests/main/seg_caius_vivec_report
+call quests/main/seg_kept_report
+call quests/main/seg_end

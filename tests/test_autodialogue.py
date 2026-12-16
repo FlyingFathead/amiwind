@@ -49,6 +49,33 @@ class Rules(unittest.TestCase):
         native.NativeSourceTests().compile_run('aga_autodial_test.c', [SRC / 'aw_autodial_rules.c', SRC / 'aw_screen_rules.c'],
                                                cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'])
 
+    def test_steps_typed_and_scripted_reach_the_command_whole(self):
+        # AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74, AUTODIALOGUE-STEP-EQUALS-REFUSED-74: a guided step as the help and the
+        # docs write it (topic:NAME, link:NAME, choice:N, goodbye, =INFO) through the real command buffer, tokenizer, dbg
+        # router with the shipped catalogue, and the real command (tests/aga_autodial_console_test.c); up to
+        # v0.0.74-dev3 Quake's parser split topic:NAME at its colon and the command refused ':'. Every macro's and
+        # session's own dbg autodialogue line is one more case, run as a script's step.
+        import test_aga_native_source as native
+        lines = macro_lines()
+        self.assertIn('dbg autodialogue guided topic:report_to_caius_cosades', lines)
+        native.NativeSourceTests().compile_run(
+            'aga_autodial_console_test.c', [SRC / name for name in (
+                'cmd.c', 'common.c', 'aw_console.c', 'aw_console_glyphs.c', 'aw_helpwin.c', 'aw_listbox_rules.c',
+                'aw_autodial.c', 'aw_autodial_rules.c', 'aw_screen_rules.c')],
+            arguments=[str(ROOT / 'config'), *lines], cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'])
+
+
+def macro_lines():
+    """The macros' and sessions' dbg autodialogue lines that start a run (guided, explore, branch), as written."""
+    lines = []
+    macros = ROOT / 'tests/macros'
+    for path in sorted([*macros.rglob('*.awdbg'), *macros.rglob('*.session')]):
+        for line in path.read_text(encoding='utf-8').splitlines():
+            line = line.strip()
+            if re.match(r'dbg autodialogue\b.*\b(guided|explore|branch)\b', line):
+                lines.append(line)
+    return lines
+
 
 class Wiring(unittest.TestCase):
     def test_off_costs_one_pointer_test_beside_the_fight_hook(self):
@@ -114,7 +141,7 @@ class Catalogue(unittest.TestCase):
         self.assertEqual(srcs.index('aw_autodial_rules.c') + 1, srcs.index('aw_autodial.c'))
         shipped = set(json.loads((ROOT / 'tools/release-files.json').read_text(encoding='utf-8')))
         for name in ('engine/aga/src/aw_autodial.c', 'engine/aga/src/aw_autodial.h', 'engine/aga/src/aw_autodial_rules.c',
-                     'tests/aga_autodial_test.c', 'tests/test_autodialogue.py'):
+                     'tests/aga_autodial_test.c', 'tests/aga_autodial_console_test.c', 'tests/test_autodialogue.py'):
             self.assertIn(name, shipped)
         rows = [r for r in (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8').split('\n')
                 if r.startswith('PLAYTESTING|autodialogue|')]
@@ -133,12 +160,16 @@ class Catalogue(unittest.TestCase):
         self.assertIn('- [Talking by script](#talking-by-script)', dev)
         for text in ('dbg autodialogue id fargoth walk', 'waitfor line "Autodialogue: done" timeout 120',
                      '`TARGET NOT FOUND`', '`HOVER FAILED`', '`WRONG SELECTION`', '`WRONG OUTCOME`',
-                     'Autodialogue: done: OK (1 step, Fargoth)'):
+                     'Autodialogue: done: OK (1 step, Fargoth)', '(`bar:list` in the report)',
+                     'not in the whole topic list (scrolled down to its end and up to its start, 18 clicks on bar:list)'):
             self.assertIn(text, dev)
         # the lines the page shows are the lines the rules write (the native test asserts the same ones)
         fixture = (ROOT / 'tests/aga_autodial_test.c').read_text(encoding='utf-8')
+        # AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74: a topic row below the rows drawn, reached by the list's bar
         for line in ('Autodialogue step 1/1 topic:ring: \\"ring\\" at 202 101 104 8, generation 1: pointer 160 100 to 254 105',
-                     'Autodialogue step 1/1 topic:ring: lit under the pointer at 254 105, generation 1: press'):
+                     'Autodialogue step 1/1 topic:ring: lit under the pointer at 254 105, generation 1: press',
+                     'Autodialogue step 1/1 topic:orders: drawn after 5 clicks on bar:list',
+                     'Autodialogue step 1/1 topic:orders: \\"orders\\" at 202 77 96 8, generation 6: pointer 304 83 to 250 81'):
             self.assertIn(line, fixture)
             self.assertIn(line.replace('\\"', '"'), dev)
         self.assertIn('`dbg autodialogue`', (ROOT / 'docs/DEBUG_SCREEN_REPORT.md').read_text(encoding='utf-8'))

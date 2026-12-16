@@ -204,6 +204,9 @@ def levelled_fixture(id1):
 # Engine files that build map paths through aw_mappath.c (AW_MapPath).
 MAP_PATH_USERS = ('aw_region.c', 'aw_section.c', 'aw_scene.c', 'aw_gallery.c', 'aw_arena.c', 'aw_wait.c',
                   'sv_main.c', 'chim_world.c')
+# Rules files whose aim at a person, creature or object is the one aim point (aw_aimpoint_rules.c,
+# AIM-LEVEL-WALK-CENTRE-MASS-74).
+AIM_POINT_USERS = ('aw_interact_rules.c', 'aw_fight_rules.c', 'aw_aimat_rules.c')
 
 class VersionHeaderSourceTests(unittest.TestCase):
     def test_version_headers_come_from_this_tree(self):
@@ -1151,7 +1154,7 @@ class NativeSourceTests(unittest.TestCase):
                                                     ROOT/"engine/aga/src/aw_track.c"],
                          defines=['AW_TRACKPLAY_HOST_TEST'],
                          argument_sets=[["table"], ["badtable"], ["door"], ["chim"], ["census"], ["locks"], ["kept"], ["movers"], ["turns"],
-                                        ["traps"], ["containerlocks"], ["owners"], ["adopt"], ["touch"]],
+                                        ["traps"], ["containerlocks"], ["owners"], ["adopt"], ["touch"], ["telekinesis"]],
                          cflags=["-fsanitize=undefined", "-fno-sanitize-recover=all"])
 
     def test_animated_objects_take_playgroup_before_the_pose_table(self):
@@ -1380,6 +1383,9 @@ class NativeSourceTests(unittest.TestCase):
         # The one map path resolver (aw_mappath.c) every map-path builder asks.
         if any(p.name in MAP_PATH_USERS for p in sources) and not any(p.name == "aw_mappath.c" for p in sources):
             sources = [*sources, tree/"src/aw_mappath.c"]
+        # The one aim point of the automated aims (aw_aimpoint_rules.c) the callers' box rules are.
+        if any(p.name in AIM_POINT_USERS for p in sources) and not any(p.name == "aw_aimpoint_rules.c" for p in sources):
+            sources = [*sources, tree/"src/aw_aimpoint_rules.c"]
         # Partial-area builds (aw_miniwind.c): the scene, logo and New Game paths ask it.
         if any(p.name in ("aw_scene.c", "aw_movie.c", "aw_intro.c") for p in sources) and \
                 not any(p.name == "aw_miniwind.c" for p in sources):

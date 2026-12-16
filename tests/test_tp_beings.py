@@ -170,10 +170,13 @@ class BeingArrivalNative(unittest.TestCase):
         """DBG-TP-BEING-RESIDENT-NOT-FOUND-69: dbg tp lordvivec stands the player beside Vivec (a creature resident,
         edict health 0, a little in his floor, a wall and an Ordinator by him) on the floor, facing him; Dagoth Ur in
         the Facility Cavern the same; a dead being or a body of its id is none (the wait ends with one line); a person
-        outdoors who joins after the arrival is found by the tick; leaving the scene or New Game drops a wait."""
+        outdoors who joins after the arrival is found by the tick; leaving the scene or New Game drops a wait.
+        DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74: dbg tp id stands the player only where the use key's focus is the
+        object: the lighthouse's skill book on a slab (the first spot on the floor under its edge passed over), the
+        tomb's scroll with an urn in front of the first spot; with no such spot nothing moves, the new count said."""
         import test_aga_native_source as native
-        native.NativeSourceTests().compile_run('aga_tpbeing_test.c', [SRC / 'aw_tpplaces.c', SRC / 'aw_listbox_rules.c'],
-                                               cflags=UBSAN)
+        native.NativeSourceTests().compile_run('aga_tpbeing_test.c', [SRC / 'aw_tpplaces.c', SRC / 'aw_listbox_rules.c',
+                                                                      SRC / 'aw_interact_rules.c'], cflags=UBSAN)
 
 
 class BeingArrivalWiring(unittest.TestCase):
@@ -188,6 +191,30 @@ class BeingArrivalWiring(unittest.TestCase):
         tick = scene[scene.index('void AW_SceneTick(void) {'):]
         self.assertLess(tick.index('arrival_clear_tick();'), tick.index('if(aw_tp_being_tick)aw_tp_being_tick();'))
         self.assertLess(tick.index('if(aw_tp_being_tick)aw_tp_being_tick();'), tick.index('if(pending || !sv.active'))
+
+    def test_the_standing_spot_asks_the_use_keys_own_focus(self):
+        """DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74: the spot's focus is the frame's one focus (focus_kind) asked from
+        that spot and view, with no hold of the frame before, and the player and the frame's focus put back; a being
+        keeps the talk reach rule alone."""
+        places = (SRC / 'aw_tpplaces.c').read_text(encoding='utf-8')
+        spot = places[places.index('static int tpid_spot('):places.index('static int tpid_near(')]
+        self.assertIn('if(focus && !tpid_focus_here(out,eye,aim)){*why=TPID_SPOT_FOCUS;continue;}', spot)
+        self.assertIn('tpid_near(p,measured?&box:NULL,centre,hw,hh,measured,tpid_focus_rule());', places)
+        self.assertIn('tpid_near(p,NULL,middle,half,(being->v.maxs[2]-being->v.mins[2])*.5f,1,0);', places)
+        scene = (SRC / 'aw_scene.c').read_text(encoding='utf-8')
+        start = scene.index('int AW_SceneFocusFrom(const float *origin,const float *angles,unsigned *reference,edict_t **actor) {')
+        body = scene[start:scene.index('\n}\n', start)]
+        self.assertIn('focus_held_kind=AW_FOCUS_NONE;focus_actor=NULL;focus_stamp=-1;', body)
+        self.assertIn('kind=focus_kind();', body)
+        self.assertLess(body.index('kind=focus_kind();'), body.index('VectorCopy(was_origin,p->v.origin);'))
+        self.assertIn('aw_focus_last=held_last;focus_stamp=-1;', body)
+        # the placed rows stay those of where he stands while he is moved (an outdoor spot past a cell's edge would
+        # read the next cells' rows and start the placed list again)
+        self.assertLess(body.index('AW_PlacedFocusPin(1);'), body.index('VectorCopy(origin,p->v.origin);'))
+        self.assertLess(body.index('VectorCopy(was_origin,p->v.origin);'), body.index('AW_PlacedFocusPin(0);'))
+        inventory = (SRC / 'aw_inventory.c').read_text(encoding='utf-8')
+        refresh = inventory[inventory.index('static void focus_refresh(const edict_t *p){'):]
+        self.assertTrue(refresh.split('\n')[2].strip().startswith('if(focus_pinned && focus_world==sv.worldmodel)return;'))
 
 
 if __name__ == '__main__':

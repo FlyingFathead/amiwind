@@ -1,0 +1,43 @@
+#% macro 1
+#% what: The report's journal over a quicksave and its load in Caius's house: every stage so far, the notes carried, the quests' status; the waypoint save caius_report
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: loaded; map bmcaius; journal A1_V_VivecInformants = 50; journal A1_6_AddhiranirrInformant = 45
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, after the report to Caius. Every journal
+# stage set so far is read back by an assert (A1_1_FindSpymaster 18, A1_2_AntabolisInformant 20, A1_4_MuzgobInformant
+# 55, A1_V_VivecInformants 50, A1_10_MehraMilo 50, A1_7HuleeyaInformant 50, A1_6_AddhiranirrInformant 45), the notes
+# and the book (he copies them and takes none), and the quests' status by dbg quest: Tribunal.esm and Bloodmoon.esm,
+# which the image's journal is built from after Morrowind.esm (tools/prepare_world_ui.py journal_assets), mark
+# A1_V_VivecInformants 50 and A1_6_AddhiranirrInformant 45 finished. The quicksave is the waypoint save caius_report
+# (slot 0 of the run's character): Caius's next orders (Hassour Zainsubani in Ald'ruhn) next.
+echo ladder reportkept: the journal over a quicksave and its load after the report to Caius, the waypoint save caius_report
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map bmcaius
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 55
+assert journal A1_V_VivecInformants = 50
+assert journal A1_10_MehraMilo = 50
+assert journal A1_7HuleeyaInformant = 50
+assert journal A1_6_AddhiranirrInformant = 45
+assert item bk_a1_7_huleeyainformant = 1
+assert item bk_progressoftruth >= 1
+dbg quest A1_V_VivecInformants
+waitfor line "stage 50 now, finished" timeout 10
+dbg quest A1_6_AddhiranirrInformant
+waitfor line "stage 45 now, finished" timeout 10
+waitfor alive "caius cosades" timeout 30
+assert health > 0

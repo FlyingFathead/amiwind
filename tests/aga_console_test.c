@@ -44,6 +44,10 @@ static char *args[12];static int argc;
 static char queued[160];
 int Cmd_Argc(void){return argc;}
 char *Cmd_Argv(int n){return n<argc?args[n]:"";}
+/* the line after its first word as typed (Cmd_Args; AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74): typed()'s line, else none */
+static char *typed_args;
+char *Cmd_Args(void){return typed_args;}
+int AW_DebugTranslateArgs(int argc,char **argv,const char *args,char *out,int capacity);   /* aw_console.c */
 int Q_strcasecmp(char *a,char *b){return strcasecmp(a,b);}
 int Q_strncasecmp(char *a,char *b,int n){return strncasecmp(a,b,n);}
 void Con_Printf(char *fmt,...){
@@ -122,10 +126,11 @@ static int page_all(void){int pages=1;while(AW_ConsolePagerKey(K_ENTER))pages++;
 /* a line typed at the console: dbg ... through the router, and the help command it queues run as the console runs it
  * (dbg help WORD, here, type, win reach aw_console_help through their catalogue rows since DBG-HELP-WINDOW-73) */
 static void typed(const char *line){
- static char words[256],command[160];char *p;
+ static char words[256],command[160],raw[256];char *p;
  snprintf(words,sizeof words,"%s",line);argc=0;
  for(p=strtok(words," ");p && argc<12;p=strtok(NULL," "))args[argc++]=p;
- queued[0]=0;debug_command();
+ snprintf(raw,sizeof raw,"%s",line);typed_args=raw+strcspn(raw," ");typed_args+=strspn(typed_args," ");
+ queued[0]=0;debug_command();typed_args=NULL;
  if(!strncmp(queued,"aw_console_help",15)){
   snprintf(command,sizeof command,"%s",queued);command[strcspn(command,"\n")]=0;argc=0;
   for(p=strtok(command," ");p && argc<12;p=strtok(NULL," "))args[argc++]=p;
@@ -621,7 +626,8 @@ static void every_entry_translates(void){
        !strcmp(bar1+1,"soulgem")?" soulgem":   /* ENCHANTING-61: the inventory command's soul gem words */
        (!strcmp(bar1+1,"set race") || !strcmp(bar1+1,"set playerrace"))?" playerrace":
        !strcmp(bar1+1,"pan cam")?" pan":
-       !strcmp(bar1+1,"combat hit")?" hit":"");   /* PLAYER-READY-MOVEMENT-39: the test blow, its own row */
+       !strcmp(bar1+1,"combat hit")?" hit":   /* PLAYER-READY-MOVEMENT-39: the test blow, its own row */
+       !strcmp(bar1+1,"combat melee")?" melee":"");   /* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the hit mode, its own row */
   /* DBG-SUPERSPEED-62: the camera and cast words keep their own word; a bare switch with a state gets the other
    * value (every setting reads 0 here: "1" for a setting, "on" for a command); fog rule / cut groups flip a bit */
   {char *sub=strchr(bar1+1,' ');const char *state;
@@ -708,6 +714,36 @@ int main(int count,char **values){
    talk[6]="ring=22579;quit";assert(AW_DebugTranslate(7,talk,output,sizeof output)==0);
    talk[6]="ring=\"x\"";assert(AW_DebugTranslate(7,talk,output,sizeof output)==0);
    assert(AW_DebugTranslate(3,other,output,sizeof output)==0);
+ }
+ { /* AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74: Quake's parser makes ':' a word of its own, so the words a guided step
+    * reaches the router as are these; with the line as typed (Cmd_Args) the route keeps each step whole, quoted for the
+    * command. tests/aga_autodial_console_test.c runs the same through the real tokenizer, buffer and command. */
+   char *split[]={"dbg","autodialogue","guided","topic",":","report_to_caius_cosades"},
+        *info[]={"dbg","autodialogue","id","fargoth","walk","guided","topic",":","ring=22579","goodbye"},
+        *gym[]={"dbg","gym","spawn","mudcrab"};char without[160];
+   assert(AW_DebugTranslateArgs(6,split,"autodialogue guided topic:report_to_caius_cosades",output,sizeof output)==1 &&
+          !strcmp(output,"aw_autodialogue guided \"topic:report_to_caius_cosades\"\n"));
+   assert(AW_DebugTranslateArgs(10,info,"autodialogue id fargoth walk guided topic:ring=22579 goodbye",output,
+                                sizeof output)==1 &&
+          !strcmp(output,"aw_autodialogue id fargoth walk guided \"topic:ring=22579\" goodbye\n"));
+   /* a quoted step and blanks around the words: the same steps; a // comment ends the line, as the parser's */
+   assert(AW_DebugTranslateArgs(6,split,"  autodialogue \"guided\"   \"topic:report_to_caius_cosades\" // x",output,
+                                sizeof output)==1 &&
+          !strcmp(output,"aw_autodialogue guided \"topic:report_to_caius_cosades\"\n"));
+   /* the words as the parser read them, without the typed line: ':' alone, which the command refuses (the v0.0.74-dev3
+    * route); the route's own words differing from the tokenizer's: refused, never guessed */
+   assert(AW_DebugTranslate(6,split,output,sizeof output)==1 &&
+          !strcmp(output,"aw_autodialogue guided topic \":\" report_to_caius_cosades\n"));
+   assert(AW_DebugTranslateArgs(6,split,"autodialogues guided topic:report_to_caius_cosades",output,sizeof output)==0);
+   assert(AW_DebugTranslateArgs(6,split,NULL,output,sizeof output)==1 &&
+          !strcmp(output,"aw_autodialogue guided topic \":\" report_to_caius_cosades\n"));
+   /* no separator, quote or brace in a typed step */
+   assert(AW_DebugTranslateArgs(6,split,"autodialogue guided topic:a;quit",output,sizeof output)==0);
+   assert(AW_DebugTranslateArgs(6,split,"autodialogue guided topic:a\"b",output,sizeof output)==0);
+   assert(AW_DebugTranslateArgs(6,split,"autodialogue guided topic:a{b}",output,sizeof output)==0);
+   /* another route is read from its words, typed line or not */
+   assert(AW_DebugTranslate(4,gym,without,sizeof without)==1);
+   assert(AW_DebugTranslateArgs(4,gym,"gym spawn mudcrab",output,sizeof output)==1 && !strcmp(output,without));
  }
  { /* Numeric/name race aliases use one handler; quoted names retain one argument. */
    char *race[]={"dbg","set","race","1"};
@@ -1275,6 +1311,10 @@ int main(int count,char **values){
  assert(gallery_checks==4 && strstr(printed," dbg lightgallery [off]") && !strstr(printed,"(not in this build)"));
  argc=2;args[0]="dbg";args[1]="npcgallery";strcpy(queued,"untouched");debug_command();
  assert(gallery_checks==4 && !strcmp(queued,"aw_charplane\n"));
+ /* AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74: dbg hands the router the line as typed (Cmd_Args), so a guided step
+  * reaches the command whole */
+ typed("dbg autodialogue guided topic:report_to_caius_cosades");
+ assert(!strcmp(queued,"aw_autodialogue guided \"topic:report_to_caius_cosades\"\n"));
  gallery_omitted=0;argc=2;args[0]="dbg";args[1]="help";printed[0]=0;debug_command();page_all();
  assert(strstr(printed,"AUDIO\n" DASHES38 "\n"));
  assert(strstr(printed,"VIDEO\n" DASHES38 "\n"));

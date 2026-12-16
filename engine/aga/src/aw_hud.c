@@ -260,6 +260,15 @@ int AW_HudPlayerCell(long *x,long *y,char *id,int size,const char **region) {
     if(!cell_number || size<1)return 0;
     strncpy(id,cell_id,size-1);id[size-1]=0;return 2;
 }
+/* DIVINE-ALMSIVI-INTERVENTION-74 (aw_spellmark.c): the loaded room's stable interior number, the one the debug HUD
+ * shows as INT N (_aw_cell_int, tools/cell_numbers.py); 0 when the map has none */
+/* DIVINE-ALMSIVI-INTERVENTION-74 (aw_spellmark.c): the loaded room's stable interior number (_aw_cell_int), 0 when
+ * none. Declared here and by its caller, not in quakedef.h, which CHIM world stages key. */
+long AW_HudRoomNumber(void);
+long AW_HudRoomNumber(void) {
+    cell_load();
+    return cell_number;
+}
 static void debug_cell(void) {
     long x,y;vec3_t global;vec_t *p;
     if(cls.state!=ca_connected){Con_Printf("Cell: no scene loaded.\n");return;}

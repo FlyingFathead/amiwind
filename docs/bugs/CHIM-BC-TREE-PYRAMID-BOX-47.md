@@ -180,6 +180,7 @@ TREE-PILLAR-28 and TREE-VIEW-FLOAT-38 (sprite trees), HORIZON-FLORA-SPRITES-32 (
 
 Family: Object placement and in-game geometry (`placement-geometry`). Placed objects match the original (OpenMW A/B at the same pose). See [families](README.md#families).
 
+- [ARK-PUZZLE-BOX-NO-FOCUS-74](ARK-PUZZLE-BOX-NO-FOCUS-74.md): The Dwemer puzzle box on a Dwemer bookshelf in Arkngthand cannot be focused: the line to it meets the shelf before it, although the box shows on the shelf's open lower board
 - [AW-20260928-03](AW-20260928-03.md): Silt Strider landing geometry
 - AW-20260928-04 (no report page): Invisible barriers across plank
 - [AW-20260928-06](AW-20260928-06.md): Player can leave pier and become stranded

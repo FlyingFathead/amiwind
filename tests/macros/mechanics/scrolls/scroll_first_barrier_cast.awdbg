@@ -1,0 +1,37 @@
+#% macro 1
+#% what: A scroll taken where it lies and cast: The First Barrier in Veloth Ancestral Tomb, used up by the cast, its Shield 5 acting on the player for 30 seconds
+#% feature: scrolls
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, god, force-target, force-cast, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map ri39b6e74785 interior base cell "Veloth Ancestral Tomb" ref 388910 object sc_firstbarrier
+#% expect: item sc_firstbarrier = 0; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MACRO-LIBRARY-73: the sweep's sweep/scroll_first_barrier as a script the game runs itself. Why this scroll:
+# sc_firstbarrier (Morrowind.esm, enchantment sc_firstbarrier_en: Cast Once, Shield 5 on Self for 30 seconds), the 4th
+# placed in the game's list, reference 388910, nobody's, in a tomb whose dead may attack: god mode on arrival, off before
+# the cast (god mode makes a Cast Once item free, so the scroll would stay). dbg cast spell lists the acting effects by
+# the original's effect number: Shield is 3.
+call smoke/hors_new_game
+dbg tp id sc_firstbarrier 4 god
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+dbg events on item
+dbg interact ref 388910
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: item taken" timeout 1
+assert item sc_firstbarrier >= 1
+dbg godmode off
+waitfor line "godmode OFF" timeout 5
+aw_magic select sc_firstbarrier
+sleep 1
+dbg cast now
+waitfor item sc_firstbarrier = 0 timeout 20
+dbg cast spell
+waitfor line "effect 3 arg -1 magnitude 5" timeout 5

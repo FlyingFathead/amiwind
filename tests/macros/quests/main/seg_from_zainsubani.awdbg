@@ -1,0 +1,30 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save zainsubani: the events on, the place, the journal and the notes the save holds checked after its load, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 752.0 -1505.4 -226.9 ref 294909 object "hassour zainsubani"
+#% expect: loaded; map ri62eedf6bdd; journal A1_11_ZainsubaniInformant = 50; item bk_a1_11_zainsubaninotes = 1
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save zainsubani (left by
+# quests/main/from_caius_report_to_zainsubani: its quicksave in the Ald Skar Inn, after Hassour Zainsubani's notes).
+# The harness loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks, after
+# the load, the state the save must hold, and the level (3).
+echo ladder start: from the waypoint save zainsubani in the Ald Skar Inn, Hassour Zainsubani's notes carried
+dbg events on journal quest topic item faction death
+waitfor loaded timeout 300
+assert map ri62eedf6bdd
+assert journal A1_V_VivecInformants = 50
+assert journal A1_11_ZainsubaniInformant = 50
+assert journal A2_1_MeetSulMatuul = 0
+assert item bk_a1_11_zainsubaninotes = 1
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

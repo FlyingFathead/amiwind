@@ -1,0 +1,24 @@
+#% macro 1
+#% what: The gym's running lane: LAPS laps run through the game's own movement, each recalled to the start, ended with every lap run
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: gym-workout
+#% start: in-play
+#% place: map gym interior local -130 -80 17 facing 90 tilt 0
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% args: LAPS
+#% end
+# A macro: call gym/move_run LAPS, in the gym (docs/STATS_GYM.md "Running and jumping"). The lane: from local -130 -80
+# 17 of map gym east to the end line at x 120 (aw_gym.h AW_GYM_RUN_*), facing along +x (the HUD's 90), tilt 0; the
+# station holds the run key, counts a lap at the end line and recalls the player to the start (a teleport that trains
+# nothing). Athletics gets a use for each second of running; the end line "Gym: run, D of W laps, U skill uses, T s
+# (why)" is checked for every lap run (D = W ends the station as done).
+dbg gym run $1
+waitfor line "Gym: running the lane, recalled to its start at the end line" timeout 10
+waitfor line "Gym: run, " timeout 900
+waitfor line "Gym: run, $1 of $1 laps, " timeout 1

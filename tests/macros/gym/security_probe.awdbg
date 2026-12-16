@@ -1,0 +1,22 @@
+#% macro 1
+#% what: One Security workout at the gym's box: its default trap probed TRIES times with the plainest probe, to its end with every try made
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: gym-workout
+#% start: in-play
+#% place: map gym interior local -36 0 17 facing 90 tilt 52
+#% expect: in-play
+#% budget: 960
+#% last-pass: unrecorded
+#% args: TRIES
+#% end
+# A macro: call gym/security_probe TRIES, in the gym (docs/STATS_GYM.md "Security"). The box carries the gym's default
+# trap (aw_gym.h AW_GYM_TRAP_DEFAULT, trap_shock00) and no lock; the workout gives its own probes and ends "Gym: workout
+# ended: done; TRIES tries: ..." when every try was made. The station as in gym/security_pick.
+dbg gym security probe $1
+waitfor line "Gym plan: probe, lock 0, trap trap_shock00, tries $1" timeout 10
+waitfor line Gym: workout ended timeout 900
+waitfor line "Gym: workout ended: done; $1 tries:" timeout 1

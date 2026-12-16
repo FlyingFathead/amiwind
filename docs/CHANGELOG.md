@@ -1,10 +1,13 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.74-dev3 (15 December 2026)._
+_Last updated with AmiWind v0.0.74-dev6 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.74-dev6: sixth snapshot of v0.0.74, 15 December 2026](#v0074-dev6-sixth-snapshot-of-v0074-15-december-2026)
+- [v0.0.74-dev5: fifth snapshot of v0.0.74, 15 December 2026](#v0074-dev5-fifth-snapshot-of-v0074-15-december-2026)
+- [v0.0.74-dev4: fourth snapshot of v0.0.74, 15 December 2026](#v0074-dev4-fourth-snapshot-of-v0074-15-december-2026)
 - [v0.0.74-dev3: third snapshot of v0.0.74, 15 December 2026](#v0074-dev3-third-snapshot-of-v0074-15-december-2026)
 - [v0.0.74-dev2: second snapshot of v0.0.74, 14 December 2026](#v0074-dev2-second-snapshot-of-v0074-14-december-2026)
 - [v0.0.74-dev1: first snapshot of v0.0.74, 14 December 2026](#v0074-dev1-first-snapshot-of-v0074-14-december-2026)
@@ -272,6 +275,111 @@ _Last updated with AmiWind v0.0.74-dev3 (15 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.74-dev6: sixth snapshot of v0.0.74, 15 December 2026
+
+The sixth development snapshot of v0.0.74 ([release notes](releases/notes/RELEASE-v0.0.74-dev6.md)). Emulator presets:
+`AmiWind-v0.0.74-dev6-FS-UAE.fs-uae` and `AmiWind-v0.0.74-dev6-WinUAE.uae`, both with 32 MB of Fast RAM. Each change
+below is tested and gated; the main quest's runs were seen in play on the v0.0.74-dev5 image, and none of the engine's
+changes is seen in play yet.
+
+**New**
+
+- The debug teleport to an item, container, plant or named activator stands only where the use key's own focus, asked
+  from that spot at the arrival's angles, is the object; before, it could stand the player under the table a book lies
+  on, or behind an urn in front of a scroll. People, creatures and doors keep their rules
+  ([DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74](bugs/DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74.md);
+  [DEBUG_OVERLAYS.md](DEBUG_OVERLAYS.md)). Not seen in play yet.
+- One aim point for the automated walks, talks and fights: a person is aimed at three quarters of its drawn race height,
+  a creature at the middle of its drawn body, and the view is level while walking ([COMBAT.md](COMBAT.md),
+  [STATS_GYM.md](STATS_GYM.md)). Not seen in play yet.
+- The main quest from the start of the game to the rank of Blades Apprentice runs as seven automated rungs (the Dwemer
+  puzzle box from Arkngthand, Hasphat Antabolis's notes, Caius Cosades's orders for Sharn gra-Muzgob, her errand, the
+  skull of Llevule Andrano from Andrano Ancestral Tomb, her notes on the Nerevarine cult, and the promotion with the
+  scrolls of Divine and Almsivi Intervention), each run from the save the one before it wrote, with the debug help a run
+  used declared and judged apart from the played pass. All seven passed in the game on the v0.0.74-dev5 image at 32 MB
+  Fast RAM; the debug help was an axe and potions before the fight at the puzzle box, and the road into the tomb was a
+  declared teleport ([MACROS.md](MACROS.md), [the main quest's page](macros/quest-main.md)). Seen in play.
+- The macro library keeps a tries ledger: every automated quest run writes one sealed row (version, commit, result), and
+  each quest has a page of outcomes tried, passed, failed and not yet tried. It holds nine main quest tries from 15
+  December, seven passed and two failed ([MACROS.md](MACROS.md)).
+
+**Known**
+
+- The Known list of [v0.0.74-dev5](releases/notes/RELEASE-v0.0.74-dev5.md#known-in-this-build) stands, except that the
+  debug teleport's standing spot is fixed in source on this line. New and open:
+  [ARK-PUZZLE-BOX-NO-FOCUS-74](bugs/ARK-PUZZLE-BOX-NO-FOCUS-74.md), the Dwemer puzzle box in Arkngthand that the use key
+  cannot focus from where the debug teleport stood, and
+  [DBG-SCREEN-NO-DEATH-BOX-74](bugs/DBG-SCREEN-NO-DEATH-BOX-74.md), the debug screen report that does not list the death
+  box.
+
+## v0.0.74-dev5: fifth snapshot of v0.0.74, 15 December 2026
+
+The fifth development snapshot of v0.0.74 ([release notes](releases/notes/RELEASE-v0.0.74-dev5.md)). Emulator presets:
+`AmiWind-v0.0.74-dev5-FS-UAE.fs-uae` and `AmiWind-v0.0.74-dev5-WinUAE.uae`, both with 32 MB of Fast RAM. Each change
+below is tested and gated; none of the game's changes is seen in play yet.
+
+**New**
+
+- A fight that starts before a creature's first think runs that think first, so the stats gym's partner put back after a
+  kill stands with its box and the rest of the shooting line's shots strike it; before, every shot after the first kill
+  passed through it ([GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74](bugs/GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74.md);
+  [COMBAT.md](COMBAT.md), [STATS_GYM.md](STATS_GYM.md#the-shooting-line)). Not seen in play yet.
+- A fight that begins while the player's swing plays out no longer strikes that swing a second time, so the first blow of
+  a fight is struck once and no extra arrow leaves at a shooting line's end
+  ([PLAYER-FIRST-BLOW-STRUCK-TWICE-74](bugs/PLAYER-FIRST-BLOW-STRUCK-TWICE-74.md),
+  [GYM-SHOOT-LINE-END-EXTRA-SHOT-74](bugs/GYM-SHOOT-LINE-END-EXTRA-SHOT-74.md)). The shooting line's end line names its
+  Marksman uses apart from the other skill uses. Not seen in play yet.
+- The macro library ran in the game for the first time, on the v0.0.74-dev4 image, and 17 of its 20 entries passed: the
+  new-game smoke, ten mechanics at placed objects, the main quest's opening up to Hasphat Antabolis' favour and five gym
+  tours; each passing entry carries its last-pass row ([MACROS.md](MACROS.md)). Seen in play. Three mechanics macros were
+  corrected after their first runs, and the quest ladder counts the journal notice printed just before its journal line.
+- The builder's gate may leave the checks of a snapshot's release documents to the kit, which runs exactly those tests
+  before the snapshot is made; the suite runner finds the listed test modules among the test folder's own files, and the
+  checks make their copies in the builder's scratch folder ([DEVELOPMENT.md](DEVELOPMENT.md),
+  [RELEASE_WORKFLOW.md](RELEASE_WORKFLOW.md)).
+
+**Known**
+
+- The Known list of [v0.0.74-dev4](releases/notes/RELEASE-v0.0.74-dev4.md#known-in-this-build) stands, except that the
+  shooting line's two faults and the first blow struck twice are fixed in source on this line. New and open:
+  [DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74](bugs/DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74.md), the debug teleport
+  standing the player where the use key's line to an item is blocked.
+
+## v0.0.74-dev4: fourth snapshot of v0.0.74, 15 December 2026
+
+The fourth development snapshot of v0.0.74 ([release notes](releases/notes/RELEASE-v0.0.74-dev4.md)). Emulator presets:
+`AmiWind-v0.0.74-dev4-FS-UAE.fs-uae` and `AmiWind-v0.0.74-dev4-WinUAE.uae`, both with 32 MB of Fast RAM. Each change
+below is tested and gated; none is seen in play yet.
+
+**New**
+
+- The player's bow, crossbow and thrown weapon reach the fight's sheet: a shot is rolled with Marksman, scores the
+  weapon's damage and the round's, wears a bow and a crossbow, costs the fatigue of the weapon's weight and plays the draw
+  sound and the release; before, it was rolled and scored as a bare-handed blow
+  (`GYM-SHOOT-RANGED-WEAPON-UNSEEN-74`, `PLAYER-SHOT-ROLLED-AS-HAND-TO-HAND-74`; [STATS_GYM.md](STATS_GYM.md#the-shooting-line)).
+  The stats gym's shooting line finds the weapon in hand, and its reference fails a shot rolled without one. Not seen in
+  play yet.
+- The stats gym's strike ring keeps the attack button under the inspect view
+  ([GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74](bugs/GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74.md); [COMBAT.md](COMBAT.md),
+  [STATS_GYM.md](STATS_GYM.md)); its reference follows each lockpick and probe copy by its uses, and an item's last copy
+  that is its own instance is worn as itself (`GYM-PICK-COPY-SWITCH-UNCHECKED-74`). Not seen in play yet.
+- `dbg tp id` and `dbg interact` measure an object by the box the use key's focus tests, in a room as outdoors, so a tall
+  stone, a stump, a sign board and the bar's hinged flap are reached at their own box and not at a placed point or a hinge
+  (`INTERACT-AIMS-UNMEASURED-PLACED-POINT-74`, `BAR-FLAP-MELDOR-NO-FOCUS-74`;
+  [DEBUG_OVERLAYS.md](DEBUG_OVERLAYS.md), [CAMERA_MARKS.md](CAMERA_MARKS.md)). Not seen in play yet.
+- The automated dialogue's guided steps with a colon or `=INFO` reach `dbg autodialogue` whole through the console, and
+  the limit of a `dbg` line (five such steps) is written down
+  (`AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74`,
+  [AUTODIALOGUE-STEP-EQUALS-REFUSED-74](bugs/AUTODIALOGUE-STEP-EQUALS-REFUSED-74.md);
+  [FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md)). Not seen in play yet.
+- The seen-in-play sweep's shrine entry in Balmora and Fargoth's ring entry are corrected, and the macro library refuses
+  a `waitfor line` that comes first in a batch after a key ([MACROS.md](MACROS.md)). Not run in the game yet.
+
+**Known**
+
+- The Known list of [v0.0.74-dev3](releases/notes/RELEASE-v0.0.74-dev3.md#known-in-this-build) stands, except that the
+  shot rolled as a bare-handed blow, found on its image, is fixed in source on this line.
 
 ## v0.0.74-dev3: third snapshot of v0.0.74, 15 December 2026
 

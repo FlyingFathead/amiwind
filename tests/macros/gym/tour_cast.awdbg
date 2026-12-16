@@ -1,0 +1,22 @@
+#% macro 1
+#% what: The gym's casting station from a new game as Hors: a cheap Alteration test spell made and cast twenty times, magicka back by resting, then back
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, force-cast, gym-workout
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map gym interior local 100 -20 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 2400
+#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% end
+# MACRO-LIBRARY-73, the gym tours (docs/STATS_GYM.md "The casting station"; tools/engine_smoke.py --macro
+# gym/tour_cast). The casting station has not run in a game before this; it shows whether the rest in the gym's room
+# brings the magicka back.
+call smoke/hors_new_game
+call gym/gym_enter cast 74
+call gym/cast_test_spell 20
+call gym/gym_close cast

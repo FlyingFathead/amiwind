@@ -1,0 +1,31 @@
+#% macro 1
+#% what: From the waypoint save llevule_skull: the skull taken back to Sharn gra-Muzgob, her notes on the Nerevarine cult, the journal kept over the waypoint save sharn_notes
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save llevule_skull from quests/main/from_sharn_errand_to_llevule_skull
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 2559.9 4401.1 13262.0 ref 376620 object misc_skull_llevule
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% expect: journal A1_4_MuzgobInformant = 20; item bk_a1_4_sharnsnotes = 1; health > 0
+#% budget: 2400
+#% last-pass: v0.0.74-dev5 de107114e 2026-12-15 2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711
+#% saves: sharn_notes
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry. It starts from the save llevule_skull that
+# quests/main/from_sharn_errand_to_llevule_skull leaves (the harness loads it first: tests/macros/README.md, "Running
+# one") and plays the next rung of the main quest: seg_from_llevule_skull (stage start, the save's state checked after
+# the load), seg_sharn_cult (stage sharnback, a road of one leg to Sharn gra-Muzgob; skullgiven, the skull given under
+# errand, journal A1_4_MuzgobInformant 15; cult, her notes on the Nerevarine cult, 20) and seg_kept_cult (stage
+# cultkept, the journal over a quicksave and its load). That quicksave is the waypoint save sharn_notes, which the next
+# rung (the notes to Caius) starts from. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_llevule_skull
+call quests/main/seg_sharn_cult
+call quests/main/seg_kept_cult
+call quests/main/seg_end

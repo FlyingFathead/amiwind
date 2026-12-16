@@ -1,0 +1,44 @@
+#% macro 1
+#% what: The walk to Jobasha's Rare Books with Huleeya following: out of the Black Shalk Cornerclub by its door, then on foot along the Lower Waistworks to Jobasha's door
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint, force-target
+#% start: in-play
+#% place: map ri1e494fb6c9 interior base cell "Vivec, Black Shalk Cornerclub" ref 217865 object "door to the Lower Waistworks"
+#% place: map ri2e403a4fc8 interior base cell "Vivec, Foreign Quarter Lower Waistworks" ref 216250 object "door to Jobasha's Rare Books"
+#% expect: map ri2e403a4fc8; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, rung 10. Stage escort, two legs on foot (walk, never the teleport: a teleport inside a map leaves
+# the follower behind): leg 1 the club's door to the Foreign Quarter Lower Waistworks (reference 217865), walked to,
+# a few seconds for Huleeya to come up, then used; a follower of the player within 800 units and not fighting comes
+# through a door with him (aw_mwhost.c followers, v0.0.62). Leg 2 along the Lower Waistworks (map ri2e403a4fc8, its
+# path grid) to the door of Jobasha's Rare Books (reference 216250), reached; the next stage uses it.
+echo ladder escort: leg 1 of 2, out of the Black Shalk Cornerclub by its door, reference 217865, Huleeya following
+until line "interact: done: door used" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 217865 walk path
+waitfor line "goto: done" timeout 600
+sleep 4
+dbg interact ref 217865 walk path
+waitfor line "interact: done" timeout 600
+end
+waitfor loaded timeout 300
+waitfor map ri2e403a4fc8 timeout 300
+echo ladder escort: leg 2 of 2, along the Lower Waistworks to the door of Jobasha's Rare Books, reference 216250
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 216250 walk path
+waitfor line "goto: done" timeout 600
+end
+assert health > 0

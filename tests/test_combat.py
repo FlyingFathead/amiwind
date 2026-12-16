@@ -59,7 +59,8 @@ class LiveSheetTests(unittest.TestCase):
         combat = code('aw_combat.c')
         strike = combat[combat.index('static void player_strike(edict_t *p) {'):]
         strike = strike[:strike.index('\n}\n')]
-        whiff = strike[strike.index('if(!s || s->f.dead || gap_to(p,t,&dz)>reach){'):]
+        # PLAYER-MELEE-MISSES-LOW-CREATURE-73: the gap is the one the hit mode measured (melee_target)
+        whiff = strike[strike.index('if(!s || s->f.dead || gap>reach){'):]
         whiff = whiff[:whiff.index('return;')]
         self.assertIn('"Combat: You -> %s: out of reach (gap %ld, reach %ld; swing %ld%%)\\n"', whiff)
         self.assertIn('else if(AW_CombatHostiles())Con_Printf("Combat: You swing at no one in reach (swing %ld%%)\\n"', whiff)

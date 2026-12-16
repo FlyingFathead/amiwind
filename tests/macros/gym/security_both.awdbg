@@ -7,12 +7,15 @@
 #% shortcuts: gym-workout
 #% start: in-play
 #% place: map gym
+#% place: map gym interior local -36 0 17 facing 90 tilt 52
 #% expect: in-play
 #% budget: 960
 #% last-pass: unrecorded
 #% args: LEVEL TRIES
 #% end
 # A macro: called with its words (call gym/security_both 20 200), never run alone (docs/STATS_GYM.md).
+# The station as in gym/security_pick; the end is checked to be "done" with every try made (MACRO-LIBRARY-73).
 dbg gym security both $1 $2
 waitfor line Gym plan: timeout 10
 waitfor line Gym: workout ended timeout 900
+waitfor line "Gym: workout ended: done; $2 tries:" timeout 1

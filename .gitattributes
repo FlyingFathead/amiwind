@@ -3,3 +3,5 @@
 # These historical generated definitions are stored as CRLF in Git.
 engine/aga/src/progdefs.q1 -text
 engine/aga/src/progdefs.q2 -text
+# The tries ledger: each branch appends its own rows above the end line; a merge keeps both sides.
+tests/macros/tries.json merge=union

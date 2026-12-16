@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 11 December 2026, in v0.0.73-dev4 |
-| Last checked | 13 December 2026 23:36 UTC, in v0.0.73-dev11, a report |
-| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.73-dev11. |
+| Status | Fixed, since 15 December 2026, in v0.0.74-dev3 |
+| Last checked | 15 December 2026, in v0.0.74-dev3, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c), 15 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 16:08 UTC, in v0.0.73-dev4 |
-| Closed | Not closed |
+| Closed | By the maintainer, on 15 December 2026 at 05:39 UTC, in v0.0.74-dev3; fixed (d3b490c, gate 18009) |
 | Where | the player in werewolf form, first person (seen in Skaal Village) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 11 December 2026, in v0.0.73-dev4 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.73-dev4 (last seen) |
+| Persists in | fixed in v0.0.74-dev3 |
 | Severity | low: the first-person view in werewolf form shows no paws; play goes on |
 | Family | First-person hands and torch (`torch-hands`) |
 | Feature | The player's body and gear (`player-body`) |
@@ -31,6 +31,13 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed by the maintainer | the maintainer | v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c) | 2026-12-15 | the session wolfrun on the v0.0.74-dev3 image, 32 MB Fast: the werewolf form, the claws readied with F, Tab to third person and back, then running forward and back; stills r1 to r7 and the clip wolfrun-tab-and-run.mp4 in the gallery; PLACE map gym (the stats gym), interior, local XYZ -36 0 16 to -23 0 16, facing E 090, tilt P:0; the maintainer looked at the stills | the first-person paws are drawn after the view switch and while running; the fault was not reproduced since v0.0.73-dev9 and no fix commit names it |
+| shipped | the v0.0.74-dev3 snapshot build | v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c) | 2026-12-15 | the session wolfrun on the delivered v0.0.74-dev3 image, 32 MB Fast: claws readied with F, Tab to third person and back, running forward and back; stills r1 to r7, clip wolfrun-tab-and-run.mp4; PLACE map gym (the stats gym), interior, local XYZ -36 0 16 to -23 0 16, facing E 090, tilt P:0 (the overlay in every still) | the build in which the paws are seen drawn after the view switch and while running; no fix commit names this entry: it was not reproduced in any session since v0.0.73-dev9 |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -38,11 +45,14 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-11 | v0.0.73-dev4 | noticed | v0.0.73-dev4 | - | - | - | maintainer | - |
 | 2026-12-11T16:08Z | v0.0.73-dev4 | filed | - | - | - | - | the developer | - |
 | 2026-12-14 01:36 +0200 | v0.0.73-dev11 | seen again | 2026_12_13_v0.0.73-dev11_full-v0.0.73-dev11_34bafae | - | - | - | maintainer | Seen again on v0.0.73-dev11: in werewolf form the first-person paws are not drawn, while the third-person werewolf is. |
+| 2026-12-15T05:39Z | v0.0.74-dev3 | fixed | d3b490c | - | - | - | the maintainer | fixed; approved by the maintainer |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-11: reported in v0.0.73-dev4
 - 2026-12-14 01:36 +0200: seen again in v0.0.73-dev11: Seen again on v0.0.73-dev11: in werewolf form the first-person paws are not drawn, while the third-person werewolf is.
+- 2026-12-15: confirmed by the maintainer: the maintainer, v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c); the session wolfrun on the v0.0.74-dev3 image, 32 MB Fast: the werewolf form, the claws readied with F, Tab to third person and back, then running forward and back; stills r1 to r7 and the clip wolfrun-tab-and-run.mp4 in the gallery; PLACE map gym (the stats gym), interior, local XYZ -36 0 16 to -23 0 16, facing E 090, tilt P:0; the maintainer looked at the stills: the first-person paws are drawn after the view switch and while running; the fault was not reproduced since v0.0.73-dev9 and no fix commit names it
+- 2026-12-15: shipped: the v0.0.74-dev3 snapshot build, v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c); the session wolfrun on the delivered v0.0.74-dev3 image, 32 MB Fast: claws readied with F, Tab to third person and back, running forward and back; stills r1 to r7, clip wolfrun-tab-and-run.mp4; PLACE map gym (the stats gym), interior, local XYZ -36 0 16 to -23 0 16, facing E 090, tilt P:0 (the overlay in every still): the build in which the paws are seen drawn after the view switch and while running; no fix commit names this entry: it was not reproduced in any session since v0.0.73-dev9
 
 <!-- END GENERATED TIMELINE -->
 
@@ -52,7 +62,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74](WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74.md) (open): In werewolf form, sneaking in first person with the claws put away shows no paws, while the original shows them. Why: both are the werewolf's first-person paws: the paws after a view switch with the claws readied, and the sneak stance with the claws put away
+- Possibly related: [WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74](WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74.md) (fixed in v0.0.74-dev2): In werewolf form, sneaking in first person with the claws put away shows no paws, while the original shows them. Why: both are the werewolf's first-person paws: the paws after a view switch with the claws readied, and the sneak stance with the claws put away
 
 ## Bugs in the same category
 

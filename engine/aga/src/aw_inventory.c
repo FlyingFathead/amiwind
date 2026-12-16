@@ -182,12 +182,19 @@ const char *AW_InventoryBeastRefusal(const aw_inventory_item_t *it,int beast){
     return NULL;
 }
 /* SAVE-ITEM-INSTANCES-ONE-PER-KIND-66: the copy a slot takes of kind ID: the one copy itself (serial 0) when the kind has
- * one; else a plain copy made its own instance (so a blow lands on it, not on the kind), or, with no plain copy left,
- * the first instance no slot wears (0 when memory says no: the kind's marks then, as before the instances) */
+ * one and it is plain; else a plain copy made its own instance (so a blow lands on it, not on the kind), or, with no
+ * plain copy left, the first instance no slot wears (0 when memory says no: the kind's marks then, as before the
+ * instances). GYM-PICK-COPY-SWITCH-UNCHECKED-74: a kind down to one copy that is its own instance (a pick put away
+ * partly used, the others used up) is taken as that instance with its own uses or condition; before, it was taken as
+ * the kind (serial 0) and read the kind's marks, whole, its own state lost (OpenMW 0.53 mwworld/containerstore.cpp
+ * 397-400: a partly used item never stacks; the copy keeps its state) */
 static uint32_t slot_wear(aw_state_t *s,const char *id){
     int index=AW_ItemIndex(s,id),k;
-    if(index<0 || AW_ITEM_ROW(s,index)->value<=1)return 0;
-    if(AW_ItemPlain(s,index)>0){k=AW_ItemInstMake(s,index,1,0,0,0,0);return k>=0?AW_ItemInst(s,k)->serial:0;}
+    if(index<0)return 0;
+    if(AW_ItemPlain(s,index)>0){
+        if(AW_ITEM_ROW(s,index)->value<=1)return 0;
+        k=AW_ItemInstMake(s,index,1,0,0,0,0);return k>=0?AW_ItemInst(s,k)->serial:0;
+    }
     for(k=0;k<AW_ItemInstCount(s);k++){
         const aw_item_inst_t *x=AW_ItemInst(s,k);
         if(x->row==index && !AW_ItemInstNamed(s,x->serial))return x->serial;
@@ -1357,12 +1364,23 @@ static void inv_combat(aw_fighter_t *sheet){
     sheet->weapon_health=sheet->weapon_health_max=sheet->shield_health=sheet->shield_health_max=0;
     memset(sheet->damage,0,sizeof(sheet->damage));
     base=AW_CombatUnarmoredRating(&aw_combat_settings,sheet);sheet->armor=base;
+    /* GYM-SHOOT-RANGED-WEAPON-UNSEEN-74: the right hand's weapon, a melee one (1-9) or a bow (10), a crossbow (11) or a
+     * thrown weapon (12), as the original's shot takes it (OpenMW 0.53 combat.cpp projectileHit 232-266: the hit chance
+     * by the weapon's skill, Marksman; the weapon's chop plus the round's by the draw; adjustWeaponDamage 452-476 and
+     * reduceWeaponCondition 416-444 by its condition; weaponanimation.cpp releaseArrow 119 its weight in the fatigue
+     * loss). A thrown weapon keeps no condition (mwworld/store.cpp 919-920: no HasHealth; mwclass/weapon.cpp
+     * hasItemHealth 62-68). Since the shot came (PLAYER-RANGED-SHOT-MISSING-70) a ranged weapon in the right hand is
+     * loosed (aw_combat.c player_strike) before any reach, blow or fists' damage is read; before, only 1-9 reached the
+     * sheet (the v0.0.61 rule, when a ranged weapon was held but nothing was shot), so the player's shot was rolled with
+     * Hand-to-hand, did the fists' damage, played no draw and a throw's release, and wore no bow. */
     if(AW_InventoryEquippedItem(AW_SLOT_RIGHT,&item) && item.category==AW_INV_WEAPON &&
-       item.weapon>=1 && item.weapon<=9 && item.weapon_skill>=0 && item.weapon_skill<27){
+       item.weapon>=1 && item.weapon<=12 && item.weapon_skill>=0 && item.weapon_skill<27){
         sheet->weapon=(unsigned char)item.weapon;sheet->weapon_skill=(unsigned char)item.weapon_skill;
         for(i=0;i<6;i++)sheet->damage[i/2][i%2]=(unsigned char)item.damage[i];
         sheet->reach=item.reach;sheet->speed=item.speed;sheet->weight=item.weight;
-        sheet->weapon_health_max=item.health;sheet->weapon_health=item.health*AW_InventorySlotCondition(&aw_state,AW_SLOT_RIGHT);
+        if(item.weapon!=12){
+            sheet->weapon_health_max=item.health;sheet->weapon_health=item.health*AW_InventorySlotCondition(&aw_state,AW_SLOT_RIGHT);
+        }
     }
     /* Every worn armour piece (OpenMW mwclass/npc.cpp getArmorRating): cuirass 0.3; shield, helmet, greaves, boots and
      * each pauldron 0.1; each gauntlet or bracer 0.05; an empty slot the unarmoured rating. A piece rates its armour x
@@ -1699,11 +1717,18 @@ int AW_InventoryGearWear(int hit,int points){
               item.category!=AW_INV_WEAPON))return -1;
     return AW_InventorySlotWear(&aw_state,slot,item.health,points);
 }
+/* the fight's view of the player's gear: his sheet's weapon, shield and armour, their condition kept, the right hand's
+ * ranged test and its ordinary weapon (AW_InventoryInit; a fixture calls it alone, GYM-SHOOT-RANGED-WEAPON-UNSEEN-74) */
+void AW_InventoryCombatBind(void);
+void AW_InventoryCombatBind(void){
+    aw_combat_equipment=inv_combat;aw_combat_equipment_store=inv_store;
+    aw_combat_player_ranged=inv_ranged;aw_combat_player_weapon_normal=inv_weapon_normal;
+}
 static unsigned long area_cache_release(void);    /* the cached area tables' releaser (below, with the area cache) */
 void AW_InventoryInit(void){
     AW_FastReleaseRegister("cached area tables",area_cache_release);
-    aw_combat_equipment=inv_combat;aw_combat_equipment_store=inv_store;aw_hand_block_item=inv_block_item;aw_hand_weapon_item=inv_weapon_item;
-    aw_combat_player_ranged=inv_ranged;aw_combat_player_weapon_normal=inv_weapon_normal;
+    AW_InventoryCombatBind();
+    aw_hand_block_item=inv_block_item;aw_hand_weapon_item=inv_weapon_item;
     AW_InventoryRoundsBind();   /* INVENTORY-EQUIP-KINDS-NOT-YET-67: the shot's round */
     aw_inventory_hand_item=AW_InventoryEquippedItem;
     aw_magic_frame=AW_MagicFrame;aw_item_weight=inv_weight;aw_inventory_carried=AW_InventoryCarried;aw_inventory_read_row=AW_InventoryReadRow;
@@ -2090,6 +2115,12 @@ float AW_ActivateDistance(void){
     if(n<1 || n>100000){Con_Printf("Activation distance not in this build's data; the original's 192 used.\n");n=192;}
     reach=n*0.25f;return reach;
 }
+/* TELEKINESIS-EFFECT-73 (aw_activate.h AW_TelekinesisReach): the map units the player's Telekinesis adds to the use's
+ * reach now, 0 without it; aw_scene.c sets it with the frame's one focus. Declared here and by its caller, not in
+ * aw_inventory.h, which CHIM world stages key. */
+static float use_extra;
+void AW_InventoryReachExtra(float extra);
+void AW_InventoryReachExtra(float extra){use_extra=extra>0?extra:0;}
 /* OpenMW 0.51 shows weights with up to two decimals, trailing zeros dropped (mwgui/tooltips.cpp toString). */
 static void weight_text(float weight,char *out,int size){
     int n;Q_snprintf(out,size,"%.2f",weight);n=strlen(out);
@@ -2138,10 +2169,10 @@ static float drop_aim=-1,placed_aim=-1;
 static int placed_best=-1,aim_is_placed;
 static vec3_t placed_eye,placed_dir,placed_shift;
 static int inv_target(void){
-    int i,best=-1;float distance=AW_ActivateDistance(),along,side;edict_t *p;vec3_t f,r,u,eye,delta;trace_t tr;
+    int i,best=-1;float distance=AW_ActivateDistance()+use_extra,along,side;edict_t *p;vec3_t f,r,u,eye,delta;trace_t tr;
     drop_aim=-1;
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict))return -1;
-    inv_level();VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];
+    inv_level();VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];eye[2]-=AW_MoveEyeDrop(p);
     AngleVectors(p->v.v_angle,f,r,u);
     for(i=0;i<AW_INVENTORY_DROPS;i++)if(drop_entity[i] && !drop_entity[i]->free && aw_state.inventory.dropped[i].count>0){
         VectorSubtract(drop_entity[i]->v.origin,eye,delta);along=DotProduct(delta,f);
@@ -2157,10 +2188,10 @@ static int inv_target(void){
 }
 /* CELL-CHANGES-59: the same aim over the drops of the world change list this map shows */
 static int ledger_target(void){
-    int i,best=-1;float distance=AW_ActivateDistance(),along,side;edict_t *p,*e;vec3_t f,r,u,eye,delta;trace_t tr;
+    int i,best=-1;float distance=AW_ActivateDistance()+use_extra,along,side;edict_t *p,*e;vec3_t f,r,u,eye,delta;trace_t tr;
     drop_aim=-1;
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict))return -1;
-    inv_level();VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];
+    inv_level();VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];eye[2]-=AW_MoveEyeDrop(p);
     AngleVectors(p->v.v_angle,f,r,u);
     for(i=0;i<map_drop_count;i++){
         if(!map_drops[i].key || !(e=map_drops[i].e) || e->free)continue;
@@ -3447,6 +3478,11 @@ int (*aw_body_open)(unsigned reference,const char *name);   /* BODY-SEARCH-NOT-A
 /* TRAPS-WHEN-OPENED-63 (aw_hinged_door.c AW_TrapSpring sets it; NULL in the tools' tests: no traps): a trapped
  * container's use springs its trap instead of opening it; 1 when it sprang */
 int (*aw_trap_spring)(unsigned reference);
+/* TELEKINESIS-EFFECT-73 (aw_hinged_door.c sets it; NULL in the tools' tests): the same for a container opened at range,
+ * through Telekinesis: its trap goes off at the container, the player takes none of it (OpenMW 0.53
+ * mwworld/actiontrap.cpp 20-27: used farther than the activation distance, the trap's spell is cast on the object) */
+int (*aw_trap_spring_far)(unsigned reference);
+static int use_far;   /* the use of this moment lies past the activation distance (placed_use, a container) */
 /* TRAPS-WHEN-OPENED-63 (aw_hinged_door.c AW_TrapSpell sets it; NULL in the tools' tests: none shown): the armed trap's
  * spell of REFERENCE, NULL none, for the focus box's Trapped line */
 const char *(*aw_trap_armed)(unsigned reference);
@@ -3538,7 +3574,8 @@ static int plant_pick(focus_row_t *row){
 void (*aw_container_locked)(const float *origin);
 /* a container that opens (not organic): its strip, or the locked line; 1 when E was used here */
 static int container_open(focus_row_t *row){
-    static char line[64];char key[FOCUS_ID+1];
+    static char line[64];char key[FOCUS_ID+1];int far=use_far;
+    use_far=0;   /* TELEKINESIS-EFFECT-73: this use's alone (placed_use sets it; a script's Activate never) */
     if(row->kind!='C' || (row->action&3)!=FOCUS_ACT_TAKE)return 0;
     /* LOCKED-CONTAINERS-NEVER-OPEN-67: a locked one opens for its key (unlocked for good, its trap disarmed), in god
      * mode or with dbg doorlocks off (OpenMW 0.53 mwclass/container.cpp Container::activate, rule read) */
@@ -3553,7 +3590,8 @@ static int container_open(focus_row_t *row){
         }
         return 1;
     }
-    if(aw_trap_spring && aw_trap_spring(row->reference))return 1;   /* the trap instead of the strip */
+    if((far && aw_trap_spring_far)?aw_trap_spring_far(row->reference):   /* TELEKINESIS-EFFECT-73: at range */
+       (aw_trap_spring && aw_trap_spring(row->reference)))return 1;   /* the trap instead of the strip */
     if(plant_row(row))return plant_pick(row);   /* PLANT-PICK-DIRECT-DEFAULT-69: one press, no window */
     return aw_container_open && aw_container_open(row->reference,row->name,row->owned!=0);
 }
@@ -4302,9 +4340,13 @@ static void area_ahead_frame(const edict_t *p){
     area_ahead(game);
 }
 /* REGRESSION CHIM-CROSSING-SLUGGISH-43 end */
+/* DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74 (AW_PlacedFocusPin): 1 while aw_scene.c asks the use key's focus from
+ * another spot than the player's; the table stays as read for where he stands */
+static int focus_pinned;
 /* Read again on a new map, or outdoors when the player has walked into another cell. */
 static void focus_refresh(const edict_t *p){
     vec3_t game;
+    if(focus_pinned && focus_world==sv.worldmodel)return;
     stats_drain();     /* ACTOR-STATS-ALL-61: a few of the cells' queued actor records a frame */
     if(focus_world!=sv.worldmodel){focus_load();return;}
     /* PLACED-ITEMS-OUTDOORS-FIRST-FRAME-59: read in the first frame after a map change, before the player stands at
@@ -4426,13 +4468,14 @@ static float placed_reach;static int placed_only;
  * meets nothing of (a small item aimed just beside it). */
 static int placed_target(void){
     int i,best=-1,guess=0,shape=0,met;
-    float reach=placed_reach>0?placed_reach:AW_ActivateDistance(),nearest,along,side,length,shift[3],hit,rank,view_hit,inner_hit;
+    float reach=placed_reach>0?placed_reach:AW_ActivateDistance()+use_extra,nearest,along,side,length,shift[3],hit,rank,
+          view_hit,inner_hit;
     edict_t *p;vec3_t f,r,u,eye,delta,at;unsigned view_ref,inner_ref;
     trace_t tr;
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict))return -1;
     focus_refresh(p);
     if(!focus_count)return -1;
-    VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];AngleVectors(p->v.v_angle,f,r,u);
+    VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];eye[2]-=AW_MoveEyeDrop(p);AngleVectors(p->v.v_angle,f,r,u);
     if(focus_outdoor)shift[0]=shift[1]=shift[2]=0;else AW_MwscriptRoomShift(shift);
     nearest=reach;placed_aim=-1;
     view_ref=view_reference(p,eye,f,reach,&view_hit);
@@ -4624,6 +4667,68 @@ float AW_PlacedRayRef(unsigned reference,const float *eye,const float *dir){
             return aw_placed_ray(focus_rows[i].drawn,eye,dir);
     return -1;
 }
+/* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, BAR-FLAP-MELDOR-NO-FOCUS-74 (aw_tpplaces.c, aw_interact.c: dbg tp id and dbg
+ * interact): the box the use key's focus itself tests for placement REFERENCE in this scene (placed_target), in the
+ * running map's units with a room's shift added: a named activator's ('N', its board box, in a room as outdoors) and an
+ * exterior container's measured box ('C' outdoors; a room's container is aimed by its room placement box, aw_room_ray).
+ * CENTRE its middle, AXIS its three half axes (focus_board_axis). 1 found, 0 none. The tools measured only a room's
+ * placement box and nothing outdoors: an exterior stone, signpost or stump was aimed at its placed point (under the
+ * ground, beside the board, or at a tall stone's middle far over the eye), and a room's mover at the box its room grows
+ * round its hinge to hold every pose (chim_room.c), never the flap the focus meets. Declared here and by its callers. */
+int AW_PlacedBoxRef(unsigned reference,float centre[3],float axis[3][3]);
+int AW_PlacedBoxRef(unsigned reference,float centre[3],float axis[3][3]){
+    int i,b,k;edict_t *p;float shift[3];const focus_row_t *row;
+    if(!reference || !focus_board_axis || !sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict))
+        return 0;
+    focus_refresh(p);
+    if(focus_outdoor)shift[0]=shift[1]=shift[2]=0;else AW_MwscriptRoomShift(shift);
+    for(i=0;i<focus_count;i++){
+        row=&focus_rows[i];
+        if(row->reference!=reference || row->edict || AW_ObjectDisabled(row->reference))continue;
+        b=row->kind=='N'?row->value:row->kind=='C' && focus_outdoor?row->box:-1;
+        if(b<0 || b>=focus_boards)continue;
+        for(k=0;k<3;k++){centre[k]=row->at[k]+shift[k];VectorCopy(focus_board_axis[b][k],axis[k]);}
+        return 1;
+    }
+    return 0;
+}
+/* DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74 (aw_tpplaces.c, dbg tp id's standing spot): 1 when this scene's focus rows
+ * hold placement REFERENCE as one the use key can aim at (placed_target's rows: not an edict's own, not disabled, not
+ * an actor's, not taken out of the view or a plant picked empty), 0 otherwise; then dbg tp id stands the player only
+ * where the use key's focus is it. Declared here and by its caller. */
+int AW_PlacedFocusHolds(unsigned reference);
+int AW_PlacedFocusHolds(unsigned reference){
+    int i;edict_t *p;const focus_row_t *row;
+    if(!reference || !sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict))return 0;
+    focus_refresh(p);
+    for(i=0;i<focus_count;i++){
+        row=&focus_rows[i];
+        if(row->reference!=reference)continue;
+        if(row->edict || AW_ObjectDisabled(row->reference) || row->kind=='A' || row->hidden ||
+           (row->picked && plant_row(row)))return 0;
+        return 1;
+    }
+    return 0;
+}
+/* DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74 (aw_scene.c AW_SceneFocusFrom): ON 1 before the use key's focus is asked
+ * with the player moved to another spot (the table read first for where he stands, if this map's is not read yet), 0
+ * after he is put back. Meanwhile the table is not read again: a spot outdoors past a cell's edge would read the next
+ * cells' rows and start the placed list again (focus_load, aw_placed_begin), for that one ask and again after it.
+ * Declared here and by its caller. */
+void AW_PlacedFocusPin(int on);
+void AW_PlacedFocusPin(int on){
+    if(on && !focus_pinned && sv.active && svs.maxclients==1 && svs.clients && svs.clients[0].edict)
+        focus_refresh(svs.clients[0].edict);
+    focus_pinned=on;
+}
+/* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74 (aw_tpplaces.c, aw_interact.c): the name of the placed row the last
+ * AW_InventoryAimDistance aimed at (a sign board's place name, a container's, an item's), "" when none: the words of
+ * dbg tp id and dbg interact named the focus by AW_SceneTargetName, which names a person, a dropped item or a plant and
+ * never a placed row. Declared here and by its callers. */
+const char *AW_PlacedAimName(void);
+const char *AW_PlacedAimName(void){
+    return aim_is_placed && placed_best>=0 && placed_best<focus_count?focus_rows[placed_best].name:"";
+}
 /* PLANT-BOX-AIM-69 (aw_inventory.h) */
 int AW_PlacedAimHolds(float distance){
     if(!aim_is_placed || placed_best<0 || placed_best>=focus_count || !(distance>=0))return 0;
@@ -4632,11 +4737,11 @@ int AW_PlacedAimHolds(float distance){
 /* aw_placed aim (PLACED-PIT-AXE-NO-FOCUS-61, a check command): every focus row within twice the reach of the eye and
  * what placed_target makes of it: the distance along the view, off the crosshair line, and the line of sight. */
 void AW_PlacedAimReport(void){
-    int i,shown=0,best;float reach=AW_ActivateDistance(),along,side,length,shift[3];edict_t *p;vec3_t f,r,u,eye,delta,at;
+    int i,shown=0,best;float reach=AW_ActivateDistance()+use_extra,along,side,length,shift[3];edict_t *p;vec3_t f,r,u,eye,delta,at;
     trace_t tr;
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict)){Con_Printf("aw_placed aim: no game.\n");return;}
     best=placed_target();
-    VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];AngleVectors(p->v.v_angle,f,r,u);
+    VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];eye[2]-=AW_MoveEyeDrop(p);AngleVectors(p->v.v_angle,f,r,u);
     if(focus_outdoor)shift[0]=shift[1]=shift[2]=0;else AW_MwscriptRoomShift(shift);
     Con_Printf("aw_placed aim: reach %.0f, %d rows (%s), eye %.0f %.0f %.0f, aimed row %d\n",reach,focus_count,
                focus_outdoor?"outdoors":"room",eye[0],eye[1],eye[2],best);
@@ -4932,6 +5037,8 @@ static int placed_use(void){
         if(aw_inventory_intercept && aw_inventory_intercept(focus_rows[best].reference))return 1;
         /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: a werewolf opens no container and picks no plant */
         if(inventory_allowed() && AW_CrimeWerewolfRefuse("container"))return 1;
+        /* TELEKINESIS-EFFECT-73: opened past the activation distance (its trap goes off at it); container_open takes it */
+        use_far=inventory_allowed() && placed_aim>AW_ActivateDistance();
         return inventory_allowed()?container_open(&focus_rows[best]):1;   /* CONTAINER-WINDOW-59 */
     }
     /* ROOM-SCRIPTED-ACTIVATOR-NO-USE-68: a named activator under the crosshair whose script reads OnActivate gives it the

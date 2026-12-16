@@ -1,0 +1,55 @@
+#% macro 1
+#% what: A declared debug intervention before the tomb walk: six Restore Health potions and a silver war axe given, the axe equipped and readied (the ancestor ghost resists normal weapons)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: give-items, console-equip
+#% start: in-play
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% expect: item p_restore_health_s >= 6; item "silver war axe" = 1; item fireblade = 1; health > 0
+#% budget: 120
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: what the character needs for the tomb walk (quests/main/tomb_walk_to_llevule_skull). The tomb's
+# undead (Morrowind.esm, its CELL references: two skeleton archers, an ancestor ghost, two bonewalkers, three
+# skeletons) against Hors at level 1 with 55 health: on v0.0.74-dev5 the walk was attacked by the ancestor ghost and
+# the skeleton archer 441380, dbg autoheal drank the two potions carried (health 14 of 55, then 16) and the player died
+# at the first hinged door. Six Restore Health potions are given here (give-items), declared: what the walk tests is
+# the tomb walked and its undead fought, not the barter. The full-gameplay replacement: the potions bought in Balmora
+# with the gold carried, once a barter has a console word.
+# The second run (v0.0.74-dev5, r3) fought the ancestor ghost (reference 441377) with the iron battle axe that
+# quests/main/chain_to_puzzle_box equipped: every hit printed "your weapon has no effect on this target (it resists
+# normal weapons)", 120 swings dealt 0 health in 300 s, the ten potions were drunk and the player died at local
+# 729 1826 3520 in the tomb (map ri8c361151ce). The axe's record (WEAP iron battle axe) has flags 0 and no enchantment,
+# a normal weapon (the engine's rule: aw_inventory.c inv_weapon_normal, a weapon with the magical or silver flag or an
+# enchantment is not normal, and aw_combat.c applies the resistance to normal weapons only while the readied weapon is
+# normal).
+# The third run (v0.0.74-dev5, r4) readied Fireblade, which Sharn's errand gave (magical, enchanted): 398 swings in two
+# fights of 300 s, every one a miss at a chance of -10, and the player died at local 394 1888 3648 facing E 088
+# (map ri8c361151ce). That chance is the original's for this character (OpenMW combat.cpp getHitChance,
+# creaturestats.cpp getEvasion; the engine's AW_CombatHitChance is the same formula): Fireblade is a short blade (WEAP
+# fireblade, type 0), and Hors, a Nord Barbarian, has Short Blade at its base of 5 (neither a major or minor skill of
+# the class nor a skill of the race's bonuses), so the attack term at full fatigue is (5 + Agility 30 / 5 + Luck 40 /
+# 10) x 1.25 = 18.75; the ghost's evasion is (Agility 50 / 5 + Luck 50 / 10) x 1.25 = 18.75, and its Chameleon 50
+# (SPEL ghost ability) adds 50 x fCombatInvisoMult 0.2 = 10: 18.75 - 28.75 = -10. With the iron battle axe in r3 the
+# same chance began at 39 (Axe about 45: a major skill of the class with the race's 10) and fell to 13 as the axe's
+# weight (30, 9.5 fatigue a swing) emptied the fatigue. NOT CHECKED: Hors's birthsign (the numbers above give the -10
+# the run printed).
+# So the weapon here is an axe the ghost does not resist: a silver war axe (WEAP silver war axe: a one-handed axe,
+# flags 1, chop 1-20, weight 19.2, 6.8 fatigue a swing), given (give-items) and equipped by the console (console-equip),
+# both declared; Fireblade stays carried. Two full chops take the ghost's 23 health. The full-gameplay replacement:
+# the axe bought with the gold carried and equipped by the inventory's Equip, once a barter has a console word.
+# tools/quest_ladder.py reads the stage as a debug intervention, outside the ladder.
+echo ladder tombkit: six Restore Health potions and a silver war axe given (give-items), the axe equipped (console-equip) and readied
+player->additem p_restore_health_s 6
+waitfor item p_restore_health_s >= 6 timeout 10
+player->additem "silver war axe" 1
+waitfor item "silver war axe" = 1 timeout 10
+assert item fireblade = 1
+player->equip "silver war axe"
+sleep 1
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+assert health > 0

@@ -1,0 +1,32 @@
+#% macro 1
+#% what: From the waypoint save sharn_errand: into Andrano Ancestral Tomb, its undead fought, the skull of Llevule Andrano taken, the state kept over the waypoint save llevule_skull
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save sharn_errand from quests/main/from_sharn_orders_to_sharn_errand
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 2559.9 4401.1 13262.0 ref 376620 object misc_skull_llevule
+#% expect: journal A1_4_MuzgobInformant = 12; item misc_skull_llevule = 1; health > 0
+#% budget: 2400
+#% last-pass: v0.0.74-dev5 de107114e 2026-12-15 2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711
+#% saves: llevule_skull
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry. It starts from the save sharn_errand that
+# quests/main/from_sharn_orders_to_sharn_errand leaves (the harness loads it first: tests/macros/README.md, "Running
+# one") and plays the next rung of the main quest: seg_from_sharn_errand (stage start, the save's state checked after
+# the load), seg_llevule_skull (stage tombroad, a road of one leg into Andrano Ancestral Tomb; skull, the undead fought
+# and the skull taken) and seg_kept_skull (stage skullkept, the state over a quicksave and its load). That quicksave is
+# the waypoint save llevule_skull, which the next rung (the skull back to Sharn) starts from. The fight is the
+# character's own (the axe the box chain's declared intervention gave, which the saves carry); if it loses, a declared
+# gym segment comes before the tomb, as before the box. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_sharn_errand
+call quests/main/seg_llevule_skull
+call quests/main/seg_kept_skull
+call quests/main/seg_end

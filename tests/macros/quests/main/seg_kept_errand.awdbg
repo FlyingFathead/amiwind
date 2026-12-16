@@ -1,0 +1,37 @@
+#% macro 1
+#% what: Sharn's errand rung's journal over a quicksave and its load in the Mages Guild: every stage so far, Fireblade carried, the quests' status read back; the waypoint save sharn_errand
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% expect: loaded; map bmmages; journal A1_4_MuzgobInformant = 12; item fireblade = 1
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, after Sharn gra-Muzgob named her errand
+# and gave the directions to Andrano Ancestral Tomb. Every journal stage set so far is read back by an assert
+# (A1_1_FindSpymaster 18, A1_2_AntabolisInformant 20, A1_4_MuzgobInformant 12), her gift too (Fireblade), and each
+# quest's status as the game holds it by dbg quest. The quicksave is the waypoint save sharn_errand (slot 0 of the
+# run's character). Not checked from a macro: the journal book's own pages (aw_journal opens the book, and only a key
+# closes it again).
+echo ladder errandkept: the journal over a quicksave and its load after Sharn's errand, the waypoint save sharn_errand
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map bmmages
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 12
+assert item fireblade = 1
+dbg quest A1_2_AntabolisInformant
+waitfor line "stage 20 now, finished" timeout 10
+dbg quest A1_4_MuzgobInformant
+waitfor line "stage 12 now, active" timeout 10
+waitfor alive "sharn gra-muzgob" timeout 30
+assert health > 0

@@ -30,6 +30,8 @@ void (*aw_hinged_tick)(double seconds);
 int (*aw_hinged_locked_sound)(void);
 int (*aw_load_door_lock)(unsigned reference,int use);
 int (*aw_trap_spring)(unsigned reference);   /* aw_inventory.c in the engine */
+int (*aw_trap_spring_far)(unsigned reference);   /* aw_inventory.c in the engine (TELEKINESIS-EFFECT-73) */
+void (*aw_hinged_reach)(float extra);   /* aw_scene.c's in the engine: the reach Telekinesis adds */
 const char *(*aw_trap_armed)(unsigned reference);   /* aw_inventory.c in the engine (the focus box's Trapped line) */
 int (*aw_door_focus)(unsigned reference,int *level);   /* aw_scene.c in the engine (DOOR-TRAPS-NOT-SPRUNG-55: a door's box) */
 int AW_DoorFocus(unsigned reference,int *level);       /* aw_hinged_door.c, declared there */
@@ -967,8 +969,58 @@ static void owners_mode(void){
     argv1="security";door_command();argv1="pick";door_command();argv1=NULL;assert(security_commands==2);
     printf("owners ok\n");
 }
+/* TELEKINESIS-EFFECT-73: ordinary doors and traps used at range with Telekinesis (OpenMW 0.53 mwclass/door.cpp 125-139:
+ * a door used farther than the activation distance glows in the effect's colour for 1 second, before its lock is asked;
+ * mwworld/class.hpp 320: a door allows it; mwworld/actiontrap.cpp 20-27: a trap sprung at range goes off at the object,
+ * not on the player). The trapped door 100 (door 1, its face 36 out from 40 east) past its own reach (56) from 100 east
+ * (96 out); 10 feet (55: the reach 111) reach it. E glows it once over its box and springs its trap at the door: no
+ * spell on the player, the door stays shut; the next E (glowing again) opens it. The effect ended: out of reach again.
+ * The locked, trapped door 200 (door 3) at range glows and is refused (no key), nothing cast; at hand nothing glows. A
+ * container's trap sprung at range and the trapped load door 5000 used at range in god mode: nothing cast on the
+ * player either. Fails on the code before: the reach was 56 alone and every trap was cast on the player. */
+static int tk_glows,tk_mgef;static float tk_lo[3],tk_hi[3];
+static int tk_glow(const float mins[3],const float maxs[3],int mgef,float seconds){
+    int k;tk_glows++;tk_mgef=mgef;assert(seconds==1.0f);for(k=0;k<3;k++){tk_lo[k]=mins[k];tk_hi[k]=maxs[k];}return 24;
+}
+static void telekinesis_mode(void){
+    extern int (*aw_door_glow)(const float mins[3],const float maxs[3],int mgef,float seconds);
+    unsigned ref=0;unsigned long n[4];int i;
+    table=trap_table;setup();AW_HingedDoorInit();aw_trap_cast=stand_in_cast;
+    AW_HingedDoorMapBegin();AW_HingedDoorSpawn();
+    assert(aw_hinged_reach && aw_trap_spring_far && aw_hinged_use==AW_HingedDoorUse);   /* given out at init */
+    aw_door_glow=tk_glow;
+    place_player(40,16,180);assert(AW_HingedDoorAimed(&ref,NULL,NULL,0,NULL,NULL,NULL) && ref==100);
+    place_player(100,16,180);assert(!AW_HingedDoorAimed(&ref,NULL,NULL,0,NULL,NULL,NULL) && aw_hinged_aim()<0);
+    assert(!aw_hinged_use() && tk_glows==0);
+    aw_hinged_reach(10*5.5f);
+    ref=0;assert(AW_HingedDoorAimed(&ref,NULL,NULL,0,NULL,NULL,NULL) && ref==100);
+    {float d=aw_hinged_aim();printf("telekinesis: hinged door aimed at %.1f\n",d);assert(d>56 && d<=111);}
+    i=casts;assert(aw_hinged_use() && tk_glows==1 && tk_mgef==59 && casts==i && AW_TrapSpell(100)==NULL);
+    assert(tk_lo[0]<=4 && tk_hi[0]>=0 && tk_lo[1]<=32 && tk_hi[1]>=0);   /* over door 1's box */
+    tick(.1,10);assert(edicts[1].v.angles[1]==0);                       /* shut: the trap instead */
+    assert(aw_hinged_use() && tk_glows==2 && casts==i);tick(.1,10);assert(edicts[1].v.angles[1]==-90);
+    aw_hinged_reach(0);
+    assert(!AW_HingedDoorAimed(&ref,NULL,NULL,0,NULL,NULL,NULL) && !aw_hinged_use() && tk_glows==2);
+    /* the locked, trapped door 200 (door 3, its face 96 out from 400 east): at range it glows and is refused */
+    place_player(400,16,180);aw_hinged_reach(10*5.5f);
+    assert(aw_hinged_use() && tk_glows==3 && casts==i && AW_TrapSpell(200));
+    tick(.1,10);assert(edicts[3].v.angles[1]==0);
+    /* at hand (36 out) with the effect on: no glow, refused as before */
+    place_player(340,16,180);assert(aw_hinged_use() && tk_glows==3 && casts==i);
+    /* a container's trap at range (aw_inventory.c through aw_trap_spring_far): sprung at it, then spent */
+    assert(aw_trap_spring_far(7000)==1 && casts==i && aw_trap_spring_far(7000)==0);
+    /* the trapped load door 5000 used at range (aw_scene.c: use 2) in god mode: the lock passes, the trap goes off at
+     * the door, nothing cast; spent */
+    edicts[2].v.flags=FL_GODMODE;
+    assert(AW_HingedDoorLoadLock(5000,2) && casts==i && !AW_HingedDoorLoadLock(5000,2));
+    edicts[2].v.flags=0;
+    AW_TrapCounts(n);assert(n[1]==3 && n[3]==0);   /* door 100, container 7000, load door 5000: sprung, none missed */
+    aw_hinged_reach(0);aw_door_glow=NULL;aw_trap_cast=NULL;
+    printf("telekinesis ok\n");
+}
 int main(int argc,char **argv){
     assert(argc==2);
+    if(!strcmp(argv[1],"telekinesis")){telekinesis_mode();return 0;}
     if(!strcmp(argv[1],"owners")){owners_mode();return 0;}
     if(!strcmp(argv[1],"traps")){traps_mode();return 0;}
     if(!strcmp(argv[1],"containerlocks")){container_locks_mode();return 0;}

@@ -1,0 +1,35 @@
+#% macro 1
+#% what: From the waypoint save huleeya: Addhiranirr in the St. Olms Underworks, the Census and Excise agent told she left, her thanks and the Sixth House cult, kept over addhiranirr
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save huleeya from quests/main/from_mehra_milo_to_huleeya
+#% place: map ric45a1d4179 interior base cell "Vivec, Jobasha's Rare Books" ref 218138 object "jobasha"
+#% place: map rid26e0399e6 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
+#% place: map ri48b9730447 interior base cell "Vivec, St. Olms Waistworks" ref 294922 object "duvianus platorius"
+#% expect: journal A1_6_AddhiranirrInformant = 45; journal A1_V_VivecInformants = 1; health > 0
+#% budget: 4200
+#% last-pass: unrecorded
+#% saves: addhiranirr
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 11 and the third of Caius's three Vivec informants
+# (Morrowind.esm, quest A1_6_AddhiranirrInformant). It starts from the save huleeya that
+# quests/main/from_mehra_milo_to_huleeya leaves (the harness loads it first: tests/macros/README.md, "Running one").
+# The stages: start (seg_from_huleeya); underworks and addhiranirr (seg_addhiranirr_duvianus: to her in the St. Olms
+# Underworks, a declared teleport, and her topic Census and Excise agent, 12); duvianus and lie (to Duvianus
+# Platorius in the St. Olms Waistworks, a declared teleport, and the lie that she took a gondola to the mainland, 15);
+# back, thanks and sixth (seg_addhiranirr_thanks: to her again, her greeting thanks the player, 30, and the Sixth
+# House cult, 45); addhiranirrkept (seg_kept_addhiranirr: the journal over a quicksave and its load, the waypoint
+# save addhiranirr). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_huleeya
+call quests/main/seg_addhiranirr_duvianus
+call quests/main/seg_addhiranirr_thanks
+call quests/main/seg_kept_addhiranirr
+call quests/main/seg_end

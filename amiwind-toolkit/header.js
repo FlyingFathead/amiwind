@@ -55,8 +55,11 @@
         'No set found: start the server with --faces SET, the folder that python3 tools/face_gallery.py collect wrote.'], 'AMIWIND_TOOLKIT.md'],
     game: ['Game', 'The game as a tree of its features: the Game of the Year Edition first, with Morrowind, Tribunal and Bloodmoon as branches, each feature with its state.',
       ['A version of the Toolkit or a build without the game data says so on the page; the other pages keep working.'], 'AMIWIND_TOOLKIT.md'],
-    live: ['Live Feed', 'Automated playtests as they run, one tile per running session; a run that ends files its recording and result in the Gallery.',
-      ['Live feeds start with the automated playtests; until one runs, the page says that none is running.'], 'AMIWIND_TOOLKIT.md']};
+    live: ['Live Feed', 'Scripted test sessions as they run, one tile per session: its newest picture, its macro, the step it is at, its last result, its state and how long ago it last moved; a run that ends links to its recording and result in the Gallery.',
+      ['The page updates by itself every 3 seconds; click a picture for a bigger view (Esc closes it).',
+       'A tile turns amber and says stalled when its session has not moved for its stall time, or when the session says it stalls.',
+       'The server shows the folder given with --live DIR, or the one set with tools/live_feed.py settings --live DIR (shown within seconds, no restart).',
+       'Until a session writes to the live folder, the page says that no live feed is running.'], 'LIVE_FEED.md']};
   const KEYS = {'Game': 'game', 'World Map': 'world', 'Local': 'local', '3D Map Inspector': 'inspector', 'Build Monitor': 'monitor', 'Monitor': 'monitor',
     'Mesh Compare': 'meshes', 'Seam Check': 'seam', 'Gallery': 'gallery', 'Faces': 'faces', 'Live Feed': 'live'};
   // Every page of the Toolkit, in the order of the main page's buttons: a page opened on its own shows this list under its header,

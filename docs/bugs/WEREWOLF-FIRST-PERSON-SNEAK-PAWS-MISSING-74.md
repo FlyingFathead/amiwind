@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 14 December 2026, in v0.0.73 |
-| Last checked | 15 December 2026, in v0.0.74-dev2, in play, the fault not seen (time not recorded) |
-| Status reason | Reported, not seen at the last check: 15 December 2026, in v0.0.74-dev2, in play, the fault not seen (time not recorded). |
+| Status | Fixed, since 15 December 2026, in v0.0.74-dev3 |
+| Last checked | 15 December 2026, in v0.0.74-dev3, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c), 15 December 2026. |
 | Filed | By a worker, on 14 December 2026 at 11:32 UTC, in v0.0.73 |
-| Closed | Not closed |
+| Closed | By the developer, on 15 December 2026 at 05:53 UTC, in v0.0.74-dev3; approved by the maintainer; fixed (716b1ed, gate 17997) |
 | Where | the player in werewolf form, first person, sneaking with the claws put away (anywhere; checked at Skaal Village) |
 | Map | `sl0112` (exterior, Bloodmoon) |
 | Coordinates | global -159040 213038 3014; local 175 -1012 753; facing N 000, tilt P:0; cell Skaal Village (-20, 26); Felsaad Coast Region; from a session report |
 | First noticed | 14 December 2026, in v0.0.73 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.73 (last seen) |
+| Persists in | fixed in v0.0.74-dev2 |
 | Severity | low: a sneaking werewolf shows no paws in first person; play goes on |
 | Family | First-person hands and torch (`torch-hands`) |
 | Feature | The player's body and gear (`player-body`) |
@@ -35,11 +35,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | confirmed in play | a scripted session | v0.0.74-dev2 (716b1ed52) | 2026-12-15 | a scripted emulator session at 32 MB Fast in the stats gym (map gym.bsp, interior), local -36 0 16 facing east (090), tilt 0; werewolf form, claws put away, player->ForceSneak; stills standing, walking forward (local -23 0 16) and stepping left (local -23 19 16), and a clip | the paws are drawn in the first-person view while sneaking with the claws put away, standing (dbg werewolf: the paws on idlesneak, stance 12, frames 5 and 3) and while moving forward and sideways; standing up again they leave the view (no paws drawn, not sneaking), as in the original. The moving gait's group was not named by a status line in this run; the stills show the paws only. |
+| confirmed in play | a session | v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c) | 2026-12-15 | the session wolfsneak on the delivered v0.0.74-dev3 image, 32 MB Fast: the werewolf form with the claws put away, sneaking (Ctrl), walking while sneaking, Tab to third person and back while sneaking; stills s1 to s6, clip wolfsneak.mp4; PLACE map gym (the stats gym), interior, local XYZ -36 0 16 to -23 0 16, facing E 090, tilt P:0 (the overlay in every still) | the paws are drawn in first person while sneaking with the claws put away (s2, s3) and after Tab while sneaking (s5); standing with the claws put away draws none (s1), as in the original |
+| shipped | the v0.0.74-dev2 snapshot build | v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed) | 2026-12-15 | the delivered v0.0.74-dev2 build holds the sneak paws change (its notes and the third-person page name it); seen working in play on the v0.0.74-dev3 image, session wolfsneak: stills s2, s3, s5, clip wolfsneak.mp4; PLACE map gym (the stats gym), interior, local XYZ -36 0 16 to -23 0 16, facing E 090, tilt P:0 | the first-person paws are drawn while the werewolf sneaks with the claws put away, and after Tab while sneaking |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-14: reported in v0.0.73
 - 2026-12-15: confirmed in play: a scripted session, v0.0.74-dev2 (716b1ed52); a scripted emulator session at 32 MB Fast in the stats gym (map gym.bsp, interior), local -36 0 16 facing east (090), tilt 0; werewolf form, claws put away, player->ForceSneak; stills standing, walking forward (local -23 0 16) and stepping left (local -23 19 16), and a clip: the paws are drawn in the first-person view while sneaking with the claws put away, standing (dbg werewolf: the paws on idlesneak, stance 12, frames 5 and 3) and while moving forward and sideways; standing up again they leave the view (no ...
+- 2026-12-15: confirmed in play: a session, v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c); the session wolfsneak on the delivered v0.0.74-dev3 image, 32 MB Fast: the werewolf form with the claws put away, sneaking (Ctrl), walking while sneaking, Tab to third person and back while sneaking; stills s1 to s6, clip wolfsneak.mp4; PLACE map gym (the stats gym), interior, local XYZ -36 0 16 to -23 0 16, facing E 090, tilt P:0 (the overlay in every still): the paws are drawn in first person while sneaking with the claws put away (s2, s3) and after Tab while sneaking (s5); standing with the claws put away draws none (s1), as in the original
+- 2026-12-15: shipped: the v0.0.74-dev2 snapshot build, v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed); the delivered v0.0.74-dev2 build holds the sneak paws change (its notes and the third-person page name it); seen working in play on the v0.0.74-dev3 image, session wolfsneak: stills s2, s3, s5, clip wolfsneak.mp4; PLACE map gym (the stats gym), interior, local XYZ -36 0 16 to -23 0 16, facing E 090, tilt P:0: the first-person paws are drawn while the werewolf sneaks with the claws put away, and after Tab while sneaking
 
 <!-- END GENERATED TIMELINE -->
 
@@ -49,7 +53,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 
 Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
 
-- Possibly related: [WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73](WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73.md) (open): In werewolf form, switching to third person and back to first person leaves the werewolf paws undrawn. Why: both are the werewolf's first-person paws: the paws after a view switch with the claws readied, and the sneak stance with the claws put away
+- Possibly related: [WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73](WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73.md) (fixed in v0.0.74-dev3): In werewolf form, switching to third person and back to first person leaves the werewolf paws undrawn. Why: both are the werewolf's first-person paws: the paws after a view switch with the claws readied, and the sneak stance with the claws put away
 
 ## Bugs in the same category
 

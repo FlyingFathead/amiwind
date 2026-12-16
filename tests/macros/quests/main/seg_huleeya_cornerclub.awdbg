@@ -1,0 +1,81 @@
+#% macro 1
+#% what: The way to Huleeya in the Black Shalk Cornerclub and her talk: her friend's bookstore, the thugs who bother her, the walk to Jobasha's agreed (she follows the player, the thugs attack)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map ri1e494fb6c9 interior base cell "Vivec, Black Shalk Cornerclub" ref 217856 object "huleeya"
+#% expect: journal A1_7HuleeyaInformant = 18; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 10, the second Vivec informant (Morrowind.esm, quest A1_7HuleeyaInformant):
+# Huleeya (reference 217856, script HuleeyaFollow) sits in the Black Shalk Cornerclub (map ri1e494fb6c9) with three
+# thugs (urven davor 217852, ethys savil 217853, favel gobor 217854). Stage cornerclub: one leg, a fight first when
+# someone fights the player, then the walk; the club is another map, so the leg is the teleport fallback (declared:
+# the silt strider's travel menu cannot be chosen from a script yet, DBG-TRAVEL-RIDE-SCRIPTED-74). Stage huleeya: her
+# greeting the first time (INFO 2507632029393927903, no journal), then "friend's bookstore" (INFO 2061188022966727680,
+# Journal 1; its text gives "travel together"). Stage fools: "troublesome fools" (INFO 6972632857616578, Journal 2).
+# Stage travel: "travel together" (INFO 178631673225958934, a Choice) and its first answer. With the thugs not talked
+# round (A1_7HuleeyaInformant below 15) that is INFO 23461218033190417363: AiFollowCell to Jobasha's Rare Books,
+# Journal 18, the three thugs' ModFight 40 and StartCombat on the player, Goodbye. That is the fight path: talking them
+# round needs their disposition at 60 or more (their "filthy lizard" answer), and the persuasion window has no step of
+# its own in dbg autodialogue yet; the fight is the next stage (quests/main/seg_huleeya_thugs).
+# The topic list draws only its first rows. A guided topic step once read only the rows drawn and missed a topic
+# that sorts below them (AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74); it now scrolls the list by its bar, a line a
+# click, four frames a click. A link needs no scroll and works the same on an image with that fix or without it.
+# So each topic is asked by its link in the text drawn
+# just before it: friend's bookstore in her first greeting (INFO 2507632029393927903), troublesome fools in the
+# bookstore's answer (INFO 2061188022966727680). The fools' answer links no travel together, so the window is closed
+# and she is spoken to again: her greeting then (INFO 19839148032677922528, index 1 or more, not 15, followNow 0, no
+# change) asks "Are we ready to travel together", and travel together is asked by that link.
+echo ladder cornerclub: leg 1 of 1, Huleeya in the Black Shalk Cornerclub, reference 217856
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 217856 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+echo ladder huleeya: Huleeya's greeting, then her friend's bookstore: she asks the player to travel there with her
+waitfor alive "huleeya" timeout 30
+assert map ri1e494fb6c9
+assert journal A1_7HuleeyaInformant = 0
+dbg interact ref 217856 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided link:friend's_bookstore
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_7HuleeyaInformant = 1 timeout 10
+echo ladder fools: Huleeya asked about the troublesome fools, the three thugs in the club
+dbg autodialogue guided link:troublesome_fools
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_7HuleeyaInformant = 2 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+echo ladder travel: Huleeya spoken to again and asked to travel together, the first answer chosen: she follows the player, the thugs attack
+waitfor alive "huleeya" timeout 30
+assert map ri1e494fb6c9
+dbg interact ref 217856 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided link:travel_together
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_7HuleeyaInformant = 18 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30

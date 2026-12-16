@@ -15,6 +15,10 @@
  * pointer must be there, the target lit under it and the window's layout unchanged since it was read (changed: read
  * again, at most AW_AD_REREADS times); the left button pressed (Key_Event K_MOUSE1), released on the next frame; then
  * what the window asked (AW_DialAsked) must be that target and its answer an INFO entry (the one given, if one was).
+ * A topic row the list does not draw now (AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74: the list draws only its first rows)
+ * is looked for as a player does: the list's scroll bar (its target AW_AD_LIST_BAR) clicked at an arrow end, a line a
+ * click and the rows read again after each, down to the list's end, then up to its start; TARGET NOT FOUND only when
+ * the topic is in none of its rows (or the list still moved after AW_AD_SCROLLS clicks).
  * The first failure ends the run as exactly one of TARGET NOT FOUND, HOVER FAILED, WRONG SELECTION or WRONG OUTCOME
  * (docs/DEBUG_SCREEN_REPORT.md "How a scripted run uses it"), with the expected id, what was lit or asked instead, the
  * layout generation and the pointer. Every step prints its line (the run's trace); the last line is
@@ -42,6 +46,10 @@
 #define AW_AD_AFTER_TALK 1.0      /* seconds after dbg interact ends for the window to open */
 #define AW_AD_OUT 3000            /* one frame's lines */
 #define AW_AD_WIN "dialogue"      /* the window's name in the screen report */
+#define AW_AD_LIST_BAR "bar:list" /* the topic list's scroll bar in the window's report (aw_dialwin.c AW_DialScreen) */
+#define AW_AD_ARROW_IN 1          /* its arrow ends are clicked this many pixels inside the bar's ends (aw_dial_links.c
+                                     AW_DialBarClick: an arrow end is a line up or down) */
+#define AW_AD_SCROLLS 400         /* clicks on the bar for one step, at most: a list of about 200 rows down and up */
 
 /* the forms */
 enum {AW_AD_NONE,AW_AD_GUIDED,AW_AD_EXPLORE,AW_AD_BRANCH,AW_AD_STATUS,AW_AD_STOP,AW_AD_REPORT};
@@ -97,6 +105,9 @@ typedef struct {
     double started,phase_at,talk_end;
     unsigned long mark,gen,gen_read,asked_before;
     int tx,ty;                                 /* the aimed point */
+    int scrolling,scroll_dir,scrolls;          /* aimed at the list's bar, not the step's row; 1 down, -1 up, 0 not
+                                                  yet; the step's clicks on the bar */
+    unsigned long scroll_gen;                  /* the layout's generation when the bar was pressed */
     aw_screen_target_t want;                   /* the target as read before the move */
     char speaker[AW_AD_NAME];
     aw_ad_record_t rec[AW_AD_STEPS];

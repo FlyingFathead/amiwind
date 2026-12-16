@@ -5,9 +5,11 @@
  * does (a topic row or a link asks its topic, a Choice row its row, Goodbye closes). Checked: the words read and
  * refused; a guided step's frames in order (move, the lit check a frame later, press, release, the answer's check);
  * every failure kind, the first one ending the run with the expected id, what was lit or asked, the generation and
- * the pointer; a layout that moves while aimed at is read again, never clicked stale; explore and its stop at a
- * Choice; branch's listing; the talk through dbg interact and its failures; the console over the window; stop,
- * status and report. Runs in milliseconds. */
+ * the pointer; a layout that moves while aimed at is read again, never clicked stale; a topic row the list does not
+ * draw reached by the list's bar as a player scrolls it (below the rows drawn, above them, in neither: not in the
+ * whole list; a list that keeps moving; a link step never scrolls); explore and its stop at a Choice; branch's listing;
+ * the talk through dbg interact and its failures; the console over the window; stop, status and report. Runs in
+ * milliseconds. */
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,6 +25,7 @@ typedef struct {const char *idk,*name,*label;int rect[4],on;long entry;} fake_t;
 static struct {
     int open,input,px,py,interact,talk_frames,talk_opens,offset,no_hover,swap,choices_after,move_layout,dead_click;
     unsigned long mark,asked;int asked_choice;long asked_entry;char asked_topic[AW_AD_NAME];
+    int base_n,list_n,list_rows,list_top,bar_spins;   /* a long topic list: its rows, those drawn, the first drawn */
     int n;fake_t t[16];
     int acts[64],nacts;
 } w;
@@ -52,6 +55,32 @@ static void fargoth(void){
     {fake_t *t=&w.t[w.n++];t->idk="button";t->name="goodbye";t->label="Goodbye";t->rect[0]=202;t->rect[1]=179;
      t->rect[2]=104;t->rect[3]=8;t->on=1;t->entry=-1;}
 }
+/* AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74: Caius's window, a topic list of 12 rows of which 4 are drawn from list_top
+ * (aw_dialwin.c AW_DialScreen: the rows from box.top), and its bar as the window reports it (bar:list at the list's
+ * right edge, on while the list is longer than its rows); the rows stop short of the bar, as bar_at takes the click
+ * first in the window */
+static const char *long_names[12]={"Background","Blades Apprentice","Caius Cosades","Census and Excise","latest rumors",
+                                   "little advice","Morag Tong","Nerevarine","orders","someplace private","specific place",
+                                   "Vivec"};
+static void relist(void){
+    int i;fake_t *t;
+    w.n=w.base_n;
+    t=&w.t[w.n++];
+    t->idk="bar";t->name="list";t->label="";t->rect[0]=302;t->rect[1]=53;t->rect[2]=5;t->rect[3]=8*w.list_rows;
+    t->on=w.list_n>w.list_rows;t->entry=-1;
+    for(i=0;i<w.list_rows && w.list_top+i<w.list_n;i++){
+        topic(long_names[w.list_top+i],i,40000+w.list_top+i);
+        w.t[w.n-1].rect[2]=96;
+    }
+}
+static void caius(int top){
+    memset(&w,0,sizeof(w));
+    w.open=w.input=1;w.px=160;w.py=100;w.mark=7;w.asked_entry=-1;
+    {fake_t *t=&w.t[w.n++];t->idk="button";t->name="goodbye";t->label="Goodbye";t->rect[0]=202;t->rect[1]=179;
+     t->rect[2]=104;t->rect[3]=8;t->on=1;t->entry=-1;}
+    w.base_n=w.n;w.list_n=12;w.list_rows=4;w.list_top=top;
+    relist();
+}
 static int inside(const fake_t *t,int x,int y){return x>=t->rect[0] && x<t->rect[0]+t->rect[2] && y>=t->rect[1] && y<t->rect[1]+t->rect[3];}
 static void draw(void){   /* the window's part of the report, as AW_DialScreen gives it */
     int i;
@@ -72,6 +101,16 @@ static void press(void){
     if(w.swap && i+1<w.n)i++;            /* a hit-test that picks the row below */
     t=&w.t[i];
     if(!t->on)return;
+    if(!strcmp(t->idk,"bar")){   /* an arrow end scrolls a line, clamped at the list's ends (aw_dial_links.c AW_DialBarClick) */
+        int y=w.py-t->rect[1],top=w.list_top;
+        if(y<4)top--;
+        else if(y>=t->rect[3]-4)top++;
+        if(top>w.list_n-w.list_rows)top=w.list_n-w.list_rows;
+        if(top<0)top=0;
+        if(w.bar_spins){w.mark++;return;}   /* a window whose layout moves at every click and never draws more */
+        if(top!=w.list_top){w.list_top=top;w.mark++;relist();}
+        return;
+    }
     if(!strcmp(t->idk,"button")){w.open=0;return;}
     w.asked++;w.asked_entry=t->entry;
     if(!strcmp(t->idk,"choice")){w.asked_choice=atoi(t->name);strcpy(w.asked_topic,"ring");w.n-=w.n>5?w.n-5:0;}
@@ -253,6 +292,44 @@ static void stale(aw_ad_run_t *r){
     assert(has("the layout changed 4 times while aiming at it"));
 }
 
+static void scrolled(aw_ad_run_t *r){
+    /* AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74: a topic below the rows drawn. The bar's down arrow is clicked, a line a
+     * click, the rows read again after each, until the row is drawn; then the row is clicked as any other. Before
+     * this the step ended TARGET NOT FOUND at once, the list unmoved (the main quest's rung 8, Caius's orders). */
+    char line[300];
+    caius(0);
+    assert(run_words(r,"guided topic:orders=40008")==AW_AD_OK);
+    assert(has("Autodialogue step 1/1 topic:orders: not among the topic rows drawn: the list scrolled down by bar:list, a line a click\n"));
+    assert(has("Autodialogue step 1/1 topic:orders: drawn after 5 clicks on bar:list\n"));
+    assert(has("Autodialogue step 1/1 topic:orders: \"orders\" at 202 77 96 8, generation 6: pointer 304 83 to 250 81\n"));
+    assert(has("Autodialogue step 1/1 topic:orders: OK: topic \"orders\", INFO entry 40008"));
+    assert(w.list_top==5 && w.asked==1 && w.nacts==5*3+3 && r->rec[0].entry==40008 && r->rec[0].x==250);
+    /* a drawn row is clicked at once, the list left where it is */
+    caius(0);
+    assert(run_words(r,"guided Background=40000")==AW_AD_OK && w.nacts==3 && w.list_top==0 && !has("not among"));
+    /* above the rows drawn: down to the end first (the click there moves nothing), then up */
+    caius(8);
+    assert(run_words(r,"guided Caius_Cosades=40002")==AW_AD_OK);
+    assert(has("Autodialogue step 1/1 topic:caius cosades: the list's end reached after 1 click, the row not drawn: the list scrolled up\n"));
+    assert(has("Autodialogue step 1/1 topic:caius cosades: drawn after 7 clicks on bar:list\n"));
+    assert(w.list_top==2 && w.asked==1);
+    /* in no row of the whole list: down to its end, up to its start, then TARGET NOT FOUND saying so */
+    caius(0);
+    assert(run_words(r,"guided dagoth_ur")==AW_AD_NOT_FOUND && w.asked==0 && w.list_top==0 && w.nacts==18*3);
+    assert(has("Autodialogue: done: FAILED step 1/1 topic:dagoth ur: TARGET NOT FOUND: expected topic:dagoth ur, not in the "
+               "whole topic list (scrolled down to its end and up to its start, 18 clicks on bar:list) (lit: bar:list) "
+               "(generation 17, pointer 304 54)\n"));
+    /* a list whose layout moves at every click but never draws the row: at most AW_AD_SCROLLS clicks */
+    caius(0);w.bar_spins=1;
+    assert(run_words(r,"guided dagoth_ur")==AW_AD_NOT_FOUND && w.asked==0);
+    snprintf(line,sizeof(line),"expected topic:dagoth ur, not drawn after %d clicks on bar:list, the list still moving",AW_AD_SCROLLS);
+    assert(has(line));
+    /* a link is a word of the text, never a row of the list: not drawn = not found, nothing scrolled */
+    caius(0);
+    assert(run_words(r,"guided link:orders")==AW_AD_NOT_FOUND && w.nacts==0 && w.list_top==0);
+    assert(has("expected link:orders, not in the conversation's targets (lit: nothing)"));
+}
+
 static void explore_branch(aw_ad_run_t *r){
     /* explore: every topic row shown, in order */
     fargoth();
@@ -335,6 +412,7 @@ int main(void){
     guided(&r);
     failures(&r);
     stale(&r);
+    scrolled(&r);
     explore_branch(&r);
     talk(&r);
     console_stop_report(&r);

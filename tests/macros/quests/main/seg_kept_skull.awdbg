@@ -1,0 +1,34 @@
+#% macro 1
+#% what: The skull rung's journal over a quicksave and its load in Andrano Ancestral Tomb: every stage so far, the skull and Fireblade carried, the quests' status read back; the waypoint save llevule_skull
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 2559.9 4401.1 13262.0 ref 376620 object misc_skull_llevule
+#% expect: loaded; map ri8c361151ce; journal A1_4_MuzgobInformant = 12; item misc_skull_llevule = 1
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, after the skull of Llevule Andrano was
+# taken. Every journal stage set so far is read back by an assert (A1_1_FindSpymaster 18, A1_2_AntabolisInformant 20,
+# A1_4_MuzgobInformant 12), the items too (the skull, Fireblade), and the quests' status by dbg quest. The quicksave is
+# the waypoint save llevule_skull (slot 0 of the run's character). Not checked from a macro: the journal book's own
+# pages (aw_journal opens the book, and only a key closes it again).
+echo ladder skullkept: the journal over a quicksave and its load with the skull, the waypoint save llevule_skull
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map ri8c361151ce
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 12
+assert item misc_skull_llevule = 1
+assert item fireblade = 1
+dbg quest A1_4_MuzgobInformant
+waitfor line "stage 12 now, active" timeout 10
+assert health > 0

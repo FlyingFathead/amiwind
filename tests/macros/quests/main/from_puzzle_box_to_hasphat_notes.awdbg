@@ -1,0 +1,30 @@
+#% macro 1
+#% what: From the waypoint save puzzle_box: the box taken back to Hasphat Antabolis, his notes on the Sixth House for Caius, the journal kept over the waypoint save hasphat_notes
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save puzzle_box from quests/main/chain_to_puzzle_box
+#% place: map ri273ed45816 interior base cell "Arkngthand, Cells of Hollow Hand" ref 369136 object misc_dwrv_ark_cube00
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
+#% expect: journal A1_1_FindSpymaster = 18; journal A1_2_AntabolisInformant = 15; item bk_a1_2_antabolistocosades = 1; health > 0
+#% budget: 2400
+#% last-pass: v0.0.74-dev5 de107114e 2026-12-15 2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711
+#% saves: hasphat_notes
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry. It starts from the save puzzle_box that quests/main/chain_to_puzzle_box leaves
+# (the harness loads it first: tests/macros/README.md, "Running one") and plays the next rung of the main quest:
+# seg_from_puzzle_box (stage start, the save's state checked after the load), seg_hasphat_notes (stage back, a road of
+# one leg to Hasphat Antabolis; boxgiven, the box given under favor, journal A1_2_AntabolisInformant 10; notes, his
+# notes on the Sixth House, 15) and seg_kept_notes (stage noteskept, the journal over a quicksave and its load). That
+# quicksave is the waypoint save hasphat_notes, which the next rung starts from. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_puzzle_box
+call quests/main/seg_hasphat_notes
+call quests/main/seg_kept_notes
+call quests/main/seg_end

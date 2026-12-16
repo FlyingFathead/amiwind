@@ -1,0 +1,21 @@
+#% macro 1
+#% what: A partner for the gym's ring: the record ID spawned before the player as the game makes it, its script off, checked by the spawn line
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: gym-workout
+#% start: in-play
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: in-play
+#% budget: 40
+#% last-pass: unrecorded
+#% args: ID
+#% end
+# A macro: call gym/ring_partner ID, in the gym (docs/STATS_GYM.md "The ring"). The player is put at the ring, local
+# -60 80 17 of map gym (aw_gym.h AW_GYM_RING_*), facing +x (the HUD's 90); the partner stands 30 map units ahead. The
+# spawn line is "dbg spawn: NAME (ID, ref N)." (aw_mwhost.c AW_MwscriptSpawn); a refusal names the ID too but never
+# with ", ref".
+dbg gym spawn $1
+waitfor line "($1, ref " timeout 30

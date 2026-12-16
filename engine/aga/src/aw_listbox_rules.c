@@ -521,3 +521,54 @@ float AW_TpReach(const float *eye,const float *centre,float half_width) {
     if(flat<0)flat=0;
     return (float)sqrt(flat*flat+dz*dz);
 }
+/* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74 (aw_listbox.h) */
+float AW_BoxAim(const float *eye,const float *centre,const float axis[3][3],float *aim){
+    float d[3],u[3][3],len[3],seg[3],s,lim,o,v,t0,t1,tmp,lo=0,hi=1,length;int k,a;
+    for(a=0;a<3;a++){d[a]=eye[a]-centre[a];aim[a]=centre[a];}
+    for(k=0;k<3;k++){
+        len[k]=(float)sqrt(axis[k][0]*axis[k][0]+axis[k][1]*axis[k][1]+axis[k][2]*axis[k][2]);
+        if(!(len[k]>1e-6f))continue;                    /* a flat side: its middle */
+        for(a=0;a<3;a++)u[k][a]=axis[k][a]/len[k];
+        s=d[0]*u[k][0]+d[1]*u[k][1]+d[2]*u[k][2];
+        lim=len[k]-AW_BOX_AIM_DEPTH;
+        if(lim<0)lim=0;
+        if(s>lim)s=lim;
+        else if(s<-lim)s=-lim;
+        for(a=0;a<3;a++)aim[a]+=u[k][a]*s;
+    }
+    for(a=0;a<3;a++)seg[a]=aim[a]-eye[a];
+    length=(float)sqrt(seg[0]*seg[0]+seg[1]*seg[1]+seg[2]*seg[2]);
+    if(!(length>1e-6f))return 0;
+    /* where the line enters the box: the slabs of its own axes */
+    for(k=0;k<3;k++){
+        if(!(len[k]>1e-6f))continue;
+        o=d[0]*u[k][0]+d[1]*u[k][1]+d[2]*u[k][2];
+        v=seg[0]*u[k][0]+seg[1]*u[k][1]+seg[2]*u[k][2];
+        if(fabs(v)<1e-9f){if(o<-len[k] || o>len[k])return length;continue;}
+        t0=(-len[k]-o)/v;t1=(len[k]-o)/v;
+        if(t0>t1){tmp=t0;t0=t1;t1=tmp;}
+        if(t0>lo)lo=t0;
+        if(t1<hi)hi=t1;
+    }
+    return lo>hi?length:lo*length;
+}
+void AW_BoxExtent(const float axis[3][3],float *half_width,float *half_height){
+    float e[3];int k,a;
+    for(a=0;a<3;a++)for(e[a]=0,k=0;k<3;k++)e[a]+=(float)fabs(axis[k][a]);
+    if(half_width)*half_width=e[0]>e[1]?e[0]:e[1];
+    if(half_height)*half_height=e[2];
+}
+void AW_BoxFromBounds(const float *lo,const float *hi,float *centre,float axis[3][3]){
+    int k,a;
+    for(k=0;k<3;k++){
+        centre[k]=(lo[k]+hi[k])*.5f;
+        for(a=0;a<3;a++)axis[k][a]=a==k?(hi[k]-lo[k])*.5f:0;
+    }
+}
+void AW_BoxBounds(const float *centre,const float axis[3][3],float *lo,float *hi){
+    float e;int k,a;
+    for(a=0;a<3;a++){
+        for(e=0,k=0;k<3;k++)e+=(float)fabs(axis[k][a]);
+        lo[a]=centre[a]-e;hi[a]=centre[a]+e;
+    }
+}

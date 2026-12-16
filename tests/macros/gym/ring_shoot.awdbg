@@ -1,0 +1,25 @@
+#% macro 1
+#% what: The gym's shooting line: SHOTS shots with the marksman kit's KIND (bow, crossbow or thrown) at the spawned partner, ended with every shot rolled
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: gym-workout
+#% start: in-play
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% args: SHOTS KIND
+#% end
+# A macro: call gym/ring_shoot SHOTS KIND, in the gym after gym/kit_give marksman 100 and gym/ring_partner ID
+# (docs/STATS_GYM.md "The shooting line"). KIND puts the kit's bow and arrows, crossbow and bolts or thrown weapons on
+# by the game's own equip rule. Marksman gets one use for each shot that hits (a hit of no effect too) and none for a
+# miss or a shot that strikes no one. The start line "Gym: the ring, shoot SHOTS, partner ..." and the end line "Gym:
+# shoot, B of W shots, H hits, M missed, S stopped short, L lost, U Marksman uses, O other skill uses, R partner
+# resets (why)" are checked, the end for every shot rolled; the report reader checks U = H.
+dbg gym shoot $1 $2
+waitfor line "Gym: the ring, shoot $1, partner " timeout 10
+waitfor line "Gym: shoot, " timeout 900
+waitfor line "Gym: shoot, $1 of $1 shots, " timeout 1

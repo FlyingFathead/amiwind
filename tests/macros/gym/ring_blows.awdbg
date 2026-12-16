@@ -1,0 +1,26 @@
+#% macro 1
+#% what: The gym's ring in the role ROLE (strike, take or block) for BLOWS blows against the spawned partner, ended with every blow struck
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: gym-workout
+#% start: in-play
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% args: ROLE BLOWS
+#% end
+# A macro: call gym/ring_blows ROLE BLOWS, in the gym after gym/ring_partner ID (docs/STATS_GYM.md "The ring"). strike:
+# the player strikes the held partner with the weapon in hand; take: the partner strikes the player (armour or
+# Unarmored trains); block: the partner strikes and the player's shield blocks (a shield and a one-handed weapon
+# equipped, else the station refuses). The view follows the partner's centre of mass. The start line "Gym: the ring,
+# ROLE BLOWS, partner ID at health H of M, fatigue F" and the end line "Gym: ROLE, B of W blows, H hits, K blocked, M
+# missed, U skill uses, R partner resets (why)" are checked, the end for every blow struck.
+dbg gym ring $1 $2
+waitfor line "Gym: the ring, $1 $2, partner " timeout 10
+waitfor line "Gym: $1, " timeout 900
+waitfor line "Gym: $1, $2 of $2 blows, " timeout 1
+assert health > 0

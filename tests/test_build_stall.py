@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -126,6 +127,35 @@ class StartupAndReaderTests(unittest.TestCase):
             self.assertEqual((data['budget'], data['phase']), (24, 'Run name: run-n'))
             beat = json.loads((path.parent / 'status' / 'heartbeat.json').read_text(encoding='utf-8'))
             self.assertEqual((beat['status'], beat['cores_planned']), ('failed', 24))
+
+    def test_stop_writes_its_final_beat_after_the_loops_last_write(self):
+        # TEST-BUILD-STALL-STARTUP-TIMING-67: stop() wrote its final heartbeat and only then waited for the watch
+        # thread, so a periodic write already under way landed after it and the heartbeat said "starting" again (seen
+        # in two loaded suites on 2026-12-15). Here the loop is held inside a write while stop() runs.
+        entered, release, beats = threading.Event(), threading.Event(), []
+
+        class HeldStatus:
+            def heartbeat(self, data):
+                if threading.current_thread().name == 'build-startup-watch' and not release.is_set():
+                    entered.set()
+                    release.wait(5)
+                beats.append(data['status'])
+
+            def incident(self, *args, **kwargs):
+                pass
+
+        w = build_stall.StartupWatch(None, 4, interval=0.01, status=HeldStatus()).start()
+        try:
+            self.assertTrue(entered.wait(5), 'the watch thread never wrote')
+            stopper = threading.Thread(target=w.stop, args=('failed',))
+            stopper.start()
+            time.sleep(0.2)                  # stop() runs while the loop's write is held
+            release.set()
+            stopper.join(5)
+        finally:
+            release.set()
+            w.stop('failed')
+        self.assertEqual(beats[-1], 'failed', beats)
 
 
 class StatusFolderTests(unittest.TestCase):

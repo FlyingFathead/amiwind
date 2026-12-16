@@ -89,6 +89,38 @@ static int strip_lines(int max,int width){int i,n=aw_inspect_strip(lines,max,wid
 static int string(char *s){int n=used;strcpy(strings+n,s);used+=(int)strlen(s)+1;return n;}
 static void command(char *s){arg=s;argc=2;output[0]=0;hud();}
 static void click(void){aw_inspect_buttons(0);output[0]=0;assert(aw_inspect_buttons(3)==2);}
+/* GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74: the v0.0.74-dev2 play, in the order the game made it (the stats gym, dbg hud
+ * on, dbg gym ring strike 8 with fists): the ring takes the button (aw_gym.c arm, at its start), then its own queued dbg
+ * ready fists runs the stance request (aw_fight.c stance_ask, its frame and stance_end, each through arm and owner_now
+ * with no fight and no autoheal of its own), then the ring presses the attack key and lets it go at each blow. There every
+ * press was a pin (three snapshots of entity 4, 0 of 8 blows): the stance request wrote "no owner" over the ring's name.
+ * Here every press reaches the hands and nothing is pinned; a fight or autoheal that starts and ends inside the ring and
+ * a reset of the fights leave the ring the button; when the ring ends, a real click pins again. */
+static const char ring_name[]="dbg gym ring",fight_name[]="dbg npcattack",heal_name[]="dbg autoheal";
+static const char *fight_mine;
+static void ring_strike_under_the_hud(void){
+ int prior,i;
+ command("on");aw_inspect_buttons(0);
+ AW_InspectAttackOwn(ring_name,1);                          /* ring_start: arm() */
+ for(i=0;i<4;i++)AW_InspectAttackSwap(&fight_mine,NULL);    /* dbg ready fists: stance_ask, frame, stance_end: arm() */
+ prior=traces;output[0]=0;
+ for(i=0;i<3;i++){assert(aw_inspect_buttons(1)==1);assert(aw_inspect_buttons(0)==0);}   /* +attack; -attack at the blow */
+ assert(traces==prior && !strstr(output,"Inspect snapshot") && AW_InspectAttackOwner()==ring_name);
+ assert(strstr(aw_inspect_hint(),"fight"));
+ /* an automated fight and autoheal inside the ring: the newest player holds the button; each lets go of its own only */
+ AW_InspectAttackSwap(&fight_mine,fight_name);assert(AW_InspectAttackOwner()==fight_name);
+ AW_InspectAttackSwap(&fight_mine,heal_name);assert(AW_InspectAttackOwner()==heal_name);
+ AW_InspectAttackSwap(&fight_mine,NULL);assert(AW_InspectAttackOwner()==ring_name);
+ assert(aw_inspect_buttons(1)==1 && aw_inspect_buttons(0)==0 && traces==prior);
+ /* the same name taken twice is held once; the reset of the fights (fight_reset) lets go of nothing of the ring's */
+ AW_InspectAttackOwn(ring_name,1);AW_InspectAttackSwap(&fight_mine,NULL);assert(AW_InspectAttackOwner()==ring_name);
+ /* a name never taken, let go of, changes nothing */
+ AW_InspectAttackOwn(fight_name,0);assert(AW_InspectAttackOwner()==ring_name);
+ /* the ring ends (ring_end: arm()): no name is left and the HUD's own click pins again */
+ AW_InspectAttackOwn(ring_name,0);assert(!AW_InspectAttackOwner());
+ click();assert(strstr(output,"Inspect snapshot"));
+ aw_inspect_buttons(0);command("off");aw_inspect_buttons(0);
+}
 int main(void){
  edict_t before[5];int prior,j;
  pr_strings=strings;sv.edicts=entities;sv.num_edicts=4;sv.active=true;
@@ -203,16 +235,18 @@ int main(void){
  /* DBG-NPCATTACK-NO-SWINGS-73: dbg npcattack ran with the HUD on (dbg hud on), and each of its attack presses became a
   * pin (1200 snapshots in 80 s, 0 swings). While an automated fight plays the button, its presses reach the hands with
   * the HUD on, held as they are held, and nothing is pinned; the HUD's own click comes back after it. */
- command("on");aw_inspect_buttons(0);prior=traces;output[0]=0;aw_inspect_attack_owner="dbg npcattack";
+ command("on");aw_inspect_buttons(0);prior=traces;output[0]=0;AW_InspectAttackSwap(&fight_mine,fight_name);
  assert(aw_inspect_buttons(1)==1 && aw_inspect_buttons(1)==1 && aw_inspect_buttons(0)==0 && aw_inspect_buttons(3)==3);
  assert(traces==prior && !strstr(output,"Inspect snapshot") && strstr(aw_inspect_hint(),"fight"));
- aw_inspect_buttons(0);aw_inspect_attack_owner=NULL;click();assert(strstr(output,"Inspect snapshot"));
+ aw_inspect_buttons(0);AW_InspectAttackSwap(&fight_mine,NULL);click();assert(strstr(output,"Inspect snapshot"));
  assert(strstr(aw_inspect_hint(),"right"));
  /* the fight let go with the button held: no pin and no punch until a fresh press, as the HUD's own rule */
- aw_inspect_buttons(0);aw_inspect_attack_owner="dbg npcattack";aw_inspect_buttons(1);aw_inspect_attack_owner=NULL;
+ aw_inspect_buttons(0);AW_InspectAttackSwap(&fight_mine,fight_name);aw_inspect_buttons(1);
+ AW_InspectAttackSwap(&fight_mine,NULL);
  prior=traces;assert(aw_inspect_buttons(1)==0 && traces==prior);aw_inspect_buttons(0);
  /* the HUD off, a fight's button passes as before */
- command("off");aw_inspect_attack_owner="dbg npcattack";assert(aw_inspect_buttons(1)==1);aw_inspect_attack_owner=NULL;
- aw_inspect_buttons(0);
+ command("off");AW_InspectAttackSwap(&fight_mine,fight_name);assert(aw_inspect_buttons(1)==1);
+ AW_InspectAttackSwap(&fight_mine,NULL);aw_inspect_buttons(0);
+ ring_strike_under_the_hud();
  return 0;
 }

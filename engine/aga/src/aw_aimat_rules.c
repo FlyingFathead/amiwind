@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_aimat_rules.c: the rules of aw_aim actor and aw_aim follow (PARADE-CAMERA-FACES-FIGHTER-69), no engine
- * dependencies (tests/aga_aimat_test.c): the view's angles from the eye to an actor's chest, the actor a name picks
- * (or the nearest live one), and when a follow ends. aw_aimat.h. */
+ * dependencies (tests/aga_aimat_test.c): the view's angles from the eye to an actor's aim point (the one rule,
+ * aw_aimpoint_rules.c), the actor a name picks (or the nearest live one), and when a follow ends. aw_aimat.h. */
 #include <math.h>
 #include <string.h>
 #include "aw_aimat.h"
+#include "aw_aimpoint.h"   /* the one aim point (AIM-LEVEL-WALK-CENTRE-MASS-74) */
 /* mathlib.c's FPU-safe arc tangent: libm's atan2 reaches instructions a 68040 does not implement */
 double Q_atan2(double y,double x);
 #ifndef M_PI
@@ -12,10 +13,16 @@ double Q_atan2(double y,double x);
 #endif
 
 float AW_AimAtAngles(const float eye[3],const float origin[3],float zmin,float zmax,float *yaw,float *pitch){
+    aw_aimpoint_in_t in;aw_aimpoint_t a;
+    memset(&in,0,sizeof(in));
+    in.kind=AW_AIMPOINT_PERSON;
+    in.origin[0]=origin[0];in.origin[1]=origin[1];in.origin[2]=origin[2];in.zmin=zmin;in.zmax=zmax;
+    AW_AimPointRule(&in,&a);
+    return AW_AimAtView(eye,a.point,yaw,pitch);
+}
+float AW_AimAtView(const float eye[3],const float at[3],float *yaw,float *pitch){
     float dx,dy,dz,flat,y,p;
-    if(!(zmax-zmin>=1.0f)){zmin=0;zmax=AW_AIMAT_STANDING_HEIGHT;}
-    dx=origin[0]-eye[0];dy=origin[1]-eye[1];
-    dz=origin[2]+zmin+(zmax-zmin)*AW_AIMAT_CHEST-eye[2];
+    dx=at[0]-eye[0];dy=at[1]-eye[1];dz=at[2]-eye[2];
     flat=(float)sqrt(dx*dx+dy*dy);
     if(flat>=0.01f){
         y=(float)(Q_atan2(dy,dx)*180/M_PI);

@@ -1,0 +1,56 @@
+#% macro 1
+#% what: The last leg of the tomb walk, on foot to the skull of Llevule Andrano past the bonewalker by it, the undead that attack fought during the walk, then the skull taken by the use key
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 2559.9 4401.1 13262.0 ref 376620 object misc_skull_llevule
+#% expect: item misc_skull_llevule = 1; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, leg 5 of quests/main/tomb_walk_to_llevule_skull and its take: the skull (reference 376620,
+# misc_Skull_Llevule, no script) lies in the lowest room, the bonewalker 331123 18 units off the path grid's last edge
+# beside it. Walked to over the path grid (the same map: no teleport), the undead that attack fought during the walk as
+# in quests/main/seg_tomb_door (stopped, fought, walked on), then the last steps tried again until it is reached, anyone
+# fighting the player fought first; then taken by the use key as in quests/main/seg_llevule_skull.
+echo ladder tombroad: leg 5 of 5, the skull of Llevule Andrano in the tomb's lowest room, reference 376620
+dbg goto ref 376620 walk path
+until line ": nothing runs" tries 90
+sleep 2
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto ref 376620 walk path
+end
+dbg goto status
+end
+until line "goto: done: reached" tries 6
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 376620 auto path
+waitfor line "goto: done" timeout 600
+end
+echo ladder skull: the skull of Llevule Andrano taken in Andrano Ancestral Tomb, walked to
+assert map ri8c361151ce
+assert journal A1_4_MuzgobInformant = 12
+assert item misc_skull_llevule = 0
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 376620 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: item taken" timeout 1
+waitfor item misc_skull_llevule = 1 timeout 10
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+assert health > 0

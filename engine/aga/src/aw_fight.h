@@ -108,12 +108,12 @@ float AW_FightAngleError(float a,float b);
 /* CURRENT turned toward WANTED by at most STEP degrees, the short way; 0..360 */
 float AW_FightTurn(float current,float wanted,float step);
 #define AW_FIGHT_TURN_RATE 360.0f   /* degrees a second: the view's turn, as a quick mouse */
-/* The height the fight aims at on a living target, read from its box every frame (DBG-NPCATTACK-NO-SWINGS-73; the
- * maintainer: aim at the enemy, tilting the view to it, the chest of an NPC): an NPC's chest, AW_FIGHT_CHEST of its
- * height above its feet (its box: FEET origin + mins, TOP origin + maxs; an NPC's is 0..33.25 over its feet, world.qc
- * aw_npc, so the chest is 23.3 over them where the box's middle is 16.6); a creature's body middle: the middle of its
- * drawn frame (BODY_MIDDLE, when BODY_KNOWN), else of its box. */
-#define AW_FIGHT_CHEST .7f
+/* The height the fight aims at on a living target when only its box is known (DBG-NPCATTACK-NO-SWINGS-73; the
+ * maintainer: aim at the enemy, tilting the view to it, the chest of an NPC). The fight itself takes the whole rule
+ * every frame (aw_fight.c aim_point: aw_aimpoint.c AW_AimPointOf, the race's height and the reference's scale too);
+ * this is the same rule (aw_aimpoint_rules.c, AIM-LEVEL-WALK-CENTRE-MASS-74) with its box alone: an NPC at three
+ * quarters of a person's height above its feet (FEET origin + mins; race height 1, scale 1: 24.9 over them), a
+ * creature's body middle: the middle of its drawn frame (BODY_MIDDLE, when BODY_KNOWN), else of its box (FEET..TOP). */
 float AW_FightAimHeight(int creature,float feet,float top,int body_known,float body_middle);
 /* No swing from the attack button: PRESSES presses of it toward a swing over SECONDS without the hands going into the
  * punch (1 = the run ends with the reason). Something takes the button before the hands: before the fix it was the
@@ -130,7 +130,8 @@ int AW_FightNoSwing(int presses,float seconds);
  * point, the view's yaw and pitch errors, what the crosshair holds, the hands, the held controls and the swings. */
 typedef struct {
     float target[3],aim[3];         /* the target's origin and the point aimed at, map units */
-    const char *aim_kind;           /* "chest", "body middle", "box middle" */
+    const char *aim_kind;           /* the aim's words (aw_aimpoint.h AW_AimPointWords): "person, 3/4 of its height: ...",
+                                       "creature, the middle of its drawn body, ..." */
     int pick,target_edict;          /* the crosshair's pick: -1 not read, 0 nothing but the world, else an edict */
     const char *held;               /* the held controls ("attack forward", "none") */
     int presses;                    /* attack presses since the last swing */

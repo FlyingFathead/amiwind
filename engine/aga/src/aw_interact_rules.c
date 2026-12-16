@@ -1,11 +1,15 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_interact_rules.c: the rules of dbg goto and dbg interact (aw_interact.h; DBG-INTERACT-ROUTES-73), no engine
  * dependencies (tests/aga_goto_test.c): the words, a reference in the id table, the point a target is faced at and the
- * view to it, the straight walk's verdict, and what a use changed. */
+ * view to it, the straight walk's verdict, the orbit round an object the focus does not reach from the face's spot
+ * (DBG-INTERACT-PLACE-POINT-CROUCH-74: its rings, stands, strafe keys, crosshair positions and lines), and what a use
+ * changed. */
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 #include "aw_listbox.h"
 #include "aw_interact.h"
+#include "aw_aimpoint.h"   /* the one aim point (AIM-LEVEL-WALK-CENTRE-MASS-74) */
 /* mathlib.c's FPU-safe arc tangent: libm's atan2 reaches instructions a 68040 does not implement */
 double Q_atan2(double y,double x);
 #ifndef M_PI
@@ -50,8 +54,8 @@ int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){
         out->reference=n;i=2;
     }else{
         /* the id: its words up to the first number or way word (Morrowind ids hold spaces: caius cosades) */
-        for(;i<argc && argv[i] && !number_word(argv[i],6,&n) && how_word(argv[i])<0 && !same_word(argv[i],"path");
-            i++){
+        for(;i<argc && argv[i] && !number_word(argv[i],6,&n) && how_word(argv[i])<0 && !same_word(argv[i],"path") &&
+            !same_word(argv[i],"noorbit");i++){
             int len=(int)strlen(argv[i]);
             if(!len)continue;
             if(used+(used?1:0)+len>=AW_IX_ID)return 0;
@@ -64,12 +68,16 @@ int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out){
             out->copy=(long)n;i++;
         }
     }
-    /* the way and path, each once, in either order */
+    /* the way, path and noorbit, each once, in any order */
     for(way=0;i<argc;i++){
         if(!argv[i])return 0;
         if(same_word(argv[i],"path")){
             if(out->path)return 0;
             out->path=1;continue;
+        }
+        if(same_word(argv[i],"noorbit")){
+            if(out->noorbit)return 0;
+            out->noorbit=1;continue;
         }
         if((h=how_word(argv[i]))<0 || way)return 0;   /* a second number, a word that is no way, a second way */
         out->how=h;way=1;
@@ -122,10 +130,14 @@ long AW_InteractRefFind(FILE *f,long base,long size,unsigned long reference,char
 }
 
 /* ---- facing it ---- */
+/* the one aim rule (aw_aimpoint_rules.c, AIM-LEVEL-WALK-CENTRE-MASS-74) with what a box tells */
 void AW_InteractAimPoint(const float origin[3],float zmin,float zmax,int being,float out[3]){
-    if(!(zmax-zmin>=1.0f)){zmin=0;zmax=AW_IX_STANDING;}
-    out[0]=origin[0];out[1]=origin[1];
-    out[2]=origin[2]+zmin+(zmax-zmin)*(being?AW_IX_FACE_SHARE:0.5f);
+    aw_aimpoint_in_t in;aw_aimpoint_t a;
+    memset(&in,0,sizeof(in));
+    in.kind=being==AW_AIMPOINT_PERSON || being==AW_AIMPOINT_CREATURE?being:AW_AIMPOINT_OBJECT;
+    in.origin[0]=origin[0];in.origin[1]=origin[1];in.origin[2]=origin[2];in.zmin=zmin;in.zmax=zmax;
+    AW_AimPointRule(&in,&a);
+    out[0]=a.point[0];out[1]=a.point[1];out[2]=a.point[2];
 }
 float AW_InteractView(const float eye[3],const float at[3],float *yaw,float *pitch){
     float dx=at[0]-eye[0],dy=at[1]-eye[1],dz=at[2]-eye[2],flat=(float)sqrt(dx*dx+dy*dy),y,p;
@@ -136,7 +148,7 @@ float AW_InteractView(const float eye[3],const float at[3],float *yaw,float *pit
         *yaw=y;
     }
     p=(float)(-Q_atan2(dz,flat)*180/M_PI);   /* down is +pitch */
-    *pitch=p<-70?-70:p>80?80:p;
+    *pitch=p<-AW_IX_VIEW_UP?-AW_IX_VIEW_UP:p>AW_IX_VIEW_DOWN?AW_IX_VIEW_DOWN:p;   /* the player's own range */
     return (float)sqrt(flat*flat+dz*dz);
 }
 
@@ -153,16 +165,24 @@ int AW_InteractWalkJudge(aw_ix_walk_t *w,float distance,float stop,int clear,dou
 }
 /* INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74 (aw_interact.h): the good places on the level lie between LEAST (nearer, the
  * view tilts past its limit) and MOST (further, the reach or the stop is passed) from the aim point */
-int AW_InteractStand(float flat,float half,float dz,float reach,float stop){
-    float room=reach-AW_IX_REACH_MARGIN,height=(float)fabs(dz),least,most,level;
-    if(!(flat>=0))flat=0;
+static void stand_band(float half,float dz,float reach,float stop,float *least,float *most){
+    float room=reach-AW_IX_REACH_MARGIN,height=(float)fabs(dz),level;
     if(!(half>=0))half=0;
-    least=height/(dz<0?AW_IX_TILT_DOWN_TAN:AW_IX_TILT_UP_TAN);
+    *least=height/(dz<0?AW_IX_TILT_DOWN_TAN:AW_IX_TILT_UP_TAN);
     level=room>height?(float)sqrt(room*room-height*height):-1;
-    most=level<0?-1:half+(level<stop?level:stop);
+    *most=level<0?-1:half+(level<stop?level:stop);
+}
+int AW_InteractStand(float flat,float half,float dz,float reach,float stop){
+    float least,most;
+    if(!(flat>=0))flat=0;
+    stand_band(half,dz,reach,stop,&least,&most);
     if(flat<least)return most>=least?AW_IX_STAND_BACK:AW_IX_STAND_OUT;
     if(most<least || flat>most)return AW_IX_STAND_NEARER;
     return AW_IX_STAND_OK;
+}
+int AW_InteractStandBand(float half,float dz,float reach,float stop,float *least,float *most){
+    stand_band(half,dz,reach,stop,least,most);
+    return *most>=*least;
 }
 /* LIGHTHOUSE-SKILL-BOOK-NO-FOCUS-74 (aw_interact.h) */
 static const char *const aim_try_names[AW_IX_AIM_TRIES]={"middle","side facing the eye","near corner","other near side",
@@ -186,6 +206,176 @@ int AW_InteractAimTry(const float lo[3],const float hi[3],const float eye[3],int
     else if(k==3)out[!first]=side[!first];
     else if(k==4)out[2]=hi[2]-inset[2];
     return 1;
+}
+
+/* ---- the orbit (DBG-INTERACT-PLACE-POINT-CROUCH-74, aw_interact.h) ---- */
+/* V turned DEGREES round the vertical (+ counterclockwise seen from above), into OUT: in turns of at most ten degrees,
+ * each by its sine and cosine's series (no sine call: mathlib.c's FPU-safe trig only; under 1e-7 off at ten degrees) */
+static void turn(const float v[2],float degrees,float out[2]){
+    float x=v[0],y=v[1],a,c,s,nx;int n,i;
+    n=(int)(fabs(degrees)/10.0f)+1;
+    a=(float)(degrees/n*M_PI/180);
+    c=1-a*a/2+a*a*a*a/24;s=a-a*a*a/6+a*a*a*a*a/120;
+    for(i=0;i<n;i++){nx=x*c-y*s;y=x*s+y*c;x=nx;}
+    out[0]=x;out[1]=y;
+}
+static float flat_length(const float v[2]){return (float)sqrt(v[0]*v[0]+v[1]*v[1]);}
+/* the way from CENTRE to P on the level, of length one (east when P is on it) */
+static void way_out(const float centre[2],const float p[2],float out[2]){
+    float d;
+    out[0]=p[0]-centre[0];out[1]=p[1]-centre[1];d=flat_length(out);
+    if(d<1e-3f){out[0]=1;out[1]=0;return;}
+    out[0]/=d;out[1]/=d;
+}
+static int apart(const float *radius,int n,float r){
+    int i;
+    for(i=0;i<n;i++)if(fabs(radius[i]-r)<AW_IX_ORBIT_RING_APART)return 0;
+    return 1;
+}
+int AW_InteractOrbitRings(float flat,float least,float most,float nearest,float radius[AW_IX_ORBIT_RINGS]){
+    float low=least>nearest?least:nearest,r;int n=0;
+    if(!(most>=low))return 0;
+    radius[n++]=flat<low?low:flat>most?most:flat;
+    r=most-2;
+    if(r>=low && apart(radius,n,r))radius[n++]=r;
+    r=low+2;
+    if(n<AW_IX_ORBIT_RINGS && r<=most && apart(radius,n,r))radius[n++]=r;
+    return n;
+}
+void AW_InteractOrbitStart(aw_ix_orbit_t *o,const float centre[2],const float from[2],const float *radius,int rings,
+                           int side){
+    int i;
+    memset(o,0,sizeof(*o));
+    o->centre[0]=centre[0];o->centre[1]=centre[1];
+    way_out(centre,from,o->u0);
+    o->rings=rings<0?0:rings>AW_IX_ORBIT_RINGS?AW_IX_ORBIT_RINGS:rings;
+    for(i=0;i<o->rings;i++)o->radius[i]=radius[i];
+    o->side=side<0?-1:1;
+    if(!o->rings)o->phase=4;
+}
+#define BLOCKED(o,s) ((o)->blocked[(s)>0?0:1])
+static int reached_that_way(const aw_ix_orbit_t *o,int s){return s>0?o->hi:-o->lo;}
+int AW_InteractOrbitNext(aw_ix_orbit_t *o,int *step){
+    int whole=AW_IX_ORBIT_STANDS,covered=o->hi-o->lo+1;
+    if(o->phase==0){*step=o->target=0;return 1;}
+    if(o->phase==1){
+        if(!BLOCKED(o,o->side) && covered<whole){*step=o->target=o->side;return 1;}
+        o->phase=2;
+    }
+    if(o->phase==2){
+        if(!BLOCKED(o,-o->side) && covered<whole){*step=o->target=-o->side*(reached_that_way(o,-o->side)+1);return 1;}
+        o->phase=3;
+    }
+    if(o->phase==3){
+        if(!BLOCKED(o,o->side) && covered<whole){*step=o->target=o->side*(reached_that_way(o,o->side)+1);return 1;}
+        o->phase=4;
+    }
+    return 0;
+}
+void AW_InteractOrbitMoved(aw_ix_orbit_t *o,int reached){
+    if(reached){
+        if(o->target>o->hi)o->hi=o->target;
+        if(o->target<o->lo)o->lo=o->target;
+        o->stands++;
+    }else if(!o->target){o->phase=4;return;}     /* the ring's start not reached: the ring is given up */
+    else BLOCKED(o,o->target)=1;
+    if(o->phase==0)o->phase=1;
+    else if(o->phase==1)o->phase=2;
+}
+int AW_InteractOrbitNextRing(aw_ix_orbit_t *o,const float from[2]){
+    if(o->ring+1>=o->rings){o->phase=4;return 0;}
+    o->ring++;
+    way_out(o->centre,from,o->u0);
+    o->phase=0;o->lo=o->hi=0;o->blocked[0]=o->blocked[1]=0;o->target=0;
+    return 1;
+}
+void AW_InteractOrbitStandAt(const aw_ix_orbit_t *o,int step,float out[2]){
+    float way[2],r=o->radius[o->ring<o->rings?o->ring:0];
+    turn(o->u0,(float)(step*AW_IX_ORBIT_STEP),way);
+    out[0]=o->centre[0]+r*way[0];out[1]=o->centre[1]+r*way[1];
+}
+int AW_InteractOrbitFirstSide(float right_short,float left_short){return left_short<right_short?-1:1;}
+float AW_InteractTurned(const float centre[2],const float from[2],const float to[2]){
+    float a[2],b[2];
+    way_out(centre,from,a);way_out(centre,to,b);
+    return (float)(Q_atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1])*180/M_PI);
+}
+float AW_InteractOrbitKeys(const float centre[2],float radius,const float pos[2],const float facing[2],float left,
+                           float *forward,float *side){
+    float way[2],carrot[2],stand[2],m[2],f[2],d[2],len,chord,scale,out,on;
+    way_out(centre,pos,way);
+    d[0]=pos[0]-centre[0];d[1]=pos[1]-centre[1];out=flat_length(d);
+    on=(float)fabs(left)<AW_IX_ORBIT_CARROT?left:left<0?-AW_IX_ORBIT_CARROT:AW_IX_ORBIT_CARROT;
+    turn(way,on,carrot);carrot[0]=centre[0]+radius*carrot[0];carrot[1]=centre[1]+radius*carrot[1];
+    turn(way,left,stand);stand[0]=centre[0]+radius*stand[0];stand[1]=centre[1]+radius*stand[1];
+    m[0]=carrot[0]-pos[0];m[1]=carrot[1]-pos[1];len=flat_length(m);
+    d[0]=stand[0]-pos[0];d[1]=stand[1]-pos[1];chord=flat_length(d);
+    f[0]=facing[0];f[1]=facing[1];
+    if(flat_length(f)<1e-6f || len<1e-3f){*forward=*side=0;}
+    else{
+        float fl=flat_length(f);f[0]/=fl;f[1]/=fl;
+        scale=chord>=8?1:chord/8;
+        if(scale<.25f)scale=.25f;
+        *forward=(m[0]*f[0]+m[1]*f[1])/len*scale;
+        *side=(m[0]*f[1]-m[1]*f[0])/len*scale;              /* the right: (f.y, -f.x) */
+    }
+    return (float)(radius*fabs(left)*M_PI/180+fabs(out-radius));
+}
+static const char *const sweep_names[AW_IX_SWEEP]={"its middle","the side facing the eye","the near corner",
+    "the other near side","its top","a little above its middle","a little below its middle",
+    "a little left of its middle","a little right of its middle"};
+const char *AW_InteractSweepName(int k){return k>=0 && k<AW_IX_SWEEP?sweep_names[k]:"its middle";}
+int AW_InteractSweepPoint(const float lo[3],const float hi[3],const float eye[3],int k,float out[3]){
+    float mid[3],v[3],r[3],up[3],fl,len,off,keep_side,keep_up;int a,sized,dir;
+    if(k<0 || k>=AW_IX_SWEEP)return 0;
+    sized=0;
+    for(a=0;a<3;a++){mid[a]=(lo[a]+hi[a])*.5f;if(hi[a]-lo[a]>.01f)sized=1;}
+    if(k==0 || (sized && k<=4)){
+        if(k==0){out[0]=mid[0];out[1]=mid[1];out[2]=mid[2];return 1;}
+        return AW_InteractAimTry(lo,hi,eye,k,out);
+    }
+    for(a=0;a<3;a++)v[a]=mid[a]-eye[a];
+    fl=(float)sqrt(v[0]*v[0]+v[1]*v[1]);len=(float)sqrt(fl*fl+v[2]*v[2]);
+    if(fl>1e-3f){r[0]=v[1]/fl;r[1]=-v[0]/fl;}else{r[0]=1;r[1]=0;}   /* the view's right on the level */
+    r[2]=0;
+    if(len>1e-3f){up[0]=(r[1]*v[2])/len;up[1]=(-r[0]*v[2])/len;up[2]=(r[0]*v[1]-r[1]*v[0])/len;}   /* r x v */
+    else{up[0]=up[1]=0;up[2]=1;}
+    off=len*AW_IX_SWEEP_TAN;
+    dir=sized?k-5:(k-1)%4;
+    if(!sized && k>=5)off*=2;
+    if(sized){
+        /* kept within the box: at most 0.45 of its size that way */
+        keep_side=.45f*(float)(fabs(r[0])*(hi[0]-lo[0])+fabs(r[1])*(hi[1]-lo[1]));
+        keep_up=.45f*(float)(fabs(up[0])*(hi[0]-lo[0])+fabs(up[1])*(hi[1]-lo[1])+fabs(up[2])*(hi[2]-lo[2]));
+        if(dir<2 && off>keep_up)off=keep_up;
+        if(dir>=2 && off>keep_side)off=keep_side;
+    }
+    for(a=0;a<3;a++){
+        if(dir==0)out[a]=mid[a]+off*up[a];
+        else if(dir==1)out[a]=mid[a]-off*up[a];
+        else if(dir==2)out[a]=mid[a]-off*r[a];
+        else out[a]=mid[a]+off*r[a];
+    }
+    return 1;
+}
+int AW_InteractCrouchHelps(float aim_z,float eye_z){return aim_z<eye_z;}
+int AW_InteractViewWords(float yaw,float pitch,char *out,int size){
+    static const char *const compass[8]={"N","NE","E","SE","S","SW","W","NW"};
+    long heading=(long)(90-yaw);
+    while(heading<0)heading+=360;
+    while(heading>=360)heading-=360;
+    return snprintf(out,(size_t)size,"%s %03ld P:%ld",compass[((heading+22)/45)&7],heading,(long)pitch);
+}
+int AW_InteractTryWords(const aw_ix_try_t *t,char *out,int size){
+    char round[64],view[24];long deg=(long)t->step*AW_IX_ORBIT_STEP;
+    if(!t->step)snprintf(round,sizeof(round),"where the ring starts");
+    else snprintf(round,sizeof(round),"%ld degrees to the %s of where the ring starts",deg<0?-deg:deg,
+                  deg<0?"left":"right");
+    AW_InteractViewWords(t->yaw,t->pitch,view,(int)sizeof(view));
+    return snprintf(out,(size_t)size,"orbit stand %d of ring %d (%s, %ld from its middle), %s, %s%s, facing %s: the focus "
+                    "is %s",t->stand,t->ring,round,(long)(t->radius+.5f),t->crouched?"crouched":"standing",
+                    t->position<0?"strafing, the crosshair on ":"the crosshair on ",
+                    AW_InteractSweepName(t->position<0?0:t->position),view,t->focus?t->focus:"unknown");
 }
 
 /* ---- what a use changed ---- */

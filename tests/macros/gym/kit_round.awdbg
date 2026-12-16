@@ -1,0 +1,23 @@
+#% macro 1
+#% what: One gym kit given and taken out again: its give line (copies given, or the own pieces taken off for a strip kit), then its ditch line
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: give-items
+#% start: in-play
+#% place: map gym interior local 0 0 17
+#% expect: in-play
+#% budget: 70
+#% last-pass: unrecorded
+#% args: KIT
+#% end
+# A macro: call gym/kit_round KIT, in the gym (docs/STATS_GYM.md "Kits"; the kits of config/gym-kits.txt by their
+# names). A kit of copies prints "Gym: the KIT kit given (N gym copies, W worn, condition full)", a strip kit
+# (unarmored, handtohand) "Gym: the KIT kit: N of your own taken off"; the ditch "Gym: N gym copies taken out, M of
+# your own back on".
+dbg gym give $1
+waitfor line "Gym: the $1 kit" timeout 30
+dbg gym ditch $1
+waitfor line "gym copies taken out" timeout 30

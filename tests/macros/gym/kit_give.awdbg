@@ -1,0 +1,20 @@
+#% macro 1
+#% what: One gym kit of copies given at the condition COND (a percentage, 0 to 100), its first piece worn, checked by its give line
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: give-items
+#% start: in-play
+#% place: map gym interior local 0 0 17
+#% expect: in-play
+#% budget: 40
+#% last-pass: unrecorded
+#% args: KIT COND
+#% end
+# A macro: call gym/kit_give KIT COND, in the gym (docs/STATS_GYM.md "Kits"; dbg gym give KIT cond N, 100 for new
+# copies). The give line ends "condition N %). dbg gym ditch KIT takes it out.": one line, so one wait sees it whole.
+# A strip kit (unarmored, handtohand) has no such line: gym/kit_round takes those.
+dbg gym give $1 cond $2
+waitfor line "condition $2 %). dbg gym ditch $1 takes it out" timeout 30

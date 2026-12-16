@@ -127,8 +127,44 @@ static int help_names(const char *help,const char *word) {
         if((p==help || !word_char(p[-1])) && !Q_strncasecmp((char *)p,(char *)word,n) && !word_char(p[n]))return 1;
     return 0;
 }
-static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capacity) {
+/* AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74: the words of a dbg line as it was typed, from ARGS (Cmd_Args: the line
+ * after its first word). Quake's parser (common.c COM_Parse) makes { } ( ) ' and : words of their own, so a guided
+ * step topic:NAME reached the router as 'topic' ':' 'NAME'. Here a word ends at a blank only, as typed; a quoted run is
+ * one word (its quotes dropped) and the line ends at its end, a line end or a // comment, as COM_Parse reads those.
+ * WORD[0] is left for the line's first word; returns the count with it, -1 for more than MAX words or SIZE bytes. */
+#define DEBUG_TYPED_WORDS 24
+static int typed_words(const char *args,char *buf,int size,char **word,int max) {
+    int n=1,used=0;
+    if(!args || size<1)return -1;
+    for(;;){
+        while(*args && *args!='\n' && (unsigned char)*args<=' ')args++;
+        if(!*args || *args=='\n' || (args[0]=='/' && args[1]=='/'))return n;
+        if(n>=max)return -1;
+        word[n++]=buf+used;
+        if(*args=='"'){
+            for(args++;*args && *args!='"' && *args!='\n';args++){if(used>=size-1)return -1;buf[used++]=*args;}
+            if(*args=='"')args++;
+        }else for(;(unsigned char)*args>' ';args++){if(used>=size-1)return -1;buf[used++]=*args;}
+        buf[used++]=0;
+    }
+}
+static int route_format(route_t *r,int argc,char **argv,int j,const char *args,char *out,int capacity) {
     int used,n,k,setting,quoted,spaced,equals;char *token;const char *flip;cvar_t *var;
+    char typed_buf[DEBUG_LINE],*typed[DEBUG_TYPED_WORDS];
+    /* AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74: the autodialogue route takes its words as typed (typed_words above), so
+     * a guided step (topic:NAME, link:NAME, choice:N, topic:NAME=INFO) is one word; it holds a ':' and is quoted below,
+     * and the command gets it whole. The route's own words must be the ones the tokenizer read, else the line is
+     * refused, never guessed. Why as typed and not the parser's ':' joined back to its neighbours: a join cannot tell
+     * "topic:NAME" from "topic: NAME", and would make "topic: goodbye" (a step without its name, then Goodbye) one step,
+     * a topic named goodbye; as typed, a blank always ends a step and the nameless one is refused. Up to v0.0.74-dev3
+     * every guided step with a colon was refused (the command was handed ':' alone). Without the typed line (ARGS NULL:
+     * a caller that has only the words) the words are read as before. */
+    if(args && !strcmp(r->command,"aw_autodialogue")){
+        int m=typed_words(args,typed_buf,(int)sizeof(typed_buf),typed,DEBUG_TYPED_WORDS);
+        if(m<j)return 0;
+        for(k=1;k<j;k++)if(strcmp(typed[k],argv[k]))return 0;
+        typed[0]=argv[0];argv=typed;argc=m;
+    }
     /* dbg tp X Y [Z]: a fourth number is refused; a place's name as the list shows it may take more words (dbg tp
      * reception area, DBG-TP-EXPANSION-ARRIVALS-66), at most 8 */
     if(!strcmp(r->command,"aw_teleport") && argc-j>3 &&
@@ -178,6 +214,8 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
     /* dbg camera fpview|hands|parts and dbg cast casting|now|ready|spell|start|strike (DBG-SUPERSPEED-62): the
      * command's own word goes with what follows; up to v0.0.62-dev2 the route dropped it ("aw_camera off") */
     /* dbg combat hit (PLAYER-READY-MOVEMENT-39): the test blow, aw_combat_cmd hit, a row of its own */
+    /* dbg combat melee exact|cone (PLAYER-MELEE-MISSES-LOW-CREATURE-73): the hit mode, aw_combat_cmd melee, a row of its
+     * own; without its word the command got the mode alone and printed its usage */
     /* dbg help here|type|win|window (DBG-HELP-WINDOW-73): the help command's word, aw_console_help here ... */
     /* dbg gym cast|jump|menu|ring|run|spawn|stop (DBG-SUBWORD-ROUTE-DROPPED-62): the gym command's station word; in
      * v0.0.74-dev1 the route dropped it, so dbg gym spawn mudcrab reached the gym as aw_gym mudcrab (an unknown word) */
@@ -185,6 +223,7 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
        (!strcmp(r->command,"aw_magicfx") && !strncmp(r->words,"cast ",5)) ||
        (!strcmp(r->command,"aw_cam") && !strncmp(r->words,"cam ",4)) ||
        (!strcmp(r->command,"aw_combat_cmd") && !strcmp(r->words,"combat hit")) ||
+       (!strcmp(r->command,"aw_combat_cmd") && !strcmp(r->words,"combat melee")) ||
        (!strcmp(r->command,"aw_gym") && !strncmp(r->words,"gym ",4)) ||
        (!strcmp(r->command,"aw_console_help") && !strncmp(r->words,"help ",5))){
         const char *sub=strchr(r->words,' ');
@@ -395,8 +434,12 @@ static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capa
     out[used++]='\n';out[used]=0;return 1;
 }
 /* Return -1 for missing/invalid catalogue, 0 for bad command, 1 translated,
- * 2 help. Do not queue anything until the complete bounded scan validates. */
-int AW_DebugTranslate(int argc,char **argv,char *out,int capacity) {
+ * 2 help. Do not queue anything until the complete bounded scan validates.
+ * ARGS: the line after argv[0] as typed (Cmd_Args), NULL when the caller has only the words
+ * (AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74: the autodialogue route reads its words from it). */
+int AW_DebugTranslateArgs(int argc,char **argv,const char *args,char *out,int capacity);
+int AW_DebugTranslate(int argc,char **argv,char *out,int capacity) {return AW_DebugTranslateArgs(argc,argv,NULL,out,capacity);}
+int AW_DebugTranslateArgs(int argc,char **argv,const char *args,char *out,int capacity) {
     int start=1,left,status,j,best=0,valid=0;FILE *f;route_t r;
     char line[DEBUG_LINE],candidate[160];
     if(capacity>0)out[0]=0;
@@ -414,7 +457,7 @@ int AW_DebugTranslate(int argc,char **argv,char *out,int capacity) {
         j=route_match(r.words,argc,argv,start);
         if(!j || j<best)continue;
         if(j==best){status=-1;break;}
-        best=j;valid=route_format(&r,argc,argv,j,candidate,sizeof(candidate));
+        best=j;valid=route_format(&r,argc,argv,j,args,candidate,sizeof(candidate));
     }
     fclose(f);
     if(status<0)return -1;
@@ -682,7 +725,9 @@ static void dispatch(void) {
     if(n>=2 && aw_dbg_script && !Q_strcasecmp(Cmd_Argv(1),"script")){aw_dbg_script();return;}
     if(n>DEBUG_ARGS){Con_Printf("Too many arguments; use debug help\n");return;}
     for(i=0;i<n;i++)argv[i]=Cmd_Argv(i);
-    r=AW_DebugTranslate(n,argv,out,sizeof(out));
+    /* the line as typed too: a guided step of dbg autodialogue holds ':', which the tokenizer splits off
+     * (AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74) */
+    r=AW_DebugTranslateArgs(n,argv,Cmd_Args(),out,sizeof(out));
     if(r<0)catalogue_error();else if(r==2)help_show(NULL,0);else if(r==1)Cbuf_InsertText(out);
     else{
         Con_Printf("Unknown debug command; use debug help\n");

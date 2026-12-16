@@ -1,0 +1,20 @@
+#% macro 1
+#% what: Enchanting offered: Galbedir in the Balmora Guild of Mages shows the Enchanting row in her conversation (the enchanting window itself is not checked)
+#% feature: enchanting
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" ref 67621 object galbedir
+#% expect: loaded; health > 0
+#% budget: 400
+#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% end
+# MACRO-LIBRARY-73. Why Galbedir: the only enchanter placed in Seyda Neen, Balmora or Pelagiad (Morrowind.esm, AIDT
+# services: enchanting, training, barter), reference 67621. mechanics/barter/service_offered does the work. The
+# enchanting window's own targets are in docs/ENCHANTING_WINDOW.md (dbg dialrows) for when a click by target exists.
+call smoke/hors_new_game
+call mechanics/barter/service_offered galbedir 67621 enchanting

@@ -133,6 +133,8 @@ typedef struct {
     /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: 1 for an actor that cannot fight (AW_CombatCannotFight, set at the engage): its
      * slot only takes the blows, HitOnMe and the health bar; no target, no think of the fight, no swing, no sound */
     unsigned char passive;
+    /* MAGIC-PARALYZE-DOES-NOT-HOLD-72: 1 while a Paralyze holds the fighter (paralysis_holds), asked again at held_at */
+    unsigned char held;float held_at;
 } slot_t;
 /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 (dbg combat): passive engages, the combat states refused to them, the fights on
  * sight refused to an actor that cannot fight, and the fight frames a passive slot stood through */
@@ -306,6 +308,17 @@ static unsigned long vanish_refused,vanish_ended,vanish_blows;
  * extension, an option: the player blocks only while the block button, the right mouse button, is held;
  * each blow is still decided by the original formula and settings). NPCs always block the original way. */
 static cvar_t block_cvar={"aw_combat_block","0",true};
+/* Melee hits (Controls > Melee hits; docs/COMBAT.md "How combat works", reaching the target; PLAYER-MELEE-MISSES-LOW-
+ * CREATURE-73, the maintainer's decision of 14 December 2026: the exact test stays the default, the original's cone is the
+ * other choice): how the player's melee blow finds its target (melee_target).
+ * aw_combat_melee 0 = Exact (the default): the actor the crosshair's vertical line is on, a low or a high one within the
+ *   original's vertical tolerance of the view (aw_scene.c AW_NPCMeleeTarget), else the one the view's ray meets (the
+ *   earlier test), else the nearest fighter in the original's hit cone (contact_target, AW_RULE_CONTACT);
+ * aw_combat_melee 1 = Morrowind cone: the original's hit contact, the nearest actor in reach inside the cone around the
+ *   facing, fighting or not (cone_target). */
+static cvar_t melee_cvar={"aw_combat_melee","0",true};
+static unsigned long melee_column,melee_ray,melee_cone;   /* dbg combat: the blows each rule found their target by */
+#define SNEAK_EYE_DROP .25f   /* the drawn eye's drop while sneaking, of its height over the feet (view.c SNEAK_DROP) */
 /* Flee by the Flee rating (OpenMW aicombataction.cpp makeFleeDecision; docs/COMBAT.md "Combat playground"):
  * 0 (default) = a fighter flees only when it cannot reach the player (the earlier rule); 1 = also when its flee
  * rating beats its best action, and a fleeing fighter runs again whenever the player comes within reach. The
@@ -1161,6 +1174,13 @@ static void face_player(edict_t *e,edict_t *p) {
 /* ---- engagement ---- */
 void (*aw_combat_actor_released)(edict_t *e);
 void (*aw_combat_actor_died)(edict_t *e);
+/* GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74: an actor's first think, run now when a fight starts before it (NULL = none:
+ * the host tests). aw_actors.c binds it and declares it there (aw_combat.h is keyed by the combat stage). world.qc aw_npc
+ * spawns an actor with no box and not solid; its first think, a tenth of a second later (aw_npc_floor), sets it on the
+ * floor, gives it its box and makes it solid. A fight holds the actor's think until it ends (AW_CombatEngage below), so
+ * one started in that tenth of a second (the stats gym's partner put back after a kill, engaged the next frame; a fight
+ * on sight or a script's StartCombat right after a spawn) was fought with no box: a shot passed through the actor. */
+void (*aw_combat_actor_stand)(edict_t *e);
 /* `dbg combat calm` and `dbg combat off` (NULL: none; aw_mwhost.c binds it and declares it there: aw_combat.h is keyed
  * by the CHIM world stage) */
 void (*aw_combat_calmed)(void);
@@ -1371,7 +1391,11 @@ static void begin_encounter(void) {
     memset(&cost,0,sizeof(cost));      /* the thinks per second of dbg combat are this encounter's */
     memset(&frame_worst,0,sizeof(frame_worst));memset(&think_worst,0,sizeof(think_worst));   /* and its worst frame and think */
     thinks_held=think_frames_capped=0;think_from=0;   /* the turns from the first slot: a seed replays the fight */
-    AW_CombatPlayerSheet(&you);you_valid=1;punch_started=-1;dead_music=0;
+    /* GYM-SHOOT-LINE-END-EXTRA-SHOT-74: the player's swing under way stays the one it is (watch_punch). The punch's start
+     * was set back here, so a fight that began while a swing played out (the first blow on an actor in no fight, the
+     * stats gym's partner engaged again after its line or a kill) made that swing a new one: struck again at once, at
+     * no strength, a second arrow loosed for one draw. */
+    AW_CombatPlayerSheet(&you);you_valid=1;dead_music=0;
     memset(&retry,0,sizeof(retry));
     {edict_t *p=player();
      if(p){retry.valid=1;VectorCopy(p->v.origin,retry.origin);VectorCopy(p->v.v_angle,retry.angles);retry.angles[0]=retry.angles[2]=0;
@@ -1520,6 +1544,7 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
      * fab_attack_1 / fab_attack_2 disables until FabAttack is 1). A corpse's slot (engage_dead) is not a fight. */
     if(!engage_dead && disabled_actor(e)){disabled_refused++;return 0;}
     if(!s && placed_dead(e))return 0;      /* NPC-STRIP-ALL-72: a body placed dead takes no fight (placed_dead) */
+    if(!s && !engage_dead && aw_combat_actor_stand)aw_combat_actor_stand(e);   /* its first think before its fight holds it */
     if(!s){
         int cap=slot_cap(),used=0;
         for(i=0;i<FIGHTS;i++)used+=slots[i].e!=NULL;
@@ -2216,6 +2241,78 @@ static edict_t *contact_target(edict_t *p,float reach){
     if(best)totals.player_contacts++;
     return best;
 }
+/* PLAYER-MELEE-MISSES-LOW-CREATURE-73: half the depth of E's bounds as the original measures a reach to it
+ * (getHalfExtents().y): a creature's own box (its model's Bounding Box node), else its collision box */
+static float half_depth(edict_t *e){
+    float mins[3],maxs[3];
+    if(AW_CreatureOwnBox(e,mins,maxs))return (maxs[1]-mins[1])*.5f;
+    return e->v.maxs[1]>0?e->v.maxs[1]:7.12f;
+}
+/* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the Morrowind cone (aw_combat_melee 1): the original's hit contact for the player
+ * (OpenMW 0.53 mwmechanics/combat.cpp getHitContact 679-757 with isInMeleeReach and getDistanceToBounds 649-677, read,
+ * not copied): every live actor here, not only the fighters; the nearest by the distance between their bounds (the
+ * positions' distance less half the depth of each) under the weapon's reach, with the height difference of the feet
+ * under it too; in front, within asin(fCombatAngleXY / 90) of the view's heading; its body (feet to twice its own box's
+ * half height) within fCombatAngleZ / 90 of the view's sine up or down from the original's eye level, 0.85 of the
+ * player's height, not checked while swimming (canActorMoveByZAxis); in sight from the eye (getLOS). A flyer's feet may
+ * be higher by the allowance of its own strike, as in contact_target. *GAP_OUT: its distance between the bounds. */
+static edict_t *cone_target(edict_t *p,float reach,float *gap_out){
+    int i;edict_t *e,*best=NULL;slot_t *s;float best_gap=0,gap,eye,feet[3],to[3],forward[3],right[3],up[3];
+    vec3_t from,at;trace_t tr;aw_combat_settings_t free_z;const aw_combat_settings_t *rules_z=&aw_combat_settings;
+    AngleVectors(p->v.v_angle,forward,right,up);
+    if(p->v.waterlevel>=2){free_z=aw_combat_settings;free_z.fCombatAngleZ=1000;rules_z=&free_z;}  /* any sine passes */
+    eye=.85f*(p->v.maxs[2]-p->v.mins[2]);
+    feet[0]=p->v.origin[0];feet[1]=p->v.origin[1];feet[2]=p->v.origin[2]+p->v.mins[2];
+    VectorAdd(p->v.origin,p->v.view_ofs,from);
+    for(i=1;i<sv.num_edicts;i++){
+        e=EDICT_NUM(i);
+        if(e==p || e->free || !e->v.netname || e->v.modelindex<=0 || !e->v.classname ||
+           strcmp(pr_strings+e->v.classname,"aw_npc"))continue;            /* a body placed dead is an aw_corpse */
+        if((s=slot_of(e))!=NULL && (s->f.dead || s->state==S_DEAD))continue;
+        to[0]=e->v.origin[0]-feet[0];to[1]=e->v.origin[1]-feet[1];to[2]=e->v.origin[2]+e->v.mins[2]-feet[2];
+        if(fabs(to[0])>reach+256 || fabs(to[1])>reach+256)continue;     /* far off: no square root */
+        gap=(float)sqrt(to[0]*to[0]+to[1]*to[1]+to[2]*to[2])-half_depth(p)-half_depth(e);
+        if(best && gap>=best_gap)continue;
+        if(!AW_CombatContact(rules_z,to,eye,AW_CreatureContactHeight(e),gap,to[2],reach,
+                             (AW_AmbientFlags(e)&AW_AMBIENT_FLYER)?64:0,forward))continue;
+        VectorCopy(e->v.origin,at);at[2]+=(e->v.mins[2]+e->v.maxs[2])*.5f;
+        tr=SV_Move(from,vec3_origin,vec3_origin,at,MOVE_NOMONSTERS,p);
+        if(tr.fraction<1 || tr.startsolid || tr.allsolid)continue;
+        best=e;best_gap=gap;
+    }
+    if(gap_out)*gap_out=best_gap;
+    return best;
+}
+/* PLAYER-MELEE-MISSES-LOW-CREATURE-73: a body the exact mode's column passes by (a body placed dead, a fighter that died):
+ * the original's hit contact skips the dead (OpenMW getHitContact), so a body never stands in a blow's way */
+static int melee_body(edict_t *e){
+    slot_t *s;
+    return placed_dead(e) || ((s=slot_of(e))!=NULL && (s->f.dead || s->state==S_DEAD));
+}
+/* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the actor the player's blow takes by the hit mode (melee_cvar), and in *GAP its
+ * distance to the reach: the blow lands when *GAP is not over REACH. In the exact mode the gap is the nearer of the
+ * body's near side along the crosshair's column less the player's own half width and the distance between the two
+ * collision boxes (gap_to, the measure before: nothing struck before is out of reach now). */
+static edict_t *melee_target(edict_t *p,float reach,float *gap){
+    edict_t *t;float near,g,dz,half=p->v.maxs[0]>8?p->v.maxs[0]:7.32f,   /* the player's half width, as gap_to's */
+          drop=AW_MoveSneaking()?SNEAK_EYE_DROP*(p->v.view_ofs[2]-p->v.mins[2]):0;
+    const char *how;
+    *gap=0;
+    if(melee_cvar.value){
+        if(!(t=cone_target(p,reach,gap)))return NULL;
+        melee_cone++;how="the Morrowind cone";
+    }else if((t=AW_NPCMeleeTarget(p,drop,reach+16,reach,aw_combat_settings.fCombatAngleZ/90.0f,melee_body,&near))!=NULL){
+        g=gap_to(p,t,&dz);*gap=near-half<g?near-half:g;
+        melee_column++;how="the crosshair's column";
+    }else if((t=AW_NPCTargetReach(p,p->v.v_angle,reach+16))!=NULL){   /* from the eye: plus the player's own half width */
+        *gap=gap_to(p,t,&dz);melee_ray++;how="the crosshair's ray";      /* an actor without a box: the earlier test */
+    }else if(contact_on && (t=contact_target(p,reach))!=NULL){         /* the original's hit cone over the fighters */
+        *gap=gap_to(p,t,&dz);how="the hit cone";
+    }else return NULL;
+    if(readout.value)Con_Printf("Combat: your blow finds %s by %s (gap %ld, reach %ld)\n",
+                                t->v.netname?pr_strings+t->v.netname:"an actor",how,(long)*gap,(long)reach);
+    return t;
+}
 static void resist_notice(void){
     if(readout.value)Con_Printf("Combat: your weapon has no effect on this target (it resists normal weapons)\n");
     if(resist_text[0])AW_MsgBoxShow(resist_text,NULL,0);   /* OpenMW messageBox: the timed box, no buttons */
@@ -2241,7 +2338,7 @@ static void player_shoot(edict_t *p);                   /* PLAYER-RANGED-SHOT-MI
 static void shot_sound(edict_t *e,int weapon,int release);
 /* The player's punch reached its hit key: what is in reach takes it. */
 static void player_strike(edict_t *p) {
-    edict_t *t,*killed=NULL;slot_t *s;aw_swing_t out;float reach=AW_CombatReach(&aw_combat_settings,&you)*SCALE,dz;
+    edict_t *t,*killed=NULL;slot_t *s;aw_swing_t out;float reach=AW_CombatReach(&aw_combat_settings,&you)*SCALE,gap;
     char id[32];aw_fighter_t sheet;int attack,mapped;
     you.health=p->v.health;
     /* a bow, crossbow or thrown weapon in the right hand: the swing's hit key is the release of a shot, never a blow
@@ -2251,8 +2348,9 @@ static void player_strike(edict_t *p) {
     /* DBG-VANISH-72: the vanished player's blows strike no one, start no fight, report no assault and make no sound to
      * the world (the swing itself plays); a pick or probe has worked its lock above, a shot is refused in player_shoot */
     if(AW_Vanished(p)){vanish_blows++;return;}
-    t=AW_NPCTargetReach(p,p->v.v_angle,reach+16);       /* from the eye: plus the player's own half width */
-    if(!t && contact_on)t=contact_target(p,reach);      /* the original's hit cone over the fighters (AW_RULE_CONTACT) */
+    /* PLAYER-MELEE-MISSES-LOW-CREATURE-73: by the hit mode (Options > Controls "Melee hits"); before, the view's thin ray
+     * from the eye, which passed over a low creature looked at level, then the cone over the fighters only */
+    t=melee_target(p,reach,&gap);
     /* a body placed dead is struck as a fight's body: no assault, no fight, the swing meets no one (NPC-STRIP-ALL-72) */
     if(t && !(s=slot_of(t)) && !placed_dead(t)){
         /* Any resident: hitting it starts a fight (OpenMW actorAttacked). */
@@ -2275,7 +2373,7 @@ static void player_strike(edict_t *p) {
     }
     s=t?slot_of(t):NULL;
     totals.player_swings++;
-    if(!s || s->f.dead || gap_to(p,t,&dz)>reach){
+    if(!s || s->f.dead || gap>reach){
         if(!((int)p->v.flags&FL_GODMODE))you.fatigue-=aw_combat_settings.fFatigueAttackBase;   /* god mode: attacks are free */
         totals.player_misses++;you_store(p);swing_sounds(NULL,NULL,1,aw_move_werewolf);
         if(s && !s->f.dead){enemy=t;enemy_until=(float)sv.time+aw_combat_settings.fNPCHealthBarTime;}
@@ -2285,7 +2383,7 @@ static void player_strike(edict_t *p) {
         if(readout.value){
             long swing=(long)(player_strength()*100);
             if(s && !s->f.dead)Con_Printf("Combat: You -> %s: out of reach (gap %ld, reach %ld; swing %ld%%)\n",s->f.name,
-                                          (long)gap_to(p,t,&dz),(long)reach,swing);
+                                          (long)gap,(long)reach,swing);
             else if(AW_CombatHostiles())Con_Printf("Combat: You swing at no one in reach (swing %ld%%)\n",swing);
         }
         return;
@@ -3279,6 +3377,26 @@ static void ring_think(slot_t *s,edict_t *p,int ring,float dt) {
     if(gap>reach || dz>reach || dz<-reach || s->cooldown>0 || AW_AnimKitDrawing(s->e))return;   /* it never steps in */
     melee_swing(s);ring_swings++;
 }
+/* MAGIC-PARALYZE-DOES-NOT-HOLD-72 (v0.0.74, reopened: the v0.0.72 fix held the player only): a Paralyze magnitude above 0
+ * on a living fighter holds it where it stands. OpenMW 0.53 actors.cpp 1696: no AI package runs for a paralysed actor (no
+ * chase, swing, shot, cast, block, dodge or flight); 1719-1720: its animation is not advanced (skipAnim), so a swing or
+ * cast under way stops on its frame and its blow or release does not come; creaturestats.cpp 207 isParalyzed: the
+ * magnitude above 0. The fight loop then stops its clock (state_time), its think and its frame; its held items follow its
+ * hands; a death still plays (the dead are never held). When the effect ends the fighter goes on from that frame. The
+ * effect sum is asked once a think interval, not every frame (hit_effects: never per frame); the blows on it are judged
+ * as before (hit_effects f->paralyzed: no evasion, no block, a punch does health damage, combat.cpp 80, 331, 488). */
+static unsigned long held_frames,held_starts;
+static int paralysis_holds(slot_t *s) {
+    if(s->state==S_DEAD || s->f.dead || s->passive || !aw_combat_effect_magnitude || !s->e || s->e->free){s->held=0;return 0;}
+    if(sv.time>=s->held_at || s->held_at-sv.time>1){
+        float every=think_interval.value<.05f?.05f:think_interval.value>.2f?.2f:think_interval.value;
+        int was=s->held;
+        s->held=aw_combat_effect_magnitude(s->e,AW_EFFECT_PARALYZE)>0;s->held_at=(float)sv.time+every;
+        if(s->held && !was){held_starts++;if(readout.value)Con_Printf("Combat: %s is paralysed: held where it stands\n",s->f.name);}
+        else if(!s->held && was && readout.value)Con_Printf("Combat: %s moves again (the Paralyze ended)\n",s->f.name);
+    }
+    return s->held;
+}
 static void think(slot_t *s,edict_t *p,float dt) {
     int self[3],goal[3],heading,moved=0,step,ring;float dz,gap,reach;aw_path_io_t io;unsigned long before;
     s->f.moving=0;s->f.attacking=s->state==S_SWING;
@@ -3621,7 +3739,10 @@ void AW_CombatPhysics(void) {
         /* COMBAT-ACTOR-VS-ACTOR-62: a fight against another actor ends when that actor is dead or gone (OpenMW
          * aicombat.cpp: the package ends with its target); the slot is released, the actor calms down */
         if(s->target_num && s->state!=S_DEAD && !s->f.dead && !actor_target(s)){release(s);continue;}
-        any=any || (!s->target_num && !s->passive);s->state_time+=dt;
+        any=any || (!s->target_num && !s->passive);
+        /* MAGIC-PARALYZE-DOES-NOT-HOLD-72: held: no clock, no blow or release, no think, no frame (paralysis_holds) */
+        if(paralysis_holds(s)){s->f.moving=0;held_frames++;AW_ItemsUpdate(s->e,s->item);continue;}
+        s->state_time+=dt;
         if(s->state==S_SWING){
             if(!s->struck && s->state_time>=s->swing_time*s->swing_hit){   /* this swing's own clock (swing_clock) */
                 s->struck=1;b0=Sys_FloatTime();
@@ -3863,8 +3984,15 @@ static void report(void) {
     /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 */
     Con_Printf("Actors that cannot fight: %d in a slot now, %lu taken in, %lu combat states refused, %lu fights on sight "
         "refused, %lu fight frames stood\n",AW_CombatPassives(),passive_engages,passive_states,passive_aggro,passive_frames);
+    /* MAGIC-PARALYZE-DOES-NOT-HOLD-72 */
+    Con_Printf("Paralysed fighters: %lu held, %lu fight frames held where they stood\n",held_starts,held_frames);
     Con_Printf("Best attack: %s; hit contact: %s (swings found by the cone %ld)\n",best_cvar.value?"on":"off",
         contact_on?"cone when the crosshair misses":"crosshair only",(long)totals.player_contacts);
+    /* PLAYER-MELEE-MISSES-LOW-CREATURE-73 */
+    Con_Printf("Melee hits: %s; blows found by the crosshair's column %lu, by its ray %lu, by the Morrowind cone %lu\n",
+        melee_cvar.value?"Morrowind cone (the nearest actor in reach in the original's cone; dbg combat melee exact)":
+        "exact (the crosshair's column, the original's vertical tolerance; dbg combat melee cone)",melee_column,melee_ray,
+        melee_cone);
     Con_Printf("Spells: %s; spell choices %lu, casts %lu, failed %lu (ratings %lu; all actors' casts %lu; spell reads %lu, at the fight's start only)\n",
         spells_on?"fighters cast the spells they know (dbg combat spells off: weapons only)":"weapons only",
         totals.npc_spell_choices,totals.npc_casts,totals.npc_cast_fails,spell_ratings,AW_CastActorCasts(),totals.npc_spell_reads);
@@ -4070,6 +4198,14 @@ static void command(void) {
         Con_Printf("Always use best attack: %s (Options > Prefs shows the same setting).\n",on?"on (the weapon's strongest attack)":"off (the attack follows your movement)");return;}
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"contact") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){AW_CombatRule(AW_RULE_CONTACT,on);
         Con_Printf("Hit contact: %s.\n",on?"the original's hit cone when the crosshair misses (OpenMW getHitContact)":"the crosshair's ray only (the earlier rule)");return;}
+    /* dbg combat melee exact/cone (PLAYER-MELEE-MISSES-LOW-CREATURE-73): the saved hit mode, Options > Controls "Melee hits" */
+    if(Cmd_Argc()==3 && !Q_strcasecmp(a,"melee")){
+        if(!Q_strcasecmp(Cmd_Argv(2),"exact"))on=0;else if(!Q_strcasecmp(Cmd_Argv(2),"cone"))on=1;else on=-1;
+        if(on>=0){Cvar_SetValue(melee_cvar.name,(float)on);
+            Con_Printf("Melee hits: %s (Options > Controls shows the same setting).\n",on?"Morrowind cone (the nearest actor "
+                       "in reach inside the original's cone around the facing)":"exact (the actor the crosshair's vertical "
+                       "line is on, low or high within the original's vertical tolerance)");return;}
+    }
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"spells") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){AW_CombatRule(AW_RULE_SPELLS,on);
         Con_Printf("Fighters' spells: %s.\n",on?"each fighter weighs its spells against its weapon and casts the best (OpenMW prepareNextAction)":"weapons and fists only (the earlier rule)");return;}
     /* dbg combat shotaim straight/raised (ACTOR-SHOT-FLIGHT-NUMBERS-69, not saved) */
@@ -4122,7 +4258,7 @@ static void command(void) {
      * script host's, through aw_combat_calmed), so nobody stays marked hostile and no order starts the fight again */
     if(!Q_strcasecmp(a,"calm") && Cmd_Argc()==2){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();if(battle){battle=0;AW_MusicCombat(0);}Con_Printf("Combat: everyone calms down.\n");return;}
     if((on=AW_CompanionToggleWord(a))>=0 && Cmd_Argc()==2){Cvar_SetValue(combat_on.name,(float)on);if(!on){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();}return;}
-    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music on/off | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | spells on/off | shotpass on/off | bodyrest on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
+    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music on/off | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | melee exact/cone | spells on/off | shotpass on/off | bodyrest on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
 }
 void AW_CombatInit(void) {
     Cvar_RegisterVariable(&combat_on);Cvar_RegisterVariable(&readout);Cvar_RegisterVariable(&music);
@@ -4130,7 +4266,7 @@ void AW_CombatInit(void) {
     Cvar_RegisterVariable(&chase_speed);Cvar_RegisterVariable(&slots_cvar);Cvar_RegisterVariable(&think_cap);
     Cvar_RegisterVariable(&miss_cvar);Cvar_RegisterVariable(&dice_cvar);Cvar_RegisterVariable(&best_cvar);
     Cvar_RegisterVariable(&difficulty_cvar);   /* COMBAT-DIFFICULTY-NOT-SCALED-69 */
-    Cvar_RegisterVariable(&block_cvar);aw_combat_buttons=guard_buttons;aw_combat_guard_marker=AW_CombatGuarding;
+    Cvar_RegisterVariable(&block_cvar);Cvar_RegisterVariable(&melee_cvar);aw_combat_buttons=guard_buttons;aw_combat_guard_marker=AW_CombatGuarding;
     aw_combat_input_locked=input_locked;   /* knocked down or out, or paralysed (MAGIC-PARALYZE-DOES-NOT-HOLD-72) */
     Cmd_AddCommand("aw_combat_cmd",command);   /* not "aw_combat": the cvar of that name would shadow it (CONSOLE-COMMAND-SHADOWED-BY-CVAR-36) */
     Cmd_AddCommand("+aw_alt",alt_down);Cmd_AddCommand("-aw_alt",alt_up);

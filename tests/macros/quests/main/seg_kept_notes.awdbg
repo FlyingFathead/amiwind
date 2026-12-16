@@ -1,0 +1,37 @@
+#% macro 1
+#% what: Hasphat's notes rung's journal over a quicksave and its load in the Fighters Guild: every stage so far, the notes carried, both quests' status read back; the waypoint save hasphat_notes
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
+#% expect: loaded; map bmfighters; journal A1_1_FindSpymaster = 18; journal A1_2_AntabolisInformant = 15; item bk_a1_2_antabolistocosades = 1
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, after Hasphat Antabolis gave the notes.
+# Every journal stage set so far is read back by an assert (A1_1_FindSpymaster 18, finished; A1_2_AntabolisInformant
+# 15, still active until Caius takes the notes), the items too (the box given, the notes carried), and each quest's
+# status as the game holds it by dbg quest (its head line: "stage N now, finished" or "active"). The quicksave is the
+# waypoint save hasphat_notes (slot 0 of the run's character). Not checked from a macro: the journal book's own Quests
+# page and its dated pages (aw_journal opens the book, and only a key closes it again).
+echo ladder noteskept: the journal over a quicksave and its load with the notes, the waypoint save hasphat_notes
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map bmfighters
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 15
+assert item misc_dwrv_ark_cube00 = 0
+assert item bk_a1_2_antabolistocosades = 1
+dbg quest A1_1_FindSpymaster
+waitfor line "stage 18 now, finished" timeout 10
+dbg quest A1_2_AntabolisInformant
+waitfor line "stage 15 now, active" timeout 10
+waitfor alive "hasphat antabolis" timeout 30
+assert health > 0

@@ -492,6 +492,56 @@ class EngineSmokeTests(unittest.TestCase):
         self.assertIn('retrying once on a fresh play copy', text)
         self.assertEqual((code, text.splitlines()[-1]), (1, 'smoke-exit=1'))
 
+    def test_saves_go_into_the_play_copy_and_come_back_out(self):
+        """A macro waypoint (tests/macros/README.md): --saves-in writes a run's saves into the play copy's id1/saves
+        before the boot, --saves-out reads them back into OUT/saves before the play copy goes."""
+        with tempfile.TemporaryDirectory() as tmp:
+            engine = Path(tmp, 'AmiWind')
+            engine.write_bytes(b'x')
+            roms = Path(tmp, 'roms')
+            roms.mkdir()
+            Path(roms, 'kickstart-3.1-a1200.rom').write_bytes(b'k')
+            common = ['--engine', str(engine), '--volume', 'v', '--image-dir', 'build/image', '--scratch',
+                      'workspaces/s', '--roms', str(roms), '--out', str(Path(tmp, 'o'))]
+            with unittest.mock.patch.object(engine_smoke, 'docker') as docker:
+                code, out = self.run_main(*common, '--saves-in', str(Path(tmp, 'none')))
+                self.assertEqual((code, out.splitlines()[-1]), (2, 'smoke-exit=2'))
+                self.assertIn('no saved character there', out)
+                Path(tmp, 'empty').mkdir()
+                code, out = self.run_main(*common, '--saves-in', str(Path(tmp, 'empty')))
+                self.assertEqual(code, 2)
+                docker.assert_not_called()
+            saves = Path(tmp, 'kept')
+            (saves / 'p5c144bf4').mkdir(parents=True)
+            (saves / 'p5c144bf4' / 'm00a.aws').write_bytes(b'AWS')
+            sha = engine_smoke.sha256(engine)
+            calls = []
+
+            def fake(*args, **kw):
+                calls.append(args)
+                if '/out/probe.sh' in args:
+                    o = Path(next(a for a in args if str(a).endswith(':/out'))[:-5])
+                    (o / 'logs').mkdir(parents=True, exist_ok=True)
+                    (o / 'logs' / 'steps.log').write_text('00:00 smoke RESULT FAIL stub run\n', encoding='utf-8')
+                return subprocess.CompletedProcess(args, 0, 'world=\nreadback=%s\n' % sha, '')
+            with unittest.mock.patch.object(engine_smoke, 'docker', side_effect=fake):
+                self.run_main(*common, '--saves-in', str(saves), '--saves-out')
+            prep = next(c for c in calls if c[c.index('--name') + 1].endswith('-prep'))
+            clean = next(c for c in calls if c[c.index('--name') + 1].endswith('-clean'))
+            self.assertIn('%s:/si:ro' % saves.resolve().as_posix(), prep)
+            self.assertIn('$X $D open part=DH0 + write "$P" "id1/saves/$N"', prep[-1])
+            self.assertLess(prep[-1].index('id1/saves/$N'), prep[-1].index('read AmiWind /tmp/back'))
+            self.assertIn('%s:/out' % Path(tmp, 'o').resolve(), clean)
+            script = next(a for a in clean if 'rm -rf /vol/workspaces/s' in str(a))
+            self.assertLess(script.index('read id1/saves /out/saves'), script.index('rm -rf /vol/workspaces/s'))
+            # without the switches, neither
+            calls.clear()
+            with unittest.mock.patch.object(engine_smoke, 'docker', side_effect=fake):
+                self.run_main(*common)
+            self.assertNotIn('id1/saves', ' '.join(str(a) for c in calls for a in c))
+        src = (ROOT / 'tools/engine_smoke.py').read_text(encoding='utf-8')
+        self.assertIn("macro_library.Library().session_text(args.macro, saves=args.saves_in)", src)
+
     @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
     def test_probe_parses(self):
         with tempfile.TemporaryDirectory() as tmp:

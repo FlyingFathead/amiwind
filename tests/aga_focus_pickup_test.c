@@ -330,6 +330,12 @@ extern int (*aw_container_open)(unsigned reference,const char *name,int owned);
 static int trap_armed,springs,opens;
 int AW_DoorFocusLines(int flags,int level,char *lock_line,char *trap_line,int size);   /* aw_inventory.c: a door's box */
 static int trap_stand_in(unsigned reference){(void)reference;if(!trap_armed)return 0;trap_armed=0;springs++;return 1;}
+/* TELEKINESIS-EFFECT-73: the reach the effect adds (aw_scene.c gives it with the frame's focus in the game) and the trap
+ * of a container opened at range (aw_hinged_door.c: it goes off at the container) */
+void AW_InventoryReachExtra(float extra);
+extern int (*aw_trap_spring_far)(unsigned reference);
+static int springs_far;
+static int trap_far_stand_in(unsigned reference){(void)reference;if(!trap_armed)return 0;trap_armed=0;springs_far++;return 1;}
 /* LOCKED-CONTAINERS-NEVER-OPEN-67: a stand-in for the doors' lock rule (aw_hinged_door.c container_lock_pass) */
 extern int (*aw_lock_pass)(unsigned reference,const char *key);
 static int pass_answer,passes;static unsigned pass_ref;
@@ -867,6 +873,59 @@ int main(void){
      d=AW_InventoryAimDistance();
      if(!(d>19.9f && d<20.1f))fprintf(stderr,"within the reach, a miss: aim distance %g, not 20\n",(double)d),assert(0);
      aw_room_ray=NULL;room_hit=0;}
+    /* TELEKINESIS-EFFECT-73: Telekinesis lengthens the use's reach by its magnitude in feet, 5.5 map units a foot (OpenMW
+     * 0.53 worldimp.cpp 930-944 and 3469-3474: 22 game units, a quarter here); the reach is still measured to where the
+     * view ray meets the item's box (FOCUS-REACH-ITEM-ORIGIN-58, above). At 10, 20 and 50 feet (reach 103, 158, 323) the
+     * quill whose box the ray enters 1 unit inside the reach, its origin 3 past it, is aimed at there and taken; entered
+     * 1 unit past the reach, nothing; the ray missing its box, its origin 2 inside: aimed at its origin. The effect
+     * ending with the quill in the longer reach leaves it out of reach again. Fails on the code before: the reach was
+     * the activation distance alone (48). */
+    {static const float feet[3]={10,20,50};float d,reach;int i;
+     tables();aw_room_ray=fake_room_ray;
+     for(i=0;i<3;i++){
+         reach=48+feet[i]*5.5f;AW_InventoryReachExtra(feet[i]*5.5f);
+         put32(focus_file+8+12+8,(unsigned long)((reach+3)*4));room_hit=reach-1;level(1);
+         if(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) || strcmp(name,"Quill Pen"))
+             fprintf(stderr,"telekinesis %g feet: the quill met %g out not aimed\n",(double)feet[i],(double)(reach-1)),assert(0);
+         d=AW_InventoryAimDistance();
+         if(!(d>reach-1.1f && d<reach-.9f))
+             fprintf(stderr,"telekinesis %g feet: aim distance %g, not %g\n",(double)feet[i],(double)d,(double)(reach-1)),assert(0);
+         assert(AW_InventoryUse() && taken==1 && take_reference==(int)QUILL);
+         put32(focus_file+8+12+8,(unsigned long)((reach+5)*4));room_hit=reach+1;level(1);
+         assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !AW_InventoryUse() && !taken);
+         put32(focus_file+8+12+8,(unsigned long)((reach-2)*4));room_hit=-1;level(1);
+         d=AW_InventoryAimDistance();
+         if(!(d>reach-2.1f && d<reach-1.9f))
+             fprintf(stderr,"telekinesis %g feet, a miss: aim distance %g, not %g\n",(double)feet[i],(double)d,(double)(reach-2)),assert(0);
+         printf("telekinesis %g feet: the quill taken at %g, not at %g\n",(double)feet[i],(double)(reach-1),(double)(reach+1));
+     }
+     /* 20 feet, the quill's box entered 96 out (its origin 100): aimed; the effect ends: out of reach, nothing taken */
+     AW_InventoryReachExtra(110);put32(focus_file+8+12+8,400);room_hit=96;level(1);
+     assert(AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned));
+     AW_InventoryReachExtra(0);
+     assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !AW_InventoryUse() && !taken);
+     /* with the effect gone FOCUS-REACH-ITEM-ORIGIN-58 holds as before: met 44 out (origin 52): taken; 54: none */
+     put32(focus_file+8+12+8,208);room_hit=44;level(1);
+     assert(AW_InventoryUse() && taken==1 && take_reference==(int)QUILL);
+     put32(focus_file+8+12+8,240);room_hit=54;level(1);
+     assert(!AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !AW_InventoryUse() && !taken);
+     /* a trapped chest opened at range (20 feet, met 96 out): its trap goes off at the chest through aw_trap_spring_far
+      * (OpenMW 0.53 actiontrap.cpp 20-27), the player's trap route is not asked, it stays shut; the next E opens it. At
+      * hand (met 18 out) the trap is the player's, as before (DOOR-TRAPS-NOT-SPRUNG-55). */
+     {byte *row=focus_file+8+12;
+      tables();memset(row+20,0,96-20);row[0]='C';row[1]=0;row[2]=1;memcpy(row+28,"Chest",5);memcpy(row+64,"com_chest_01",12);
+      aw_trap_spring=trap_stand_in;aw_trap_spring_far=trap_far_stand_in;aw_container_open=open_stand_in;
+      trap_armed=1;springs=springs_far=opens=0;
+      AW_InventoryReachExtra(110);put32(focus_file+8+12+8,400);room_hit=96;level(1);
+      assert(AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned) && !strcmp(name,"Chest"));
+      assert(AW_InventoryUse() && springs_far==1 && springs==0 && opens==0 && !trap_armed);
+      assert(AW_InventoryUse() && springs_far==1 && opens==1);
+      trap_armed=1;put32(focus_file+8+12+8,80);room_hit=18;level(1);
+      assert(AW_InventoryUse() && springs==1 && springs_far==1 && opens==1 && !trap_armed);
+      assert(AW_InventoryUse() && opens==2);
+      aw_trap_spring=NULL;aw_trap_spring_far=NULL;aw_container_open=NULL;}
+     AW_InventoryReachExtra(0);tables();aw_room_ray=NULL;room_hit=0;level(1);
+     (void)AW_PlacedFocus(&name,weight,value,sizeof(weight),&owned);}   /* read on this map: the next map reads again */
     /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (OpenMW 0.51 mwworld/class.cpp getWerewolfRefusalAction, asked by each class's
      * own use after the object's script and the Inventory window's flag): in werewolf form E takes no item, reads no
      * book, opens no container and uses no named activator, each refused once with its kind; the script's Activate on

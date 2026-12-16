@@ -27,6 +27,8 @@ static float combat_miss=1,combat_dice=1,combat_block=0;   /* the shipped defaul
 static float fp_sway=1;
 /* Controls > Sneak key (aw_sneak_toggle, PLAYER-SNEAK-NOT-HELD-69: 1 Toggle, the default; 0 Hold). */
 static float sneak_toggle=1;
+/* Controls > Melee hits (aw_combat_melee, PLAYER-MELEE-MISSES-LOW-CREATURE-73: 0 Exact, the default; 1 Morrowind cone). */
+static float combat_melee;static char melee_label[48];
 /* Video > Far detail (aw_cull, aw_fog.c; the engine default 4 = Strong). */
 static float far_detail=4;static int far_sets;
 /* Video > Tree crowns (aw_tree_crowns, chim_world.c; default 0 = original). */
@@ -65,6 +67,7 @@ float Cvar_VariableValue(char *name){
     if(!strcmp(name,"aw_combat_block"))return combat_block;
     if(!strcmp(name,"aw_fp_sway"))return fp_sway;
     if(!strcmp(name,"aw_sneak_toggle"))return sneak_toggle;
+    if(!strcmp(name,"aw_combat_melee"))return combat_melee;
     if(!strcmp(name,"m_pitch"))return pitch_value;
     if(!strcmp(name,"aw_player_footsteps"))return player_steps;
     if(!strcmp(name,"aw_menu_click_sound"))return click_sound;
@@ -87,6 +90,7 @@ void Cvar_SetValue(char *name,float value){cvar_t *rows[]={&volume,&bgmvolume,&e
     if(!strcmp(name,"aw_combat_dice")){combat_dice=value;return;}
     if(!strcmp(name,"aw_combat_block")){combat_block=value;return;}
     if(!strcmp(name,"aw_sneak_toggle")){sneak_toggle=value;return;}
+    if(!strcmp(name,"aw_combat_melee")){combat_melee=value;return;}
     if(!strcmp(name,"aw_combat_best_attack")){best_attack=value;return;}
     if(!strcmp(name,"aw_plant_pick")){plant_pick=value;return;}
     for(i=0;i<4;i++)if(!strcmp(rows[i]->name,name)){rows[i]->value=value;audio_sets++;return;}assert(0);}
@@ -143,6 +147,7 @@ void AW_UITextBox(int x,int y,int w,int h,const char *s,int c){assert(y>=0 && y+
  if(!strncmp(s,"Difficulty",10)){strcpy(difficulty_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Console stream",14)){strcpy(stream_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(!strncmp(s,"Invert Y axis",13))strcpy(invert_label,s);
+ if(!strncmp(s,"Melee hits",10) || !strncmp(s,"Hits: ",6)){strcpy(melee_label,s);assert(AW_UIWidth(s)<=w-4);}
  if(x==252)strcpy(sens_value,s); /* the value beside the sensitivity rail */
  if(x==10 && y==176)strcpy(help,s);
  if(!strncmp(s,"Far detail",10)){strcpy(far_label,s);assert(AW_UIWidth(s)<=w-4);}
@@ -301,8 +306,13 @@ static void check_controls(void){
  M_Keydown(K_ENTER);M_Keydown('W');assert(!strcmp(keybindings['w'],"+forward") && !strcmp(keybindings['k'],"+forward"));
  M_Keydown(K_DEL);assert(!*keybindings['w'] && !*keybindings['k']);
  for(i=0;i<40;i++)M_Keydown(K_DOWNARROW);
- up(1);assert(highlight_y==150 && scroll_total==33 && scroll_top==26); /* Reset to defaults is the last row (Stats, Magic and Sneak rows and the Sneak key option included) */
+ up(1);assert(highlight_y==150 && scroll_total==34 && scroll_top==27); /* Reset to defaults is the last row (Stats, Magic and Sneak rows, the Sneak key and Melee hits options included) */
  M_Keydown(K_ENTER);assert(!strcmp(queued,"exec keymaps-default.cfg\n"));changes--;
+ /* Melee hits above it (PLAYER-MELEE-MISSES-LOW-CREATURE-73): Exact by default; Enter and the arrows switch Exact /
+  * Morrowind cone, the one saved value of dbg combat melee */
+ M_Keydown(K_UPARROW);M_Draw();assert(combat_melee==0 && !strcmp(melee_label,"Melee hits: Exact"));
+ M_Keydown(K_ENTER);M_Draw();assert(combat_melee==1 && !strcmp(melee_label,"Melee hits: Morrowind cone"));
+ M_Keydown(K_RIGHTARROW);M_Draw();assert(combat_melee==0 && !strcmp(melee_label,"Melee hits: Exact"));
  /* Sneak key above it (PLAYER-SNEAK-NOT-HELD-69): Toggle by default; Enter and the arrows switch Toggle / Hold */
  M_Keydown(K_UPARROW);M_Keydown(K_ENTER);assert(sneak_toggle==0);M_Draw();M_Keydown(K_RIGHTARROW);assert(sneak_toggle==1);
  /* Weapon sway above it (FP-WEAPON-SWAY-61): Enter and the arrows switch AmiWind groove / Morrowind stiff */

@@ -51,7 +51,7 @@ extern float verticalFieldOfView;                   /* r_main.c */
 #define FT_TRAVEL_WAIT	40.0	/* seconds a travel or the way back may take before it is given up */
 #define FT_UNDRAWN_WAIT	2.0		/* seconds the target may go undrawn before the camera ends */
 #define FT_SETTLE		0.5		/* seconds after a load before the arrival is looked at (dbg tp id's arrival runs first) */
-#define FT_BOX_HALF		16.0f	/* an object outdoors (its placed point only): framed as a box this big each way */
+#define FT_BOX_HALF		16.0f	/* an object with no box (its placed point only): framed as a box this big each way */
 #define USAGE "Usage: dbg facetrack ID [orbit] [dist N]\n" \
 	"  ID is a record id, a shown name or ref N; ID N for copy N; fov F for the view's width; while it runs: orbit,\n" \
 	"  front, status, off. Alone it opens the find menu. orbit circles the head; dist N puts the camera N units from\n" \
@@ -249,7 +249,8 @@ static void begin_tracking(edict_t *e){
 	if(e && !ft.id[0])Q_snprintf(ft.id,sizeof(ft.id),"%s",edict_id(e));
 	Con_ClearNotify();   /* the travel's lines off the picture */
 }
-/* an object at its placement, once dbg tp id has put the player in reach of it facing it: its drawn box (a room's),
+/* an object at its placement, once dbg tp id has put the player in reach of it facing it: its box as dbg tp id measures
+ * it (INTERACT-AIMS-UNMEASURED-PLACED-POINT-74: outdoors too, the use key's own box, a room placement or a drawn model),
  * else its placed point; the camera looks the way the arrival looks */
 static void object_begin(void){
 	vec3_t at;
@@ -257,15 +258,15 @@ static void object_begin(void){
 	if(ft.map[0]){
 		if(strcmp(ft.map,sv.name)){end_track("the travel did not reach its room",1);return;}
 		VectorCopy(ft.point,at);
-		ft.measured=AW_TpIdMeasure(ft.map,ft.reference,at,ft.centre,&ft.half_width,&ft.half_height);
 	}else if(!AW_SourceToWorld(sv.name,ft.point,at)){end_track("the travel did not reach its land",1);return;}
+	ft.measured=AW_TpIdMeasure(ft.map,ft.reference,at,ft.centre,&ft.half_width,&ft.half_height);
 	if(!ft.measured){VectorCopy(at,ft.centre);ft.half_width=ft.half_height=FT_BOX_HALF;}
 	AW_FaceTrackFacing(cl.viewangles[YAW],cl.viewangles[PITCH],ft.facing);
 	ft.part=AW_FT_PART_BOX;
 	begin_tracking(NULL);
-	if(!ft.measured)say("Face tracking: %s's height and size are not measured (an outdoor placement): framed as a box of "
-	                    "%.0f units round its placed point.\n",ft.id,FT_BOX_HALF*2);
-	if(!ft.measured || !ft.map[0])return;
+	if(!ft.measured)say("Face tracking: %s's height and size are not measured (no box of it in this scene): framed as a "
+	                    "box of %.0f units round its placed point.\n",ft.id,FT_BOX_HALF*2);
+	if(!ft.measured)return;
 	say("Face tracking: %s has no facing in the id table: framed from the side dbg tp id's arrival faces it from.\n",ft.id);
 }
 static void travel_frame(void){

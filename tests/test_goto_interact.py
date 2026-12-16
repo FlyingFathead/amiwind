@@ -106,13 +106,186 @@ class PlayersOwnWay(unittest.TestCase):
         inventory = uncommented(code('aw_inventory.c'))
         self.assertIn('unsigned AW_PlacedAimReference(void){\n    return aim_is_placed && placed_best>=0 && '
                       'placed_best<focus_count?focus_rows[placed_best].reference:0;\n}', inventory)
-        # an object is aimed at its middle, a person or creature at the upper chest
-        self.assertIn('AW_InteractAimPoint(e->v.origin,lo[2],hi[2],1,ix.aim);', glue)
-        self.assertIn('#define AW_IX_FACE_SHARE 0.75f', code('aw_interact.h'))
+        # an object is aimed at its middle, a person at the upper chest (three quarters of its drawn height) and a
+        # creature at its drawn body's middle: the one aim point of the automated aims (AIM-LEVEL-WALK-CENTRE-MASS-74,
+        # tests/test_aimpoint.py)
+        self.assertIn('AW_AimPointOf(e,&ix.aimed);VectorCopy(ix.aimed.point,ix.aim);', glue)
+        self.assertIn('#define AW_AIMPOINT_PERSON_SHARE 0.75f', code('aw_aimpoint.h'))
+
+    def test_an_object_measured_by_the_focuss_own_box_first(self):
+        """INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, BAR-FLAP-MELDOR-NO-FOCUS-74: an object is measured by the box the use
+        key's focus itself tests (a named activator's in a room as outdoors, an exterior container's), then its room
+        placement, then its drawn model; aimed at that box's point nearest the eye as the player moves (a small object's
+        middle); its placed point only with none, said why. A focused placed row (a sign board) is named in the words.
+        Before, nothing outdoors was measured and a room's mover by the cube its room grows round its hinge."""
+        glue = uncommented(code('aw_interact.c'))
+        measure = function(glue, 'static int measure(const float *point){')
+        self.assertLess(measure.index('AW_PlacedBoxRef((unsigned)ix.reference,'), measure.index('measure_by(0,'))
+        self.assertLess(measure.index('measure_by(0,'), measure.index('measure_by(1,'))
+        self.assertIn('AW_PlacedBoxRef((unsigned)other,', measure)     # the other form of an expansion's reference
+        aim = function(glue, 'static int aim_now(void){')
+        self.assertIn('if(!(ix.measured=measure(local)))VectorCopy(local,ix.aim);', aim)
+        self.assertIn('if(ix.measured && !ix.aim_try)box_aim();', aim)
+        self.assertIn('in=AW_BoxAim(eye,ix.box_centre,', function(glue, 'static void box_aim(void){'))
+        self.assertIn('no box of it in this scene', function(glue, 'static void to_face(edict_t *p,const char *how){'))
+        face = function(glue, 'static void face_frame(edict_t *p){')
+        self.assertLess(face.index('if((!name || !*name) && focus==AW_FOCUS_THING)name=AW_PlacedAimName();'),
+                        face.index('if(ix.being){'))
+        # the box the focus tests (placed_target: a named activator's board, an exterior container's box), in the
+        # running map's units, a room's shift added as placed_target adds it
+        inventory = uncommented(code('aw_inventory.c'))
+        box = function(inventory, 'int AW_PlacedBoxRef(unsigned reference,float centre[3],float axis[3][3]){')
+        self.assertIn("b=row->kind=='N'?row->value:row->kind=='C' && focus_outdoor?row->box:-1;", box)
+        self.assertIn('if(focus_outdoor)shift[0]=shift[1]=shift[2]=0;else AW_MwscriptRoomShift(shift);', box)
+        self.assertIn('centre[k]=row->at[k]+shift[k];VectorCopy(focus_board_axis[b][k],axis[k]);', box)
+        target = function(inventory, 'static int placed_target(void){')
+        for test in ("if(row->kind=='N'){", 'focus_board_ray(focus_board_axis[row->value],at,eye,f)',
+                     "if(row->kind=='C' && row->box>=0 && row->box<focus_boards){",
+                     'focus_board_ray(focus_board_axis[row->box],at,eye,f)'):
+            self.assertIn(test, target)
+        # dbg tp id the same: the focus's own box, its room placement, its drawn model; the name of a focused row
+        tpid = uncommented(code('aw_tpplaces.c'))
+        boxed = function(tpid, 'static int measure_box(const char *map,unsigned long reference,const float *point,'
+                               'tpid_box_t *box){')
+        self.assertLess(boxed.index('AW_PlacedBoxRef('), boxed.index('measure_rays(0,'))
+        self.assertLess(boxed.index('measure_rays(0,'), boxed.index('measure_rays(1,'))
+        self.assertNotIn('!map[0]', boxed)                              # outdoors too
+        self.assertIn('if((!name || !*name) && tpid.focus==AW_FOCUS_THING)name=AW_PlacedAimName();', tpid)
 
     def test_the_engines_fpu_safe_trig_only(self):
         for name in ('aw_interact_rules.c', 'aw_interact.c'):
             self.assertNotRegex(uncommented(code(name)), r'[^_A-Za-z](sin|cos|tan|atan|atan2|pow|exp)\(', name)
+
+
+class OrbitRoundIt(unittest.TestCase):
+    """DBG-INTERACT-PLACE-POINT-CROUCH-74, ARK-PUZZLE-BOX-NO-FOCUS-74: when the face's focus is not the object after its
+    aim points, interact (and goto ... auto) goes round it as a player does: the strafe keys with the view held on it,
+    the crosshair over it at each stand, crouched by the sneak key where it lies lower than the eye; on by default, the
+    word noorbit turns it off; the use stays the face's one use. Before, the run failed from the one spot the face had."""
+
+    def test_on_by_default_for_an_object_the_focus_can_hold(self):
+        glue = uncommented(code('aw_interact.c'))
+        wanted = function(glue, 'static int orbit_wanted(void){')
+        for check in ('ix.being', 'ix.kind==AW_TPI_DOOR', 'ix.noorbit', '!(ix.use || ix.how==AW_IX_AUTO)',
+                      'AW_PlacedFocusHolds((unsigned)ix.reference)'):
+            self.assertIn(check, wanted, check)
+        self.assertIn('ix.noorbit=a.noorbit;', function(glue, 'static void command(int use){'))
+        face = function(glue, 'static void face_frame(edict_t *p){')
+        # after the aim points over its box, before any failure; goto ... auto checks the focus too
+        orbit = 'if(orbit && orbit_on(p,focus,name))return;'
+        self.assertLess(face.index('ix.aim_try++;stage(IX_FACE);return;'), face.index(orbit))
+        self.assertLess(face.index(orbit), face.index('fail("out of reach",'))
+        self.assertIn('if(!ix.use && !orbit){faced(distance,"");return;}', face)
+        self.assertIn('case IX_ORBIT:orbit_frame(p,cmd);break;', glue)
+
+    def test_the_strafe_keys_with_the_view_held_on_it(self):
+        glue = uncommented(code('aw_interact.c'))
+        frame = function(glue, 'static void orbit_frame(edict_t *p,usercmd_t *cmd){')
+        self.assertIn('remaining=AW_InteractOrbitKeys(ix.orb_mid,ix.orbit.radius[ix.orbit.ring],pos,facing,left,&fwd,'
+                      '&side);', frame)
+        self.assertIn('VectorCopy(ix.orb_mid,ix.aim);set_view(p,0);', frame)
+        self.assertIn('speed=walk_speed();\n    cmd->forwardmove=fwd*speed;cmd->sidemove=side*speed;cmd->upmove=0;', frame)
+        # the focus read on the way; where it is the object, the face holds the view there and uses it
+        self.assertIn('focus_now(p,focus,sizeof(focus))){\n        cmd->forwardmove=cmd->sidemove=cmd->upmove=0;'
+                      'orbit_found(-1);return;', frame)
+        self.assertIn('stage(IX_FACE);', function(glue, 'static void orbit_found(int position){'))
+        self.assertIn('if(realtime>ix.orb_began+AW_IX_ORBIT_SECONDS){orbit_done("its time ran out");return;}', frame)
+        # every crosshair position at a stand, held as the face holds it, each try a line
+        sweep = function(glue, 'static void sweep_frame(edict_t *p){')
+        self.assertIn('if(++ix.frames<IX_FACE_FRAMES || realtime<ix.orb_at+IX_FACE_SECONDS)return;', sweep)
+        self.assertIn('try_say(ix.orb_k,focus,&t);', sweep)
+        self.assertIn('AW_InteractTryWords(t,words,sizeof(words));', function(glue, 'static void try_say('))
+        self.assertIn('AW_InteractSweepPoint(ix.orb_lo,ix.orb_hi,eye,ix.orb_k,ix.aim)',
+                      function(glue, 'static void sweep_aim(edict_t *p){'))
+
+    def test_the_crouch_is_the_sneak_key_and_the_stance_is_put_back(self):
+        glue = uncommented(code('aw_interact.c'))
+        key = function(glue, 'static void sneak_key(int down){')
+        for press in ('Cbuf_AddText("+aw_sneak\\n-aw_sneak\\n");', 'Cbuf_AddText("+aw_sneak\\n");',
+                      'Cbuf_AddText("-aw_sneak\\n");'):
+            self.assertIn(press, key)
+        nxt = function(glue, 'static void sweep_next(edict_t *p){')
+        self.assertIn('AW_InteractCrouchHelps(ix.orb_mid[2],eye_z)){stance(1,ORB_SWEEP);return;}', nxt)
+        self.assertIn('stance(0,ORB_MOVE);', nxt)
+        self.assertIn('stop_sneak_key();', function(glue, 'static void finish(const char *outcome,const char *detail){'))
+        self.assertIn('if(ix.sneak_held)Cbuf_AddText("-aw_sneak\\n");',
+                      function(glue, 'static void interact_reset(int new_game){'))
+        self.assertNotIn('aw_move_force_sneak', glue)
+        # the use key's command stays the face's one use
+        self.assertEqual(glue.count('Cbuf_AddText("+aw_use\\n-aw_use\\n");'), 1)
+
+    def test_the_focus_looks_from_the_drawn_eye(self):
+        """The view is drawn from a lower eye while sneaking (view.c sneak_drop); the use key's focus looks from that eye
+        (aw_move.h AW_MoveEyeDrop), as the original's looks from its camera; before, it always looked from the
+        standing eye, so crouching changed nothing the focus saw."""
+        move = code('aw_move.h')
+        drop = re.search(r'#define AW_MOVE_SNEAK_EYE_DROP ([.0-9]+)f', move).group(1)
+        self.assertEqual(re.search(r'#define SNEAK_DROP ([.0-9]+)f', code('view.c')).group(1), drop)
+        self.assertEqual(re.search(r'#define SNEAK_EYE_DROP ([.0-9]+)f', code('aw_combat.c')).group(1), drop)
+        body = function(uncommented(code('aw_move.c')), 'float AW_MoveEyeDrop(const struct edict_s *p) {')
+        self.assertIn('p && p==player && AW_MoveSneaking()?AW_MOVE_SNEAK_EYE_DROP*(p->v.view_ofs[2]-p->v.mins[2]):0;', body)
+        for name, count in (('aw_scene.c', 4), ('aw_inventory.c', 4), ('aw_hinged_door.c', 1)):
+            self.assertEqual(uncommented(code(name)).count('eye[2]-=AW_MoveEyeDrop(p);'), count, name)
+        self.assertIn('eye[2]+=p->v.view_ofs[2]-AW_MoveEyeDrop(p);',
+                      function(code('aw_interact.c'), 'static void eye_of(', end='}\n'))
+        # fixtures without aw_move.c: no drop
+        self.assertIn('WEAK float AW_MoveEyeDrop(const struct edict_s *p){(void)p;return 0;}',
+                      (ROOT / 'tests' / 'aga_hook_stubs.c').read_text(encoding='latin-1'))
+
+    def test_every_automated_aim_has_the_players_whole_pitch_range(self):
+        """The player's view tilts 70 up and 80 down (cl_input.c CL_AdjustAngles, in_amiga.c); every automated aim
+        allows that whole range, none a narrower one of its own (the stand rule's was 60 up and 70 down)."""
+        for name in ('cl_input.c', 'in_amiga.c'):
+            text = code(name)
+            self.assertRegex(text, r'if \(cl\.viewangles\[PITCH\] > 80\)\s*cl\.viewangles\[PITCH\] = 80;', name)
+            self.assertRegex(text, r'if \(cl\.viewangles\[PITCH\] < -70\)\s*cl\.viewangles\[PITCH\] = -70;', name)
+        header = code('aw_interact.h')
+        for line in ('#define AW_IX_VIEW_DOWN 80', '#define AW_IX_VIEW_UP 70', '#define AW_IX_TILT_DOWN AW_IX_VIEW_DOWN',
+                     '#define AW_IX_TILT_UP AW_IX_VIEW_UP'):
+            self.assertIn(line, header)
+        self.assertIn('*pitch=p<-AW_IX_VIEW_UP?-AW_IX_VIEW_UP:p>AW_IX_VIEW_DOWN?AW_IX_VIEW_DOWN:p;',
+                      code('aw_interact_rules.c'))
+        aimat = code('aw_aimat.h')
+        self.assertIn('#define AW_AIMAT_PITCH_MIN (-70.0f)', aimat)
+        self.assertIn('#define AW_AIMAT_PITCH_MAX 80.0f', aimat)
+        tp = function(code('aw_listbox_rules.c'), 'float AW_TpPitch(const float *eye,const float *at) {')
+        self.assertIn('if(pitch<-70)pitch=-70;', tp)
+        self.assertIn('if(pitch>80)pitch=80;', tp)
+
+
+class OneReachAndTheDownPlayer(unittest.TestCase):
+    """DBG-TP-DOOR-REACH-MISMATCH-74: dbg tp id gave a door 16.1 from the eye, and the face then failed it as 49 away,
+    out of reach: the face measured to the crosshair point it tried last. The walk, the face and dbg tp id now take one
+    measure, the box where the line from the eye enters it (aga_goto_test.c door_reach_checks has the run's numbers).
+    The same run faced the door while the player was knocked down (his eye near the floor, the use key locked): the run
+    now holds while he is down and judges afresh once he is up."""
+
+    def test_one_reach_measure_as_dbg_tp_id(self):
+        glue = uncommented(code('aw_interact.c'))
+        reach = function(glue, 'static float reach_of(const float *eye){')
+        self.assertIn('if(!ix.being && ix.measured)return AW_BoxAim(eye,ix.box_centre,(const float (*)[3])ix.box_axis,'
+                      'nearest);', reach)
+        tp = function(uncommented(code('aw_tpplaces.c')), 'static float tpid_aim(')
+        self.assertIn('if(box)return AW_BoxAim(eye,box->centre,(const float (*)[3])box->axis,aim);', tp)
+        for head in ('static void walk_frame(edict_t *p,usercmd_t *cmd){', 'static void to_face(edict_t *p,const char *how){',
+                     'static void face_frame(edict_t *p){'):
+            body = function(glue, head)
+            self.assertIn('reach_of(eye)', body, head)
+            self.assertNotIn('AW_TpReach(', body, head)
+        self.assertEqual(glue.count('AW_TpReach('), 1)   # reach_of's own, for a being or an unmeasured point
+
+    def test_the_run_holds_while_the_player_is_down(self):
+        glue = uncommented(code('aw_interact.c'))
+        self.assertIn('static int player_down(void){return aw_combat_input_locked && aw_combat_input_locked();}', glue)
+        self.assertIn('aw_combat_input_locked=input_locked;', code('aw_combat.c'))
+        frame = function(glue, 'static void ix_frame(usercmd_t *cmd){')
+        self.assertLess(frame.index('if(down_hold(cmd))return;'), frame.index('switch(ix.stage){'))
+        hold = function(glue, 'static int down_hold(usercmd_t *cmd){')
+        for check in ('if(ix.stage!=IX_WALK && ix.stage!=IX_ROUTE && ix.stage!=IX_FACE && ix.stage!=IX_ORBIT)return 0;',
+                      'cmd->forwardmove=cmd->sidemove=cmd->upmove=0;', 'realtime>ix.down_at+IX_DOWN_WAIT',
+                      'fail("interrupted",', 'if(ix.stage==IX_FACE){ix.aim_try=0;stage(IX_FACE);return 1;}',
+                      'AW_InteractWalkStart(&ix.walk,realtime);'):
+            self.assertIn(check, hold, check)
 
 
 class OneLineEachEnd(unittest.TestCase):
@@ -187,7 +360,7 @@ class ListedAndDocumented(unittest.TestCase):
         for words, handler in (('goto', 'aw_goto'), ('interact', 'aw_goto_use')):
             rows = [l for l in catalogue.splitlines() if '|%s|%s|' % (words, handler) in l]
             self.assertEqual(len(rows), 1, words)
-            for part in ('<record id> [N]', 'ref <reference>', 'stop', 'status'):
+            for part in ('<record id> [N]', 'ref <reference>', 'stop', 'status', '[noorbit]'):
                 self.assertIn(part, rows[0], (words, part))
             self.assertIn('| `dbg %s` |' % words, page)
         interact = [l for l in catalogue.splitlines() if '|interact|aw_goto_use|' in l][0]
@@ -199,7 +372,8 @@ class ListedAndDocumented(unittest.TestCase):
         self.assertIn('- [Go to and use](#go-to-and-use)', doc)
         section = ' '.join(doc[doc.index('### Go to and use'):doc.index('## Which interface does what?')].split())
         for words in ('`dbg goto ID [N] [walk|run|tp|auto] [path]`', '`dbg goto ref REFERENCE', '`full gameplay`',
-                      '`teleport-assisted`', 'waitfor line "interact: done" timeout 120', 'one test of a pointer'):
+                      '`teleport-assisted`', 'waitfor line "interact: done" timeout 120', 'one test of a pointer',
+                      '`noorbit`', 'orbit stand', 'crouched', 'sneak key'):
             self.assertIn(words, section, words)
         for reason in REASONS:
             self.assertIn('`%s`' % reason, section, reason)

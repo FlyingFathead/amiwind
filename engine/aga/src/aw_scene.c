@@ -30,6 +30,7 @@
 #include "aw_security.h"
 #include "aw_actors.h"     /* AW_CombatSlotState: a body's use box (FOCUS-NPC-OVERRIDES-ITEM-62) */
 #include "aw_actor_clip.h" /* a creature's own aim box (CREATURE-RACER-BODY-ABOVE-POSITION-69) */
+#include "aw_move.h"       /* the drawn eye while sneaking (DBG-INTERACT-PLACE-POINT-CROUCH-74) */
 #include "aw_mapmarks.h"
 #include "aw_loaderr.h"
 /* STATS-GYM-73 (aw_gym.c sets it; NULL elsewhere): the gym's arrival and the return from it, after the gallery's */
@@ -43,8 +44,18 @@ int (*aw_hinged_locked_sound)(void);
 /* aw_objpose.c AW_ObjPoseTick (MWSCRIPT-PLAYGROUP-ACTORS-ONLY-68: the end poses of the scripts' groups on placed
  * objects); NULL in fixtures without it */
 void (*aw_objpose_tick)(void);
-/* aw_hinged_door.c AW_HingedDoorLoadLock (DEBUG-GOD-LOCKED-DOORS-51); NULL in fixtures without it: no locks. */
+/* aw_hinged_door.c AW_HingedDoorLoadLock (DEBUG-GOD-LOCKED-DOORS-51); NULL in fixtures without it: no locks. USE 1 the
+ * player's use, 2 the player's use at range (TELEKINESIS-EFFECT-73). */
 int (*aw_load_door_lock)(unsigned reference,int use);
+/* TELEKINESIS-EFFECT-73: the reach the player's Telekinesis adds to the use's, given with the frame's one focus to the
+ * modules that aim: aw_inventory.c (items, containers, activators; declared there and here, not in aw_inventory.h,
+ * which CHIM world stages key) and aw_hinged_door.c (ordinary doors: it sets aw_hinged_reach; NULL without it). The
+ * outdoor harvest's plants keep their reach (aw_harvest_runtime.c, which CHIM world stages key). aw_scene_glow
+ * (aw_mwhost.c: aw_magic.c AW_MagicGlow; NULL in fixtures): a load door used at range glows. */
+void AW_InventoryReachExtra(float extra);
+void (*aw_hinged_reach)(float extra);
+int (*aw_scene_glow)(const float mins[3],const float maxs[3],int mgef,float seconds);
+extern float (*aw_combat_effect_magnitude)(struct edict_s *actor,int effect);   /* aw_combat.c (aw_combat.h) */
 /* DOOR-TRAPS-NOT-SPRUNG-55: aw_hinged_door.c AW_DoorFocus (what a door's box says: locked with its level, trapped;
  * REFERENCE 0 the hinged door the frame's hint named) and aw_inventory.c's lines of it (the words of a container's box);
  * NULL in fixtures without the doors: the door's box holds its name alone, as before */
@@ -447,7 +458,7 @@ edict_t *AW_NPCTargetReach(edict_t *p,vec3_t angles,float reach) {
     AW_FPUCOUNT(AW_FPU_NPCTARGET);
     if(!p || p->v.movetype!=MOVETYPE_WALK)return NULL;
     AW_FPUCOUNT(AW_FPU_NPCSCAN);
-    VectorAdd(p->v.origin,p->v.view_ofs,eye);AngleVectors(angles,forward,right,up);
+    VectorAdd(p->v.origin,p->v.view_ofs,eye);eye[2]-=AW_MoveEyeDrop(p);AngleVectors(angles,forward,right,up);
     VectorMA(eye,reach,forward,end);
     tr=SV_Move(eye,vec3_origin,vec3_origin,end,MOVE_NORMAL,p);e=tr.ent;
     /* Keep direct physical hits, including legacy assets without bounds. A creature aimed at in its own box
@@ -502,6 +513,67 @@ edict_t *AW_NPCTargetReach(edict_t *p,vec3_t angles,float reach) {
     }
     return best;
 }
+/* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the box actor E of model M is aimed at in, as AW_NPCTargetReach takes it: the drawn
+ * frame's box (Cache_Check never loads: an evicted model keeps its whole bounds), narrowed by actor_use_box (a creature's
+ * own box, a person's body) */
+static void actor_aim_box(edict_t *e,model_t *m,float *mins,float *maxs) {
+    aliashdr_t *h=(aliashdr_t *)Cache_Check(&m->cache);mdl_t *md;maliasframedesc_t *fd;int f,j,frames;
+    VectorCopy(m->mins,mins);VectorCopy(m->maxs,maxs);
+    frames=(m->flags&AW_MODEL_ONE_STORED_FRAME)?1:0;
+    if(h && (md=(mdl_t *)((byte *)h+h->model))->numframes>0){
+        f=(int)e->v.frame;if(f<0 || f>=md->numframes)f=0;fd=&h->frames[f];frames=md->numframes;
+        m->flags=(m->flags&~AW_MODEL_ONE_STORED_FRAME)|(frames==1?AW_MODEL_ONE_STORED_FRAME:0);
+        for(j=0;j<3;j++){mins[j]=fd->bboxmin.v[j]*md->scale[j]+md->scale_origin[j];
+                         maxs[j]=fd->bboxmax.v[j]*md->scale[j]+md->scale_origin[j];}
+    }
+    actor_use_box(e,frames,mins,maxs,mins,maxs);
+}
+/* PLAYER-MELEE-MISSES-LOW-CREATURE-73 (aw_actor_clip.h): the player's melee target in the exact hit mode (aw_combat.c
+ * melee_target). The eye is the drawn one, DROP lower while sneaking (view.c sneak_drop lowers the camera and never the
+ * server's eye); the view is the local player's own (cl.viewangles, as the focus takes it: the server's v_angle arrives
+ * cut to whole degrees and then to 1.4-degree steps, always toward the level, common.c MSG_WriteAngle), else v_angle.
+ * Each actor near enough is tested in its own box frame (AW_MeleeColumn), the nearest entry taken when the line from
+ * the eye to its point in the body meets no wall, closed door or ground (the world without the actors). */
+edict_t *AW_NPCMeleeTarget(edict_t *p,float drop,float limit,float reach,float angle_z,int (*dead)(edict_t *e),
+                           float *near_hit) {
+    edict_t *e,*best=NULL;model_t *m;int i,j,index;float near,aim[2],best_near=0,o,flat;aw_melee_aim_t a;trace_t tr;
+    vec3_t eye,angles,forward,right,up,delta,local,lright,lup,mins,maxs,at;
+    if(near_hit)*near_hit=-1;
+    if(!p || p->v.movetype!=MOVETYPE_WALK)return NULL;
+    VectorCopy(p->v.v_angle,angles);
+    if(sv.active && svs.maxclients==1 && svs.clients && p==svs.clients[0].edict && cls.state==ca_connected)
+        VectorCopy(cl.viewangles,angles);
+    VectorAdd(p->v.origin,p->v.view_ofs,eye);eye[2]-=drop;
+    AngleVectors(angles,forward,right,up);
+    flat=(float)sqrt(forward[0]*forward[0]+forward[1]*forward[1]);
+    for(i=1;i<sv.num_edicts;i++){
+        e=EDICT_NUM(i);index=(int)e->v.modelindex;
+        if(e==p || e->free || !e->v.netname || index<=0 || index>=MAX_MODELS || !actor_edict(e))continue;
+        m=sv.models[index];if(!m || m->type!=mod_alias)continue;
+        VectorSubtract(eye,e->v.origin,delta);
+        /* the distance precheck along the ground, as AW_NPCTargetReach's: the box lies within its largest extents */
+        for(o=0,j=0;j<3;j++)o+=fabs(m->mins[j])>fabs(m->maxs[j])?fabs(m->mins[j]):fabs(m->maxs[j]);
+        if(AW_CreatureOwnBox(e,mins,maxs))
+            for(j=0;j<3;j++)o+=fabs(mins[j])>fabs(maxs[j])?fabs(mins[j]):fabs(maxs[j]);
+        if(delta[0]*delta[0]+delta[1]*delta[1]>(limit+o)*(limit+o))continue;
+        if(dead && dead(e))continue;                    /* a body: the blow passes it by */
+        actor_aim_box(e,m,mins,maxs);
+        AngleVectors(e->v.angles,local,lright,lup);
+        a.eye[0]=DotProduct(delta,local);a.eye[1]=-DotProduct(delta,lright);a.eye[2]=DotProduct(delta,lup);
+        a.dir[0]=DotProduct(forward,local);a.dir[1]=-DotProduct(forward,lright);a.dir[2]=DotProduct(forward,lup);
+        a.feet=p->v.origin[2]+p->v.mins[2]-e->v.origin[2];a.top=p->v.origin[2]+p->v.maxs[2]-e->v.origin[2];
+        a.limit=limit;a.reach=reach;a.angle_z=angle_z;
+        if(!AW_MeleeColumn(&a,mins,maxs,&near,aim) || (best && near>=best_near))continue;
+        /* in sight: the eye to the column's point in the body (an upright actor: its frame's ground is the world's) */
+        at[0]=eye[0];at[1]=eye[1];at[2]=e->v.origin[2]+aim[1];
+        if(flat>.001f){at[0]+=forward[0]/flat*aim[0];at[1]+=forward[1]/flat*aim[0];}
+        tr=SV_Move(eye,vec3_origin,vec3_origin,at,MOVE_NOMONSTERS,p);
+        if(tr.fraction<1 || tr.startsolid || tr.allsolid)continue;
+        best=e;best_near=near;
+    }
+    if(best && near_hit)*near_hit=best_near;
+    return best;
+}
 /* TREES-DEPTH-56 (HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47): the plant's aim looks with the eye's sight (aw_scenery.c
  * aw_sight): the view ray of aw_harvest_runtime.c target() passes the flora collision a solid sprite tree keeps for
  * walking (chim/chim_room.c's sight clip), so a mushroom or fungus beside the tree's picture is aimed at and picked;
@@ -550,6 +622,7 @@ edict_t *AW_ActivateActor(edict_t *p,vec3_t angles) {
  * frame, stamped the way Quake stamps visframe, and again only if the view turned or the actor went away. */
 static int aimed_door(void);
 static float door_aim=-1;                 /* where aimed_door met its door (map units from the eye), -1 none */
+static int door_aim_row=-1;               /* and its row (TELEKINESIS-EFFECT-73: locked or trapped?), -1 none */
 float (*aw_hinged_aim)(void);             /* aw_hinged_door.c: the aimed hinged door's distance, -1 none */
 static int focus_held_kind;
 /* PLANT-BOX-AIM-69: 1 when the thing of this frame's focus is the plant to pick (aw_harvest_runtime.c), not the item or
@@ -562,7 +635,7 @@ aw_focus_aim_t aw_focus_last;             /* the numbers of the last choice, for
 static int actor_whole_box(edict_t *p,edict_t *target,float *lo,float *hi) {
     vec3_t eye,forward,right,up,delta,local,ray,end,wmins,wmaxs;model_t *m;int index=(int)target->v.modelindex;trace_t tr;
     if(index<=0 || index>=MAX_MODELS || !(m=sv.models[index]) || m->type!=mod_alias)return 0;
-    VectorAdd(p->v.origin,p->v.view_ofs,eye);AngleVectors(cl.viewangles,forward,right,up);
+    VectorAdd(p->v.origin,p->v.view_ofs,eye);eye[2]-=AW_MoveEyeDrop(p);AngleVectors(cl.viewangles,forward,right,up);
     VectorMA(eye,72,forward,end);
     /* the talk test's own trace: it stops at him (then he is in front) or at a wall or another body before his box */
     tr=SV_Move(eye,vec3_origin,vec3_origin,end,MOVE_NORMAL,p);
@@ -576,16 +649,61 @@ static int actor_whole_box(edict_t *p,edict_t *target,float *lo,float *hi) {
 /* NAMED-ACTIVATOR-FOCUS-66 (aw_inventory.c): the last placed aim is a named activator. Declared here and by its maker,
  * not in a header a CHIM stage keys. */
 int AW_PlacedAimNamed(void);
+static int focus_stamp=-1;                /* the host frame focus_kind last computed in (-1: compute it again) */
+/* TELEKINESIS-EFFECT-73: each kind's own reach, without the effect (map units from the eye): a person or creature
+ * AW_NPCTarget's, a load door aimed_door's, a hinged door aw_hinged_door.c's HD_REACH, an item, container or activator
+ * the activation distance, a plant of the outdoor harvest its pick's (aw_harvest_runtime.c target) */
+#define USE_ACTOR_REACH 72.0f
+#define USE_DOOR_REACH 56.0f
+#define USE_PLANT_REACH 72.0f
+static float use_extra;                   /* the map units the player's Telekinesis adds this frame, 0 without it */
+static int use_extra_frame=-1;
+/* this frame's (read once a host frame: one look at the effect pool), given to the modules that aim */
+static float telekinesis_extra(edict_t *p) {
+    if(use_extra_frame==host_framecount)return use_extra;
+    use_extra_frame=host_framecount;
+    use_extra=aw_combat_effect_magnitude?AW_TelekinesisReach(aw_combat_effect_magnitude(p,AW_EFFECT_TELEKINESIS)):0;
+    AW_InventoryReachExtra(use_extra);
+    if(aw_hinged_reach)aw_hinged_reach(use_extra);
+    return use_extra;
+}
+/* no game running (a load, the menu, New Game): the reach back to the use's own, read again with the next focus */
+static void telekinesis_clear(void) {
+    use_extra_frame=-1;
+    if(!use_extra)return;
+    use_extra=0;AW_InventoryReachExtra(0);
+    if(aw_hinged_reach)aw_hinged_reach(0);
+}
+/* the kind's own reach (TELEKINESIS-EFFECT-73) */
+static float focus_base(int kind) {
+    switch(kind){
+    case AW_FOCUS_ACTOR:return USE_ACTOR_REACH;
+    case AW_FOCUS_THING:return focus_plant_first?USE_PLANT_REACH:AW_ActivateDistance();
+    case AW_FOCUS_DOOR:case AW_FOCUS_HINGED:return USE_DOOR_REACH;
+    }
+    return 0;
+}
+/* 1 when the load door of row I is unlocked and untrapped (its box would say neither; a row of the old links file
+ * without a reference, or no door state in this build: taken as such) */
+static int door_open_way(int i) {
+    return i<0 || i>=count || !links[i].reference || !aw_door_focus || !aw_door_focus(links[i].reference,NULL);
+}
 static int focus_kind(void) {
-    static int stamp=-1,cached_count;static edict_t *cached_player,*cached_edicts;static vec3_t cached_angles;
-    edict_t *p,*e;aw_focus_aim_t aim;
+    static int cached_count;static edict_t *cached_player,*cached_edicts;static vec3_t cached_angles;static float cached_extra;
+    edict_t *p,*e;aw_focus_aim_t aim;float extra;
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !svs.clients[0].edict || cls.state!=ca_connected){
-        focus_held_kind=AW_FOCUS_NONE;focus_actor=NULL;focus_plant_first=0;return AW_FOCUS_NONE;}
+        focus_held_kind=AW_FOCUS_NONE;focus_actor=NULL;focus_plant_first=0;telekinesis_clear();return AW_FOCUS_NONE;}
     p=svs.clients[0].edict;
-    /* same frame, player, view and edict table (a scene load replaces it) */
-    if(stamp==host_framecount && cached_player==p && cached_edicts==sv.edicts && cached_count==sv.num_edicts &&
-       VectorCompare(cached_angles,cl.viewangles) && (!focus_actor || !focus_actor->free))return focus_held_kind;
+    extra=telekinesis_extra(p);
+    /* same frame, player, view, Telekinesis and edict table (a scene load replaces it) */
+    if(focus_stamp==host_framecount && cached_player==p && cached_edicts==sv.edicts && cached_count==sv.num_edicts &&
+       VectorCompare(cached_angles,cl.viewangles) && cached_extra==extra && (!focus_actor || !focus_actor->free))
+        return focus_held_kind;
     e=AW_NPCTarget(p,cl.viewangles);aim.actor_near=npc_aim_near;aim.actor_far=npc_aim_far;
+    /* TELEKINESIS-EFFECT-73: none within his own reach: a person or creature farther, within the longer one, is met too:
+     * the ray meets him first, and then nothing has the focus (below) */
+    if(!e && extra>0){
+        e=AW_NPCTargetReach(p,cl.viewangles,USE_ACTOR_REACH+extra);aim.actor_near=npc_aim_near;aim.actor_far=npc_aim_far;}
     /* the hold: the actor of the frame before whose drawn frame's box the ray just slipped out of (his animation moves
      * it) stays aimed for a moment while the ray still meets his whole model's box */
     if(e)focus_actor_seen=realtime;
@@ -612,10 +730,55 @@ static int focus_kind(void) {
       * (the priest before his shrine, the trader before his banner) */
      aim.thing=AW_FocusThingBesideActor(aim.thing,!focus_plant_first && AW_PlacedAimNamed(),aim.actor_near,aim.actor_far);}
     focus_held_kind=AW_FocusChoose(&aim,focus_held_kind);
+    /* TELEKINESIS-EFFECT-73: past its own reach a person or creature, or a load door unlocked and untrapped, is no focus,
+     * and nothing behind it is (OpenMW 0.53 worldimp.cpp 938-943): the modules that aim have their own reach again for
+     * the rest of this frame, so no title, prompt or use reaches the item or door behind it (anything within that reach
+     * would have been nearer, and the focus) */
+    if(extra>0)focus_held_kind=AW_FocusTelekinesis(focus_held_kind,AW_FocusDistance(&aim,focus_held_kind),
+                                                  focus_base(focus_held_kind),door_open_way(door_aim_row));
+    if(extra>0 && focus_held_kind==AW_FOCUS_NONE){AW_InventoryReachExtra(0);if(aw_hinged_reach)aw_hinged_reach(0);}
     focus_actor=focus_held_kind==AW_FOCUS_ACTOR?e:NULL;aw_focus_last=aim;
-    stamp=host_framecount;cached_player=p;cached_edicts=sv.edicts;cached_count=sv.num_edicts;
+    focus_stamp=host_framecount;cached_player=p;cached_edicts=sv.edicts;cached_count=sv.num_edicts;cached_extra=extra;
     VectorCopy(cl.viewangles,cached_angles);
     return focus_held_kind;
+}
+/* DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74 (aw_tpplaces.c, dbg tp id's standing spot): the frame's ONE focus
+ * (focus_kind) as the use key would find it with the player standing at ORIGIN and looking along ANGLES (pitch, yaw):
+ * its kind (AW_FOCUS_*), -1 when none can be read now (no game, the client not connected). *REFERENCE the placement it
+ * holds (the aimed placed row of an item, plant, container or named activator; the load door's or the hinged door's),
+ * *ACTOR the person or creature. A fresh look: no hold of the frame before (AW_FocusChoose's previous kind, the actor's
+ * hold). The player's origin, both views (the server's v_angle, which the placed rows are aimed by; the client's
+ * viewangles, which the actors and doors are) and the frame's focus are put back as they were, and the next ask
+ * computes it again from where he stands; meanwhile the placed rows stay those read for where he stands
+ * (AW_PlacedFocusPin). A debug aid: nothing of the game's state is written. Declared here and by its caller, not in a
+ * header a CHIM stage keys. */
+unsigned AW_PlacedAimReference(void);    /* aw_inventory.c: the aimed placed row's reference */
+void AW_PlacedFocusPin(int on);          /* aw_inventory.c: the focus table kept as read for where he stands */
+int AW_SceneFocusFrom(const float *origin,const float *angles,unsigned *reference,edict_t **actor);
+int AW_SceneFocusFrom(const float *origin,const float *angles,unsigned *reference,edict_t **actor) {
+    edict_t *p,*held_actor;vec3_t was_origin,was_v_angle,was_view;int kind,held_kind,held_plant;double held_seen;
+    aw_focus_aim_t held_last;unsigned r=0;
+    if(reference)*reference=0;
+    if(actor)*actor=NULL;
+    if(!sv.active || svs.maxclients!=1 || !svs.clients || !(p=svs.clients[0].edict) || cls.state!=ca_connected)return -1;
+    VectorCopy(p->v.origin,was_origin);VectorCopy(p->v.v_angle,was_v_angle);VectorCopy(cl.viewangles,was_view);
+    held_kind=focus_held_kind;held_actor=focus_actor;held_plant=focus_plant_first;held_seen=focus_actor_seen;
+    held_last=aw_focus_last;
+    AW_PlacedFocusPin(1);        /* the rows of where he stands, not of a spot past an outdoor cell's edge */
+    VectorCopy(origin,p->v.origin);
+    p->v.v_angle[0]=cl.viewangles[0]=angles[0];p->v.v_angle[1]=cl.viewangles[1]=angles[1];p->v.v_angle[2]=cl.viewangles[2]=0;
+    focus_held_kind=AW_FOCUS_NONE;focus_actor=NULL;focus_stamp=-1;
+    kind=focus_kind();
+    if(kind==AW_FOCUS_ACTOR){if(actor)*actor=focus_actor;}
+    else if(kind==AW_FOCUS_THING)r=AW_PlacedAimReference();
+    else if(kind==AW_FOCUS_DOOR)AW_SceneAimedLoadDoor(&r,NULL,NULL,0);
+    else if(kind==AW_FOCUS_HINGED)AW_HingedDoorAimed(&r,NULL,NULL,0,NULL,NULL,NULL);
+    if(reference)*reference=r;
+    VectorCopy(was_origin,p->v.origin);VectorCopy(was_v_angle,p->v.v_angle);VectorCopy(was_view,cl.viewangles);
+    AW_PlacedFocusPin(0);
+    focus_held_kind=held_kind;focus_actor=held_actor;focus_plant_first=held_plant;focus_actor_seen=held_seen;
+    aw_focus_last=held_last;focus_stamp=-1;
+    return kind;
 }
 /* the person under the crosshair when he has the focus (the use key would talk to him), else NULL */
 static edict_t *npc_target(void) {return focus_kind()==AW_FOCUS_ACTOR?focus_actor:NULL;}
@@ -1352,17 +1515,21 @@ static int door_off(const aw_scene_link_t *r) {
     return r->reference && aw_scene_door_disabled && aw_scene_door_disabled(r->reference);
 }
 /* the load door the view ray from the player's eye meets first within REACH (door_hit), with a clear line to it; -1
- * none; *CLOSEST where (the use asks 56, a Target spell's bolt the whole of its flight: OPEN-SPELL-TARGET-BOLT-LOCKS-70) */
-static int door_along(float reach,float *closest) {
+ * none; *CLOSEST where (the use asks 56, a Target spell's bolt the whole of its flight: OPEN-SPELL-TARGET-BOLT-LOCKS-70).
+ * POINT_REACH: the reach for a row with no box (its point alone): the use's own 56 whatever Telekinesis adds
+ * (TELEKINESIS-EFFECT-73: a point has no shape to meet farther away), the bolt's flight as before. */
+static int door_along(float reach,float point_reach,float *closest) {
     int i,best=-1;edict_t *p;vec3_t eye,local,shift,delta,hit,forward,right,up;float distance;trace_t tr;
     *closest=reach+1;
     if(!sv.active || svs.maxclients!=1 || cls.state!=ca_connected)return -1;
     p=svs.clients[0].edict;if(p->v.movetype!=MOVETYPE_WALK)return -1;
     read_links_for(door_scene());door_shift(shift);
-    VectorAdd(p->v.origin,p->v.view_ofs,eye);VectorSubtract(eye,shift,local);AngleVectors(cl.viewangles,forward,right,up);
+    VectorAdd(p->v.origin,p->v.view_ofs,eye);eye[2]-=AW_MoveEyeDrop(p);
+    VectorSubtract(eye,shift,local);AngleVectors(cl.viewangles,forward,right,up);
     for(i=0;i<count;i++) {
         if(aw_story.ship_disabled && !strcmp(links[i].target,"prison"))continue;
-        if(strcmp(door_scene(),links[i].source) || !door_hit(&links[i],local,forward,hit,reach))continue;
+        if(strcmp(door_scene(),links[i].source) ||
+           !door_hit(&links[i],local,forward,hit,links[i].bounds?reach:point_reach))continue;
         /* a switched-off door is not in the scene: the other door of its doorway, or none, is aimed at */
         if(door_off(&links[i]))continue;
         VectorAdd(hit,shift,hit);       /* back into the running map for the wall trace */
@@ -1374,15 +1541,16 @@ static int door_along(float reach,float *closest) {
     return best;
 }
 static int aimed_door(void) {
-    float closest;int best=door_along(56,&closest);
+    float closest;int best=door_along(USE_DOOR_REACH+use_extra,USE_DOOR_REACH,&closest);   /* TELEKINESIS-EFFECT-73 */
     door_aim=best>=0?closest:-1;   /* HUD-TEXTS-OVERLAP-67: weighed against the actor's box (focus_kind) */
+    door_aim_row=best;
     return best;
 }
 /* OPEN-SPELL-TARGET-BOLT-LOCKS-70 (aw_security.h): the load door in the line of the view within REACH, for a Target
  * spell's bolt: as AW_SceneAimedLoadDoor, without the frame's focus (the bolt weighs the kinds by distance itself) */
 int AW_SceneLoadDoorInLine(float reach,float *distance,unsigned *reference,float origin[3],char *name,int size) {
     int i;float closest;vec3_t shift;
-    if((i=door_along(reach,&closest))<0 || !links[i].reference)return 0;
+    if((i=door_along(reach,reach,&closest))<0 || !links[i].reference)return 0;
     door_shift(shift);
     if(distance)*distance=closest;
     if(reference)*reference=links[i].reference;
@@ -1578,7 +1746,7 @@ int (*aw_corpse_use)(void);
 /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (aw_crime.c): 1 = refused to the player in werewolf form, the game's line shown.
  * Declared here and by its maker, not in a header a stage keys. */
 int AW_CrimeWerewolfRefuse(const char *what);
-static int use_link(int i);
+static int use_link(int i,int far);
 int AW_SceneUse(void) {
     int i,kind;
     if(AW_PlayerDead())return 1;   /* dead: nothing is used (the key is spent) */
@@ -1605,7 +1773,7 @@ int AW_SceneUse(void) {
     /* an ordinary hinged door (aw_hinged_door.c), else nothing here */
     if(i<0)return kind==AW_FOCUS_HINGED && aw_hinged_use?aw_hinged_use():0;
     if(aw_scene_intercept && aw_scene_intercept(links[i].reference))return 1;
-    return use_link(i);
+    return use_link(i,AW_UseAtRange(door_aim,USE_DOOR_REACH));   /* TELEKINESIS-EFFECT-73: at range */
 }
 /* A script's Activate on a load door of this map (aw_mwhost.c): the door's own use, as if the player used it. 0 when
  * REFERENCE is no door here. The row is the one the script names, never another door of the same doorway; its state
@@ -1616,15 +1784,29 @@ int AW_SceneActivate(unsigned reference) {
     if(AW_PlayerDead() || pending || door_ready || recall_ready)return 0;
     /* the table of the frame the player stands in, not the one read last (DOOR-BANK-STREAMED-FRAME-51) */
     read_links_for(door_scene());
-    for(i=0;i<count;i++)if(links[i].reference==reference && door_in_frame(&links[i]))return use_link(i);
+    for(i=0;i<count;i++)if(links[i].reference==reference && door_in_frame(&links[i]))
+        return use_link(i,0);   /* a script's Activate: at hand (TELEKINESIS-EFFECT-73) */
     return 0;
 }
-static int use_link(int i) {
+/* TELEKINESIS-EFFECT-73: the glow of a load door used at range, over its box (its point's surroundings without one) */
+static void door_glow(const aw_scene_link_t *r) {
+    vec3_t shift,lo,hi;int k;
+    if(!aw_scene_glow)return;
+    door_shift(shift);
+    for(k=0;k<3;k++){lo[k]=(r->bounds?r->mins[k]:r->point[k]-8)+shift[k];hi[k]=(r->bounds?r->maxs[k]:r->point[k]+8)+shift[k];}
+    aw_scene_glow(lo,hi,AW_EFFECT_TELEKINESIS,1.0f);
+}
+/* FAR (TELEKINESIS-EFFECT-73): the player's use past the use's own reach, through Telekinesis (only a locked or trapped
+ * load door is aimed so): the door glows in the effect's colour for a second, its lock and trap act as at hand (a trap
+ * going off at the door), and it takes no one through (OpenMW 0.53 mwclass/door.cpp 125-139, 184-192) */
+static int use_link(int i,int far) {
     float duration;char path[40];
+    if(far)door_glow(&links[i]);
     if(!AW_StoryDoor(links[i].reference)){AW_UISubtitle("",links[i].reference==119513?"Finish registration and leave through the courtyard.":links[i].reference==113889?"Check the barrel beside the door first.":"Ask the captain about your duties first.",4);return 1;}
     if(AW_StoryRestricted() && !strcmp(links[i].target,"census") && aw_story.stage<AW_STAGE_OFFICE){AW_UISubtitle("","Speak to the dock guard first.",4);return 1;}
     /* a locked load door (DEBUG-GOD-LOCKED-DOORS-51): the key or god mode goes through, else the LockedDoor sound */
-    if(aw_load_door_lock && aw_load_door_lock(links[i].reference,1))return 1;
+    if(aw_load_door_lock && aw_load_door_lock(links[i].reference,far?2:1))return 1;
+    if(far)return 1;   /* TELEKINESIS-EFFECT-73: no travel at range (door.cpp 184-192: a FailedAction, no sound) */
     if(!map_valid(links[i].target) || AW_SceneMapSize(links[i].target,path,sizeof(path))<0){
         /* A quick test build without interiors (aw_excluded.c): a friendly line, not a repair message. */
         if(AW_ContentExcludedSay("interiors",1)){AW_UISubtitle("","Area unavailable in this quick test build.",3);return 1;}
@@ -1782,11 +1964,14 @@ static void door_status(void) {
     int i;vec3_t eye,local,shift,forward,right,up,hit,delta;trace_t tr;edict_t *p;
     if(!sv.active)return;
     read_links_for(door_scene());door_shift(shift);p=svs.clients[0].edict;
-    VectorAdd(p->v.origin,p->v.view_ofs,eye);VectorSubtract(eye,shift,local);AngleVectors(cl.viewangles,forward,right,up);
+    VectorAdd(p->v.origin,p->v.view_ofs,eye);eye[2]-=AW_MoveEyeDrop(p);
+    VectorSubtract(eye,shift,local);AngleVectors(cl.viewangles,forward,right,up);
     Con_Printf("Doors %ld of %s / aimed %ld / eye %ld %ld %ld / pitch %ld\n",(long)count,door_scene(),
         (long)aimed_door(),(long)eye[0],(long)eye[1],(long)eye[2],(long)cl.viewangles[0]);
     for(i=0;i<count;i++)if(!strcmp(door_scene(),links[i].source)) {
-        if(!door_hit(&links[i],local,forward,hit,56)){Con_Printf("Door %ld outside aim/reach\n",(long)i);continue;}
+        /* the use's reach, Telekinesis's included for a door with a box (TELEKINESIS-EFFECT-73, aimed_door) */
+        if(!door_hit(&links[i],local,forward,hit,links[i].bounds?USE_DOOR_REACH+use_extra:USE_DOOR_REACH)){
+            Con_Printf("Door %ld outside aim/reach\n",(long)i);continue;}
         if(door_off(&links[i])){Con_Printf("Door %ld (%lu) switched off by a script\n",(long)i,(unsigned long)links[i].reference);continue;}
         VectorAdd(hit,shift,hit);
         VectorSubtract(hit,eye,delta);tr=SV_Move(eye,vec3_origin,vec3_origin,hit,MOVE_NOMONSTERS,p);

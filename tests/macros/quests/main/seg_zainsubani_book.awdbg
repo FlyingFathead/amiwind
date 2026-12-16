@@ -1,0 +1,26 @@
+#% macro 1
+#% what: A declared debug intervention for the gift Hassour Zainsubani is given: a copy of Words of the Wind, a book of Ashlander poetry he does not own, given to the player
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: give-items
+#% start: in-play
+#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 752.0 -1505.4 -226.9 ref 294909 object "hassour zainsubani"
+#% expect: item bk_words_of_the_wind >= 1; health > 0
+#% budget: 60
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the gift of rung 13 (Morrowind.esm, DIAL "thoughtful gift", speaker hassour zainsubani). Each of
+# three books of Ashlander poetry carried makes his answer the gift taken: bk_five_far_stars (Journal 33),
+# bk_words_of_the_wind (32), bk_Ashland_Hymns (31), each with SetDisposition 70 and the book removed. He owns copies of
+# The Five Far Stars and Ashland Hymns in his room at the inn (references 294911 and 384091, owner hassour zainsubani);
+# Words of the Wind is placed only in Codus Callonus's shop in Ald'ruhn (reference 294914, owner codus callonus), so it
+# is the gift that shows the care his customs ask for. Given here (give-items), declared: the full-gameplay
+# replacement is the copy bought from Codus Callonus with Caius's 100 gold, once a barter has a console word.
+# tools/quest_ladder.py reads the stage as a debug intervention, outside the ladder.
+echo ladder giftbook: a copy of Words of the Wind given (give-items), the gift for Hassour Zainsubani
+player->additem bk_words_of_the_wind 1
+waitfor item bk_words_of_the_wind >= 1 timeout 10
+assert health > 0

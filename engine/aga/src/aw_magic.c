@@ -75,6 +75,7 @@ static cast_t last_sync;        /* the last released or failed held cast's frame
 static unsigned long look_starts,look_releases,look_fails;   /* held looks (AW_MagicCastLookStart) */
 static unsigned long hit_looks,hit_covered;   /* landings' looks (AW_MagicHitLook, POISON-HIT-VISUAL-69) */
 static unsigned long soul_trap_looks,soul_trap_none;   /* the soul trap's look (AW_MagicSoulTrapLook, ENCHANTING-61) */
+static unsigned long glows,glow_particles;   /* a door's glow through Telekinesis (AW_MagicGlow, TELEKINESIS-EFFECT-73) */
 static aw_magic_table_t *table;
 static int table_state;         /* 0 not tried, 1 loaded, -1 refused */
 static char table_why[64];
@@ -717,6 +718,7 @@ static void status(void) {
                view_look()==VIEW_TINTED?"tint (the default)":"veil",look_starts,look_releases,look_fails);
     Con_Printf("Hit looks of landed effects (a trap, a potion, a strike, a spell): %lu shown, %lu shown by the cast's own look\n",
                hit_looks,hit_covered);
+    Con_Printf("Doors used through Telekinesis glowed: %lu, %lu particles\n",glows,glow_particles);   /* TELEKINESIS-EFFECT-73 */
     /* ENCHANTING-61 */
     Con_Printf("The soul trap's look (VFX_Soul_Trap): %s; %lu shown, %lu trapped souls with no look in the table\n",
                table_state>0?(AW_MagicSoulTrap(table)>=0?"in the table":"not in the table (the masters have no such static: "
@@ -908,6 +910,36 @@ int AW_MagicSoulTrapLook(const float origin[3]) {
     if(last_world!=cl.worldmodel){last_world=cl.worldmodel;last_time=cl.time;}
     soul_trap_looks++;
     return slot+1;
+}
+/* TELEKINESIS-EFFECT-73 (aw_cast.h): the glow of a door used through Telekinesis. OpenMW 0.53 mwclass/door.cpp 125-139
+ * (read, not copied) lays the effect record's colour over the door's mesh for 1 second (addSpellCastGlow); a door here
+ * is a brush or a placement without such a tint, so the glow is particles of that colour over its box, GLOW_ROWS high
+ * by GLOW_COLUMNS across its width, living SECONDS. The colour: the effect's own look in the table, else its school's
+ * (the table holds the looks dbg cast fires, tools/prepare_magic.py EFFECTS, one a school at least: none is
+ * Telekinesis's; Mysticism's is Dispel's, its record's colour 255 223 255, within 11 of Telekinesis's 255 221 244). Cost: GLOW_ROWS x GLOW_COLUMNS x GLOW_EACH particles of r_part.c's pool for
+ * SECONDS; nothing resident. */
+#define GLOW_ROWS 6
+#define GLOW_COLUMNS 4
+#define GLOW_EACH 3
+int AW_MagicGlow(const float mins[3],const float maxs[3],int mgef,float seconds) {
+    int i,j,k,fx=-1,started=0;aw_mgef_t m;float at[3],spread,width;const unsigned char *rgb;
+    static const float still[3]={0,0,0};
+    if(!aw_magic_fx.value || !mins || !maxs || !(seconds>0) || !load_table())return 0;
+    for(i=0;i<table->effects;i++)if(table->fx[i].mgef==mgef){fx=i;break;}
+    if(fx<0 && AW_ActorMagicEffect(mgef,&m))   /* ENCHANTING-61: the soul trap's look is never a school's stand-in */
+        for(i=0;i<table->effects;i++)if(table->fx[i].school==m.school && table->fx[i].mgef!=AW_MAGIC_SOUL_TRAP_LOOK){fx=i;break;}
+    if(fx<0)return 0;
+    rgb=table->fx[fx].rgb;
+    width=(float)sqrt((maxs[0]-mins[0])*(maxs[0]-mins[0])+(maxs[1]-mins[1])*(maxs[1]-mins[1]));
+    spread=width/(GLOW_COLUMNS*2);if(spread<1)spread=1;
+    for(j=0;j<GLOW_ROWS;j++)for(k=0;k<GLOW_COLUMNS;k++){
+        /* across the box's width (its diagonal on the ground: a door is thin one way) and up its height */
+        at[0]=mins[0]+(maxs[0]-mins[0])*(k+.5f)/GLOW_COLUMNS;at[1]=mins[1]+(maxs[1]-mins[1])*(k+.5f)/GLOW_COLUMNS;
+        at[2]=mins[2]+(maxs[2]-mins[2])*(j+.5f)/GLOW_ROWS;
+        started+=AW_FxParticles(at,GLOW_EACH,spread,still,2,seconds,rgb[0],rgb[1],rgb[2],0);
+    }
+    glows++;glow_particles+=(unsigned long)started;
+    return started;
 }
 /* OK 1: the spell left on this frame: the bolt, the touch or the self hit from now; 0: the cast failed: the school's
  * failure sound now and the look ends; -1: the cast was dropped, the look ends */

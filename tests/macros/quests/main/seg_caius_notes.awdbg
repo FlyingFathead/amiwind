@@ -1,0 +1,57 @@
+#% macro 1
+#% what: The rung after Hasphat's notes: back to Caius Cosades in his Balmora house, the notes handed over, then his orders to see Sharn gra-Muzgob at the Balmora Mages Guild
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A1_2_AntabolisInformant = 20; journal A1_4_MuzgobInformant = 1; item bk_a1_2_antabolistocosades = 0; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's next rung (Morrowind.esm, quests A1_2_AntabolisInformant and
+# A1_4_MuzgobInformant): with Hasphat's notes carried (index 15), Caius Cosades's first matching answer to orders is
+# INFO 2012622432489029727 (the notes carried, index 15 or more: Player->RemoveItem "bk_A1_2_AntabolisToCosades" 1,
+# Journal A1_2_AntabolisInformant 20, moddisposition 10); asked again, at index 20 it is INFO 23588256493054024115
+# (Journal A1_4_MuzgobInformant 1: Sharn gra-Muzgob at the Balmora Mages Guild). Every answer listed before those two
+# under orders needs a journal stage this run has not reached. Three stages: caius, one leg from the Fighters Guild to
+# Caius (dbg goto: the walk within a map, a teleport where it cannot go on, a fight on the way fought first, up to four
+# tries); notesgiven, the conversation with the checks before it (alive, on map bmcaius, the journal at 15, the notes
+# carried); sharn, the same topic again in the same window, then goodbye. tools/quest_ladder.py judges them.
+echo ladder caius: leg 1 of 1, Caius Cosades in his house in Balmora, reference 67647
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 67647 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+echo ladder notesgiven: Hasphat's notes on the Sixth House handed to Caius Cosades under orders
+waitfor alive "caius cosades" timeout 30
+assert map bmcaius
+assert journal A1_2_AntabolisInformant = 15
+assert item bk_a1_2_antabolistocosades = 1
+dbg interact ref 67647 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided topic:orders
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_2_AntabolisInformant = 20 timeout 10
+waitfor item bk_a1_2_antabolistocosades = 0 timeout 10
+echo ladder sharn: the orders to see Sharn gra-Muzgob at the Balmora Mages Guild
+dbg autodialogue guided topic:orders
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_4_MuzgobInformant = 1 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

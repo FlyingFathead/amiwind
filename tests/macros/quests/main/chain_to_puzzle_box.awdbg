@@ -1,0 +1,48 @@
+#% macro 1
+#% what: The main quest as segments from the census office to the Dwemer puzzle box: the opening, Hasphat's favor, the box taken in Arkngthand and the journal kept over the waypoint save puzzle_box
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint, force-target, give-items, console-equip
+#% start: map seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
+#% place: map ri273ed45816 interior base cell "Arkngthand, Cells of Hollow Hand" ref 369136 object misc_dwrv_ark_cube00
+#% expect: journal A1_1_FindSpymaster = 18; journal A1_2_AntabolisInformant = 7; item misc_dwrv_ark_cube00 = 1; health > 0
+#% budget: 6000
+#% last-pass: v0.0.74-dev5 de107114e 2026-12-15 2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711
+#% saves: puzzle_box
+#% end
+# DBG-PLAYTHROUGH-73: the chain of quests/main/opening_chain_to_hasphat (its segments called in its order, up to
+# Hasphat Antabolis's favor), then the next rung: seg_arm_axe (stage arm, a declared debug intervention: an axe and
+# Restore Health potions given, the axe equipped and readied, since the first run died bare-handed against the bandits
+# beside the box), seg_ark_box (stage ark, a road of one leg into Arkngthand, Cells of Hollow Hand; stage box, the
+# puzzle box taken, journal A1_2_AntabolisInformant 7) and seg_kept_box (stage boxkept, the journal over a quicksave
+# and its load). That quicksave (slot 0 of the run's character) is the waypoint save puzzle_box: a run started from it
+# begins at the box with this state. tools/quest_ladder.py has the chain in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_start
+call quests/main/seg_road_leg 1 363698 "the Balmora signpost of Seyda Neen, reference 363698, cell -2,-9"
+call quests/main/seg_road_leg 2 363600 "the Balmora signpost east of Seyda Neen, reference 363600, cell -1,-9"
+call quests/main/seg_road_leg 3 341492 "the Balmora signpost at the crossroads, reference 341492, cell 0,-9"
+call quests/main/seg_road_leg 4 6130 "the Balmora signpost west of Pelagiad, reference 6130, cell -1,-7"
+call quests/main/seg_road_leg 5 363568 "the Balmora signpost north-west of Pelagiad, reference 363568, cell -1,-7"
+call quests/main/seg_road_leg 6 341563 "the Balmora signpost south of Fort Moonmoth, reference 341563, cell -1,-4"
+call quests/main/seg_road_leg 7 363253 "the Balmora signpost of Fort Moonmoth, reference 363253, cell -1,-3"
+call quests/main/seg_road_leg 8 323901 "the Balmora signpost east of Balmora, reference 323901, cell -2,-3"
+call quests/main/seg_caius_door
+call quests/main/seg_caius_report
+call quests/main/seg_caius_orders
+call quests/main/seg_kept
+call quests/main/seg_hasphat_favor
+call quests/main/seg_arm_axe
+call quests/main/seg_ark_box
+call quests/main/seg_kept_box
+call quests/main/seg_end

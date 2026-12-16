@@ -1788,6 +1788,13 @@ def main(argv=None):
                          '--script: its session as tools/macro_library.py session NAME writes it (an .awdbg entry\'s '
                          'files go into the remote folder\'s awdbg/ and run as the console runs them); its start map '
                          'is the first map unless --map is given')
+    ap.add_argument('--saves-in', type=Path, metavar='DIR',
+                    help='a run\'s saves (a folder per character, p and eight hex digits, as --saves-out keeps them) '
+                         'written into the play copy\'s id1/saves before the boot; with --macro an entry that starts '
+                         'from a save loads its character\'s quicksave from them (tools/macro_library.py session)')
+    ap.add_argument('--saves-out', action='store_true',
+                    help='the play copy\'s id1/saves read into OUT/saves after the run (the saves another run starts '
+                         'from: a macro entry\'s saves row)')
     ap.add_argument('--sweep', choices=('report', 'fail', 'off'), default='report',
                     help='dbg sweep on the first map (ENTITY-SWEEP-AB): report (default) logs its SWEEP RESULT line, fail '
                          'fails the smoke on a FAIL result, off skips it')
@@ -1840,12 +1847,18 @@ def main(argv=None):
                 raise ValueError('--macro NAME writes the session from the library: not with --script')
             import macro_library
             try:
-                macro_text, start_map = macro_library.Library().session_text(args.macro)
+                macro_text, start_map = macro_library.Library().session_text(args.macro, saves=args.saves_in)
             except macro_library.MacroError as e:
                 raise ValueError('--macro %s: %s' % (args.macro, e))
             given = list(sys.argv[1:] if argv is None else argv)
             if start_map and not any(a == '--map' or a.startswith('--map=') for a in given):
                 args.map = start_map
+        if args.saves_in is not None:
+            if not args.saves_in.is_dir() or not [p for p in args.saves_in.iterdir()
+                                                  if p.is_dir() and re.fullmatch(r'p[0-9a-f]{8}', p.name)]:
+                raise ValueError('--saves-in %s: no saved character there (a folder p and eight hex digits, as '
+                                 '--saves-out keeps a run\'s saves)' % args.saves_in)
+            args.saves_in = args.saves_in.resolve()
         emu_options = parse_emu_options(raw)
         if args.script:   # the script's own "emu KEY=VALUE" lines, checked like the options
             emu_options += parse_emu_options(script_emu_options(args.script.read_text(encoding='utf-8')))
@@ -1901,6 +1914,17 @@ def main(argv=None):
     # --remote off: the route autoexec written above (OUT/autoexec.cfg), no aw_remote line
     put_autoexec = ("printf 'aw_remote 1\\n{trace_line}' > /tmp/autoexec.cfg".format(trace_line=trace_line)
                     if autoexec is None else 'cp /t/autoexec.cfg /tmp/autoexec.cfg')
+    # --saves-in: each character's folder (p and eight hex digits) into the play copy's id1/saves (made when the
+    # image has none yet); --saves-out reads id1/saves back into OUT/saves before the play copy goes
+    put_saves = ('$X $D open part=DH0 + makedir id1/saves 2>/dev/null || true\n'
+                 'for P in /si/p*; do [ -d "$P" ] || continue; N=$(basename "$P"); '
+                 '$X $D open part=DH0 + delete "id1/saves/$N" 2>/dev/null || true; '
+                 '$X $D open part=DH0 + write "$P" "id1/saves/$N"; echo "saves-in=$N"; done\n'
+                 if args.saves_in is not None else '')
+    saves_mount = ['-v', f'{args.saves_in.as_posix()}:/si:ro'] if args.saves_in is not None else []
+    take_saves = (f'rm -rf /out/saves; {XDF} /vol/{args.scratch.strip("/")}/play-boot.hdf open part=DH0 + read '
+                  f'id1/saves /out/saves >/dev/null 2>&1 || true; ' if args.saves_out else '')
+    saves_out_mount = ['-v', f'{out}:/out'] if args.saves_out else []
     # The 4 GiB play copy past the page cache (direct I/O, holes kept): a cached copy filled the 2 GiB prep container
     # and the kernel killed it, on and off (ENGINE-SMOKE-PREP-KILLED-52)
     prep = f'''set -e
@@ -1914,16 +1938,17 @@ X={XDF}; D=/vol/{scratch}/play-boot.hdf
 $X $D open part=DH0 + delete AmiWind + write /t/engine.AmiWind AmiWind
 {put_autoexec}
 $X $D open part=DH0 + delete id1/autoexec.cfg + write /tmp/autoexec.cfg id1/autoexec.cfg
-$X $D open part=DH0 + read AmiWind /tmp/back
+{put_saves}$X $D open part=DH0 + read AmiWind /tmp/back
 echo "readback=$(sha256sum /tmp/back | cut -d' ' -f1)"'''
 
     def cleanup():
         docker(*base, '--cpus', '1', '--memory', '256m', '--user', '1000:1000', '--name', args.name + '-clean',
-               '-v', f'{args.volume}:/vol', args.builder_image, 'sh', '-c', f'rm -rf /vol/{scratch}', check=False)
+               '-v', f'{args.volume}:/vol', *saves_out_mount, args.builder_image, 'sh', '-c',
+               f'{take_saves}rm -rf /vol/{scratch}', check=False)
     try:
         r = docker(*base, '--cpus', '1', '--memory', '2g', '--user', '1000:1000', '--name', args.name + '-prep',
-                   '-v', f'{args.volume}:/vol', '-v', f'{out}:/t:ro', args.builder_image, 'sh', '-c', prep,
-                   check=False)
+                   '-v', f'{args.volume}:/vol', '-v', f'{out}:/t:ro', *saves_mount, args.builder_image, 'sh', '-c',
+                   prep, check=False)
         (out / 'prep.log').write_text(r.stdout, encoding='utf-8', newline='\n')
         bad = re.search(r'^ide-cylinders=FAILED (\S+) (\d+)', r.stdout, re.M)
         if bad:

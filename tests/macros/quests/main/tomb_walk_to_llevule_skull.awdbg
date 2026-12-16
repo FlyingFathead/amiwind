@@ -1,0 +1,42 @@
+#% macro 1
+#% what: From the waypoint save sharn_errand: Andrano Ancestral Tomb walked inside, two doors opened and its undead fought on the way, the skull of Llevule Andrano taken and kept over llevule_skull
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target, give-items, console-equip
+#% start: save sharn_errand from quests/main/from_sharn_orders_to_sharn_errand
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% place: map seyda exterior base cell -1,-9 region "Bitter Coast Region" global -898 -66312 705 ref 148757 object "ex_velothi_loaddoor_01"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 2559.9 4401.1 13262.0 ref 376620 object misc_skull_llevule
+#% expect: journal A1_4_MuzgobInformant = 12; item misc_skull_llevule = 1; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: llevule_skull
+#% end
+# DBG-PLAYTHROUGH-73: rung 5 of the main quest with the tomb walked. quests/main/from_sharn_errand_to_llevule_skull
+# reached the skull by dbg goto's teleport fallback (the skull in another map), so the tomb's undead were never fought;
+# this entry plays that stretch. From the save sharn_errand (the harness loads it first): the start stage
+# (seg_from_sharn_errand); six Restore Health potions and a silver war axe given, the axe equipped and readied (stage
+# tombkit, seg_tomb_kit, a declared intervention: the first run on v0.0.74-dev5 died at the first hinged door at level 1
+# with its two potions drunk, the second fought the ancestor ghost with a normal weapon it resists, the third with
+# Fireblade, a short blade, a skill Hors has at 5, at a hit chance of -10); the road (stage
+# tombroad, five legs): the tomb's door outside (leg 1, a teleport, declared), through it (leg 2, a straight walk), the
+# two hinged doors on the path grid's route opened (legs 3 and 4, seg_tomb_door) and the skull reached (leg 5,
+# seg_tomb_skull), every leg from 2 on foot, the undead that attack fought during the walks (stopped, fought, walked
+# on); then the skull taken (stage skull) and the state kept over the save (stage skullkept, seg_kept_skull: the waypoint
+# save llevule_skull, the same state as the rung's other entry leaves). tools/quest_ladder.py has it in QUESTS: its
+# road fails a leg from 2 on that teleported, and a walk on which none of the tomb's eight undead was fought.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_sharn_errand
+call quests/main/seg_tomb_kit
+call quests/main/seg_tomb_entrance
+call quests/main/seg_tomb_door 3 332331 "the first hinged door on the route down, reference 332331"
+call quests/main/seg_tomb_door 4 332329 "the door of the skull's room, reference 332329"
+call quests/main/seg_tomb_skull
+call quests/main/seg_kept_skull
+call quests/main/seg_end

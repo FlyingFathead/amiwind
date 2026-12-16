@@ -1,0 +1,470 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""The tries ledger of the macro library (tools/macro_library.py try, untried and the quest pages; tests/macros/README.md
+"Tries and outcomes"; QUEST-TRIES-LEDGER-74).
+
+The run folders here are made the way tools/engine_smoke.py leaves them (script.txt with its run-by-name head,
+logs/console.log, logs/steps.log, SESSION-REPORT.json, shots/), their lines in the forms of the game's script executor
+(engine/aga/src/aw_exec.c), dbg interact (aw_interact.c) and the autodialogue (aw_autodial_rules.c), the names and
+numbers made up: a quest entry's run that stops at a refused guided step after the speaker was reached (a FAILED try
+with its rung, on the quest ladder's own verdict), a run that asks the topics, lists a conversation's Choice rows and
+takes one of them (a PASS whose listing leaves a row not tried), and a run that takes that row and fails on it. Each is
+read into its ledger row; the rows are checked, rendered into the quest pages, and the rows not tried are listed. A
+typed or edited row is refused, and so is a last-pass row the ledger did not write.
+"""
+import json
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'tools'))
+sys.path.insert(0, str(ROOT / 'src'))
+import macro_library as ml  # noqa: E402
+
+QUEST = 'quests/main/opening_seyda_to_caius'      # a quest the quest ladder knows (tools/quest_ladder.py QUESTS)
+AT = QUEST + '.awdbg'
+SIDE = 'quests/side/fargoth_ring'
+SEYDA = ('map seyda, Exterior, cell -2,-9 (Bitter Coast Region / Seyda Neen), local 149 111 62, '
+         'global -10666 -71235 251, facing NE 044 P:23')
+NEAR_NPC = ('map seyda, Exterior, cell -2,-9 (Bitter Coast Region / Seyda Neen), local 229 89 54, '
+            'global -10346 -71322 219, facing E 105 P:7')
+CAIUS = 'map bmcaius, Interior, cell "Balmora, Caius Cosades\' House", local 40 -57 34, facing W 281 P:8'
+REFUSED = 'Autodialogue: REFUSED: :: expected topic:NAME, link:NAME, choice:N or goodbye'
+BUILD3 = '2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c'
+BUILD5 = '2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711'
+
+
+def head(**rows):
+    base = {'what': 'A test entry of the tries ledger, nothing more', 'feature': 'tooling', 'register': 'none',
+            'kind': 'full-gameplay', 'level': 'A', 'shortcuts': 'none', 'start': 'in-play', 'place': 'anywhere',
+            'expect': 'in-play', 'budget': '60', 'last_pass': 'unrecorded'}
+    base.update(rows)
+    return ['#% macro 1'] + ['#%% %s: %s' % (k.replace('_', '-'), v) for k, v in base.items()] + ['#% end']
+
+
+def opening_console():
+    """A run of the quest entry: the start, nine road legs, Caius reached and the dialogue opened, then the guided
+    step refused and the wait for its end timed out (the ladder: rung 3, stage report)."""
+    lines, n = ['dbgscript %s started: 64 steps from %s' % (AT, AT)], [0]
+
+    def step(text, line, state='completed', secs=0.0, detail='', batch='dbgs1-1'):
+        n[0] += 1
+        return 'batch %s step %d/64 %s in %.3f s: %s%s at %s:%d' % (batch, n[0], state, secs, text,
+                                                                   ' (%s)' % detail if detail else '', AT, line)
+    lines += [step('echo ladder start: the preset character with the package', 40), 'Created Hors: a preset character',
+              step('dbg aw hors', 41), step('waitfor loaded timeout 60', 42, secs=4, detail='map seyda, in play'),
+              step('assert journal A1_1_FindSpymaster = 1', 43, detail='journal A1_1_FindSpymaster: stage 1'),
+              step('assert item bk_a1_1_caiuspackage = 1', 44, detail='item bk_a1_1_caiuspackage: 1 carried')]
+    for leg in range(1, 10):
+        lines += [step('echo ladder road: leg %d of 9' % leg, 50 + leg * 3),
+                  'goto: done: reached: waypoint %d; at %s; full gameplay; route grid' % (leg, SEYDA),
+                  step('waitfor line "goto: done" timeout 300', 51 + leg * 3, secs=9, detail='map seyda, in play')]
+    lines += [step('waitfor map bmcaius timeout 300', 142, secs=1, detail='map bmcaius, in play', batch='dbgs1-2'),
+              step('echo ladder report: Caius Cosades in his house', 143, batch='dbgs1-2'),
+              step('waitfor alive "caius cosades" timeout 30', 144, detail='caius cosades: alive', batch='dbgs1-2'),
+              step('assert map bmcaius', 145, detail='map bmcaius, in play', batch='dbgs1-2'),
+              'interact: start: person caius cosades, reference 67647, base game, map bmcaius (Interior)',
+              step('dbg interact ref 67647 auto path', 148, batch='dbgs1-2'),
+              'interact: done: dialogue opened: caius cosades (with Caius Cosades, reference 67647, disposition 50, '
+              'was 50); at %s; full gameplay; route straight' % CAIUS,
+              step('waitfor line "interact: done" timeout 300', 149, secs=1, detail='screen dialogue', batch='dbgs1-2'),
+              REFUSED,
+              step('dbg autodialogue guided topic:report_to_caius_cosades', 151, batch='dbgs1-2'),
+              step('waitfor line "Autodialogue: done" timeout 120', 152, state='timed-out', secs=120,
+                   detail='not true after 120.000 s (timeout 120.000 s): screen dialogue, not in play', batch='dbgs1-2'),
+              'batch dbgs1-2 step %d/64 not-run: waitfor line "Autodialogue: done: OK" timeout 1' % (n[0] + 1),
+              'batch dbgs1-2 done: timed-out (41 completed, 0 failed, 1 timed-out, 0 hang, 0 cancelled, 14 not-run) '
+              'in 156.399 s',
+              'dbgscript %s done: timed-out (%d of 64 steps ended, 15 not completed) in 234.294 s' % (AT, n[0])]
+    return lines
+
+
+def explore_console():
+    """A run of harness batches: the topics asked until a Choice, its rows listed (explore, then branch), the second
+    row taken, the conversation closed; each report repeats the run before it."""
+    return [
+        'batch adexplore step 1/2 completed in 0.000 s: dbg autodialogue id fargoth explore',
+        'Autodialogue: talking to fargoth (dbg interact)',
+        'interact: done: dialogue opened: fargoth (with Fargoth, reference 128964, disposition 50, was 50); at %s; '
+        'full gameplay; route straight' % NEAR_NPC,
+        'Autodialogue: conversation open (Fargoth), generation 1',
+        'Autodialogue: explore, 3 topic rows shown',
+        'Autodialogue step 1/3 topic:latest rumors: "latest rumors" at 202 69 104 8, generation 1: pointer 1 1 to 2 2',
+        'Autodialogue step 1/3 topic:latest rumors: OK: topic "latest rumors", INFO entry 14527, generation 2',
+        'Autodialogue step 2/3 topic:ring: "ring" at 202 101 104 8, generation 2: pointer 2 2 to 3 3',
+        'Event: Journal notice (text: Your journal has been updated., shown)',
+        'Event: Journal updated (id: MS_FargothRing, index 10)',
+        'Autodialogue step 2/3 topic:ring: OK: topic "ring", INFO entry 22579, generation 3',
+        'Autodialogue choice: choice:1 "No." at 18 168 100 8',
+        'Autodialogue choice: choice:2 "Yes." at 18 176 120 8',
+        'Autodialogue: done: OK (explore: 2 of 3 topics, stopped at a Choice of 2 rows, Fargoth)',
+        'batch adexplore step 2/2 completed in 3.363 s: waitfor line "Autodialogue: done" timeout 240 (screen dialogue)',
+        'Autodialogue report: explore with Fargoth, 2 of 3 steps',
+        'Autodialogue report 1 topic:latest rumors: OK at 254 73: topic "latest rumors", INFO entry 14527',
+        'Autodialogue report 2 topic:ring: OK at 254 105: topic "ring", INFO entry 22579',
+        'Autodialogue: done: OK (explore: 2 of 3 topics, stopped at a Choice of 2 rows, Fargoth)',
+        'Autodialogue: branch',
+        'batch adbranch step 1/2 completed in 0.000 s: dbg autodialogue branch',
+        'Autodialogue: conversation open (Fargoth), generation 1',
+        'Autodialogue branch: choice:1 "No." at 18 168 100 8',
+        'Autodialogue branch: choice:2 "Yes." at 18 176 120 8',
+        'Autodialogue: done: OK (branch: 2 Choice rows, each its own run from the same save, Fargoth)',
+        'batch adbranch step 2/2 completed in 0.000 s: waitfor line "Autodialogue: done" timeout 90 (screen dialogue)',
+        'Autodialogue: guided, 2 steps: choice:2 button:goodbye',
+        'batch adclose step 1/3 completed in 0.000 s: dbg autodialogue guided choice:2 goodbye',
+        'Autodialogue: conversation open (Fargoth), generation 1',
+        'Autodialogue step 1/2 choice:2: "Yes." at 18 176 120 8, generation 1: pointer 3 3 to 4 4',
+        'Event: Journal updated (id: MS_FargothRing, index 100)',
+        'Autodialogue step 1/2 choice:2: OK: topic "ring", INFO entry 22578, generation 2',
+        'Autodialogue step 2/2 button:goodbye: "Goodbye" at 202 179 104 8, generation 2: pointer 4 4 to 5 5',
+        'Autodialogue step 2/2 button:goodbye: OK: the conversation closed',
+        'Autodialogue: done: OK (2 steps, Fargoth)',
+        'batch adclose step 2/3 completed in 0.525 s: waitfor line "Autodialogue: done" timeout 180 (screen game)',
+        'batch adclose step 3/3 completed in 0.000 s: waitfor journal MS_FargothRing = 100 timeout 10 (stage 100)',
+        'Autodialogue report: guided with Fargoth, 2 of 2 steps',
+        'Autodialogue report 1 choice:2: OK at 78 180: topic "ring", INFO entry 22578',
+        'Autodialogue: done: OK (2 steps, Fargoth)']
+
+
+def other_row_console():
+    """A run that takes the first row from the start of the conversation and fails on it (a wrong answer)."""
+    return [
+        'batch adone step 1/2 completed in 0.000 s: dbg autodialogue id fargoth guided topic:ring choice:1',
+        'interact: done: dialogue opened: fargoth (with Fargoth, reference 128964, disposition 50, was 50); at %s; '
+        'full gameplay; route straight' % NEAR_NPC,
+        'Autodialogue: guided, 2 steps: topic:ring choice:1',
+        'Autodialogue: conversation open (Fargoth), generation 1',
+        'Autodialogue step 1/2 topic:ring: OK: topic "ring", INFO entry 22579, generation 2',
+        'Autodialogue step 2/2 choice:1: "No." at 18 168 100 8, generation 2: pointer 3 3 to 4 4',
+        'Autodialogue: done: FAILED step 2/2 choice:1: WRONG OUTCOME: answered by INFO entry 22577, expected 22576',
+        'batch adone step 2/2 timed-out in 1.000 s: waitfor line "Autodialogue: done: OK" timeout 1 (not true after '
+        '1.000 s (timeout 1.000 s): screen dialogue)']
+
+
+class Lab:
+    """A library folder and run folders of its own; the library checked against the tree's tables."""
+
+    def __init__(self, case):
+        self.dir = Path(tempfile.mkdtemp(prefix='macro-tries-'))
+        case.addCleanup(shutil.rmtree, self.dir, True)
+        self.base = self.dir / 'macros'
+        self.add(AT, head(feature='quest-main', what='The opening up to Caius, a test copy') +
+                 ['waitfor loaded timeout 10', 'echo opening'])
+        self.add(SIDE + '.session', head(feature='quest-side-vvardenfell', what='A ring returned, a test copy') +
+                 ['cmd echo ring'])
+
+    def add(self, rel, lines):
+        p = self.base / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
+
+    def lib(self):
+        return ml.Library(ROOT, library=self.base)
+
+    def run(self, folder, entry, console, result, build=None, stamp=None, shots=(), clips=()):
+        r = self.dir / 'runs' / folder
+        (r / 'logs').mkdir(parents=True)
+        (r / 'shots').mkdir()
+        suffix = '.awdbg' if entry == QUEST else '.session'
+        (r / 'script.txt').write_text('# tests/macros/%s%s run by name (generated by tools/macro_library.py session; '
+                                      'do not edit: regenerate)\n' % (entry, suffix), encoding='utf-8')
+        (r / 'logs' / 'console.log').write_text('\n'.join(console) + '\n', encoding='utf-8')
+        (r / 'logs' / 'steps.log').write_text(result + '\n', encoding='utf-8')
+        if build:
+            (r / 'SESSION-REPORT.json').write_text(json.dumps({'image': 'build/%s/image' % build,
+                                                               'stamp_end': stamp}), encoding='utf-8')
+        for name in shots:
+            (r / 'shots' / name).write_bytes(b'\x89PNG\r\n\x1a\n')
+        for name in clips:
+            (r / 'shots' / name).write_bytes(b'\x00\x00\x00\x18ftypmp42')
+        return r
+
+    def opening_run(self, folder='quest_opening'):
+        return self.run(folder, QUEST, opening_console(),
+                        '01:38:08 smoke RESULT FAIL script %s: dbgscript %s done: timed-out' % (QUEST, AT),
+                        BUILD3, '2026-12-15 03:38 +0200 / 2026-12-15 01:38 UTC',
+                        shots=('script-quests-main-opening_seyda_to_caius-fail.png', 'final.png', 'map1.png'))
+
+    def explore_run(self, folder='autodial_explore'):
+        return self.run(folder, SIDE, explore_console(), '12:23:18 smoke RESULT PASS script, 76 s', BUILD5,
+                        '2026-12-15 14:23 +0200 / 2026-12-15 12:23 UTC', shots=('x0-at-fargoth.png', 'final.png'),
+                        clips=('autodial-explore.mp4',))
+
+    def other_run(self, folder='autodial_other'):
+        return self.run(folder, SIDE, other_row_console(), '12:40:02 smoke RESULT FAIL script, a batch step failed',
+                        BUILD5, '2026-12-15 14:40 +0200 / 2026-12-15 12:40 UTC', shots=('final.png',))
+
+    def ledger_text(self):
+        return (self.base / 'tries.json').read_text(encoding='utf-8')
+
+
+class TryTests(unittest.TestCase):
+    def setUp(self):
+        self.lab = Lab(self)
+
+    def test_a_failed_try_keeps_its_kind_rung_step_line_place_and_stills(self):
+        report = ml.record_try(self.lab.lib(), QUEST, self.lab.opening_run(), 'v0.0.74-dev3', 'd3b490c')
+        self.assertTrue(report[0].startswith('TRY 1: %s FAILED in v0.0.74-dev3 (2026-12-15, run quest_opening)'
+                                             % QUEST), report)
+        rows, bad = ml.ledger(self.lab.lib())
+        self.assertEqual(bad, [])
+        r = rows[0]
+        self.assertEqual((r['entry'], r['quest'], r['feature'], r['run'], r['build'], r['date'], r['time']),
+                         (QUEST, 'quest-main', 'quest-main', 'quest_opening', BUILD3, '2026-12-15', '01:38'))
+        f = r['failure']
+        self.assertEqual((f['kind'], f['step'], f['origin']), ('timed-out', '31/64', AT + ':152'))
+        self.assertEqual(f['text'], 'waitfor line "Autodialogue: done" timeout 120')
+        self.assertEqual((f['rung'], f['rung_name'], f['stage']), (3, 'dialogue window open', 'report'))
+        self.assertEqual(f['call'], 'dbg autodialogue guided topic:report_to_caius_cosades (%s:151)' % AT)
+        self.assertEqual(f['line'], REFUSED)
+        self.assertEqual(f['still'], 'shots/script-quests-main-opening_seyda_to_caius-fail.png')
+        self.assertTrue(r['ladder'].startswith('QUEST RESULT FAIL rung 3 dialogue window open (stage report)'))
+        self.assertEqual(r['place'], CAIUS)
+        self.assertEqual(r['path'], [{'speaker': 'caius cosades', 'ref': '67647', 'topic': 'report to caius cosades',
+                                      'after': [], 'step': 'topic:report to caius cosades', 'label': '',
+                                      'entry': None, 'result': 'REFUSED'}])
+        self.assertEqual(r['stills'], ['shots/final.png', 'shots/map1.png',
+                                       'shots/script-quests-main-opening_seyda_to_caius-fail.png'])
+        # by their names in the run, never a path of the machine
+        self.assertNotIn(str(self.lab.dir), json.dumps(r))
+        # a FAILED try leaves the last-pass row as it was
+        self.assertEqual(self.lab.lib().get(QUEST)['header']['last-pass'], 'unrecorded')
+
+    def test_a_pass_keeps_its_branch_path_and_the_rows_it_listed_and_moves_the_last_pass(self):
+        lab = self.lab
+        report = ml.record_try(lab.lib(), SIDE, lab.explore_run(), 'v0.0.74-dev5', 'de10711')
+        self.assertIn('  last-pass: v0.0.74-dev5 de10711 2026-12-15 %s' % BUILD5, report)
+        r = ml.ledger(lab.lib())[0][0]
+        self.assertEqual((r['result'], r['failure'], r['quest']), ('PASS', None, 'quest-side-vvardenfell'))
+        self.assertEqual([(s['step'], s['topic'], s['after'], s['entry'], s['result']) for s in r['path']],
+                         [('topic:latest rumors', 'latest rumors', [], 14527, 'OK'),
+                          ('topic:ring', 'ring', [], 22579, 'OK'),
+                          ('choice:2', 'ring', [], 22578, 'OK'),
+                          ('button:goodbye', 'ring', ['choice:2'], None, 'OK')])
+        self.assertEqual(r['path'][2]['label'], 'Yes.')
+        self.assertEqual({(s['speaker'], s['ref']) for s in r['path']}, {('fargoth', '128964')})
+        # each row once, though explore, branch and the report listed it again
+        self.assertEqual([(x['topic'], x['choice'], x['label']) for x in r['listed']],
+                         [('ring', 'choice:1', 'No.'), ('ring', 'choice:2', 'Yes.')])
+        self.assertEqual(r['journal'], [{'quest': 'MS_FargothRing', 'index': 10},
+                                        {'quest': 'MS_FargothRing', 'index': 100}])
+        self.assertEqual(r['place'], NEAR_NPC)
+        self.assertEqual((r['stills'], r['clips']), (['shots/final.png', 'shots/x0-at-fargoth.png'],
+                                                     ['shots/autodial-explore.mp4']))
+        lib = lab.lib()
+        self.assertEqual(lib.get(SIDE)['header']['last-pass'], ml.last_pass_value(r))
+        self.assertEqual(lib.check(), [])
+
+    def test_the_rows_listed_and_not_taken_are_not_tried_until_a_try_takes_them(self):
+        lab = self.lab
+        ml.record_try(lab.lib(), SIDE, lab.explore_run(), 'v0.0.74-dev5', 'de10711')
+        rows = ml.ledger(lab.lib())[0]
+        todo = ml.untried(lab.lib(), rows, 'quest-side-vvardenfell')
+        self.assertEqual([(u['speaker'], u['ref'], u['topic'], u['choice'], u['label'], u['steps'], u['command'])
+                          for u in todo],
+                         [('fargoth', '128964', 'ring', 'choice:1', 'No.', ['topic:ring', 'choice:1'],
+                           'dbg autodialogue id ref 128964 guided topic:ring choice:1')])
+        self.assertEqual(todo[0]['listed_by']['run'], 'autodial_explore')
+        self.assertEqual(ml.untried(lab.lib(), rows, SIDE), todo)        # by the entry as well
+        self.assertEqual(ml.untried(lab.lib(), rows, 'quest-main'), [])
+        # a try that takes it: no longer untried, and tried and failed where the step failed
+        ml.record_try(lab.lib(), SIDE, lab.other_run(), 'v0.0.74-dev5', 'de10711')
+        rows = ml.ledger(lab.lib())[0]
+        self.assertEqual(ml.untried(lab.lib(), rows, 'quest-side-vvardenfell'), [])
+        r = rows[1]
+        self.assertEqual(r['result'], 'FAILED')
+        self.assertEqual(r['path'][-1]['step'], 'choice:1')
+        self.assertEqual(r['path'][-1]['result'], 'WRONG OUTCOME')
+        self.assertEqual(r['failure']['call'], 'dbg autodialogue id fargoth guided topic:ring choice:1')
+        self.assertTrue(r['failure']['line'].startswith('Autodialogue: done: FAILED step 2/2 choice:1: WRONG OUTCOME'))
+        pt = ml.points_of(rows)[('fargoth', 'ring', ())]
+        self.assertEqual(ml.branch_state(rows, pt['branches']['choice:1'])[0], 'failed')
+        self.assertEqual(ml.branch_state(rows, pt['branches']['choice:2'])[0], 'passed')
+        # the FAILED try left the last-pass row at the last PASS
+        self.assertEqual(lab.lib().get(SIDE)['header']['last-pass'], ml.last_pass_value(rows[0]))
+        self.assertEqual(lab.lib().check(), [])
+        page = ml.render_quest_page(lab.lib(), 'quest-side-vvardenfell', rows, 'v0.0.74-dev6')
+        self.assertIn('  - `choice:1` "No.": TRIED AND FAILED in v0.0.74-dev5 (2026-12-15, %s, run autodial_other): '
+                      'WRONG OUTCOME; timed-out at step 2/2' % SIDE, page)
+        self.assertIn('None: every Choice row a run listed was taken by a try.', page)
+
+    def test_the_quest_pages_render_the_outcome_tree(self):
+        lab = self.lab
+        ml.record_try(lab.lib(), QUEST, lab.opening_run(), 'v0.0.74-dev3', 'd3b490c')
+        ml.record_try(lab.lib(), SIDE, lab.explore_run(), 'v0.0.74-dev5', 'de10711')
+        lib = lab.lib()
+        pages = ml.render_pages(lib, 'v0.0.74-dev6')
+        self.assertEqual(sorted(pages), [ml.INDEX, 'docs/macros/README.md', 'docs/macros/quest-main.md',
+                                         'docs/macros/quest-side-vvardenfell.md'])
+        side = pages['docs/macros/quest-side-vvardenfell.md']
+        self.assertIn('_Generated from `tests/macros/tries.json` with AmiWind v0.0.74-dev6._', side)
+        self.assertIn('1 tries of 1 entries: 1 passed, 0 failed. Branches: 3 tried and passed, 0 tried and failed, 1 '
+                      'not tried.', side)
+        self.assertIn('### fargoth (reference 128964)', side)
+        self.assertIn('- topic "ring": TRIED AND PASSED in v0.0.74-dev5 (2026-12-15, %s, run autodial_explore)' % SIDE,
+                      side)
+        self.assertIn('  - `choice:1` "No.": NOT TRIED (listed by v0.0.74-dev5 (2026-12-15, %s, run '
+                      'autodial_explore))' % SIDE, side)
+        self.assertIn('  - `choice:2` "Yes.": TRIED AND PASSED', side)
+        self.assertIn('`dbg autodialogue id ref 128964 guided topic:ring choice:1`', side)
+        self.assertIn('- `MS_FargothRing`: index 10 (PASS', side)
+        main = pages['docs/macros/quest-main.md']
+        self.assertIn('- topic "report to caius cosades": TRIED AND FAILED in v0.0.74-dev3 (2026-12-15, %s, run '
+                      'quest_opening): REFUSED; rung 3 dialogue window open (stage report); timed-out at step 31/64 '
+                      '(%s:152)' % (QUEST, AT), main)
+        self.assertIn('`%s`' % REFUSED, main)
+        self.assertIn('None listed yet: a run that lists', main)
+        self.assertIn('`shots/script-quests-main-opening_seyda_to_caius-fail.png`', main)
+        self.assertIn(CAIUS.replace('|', '\\|'), main)
+        index = pages[ml.INDEX]
+        self.assertIn('| Last try | Last pass |', index)
+        self.assertIn('FAILED v0.0.74-dev3 (2026-12-15)', index)
+        self.assertIn('- [Side quests of Vvardenfell](macros/quest-side-vvardenfell.md) (`quest-side-vvardenfell`)',
+                      index)
+        readme = pages['docs/macros/README.md']
+        self.assertIn('| [The main quest](quest-main.md) (`quest-main`) | 1 | 1 (0 passed, 1 failed) | 0 | 1 | 0 |',
+                      readme)
+
+    def test_a_typed_or_edited_row_is_refused(self):
+        lab = self.lab
+        ml.record_try(lab.lib(), SIDE, lab.explore_run(), 'v0.0.74-dev5', 'de10711')
+        good = lab.ledger_text()
+        p = lab.base / 'tries.json'
+        # edited: one field of the row changed
+        p.write_text(good.replace('"place": "map seyda', '"place": "map balmora'), encoding='utf-8')
+        self.assertTrue(any('try 1: its seal is not the SHA-256 of its fields' in x for x in lab.lib().check()))
+        # typed: a row without the seal the tool writes, put above the end line
+        row = json.loads(good.splitlines()[4].strip().rstrip(','))
+        row.update(run='typed_run', console='0' * 64, seal='1' * 64)
+        typed = good.replace('  "the end of the list', '  %s,\n  "the end of the list' % json.dumps(row))
+        p.write_text(typed, encoding='utf-8')
+        self.assertTrue(any('try 2: its seal is not' in x for x in lab.lib().check()))
+        # a row outside the schema, sealed or not
+        row.pop('ladder')
+        row['seal'] = ml.seal_of(row)
+        p.write_text(good.replace('  "the end of the list', '  %s,\n  "the end of the list' % json.dumps(row)),
+                     encoding='utf-8')
+        self.assertTrue(any('try 2: ladder is missing' in x for x in lab.lib().check()))
+        # the same run twice, and the file in another form
+        p.write_text(good.replace('  "the end of the list', good.splitlines()[4] + '\n  "the end of the list'),
+                     encoding='utf-8')
+        self.assertTrue(any('the same run of %s as try 1' % SIDE in x for x in lab.lib().check()))
+        p.write_text(json.dumps(json.loads(good), indent=2) + '\n', encoding='utf-8')
+        self.assertTrue(any('is not in the form tools/macro_library.py try writes it' in x for x in lab.lib().check()))
+        p.write_text(good, encoding='utf-8')
+        self.assertEqual(lab.lib().check(), [])
+
+    def test_the_last_pass_row_comes_from_the_ledger(self):
+        lab = self.lab
+        ml.record_try(lab.lib(), SIDE, lab.explore_run(), 'v0.0.74-dev5', 'de10711')
+        p = lab.base / (SIDE + '.session')
+        text = p.read_text(encoding='utf-8')
+        p.write_text(text.replace('de10711 2026-12-15', 'abcdef1 2026-12-15'), encoding='utf-8')
+        self.assertTrue(any('its last-pass row is not its last PASS try' in x for x in lab.lib().check()))
+        p.write_text(text, encoding='utf-8')
+        # an entry with no try: a row from before the ledger stands, a later one is refused
+        q = lab.base / AT
+        base = q.read_text(encoding='utf-8')
+        q.write_text(base.replace('last-pass: unrecorded', 'last-pass: v0.0.74-dev1 ddea2a49b 2026-12-14 run1'),
+                     encoding='utf-8')
+        self.assertEqual(lab.lib().check(), [])
+        q.write_text(base.replace('last-pass: unrecorded', 'last-pass: v0.0.74-dev6 ddea2a49b 2026-12-16 run1'),
+                     encoding='utf-8')
+        self.assertTrue(any('its last-pass row names no PASS try' in x for x in lab.lib().check()))
+
+    def test_try_refuses(self):
+        lab = self.lab
+        run = lab.explore_run()
+        for args, words in (((QUEST, run, 'v0.0.74-dev5', 'de10711'), 'ran %s, not %s' % (SIDE, QUEST)),
+                            ((SIDE, run, 'v0.0.74-dev4', 'de10711'), 'do not agree'),
+                            ((SIDE, run, 'v0.0.74-dev5', 'abcdef1'), 'do not agree'),
+                            ((SIDE, lab.dir / 'nowhere', 'v0.0.74-dev5', 'de10711'), 'is not a run folder'),
+                            (('quests/side/no_such', run, 'v0.0.74-dev5', 'de10711'), 'is no entry')):
+            with self.assertRaises(ml.MacroError) as err:
+                ml.record_try(lab.lib(), *args)
+            self.assertIn(words, str(err.exception))
+        with self.assertRaises(ml.MacroError) as err:
+            ml.record_try(lab.lib(), SIDE, run, 'v0.0.74-dev5', 'de10711', '2026-12-16')
+        self.assertIn('--date 2026-12-16 does not agree', str(err.exception))
+        self.assertFalse((lab.base / 'tries.json').exists())
+        ml.record_try(lab.lib(), SIDE, run, 'v0.0.74-dev5', 'de10711')
+        with self.assertRaises(ml.MacroError) as err:
+            ml.record_try(lab.lib(), SIDE, run, 'v0.0.74-dev5', 'de10711')
+        self.assertIn('is try 1 of tests/macros/tries.json already', str(err.exception))
+        (run / 'logs' / 'console.log').rename(run / 'console.moved')
+        with self.assertRaises(ml.MacroError) as err:
+            ml.record_try(lab.lib(), SIDE, run, 'v0.0.74-dev5', 'de10711')
+        self.assertIn('has no console log', str(err.exception))
+
+    def test_a_media_name_stays_in_the_run_folder(self):
+        defs = json.loads((ROOT / ml.TRIES_SCHEMA).read_text(encoding='utf-8'))['$defs']
+        for name in ('shots/final.png', 'shots/a still with spaces.png', 'shots/sub/x..y.png'):
+            self.assertEqual(ml.validate(name, defs['name'], defs, 'n'), [], name)
+        for name in ('/j/run/shots/final.png', 'shots/../../secret.png', '..', 'C:\\run\\final.png', ''):
+            self.assertTrue(ml.validate(name, defs['name'], defs, 'n'), name)
+
+    def test_versions_in_order(self):
+        names = ['v0.0.75-dev1', 'v0.0.74', 'v0.0.74-rc1', 'v0.0.74-dev10', 'v0.0.74-dev3', 'v0.0.73']
+        self.assertEqual(sorted(names, key=ml.version_key),
+                         ['v0.0.73', 'v0.0.74-dev3', 'v0.0.74-dev10', 'v0.0.74-rc1', 'v0.0.74', 'v0.0.75-dev1'])
+
+
+class RealLedgerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.lib = ml.Library(ROOT)
+
+    def test_the_ledger_passes_and_the_pages_are_current(self):
+        rows, bad = ml.ledger(self.lib)
+        self.assertEqual(bad, [])
+        self.assertTrue((ROOT / ml.TRIES).is_file())
+        self.assertEqual(ml.pages_problems(self.lib), [], 'run tools/macro_library.py index write')
+
+    def test_every_page_ships_and_says_what_it_is_generated_from(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import doc_toc
+        listed = set(json.loads((ROOT / 'tools/release-files.json').read_text(encoding='utf-8')))
+        for name in (ml.TRIES, ml.TRIES_SCHEMA, 'tests/test_macro_tries.py', ml.PAGES_INDEX):
+            self.assertIn(name, listed)
+        pages = sorted((ROOT / ml.PAGES).glob('*.md'))
+        self.assertTrue(pages)
+        for p in pages:
+            rel = p.relative_to(ROOT).as_posix()
+            self.assertIn(rel, listed)
+            self.assertTrue(doc_toc.excluded(rel), rel)     # generated whole: no contents list is put into it
+            lines = p.read_text(encoding='utf-8').split('\n')
+            self.assertTrue(lines[0].startswith('# '), rel)
+            self.assertEqual(lines[1], '', rel)
+            self.assertTrue(lines[2].startswith('_Generated from `%s` with AmiWind v' % ml.TRIES), rel)
+
+    def test_the_schema_is_json_schema(self):
+        schema = json.loads((ROOT / ml.TRIES_SCHEMA).read_text(encoding='utf-8'))
+        self.assertEqual(schema['$schema'], 'https://json-schema.org/draft/2020-12/schema')
+        self.assertEqual(schema['$defs']['end']['const'], ml.TRIES_END)
+        for d in ('row', 'failure', 'step', 'listed', 'journal'):
+            self.assertEqual(sorted(schema['$defs'][d]['required']), sorted(schema['$defs'][d]['properties']), d)
+
+    def test_the_command_line(self):
+        def run(*args):
+            return subprocess.run([sys.executable, '-B', str(ROOT / 'tools/macro_library.py')] + list(args),
+                                  capture_output=True, text=True, cwd=ROOT)
+        out = run('record', 'smoke/in_play', '--version', 'v0.0.74-dev6', '--commit', 'abcdef1')
+        self.assertEqual(out.returncode, 2)
+        self.assertIn('one route', out.stdout)
+        out = run('try', 'smoke/in_play')
+        self.assertEqual(out.returncode, 2)
+        self.assertIn('try NAME RUN_FOLDER --version V --commit SHA', out.stdout)
+        out = run('untried', 'quest-main', '--json')
+        self.assertEqual(out.returncode, 0, out.stdout)
+        self.assertIsInstance(json.loads(out.stdout), list)
+
+    def test_the_help_says_how(self):
+        self.assertIn('try NAME RUN_FOLDER', ml.__doc__)
+        self.assertIn('untried QUEST|NAME', ml.__doc__)
+
+
+if __name__ == '__main__':
+    unittest.main()

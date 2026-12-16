@@ -1,0 +1,47 @@
+#% macro 1
+#% what: A leg of the tomb walk inside Andrano Ancestral Tomb: on foot to a hinged door on the route, the undead that attack fought during the walk, then the door opened by the use key (N, REF, WHAT)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 332331 object "in_velothismall_ndoor_01"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 332329 object "in_velothismall_ndoor_01"
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% args: N REF WHAT
+#% end
+# DBG-PLAYTHROUGH-73: call quests/main/seg_tomb_door N REF WHAT, a leg of quests/main/tomb_walk_to_llevule_skull.
+# The tomb's path grid (Morrowind.esm, PGRD "Andrano Ancestral Tomb") runs from the arrival down to the skull's room
+# through two hinged doors, 332331 and 332329 (in_velothismall_ndoor_01, closed as the master places them). The walk
+# fights back while it goes (v0.0.74-dev5: an ancestor ghost attacked on sight at 751 units and a skeleton archer
+# blocked the route, and a walk of 42 s answered neither): the walk on the grid is started, and every 2 s, while
+# someone fights the player, it is stopped, the attackers are fought, and the walk starts again; the loop ends when
+# dbg goto status says nothing runs (the walk reached the door or gave up). Then the door is opened as the player opens
+# it (dbg interact: "door opened"); a door already open closes on the use, so the loop asks for "door opened" and uses
+# it again then, anyone fighting the player fought first.
+echo ladder tombroad: leg $1 of 5, $3
+dbg goto ref $2 walk path
+until line ": nothing runs" tries 90
+sleep 2
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto ref $2 walk path
+end
+dbg goto status
+end
+until line "interact: done: door opened" tries 6
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref $2 auto path
+waitfor line "interact: done" timeout 600
+end
+assert map ri8c361151ce
+assert health > 0

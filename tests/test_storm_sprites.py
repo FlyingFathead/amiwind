@@ -106,7 +106,7 @@ class StormSpritesGameTests(unittest.TestCase):
                       lines)
 
     def test_a_numeric_setting_refuses_a_word_its_help_does_not_name(self):
-        route = body('aw_console.c', 'static int route_format(route_t *r,int argc,char **argv,int j,char *out,int capacity)')
+        route = body('aw_console.c', 'static int route_format(route_t *r,int argc,char **argv,int j,const char *args,char *out,int capacity)')
         self.assertIn('else if(var->string && plain_number(var->string) && !plain_number(token) && '
                       '!help_names(r->arguments,token))', route)
         # no entry of the shipped list routes onto a setting with a word its help does not name, and no setting's help

@@ -1,0 +1,28 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save sharn_errand: the events on, the place and the journal the save holds checked after its load, Fireblade carried
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% expect: loaded; map bmmages; journal A1_4_MuzgobInformant = 12; item fireblade = 1
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save sharn_errand (left by
+# quests/main/from_sharn_orders_to_sharn_errand: its quicksave in the Balmora Mages Guild, after Sharn gra-Muzgob named
+# her errand and gave Fireblade). The harness loads that save before the script runs (tests/macros/README.md,
+# "Running one"); this rung checks, after the load, the state the save must hold. The event lines go on first.
+echo ladder start: from the waypoint save sharn_errand in the Balmora Mages Guild, Fireblade carried
+dbg events on journal quest topic item faction death
+waitfor loaded timeout 300
+assert map bmmages
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 12
+assert item fireblade = 1
+assert health > 0
+dbg autoheal 50 any

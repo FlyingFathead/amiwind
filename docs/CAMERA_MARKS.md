@@ -1,6 +1,6 @@
 # Camera marks
 
-_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
+_Last updated with AmiWind v0.0.74-dev5 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -312,7 +312,7 @@ spells, and it is independent of them:
 | `dbg mark list` | every mark: its number and name, the place, the map, the position and the view |
 | `dbg mark del N` or `dbg mark del NAME` | removes that mark; the others keep their numbers |
 | `dbg mark clear` | says how many marks there are; `dbg mark clear yes` removes them all, and numbering starts at 1 again |
-| `dbg mark spell` | shows the game's own mark (the one the Mark spell keeps in the saved game), whether the scripts allow teleporting now, and the counts of Marks and Recalls since the start; it changes nothing |
+| `dbg mark spell` | shows the game's own mark (the one the Mark spell keeps in the saved game), whether the scripts allow teleporting now, the counts of Marks and Recalls since the start, and where Divine and Almsivi Intervention would take the player from where he stands (the marker, its cell, the landing's place and facing, by the ring of cells or the doors) with their counts; it changes nothing |
 | `dbg recall N` or `dbg recall NAME` | back to that mark (alone: the list) |
 
 `NAME` is 1 to 31 letters, digits, `_`, `-` or `.`, starting with a letter, matched without regard to case; `list`,
@@ -393,8 +393,9 @@ The camera:
 - for a creature whose skeleton has no head bone: the front of its head end (the front 30 % of the model along the
   way it faces), or the whole model when that share has fewer than four points; the console says which;
 - for an item or object: its box, framed whole, from the side the arrival faces it from (the id table holds no facing
-  for things); outdoors only its placed point is known, so it is framed as a box 32 units across round that point;
-  the console says so.
+  for things). The box is the one `dbg tp id` measures, indoors and outdoors: the box the use key's focus itself
+  tests, else the room's own placement, else the model the placed list draws. An object with none of these is framed
+  as a box 32 units across round its placed point, and the console says so.
 
 `orbit` circles the head at the speed of `dbg cam orbit` (36 degrees a second): `+` and `-` change it by 6 degrees a
 second and `0` holds the camera still. The middle of the head stays at the centre and the whole head in the picture

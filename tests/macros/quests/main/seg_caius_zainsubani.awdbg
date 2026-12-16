@@ -1,0 +1,42 @@
+#% macro 1
+#% what: Caius Cosades's orders after the report: an Ashlander informant, Hassour Zainsubani in Ald'ruhn, and 100 gold for a gift
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A1_11_ZainsubaniInformant = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 13 (Morrowind.esm, quest A1_11_ZainsubaniInformant). With
+# A1_V_VivecInformants at 50, Caius's answer to orders is INFO 443826593117014513 when his script's localDaysPassed is 1
+# or more (Journal A1_11_ZainsubaniInformant 1, player->additem gold_001 100), else INFO 2919124893811226563 (not ready
+# yet, no journal change). His script SpyMasterScript counts it: while the index is 50 or more and outside the menus,
+# each change of Day adds one, and its currentDay starts at 0, so the first frame out of the report's window already
+# counts one. NOT CHECKED in play: that count right after the report, over the save and its load. Caius is in the same
+# house as the save, so the stage walks up to him (the approach) with no road of its own.
+# The topic list draws only its first rows. A guided topic step once read only the rows drawn and missed a topic
+# that sorts below them (AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74); it now scrolls the list by its bar, a line a
+# click, four frames a click. A link needs no scroll and works the same on an image with that fix or without it.
+# So orders is asked by its link in Caius's greeting
+# (INFO 2618730816270503334, "Are you here to discuss your orders"), the text drawn when the window opens.
+echo ladder zainsubani: Caius Cosades's orders after the report, Hassour Zainsubani in Ald'ruhn and 100 gold
+waitfor alive "caius cosades" timeout 30
+assert map bmcaius
+assert journal A1_V_VivecInformants = 50
+dbg interact ref 67647 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided link:orders
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_11_ZainsubaniInformant = 1 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

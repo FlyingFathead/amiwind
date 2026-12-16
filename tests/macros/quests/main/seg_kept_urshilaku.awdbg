@@ -1,0 +1,41 @@
+#% macro 1
+#% what: The Urshilaku orders' journal over a quicksave and its load in Caius's house: every stage so far, the decoded package carried, the quests' status; the waypoint save urshilaku_orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: loaded; map bmcaius; journal A2_1_MeetSulMatuul = 1; item bk_a1_1_packagedecoded = 1
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, after Caius's Urshilaku orders. Every
+# journal stage set so far is read back by an assert, the decoded package and Hassour's notes too (Caius tells the
+# player to keep them), and the quests' status by dbg quest: Tribunal.esm and Bloodmoon.esm, which the image's journal
+# is built from after Morrowind.esm (tools/prepare_world_ui.py journal_assets), mark A1_11_ZainsubaniInformant 50
+# finished and leave A2_1_MeetSulMatuul 1 active (they mark 60). The quicksave is the waypoint save urshilaku_orders
+# (slot 0 of the run's character): the road north to the Urshilaku camp next.
+echo ladder urshilakukept: the journal over a quicksave and its load after the Urshilaku orders, the waypoint save urshilaku_orders
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map bmcaius
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 55
+assert journal A1_V_VivecInformants = 50
+assert journal A1_11_ZainsubaniInformant = 50
+assert journal A2_1_MeetSulMatuul = 1
+assert item bk_a1_1_packagedecoded = 1
+assert item bk_a1_11_zainsubaninotes = 1
+dbg quest A2_1_MeetSulMatuul
+waitfor line "stage 1 now, active" timeout 10
+dbg quest A1_11_ZainsubaniInformant
+waitfor line "stage 50 now, finished" timeout 10
+waitfor alive "caius cosades" timeout 30
+assert health > 0

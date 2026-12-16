@@ -90,6 +90,72 @@ def make_log(tries=400, seed=7, level=10, bias=0, mode='gym', fatigue=(300.0, 30
     return '\n'.join(lines) + '\n'
 
 
+GYM_TOOLS = {'pick': ('aw_gym_pick_apprentice_01', '1.0000', 25), 'probe': ('aw_gym_probe_bent', '0.2500', 5)}
+# GYM-PICK-COPY-SWITCH-UNCHECKED-74: the v0.0.74-dev2 A4 session's both workout (lock 20, trap trap_shock00; 12 picks and
+# 44 probes, every one full), its pick and probe turns as the log has them (tool, tries), lines 1242 to 1503
+DEV2_TURNS = [('probe', 6), ('pick', 2), ('probe', 4), ('pick', 9), ('probe', 13), ('pick', 3), ('probe', 20), ('pick', 2),
+              ('probe', 7), ('pick', 1), ('probe', 5), ('pick', 2), ('probe', 6), ('pick', 4), ('probe', 2), ('pick', 2),
+              ('probe', 20), ('pick', 1), ('probe', 14), ('pick', 2), ('probe', 1), ('pick', 1), ('probe', 8), ('pick', 15),
+              ('probe', 4), ('pick', 7), ('probe', 3), ('pick', 7), ('probe', 17), ('pick', 7), ('probe', 1), ('pick', 4)]
+# the log's picks, uses before each try: a copy put away comes back with its own uses (23 at line 1446 after the last
+# fresh one, 16 at line 1502 after a copy's last use), where the reference of v0.0.74-dev2 failed it
+DEV2_PICK_USES = [25, 24, 25, 24, 23, 22, 21, 20, 19, 18, 17, 25, 24, 23, 25, 24, 25, 25, 24, 25, 24, 23, 22, 25, 24, 25,
+                  25, 24, 25, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12, 11, 23, 22, 21, 20, 19, 18, 17, 16,
+                  15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 16, 15]
+
+
+def workout_tries(turns, given):
+    """The tries of a lock workout as the engine makes them (aw_inventory.c slot_wear, aw_security.c use_spent): each
+    turn takes a copy of its tool, a plain copy (all its uses) made its own copy with the next serial while one is left,
+    else the first copy put away; a try spends one use of it; its last use takes it out. A list of (tool, uses before,
+    copy)."""
+    serial, plain, kept, out = [0], dict(given), {tool: [] for tool in given}, []
+    for tool, tries in turns:
+        held = None
+        for _ in range(tries):
+            if held is None:
+                if plain[tool]:
+                    plain[tool] -= 1
+                    serial[0] += 1
+                    held = [serial[0], GYM_TOOLS[tool][2]]
+                    kept[tool].append(held)
+                else:
+                    held = kept[tool][0]
+            out.append((tool, held[1], held[0]))
+            held[1] -= 1
+            if not held[1]:
+                kept[tool].remove(held)
+                held = None
+    return out
+
+
+def copy_log(tries, named=True, events=None):
+    """A gym log of TRIES (tool, uses before, copy), each a failed try (no skill use), with the copy column or without
+    it (as a log of v0.0.74-dev3 or older); EVENTS {index: what}: an event row before that try."""
+    lines = ['# AWGYM1,stats gym log', '# engine,v0.0.74-test', '# image,test', '# tag,unit', '# seed,7,dbg gym seed',
+             '# setting,fPickLockMult,-1.000000', '# class,test_class,2,' + ' '.join(map(str, CLASS_SKILLS)),
+             '# columns,try,' + ','.join(ref.LAYOUTS['try'][1 if named else 0])]
+    seq = [0]
+
+    def row(kind, *fields):
+        seq[0] += 1
+        lines.append(','.join([kind, str(seq[0]), '%.4f' % (seq[0] / 1000.0), 'gym'] + [str(f) for f in fields]))
+    states = ('1', '0', '0000aaaa', '40 40 40 40 40 40 40 40', ' '.join(['5'] * 18 + ['15'] + ['5'] * 8), '0.000000',
+              '100.0', '50.0', '300.0')
+    row('state', 'enter', *states)
+    for at, (tool, before, copy) in enumerate(tries):
+        if events and at in events:
+            row('event', events[at], 'unit')
+        rid, quality, full = GYM_TOOLS[tool]
+        level, trap = (20, '') if tool == 'pick' else (0, 'trap_shock00')
+        chance = (0.2 * 40 + 0.1 * 40 + 15) * float(quality) * 1.25 - level
+        row('try', tool, rid, quality, before, full, 16776960, level, trap, 0, '40.000', '40.000', '15.000', '1.250000',
+            '300.000', '300.000', '%.5f' % chance, 99, 'fail', *([copy] if named else []))
+    row('state', 'leave', *states)
+    lines.append('# end,0000aaaa,%d' % (len(lines) + 1))
+    return '\n'.join(lines) + '\n'
+
+
 FALL_VALUES = {'fFallDamageDistanceMin': 400.0, 'fFallDistanceBase': 0.0, 'fFallDistanceMult': 0.07,
                'fFallAcroBase': 0.25, 'fFallAcroMult': 0.01}
 VALUES_ALL = {'gmst': {**VALUES['gmst'], **FALL_VALUES},
@@ -284,8 +350,17 @@ def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None, fall
     row('event', 'ring start', 'shoot %d, partner mudcrab at health 25 of 25, fatigue 50' % shots)
     rolled = hits = misses = stopped = lost = uses = 0
     dropped = extra = resisted = blocked = False
+    # GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74: the partner's blow that was under way when the line began lands on the
+    # player and trains Light Armor: one of the line's other uses, named apart from its Marksman uses ('shot other as
+    # marksman' counts it among them; 'shot other stray' is a Light Armor use with no blow before it)
+    if broken != 'shot other stray':
+        row('blow', 'mudcrab', 'you', 2, -1, '0.120', 32, 29, 0, -1, 'health', '1.000', 0, 0, 0, 0, '15.0', '400.0')
+    use(21)
+    others = 1
+    # GYM-SHOOT-RANGED-WEAPON-UNSEEN-74: 'shot as fists' is the sheet without the bow, as the engine had it (weapon 0)
+    bow = 0 if broken == 'shot as fists' else 10
     for i in range(shots):
-        row('shot', 'loosed', 10, 23, '1.000', '-', -1, -1, '-', '0.000', 0, 0, '-1.0', '-1.0')
+        row('shot', 'loosed', bow, 23, '1.000', '-', -1, -1, '-', '0.000', 0, 0, '-1.0', '-1.0')
         if i == 7:                                                           # on the wall: no roll, no use
             row('shot', 'stopped', -1, -1, '1.000', 'world', -1, -1, '-', '0.000', 0, 0, '-1.0', '-1.0')
             row('event', 'ring stall', 'a shot stopped short of the partner')
@@ -312,7 +387,7 @@ def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None, fall
             logged = 'health' if outcome == 'miss' else 'miss'
         if broken == 'shot blocked' and outcome != 'miss' and i > 20 and not blocked:
             logged, blocked = 'blocked', True                                # a shot is never blocked
-        row('shot', 'rolled', 10, 23, '1.000', 'mudcrab', chance, roll, logged,
+        row('shot', 'rolled', bow, 23, '1.000', 'mudcrab', chance, roll, logged,
             '0.000' if outcome == 'miss' or no_effect else '6.500', 0, no_effect, '20.0', '50.0')
         rolled += 1
         if outcome != 'miss':
@@ -330,8 +405,11 @@ def station_log(laps=3, jumps=4, casts=400, blows=300, seed=3, broken=None, fall
                 uses += 1
     if broken == 'shot stray use':
         use(23)                                                              # a Marksman use without its shot
-    row('event', 'ring end', 'shoot, %d of %d shots, %d hits, %d missed, %d stopped short, %d lost, %d skill uses, '
-        '0 partner resets (done)' % (rolled + (broken == 'shot count'), shots, hits, misses, stopped, lost, uses))
+    if broken == 'shot other as marksman':
+        uses, others = uses + 1, 0                                           # the blow's use counted as a shot's
+    row('event', 'ring end', 'shoot, %d of %d shots, %d hits, %d missed, %d stopped short, %d lost, %d Marksman uses, '
+        '%d other skill uses, 0 partner resets (done)' % (rolled + (broken == 'shot count'), shots, hits, misses, stopped,
+                                                          lost, uses, others))
     state('leave')
     lines.append('# end,0000cccc,%d' % (len(lines) + 1))
     return '\n'.join(lines) + '\n'
@@ -433,7 +511,9 @@ class Stations(unittest.TestCase):
                                 ('fall stray use', 'fall'), ('fall lost drop', 'fall'), ('fall count', 'fall'),
                                 ('shot miss uses', 'shoot'), ('shot hit no use', 'shoot'), ('shot stop uses', 'shoot'),
                                 ('shot result', 'shoot'), ('shot blocked', 'shoot'), ('shot bias', 'shoot'),
-                                ('shot stray use', 'shoot'), ('shot unended', 'shoot'), ('shot count', 'shoot')):
+                                ('shot stray use', 'shoot'), ('shot unended', 'shoot'), ('shot count', 'shoot'),
+                                ('shot as fists', 'shoot'), ('shot other as marksman', 'shoot'),
+                                ('shot other stray', 'shoot')):
             report = self.judge(station_log(broken=broken))
             self.assertEqual(report['stations'][station]['verdict'], 'fail', (broken, report['stations'][station]))
             self.assertEqual(report['verdict'], 'fail', broken)
@@ -528,6 +608,102 @@ class Reference(unittest.TestCase):
     def test_a_tool_that_spends_no_use_fails(self):
         bad = make_log().replace(',aw_gym_pick_apprentice_01,1.0000,24,', ',aw_gym_pick_apprentice_01,1.0000,25,', 1)
         self.assertEqual(self.judge(bad)['mechanical']['verdict'], 'fail')
+
+    # GYM-PICK-COPY-SWITCH-UNCHECKED-74: each copy keeps its uses (OpenMW 0.53 security.cpp 74-76 and 125-127: one use a
+    # try, the copy removed with its last; containerstore.cpp 397-400: a partly used copy never stacks again), so a copy
+    # put away may come back after others. The v0.0.74-dev2 reference allowed only the same copy or a full one.
+    def test_the_dev2_workouts_copies_are_the_engines_rule(self):
+        tries = workout_tries(DEV2_TURNS, {'pick': 12, 'probe': 44})
+        self.assertEqual([before for tool, before, copy in tries if tool == 'pick'], DEV2_PICK_USES)
+        # the probes never ran out of full ones: each turn starts a new one (5), as in the log
+        probes = [(before, copy) for tool, before, copy in tries if tool == 'probe']
+        self.assertEqual(len(probes), sum(n for tool, n in DEV2_TURNS if tool == 'probe'))
+        for (before, copy), (prior, prior_copy) in zip(probes[1:], probes):
+            self.assertTrue(before == 5 or (copy == prior_copy and before == prior - 1), (before, prior))
+
+    def test_copies_put_away_and_taken_back_pass_by_uses_and_by_name(self):
+        tries = workout_tries(DEV2_TURNS, {'pick': 12, 'probe': 44})
+        for named, method in ((False, 'by uses'), (True, 'by name')):
+            report = self.judge(copy_log(tries, named=named))['mechanical']
+            self.assertEqual(report['verdict'], 'pass', report)
+            self.assertTrue(report['copies'].startswith(method), report['copies'])
+            self.assertEqual(report['tries'], len(tries))
+
+    def judge_tries(self, tries, named, events=None):
+        return self.judge(copy_log(tries, named=named, events=events))['mechanical']
+
+    def changed(self, tries, at, before=None, copy=None):
+        tool, b, c = tries[at]
+        return tries[:at] + [(tool, b if before is None else before, c if copy is None else copy)] + tries[at + 1:]
+
+    def test_a_try_that_spends_no_use_or_two_fails_by_uses_and_by_name(self):
+        tries = workout_tries(DEV2_TURNS, {'pick': 12, 'probe': 44})
+        picks = [i for i, t in enumerate(tries) if t[0] == 'pick']
+        second = picks[1]                                   # 24: the first copy's second try in the same hand
+        back = next(i for i in picks if tries[i][1] == 23 and tries[i - 1][0] == 'probe')   # line 1446 of the dev2 log
+        for named in (False, True):
+            for at, before, why in ((second, 25, 'no use'), (second, 23, 'two uses'),
+                                    (back + 1, 23, 'no use after a copy came back'),
+                                    (back + 1, 21, 'two uses after a copy came back')):
+                report = self.judge_tries(self.changed(tries, at, before), named)
+                self.assertEqual(report['verdict'], 'fail', (named, why))
+                self.assertTrue(any('one use a try' in f for f in report['first_faults']), (named, why, report))
+
+    def test_a_copy_that_comes_back_with_other_uses_fails(self):
+        tries = workout_tries(DEV2_TURNS, {'pick': 12, 'probe': 44})
+        back = next(i for i, t in enumerate(tries) if t[0] == 'pick' and t[1] == 23 and tries[i - 1][0] == 'probe')
+        # by uses: 20 is neither a new copy nor one put away (they were put away at 23, 16, 22, 23, 24, 23, 21, ...)
+        rest = [(t, b - 3, c) if c == tries[back][2] and i >= back else (t, b, c) for i, (t, b, c) in enumerate(tries)]
+        for named in (False, True):
+            report = self.judge_tries(rest, named)
+            self.assertEqual(report['verdict'], 'fail', named)
+        # by name: a copy that lost a use while it was put away (22, though the copy named was put away at 23) fails,
+        # even where another copy was put away at 22 (by uses the account cannot tell them apart)
+        lost = [(t, b - 1, c) if c == tries[back][2] and i >= back else (t, b, c) for i, (t, b, c) in enumerate(tries)]
+        report = self.judge_tries(lost, True)
+        self.assertEqual(report['verdict'], 'fail')
+        self.assertTrue(any('had 23 uses left' in f for f in report['first_faults']), report)
+
+    def test_a_copy_used_up_or_a_part_used_new_copy_fails_by_name(self):
+        tries = workout_tries(DEV2_TURNS, {'pick': 12, 'probe': 44})
+        last = next(i for i, t in enumerate(tries) if t[0] == 'pick' and t[1] == 1)        # a copy's last use
+        gone = tries[last][2]
+        again = self.changed(tries, last + 1, before=tries[last + 1][1], copy=gone)
+        report = self.judge_tries(again, True)
+        self.assertEqual(report['verdict'], 'fail')
+        self.assertTrue(any('was used up at line' in f for f in report['first_faults']), report)
+        fresh = next(i for i, t in enumerate(tries) if t[0] == 'pick' and t[1] == 25 and i > 10)   # a later new copy
+        report = self.judge_tries(self.changed(tries, fresh, before=20), True)
+        self.assertEqual(report['verdict'], 'fail')
+        self.assertTrue(any('first in the hand, has 20 of its 25 uses' in f for f in report['first_faults']), report)
+
+    def test_a_loaded_game_starts_the_account_again(self):
+        tries = [('pick', 25, 1), ('pick', 24, 1), ('probe', 5, 2), ('pick', 23, 1), ('pick', 25, 1)]
+        for named in (False, True):
+            self.assertEqual(self.judge_tries(tries, named)['verdict'], 'fail', named)
+            # a load between gives the copy the uses of the saved game
+            self.assertEqual(self.judge_tries(tries, named, events={4: 'load'})['verdict'], 'pass', named)
+
+    def test_a_leave_takes_every_gym_copy_out(self):
+        # by uses: after a leave, a gym copy put away earlier is gone, and a copy with its uses is not taken back
+        tries = [('pick', 25, 1), ('pick', 24, 1), ('probe', 5, 2), ('pick', 23, 1)]
+        self.assertEqual(self.judge_tries(tries, False)['verdict'], 'pass')
+        self.assertEqual(self.judge_tries(tries, False, events={3: 'leave'})['verdict'], 'fail')
+        self.assertEqual(self.judge_tries(self.changed(tries, 3, 25), False, events={3: 'leave'})['verdict'], 'pass')
+
+    def test_the_try_columns_are_the_logs_own(self):
+        tries = [('pick', 25, 1), ('pick', 24, 1)]
+        text = copy_log(tries, named=True)
+        self.assertEqual(self.judge(text)['mechanical']['copies'], 'by name')
+        # a row without the column its header names is a cut log, never a pass
+        cut = re.sub(r'^(try,.*),1$', r'\1', text, count=1, flags=re.M)
+        self.assertNotEqual(cut, text)
+        self.assertEqual(self.judge(cut)['verdict'], 'unverified')
+        # an unknown layout is refused; a log with no try columns line has the layout before the copy column
+        odd = text.replace(',result,copy\n', ',result,copy,more\n')
+        self.assertIn('not a known layout', self.judge(odd)['error'])
+        plain = copy_log(tries, named=False).replace('# columns,try,' + ','.join(ref.COLUMNS['try']) + '\n', '')
+        self.assertEqual(self.judge(plain)['mechanical']['copies'], 'by uses (a log without the copy column)')
 
     def test_a_biased_roll_stream_fails_the_statistics_only(self):
         report = self.judge(make_log(tries=1500, bias=12))
@@ -932,17 +1108,40 @@ class Engine(unittest.TestCase):
 
     def test_the_strike_ring_owns_the_attack_button_under_the_inspect_hud(self):
         # GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74: with the inspect HUD on, each press of the strike ring was a pin and
-        # no blow came (as the automated fight's before DBG-NPCATTACK-NO-SWINGS-73); the ring is the button's owner
-        # while it strikes, and only its own ownership is given back
+        # no blow came. In v0.0.74-dev2 the ring set itself as the button's owner (this test then read only that), but
+        # its own queued dbg ready ran the stance request of aw_fight.c, whose arm() wrote "no owner" over the ring's
+        # name. The route itself, in the game's order, is driven by tests/aga_inspect_test.c ring_strike_under_the_hud
+        # (tests/test_aga_native_source.py); here: the ring takes and lets go of its own name through the inspect HUD's
+        # list, each change of the ring goes through arm(), and no module writes the button's owner itself.
         gym = code('aw_gym.c')
         self.assertIn('#include "aw_inspect.h"', gym)
         arm = gym[gym.index('static void arm(void){'):gym.index('void AW_GymInit(void){')]
-        self.assertIn('if(rg.on && rg.role==RG_STRIKE)aw_inspect_attack_owner=ring_owner;', arm)
-        self.assertIn('else if(aw_inspect_attack_owner==ring_owner)aw_inspect_attack_owner=NULL;', arm)
+        self.assertIn('AW_InspectAttackOwn(ring_owner,rg.on && rg.role==RG_STRIKE);', arm)
         for where in ('ring_start', 'ring_end', 'gym_reset'):            # each change of the ring goes through arm()
             body = gym[gym.index('static void %s(' % where):]
             self.assertIn('arm();', body[:body.index('\n}\n')], where)
-        self.assertIn('if(aw_inspect_attack_owner){held=down;return bits;}', code('aw_inspect.c'))
+        # the ring's own dbg ready is queued (the command buffer runs it after ring_start, so after arm() took the button)
+        start = gym[gym.index('static void ring_start('):]
+        start = start[:start.index('\n}\n')]
+        self.assertIn('if(role==RG_STRIKE)Cbuf_AddText(me.weapon?"aw_ready weapon\\n":"aw_ready fists\\n");', start)
+        self.assertIn('arm();', start)
+        # no engine source but aw_inspect.c writes who holds the button: the shared pointer the fight wrote over the ring's is gone
+        writers = []
+        for path in sorted(SRC.glob('*.[ch]')):
+            text = code(path.name)
+            if path.name != 'aw_inspect.c' and re.search(r'\battack_owners?\b\s*(\[[^]]*\])?\s*=(?!=)', text):
+                writers.append(path.name)
+            if 'aw_inspect_attack_owner' in text:
+                writers.append(path.name + ' (the old shared pointer)')
+        self.assertEqual(writers, [])
+        fight = code('aw_fight.c')
+        self.assertIn('AW_InspectAttackSwap(&button_owner,fight.on?command_names[fight.a.command]:heal.busy?heal_owner:NULL);',
+                      fight)
+        reset = fight[fight.index('static void fight_reset('):]
+        self.assertIn('AW_InspectAttackSwap(&button_owner,NULL);', reset[:reset.index('\n}\n')])
+        buttons = code('aw_inspect.c')
+        buttons = buttons[buttons.index('static int buttons('):]
+        self.assertLess(buttons.index('if(AW_InspectAttackOwner()){held=down;return bits;}'), buttons.index('if(enabled)'))
 
     def test_the_driver_goes_through_the_games_own_paths(self):
         gym = code('aw_gym.c')
@@ -975,7 +1174,12 @@ class Engine(unittest.TestCase):
         self.assertIn('if(wo.on)workout_frame();\n    log_flush();', gym)
         joined = re.sub(r'"\s*\n\s*"', '', gym)                               # the C string literals joined
         for name, columns in ref.COLUMNS.items():                             # the engine's header names the same columns
+            columns = ref.LAYOUTS.get(name, (columns,))[-1]                   # (the newest layout of a kind that has two)
             self.assertIn('"# columns,%s,%s\\n"' % (name, ','.join(columns)), joined)
+        # GYM-PICK-COPY-SWITCH-UNCHECKED-74: the try row ends with the copy in the hand, the slot's instance serial
+        self.assertIn('x.copy=aw_state.inventory.equipped_serial[AW_SLOT_RIGHT];', code('aw_security.c'))
+        self.assertIn('%d,%s,%lu\\n",++log_seq', joined)
+        self.assertIn('result_name[x->result]:"?",(unsigned long)x->copy);', joined)
 
     def test_the_station_lines_have_a_length_the_compiler_can_bound(self):
         # the build refuses a possible truncation (-Wformat-truncation): the stations' event lines print their times and
@@ -1339,7 +1543,8 @@ class Engine(unittest.TestCase):
     def test_the_ring_aims_at_the_partners_centre_of_mass(self):
         # GYM-RING-AIM-CENTRE-MASS-74 (the maintainer's rule: aim for the centre of mass by default, turn and tilt; a
         # small creature below the view is tilted down to): the ring keeps the view on its partner through the view
-        # follow (aw_aim follow: the chest or body middle, every frame), from its start, after every partner put back,
+        # follow (aw_aim follow: the one aim point, a person at three quarters of its drawn height or a creature's body
+        # middle, every frame; AIM-LEVEL-WALK-CENTRE-MASS-74), from its start, after every partner put back,
         # and lets it go at its end; before, the view stayed level along +x over a mudcrab
         gym = code('aw_gym.c')
         aim = self.body(gym, 'static void ring_aim(')
@@ -1352,7 +1557,7 @@ class Engine(unittest.TestCase):
         end = self.body(gym, 'static void ring_end(')
         self.assertIn('ring_aim(0);', end)
         self.assertLess(end.index('rg.on=0;arm();'), end.index('ring_aim(0);'))
-        # the follow aims at the chest or body middle, turned and tilted (aw_aimat.c)
+        # the follow aims at the one aim point, turned and tilted (aw_aimat.c, aw_aimpoint.c)
         aimat = code('aw_aimat.c')
         self.assertIn('V_StopPitchDrift();cl.viewangles[0]=pitch;cl.viewangles[1]=yaw;', aimat)
 
@@ -1400,7 +1605,22 @@ class Engine(unittest.TestCase):
         self.assertIn('extern void (*aw_combat_shot_seen)(', gym)
         start = self.body(gym, 'static void shoot_start(')
         self.assertIn('if(busy())', start)                                      # one station at a time
-        self.assertIn('if(!AW_COMBAT_RANGED(me.weapon)){', start)
+        # GYM-SHOOT-RANGED-WEAPON-UNSEEN-74: the weapon in hand by the game's own ranged test and the right hand's item,
+        # never the fight's sheet (which held melee weapons only, so every bow, crossbow and thrown weapon was refused)
+        self.assertIn('if(!(hand=shoot_hand())){', start)
+        self.assertIn('shoot_kind[hand-10]', start)
+        self.assertNotIn('AW_CombatPlayerSheet(', start)
+        self.assertNotIn('me.weapon', start)
+        hand = self.body(gym, 'static int shoot_hand(void){')
+        self.assertIn('!aw_combat_player_ranged || !aw_combat_player_ranged()', hand)   # what the attack key asks
+        self.assertIn('AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it)', hand)
+        self.assertIn('!AW_INV_RANGED(it.weapon))return 0;', hand)
+        strike = self.body(combat, 'static void player_strike(edict_t *p) {')
+        self.assertIn('if(aw_combat_player_ranged && aw_combat_player_ranged()){player_shoot(p);return;}', strike)
+        # and the fight's sheet takes the right hand's ranged weapon too (tests/aga_ammo_slot_test.c reads it)
+        sheet = self.body(code('aw_inventory.c'), 'static void inv_combat(aw_fighter_t *sheet){')
+        self.assertIn('item.weapon>=1 && item.weapon<=12 && item.weapon_skill>=0 && item.weapon_skill<27', sheet)
+        self.assertIn('if(item.weapon!=12){', sheet)                           # a thrown weapon keeps no condition
         self.assertIn('!aw_combat_player_round(chop,&enchanted,&count) || count<1', start)   # a round to shoot
         self.assertIn('ring_start(RG_STRIKE,want,1);', start)                  # the strike ring with shots
         self.assertLess(start.index('AW_CombatEquipmentStore();'), start.index('why=shoot_wear(10+k,&snd);'))
@@ -1420,9 +1640,9 @@ class Engine(unittest.TestCase):
         self.assertIn('if(rg.shoot && rg.stalls>=3){ring_end(', frame)         # the ends come from the frame
         self.assertLess(frame.index('if(rg.flying){'), frame.index('if(rg.pressed){'))
         end = self.body(gym, 'static void ring_end(')
-        self.assertIn('"shoot, %d of %d shots, %d hits, %d missed, %d stopped short, %d lost, %lu skill uses, "', end)
-        self.assertTrue(ref.SHOT_END.match('shoot, 10 of 10 shots, 6 hits, 4 missed, 1 stopped short, 0 lost, 6 skill uses, '
-                                           '0 partner resets (done)'))
+        self.assertIn('"shoot, %d of %d shots, %d hits, %d missed, %d stopped short, %d lost, %lu Marksman uses, "', end)
+        self.assertTrue(ref.SHOT_END.match('shoot, 10 of 10 shots, 6 hits, 4 missed, 1 stopped short, 0 lost, 6 Marksman '
+                                           'uses, 1 other skill uses, 0 partner resets (done)'))
         self.assertIn('aw_combat_shot_seen=listen?on_shot:NULL;', self.body(gym, 'static void arm(void){'))
         self.assertIn('s[10]=rg.shoot;', self.body(gym, 'static unsigned long gym_digest(void){'))
         self.assertIn('memset(&rg,0,sizeof(rg));', self.body(gym, 'static void gym_reset(int new_game){'))   # its new state
@@ -1436,6 +1656,96 @@ class Engine(unittest.TestCase):
             self.assertIn(words, doc)
         self.assertNotIn('has no station yet', doc)
         self.assertIn('`dbg gym shoot', (ROOT / 'docs/AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8'))
+
+    def test_the_shooting_line_shoots_the_partner_put_back_after_a_kill(self):
+        # GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74: in play (v0.0.74-dev4; the gym, interior, base game, at the ring:
+        # local -60 80 16, facing E 090, tilt 33) the bow line's first arrow killed the mudcrab, the new one's fight was
+        # started in the next frame, and the next three arrows stopped short: 1 of 10 shots. The cause, in the game's own
+        # code: a spawned actor has no box and is not solid until its first think a tenth of a second later (world.qc
+        # aw_npc, then aw_npc_floor), and a fight holds the actor's think until it ends (aw_combat.c AW_CombatEngage keeps
+        # it, release gives it back). A fight now runs that first think before it holds it (aw_actors.c Stand, through the
+        # combat layer's hook; proven natively in tests/aga_actors_test.c firstthink and tests/aga_combat_test.c). The
+        # gym's put-back is the strike role's, unchanged: the new partner's fight starts in the next frame.
+        qc = (ROOT / 'engine/aga/qc/world.qc').read_text(encoding='utf-8')
+        npc = qc[qc.index('void() aw_npc = {'):]
+        npc = npc[:npc.index('};')]
+        self.assertIn('self.solid = 0;', npc)
+        self.assertIn("setsize(self,'0 0 0','0 0 0');", npc)
+        self.assertIn('self.think = aw_npc_floor;', npc)
+        self.assertIn('self.nextthink = time + 0.1;', npc)
+        floor = qc[qc.index('void() aw_npc_floor = {'):]
+        self.assertIn('self.solid = 3;', floor[:floor.index('};')])
+        combat = code('aw_combat.c')
+        engage = self.body(combat, 'int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {')
+        stand = 'if(!s && !engage_dead && aw_combat_actor_stand)aw_combat_actor_stand(e);'
+        hold = 's->think=e->v.think;s->nextthink=e->v.nextthink;e->v.nextthink=0;'
+        self.assertIn(hold, engage)
+        self.assertLess(engage.index('if(!s && placed_dead(e))return 0;'), engage.index(stand))   # after its refusals
+        self.assertLess(engage.index(stand), engage.index(hold))                 # before its think is held
+        self.assertIn('alive->v.think=s->think;', self.body(combat, 'static void release(slot_t *s) {'))
+        actors = re.sub(r'/\*.*?\*/', '', (SRC / 'aw_actors.c').read_text(encoding='latin-1'), flags=re.S)
+        self.assertIn('aw_combat_actor_stand = Stand;', self.body(actors, 'void AW_ActorsInit (void)\n{'))
+        stood = self.body(actors, 'static void Stand (edict_t *e)\n{')
+        for words in ('e->v.solid != SOLID_NOT || e->v.nextthink <= 0 || !e->v.think', 'ED_FindFunction ("aw_npc_floor")',
+                      'e->v.think != first - pr_functions', 'PR_ExecuteProgram (e->v.think);',
+                      'pr_global_struct->self = self;'):
+            self.assertIn(words, stood)
+        self.assertNotIn('aw_combat_actor_stand', (SRC / 'aw_combat.h').read_text(encoding='latin-1'))   # the stage's key
+        gym = code('aw_gym.c')
+        frame = self.body(gym, 'static void ring_frame(')
+        back = frame[frame.index('if(!rg.partner){'):]
+        back = back[:back.index('return;\n    }')]
+        self.assertLess(back.index('rg.partner=NUM_FOR_EDICT(e);'), back.index('ring_engage(e,why,sizeof(why))'))
+        self.assertLess(back.index('ring_engage(e,why,sizeof(why))'), back.index('ring_place(p,e);ring_aim(1);'))
+        doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
+        self.assertIn('A partner killed by a shot is put back', doc)
+        self.assertIn('local -60 80 16, facing east 090', doc)
+        self.assertIn('runs that first think before it holds it', (ROOT / 'docs/COMBAT.md').read_text(encoding='utf-8'))
+
+    def test_the_shooting_line_names_its_marksman_uses_apart(self):
+        # STATS-GYM-73: the shooting line's end counted every ring skill use in one number, a blow of the partner's on the
+        # player's armour too (v0.0.74-dev4, the bow line: 1 hit and 2 skill uses), so the check that Marksman's uses are
+        # the hits failed on a line that trained right. The end names the Marksman uses apart from the other skill uses.
+        gym = code('aw_gym.c')
+        use = self.body(gym, 'static void on_use(')
+        self.assertIn('if(rg.shoot && sk==AW_SK_MARKSMAN)rg.marksman++;', use)
+        self.assertLess(use.index('rg.uses++;'), use.index('rg.marksman++;'))  # inside the ring's own use 0 test
+        end = self.body(gym, 'static void ring_end(')
+        self.assertIn('"%lu other skill uses, %d partner resets (%s)"', end)
+        self.assertIn('rg.marksman,rg.uses-rg.marksman,rg.resets,why', end)
+        self.assertIn('char d[256];', end)
+        longest = max(re.findall(r'ring_end\("([^"]*)"\)', gym), key=len)   # the longest end: whole in the line
+        line = ('shoot, 1000 of 1000 shots, 1000 hits, 1000 missed, 1000 stopped short, 1000 lost, 99999 Marksman uses, '
+                '99999 other skill uses, 21 partner resets (%s)' % longest)
+        self.assertLess(len(line), 256, line)
+        told = ref.SHOT_END.match('shoot, 1 of 10 shots, 1 hits, 0 missed, 3 stopped short, 0 lost, 1 Marksman uses, 1 '
+                                  'other skill uses, 1 partner resets (done)')
+        self.assertEqual((told['marksman'], told['other'], told['every']), ('1', '1', None))
+        old = ref.SHOT_END.match('shoot, 1 of 10 shots, 1 hits, 0 missed, 3 stopped short, 0 lost, 2 skill uses, 1 partner '
+                                 'resets (done)')
+        self.assertEqual((old['marksman'], old['every']), (None, '2'))        # a log of v0.0.74-dev4 still reads
+        doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
+        self.assertIn('the Marksman uses apart from the other skill uses', doc)
+
+    def test_a_fight_begun_during_a_swing_strikes_it_once(self):
+        # GYM-SHOOT-LINE-END-EXTRA-SHOT-74, PLAYER-FIRST-BLOW-STRUCK-TWICE-74: in play (v0.0.74-dev4; the gym at the ring,
+        # local -60 70 16, facing E 072, tilt 31) each shooting line's end let the partner go, its fight began again on
+        # sight, and one more arrow left at no draw, not counted: a new encounter set the punch watch back while the swing
+        # still played, so the same swing was struck again. Proven natively in tests/aga_combat_test.c
+        # (test_combat.CombatNativeTests, its GYM-SHOOT-LINE-END-EXTRA-SHOT-74 block: one round for one draw, one blow for
+        # the first punch that starts a fight; two each on the code before)
+        combat = code('aw_combat.c')
+        self.assertNotIn('punch_started', self.body(combat, 'static void begin_encounter(void) {'))
+        watch = self.body(combat, 'static void watch_punch(edict_t *p) {')
+        self.assertIn('if(state!=3){punch_started=-1;return;}', watch)        # a swing ends with the hands' punch only
+        fixture = (ROOT / 'tests/aga_combat_test.c').read_text(encoding='utf-8')
+        block = fixture[fixture.index('/* GYM-SHOOT-LINE-END-EXTRA-SHOT-74'):]
+        block = block[:block.index('/* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70')]
+        self.assertIn('assert(AW_CombatEngage(resident,&b,NULL) && AW_CombatHostiles()==1);      /* on sight again', block)
+        self.assertIn('assert(rounds_spent==1);', block)
+        self.assertIn('assert(AW_CombatFighter(resident) && swings==1);', block)
+        self.assertIn('One swing strikes once', (ROOT / 'docs/COMBAT.md').read_text(encoding='utf-8'))
+        self.assertIn('no further shot leaves', (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8'))
 
     def test_the_arrival_keeps_the_health_he_came_with(self):
         # the health recorded on the way in is the one the first gym frame reads: the arrival sets the entity and the

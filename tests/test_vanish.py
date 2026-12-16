@@ -177,7 +177,7 @@ class Readers(unittest.TestCase):
         steps = ('if(aw_combat_player_ranged && aw_combat_player_ranged()){player_shoot(p);return;}',
                  'if(aw_combat_player_tool && aw_combat_player_tool())return;',
                  'if(AW_Vanished(p)){vanish_blows++;return;}',
-                 'AW_NPCTargetReach')
+                 't=melee_target(p,reach,&gap);')   # the target by the hit mode (PLAYER-MELEE-MISSES-LOW-CREATURE-73)
         order = [strike.index(s) for s in steps]
         self.assertEqual(order, sorted(order))
         self.assertEqual(strike.count('aw_combat_player_tool()'), 1)

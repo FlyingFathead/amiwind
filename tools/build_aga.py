@@ -2965,6 +2965,14 @@ def write_world_doors(args, id1, out, chim_frames):
     (Path(out)/'travel.json').write_text(json.dumps(travel, indent=1, sort_keys=True)+'\n', encoding='utf-8', newline='\n')
     print('Travel services: %d destinations of %d providers offered, %d left out (travel.json)'
           % (travel['destinations'], travel['providers_offered'], len(travel['left_out'])), flush=True)
+    # Divine and Almsivi Intervention (DIVINE-ALMSIVI-INTERVENTION-74, tools/intervention_markers.py): the masters'
+    # shrine and temple markers, where each lands in this image by the same holder rule, the districts this image
+    # presents, and the marker the original's door search reaches from every interior cell number
+    # (id1/intervention-markers.txt, OUT/intervention-markers.json)
+    import intervention_markers
+    intervention_markers.image_step(id1, out, master_raw, args.data_files, rooms, places,
+                                    lambda point: world_doors.holder(point, towns, regions) is not None,
+                                    room_offsets())
     if problems:
         raise ValueError('World doors: %d door(s) or marker(s) do not resolve (every entrance and every way out must be '
                          'linked, CHIM-REGION-DOORS-NO-ROOMS-48):\n  ' % len(problems) + '\n  '.join(problems[:40]))

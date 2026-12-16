@@ -1,6 +1,6 @@
 # Development and source packaging
 
-_Last updated with AmiWind v0.0.72-dev7 (8 December 2026)._
+_Last updated with AmiWind v0.0.74-dev4 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -172,6 +172,43 @@ other skip. `--record-timings tests/module-timings.json` refreshes the records,
 `--shard I/N` runs one of N suite shards, as the hosted CI's parallel test jobs
 do: whole modules, balanced by the recorded seconds; shards 1 to N together run
 every module exactly once (see [CI_DRY_RUN.md](CI_DRY_RUN.md)).
+
+**The checks of a version's release documents.** A few tests fail on a version
+commit until the documents that follow it are written: they compare generated
+pages whose header or text names the version (the bug register and the CHIM
+Engine tracker, the feature trackers, the roadmap and the main README, the
+console command page, the documentation indexes and the progress tracker) with
+a fresh render. `config/release-document-checks.json` lists them by test id,
+each with the documents it reads. The list was measured, not guessed: the whole
+suite on a version commit without its documents and on the same line with them,
+keeping exactly the tests that failed on the first and passed on the second.
+Two runner modes use it:
+
+- `--defer-release-documents` runs the suite without exactly those tests and
+  prints each one as `DEFERRED-TO-KIT <test id> | <documents>`. Beside the
+  suite, in one of its worker slots, it runs them on the same commit, and each
+  one that does not pass there on a copy of the tree whose `VERSION` (and the
+  Toolkit's version line) is set back to the previous version. Each must pass at
+  one of the two, or the run fails with a `DEFERRED-CHECK-NOT-PASSED` line: so a
+  page that is stale for its data, an invalid tracker file or a broken link still
+  fails, and only the version text the new documents bring waits. The mode is
+  for the build gate of a development snapshot (`VERSION` `X.Y.Z-devN`) only:
+  the runner reads `VERSION` itself and refuses it (exit status 2, nothing run)
+  for a release candidate, a final or an unreadable version, so their gates
+  always run every check.
+- `--only-release-documents` runs only those tests and fails when any of them
+  fails, is skipped or does not run. A snapshot's kit is made only after this
+  passes on the kit's own commit.
+
+Either mode refuses a list that names a test the suite does not have, and
+neither runs on one suite shard.
+`python tools/release_document_checks.py check --prove` checks the list itself:
+its schema, that every listed test exists, and that every listed test fails on
+a no-documents fixture of the tree (the next development snapshot's version
+commit, without its documents); a listed test that passes there is not a
+documents check. The suite runs the same checks in
+`tests/test_release_document_checks.py`, so the list cannot go stale.
+
 Tests must not depend on running in the same process as another module, and
 must keep temporary files under unique temporary directories, because modules
 run at the same time.

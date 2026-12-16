@@ -1,6 +1,6 @@
 # The stats gym
 
-_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
+_Last updated with AmiWind v0.0.74-dev5 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -306,7 +306,8 @@ console prints the path) and writes, until `dbg gym log off`:
   class (its specialization and skills), the columns of every row kind;
 - `try` rows: every pick and probe try, in the gym or out of it (mode `gym` or `world`): the tool, its
   quality and uses, the lock level, the trap, the trap cost, Agility, Luck, Security, the fatigue term,
-  fatigue, the chance, the roll and the result;
+  fatigue, the chance, the roll, the result and the copy in the hand (its own number; 0 for an item's
+  only copy), so each copy's uses can be followed (logs of v0.0.74-dev3 and older have no copy column);
 - `skilluse` rows, apart from the tries (the game raises Security on a success only): the skill, the
   use type, the skill and its progress before and after, a raise;
 - `event` rows: enter, arrive, leave, back, reset, give, ditch, spawn, despawn, menu, the workout's start
@@ -393,8 +394,12 @@ falls under a third of its maximum (rest, then go on), after three stalls in a r
 key without a blow, or no blow of the partner for 8 seconds), when the partner dies in `take` or `block`
 or after twenty partner resets, or with `dbg gym stop`, `dbg gym leave` or `dbg gym reset`. With the
 inspect HUD on (`dbg hud on`), the strike ring plays the attack button as the automated fight does: its
-presses reach the hands and nothing is pinned. While the ring runs the view is kept on the partner's
-centre of mass (a person's chest, a creature's body middle), turned and tilted every frame as
+presses reach the hands and nothing is pinned. Its own `dbg ready`, and an automated fight or autoheal that
+starts and ends while it runs, leave it the button (up to v0.0.74-dev2 its `dbg ready` took the button
+back, and every press of the ring was a pin). While the ring runs the view is kept on the partner's
+centre of mass by the one aim rule of the automated aims (a person at three quarters of its drawn
+height above its feet, by its race's height and its own scale; a creature at the middle of its drawn
+body), turned and tilted every frame as
 `dbg aim follow` keeps it: a small creature below the view is looked down at, so the crosshair and the
 blows are on it. A partner that strikes no blow in reach (a passive one, or one with a bow or a thrown
 weapon) is refused for `take` and `block`. Marksman trains by shots, not blows: see
@@ -421,14 +426,34 @@ and the armour, the round kept by the one struck and the skill use are the game'
 marksman kit's bow (and its arrows), crossbow (and its bolts) or thrown weapons are put on first by the
 game's own equip rule (`dbg gym give marksman` gives them; the station refuses when they are not
 carried); without one the weapon in the right hand shoots, and it must be a bow, a crossbow or a thrown
-weapon with a round for it. As in the ring, the view is kept on the partner's centre of mass.
+weapon with a round for it. The weapon in hand is found by the game's own test, the one its attack key
+asks before it shoots (the right hand's item), and the fight takes it as the original does: its skill
+(Marksman), its damage added to the round's by the draw, its condition (a bow and a crossbow wear with
+each shot; a thrown weapon keeps none) and its weight in the fatigue a shot costs. As in the ring, the
+view is kept on the partner's centre of mass.
+
+A partner killed by a shot is put back as in the `strike` role: it is taken away and a new one of the same
+id is spawned in its place, and the line goes on against it at the same 30 map units until SHOTS shots are
+rolled. Its fight starts in the next frame, before the game has stood it up (a spawned person or
+creature gets its box a tenth of a second after its spawn); the game's fight stands it up first (see
+[Combat](COMBAT.md)), so the shots strike it as they struck the first. Up to v0.0.74-dev4 the fight held
+it without a box for the rest of the line: every shot after the first kill passed through it and stopped
+short at the floor (the gym, interior of the base game, at the ring: local -60 80 16, facing east 090, the
+view tilted 33 down at a mudcrab), so a line of ten bow shots ended after one.
 
 The station ends after SHOTS shots rolled on the partner, after three shots in a row that ended without a
 roll on it (one that stopped short, at the floor or a wall, or one cleared in flight), after three presses
 of the attack key without a shot (no round left, or the hands not ready), or with `dbg gym stop`,
 `dbg gym leave` or `dbg gym reset`; the other ends are the ring's (the player's health, the partner's
-resets). Every shot is a `shot` row of the log; the start and end events name the shots, the hits, the
-misses, the shots that stopped short, the ones lost in flight, the skill uses and the partner resets.
+resets). At its end the line lets the partner's fight go; an aggressive partner starts it again on sight,
+and no further shot leaves (up to v0.0.74-dev4 that new fight took the last swing, still playing out, as
+a new one, and one more arrow left at no draw, not counted; the same happened after a partner was put
+back, and with any first blow that starts a fight: see [Combat](COMBAT.md)). Every shot is a `shot` row
+of the log; the start and end events name the shots, the hits, the misses, the shots that stopped short,
+the ones lost in flight, the Marksman uses apart from the other skill uses, and the partner resets. Every
+Marksman use of the line is a hit of its own (a miss and a stop train none); the other uses are the
+partner's, a blow of its that was already under way when the line began, on the player's armour or
+Unarmored.
 
 ## The reference model
 
@@ -439,7 +464,12 @@ and specialization) and the class in the log's header. It never calls the engine
 - integrity: the header, the rows, the end line's count and checksum;
 - mechanical, exact: each try's fatigue term and chance from its logged inputs, its result from its
   roll, one use spent a try, one skill use for each success and none otherwise, each skill use's
-  progress gain and raise;
+  progress gain and raise. Each pick and probe copy is followed by its own uses, as in the original: a
+  copy put away partly used keeps its uses and may come back after other copies and tools, a copy is
+  gone with its last use, and a copy taken from a stack has all its uses. With the copy column a copy
+  is followed by its number (it must come back with exactly one use less than at its last try); in an
+  older log by its uses (the next copy has all its uses or exactly those of a copy put away earlier);
+  a loaded game starts the account again;
 - statistical: the successes against their expectation over the tries with a chance between 0 and
   100, per mode and tool, within 3.29 standard deviations;
 - persistence: the state the player left with equals the state he came back with and the state rows
@@ -468,7 +498,8 @@ and specialization) and the class in the log's header. It never calls the engine
   between a fall start and its end each drop followed by its landing from the drop's height (within 4
   original units: the way up is a teleport, never a climb), no other skill trained, and the end's counts
   those of the window. Shoot: every `rolled` shot's outcome from its roll (a roll 0 to 99 at or over the
-  hit chance misses, otherwise it hits; never blocked), a bow's, crossbow's or thrown weapon's shot of
+  hit chance misses, otherwise it hits; never blocked), the shot of a bow, a crossbow or a thrown weapon on
+  the shooter's sheet (a shot with none there was rolled as the fists, not by the weapon) and of
   Marksman, and right after it its skill's use 0 exactly when it hit (of no effect too), none after a miss
   and none after a `stopped` shot; no Marksman use without its shot (inside the shooting line no skill use
   at all without one); between the shooting line's start and end each shot loosed ended, or was logged
@@ -577,7 +608,13 @@ the command runs, and nothing of the kits stays in memory. The frame time with t
 - The shooting line is checked by the source tests, by the combat test (`tests/aga_combat_test.c`: 30
   arrows at Marksman 50 at an actor, each seen loosed and then rolled before its use, a use for every hit
   and none for a miss, and an arrow at the floor seen stopped, with no use) and by the reference on logs
-  made by the rules and on broken ones; not yet in a running game. Whether every shot of the kit's bow,
-  crossbow and thrown weapons reaches the partner at 30 map units, and how a creature's small body takes
-  the aim, are to be seen in play. A shot while `dbg vanish` is on strikes no one and is not logged; a shot
-  cleared in flight has no end row and is counted as lost by the station.
+  made by the rules and on broken ones. Its first run in a game, in v0.0.74-dev3, refused the kit's bow in
+  hand: the station, and the fight's sheet of the player, held melee weapons only, so every ranged weapon
+  in hand was missed and the player's own shots were rolled as the fists (Hand-to-hand, no damage of the
+  weapon). Both now take the right hand's bow, crossbow or thrown weapon (the native inventory test
+  `tests/aga_ammo_slot_test.c` reads the sheet with each in hand and runs the shot's own rule on it:
+  Marksman, the weapon's and the round's damage, the wear and the fatigue); a shooting line in a running
+  game is still to be seen. Whether every shot of the kit's bow, crossbow and thrown weapons reaches the partner at
+  30 map units, and how a creature's small body takes the aim, are to be seen in play. A shot while
+  `dbg vanish` is on strikes no one and is not logged; a shot cleared in flight has no end row and is
+  counted as lost by the station.

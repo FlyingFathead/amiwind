@@ -131,7 +131,8 @@ class SecuritySourceContracts(unittest.TestCase):
         strike = strike[:strike.index('\n}\n')]
         # after the ranged refusal, before any target is looked for
         self.assertLess(strike.index('aw_combat_player_ranged()'), strike.index('aw_combat_player_tool()'))
-        self.assertLess(strike.index('aw_combat_player_tool()'), strike.index('AW_NPCTargetReach'))
+        # the target by the hit mode (PLAYER-MELEE-MISSES-LOW-CREATURE-73: melee_target asks the column, the ray, the cone)
+        self.assertLess(strike.index('aw_combat_player_tool()'), strike.index('t=melee_target(p,reach,&gap);'))
         self.assertIn('aw_combat_player_tool=tool_strike', code('aw_security.c'))
 
     def test_touch_open_and_the_locked_chest_are_wired(self):
@@ -175,11 +176,13 @@ class SecuritySourceContracts(unittest.TestCase):
         self.assertIn('aw_cast_bolt_lock=bolt_aim;aw_cast_bolt_lock_land=bolt_reached;', security)
         # each kind asked along the longer line by its own ray test, the use's own reach kept for the crosshair
         hinged = code('aw_hinged_door.c')
-        self.assertIn('static hd_door_t *aimed(void){return aimed_in(HD_REACH);}', hinged)
+        # TELEKINESIS-EFFECT-73: the use's own reach and what Telekinesis adds (0 without it; tests/test_telekinesis.py)
+        self.assertIn('static hd_door_t *aimed(void){return aimed_in(HD_REACH+use_extra);}', hinged)
         self.assertIn('hd_door_t *d=aimed_in(reach);', hinged)
         scene = code('aw_scene.c')
-        self.assertIn('float closest;int best=door_along(56,&closest);', scene)
-        self.assertIn('if((i=door_along(reach,&closest))<0 || !links[i].reference)return 0;', scene)
+        self.assertIn('float closest;int best=door_along(USE_DOOR_REACH+use_extra,USE_DOOR_REACH,&closest);', scene)
+        self.assertIn('#define USE_DOOR_REACH 56.0f', scene)
+        self.assertIn('if((i=door_along(reach,reach,&closest))<0 || !links[i].reference)return 0;', scene)
         inventory = code('aw_inventory.c')
         self.assertIn("placed_reach=reach;placed_only='C';i=placed_target();placed_reach=0;placed_only=0;", inventory)
         self.assertIn('float reach=placed_reach>0?placed_reach:AW_ActivateDistance()', inventory)

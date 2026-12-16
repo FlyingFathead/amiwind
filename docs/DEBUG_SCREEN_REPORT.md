@@ -196,7 +196,9 @@ the original's mouse does. `dbg pointer` moves the box's own pointer while a box
 ## How a scripted run uses it
 
 1. Ask `dbg screen`; take the report whose `end` arrives.
-2. Find the target by window and id. Not there: TARGET NOT FOUND.
+2. Find the target by window and id. A topic row the list does not draw: click `bar:list` at its down arrow, a line a
+   click, reading the targets again after each, to the list's end, then at its up arrow to its start. Not there:
+   TARGET NOT FOUND.
 3. Move the pointer to its centre (`dbg pointer to X Y`), ask again: the target's `hover` must be true and the window's
    `gen` unchanged (moved: read the targets again). Not hovered: HOVER FAILED.
 4. Press and release (`dbg pointer down`, `dbg pointer up`); what was picked is read from the window's own lines or the

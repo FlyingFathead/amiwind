@@ -14,9 +14,13 @@ session file "session" writes for any harness that takes --script) and from a te
                                            exit 1 on any (the gate runs it: tests/test_macro_library.py)
   macro_library.py list [--type T] [--feature F] [--register ID] [--json]
   macro_library.py show NAME               the entry as the schema sees it: header and steps as typed records (JSON)
-  macro_library.py index write|check       docs/MACROS.md, the index by type, feature, quest, register entry and last pass
+  macro_library.py index write|check       docs/MACROS.md, the index by type, feature, quest, register entry, last try and
+                                           last pass, and the quest pages docs/macros/ (each quest's tries and outcome
+                                           tree, from the tries ledger)
   macro_library.py session NAME [--out F]  the harness session that runs NAME (an .awdbg entry carries its files into
-                                           the remote folder's awdbg/ and runs "script NAME"; a pointer is its file)
+                                           the remote folder's awdbg/ and runs "script NAME"; a pointer is its file);
+                                           [--saves DIR] for an entry that starts from a save: the saves a run of the
+                                           entry it names kept (RUN/saves), its character's quicksave loaded first
   macro_library.py plan NAME               the runs of NAME (JSON): runner, file, start, budget, the commands in order
   macro_library.py verdict NAME JUDGE_OUT  a journey entry run for some of its steps: PASS or FAIL from the journey
                                            judge's lines of those steps (exit 0 / 1)
@@ -24,8 +28,18 @@ session file "session" writes for any harness that takes --script) and from a te
                                            place and what proves it, then the rows left for a later pass and why
   macro_library.py sweep verdict NAME RUN  a sweep entry's run folder read: its place lines, each proof step SEEN or
                                            NOT SEEN, its stills and clip; SWEEP RESULT SEEN or NOT SEEN (exit 0 / 1)
-  macro_library.py record NAME --version V --commit SHA --run RUN [--date YYYY-MM-DD]
-                                           after a PASS: the entry's last-pass row, written here, never typed
+  macro_library.py try NAME RUN_FOLDER --version V --commit SHA [--date YYYY-MM-DD]
+                                           after every run, PASS or FAILED: the try read from the run folder and appended
+                                           to the tries ledger (tests/macros/tries.json; its schema tries.schema.json):
+                                           the entry and its quest, the conversation path the run took and the Choice
+                                           rows it listed, for a FAILED try its kind and the step or rung it stopped
+                                           at with its console line, the place, the stills and clip by their names in
+                                           the run, the version, commit and date; a PASS also moves the entry's
+                                           last-pass row (the one route that writes it); then the index and the quest
+                                           pages are written again
+  macro_library.py untried QUEST|NAME [--json]
+                                           the Choice rows the runs listed that no try took (a quest row such as
+                                           quest-main, or an entry), each with the guided steps that take it
   macro_library.py import FILE [--type T] [--name NAME] [--feature F] [--replace]
                                            a macro the game's recorder wrote (dbg recorder macro NAME: a game folder's
                                            awdbg/NAME.awdbg and its recording NAME.awr) into the library, renamed when
@@ -56,11 +70,17 @@ The rules the schema cannot say (each refusal names the file, the line or the fi
     once (in rows or in left); a row's entry exists, passes, tests that feature and has the row's place as one of its
     place rows (the type, the game, the cell, a point, the reference and the object); each proof a waitfor or assert
     step of that entry; every row not checked in play is on the list, as a row or left with the reason
+  - the tries ledger (QUEST-TRIES-LEDGER-74, tests/macros/tries.json): each try a row of the schema in the form the
+    tool writes (one a line, then the end line), sealed with the SHA-256 of its fields (a typed or edited row is
+    refused), one try a run (the same console log twice is refused); an entry's last-pass row is its last PASS try of
+    the ledger (by version, date and order), and an entry with no PASS try keeps only a row written before the ledger
+    began (TRIES_SINCE)
 Standard library only. Nothing of it is resident in the engine: the game reads a script file when it is run.
 """
 import argparse
 import base64
 import datetime
+import hashlib
 import json
 import re
 import shlex
@@ -77,7 +97,9 @@ TYPES = ('gym', 'mechanics', 'sweep', 'quests', 'routes', 'regression', 'smoke')
 QUEST_GROUPS = ('main', 'tribunal', 'bloodmoon', 'guilds', 'side')
 SWEEP = LIBRARY + '/sweep.json'
 SWEEP_SCHEMA = LIBRARY + '/sweep.schema.json'
-LIBRARY_DOCS = ('README.md', 'macro.schema.json', 'sweep.json', 'sweep.schema.json')
+TRIES = LIBRARY + '/tries.json'
+TRIES_SCHEMA = LIBRARY + '/tries.schema.json'
+LIBRARY_DOCS = ('README.md', 'macro.schema.json', 'sweep.json', 'sweep.schema.json', 'tries.json', 'tries.schema.json')
 SWEEP_ROW_KEYS = ('row', 'macro', 'place', 'proof')
 SWEEP_LEFT_KEYS = ('row', 'why')
 SEEN_STAGES = ('seen', 'plays')   # tools/complete_game.py MOVE_STAGES from seen in play on
@@ -165,6 +187,8 @@ SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
     (r'^(journal|setjournalindex)\b|->(journal|setjournalindex)\b|^aw_mwscript_status call (journal|setjournalindex)\b',
      'journal-set'),
     (r'^aw_placed\b.*\baim\b|^(aw_aim|dbg aim|dbg npcs talk)\b', 'force-target'),
+    # a reference used by the console (ID->Activate, or Activate on the console target): its use with no reach or focus
+    (r'->activate\b|^activate\b', 'force-target'),
     (r'^aw_view walk\b', 'waypoint'),
     # dbg goto and dbg interact (aw_goto, aw_goto_use) and dbg autodialogue id: a scripted walk to a placed target,
     # interact also turning to it and pressing use; tp and auto teleport (auto where the walk cannot go on)
@@ -187,8 +211,10 @@ KIND_NEEDS = {'teleport-assisted': 'teleport', 'waypoint-assisted': 'waypoint', 
 # THE AIM (GYM-RING-AIM-CENTRE-MASS-74; the maintainer's rule: aim for the centre of mass by default, pan and tilt, a
 # person's chest so the head stays in view, a small creature below the view looked down at): a step that strikes (the
 # attack pressed by the console) comes after one that puts the view on the target: aw_aim / dbg aim follow or actor
-# (the chest or body middle, turned and tilted every frame), the automated fight (dbg fight, dbg fightallhostiles,
-# aw_fight: its own aim point), the gym's ring (it keeps the view on its partner itself) or the harness's aimed /
+# (turned and tilted every frame to the one aim point of the automated aims, engine/aga/src/aw_aimpoint.h: a person at
+# three quarters of its drawn height, a creature at its drawn body's middle), the automated fight (dbg fight, dbg
+# fightallhostiles, aw_fight: the same point), the gym's ring (it keeps the view on its partner itself) or the
+# harness's aimed /
 # lookat words and its face X Y Z (yaw and pitch from the eye to that point: the target's own point, tools/engine_smoke.py).
 STRIKE_LINE = re.compile(r'^(?:\+attack|aw_press\s+attack)\b', re.I)
 AIM_LINE = re.compile(r'^(?:(?:aw_aim|dbg\s+aim)\s+(?:follow|actor)\b(?!\s+off\b)|dbg\s+(?:fight|fightallhostiles)\b|'
@@ -585,7 +611,8 @@ def parse_last_pass(value):
         return 'unrecorded'
     w = value.split()
     if len(w) != 4:
-        raise MacroError('last-pass: "unrecorded" or "VERSION COMMIT DATE RUN" (written by macro_library.py record)')
+        raise MacroError('last-pass: "unrecorded" or "VERSION COMMIT DATE RUN" (written by macro_library.py try after '
+                         'a PASS)')
     return {'version': w[0], 'commit': w[1], 'date': w[2], 'run': w[3]}
 
 
@@ -850,8 +877,9 @@ class Library:
                 self.recordings[rel[:-len(RECORDING)]] = p
                 continue
             if p.suffix not in SUFFIXES:
-                self.errors.append('%s: not a library file (%s, a recorded macro\'s %s, or the README, the schemas '
-                                   'and the sweep list)' % (shown(p, self.root), ', '.join(SUFFIXES), RECORDING))
+                self.errors.append('%s: not a library file (%s, a recorded macro\'s %s, or the README, the schemas, '
+                                   'the sweep list and the tries ledger)' % (shown(p, self.root), ', '.join(SUFFIXES),
+                                                                             RECORDING))
                 continue
             e = read_entry(p, self.base, self.root)
             key = e['name'].lower()
@@ -859,7 +887,7 @@ class Library:
                 self.errors.append('%s: the name %s twice (%s)' % (e['path'], e['name'], self.entries[key]['path']))
                 continue
             self.entries[key] = e
-        self._features = self._register = self._pages = self._names = self._stages = None
+        self._features = self._register = self._pages = self._names = self._stages = self._parents = None
 
     def get(self, name):
         return self.entries.get(str(name).lower())
@@ -909,6 +937,16 @@ class Library:
             except (OSError, ValueError, KeyError, TypeError):
                 self._features = {}
         return self._features
+
+    def parents(self):
+        """{row key: its parent row} of the parts of docs/complete-game.json (its children rows)."""
+        if self._parents is None:
+            try:
+                doc = json.loads((self.root / 'docs/complete-game.json').read_text(encoding='utf-8'))
+                self._parents = {r['key']: r['parent'] for r in doc.get('children') or [] if r.get('parent')}
+            except (OSError, ValueError, KeyError, TypeError):
+                self._parents = {}
+        return self._parents
 
     def register(self):
         if self._register is None:
@@ -1452,6 +1490,9 @@ class Library:
         sweep = self.sweep()
         if sweep is not None or self.coverage:
             errors += sweep_problems(self, sweep, self.row_stages(), self.coverage)
+        # the tries ledger (the real library's is required) and the last-pass rows it writes
+        tries, bad = ledger(self)
+        errors += bad + last_pass_problems(self, tries)
         # coverage: every session file and look book session page has its entry
         if not self.coverage:
             return errors
@@ -1589,8 +1630,11 @@ class Library:
                         todo.append(c)
         return out
 
-    def session_text(self, name):
-        """(the harness session that runs NAME, its start map or None). MacroError when NAME is not one session."""
+    def session_text(self, name, saves=None):
+        """(the harness session that runs NAME, its start map or None). MacroError when NAME is not one session. An
+        entry that starts from a save (start: save NAME from ENTRY) needs SAVES, the saves folder a run of ENTRY kept
+        (tools/engine_smoke.py --saves-out writes it as RUN/saves; the same folder goes into the run with --saves-in):
+        the session loads its character's quicksave before the script runs."""
         e = self.get(name)
         if not e:
             raise MacroError('no library entry %s (macro_library.py list)' % name)
@@ -1602,6 +1646,22 @@ class Library:
         if h.get('args'):
             raise MacroError('%s is a macro: it is called (call %s %s), never run alone' % (
                 e['name'], e['name'], ' '.join(h['args'])))
+        load = []
+        if h['start'].get('kind') == 'save':
+            if saves is None:
+                raise MacroError('%s starts from the save %s that %s leaves: name the saves folder of a run of %s '
+                                 '(--saves DIR; the harness keeps a run\'s saves with --saves-out, as RUN/saves)'
+                                 % (e['name'], h['start']['save'], h['start']['from'], h['start']['from']))
+            who = save_character(saves)
+            load = ['# the save %s, left by a run of %s: the quicksave (slot 0) of its character %s, loaded as the '
+                    'quick load key loads it' % (h['start']['save'], h['start']['from'], who),
+                    'mark', 'cmd aw_quickload %s 0' % who, 'saw 300 Game restored', 'until loaded 300']
+        elif saves is not None:
+            raise MacroError('%s starts from %s, not from a save: no saves folder goes with it' % (
+                e['name'], h['start'].get('kind')))
+        if load and r != 'dbgscript':
+            raise MacroError('%s starts from a save but runs as %s: only an .awdbg entry is run from a save yet'
+                             % (e['name'], r))
         head = ['# tests/macros/%s%s run by name (generated by tools/macro_library.py session; do not edit: '
                 'regenerate)' % (e['name'], Path(e['path']).suffix)]
         if r == 'smoke':
@@ -1624,7 +1684,7 @@ class Library:
                     rec.pop()
                 out.append('awrec %s %d' % (m['name'], len(rec)))
                 out += rec
-        out += ['until loaded 180', 'script %s timeout %d' % (e['name'], h['budget'])]
+        out += ['until loaded 180'] + load + ['script %s timeout %d' % (e['name'], h['budget'])]
         if isinstance(h['expect'], list):
             out.append('batch macroexpect timeout 60')
             out += ['assert ' + cond_text(c) for c in h['expect']]
@@ -1635,7 +1695,9 @@ class Library:
         """The runs of NAME: a list of {entry, runner, start, budget, file, page, steps, commands}, in order. Each
         command is {"argv": [...], "stdout": FILE or null} run in the tree, with {out} (the run's own folder) and
         {harness} (the emulator arguments: --engine, --volume, --image-dir, --scratch, --roms ...) filled in by the
-        caller; a run passes when every command exits 0."""
+        caller, and {saves} for an entry that starts from a save (the saves folder a run of the entry its start row
+        names kept: that run's {out}/saves); a run passes when every command exits 0. An entry with a saves row keeps
+        its run's saves (--saves-out)."""
         e = self.get(name)
         if not e:
             raise MacroError('no library entry %s' % name)
@@ -1662,6 +1724,10 @@ class Library:
         run = {'entry': e['name'], 'runner': r, 'start': h['start'], 'budget': h['budget'], 'file': h.get('file'),
                'page': h.get('page'), 'steps': selection or []}
         start = ['--map', h['start']['map']] if h['start'].get('map') else []
+        if h['start'].get('kind') == 'save':
+            start += ['--saves-in', '{saves}']
+        if h.get('saves'):
+            start += ['--saves-out']
         if r in ('dbgscript', 'smoke'):
             run['commands'] = [cmd(['tools/engine_smoke.py', '--macro', e['name']] + start + ['--out', '{out}',
                                                                                              '{harness}'])]
@@ -1691,6 +1757,29 @@ class Library:
 
 def cmd(argv, stdout=None):
     return {'argv': ['python3'] + argv, 'stdout': stdout}
+
+
+# A run's saves (tools/engine_smoke.py --saves-out: the game's id1/saves as the run left it): a folder per character,
+# p and eight hex digits (engine/aga/src/aw_save.c make_profile), its quicksave slot 0 in m00a.aws or m00b.aws (the two
+# generations, aw_save.c path)
+CHARACTER = re.compile(r'p[0-9a-f]{8}')
+QUICKSAVE = ('m00a.aws', 'm00b.aws')
+
+
+def save_character(folder):
+    """The character whose quicksave a run from FOLDER (a run's saves) loads: the folder p and eight hex digits with
+    the highest number, as the game's Load game menu picks one when no character is active
+    (engine/aga/src/aw_savemenu.c AW_SaveMenuOpen). MacroError when there is none or it holds no quicksave."""
+    folder = Path(folder)
+    names = sorted((p.name for p in folder.iterdir() if p.is_dir() and CHARACTER.fullmatch(p.name)),
+                   key=lambda n: int(n[1:], 16)) if folder.is_dir() else []
+    if not names:
+        raise MacroError('no saved character in %s (a folder p and eight hex digits, as a run kept it with '
+                         '--saves-out)' % folder)
+    if not any((folder / names[-1] / q).is_file() for q in QUICKSAVE):
+        raise MacroError('the character %s in %s has no quicksave (%s): the run that should leave the save never '
+                         'wrote it' % (names[-1], folder, ' or '.join(QUICKSAVE)))
+    return names[-1]
 
 
 def lookbook_commands(pages):
@@ -1752,6 +1841,39 @@ def batch_lines(text):
         elif w in ('end', 'endif'):
             depth -= 1
         out.append(line)
+    return out
+
+
+def blind_line_waits(text):
+    """The "waitfor line" steps of a harness session TEXT that can never see what they wait for: in a batch that comes
+    right after the harness's own key press ("key", "xdo"), a waitfor line before the batch's first console command.
+    The key acts in the game between two batches, so a line it brings (a box's text, an event) is printed before the
+    batch starts, and a waitfor line sees only the lines printed while the step before it and itself ran. After a key a
+    batch reads what holds now: the screen (a dbg screen report, waitfor screen) or the game's state (an item count, the
+    journal). Found on the shrine's second box (SEEN-IN-PLAY-SWEEP-73)."""
+    out, batch, depth, keyed, command = [], False, 0, False, False
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith('#'):
+            continue
+        w = line.split(' ', 1)[0]
+        if not batch:
+            if w == 'batch':
+                batch, depth, command = True, 0, False
+            else:
+                keyed = w in ('key', 'xdo')
+            continue
+        if line == 'end' and depth == 0:
+            batch, keyed = False, False
+            continue
+        if w in ('if', 'until'):
+            depth += 1
+        elif w in ('end', 'endif'):
+            depth -= 1
+        elif keyed and not command and re.match(r'^waitfor +line ', line):
+            out.append(line)
+        elif w not in ('sleep', 'waitfor', 'assert', 'else', 'retry'):
+            command = True
     return out
 
 
@@ -1843,6 +1965,10 @@ def sweep_problems(lib, sweep, stages, coverage=True):
                 if rec['kind'] == 'command' and not lib.command_known(rec['text']):
                     errs.append('%s: entry %s: batch step %r is no console command, dbg word or console function '
                                 'of this tree' % (at, e['name'], step))
+            for step in blind_line_waits(text or ''):
+                errs.append('%s: entry %s: batch step %r comes after a key with no command before it: the key\'s '
+                            'lines are printed before the batch starts, so it never sees them (read the screen with '
+                            'dbg screen, or the state)' % (at, e['name'], step))
     for i, r in enumerate(left):
         at = '%s left[%d]' % (SWEEP, i)
         if not isinstance(r, dict) or sorted(r) != sorted(SWEEP_LEFT_KEYS):
@@ -1918,6 +2044,932 @@ def sweep_verdict(lib, name, run):
 
 
 # ---------------------------------------------------------------------------------------------------------------------
+# THE TRIES LEDGER (QUEST-TRIES-LEDGER-74; tests/macros/README.md "Tries and outcomes", tests/macros/tries.schema.json)
+#
+# Every run of an entry is a try, PASS or FAILED. "try" reads it from the run folder (tools/engine_smoke.py --out:
+# logs/console.log, logs/steps.log, script.txt, SESSION-REPORT.json, shots/) and appends it to tests/macros/tries.json:
+# one sealed row a line, never typed, edited or removed. A PASS also moves the entry's last-pass row (the one route
+# that writes it). The run's own lines decide everything: the result as tools/playthrough_report.py reads it (and, for
+# a quest it knows, the quest ladder's verdict, tools/quest_ladder.py), the conversation from the autodialogue's lines
+# (engine/aga/src/aw_autodial_rules.c), the journal from the Event lines, the place from the place lines. The tries
+# are rendered per quest row of docs/complete-game.json (docs/macros/QUEST.md, the quest's outcome tree), and
+# "untried" lists the Choice rows a run listed that no try took.
+
+TRIES_END = ('the end of the list: tools/macro_library.py try writes each try above this line, one a line; a try is '
+             'never typed, edited or removed')
+TRIES_ABOUT = ('Every try of a library entry, PASS or FAILED, as tools/macro_library.py try read it from its run '
+               'folder, each row sealed with the SHA-256 of its fields (tests/macros/tries.schema.json). The quest '
+               'pages docs/macros/ and the last try and last pass of docs/MACROS.md are generated from it.')
+TRIES_SINCE = '2026-12-15'   # the day the ledger began: a last-pass row of that day or before may stand without a try
+PAGES = 'docs/macros'
+PAGES_INDEX = PAGES + '/README.md'
+RUN_STILLS = ('.png', '.jpg', '.jpeg', '.webp')
+RUN_CLIPS = ('.mp4', '.webm', '.mkv')
+VERSION_NAME = re.compile(r'^v(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)(\d+))?$')
+KIND_RANK = {'dev': 0, 'rc': 1}    # a release's candidates come before it; the release itself ranks after them
+BUILD_RUN = re.compile(r'^\d{4}_\d\d_\d\d_(?P<version>v\d+\.\d+\.\d+(?:-[a-z]+\d+)?)_.*_(?P<commit>[0-9a-f]{7,40})$')
+RUN_STAMP = re.compile(r'(?P<date>\d{4}-\d\d-\d\d) (?P<time>\d\d:\d\d) UTC$')
+GENERATED_HEAD = re.compile(r'^_Generated from `[^`\n]+` with AmiWind v', re.M)
+# the autodialogue's lines beyond those the quest ladder reads (engine/aga/src/aw_autodial_rules.c)
+AD_LABEL = re.compile(r'^Autodialogue step \d+/\d+ (?P<step>.+?): "(?P<label>.*)" at -?\d+ -?\d+ \d+ \d+, '
+                      r'generation \d+: ')
+AD_LISTED = re.compile(r'^Autodialogue (?:choice|branch): (?P<choice>choice:\d+) "(?P<label>.*)" at -?\d+ -?\d+ \d+ '
+                       r'\d+$')
+AD_REPORT = re.compile(r'^Autodialogue report\b')
+AD_ACTIVE = re.compile(r'^Autodialogue(?: step |: guided|: explore|: branch|: conversation open)')
+AD_WAITS = ('waitfor line "Autodialogue', 'assert line "Autodialogue', 'dbg autodialogue')
+IX_OPENED = re.compile(r'^interact: done: dialogue opened: (?P<id>.+?) \(with (?P<name>.+?), reference (?P<ref>\d+)')
+
+
+def _readers():
+    """tools/playthrough_report.py and tools/quest_ladder.py, imported when a try is read."""
+    here = str(Path(__file__).resolve().parent)
+    if here not in sys.path:
+        sys.path.insert(0, here)
+    import playthrough_report
+    import quest_ladder
+    return playthrough_report, quest_ladder
+
+
+class _NoPlaces:
+    """The header place rows tools/playthrough_report.py adds to a row: a try keeps the run's own place lines."""
+
+    def places(self, name, origin_line=0):
+        return ''
+
+
+def version_key(version):
+    """The order of AmiWind versions: v0.0.74-dev3 < v0.0.74-dev10 < v0.0.74-rc1 < v0.0.74 < v0.0.75-dev1."""
+    m = VERSION_NAME.match(str(version))
+    if not m:
+        return (-1, -1, -1, -1, -1)
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3)),
+            KIND_RANK.get(m.group(4), 0) if m.group(4) else 9, int(m.group(5) or 0))
+
+
+def try_order(row, at):
+    """The order of the tries: by version, then date and time, then their place in the ledger (AT)."""
+    return (version_key(row.get('version')), str(row.get('date')), str(row.get('time')), at)
+
+
+def seal_of(row):
+    """The SHA-256 of a try's fields (its seal left out), in a fixed form."""
+    body = {k: v for k, v in row.items() if k != 'seal'}
+    return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(',', ':'))
+                          .encode('utf-8')).hexdigest()
+
+
+def ledger_line(row):
+    return '  %s,' % json.dumps(row, ensure_ascii=False)
+
+
+def ledger_text(rows, about=TRIES_ABOUT):
+    """The ledger file as the tool writes it: its head, one try a line in the order written, its end line."""
+    return '\n'.join(['{', ' "schema": "tries 1",', ' "about": %s,' % json.dumps(about, ensure_ascii=False),
+                      ' "tries": ['] + [ledger_line(r) for r in rows] +
+                     ['  %s' % json.dumps(TRIES_END), ' ]', '}']) + '\n'
+
+
+def tries_schema(lib):
+    return json.loads((lib.root / TRIES_SCHEMA).read_text(encoding='utf-8'))
+
+
+def row_problems(row, defs, at):
+    """The refusals of one try ROW (AT names it): the schema, its seal, a PASS without a failure."""
+    bad = validate(row, defs['row'], defs, at)
+    if bad:
+        return bad
+    if row['seal'] != seal_of(row):
+        return ['%s: its seal is not the SHA-256 of its fields: a try is written by tools/macro_library.py try from '
+                'its run folder, never typed or edited' % at]
+    if (row['result'] == 'PASS') != (row['failure'] is None):
+        return ['%s: a PASS try has no failure and a FAILED try has its failure' % at]
+    return []
+
+
+def ledger(lib):
+    """(the tries of LIB's ledger that pass, in the ledger's order; the ledger's refusals). A library without the
+    file has no tries; the real library must have it."""
+    p = lib.base / 'tries.json'
+    if not p.is_file():
+        return [], (['%s is missing: the tries ledger (tools/macro_library.py try writes it; an empty one holds its '
+                     'head and its end line)' % TRIES] if lib.coverage else [])
+    try:
+        text = p.read_text(encoding='utf-8')
+        doc = json.loads(text)
+    except (OSError, ValueError) as err:
+        return [], ['%s does not read as JSON: %s' % (TRIES, err)]
+    if not isinstance(doc, dict) or sorted(doc) != ['about', 'schema', 'tries'] or doc['schema'] != 'tries 1' or \
+            not isinstance(doc['tries'], list) or not isinstance(doc['about'], str):
+        return [], ['%s: an object of schema "tries 1", about and tries (%s)' % (TRIES, TRIES_SCHEMA)]
+    items = doc['tries']
+    if not items or items[-1] != TRIES_END or items.count(TRIES_END) != 1:
+        return [], ['%s: its list ends with its end line, once: %s' % (TRIES, json.dumps(TRIES_END))]
+    try:
+        defs = tries_schema(lib)['$defs']
+    except (OSError, ValueError, KeyError) as err:
+        return [], ['%s cannot be read: no try can be checked (%s)' % (TRIES_SCHEMA, err)]
+    rows, errs, seen = [], [], {}
+    for i, r in enumerate(items[:-1]):
+        at = '%s try %d' % (TRIES, i + 1)
+        bad = row_problems(r, defs, at)
+        if not bad:
+            key = (r['entry'].lower(), r['console'])
+            if key in seen:
+                bad = ['%s: the same run of %s as try %d (the same console log): one try a run' % (
+                    at, r['entry'], seen[key])]
+            else:
+                seen[key] = i + 1
+        errs += bad
+        if not bad:
+            rows.append(r)
+    if all(isinstance(r, dict) for r in items[:-1]) and text != ledger_text(items[:-1], doc['about']):
+        errs.append('%s is not in the form tools/macro_library.py try writes it: its head, one try a line in the '
+                    'order written, its end line' % TRIES)
+    return rows, errs
+
+
+def last_pass_value(row):
+    """The last-pass row a PASS try writes: its version, commit, date and run (the build run of the session's image
+    when the run names it, else the run folder's name)."""
+    return {'version': row['version'], 'commit': row['commit'], 'date': row['date'], 'run': row['build'] or row['run']}
+
+
+def last_pass_line(v):
+    return '%s %s %s %s' % (v['version'], v['commit'], v['date'], v['run'])
+
+
+def last_of(rows, passed=False):
+    """{entry, lower case: (its last try, or its last PASS try, its index in ROWS)}."""
+    best = {}
+    for at, r in enumerate(rows):
+        if passed and r['result'] != 'PASS':
+            continue
+        k = r['entry'].lower()
+        if k not in best or try_order(r, at) > try_order(*best[k]):
+            best[k] = (r, at)
+    return best
+
+
+def last_pass_problems(lib, rows):
+    """The last-pass rows the ledger does not write: one that is not the entry's last PASS try; one with no PASS try
+    dated after the ledger began."""
+    errs, best = [], last_of(rows, passed=True)
+    for e in sorted(lib.entries.values(), key=lambda e: e['name']):
+        h = e['header']
+        if e['errors'] or not h:
+            continue
+        lp, b = h.get('last-pass'), best.get(e['name'].lower())
+        if b:
+            want = last_pass_value(b[0])
+            if lp != want:
+                errs.append('%s: its last-pass row is not its last PASS try of %s (%s): tools/macro_library.py try '
+                            'writes it' % (e['path'], TRIES, last_pass_line(want)))
+        elif isinstance(lp, dict) and str(lp.get('date')) > TRIES_SINCE:
+            errs.append('%s: its last-pass row names no PASS try of %s: tools/macro_library.py try writes it from the '
+                        'run folder, never by hand' % (e['path'], TRIES))
+    return errs
+
+
+def quest_of(lib, feature):
+    """The quest row of docs/complete-game.json a feature row belongs to: the row itself, or the quest row above a
+    part of it (quest-main-ending-heart: quest-main); '' outside the quest rows."""
+    parents, key, seen = lib.parents(), str(feature or ''), set()
+    while key in parents and key not in seen:
+        seen.add(key)
+        key = parents[key]
+    return key if key.startswith('quest-') else ''
+
+
+# ---- reading a run folder ----
+
+def run_console(run):
+    """(the run's console log logs/console.log, its lines): the log tools/playthrough_report.py reads as well."""
+    p = run / 'logs' / 'console.log'
+    if p.is_file():
+        return p, p.read_text(encoding='utf-8', errors='replace').splitlines()
+    return None, []
+
+
+def run_report(run):
+    """The run's SESSION-REPORT.json ({} when it has none)."""
+    try:
+        doc = json.loads((run / 'SESSION-REPORT.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    return doc if isinstance(doc, dict) else {}
+
+
+def run_build(report):
+    """The build run the session's image came from (the folder before the image's own), '' when it is not named."""
+    parts = [x for x in str(report.get('image') or '').replace('\\', '/').split('/') if x]
+    return parts[-2] if len(parts) >= 2 and parts[-1] == 'image' else ''
+
+
+def run_entry(pr, run):
+    """The entry the harness ran by name (script.txt's head line, tools/macro_library.py session), or None."""
+    for line in pr.read_lines(run / 'script.txt')[:3]:
+        m = pr.SESSION_HEAD.match(line)
+        if m:
+            return m.group('name')
+    return None
+
+
+def norm_step(word):
+    """An autodialogue step as the run prints it: lower case, '_' a space, its expected INFO entry (=N) left off, a
+    bare topic as topic:NAME, goodbye as the button's."""
+    w = re.sub(r'=-?\d+$', '', str(word).strip()).casefold().replace('_', ' ')
+    if w in ('goodbye', 'button:goodbye'):
+        return 'button:goodbye'
+    return w if ':' in w else 'topic:' + w
+
+
+def guided_steps(text):
+    """The steps of a step TEXT "dbg autodialogue [id ...] guided S1 S2 ...", as the run prints them ([] else)."""
+    words = text.split()
+    low = [w.lower() for w in words]
+    return [norm_step(w) for w in words[low.index('guided') + 1:]] if 'guided' in low else []
+
+
+def entry_segment(ql, lines, name):
+    """[(index, line)] of the entry's own run in a console log: an .awdbg entry's last run, from its start (or its
+    refusal) to its done line; for any other entry the whole log."""
+    def same(m):
+        return m and re.sub(r'\.awdbg$', '', m.group('name')).lower() == name.lower()
+    first = None
+    for no, line in enumerate(lines):
+        if same(ql.START.match(line)) or same(ql.REFUSED.match(line)):
+            first = no
+    if first is None:
+        return list(enumerate(lines))
+    out = []
+    for no in range(first, len(lines)):
+        out.append((no, lines[no]))
+        if no > first and same(ql.DONE.match(lines[no])):
+            break
+    return out
+
+
+def conversation(ql, seg):
+    """The conversation the lines SEG ([(index, line)]) show: (path, listed, journal).
+
+    PATH: every autodialogue step that ended, in order: the speaker (its name as the window shows it, lower case) and
+    its reference when dbg interact opened it, the topic and the Choice rows taken in that topic before the step, the
+    step, the label it pointed at, the answer's INFO entry, and OK or the autodialogue's word for its failure (REFUSED,
+    TARGET NOT FOUND, WRONG OUTCOME, ...). A choice step belongs to the topic its OK line names. LISTED: the Choice
+    rows an explore or branch run listed at the point the conversation was at. JOURNAL: the journal indexes the Event
+    lines set, in order. A report's lines repeat the last run and are not read again."""
+    path, listed, journal = [], [], []
+    speaker, ref, topic, after = '', '', '', ()
+    labels, report, refused = {}, False, False
+
+    def add(sid, t, aft, label, entry, result):
+        path.append({'speaker': speaker, 'ref': ref, 'topic': t, 'after': list(aft), 'step': sid, 'label': label,
+                     'entry': entry, 'result': result})
+
+    def failed(sid, kind):
+        if sid.startswith(('topic:', 'link:')):
+            add(sid, sid.split(':', 1)[1], (), '', None, kind)
+        elif sid.startswith('choice:'):
+            add(sid, topic, after, labels.pop(sid, ''), None, kind)
+        else:
+            add(sid, topic, after, '', None, kind)
+
+    for no, line in seg:
+        if AD_REPORT.match(line):
+            report = True
+            continue
+        if AD_ACTIVE.match(line):
+            report = False
+        m = ql.AD_DONE.match(line)
+        if m:
+            if report:      # the report's copy of the done line
+                report = False
+                continue
+            f = ql.AD_FAIL_STEP.match(line)
+            if f:
+                failed(norm_step(f.group('step')), f.group('kind'))
+            continue
+        m = IX_OPENED.match(line)
+        if m:
+            speaker, ref, topic, after = m.group('name').casefold(), m.group('ref'), '', ()
+            continue
+        m = ql.AD_OPEN.match(line)
+        if m:
+            refused = False
+            if m.group('who').casefold() != speaker:
+                speaker, ref, topic, after = m.group('who').casefold(), '', '', ()
+            continue
+        m = AD_LABEL.match(line)
+        if m:
+            labels[norm_step(m.group('step'))] = m.group('label')
+            continue
+        m = AD_LISTED.match(line)
+        if m:
+            row = {'speaker': speaker, 'ref': ref, 'topic': topic, 'after': list(after), 'choice': m.group('choice'),
+                   'label': m.group('label')}
+            if row not in listed:
+                listed.append(row)
+            continue
+        m = ql.AD_OK.match(line)
+        if m:
+            sid = norm_step(m.group('step'))
+            if m.group('topic') is None:      # the conversation closed (goodbye), at the point it was at
+                add(sid, topic, after, labels.pop(sid, ''), None, 'OK')
+                topic, after = '', ()
+            elif sid.startswith('choice:'):
+                t = m.group('topic').casefold()
+                if t != topic:
+                    topic, after = t, ()
+                add(sid, t, after, labels.pop(sid, ''), int(m.group('entry')), 'OK')
+                after = after + (sid,)
+            else:
+                labels.pop(sid, None)
+                topic, after = m.group('topic').casefold(), ()
+                add(sid, topic, (), '', int(m.group('entry')), 'OK')
+            continue
+        if ql.AD_REFUSED.match(line):   # refused before it ran: printed before the step line of its call
+            refused = True
+            continue
+        m = ql.STEP.match(line)
+        if m:
+            s = ql.Step(no, m)
+            if refused and s.text.startswith('dbg autodialogue'):
+                refused = False
+                steps = guided_steps(s.text)
+                if steps:
+                    failed(steps[0], 'REFUSED')
+            continue
+        m = ql.JOURNAL.match(line)
+        if m:
+            j = {'quest': m.group('quest'), 'index': int(m.group('index'))}
+            if j not in journal:
+                journal.append(j)
+    return path, listed, journal
+
+
+def first_failure(ql, seg):
+    """(its position in SEG, the step, its match) of the first own step of SEG that failed, or None."""
+    for i, (no, line) in enumerate(seg):
+        m = ql.STEP.match(line)
+        if m:
+            s = ql.Step(no, m)
+            if s.failed() and not s.handler:
+                return i, s, m
+    return None
+
+
+def origin_of(ql, m):
+    t = ql.TAIL.match(m.group('rest'))
+    return '%s:%s' % (t.group('origin'), t.group('line')) if t and t.group('origin') else ''
+
+
+def ad_cause(ql, seg, at):
+    """(the dbg autodialogue call before position AT of SEG, with its origin; the autodialogue line that ended it
+    without an OK: its refusal, printed before the call's step line, or its done line FAILED or STOPPED)."""
+    c = None
+    for i in range(at - 1, -1, -1):
+        m = ql.STEP.match(seg[i][1])
+        if m and ql.Step(seg[i][0], m).text.startswith('dbg autodialogue'):
+            c = i
+            break
+    if c is None:
+        return '', ''
+    m = ql.STEP.match(seg[c][1])
+    origin = origin_of(ql, m)
+    call = ql.Step(seg[c][0], m).text + (' (%s)' % origin if origin else '')
+    lo = c - 1
+    while lo >= 0 and not ql.STEP.match(seg[lo][1]):
+        lo -= 1
+    line = ''
+    for _, text in seg[lo + 1:at]:
+        d = ql.AD_DONE.match(text)
+        if ql.AD_REFUSED.match(text) or (d and d.group('result') != 'OK'):
+            line = text.strip()
+    return call, line
+
+
+def in_run(run, path):
+    """PATH by its name in the run folder RUN ('' when it is not in it): never a path of the machine."""
+    if not path:
+        return ''
+    try:
+        return Path(path).resolve().relative_to(Path(run).resolve()).as_posix()
+    except ValueError:
+        return ''
+
+
+def failure_of(pr, ql, run, row, result, seg, verdict):
+    """A try's failure as the ledger writes it, or None for a PASS. ROW: tools/playthrough_report.py's row of the
+    entry; RESULT: the harness's smoke RESULT; VERDICT: the quest ladder's (None for a quest it does not know). A PASS
+    needs all three; otherwise the kind: the first failing step's state (refused, failed, timed-out, hang,
+    cancelled), no end, station, harness or ladder; the step, its text and origin; for a wait on the autodialogue,
+    the call before it and the autodialogue's own line; the rung and stage of the quest ladder; its console line;
+    the still of the failure."""
+    harness_ok = result is not None and result[0] == 'PASS'
+    if row['verdict'] == 'PASSED' and harness_ok and (verdict is None or not verdict.fail):
+        return None
+    f = dict.fromkeys(('kind', 'step', 'text', 'origin', 'call', 'line', 'stage', 'rung', 'rung_name', 'still'), '')
+    f['rung'] = None
+    bad = first_failure(ql, seg)
+    if bad is not None:
+        i, s, m = bad
+        f.update(kind=s.state, step='%s/%s' % (m.group('k'), m.group('n')), text=s.text, origin=origin_of(ql, m),
+                 line=seg[i][1].strip())
+        if s.text.startswith(AD_WAITS):
+            f['call'], line = ad_cause(ql, seg, i)
+            f['line'] = line or f['line']
+    elif str(row.get('problems') or '').startswith('refused: '):
+        f.update(kind='refused', line=next((x.strip() for _, x in seg if ql.REFUSED.match(x)), row['problems']))
+    elif row['verdict'] == 'STALLED':
+        f.update(kind='no end', line=row.get('problems') or 'no done line')
+    elif row['verdict'] == 'FAILED':
+        f.update(kind='station' if row.get('step_text') and not row.get('step') else 'failed',
+                 line=row.get('step_text') or row.get('problems') or row.get('run_result') or '')
+    elif not harness_ok:
+        f.update(kind='no end' if result is None else 'harness',
+                 line=('smoke RESULT %s %s' % (result[0], result[1])).strip() if result else
+                 'no smoke RESULT line: the harness never ended')
+    else:
+        f.update(kind='ladder', line=verdict.result_line())
+    if verdict is not None and verdict.fail:
+        rung, stage, _ = verdict.fail
+        f.update(rung=rung, rung_name=ql.RUNGS.get(rung, '') if rung is not None else '', stage=stage or '')
+    f['still'] = in_run(run, row.get('still'))
+    return f
+
+
+def read_try(lib, name, run, version, commit, date=None):
+    """The try of entry NAME that the run folder RUN holds, as a sealed ledger row. MacroError refuses: an entry
+    not in the library, a folder that holds no run of it (its script.txt names another entry, or nothing says it ran
+    this one), no console log, a version, commit or date that is not one or that the run's own record (the image's
+    build run, SESSION-REPORT.json) contradicts."""
+    pr, ql = _readers()
+    e = lib.get(name)
+    if not e or not e['header'] or e['errors']:
+        raise MacroError('%s is no entry of the library that passes its check' % name)
+    name, h = e['name'], e['header']
+    run = Path(run).resolve()
+    if not run.is_dir():
+        raise MacroError('%s is not a run folder' % run)
+    console, lines = run_console(run)
+    if console is None:
+        raise MacroError('%s has no console log (logs/console.log): a try is read from the run\'s own lines' % run.name)
+    ran = run_entry(pr, run)
+    if ran is not None and ran.lower() != name.lower():
+        raise MacroError('the run %s ran %s, not %s (its script.txt)' % (run.name, ran, name))
+    seg = entry_segment(ql, lines, name)
+    if ran is None and len(seg) == len(lines) and not any(
+            re.sub(r'\.awdbg$', '', m.group('name')).lower() == name.lower()
+            for m in (ql.START.match(x) or ql.REFUSED.match(x) for x in lines) if m):
+        raise MacroError('the run %s does not say it ran %s (no "# tests/macros/%s... run by name" head in its '
+                         'script.txt, no dbgscript line of it in its console log)' % (run.name, name, name))
+    report = run_report(run)
+    build = run_build(report)
+    b = BUILD_RUN.match(build)
+    if b and (b.group('version') != version or not (commit.startswith(b.group('commit')) or
+                                                     b.group('commit').startswith(commit))):
+        raise MacroError('the run %s played the image of build %s (version %s, commit %s): --version %s --commit %s '
+                         'do not agree' % (run.name, build, b.group('version'), b.group('commit'), version, commit))
+    stamp = RUN_STAMP.search(str(report.get('stamp_end') or report.get('stamp_start') or ''))
+    if stamp and date and date != stamp.group('date'):
+        raise MacroError('the run %s ended on %s (its SESSION-REPORT.json): --date %s does not agree' % (
+            run.name, stamp.group('date'), date))
+    rows, result = pr.read_run(run, _NoPlaces())
+    row = next((r for r in rows if r['macro'].lower() == name.lower()), None)
+    if row is None and ran is not None:
+        row = pr.harness_row(run, lines, result, _NoPlaces(), [])
+    if row is None:
+        raise MacroError('the run %s holds no run of %s' % (run.name, name))
+    verdict = ql.verdict(lines, name) if name in ql.QUESTS else None
+    failure = failure_of(pr, ql, run, row, result, seg, verdict)
+    path, listed, journal = conversation(ql, seg)
+    place = str(row.get('place') or '').split(' (the last in the console log', 1)[0] if failure else ''
+    if not place:
+        upto = None
+        if failure:
+            bad = first_failure(ql, seg)
+            upto = seg[bad[0]][0] if bad else None
+        place = pr.last_place(dict(seg), upto)
+    shots = run / 'shots'
+    files = sorted(p for p in shots.rglob('*') if p.is_file()) if shots.is_dir() else []
+    out = {'entry': name, 'quest': quest_of(lib, h['feature']), 'feature': h['feature'], 'run': run.name,
+           'build': build, 'version': version, 'commit': commit,
+           'date': stamp.group('date') if stamp else (date or datetime.datetime.now(datetime.timezone.utc)
+                                                       .strftime('%Y-%m-%d')),
+           'time': stamp.group('time') if stamp else '',
+           'result': 'FAILED' if failure else 'PASS', 'ladder': verdict.result_line() if verdict else '',
+           'failure': failure, 'path': path, 'listed': listed, 'journal': journal, 'place': place,
+           'stills': [p.relative_to(run).as_posix() for p in files if p.suffix.lower() in RUN_STILLS],
+           'clips': [p.relative_to(run).as_posix() for p in files if p.suffix.lower() in RUN_CLIPS],
+           'console': hashlib.sha256(console.read_bytes()).hexdigest()}
+    out['seal'] = seal_of(out)
+    bad = row_problems(out, tries_schema(lib)['$defs'], 'the try')
+    if bad:
+        raise MacroError('the try does not fit %s, nothing written: %s' % (TRIES_SCHEMA, '; '.join(bad)))
+    return out
+
+
+def append_try(path, row):
+    """ROW written into the ledger file PATH above its end line (a new file whole), under a lock on the file so two
+    tries at once both land."""
+    if not path.is_file():
+        path.write_text(ledger_text([row]), encoding='utf-8', newline='\n')
+        return
+    with open(path, 'r+', encoding='utf-8', newline='\n') as fh:
+        try:
+            import fcntl
+            fcntl.flock(fh, fcntl.LOCK_EX)
+        except (ImportError, OSError):
+            pass
+        text = fh.read()
+        end = '  %s\n' % json.dumps(TRIES_END)
+        at = text.rfind(end)
+        if at < 0:
+            raise MacroError('%s has no end line: it is not in the form the tool writes' % TRIES)
+        fh.seek(0)
+        fh.write(text[:at] + ledger_line(row) + '\n' + text[at:])
+        fh.truncate()
+
+
+def record_try(lib, name, run, version, commit, date=None):
+    """The try of NAME read from the run folder RUN and appended to the ledger; after a PASS the entry's last-pass row
+    moved to its last PASS try; in the real library the index and the quest pages written again. Returns the lines it
+    reports; MacroError refuses (nothing written)."""
+    row = read_try(lib, name, run, version, commit, date)
+    rows, bad = ledger(lib)
+    if bad:
+        raise MacroError('%s is refused, nothing written:\n  %s' % (TRIES, '\n  '.join(bad)))
+    for i, r in enumerate(rows):
+        if r['entry'].lower() == row['entry'].lower() and r['console'] == row['console']:
+            raise MacroError('this run of %s is try %d of %s already (the same console log)' % (
+                row['entry'], i + 1, TRIES))
+    append_try(lib.base / 'tries.json', row)
+    rows.append(row)
+    out = ['TRY %d: %s %s in %s (%s, run %s)%s' % (len(rows), row['entry'], row['result'], row['version'],
+                                                    row['date'], row['run'],
+                                                    ': ' + where_text(row) if row['failure'] else '')]
+    out += ['  path: %s' % ', '.join('%s%s' % (s['step'], '' if s['result'] == 'OK' else ' ' + s['result'])
+                                     for s in row['path']) if row['path'] else '  path: no conversation']
+    out += ['  listed: %s' % ', '.join('%s at topic "%s"' % (x['choice'], x['topic']) for x in row['listed'])
+            if row['listed'] else '  listed: no Choice row']
+    out.append('  place: %s' % (row['place'] or 'no place line in the run'))
+    if row['result'] == 'PASS':
+        want = last_pass_value(last_of(rows, passed=True)[row['entry'].lower()][0])
+        if lib.get(row['entry'])['header'].get('last-pass') != want:
+            record(lib, row['entry'], want['version'], want['commit'], want['run'], want['date'])
+            out.append('  last-pass: %s' % last_pass_line(want))
+        else:
+            out.append('  last-pass: %s (its last PASS try, as it stood)' % last_pass_line(want))
+    if lib.base == lib.root / LIBRARY:
+        out += write_pages(Library(lib.root))
+    return out
+
+
+# ---- the outcome tree ----
+
+def points_of(rows):
+    """{(speaker, topic, the Choice rows taken in it before): point} of every conversation point the tries reached:
+    a speaker's topics at (speaker, '', ()), the Choice rows of an answer at (speaker, topic, before). A point's
+    branches {step: label, taken [(try, the step's result)], listed [try]} in the tries' order."""
+    points = {}
+
+    def point(key, ref, i):
+        pt = points.setdefault(key, {'ref': '', 'branches': {}, 'rows': set()})
+        pt['ref'] = ref or pt['ref']
+        pt['rows'].add(i)
+        return pt
+    for i in sorted(range(len(rows)), key=lambda i: try_order(rows[i], i)):
+        r = rows[i]
+        for s in r['path']:
+            if s['step'].startswith(('topic:', 'link:')):
+                key = (s['speaker'], '', ())
+            elif s['step'].startswith('choice:'):
+                key = (s['speaker'], s['topic'], tuple(s['after']))
+            else:
+                continue
+            b = point(key, s['ref'], i)['branches'].setdefault(s['step'], {'label': '', 'taken': [], 'listed': []})
+            b['label'] = s['label'] or b['label']
+            b['taken'].append((i, s['result']))
+        for x in r['listed']:
+            b = point((x['speaker'], x['topic'], tuple(x['after'])), x['ref'], i)['branches'].setdefault(
+                x['choice'], {'label': '', 'taken': [], 'listed': []})
+            b['label'] = b['label'] or x['label']
+            if i not in b['listed']:
+                b['listed'].append(i)
+    return points
+
+
+def try_name(r):
+    return '%s (%s, %s, run %s)' % (r['version'], r['date'], r['entry'], r['run'])
+
+
+def where_text(r, code=False):
+    """Where a FAILED try stopped and why: the quest ladder's rung and stage, the kind and the step with its origin,
+    the autodialogue call before it, its console line."""
+    f = r.get('failure')
+    if not f:
+        return ''
+    q = (lambda x: '`%s`' % x.replace('`', "'")) if code else (lambda x: x)
+    out = []
+    if f['rung'] is not None:
+        out.append('rung %d %s (stage %s)' % (f['rung'], f['rung_name'], f['stage']))
+    elif f['stage']:
+        out.append('stage %s' % f['stage'])
+    out.append(f['kind'] + (' at step %s' % f['step'] if f['step'] else '') +
+               (' (%s)' % f['origin'] if f['origin'] else '') + (': ' + q(f['text']) if f['text'] else ''))
+    if f['call']:
+        out.append('after ' + q(f['call']))
+    if f['line'] and f['line'] != f['text']:
+        out.append(q(f['line']))
+    return '; '.join(out)
+
+
+def branch_state(rows, b, code=False):
+    """('passed' | 'failed' | 'untried', its words): the latest try that took the branch decides (the step OK and
+    the try a PASS: passed); a branch no try took and a run listed: not tried."""
+    if b['taken']:
+        i, res = b['taken'][-1]
+        r = rows[i]
+        if res == 'OK' and r['result'] == 'PASS':
+            return 'passed', 'TRIED AND PASSED in ' + try_name(r)
+        why = '%s; %s' % (res, where_text(r, code)) if res != 'OK' else 'taken, then the try stopped: ' + \
+            where_text(r, code)
+        before = [rows[j] for j, x in b['taken'][:-1] if x == 'OK' and rows[j]['result'] == 'PASS']
+        return 'failed', 'TRIED AND FAILED in %s: %s%s' % (try_name(r), why, '; passed before in %s' % try_name(
+            before[-1]) if before else '')
+    return 'untried', 'NOT TRIED (listed by %s)' % try_name(rows[b['listed'][-1]])
+
+
+def choice_no(cid):
+    m = re.match(r'^choice:(\d+)$', cid)
+    return (int(m.group(1)) if m else 10 ** 6, cid)
+
+
+def untried(lib, rows, key):
+    """The branches of the quest row or entry KEY that a run listed and no try took: a dict each, with the guided
+    steps that take it from the start of the conversation and the try that listed it."""
+    k = str(key).lower()
+    keep = {i for i, r in enumerate(rows) if r['quest'] == key or r['entry'].lower() == k}
+    out = []
+    for (speaker, topic, after), pt in points_of(rows).items():
+        if not pt['rows'] & keep:
+            continue
+        for cid in sorted(pt['branches'], key=choice_no):
+            b = pt['branches'][cid]
+            if b['taken'] or not b['listed']:
+                continue
+            steps = (['topic:' + topic.replace(' ', '_')] if topic else []) + list(after) + [cid]
+            r = rows[b['listed'][-1]]
+            out.append({'quest': r['quest'], 'speaker': speaker, 'ref': pt['ref'], 'topic': topic,
+                        'after': list(after), 'choice': cid, 'label': b['label'], 'steps': steps,
+                        'command': 'dbg autodialogue %sguided %s' % ('id ref %s ' % pt['ref'] if pt['ref'] else '',
+                                                                     ' '.join(steps)),
+                        'listed_by': {'entry': r['entry'], 'run': r['run'], 'version': r['version'],
+                                      'date': r['date']}})
+    return out
+
+
+# ---- the quest pages (docs/macros/) ----
+
+def _generated_line(root, source, version):
+    sys.path.insert(0, str(root / 'tools'))
+    try:
+        from doc_toc import generated_line
+    finally:
+        sys.path.pop(0)
+    return generated_line(source, version)
+
+
+def quests_shown(lib, rows):
+    """The quest rows with a page: every quest row with an entry of the library or a try, in the table's order."""
+    keys = {quest_of(lib, e['header']['feature']) for e in lib.entries.values() if e['header'] and not e['errors']}
+    keys |= {r['quest'] for r in rows}
+    keys.discard('')
+    order = list(lib.features())
+    return sorted(keys, key=lambda q: (order.index(q) if q in order else len(order), q))
+
+
+def try_count(rows):
+    passed = sum(1 for r in rows if r['result'] == 'PASS')
+    return '%d (%d passed, %d failed)' % (len(rows), passed, len(rows) - passed) if rows else 'none'
+
+
+def last_try_text(r, code=False):
+    if r is None:
+        return 'not tried'
+    return '%s in %s (%s, run %s)%s' % (r['result'], r['version'], r['date'], esc(r['run']),
+                                       ': ' + esc(where_text(r, code)) if r['failure'] else '')
+
+
+def render_quest_page(lib, quest, rows, version=None):
+    """docs/macros/QUEST.md: the quest's entries with their last try and last pass, its outcome tree (each
+    conversation the tries reached, its topics and Choice rows: tried and passed, tried and failed with where and why,
+    not tried yet), the journal indexes the tries reached, the branches not tried with the guided steps that take
+    them, and every try."""
+    feats = lib.features()
+    title = feats.get(quest, quest)
+    mine = {i for i, r in enumerate(rows) if r['quest'] == quest}
+    entries = sorted((e for e in lib.entries.values() if e['header'] and not e['errors'] and
+                      quest_of(lib, e['header']['feature']) == quest), key=lambda e: e['name'])
+    names = {e['name'].lower() for e in entries}
+    gone = sorted({rows[i]['entry'] for i in mine if rows[i]['entry'].lower() not in names})
+    points = {k: pt for k, pt in points_of(rows).items() if pt['rows'] & mine}
+    states = [branch_state(rows, b)[0] for pt in points.values() for b in pt['branches'].values()]
+    last = last_of([r for r in rows if r['quest'] == quest])
+    out = ['# %s: tries and outcomes' % title, '', _generated_line(lib.root, TRIES, version), '',
+           'Every try of the macro library\'s entries for this quest (`%s` in docs/complete-game.json), PASS or '
+           'FAILED, as `tools/macro_library.py try` read it from the run folder into the tries ledger '
+           '[tests/macros/tries.json](../../tests/macros/tries.json), and the quest\'s outcome tree: each conversation '
+           'the tries reached, with its topics and Choice rows tried and passed, tried and failed (where and why) or '
+           'not tried yet (a run listed the row and no try took it). How a try is recorded and read: '
+           '[tests/macros/README.md](../../tests/macros/README.md#tries-and-outcomes). All quests: '
+           '[README.md](README.md). This page is generated by `tools/macro_library.py index write`; do not edit it '
+           'by hand.' % quest, '',
+           '%d tries of %d entries: %d passed, %d failed. Branches: %d tried and passed, %d tried and failed, %d not '
+           'tried.' % (len(mine), len(entries), sum(1 for i in mine if rows[i]['result'] == 'PASS'),
+                       sum(1 for i in mine if rows[i]['result'] != 'PASS'), states.count('passed'),
+                       states.count('failed'), states.count('untried')), '']
+    out += ['## Entries', '', '| Entry | What it tests | Tries | Last try | Last pass |', '| --- | --- | --- | --- | --- |']
+    for e in entries:
+        mine_e = [rows[i] for i in sorted(mine) if rows[i]['entry'].lower() == e['name'].lower()]
+        lt = last.get(e['name'].lower())
+        out.append('| [%s](../../%s) | %s | %s | %s | %s |' % (
+            e['name'], e['path'], esc(e['header']['what']), try_count(mine_e), last_try_text(lt[0] if lt else None,
+                                                                                            True),
+            last_pass_text(e['header'])))
+    for name in gone:
+        mine_e = [rows[i] for i in sorted(mine) if rows[i]['entry'] == name]
+        lt = last.get(name.lower())
+        out.append('| `%s` | no longer in the library | %s | %s | - |' % (name, try_count(mine_e),
+                                                                         last_try_text(lt[0] if lt else None, True)))
+    if not entries and not gone:
+        out.append('| none | | | | |')
+    out += ['', '## The outcome tree', '']
+    if not points:
+        out += ['No conversation reached yet: a try whose run talks through the autodialogue (`dbg autodialogue`) '
+                'adds its speaker, topics and Choice rows here.', '']
+    speakers = []
+    for (speaker, _, _) in points:
+        if speaker not in speakers:
+            speakers.append(speaker)
+    for speaker in speakers:
+        refs = sorted({pt['ref'] for (s, _, _), pt in points.items() if s == speaker and pt['ref']})
+        out += ['### %s%s' % (speaker or 'a speaker the run did not name', ' (reference %s)' % ', '.join(refs)
+                               if refs else ''), '']
+        root = points.get((speaker, '', ()), {'branches': {}})
+        topics = []
+        for sid in root['branches']:
+            t = sid.split(':', 1)[1]
+            if t not in topics:
+                topics.append(t)
+        for (s, t, aft) in points:
+            if s == speaker and t and not aft and t not in topics:
+                topics.append(t)
+
+        def choices(t, aft, depth):
+            pt = points.get((speaker, t, aft))
+            lines = []
+            for cid in sorted(pt['branches'], key=choice_no) if pt else ():
+                b = pt['branches'][cid]
+                lines.append('%s- `%s`%s: %s' % ('  ' * depth, cid, ' "%s"' % esc(b['label']) if b['label'] else '',
+                                                 esc(branch_state(rows, b, True)[1])))
+                lines += choices(t, aft + (cid,), depth + 1)
+            return lines
+        for t in topics:
+            b = root['branches'].get('topic:' + t) or root['branches'].get('link:' + t)
+            out.append('- topic "%s": %s' % (esc(t), esc(branch_state(rows, b, True)[1]) if b else
+                                             'asked before the lines these tries read'))
+            out += choices(t, (), 1)
+        out.append('')
+    out += ['## Journal indexes reached', '',
+            'The journal indexes the tries\' runs set (their Event lines), each with the latest try that reached it. '
+            'An ending no try reached is not listed: the endings are in the game\'s data, which this page does not '
+            'read.', '']
+    journal = {}
+    for i in sorted(mine, key=lambda i: try_order(rows[i], i)):
+        for j in rows[i]['journal']:
+            journal.setdefault(j['quest'], {})[j['index']] = i
+    for q in sorted(journal, key=str.lower):
+        out.append('- `%s`: %s' % (q, ', '.join('index %d (%s %s)' % (ix, rows[i]['result'], try_name(rows[i]))
+                                              for ix, i in sorted(journal[q].items()))))
+    if not journal:
+        out.append('None yet.')
+    out += ['', '## Not tried yet', '']
+    todo = untried(lib, rows, quest)
+    if todo:
+        out += ['The Choice rows a run listed and no try took, each with the guided steps that take it from the start '
+                'of the conversation (one run each, from a save at that point: `tools/macro_library.py untried %s`).'
+                % quest, '', '| Speaker | Topic | After | Branch | Guided steps | Listed by |',
+                '| --- | --- | --- | --- | --- | --- |']
+        for u in todo:
+            out.append('| %s%s | %s | %s | `%s`%s | `%s` | %s |' % (
+                esc(u['speaker']), ' (reference %s)' % u['ref'] if u['ref'] else '', esc(u['topic']),
+                ', '.join('`%s`' % x for x in u['after']) or '-', u['choice'],
+                ' "%s"' % esc(u['label']) if u['label'] else '', esc(u['command']),
+                esc(try_name(dict(u['listed_by'])))))
+    else:
+        listed = any(b['listed'] for pt in points.values() for b in pt['branches'].values())
+        out.append('None: every Choice row a run listed was taken by a try.' if listed else
+                   'None listed yet: a run that lists a conversation\'s Choice rows (`dbg autodialogue explore` or '
+                   '`branch`) adds them here until a try takes each.')
+    out += ['', '## Every try', '', 'Newest first. The stills and clips are named as they are in the run folder.', '']
+    if mine:
+        out += ['| Date | Version | Commit | Entry | Run | Result | Where it stopped | Place | Stills and clips |',
+                '| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
+        for i in sorted(mine, key=lambda i: try_order(rows[i], i), reverse=True):
+            r = rows[i]
+            media = ([r['failure']['still']] if r['failure'] and r['failure']['still'] else []) + r['clips'] + [
+                x for x in r['stills'] if not r['failure'] or x != r['failure']['still']]
+            out.append('| %s%s | %s | %s | %s | %s | %s | %s | %s | %s |' % (
+                r['date'], ' ' + r['time'] if r['time'] else '', r['version'], r['commit'][:9], esc(r['entry']),
+                esc(r['run']), r['result'], esc(where_text(r, True)) or '-', esc(r['place']) or '-',
+                ', '.join('`%s`' % esc(x) for x in media) or '-'))
+    else:
+        out.append('No try recorded yet.')
+    out.append('')
+    return '\n'.join(out)
+
+
+def render_pages_index(lib, rows, quests, version=None):
+    """docs/macros/README.md: the quest pages, each with its entries, tries and branches."""
+    feats = lib.features()
+    points = points_of(rows)
+    out = ['# Quest tries and outcomes', '', _generated_line(lib.root, TRIES, version), '',
+           'One page per quest row of docs/complete-game.json that has an entry of the macro library or a try: its '
+           'entries with their last try and last pass, and its outcome tree, read from the tries ledger '
+           '[tests/macros/tries.json](../../tests/macros/tries.json) (`tools/macro_library.py try` writes each try '
+           'from its run folder; how: [tests/macros/README.md](../../tests/macros/README.md#tries-and-outcomes)). The '
+           'whole library: [MACROS.md](../MACROS.md). These pages are generated by `tools/macro_library.py index '
+           'write`; do not edit them by hand.', '',
+           '| Quest | Entries | Tries | Branches tried and passed | Tried and failed | Not tried |',
+           '| --- | --- | --- | --- | --- | --- |']
+    for q in quests:
+        mine = {i for i, r in enumerate(rows) if r['quest'] == q}
+        n = sum(1 for e in lib.entries.values() if e['header'] and not e['errors'] and
+                quest_of(lib, e['header']['feature']) == q)
+        states = [branch_state(rows, b)[0] for pt in points.values() if pt['rows'] & mine
+                  for b in pt['branches'].values()]
+        out.append('| [%s](%s.md) (`%s`) | %d | %s | %d | %d | %d |' % (
+            esc(feats.get(q, q)), q, q, n, try_count([rows[i] for i in mine]), states.count('passed'),
+            states.count('failed'), states.count('untried')))
+    if not quests:
+        out.append('| none | | | | | |')
+    other = [r for r in rows if not r['quest']]
+    out += ['', '%d tries of entries outside the quest rows: their last try is in [MACROS.md](../MACROS.md), and '
+            '`tools/macro_library.py untried NAME` lists the Choice rows their runs listed and no try took.'
+            % len(other), '']
+    return '\n'.join(out)
+
+
+def render_pages(lib, version=None):
+    """{path: text} of every generated page: docs/MACROS.md, docs/macros/README.md and each quest page."""
+    rows, _ = ledger(lib)
+    quests = quests_shown(lib, rows)
+    out = {INDEX: render_index(lib, version, rows), PAGES_INDEX: render_pages_index(lib, rows, quests, version)}
+    for q in quests:
+        out['%s/%s.md' % (PAGES, q)] = render_quest_page(lib, q, rows, version)
+    return out
+
+
+def pages_problems(lib):
+    """The generated pages that are missing or stale, and a page of docs/macros/ that is no page now."""
+    pages, out = render_pages(lib), []
+    for rel, text in pages.items():
+        p = lib.root / rel
+        cur = p.read_text(encoding='utf-8') if p.is_file() else None
+        if cur is None:
+            out.append('%s is missing: run tools/macro_library.py index write' % rel)
+        elif index_body(cur) != index_body(text) or not GENERATED_HEAD.search(cur):
+            out.append('%s is stale: run tools/macro_library.py index write' % rel)
+    folder = lib.root / PAGES
+    for p in sorted(folder.glob('*.md')) if folder.is_dir() else ():
+        rel = p.relative_to(lib.root).as_posix()
+        if rel not in pages:
+            out.append('%s is no page now (no entry and no try of that quest): move it out of %s/' % (rel, PAGES))
+    return out
+
+
+def write_pages(lib):
+    """Every generated page written that is missing or stale (a page whose only change is its version line is left
+    as it is); a new page listed in tools/release-files.json. Returns the lines it reports."""
+    pages, wrote = render_pages(lib), []
+    for rel, text in pages.items():
+        p = lib.root / rel
+        cur = p.read_text(encoding='utf-8') if p.is_file() else None
+        if cur is None or index_body(cur) != index_body(text) or not GENERATED_HEAD.search(cur):
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding='utf-8', newline='\n')
+            wrote.append(rel)
+    out = ['wrote ' + ', '.join(wrote)] if wrote else ['the index and the quest pages are current']
+    added = list_release_files(lib.root, [rel for rel in pages if rel.startswith(PAGES + '/')], PAGES + '/')
+    if added:
+        out.append('listed in tools/release-files.json: ' + ', '.join(added))
+    out += pages_problems(lib)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
 # THE INDEX (docs/MACROS.md)
 
 def esc(text):
@@ -1938,23 +2990,28 @@ def level_text(h):
     return lv
 
 
-def render_index(lib, version=None):
-    sys.path.insert(0, str(lib.root / 'tools'))
-    try:
-        from doc_toc import generated_line
-    finally:
-        sys.path.pop(0)
+def render_index(lib, version=None, rows=None):
+    if rows is None:
+        rows, _ = ledger(lib)
     entries = sorted((e for e in lib.entries.values() if e['header'] and not e['errors']), key=lambda e: e['name'])
     feats = lib.features()
+    last = last_of(rows)
 
     def link(e):
         return '[%s](../%s)' % (e['name'], e['path'])
 
-    out = ['# The macro library', '', generated_line(LIBRARY + '/', version), '',
+    def last_try(e):
+        r = last.get(e['name'].lower())
+        return '%s %s (%s)' % (r[0]['result'], r[0]['version'], r[0]['date']) if r else 'not tried'
+
+    out = ['# The macro library', '', _generated_line(lib.root, LIBRARY + '/', version), '',
            'Every entry of the macro library: the automated play tests of the game, each run by its name the same way '
            'from the console, the test harness and a test farm. How an entry is written, run and checked: '
            '[tests/macros/README.md](../tests/macros/README.md); the header\'s schema: '
-           '[tests/macros/macro.schema.json](../tests/macros/macro.schema.json). This page is generated by '
+           '[tests/macros/macro.schema.json](../tests/macros/macro.schema.json). Every run is a try, PASS or FAILED, '
+           'written from its run folder into the tries ledger [tests/macros/tries.json](../tests/macros/tries.json) '
+           '(`tools/macro_library.py try`): the last try and the last pass below come from it, and each quest\'s tries '
+           'and outcome tree are on its page in [macros/](macros/README.md). This page is generated by '
            '`tools/macro_library.py index write` from the library itself; do not edit it by hand.', '',
            'The evidence levels: A, the game\'s internal state verified; B, actual gameplay verified; C, an '
            'end-to-end playthrough verified. A debug shortcut on the mechanic under test caps an entry at A.', '',
@@ -1966,14 +3023,14 @@ def render_index(lib, version=None):
         if not group:
             out += ['No entries yet.', '']
             continue
-        out += ['| Entry | Format | What it tests | Kind | Level | Shortcuts | Budget | Last pass |',
-                '| --- | --- | --- | --- | --- | --- | --- | --- |']
+        out += ['| Entry | Format | What it tests | Kind | Level | Shortcuts | Budget | Last try | Last pass |',
+                '| --- | --- | --- | --- | --- | --- | --- | --- | --- |']
         for e in group:
             h = e['header']
-            out.append('| %s | %s | %s | %s | %s | %s | %d s | %s |' % (
+            out.append('| %s | %s | %s | %s | %s | %s | %d s | %s | %s |' % (
                 link(e), e['format'] + ('' if lib.runner(e) in ('dbgscript', 'stack') else ' (%s)' % lib.runner(e)),
                 esc(h['what']) + (' (draft)' if h.get('status') == 'draft' else ''), h['kind'], level_text(h),
-                ', '.join(h['shortcuts']) or 'none', h['budget'], last_pass_text(h)))
+                ', '.join(h['shortcuts']) or 'none', h['budget'], last_try(e), last_pass_text(h)))
         out.append('')
     out += render_sweep(lib, link)
     out += ['## By feature', '']
@@ -1981,6 +3038,11 @@ def render_index(lib, version=None):
         out.append('- **%s** (`%s`): %s' % (esc(feats[key]), key, ', '.join(link(e) for e in entries
                                                                           if e['header']['feature'] == key)))
     out += ['', '## By quest', '']
+    pages = quests_shown(lib, rows)
+    if pages:
+        out += ['Each quest\'s tries and its outcome tree (tried and passed, tried and failed, not tried yet) are on '
+                'its page:', '']
+        out += ['- [%s](macros/%s.md) (`%s`)' % (esc(feats.get(q, q)), q, q) for q in pages] + ['']
     quests = [e for e in entries if e['type'] == 'quests' or e['header']['feature'].startswith('quest-')]
     if not quests:
         out.append('No entries yet.')
@@ -2044,6 +3106,8 @@ def index_body(text):
 # ---------------------------------------------------------------------------------------------------------------------
 
 def record(lib, name, version, commit, run, date):
+    """The entry's last-pass row written: VERSION COMMIT DATE RUN, checked against the schema. Called by record_try
+    after a PASS (the one route: the command line has no other); MacroError refuses."""
     e = lib.get(name)
     if not e:
         raise MacroError('no library entry %s' % name)
@@ -2064,9 +3128,10 @@ def record(lib, name, version, commit, run, date):
     return value
 
 
-def list_release_files(root, paths):
+def list_release_files(root, paths, prefix=LIBRARY + '/'):
     """PATHS listed in tools/release-files.json (the gate stages only that list), each in its sorted place in the run of
-    the library's lines, in the file's own indent and line end. Returns the paths added."""
+    the lines that start with PREFIX (the library's; the whole list when none does yet), in the file's own indent and
+    line end. Returns the paths added."""
     listing = Path(root) / 'tools/release-files.json'
     text = listing.read_bytes().decode('utf-8')
     files = json.loads(text)
@@ -2074,7 +3139,7 @@ def list_release_files(root, paths):
     for path in sorted(paths):
         if path in have:
             continue
-        run = [i for i, f in enumerate(files) if f.startswith(LIBRARY + '/')]
+        run = [i for i, f in enumerate(files) if f.startswith(prefix)] or list(range(len(files)))
         at = next((i for i in run if files[i] > path), None)
         if at is None:
             at = run[-1] + 1 if run else len(files)
@@ -2204,20 +3269,14 @@ def import_recorded(lib, source, kind_type=None, name=None, feature=None, replac
         added = list_release_files(lib.root, [LIBRARY + '/' + new + '.awdbg', LIBRARY + '/' + new + RECORDING])
         if added:
             report.append('listed in tools/release-files.json: ' + ', '.join(added))
-        fresh = Library(lib.root)
-        page = lib.root / INDEX
-        current = page.read_text(encoding='utf-8') if page.is_file() else ''
-        new_index = render_index(fresh)
-        if index_body(current) != index_body(new_index):
-            page.write_text(new_index, encoding='utf-8', newline='\n')
-            report.append('wrote ' + INDEX)
+        report += [x for x in write_pages(Library(lib.root)) if x.startswith(('wrote ', 'listed '))]
     return report
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('command', choices=('check', 'list', 'show', 'index', 'session', 'plan', 'verdict', 'record',
-                                        'import', 'sweep'))
+    ap.add_argument('command', choices=('check', 'list', 'show', 'index', 'session', 'plan', 'verdict', 'try',
+                                        'untried', 'record', 'import', 'sweep'))
     ap.add_argument('args', nargs='*')
     ap.add_argument('--root', type=Path, default=ROOT)
     ap.add_argument('--type')
@@ -2227,11 +3286,12 @@ def main(argv=None):
     ap.add_argument('--register')
     ap.add_argument('--json', action='store_true')
     ap.add_argument('--out', type=Path)
+    ap.add_argument('--saves', type=Path, help='session: the saves folder of a run the entry starts from (its start: '
+                                               'save NAME from ENTRY; a run of ENTRY kept it as RUN/saves)')
     ap.add_argument('--steps', default='')
     ap.add_argument('--version')
     ap.add_argument('--commit')
-    ap.add_argument('--run')
-    ap.add_argument('--date', default=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'))
+    ap.add_argument('--date', help='the try\'s date (YYYY-MM-DD) when the run does not say it; default today (UTC)')
     a = ap.parse_args(argv)
     lib = Library(a.root)
     try:
@@ -2267,24 +3327,20 @@ def main(argv=None):
         if a.command == 'index':
             if a.args not in (['write'], ['check']):
                 raise MacroError('index write|check')
-            page = lib.root / INDEX
-            current = page.read_text(encoding='utf-8') if page.is_file() else ''
-            new = render_index(lib)
             if a.args == ['check']:
-                if index_body(current) != index_body(new) or not re.search(r'^_Generated from `%s/` with AmiWind v'
-                                                                          % LIBRARY, current, re.M):
-                    print('%s is stale: run tools/macro_library.py index write' % INDEX)
+                bad = pages_problems(lib)
+                for line in bad:
+                    print(line)
+                if bad:
                     return 1
-                print('macro index ok')
+                print('macro index ok: %s and %s/ (%d quest pages)' % (
+                    INDEX, PAGES, len(render_pages(lib)) - 2))
                 return 0
-            if index_body(current) != index_body(new):
-                page.write_text(new, encoding='utf-8', newline='\n')
-                print('wrote', INDEX)
-            else:
-                print('%s is current' % INDEX)
-            return 0
+            lines = write_pages(lib)
+            print('\n'.join(lines))
+            return 1 if pages_problems(lib) else 0
         if a.command == 'session':
-            text, start = lib.session_text(a.args[0] if a.args else '')
+            text, start = lib.session_text(a.args[0] if a.args else '', saves=a.saves)
             if a.out:
                 a.out.write_text(text, encoding='utf-8', newline='\n')
                 print('wrote %s%s' % (a.out, ' (start: --map %s)' % start if start else ''))
@@ -2319,11 +3375,32 @@ def main(argv=None):
                 print('\n'.join(lines))
                 return 0 if seen else 1
             raise MacroError('sweep list | sweep verdict NAME RUN_FOLDER')
-        if a.command == 'record':
-            if not (a.args and a.version and a.commit and a.run):
-                raise MacroError('record NAME --version V --commit SHA --run RUN')
-            print('%s: last-pass %s' % (a.args[0], record(lib, a.args[0], a.version, a.commit, a.run, a.date)))
+        if a.command == 'try':
+            if len(a.args) != 2 or not (a.version and a.commit):
+                raise MacroError('try NAME RUN_FOLDER --version V --commit SHA [--date YYYY-MM-DD]')
+            print('\n'.join(record_try(lib, a.args[0], a.args[1], a.version, a.commit, a.date)))
             return 0
+        if a.command == 'untried':
+            if len(a.args) != 1:
+                raise MacroError('untried QUEST|NAME [--json] (QUEST: a quest row such as quest-main; NAME: an entry)')
+            rows, bad = ledger(lib)
+            if bad:
+                raise MacroError('%s is refused:\n  %s' % (TRIES, '\n  '.join(bad)))
+            todo = untried(lib, rows, a.args[0])
+            if a.json:
+                print(json.dumps(todo, indent=1, ensure_ascii=False))
+                return 0
+            for u in todo:
+                print('UNTRIED %s%s, topic "%s"%s: %s%s\n    guided: %s\n    run:    %s\n    listed by %s' % (
+                    u['speaker'], ' (reference %s)' % u['ref'] if u['ref'] else '', u['topic'],
+                    ', after ' + ' '.join(u['after']) if u['after'] else '', u['choice'],
+                    ' "%s"' % u['label'] if u['label'] else '', ' '.join(u['steps']), u['command'],
+                    try_name(u['listed_by'])))
+            print('untried %s: %d branches a run listed and no try took' % (a.args[0], len(todo)))
+            return 0
+        if a.command == 'record':
+            raise MacroError('the last-pass row is written by try after a PASS, read from the run folder (one route): '
+                             'try NAME RUN_FOLDER --version V --commit SHA')
         if a.command == 'import':
             if len(a.args) != 1:
                 raise MacroError('import FILE [--type T] [--name NAME] [--feature F] [--replace] (FILE: a game folder\'s '

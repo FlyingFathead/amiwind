@@ -54,6 +54,8 @@ def focus_slice(text):
         parts.append(function(text, 'void AW_FocusServerReset(void){'))
     else:
         parts.append('void AW_FocusServerReset(void){}   /* the old source: SV_SpawnServer reset nothing here */\n')
+    if '\nstatic int focus_pinned;' in text:   # DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74: never set in this slice
+        parts.append(line(text, 'static int focus_pinned;'))
     parts.append(function(text, 'static void focus_refresh(const edict_t *p){'))
     return '/* cut from aw_inventory.c by tests/test_room_focus_spawn.py */\n' + ''.join(parts)
 

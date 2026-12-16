@@ -1,0 +1,34 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save huleeya: the events on, the place, the journal and the notes the save holds checked after its load, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ric45a1d4179 interior base cell "Vivec, Jobasha's Rare Books" ref 218138 object "jobasha"
+#% expect: loaded; map ric45a1d4179; journal A1_7HuleeyaInformant = 50; journal A1_V_VivecInformants = 1
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save huleeya (left by
+# quests/main/from_mehra_milo_to_huleeya: its quicksave in Jobasha's Rare Books, after Huleeya's notes). The harness
+# loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks, after the load,
+# the state the save must hold, and the level (3).
+echo ladder start: from the waypoint save huleeya in Jobasha's Rare Books, Huleeya's notes carried
+dbg events on journal quest topic item faction death
+waitfor loaded timeout 300
+assert map ric45a1d4179
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 55
+assert journal A1_V_VivecInformants = 1
+assert journal A1_10_MehraMilo = 50
+assert journal A1_7HuleeyaInformant = 50
+assert item bk_a1_v_vivecinformants = 1
+assert item bk_a1_7_huleeyainformant = 1
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

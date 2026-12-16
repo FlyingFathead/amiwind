@@ -1,0 +1,24 @@
+#% macro 1
+#% what: The gym's fall shaft: TIMES falls from the low, middle and high drops in turn through the game's own fall, ended with every fall landed
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: gym-workout
+#% start: in-play
+#% place: map gym interior local 40 96 17 facing 90 tilt 0
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% args: TIMES
+#% end
+# A macro: call gym/move_fall TIMES, in the gym, never in god mode or dbg vanish (docs/STATS_GYM.md "The fall shaft").
+# The spot: local 40 96 17 of map gym (aw_gym.h AW_GYM_FALL_X/Y), the drops above it. Acrobatics gets a use for a
+# landing that costs health without a knockdown; the end line "Gym: fall, D of W falls, H hurt, K knocked down, U skill
+# uses, R rests (why)" is checked here for every fall landed; the report reader checks U = H - K.
+dbg gym fall $1
+waitfor line "Gym: the fall shaft, falls $1, " timeout 10
+waitfor line "Gym: fall, " timeout 900
+waitfor line "Gym: fall, $1 of $1 falls, " timeout 1
+assert health > 0

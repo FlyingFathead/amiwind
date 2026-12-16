@@ -1,0 +1,29 @@
+#% macro 1
+#% what: The gym's casting station: a one-effect test spell made and selected, then TRIES casts through the game's own cast, magicka back by resting
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: force-cast, gym-workout
+#% start: in-play
+#% place: map gym interior local 100 -20 17 facing 90 tilt 0
+#% expect: in-play
+#% budget: 1800
+#% last-pass: unrecorded
+#% args: TRIES
+#% end
+# A macro: call gym/cast_test_spell TRIES, in the gym (docs/STATS_GYM.md "The casting station"). The spot: local
+# 100 -20 17 of map gym (aw_gym.h AW_GYM_CAST_X/Y). Hors knows no spell a school trains by (his race's are powers and
+# abilities), so the spell is made as the Spellmaking window makes one: dbg cast spell make 0 0 0 1 1 is effect 0
+# (Water Breathing, Alteration) on self, no area, 1 second, magnitude 1, the cheapest kind, and selects it ("Selected
+# Test spell (mN): cost C, chance P %"). The station casts it TRIES times and rests (dbg rest) when the magicka runs
+# short; whether resting is allowed in the gym's room is one of the things this run shows. The end line "Gym: cast, T
+# of W tries, K succeeded, U skill uses, R restores (why)" is checked for every try made; the report reader checks
+# U = K (a success gives its school one use, a failure none).
+dbg cast spell make 0 0 0 1 1
+waitfor line "Selected Test spell (m" timeout 10
+dbg gym cast $1
+waitfor line "Gym: casting the selected spell, $1 tries, magicka back by resting" timeout 10
+waitfor line "Gym: cast, " timeout 1800
+waitfor line "Gym: cast, $1 of $1 tries, " timeout 1

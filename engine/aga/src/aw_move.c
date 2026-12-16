@@ -98,6 +98,11 @@ int AW_MoveSneaking(void) {
     return p && (sneak_key() || aw_move_force_sneak) && AW_VanishMovetype(p)==MOVETYPE_WALK && p->v.waterlevel<2 &&
            p->v.health>0 && !AW_CombatPlayerKnocked();
 }
+/* DBG-INTERACT-PLACE-POINT-CROUCH-74 (aw_move.h): the drawn eye's drop under the server's while the player sneaks */
+float AW_MoveEyeDrop(const struct edict_s *p) {
+    const edict_t *player=sv.active && svs.clients?svs.clients[0].edict:NULL;
+    return p && p==player && AW_MoveSneaking()?AW_MOVE_SNEAK_EYE_DROP*(p->v.view_ofs[2]-p->v.mins[2]):0;
+}
 
 /* combat/settings.txt: "move NAME VALUE" and "moverace MALE FEMALE RACE ID" lines.
  * Honours COM_FOpenFile's member size (the file may sit inside a pak). */

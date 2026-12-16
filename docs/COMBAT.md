@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
+_Last updated with AmiWind v0.0.74-dev5 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -126,6 +126,13 @@ them. `aw_mwscript_status` prints how many records hold an order and how many we
 unfought this session. Up to v0.0.68-dev7 a StartCombat past the slots or on an actor that was not loaded did nothing,
 and a kept fight between two actors came back as a fight against the player.
 
+A person or creature that has just been spawned is put down without its box and is not solid until its first think, a
+tenth of a second later, sets it on the floor and gives it its box. A fight holds the actor's own think until the fight
+ends, so a fight that starts in that tenth of a second (on sight, by a script's StartCombat right after a placement,
+the stats gym's partner put back after a kill) now runs that first think before it holds it: the actor stands up with
+its box at the fight's start. Up to v0.0.74-dev4 such an actor fought the whole fight without a box, and every shot
+passed through it.
+
 ### The script variable OnPCHitMe
 
 When the player's blow reaches for an NPC or a creature, a hit or a miss, or the player's harmful spell lands on it,
@@ -222,10 +229,27 @@ your own master file when the image is built.
   chance and the roll of every swing. Reference: OpenMW `combat.cpp`
   getHitChance, `creaturestats.cpp` getFatigueTerm and getEvasion (the effects
   since v0.0.63).
-- Reaching the target: the swing strikes the actor under the crosshair, or,
-  when the crosshair is on nobody, the nearest fighter in front of you within
-  the weapon's reach and the original's hit cone (fCombatAngleXY to the side,
-  fCombatAngleZ up and down, about 42 degrees each), in sight. A flyer such as
+- Reaching the target: how your melee swing finds its target is a saved
+  setting, Melee hits under Options > Controls (the console's
+  `dbg combat melee exact` and `dbg combat melee cone` set the same value).
+  Exact (the default) strikes the actor on the crosshair's vertical line: a
+  low creature in front of you (a mudcrab, a rat, a kwama forager, a scrib) is
+  struck looked at level as well as looked down at, as the original allows,
+  while one beside the crosshair is not. Its body has to be within the
+  original's up-and-down tolerance of your view (fCombatAngleZ, about 42
+  degrees), within the weapon's reach of you (measured to its body, so the
+  front of a long creature counts), less than that reach above your head or
+  below your feet, and in sight. While you sneak, the line starts from the
+  lowered view you see. Before v0.0.74 the swing that started a fight looked
+  along the crosshair's thin line alone, from the standing eye: it passed over
+  every low creature looked at level, and ran out before a distant one looked
+  down at, so standing blows missed it while sneaking ones hit. Morrowind cone
+  strikes, as the original does, the nearest living actor in front of you
+  within the weapon's reach and the original's hit cone (fCombatAngleXY to the
+  side, fCombatAngleZ up and down from eye level, about 42 degrees each), in
+  sight, whether it fights you yet or not; the crosshair plays no part. In
+  Exact, when the crosshair is on nobody, the nearest fighter in that cone is
+  struck. A flyer such as
   a cliff racer can be struck this way while it hovers beside the crosshair.
   The target's height in that cone is a creature's own: twice the half height
   of its model's Bounding Box node (since v0.0.70; before, every actor had
@@ -233,8 +257,13 @@ your own master file when the image is built.
   [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md) and `dbg creaturebox`.
   A swing that reaches nobody is not a miss of the dice: it only costs fatigue.
   Console: `dbg combat contact on/off` (on by default; off = the crosshair
-  alone, the earlier rule); `dbg combat` counts the swings the cone found.
-  Reference: OpenMW `combat.cpp` getHitContact and isInMeleeReach.
+  alone, the earlier rule); `dbg combat` counts the swings the cone found and
+  the blows each Melee hits rule found its target by. With
+  `dbg combat readout on` every blow that finds a target prints a line such as
+  `Combat: your blow finds Mudcrab by the crosshair's column (gap 12, reach 32)`
+  (by the crosshair's column, its ray, the hit cone or the Morrowind cone).
+  Reference: OpenMW `combat.cpp` getHitContact, isInMeleeReach and
+  getDistanceToBounds.
 - Weapons: short and long blades, blunt weapons, axes and spears, one- and
   two-handed, each with its own skill. Damage: minimum + (maximum - minimum)
   x swing strength for the attack type (chop, slash, thrust), times the
@@ -315,6 +344,10 @@ your own master file when the image is built.
   Agility, Luck, Blind and fatigue, easier from behind; a creature's Sneak is
   its Stealth value), asked at your first blow or shot. If you do not sneak it
   notices you. Before v0.0.70-dev6 every first blow was a critical strike.
+  One swing strikes once: up to v0.0.74-dev4 a first blow or shot that started
+  a fight while no other fight was on was struck a second time at once, at no
+  strength (a bow loosed a second arrow at no draw), because the new fight took
+  the swing still playing out as a new one.
   `dbg combat` counts the first blows and the unaware ones. Reference:
   `npc.cpp` hit, `mechanicsmanagerimp.cpp` awarenessCheck. x fCombatKODamageMult
   on a knocked-down victim. A shot (an arrow, a bolt, a thrown weapon) on a victim
@@ -934,17 +967,30 @@ switches autoheal off.
 **The player's controls.** The controller presses and releases the commands the keys are bound to: forward, back,
 the two strafes, attack, Block, the Hands key (the weapon stance), the magic stance and the use key. The weapon stance
 is reached through the stance function below and confirmed (the hands up and ready, the magic down) before any
-strike. Every frame the aim point is worked out again from where the target stands and how its box sits at that
-moment: an NPC's chest (70 % of its height above its feet; an NPC's box is 33.25 units tall, so 23.3 units up where
-the box's middle is 16.6) and a creature's body middle (the middle of its drawn frame, the box the crosshair's pick
-tests; a mudcrab is a low body in a box as tall as an NPC's). The view turns and tilts toward that point as the mouse
-turns it, at most 360 degrees a second. A swing starts only within reach, turned to the aim point (12 degrees across,
+strike. Every frame the aim point is worked out again from where the target stands at that moment, by the one aim
+rule every automated aim uses (`dbg interact`, `dbg aim actor` and `dbg aim follow`, and through it the stats gym's
+ring; `engine/aga/src/aw_aimpoint.h`): a person at three quarters of its drawn height above its feet, a creature at
+the middle of its drawn body. A person's drawn height is 33.25 units (the original's 133) times its race and sex's
+height times the reference's own scale, never its collision box, which is 33.25 units tall for every race: a male
+wood elf (0.90) is aimed at 22.4 units up, a person of height 1 at 24.9, a high elf (1.10) at 27.4. A creature's
+body middle is the middle of its drawn frame, the box the crosshair's pick tests (else the middle of its own box,
+else of its box): a mudcrab, a low body in a box as tall as a person's, is looked down at, and a cliff racer in
+flight is looked up at. Up to v0.0.74-dev5 the fight aimed at 70 % of a person's box, 23.3 units up for every race.
+In the play view (the 90-degree field of view over the 3D view of 320 by 152 pixels: 25.4 degrees above and below
+its middle) a person's head and upper body stay in view while the two bodies' middles are about 20 units or more
+apart. The controller strikes from within 85 % of the reach (about 25 units between the bodies, some 40 between
+their middles); from 30 to 45 units between the middles a person's head top is 9 to 17 degrees above the view's
+middle and its waist 9 to 16 below it. Only a tall person pressed right up against the player (under about 20 units
+between the middles) has the top of its head out of the view. The view turns
+and tilts toward that point as the mouse turns it, at most 360 degrees a second. A swing starts only within reach, turned to the aim point (12 degrees across,
 24 up or down) and with the crosshair on the target by the same pick the inspect HUD uses (`dbg hud on`); when the
 crosshair holds something else (a post, another actor) the player sidesteps, left and right in turn, for a clear
 line, and after 10 seconds the run ends. The attack button is held through the swing, as a full-strength blow is
 held. While a fight or autoheal plays the attack button, the inspect HUD passes it on to the hands instead of pinning
 what is under the crosshair (its hint says so); up to v0.0.73-dev7 every press became a pin with the HUD on, and a
-run with the HUD on never swung. The swings come
+run with the HUD on never swung. Each player of the button (a fight, autoheal, the stats gym's strike ring) takes and
+lets go of its own hold only, so one that ends, or a stance request, never takes the button from another (up to
+v0.0.74-dev2 the strike ring's own `dbg ready` did). The swings come
 in turn as the three attacks by the player's movement rule (standing: chop; strafing, left and right in turn: slash;
 moving forward: thrust), unless "always use the best attack" is on. When the enemy winds up a blow and a shield is
 carried, Block is held. After every third swing the player steps back out of reach for half a second. A walk that does
@@ -980,12 +1026,14 @@ While the combat readout is on (`dbg combat readout on`, the default), a fight w
 run that fails says why:
 
 ```
-dbg npcattack: trace 3.0 s: striking; gap 12.4, reach 30.1; target at -947.0 339.0 18.0, aim -947.0 339.0 21.5 (body middle); yaw error 2.1, pitch error -0.8; crosshair on it (entity 6); hands ready, goal up, magic down; held attack; swings 1, presses without a swing 0
+dbg npcattack: trace 3.0 s: striking; gap 12.4, reach 30.1; target at -947.0 339.0 18.0, aim -947.0 339.0 21.5 (creature, the middle of its drawn body, 3.5 above its position); yaw error 2.1, pitch error -0.8; crosshair on it (entity 6); hands ready, goal up, magic down; held attack; swings 1, presses without a swing 0
+dbg npcattack: trace 2.0 s: striking; gap 21.0, reach 30.1; target at -512.0 88.0 0.0, aim -512.0 88.0 22.4 (person, 3/4 of its height: 22.4 of 29.9 above its feet (Wood Elf male, race height 0.90, scale 1.00)); yaw error 0.4, pitch error 0.2; crosshair on it (entity 9); hands ready, goal up, magic down; held attack; swings 2, presses without a swing 0
 ```
 
 The phase, the gap between the two bodies and the weapon's reach, the target's position this frame and the point
-aimed at (chest, body middle, or box middle when the creature's drawn frame is not known), what the view still has
-to turn and tilt, what the crosshair holds, the hands (down, drawing, ready, swinging, lowering) with the stance
+aimed at with how it was found (a person: three quarters of its height, with its race, its race's height and its own
+scale, or "race not known" when its record names none; a creature: the middle of its drawn body, or of its own box or
+its box when its drawn body is not known), what the view still has to turn and tilt, what the crosshair holds, the hands (down, drawing, ready, swinging, lowering) with the stance
 wanted and the magic, the controls held, the swings and the attack presses still without a swing.
 
 ### The stance (v0.0.73)
@@ -1096,7 +1144,12 @@ think every 0.1 s using the companion's navigation (at most two search traces
 plus the step's own moves) and per frame only the animation frame. Nothing
 runs while nobody is hostile except the player's fatigue return; the punch is
 followed only from the moment the attack button is pressed. `dbg combat`
-prints the measured thinks, traces, time per think and bytes.
+prints the measured thinks, traces, time per think and bytes. The player's
+melee blow looks for its target once, at the blow's hit key: in Exact over
+the actors within 48 units plus their size along the ground (a box test and
+one sight trace for each the crosshair's column meets), in Morrowind cone
+over the living actors on the map (a sight trace for those in the cone). The
+setting is one saved number and adds no memory per actor.
 
 Measured in the game with six fighters a greeting starts at the player at once (v0.0.68-dev8, the 68040 preset, 32 MB
 Fast RAM): 40 to 45 thinks a second, 0.3 to 0.5 ms a think on average, single thinks of 80 and 111 ms, and one frame

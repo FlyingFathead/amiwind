@@ -1,22 +1,27 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
+_Last updated with AmiWind v0.0.74-dev5 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
 - [The layout](#the-layout)
 - [The header](#the-header)
+  - [Evidence levels and shortcuts](#evidence-levels-and-shortcuts)
 - [Running one](#running-one)
+  - [Reading a batch of runs](#reading-a-batch-of-runs)
 - [Quest runs](#quest-runs)
+- [Tries and outcomes](#tries-and-outcomes)
 - [The seen-in-play sweep](#the-seen-in-play-sweep)
 - [Adding one](#adding-one)
+  - [From a recording](#from-a-recording)
 
 <!-- contents end -->
 
 Every automated play test of AmiWind in one place, each run by its name the same way from the game's console, from
-the test harness and from a test farm. The index of every entry, by type, feature, quest, register entry and last
-pass, is [docs/MACROS.md](../../docs/MACROS.md) (generated). The step language is the game's own
+the test harness and from a test farm. The index of every entry, by type, feature, quest, register entry, last try
+and last pass, is [docs/MACROS.md](../../docs/MACROS.md) (generated); each quest's tries and outcome tree are in
+[docs/macros/](../../docs/macros/README.md). The step language is the game's own
 ([docs/FS-UAE-DEVELOPMENT.md](../../docs/FS-UAE-DEVELOPMENT.md), "Scripts"); the header's schema is
 [macro.schema.json](macro.schema.json).
 
@@ -75,7 +80,7 @@ Every file starts with the header: its first line is `#% macro 1`, then one `#% 
 | `place` | where it acts, one line each: `map ID`, `cell "NAME"`, `region "NAME"`, `interior` or `exterior`, `base`, `tribunal` or `bloodmoon`, `local X Y Z`, `global X Y Z`, `facing DEG`, `tilt DEG`, `ref N`, `object ID`; or `anywhere` |
 | `expect` | `target` (a pointer's or a stack's own checks decide), `in-play`, or conditions separated by `;` that the harness asserts after the run (`loaded; health > 0`) |
 | `budget` | the time budget in seconds: the harness's limit for the run |
-| `last-pass` | `unrecorded`, or the version, commit, date and run of its last pass, written by `macro_library.py record` only |
+| `last-pass` | `unrecorded`, or the version, commit, date and run of its last pass: its last PASS try of the tries ledger, written by `macro_library.py try` only (below) |
 | `file`, `page` | a pointer's session file and look book page |
 | `args` | a macro's words, by name (`LEVEL TRIES`) |
 | `saves` | the saves it leaves for other entries |
@@ -108,9 +113,30 @@ gameplay from the title menu or a save.
   `python3 tools/macro_library.py session NAME --out FILE` for any tool that takes a session file (`--script FILE`).
 - On a farm: `python3 tools/macro_library.py plan NAME` lists the runs of an entry or a stack as commands, with
   `{out}` for the run's folder and `{harness}` for the emulator's arguments; a run passes when every command does.
+- From a waypoint save: an entry with `start: save NAME from ENTRY` runs on the saves a run of ENTRY kept. ENTRY's
+  run keeps them with `--saves-out` (the plan adds it to an entry with a `saves` row): the game's `id1/saves` as the
+  run left it, in `RUN/saves`. The next run takes them with `--saves-in RUN/saves` (the plan writes `{saves}` for that
+  folder): they go into the play copy before the boot, and the session loads the quicksave (slot 0) of the character
+  whose folder has the highest number, as the Load game menu picks one (`aw_quickload pXXXXXXXX 0`, then `Game
+  restored` and the load awaited) before the script runs. `macro_library.py session NAME --saves DIR` writes that
+  session. A run of ENTRY that wrote no quicksave leaves no waypoint: the session refuses it.
 
-After a pass: `python3 tools/macro_library.py record NAME --version V --commit SHA --run RUN` writes its last-pass
-row, and `python3 tools/macro_library.py index write` renders the index again.
+After every run, passed or not: `python3 tools/macro_library.py try NAME RUN --version V --commit SHA` records the
+try from the run folder (below, "Tries and outcomes"); after a pass it also writes the entry's last-pass row, and it
+renders the index and the quest pages again.
+
+### Reading a batch of runs
+
+`python3 tools/playthrough_report.py RUN [RUN ...] --out SUMMARY.txt` reads any number of run folders (or a folder
+that holds them) into one summary, and writes a CSV of the same rows beside it (`--csv FILE` names it; `--json` prints
+the rows). Each macro a run played is one row: passed, failed or stalled (it never ended, or a step hung). For each one
+that did not pass, the row names the step (its number, its batch, the entry's line it came from), the line it waited
+for, what the game saw instead, the last place the game printed before it (map, cell, local point, facing and tilt),
+the place rows of the macro that step belongs to, the still nearest in time and the game's own lines around the step.
+A gym end line that breaks its station's rule fails the row even when the script completed: Marksman's uses equal
+the hits, one Acrobatics use per jump and per landing that cost health without a knockdown, one use of the spell's
+school per success. The summary also names the gym logs a run wrote (for `tools/gym_reference.py check`) and, for a
+quest entry, the quest ladder's verdict. It exits 0 when every row passed, 1 otherwise, 2 when no run was found.
 
 ## Quest runs
 
@@ -129,8 +155,10 @@ python3 tools/quest_ladder.py RUN/logs/console.log
 ```
 
 (`python3 tools/macro_library.py plan quests/main/opening_seyda_to_caius` prints the first command for a farm.) The
-verdict ends with one line, `QUEST RESULT PASS ...` (exit 0) or `QUEST RESULT FAIL rung N NAME (stage S): what
-failed` (exit 1); `--json` writes the same as JSON. Above it: each stage's step time, each road leg's outcome, way
+verdict ends with one line, `QUEST RESULT PASS ...` (exit 0), `QUEST RESULT FAIL rung N NAME (stage S): what
+failed` (exit 1) or `QUEST RESULT INTERVENED (not a played pass): ...` (exit 3: every rung has its evidence, but some
+only through a declared intervention inside the ladder, each row of them marked `INTERVENED`, never `yes`); `--json`
+writes the same as JSON. Above it: each stage's step time, each road leg's outcome, way
 (full gameplay, waypoint-assisted or teleport-assisted), place, time, tries and fights, the dialogue entries picked,
 the events the run met, and the evidence of every rung.
 
@@ -139,7 +167,7 @@ The quest failure ladder, in order; the first rung without its evidence is the f
 | Rung | Holds when |
 | --- | --- |
 | 0 | the start state is there: the character (its command's line), and the journal index and the items the stage begins with, each a completed check after the load |
-| 1 | the NPC is present, enabled and in the expected cell (alive, on its map) |
+| 1 | the NPC (or the item) is present, enabled and in the expected cell (alive, on its map) |
 | 2 | the approach is possible: every road leg reached, and the last steps up to the speaker |
 | 3 | the dialogue window is open |
 | 4 | the topic is offered (the topic row is there to click) |
@@ -166,6 +194,219 @@ next. A conversation the run did not open (a greeting forced on the player on th
 `dialogue` event cannot have one, since the run's own `dbg interact` opens a conversation too.
 `tests/test_quest_ladder.py` plays the macro's own steps against a model of the game's lines: one run passes, and the
 broken ones fail at each rung.
+
+The same opening, cut at its rungs, is `quests/main/opening_chain_to_hasphat`: a chain of `call`s to segments of at
+most 64 steps each (`seg_start`, `seg_road_leg` once a leg with its number, post and words, `seg_caius_door`,
+`seg_caius_report`, `seg_caius_orders`, `seg_kept`), each holding the opening's own lines, so a failure names the
+segment as well as the rung. It goes one rung further: `seg_hasphat_favor` goes from Caius's house to Hasphat
+Antabolis in the Balmora Fighters Guild (stage `guild`, a road of one leg), asks his favor and waits for the
+journal's index 5 of `A1_2_AntabolisInformant` (stage `favor`); `seg_end` closes the run. `tools/quest_ladder.py`
+judges the chain as it judges the opening (`--quest quests/main/opening_chain_to_hasphat`, or the last quest run in
+the log). The next rungs are added as segments in the same way, with their stages in the chain's entry of `QUESTS`.
+
+`quests/main/chain_to_puzzle_box` is that chain one rung further: `seg_ark_box` takes the road into Arkngthand, Cells
+of Hollow Hand (stage `ark`, one leg, the bandits there fought when they fight the player) and uses the Dwemer puzzle
+box with the player's use key (stage `box`, a take stage: its script sets `A1_2_AntabolisInformant` to 7 and the box
+is carried); `seg_kept_box` then checks the journal over a quicksave and its load (stage `boxkept`): every stage set
+so far, the items, and each quest's status as `dbg quest ID` reads it (`stage N now, finished` or `active`). A take
+stage has rungs 1, 2 and 6 to 8 (the item in its room, the approach, the item taken with its script's lines, the
+journal index, the notice); the conversation's rungs have no place in it. That quicksave is the chain's waypoint save
+`puzzle_box` (its `saves` row): slot 0 of the run's character. Not checked from a macro yet: the journal book's own
+quest list and dated pages (the book opens with `aw_journal` and only a key closes it again).
+
+`seg_ark_box` carries one declared intervention inside the ladder (shortcut `force-target`), for a fault of the game
+(ARK-PUZZLE-BOX-NO-FOCUS-74: the use key cannot focus the box from where the player stands, the line from the eye
+meets the room's shape before it). Only when the use ends `failed: blocked`, `misc_dwrv_ark_cube00->activate` uses the
+box from the console, so its own script still sets the journal and takes the box; any other end of the use has no
+fallback. The verdict then marks the box's rungs 2 and 6 (the approach and the use) `INTERVENED`, still checks the
+script's lines, the journal index and the notice, and ends `QUEST RESULT INTERVENED`, never a played pass. The entry
+of `QUESTS` declares it as the stage's `fallback` (when, the step, the shortcut, the fault). It comes out once the box
+can be taken with the use key.
+
+Before the box, `seg_arm_axe` is a declared debug intervention (stage `arm`, shortcuts `give-items` and
+`console-equip`): an iron battle axe and Restore Health potions given, the axe equipped and readied, because the
+character the opening makes cannot win the fight beside the box bare-handed. It is not played gameplay and no pass
+counts that stretch as played: the verdict's PASS line names it (`debug interventions: arm`), and a failing step of it
+fails the run outside the ladder. Its full-gameplay replacement is the axe and the potions bought in Balmora with the
+gold of Caius's first orders. A stage of that kind in `QUESTS` is a `prep` stage.
+
+`quests/main/from_puzzle_box_to_hasphat_notes` is the next rung as a waypoint entry: it starts from the save
+`puzzle_box` (start `save puzzle_box from quests/main/chain_to_puzzle_box`), checks after the load what that save holds
+(stage `start`), takes the box back to Hasphat Antabolis (stage `back`, one leg), gives it under favor (stage
+`boxgiven`, journal 10, the box taken) and asks him about the Sixth House (stage `notes`, journal 15, his notes for
+Caius carried), then keeps the journal over the waypoint save `hasphat_notes` (stage `noteskept`).
+
+`quests/main/from_hasphat_notes_to_sharn_orders` is the rung after it: from the save `hasphat_notes` it checks the
+save's state (stage `start`), goes back to Caius Cosades (stage `caius`, one leg), hands him the notes under orders
+(stage `notesgiven`, journal A1_2_AntabolisInformant 20, the notes taken), asks for orders again (stage `sharn`,
+A1_4_MuzgobInformant 1: Sharn gra-Muzgob at the Balmora Mages Guild) and keeps the journal over the waypoint save
+`sharn_orders` (stage `sharnkept`), reading each quest's status back with `dbg quest`.
+
+`quests/main/from_sharn_orders_to_sharn_errand` follows from the save `sharn_orders`: the save's state (stage
+`start`), the way to Sharn gra-Muzgob in the Balmora Mages Guild (stage `mages`, one leg), her errand (stage `errand`,
+A1_4_MuzgobInformant 10: the skull of Llevule Andrano), her directions to Andrano Ancestral Tomb with Fireblade and two
+kinds of scrolls (stage `tomb`, 12), and the journal over the waypoint save `sharn_errand` (stage `errandkept`).
+
+`quests/main/from_sharn_errand_to_llevule_skull` follows from the save `sharn_errand`: the road into Andrano Ancestral
+Tomb (stage `tombroad`, one leg), the undead beside the skull fought and the skull of Llevule Andrano taken (stage
+`skull`, a take stage of an item without a script: no journal index of its own), and the state over the waypoint save
+`llevule_skull` (stage `skullkept`).
+
+`quests/main/from_llevule_skull_to_sharn_notes` follows from the save `llevule_skull`: back to Sharn gra-Muzgob (stage
+`sharnback`, one leg), the skull given under errand (stage `skullgiven`, A1_4_MuzgobInformant 15, the skull taken), her
+notes on the Nerevarine cult (stage `cult`, 20, the notes carried) and the journal over the waypoint save
+`sharn_notes` (stage `cultkept`).
+
+`quests/main/tomb_walk_to_llevule_skull` plays the tomb that rung leaves to the teleport fallback: from the same
+save `sharn_errand`, six Restore Health potions and a silver war axe are given and the axe is equipped and readied
+(stage `tombkit`, a declared intervention: the character is at level 1 there; the tomb's ancestor ghost resists normal
+weapons, which a silver, magical or enchanted weapon is not; and Fireblade, which Sharn's errand gave, is a short
+blade, a skill this Barbarian has at 5, so against the ghost's evasion and Chameleon its hit chance is -10, while
+Axe is a major skill of the class), then the road (stage `tombroad`, five legs) goes to the tomb's door outside (leg 1, a teleport,
+declared), through it (leg 2, a straight walk: that cell has no path grid), opens the two hinged doors on the tomb's
+path grid route down (legs 3 and 4, `seg_tomb_door`) and reaches the skull (leg 5, `seg_tomb_skull`). The walks inside
+fight back while they go: every 2 s, while someone fights the player, the walk is stopped (`dbg goto stop`), the
+attackers are fought and the walk starts again, until `dbg goto status` says nothing runs. Its verdict fails a leg
+from 2 on that teleported, and a walk on which none of the tomb's eight undead (their references from the master) was
+fought; it names the ones fought. Then the same take and kept stages, and the same waypoint save `llevule_skull`.
+
+`quests/main/from_sharn_notes_to_blades_apprentice` follows from the save `sharn_notes`: back to Caius Cosades (stage
+`caiusagain`, one leg), Sharn's notes handed over under orders (stage `promoted`, A1_4_MuzgobInformant 25 below level 3,
+the notes taken and the rank of Blades Apprentice), his two intervention scrolls under Blades Apprentice (stage
+`apprentice`, 55) and the journal over the waypoint save `blades_apprentice` (stage `apprenticekept`). Caius's next
+orders need the character at level 3, so the rung after it starts with a declared gym segment.
+
+`quests/main/from_blades_apprentice_to_vivec_informants` follows from the save `blades_apprentice`, with the character
+at level 1 (stage `start` reads the level after the load). Caius's next orders need level 3, so two declared gym visits
+(`seg_gym_level`, stages `gymtwo` and `gymthree`: the stats gym by teleport, the gym's axe kit as give-items, a mudcrab
+at the ring as gym-workout; Axe trained by blows struck at the ring until `dbg levelup` reads a level-up due), each
+followed by the level-up played (stages `boxtwo` and `boxthree`: `seg_levelup_box`, rests in Caius's bed, which has no
+owner, by the rest window's own rules with `dbg rest 8 bed 57329` until a full night passes, then `seg_levelup_coins`,
+the level-up box's coins on Strength, Endurance and Agility and its OK, each a press and a release of the left button
+through `dbg pointer`). The gym stages are interventions; the level-up stages are played and named apart in the verdict
+("level-ups played"). A woken rest gives no level-up and is counted. `seg_rest_bed` takes the rest again after any
+wake, in one loop with a cap of six rests: an assassin from Tribunal's attack on a sleeper (below level 4 at most
+three in all, each with a timed notice and no box) is fought on the next try, and a dream's box (the main quest's four
+dreams, each once, a single Ok button) is pressed by the chain's handler, `on messagebox call
+quests/main/seg_box_ok`, while the rest's wait waits: the box's height follows its text, so the pointer goes down the
+screen's middle column in steps smaller than a button, `dbg screen` after each, and the button is pressed at the step
+where the report shows the Ok button under the pointer (`"hover":true`). A run that reaches the cap fails at the loop's
+end, and the verdict names the rests and what woke them. Then Caius's orders at level 3 (stage `informants`:
+A1_V_VivecInformants 1, 200 gold and his note naming three informants in Vivec) and the journal over the waypoint save
+`vivec_informants` (stage `informantskept`, the level read back too).
+
+`quests/main/from_vivec_informants_to_mehra_milo` is rung 9, the first of the three Vivec informants, from the save
+`vivec_informants`: the road to Mehra Milo in the Library of Vivec (stage `library`, one leg: the teleport fallback,
+declared, as a travel menu's destination cannot be chosen from a script yet); her first greeting (stage `milo`: she
+asks the player to follow her and walks off to the back of the library); her greeting there once her walk is done
+(stage `backroom`, `seg_mehra_backroom`: a short wait, then she is used again until that greeting answers); Progress
+of Truth and the Nerevarine cult (stages `truth` and `milocult`, A1_10_MehraMilo 30 and 50); the journal over the
+waypoint save `mehra_milo`. The two greeting stages ask no topic: the game picks a greeting as the window opens and
+runs its result, so their evidence is the journal index set between the use's start line and its `dialogue opened`
+line (`tools/quest_ladder.py`, a talk stage with `greeting`).
+
+`quests/main/from_mehra_milo_to_huleeya` is rung 10, the second of the three Vivec informants, from the save
+`mehra_milo`: the road to Huleeya in the Black Shalk Cornerclub (stage `cornerclub`, one leg: the teleport fallback,
+declared); her friend's bookstore, the troublesome fools and travel together with its first answer (stages `huleeya`,
+`fools` and `travel`, A1_7HuleeyaInformant 1, 2 and 18: she follows the player, and three thugs in the club attack).
+The thugs are fought (stage `thugs`, `seg_huleeya_thugs`): a fight stage, outside the ladder like a level-up and
+played, named in the verdict ("fights played: ..."); its evidence is a thug engaged by `dbg fightallhostiles`, by
+reference, and all three read dead with `waitfor dead`. Talking them round instead needs their disposition at 60 and
+the persuasion window, which `dbg autodialogue` has no step for yet, so the fight is the path played. Then the walk
+with her following (stage `escort`, two legs on foot, never the teleport, which would leave her behind: the club's
+door, then the Lower Waistworks to the door of Jobasha's Rare Books), a few seconds at each door for her to come up.
+Through that door (stage `arrival`, `seg_huleeya_jobasha`) her script sets 20 and greets the player: an arrive stage,
+whose evidence is the index set after the door in the room it leads to (her script runs on her entity, which is there
+only when she came along) and then the window her greeting opens. Then the Nerevarine cult (stage `cult`, 50, her
+notes for Caius) and the journal over the waypoint save `huleeya`.
+
+`quests/main/from_huleeya_to_addhiranirr` is rung 11, the third of the three Vivec informants, from the save
+`huleeya`: Addhiranirr in the St. Olms Underworks (stage `underworks`, one leg, and stage `addhiranirr`: her talk
+about the Census and Excise agent who hunts her, A1_6_AddhiranirrInformant 12); Duvianus Platorius in the St. Olms
+Waistworks (stage `duvianus`, one leg, and stage `lie`: asked about her, the first answer of his Choice, that she took
+a gondola to the mainland, 15; the third answer sends him to her, the path that angers her); back to her (stage
+`back`, one leg), her greeting's thanks for Duvianus gone (stage `thanks`, a greeting stage, 30); the Sixth House
+cult (stage `sixth`, 45, the index Caius's report checks for exactly); the journal over the waypoint save
+`addhiranirr`. Each leg goes to another map, so each is the teleport fallback, declared.
+
+`quests/main/from_addhiranirr_to_caius_report` is rung 12, the report on the three Vivec informants, from the save
+`addhiranirr`: a copy of Progress of Truth given (stage `truthbook`, a declared give-items prep: Caius's answer that
+sends the player for a copy comes before the report in the master's order, so without the book the report never
+fires; buying it is the played path once a barter has a console word); one leg to Caius in Balmora (stage
+`caiusreport`, the teleport fallback, declared); the report under orders (stage `report`: A1_V_VivecInformants 50,
+the rank of Blades Journeyman and 200 gold, after the book and Huleeya's notes are checked carried); the journal over
+the waypoint save `caius_report`. The expansions mark A1_V_VivecInformants 50 finished, and the kept stage reads it
+so.
+
+`quests/main/from_caius_report_to_zainsubani` is rung 13, the Ashlander informant, from the save `caius_report`:
+Caius's next orders (stage `zainsubani`: A1_11_ZainsubaniInformant 1 and 100 gold; his script counts a day from the
+report, and the first frame after it already counts one); one leg to Hassour Zainsubani in the Ald Skar Inn in
+Ald'ruhn (stage `aldskar`, the teleport fallback, declared); his business, the gift customs and a thoughtful gift
+(stage `customs`, 20: he loves poetry); a copy of Words of the Wind given (stage `giftbook`, a declared give-items
+prep: of the three books of Ashlander poetry his answers take, it is the one he does not own, placed only in a
+bookseller's shop in Ald'ruhn; buying it is the played path once a barter has a console word); the gift taken (stage
+`gift`, 32) and his notes on the Ashlanders (stage `hassournotes`, 50); the journal over the waypoint save
+`zainsubani`.
+
+`quests/main/from_zainsubani_to_urshilaku_orders` is rung 14, from the save `zainsubani`: one leg back to Caius in
+Balmora (stage `caiusurshilaku`, the teleport fallback, declared) and his answer to orders with the notes reported
+(stage `urshilaku`): three Continue choices, each the window's only button, then a promotion, 200 gold, the decoded
+package and A2_1_MeetSulMatuul 1; the journal over the waypoint save `urshilaku_orders`, where A2_1_MeetSulMatuul 1
+reads active (the expansions mark its 60 finished) and A1_11_ZainsubaniInformant 50 finished.
+
+## Tries and outcomes
+
+Every run of an entry is a try, and every try is kept: [tries.json](tries.json), the tries ledger (its schema:
+[tries.schema.json](tries.schema.json)), one row a try, FAILED tries as well as passes. A row is never typed, edited or
+removed; the tool reads it from the run folder and appends it:
+
+```
+python3 tools/macro_library.py try NAME RUN --version V --commit SHA [--date YYYY-MM-DD]
+```
+
+`RUN` is the folder the harness wrote (`--out RUN`): its console log `logs/console.log`, `logs/steps.log`,
+`script.txt`, `SESSION-REPORT.json` and the stills and clips in `shots/`. The row holds:
+
+- the entry, its feature row and the quest row of `docs/complete-game.json` it belongs to;
+- the run folder's name, the build run of the image it played (when the run's report names it), the version, the
+  commit, and the date and time the run ended;
+- PASS or FAILED, read as `tools/playthrough_report.py` reads the run (and, for a quest `tools/quest_ladder.py`
+  knows, its `QUEST RESULT` line: the try passes only when the ladder holds too);
+- for a FAILED try: the kind (the failing step's state: `refused`, `failed`, `timed-out`, `hang` or `cancelled`; or
+  `no end`, `station`, `harness`, `ladder`), the step and its line in the entry, for a wait on the autodialogue the
+  `dbg autodialogue` call before it and the autodialogue's own line (its refusal, or its `done: FAILED` line), the
+  quest ladder's rung and stage, and the still of the failure;
+- the branch path the run took: each autodialogue step that ended, with the speaker, the topic, the Choice rows taken
+  before it in that topic, the label clicked, the answer's INFO entry and OK or the step's failure;
+- the Choice rows an explore or branch run listed (`Autodialogue choice:` and `Autodialogue branch:` lines), at the
+  point of the conversation where it listed them;
+- the journal indexes the run's Event lines set;
+- the place as the run printed it (map, Interior or Exterior, the cell, local and global X Y Z, facing and tilt): the
+  last place before the failure, or the run's last;
+- the stills and the clips, by their names in the run folder;
+- the SHA-256 of the console log (one try a run) and the row's seal, the SHA-256 of its other fields.
+
+`try` refuses a folder whose `script.txt` names another entry or that holds no run of the entry, a version or commit
+the run's image contradicts, and a run already recorded. After a PASS it writes the entry's `last-pass` row (its
+last PASS try, by version, date and order); a FAILED try leaves it as it was. The checker holds the ledger to its
+schema and its form, refuses a row whose seal does not match its fields, and refuses a `last-pass` row that is not
+the entry's last PASS try (a row from before the ledger began, 15 December 2026, stands without one).
+
+The tries are rendered per quest: [docs/macros/](../../docs/macros/README.md) has a page for each quest row with an
+entry or a try (`python3 tools/macro_library.py index write` writes them with [docs/MACROS.md](../../docs/MACROS.md),
+`index check` refuses a stale one). A quest's page shows its entries with their last try and last pass, its outcome
+tree (each conversation its tries reached: the topics and the Choice rows, each tried and passed, tried and failed with
+where and why, or not tried yet), the journal indexes its tries reached, and every try, newest first. A branch is not
+tried when a run listed it and no try took it; an ending no run listed is not on the page (the endings are in the
+game's data, which the page does not read).
+
+```
+python3 tools/macro_library.py untried QUEST|NAME [--json]
+```
+
+lists the Choice rows of a quest row (`quest-main`) or an entry that a run listed and no try took, each with the
+guided steps that take it from the start of the conversation (`dbg autodialogue id ref REFERENCE guided topic:NAME
+choice:N ...`), so each run of a farm can take one, from a save at that point.
 
 ## The seen-in-play sweep
 
@@ -201,15 +442,19 @@ this way is moved to seen in play with its still and clip in the gallery (`tools
 --gallery ID ...`), and then it leaves the list: the checker refuses a row that has moved to seen in play, a row of
 the table not checked in play that is not on the list, an entry that does not exist or tests another row, a place
 that is not one of the entry's place rows (the type, the game, the cell, a point, the reference and the object), a
-proof that is not one of its `waitfor` or `assert` steps, and a batch step the game's executor would refuse.
+proof that is not one of its `waitfor` or `assert` steps, a batch step the game's executor would refuse, and a
+`waitfor line` first in a batch that follows the harness's own `key` or `xdo`: the key acts between two batches, so a
+line it brings (a box's text, an event) is printed before the batch starts and never seen there. After a key, the
+batch reads what holds now: the screen (`waitfor screen`, a report asked for with `dbg screen` and its text waited
+for) or the game's state (an item count, the journal).
 
 ## Adding one
 
 1. Choose the folder and a name that says what it tests; read `python3 tools/macro_library.py list` first, so the
    same test is never added under a second name.
 2. Write the header and the steps. To make an existing session file runnable by name, write a pointer to it. A
-   strike is aimed first, at the target's centre of mass (a person's chest, so the head stays in view; a creature's
-   body middle, a small one below the view looked down at), turned and tilted: `dbg aim follow NAME` keeps the view on
+   strike is aimed first, at the target's centre of mass (a person at three quarters of its drawn height, so the head
+   stays in view; a creature's body middle, a small one below the view looked down at), turned and tilted: `dbg aim follow NAME` keeps the view on
    it every frame, the automated fight (`dbg fight`, `dbg fightallhostiles`) and the stats gym's ring aim by
    themselves, and the harness's `face X Y Z` turns to a fixed point. The check refuses the attack pressed with no aim
    before it.

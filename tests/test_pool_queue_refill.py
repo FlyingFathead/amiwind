@@ -67,14 +67,41 @@ class QueueRefill(unittest.TestCase):
                              unit=4, bound=CALLER_SECONDS + 0.8)
 
     def test_longest_first(self):
+        # TEST-POOL-QUEUE-REFILL-TIMING-64: the map's part is the order in which it hands the units to the pool; which
+        # worker process picks a unit up first is the system's (on a loaded machine the second worker can start after
+        # the first has already finished its unit and taken the third). So the order is judged where the map sets it,
+        # at the submission, never by the wall-clock start inside the workers.
         costs = {i: (i * 7) % 12 for i in range(12)}
-        starts = {}
-        for item, began in build_parallel.completed_map(started_at, list(range(12)), 2, cost=lambda i: costs[i]):
-            starts[item] = began
-        by_start = sorted(starts, key=lambda i: starts[i])
-        # the first two to start are the two most expensive units; the last two the cheapest
-        self.assertEqual(set(by_start[:2]), set(sorted(costs, key=lambda i: -costs[i])[:2]))
-        self.assertEqual(set(by_start[-2:]), set(sorted(costs, key=lambda i: costs[i])[:2]))
+        submitted = []
+        real_submit = build_parallel._submit_chunk
+
+        def recording_submit(pool, function, batch, status, state):
+            submitted.extend(item for _, item in batch)
+            return real_submit(pool, function, batch, status, state)
+
+        with patch.object(build_parallel, '_submit_chunk', recording_submit):
+            out = sorted(item for item, _ in build_parallel.completed_map(started_at, list(range(12)), 2,
+                                                                         cost=lambda i: costs[i]))
+        self.assertEqual(out, list(range(12)))
+        # every unit handed to the pool once, the most expensive first, ties in input order (_by_cost)
+        self.assertEqual(submitted, sorted(range(12), key=lambda i: -costs[i]))
+        # the first two to go out are the two most expensive units; the last two the cheapest
+        self.assertEqual(set(submitted[:2]), set(sorted(costs, key=lambda i: -costs[i])[:2]))
+        self.assertEqual(set(submitted[-2:]), set(sorted(costs, key=lambda i: costs[i])[:2]))
+
+    def test_longest_first_fails_on_input_order(self):
+        # the check above must fail on a map that ignores the cost (the regression it guards): submitted in input order
+        costs = {i: (i * 7) % 12 for i in range(12)}
+        submitted = []
+        real_submit = build_parallel._submit_chunk
+
+        def recording_submit(pool, function, batch, status, state):
+            submitted.extend(item for _, item in batch)
+            return real_submit(pool, function, batch, status, state)
+
+        with patch.object(build_parallel, '_submit_chunk', recording_submit):
+            list(build_parallel.completed_map(started_at, list(range(12)), 2))
+        self.assertNotEqual(submitted, sorted(range(12), key=lambda i: -costs[i]))
 
     def test_every_result_once_after_a_failure_free_run(self):
         out = sorted(item for item, _ in build_parallel.completed_map(started_at, list(range(30)), 3))

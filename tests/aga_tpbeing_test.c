@@ -82,10 +82,31 @@ static void scene(const char *name,float x,float y,float z){
     player->v.view_ofs[2]=13.3f;                        /* the eye over the origin (only dbg tp id asks it) */
 }
 
-/* ---- the world: a floor (solid under FLOOR_Z) and a wall (solid east of WALL_X); actors by their boxes */
+/* ---- the world: a floor (solid under FLOOR_Z) and a wall (solid east of WALL_X); actors by their boxes; with SLAB_ON
+ * a solid slab of the map from SLAB_LO to SLAB_HI (a table top, a raised floor) */
 static float floor_z,wall_x;static int moves;
+static int slab_on;static float slab_lo[3],slab_hi[3];
+static int in_slab(const float *o,const float *mi,const float *ma){
+    int k;
+    if(!slab_on)return 0;
+    for(k=0;k<3;k++)if(o[k]+ma[k]<=slab_lo[k] || o[k]+mi[k]>=slab_hi[k])return 0;
+    return 1;
+}
 static int in_world(const float *o,const float *mi,const float *ma){
-    return o[2]+mi[2]<floor_z-.001f || o[0]+ma[0]>wall_x;
+    return o[2]+mi[2]<floor_z-.001f || o[0]+ma[0]>wall_x || in_slab(o,mi,ma);
+}
+/* where the line from START along SEG (0 to 1) enters the box LO..HI: its fraction, -1 a miss; 0 a start inside */
+static float seg_box(const float *start,const float *seg,const float *lo,const float *hi){
+    float t0=0,t1=1,a,b,tmp;int k;
+    for(k=0;k<3;k++){
+        if(fabs(seg[k])<1e-9f){if(start[k]<lo[k] || start[k]>hi[k])return -1;continue;}
+        a=(lo[k]-start[k])/seg[k];b=(hi[k]-start[k])/seg[k];
+        if(a>b){tmp=a;a=b;b=tmp;}
+        if(a>t0)t0=a;
+        if(b<t1)t1=b;
+        if(t0>t1)return -1;
+    }
+    return t0;
 }
 static int on_actor(const float *o,const float *mi,const float *ma,edict_t *pass){
     int i,k;edict_t *e;
@@ -104,9 +125,13 @@ trace_t SV_Move(vec3_t start,vec3_t mins,vec3_t maxs,vec3_t end,int type,edict_t
         return t;
     }
     if(!mins[0] && !maxs[0]){                           /* the line from the being: the wall stops it (a start a little
-                                                         * in the floor leaves it, as a hull trace does) */
+                                                         * in the floor leaves it, as a hull trace does), and the slab */
+        float seg[3],f;
         assert(type==MOVE_NOMONSTERS);
         if(end[0]>wall_x){t.fraction=(wall_x-start[0])/(end[0]-start[0]);t.endpos[0]=wall_x;}
+        VectorSubtract(end,start,seg);
+        if(slab_on && (f=seg_box(start,seg,slab_lo,slab_hi))>=0 && f<t.fraction){
+            int k;t.fraction=f;for(k=0;k<3;k++)t.endpos[k]=start[k]+f*seg[k];}
         return t;
     }
     assert(start[0]==end[0] && start[1]==end[1] && end[2]<start[2]);   /* a drop straight down */
@@ -125,6 +150,12 @@ trace_t SV_Move(vec3_t start,vec3_t mins,vec3_t maxs,vec3_t end,int type,edict_t
             t.fraction=(start[2]+mins[2]-best)/(start[2]-end[2]);t.endpos[2]=best-mins[2];t.plane.normal[2]=1;t.ent=hit;
             return t;
         }
+    }
+    /* the slab's top under the dropping box: the map's floor there (the world, as the floor below) */
+    if(slab_on && start[0]+maxs[0]>slab_lo[0] && start[0]+mins[0]<slab_hi[0] && start[1]+maxs[1]>slab_lo[1] &&
+       start[1]+mins[1]<slab_hi[1] && slab_hi[2]<=start[2]+mins[2]+.001f && slab_hi[2]>=end[2]+mins[2]){
+        t.fraction=(start[2]+mins[2]-slab_hi[2])/(start[2]-end[2]);t.endpos[2]=slab_hi[2]-mins[2];t.plane.normal[2]=1;
+        return t;
     }
     if(end[2]+mins[2]<floor_z){
         t.fraction=(start[2]+mins[2]-floor_z)/(start[2]-end[2]);t.endpos[2]=floor_z-mins[2];t.plane.normal[2]=1;
@@ -204,6 +235,48 @@ float (*aw_room_ray)(unsigned reference,const float *eye,const float *dir)=room_
 static int focus_now;static const char *target_now;
 int AW_SceneFocusKind(void){return focus_now;}
 const char *AW_SceneTargetName(void){return target_now;}
+/* aw_inventory.c (INTERACT-AIMS-UNMEASURED-PLACED-POINT-74): the box the use key's focus itself tests for placement
+ * FOCUS_REF (an oriented box: its middle and three half axes, as focus_board_axis holds them), no model drawn by the
+ * placed list, and the name of the placed row the focus aims at */
+static unsigned focus_ref;static float focus_centre[3],focus_axis[3][3];static int focus_asks;
+int AW_PlacedBoxRef(unsigned reference,float centre[3],float axis[3][3]){
+    focus_asks++;
+    if(!focus_ref || reference!=focus_ref)return 0;
+    memcpy(centre,focus_centre,sizeof(focus_centre));memcpy(axis,focus_axis,sizeof(focus_axis));
+    return 1;
+}
+/* where the ray from EYE along the unit DIR enters the box LO..HI (map units), -1 a miss, 0 the eye inside it */
+static float ray_box(const float *eye,const float *dir,const float *lo,const float *hi){
+    float seg[3],f;int k;
+    for(k=0;k<3;k++)seg[k]=dir[k]*4096;
+    return (f=seg_box(eye,seg,lo,hi))<0?-1:f*4096;
+}
+/* DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74: the scene's placements as boxes LO..HI with their references: an item the
+ * placed list draws (DRAWN 1: its model, which AW_PlacedRayRef measures) or a room's container (an urn: aimed at by its
+ * placement box); neither stops a line of the map (SV_Move) */
+typedef struct {unsigned ref;float lo[3],hi[3];int drawn;} thing_t;
+static thing_t things[4];static int thing_count;
+static void thing(unsigned ref,float x0,float y0,float z0,float x1,float y1,float z1,int drawn){
+    thing_t *t=&things[thing_count++];
+    assert(thing_count<=4);
+    t->ref=ref;t->lo[0]=x0;t->lo[1]=y0;t->lo[2]=z0;t->hi[0]=x1;t->hi[1]=y1;t->hi[2]=z1;t->drawn=drawn;
+}
+float AW_PlacedRayRef(unsigned reference,const float *eye,const float *dir){
+    int i;
+    for(i=0;i<thing_count;i++)if(things[i].drawn && things[i].ref==reference)return ray_box(eye,dir,things[i].lo,things[i].hi);
+    return -1;
+}
+static const char *aim_name="";
+const char *AW_PlacedAimName(void){return aim_name;}
+/* the focus box: its middle, its half extents, turned DEGREES about the vertical (the image's quaternion of a placement
+ * turned about z) */
+static void set_box(float x,float y,float z,float hx,float hy,float hz,float degrees){
+    float a=degrees*3.14159265358979f/180,c=(float)cos(a),s=(float)sin(a);
+    focus_centre[0]=x;focus_centre[1]=y;focus_centre[2]=z;
+    focus_axis[0][0]=c*hx;focus_axis[0][1]=s*hx;focus_axis[0][2]=0;
+    focus_axis[1][0]=-s*hy;focus_axis[1][1]=c*hy;focus_axis[1][2]=0;
+    focus_axis[2][0]=0;focus_axis[2][1]=0;focus_axis[2][2]=hz;
+}
 static int dialogue_open;
 int AW_DialWindowActive(void){return dialogue_open;}
 int AW_MsgBoxActive(void){return 0;}
@@ -216,6 +289,74 @@ int AW_ResetRegister(const char *name,aw_reset_fn fn,aw_reset_digest_fn digest){
 int AW_ListBoxActive(void){return 0;}
 int AW_ListBoxOpen(const aw_listbox_spec_t *s){(void)s;return 0;}
 void Sys_Error(char *f,...){(void)f;abort();}
+
+/* ---- the use key's focus (aw_scene.c AW_SceneFocusFrom, DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74), modelled here
+ * apart from aw_tpplaces.c: from the eye of a player standing at ORIGIN, along the view ANGLES, the placement whose box
+ * the ray meets first within the use reach (48), the eye outside it; the map met more than 6 units before it hides it
+ * (the focus's own clear line, aw_inventory.c placed_target). The boxes: the scene's things, and when ROWS_HOLD the use
+ * key's own box (focus_ref), else the room placement box (box_ref). FOCUS_READ 0: no focus to read now (-1). */
+static int rows_hold,focus_read=1,focus_from_asks;
+/* Quake's forward of a view (pitch positive down, yaw 0 east) */
+static void forward_of(const float *angles,float *f){
+    float pitch=angles[0]*3.14159265358979f/180,yaw=angles[1]*3.14159265358979f/180;
+    f[0]=(float)(cos(pitch)*cos(yaw));f[1]=(float)(cos(pitch)*sin(yaw));f[2]=(float)-sin(pitch);
+}
+/* where the ray from EYE along F enters the use key's own box (focus_centre, focus_axis): -1 a miss, 0 the eye inside */
+static float ray_focus_box(const float *eye,const float *f){
+    float d[3],u[3],lo=0,hi=1e9f,len,o,v,t0,t1,tmp;int k,a;
+    for(a=0;a<3;a++)d[a]=eye[a]-focus_centre[a];
+    for(k=0;k<3;k++){
+        len=(float)sqrt(focus_axis[k][0]*focus_axis[k][0]+focus_axis[k][1]*focus_axis[k][1]+focus_axis[k][2]*focus_axis[k][2]);
+        for(a=0;a<3;a++)u[a]=focus_axis[k][a]/len;
+        o=d[0]*u[0]+d[1]*u[1]+d[2]*u[2];v=f[0]*u[0]+f[1]*u[1]+f[2]*u[2];
+        if(fabs(v)<1e-9f){if(o<-len || o>len)return -1;continue;}
+        t0=(-len-o)/v;t1=(len-o)/v;
+        if(t0>t1){tmp=t0;t0=t1;t1=tmp;}
+        if(t0>lo)lo=t0;
+        if(t1<hi)hi=t1;
+        if(lo>hi)return -1;
+    }
+    return lo;
+}
+/* the map along the ray from EYE along F within REACH: the floor, the wall, the slab (REACH + 1 none) */
+static float map_hit(const float *eye,const float *f,float reach){
+    float best=reach+1,t,seg[3];int k;
+    if(f[2]<0 && (t=(floor_z-eye[2])/f[2])>=0 && t<best)best=t;
+    if(f[0]>0 && (t=(wall_x-eye[0])/f[0])>=0 && t<best)best=t;
+    for(k=0;k<3;k++)seg[k]=f[k]*reach;
+    if(slab_on && (t=seg_box(eye,seg,slab_lo,slab_hi))>=0 && t*reach<best)best=t*reach;
+    return best;
+}
+static void focus_take(float d,unsigned ref,float wall,float *best,unsigned *aimed){
+    if(d>0 && d<*best && !(wall<d-6)){*best=d;*aimed=ref;}
+}
+int AW_SceneFocusFrom(const float *origin,const float *angles,unsigned *reference,edict_t **actor);
+int AW_SceneFocusFrom(const float *origin,const float *angles,unsigned *reference,edict_t **actor){
+    float eye[3],f[3],wall,best=48;unsigned aimed=0;int i;
+    focus_from_asks++;
+    if(reference)*reference=0;
+    if(actor)*actor=NULL;
+    if(!focus_read)return -1;
+    VectorCopy(origin,eye);eye[2]+=player->v.view_ofs[2];forward_of(angles,f);
+    wall=map_hit(eye,f,48);
+    for(i=0;i<thing_count;i++)focus_take(ray_box(eye,f,things[i].lo,things[i].hi),things[i].ref,wall,&best,&aimed);
+    if(rows_hold && focus_ref)focus_take(ray_focus_box(eye,f),focus_ref,wall,&best,&aimed);   /* its own box first */
+    else if(rows_hold && box_ref)focus_take(ray_box(eye,f,box_lo,box_hi),box_ref,wall,&best,&aimed);
+    if(reference)*reference=aimed;
+    return aimed?AW_FOCUS_THING:AW_FOCUS_NONE;
+}
+/* aw_inventory.c: the scene's focus rows hold REFERENCE (its things; with ROWS_HOLD the measured boxes' too) */
+int AW_PlacedFocusHolds(unsigned reference);
+int AW_PlacedFocusHolds(unsigned reference){
+    int i;
+    for(i=0;i<thing_count;i++)if(things[i].ref==reference)return 1;
+    return rows_hold && reference && (reference==focus_ref || reference==box_ref);
+}
+/* the placement the use key's focus holds from where the player stands, with his view: 0 none */
+static unsigned focus_here(void){
+    unsigned ref=0;
+    return AW_SceneFocusFrom(player->v.origin,player->v.v_angle,&ref,NULL)==AW_FOCUS_THING?ref:0;
+}
 
 /* ---- the image's table (id1/tp-places.lut, version 3) with the list's creature rows */
 static unsigned char table[AW_TP_HEADER+3*AW_TP_ROW3];
@@ -230,6 +371,9 @@ static void row(int i,const char *name,const char *map,const char *id,long x,lon
 typedef struct {const char *id;int kind,layer;const char *map;long x,y,z;unsigned long ref;} placed_t;
 static const placed_t placed[]={
     {"barrel_01",AW_TPI_CONTAINER,0,"",400,-300,120,7001},
+    /* DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74: the Seyda Neen lighthouse's skill book (its reference in the game),
+     * the Veloth Ancestral Tomb's scroll of the First Barrier */
+    {"bookskill_unarmored1",AW_TPI_ITEM,0,"lighthouse",44,44,-40,483473},
     {"Caius Cosades",AW_TPI_PERSON,0,"bmcaius",-9,-48,18,7002},
     {"chest_small_01",AW_TPI_CONTAINER,0,"bmcaius",60,-20,18,7003},
     {"fargoth",AW_TPI_PERSON,0,"",-200,-300,120,7004},
@@ -237,9 +381,20 @@ static const placed_t placed[]={
     {"imperial guard",AW_TPI_PERSON,0,"",-9500,2000,120,7006},
     {"imperial guard",AW_TPI_PERSON,0,"bmcaius",40,40,18,7007},
     {"mudcrab",AW_TPI_CREATURE,2,"",600,-200,120,7008},
+    /* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, BAR-FLAP-MELDOR-NO-FOCUS-74: a bar's flap in the room (its placed point
+     * its hinge), a tall stone outdoors (its placed point its middle), a stump outdoors (its placed point under the
+     * ground) */
+    {"pub_flap",AW_TPI_ACTIVATOR,0,"bmcaius",38,73,23,7011},
+    {"sc_firstbarrier",AW_TPI_ITEM,0,"ri39b6e74785",63,-1456,435,388910},
+    {"stone_erlendr",AW_TPI_ACTIVATOR,2,"",63,185,316,7013},
+    {"stump_hollow",AW_TPI_CONTAINER,0,"",-370,176,-53,7014},
 };
 #define PLACED ((int)(sizeof(placed)/sizeof(placed[0])))
-static unsigned char ids[AW_TPI_HEADER+6*AW_TPI_ID_ROW+2*AW_TPI_MAP_ROW+PLACED*AW_TPI_PLACE_ROW];static int ids_on;
+#define IDS 11
+static const char *const maps[]={"","bmcaius","lighthouse","ri39b6e74785"};   /* map 0 is "": outdoors */
+#define MAPS ((int)(sizeof(maps)/sizeof(maps[0])))
+static unsigned char ids[AW_TPI_HEADER+IDS*AW_TPI_ID_ROW+MAPS*AW_TPI_MAP_ROW+PLACED*AW_TPI_PLACE_ROW];static int ids_on;
+static int map_index(const char *map){int m;for(m=0;m<MAPS && strcmp(maps[m],map);m++){}assert(m<MAPS);return m;}
 static void make_ids(void){
     unsigned char *at=ids+AW_TPI_HEADER;int i,n=0,first;
     memset(ids,0,sizeof(ids));memcpy(ids,"AWTI\0\1\0\0",8);
@@ -247,11 +402,11 @@ static void make_ids(void){
         for(first=i;first<PLACED && !Q_strcasecmp((char *)placed[first].id,(char *)placed[i].id);first++){}
         strcpy((char *)at,placed[i].id);put32(at+AW_TP_ID,i);put32(at+AW_TP_ID+4,first-i);at+=AW_TPI_ID_ROW;n++;
     }
-    assert(n==6);
-    put32(ids+8,n);put32(ids+12,PLACED);put32(ids+16,2);
-    strcpy((char *)at+AW_TPI_MAP_ROW,"bmcaius");at+=2*AW_TPI_MAP_ROW;   /* map 0 is "": outdoors */
+    assert(n==IDS);
+    put32(ids+8,n);put32(ids+12,PLACED);put32(ids+16,MAPS);
+    for(i=0;i<MAPS;i++,at+=AW_TPI_MAP_ROW)strcpy((char *)at,maps[i]);
     for(i=0;i<PLACED;i++,at+=AW_TPI_PLACE_ROW){
-        at[1]=placed[i].map[0]?1:0;at[2]=(unsigned char)placed[i].kind;at[3]=(unsigned char)placed[i].layer;
+        at[1]=(unsigned char)map_index(placed[i].map);at[2]=(unsigned char)placed[i].kind;at[3]=(unsigned char)placed[i].layer;
         put32(at+4,placed[i].x);put32(at+8,placed[i].y);put32(at+12,placed[i].z);put32(at+16,(long)placed[i].ref);
     }
     assert(at==ids+sizeof(ids));
@@ -330,6 +485,180 @@ static void in_reach(const float *centre,float half_width){
     assert(player->v.fixangle==1 && player->v.v_angle[1]==player->v.angles[1]);
 }
 int AW_TpIdBusy(unsigned long *runs);   /* aw_tpplaces.c, for dbg goto and interact (DBG-INTERACT-ROUTES-73) */
+/* an object with no box of it in the scene: the arrival line's words */
+#define NO_BOX "; no box of it in this scene (not the use key's own box, a room placement or a drawn model): aimed at " \
+               "its placed point\n"
+/* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74: where the view from the player's eye along his view angles enters the focus
+ * box (focus_centre, focus_axis): the ray the use key's focus casts against a named activator's or an exterior
+ * container's box (aw_inventory.c placed_target, focus_board_ray: the eye outside it, within the reach). -1 a miss, 0
+ * the eye inside it. Worked out here apart from aw_listbox_rules.c AW_BoxAim. */
+static float view_meets_box(void){
+    float eye[3],f[3],d[3],u[3],lo=0,hi=1e9f,len,o,v,t0,t1,tmp,pitch,yaw;int k,a;
+    VectorCopy(player->v.origin,eye);eye[2]=eye_z();
+    pitch=player->v.angles[0]*3.14159265358979f/180;yaw=player->v.angles[1]*3.14159265358979f/180;
+    f[0]=(float)(cos(pitch)*cos(yaw));f[1]=(float)(cos(pitch)*sin(yaw));f[2]=(float)-sin(pitch);   /* Quake's forward */
+    for(a=0;a<3;a++)d[a]=eye[a]-focus_centre[a];
+    for(k=0;k<3;k++){
+        len=(float)sqrt(focus_axis[k][0]*focus_axis[k][0]+focus_axis[k][1]*focus_axis[k][1]+focus_axis[k][2]*focus_axis[k][2]);
+        for(a=0;a<3;a++)u[a]=focus_axis[k][a]/len;
+        o=d[0]*u[0]+d[1]*u[1]+d[2]*u[2];v=f[0]*u[0]+f[1]*u[1]+f[2]*u[2];
+        if(fabs(v)<1e-9f){if(o<-len || o>len)return -1;continue;}
+        t0=(-len-o)/v;t1=(len-o)/v;
+        if(t0>t1){tmp=t0;t0=t1;t1=tmp;}
+        if(t0>lo)lo=t0;
+        if(t1<hi)hi=t1;
+        if(lo>hi)return -1;
+    }
+    return lo;
+}
+/* the player on the floor, clear of the map, his eye outside the focus box and the view meeting it within the use
+ * reach less 4 (the spot's own margin) */
+static void faces_box(void){
+    float hit=view_meets_box();
+    assert(fabs(player->v.origin[2]+player->v.mins[2]-floor_z)<.01f);
+    assert(!in_world(player->v.origin,player->v.mins,player->v.maxs));
+    assert(hit>0 && hit<=48-4);
+    assert(player->v.fixangle==1 && player->v.v_angle[0]==player->v.angles[0] && player->v.v_angle[1]==player->v.angles[1]);
+}
+/* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, BAR-FLAP-MELDOR-NO-FOCUS-74: an object measured by the box the use key's
+ * focus itself tests (aw_inventory.c AW_PlacedBoxRef), in a room as outdoors, and faced at that box's point nearest the
+ * eye. Before the fix, outdoors nothing was measured (each was aimed at its placed point) and a room's object by its
+ * room placement box: every check here fails on that code. */
+static void focus_box_checks(void){
+    int n;
+    /* DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74: the scene's use key rows hold each of these, so each spot taken is
+     * also one whose use key focus is the object (nothing stands in front of them here) */
+    rows_hold=1;focus_from_asks=0;
+    /* Balmora, Meldor: Armorer (map bmmeldor, Interior, base game): the bar's flap (Active_De_Bar_Door 2 of 11,
+     * reference 41661). A mover: its room placement box is the cube round its hinge (its placed point, 38 73) that
+     * holds every pose (chim_room.c TurnPlace), so the old measure's middle was the hinge, which the flap only touches;
+     * the focus meets the flap's own board, the image's box (152 251 70 of the original, a quarter: 38 62.75; 16 by 20.6
+     * by 1.25 units, lying flat), here at a counter's height over the floor */
+    console[0]=0;queued[0]=0;elsewhere();n=room_loads;
+    box_ref=7011;box_lo[0]=38-22;box_lo[1]=73-22;box_lo[2]=23-22;box_hi[0]=38+22;box_hi[1]=73+22;box_hi[2]=23+22;
+    focus_ref=7011;set_box(38,62.75f,23.5f,8.01f,10.3f,.625f,0);
+    tp_id("pub_flap use");
+    assert(room_loads==n+1 && !strcmp(room_asked,"bmcaius"));
+    scene("bmcaius",80,110,40);floor_z=0;wall_x=1e9f;realtime=400;key_dest=key_game;
+    focus_asks=0;box_rays=0;arrive_room();
+    assert(focus_asks>=1 && box_rays==0);           /* the focus's own box first: the room's cube never asked */
+    assert(count("Teleport: in reach of pub_flap (")==1);
+    assert(count("dbg tp id: facing activator pub_flap (reference 7011, its box measured) at 38 62 23,"));   /* not 38 73 */
+    assert(count("(use reach 48); the box: the use key's own box\n")==1);
+    faces_box();
+    /* the use: the focus a thing with no target name (a placed row's): its words name the placed row */
+    realtime=400.6;cl.viewangles[0]=player->v.v_angle[0];cl.viewangles[1]=player->v.v_angle[1];
+    focus_now=AW_FOCUS_THING;target_now="";aim_name="Bar Door";
+    tick(0);
+    assert(count("): the focus is an item, plant or object (Bar Door)\n")==1);
+    realtime=401.7;tp_id_report();
+    assert(count("dbg tp id: used activator pub_flap (reference 7011): now the game, no window, map bmcaius; the focus an "
+                 "item, plant or object (Bar Door)\n")==1);
+    aim_name="";box_ref=0;
+    /* Solstheim, Brodir Grove (map sl0066, Exterior, Bloodmoon): the Stone of Erlendr (Act_BM_stone_erlendr, reference
+     * 2111068), its image box 50.8 by 26 by 232 units round 63 185 316, turned 34.4 degrees; its placed point that
+     * middle, 43 over the eye of a player on the ground beside it (243.4): the old aim, its placed point, had no spot in
+     * reach; now the eye's height on its near face */
+    console[0]=0;queued[0]=0;
+    scene("seyda-chim",3000,3000,300);floor_z=243.4f;wall_x=1e9f;
+    focus_ref=7013;set_box(63,185,316,25.4f,13.0f,116.1f,-34.4f);
+    tp_id("stone_erlendr");arrive_command();
+    assert(count("Teleport: in reach of stone_erlendr (")==1 && !count("no standing spot"));
+    assert(count("dbg tp id: facing activator stone_erlendr (reference 7013, its box measured) at "));
+    assert(count("(use reach 48); the box: the use key's own box\n")==1);
+    faces_box();
+    assert(fabs(player->v.angles[0])<1);           /* level: the eye's height, not its middle 43 over the eye */
+    /* Seyda Neen (map seyda, Exterior, base game): the Hollow Treestump (flora_treestump_unique, reference 479183), its
+     * image box 134.7 by 69.2 by 140.6 units round -370.25 177 -50.25, turned 103 degrees, its top 20 over the ground
+     * (0); its placed point -53, under the ground: the old aim found no spot in reach of it (and the sweep's player
+     * stood on the stump, turned down to that point) */
+    console[0]=0;queued[0]=0;
+    scene("seyda-chim",3000,3000,300);floor_z=0;wall_x=1e9f;
+    focus_ref=7014;set_box(-370.25f,177,-50.25f,67.36f,34.58f,70.28f,103.0f);
+    tp_id("stump_hollow");arrive_command();
+    assert(count("Teleport: in reach of stump_hollow (")==1 && !count("no standing spot"));
+    assert(count("dbg tp id: facing container stump_hollow (reference 7014, its box measured) at "));
+    assert(count("(use reach 48); the box: the use key's own box\n")==1);
+    faces_box();
+    assert(player->v.angles[0]>0);                  /* down to its rim */
+    assert(focus_here()==7014);
+    /* one ask for each of the flap, the stone and the stump (the first spot with a clear line gives its focus), and the
+     * one just above */
+    assert(focus_from_asks==4 && !count("passed over"));
+    focus_ref=0;rows_hold=0;
+}
+/* DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74: an object the use key can aim at gets a standing spot only where the use
+ * key's focus, from that spot's eye turned and tilted to the aim point, is the object (aw_scene.c AW_SceneFocusFrom,
+ * modelled above). The line test alone let the map or another placement stand within the object's box size before the
+ * aim point. On the code before (7b698c2c0) the player stood on the first spot in both places below, the focus there
+ * nothing or the urn, and with no spot at all he was stood on the first one too: these checks fail on it. */
+static void focus_spot_checks(void){
+    int n,asks;float before[3];
+    /* Seyda Neen, Lighthouse (map lighthouse, Interior, base game): the skill book bookskill_unarmored1 (reference
+     * 483473), measured by its drawn model, at local 44 44 -40 on the slab whose underside the session's still shows;
+     * dbg tp id stood the player under its edge on the floor below, local 71 44 -82, facing W 270 P:-44, the book 35
+     * from the eye, and dbg interact found the use key's focus nothing there. Here: the slab 8 thick, its top under the
+     * book (lying flat, 18 by 12 by 3), its edge 3 units past the book's, the floor 57 under its top; the player comes
+     * from the east, so the first spot (73 44 -82) is on the floor below the edge, and the line from its eye to the
+     * book's middle meets the slab 13.5 before it, within the box's size (15): the line test passes it */
+    console[0]=0;queued[0]=0;elsewhere();n=room_loads;
+    thing_count=0;thing(483473,35,38,-41.5f,53,50,-38.5f,1);
+    tp_id("bookskill_unarmored1");
+    assert(room_loads==n+1 && !strcmp(room_asked,"lighthouse"));
+    scene("lighthouse",120,44,-82);floor_z=-98.625f;wall_x=1e9f;
+    snprintf(room_cell,sizeof(room_cell),"Seyda Neen, Lighthouse");
+    slab_on=1;slab_lo[0]=-100;slab_lo[1]=-100;slab_lo[2]=-49.5f;slab_hi[0]=56;slab_hi[1]=150;slab_hi[2]=-41.5f;
+    focus_from_asks=0;arrive_room();asks=focus_from_asks;
+    assert(count("Teleport: in reach of bookskill_unarmored1 (")==1 && !count("no standing spot"));
+    assert(focus_here()==483473);                   /* the use key's focus from where he stands, with his view: the book */
+    assert(fabs(player->v.origin[2]+player->v.mins[2]-slab_hi[2])<.01f);   /* on the slab, over the book's top */
+    assert(asks==11);   /* the 5 spots on the floor below it, each from its box's two heights, then the one taken */
+    assert(count("dbg tp id: 5 spots in reach with a clear line passed over: the use key's focus there is not "
+                 "bookskill_unarmored1 (the last: nothing)\n")==1);
+    assert(count("dbg tp id: facing item bookskill_unarmored1 (reference 483473, its box measured)"));
+    assert(count("(use reach 48); the box: its drawn model\n")==1);
+    assert(count("dbg tp id: at bookskill_unarmored1: map lighthouse, Interior, base game, cell \"Seyda Neen, Lighthouse\""));
+    slab_on=0;
+    /* Veloth Ancestral Tomb (map ri39b6e74785, Interior, base game): the scroll sc_firstbarrier (reference 388910),
+     * measured by its drawn model, at local 63 -1456 435 beside an urn; dbg tp id stood the player at local 89 -1467 451,
+     * facing W 292 P:49, and dbg interact found the use key's focus the urn (Urn, E: Open), 37 from the eye. Here: the
+     * scroll 8 by 3 by 2 on the floor, an urn (a room's container: its placement box, 10 by 10 by 13.6, which stops no
+     * line of the map; its reference made up) beside it on the side the player comes from (east-south-east), on the line
+     * from the first spot's eye (85 -1465 451) to the scroll */
+    console[0]=0;queued[0]=0;elsewhere();n=room_loads;
+    thing_count=0;thing(388910,59,-1457.5f,434.5f,67,-1454.5f,436.5f,1);thing(388911,67.5f,-1465,434.375f,77.5f,-1455,448,0);
+    tp_id("sc_firstbarrier");
+    assert(room_loads==n+1 && !strcmp(room_asked,"ri39b6e74785"));
+    scene("ri39b6e74785",150,-1492,451);floor_z=434.375f;wall_x=1e9f;
+    snprintf(room_cell,sizeof(room_cell),"Veloth Ancestral Tomb");
+    focus_from_asks=0;arrive_room();asks=focus_from_asks;
+    assert(count("Teleport: in reach of sc_firstbarrier (")==1 && !count("no standing spot"));
+    assert(focus_here()==388910);                   /* the scroll, not the urn */
+    assert(fabs(player->v.origin[2]+player->v.mins[2]-floor_z)<.01f);
+    assert(asks==7);    /* the 3 spots the urn stands in front of, each from its box's two heights, then the one taken */
+    assert(count("dbg tp id: 3 spots in reach with a clear line passed over: the use key's focus there is not "
+                 "sc_firstbarrier (the last: an item, plant or object)\n")==1);
+    assert(count("dbg tp id: facing item sc_firstbarrier (reference 388910, its box measured)"));
+    /* no spot gives the focus (a case round the scroll whose box every view meets first): nothing moves; the counts say
+     * so, the new one included, and the last focus met; the view turned to it from where he stands */
+    console[0]=0;queued[0]=0;
+    thing_count=0;thing(388910,59,-1457.5f,434.5f,67,-1454.5f,436.5f,1);thing(388911,45,-1475,434.375f,81,-1437,450,0);
+    scene("ri39b6e74785",150,-1492,451);floor_z=434.375f;wall_x=1e9f;VectorCopy(player->v.origin,before);
+    tp_id("sc_firstbarrier");                       /* in its loaded room: at once, from where he stands */
+    assert(same3(player->v.origin,before) && !count("Teleport: in reach of"));
+    assert(count("dbg tp id: no standing spot within reach of sc_firstbarrier with a clear line to it (of 48 tried: 0 in "
+                 "a wall or a thing, 0 with no floor to stand on, 0 out of reach, 0 with something between, 48 where the "
+                 "use key's focus is something else); turned to it from where you stand.\n")==1);
+    assert(count("dbg tp id: the use key's focus from the last spot passed over: an item, plant or object\n")==1);
+    /* no focus to read now (no game client): the line test alone, said so; the first spot (the urn in front) */
+    console[0]=0;queued[0]=0;focus_read=0;
+    thing_count=0;thing(388910,59,-1457.5f,434.5f,67,-1454.5f,436.5f,1);thing(388911,67.5f,-1465,434.375f,77.5f,-1455,448,0);
+    scene("ri39b6e74785",150,-1492,451);floor_z=434.375f;wall_x=1e9f;
+    tp_id("sc_firstbarrier");
+    assert(count("Teleport: in reach of sc_firstbarrier (85 -1465 451)\n")==1);
+    assert(count("dbg tp id: the use key's focus could not be read now; the spot is taken by the line test alone\n")==1);
+    focus_read=1;thing_count=0;
+}
 static void tp_id_checks(void){
     edict_t *fargoth,*caius;char id[64];long copy;int options,n;float before[3],centre[3];
     char *words[8];unsigned long runs0=0,runs=0;
@@ -351,14 +680,14 @@ static void tp_id_checks(void){
     {
         FILE *f=tmpfile();long count;aw_tp_place_t r;char named[AW_TP_ID];
         fwrite(ids,1,sizeof(ids),f);
-        assert(AW_TpIdsFind(f,0,sizeof(ids),"IMPERIAL GUARD",&count,named)==4 && count==3);
+        assert(AW_TpIdsFind(f,0,sizeof(ids),"IMPERIAL GUARD",&count,named)==5 && count==3);
         assert(!strcmp(named,"imperial guard"));
-        assert(AW_TpIdsFind(f,0,sizeof(ids),"caius cosades",&count,named)==1 && !strcmp(named,"Caius Cosades"));
+        assert(AW_TpIdsFind(f,0,sizeof(ids),"caius cosades",&count,named)==2 && !strcmp(named,"Caius Cosades"));
         assert(AW_TpIdsFind(f,0,sizeof(ids),"barrel_01",&count,NULL)==0 && count==1);
-        assert(AW_TpIdsFind(f,0,sizeof(ids),"mudcrab",&count,NULL)==7 && count==1);
+        assert(AW_TpIdsFind(f,0,sizeof(ids),"mudcrab",&count,NULL)==8 && count==1);
         assert(AW_TpIdsFind(f,0,sizeof(ids),"imperial",&count,named)==-1 && count==0 && !named[0]);
         assert(AW_TpIdsFind(f,0,sizeof(ids),"zzz",&count,NULL)==-1 && AW_TpIdsFind(f,0,sizeof(ids),"aaa",&count,NULL)==-1);
-        assert(AW_TpIdsPlace(f,0,sizeof(ids),6,"imperial guard",&r));
+        assert(AW_TpIdsPlace(f,0,sizeof(ids),7,"imperial guard",&r));
         assert(!strcmp(r.map,"bmcaius") && r.x==40 && r.reference==7007 && r.kind==AW_TPI_PERSON);
         assert(r.flags==(AW_TP_HAS_Z|AW_TP_ROOM|AW_TP_BEING));
         assert(AW_TpIdsFind(f,0,sizeof(ids)-1,"fargoth",&count,NULL)==-1);               /* a size that does not add up */
@@ -421,7 +750,7 @@ static void tp_id_checks(void){
     assert(count("Teleport: imperial guard (3 of 3) is not in this scene now; you stand at its place.")==1);
     assert(count("Teleport: in reach of imperial guard (3 of 3) (")==1);
     centre[0]=40;centre[1]=40;centre[2]=18;in_reach(centre,0);
-    assert(count("its height not measured: aimed at its placed point"));
+    assert(count(NO_BOX));
     /* a container in a room: measured by its drawn box, in reach of the box's middle */
     console[0]=0;queued[0]=0;elsewhere();n=room_loads;
     box_ref=7003;box_lo[0]=48;box_lo[1]=-28;box_lo[2]=18;box_hi[0]=72;box_hi[1]=-12;box_hi[2]=38;
@@ -433,8 +762,9 @@ static void tp_id_checks(void){
     centre[0]=60;centre[1]=-20;centre[2]=28;in_reach(centre,12);
     assert(count("Teleport: in reach of chest_small_01 (")==1);
     assert(count("dbg tp id: facing container chest_small_01 (reference 7003, its box measured) at 60 -20 28,"));
-    assert(count("(use reach 48)\n"));
-    /* a barrel outdoors: its placed point, said so */
+    assert(count("(use reach 48); the box: its room placement\n"));
+    /* a barrel outdoors with no box of it (none in the image's focus data, no model the placed list draws): its placed
+     * point, said so and why */
     console[0]=0;queued[0]=0;
     scene("seyda-chim",3000,3000,200);floor_z=120;wall_x=1e9f;
     tp_id("barrel_01");
@@ -443,7 +773,7 @@ static void tp_id_checks(void){
     arrive_command();
     assert(!AW_TpIdBusy(NULL));
     centre[0]=400;centre[1]=-300;centre[2]=120;in_reach(centre,0);
-    assert(count("its height not measured: aimed at its placed point"));
+    assert(count(NO_BOX));
     /* the words: god and vanish on arrival; use when the view is the client's and the game has the keys (it waits
      * while the console is open), through the activate key's own command; its result a second later; photo last */
     console[0]=0;queued[0]=0;elsewhere();realtime=100;key_dest=key_console;
@@ -462,14 +792,14 @@ static void tp_id_checks(void){
     {char text[96];float client_view[2];client_view[0]=cl.viewangles[0];client_view[1]=cl.viewangles[1];
      snprintf(text,sizeof(text),"dbg tp id: use on chest_small_01 (the client's view %s",hud_view(client_view)+9);
      text[strlen(text)-1]=0;assert(count(text)==1);}
-    assert(count("): the focus is an item or plant (Small Chest)\n")==1);
+    assert(count("): the focus is an item, plant or object (Small Chest)\n")==1);
     queued[0]=0;tick(0);assert(!queued[0]);                     /* used once */
     realtime=101.2;tp_id_report();
     assert(!strcmp(queued,"wait\naw_tp_id_report\n"));          /* read a second after the use, frame by frame */
     queued[0]=0;realtime=101.7;
     tp_id_report();
     assert(count("dbg tp id: used container chest_small_01 (reference 7003): now the game, no window, map bmcaius; "
-                 "the focus an item or plant (Small Chest)\n")==1);
+                 "the focus an item, plant or object (Small Chest)\n")==1);
     assert(!strcmp(queued,"aw_photomode on\n"));
     queued[0]=0;realtime=110;tick(0);tp_id_report();assert(!queued[0]);   /* done: nothing more */
     /* a view that never reaches the client: the use is not run, said so */
@@ -495,8 +825,10 @@ static void tp_id_checks(void){
     console[0]=0;queued[0]=0;
     scene("seyda-chim",3000,3000,200);floor_z=200;wall_x=1e9f;
     fargoth=actor("aw_npc","fargoth",-190,-300,120);
+    focus_from_asks=0;
     tp_id("fargoth");                                           /* in the loaded map: beside him at once, no teleport */
     assert(!queued[0]);
+    assert(!focus_from_asks);   /* a being keeps the talk reach rule: the use key's focus is not asked of its spots */
     {float eye[3],middle[3];
      assert(player->v.origin[0]==3000 && player->v.origin[1]==3000 && player->v.origin[2]==200);
      VectorCopy(player->v.origin,eye);eye[2]=eye_z();VectorCopy(fargoth->v.origin,middle);middle[2]+=33.25f*.5f;
@@ -528,6 +860,8 @@ static void tp_id_checks(void){
      VectorCopy(player->v.origin,eye);eye[2]=eye_z();VectorCopy(crab->v.origin,middle);middle[2]+=10;
      assert(fabs(player->v.angles[1]-AW_TpFacingYaw(eye,middle))<.01f && fabs(player->v.angles[0]-AW_TpPitch(eye,middle))<.01f);
      assert(count("dbg tp id: facing creature mudcrab (reference 7008, its box measured)"));}
+    focus_box_checks();
+    focus_spot_checks();
     /* the list or dbg tp NAME after a dbg tp id: no tilt left over */
     console[0]=0;queued[0]=0;
     scene("seyda-chim",3000,3000,200);floor_z=120;wall_x=1e9f;

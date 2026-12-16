@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 15 December 2026, in v0.0.74-dev3 |
-| Last checked | 15 December 2026, in v0.0.74-dev3, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.74-dev4 (d980f602b, branch commit 5351093f3), 15 December 2026; not in a release yet. |
+| Status | Fixed, since 15 December 2026, in v0.0.74-dev4 |
+| Last checked | 15 December 2026, in v0.0.74-dev4, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.74-dev4 (7b698c2c0), 15 December 2026. |
 | Filed | By the developer, on 15 December 2026 at 02:41 UTC, in v0.0.74-dev3 |
-| Closed | Not closed |
+| Closed | By the developer, on 15 December 2026 at 08:26 UTC, in v0.0.74-dev4; the maintainer was not asked; fixed (7b698c2, gate 18023) |
 | Where | the stats gym, the shooting line (dbg gym shoot) |
 | Map | `gym` (interior, the base game) |
 | Coordinates | local -60 69 16; facing E 090, tilt P:0; cell Stats gym; from a picture's debug HUD |
 | First noticed | 15 December 2026, in v0.0.74-dev3 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.74-dev3 (last seen) |
+| Persists in | fixed in v0.0.74-dev4 |
 | Severity | high: the Marksman station never starts, so Marksman cannot be trained or measured in the gym |
 | Family | Debug commands and remote control (`debug-commands`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
@@ -36,11 +36,15 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.74-dev4 (d980f602b, branch commit 5351093f3) | 2026-12-15 | tests/test_ammo_slot_native.py and tests/aga_ammo_slot_test.c (fail on the old rule) | the fight sheet takes the player's bow, crossbow and thrown weapon, so the gym's shooting line finds the weapon in hand |
+| confirmed in play | a session | v0.0.74-dev4 (7b698c2c0) | 2026-12-15 | the session gym-shoot-dev4 | dbg gym shoot takes the bow, the crossbow and the throwing star |
+| shipped | the v0.0.74-dev4 build | v0.0.74-dev4 (7b698c2c0) | 2026-12-15 | the v0.0.74-dev4 build and its delivery checks (boot smoke, hops, read-back, look book) | the fix (the merge d980f602b) is in the v0.0.74-dev4 image and was seen working in play there |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-15: reported in v0.0.74-dev3
 - 2026-12-15: fixed in source: a gated commit, v0.0.74-dev4 (d980f602b, branch commit 5351093f3); tests/test_ammo_slot_native.py and tests/aga_ammo_slot_test.c (fail on the old rule): the fight sheet takes the player's bow, crossbow and thrown weapon, so the gym's shooting line finds the weapon in hand
+- 2026-12-15: confirmed in play: a session, v0.0.74-dev4 (7b698c2c0); the session gym-shoot-dev4: dbg gym shoot takes the bow, the crossbow and the throwing star
+- 2026-12-15: shipped: the v0.0.74-dev4 build, v0.0.74-dev4 (7b698c2c0); the v0.0.74-dev4 build and its delivery checks (boot smoke, hops, read-back, look book): the fix (the merge d980f602b) is in the v0.0.74-dev4 image and was seen working in play there
 
 <!-- END GENERATED TIMELINE -->
 
@@ -70,16 +74,21 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-DBATTACK-ASLEEP-COUNT-67](DBG-DBATTACK-ASLEEP-COUNT-67.md): dbg dbattack reports no sleeping frame and a dead assassin when the attack wakes the player in the rest's first frame
 - [DBG-DOOR-GO-AIM-CHIM-59](DBG-DOOR-GO-AIM-CHIM-59.md): aw_hinged_door go does not bring the door under the crosshair in a CHIM room
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection
+- [DBG-GOTO-HINGED-DOOR-NAMED-MAP-74](DBG-GOTO-HINGED-DOOR-NAMED-MAP-74.md): dbg goto and dbg interact report a hinged door in a room that stops their walk as the map (a wall or a fixed shape), and their walk on the path grid stops at a shut or part-open door on its route
+- [DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74](DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74.md): dbg interact measures a hinged door in a room by the square its room keeps round the hinge for every pose, so beside the doorway it neither walks in front of the door nor aims at it, and the use meets the wall
 - [DBG-PLACED-LOOK-VIEW-NOT-TURNED-61](DBG-PLACED-LOOK-VIEW-NOT-TURNED-61.md): The test commands aw_placed look and aw_view set the view angles but the view does not turn
 - [DBG-QUOTED-ID-REFUSED-62](DBG-QUOTED-ID-REFUSED-62.md): A debug command with a quoted record ID holding a space is refused as an unknown debug command (dbg npcs talk "agronian guy")
+- [DBG-SCREEN-NO-DEATH-BOX-74](DBG-SCREEN-NO-DEATH-BOX-74.md): The debug screen report does not list the death box: while it asks whether to load the most recent save, the report says the game is in play
 - [DBG-SETTING-WORD-SILENT-70](DBG-SETTING-WORD-SILENT-70.md): dbg atmos status printed nothing and turned the falling weather and the smoke off on an image whose debug command list had no atmos status entry: the word reached the setting aw_atmos and was read as 0
 - [DBG-SPAWN-CELL-ZERO-67](DBG-SPAWN-CELL-ZERO-67.md): An actor placed by the debug spawn command is booked in cell 0,0 instead of the player's cell: the focus names it under the crosshair, but nothing is drawn there
 - [DBG-TOGGLE-WORDS-31](DBG-TOGGLE-WORDS-31.md): dbg on/off words turned settings off
 - [DBG-TP-BEING-RESIDENT-NOT-FOUND-69](DBG-TP-BEING-RESIDENT-NOT-FOUND-69.md): A teleport to Vivec by name lands at his spot instead of beside him: the engine does not find him as a being in the loaded room
 - [DBG-TP-BEINGS-66](DBG-TP-BEINGS-66.md): Requested: the dbg tp list chooses All, Exteriors, Interiors or Beings and reaches any person or creature by name
+- [DBG-TP-DOOR-REACH-MISMATCH-74](DBG-TP-DOOR-REACH-MISMATCH-74.md): The debug teleport to a hinged door in Andrano Ancestral Tomb measures it 16 units from the eye, then the automated use of that door finds it 49 units away and out of reach
 - [DBG-TP-DOORLIST-NO-ARRIVAL-LINE-63](DBG-TP-DOORLIST-NO-ARRIVAL-LINE-63.md): dbg tp into a room reached through a door list prints no arrival line
 - [DBG-TP-DURING-LOAD-66](DBG-TP-DURING-LOAD-66.md): A dbg tp typed while a load is still running is lost: a town name does nothing, a place says no map holds the point, a room prints its name and stays
 - [DBG-TP-ID-NO-FLOOR-STAIRS-73](DBG-TP-ID-NO-FLOOR-STAIRS-73.md): The person teleport finds no floor beside a person standing on stairs by the Balmora canal and leaves the player far away
+- [DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74](DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74.md): The debug teleport to an item can stand the player where the use key's line to it is blocked: under the table its book lies on, or behind an urn in front of a scroll
 - [DBG-TP-NO-FLOOR-FALLBACK-63](DBG-TP-NO-FLOOR-FALLBACK-63.md): dbg tp to a spot with no floor under it falls back to the frame centre
 - [DBG-TP-ROOM-NAME-COMMA-67](DBG-TP-ROOM-NAME-COMMA-67.md): dbg tp with a room name as the place list shows it, a comma in it, is refused as an unknown debug command
 - DBG-TP-SAME-MAP-54 (no report page): dbg tp X Y finds no map for a point on a MiniWind CHIM frame
@@ -108,6 +117,8 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
 - [GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74](GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74.md): The stats gym's strike ring ends at the first kill when one blow kills the partner, so the count of blows is never reached
 - [GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74](GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74.md): The stats gym's strike ring lands no blow while the inspect HUD is on: each press of the attack button is taken as a pin
+- [GYM-SHOOT-LINE-END-EXTRA-SHOT-74](GYM-SHOOT-LINE-END-EXTRA-SHOT-74.md): When the gym's shooting line ends, one more shot is released with no draw and is not counted
+- [GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74](GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74.md): After the shooting line's partner dies and the gym brings a new one, the next three shots stop short of it and the line ends after one shot
 - HORS-FROM-MENU-58 (no report page): dbg aw hors cannot be started from the main menu
 - [HORS-FROM-MENU-REGRESSED-68](HORS-FROM-MENU-REGRESSED-68.md): From the main menu, dbg aw hors 0 stops on a loading screen and returns to the main menu
 - [HORS-IN-PLAY-NO-NEW-GAME-RESET-67](HORS-IN-PLAY-NO-NEW-GAME-RESET-67.md): dbg aw hors 0 started during play keeps the game before's script state: revealed map places, the explored map, the scripts' instances

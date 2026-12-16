@@ -237,6 +237,16 @@ int AW_MoveSuperspeed(void);
 #define AW_MOVE_SUPERSPEED_STAT 100.0f
 /* SNEAK-58: 1 while the player sneaks (the sneak key, on foot, not swimming, not in noclip). */
 int AW_MoveSneaking(void);
+/* DBG-INTERACT-PLACE-POINT-CROUCH-74: how far the eye the view is drawn from lies under the server's standing eye
+ * (origin + view_ofs) while the player P sneaks: AW_MOVE_SNEAK_EYE_DROP of the eye's height over his feet (view.c
+ * SNEAK_DROP, the drop the view eases to; aw_combat.c SNEAK_EYE_DROP, the melee's); 0 standing, and for any edict but
+ * the player's. The use key's focus looks from there (aw_scene.c, aw_inventory.c, aw_hinged_door.c), as the original's
+ * looks from its camera, which the sneak stance lowers (OpenMW 0.51 mwworld/player.cpp: the sneak offset
+ * i1stPersonSneakDelta; mwworld/worldimp.cpp getFocusObject: the ray from the camera). The magnitude is ours, an
+ * approximation (view.c); the original's GMST i1stPersonSneakDelta is 10 of its units, 2.5 of ours. */
+#define AW_MOVE_SNEAK_EYE_DROP .25f
+struct edict_s;
+float AW_MoveEyeDrop(const struct edict_s *p);
 /* PLAYER-SNEAK-NOT-HELD-69: the sneak key's press, in play with the player's controls allowed (cl_input.c IN_SneakDown):
  * with aw_sneak_toggle 1 (the default) it turns the sneak on or off; with 0 the key is held. AW_MoveSneakOn / Set: the
  * toggled state (New Game clears it, aw_loadfail.c). */

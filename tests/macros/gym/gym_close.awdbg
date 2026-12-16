@@ -1,0 +1,27 @@
+#% macro 1
+#% what: The end of a gym visit: the report of every value changed since the entry, the state under TAG-end, the log closed and back to where the visit began
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: teleport
+#% start: in-play
+#% place: map gym interior
+#% expect: loaded
+#% budget: 420
+#% last-pass: unrecorded
+#% args: TAG
+#% end
+# A macro: call gym/gym_close TAG, after gym/gym_enter TAG SEED (docs/STATS_GYM.md). dbg gym report prints the entry
+# and the current value of everything that changed and ends "N values differ"; dbg gym state writes a state row into
+# the log; dbg gym leave goes back with every gain (the kits' gym copies taken out, the own gear back on).
+dbg gym report
+waitfor line values differ timeout 10
+dbg gym state $1-end
+waitfor line "Gym state $1-end: level" timeout 10
+dbg gym log off
+waitfor line Gym: log closed timeout 10
+dbg gym leave
+waitfor line Gym: back in timeout 240
+waitfor loaded timeout 120

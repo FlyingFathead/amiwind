@@ -1,0 +1,34 @@
+#% macro 1
+#% what: Called with a person's record id, reference and service word: in reach of that person, the conversation opened by the use key, the service's row checked in the window's targets, then Goodbye
+#% feature: barter
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: teleport, force-target, waypoint
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 300
+#% last-pass: unrecorded
+#% args: ID REF SERVICE
+#% end
+# MACRO-LIBRARY-73. $1 the person's record id, in quotes for an id with spaces (dbg tp id goes in reach of the only one
+# placed), $2 its reference (dbg
+# interact uses it as the use key does), $3 the service as the screen report names its row, in lower case (barter,
+# training, enchanting, repair; docs/DEBUG_SCREEN_REPORT.md: a dialogue service row is the target "service:WORD"). The
+# row is read from one screen report of the open window (dbg screen). What the service then does is a click on that
+# row, which no console word makes yet: the entries that call this check that the person offers the service, not the
+# trade, the training or the work itself.
+dbg tp id "$1"
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+dbg interact ref $2
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screen
+waitfor line service:$3 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 60
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 20

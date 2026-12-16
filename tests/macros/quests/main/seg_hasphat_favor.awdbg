@@ -1,0 +1,48 @@
+#% macro 1
+#% what: The rung after Caius: Hasphat Antabolis in the Balmora Fighters Guild, reached from the house of Caius Cosades, asks his favor and the journal takes it
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
+#% expect: journal A1_2_AntabolisInformant = 5; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MACRO-LIBRARY-73, the main quest's next rung (Morrowind.esm, quest A1_2_AntabolisInformant): at index 1 Hasphat
+# Antabolis (reference 67614, the Fighters Guild of Balmora) greets with "I require a favor first", which makes
+# favor a topic; his answer to favor at that index (the master's INFO under Favor) sends the player to Arkngthand
+# for a Dwemer puzzle box and sets the journal to 5. Two stages, as the opening's road and report: guild, one
+# leg from Caius's house to Hasphat (dbg goto: the walk within a map, a teleport where it cannot go on, a fight on
+# the way fought first, up to four tries), then favor, the conversation with the checks before it (alive, on map
+# bmfighters, the journal at 1). tools/quest_ladder.py judges both (the chain's entry in QUESTS).
+echo ladder guild: leg 1 of 1, Hasphat Antabolis in the Balmora Fighters Guild, reference 67614
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 67614 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+echo ladder favor: Hasphat Antabolis asks his favor, the Dwemer puzzle box from Arkngthand
+waitfor alive "hasphat antabolis" timeout 30
+assert map bmfighters
+assert journal A1_2_AntabolisInformant = 1
+dbg interact ref 67614 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided topic:favor
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_2_AntabolisInformant = 5 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

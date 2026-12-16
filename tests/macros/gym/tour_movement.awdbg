@@ -1,0 +1,26 @@
+#% macro 1
+#% what: The gym's movement stations from a new game as Hors: three laps of the running lane, ten jumps in place and six falls down the shaft, then back
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map gym interior local -130 -80 17 facing 90 tilt 0
+#% place: map gym interior local 100 80 17 facing 90 tilt 0
+#% place: map gym interior local 40 96 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 2700
+#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% end
+# MACRO-LIBRARY-73, the gym tours (docs/STATS_GYM.md "Running and jumping", "The fall shaft"; tools/engine_smoke.py
+# --macro gym/tour_movement). From the known start into the gym, its log tagged movement and seeded: Athletics by the
+# lane, Acrobatics by the jumps and by the falls, each station's end line checked for every lap, jump and fall.
+call smoke/hors_new_game
+call gym/gym_enter movement 74
+call gym/move_run 3
+call gym/move_jump 10
+call gym/move_fall 6
+call gym/gym_close movement

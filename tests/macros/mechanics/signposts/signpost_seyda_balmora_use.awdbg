@@ -1,0 +1,25 @@
+#% macro 1
+#% what: A signpost board used as the use key uses it: the Balmora board of the post north of Seyda Neen names the place it points to
+#% feature: signposts
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, force-target
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local -40.4 1132.4 70.8 global -11425.5 -67150.6 283.3 ref 363698 object active_sign_balmora_01
+#% expect: loaded; health > 0
+#% budget: 400
+#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% end
+# MACRO-LIBRARY-73: the sweep's sweep/signpost_seyda_balmora as a script the game runs itself. Why this board:
+# active_sign_balmora_01 (Morrowind.esm, named Balmora) is one of seven boards on the post north of Seyda Neen,
+# reference 363698, number 2 of 8 in the game's list of that record (the main quest's first leg starts there). dbg tp id
+# faces and tilts the view to the board's middle; its use line names the focus as the game's own aim finds it.
+call smoke/hors_new_game
+dbg tp id active_sign_balmora_01 2 use
+waitfor line "dbg tp id: facing" timeout 180
+waitfor line "dbg tp id: use on" timeout 30
+waitfor line "(Balmora)" timeout 1
+assert health > 0

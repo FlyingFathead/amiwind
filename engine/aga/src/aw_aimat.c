@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_aimat.c: the console's aw_aim actor [NAME] and aw_aim follow [NAME] / off (PARADE-CAMERA-FACES-FIGHTER-69), the
  * engine's half of aw_aimat_rules.c (aw_aimat.h).
- *   aw_aim actor [NAME]   the view turned once to that actor's chest (NAME: its shown name or record id, any case;
- *                         none: the nearest live actor), as aw_aim YAW PITCH turns it;
+ *   aw_aim actor [NAME]   the view turned once to that actor's aim point (NAME: its shown name or record id, any case;
+ *                         none: the nearest live actor), as aw_aim YAW PITCH turns it: a person at three quarters of
+ *                         its drawn height, a creature at the middle of its drawn body (aw_aimpoint.h);
  *   aw_aim follow [NAME]  the same, then kept on it every frame until aw_aim follow off, or until the actor is gone
  *                         or dead (the follow stops and says so);
  *   aw_aim follow off     stops it.
@@ -14,7 +15,8 @@
 #include "aw_actors.h"
 #include "aw_reset.h"
 #include "aw_aimat.h"
-#include "aw_actor_clip.h"   /* a creature's own aim box (CREATURE-RACER-BODY-ABOVE-POSITION-69) */
+#include "aw_actor_clip.h"   /* a creature's own box and contact height (CREATURE-RACER-BODY-ABOVE-POSITION-69) */
+#include "aw_aimpoint.h"     /* the one aim point of the automated aims (AIM-LEVEL-WALK-CENTRE-MASS-74) */
 
 aw_aimat_follow_t aw_aimat_follow;
 
@@ -43,18 +45,21 @@ static int aimat_each(void *ctx,int i,aw_aimat_actor_t *out){
 static void aimat_eye(edict_t *p,float eye[3]){
     eye[0]=p->v.origin[0]+p->v.view_ofs[0];eye[1]=p->v.origin[1]+p->v.view_ofs[1];eye[2]=p->v.origin[2]+p->v.view_ofs[2];
 }
-/* the view from the player's eye to E's chest: a creature's own box (aw_actor_clip.c, CREATURE-RACER-BODY-ABOVE-
- * POSITION-69: the cliff racer's body high above its point), else its box, else its model's (aw_aimat_rules.c: else the
- * standing box) */
-static float aimat_view(edict_t *p,edict_t *e,float *yaw,float *pitch){
-    float eye[3],zmin=e->v.mins[2],zmax=e->v.maxs[2],own_lo[3],own_hi[3];int index=(int)e->v.modelindex;
-    if(AW_CreatureOwnBox(e,own_lo,own_hi)){zmin=own_lo[2];zmax=own_hi[2];}
-    else if(zmax-zmin<1 && index>0 && index<MAX_MODELS && sv.models[index]){zmin=sv.models[index]->mins[2];zmax=sv.models[index]->maxs[2];}
+/* the view from the player's eye to E's aim point, the one rule of the automated aims (aw_aimpoint.c AW_AimPointOf,
+ * AIM-LEVEL-WALK-CENTRE-MASS-74): a person at three quarters of its drawn height above its feet (its race's height,
+ * its own scale), a creature at the middle of its drawn body, else of its own box (aw_actor_clip.c, CREATURE-RACER-
+ * BODY-ABOVE-POSITION-69: the cliff racer's body high above its point), else of its box. AIMED (when given): the point
+ * and its words. */
+static float aimat_view(edict_t *p,edict_t *e,aw_aimpoint_t *aimed,float *yaw,float *pitch){
+    float eye[3];aw_aimpoint_t own;
+    if(!aimed)aimed=&own;
+    AW_AimPointOf(e,aimed);
     aimat_eye(p,eye);
-    return AW_AimAtAngles(eye,e->v.origin,zmin,zmax,yaw,pitch);
+    return AW_AimAtView(eye,aimed->point,yaw,pitch);
 }
 int AW_AimAtCommand(void){
     char want[96],*word;const char *verb;int follow,i,used,n,slot;edict_t *p,*e;aw_aimat_actor_t a;float eye[3],d,yaw,pitch;
+    aw_aimpoint_t aimed;
     if(Cmd_Argc()<2)return 0;
     word=Cmd_Argv(1);
     if(!Q_strcasecmp(word,"actor"))follow=0;
@@ -83,7 +88,7 @@ int AW_AimAtCommand(void){
         return 1;
     }
     e=EDICT_NUM(slot);memset(&a,0,sizeof(a));aimat_actor(e,p,&a);
-    yaw=cl.viewangles[1];d=aimat_view(p,e,&yaw,&pitch);
+    yaw=cl.viewangles[1];d=aimat_view(p,e,&aimed,&yaw,&pitch);
     /* as aw_aim YAW PITCH turns it */
     V_StopPitchDrift();cl.viewangles[0]=pitch;cl.viewangles[1]=yaw;cl.viewangles[2]=0;
     p->v.angles[0]=pitch;p->v.angles[1]=yaw;p->v.angles[2]=0;p->v.fixangle=1;
@@ -91,10 +96,14 @@ int AW_AimAtCommand(void){
     Con_Printf("aw_aim %s: %s (%s) at %d units, yaw %.1f pitch %.1f%s\n",verb,a.name[0]?a.name:"no name",
                a.id[0]?a.id:"no record id",(int)(d+.5f),(double)yaw,(double)pitch,
                follow?"; the view follows it until aw_aim follow off":"");
-    {   /* CREATURE-RACER-BODY-ABOVE-POSITION-69: the box it is aimed at in and its melee contact height, by number */
-        float lo[3],hi[3];int own=AW_CreatureOwnBox(e,lo,hi);
+    {   /* AIM-LEVEL-WALK-CENTRE-MASS-74: what it is aimed at, in plain words; CREATURE-RACER-BODY-ABOVE-POSITION-69: its
+         * box and its melee contact height, by number */
+        char words[160];float lo[3],hi[3];int own=AW_CreatureOwnBox(e,lo,hi);
+        AW_AimPointWords(&aimed,words,sizeof(words));
+        Con_Printf("aw_aim %s: aimed at %.1f %.1f %.1f: %s\n",verb,(double)aimed.point[0],(double)aimed.point[1],
+                   (double)aimed.point[2],words);
         if(!own){VectorCopy(e->v.mins,lo);VectorCopy(e->v.maxs,hi);}
-        Con_Printf("aw_aim %s: aim box %s z %.1f..%.1f, contact height %.1f\n",verb,own?"own":"given",(double)lo[2],
+        Con_Printf("aw_aim %s: its box %s z %.1f..%.1f, contact height %.1f\n",verb,own?"own":"given",(double)lo[2],
                    (double)hi[2],(double)AW_CreatureContactHeight(e));
     }
     return 1;
@@ -111,7 +120,7 @@ void AW_AimAtFrame(void){
     if(state==AW_AIMAT_GONE){Con_Printf("aw_aim follow: %s is gone; the follow is off.\n",who);return;}
     if(state==AW_AIMAT_DEAD){Con_Printf("aw_aim follow: %s is dead; the follow is off.\n",who);return;}
     if(state!=AW_AIMAT_KEEP)return;
-    yaw=cl.viewangles[1];aimat_view(p,e,&yaw,&pitch);
+    yaw=cl.viewangles[1];aimat_view(p,e,NULL,&yaw,&pitch);
     V_StopPitchDrift();cl.viewangles[0]=pitch;cl.viewangles[1]=yaw;cl.viewangles[2]=0;
 }
 /* New Game and dbg restartgame: no follow (aw_reset.h) */

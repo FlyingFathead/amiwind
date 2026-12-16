@@ -1,0 +1,73 @@
+{
+ "schema": 1,
+ "title": "The checks of a version's release documents",
+ "about": "The tests that read the pages a version commit leaves to the documents that follow it: the generated pages whose header or text names the version (the bug register and the CHIM Engine tracker, the feature trackers, the roadmap and the main README, the console command page, the documentation indexes and the progress tracker). A development snapshot's build gate may defer exactly these (tools/run_tests.py --defer-release-documents) and then requires each of them to pass on the same tree with its version text set back to the previous version; its kit is made only after all of them pass on the kit's own commit (tools/run_tests.py --only-release-documents). tools/release_document_checks.py checks this list; tests/test_release_document_checks.py runs that check in the suite.",
+ "measured": {
+  "without_documents": "the version commit of v0.0.74-dev4, before the commit of its documents",
+  "with_documents": "the same line after the commit of the v0.0.74-dev4 documents, the MWScript tracker measure and the progress page",
+  "how": "tools/run_tests.py over the whole suite on both trees; every listed test failed on the first and passed on the second, passed on the documents commit alone, and passed on the first with its version text set back to v0.0.74-dev3",
+  "date": "15 December 2026"
+ },
+ "checks": [
+  {
+   "test": "test_bug_tracker.BugTrackerTest.test_chim_tracker_is_generated_and_lists_every_chim_bug",
+   "documents": ["docs/bugs/CHIM_TRACKER.md"],
+   "reads": "the CHIM Engine tracker page against a fresh render from the register, whose header names the version"
+  },
+  {
+   "test": "test_bug_tracker.BugTrackerTest.test_generated_parts_are_in_sync",
+   "documents": ["docs/BUGS.md", "docs/bugs/CHIM_TRACKER.md"],
+   "reads": "every page the register renders against a fresh render, whose headers name the version"
+  },
+  {
+   "test": "test_bug_tracker.BugTrackerTest.test_register_markdown_is_generated_from_json",
+   "documents": ["docs/BUGS.md"],
+   "reads": "the register page against a fresh render from the register data, whose header names the version"
+  },
+  {
+   "test": "test_chim_features.FeatureTrackerTests.test_the_page_is_not_stale",
+   "documents": ["docs/chim/FEATURES.md"],
+   "reads": "the CHIM feature page against a fresh render, whose header names the version"
+  },
+  {
+   "test": "test_complete_game.Road.test_data_valid_and_pages_current",
+   "documents": ["README.md", "docs/ROADMAP.md", "docs/complete-game.json", "docs/history/plans/ROADMAP_HISTORY_v0.0.30-v0.0.70.md"],
+   "reads": "the roadmap, the main README's generated blocks and the roadmap history against a fresh render from the feature data, which name the version"
+  },
+  {
+   "test": "test_complete_game.Road.test_the_road_names_the_version_and_adds_up",
+   "documents": ["docs/ROADMAP.md"],
+   "reads": "the roadmap's line naming the version in VERSION"
+  },
+  {
+   "test": "test_console_commands_doc.ConsoleCommandPageTests.test_page_matches_catalogue",
+   "documents": ["docs/AMIWIND_CONSOLE_COMMANDS.md"],
+   "reads": "the console command page against a fresh render from the command catalogue, whose header names the version"
+  },
+  {
+   "test": "test_dialogue_features.Tracker.test_json_valid_and_page_current",
+   "documents": ["docs/DIALOGUE_FEATURES.md"],
+   "reads": "the dialogue feature page against a fresh render, whose header names the version"
+  },
+  {
+   "test": "test_docs_layout.DocsLayoutTest.test_index_pages_are_generated",
+   "documents": ["docs/README.md", "docs/history/README.md", "docs/releases/README.md"],
+   "reads": "the documentation, history and releases indexes against a fresh render, whose headers name the version"
+  },
+  {
+   "test": "test_game_features.Tracker.test_json_valid_and_page_current",
+   "documents": ["docs/GAME_FEATURES.md"],
+   "reads": "the game feature page against a fresh render, whose header names the version"
+  },
+  {
+   "test": "test_progress_state.CurrentStateBlockTests.test_block_is_a_fresh_render",
+   "documents": ["docs/chim/PROGRESS_TRACKER.md"],
+   "reads": "the progress tracker's current-state block against a fresh render, which names the version in development"
+  },
+  {
+   "test": "test_release_linked_pages.LinkedPagesTests.test_the_real_repository_passes_and_its_registered_checks_exist",
+   "documents": ["docs/chim/PROGRESS_TRACKER.md"],
+   "reads": "the registered check of the progress tracker, whose current-state block names the version in development"
+  }
+ ]
+}

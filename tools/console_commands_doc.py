@@ -113,6 +113,8 @@ OWN_ROUTES.add(('aw_mwscript_status', 'quest'))
 ROUTE_ALIASES[('aw_mwscript_status', 'quests')] = 'quest'
 # the test blow of the combat command (PLAYER-READY-MOVEMENT-39): aw_combat_cmd hit, a command of its own
 OWN_ROUTES.add(('aw_combat_cmd', 'combat hit'))
+# and its hit mode (PLAYER-MELEE-MISSES-LOW-CREATURE-73): aw_combat_cmd melee exact/cone, a command of its own
+OWN_ROUTES.add(('aw_combat_cmd', 'combat melee'))
 # the god command's vanish word (DBG-VANISH-72): aw_godmode vanish, a command of its own beside dbg god
 OWN_ROUTES.add(('aw_godmode', 'vanish'))
 # the console stream (DEBUG-TEXT-STREAM-SWITCH-73): dbg consolestream leads its row, its other names beside it

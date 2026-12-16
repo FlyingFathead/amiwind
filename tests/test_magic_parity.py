@@ -68,9 +68,12 @@ class TableTests(unittest.TestCase):
             self.assertTrue(named[key]['masters']['masters'], key)
 
     def test_states_and_counts_come_from_the_facts(self):
+        # the facts: the evidence file and the casting tracker's sealed tries (tests/magic/casts.json)
+        casts, bad = mp.cast_facts()
+        self.assertEqual(bad, [])
         rebuilt = mp.build([r['masters'] for r in self.data['rows']],
                            [{'openmw': r['openmw'], 'places': r['reference']} for r in self.data['rows']],
-                           [r['engine'] for r in self.data['rows']], self.evidence)
+                           [r['engine'] for r in self.data['rows']], self.evidence, casts)
         self.assertEqual(rebuilt, self.data)
         counts = self.data['counts']
         self.assertEqual(sum(counts.values()), mp.EFFECTS)

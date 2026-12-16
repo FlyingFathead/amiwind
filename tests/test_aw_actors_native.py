@@ -92,6 +92,14 @@ class ActorsNativeTests(unittest.TestCase):
         self.assertIn('warm 0 order passed', out)
         self.assertIn('warm 1 order passed', out)
 
+    def test_a_fight_before_the_first_think_stands_the_actor_up_first(self):
+        # GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74: the combat layer's hook runs a fresh actor's first think (on the
+        # floor, its box, solid) before its fight holds it; before, the stats gym's partner put back after a kill was
+        # fought with no box and every shot passed through it
+        out = self.run_check('firstthink')
+        self.assertIn('an actor engaged before its first think: 1 first think(s) run, solid 3, height 33.25', out)
+        self.assertIn('first think before a fight passed', out)
+
     def test_client_lists_keep_movers_lazy(self):
         self.assertIn('lazy mover models passed', self.run_check('lazy'))
 

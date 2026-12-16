@@ -1,0 +1,27 @@
+#% macro 1
+#% what: A level-up's rest in Caius's house: his bed reached and rested in by the rest window's own rules until a full night passes, a woken rest taken again, at most six (WORD names the stage)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint, teleport
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" ref 57329 object "active_de_p_bed_04"
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% args: WORD LEVEL
+#% end
+# DBG-PLAYTHROUGH-73: call quests/main/seg_levelup_box WORD LEVEL, after a gym segment has made a level-up due, then
+# quests/main/seg_levelup_coins LEVEL. The game opens the level-up box only after a full rest asleep (OpenMW
+# WaitDialog::onWaitingFinished; engine/aga/src/aw_wait.c rest_finish). Caius's house forbids sleeping (Morrowind.esm,
+# its CELL flag), so the rest is in his bed, reference 57329 (active_de_p_bed_04), which has no owner. The rests are
+# seg_rest_bed: the rest taken again after any wake (an assassin fought, a dream's box pressed by the script's
+# handler, seg_box_ok) until a full night passes, at most six rests. Up to v0.0.74-dev5 three rests were written out
+# here, and a boxtwo whose first three rests were all woken (an assassin, the first dream, an assassin) failed on the
+# missing level-up box.
+echo ladder box$1: Caius's bed, rested in by the rest window's own rules until a full night passes (a woken rest taken again, at most 6), and the level-up box: a coin on Strength, Endurance and Agility, then OK, level $2
+dbg goto ref 57329 auto path
+waitfor line "goto: done" timeout 120
+call quests/main/seg_rest_bed 57329

@@ -68,9 +68,7 @@ in the emulator says so, and every other change is not yet seen in play; each ch
   over the lowest height that costs health, in the middle of the band and just under a knockdown; a drop that would leave
   under a third of the health waits for a rest; god mode and `dbg vanish` refuse the station. Every judged landing is a
   `fall` row of the gym's log, and the reference model gets a fall verdict ([the stats gym](../../STATS_GYM.md#the-fall-shaft)).
-  Seen in play on this snapshot: at Acrobatics 15 the station worked out that health is lost from 423 original units
-  and a knockdown comes from 666, dropped from 435, 544 and 654, and each landing cost health without a knockdown and
-  trained Acrobatics once.
+  Checked by tests, not seen in play yet.
 - **The stats gym trains Marksman through the player's own shots.** `dbg gym shoot [SHOTS] [bow|crossbow|thrown]` is
   the ring's strike role with shots: the partner spawned with `dbg gym spawn` is held in place 30 map units ahead, the
   attack key is pressed and let go when the shot leaves, and the rest is the game's own shot (the round spent, the
@@ -78,10 +76,9 @@ in the emulator says so, and every other change is not yet seen in play; each ch
   crossbow or thrown weapons on first. The log gets `shot` rows, and the reference model judges them by the original's
   rule: a shot that rolls at or over the hit chance misses and trains nothing, a hit trains Marksman once with damage or
   without, a shot that strikes no actor trains nothing, and a shot is never blocked. The gym's menu sends Marksman there
-  ([the stats gym](../../STATS_GYM.md#the-shooting-line)). Checked by tests, but in play on this snapshot the station
-  does not start: it refuses every bow, crossbow and thrown weapon as not in hand, even with the kit's bow worn
-  ([GYM-SHOOT-RANGED-WEAPON-UNSEEN-74](../../bugs/GYM-SHOOT-RANGED-WEAPON-UNSEEN-74.md)). The gym's parity notes in its
-  page say what is and is not carried.
+  ([the stats gym](../../STATS_GYM.md#the-shooting-line)). Checked by tests, not seen in play yet; whether every shot of
+  the kit's weapons reaches the partner, and how a small creature takes the aim, are to be seen in play. The gym's
+  parity notes in its page say what is and is not carried.
 - **A debug script's line condition finds a reply however much the step printed after it.** A `waitfor line` after a
   command that loads a place could miss the command's reply: the executor kept only the newest 2,047 bytes of each step's
   console text, and the quest run's start command printed its reply and then 2,102 bytes of the new game's place load,
@@ -140,9 +137,9 @@ The checklists of [v0.0.74-dev1](RELEASE-v0.0.74-dev1.md#in-game-checklist-for-t
 - **The gym's fall shaft.** `dbg gym` enters it; `dbg gym log on`, `dbg gym fall 3`: three falls, low, middle and high;
   health goes down and comes back by rest, a hard fall knocks the player down and trains nothing, a fall that costs health
   without a knockdown trains Acrobatics once; then `dbg gym leave` and `tools/gym_reference.py check` on the log.
-- **The gym's shooting line.** Not on this snapshot: `dbg gym shoot` refuses every bow, crossbow and thrown weapon
-  ([GYM-SHOOT-RANGED-WEAPON-UNSEEN-74](../../bugs/GYM-SHOOT-RANGED-WEAPON-UNSEEN-74.md)); a spawned mudcrab attacks
-  meanwhile.
+- **The gym's shooting line.** `dbg gym give marksman`, `dbg gym spawn mudcrab`, `dbg gym shoot 10 bow`, then the same with
+  `crossbow` and `thrown`: the partner stands 30 units ahead, each shot leaves when the attack key is let go, and Marksman
+  rises once for each shot that hits, none for a miss; check the log with the reference as above.
 - **Report.** For each part: what happened, in which place, and the build's name.
 
 ## Known in this build
@@ -203,19 +200,15 @@ whole, stands, except where a change of this snapshot is said. Still open, among
   where the original shows the werewolf's, and this snapshot only makes the body present on the death camera's first
   frame and adds `dbg drawlist` to name what a frame drew
   ([WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73](../../bugs/WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73.md)).
-- **The stats gym:** the ring aims at its partner by itself (seen in play since v0.0.74-dev2), but with the inspect view
-  on, the strike ring's presses still become pins instead of blows; the fall shaft works in play, the shooting line
-  refuses every bow, crossbow and thrown weapon, the ring's end at the first kill is not seen in play, and the gym's
-  help and its other stations are checked by tests only
+- **The stats gym:** the ring's two fixes and its aim, the fall shaft and the shooting line are not seen in play, and the
+  gym's help and stations beyond the ring are checked by tests only
   ([GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74](../../bugs/GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74.md),
-  [GYM-SHOOT-RANGED-WEAPON-UNSEEN-74](../../bugs/GYM-SHOOT-RANGED-WEAPON-UNSEEN-74.md),
-  [GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74](../../bugs/GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74.md)). A weapon's skill use on a blocked blow is
+  [GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74](../../bugs/GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74.md),
+  [GYM-RING-AIM-CENTRE-MASS-74](../../bugs/GYM-RING-AIM-CENTRE-MASS-74.md)). A weapon's skill use on a blocked blow is
   checked by tests, not seen in play
   ([MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74](../../bugs/MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74.md)). **The debug script's line
-  condition** runs in the game on this snapshot: the main quest's opening macro now gets past its start, walks and
-  teleports the nine legs of the road to Balmora, finds Caius Cosades and opens his dialogue, then stops at its first
-  guided dialogue step, whose topic:NAME form the console splits at the colon. Of the sweep's ten entries four are seen in
-  play; the others stop where the debug tools aim at an object's placement point or find no focus on it.
+  condition** is fixed in source and not run in the game yet, so the quest macro and most of the sweep's macros have not
+  run in it.
 - **Held lockpicks and probes are not yet seen in play**
   ([PICKPROBE-DRAWN-EMPTY-HAND-70](../../bugs/PICKPROBE-DRAWN-EMPTY-HAND-70.md)); **Travel services:** the silt
   strider's destination list takes only the keyboard, with no pointer and no hover highlight, and the status bars stay

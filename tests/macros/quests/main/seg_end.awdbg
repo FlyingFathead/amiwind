@@ -1,0 +1,19 @@
+#% macro 1
+#% what: The chain's last segment: the end marker, the automatic healing and the event lines off
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 60
+#% last-pass: unrecorded
+#% end
+# MACRO-LIBRARY-73: the end rung of tests/macros/quests/main/opening_seyda_to_caius.awdbg, its last two lines as they
+# stand there; every chain and waypoint entry of the main quest ends with it, so its marker names no stage of its own.
+echo ladder end: the run's last stage held, the automatic healing and the event lines off
+dbg autoheal off
+dbg events off

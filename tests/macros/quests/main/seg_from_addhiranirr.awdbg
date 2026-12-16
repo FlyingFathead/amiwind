@@ -1,0 +1,35 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save addhiranirr: the events on, the place, the journal and the notes the save holds checked after its load, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rid26e0399e6 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
+#% expect: loaded; map rid26e0399e6; journal A1_6_AddhiranirrInformant = 45; journal A1_V_VivecInformants = 1
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save addhiranirr (left by
+# quests/main/from_huleeya_to_addhiranirr: its quicksave in the St. Olms Underworks, after Addhiranirr's answers). The
+# harness loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks, after the
+# load, the state the save must hold, and the level (3).
+echo ladder start: from the waypoint save addhiranirr in the St. Olms Underworks, the three informants heard
+dbg events on journal quest topic item faction death
+waitfor loaded timeout 300
+assert map rid26e0399e6
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 55
+assert journal A1_V_VivecInformants = 1
+assert journal A1_10_MehraMilo = 50
+assert journal A1_7HuleeyaInformant = 50
+assert journal A1_6_AddhiranirrInformant = 45
+assert item bk_a1_v_vivecinformants = 1
+assert item bk_a1_7_huleeyainformant = 1
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

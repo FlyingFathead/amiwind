@@ -172,12 +172,14 @@ static void decide(void){
     assert(strstr(AW_FightPhaseWord(AW_FIGHT_PHASE_AIM),"crosshair"));
 }
 /* the aim point (the maintainer: aim at the enemy, tilting the view to it; the chest of an NPC; the coordinator's test: it
- * fails when a tall NPC is aimed at its box's middle) */
+ * fails when a tall NPC is aimed at its box's middle). AIM-LEVEL-WALK-CENTRE-MASS-74: the one aim rule (aw_aimpoint_rules.c)
+ * with the box alone: an NPC three quarters of a person's height above its feet (race height 1, scale 1: 24.9; until
+ * v0.0.74 70 % of its box, 23.3), whatever its box */
 static void aim(void){
     float feet=18,top=18+33.25f,h;
     h=AW_FightAimHeight(0,feet,top,0,0);                      /* an NPC (world.qc aw_npc: 0..33.25 over its feet) */
-    assert(near(h,feet+.7f*33.25f) && !near(h,(feet+top)*.5f) && h>(feet+top)*.5f+6);
-    assert(near(AW_FightAimHeight(0,0,50,0,0),35));           /* a taller box: 70 % of its height */
+    assert(near(h,feet+.75f*33.25f) && !near(h,(feet+top)*.5f) && h>(feet+top)*.5f+6);
+    assert(near(AW_FightAimHeight(0,0,50,0,0),.75f*33.25f));  /* a taller box: still a person's height, not the box's */
     assert(near(AW_FightAimHeight(0,top,feet,0,0),h));        /* the box's ends either way round */
     assert(near(AW_FightAimHeight(0,feet,top,1,22),h));       /* an NPC: the chest, whatever its drawn frame */
     /* a creature: its drawn body's middle (a mudcrab is a low body in a box as tall as an NPC's), else its box's */

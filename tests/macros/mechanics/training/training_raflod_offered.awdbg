@@ -1,0 +1,20 @@
+#% macro 1
+#% what: Training offered at the start: Raflod the Braggart in Arrille's Tradehouse in Seyda Neen shows the Training row in his conversation (the training itself is not checked)
+#% feature: training
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331474
+#% expect: loaded; health > 0
+#% budget: 400
+#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% end
+# MACRO-LIBRARY-73. Why Raflod: the trainer nearest the start (Morrowind.esm, AIDT service training), reference 331474,
+# the only one placed, in the tradehouse beside Arrille. mechanics/barter/service_offered does the work; the record id
+# is written with its spaces in quotes.
+call smoke/hors_new_game
+call mechanics/barter/service_offered "raflod the braggart" 331474 training

@@ -24,6 +24,22 @@ One merged report follows: tests run, failures, errors, skips (with names and
 reasons) and per-module timings. The exit status is nonzero on any failure,
 error, unexpected success, crashed or timed-out module, discovery mismatch, or
 (with --skip-allowlist) any skip not listed with its exact reason.
+
+The checks of a version's release documents (config/release-document-checks.json,
+tools/release_document_checks.py) have two modes. --defer-release-documents runs
+the suite without exactly the listed tests and names each one as deferred to the
+kit; it is refused (exit status 2) unless this tree's VERSION is a development
+snapshot (X.Y.Z-devN): a release candidate or a final runs all of them, whatever
+the caller asks. Beside the suite it runs the listed tests on this tree and each
+one that does not pass there on a copy whose VERSION (and the Toolkit's version
+line) is set back to the previous version, and fails unless every one passes at
+one of the two: so only the version text the new version's documents bring is
+deferred, never a page that is stale for its data, an invalid tracker file or a
+broken link. --only-release-documents runs
+only the listed tests and fails when any of them fails, is skipped or does not
+run: the check a development snapshot's kit passes before it is made. Either mode
+is refused when the list names a test the suite does not have, and neither runs
+on one suite shard.
 """
 import argparse
 import collections
@@ -116,6 +132,54 @@ def discover_modules(start_dir='tests', pattern=DEFAULT_PATTERN):
 def discover(start_dir='tests', pattern=DEFAULT_PATTERN):
     """Return {module name: [test ids]} in discovery order."""
     return discover_modules(start_dir, pattern)[0]
+
+
+def discover_named_modules(start_dir, names, pattern=DEFAULT_PATTERN):
+    """Discover only the modules NAMES, as the full discovery would find them: ({module: [test ids]}, splittable).
+
+    Each module is found by discovery with its own file name, as the suite's PATTERN lists it in START_DIR, as the
+    pattern (a file the suite's PATTERN does not match is not part of the suite and is not found); only those files
+    are imported. A name that is not found is missing from the result."""
+    wanted = set(names)
+    stems = {name.rsplit('.', 1)[-1] for name in names}
+    modules, splittable = collections.OrderedDict(), set()
+    for path in sorted(Path(start_dir).glob(pattern)):
+        if not path.is_file() or path.stem not in stems:
+            continue
+        found, split = discover_modules(start_dir, path.name)
+        for name in [name for name in found if name in wanted]:
+            modules[name] = found[name]
+            if name in split:
+                splittable.add(name)
+    return collections.OrderedDict((name, modules[name]) for name in names if name in modules), splittable
+
+
+# ------------------------------------------------- release document checks
+RELEASE_DOCUMENT_MODES = ('defer', 'only')
+
+
+def _release_documents():
+    """tools/release_document_checks.py of this runner's own tree (standard library only)."""
+    sys.path.insert(0, HERE)
+    try:
+        import release_document_checks
+    finally:
+        sys.path.pop(0)
+    return release_document_checks
+
+
+def release_document_plan(mode, modules, root=None):
+    """(run_only, record) of a run in MODE ('defer' or 'only') over the discovered MODULES.
+
+    The list and VERSION are read from ROOT, by default this runner's own tree, never from the caller: a 'defer' run
+    is refused (release_document_checks.Refused) unless VERSION is a development snapshot, and either mode is refused
+    when the list names a test that MODULES do not have. run_only maps a module to the ids to run of it (a module not
+    in it runs whole); plan_tasks takes it as is. Callers that plan their own tasks from discover_modules use this
+    function exactly as run() does."""
+    checks = _release_documents()
+    root = Path(root) if root is not None else Path(HERE).parent
+    data = checks.load(root)
+    return checks.plan(mode, modules, data, checks.read_version(root))
 
 
 def serial_discovery_ids(start_dir='tests', pattern=DEFAULT_PATTERN):
@@ -302,7 +366,7 @@ def check_shards(modules, shards):
                            'not discovered %s' % (twice, missing, unknown))
 
 
-def plan_tasks(modules, splittable, timings, jobs, split_above, part_seconds=0):
+def plan_tasks(modules, splittable, timings, jobs, split_above, part_seconds=0, run_only=None):
     """Longest-first list of (module, shard, shards, ids or None, estimate).
 
     Modules without a record are estimated from their test count at the mean
@@ -312,21 +376,31 @@ def plan_tasks(modules, splittable, timings, jobs, split_above, part_seconds=0):
     module gets as many parts as that needs, more than ``jobs`` when it must
     (the extra parts queue), so that a slow machine keeps every part well under
     the per-module time limit.
+    ``run_only`` ({module: [ids]}, from release_document_plan) runs only those
+    ids of a module (always as an explicit subset, the worker still checks the
+    whole module's IDs) and no task at all for a module mapped to [].
     """
     estimate_of = estimates(modules, timings)
+    run_only = run_only or {}
     tasks = []
     for module, ids in modules.items():
         if not ids:
             continue  # Nothing to run; a load failure is itself a (synthetic) test.
+        chosen = run_only.get(module)
+        if chosen is not None and not chosen:
+            continue  # Every test of this module is left out of this run.
         estimate = estimate_of[module]
+        if chosen is not None:
+            estimate = estimate * len(chosen) / len(ids)
+        count = len(ids) if chosen is None else len(chosen)
         shards = 1
         if split_above and module in timings and module in splittable:
-            shards = max(1, min(len(ids), jobs, math.ceil(estimate / split_above)))
+            shards = max(1, min(count, jobs, math.ceil(estimate / split_above)))
         if part_seconds and module in timings and module in splittable:
-            shards = max(shards, min(len(ids), math.ceil(estimate / part_seconds)))
-        ordered = sorted(ids)
+            shards = max(shards, min(count, math.ceil(estimate / part_seconds)))
+        ordered = sorted(ids if chosen is None else chosen)
         for shard in range(shards):
-            subset = None if shards == 1 else ordered[shard::shards]
+            subset = ordered[shard::shards] if (shards > 1 or chosen is not None) else None
             tasks.append((module, shard, shards, subset, estimate / shards))
     tasks.sort(key=lambda t: (-t[4], t[0], t[1]))
     return tasks
@@ -459,6 +533,32 @@ def print_report(report, outcomes, verbose, stream=None):
         write('  %s%s | %s\n' % (mark, row['test'], row['reason']))
     for name in report['allowlist_unused']:
         write('  ALLOW-UNUSED %s\n' % name)
+    release = report.get('release_documents')
+    if release and release['mode'] == 'defer':
+        write('\nDeferred to the kit (%d release document checks of VERSION %s, %s; the kit runs them with '
+              '--only-release-documents and is not made unless they pass):\n'
+              % (len(release['deferred']), release['version'], release['list']))
+        for row in release['deferred']:
+            write('DEFERRED-TO-KIT %s | %s\n' % (row['test'], ', '.join(row['documents'])))
+        check = release.get('deferred_check')
+        if check is not None:
+            write('The deferred checks beside the suite (each must pass on this commit or, with only its version '
+                  'text set back, at the previous version): %d pass on this commit, %d pass at the previous version %s '
+                  'and wait for the documents, %d pass at neither\n'
+                  % (len(check['passed']), len(check['passed_at_previous']), check['previous_version'] or '(not needed)',
+                     len(check['not_passed'])))
+            if check.get('error'):
+                write('DEFERRED-CHECK-NOT-RUN %s\n' % check['error'])
+            for row in check['not_passed']:
+                write('DEFERRED-CHECK-NOT-PASSED %s | on this commit: %s; at the previous version: %s\n'
+                      % (row['test'], row['status'], row['previous_status']))
+    elif release:
+        write('\nRelease document checks (%d listed in %s, VERSION %s):\n'
+              % (len(release['listed']), release['list'], release['version']))
+        for row in release.get('not_passed', []):
+            write('RELEASE-DOCUMENT-CHECK-NOT-PASSED %s | %s\n' % (row['test'], row['status']))
+        if not release.get('not_passed'):
+            write('every listed release document check passed\n')
     slowest = sorted(report['module_seconds'].items(), key=lambda kv: (-kv[1], kv[0]))
     shown = slowest if verbose else slowest[:15]
     split = {o['module']: o['shards'] for o in outcomes if o['shards'] > 1}
@@ -481,6 +581,13 @@ def print_report(report, outcomes, verbose, stream=None):
         parts.append('module problems=%d' % len(report['module_problems']))
     if report['unexpected_skips']:
         parts.append('unexpected skips=%d' % report['unexpected_skips'])
+    if release and release['mode'] == 'defer':
+        parts.append('deferred to the kit=%d' % len(release['deferred']))
+        if release.get('deferred_check', {}).get('not_passed'):
+            parts.append('deferred checks passing neither here nor at the previous version=%d'
+                         % len(release['deferred_check']['not_passed']))
+    elif release:
+        parts.append('release document checks not passed=%d' % len(release.get('not_passed', [])))
     write(('OK' if report['successful'] else 'FAILED') + ' (' + ', '.join(parts) + ')\n')
     (stream or sys.stdout).flush()
 
@@ -497,18 +604,75 @@ def select_shard(modules, timings, shard):
     return collections.OrderedDict((m, modules[m]) for m in chosen), record
 
 
+def release_document_modules(mode, start_dir='tests', pattern=DEFAULT_PATTERN):
+    """The discovered modules of a run in MODE: the whole suite for None or 'defer', only the listed tests' modules
+    for 'only' (each found by the same discovery, so a check never runs against a different set of tests). A mode
+    is checked before anything is discovered: an invalid list, or a deferral at a VERSION that is not a development
+    snapshot, is refused at once."""
+    if mode:
+        checks = _release_documents()
+        root = Path(HERE).parent
+        data = checks.load(root)
+        if mode == 'defer':
+            reason = checks.deferral_refusal(checks.read_version(root))
+            if reason:
+                raise checks.Refused(reason)
+            checks.previous_version(root)  # The deferred checks need a previous version to be checked at.
+        if mode == 'only':
+            names = sorted({checks.module_of(test) for test in checks.listed(data)})
+            return discover_named_modules(start_dir, names, pattern)
+    return discover_modules(start_dir, pattern)
+
+
+def release_document_deferred_check(jobs=1, root=None):
+    """The deferred checks beside the suite (release_document_checks.deferred_check): each must pass on this tree or,
+    failing that, on it at the previous version. One worker by default, so the check takes one slot of the suite's
+    budget."""
+    checks = _release_documents()
+    return checks.deferred_check(Path(root) if root is not None else Path(HERE).parent, jobs)
+
+
+def apply_release_document_deferred_check(report, record):
+    """Put the deferred-check RECORD into REPORT's release_documents record; a check that passes neither here nor at
+    the previous version fails the run (callers that plan their own tasks use this exactly as run() does)."""
+    report['release_documents']['deferred_check'] = record
+    if record['not_passed']:
+        report['successful'] = False
+
+
+def _release_document_outcome(report, record):
+    """In 'only' mode every listed test must pass: a failed, skipped or never-run check fails the run."""
+    if record['mode'] != 'only':
+        return
+    status = _release_documents().statuses(report['results'])
+    bad = [dict(test=row['test'], status=status.get(row['test'], 'not run')) for row in record['listed']
+           if status.get(row['test']) != 'passed']
+    record['not_passed'] = bad
+    if bad:
+        report['successful'] = False
+
+
 def run(start_dir='tests', pattern=DEFAULT_PATTERN, jobs=1, timings=None, split_above=0,
-        module_timeout=0, allowlist=None, progress=None, shard=None, part_seconds=0):
+        module_timeout=0, allowlist=None, progress=None, shard=None, part_seconds=0, release_documents=None):
     """Discover, run in parallel and return (report, outcomes).
 
     ``timings`` is a path; None reads the timings file in start_dir when present.
     ``shard`` is (I, N): run only suite shard I of N (shard_modules); None runs everything.
+    ``release_documents`` is None, 'defer' or 'only' (release_document_plan; refused with
+    release_document_checks.Refused before anything runs).
     """
     if jobs < 1:
         raise ValueError('jobs must be at least 1')
+    if release_documents not in (None,) + RELEASE_DOCUMENT_MODES:
+        raise ValueError('release_documents is None, defer or only, not %r' % (release_documents,))
+    if release_documents and shard is not None:
+        raise ValueError('the release document modes run on a whole suite, never on one suite shard')
     began = time.monotonic()
     allow = read_allowlist(allowlist) if allowlist else None
-    modules, splittable = discover_modules(start_dir, pattern)
+    modules, splittable = release_document_modules(release_documents, start_dir, pattern)
+    run_only, release_record = None, None
+    if release_documents:
+        run_only, release_record = release_document_plan(release_documents, modules)
     if timings is None:
         timings = os.path.join(start_dir, TIMINGS_NAME)
     recorded = load_timings(timings)
@@ -519,18 +683,23 @@ def run(start_dir='tests', pattern=DEFAULT_PATTERN, jobs=1, timings=None, split_
             # A skip allowlist names tests of the whole suite: in one shard only that shard's entries apply.
             ids = {i for module_ids in modules.values() for i in module_ids}
             allow = {test: reason for test, reason in allow.items() if test in ids}
-    tasks = plan_tasks(modules, splittable, recorded, jobs, split_above, part_seconds)
+    tasks = plan_tasks(modules, splittable, recorded, jobs, split_above, part_seconds, run_only)
     python_flags = ['-B'] if sys.dont_write_bytecode else []
     outcomes = []
     scratch = tempfile.mkdtemp(prefix='amiwind-tests-')
+    deferred = deferred_record = None
     try:
         with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+            if release_documents == 'defer':
+                # The deferred checks take one slot beside the suite.
+                deferred = pool.submit(release_document_deferred_check, 1)
             futures = [pool.submit(_run_task, task, modules[task[0]], start_dir, pattern,
                                    module_timeout, scratch, python_flags) for task in tasks]
             for future in concurrent.futures.as_completed(futures):
                 outcomes.append(future.result())
                 if progress:
                     progress(len(outcomes), len(tasks), outcomes[-1])
+            deferred_record = deferred.result() if deferred is not None else None
     finally:
         shutil.rmtree(scratch, ignore_errors=True)
     report = summarise(outcomes, allow)
@@ -539,6 +708,11 @@ def run(start_dir='tests', pattern=DEFAULT_PATTERN, jobs=1, timings=None, split_
                   split={t[0]: t[2] for t in tasks if t[2] > 1})
     if shard_record is not None:
         report['shard'] = shard_record
+    if release_record is not None:
+        _release_document_outcome(report, release_record)
+        report['release_documents'] = release_record
+        if deferred_record is not None:
+            apply_release_document_deferred_check(report, deferred_record)
     return report, outcomes
 
 
@@ -593,6 +767,15 @@ def main(argv=None):
     parser.add_argument('--shard', metavar='I/N',
                         help='Run only suite shard I of N: whole modules, balanced by the recorded timings; '
                              'shards 1..N together run every module exactly once (with --list: list its IDs)')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--defer-release-documents', action='store_const', const='defer', dest='release_documents',
+                      help="A development snapshot's build gate: run without the checks of the version's release "
+                           'documents (config/release-document-checks.json), naming each one as deferred to the kit, '
+                           'and require each of them to pass on this commit or at the previous version; refused '
+                           'unless VERSION is X.Y.Z-devN (with --list: list what would run)')
+    mode.add_argument('--only-release-documents', action='store_const', const='only', dest='release_documents',
+                      help="The kit's check: run only those checks; any of them failing, skipped or not run fails "
+                           'the run (with --list: list them)')
     sys.path.insert(1, HERE)
     try:
         from build_jobs import add_jobs, resolve_jobs
@@ -608,13 +791,22 @@ def main(argv=None):
             shard = parse_shard(args.shard)
         except ValueError as exc:
             parser.error(str(exc))
+    if shard is not None and args.release_documents:
+        parser.error('--defer-release-documents and --only-release-documents run on a whole suite, never on one '
+                     'suite shard')
+    refused = _release_documents().Refused
     if args.list:
-        modules = discover(args.start_dir, args.pattern)
+        try:
+            modules, _ = release_document_modules(args.release_documents, args.start_dir, args.pattern)
+            run_only = release_document_plan(args.release_documents, modules)[0] if args.release_documents else {}
+        except refused as exc:
+            print('run_tests.py: refused: %s' % exc, file=sys.stderr)
+            return 2
         if shard is not None:
             timings = args.timings or os.path.join(args.start_dir, TIMINGS_NAME)
             modules = select_shard(modules, load_timings(timings), shard)[0]
-        for ids in modules.values():
-            for test in ids:
+        for module, ids in modules.items():
+            for test in (ids if run_only.get(module) is None else run_only[module]):
                 print(test)
         return 0
     jobs = resolve_jobs(args.jobs)
@@ -625,8 +817,13 @@ def main(argv=None):
         print('[%3d/%d] %-4s %7.2f s  %s' % (done, total, state, outcome['seconds'], _label(outcome)),
               flush=True)
 
-    report, outcomes = run(args.start_dir, args.pattern, jobs, args.timings, args.split_above,
-                           args.module_timeout, args.skip_allowlist, progress, shard, args.part_seconds)
+    try:
+        report, outcomes = run(args.start_dir, args.pattern, jobs, args.timings, args.split_above,
+                               args.module_timeout, args.skip_allowlist, progress, shard, args.part_seconds,
+                               args.release_documents)
+    except refused as exc:
+        print('run_tests.py: refused: %s' % exc, file=sys.stderr)
+        return 2
     print_report(report, outcomes, args.verbose)
     if shard is not None:
         record = report['shard']

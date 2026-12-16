@@ -1744,6 +1744,9 @@ class DiagnosticOutputTests(unittest.TestCase):
             'tools/profile_demo.py': 'demo profiler', 'tools/capture_opening.py': 'opening capture',
             'tools/crossing_route.py': 'the crossing route (not a builder stage) reads the game console of its own emulator run',
             'tools/journey_smoke.py': 'the gameplay journey judge (not a builder stage) reads the step and console logs of its own emulator sessions',
+            'tools/playthrough_report.py': 'the playthrough report (not a builder stage) reads the step and console '
+                                           'logs of finished emulator runs, read-only, into one summary '
+                                           '(PLAYTHROUGH-REPORT-FILES-73)',
             'tools/console_step_gaps.py': 'the console step measurement (not a builder stage) reads the step logs of '
                                           'earlier test sessions, read-only, to time their console commands',
             'tools/run_tests.py': 'test runner log', 'tools/world_estimate_sample.py': 'estimate sample tool logs',
@@ -1764,7 +1767,9 @@ class DiagnosticOutputTests(unittest.TestCase):
                                       '(SEEN-IN-PLAY-SWEEP-73)',
             'tools/lookbook.py': 'the look book judge (not a builder stage) reads the prep.log of its own emulator '
                                  'session, read-only, to check that the composed camera marks were placed '
-                                 '(RENDER-OVERFLOW-GUARD-73)'}
+                                 '(RENDER-OVERFLOW-GUARD-73)',
+            'tools/magic_casting.py': 'the casting tracker (not a builder stage) reads the game console of a finished '
+                                      'casting session, read-only, for its cast and effect reads (MAGIC-CAST-TRACKER-74)'}
         found = []
         for path in sorted((ROOT / 'tools').rglob('*.py')):
             relative = path.relative_to(ROOT).as_posix()

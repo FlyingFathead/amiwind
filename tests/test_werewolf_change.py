@@ -272,7 +272,7 @@ class WerewolfWiring(unittest.TestCase):
         use = body(code('aw_scene.c'), 'int AW_SceneUse(void) {')
         # (the pick through the sight wrapper, sight_plant_use: AW_HarvestUse, TREES-DEPTH-56)
         self.assertLess(use.index('AW_CrimeWerewolfRefuse("container"))return 1;'), use.index('sight_plant_use()'))
-        self.assertNotIn('AW_CrimeWerewolfRefuse', body(code('aw_scene.c'), 'static int use_link(int i) {'))
+        self.assertNotIn('AW_CrimeWerewolfRefuse', body(code('aw_scene.c'), 'static int use_link(int i,int far) {'))
         self.assertNotIn('AW_CrimeWerewolfRefuse', code('aw_hinged_door.c'))
         # the spell stance says the line too
         cast = code('aw_cast.c')

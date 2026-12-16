@@ -1,0 +1,31 @@
+#% macro 1
+#% what: From the waypoint save hasphat_notes: Hasphat's notes taken to Caius Cosades, his orders to see Sharn gra-Muzgob, the journal kept over the waypoint save sharn_orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save hasphat_notes from quests/main/from_puzzle_box_to_hasphat_notes
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A1_2_AntabolisInformant = 20; journal A1_4_MuzgobInformant = 1; item bk_a1_2_antabolistocosades = 0; health > 0
+#% budget: 2400
+#% last-pass: v0.0.74-dev5 de107114e 2026-12-15 2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711
+#% saves: sharn_orders
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry. It starts from the save hasphat_notes that
+# quests/main/from_puzzle_box_to_hasphat_notes leaves (the harness loads it first: tests/macros/README.md, "Running
+# one") and plays the next rung of the main quest: seg_from_hasphat_notes (stage start, the save's state checked after
+# the load), seg_caius_notes (stage caius, a road of one leg to Caius Cosades; notesgiven, the notes handed over under
+# orders, journal A1_2_AntabolisInformant 20; sharn, his orders to see Sharn gra-Muzgob, A1_4_MuzgobInformant 1) and
+# seg_kept_sharn (stage sharnkept, the journal over a quicksave and its load). That quicksave is the waypoint save
+# sharn_orders, which the next rung starts from. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_hasphat_notes
+call quests/main/seg_caius_notes
+call quests/main/seg_kept_sharn
+call quests/main/seg_end

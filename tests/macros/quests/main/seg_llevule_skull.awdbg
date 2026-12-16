@@ -1,0 +1,49 @@
+#% macro 1
+#% what: The rung after Sharn's errand: the road into Andrano Ancestral Tomb, the undead beside the skull fought, the skull of Llevule Andrano taken
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" local 2559.9 4401.1 13262.0 ref 376620 object misc_skull_llevule
+#% expect: journal A1_4_MuzgobInformant = 12; item misc_skull_llevule = 1; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's next rung (Morrowind.esm, quest A1_4_MuzgobInformant): the skull of Llevule
+# Andrano (misc_Skull_Llevule, reference 376620) lies in Andrano Ancestral Tomb (map ri8c361151ce, its door in the
+# exterior cell -1,-9), with a Bonewalker (reference 331123, level 4) beside it; the tomb holds skeletons, a skeleton
+# archer, a lesser bonewalker and an ancestor ghost too. The skull has no script: taking it moves no journal index
+# (Sharn's errand takes it at index 10 or more). Stage tombroad: one leg, a fight first when someone fights the
+# player, then the walk, a teleport where the walk cannot go on (another map). Stage skull: the undead fought when they
+# fight, then the skull taken with the player's use key; its done line must say the item was taken, and it is carried.
+echo ladder tombroad: leg 1 of 1, the skull of Llevule Andrano in Andrano Ancestral Tomb, reference 376620
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 376620 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+echo ladder skull: the skull of Llevule Andrano taken in Andrano Ancestral Tomb
+assert map ri8c361151ce
+assert journal A1_4_MuzgobInformant = 12
+assert item misc_skull_llevule = 0
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 376620 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: item taken" timeout 1
+waitfor item misc_skull_llevule = 1 timeout 10
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+assert health > 0

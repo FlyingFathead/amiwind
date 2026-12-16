@@ -161,6 +161,40 @@
    "play": [{"version": "v0.0.73-dev2", "date": "2026-12-11", "seen": "on the v0.0.73-dev2 image with the Mark and Recall branch's engine (eb19ccc8d), cast by the player: from Balmora into the Royal Palace's Reception Area in Mournhold, arriving at the mark's place and facing; after a quick load that brought back the mark kept in Seyda Neen, to Seyda Neen outdoors at the mark's place; the Mysticism hit sound heard before the loading screen each time (with the engine before the one-second wait it was not heard); with teleporting disabled by the scripts refused with the game's line, the player not moved; each successful cast one use of Mysticism"},
             {"version": "v0.0.73-dev2", "date": "2026-12-11", "seen": "50 Recalls in one session with 32 MB of Fast memory and the same engine, each cast 2 s after arriving in the Royal Palace's Reception Area, alternating with debug recalls there: every cast went off and arrived in Seyda Neen; over the 101 loads the map memory, the Fast and the Chip memory stayed the same at each arrival of the same place (Fast memory 512 bytes lower once, at the 38th load, then unchanged), so Recall keeps nothing; the small zone's total free memory stayed the same while its largest free block fell by about 108 bytes at every load, as it does for every load"}]
   },
+  "DivineIntervention": {
+   "tests": [{"file": "tests/aga_intervention_test.c", "test": "Telasero (9,-7): Ebonheart's shrine (ring 16)"},
+             {"file": "tests/aga_intervention_test.c", "test": "AW_InterventionAction(62,1,0)==AW_INTERVENTION_REFUSED"},
+             {"file": "tests/test_intervention.py", "test": "test_the_places_the_original_names"},
+             {"file": "tests/test_intervention.py", "test": "test_the_first_door_outdoors_gives_the_place"},
+             {"file": "tests/test_intervention.py", "test": "test_every_answer_the_same"},
+             {"file": "tests/test_intervention.py", "test": "test_their_own_branch_hit_look_first"},
+             {"file": "tests/test_intervention.py", "test": "test_refused_like_mark_and_recall"},
+             {"file": "tests/test_intervention.py", "test": "test_the_recall_s_route_and_the_table_read_only_now"},
+             {"file": "tests/test_intervention.py", "test": "test_the_summon_look_once_there"}]
+  },
+  "AlmsiviIntervention": {
+   "tests": [{"file": "tests/aga_intervention_test.c", "test": "Gnaar Mok (-8,3): Balmora's temple (ring 10)"},
+             {"file": "tests/aga_intervention_test.c", "test": "AW_InterventionAction(63,1,0)==AW_INTERVENTION_REFUSED"},
+             {"file": "tests/test_intervention.py", "test": "test_the_places_the_original_names"},
+             {"file": "tests/test_intervention.py", "test": "test_a_marker_on_the_way_wins_over_a_door_further_on"},
+             {"file": "tests/test_intervention.py", "test": "test_every_answer_the_same"},
+             {"file": "tests/test_intervention.py", "test": "test_their_own_branch_hit_look_first"},
+             {"file": "tests/test_intervention.py", "test": "test_refused_like_mark_and_recall"},
+             {"file": "tests/test_intervention.py", "test": "test_the_recall_s_route_and_the_table_read_only_now"},
+             {"file": "tests/test_intervention.py", "test": "test_the_summon_look_once_there"}]
+  },
+  "Telekinesis": {
+   "tests": [{"file": "tests/aga_telekinesis_test.c", "test": "AW_FocusTelekinesis(AW_FOCUS_ACTOR,73,72,0)==AW_FOCUS_NONE"},
+             {"file": "tests/aga_telekinesis_test.c", "test": "AW_FocusTelekinesis(AW_FOCUS_DOOR,100,56,1)==AW_FOCUS_NONE"},
+             {"file": "tests/aga_focus_pickup_test.c", "test": "telekinesis %g feet: the quill taken at %g, not at %g"},
+             {"file": "tests/aga_focus_pickup_test.c", "test": "assert(AW_InventoryUse() && springs_far==1 && springs==0 && opens==0 && !trap_armed);"},
+             {"file": "tests/aga_scene_test.c", "test": "telekinesis: load doors at range ok"},
+             {"file": "tests/aga_hinged_door_test.c", "test": "static void telekinesis_mode(void)"},
+             {"file": "tests/test_telekinesis.py", "test": "test_the_rules_by_number"},
+             {"file": "tests/test_telekinesis.py", "test": "test_one_read_a_frame_given_to_every_aim"},
+             {"file": "tests/test_telekinesis.py", "test": "test_traps_at_range_go_off_at_the_object"},
+             {"file": "tests/test_telekinesis.py", "test": "test_the_door_glow_and_its_cost"}]
+  },
   "Charm": {
    "tests": [{"file": "tests/test_magic_parity.py", "test": "test_a_charm_on_the_speaker_counts_while_it_lasts_and_is_never_made_its_own"},
              {"file": "tests/aga_dial_rules_test.c", "test": "Charm's magnitude added last"}]

@@ -1,0 +1,31 @@
+#% macro 1
+#% what: A handler for a script's message box over the game: its Ok button found under the pointer by the screen report, then pressed (on messagebox call quests/main/seg_box_ok)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 60
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: a handler (on messagebox call quests/main/seg_box_ok), run as its own batch while a waitfor or
+# sleep step waits (docs/FS-UAE-DEVELOPMENT.md, the events): a script's box with one button, Ok, such as a dream that
+# woke a rest (seg_rest_bed). The box's height follows its text, so its button is never at one fixed spot (the first
+# dream's Ok at 136 119 48 22 on v0.0.74-dev5, a one-line box's at 136 96 48 22): the pointer goes down the screen's
+# middle column from 84 in steps of 14 (less than the button's height of 22), and after each step dbg screen reports
+# the box's targets; the loop ends at the step where the Ok button shows "hover":true (the box's own hit test,
+# docs/DEBUG_SCREEN_REPORT.md), and only then is the left button pressed and released. A box without an Ok button is
+# not pressed: the loop runs out, the handler fails, and so does the step it interrupted, naming it.
+echo a script's message box over the game: its Ok button found under the pointer by the screen report, then pressed
+dbg pointer to 160 84
+until line "label":"Ok","rec":null,"on":true,"hover":true tries 9
+dbg pointer move 0 14
+dbg screen
+end
+dbg pointer down
+dbg pointer up
+waitfor screen game timeout 10

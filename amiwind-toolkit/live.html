@@ -6,24 +6,295 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AmiWind Toolkit: Live Feed</title>
 <style>
-body{margin:0;background:#101923;color:#edf3fa;font:14px system-ui,sans-serif}
-main{padding:18px 22px;max-width:60em;line-height:1.5}
-h2{font-size:18px;color:#ffe28a;margin:0 0 8px}
-.none{background:#162433;border:1px solid #345;border-radius:6px;padding:12px 16px;margin:12px 0}
-.small{color:#9fb3c8;font-size:12px}
+:root{--bg:#101923;--panel:#162433;--ink:#edf3fa;--muted:#9fb3c8;--line:#345;--accent:#ffe28a;
+  --run:#1f5f8b;--stall:#8a6516;--stalledge:#d9a441;--pass:#2f6e47;--passedge:#4f9a6a;--fail:#7d2d35;--failedge:#c0505a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
 a{color:#8bd5ff}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:8px 16px;border-bottom:1px solid var(--line);background:#13202d;position:sticky;top:0;z-index:5}
+#bar h2{font-size:16px;color:var(--accent);margin:0}
+#status{color:var(--muted);font-size:12px;margin-left:auto}
+.none{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 16px;margin:12px 16px;line-height:1.5}
+.none[hidden],#setlive[hidden],#errors[hidden]{display:none}
+#setlive{padding:0 16px 12px;display:flex;flex-direction:column;gap:6px;max-width:60em}
+#setlive pre{margin:0;background:#203346;border:1px solid #456;border-radius:5px;padding:6px 9px;font-size:13px;white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,Consolas,monospace}
+#sl-msg{color:#ffb3b3;font-size:13px}
+.small{color:var(--muted);font-size:12px}
+#tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;padding:12px 16px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.tile.stalled{border-color:var(--stalledge);box-shadow:0 0 0 1px var(--stalledge)}
+.tile.passed{border-color:var(--passedge)}
+.tile.failed{border-color:var(--failedge)}
+.pic{position:relative;background:#000;aspect-ratio:4/3;cursor:zoom-in;line-height:0}
+.pic img{width:100%;height:100%;object-fit:contain;display:block}
+.pic img[hidden]{display:none}
+.pic .nopic{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;line-height:1.3;text-align:center;padding:8px}
+.pic .nopic[hidden]{display:none}
+.badge{position:absolute;left:8px;top:8px;border-radius:4px;padding:2px 8px;font-size:12px;font-weight:600;line-height:1.4;color:#fff}
+.badge.running{background:var(--run)}.badge.stalled{background:var(--stall)}.badge.passed{background:var(--pass)}.badge.failed{background:var(--fail)}
+.age{position:absolute;right:8px;top:8px;background:#000b;border-radius:4px;padding:2px 7px;font-size:12px;line-height:1.4;color:#fff}
+.age.old{color:#ffd27a}
+.info{padding:8px 10px 10px;display:flex;flex-direction:column;gap:3px;line-height:1.35;min-width:0}
+.macro{font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+.step,.result{overflow-wrap:anywhere}
+.result b{color:#fff}
+.recent{margin:2px 0 0;padding-left:16px}
+.recent li{overflow-wrap:anywhere}
+.gal{margin-top:2px}
+#errors{margin:0 16px 12px;padding:8px 12px;background:#2a1c22;border:1px solid #8a5a5a;border-radius:6px;font-size:13px}
+#viewer{position:fixed;inset:0;background:#000e;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+#viewer[hidden]{display:none}
+#viewer img{max-width:96vw;max-height:84vh;background:#000}
+#viewer .cap{color:var(--ink);font-size:13px;max-width:96vw;text-align:center}
+#viewer button{background:#203346;color:var(--ink);border:1px solid #456;border-radius:5px;padding:4px 12px;cursor:pointer;font-size:14px}
 </style>
 </head>
 <body>
-<main>
-  <h2>Live Feed</h2>
-  <p>Live feeds start with the automated playtests: each running scripted session will show here as a tile with its
-  macro, its current step and its last result. A run that ends files its recording and its result in the
-  <a href="gallery.html">Gallery</a>.</p>
-  <div class="none" id="feeds">No live feed is running: none of the automated playtests is running yet.</div>
-  <p class="small">Nothing on this page loads anything from outside the Toolkit server.</p>
-</main>
+<div id="bar"><h2>Live Feed</h2><span id="status">Loading...</span></div>
+<div class="none" id="note" hidden></div>
+<div id="setlive" hidden>
+  <span class="small">Run this in the AmiWind folder with the full path of the folder your scripted sessions write into
+    (tools/live_feed.py). This page shows it by itself once it is set.</span>
+  <pre id="sl-cmd"></pre>
+  <span class="small" id="sl-where"></span>
+  <span id="sl-msg"></span>
+</div>
+<div class="none" id="none" hidden>No live feed is running: no scripted session is writing to the live folder now. A
+  session shows here as a tile with its picture, its macro, its current step and its last result as soon as it starts; a
+  run that ends files its recording and its result in the <a href="gallery.html" target="_blank" rel="noopener">Gallery</a>.</div>
+<div id="tiles"></div>
+<div id="errors" hidden></div>
+<p class="small" style="padding:0 16px 12px">Nothing on this page loads anything from outside the Toolkit server. The
+  pictures come from the emulator's screen, taken outside the game.</p>
+<div id="viewer" hidden role="dialog" aria-label="A session's picture, full size">
+  <img id="v-img" alt="">
+  <div class="cap" id="v-cap"></div>
+  <button type="button" id="v-close" title="Close (Esc)">Close</button>
+</div>
 <script src="header.js"></script>
-<script>window.AmiWindToolkitHeader.mount('Live Feed');</script>
+<script src="auto-refresh.js"></script>
+<script>
+// The Live Feed: one tile per scripted session of the live folder (tools/toolkit_serve.py --live DIR; the format and the
+// writer: tools/live_feed.py, docs/LIVE_FEED.md). The page asks /live/sessions.json every POLL_MS and updates the tiles in
+// place: the picture, the macro, the step, the last result, the state and the age of the last update. A picture is
+// swapped only once the new one has loaded, so a tile never goes blank; the server sends only whole pictures. A running
+// session whose status has not moved for its stall time is shown as stalled. A run that ended links to its recording and
+// result in the Gallery (gallery.html?who=RUN). Read only: every request is a plain GET to this server.
+window.AmiWindToolkitHeader.mount('Live Feed');
+const POLL_MS = 3000;
+const $ = id => document.getElementById(id);
+const S = {doc: null, skew: 0, open: null};
+// ---- the page's own text, without the page (tests/test_toolkit_live.py runs these with node) ----
+function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[ch])); }
+function pad(n) { return String(n).padStart(2, '0'); }
+function clock(epoch) { const d = new Date(epoch * 1000); return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+function ago(s) {
+  s = Math.max(0, Math.round(s));
+  if (s < 60) return s + ' s';
+  if (s < 3600) return Math.floor(s / 60) + ' min ' + (s % 60) + ' s';
+  return Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' min';
+}
+// the state a tile shows at NOW (the server's clock): a running session that has not moved for its stall time is stalled
+function shownState(r, now) {
+  if (r.state === 'running' && typeof r.updated === 'number' && now - r.updated > (r.stall_after_s || 60)) return 'stalled';
+  return r.shown || r.state;
+}
+function stepText(st) {
+  if (!st || (st.n == null && !st.text)) return '';
+  const head = st.n != null && st.n > 0 ? 'Step ' + st.n + (st.of ? ' of ' + st.of : '') : (st.of ? 'Steps: ' + st.of : '');
+  return head && st.text ? head + ': ' + st.text : head || st.text || '';
+}
+function xyz(v) { return Array.isArray(v) && v.length === 3 ? v.map(x => Math.round(x * 10) / 10).join(' ') : ''; }
+function placeText(w) {
+  if (!w) return '';
+  const out = [];
+  const where = [w.cell || w.map || w.scene, w.cell && w.map ? w.map : '', w.space, w.region].filter(Boolean);
+  if (where.length) out.push(where.join(', '));
+  if (w.local) out.push('local ' + xyz(w.local));
+  if (w.global) out.push('global ' + xyz(w.global));
+  if (typeof w.facing === 'number' || typeof w.tilt === 'number')
+    out.push('facing ' + (typeof w.facing === 'number' ? w.facing : '?') + '°, tilt ' + (typeof w.tilt === 'number' ? w.tilt : '?') + '°');
+  if (w.clicked) out.push('clicked ' + w.clicked);
+  return out.join(' · ');
+}
+function galleryHref(r) { return 'gallery.html?who=' + encodeURIComponent(r.run || r.id); }
+function frameHref(r) { return '/live/frame/' + encodeURIComponent(r.id) + '?v=' + encodeURIComponent(r.frame ? r.frame.v : ''); }
+function ageText(r, now) {
+  if (r.state === 'passed' || r.state === 'failed') return 'ended ' + (typeof r.ended === 'number' ? clock(r.ended) + ', ' + ago(now - r.ended) + ' ago' : '');
+  return 'updated ' + ago(now - r.updated) + ' ago';
+}
+// the text part of a tile: macro, title, step, last result, place, the last update lines, the run's names, the gallery link
+function infoHtml(r) {
+  const out = ['<div class="macro">' + esc(r.macro) + '</div>'];
+  if (r.title) out.push('<div class="small">' + esc(r.title) + '</div>');
+  const step = stepText(r.step);
+  out.push('<div class="step">' + (step ? esc(step) : '<span class="small">no step yet</span>') + '</div>');
+  out.push('<div class="result">' + (r.result ? 'Last result: <b>' + esc(r.result) + '</b>' : '<span class="small">no result yet</span>') + '</div>');
+  const place = placeText(r.where);
+  if (place) out.push('<div class="small">' + esc(place) + '</div>');
+  if (r.recent && r.recent.length)
+    out.push('<details><summary class="small">Last updates</summary><ul class="recent small">' +
+      r.recent.slice().reverse().map(x => '<li>' + esc(clock(x.at)) + ' ' + esc(x.text) + '</li>').join('') + '</ul></details>');
+  const names = ['session ' + r.id];
+  if (r.run && r.run !== r.id) names.push('run ' + r.run);
+  if (r.who) names.push('by ' + r.who);
+  if (typeof r.started === 'number') names.push('started ' + clock(r.started));
+  if (r.version) names.push('v' + r.version + (r.commit ? ' ' + String(r.commit).slice(0, 9) : ''));
+  out.push('<div class="small">' + esc(names.join(' · ')) + '</div>');
+  if (r.state === 'passed' || r.state === 'failed') {
+    const g = r.gallery || {};
+    out.push('<div class="gal">' + (g.error ? '<span class="small">Not filed in the gallery: ' + esc(g.error) + '</span> ' : '') +
+      '<a href="' + esc(galleryHref(r)) + '" target="_blank" rel="noopener">Its recording and result in the Gallery' +
+      (g.ids && g.ids.length ? ' (' + g.ids.length + ')' : '') + '</a></div>');
+  }
+  return out.join('');
+}
+function statusText(doc, readAt) {
+  const c = doc.counts || {};
+  const parts = [(c.running || 0) + ' running', (c.stalled || 0) + ' stalled', ((c.passed || 0) + (c.failed || 0)) + ' ended'];
+  if (doc.hidden) parts.push(doc.hidden + ' older not shown (over ' + doc.keep_hours + ' h)');
+  if (doc.more) parts.push(doc.more + ' more not shown');
+  if (doc.errors && doc.errors.length) parts.push(doc.errors.length + ' cannot be shown');
+  return parts.join(', ') + ' · read ' + readAt + ' · updates by itself every ' + POLL_MS / 1000 + ' s';
+}
+// ---- end of the page's own text ----
+function nowServer() { return Date.now() / 1000 + S.skew; }
+function makeTile(r) {
+  const el = document.createElement('article');
+  el.className = 'tile';
+  el.dataset.id = r.id;
+  el.innerHTML = '<div class="pic" title="Click for a bigger view"><img alt="" hidden><div class="nopic">No picture yet</div>' +
+    '<span class="badge"></span><span class="age"></span></div><div class="info"></div>';
+  el.querySelector('.pic').addEventListener('click', () => openViewer(el.dataset.id));
+  return el;
+}
+// the newest picture: loaded beside the shown one and swapped in once it has loaded (a failed load keeps the old one)
+function updatePicture(el, r) {
+  const img = el.querySelector('img'), nopic = el.querySelector('.nopic');
+  if (!r.frame) { if (!el.dataset.v) { nopic.hidden = false; nopic.textContent = 'No picture yet'; } return; }
+  if (el.dataset.v === r.frame.v || el.dataset.loading === r.frame.v) return;
+  const href = frameHref(r), next = new Image();
+  el.dataset.loading = r.frame.v;
+  next.onload = () => {
+    el.dataset.loading = '';
+    el.dataset.v = r.frame.v;
+    img.src = href; img.hidden = false; nopic.hidden = true;
+    if (S.open === r.id) $('v-img').src = href;
+  };
+  next.onerror = () => { el.dataset.loading = ''; };
+  next.src = href;
+}
+function updateTile(el, r) {
+  const state = shownState(r, nowServer());
+  el.className = 'tile ' + state;
+  el._row = r;
+  const badge = el.querySelector('.badge');
+  badge.className = 'badge ' + state;
+  badge.textContent = state;
+  const html = infoHtml(r);
+  const info = el.querySelector('.info');
+  if (info.dataset.html !== html) {
+    const open = info.querySelector('details') && info.querySelector('details').open;
+    info.innerHTML = html; info.dataset.html = html;
+    if (open && info.querySelector('details')) info.querySelector('details').open = true;
+  }
+  updatePicture(el, r);
+  tickTile(el);
+}
+function tickTile(el) {
+  const r = el._row;
+  if (!r) return;
+  const now = nowServer(), state = shownState(r, now), age = el.querySelector('.age');
+  age.textContent = ageText(r, now);
+  age.classList.toggle('old', state === 'stalled');
+  if (!el.classList.contains(state)) { el.className = 'tile ' + state; const b = el.querySelector('.badge'); b.className = 'badge ' + state; b.textContent = state; }
+}
+function render() {
+  const doc = S.doc, box = $('tiles');
+  const rows = doc.sessions || [];
+  const have = new Map([...box.children].map(el => [el.dataset.id, el]));
+  rows.forEach((r, i) => {
+    let el = have.get(r.id);
+    if (!el) el = makeTile(r);
+    have.delete(r.id);
+    if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
+    updateTile(el, r);
+  });
+  for (const el of have.values()) el.remove();
+  $('none').hidden = rows.length > 0;
+  const errs = doc.errors || [];
+  $('errors').hidden = !errs.length;
+  $('errors').innerHTML = errs.map(e => '<div>Session <b>' + esc(e.id) + '</b> cannot be shown: ' + esc(e.error) + '</div>').join('');
+  $('status').textContent = statusText(doc, clock(Date.now() / 1000));
+  if (S.open) caption(S.open);
+}
+async function getJSON(path) { const r = await fetch(path, {cache: 'no-store'}); return {status: r.status, body: await r.json()}; }
+async function poll() {
+  try {
+    const r = await getJSON('/live/sessions.json');
+    if (!r.body.ok) { $('note').hidden = false; $('note').textContent = r.body.error || 'The live folder cannot be read.'; return; }
+    $('note').hidden = true;
+    S.skew = (r.body.now || Date.now() / 1000) - Date.now() / 1000;
+    S.doc = r.body;
+    render();
+  } catch (_) { $('status').textContent = 'The server does not answer; trying again.'; }
+}
+function rowOf(id) { return S.doc && (S.doc.sessions || []).find(r => r.id === id); }
+function caption(id) {
+  const r = rowOf(id);
+  if (!r) { $('v-cap').textContent = 'This session is no longer listed.'; return; }
+  $('v-cap').textContent = [r.macro, shownState(r, nowServer()), stepText(r.step), r.result ? 'last result: ' + r.result : '', placeText(r.where)]
+    .filter(Boolean).join(' · ');
+}
+function openViewer(id) {
+  const el = [...$('tiles').children].find(t => t.dataset.id === id);
+  const img = el && el.querySelector('img');
+  if (!img || img.hidden) return;
+  S.open = id;
+  $('v-img').src = img.src;
+  caption(id);
+  $('viewer').hidden = false;
+}
+function closeViewer() { $('viewer').hidden = true; $('v-img').removeAttribute('src'); S.open = null; }
+$('v-close').onclick = closeViewer;
+$('viewer').addEventListener('click', e => { if (e.target === $('viewer')) closeViewer(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('viewer').hidden) closeViewer(); });
+// No live folder yet on a Toolkit started without --live: the page shows the command that sets it in the settings file
+// (tools/live_feed.py settings). The server never writes that file; it reads it again when it changes, so this page asks
+// again every few seconds and shows the folder once it is set.
+function showSettingsCommand(cfg) {
+  $('setlive').hidden = false;
+  $('sl-cmd').textContent = cfg.set_command || '';
+  $('sl-where').textContent = cfg.settings ? 'The settings file: ' + cfg.settings : '';
+  $('sl-msg').textContent = cfg.settings_error ? 'The folder set there is not shown: ' + cfg.settings_error : '';
+  setTimeout(async () => {
+    try {
+      const c = await getJSON('/live/config.json');
+      if (c.body.ok && c.body.folder) { location.reload(); return; }
+      showSettingsCommand(c.body);
+    } catch (_) { $('sl-msg').textContent = 'The Toolkit server does not answer.'; }
+  }, POLL_MS);
+}
+(async () => {
+  if (!/^https?:$/.test(location.protocol)) {
+    $('note').hidden = false; $('status').textContent = '';
+    $('note').textContent = 'Open the Live Feed through the Toolkit server (tools/toolkit_serve.py --live DIR). No live feed is running on a page opened from a file.';
+    return;
+  }
+  try {
+    const c = await getJSON('/live/config.json');
+    if (!c.body.ok || !c.body.folder) {
+      $('note').hidden = false; $('status').textContent = '';
+      $('note').textContent = c.body.can_set ? 'No live feed is running: no live folder is set yet. Set the folder your scripted sessions write into:'
+        : 'No live feed is running: this server has no live folder (start it with --live DIR).';
+      if (c.body.can_set) showSettingsCommand(c.body);
+      return;
+    }
+  } catch (_) { $('note').hidden = false; $('note').textContent = 'The Toolkit server does not answer.'; $('status').textContent = ''; return; }
+  await poll();
+  setInterval(poll, POLL_MS);
+  setInterval(() => { for (const el of $('tiles').children) tickTile(el); }, 1000);
+})();
+</script>
 </body>
 </html>

@@ -1,0 +1,27 @@
+#% macro 1
+#% what: A bar counter flap swung up by its use: the flap in Meldor's armour shop in Balmora, judged by dbg interact as a scripted mover away from its start
+#% feature: bar-flaps
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint, force-target
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map bmmeldor interior base cell "Balmora, Meldor: Armorer" ref 41661 object Active_De_Bar_Door
+#% expect: loaded; health > 0
+#% budget: 600
+#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% end
+# MACRO-LIBRARY-73: the seen-in-play sweep's sweep/bar_flap_meldor (a harness session) as a script the game runs
+# itself, from the console or any harness. Why this flap: Active_De_Bar_Door (Morrowind.esm, script BarDoor) turns
+# 110 degrees about x on use and back on the next; Meldor's (reference 41661) is the second placed in the game's list
+# of that record (dbg tp id ... 2), in a shop on the way to the main quest's first stop. Using a flap is no crime.
+call smoke/hors_new_game
+dbg tp id Active_De_Bar_Door 2
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+dbg interact ref 41661
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: lever moved" timeout 1
+assert health > 0

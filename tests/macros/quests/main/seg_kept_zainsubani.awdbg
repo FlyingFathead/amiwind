@@ -1,0 +1,40 @@
+#% macro 1
+#% what: Hassour Zainsubani's rung's journal over a quicksave and its load in the Ald Skar Inn: every stage so far, his notes carried, the quests' status; the waypoint save zainsubani
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 752.0 -1505.4 -226.9 ref 294909 object "hassour zainsubani"
+#% expect: loaded; map ri62eedf6bdd; journal A1_11_ZainsubaniInformant = 50; item bk_a1_11_zainsubaninotes = 1
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, after Hassour Zainsubani's notes. Every
+# journal stage set so far is read back by an assert, his notes too and the gift gone, and the quests' status by dbg
+# quest: Tribunal.esm and Bloodmoon.esm, which the image's journal is built from after Morrowind.esm
+# (tools/prepare_world_ui.py journal_assets), mark A1_11_ZainsubaniInformant 50 and A1_V_VivecInformants 50 finished.
+# The quicksave is the waypoint save zainsubani (slot 0 of the run's character): the notes to Caius next.
+echo ladder zainsubanikept: the journal over a quicksave and its load after Hassour Zainsubani's notes, the waypoint save zainsubani
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map ri62eedf6bdd
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 55
+assert journal A1_V_VivecInformants = 50
+assert journal A1_10_MehraMilo = 50
+assert journal A1_7HuleeyaInformant = 50
+assert journal A1_6_AddhiranirrInformant = 45
+assert journal A1_11_ZainsubaniInformant = 50
+assert item bk_a1_11_zainsubaninotes = 1
+assert item bk_words_of_the_wind = 0
+dbg quest A1_11_ZainsubaniInformant
+waitfor line "stage 50 now, finished" timeout 10
+waitfor alive "hassour zainsubani" timeout 30
+assert health > 0

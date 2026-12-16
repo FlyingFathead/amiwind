@@ -1,0 +1,26 @@
+#% macro 1
+#% what: A declared debug intervention before the report to Caius: a copy of Progress of Truth given, the book Caius asks for before he takes the report
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: give-items
+#% start: in-play
+#% place: map rid26e0399e6 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
+#% expect: item bk_progressoftruth >= 1; health > 0
+#% budget: 60
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: what the report to Caius needs (Morrowind.esm, DIAL "Orders", speaker caius cosades). His answers
+# are tried in the file's order, and INFO 1629619842882527404 (the book bk_progressoftruth not carried,
+# A1_10_MehraMilo 50 or more: he sends the player to get a copy, no journal change) comes before the report, INFO
+# 13405161733617114; so without the book the report never fires. A copy is given here (give-items), declared. Mehra
+# Milo's index 30 says the copies in the secret libraries are guarded and that booksellers sell it; the master places
+# five copies, each owned (Jobasha's Rare Books, the Library of Vivec, the Hall of Justice Secret Library, the Telvanni
+# Tower in Vivec, Arelas' House in Tel Uvirith). The full-gameplay replacement: a copy bought, once a barter has a
+# console word. tools/quest_ladder.py reads the stage as a debug intervention, outside the ladder.
+echo ladder truthbook: a copy of Progress of Truth given (give-items), the book Caius asks for before the report
+player->additem bk_progressoftruth 1
+waitfor item bk_progressoftruth >= 1 timeout 10
+assert health > 0

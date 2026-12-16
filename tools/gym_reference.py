@@ -11,7 +11,10 @@ pass.
                  Security) x quality x fatigue term + fPickLockMult x lock level; a probe's (0.2 Agility + 0.1 Luck +
                  Security + fTrapCostMult x trap cost) x quality x fatigue term; the fatigue term fFatigueBase -
                  fFatigueMult x (1 - fatigue / maximum)); its result from its roll (at most 0: impossible; roll <= chance:
-                 success); one use spent per try; one skill use per success and none otherwise (OpenMW raises Security on
+                 success); one use spent per try, each copy of a pick or probe followed by its own uses (a copy put
+                 away keeps them and may come back after other copies and tools: security.cpp 74-76 and 125-127,
+                 containerstore.cpp 397-400; by the copy's name, by its uses in a log of v0.0.74-dev3 or older;
+                 tool_copies); one skill use per success and none otherwise (OpenMW raises Security on
                  a success only: use 1 a pick, use 0 a probe); each skill use's progress gain, use value x scale / ((skill
                  + 1) x the class's major, minor or misc factor x the specialization factor when the skill's
                  specialization is the class's) and the raise at 1 (npcstats.cpp getSkillProgressRequirement)
@@ -121,11 +124,18 @@ COLUMNS = {'try': ('seq', 'hours', 'mode', 'tool_kind', 'tool', 'quality', 'uses
                     'health_before', 'health_after'),
            'shot': ('seq', 'hours', 'mode', 'event', 'weapon', 'skill', 'strength', 'target', 'chance', 'roll', 'outcome',
                     'damage', 'critical', 'no_effect', 'health', 'fatigue')}
+# the layouts a row kind may have, the log's own '# columns' line naming which (GYM-PICK-COPY-SWITCH-UNCHECKED-74: a try
+# row ends with the copy in the hand, its instance's serial, 0 for the kind's only copy; a log of v0.0.74-dev3 or older
+# has no copy column, and one with no columns line for its try rows has that older layout)
+LAYOUTS = {'try': (COLUMNS['try'], COLUMNS['try'] + ('copy',))}
+# a gym copy's id (docs/STATS_GYM.md "Kits"): every one is taken out when the player leaves or ditches it
+GYM_COPY = 'aw_gym_'
 NUMBERS = {'seq', 'hours', 'quality', 'uses_before', 'uses', 'reference', 'level', 'cost', 'agility', 'luck', 'security',
            'fatigue_term', 'fatigue', 'fatigue_max', 'chance', 'roll', 'skill', 'use', 'scale', 'skill_before',
            'progress_before', 'skill_after', 'progress_after', 'level_progress', 'progress_security', 'health',
            'magicka', 'school', 'attack', 'strength', 'block_chance', 'blocked_roll', 'damage', 'critical', 'knockdown',
-           'no_effect', 'shield', 'height', 'acrobatics', 'jump', 'loss', 'health_before', 'health_after', 'weapon'}
+           'no_effect', 'shield', 'height', 'acrobatics', 'jump', 'loss', 'health_before', 'health_after', 'weapon',
+           'copy'}
 BLOCK = 0                     # the skill ids (components/esm3/loadskil.hpp): Block
 ARMOUR_SKILLS = (2, 3, 21, 17)  # Medium Armor, Heavy Armor, Light Armor, Unarmored (an empty slot)
 # the stations of the gym and the skill uses each may make (skill: its use types; components/esm3/loadskil.hpp)
@@ -153,16 +163,21 @@ def read_log(path):
         lines.pop()
     if not lines or not lines[0].startswith('# ' + FORMAT + ','):
         raise LogError('not a gym log (no %s header)' % FORMAT)
-    header, rows = {}, []
+    header, rows, layout = {}, [], dict(COLUMNS)
     for at, line in enumerate(lines, 1):
         if line.startswith('# '):
             key, _, rest = line[2:].partition(',')
             header.setdefault(key, []).append(rest)
+            kind, _, names = rest.partition(',')
+            if key == 'columns' and kind in LAYOUTS:
+                if tuple(names.split(',')) not in LAYOUTS[kind]:
+                    raise LogError('line %d: the %s columns are not a known layout: %s' % (at, kind, names))
+                layout[kind] = tuple(names.split(','))
             continue
         kind, _, rest = line.partition(',')
         if kind not in COLUMNS:
             raise LogError('line %d: unknown row kind %r' % (at, kind))
-        names = COLUMNS[kind]
+        names = layout[kind]
         values = rest.split(',', len(names) - 1)
         if len(values) != len(names):
             raise LogError('line %d: %s row has %d fields, %d expected' % (at, kind, len(values), len(names)))
@@ -499,12 +514,84 @@ def success_probability(chance):
     return min(1.0, (math.floor(chance) + 1) / 100.0)
 
 
+def tool_copies(rows):
+    """The pick's and probe's uses followed copy by copy (GYM-PICK-COPY-SWITCH-UNCHECKED-74), by the original's rules
+    (OpenMW 0.53, read, not copied): a try spends one use of the copy in the hand and the copy goes with its last
+    (mwmechanics/security.cpp 74-76 and 125-127); the copy taken in hand is one copy of its stack (mwworld/
+    inventorystore.cpp 183-188) and a partly used copy never stacks again (containerstore.cpp 397-400), so a copy put
+    away keeps its uses and may be taken back later, after other copies and tools. A loaded game (event load) starts
+    the account again. Returns ({line: [faults]}, method).
+
+    By name, when the try rows name the copy (the copy column; none in a log of v0.0.74-dev3 or older): a copy tried
+    again has exactly one use less than at its last try, whatever was in the hand between; a copy used up is never
+    tried again (after the last use of the kind's only copy, copy 0, the next copy 0 is a new copy, with all its uses);
+    a copy first in the hand has all its uses, taken from the stack, except at the first try of its tool in the log
+    (its earlier state is not in the log).
+
+    By uses, for an older log without the column: the copy in the hand goes on with one use less while the same tool
+    stays in the hand; after another tool or the last use of the copy, the next copy has all its uses or is one put away
+    earlier with exactly the uses it had then (each such copy taken back once); a leave or ditch event takes every gym
+    copy out. Each rule fails a try that spends no use or two."""
+    faults = {}
+
+    def fault(row, text):
+        faults.setdefault(row['line'], []).append('line %d: %s' % (row['line'], text))
+    named = any('copy' in r for r in rows if r['kind'] == 'try')
+    names, seen, held, kept = {}, set(), None, {}
+    for row in rows:
+        if row['kind'] == 'event' and row['what'] == 'load':
+            names, seen, held, kept = {}, set(), None, {}
+            continue
+        if row['kind'] == 'event' and row['what'] in ('leave', 'ditch'):
+            kept = {tool: uses for tool, uses in kept.items() if not tool.startswith(GYM_COPY)}
+            if held is not None and held[0].startswith(GYM_COPY):
+                held = None
+            continue
+        if row['kind'] != 'try':
+            continue
+        tool, before, full = row['tool'], row['uses_before'], row['uses']
+        if named:
+            name = (tool, row.get('copy', 0))
+            if name in names:
+                left, at = names[name]
+                if left <= 0 and name[1]:
+                    fault(row, '%s copy %d was used up at line %d and is tried again' % (tool, name[1], at))
+                elif left <= 0 and before != full:
+                    fault(row, '%s, the kind\'s only copy, after the last one was used up at line %d: %d of %d uses, a '
+                               'new copy has them all' % (tool, at, before, full))
+                elif left > 0 and before != left:
+                    fault(row, '%s copy %d had %d uses left after line %d, then %d before this try: one use a try' % (
+                        tool, name[1], left, at, before))
+            elif tool in seen and before != full:
+                fault(row, '%s copy %d, first in the hand, has %d of its %d uses: a copy taken from the stack has them '
+                           'all' % (tool, name[1], before, full))
+            names[name] = (before - 1, row['line'])
+        else:
+            if held is not None and held[0] != tool:       # another tool taken: the copy in the hand was put away
+                if held[1] > 0:
+                    kept.setdefault(held[0], []).append(held[1])
+                held = None
+            if held is not None and held[1] > 0:
+                if before != held[1]:
+                    fault(row, '%s had %d uses left after line %d, then %d before this try: one use a try' % (
+                        tool, held[1], held[2], before))
+            elif tool in seen and before != full:
+                if before in kept.get(tool, []):
+                    kept[tool].remove(before)                # a copy put away earlier, taken back
+                else:
+                    fault(row, '%s with %d of its %d uses: neither a new copy nor one put away earlier (%s)' % (
+                        tool, before, full, ', '.join(map(str, sorted(kept.get(tool, [])))) or 'none'))
+            held = (tool, before - 1, row['line'])
+        seen.add(tool)
+    return faults, 'by name' if named else 'by uses (a log without the copy column)'
+
+
 def mechanical(log, values):
     gmst = values['gmst']
     klass = header_class(log['header'])
     faults, counts = [], {'tries': 0, 'skilluses': 0, 'successes': 0, 'raises': 0}
     rows = log['rows']
-    last_uses, last_tool = {}, None
+    copy_faults, copies = tool_copies(rows)
     for index, row in enumerate(rows):
         if row['kind'] == 'try':
             counts['tries'] += 1
@@ -519,14 +606,8 @@ def mechanical(log, values):
             if row['result'] != want and not near:
                 faults.append('line %d: roll %d against chance %.4f is %s, logged %s' % (
                     row['line'], row['roll'], row['chance'], want, row['result']))
-            # one use spent a try: the same copy one use less; a new copy (all its uses) only after the last one was
-            # used up or after another tool was in the hand (the gym's pick and probe take turns)
-            previous = last_uses.get(row['tool'])
-            fresh = row['uses_before'] == row['uses'] and (previous is not None and previous <= 1 or last_tool != row['tool'])
-            if previous is not None and row['uses_before'] != previous - 1 and not fresh:
-                faults.append('line %d: %s had %d uses before, then %d: not one use spent' % (
-                    row['line'], row['tool'], previous, row['uses_before']))
-            last_uses[row['tool']], last_tool = row['uses_before'], row['tool']
+            # one use spent a try, each copy followed by its own uses (tool_copies)
+            faults.extend(copy_faults.get(row['line'], ()))
             following = next((r for r in rows[index + 1:] if r['kind'] in ('try', 'skilluse')), None)
             used = following is not None and following['kind'] == 'skilluse'
             if row['result'] == 'success':
@@ -563,7 +644,7 @@ def mechanical(log, values):
                 faults.append('line %d: progress %.6f + %.6f = %.6f, logged %d at %.6f' % (
                     row['line'], row['progress_before'], gain, after, row['skill_after'], row['progress_after']))
     return {'verdict': 'unverified' if not counts['tries'] else 'pass' if not faults else 'fail',
-            'faults': len(faults), 'first_faults': faults[:FIRST_FAULTS], **counts,
+            'faults': len(faults), 'first_faults': faults[:FIRST_FAULTS], **counts, 'copies': copies,
             'fault_lines': sorted({int(f.split()[1].rstrip(':')) for f in faults})}
 
 
@@ -698,7 +779,10 @@ def ring_station(rows, bad):
 
 MARKSMAN = 23                  # components/esm3/loadskil.hpp: Marksman; the bow's, the crossbow's and a thrown weapon's
 RANGED = (10, 11, 12)          # the engine's weapon codes (1 + the original's type): bow, crossbow, thrown
-SHOT_END = re.compile(r'shoot, (\d+) of \d+ shots, (\d+) hits, (\d+) missed, (\d+) stopped short, (\d+) lost, (\d+) skill uses')
+# the shooting line's end: its Marksman uses apart from its other skill uses (GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74);
+# up to v0.0.74-dev4 one count of every skill use (every)
+SHOT_END = re.compile(r'shoot, (\d+) of \d+ shots, (\d+) hits, (\d+) missed, (\d+) stopped short, (\d+) lost, '
+                      r'(?:(?P<marksman>\d+) Marksman uses, (?P<other>\d+) other skill uses|(?P<every>\d+) skill uses)')
 
 
 def shot_outcome(row):
@@ -712,12 +796,14 @@ def shot_outcome(row):
 
 def shoot_station(rows, bad):
     """The shooting line's verdict (GYM-MARKSMAN-STATION-74): every rolled shot of the log, its outcome from its roll
-    (shot_outcome), never blocked, a bow's, crossbow's or thrown weapon's shot of Marksman; right after it (up to the next
+    (shot_outcome), never blocked, the shot of a bow, crossbow or thrown weapon on the shooter's sheet (another is rolled
+    as the fists, GYM-SHOOT-RANGED-WEAPON-UNSEEN-74) and of Marksman; right after it (up to the next
     shot or blow) its skill's use 0 exactly when it got past the hit chance, one of no effect too, and none after a miss
     (projectileHit returns before the use, 244-251) or after a shot that stopped without a roll (no actor struck: 230,
     268-276); between the shooting line's start and end every loosed shot ended (rolled or stopped) or logged lost before
-    the next, no skill use but a shot's, the end's counts the window's; the hits against their expectation (chance / 100
-    a shot, |z| at most 3.29)."""
+    the next, no skill use but a shot's (or a blow's there, by the ring's rule: a blow of the partner's under way when the
+    line began), the end's counts the window's, its Marksman uses apart from the others; the hits against their
+    expectation (chance / 100 a shot, |z| at most 3.29)."""
     faults, made = [], set()
     counts = {'stations': 0, 'loosed': 0, 'rolled': 0, 'stopped': 0, 'hits': 0, 'misses': 0, 'skilluses': 0}
     hit = [0, 0.0, 0.0]
@@ -742,7 +828,12 @@ def shoot_station(rows, bad):
         elif want is not None and want != got:
             faults.append('line %d: roll %d against chance %d: %s, logged %s' % (
                 row['line'], row['roll'], row['chance'], want, row['outcome']))
-        if row['weapon'] in RANGED and row['skill'] != MARKSMAN:
+        if row['weapon'] not in RANGED:
+            # GYM-SHOOT-RANGED-WEAPON-UNSEEN-74: the shooter's sheet without the bow, crossbow or thrown weapon in hand
+            # rolls the shot with Hand-to-hand and the fists' damage (projectileHit 232-266 takes the weapon's)
+            faults.append('line %d: a shot rolled with weapon %d on the shooter\'s sheet, not a bow, crossbow or thrown '
+                          'weapon (rolled as the fists)' % (row['line'], row['weapon']))
+        elif row['skill'] != MARKSMAN:
             faults.append('line %d: a shot of weapon %d trains skill %d, the original Marksman' % (
                 row['line'], row['weapon'], row['skill']))
         if want is not None and 0 < row['chance'] < 100:
@@ -761,20 +852,39 @@ def shoot_station(rows, bad):
             counts['skilluses'] += 1
             if use['line'] in bad:
                 faults.append('line %d: its progress does not follow the rule (mechanical)' % use['line'])
-    # a Marksman use with no shot before it: inside the shooting line, any use; elsewhere a Marksman use (the melee ring's
-    # windows are the ring's to judge, so a fault there is told apart)
+    # inside the shooting line, the uses a blow there makes (a blow of the partner's already under way when the line began,
+    # on the player: its armour or Unarmored, by the ring's rule, blow_uses) are the blow's, right after it
+    blown = set()
+    for inside, _ in windows(rows, 'shoot'):
+        expected = []
+        for row in inside:
+            if row['kind'] == 'shot':
+                expected = []
+            elif row['kind'] == 'blow':
+                expected = blow_uses(row)
+            elif row['kind'] == 'skilluse' and row['line'] not in made:
+                match = next((k for k, (_, skill) in enumerate(expected) if row['use'] == 0 and (
+                    row['skill'] == skill if skill is not None else row['skill'] in ARMOUR_SKILLS)), None)
+                if match is not None:
+                    expected.pop(match)
+                    blown.add(row['line'])
+    # a Marksman use with no shot before it: inside the shooting line, any use but a blow's; elsewhere a Marksman use (the
+    # melee ring's windows are the ring's to judge, so a fault there is told apart)
     ringed = {r['line'] for inside, _ in windows(rows, 'ring') for r in inside}
     shooting = {r['line'] for inside, _ in windows(rows, 'shoot') for r in inside}
     for row in rows:
-        if row['kind'] == 'skilluse' and row['line'] not in made and (
+        if row['kind'] == 'skilluse' and row['line'] not in made and row['line'] not in blown and (
                 row['line'] in shooting or ((row['skill'], row['use']) == (MARKSMAN, 0) and row['line'] not in ringed)):
             faults.append('line %d: skill %d use %d without a shot that makes it' % (row['line'], row['skill'], row['use']))
     for inside, end in windows(rows, 'shoot'):
         counts['stations'] += 1
-        flying, rolled, hits, misses, stopped, lost, uses = None, 0, 0, 0, 0, 0, 0
+        flying, rolled, hits, misses, stopped, lost, marksman, other = None, 0, 0, 0, 0, 0, 0, 0
         for row in inside:
             if row['kind'] == 'skilluse':
-                uses += 1
+                if (row['skill'], row['use']) == (MARKSMAN, 0):
+                    marksman += 1
+                else:
+                    other += 1
             elif row['kind'] == 'event' and row['what'] == 'ring stall' and 'never ended' in row['detail']:
                 lost += 1
                 flying = None
@@ -794,10 +904,20 @@ def shoot_station(rows, bad):
                 else:
                     stopped += 1
         told = SHOT_END.match(end['detail']) if end is not None else None
-        if told and tuple(int(n) for n in told.groups()) != (rolled, hits, misses, stopped, lost, uses):
-            faults.append('line %d: the end counts %s shots, %s hits, %s missed, %s stopped, %s lost, %s uses; the '
-                          'window %d, %d, %d, %d, %d, %d' % ((end['line'],) + told.groups() +
-                                                              (rolled, hits, misses, stopped, lost, uses)))
+        if told:
+            said = tuple(int(n) for n in told.groups()[:5])
+            window = (rolled, hits, misses, stopped, lost)
+            if told['marksman'] is not None:
+                said += (int(told['marksman']), int(told['other']))
+                window += (marksman, other)
+                names = '%s Marksman uses, %s other uses'
+            else:
+                said += (int(told['every']),)
+                window += (marksman + other,)
+                names = '%s uses'
+            if said != window:
+                faults.append(('line %d: the end counts %s shots, %s hits, %s missed, %s stopped, %s lost, ' + names +
+                               '; the window ' + ', '.join(['%d'] * len(window))) % ((end['line'],) + said + window))
     report = dict(counts)
     z = round((hit[0] - hit[1]) / math.sqrt(hit[2]), 3) if hit[2] > 0 else 0.0
     report.update({'hit_expected': round(hit[1], 3), 'hit_z': z, 'z_limit': Z_LIMIT})

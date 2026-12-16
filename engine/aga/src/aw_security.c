@@ -182,6 +182,7 @@ static void tried(const aw_inventory_item_t *it,const target_t *t,int is_probe,c
     aw_security_try_t x;
     if(!aw_security_try)return;
     x.probe=is_probe;x.tool=it->id;x.quality=it->tool_quality;x.uses_before=uses_left(it);x.uses=uses_of(it);
+    x.copy=aw_state.inventory.equipped_serial[AW_SLOT_RIGHT];
     x.reference=t->reference;x.level=t->level;x.trap=t->trap;x.agility=stats[0];x.luck=stats[1];x.security=stats[2];
     x.fatigue_term=stats[3];x.chance=last_chance;x.roll=roll;x.result=r;x.cost=cost;
     aw_security_try(&x);

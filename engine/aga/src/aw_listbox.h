@@ -244,6 +244,22 @@ float AW_TpPitch(const float *eye,const float *at);
 /* How far EYE is from a thing at CENTRE (its point plus half its height) whose sides stand HALF_WIDTH from its centre
  * line: the flat distance less the half width (never below 0) with the height between them. */
 float AW_TpReach(const float *eye,const float *centre,float half_width);
+/* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74 (dbg tp id, dbg interact): an object's box, CENTRE and its three half axes
+ * AXIS[k] (each a direction times its half extent: an oriented box as the use key's focus holds one, aw_inventory.c
+ * focus_board_axis, or an upright measured one, AW_BoxFromBounds), seen from EYE. *AIM is the point the view is put on:
+ * the point of the box nearest the eye, kept AW_BOX_AIM_DEPTH in from each face; on an axis no deeper than that it
+ * stays at the middle, so a small object is aimed at its middle as before. The return is where the line from the eye to
+ * that point enters the box (0: the eye inside it): the distance the use key's focus measures against the reach, as
+ * placed_target meets a box. A tall stone is so aimed at the eye's height on its near face, and a stump whose placed
+ * point lies under the ground near its rim, not at its buried middle. */
+#define AW_BOX_AIM_DEPTH 12.0f
+float AW_BoxAim(const float *eye,const float *centre,const float axis[3][3],float *aim);
+/* the box's upright extent: the half width on the level (the larger of x and y) and the half height (either NULL) */
+void AW_BoxExtent(const float axis[3][3],float *half_width,float *half_height);
+/* an upright box from its corners LO and HI: CENTRE and the half axes */
+void AW_BoxFromBounds(const float *lo,const float *hi,float *centre,float axis[3][3]);
+/* the upright box round an oriented one: LO and HI */
+void AW_BoxBounds(const float *centre,const float axis[3][3],float *lo,float *hi);
 /* `dbg tp id <id> [N] [god|vanish|photo|use]` (aw_tpplaces.c, the command aw_tp_id) */
 
 #endif

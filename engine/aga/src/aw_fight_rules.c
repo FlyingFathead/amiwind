@@ -5,6 +5,7 @@
 #include <string.h>
 #include <math.h>
 #include "aw_fight.h"
+#include "aw_aimpoint.h"   /* the one aim point (AIM-LEVEL-WALK-CENTRE-MASS-74) */
 
 static int lower(int c){return c>='A' && c<='Z'?c-'A'+'a':c;}
 static int same(const char *a,const char *b){
@@ -214,10 +215,16 @@ void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m){
     AW_FightSwingMove(v->swings,&m->forward,&m->side);
     m->attack=1;m->phase=AW_FIGHT_PHASE_STRIKE;
 }
+/* the one aim rule (aw_aimpoint_rules.c, AIM-LEVEL-WALK-CENTRE-MASS-74) with what a box tells */
 float AW_FightAimHeight(int creature,float feet,float top,int body_known,float body_middle){
+    aw_aimpoint_in_t in;aw_aimpoint_t a;
+    memset(&in,0,sizeof(in));
     if(top<feet){float t=top;top=feet;feet=t;}
-    if(creature)return body_known?body_middle:(feet+top)*.5f;
-    return feet+(top-feet)*AW_FIGHT_CHEST;
+    in.kind=creature?AW_AIMPOINT_CREATURE:AW_AIMPOINT_PERSON;
+    in.origin[2]=feet;in.zmin=0;in.zmax=top-feet;   /* the box from the feet up */
+    in.frame_known=body_known;in.frame_centre[2]=body_middle;
+    AW_AimPointRule(&in,&a);
+    return a.point[2];
 }
 int AW_FightNoSwing(int presses,float seconds){
     return presses>=AW_FIGHT_NO_SWING_PRESSES && seconds>=AW_FIGHT_NO_SWING_TIME;

@@ -168,7 +168,8 @@ class RefusalTests(unittest.TestCase):
 
     def test_the_scripted_walk_and_talk_are_shortcuts(self):
         """dbg goto and dbg interact walk by script (waypoint), teleport with tp or auto, and interact turns to its
-        target and uses it (force-target); dbg autodialogue alone clicks the open window as a player does."""
+        target and uses it (force-target), as a console activate of a reference does (no reach, no focus); dbg
+        autodialogue alone clicks the open window as a player does."""
         lib = ml.Library(ROOT)
         for line, found in (('dbg goto fargoth', {'waypoint'}), ('dbg goto ref 363698 walk path', {'waypoint'}),
                             ('dbg goto ref 363698 auto path', {'waypoint', 'teleport'}),
@@ -178,6 +179,8 @@ class RefusalTests(unittest.TestCase):
                             ('dbg autodialogue id fargoth walk guided ring', {'waypoint', 'force-target'}),
                             ('dbg autodialogue id fargoth tp guided ring', {'waypoint', 'teleport', 'force-target'}),
                             ('dbg autodialogue guided topic:orders choice:1', set()),
+                            ('misc_dwrv_ark_cube00->activate', {'force-target'}),
+                            ('"ex_gg_gateswitch_01"->Activate', {'force-target'}), ('activate', {'force-target'}),
                             ('dbg goto status', set()), ('dbg interact stop', set())):
             self.assertEqual(lib.shortcuts_in([line]), found, line)
         steps = ['dbg interact ref 67647 auto path', 'waitfor line "interact: done" timeout 60']
@@ -608,8 +611,14 @@ class RunPathTests(unittest.TestCase):
         self.assertFalse(ml.verdict([2], judge)[0])
         self.assertFalse(ml.verdict([5], judge)[0])
 
+    @classmethod
+    def probe_loop(cls):
+        import engine_smoke
+        probe = engine_smoke.PROBE
+        return probe[probe.index('while IFS= read -r line <&3'):probe.index('done 3< $R/script.txt')]
+
     def test_the_session_words_are_the_probes(self):
-        loop = self.probe[self.probe.index('while IFS= read -r line <&3'):self.probe.index('done 3< $R/script.txt')]
+        loop = self.probe_loop()
         words = set(re.findall(r'^\s+([a-z]+)(?:\\ \*)?\)', loop, re.M))
         self.assertTrue({'awdbg', 'awrec', 'script', 'until', 'batch'} <= words)
         for name in ('smoke/in_play', 'gym/security_session', 'mechanics/tooling/recorded_sample'):
@@ -631,7 +640,7 @@ class RunPathTests(unittest.TestCase):
         import engine_smoke
         src = (ROOT / 'tools/engine_smoke.py').read_text(encoding='utf-8')
         self.assertIn("ap.add_argument('--macro'", src)
-        self.assertIn("macro_library.Library().session_text(args.macro)", src)
+        self.assertIn("macro_library.Library().session_text(args.macro, saves=args.saves_in)", src)
         with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()) as shown:
             engine_smoke.main(['--help'])
         self.assertIn('--macro NAME', shown.getvalue())
@@ -700,7 +709,75 @@ rc(){ echo "$1" >> $R/sent
         self.assertIn('FINISH FAIL script smoke/ok: not an option: sometimes', out)
 
 
-FLAP_PLACE = 'map bmmeldor cell "Balmora, Meldor: Armorer" interior base local 38 73 17 ref 41661 object Active_De_Bar_Door'
+class SaveStartTests(unittest.TestCase):
+    """A waypoint: an entry that starts from a save another entry leaves (start: save NAME from ENTRY; the other's
+    saves row). The harness keeps a run's saves (tools/engine_smoke.py --saves-out, RUN/saves) and writes them into
+    the next run (--saves-in); the session loads the character's quicksave before the script runs."""
+
+    def setUp(self):
+        self.fix = Fixture(self)
+        self.fix.add('smoke/leaves.awdbg', head(saves='here', start='map seyda') + ['aw_quicksave'])
+        self.fix.add('smoke/waypoint.awdbg', head(start='save here from smoke/leaves') + ['echo from the save'])
+        self.lib = ml.Library(ROOT, library=self.fix.dir)
+        self.assertEqual(self.fix.check(), [])
+
+    def saves(self, *folders):
+        d = Path(tempfile.mkdtemp(prefix='saves-'))
+        self.addCleanup(shutil.rmtree, d, True)
+        for name, files in folders:
+            (d / name).mkdir()
+            for f in files:
+                (d / name / f).write_bytes(b'AWS')
+        return d
+
+    def test_the_waypoint_loads_the_newest_characters_quicksave_first(self):
+        d = self.saves(('p5c144bf4', ['m00a.aws', 'a01a.aws']), ('p0000ffff', ['m00a.aws']), ('loose', []),
+                       ('p5c144bf5', ['m00b.aws', 'name.txt']))
+        text, start = self.lib.session_text('smoke/waypoint', saves=d)
+        self.assertIsNone(start)
+        lines = text.split('\n')
+        at = [lines.index(l) for l in ('until loaded 180', 'mark', 'cmd aw_quickload p5c144bf5 0',
+                                       'saw 300 Game restored', 'until loaded 300', 'script smoke/waypoint timeout 60')]
+        self.assertEqual(at, sorted(at))
+        self.assertIn('the save here, left by a run of smoke/leaves', text)
+        # every word of it is one the harness's probe reads
+        words = set(re.findall(r'^\s+([a-z]+)(?:\\ \*)?\)', RunPathTests.probe_loop(), re.M))
+        for line in lines[at[0]:]:
+            if line and not line.startswith('#'):
+                self.assertIn(line.split(' ')[0], words, line)
+
+    def test_no_saves_no_character_or_no_quicksave_is_refused(self):
+        with self.assertRaises(ml.MacroError) as caught:
+            self.lib.session_text('smoke/waypoint')
+        self.assertIn('--saves DIR', str(caught.exception))
+        for folders, said in (((), 'no saved character'), ((('loose', ['m00a.aws']),), 'no saved character'),
+                              ((('p00000010', ['m00a.aws']), ('p00000020', ['a01a.aws'])),
+                               'p00000020 in %s has no quicksave')):
+            d = self.saves(*folders)
+            with self.assertRaises(ml.MacroError) as caught:
+                self.lib.session_text('smoke/waypoint', saves=d)
+            self.assertIn(said.replace('%s', str(d)), str(caught.exception))
+        self.assertEqual(ml.save_character(self.saves(('p00000010', ['m00b.aws']))), 'p00000010')
+        with self.assertRaises(ml.MacroError) as caught:
+            self.lib.session_text('smoke/leaves', saves=self.saves(('p00000010', ['m00a.aws'])))
+        self.assertIn('not from a save', str(caught.exception))
+
+    def test_the_plan_keeps_and_hands_on_the_saves(self):
+        leaves = self.lib.plan('smoke/leaves')[0]['commands'][0]['argv']
+        self.assertIn('--saves-out', leaves)
+        self.assertNotIn('--saves-in', leaves)
+        argv = self.lib.plan('smoke/waypoint')[0]['commands'][0]['argv']
+        self.assertEqual(argv[argv.index('--saves-in') + 1], '{saves}')
+        self.assertNotIn('--saves-out', argv)
+        self.assertNotIn('--map', argv)
+
+    def test_a_save_nobody_leaves_is_a_broken_reference(self):
+        self.fix.add('smoke/orphan.awdbg', head(start='save elsewhere from smoke/leaves') + ['echo x'])
+        self.assertTrue(any('smoke/orphan.awdbg: start save elsewhere from smoke/leaves' in e
+                            for e in self.fix.check()))
+
+
+FLAP_PLACE ='map bmmeldor cell "Balmora, Meldor: Armorer" interior base local 38 73 17 ref 41661 object Active_De_Bar_Door'
 
 
 class SweepTests(unittest.TestCase):
@@ -779,6 +856,39 @@ class SweepTests(unittest.TestCase):
         self.assertEqual([x for x in bad if 'nosuchword' not in x], [])
         f.add('sweep.json', ['{"schema": "sweep 1", "rows": ['])
         self.assertTrue(any('does not read as JSON' in x for x in f.check()))
+
+    def test_a_line_a_key_brings_is_never_waited_for_in_the_next_batch(self):
+        """SEEN-IN-PLAY-SWEEP-73 (the shrine's second box on v0.0.74-dev2): the harness's key acts between two batches,
+        so the lines it brings are printed before the next batch starts and a waitfor line first in that batch never
+        sees them. The batch reads the screen (dbg screen, waitfor screen) or the state instead; a line asked for by a
+        command of the batch itself is seen."""
+        old = ['batch use timeout 60', 'dbg interact ref 243391', 'waitfor line "receive a blessing" timeout 5', 'end',
+               'key 1', 'batch ask timeout 60', 'waitfor line "What blessing do you ask for" timeout 10', 'end',
+               'key 4', '# the gold', 'batch grace timeout 60', 'waitfor screen game timeout 10',
+               'waitfor line "Event: Item removed" timeout 10', 'end']
+        self.assertEqual(ml.blind_line_waits('\n'.join(old)), ['waitfor line "What blessing do you ask for" timeout 10',
+                                                               'waitfor line "Event: Item removed" timeout 10'])
+        new = ['batch use timeout 60', 'dbg interact ref 243391', 'waitfor line "receive a blessing" timeout 5', 'end',
+               'key 1', 'batch ask timeout 60', 'waitfor screen messagebox timeout 10', 'dbg screen',
+               'waitfor line "What blessing do you ask for" timeout 10', 'end', 'shot x', 'batch after timeout 9',
+               'waitfor line "no key before this batch" timeout 1', 'end']
+        self.assertEqual(ml.blind_line_waits('\n'.join(new)), [])
+        f = Fixture(self).add('sweep/flap.session', head(feature='bar-flaps', kind='teleport-assisted',
+                                                         shortcuts='teleport', place=FLAP_PLACE, budget='300')
+                              + ['batch flapgo timeout 60', 'dbg tp id Active_De_Bar_Door 2',
+                                 'waitfor line "dbg tp id: facing" timeout 60', 'end', 'key e',
+                                 'batch flapuse timeout 60', 'waitfor line "interact: done: lever moved" timeout 1',
+                                 'end'])
+        f.add('sweep.json', [json.dumps({'schema': 'sweep 1', 'rows': [
+            {'row': 'bar-flaps', 'macro': 'sweep/flap', 'place': FLAP_PLACE,
+             'proof': ['waitfor line "interact: done: lever moved" timeout 1']}], 'left': []})])
+        bad = f.check()
+        self.assertEqual(len(bad), 1, bad)
+        self.assertIn('batch step \'waitfor line "interact: done: lever moved" timeout 1\' comes after a key', bad[0])
+        # every entry of the real list
+        for r in self.sweep['rows']:
+            e = self.lib.get(r['macro'])
+            self.assertEqual(ml.blind_line_waits(Path(e['abs']).read_text(encoding='utf-8')), [], r['macro'])
 
     def test_every_sweep_entry_is_a_session_of_harness_words(self):
         import engine_smoke

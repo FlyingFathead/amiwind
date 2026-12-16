@@ -110,7 +110,7 @@ class EngineWiring(unittest.TestCase):
         begin = world[world.index('static void MapBeginWork ('):]
         self.assertLess(begin.index('!Chim_StoreInImage (store)'), begin.index('if (!Chim_StoreSelect (store))'))
         scene = (self.SRC / 'aw_scene.c').read_text(encoding='utf-8')
-        use_link = scene[scene.index('static int use_link(int i) {'):]
+        use_link = scene[scene.index('static int use_link(int i,int far) {'):]
         self.assertLess(use_link.index('!AW_SceneTargetBuilt(links[i].target)'), use_link.index('AW_SceneRoomRefuse('))
         self.assertIn('AW_TravelKeepBuilt(&travel_rows,travel_built,', scene)
         ride = scene[scene.index('static void travel_ride(int i) {'):]

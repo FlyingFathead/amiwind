@@ -1,0 +1,43 @@
+#% macro 1
+#% what: The first two legs of the tomb walk: to the door of Andrano Ancestral Tomb outside (a teleport from another map), then through it by the use key into the tomb
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map seyda exterior base cell -1,-9 region "Bitter Coast Region" global -898 -66312 705 ref 148757 object "ex_velothi_loaddoor_01"
+#% place: map ri8c361151ce interior base cell "Andrano Ancestral Tomb" ref 322676 object "in_velothismall_ndoor_01"
+#% expect: loaded; map ri8c361151ce
+#% budget: 1300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the tomb walk (quests/main/tomb_walk_to_llevule_skull), its legs 1 and 2. The tomb's door outside
+# is reference 148757 (ex_velothi_loaddoor_01, exterior cell -1,-9, Morrowind.esm; its DNAM is the tomb); from the
+# Balmora Mages Guild it is in another map, so dbg goto's auto way teleports there (declared). Then the door is used
+# as the player uses it (dbg interact): it loads the tomb, the player at its arrival point (1376 7552 14624 in the
+# master's units, by the tomb's way out, reference 322676). Leg 2 walks straight (no path): cell -1,-9 has no path grid,
+# and a path walk there gives way to the teleport (v0.0.74-dev5: the door 50 from the eye after leg 1, the use reach
+# 48, the use teleport-assisted); the straight walk is the player's keys.
+echo ladder tombroad: leg 1 of 5, the door of Andrano Ancestral Tomb, reference 148757, cell -1,-9
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 148757 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+echo ladder tombroad: leg 2 of 5, into Andrano Ancestral Tomb through its door, reference 148757
+until line "interact: done: door used" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 148757 auto
+waitfor line "interact: done" timeout 600
+end
+waitfor loaded timeout 300
+waitfor map ri8c361151ce timeout 300

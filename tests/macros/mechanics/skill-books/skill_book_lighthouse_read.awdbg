@@ -1,0 +1,29 @@
+#% macro 1
+#% what: A skill book read for the first time raises its skill: The Wraith's Wedding Dowry in the Seyda Neen lighthouse takes Unarmored from 15 to 16
+#% feature: skill-books
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map ried8d4d835b interior base cell "Seyda Neen, Lighthouse" ref 483473 object bookskill_unarmored1
+#% expect: skill unarmored >= 16; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MACRO-LIBRARY-73: the sweep's sweep/skill_book_lighthouse as a script the game runs itself. Why this book:
+# bookskill_unarmored1 (Morrowind.esm, BKDT skill 17, Unarmored) lies in the lighthouse next to the start, reference
+# 483473; the start character, a Barbarian, has Unarmored as a minor skill at 15, so the first read makes it 16.
+# Reading a book where it lies is no theft. The book stays open at the end: closing it is a key or a click, which a
+# script cannot give (the harness session presses Escape).
+call smoke/hors_new_game
+assert skill unarmored = 15
+dbg tp id bookskill_unarmored1 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+dbg interact ref 483473
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: book opened" timeout 1
+waitfor skill unarmored >= 16 timeout 10

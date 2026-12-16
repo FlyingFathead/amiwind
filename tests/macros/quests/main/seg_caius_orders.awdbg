@@ -1,0 +1,34 @@
+#% macro 1
+#% what: Caius Cosades's first orders: 200 gold and a cover identity, then the orders to see Hasphat Antabolis, and Goodbye
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A1_1_FindSpymaster = 18; journal A1_2_AntabolisInformant = 1; item gold_001 >= 200
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MACRO-LIBRARY-73: the orders and hasphat rungs of tests/macros/quests/main/opening_seyda_to_caius.awdbg, its lines as they stand
+# there.
+echo ladder orders: the first orders, 200 gold and a cover identity
+dbg autodialogue guided topic:orders
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_1_FindSpymaster = 18 timeout 10
+waitfor item gold_001 >= 200 timeout 10
+echo ladder hasphat: the orders to see Hasphat Antabolis at the Fighters Guild
+dbg autodialogue guided topic:orders
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_2_AntabolisInformant = 1 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30

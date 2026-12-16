@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.74-dev2 (14 December 2026)._
+_Last updated with AmiWind v0.0.74-dev5 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -412,6 +412,7 @@ player does, for a test script or a quest macro: `dbg goto` and `dbg interact`. 
 - `dbg goto ref REFERENCE [walk|run|tp|auto] [path]`: the placed reference itself, by the number the debug HUD shows as its
   source reference.
 - `dbg interact ...`: the same words, then the use.
+- `noorbit`, after the target among those words: no orbit round an object (below), for a test of one spot.
 - `dbg goto stop` and `dbg goto status` (and the same with `interact`).
 
 The target must be in the game now: a person or creature alive in its scene (one that has not joined the scene within
@@ -439,7 +440,9 @@ How the player gets there is the last word:
 A walk ends at a good place to use the target from, with a clear line to it: the eye within the use reach less 8 units
 (the talk reach of 72 for a person or creature; an object's own use reach, 48 for most), on the level at most 48 units
 from a person's or creature's box and 16 less than the use reach from an object's (32 for most, at most 56), and the
-view to the aim point tilted at most 70 degrees down or 60 up. A target low on the floor is thus used from beside it, never from on top of
+view to the aim point tilted at most 80 degrees down or 70 up, the player's own range (up to v0.0.74-dev5 the walk
+kept to 70 down and 60 up, and stepped back from a shelf over the head that a player looks up at). A target low on the
+floor is thus used from beside it, never from on top of
 it: the eye stands some 32 units over the floor, as far as such an object's stop. When the player already stands at
 such a place with a clear line, nothing is walked (`reached ...: (in reach where the player stands: no walk)`). Over
 the target or right under it, where the view would tilt further, he takes a step back with the back key until the
@@ -447,14 +450,48 @@ place is good (`a step back from ...`; a wall behind ends the run with `blocked`
 is within the reach (the target more than about the reach below or above the eye), the run ends with `out of reach`
 once the view would tilt past its limit, before he walks onto it (`auto` teleports instead). Stopped against something
 within the use reach less 8 with a clear line, the walk has also arrived. It has stalled when it gets no 8 units nearer
-for 1.5 seconds, and it ends after 90 seconds. Then the target is faced: a person or creature at three quarters of its
-height above its feet (the upper chest, with the head in the frame), an object at the middle of its box (measured as
-`dbg tp id` measures a room's placement, and an item the placed list draws by its model, the box the use key's focus
-aims at; elsewhere its placed point). The view rests there for at least three frames and a quarter of a second, so that
-the game's focus is worked out from it. When the focus is not the target, the crosshair is moved over what shows of
+for 1.5 seconds, and it ends after 90 seconds. While the player is down (knocked down or out in a fight, or
+paralysed), the walk, the face and the orbit hold, nothing judged and no aim point tried from the eye near the floor,
+and judge afresh once he is up (`the player is down ...: the run waits till he is up`, then `the player is up again
+after T s: ...`); down for 60 seconds, the run ends with `interrupted`. While he walks the view stays level: turned
+to the point he walks to, never tilted. Then the target is faced, turned and tilted, by the one aim rule of the automated aims (the automated
+fight and `dbg aim actor` aim the same way, `engine/aga/src/aw_aimpoint.h`): a person at three quarters of its drawn
+height above its feet (33.25 units times its race and sex's height times its own scale: the upper chest, with the
+head in the frame; a male wood elf 22.4 units up, a high elf 27.4), a creature at the middle of its drawn body (a
+mudcrab low, a cliff racer in flight high), an object at the point of its box nearest the eye, kept 12 units in from
+its faces, so a small object at its middle, a tall stone at the eye's height and a stump
+sunk in the ground at its rim. The box is measured as `dbg tp id` measures it, indoors and outdoors alike: first the
+box the use key's focus itself tests (a named activator's, such as a sign board, a shrine or a bar's hinged flap, and
+an outdoor container's), then the room's own placement, then the model the placed list draws for an item. Only an
+object with none of these is aimed at its placed point, and the line says so and why. The reach is measured where the
+line from the eye enters that box, as the focus measures it: the walk, the face and `dbg tp id` give the same number,
+whichever crosshair point the face tries (up to v0.0.74-dev5 the face measured to the point it tried last, so a door
+16 units from the eye was called 49 away, out of reach). The view rests there for at least three frames and a
+quarter of a second, so that the game's focus is worked out from it. When the focus is not the target, the crosshair is moved over what shows of
 a measured object, as a player does, each point resting the same time: the middle of the side facing the player, the
 near corner, the other near side and the top; the run fails only when none of them gives it the focus, and says how
 many points were tried.
+
+When the focus is still not an object's after those points, `interact` (and `goto ... auto`, which then reads the
+focus too before it ends) goes round it, as a player steps round a shelf or a table to find the angle the crosshair
+needs: the orbit, on unless the word `noorbit` is given, for an object the use key's focus can hold (not a person,
+creature or door). Round the object's middle it takes rings within the good places of the rule above: the first where
+the face stood, then further out, where the view to it is shallower, then nearer in, never closer than the player's
+box beside the object's. On a ring it stops at a stand every 30 degrees: first where it is, then one stand to the side
+whose first stand gives the focus or the clearer line to the object's middle (the right on a tie), then round the
+other way, until it has been once round or the strafe is stopped both ways. It moves from stand to stand by the
+player's own forward and strafe keys, the view held on the object's middle, turned and tilted, up as well as down, and
+reads the focus on the way. At each stand it rests the crosshair, as the face does, on the object's middle, on the
+four points over its box, and two degrees above, below, left and right of its middle. Where the object lies lower
+than the standing eye it then presses the player's sneak key and does the same crouched: the view is drawn from a
+lower eye while the player sneaks, and since v0.0.74 the use key's focus looks from that eye too (before, it always
+looked from the standing eye, so crouching changed nothing it saw). It stands up again before the next strafe. Each
+crosshair position tried is a line (`orbit stand ...`): the stand and its ring, standing or crouched, where the
+crosshair was, the facing and tilt, and what the focus was (and what the line to the object meets). Where the focus
+is the object, the face holds the view there and uses it; the done line's route then names the stand. The orbit ends
+after 180 seconds at most; a run that never finds the focus fails with the face's reason and how far the orbit went.
+The stance the player had is put back at every end. A macro that may need the orbit waits longer than the 120 seconds
+below, `timeout 300`.
 
 A `path` walk reaches each grid point within 1.2 times the player's half width and two frames of his step, by the
 same keys with the view turned to the point. A person or creature that is not fighting the player and would meet
@@ -477,7 +514,7 @@ Every line starts with `goto:` or `interact:`, and the run's last line is always
 ```
 goto: start: KIND ID, reference R, LAYER, map M (Interior) at X Y Z; by WAY
 goto: walk to ID from PLACE
-goto: a step back from ID: from here the view to it tilts past 70 down or 60 up (D from it on the level, its aim point H below the eye); at PLACE
+goto: a step back from ID: from here the view to it tilts past 80 down or 70 up (D from it on the level, its aim point H below the eye); at PLACE
 goto: path: grid route, N points over C cells from X,Y to X,Y (S seams between them), L units of grid from cell X,Y point P (D from the player) to cell X,Y point P (D from the target)
 goto: point K of N (cell X,Y point P, over the cell border) at local X Y Z
 goto: side step to the left round ID in the way; at PLACE
@@ -485,13 +522,20 @@ goto: no nearer for a second and a half, in the way: WHAT; once round it to the 
 goto: route walked, K of N points; straight to ID from PLACE
 goto: cell X,Y to X,Y at local X Y Z
 goto: walk stopped D from ID after L units in T s: WHY, in the way: WHAT; at PLACE
-goto: reached KIND ID: (walked L units in T s); D from the eye (use reach R), aimed at its upper chest; PLACE
+goto: reached KIND ID: (walked L units in T s); D from the eye (use reach R), aimed at the person, 3/4 of its height: A of H above its feet (RACE SEX, race height F, scale S); PLACE
+goto: reached KIND ID: (walked L units in T s); D from the eye (use reach R), aimed at the creature, the middle of its drawn body, A above its position; PLACE
 goto: done: reached: ID faced, D from the eye (use reach R), disposition N; at PLACE; full gameplay; route straight
 goto: done: reached: ID faced, ...; at PLACE; waypoint-assisted; route grid, K of N points walked, S seams, A side steps, R times round
 goto: done: failed: no route: ID cell X,Y (the target's) has no path grid; ...; at PLACE; full gameplay; route none
 interact: use on ID: the focus is it (KIND), D from the eye; the use key's command
 interact: use on ID: the focus is it (KIND), D from the eye, aimed at its near corner; the use key's command
 interact: reached KIND ID: (in reach where the player stands: no walk); D from the eye (use reach R), aimed at its measured middle; PLACE
+interact: orbit: the focus where the face stands is nothing, not it; round it on 2 rings (31, 22 from its middle; its use reach on this level 4 to 34), a stand every 30 degrees, the left first (from its first stand there the focus is not it), the crosshair on 9 positions at each, standing and crouched (it lies lower than the eye)
+interact: orbit stand 1 of ring 1 (where the ring starts, 31 from its middle) reached, at PLACE
+interact: orbit stand 1 of ring 1 (where the ring starts, 31 from its middle), standing, the crosshair on its top, facing NE 067 P:35: the focus is nothing, the line meets the map (a wall, a floor or a fixed shape) 11 short of it
+interact: orbit stand 2 of ring 1 (30 degrees to the left of where the ring starts, 31 from its middle), standing, strafing, the crosshair on its middle, facing E 088 P:34: the focus is it
+interact: use on ID: the focus is it (KIND), D from the eye, found by the orbit at stand 2 of ring 1, standing, strafing round it; the use key's command
+interact: done: item taken: ID (ID carried 1, was 0); at PLACE; full gameplay; route straight, orbit: the focus at stand 2 of ring 1, standing, strafing round it after 9 crosshair positions
 interact: done: dialogue opened: ID (with NAME, reference R, disposition N, was N); at PLACE; full gameplay; route straight
 interact: done: failed: REASON: ID DETAIL; at PLACE; teleport-assisted; route teleport fallback (WHY)
 ```
@@ -512,7 +556,8 @@ reached` (another scene for a walk, a walk that took too long, a teleport that d
 (a `path` run where the player's or the target's cell or room has no path grid, the target is more than 4 cells
 away, or the table is missing), `blocked` (the straight walk stopped, a `path` stretch stalled again after going
 round once, or the line from the eye meets something; all name what is in the way), `out of reach`,
-`refused` (the focus is something else, or a locked door stayed shut), `interrupted` (a window, the console, another
+`refused` (the focus is something else, or a locked door stayed shut; after the orbit the reason names how far it
+went), `interrupted` (a window, the console, another
 scene or the player's death during the walk, a stop, or a new run), and `nothing happened` (the use changed none of
 the watched things).
 
@@ -538,7 +583,12 @@ topics, highlighted words, Choice rows and Goodbye, so a test checks the window 
   id as the [screen report](DEBUG_SCREEN_REPORT.md) writes it: `topic:NAME` (a row of the topic list), `link:NAME` (a
   highlighted word in the text), `choice:N` (a Choice row, from 1) or `goodbye`; a bare word is a topic, and `_` in a
   name stands for a space (`topic:little_secret`). `=ENTRY` after a topic, word or Choice row is the INFO entry its
-  answer must be (`ring=22579`).
+  answer must be (`ring=22579`, `topic:ring=22579`). A step is one word, read as it is typed at the console or
+  written in a macro: a blank ends it, and the `:` and `'` inside it stay in it (the console's own word splitting
+  makes them words of their own; up to v0.0.74-dev3 every step written with a colon was refused as `:`). A step
+  left without its name (`topic: goodbye`) is refused, never joined to the next word. A `dbg` line holds at most 20
+  of the console's words, a step with a colon counting three, so `dbg autodialogue guided` takes five such steps in
+  one line; the quest macros give each step its own line.
 - `dbg autodialogue explore`: every topic row the window shows now, in its order. An answer that opens a Choice ends
   it there, with the Choice's rows listed.
 - `dbg autodialogue branch`: the Choice rows open now, listed, nothing clicked; each is a run of its own from the same
@@ -553,11 +603,17 @@ A step takes four frames, through the mouse's own input. The target is read by i
 rectangle a click tests) and the pointer is moved to its centre. On the next frame the pointer must be there, the
 target lit under it and the window's layout unchanged since it was read: a layout that moved is read again, at most
 three times, and never clicked where it was. Then the left button is pressed, and let go on the next frame, and what
-the window asked must be that target, answered by an INFO entry (the one given, if one was). The first failure ends
-the run as exactly one of these:
+the window asked must be that target, answered by an INFO entry (the one given, if one was).
 
-- `TARGET NOT FOUND`: the id is not among the window's targets, it takes no click now (a topic while a Choice is open),
-  or the layout kept changing.
+The topic list draws only as many rows as fit above Goodbye. A `topic:` step whose row is not drawn scrolls the list
+the way a player does: it clicks the list's scroll bar (`bar:list` in the report) at its down arrow, one line a click,
+and reads the rows again after each click, until the row is drawn; at the list's end it scrolls up to its start. Each
+click takes the same four frames and checks as a step. A `link:` or `choice:` step never scrolls: those are drawn in
+the text. The first failure ends the run as exactly one of these:
+
+- `TARGET NOT FOUND`: the id is not among the window's targets (a topic row: in no row of the whole list, scrolled
+  down to its end and up to its start), it takes no click now (a topic while a Choice is open), or the layout kept
+  changing.
 - `HOVER FAILED`: the pointer did not reach the spot, or the target did not light up under it.
 - `WRONG SELECTION`: the click asked another topic or Choice row, or nothing.
 - `WRONG OUTCOME`: the right one was asked and got no answer or another INFO entry than the one given, or Goodbye left
@@ -576,6 +632,16 @@ Autodialogue: done: OK (1 step, Fargoth)
 Autodialogue: done: FAILED step 1/1 topic:duties: TARGET NOT FOUND: expected topic:duties, not in the conversation's targets (lit: nothing) (generation 1, pointer 160 100)
 ```
 
+A topic below the rows drawn adds two lines, one when the scrolling starts and one when the row is drawn, and a topic
+in no row of the list ends with the clicks it took:
+
+```
+Autodialogue step 1/1 topic:orders: not among the topic rows drawn: the list scrolled down by bar:list, a line a click
+Autodialogue step 1/1 topic:orders: drawn after 5 clicks on bar:list
+Autodialogue step 1/1 topic:orders: "orders" at 202 77 96 8, generation 6: pointer 304 83 to 250 81
+Autodialogue: done: FAILED step 1/1 topic:dagoth ur: TARGET NOT FOUND: expected topic:dagoth ur, not in the whole topic list (scrolled down to its end and up to its start, 18 clicks on bar:list) (lit: bar:list) (generation 17, pointer 304 54)
+```
+
 A macro waits for the done line and checks it, as for `dbg interact`:
 
 ```
@@ -584,11 +650,11 @@ waitfor line "Autodialogue: done" timeout 120
 waitfor line "Autodialogue: done: OK" timeout 1
 ```
 
-While the console or a box is over the conversation the run waits, and says so once. Only the topic rows the window
-shows are reached (the run does not scroll the list yet). The journal's notice, entry and quest status are the lines
-of `dbg events journal`, which a macro waits for after the step that should change them. New Game ends a run. While
-no run is on, the command costs one test of a pointer in each frame; a run holds its record and, while it goes on, a
-copy of the window's targets.
+While the console or a box is over the conversation the run waits, and says so once. A step clicks the list's bar at
+most 400 times; a list that still moves after that ends the run. The journal's notice, entry and quest status are the
+lines of `dbg events journal`, which a macro waits for after the step that should change them. New Game ends a run.
+While no run is on, the command costs one test of a pointer in each frame; a run holds its record and, while it goes
+on, a copy of the window's targets.
 
 ### The macro library
 

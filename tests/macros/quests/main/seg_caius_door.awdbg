@@ -1,0 +1,26 @@
+#% macro 1
+#% what: The last leg of the road: the door of the house of Caius Cosades in Balmora used, and his house loaded
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map balmora exterior base cell "-2,-2" region "West Gash Region" local 1305.2 -90.3 141.2 global -15259.1 -12649.1 564.6 ref 32637 object "hlaalu_loaddoor_ 02"
+#% expect: loaded; map bmcaius
+#% budget: 700
+#% last-pass: unrecorded
+#% end
+# MACRO-LIBRARY-73: leg 9 of tests/macros/quests/main/opening_seyda_to_caius.awdbg, its lines as they stand there.
+echo ladder road: leg 9 of 9, the door of the house of Caius Cosades, reference 32637, cell -2,-2
+until line "interact: done: door used" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 32637 auto path
+waitfor line "interact: done" timeout 600
+end
+waitfor loaded timeout 300
+waitfor map bmcaius timeout 300

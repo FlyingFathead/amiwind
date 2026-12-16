@@ -74,7 +74,7 @@
    "proof": [
     "waitfor line \"interact: done: message box\" timeout 1",
     "waitfor line \"What blessing do you ask for\" timeout 10",
-    "waitfor line \"Event: Item removed\" timeout 10"
+    "waitfor item gold_001 = 152 timeout 10"
    ]
   },
   {

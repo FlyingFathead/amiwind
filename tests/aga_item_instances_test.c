@@ -42,7 +42,7 @@ static uint32_t features_of(const unsigned char *bytes,int size)
 }
 int main(void)
 {
-    aw_inventory_item_t sword,ring;aw_state_t *s;int row,n,m,k;uint32_t serial,key,key2;float pos[3]={100,200,8};
+    aw_inventory_item_t sword,ring,pick;aw_state_t *s;int row,n,m,k;uint32_t serial,key,key2,first;float pos[3]={100,200,8};
     (void)features_of;
     base();s=&save.state;
     memset(&sword,0,sizeof(sword));strcpy(sword.id,"iron longsword");strcpy(sword.model,"w/w_longsword.nif");
@@ -116,6 +116,32 @@ int main(void)
     s->inventory.equipped_serial[AW_SLOT_RIGHT]=s->items.inst[0].serial;
     /* fewer copies than instances: the instances go with the copies */
     assert(AW_ItemAdd(s,"iron longsword",-1) && AW_ItemInstCount(s)==1 && AW_ItemAdd(s,"iron longsword",-1) && AW_ItemInstCount(s)==0);
+    /* GYM-PICK-COPY-SWITCH-UNCHECKED-74: two picks; the first used to 15 of 25 and put away, the second taken and used
+     * up (its last use: the copy out, as aw_security.c use_spent); the first, now the kind's only copy, is taken again
+     * as itself with its own 15 uses (before: as the kind, serial 0, whole) */
+    memset(&pick,0,sizeof(pick));strcpy(pick.id,"pick_apprentice_01");
+    pick.flags=AW_INV_EQUIP|AW_INV_EQUIP_SUPPORTED|AW_INV_TOOL;pick.slots=1U<<AW_SLOT_RIGHT;pick.health=25;
+    assert(AW_ItemAdd(s,pick.id,2) && AW_InventoryEquip(s,&pick));
+    first=s->inventory.equipped_serial[AW_SLOT_RIGHT];assert(first);
+    assert(AW_InventorySlotSetCondition(s,AW_SLOT_RIGHT,15.0f/25) && AW_InventoryUnequip(s,pick.id)==1);
+    assert(AW_ItemInstCount(s)==1 && AW_ItemPlain(s,AW_ItemIndex(s,pick.id))==1);
+    assert(AW_InventoryEquip(s,&pick) && s->inventory.equipped_serial[AW_SLOT_RIGHT]!=first &&
+           AW_InventorySlotCondition(s,AW_SLOT_RIGHT)==1.0f);
+    k=AW_ItemInstFind(s,s->inventory.equipped_serial[AW_SLOT_RIGHT]);assert(k>=0);AW_ItemInstRemove(s,k);
+    assert(AW_InventoryUnequip(s,pick.id)==1 && AW_ItemAdd(s,pick.id,-1) && AW_StateGet(s,AW_ITEM,pick.id)==1);
+    assert(AW_ItemInstCount(s)==1 && AW_ItemInst(s,0)->serial==first);
+    assert(AW_InventoryEquip(s,&pick) && s->inventory.equipped_serial[AW_SLOT_RIGHT]==first);
+    assert(AW_InventorySlotCondition(s,AW_SLOT_RIGHT)==15.0f/25 && !AW_ITEM_HAS(s,AW_ItemIndex(s,pick.id),AW_ITEM_CONDITION));
+    /* a use spent on it lands on it; put away, it keeps them; its last copy goes with its last use */
+    assert(AW_InventorySlotSetCondition(s,AW_SLOT_RIGHT,14.0f/25) && AW_ItemInst(s,0)->condition==14.0f/25);
+    assert(AW_InventoryUnequip(s,pick.id)==1 && AW_ItemInstCount(s)==1 && AW_ItemInst(s,0)->condition==14.0f/25);
+    assert(AW_InventoryEquip(s,&pick) && s->inventory.equipped_serial[AW_SLOT_RIGHT]==first);
+    AW_ItemInstRemove(s,0);assert(AW_InventoryUnequip(s,pick.id)==1 && AW_ItemAdd(s,pick.id,-1));
+    assert(AW_StateGet(s,AW_ITEM,pick.id)==0 && AW_ItemInstCount(s)==0);
+    /* the kind's one plain copy is still the kind itself (serial 0), as before */
+    assert(AW_ItemAdd(s,pick.id,1) && AW_InventoryEquip(s,&pick) && !s->inventory.equipped_serial[AW_SLOT_RIGHT] &&
+           AW_ItemInstCount(s)==0);
+    assert(AW_InventoryUnequip(s,pick.id)==1 && AW_ItemAdd(s,pick.id,-1));
     /* New Game: the table and its instances go */
     AW_ItemsFree(s);assert(AW_ItemInstCount(s)==0 && !s->items.inst);
     AW_LedgerClear(&list);

@@ -1,0 +1,102 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "tests/macros/tries.schema.json",
+ "title": "The tries ledger of the macro library (tests/macros/tries.json)",
+ "description": "Every try of a library entry, PASS or FAILED, as tools/macro_library.py try read it from the run folder: one row a line, appended above the end line, never typed, edited or removed. tools/macro_library.py check holds the ledger to this schema and to the rules it cannot say: the form the tool writes (its head, one try a line in the order written, its end line); each row's seal the SHA-256 of its other fields in a fixed form (json.dumps with sorted keys and no spaces); a PASS without a failure and a FAILED with one; one try a run (an entry's console log once); and each entry's last-pass row its last PASS try (by version, date, time and the ledger's order).",
+ "type": "object",
+ "required": ["schema", "about", "tries"],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {"const": "tries 1"},
+  "about": {"type": "string"},
+  "tries": {"type": "array", "minItems": 1, "items": {"oneOf": [{"$ref": "#/$defs/row"}, {"$ref": "#/$defs/end"}]}, "description": "The tries in the order they were written, then the end line (once, last)."}
+ },
+ "$defs": {
+  "end": {"const": "the end of the list: tools/macro_library.py try writes each try above this line, one a line; a try is never typed, edited or removed"},
+  "sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "word": {"type": "string", "pattern": "^[A-Za-z0-9_.:-]{1,63}$"},
+  "name": {"type": "string", "pattern": "^(?!.*(?:^|/)\\.\\.(?:/|$))[^/\\\\\\n][^\\\\\\n]*$", "description": "A file by its name in the run folder (shots/NAME.png): never a path of the machine, never one out of the folder."},
+  "choice": {"type": "string", "pattern": "^choice:[0-9]+$"},
+  "row": {
+   "type": "object",
+   "required": ["entry", "quest", "feature", "run", "build", "version", "commit", "date", "time", "result", "ladder", "failure", "path", "listed", "journal", "place", "stills", "clips", "console", "seal"],
+   "additionalProperties": false,
+   "properties": {
+    "entry": {"type": "string", "pattern": "^[a-z]+(/[A-Za-z0-9_-]+)+$", "description": "The library entry the run ran, by its name."},
+    "quest": {"type": "string", "pattern": "^(quest-[a-z0-9-]+)?$", "description": "The quest row of docs/complete-game.json the entry's feature belongs to (the row, or the quest row above its part); empty outside the quest rows."},
+    "feature": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "The entry's feature row when it was tried."},
+    "run": {"$ref": "#/$defs/word", "description": "The run folder's name."},
+    "build": {"type": "string", "pattern": "^([A-Za-z0-9_.:-]{1,80})?$", "description": "The build run of the image the session played (its SESSION-REPORT.json), empty when it does not say."},
+    "version": {"type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z]+[0-9]+)?$"},
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"},
+    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "The day the run ended (UTC), from the run when it says it."},
+    "time": {"type": "string", "pattern": "^([0-9]{2}:[0-9]{2})?$", "description": "The time the run ended (UTC), empty when the run does not say it."},
+    "result": {"enum": ["PASS", "FAILED"]},
+    "ladder": {"type": "string", "description": "The quest ladder's result line (tools/quest_ladder.py) for a quest it knows, else empty."},
+    "failure": {"oneOf": [{"const": null}, {"$ref": "#/$defs/failure"}]},
+    "path": {"type": "array", "items": {"$ref": "#/$defs/step"}, "description": "Every autodialogue step the run ended, in order: the branch path it took."},
+    "listed": {"type": "array", "items": {"$ref": "#/$defs/listed"}, "description": "The Choice rows an explore or branch run listed, each at its point."},
+    "journal": {"type": "array", "items": {"$ref": "#/$defs/journal"}, "description": "The journal indexes the run's Event lines set, in order."},
+    "place": {"type": "string", "description": "As the run printed it (map, Interior or Exterior, the cell, local and global X Y Z, facing and tilt): the last place line before the failure, or the run's last."},
+    "stills": {"type": "array", "items": {"$ref": "#/$defs/name"}},
+    "clips": {"type": "array", "items": {"$ref": "#/$defs/name"}},
+    "console": {"$ref": "#/$defs/sha", "description": "The SHA-256 of the console log the try was read from."},
+    "seal": {"$ref": "#/$defs/sha", "description": "The SHA-256 of the row's other fields."}
+   }
+  },
+  "failure": {
+   "type": "object",
+   "required": ["kind", "step", "text", "origin", "call", "line", "stage", "rung", "rung_name", "still"],
+   "additionalProperties": false,
+   "properties": {
+    "kind": {"enum": ["refused", "failed", "timed-out", "hang", "cancelled", "no end", "station", "harness", "ladder"], "description": "The first failing step's state, or: no end (no done line, no smoke RESULT), station (a station's end line breaks its rule), harness (the harness's result failed with every step done), ladder (the quest ladder failed with every step done)."},
+    "step": {"type": "string", "pattern": "^([0-9]+/[0-9]+)?$"},
+    "text": {"type": "string"},
+    "origin": {"type": "string", "description": "The step's file and line in the library (FILE.awdbg:LINE)."},
+    "call": {"type": "string", "description": "For a wait on the autodialogue: the dbg autodialogue call before it, with its origin."},
+    "line": {"type": "string", "description": "The console line that shows the failure: the autodialogue's own line for a wait on it, else the failing step's."},
+    "stage": {"type": "string"},
+    "rung": {"oneOf": [{"const": null}, {"type": "integer", "minimum": 0, "maximum": 9}]},
+    "rung_name": {"type": "string"},
+    "still": {"oneOf": [{"const": ""}, {"$ref": "#/$defs/name"}]}
+   }
+  },
+  "step": {
+   "type": "object",
+   "required": ["speaker", "ref", "topic", "after", "step", "label", "entry", "result"],
+   "additionalProperties": false,
+   "properties": {
+    "speaker": {"type": "string", "description": "The speaker's name as the window shows it, in lower case."},
+    "ref": {"type": "string", "pattern": "^([0-9]+)?$", "description": "Its reference when dbg interact opened the conversation."},
+    "topic": {"type": "string"},
+    "after": {"type": "array", "items": {"$ref": "#/$defs/choice"}, "description": "The Choice rows taken in the topic before this step."},
+    "step": {"type": "string", "pattern": "^[a-z]+:.+$"},
+    "label": {"type": "string"},
+    "entry": {"oneOf": [{"const": null}, {"type": "integer"}], "description": "The answer's INFO entry in the dialogue table."},
+    "result": {"type": "string", "pattern": "^(OK|REFUSED|TARGET NOT FOUND|HOVER FAILED|WRONG SELECTION|WRONG OUTCOME|NOT OPENED|STOPPED)$"}
+   }
+  },
+  "listed": {
+   "type": "object",
+   "required": ["speaker", "ref", "topic", "after", "choice", "label"],
+   "additionalProperties": false,
+   "properties": {
+    "speaker": {"type": "string"},
+    "ref": {"type": "string", "pattern": "^([0-9]+)?$"},
+    "topic": {"type": "string"},
+    "after": {"type": "array", "items": {"$ref": "#/$defs/choice"}},
+    "choice": {"$ref": "#/$defs/choice"},
+    "label": {"type": "string"}
+   }
+  },
+  "journal": {
+   "type": "object",
+   "required": ["quest", "index"],
+   "additionalProperties": false,
+   "properties": {
+    "quest": {"type": "string", "minLength": 1},
+    "index": {"type": "integer"}
+   }
+  }
+ }
+}

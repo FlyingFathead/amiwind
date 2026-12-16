@@ -2,13 +2,14 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 5 times; something has to be done
+## PERSISTING: reported 6 times; something has to be done
 
 - Reported with v0.0.67-dev1 at 2026-11-17 21:14 +0200: Gate 11301 (the autosave branch, 8a8cb8c4) stopped its suite on this timing test, the only failure of 4478 tests run (fail-fast), on a busy machine with two other gates; the same head passed gate 11302 with all 8182 tests.
 - Reported with v0.0.67-dev2 at 2026-11-18 (time not recorded): Seen again on a gate of the expansions branch while two other gates ran: test_build_stall's startup watch test failed alone (1 of 4,655 tests, fail-fast stopped the suite there); the commit's own changes do not reach the stall watch.
 - Reported with v0.0.68-dev8 at 2026-11-23 07:09 +0200: Seen again on a gate while two other gates ran: the startup watch test failed alone (1 of 4,764 tests, fail-fast stopped the suite there); the commit's own changes do not reach the stall watch.
 - Reported with v0.0.72-dev7 at 2026-12-07 21:36 +0200: Seen again in a gate on 7 December 2026: the startup watch test read the status before the watch had written it (starting instead of failed) while the gate ran beside others; the only failure of 5904 tests.
 - Reported with v0.0.74-dev3 at 2026-12-14 23:20 +0200: Seen again on the v0.0.74-dev3 line in a full suite run under load: the startup timing test failed once and passed when run alone.
+- Reported with v0.0.74-dev6 at 2026-12-15 15:58 +0200: Seen again on a gate of the v0.0.74-dev6 line while another gate and an emulator session ran beside it: the startup watch test failed alone (1 of 5,917 tests); the change under test does not reach the build stall watch.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -17,8 +18,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 17 November 2026, in v0.0.67-dev1 |
-| Last checked | 14 December 2026 21:20 UTC, in v0.0.74-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 14 December 2026, in v0.0.74-dev3. |
+| Last checked | 15 December 2026 13:58 UTC, in v0.0.74-dev6, a report |
+| Status reason | Fixed in source in v0.0.74-dev6 (3be10ff5), 15 December 2026; not in a release yet. |
 | Filed | By the developer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | tests/test_build_stall.py StartupAndReaderTests.test_a_watch_started_before_the_run_name_writes_once_it_has_one |
@@ -43,6 +44,12 @@
 
 ## Timeline
 
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.74-dev6 (3be10ff5) | 2026-12-15 | gate 18041 | the build's start-up watch writes its final heartbeat after its thread's last write (a6e778ef8 on the v0.0.74-dev6 line): stop() joins the watch thread first; a test holds the thread's write and fails on the old order |
+
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -54,6 +61,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-23 07:09 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Seen again on a gate while two other gates ran: the startup watch test failed alone (1 of 4,764 tests, fail-fast stopped the suite there); the commit's own changes do not reach the stall watch. |
 | 2026-12-07 21:36 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | Seen again in a gate on 7 December 2026: the startup watch test read the status before the watch had written it (starting instead of failed) while the gate ran beside others; the only failure of 5904 tests. |
 | 2026-12-14 23:20 +0200 | v0.0.74-dev3 | seen again | - | - | - | - | - | Seen again on the v0.0.74-dev3 line in a full suite run under load: the startup timing test failed once and passed when run alone. |
+| 2026-12-15 15:58 +0200 | v0.0.74-dev6 | seen again | - | - | - | - | - | Seen again on a gate of the v0.0.74-dev6 line while another gate and an emulator session ran beside it: the startup watch test failed alone (1 of 5,917 tests); the change under test does not reach the build stall watch. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -63,6 +71,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-23 07:09 +0200: seen again in v0.0.68-dev8: Seen again on a gate while two other gates ran: the startup watch test failed alone (1 of 4,764 tests, fail-fast stopped the suite there); the commit's own changes do not reach the stall watch.
 - 2026-12-07 21:36 +0200: seen again in v0.0.72-dev7: Seen again in a gate on 7 December 2026: the startup watch test read the status before the watch had written it (starting instead of failed) while the gate ran beside others; the only failure of 5904 tests.
 - 2026-12-14 23:20 +0200: seen again in v0.0.74-dev3: Seen again on the v0.0.74-dev3 line in a full suite run under load: the startup timing test failed once and passed when run alone.
+- 2026-12-15: fixed in source: a gated commit, v0.0.74-dev6 (3be10ff5); gate 18041: the build's start-up watch writes its final heartbeat after its thread's last write (a6e778ef8 on the v0.0.74-dev6 line): stop() joins the watch thread first; a test holds the thread's write and fails on the old order
+- 2026-12-15 15:58 +0200: seen again in v0.0.74-dev6: Seen again on a gate of the v0.0.74-dev6 line while another gate and an emulator session ran beside it: the startup watch test failed alone (1 of 5,917 tests); the change under test does not reach the build stall watch.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -71,7 +81,7 @@ _Last updated with AmiWind v0.0.67-dev2 (18 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
+- [PERSISTING: reported 6 times; something has to be done](#persisting-reported-6-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 18 November 2026](#status-18-november-2026)
 - [Symptom](#symptom)
@@ -141,6 +151,7 @@ A test of a background writer waits for what it checks, never for a fixed time.
 Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wrong tree or depends on the host is not a check; skips fail loudly. See [families](README.md#families).
 
 - [ARRIVAL-CHECK-EMPTY-65](ARRIVAL-CHECK-EMPTY-65.md): The image's arrival check passes while it checks no door arrival
+- [AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74](AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74.md): A scripted conversation step stops with topic not found when the topic is offered but sorted below the rows the topic list shows
 - [AW-RESULT-RECIPE-SAVED-36](AW-RESULT-RECIPE-SAVED-36.md): The master builder's result of a failed build from a requested recipe does not validate (recipe.saved left in)
 - [AW-RUN-NAME-LONG-REASON-36](AW-RUN-NAME-LONG-REASON-36.md): aw gate refuses a long --reason after leasing the gate number: the run name, used as the request id, passes 128 characters
 - [BUILD-ACTOR-SPEC-EXPANSIONS-66](BUILD-ACTOR-SPEC-EXPANSIONS-66.md): With the expansions selected, the image stage stopped on the actor spec check: its room counts were not like for like, and the places the build sets aside counted as missing
@@ -285,10 +296,12 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [SESSION-MINIWIND-START-STOPS-IN-CHARGEN-72](SESSION-MINIWIND-START-STOPS-IN-CHARGEN-72.md): A scripted emulator session on a MiniWind playtest build stops in the quick character creation's birthsign window, so the build's own setup line never runs
 - [SESSION-PASS-DEAD-ENGINE-57](SESSION-PASS-DEAD-ENGINE-57.md): The scripted test session reported PASS while the engine had crashed
 - [SESSION-SAME-JOB-NAME-CLASH-68](SESSION-SAME-JOB-NAME-CLASH-68.md): A second emulator session with the same job name fails to start on the container name, and its journey reports every check failed
+- [SESSION-SAVES-IN-RUN-FOLDER-SILENT-74](SESSION-SAVES-IN-RUN-FOLDER-SILENT-74.md): An emulator session given an earlier session's output folder as its starting saves loads no save, says nothing, and fails five minutes later when the load never happens
 - [SESSION-SLOT-HELD-WHILE-WAITING-68](SESSION-SLOT-HELD-WHILE-WAITING-68.md): A test session that waits for another emulator run holds an emulator slot meanwhile, and a gate's smoke waits for it
 - [SESSION-STALL-CENSUS-QUICKSTART-58](SESSION-STALL-CENSUS-QUICKSTART-58.md): On the v0.0.58-dev6 image a session that quick-starts into the Census and Excise Office at 135 172 64 stalls before its first still: the runner reports game stalled with the game clock frozen at 23.23 s
 - [SESSION-STALL-EMPTY-STATE-READ-67](SESSION-STALL-EMPTY-STATE-READ-67.md): A scripted test session ends as a game stall when one read of the game's state comes back empty, although the game runs on
 - [SESSION-WAIT-FRACTION-KILLS-RUN-74](SESSION-WAIT-FRACTION-KILLS-RUN-74.md): The emulator session runner accepts a fractional wait, then stops at it mid-run and still reports success
+- [SESSION-WAYPOINT-SAVE-LOST-NO-SAVES-OUT-74](SESSION-WAYPOINT-SAVE-LOST-NO-SAVES-OUT-74.md): A scripted emulator session that writes a waypoint save can end without keeping it
 - [SMOKE-DELIVERY-OLD-COPY-58](SMOKE-DELIVERY-OLD-COPY-58.md): The playtest delivery ran an old copy of the boot smoke: the v0.0.58 release smoke failed four times on a working image
 - [SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64](SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64.md): A scripted session whose last step closes the console is judged as ended outside play while the game is in play
 - [SMOKE-IDE-TRACE-LOG-63](SMOKE-IDE-TRACE-LOG-63.md): The gate smoke runs the emulator with its IDE trace log on, about 41 MB per two-minute run

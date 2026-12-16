@@ -18,8 +18,12 @@ row joins four kinds of fact, and its state is computed from them, never written
              also the builder's own uses (tools/prepare_*.py: a race's or birthsign's bonus set when the character is
              made, the level-up's Stunted Magicka), which act without the engine reading the effect.
   evidence   config/magic-parity-evidence.json: the tests that prove it (each must exist and carry the named test), the
-             sightings in play (the version and the date), and the parts known missing, each tied to an open register
-             entry or to the OpenMW place (one of the row's reference places) the engine has no counterpart of.
+             sightings in play typed before the casting tracker (the version and the date; kept, marked "hand"), and
+             the parts known missing, each tied to an open register entry or to the OpenMW place (one of the row's
+             reference places) the engine has no counterpart of.
+  casts      the casting tracker's sealed tries (tools/magic_casting.py, tests/magic/casts.json): an effect that
+             passed in the last try of a spell, power or scroll is a sighting in play ("from": "casts"); one that
+             failed is a part known missing. A sighting dated after HAND_UNTIL comes only from there.
 
 The state of a row:
   missing      the engine does nothing with it: it may land on an actor, but nothing moves or reads it;
@@ -58,6 +62,10 @@ PAGE = ROOT / 'docs' / 'MAGIC_EFFECTS.md'
 BUGS = ROOT / 'docs' / 'bugs' / 'bugs.json'
 SRC = ROOT / 'engine' / 'aga' / 'src'
 FORMAT = 'aw-magic-parity-1'
+# MAGIC-CAST-TRACKER-74: from this date a sighting in play comes from the casting tracker's sealed tries
+# (tools/magic_casting.py, tests/magic/casts.json), never typed into the evidence file; the ones typed before stay,
+# marked "hand"
+HAND_UNTIL = '2026-12-15'
 EFFECTS = 143                     # the game's magic effect numbers 0..142 (aw_effects.h AW_EFFECT_COUNT)
 MASTERS = ('Morrowind.esm', 'Tribunal.esm', 'Bloodmoon.esm')
 SCHOOLS = ('Alteration', 'Conjuration', 'Destruction', 'Illusion', 'Mysticism', 'Restoration')
@@ -557,6 +565,9 @@ def check_evidence(evidence, rows, bugs=None):
             if not re.fullmatch(r'v\d+\.\d+\.\d+(-dev\d+|-rc\d+)?', p.get('version', '')) or \
                     not re.fullmatch(r'\d{4}-\d{2}-\d{2}', p.get('date', '')) or not p.get('seen'):
                 problems.append(f'{key}: a sighting needs version, date and what was seen: {p}')
+            elif p['date'] > HAND_UNTIL:
+                problems.append(f'{key}: a sighting after {HAND_UNTIL} is a sealed try of the casting tracker '
+                                f'(tools/magic_casting.py try RUN), never typed here: {p}')
         places = {f"{p['file']} {p['function']}" for p in known[key]['reference']}
         for g in ev.get('gaps', []):
             if bool(g.get('register')) == bool(g.get('openmw')):
@@ -575,12 +586,23 @@ def check_evidence(evidence, rows, bugs=None):
     return problems
 
 
+def cast_facts():
+    """({effect number: {'play': [sighting], 'missing': [line]}}, problems) from the casting tracker's ledger
+    (tools/magic_casting.py parity_facts: the passes and failures of the last try of each spell, power and scroll)."""
+    import magic_casting
+    rows, bad = magic_casting.ledger()
+    if bad:
+        return {}, ['the casting ledger is refused (tools/magic_casting.py check): ' + b for b in bad]
+    return magic_casting.parity_facts(rows), []
+
+
 def state_of(row, ev):
-    """(state, what is missing) of one row from its facts."""
+    """(state, what is missing) of one row from its facts: EV is the evidence file's entry, with the casting
+    tracker's sightings and failures joined (play, cast_missing) when build() reads them."""
     engine, masters = row['engine'], row['masters']
     if not acts(engine):
         return 'missing', []
-    missing = [g['missing'] for g in ev.get('gaps', [])]
+    missing = [g['missing'] for g in ev.get('gaps', [])] + list(ev.get('cast_missing', []))
     given_always = [s for s in ALWAYS_ACTIVE if masters['sources'].get(s)]
     if given_always and not always_read(engine):
         missing.append('the game data gives it through always-active spells (' + ', '.join(given_always) +
@@ -592,15 +614,20 @@ def state_of(row, ev):
     return 'engine', []
 
 
-def build(masters, reference, engine, evidence):
+def build(masters, reference, engine, evidence, casts=None):
+    """The table. CASTS: the casting tracker's facts by effect number (cast_facts); a sighting typed in the evidence
+    file is kept, marked "hand": true; the tracker's carry "from": "casts"."""
+    casts = casts or {}
     rows = []
     for i in range(EFFECTS):
         row = {'effect': i, 'openmw': reference[i]['openmw'], 'masters': masters[i], 'reference': reference[i]['places'],
                'engine': engine[i]}
         ev = evidence.get('effects', {}).get(row['openmw'], {})
+        tracked = casts.get(i, {})
         row['tests'] = ev.get('tests', [])
-        row['play'] = ev.get('play', [])
-        row['state'], row['missing'] = state_of(row, ev)
+        row['play'] = [dict(p, hand=True) for p in ev.get('play', [])] + list(tracked.get('play', []))
+        joined = dict(ev, play=row['play'], cast_missing=tracked.get('missing', []))
+        row['state'], row['missing'] = state_of(row, joined)
         rows.append(row)
     counts = {s: sum(r['state'] == s for r in rows) for s in STATES}
     return {'format': FORMAT, 'effects': EFFECTS, 'counts': counts, 'rows': rows}
@@ -654,7 +681,8 @@ def render_block(data):
         name = m.get('name') or r['openmw']
         school = f"{m.get('school', '-')}, {m['cost']:g}" if 'cost' in m else 'not in the masters'
         tests = ', '.join(sorted({t['file'].split('/')[-1] for t in r['tests']})) or 'none'
-        play = '; '.join(f"{p['version']} ({p['date']}): {p['seen']}" for p in r['play']) or 'no'
+        play = '; '.join(f"{p['version']} ({p['date']}{', by hand' if p.get('hand') else ''}): {p['seen']}"
+                         for p in r['play']) or 'no'
         state = STATE_LABEL[r['state']]
         if r['missing']:
             state += ': ' + '; '.join(r['missing'])
@@ -695,8 +723,9 @@ def cmd_write(args):
     print('=== the engine: the probe and the scan ===', flush=True)
     engine = engine_part()
     evidence = load_json(EVIDENCE)
-    data = build(masters, reference, engine, evidence)
-    problems = check_evidence(evidence, data['rows'])
+    casts, problems = cast_facts()
+    data = build(masters, reference, engine, evidence, casts)
+    problems += check_evidence(evidence, data['rows'])
     if problems:
         raise SystemExit('magic_parity: the evidence does not hold:\n  ' + '\n  '.join(problems))
     DATA.write_text(dump(data), encoding='utf-8', newline='\n')
@@ -735,9 +764,11 @@ def check(data=None, page=PAGE):
                                 f"run tools/magic_parity.py write")
     evidence = load_json(EVIDENCE)
     problems += check_evidence(evidence, data['rows'])
+    casts, bad = cast_facts()
+    problems += bad
     rebuilt = build([r['masters'] for r in data['rows']],
                     [{'openmw': r['openmw'], 'places': r['reference']} for r in data['rows']],
-                    engine if engine is not None else [r['engine'] for r in data['rows']], evidence)
+                    engine if engine is not None else [r['engine'] for r in data['rows']], evidence, casts)
     if rebuilt != data:
         problems.append('docs/magic-parity.json is stale (states, counts or evidence): run tools/magic_parity.py write')
     text = page.read_text(encoding='utf-8')

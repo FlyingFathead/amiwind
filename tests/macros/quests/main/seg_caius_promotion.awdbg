@@ -1,0 +1,58 @@
+#% macro 1
+#% what: The rung after Sharn's notes: back to Caius Cosades, the notes handed over under orders and the promotion in the Blades, then his present under Blades Apprentice
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map bmmages interior base cell "Balmora, Guild of Mages" local 488.0 -1675.8 -727.3 ref 67617 object "sharn gra-muzgob"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A1_4_MuzgobInformant = 55; item bk_a1_4_sharnsnotes = 0; item sc_divineintervention >= 1; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's next rung (Morrowind.esm, quest A1_4_MuzgobInformant): with Sharn's notes
+# carried (index 20) and the character below level 3 (no rest in the chain so far, so level 1), Caius Cosades's first
+# matching answer to orders is INFO 2581185871472231536 (PCLevel below 3, the notes carried, index 20 or more:
+# Player->RemoveItem "bk_A1_4_SharnsNotes" 1, ModDisposition 10, Journal A1_4_MuzgobInformant 25, PCRaiseRank); from
+# level 3 it is INFO 297749082693230546, which sets 30 instead. Then under Blades Apprentice (a topic his answer
+# names) INFO 1010328727326818700 (Player->AddItem "sc_divineintervention" 1 and "sc_almsiviintervention" 1, Journal
+# 55; the entries before it need 55 or A2_1_MeetSulMatuul). Three stages: caiusagain, one leg from Sharn to Caius;
+# promoted, the conversation with the checks before it (alive, on map bmcaius, the journal at 20, the notes carried);
+# apprentice, the next topic in the same window, then goodbye. tools/quest_ladder.py judges them.
+echo ladder caiusagain: leg 1 of 1, Caius Cosades in his house in Balmora, reference 67647
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 67647 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+echo ladder promoted: Sharn's notes handed to Caius Cosades under orders, the rank of Blades Apprentice
+waitfor alive "caius cosades" timeout 30
+assert map bmcaius
+assert journal A1_4_MuzgobInformant = 20
+assert item bk_a1_4_sharnsnotes = 1
+dbg interact ref 67647 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided topic:orders
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_4_MuzgobInformant = 25 timeout 10
+waitfor item bk_a1_4_sharnsnotes = 0 timeout 10
+echo ladder apprentice: Caius's present to a Blades Apprentice, two intervention scrolls
+dbg autodialogue guided topic:blades_apprentice
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_4_MuzgobInformant = 55 timeout 10
+waitfor item sc_divineintervention >= 1 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

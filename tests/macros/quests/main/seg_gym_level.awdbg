@@ -1,0 +1,42 @@
+#% macro 1
+#% what: A declared gym visit between the rungs: the gym's axe kit and a mudcrab at the ring, Axe trained by struck blows until a level-up is due, then back with the gains (WORD names the stage)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: teleport, give-items, gym-workout
+#% start: in-play
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: in-play
+#% budget: 2700
+#% last-pass: unrecorded
+#% args: WORD TAG SEED
+#% end
+# DBG-PLAYTHROUGH-73, a declared gym segment (docs/STATS_GYM.md): call quests/main/seg_gym_level WORD TAG SEED. Caius's
+# next orders need the character at level 3 (Morrowind.esm, DIAL "orders", INFO 140525241648531121: PCLevel 3 or
+# more). A level comes from ten raises of major or minor skills; Hors is a Nord Barbarian, and Axe is a major skill.
+# The blows are struck in the ring as the player strikes them (the attack key, the view on the partner), each hit a
+# use of Axe; the gym visit itself (a teleport there and back) and the gym copies of the axe kit (give-items) are the
+# declared interventions. The kit, not the own iron battle axe: about 3 condition a hit and 1 a miss, so the own axe
+# (1200) would break within the 500 or so hits two levels need; a fresh kit each try, so no gym copy wears out. The
+# kit first, then the partner, as the gym's own ring tour (gym/tour_ring). A new mudcrab each try (dbg despawn all,
+# then the spawn): a crab the last blow killed is not put back once the station has ended. Twenty blows a try
+# (gym/ring_blows): the station stops after twenty partner resets, and one hit resets a mudcrab at most once, so twenty
+# blows never reach that stop. After each try dbg levelup prints the level and its progress; the loop ends when it
+# reads "(level-up due: rest)". Then back to where the visit began, with the gains. The level-up itself is the next
+# segment's (a rest and the box): the game gives it only after a full rest.
+echo ladder gym$1: the stats gym (teleport), the gym's axe kit (give-items) and a mudcrab at the ring (gym-workout): Axe trained by struck blows until a level-up is due
+call gym/gym_enter $2 $3
+dbg levelup
+waitfor line "level progress " timeout 10
+until line "(level-up due: rest)" tries 80
+call gym/kit_give axe 100
+dbg despawn all
+waitfor line "dbg despawn all: " timeout 10
+call gym/ring_partner mudcrab
+call gym/ring_blows strike 20
+call gym/kit_ditch axe
+dbg levelup
+end
+call gym/gym_close $2

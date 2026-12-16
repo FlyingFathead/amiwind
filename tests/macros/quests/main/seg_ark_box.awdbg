@@ -1,0 +1,60 @@
+#% macro 1
+#% what: The rung after Hasphat's favor: the road to Arkngthand, Cells of Hollow Hand, the bandits there fought, the Dwemer puzzle box taken and the journal at 7
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
+#% place: map ri273ed45816 interior base cell "Arkngthand, Cells of Hollow Hand" ref 369136 object misc_dwrv_ark_cube00
+#% expect: journal A1_2_AntabolisInformant = 7; item misc_dwrv_ark_cube00 = 1; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's next rung (Morrowind.esm, quest A1_2_AntabolisInformant): the puzzle box
+# misc_dwrv_ark_cube00 (reference 369136) lies in Arkngthand, Cells of Hollow Hand (map ri273ed45816), with two
+# bandits of the room beside it (Boss Crito, reference 369116, and Idhdean Tailas, reference 369117, both hostile on
+# sight). Its script Dwemer_box answers the use: at index 1 or more it sets the journal to 7, then the item is taken
+# as any other (Activate). Stage ark: one leg, a fight first when someone fights the player, then the walk, a
+# teleport where the walk cannot go on (another map). Stage box: the bandits fought when they fight, then the box
+# used with the player's use key; then the journal index 7 and the box carried. tools/quest_ladder.py judges the use
+# by the interact done line (item taken).
+# A DECLARED INTERVENTION (force-target), used only when the interact ends "failed: blocked": on the v0.0.74-dev5 image
+# the use key cannot focus the box from where the player can stand (the line from the eye meets the room's shape
+# before it; register ARK-PUZZLE-BOX-NO-FOCUS-74). Then the box is used by a console activate of its reference, so its
+# own script Dwemer_box still runs (the journal and the take), but the player's reach and focus are not tested. The
+# verdict marks the box's rungs 2 and 6 as INTERVENED and the run as QUEST RESULT INTERVENED, never as a played pass.
+# Any other interact failure (not reached, out of reach, refused, nothing happened) has no fallback and fails the run.
+echo ladder ark: leg 1 of 1, the Dwemer puzzle box in Arkngthand, Cells of Hollow Hand, reference 369136
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 369136 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+echo ladder box: the Dwemer puzzle box taken in Arkngthand, Cells of Hollow Hand, its script sets the journal
+assert map ri273ed45816
+assert journal A1_2_AntabolisInformant = 5
+assert item misc_dwrv_ark_cube00 = 0
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref 369136 auto path
+waitfor line "interact: done" timeout 300
+if line "interact: done: failed: blocked"
+echo ladder box: INTERVENTION force-target: the box's focus is blocked (ARK-PUZZLE-BOX-NO-FOCUS-74), so a console activate uses it and its own script runs, never a played take
+misc_dwrv_ark_cube00->activate
+end
+waitfor journal A1_2_AntabolisInformant = 7 timeout 10
+waitfor item misc_dwrv_ark_cube00 = 1 timeout 10
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+assert health > 0

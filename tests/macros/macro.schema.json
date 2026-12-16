@@ -68,7 +68,7 @@
           "type": "object",
           "additionalProperties": false,
           "required": ["version", "commit", "date", "run"],
-          "description": "Written by tools/macro_library.py record after a PASS, never typed.",
+          "description": "The entry's last PASS try of the tries ledger (tests/macros/tries.json), written by tools/macro_library.py try after a PASS, never typed.",
           "properties": {
             "version": {"type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+(-[a-z]+[0-9]+)?$"},
             "commit": {"type": "string", "pattern": "^[0-9a-f]{7,40}$"},

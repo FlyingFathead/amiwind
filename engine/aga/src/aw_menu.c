@@ -267,20 +267,30 @@ static const control_t controls[]={
  * OpenMW 0.53's "toggle sneak") / Hold (0: sneak while the key is held, as the original); the same saved value as the
  * console's aw_sneak_toggle (aw_move.c) */
 #define CONTROL_SNEAK (CONTROL_STYLE+4)
-#define CONTROL_RESET (CONTROL_STYLE+5)
+/* Melee hits (PLAYER-MELEE-MISSES-LOW-CREATURE-73, the maintainer's decision of 14 December 2026): Exact (aw_combat_melee
+ * 0, the default: the actor the crosshair's vertical line is on, low or high within the original's vertical tolerance) /
+ * Morrowind cone (1: the original's hit contact, the nearest actor in reach in the cone around the facing); the same
+ * saved value as the console's dbg combat melee exact/cone (aw_combat.c) */
+#define CONTROL_MELEE (CONTROL_STYLE+5)
+#define CONTROL_RESET (CONTROL_STYLE+6)
 #define CONTROL_ROWS (CONTROL_RESET+1)
 #define CONTROL_ACTION(row) ((row)>=CONTROL_FIRST && (row)<CONTROL_STYLE)
 #define CONTROL_COMBAT(row) ((row)==CONTROL_STYLE || (row)==CONTROL_DICE || (row)==CONTROL_BLOCK || (row)==CONTROL_SWAY || \
-                             (row)==CONTROL_SNEAK)
+                             (row)==CONTROL_SNEAK || (row)==CONTROL_MELEE)
 static void combat_toggle(int row){
     if(row==CONTROL_STYLE)Cvar_SetValue("aw_combat_miss",Cvar_VariableValue("aw_combat_miss")?0:1);
     else if(row==CONTROL_DICE)Cvar_SetValue("aw_combat_dice",Cvar_VariableValue("aw_combat_dice")?0:1);
     else if(row==CONTROL_BLOCK)Cvar_SetValue("aw_combat_block",Cvar_VariableValue("aw_combat_block")?0:1);
     else if(row==CONTROL_SWAY)Cvar_SetValue("aw_fp_sway",Cvar_VariableValue("aw_fp_sway")==2?1:2);
     else if(row==CONTROL_SNEAK)Cvar_SetValue("aw_sneak_toggle",Cvar_VariableValue("aw_sneak_toggle")?0:1);
+    else if(row==CONTROL_MELEE)Cvar_SetValue("aw_combat_melee",Cvar_VariableValue("aw_combat_melee")?0:1);
 }
 static void combat_line(int row,char *line){
     if(row==CONTROL_SNEAK)strcpy(line,Cvar_VariableValue("aw_sneak_toggle")?"Sneak key: Toggle":"Sneak key: Hold");
+    else if(row==CONTROL_MELEE){
+        strcpy(line,Cvar_VariableValue("aw_combat_melee")?"Melee hits: Morrowind cone":"Melee hits: Exact");
+        if(AW_UIWidth(line)>LIST_W-4)strcpy(line,Cvar_VariableValue("aw_combat_melee")?"Hits: Morrowind cone":"Hits: Exact");
+    }
     else if(row==CONTROL_STYLE){
         strcpy(line,Cvar_VariableValue("aw_combat_miss")?"Combat style: AmiWind":"Combat style: Original Morrowind");
         if(AW_UIWidth(line)>LIST_W-4)strcpy(line,Cvar_VariableValue("aw_combat_miss")?"Combat: AmiWind":"Combat: Original Morrowind");

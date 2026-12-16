@@ -80,6 +80,30 @@ static model_t harvest_world,harvest_model;
 static char object_name[80];
 static cvar_t *names_option;
 static edict_t target;static int target_trace;
+/* TELEKINESIS-EFFECT-73: the player's Telekinesis in feet (aw_combat.c's effect pool in the game); the load doors' state
+ * (aw_hinged_door.c AW_DoorFocus: 1 locked, 2 trapped), their lock (AW_HingedDoorLoadLock: 1 refused; the use it was
+ * asked as) and the glows of a door used at range (aw_magic.c AW_MagicGlow) */
+extern float (*aw_combat_effect_magnitude)(struct edict_s *actor,int effect);
+extern int (*aw_door_focus)(unsigned reference,int *level);
+extern int (*aw_load_door_lock)(unsigned reference,int use);
+extern int (*aw_scene_glow)(const float mins[3],const float maxs[3],int mgef,float seconds);
+/* the person's distance along the view (0: half the ray, as the fixture always had it; below 0: not there) and an item
+ * aimed at that distance (aw_inventory.c in the game; -1: none) */
+static float tk_actor,tk_item=-1,tk_inv_extra;static int tk_item_uses;
+/* the item is aimed within the activation distance (48) plus what Telekinesis gives aw_inventory.c this moment */
+static int tk_item_aimed(void){return tk_item>=0 && tk_item<=48+tk_inv_extra;}
+void AW_InventoryReachExtra(float extra){tk_inv_extra=extra;}
+float AW_InventoryAimDistance(void){return tk_item_aimed()?tk_item:-1;}
+int AW_InventoryUse(void){if(!tk_item_aimed())return 0;tk_item_uses++;return 1;}
+static float tk_feet;static int tk_flags,tk_refused,tk_use=-1,tk_glows,tk_glow_mgef;static float tk_glow_lo[3],tk_glow_hi[3];
+static float tk_magnitude(struct edict_s *actor,int effect){(void)actor;return effect==59?tk_feet:0;}
+static int tk_door_focus(unsigned reference,int *level){(void)reference;if(level)*level=tk_flags&1?50:0;return tk_flags;}
+static int tk_lock(unsigned reference,int use){(void)reference;tk_use=use;return tk_refused;}
+static int tk_glow(const float mins[3],const float maxs[3],int mgef,float seconds){
+ int k;tk_glows++;tk_glow_mgef=mgef;assert(seconds==1.0f);
+ for(k=0;k<3;k++){tk_glow_lo[k]=mins[k];tk_glow_hi[k]=maxs[k];}
+ return 24;
+}
 static int voice_aim,prompt,travel_trace;
 static char drawn[2048];
 static char hint[80];
@@ -111,12 +135,12 @@ int AW_OpeningHint(const char **name,const char **action){
 static int focus_kind,box_calls;static char box_name[80];
 void AW_UIFocusBox(const char *name,const char *line2,const char *line3,int owned){box_calls++;strcpy(box_name,name);}
 int AW_PlacedFocus(const char **name,char *weight_line,char *value_line,int line_size,int *owned){
- if(!focus_kind)return 0;
- *name=focus_kind==1?"Quill Pen":"Basket";weight_line[0]=value_line[0]=0;*owned=0;return 1;
+ if(!focus_kind && !tk_item_aimed())return 0;   /* TELEKINESIS-EFFECT-73: the quill at range */
+ *name=focus_kind!=2?"Quill Pen":"Basket";weight_line[0]=value_line[0]=0;*owned=0;return 1;
 }
 int AW_ItemPrompt(char *line,int size,int *steal){
- if(!focus_kind)return 0;
- strcpy(line,focus_kind==1?"E: Take":"E: Open");*steal=0;return 1;
+ if(!focus_kind && !tk_item_aimed())return 0;
+ strcpy(line,focus_kind!=2?"E: Take":"E: Open");*steal=0;return 1;
 }
 static int hinged_door;
 extern int (*aw_hinged_hint)(const char **name,const char **action);
@@ -543,7 +567,11 @@ trace_t SV_Move(vec3_t a,vec3_t mins,vec3_t maxs,vec3_t b,int type,edict_t *p){
   * finds no solid here */
  if(target_trace && VectorCompare(a,b))return t;
  /* HUD-TEXTS-OVERLAP-67: the one focus a frame also asks the load doors (their wall trace, MOVE_NOMONSTERS, below) */
- if(target_trace && type==MOVE_NORMAL){assert(fabs((b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1])+(b[2]-a[2])*(b[2]-a[2])-72*72)<.1);t.fraction=.5;t.ent=occluded?NULL:&target;return t;}
+ if(target_trace && type==MOVE_NORMAL){
+  float d=(b[0]-a[0])*(b[0]-a[0])+(b[1]-a[1])*(b[1]-a[1])+(b[2]-a[2])*(b[2]-a[2]),tk=72+tk_feet*5.5f;
+  assert(fabs(d-72*72)<.1 || fabs(d-tk*tk)<.1);   /* TELEKINESIS-EFFECT-73: the reach with the effect too */
+  if(tk_actor<0 || (tk_actor>0 && tk_actor>=sqrt(d)))return t;   /* not there, or past this ray */
+  t.fraction=tk_actor>0?tk_actor/sqrt(d):.5;t.ent=occluded?NULL:&target;return t;}
  if(harvest_fixture && occluded){t.fraction=.1f;return t;}
  if(type==MOVE_NOMONSTERS){door_traces++;VectorCopy(a,door_trace_from);VectorCopy(b,door_trace_to);if(occluded)t.fraction=.3f;
   else if(door_wall>0){vec3_t d;VectorSubtract(b,a,d);t.fraction=1-door_wall/Length(d);}
@@ -566,6 +594,32 @@ int main(void){
  cl.viewangles[1]=0;assert(!AW_SceneUse());cl.viewangles[1]=90;
  p.v.origin[1]=-100;assert(!AW_SceneUse());p.v.origin[1]=0;
  occluded=1;assert(!AW_SceneUse());occluded=0;
+ /* TELEKINESIS-EFFECT-73: the prison's load door (its box 35 to 45 units ahead of the eye) seen from 100 units back: its
+  * face 135 out, past the door's own reach (56). With 20 feet of Telekinesis (110: the reach 166) a plain load door
+  * (unlocked, untrapped) is no focus and E does nothing (OpenMW 0.53 mwclass/door.cpp 247-253: no travel at range). A
+  * locked one is the focus: E glows it in the effect's colour for 1 second (door.cpp 125-139), asks its lock as a use at
+  * range (2: a trap goes off at the door) and takes no one through, refused or not (door.cpp 184-192). Trapped alike.
+  * 10 feet (the reach 111) does not reach it; 50 (331) does. At hand with the effect the use is as before (1, no
+  * glow). The effect ending mid-reach: nothing again. Fails on the code before: the load doors' reach was 56 alone. */
+ aw_combat_effect_magnitude=tk_magnitude;aw_scene_glow=tk_glow;
+ p.v.origin[1]=-100;tk_feet=20;
+ host_framecount++;assert(AW_SceneFocusKind()==AW_FOCUS_NONE);
+ assert(!AW_SceneUse() && !queued[0] && tk_glows==0);
+ aw_door_focus=tk_door_focus;aw_load_door_lock=tk_lock;tk_flags=1;tk_refused=1;
+ host_framecount++;assert(AW_SceneFocusKind()==AW_FOCUS_DOOR);
+ assert(AW_SceneUse() && tk_use==2 && tk_glows==1 && tk_glow_mgef==59 && !queued[0]);
+ assert(tk_glow_lo[0]==-5 && tk_glow_hi[0]==5 && tk_glow_lo[1]==35 && tk_glow_hi[1]==45 && tk_glow_lo[2]==25 && tk_glow_hi[2]==35);
+ tk_refused=0;tk_use=-1;assert(AW_SceneUse() && tk_use==2 && tk_glows==2 && !queued[0]);   /* the key: still no travel */
+ tk_flags=2;tk_use=-1;host_framecount++;assert(AW_SceneFocusKind()==AW_FOCUS_DOOR);
+ assert(AW_SceneUse() && tk_use==2 && tk_glows==3 && !queued[0]);
+ tk_flags=1;tk_refused=1;tk_feet=10;tk_use=-1;
+ assert(!AW_SceneUse() && tk_use==-1 && tk_glows==3);
+ tk_feet=50;assert(AW_SceneUse() && tk_use==2 && tk_glows==4 && !queued[0]);
+ p.v.origin[1]=0;tk_feet=20;tk_use=-1;assert(AW_SceneUse() && tk_use==1 && tk_glows==4 && !queued[0]);
+ p.v.origin[1]=-100;tk_feet=0;tk_use=-1;
+ assert(!AW_SceneUse() && tk_use==-1 && tk_glows==4 && !queued[0]);
+ printf("telekinesis: load doors at range ok\n");
+ aw_door_focus=NULL;aw_load_door_lock=NULL;tk_flags=tk_refused=0;p.v.origin[1]=0;host_framecount++;
  /* DOOR-USE-BLOCKED-53: the doorway's own collision 8 units before the door still lets the use through (the Daedric
   * shrines, the fort and ship doors); a wall 24 units before it does not */
  door_wall=24;assert(!AW_SceneUse());door_wall=8;
@@ -691,6 +745,23 @@ int main(void){
  hint[0]=0;AW_SceneDraw();assert(!hint[0] && !AW_SceneTargetName());
  target_trace=1;names_option->value=1;
  hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Talk)") && !strcmp(AW_SceneTargetName(),"Fargoth"));
+ /* TELEKINESIS-EFFECT-73: a person past his own reach (72) is no focus with Telekinesis: the ray meets him first and
+  * then nothing has it, an item behind him included: no name, no Talk (OpenMW 0.53 mwclass/actor.cpp 60-63,
+  * worldimp.cpp 938-943). He stands 91 out: without the effect nobody is met; with 20 feet (the ray 182) he is met and
+  * nobody has the focus, the item 120 out behind him neither (its reach with the effect 158); without him the item is
+  * the focus. 60 out (within his reach) with the effect: as without it. */
+ tk_actor=91;hint[0]=0;AW_SceneDraw();assert(!hint[0] && !AW_SceneTargetName());
+ tk_feet=20;hint[0]=0;AW_SceneDraw();assert(!hint[0] && !AW_SceneTargetName());
+ tk_item=120;host_framecount++;assert(AW_SceneFocusKind()==AW_FOCUS_NONE && tk_inv_extra==0);
+ hint[0]=object_name[0]=0;AW_SceneDraw();assert(!hint[0] && !object_name[0] && !AW_SceneTargetName());
+ assert(!AW_SceneUse() && !tk_item_uses);
+ tk_actor=-1;host_framecount++;assert(AW_SceneFocusKind()==AW_FOCUS_THING && tk_inv_extra==110);
+ hint[0]=object_name[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Take)") && !strcmp(object_name,"Quill Pen"));
+ assert(AW_SceneUse() && tk_item_uses==1);
+ tk_feet=0;host_framecount++;assert(AW_SceneFocusKind()==AW_FOCUS_NONE && tk_inv_extra==0);   /* the effect ended */
+ assert(!AW_SceneUse() && tk_item_uses==1);tk_feet=20;tk_item_uses=0;
+ tk_item=-1;tk_actor=60;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Talk)") && !strcmp(AW_SceneTargetName(),"Fargoth"));
+ tk_actor=0;tk_feet=0;printf("telekinesis: a person at range ok\n");
  role._float=1;hint[0]=0;AW_SceneDraw();assert(!hint[0]);role._float=0;
  globals[0]=100;hint[0]=0;AW_SceneDraw();assert(!strcmp(hint,"(E: Talk)") && !strcmp(AW_SceneTargetName(),"Fargoth"));globals[0]=0;
  occluded=1;hint[0]=0;AW_SceneDraw();assert(!hint[0]);occluded=0;

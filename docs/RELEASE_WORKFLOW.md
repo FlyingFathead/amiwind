@@ -1,6 +1,6 @@
 # AmiWind release workflow
 
-_Last updated with AmiWind v0.0.71-dev2 (30 November 2026)._
+_Last updated with AmiWind v0.0.74-dev4 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -65,7 +65,9 @@ step uses it, and a refusal at any step is final: it is fixed at its cause, neve
 
 ## The release commit
 
-One commit carries everything that must agree before the build:
+One commit carries everything that must agree before the build. For a development snapshot only, the records, the
+release notes and the progress pages may follow the version commit in a commit of their own, written while the image
+builds and required before its kit (step 3 of [the checks](#checks-before-and-after-the-build)):
 
 - **The version.** `VERSION` changes together with `resources/emulators/AmiWind-v<VERSION>-FS-UAE.fs-uae` and
   `AmiWind-v<VERSION>-WinUAE.uae` and their entries in `tools/release-files.json`; older presets are kept. The
@@ -106,6 +108,17 @@ One commit carries everything that must agree before the build:
 3. **The gate** runs the full suite on the exact commit: source checks, tests, the engine build, the launcher parity
    and a boot smoke whenever engine code is touched. A release gate runs without a queue and without early stop, and a
    gate number is never reused. Every gate log is kept.
+   **A development snapshot builds before its documents.** The build gate of a snapshot's version commit (`VERSION`
+   `X.Y.Z-devN`) may defer the checks of the version's release documents, so the image is built while the notes,
+   changelog, README, roadmap, releases index, the MWScript tracker measure and the progress pages are written. Exactly
+   the tests listed in `config/release-document-checks.json` are deferred, each one named in the gate's output as
+   deferred to the kit (`tools/run_tests.py --defer-release-documents`); every other test runs as always. The deferred
+   tests still run beside the suite, and each must pass on the commit or, with only its version text set back, at the
+   previous version: a generated page that is stale for its data fails the gate as before, and only the new version's
+   text waits for the documents. The runner reads `VERSION` itself and refuses the deferral for a release candidate or
+   a final, whose gates run every check. The documents are still required: the snapshot's kit is made only from a
+   commit that carries them and on which the deferred checks pass (see
+   [the Linux kit](#delivery-and-the-maintainers-kit)).
 4. **The build** is requested through the master builder ([aw](AW.md)), reusing the last good run of unchanged stages.
    Its start-up plan is read in its first minute; an unexplained rebuild stops it. A build runs only from a gated commit
    that contains the integration line.
@@ -138,7 +151,10 @@ One commit carries everything that must agree before the build:
   the public-source ZIP, the suite record of the exact tree, the kit validation in a Linux container. The maintainer
   extracts it, runs the one command in its README, reviews the diff and answers the yes or no prompts before the commit
   and push. There is no second file beside the kit, and its scripts stop on local changes or a divergence from GitHub.
-  A kit for a snapshot (a pre-release patch) is made the same way from a snapshot's configuration.
+  A kit for a snapshot (a pre-release patch) is made the same way from a snapshot's configuration. Before a snapshot's
+  kit is made, the deferred checks of its release documents run on the kit's own commit
+  (`tools/run_tests.py --only-release-documents`); a failure, a skip or a missing check stops the kit, and no kit is
+  ever made without them.
 - **A docs review.** Right after the release commit, the release notes, README, changelog, roadmap and the kit README are
   read against the register, the work list and the plan: false known issues, claims of features that moved, missing
   features, numbers, links and the public-text rules. Findings are fixed in the release commit before the kit.

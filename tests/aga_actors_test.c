@@ -33,7 +33,7 @@ aw_character_t aw_character;
 char com_token[1024];
 static globalvars_t globals;
 globalvars_t *pr_global_struct = &globals;
-static dfunction_t functions[2];
+static dfunction_t functions[3];		/* aw_npc, aw_creature, aw_npc_floor (the first think) */
 dfunction_t *pr_functions = functions;
 static dprograms_t programs;
 dprograms_t *progs = &programs;
@@ -186,7 +186,8 @@ char *ED_ParseEdict (char *data, edict_t *ent)
 }
 dfunction_t *ED_FindFunction (char *name)
 {
-	return !strcmp (name, "aw_npc") ? &functions[0] : !strcmp (name, "aw_creature") ? &functions[1] : NULL;
+	return !strcmp (name, "aw_npc") ? &functions[0] : !strcmp (name, "aw_creature") ? &functions[1] :
+		!strcmp (name, "aw_npc_floor") ? &functions[2] : NULL;
 }
 
 /* ---- the model and sound caches */
@@ -269,12 +270,24 @@ static void precache_sound (const char *name)
 			return;
 	sv.sound_precache[i] = pr_strings + NewString (name);
 }
+static int floor_thinks;
 void PR_ExecuteProgram (func_t fnum)
 {
 	edict_t *e = PROG_TO_EDICT(pr_global_struct->self);
 	const char *model = pr_strings + e->v.model;
 	eval_t *voice = GetEdictFieldValue (e, "aw_voice");
 	char step[96], mover[96];
+	if (fnum == 2)
+	{
+		/* world.qc aw_npc_floor, as an actor's first think runs: on the floor, its box, solid; then its idle */
+		assert (pr_global_struct->other == EDICT_TO_PROG(sv.edicts) && pr_global_struct->time == (float)sv.time);
+		e->v.solid = SOLID_SLIDEBOX;
+		e->v.maxs[2] = 33.25f;
+		e->v.think = 9;		/* aw_npc_idle */
+		e->v.nextthink = pr_global_struct->time + 0.5f;
+		floor_thinks++;
+		return;
+	}
 	assert (sv.state == ss_loading);	/* precache only in a spawn function */
 	e->v.modelindex = (float)precache_model (model, 0);
 	if (voice && voice->string)
@@ -1480,6 +1493,48 @@ static void arrival_room (void)
 	puts ("arrival room lookups passed");
 }
 
+/* GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74: the combat layer's first-think hook (aw_combat.c AW_CombatEngage calls it
+ * before it holds the actor's think): an actor spawned less than a tenth of a second ago (world.qc aw_npc: no box, not
+ * solid, its first think aw_npc_floor pending) runs that think now, as SV_RunThink would; the QuakeC state of the caller
+ * is kept; an actor that has stood up, or whose think is another, is left as it is */
+extern void (*aw_combat_actor_stand)(struct edict_s *e) __attribute__((weak));
+static void first_think (void)
+{
+	edict_t *e = ED_Alloc (), *caller = ED_Alloc ();
+	printf ("the combat layer's first-think hook: %s\n", &aw_combat_actor_stand && aw_combat_actor_stand ?
+		"bound by the actors" : "none");
+	fflush (stdout);
+	assert (&aw_combat_actor_stand && aw_combat_actor_stand);	/* bound by AW_ActorsInit */
+	sv.time = 12.5;
+	pr_global_struct->self = EDICT_TO_PROG(caller);
+	pr_global_struct->other = EDICT_TO_PROG(&ents[1]);
+	pr_global_struct->time = 11.0f;
+	e->v.solid = SOLID_NOT;
+	e->v.think = 2;				/* aw_npc_floor, a tenth of a second after the spawn */
+	e->v.nextthink = 12.55f;
+	aw_combat_actor_stand (e);
+	printf ("an actor engaged before its first think: %d first think(s) run, solid %d, height %.2f\n", floor_thinks,
+		(int)e->v.solid, e->v.maxs[2]);
+	assert (floor_thinks == 1 && e->v.solid == SOLID_SLIDEBOX && e->v.maxs[2] == 33.25f);
+	assert (e->v.think == 9 && e->v.nextthink == 13.0f);	/* its idle next, which the fight holds */
+	assert (pr_global_struct->self == EDICT_TO_PROG(caller) && pr_global_struct->other == EDICT_TO_PROG(&ents[1]) &&
+		pr_global_struct->time == 11.0f);
+	aw_combat_actor_stand (e);			/* stood up: nothing runs again */
+	assert (floor_thinks == 1);
+	e->v.solid = SOLID_NOT;			/* not solid, its think another (a body, a hidden one) */
+	aw_combat_actor_stand (e);
+	e->v.think = 2;
+	e->v.nextthink = 0;			/* its first think held already */
+	aw_combat_actor_stand (e);
+	e->v.think = 0;
+	e->v.nextthink = 12.55f;		/* no think at all */
+	aw_combat_actor_stand (e);
+	assert (floor_thinks == 1 && e->v.solid == SOLID_NOT);
+	ED_Free (e);
+	ED_Free (caller);
+	puts ("first think before a fight passed");
+}
+
 int main (int argc, char **argv)
 {
 	static client_t client;
@@ -1544,6 +1599,8 @@ int main (int argc, char **argv)
 		creatures_near ();
 	else if (!strcmp (argv[1], "arrivalroom"))
 		arrival_room ();
+	else if (!strcmp (argv[1], "firstthink"))
+		first_think ();
 	else if (!strcmp (argv[1], "reroll"))
 	{
 		reroll_passes ((unsigned)atoi (argv[4]), "1");

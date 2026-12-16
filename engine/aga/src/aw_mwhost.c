@@ -78,6 +78,7 @@ extern void (*aw_cast_bound_report)(void);     /* aw_cast.c: and the other actor
 #include "aw_vanish.h"      /* dbg vanish: no greeting, no turn to the player, the health held (DBG-VANISH-72) */
 #include "aw_events.h"      /* dbg events: the journal's and the known topics' lines (DBG-GAME-EVENT-LINES-73) */
 #include "aw_spellmark.h"   /* the game's Mark and Recall as they land (MARK-RECALL-73) */
+#include "aw_intervention.h"   /* Divine and Almsivi Intervention as they land (DIVINE-ALMSIVI-INTERVENTION-74) */
 
 #define FILE_NAME "mwscript.awm"
 #define MAX_RESIDENT (1024*1024)
@@ -1640,6 +1641,16 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
         if(e[i].effect==AW_EFFECT_MARK || e[i].effect==AW_EFFECT_RECALL){
             AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);
             if(AW_SpellMarkLand(e[i].effect,on_player,caster==sv_player || (!caster && on_player)))k++;
+            continue;
+        }
+        /* DIVINE-ALMSIVI-INTERVENTION-74 (OpenMW 0.53 spelleffects.cpp 476-502; aw_intervention.h): Divine and Almsivi
+         * Intervention act on the player alone, as Recall does: the hit look first (their records name no sound or
+         * look of their own either: the Mysticism school's), then the player taken to the nearest Imperial shrine or
+         * Tribunal Temple marker by the original's rule; refused, and the player who cast it told, while a script
+         * disables teleporting. No magnitude, no resistance. */
+        if(e[i].effect==AW_EFFECT_DIVINE_INTERVENTION || e[i].effect==AW_EFFECT_ALMSIVI_INTERVENTION){
+            AW_MagicHitLook(on_player?NULL:target,e[i].effect,0);
+            if(AW_SpellInterventionLand(e[i].effect,on_player,caster==sv_player || (!caster && on_player)))k++;
             continue;
         }
         mag=m[i].flags&AW_MGEF_NO_MAGNITUDE?1:AW_CastMagnitude(e[i].magnitude_min,e[i].magnitude_max,(float)AW_Roll(32768)/32768.0f);
@@ -3367,6 +3378,33 @@ static edict_t *summon_edict(const summon_t *s){
 static void summon_flash(const vec3_t at){
     MSG_WriteByte(&sv.datagram,svc_temp_entity);MSG_WriteByte(&sv.datagram,TE_TELEPORT);
     MSG_WriteCoord(&sv.datagram,at[0]);MSG_WriteCoord(&sv.datagram,at[1]);MSG_WriteCoord(&sv.datagram,at[2]);
+}
+/* DIVINE-ALMSIVI-INTERVENTION-74: once Divine or Almsivi Intervention has moved the player, OpenMW plays the
+ * VFX_Summon_end look on him (spelleffects.cpp 486-497; Recall plays none); here the engine's own summon look
+ * (summon_flash, as at a summon's end) at his place once he has arrived: the first frame in another scene, or after a
+ * jump no walk makes in one frame, as soon as the client is in. Dropped unseen when he has not moved within
+ * ARRIVAL_FLASH_SECONDS (a leave refused at the last moment); New Game drops it (AW_MwscriptNewGameReset). */
+#define ARRIVAL_FLASH_SECONDS 60.0
+#define ARRIVAL_FLASH_JUMP 512.0f
+static char arrival_flash_scene[64];
+static double arrival_flash_until;
+static int arrival_flash_moved;
+static vec3_t arrival_flash_last;
+void AW_MwscriptArrivalFlash(void){
+    if(!sv.active || !sv_player)return;
+    Q_strcpy_bounded(arrival_flash_scene,sv.name,sizeof(arrival_flash_scene));
+    VectorCopy(sv_player->v.origin,arrival_flash_last);
+    arrival_flash_moved=0;arrival_flash_until=realtime+ARRIVAL_FLASH_SECONDS;
+}
+static void arrival_flash_tick(void){
+    vec3_t d;
+    VectorSubtract(sv_player->v.origin,arrival_flash_last,d);
+    if(strcmp(sv.name,arrival_flash_scene) || DotProduct(d,d)>ARRIVAL_FLASH_JUMP*ARRIVAL_FLASH_JUMP)arrival_flash_moved=1;
+    VectorCopy(sv_player->v.origin,arrival_flash_last);
+    if(arrival_flash_moved && cls.signon==SIGNONS){
+        arrival_flash_until=0;arrival_flash_moved=0;summon_flash(sv_player->v.origin);return;
+    }
+    if(!arrival_flash_moved && realtime>=arrival_flash_until)arrival_flash_until=0;
 }
 /* the creature of S's effect by the player now (a new summon, or one back after a door or a load); 1 spawned */
 static int summon_spawn(summon_t *s){
@@ -7153,6 +7191,7 @@ void AW_MwscriptTick(float dt){
     {int sm,any=AW_EffectsCount()>0;   /* SUMMONED-CREATURES-62: nothing to look at without an effect or a summon */
      for(sm=0;!any && sm<SUMMONS;sm++)any=summons[sm].used;
      if(any)summons_tick();}
+    if(arrival_flash_until>0)arrival_flash_tick();   /* DIVINE-ALMSIVI-INTERVENTION-74: the look on arrival */
     pcadd_flush();   /* the items the player gained since the last frame: their scripts' OnPCAdd */
     removed_flush();   /* the items the player no longer carries: their carried scripts stop */
     carried_single();  /* ITEM-SCRIPT-RUNS-TWICE-72: no carried run beside the worn items' own instances */
@@ -8643,6 +8682,7 @@ void AW_MwscriptNewGameReset(void){
     nremoved=0;nlevelled=0;npcadd=0;last_taken=0;   /* MWSCRIPT-UNPLACED-ATTACH-62: nothing of the old game queued */
     memset(knocks,0,sizeof(knocks));player_diseased=-1;
     map_model=script_model=NULL;map_name[0]=0;
+    arrival_flash_until=0;arrival_flash_moved=0;   /* DIVINE-ALMSIVI-INTERVENTION-74: no look of the old game's leave */
 }
 /* the scripts' state for the reset check, the same whether the file is loaded yet or not (a fresh start has not
  * loaded it): the globals that differ from their start values and the topics known. The instance count is left out:
@@ -8803,6 +8843,10 @@ void AW_MwscriptInit(void){
     aw_object_lock=AW_ObjectLock;aw_door_open=door_open;   /* CELL-CHANGES-59 slice 2: the key's unlock, door poses */
     aw_scene_intercept=aw_hinged_intercept=object_intercept;
     aw_trap_cast=trap_cast;   /* a sprung trap's spell on the player (TRAPS-WHEN-OPENED-63) */
+    /* TELEKINESIS-EFFECT-73: a door used at range glows in the effect's colour (aw_scene.c load doors, aw_hinged_door.c) */
+    {extern int (*aw_scene_glow)(const float mins[3],const float maxs[3],int mgef,float seconds);
+     extern int (*aw_door_glow)(const float mins[3],const float maxs[3],int mgef,float seconds);
+     aw_scene_glow=aw_door_glow=AW_MagicGlow;}
     aw_item_added=item_added;   /* OnPCAdd (CENSUS-INTRO-SCRIPTS-62) */
     aw_worldui_werewolf=were_form;   /* the inventory and magic windows refused while a werewolf (WEREWOLF-BODY-63) */
     aw_worldui_detected=AW_DetectMarks;   /* Detect Animal's, Key's, Enchantment's marks (NIGHT-EYE-DETECT-NO-EFFECT-71) */

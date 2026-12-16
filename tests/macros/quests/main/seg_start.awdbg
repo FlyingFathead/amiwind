@@ -1,0 +1,26 @@
+#% macro 1
+#% what: The main quest chain's first segment: a new game as Hors out of the census office in Seyda Neen, the events on, the orders and the package checked
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset
+#% start: map seyda
+#% place: map seyda exterior base cell "-2,-9" region "Bitter Coast Region" local 266.3 36.5 74.9 global -10198.9 -71534.2 232.0 facing 45 ref 119659 object "chargen exit door"
+#% expect: loaded; map seyda; journal A1_1_FindSpymaster = 1
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MACRO-LIBRARY-73: the start rung of tests/macros/quests/main/opening_seyda_to_caius.awdbg, its lines as they stand there.
+echo ladder start: Hors out of the census office in Seyda Neen, with the package and the orders
+dbg events on journal quest topic item faction death
+dbg aw hors
+waitfor line "Created Hors" timeout 120
+sleep 2
+waitfor loaded timeout 300
+assert map seyda
+assert journal A1_1_FindSpymaster = 1
+assert item bk_a1_1_caiuspackage = 1
+assert health > 0
+dbg autoheal 50 any

@@ -189,8 +189,13 @@ class CreatureBoxSourceTests(unittest.TestCase):
         contact = body('aw_combat.c', 'static edict_t *contact_target(')
         self.assertIn('AW_CombatContact(&aw_combat_settings,to,eye,AW_CreatureContactHeight(e),', contact)
         self.assertNotIn('e->v.maxs[2]-e->v.mins[2],gap', contact)
+        # aw_aim's view takes the one aim point of the automated aims (AIM-LEVEL-WALK-CENTRE-MASS-74), which asks a
+        # creature's own box when its drawn body is not known
         aim = body('aw_aimat.c', 'static float aimat_view(')
-        self.assertIn('if(AW_CreatureOwnBox(e,own_lo,own_hi)){zmin=own_lo[2];zmax=own_hi[2];}', aim)
+        self.assertIn('AW_AimPointOf(e,aimed);', aim)
+        point = body('aw_aimpoint.c', 'int AW_AimPointOf(')
+        self.assertIn('if(in.kind==AW_AIMPOINT_CREATURE && AW_CreatureOwnBox(e,lo,hi)){in.zmin=lo[2];in.zmax=hi[2];in.own_box=1;}',
+                      point)
         self.assertIn('contact height %.1f', code('aw_aimat.c'))
 
     def test_the_default_is_in_the_game_settings_and_the_console(self):

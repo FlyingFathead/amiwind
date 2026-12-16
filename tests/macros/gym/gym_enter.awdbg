@@ -1,0 +1,26 @@
+#% macro 1
+#% what: Into the stats gym as yourself, its log opened under TAG and its random seed set to SEED, each checked by its own line
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: teleport
+#% start: in-play
+#% place: anywhere
+#% place: map gym interior local 0 0 17
+#% expect: in-play
+#% budget: 300
+#% last-pass: unrecorded
+#% args: TAG SEED
+#% end
+# A macro: call gym/gym_enter TAG SEED (docs/STATS_GYM.md). The log (saves/gym-NNN.csv, its path in the "Gym: logging
+# to" line) is what tools/gym_reference.py check reads afterwards for its GYM STATION verdicts; the seed makes the
+# rolls of a rerun the same.
+dbg gym
+waitfor map gym timeout 120
+waitfor line Gym: in the stats gym timeout 120
+dbg gym log on $1
+waitfor line Gym: logging to timeout 20
+dbg gym seed $2
+waitfor line "Gym: random seed $2 (as aw_seed)" timeout 10

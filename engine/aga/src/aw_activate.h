@@ -76,6 +76,26 @@ typedef struct {float actor_near,actor_far,thing,door,hinged;} aw_focus_aim_t;
 int AW_FocusChoose(const aw_focus_aim_t *aim,int previous);
 /* The distance along the ray of KIND in AIM (the entry into the actor's box for an actor), -1 when absent. */
 float AW_FocusDistance(const aw_focus_aim_t *aim,int kind);
+/* TELEKINESIS-EFFECT-73: the Telekinesis effect (magic effect 59, Mysticism) lengthens the use's reach by its magnitude
+ * in feet while it lasts (OpenMW 0.53 apps/openmw/mwworld/worldimp.cpp getFocusObject 930-944: the focus ray asked to
+ * the activation distance plus feetToGameUnits(magnitude), 3469-3474: a foot is 21.33 game units rounded up, 22; read,
+ * not copied). Beyond the use's own reach the thing the ray meets first is the focus only when its kind allows it
+ * (938-943, MWWorld::Class::allowTelekinesis): an item, a container, a plant, an activator and an ordinary door do
+ * (mwworld/class.hpp 320); a person or creature never does (mwclass/actor.cpp 60-63: no talk, search or theft at
+ * range), nor a load door that is unlocked and untrapped (mwclass/door.cpp 247-253: no travel at range); then nothing
+ * has the focus, the thing in front included. The magnitudes of several such effects add up (the effect pool's sum). */
+#define AW_EFFECT_TELEKINESIS 59
+#define AW_TELEKINESIS_UNITS_PER_FOOT 22.0f   /* game units a foot: ceil(21.33), as the original engine rounds it */
+#define AW_TELEKINESIS_MAP_SCALE 0.25f        /* game units to map units (aw_mwhost.c to_game_units, a quarter) */
+/* The map units MAGNITUDE feet of Telekinesis add to every kind's reach; 0 at 0, below 0 or not a number. */
+float AW_TelekinesisReach(float magnitude);
+/* 1 when what is used at DISTANCE (map units along the view) lies past BASE, the use's own reach for its kind without
+ * the effect: a use at range (OpenMW door.cpp 126-128 and 186-188, actiontrap.cpp 20-22: farther than the activation
+ * distance, strictly; at BASE itself is no use at range). */
+int AW_UseAtRange(float distance,float base);
+/* The frame's focus KIND (AW_FocusChoose's) met at DISTANCE, BASE its kind's own reach, OPEN 1 for a load door that is
+ * unlocked and untrapped: KIND, or AW_FOCUS_NONE for a person or creature, or such a load door, past BASE. */
+int AW_FocusTelekinesis(int kind,float distance,float base,int open);
 /* aw_scene.c: the kind that has the focus this frame and the numbers it was chosen by (`aw_placed aim` prints them) */
 int AW_SceneFocusKind(void);
 extern aw_focus_aim_t aw_focus_last;
@@ -104,5 +124,28 @@ int AW_PlantFirst(float item,float plant,int item_box_holds_plant);
  * (a priest before his shrine, a trader before the banner on his wall), where the original's ray meets the body first;
  * only small things (an item, a plant) lie at his feet inside the coarse box, as AW_ActivateItemFirst lets them. */
 float AW_FocusThingBesideActor(float thing,int named,float actor_near,float actor_far);
+/* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the player's melee blow in the exact hit mode, the default (aw_combat.c
+ * melee_target; aw_scene.c AW_NPCMeleeTarget applies it to each actor), all in the actor's box frame as AW_RayBox (x its
+ * facing, y its left, z up, from its point). The view's ray alone, a thin line from the standing eye 31 units over the
+ * feet, passed over every low creature looked at level (a mudcrab's top is 20 units high, a kwama forager's 12) and ran
+ * out before a far one looked down at, while the original strikes both. The blow takes the view's COLUMN, the upright
+ * plane through the eye along the view's heading (what the crosshair's vertical line covers: exact to the side), with
+ * the original's vertical tolerance in it (OpenMW 0.53 mwmechanics/combat.cpp getHitContact 735-749: the view's sine
+ * within fCombatAngleZ / 90 of the target's head and feet). */
+typedef struct {
+    float eye[3];      /* the striker's eye (the drawn one: lower while sneaking) */
+    float dir[3];      /* the view, a unit vector; dir[2] the sine of looking up */
+    float feet,top;    /* the striker's body: the heights of its feet and of its head */
+    float limit;       /* the farthest the column goes from the eye, along the ground */
+    float reach;       /* the weapon's reach: a body this far or more above the head or below the feet is out of it */
+    float angle_z;     /* the vertical tolerance, a sine: fCombatAngleZ / 90 */
+} aw_melee_aim_t;
+/* 1 when the column crosses the box MINS..MAXS in front of the eye within LIMIT along the ground, the box is less than
+ * REACH above the striker's head and below its feet, and the box's part in the column is within ANGLE_Z of the view's
+ * sine: its top's highest sine at least the view's less ANGLE_Z, its bottom's lowest at most the view's plus ANGLE_Z.
+ * *NEAR_HIT: where the column enters the box, along the ground from the eye (0 when the eye stands over it). AIM: the
+ * point its line of sight is checked to, AIM[0] along the ground from the eye (just inside the box), AIM[1] its height
+ * (the view's own height there, kept in the box's middle half). Either may be NULL. */
+int AW_MeleeColumn(const aw_melee_aim_t *a,const float mins[3],const float maxs[3],float *near_hit,float aim[2]);
 
 #endif

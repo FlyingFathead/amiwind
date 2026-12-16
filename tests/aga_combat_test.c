@@ -270,6 +270,14 @@ static void test_shot_seen(struct edict_s *p,struct edict_s *t,int event,float s
         return;}
     assert(event==2 && !out && !a && !v);seen_shot.stopped++;seen_shot.last_hit=0;
 }
+/* GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74: the actors' first-think hook (aw_actors.c Stand) as it acts: an actor
+ * waiting for its first think (world.qc aw_npc_floor, here function 7) runs it: solid, its box, its idle next (8) */
+static int stand_calls,stand_runs;static float stand_pending;
+static void test_actor_stand(struct edict_s *e){
+    stand_calls++;stand_pending=e->v.nextthink;
+    if(e->v.solid!=SOLID_NOT || e->v.think!=7 || e->v.nextthink<=0)return;
+    e->v.solid=SOLID_SLIDEBOX;e->v.maxs[2]=33.25f;e->v.think=8;e->v.nextthink=(float)sv.time+.5f;stand_runs++;
+}
 static char strings[256];static int string_at=1;
 static edict_t edicts[16];static client_t client;static dprograms_t program;static model_t model;
 static eval_t fields[16][8];
@@ -324,6 +332,20 @@ float AW_ActorCarriedWeight(const aw_actor_t *a){(void)a;return 0;}   /* the fig
 int AW_AmbientInWater(const float p[3]){(void)p;return 0;}   /* the swimmer chase's water test (never reached here) */   /* every fighter here walks (the flyer chase: test_ambient_lut.py) */
 qboolean AW_ActorStep(edict_t *e,vec3_t move,double dt){(void)dt;if(walled)return false;e->v.origin[0]+=move[0];e->v.origin[1]+=move[1];aw_sv_move_calls+=3;steps++;return true;}
 edict_t *AW_NPCTargetReach(edict_t *p,vec3_t angles,float reach){(void)p;(void)angles;assert(reach>32 && reach<64);return target;}
+/* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the exact mode's column (aw_scene.c AW_NPCMeleeTarget), as the test sets it: the
+ * actor it finds and how far along the ground its body begins; the sneak's drop and the original's vertical tolerance
+ * it was asked with. The player's blow at an actor in reach is seen by the OnPCHitMe hook (pc_hit below). */
+static edict_t *column_target,*pc_struck;static float column_near,column_drop,column_z;static int column_calls;
+static int column_dead_npc;   /* what the column's DEAD said of the test's NPC (the bodies are passed by) */
+edict_t *AW_NPCMeleeTarget(edict_t *p,float drop,float limit,float reach,float angle_z,int (*dead)(edict_t *e),
+                           float *near_hit){
+    (void)p;column_calls++;column_drop=drop;column_z=angle_z;assert(limit>32 && limit<64 && reach>=32 && reach<limit);
+    assert(dead);column_dead_npc=dead(&edicts[2]);
+    if(near_hit)*near_hit=column_target?column_near:-1;
+    return column_target;
+}
+extern void (*aw_combat_pc_hit)(struct edict_s *victim);   /* aw_combat.c: OnPCHitMe (MWSCRIPT-ONPCHITME-NEVER-SET-68) */
+static void pc_hit(struct edict_s *victim){pc_struck=victim;}
 /* ARMOUR-PIECE-NO-WEAR-73: the last armour hit sound heard (a weight class's), for the piece the blow wears */
 static char last_armour_sound[64];
 void S_LocalSound(char *s){
@@ -445,6 +467,15 @@ static void write_actors(void){
 static void tick(int n){
     int i;for(i=0;i<n;i++){sv.time+=host_frametime;realtime=sv.time;host_framecount++;AW_CombatPhysics();}
 }
+/* PLAYER-MELEE-MISSES-LOW-CREATURE-73: one blow of the player's punch (pressed, the punch's frames, its hit key) */
+static void player_blow(void){
+    edict_t *p=&edicts[1];
+    p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);
+    fields[1][0]._float=2;
+}
+/* the sneak key (aw_move.c AW_MoveSneaking), as the test sets it */
+static int sneaking;
+int AW_MoveSneaking(void){return sneaking;}
 /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: N frames of the Heart's script (LorkhanHeart: SetHealth 5000 every frame while
  * HeartDestroyed is 0) as the script host runs it on a fighting actor (aw_mwhost.c host_actor: the record set, then
  * to_fighter writes its health and base back to the slot's sheet), each before the frame's fight physics */
@@ -651,6 +682,32 @@ int main(void){
      p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);fields[1][0]._float=2;
      assert(AW_CombatStats()->player_contacts==contacts+1 && !aw_combat_enemy_bar(&fraction,&alpha));
      run("aw_combat_cmd contact on");p->v.v_angle[1]=0;target=npc;}
+    /* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the exact mode (the default) asks the crosshair's column first (a low creature
+     * under the view's ray, looked at level or down at), with the original's vertical tolerance (fCombatAngleZ 60 / 90)
+     * and, while sneaking, the drawn eye's drop (view.c SNEAK_DROP: .25 of the eye's height over the feet); then the ray,
+     * then the fighters' cone. Before, the column was never asked: the ray, then the cone over the fighters only. */
+    {int contacts=AW_CombatStats()->player_contacts,calls=column_calls;float was_eye=p->v.view_ofs[2];
+     aw_combat_pc_hit=pc_hit;pc_struck=NULL;target=NULL;column_target=npc;column_near=10;
+     player_blow();
+     assert(column_calls==calls+1 && column_drop==0 && fabsf(column_z-60/90.0f)<.001f && column_dead_npc==0);
+     assert(pc_struck==npc && AW_CombatStats()->player_contacts==contacts);   /* in reach by the column, not the cone */
+     /* the column before the ray: the actor the column is on is struck, not the one the ray meets */
+     pc_struck=NULL;target=resident;player_blow();assert(pc_struck==npc && !AW_CombatFighter(resident));
+     /* sneaking: the column looks from the drawn eye, lowered */
+     sneaking=1;p->v.view_ofs[2]=22;pc_struck=NULL;target=NULL;player_blow();
+     assert(fabsf(column_drop-.25f*(22+16.625f))<.01f && pc_struck==npc);
+     sneaking=0;p->v.view_ofs[2]=was_eye;
+     /* dbg combat melee cone: the Morrowind cone alone (no column, no ray); the fighter in front in reach is struck */
+     run("aw_combat_cmd melee cone");
+     {int k,found=0;for(k=0;k<cvar_count;k++)if(!strcmp(cvars[k]->name,"aw_combat_melee")){
+          found=1;assert(!strcmp(cvars[k]->string,"0") && cvars[k]->archive && cvars[k]->value==1);}
+      assert(found);}
+     calls=column_calls;column_target=resident;target=resident;pc_struck=NULL;
+     p->v.v_angle[1]=npc->v.origin[0]<p->v.origin[0]?180:0;player_blow();
+     assert(pc_struck==npc && column_calls==calls && AW_CombatStats()->player_contacts==contacts);
+     p->v.v_angle[1]+=180;pc_struck=NULL;player_blow();assert(!pc_struck);   /* facing away: nothing */
+     run("aw_combat_cmd melee exact");p->v.v_angle[1]=0;
+     aw_combat_pc_hit=NULL;column_target=NULL;target=npc;}
     /* BEST-ATTACK-OPTION-62: on by default; a configuration from before level 2 takes it once */
     {int i,found=0;
      for(i=0;i<cvar_count;i++)if(!strcmp(cvars[i]->name,"aw_combat_best_attack")){found=1;assert(!strcmp(cvars[i]->string,"1"));
@@ -678,6 +735,7 @@ int main(void){
     p->v.button0=1;tick(1);fields[1][0]._float=3;fields[1][1]._float=(float)sv.time;p->v.button0=0;tick(50);
     fields[1][0]._float=2;
     assert(AW_CombatFighter(resident) && !strcmp(AW_CombatFighter(resident)->name,"A Guard") && AW_CombatHostiles()==1);
+    assert(column_dead_npc==1);   /* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the column passes the dead fighter by */
     tick(2);assert(music_on==2);
 
     /* an unreachable player: the NPC flees (runs away 1 s, never warps), re-decides after 3 s */
@@ -1564,6 +1622,35 @@ int main(void){
      }
      AW_CombatClear();stationary=0;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.origin[2]=was_z;
      p->v.mins[2]=was_mins;}
+    /* MAGIC-PARALYZE-DOES-NOT-HOLD-72 (reopened in v0.0.74-dev5: a paralysed gym partner swung 9 times in 12 s): a
+     * Paralyze above 0 on a fighter holds it (OpenMW 0.53 actors.cpp 1696 no AI package, 1719 skipAnim): (1) paralysed
+     * from the engage, within its reach, it starts no swing in 6 s and its frame stays; (2) the effect ended, it swings;
+     * (3) paralysed in the middle of its swing, the swing stops on its frame (no new swing, the frame stays) and goes on
+     * when the effect ends. Fails on the code before: it swung through the effect. */
+    {int k;unsigned long swings;float reach,was_z=p->v.origin[2],was_mins=p->v.mins[2],frame;
+     AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;
+     npc->v.solid=SOLID_BBOX;npc->v.health=0;npc->v.maxs[0]=0;npc->v.origin[2]=0;npc->v.mins[2]=0;
+     p->v.origin[0]=300;p->v.origin[1]=0;p->v.origin[2]=0;p->v.mins[2]=0;
+     assert(AW_CombatActorLoad("mevil molor",&f) && f.weapon);
+     reach=AW_CombatReach(&aw_combat_settings,&f)*.25f;
+     npc->v.origin[0]=p->v.origin[0]-.9f*reach-2*7.32f;npc->v.origin[1]=p->v.origin[1];stationary=1;
+     aw_combat_effect_magnitude=test_paralyze;paralyzed_edict=npc;paralyze_magnitude=10;
+     assert(AW_CombatEngage(npc,&f,NULL));swings=AW_CombatStats()->npc_swings;tick(5);frame=npc->v.frame;
+     tick(300);
+     printf("paralyze ok: held 6 s within its reach: %lu swings, frame %.0f -> %.0f\n",
+            AW_CombatStats()->npc_swings-swings,(double)frame,(double)npc->v.frame);
+     assert(AW_CombatStats()->npc_swings==swings && npc->v.frame==frame);
+     paralyze_magnitude=0;
+     for(k=0;k<300 && AW_CombatStats()->npc_swings==swings;k++)tick(1);
+     assert(AW_CombatStats()->npc_swings>swings);                       /* (2) free: it swings */
+     tick(3);swings=AW_CombatStats()->npc_swings;paralyze_magnitude=10;tick(12);frame=npc->v.frame;
+     tick(200);
+     printf("paralyze ok: held in its swing: frame %.0f -> %.0f, %lu new swings\n",(double)frame,(double)npc->v.frame,
+            AW_CombatStats()->npc_swings-swings);
+     assert(npc->v.frame==frame && AW_CombatStats()->npc_swings==swings);
+     paralyze_magnitude=0;tick(30);assert(npc->v.frame!=frame);           /* (3) the swing goes on */
+     AW_CombatClear();aw_combat_effect_magnitude=NULL;paralyzed_edict=NULL;paralyze_magnitude=0;stationary=0;
+     p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.origin[2]=was_z;p->v.mins[2]=was_mins;}
     /* ACTOR-BLOCK-RULES-DIFFER-69: Mevil Molor (a mace and a shield) faces the player's blows, every one he can block
      * blocked (iBlockMinChance 100). (1) Standing, held from swinging (the kit's draw): the block plays from its clip's
      * first frame, "block start" (the code before: from its hit key, frame 32), and once the draw is over his next swing
@@ -2012,6 +2099,90 @@ int main(void){
      aw_character.skills[AW_SK_MARKSMAN]=was_marksman;
      p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[0]=0;p->v.v_angle[1]=0;
      target=was_target;p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
+    /* GYM-SHOOT-LINE-END-EXTRA-SHOT-74 (STATS-GYM-73): a fight that begins while the player's swing plays out does not make
+     * that swing a new one. (1) The stats gym's shooting line, as the v0.0.74-dev4 session played it: a full draw at the
+     * partner 40 units ahead, the shot rolled on it while the bow's swing still plays; then the line ends and lets its
+     * fight go, and its fight starts again on sight, a new encounter (no other hostile). The code before took the swing
+     * under way as a new one there (begin_encounter set the punch's start back): a second arrow left at no draw, "swing
+     * 0%", a round the line never pressed for; the same after a partner put back (its fight a new encounter after the
+     * kill). (2) The fists: the first punch on a resident in no fight starts its fight, and the code before struck the same
+     * punch a second time at no strength. One swing, one blow. */
+    {extern void (*aw_combat_shot_seen)(struct edict_s *p,struct edict_s *t,int event,float strength,const aw_swing_t *out,
+                                        const aw_fighter_t *a,const aw_fighter_t *v) __attribute__((weak));
+     aw_fighter_t b;int k,was_flags=(int)p->v.flags;float was_eye=p->v.view_ofs[2],was_z=p->v.origin[2],start;
+     edict_t *was_target=target;unsigned long swings;
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;target=NULL;p->v.flags=(float)(was_flags|FL_GODMODE);
+     p->v.origin[0]=600;p->v.origin[1]=0;p->v.origin[2]=0;p->v.view_ofs[2]=22;
+     p->v.v_angle[0]=0;p->v.v_angle[1]=180;p->v.v_angle[2]=0;
+     resident->v.solid=SOLID_BBOX;resident->v.health=0;resident->v.origin[0]=560;resident->v.origin[1]=0;
+     assert(AW_CombatActorLoad("mevil molor",&b));b.health=b.health_max=100000;
+     stationary=1;shot_body=resident;player_rounds=5;rounds_spent=0;
+     aw_combat_equipment=test_bow_equipment;aw_combat_player_ranged=test_player_ranged;
+     aw_combat_player_round=test_player_round;aw_combat_player_spend_round=test_player_spend;
+     if(&aw_combat_shot_seen)aw_combat_shot_seen=test_shot_seen;
+     memset(&seen_shot,0,sizeof(seen_shot));
+     assert(AW_CombatEngage(resident,&b,NULL) && AW_CombatHostiles()==1);      /* the line's fight */
+     p->v.button0=1;tick(1);fields[1][0]._float=3;start=(float)sv.time;fields[1][1]._float=start;
+     for(k=0;k<50 && !rounds_spent;k++)tick(1);                                /* held to the release: the full draw */
+     p->v.button0=0;                                                           /* let go as the arrow leaves */
+     for(;k<50 && AW_CombatStats()->player_hits+AW_CombatStats()->player_misses<1;k++)tick(1);   /* it reaches the actor */
+     assert(rounds_spent==1 && AW_CombatStats()->player_hits+AW_CombatStats()->player_misses==1);
+     assert(sv.time-start<.85f);                                               /* the swing still plays (0.9 s) */
+     assert(AW_CombatActorEnd(resident) && !AW_CombatHostiles());              /* the line ends: its fight let go */
+     assert(AW_CombatEngage(resident,&b,NULL) && AW_CombatHostiles()==1);      /* on sight again: a new encounter */
+     for(;k<50;k++)tick(1);                                                    /* the rest of the swing */
+     fields[1][0]._float=2;tick(100);
+     printf("a fight begun in the swing's tail: %d round(s) spent, %d arrow(s) loosed (one swing)\n",rounds_spent,
+            &aw_combat_shot_seen?seen_shot.loosed:-1);
+     fflush(stdout);
+     assert(rounds_spent==1);                                                  /* no second arrow at no draw */
+     if(&aw_combat_shot_seen)assert(seen_shot.loosed==1);
+     /* (2) the fists: the first punch on a resident in no fight, which starts its fight */
+     AW_CombatClear();shot_body=NULL;aw_combat_equipment=NULL;aw_combat_player_ranged=NULL;aw_combat_player_round=NULL;
+     aw_combat_player_spend_round=NULL;if(&aw_combat_shot_seen)aw_combat_shot_seen=NULL;
+     aw_combat_scene();p->v.health=100000;p->v.button0=0;p->v.origin[0]=300;p->v.origin[1]=0;
+     resident->v.solid=SOLID_BBOX;resident->v.health=0;
+     resident->v.origin[0]=p->v.origin[0]-20;resident->v.origin[1]=p->v.origin[1];
+     p->v.v_angle[1]=180;target=resident;
+     assert(!AW_CombatFighter(resident) && !AW_CombatHostiles());
+     player_blow();tick(1);
+     swings=AW_CombatStats()->player_swings;                                   /* counted from its fight's start */
+     printf("the first punch that starts a fight: %lu blow(s) struck (one swing)\n",swings);
+     fflush(stdout);
+     assert(AW_CombatFighter(resident) && swings==1);
+     AW_CombatClear();stationary=0;
+     p->v.flags=(float)was_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;p->v.v_angle[0]=0;p->v.v_angle[1]=0;
+     target=was_target;p->v.view_ofs[2]=was_eye;p->v.origin[2]=was_z;}
+    /* GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74: a fight that starts before an actor's first think runs that think first
+     * (the actors' hook), then holds the think the actor has after it. world.qc aw_npc spawns an actor with no box and
+     * not solid, and its first think (aw_npc_floor) a tenth of a second later sets it up; the fight held that first think
+     * until it ended, so the stats gym's partner put back after a kill, engaged the next frame, was fought with no box and
+     * every shot passed through it (the v0.0.74-dev4 session: three shots stopped short and the bow line ended at one of
+     * ten). The fight's end gives back its idle, not the first think again. */
+    {extern void (*aw_combat_actor_stand)(struct edict_s *e) __attribute__((weak));
+     aw_fighter_t b;edict_t was_resident=*resident;
+     printf("the actors' first-think hook: %s\n",&aw_combat_actor_stand?"in the combat layer":"none");
+     fflush(stdout);
+     assert(&aw_combat_actor_stand);
+     AW_CombatClear();aw_combat_actor_stand=test_actor_stand;stand_calls=stand_runs=0;
+     assert(AW_CombatActorLoad("mevil molor",&b));
+     resident->v.solid=SOLID_NOT;resident->v.maxs[2]=0;resident->v.health=0;
+     resident->v.think=7;resident->v.nextthink=(float)sv.time+.1f;              /* spawned this frame */
+     assert(AW_CombatEngage(resident,&b,NULL));
+     printf("a fight started before the first think: %d first think(s) run, solid %d, height %.2f\n",stand_runs,
+            (int)resident->v.solid,resident->v.maxs[2]);
+     fflush(stdout);
+     assert(stand_calls==1 && stand_pending>0);                                 /* asked before its think was held */
+     assert(stand_runs==1 && resident->v.solid==SOLID_SLIDEBOX && resident->v.maxs[2]==33.25f);
+     assert(resident->v.nextthink==0);                                          /* the fight holds its think */
+     assert(AW_CombatActorEnd(resident));
+     assert(resident->v.think==8 && resident->v.nextthink>0);                   /* its idle back after the fight */
+     /* one that has stood up: its fight holds its idle, nothing else runs */
+     resident->v.solid=SOLID_SLIDEBOX;resident->v.think=8;resident->v.nextthink=(float)sv.time+.3f;
+     assert(AW_CombatEngage(resident,&b,NULL));
+     assert(stand_calls==2 && stand_runs==1 && resident->v.nextthink==0);
+     assert(AW_CombatActorEnd(resident) && resident->v.think==8 && resident->v.nextthink>0);
+     AW_CombatClear();aw_combat_actor_stand=NULL;*resident=was_resident;}
     /* PLAYER-SHOT-RELEASE-AT-SWING-HIT-70: the player's bow shot leaves at its group's release key (the animation kit's
      * share of the swing, here 0.2: the crossbow's, aw_combat_rules.c AW_CombatShotReleaseShare): 0.18 s into the 0.9 s
      * swing; with the share not known (NULL) at the punch's hit moment, 0.71 x 0.9 = 0.64 s, as every shot left before.

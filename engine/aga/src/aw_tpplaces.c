@@ -32,13 +32,25 @@
  * a binary search over its ids, one 40-byte row a step, then the id's placements; nothing allocated, nothing kept). One
  * placement: there; several: their list (map, cell, point) and N picks one; none: "not found", nothing moves. A person
  * or creature: beside it as the Beings rows go, in its talk reach, the view turned AND tilted to the middle of its box.
- * An object: a spot whose eye is within the activation reach of the object's middle with a clear line to it and a floor
- * under it, facing and tilted to that middle (a room's object measured by its drawn placement box, aw_room_ray; outdoors
- * its placed point, said so). The console says where the player stands (map, Interior or Exterior, the layer, the
+ * An object: a spot with a floor under it whose eye is within the activation reach of the object's box with a clear line
+ * to it, facing and tilted to the box's point nearest the eye (aw_listbox.h AW_BoxAim: a small object's middle). The box
+ * (INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, BAR-FLAP-MELDOR-NO-FOCUS-74), in a room as outdoors: the one the use key's
+ * focus itself tests (a named activator's, an exterior container's: aw_inventory.c AW_PlacedBoxRef), else its room's
+ * drawn placement box (aw_room_ray), else the model the placed list draws for it (AW_PlacedRayRef); its placed point
+ * only when it has none of them, said so and why. The console says where the player stands (map, Interior or Exterior, the layer, the
  * cell, the points, facing and tilt) and what he faces. god / vanish: those modes on arrival (aw_godmode); use: once the
  * view has reached the client and the game has the keys, the activate key's own command (+aw_use), and a second later
  * what it opened; photo: photo mode last. A debug intervention (a teleport, a set view): nothing of the game's state
  * is touched but what the words ask for.
+ * v0.0.74 (DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74): an object the scene's use key rows hold (an item, a container,
+ * a plant, a named activator: aw_inventory.c AW_PlacedFocusHolds) gets a standing spot only where the use key's own
+ * focus, from that spot's eye turned and tilted to the aim point, is the object (aw_scene.c AW_SceneFocusFrom: the
+ * frame's one focus, focus_kind, asked from that view). The line test let a slab or another thing stand within the
+ * object's box size before the aim point: the player was stood under the lighthouse table's edge looking up at the
+ * book (its focus nothing), and before an urn beside a scroll (its focus the urn). A spot whose focus is something else
+ * is passed over and counted; when none of the 48 gives it, nothing moves, said with the counts. A person or creature
+ * keeps the talk reach rule (its focus box is its drawn animation frame, which moves); a door keeps the line test (a
+ * room's hinged doors join the use key's focus only after the room's arrival, aw_scene.c AW_SceneSpawn).
  */
 #include "quakedef.h"
 #include "aw_listbox.h"
@@ -47,6 +59,7 @@
 #include "aw_reset.h"
 #include "aw_activate.h"      /* dbg tp id: the frame's focus kinds (AW_FOCUS_*) */
 #include "aw_facetrack.h"     /* the lookups dbg facetrack shares (DBG-FACETRACK-73) */
+#include "aw_interact.h"      /* dbg tp id: a placement's reference in the other numbering (AW_InteractRefOther) */
 int AW_SceneStarting(void);
 #ifdef AMIGA
 #include <proto/exec.h>
@@ -188,7 +201,8 @@ int AW_TpIdBusy(unsigned long *runs){
 static void tpid_beside(edict_t *p,edict_t *being,const float *spot);
 static void tpid_being_near(edict_t *p,edict_t *being);
 static void tpid_object(edict_t *p);
-static void tpid_arrived(edict_t *p,const float *centre,float half_width,int measured);
+struct tpid_box_s;
+static void tpid_arrived(edict_t *p,const float *centre,float half_width,const struct tpid_box_s *box,int measured);
 static void tpid_tick(void);
 
 int AW_CombatSlotState(edict_t *e,float *health);   /* aw_combat.c: 0 not fighting, 1 fighting, 2 dead */
@@ -294,7 +308,7 @@ static int place_beside(edict_t *p,edict_t *being){
     if(tpid.active){
         vec3_t middle;float half=being->v.maxs[0]>being->v.maxs[1]?being->v.maxs[0]:being->v.maxs[1];
         VectorCopy(being->v.origin,middle);middle[2]+=(being->v.mins[2]+being->v.maxs[2])*.5f;
-        tpid_arrived(p,middle,half,1);
+        tpid_arrived(p,middle,half,NULL,1);
     }
     return 1;
 }
@@ -415,6 +429,16 @@ static void reset_being(int new_game){(void)new_game;memset(&want,0,sizeof(want)
 float AW_ActivateDistance(void);    /* aw_inventory.c: the activation reach of a thing (the original's iMaxActivateDist) */
 /* aw_placed.c (chim_room.c ChimRoom_RayRef): where a ray meets the drawn placement box of a room's REFERENCE, -1 none */
 extern float (*aw_room_ray)(unsigned reference,const float *eye,const float *dir);
+/* aw_inventory.c (INTERACT-AIMS-UNMEASURED-PLACED-POINT-74): the box the use key's focus tests for a placement; where a
+ * ray meets the model the placed list draws for an item; the name of the placed row the focus aimed at */
+int AW_PlacedBoxRef(unsigned reference,float centre[3],float axis[3][3]);
+float AW_PlacedRayRef(unsigned reference,const float *eye,const float *dir);
+const char *AW_PlacedAimName(void);
+/* DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74: aw_scene.c, the frame's one focus as the use key finds it with the player
+ * standing at ORIGIN and looking along ANGLES (its kind, -1 not readable now; the placement or person it holds), the
+ * player and the frame's focus put back as they were; aw_inventory.c, 1 when the scene's focus rows hold REFERENCE */
+int AW_SceneFocusFrom(const float *origin,const float *angles,unsigned *reference,edict_t **actor);
+int AW_PlacedFocusHolds(unsigned reference);
 int AW_DialWindowActive(void);int AW_MsgBoxActive(void);
 static const char ids_path[]="tp-ids.lut";
 #define TPID_LIST 24          /* copies listed at most; the rest are counted */
@@ -427,8 +451,8 @@ static const char *const tpid_kinds[AW_TPI_KINDS]={"thing","person","creature","
 static const char *const tpid_layers[4]={"base game","Tribunal","Bloodmoon","another master"};
 static const char *kind_word(int k){return k>=0 && k<AW_TPI_KINDS?tpid_kinds[k]:tpid_kinds[0];}
 static const char *layer_word(int l){return l>=0 && l<4?tpid_layers[l]:tpid_layers[3];}
-static const char *const focus_words[AW_FOCUS_KINDS]={"nothing","a person or creature","an item or plant","a load door",
-                                                       "a hinged door"};
+static const char *const focus_words[AW_FOCUS_KINDS]={"nothing","a person or creature","an item, plant or object",
+                                                       "a load door","a hinged door"};
 static const char *focus_word(int k){return k>=0 && k<AW_FOCUS_KINDS?focus_words[k]:"unknown";}
 /* an angle in 0 to 359 */
 static long deg(float yaw){
@@ -465,52 +489,105 @@ static int tpid_point(float *out){
     }
     return AW_SourceToWorld(sv.name,tpid.point,out);
 }
-/* A room's object measured by its drawn placement box (aw_room_ray): the ray down and up through its placed point give
- * its top and bottom, then the rays along x and y through the middle height its sides. 0 when one misses (not a drawn
- * placement of this room, a point outside its own box): then it is aimed at its placed point. */
-static int measure_at(const char *map,unsigned long reference,const float *point,float *centre,float *half_width,
-                      float *half_height);
-static int tpid_measure(const float *point,float *centre,float *half_width,float *half_height){
-    return measure_at(tpid.map,tpid.reference,point,centre,half_width,half_height);
-}
-/* DBG-FACETRACK-73 (aw_facetrack.c): the same measure of placement REFERENCE of room MAP at POINT, for dbg facetrack's
- * framing of a room's object */
-int AW_TpIdMeasure(const char *map,unsigned long reference,const float *point,float *centre,float *half_width,
-                   float *half_height){
-    return measure_at(map,reference,point,centre,half_width,half_height);
-}
-static int measure_at(const char *map,unsigned long reference,const float *point,float *centre,float *half_width,
-                      float *half_height){
+/* An object's box (INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, BAR-FLAP-MELDOR-NO-FOCUS-74), in the running map's units:
+ * its middle and three half axes (aw_listbox.h AW_BoxAim), and what it was read from. */
+enum {TPID_BOX_NONE,TPID_BOX_FOCUS,TPID_BOX_ROOM,TPID_BOX_PLACED};
+typedef struct tpid_box_s {float centre[3],axis[3][3];int from;} tpid_box_t;
+static const char *const tpid_box_words[4]={"","the use key's own box","its room placement","its drawn model"};
+/* A drawn shape measured by rays (PLACED 0: its room's placement box, aw_room_ray; 1: the model the placed list draws,
+ * AW_PlacedRayRef): the ray down and up through the placed point give its top and bottom, then the rays along x and y
+ * through the middle height its sides. 0 when one misses (not drawn so, a point outside its own box). */
+static int measure_rays(int placed,unsigned long reference,const float *point,float *lo,float *hi){
     static const int axes[3]={2,0,1};
-    vec3_t eye,dir,at;float d,lo[3],hi[3];int a,k,s;
-    if(!map[0] || !aw_room_ray || !reference)return 0;
+    vec3_t eye,dir,at;float d;int a,k,s;
+    if(!placed && !aw_room_ray)return 0;
     VectorCopy(point,at);
     for(a=0;a<3;a++){
         k=axes[a];
         for(s=0;s<2;s++){
             VectorCopy(at,eye);dir[0]=dir[1]=dir[2]=0;
             eye[k]+=s?256:-256;dir[k]=s?-1.0f:1.0f;
-            if((d=aw_room_ray((unsigned)reference,eye,dir))<0)return 0;
+            d=placed?AW_PlacedRayRef((unsigned)reference,eye,dir):aw_room_ray((unsigned)reference,eye,dir);
+            if(d<0)return 0;
             if(s)hi[k]=eye[k]-d;else lo[k]=eye[k]+d;
         }
         if(hi[k]<lo[k])return 0;
         at[k]=(lo[k]+hi[k])*.5f;            /* the sides are looked for at the middle height */
     }
-    VectorCopy(at,centre);
-    *half_width=(hi[0]-lo[0]>hi[1]-lo[1]?hi[0]-lo[0]:hi[1]-lo[1])*.5f;
-    *half_height=(hi[2]-lo[2])*.5f;
     return 1;
+}
+/* Placement REFERENCE of map MAP ("" outdoors) at POINT measured, in this order: the box the use key's focus itself
+ * tests (a named activator's in a room as outdoors, an exterior container's: AW_PlacedBoxRef; a mover's room placement
+ * box is the one its room grows round its hinge to hold every pose, chim_room.c, never the flap the focus meets), its
+ * room's drawn placement box, the model the placed list draws for it. 0 none of them: then it is aimed at its placed
+ * point. Before, only a room's placement box was asked and nothing outdoors. */
+static int measure_box(const char *map,unsigned long reference,const float *point,tpid_box_t *box){
+    float lo[3],hi[3];
+    box->from=TPID_BOX_NONE;
+    if(!reference)return 0;
+    if(AW_PlacedBoxRef((unsigned)reference,box->centre,box->axis)){box->from=TPID_BOX_FOCUS;return 1;}
+    if(map[0] && measure_rays(0,reference,point,lo,hi))box->from=TPID_BOX_ROOM;
+    else if(measure_rays(1,reference,point,lo,hi))box->from=TPID_BOX_PLACED;
+    else return 0;
+    AW_BoxFromBounds(lo,hi,box->centre,box->axis);
+    return 1;
+}
+/* DBG-FACETRACK-73 (aw_facetrack.c): the same measure of placement REFERENCE of map MAP ("" outdoors) at POINT, for dbg
+ * facetrack's framing of an object: its box's middle and upright extent */
+int AW_TpIdMeasure(const char *map,unsigned long reference,const float *point,float *centre,float *half_width,
+                   float *half_height){
+    tpid_box_t box;
+    if(!measure_box(map,reference,point,&box))return 0;
+    VectorCopy(box.centre,centre);AW_BoxExtent((const float (*)[3])box.axis,half_width,half_height);
+    return 1;
+}
+/* The aim point on BOX from EYE and the distance the use key's focus measures to it (AW_BoxAim); without a box, CENTRE
+ * and the reach of a thing whose sides stand HALF_WIDTH from it (a being's box, a placed point) */
+static float tpid_aim(const tpid_box_t *box,const float *eye,const float *centre,float half_width,float *aim){
+    if(box)return AW_BoxAim(eye,box->centre,(const float (*)[3])box->axis,aim);
+    VectorCopy(centre,aim);
+    return AW_TpReach(eye,centre,half_width);
 }
 /* The standing spot at CAND for an object whose middle is CENTRE: the player's box free there (its bottom tried over the
  * object's top, then at its middle), set down on a floor he can stand on (the map's, never a being or a thing: those
  * count as no floor) within reach of it, the eye within the
- * activation reach of the object and the line from the eye to its middle clear (a hit within the object's own box is
- * the object). OUT the standing point. A person's or creature's reach is the talk reach. 1 found; 0 not, with *WHY the
- * furthest test it passed (TPID_SPOT_*: the box was not free at either height, no floor, out of reach, a thing between). */
-enum {TPID_SPOT_BOX,TPID_SPOT_FLOOR,TPID_SPOT_REACH,TPID_SPOT_LINE,TPID_SPOT_WHYS};
-static int tpid_spot(edict_t *p,const float *centre,float half_width,float half_height,int measured,const float *cand,
-                     float *out,int *why){
-    vec3_t start,down,eye,to;trace_t t;float reach,allow,dist;int b;
+ * activation reach of the object (of its box BOX: the box's point nearest the eye, tpid_aim) and the line from the eye
+ * to that point clear (a hit within the object's own box is the object); with FOCUS (tpid_focus_rule) the use key's own
+ * focus from there, turned and tilted to that point, the object (tpid_focus_here). OUT the standing point, AIM the point
+ * faced. A person's or creature's reach is the talk reach. 1 found; 0 not, with *WHY the furthest test it passed
+ * (TPID_SPOT_*: the box was not free at either height, no floor, out of reach, a thing between, the focus another's). */
+enum {TPID_SPOT_BOX,TPID_SPOT_FLOOR,TPID_SPOT_REACH,TPID_SPOT_LINE,TPID_SPOT_FOCUS,TPID_SPOT_WHYS};
+/* DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74: the spot search's use key focus: the kind of the last focus that was not
+ * the object (AW_FOCUS_*), and how many spots took the line test alone because no focus could be read */
+static struct {int last,unread;} tpid_focus;
+/* Whether the use key can aim at the object in this scene, so its standing spot must give that focus: a placement the
+ * scene's focus rows hold (an item, a container, a plant, a named activator: aw_inventory.c placed_target's rows), by
+ * its reference or its other numbering (aw_interact_rules.c AW_InteractRefOther). Never a person or creature (one not
+ * in its scene is stood in reach of its placed point), a door (a room's hinged doors join the focus only after the
+ * room's arrival, which this one runs in), a static or a light the rows do not hold: those keep the line test alone. */
+static int tpid_focus_rule(void){
+    unsigned long other;
+    if(!tpid.object || !tpid.reference || tpid.kind==AW_TPI_PERSON || tpid.kind==AW_TPI_CREATURE ||
+       tpid.kind==AW_TPI_DOOR)return 0;
+    other=AW_InteractRefOther(tpid.reference);
+    return AW_PlacedFocusHolds((unsigned)tpid.reference) || (other!=tpid.reference && AW_PlacedFocusHolds((unsigned)other));
+}
+/* The use key's focus from the standing point SPOT (its eye EYE) with the view the arrival gives it, turned and tilted
+ * to AIM (tpid_turn): 1 the object (its placed row, by its reference, as dbg interact judges it: aw_interact.c
+ * face_frame), 0 something else or nothing (its kind kept in tpid_focus.last). No focus to read (no game client now):
+ * 1, the line test alone, counted. */
+static int tpid_focus_here(const float *spot,const float *eye,const float *aim){
+    float angles[2];unsigned ref=0;int kind;unsigned long other=AW_InteractRefOther(tpid.reference);
+    angles[0]=AW_TpPitch(eye,aim);angles[1]=AW_TpFacingYaw(eye,aim);
+    kind=AW_SceneFocusFrom(spot,angles,&ref,NULL);
+    if(kind<0){tpid_focus.unread++;return 1;}
+    if(kind==AW_FOCUS_THING && ref && ((unsigned long)ref==tpid.reference || (unsigned long)ref==other))return 1;
+    tpid_focus.last=kind;
+    return 0;
+}
+static int tpid_spot(edict_t *p,const tpid_box_t *box,const float *centre,float half_width,float half_height,int measured,
+                     int focus,const float *cand,float *out,float *aim,int *why){
+    vec3_t start,down,eye,to;trace_t t;float reach,allow,dist,in;int b;
     reach=tpid.object?AW_ActivateDistance():(float)TPID_TALK_REACH;
     *why=TPID_SPOT_BOX;
     for(b=0;b<2;b++){
@@ -526,68 +603,89 @@ static int tpid_spot(edict_t *p,const float *centre,float half_width,float half_
         if(t.ent && t.ent!=sv.edicts && t.ent->v.solid!=SOLID_BSP)continue;
         VectorCopy(t.endpos,eye);eye[2]+=p->v.view_ofs[2];
         if(*why<TPID_SPOT_REACH)*why=TPID_SPOT_REACH;
-        if(AW_TpReach(eye,centre,half_width)>reach-4)continue;
-        VectorCopy(centre,to);
+        if((in=tpid_aim(box,eye,centre,half_width,aim))>reach-4)continue;
+        VectorCopy(aim,to);
         t=SV_Move(eye,vec3_origin,vec3_origin,to,MOVE_NOMONSTERS,p);
         VectorSubtract(to,eye,to);dist=(float)sqrt(DotProduct(to,to));
         allow=measured?(half_width>half_height?half_width:half_height)+6:12;
-        *why=TPID_SPOT_LINE;
+        if(box && dist-in+6>allow)allow=dist-in+6;           /* the aim lies that far inside the box */
+        if(*why<TPID_SPOT_LINE)*why=TPID_SPOT_LINE;
         if(t.fraction<1 && (1-t.fraction)*dist>allow)continue;   /* a wall or another thing between */
         VectorCopy(eye,out);out[2]-=p->v.view_ofs[2];
+        /* DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74: that line allows a hit within the object's box size before the aim
+         * point, so a table top under a book or an urn beside a scroll passed it; the use key's own focus decides */
+        if(focus && !tpid_focus_here(out,eye,aim)){*why=TPID_SPOT_FOCUS;continue;}
         return 1;
     }
     return 0;
 }
-/* A standing spot in reach of CENTRE, tried on three rings of 16 around it (tpid_spot): 1 and the player stands there,
- * turned and tilted to it; 0 (nothing moved) with the count of the spots each test turned down said on the console,
- * and the view turned and tilted to CENTRE from where he stands. */
-static int tpid_near(edict_t *p,const float *centre,float half_width,float half_height,int measured){
-    vec3_t cand,spot;float radius[3];int r,i,why,whys[TPID_SPOT_WHYS];
+/* A standing spot in reach of CENTRE (of BOX when it has one), tried on three rings of 16 around it (tpid_spot; with
+ * FOCUS only where the use key's focus is the object): 1 and the player stands there, turned and tilted to the aim
+ * point (the spots passed over for another focus counted first); 0 (nothing moved) with the count of the spots each
+ * test turned down said on the console, and the view turned and tilted to the aim point from where he stands. */
+static int tpid_near(edict_t *p,const tpid_box_t *box,const float *centre,float half_width,float half_height,int measured,
+                     int focus){
+    vec3_t cand,spot,aim,eye;float radius[3];int r,i,why,whys[TPID_SPOT_WHYS];
     radius[0]=half_width+20;radius[1]=half_width+12;radius[2]=half_width+30;
-    memset(whys,0,sizeof(whys));
+    memset(whys,0,sizeof(whys));memset(&tpid_focus,0,sizeof(tpid_focus));
     for(r=0;r<3;r++)
         for(i=0;i<16;i++){
             AW_TpSpotCandidate(centre,p->v.origin,radius[r],i,cand);
-            if(!tpid_spot(p,centre,half_width,half_height,measured,cand,spot,&why)){whys[why]++;continue;}
+            if(!tpid_spot(p,box,centre,half_width,half_height,measured,focus,cand,spot,aim,&why)){whys[why]++;continue;}
+            if(whys[TPID_SPOT_FOCUS])
+                Con_Printf("dbg tp id: %d spot%s in reach with a clear line passed over: the use key's focus there is not "
+                           "%s (the last: %s)\n",whys[TPID_SPOT_FOCUS],whys[TPID_SPOT_FOCUS]==1?"":"s",tpid.label,
+                           focus_word(tpid_focus.last));
+            if(tpid_focus.unread)
+                Con_Printf("dbg tp id: the use key's focus could not be read now; the spot is taken by the line test alone\n");
             VectorCopy(spot,p->v.origin);VectorCopy(spot,p->v.oldorigin);VectorCopy(vec3_origin,p->v.velocity);
-            tpid_turn(p,centre);
+            tpid_turn(p,aim);
             SV_LinkEdict(p,false);
             Con_Printf("Teleport: in reach of %s (%ld %ld %ld)\n",tpid.label,(long)spot[0],(long)spot[1],(long)spot[2]);
             return 1;
         }
-    Con_Printf("dbg tp id: no standing spot within reach of %s with a clear line to it (of 48 tried: %d in a wall or a "
-               "thing, %d with no floor to stand on, %d out of reach, %d with something between); turned to it from "
-               "where you stand.\n",tpid.label,whys[TPID_SPOT_BOX],whys[TPID_SPOT_FLOOR],whys[TPID_SPOT_REACH],
-               whys[TPID_SPOT_LINE]);
-    tpid_turn(p,centre);
+    {char focused[64];
+     focused[0]=0;   /* the count of the spots passed over for another focus: only where that rule applies */
+     if(focus)Q_snprintf(focused,sizeof(focused),", %d where the use key's focus is something else",whys[TPID_SPOT_FOCUS]);
+     Con_Printf("dbg tp id: no standing spot within reach of %s with a clear line to it (of 48 tried: %d in a wall or a "
+                "thing, %d with no floor to stand on, %d out of reach, %d with something between%s); turned to it from "
+                "where you stand.\n",tpid.label,whys[TPID_SPOT_BOX],whys[TPID_SPOT_FLOOR],whys[TPID_SPOT_REACH],
+                whys[TPID_SPOT_LINE],focused);
+     if(focus && whys[TPID_SPOT_FOCUS])
+         Con_Printf("dbg tp id: the use key's focus from the last spot passed over: %s\n",focus_word(tpid_focus.last));}
+    VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];
+    tpid_aim(box,eye,centre,half_width,aim);
+    tpid_turn(p,aim);
     SV_LinkEdict(p,false);
     return 0;
 }
-/* An object's arrival (and a being that is not in its scene): within reach of its middle, facing and tilted to it */
+/* An object's arrival (and a being that is not in its scene): within reach of its box, facing and tilted to the box's
+ * point nearest the eye (a small one's middle); with no box, its placed point */
 static void tpid_object(edict_t *p){
-    vec3_t point,centre;float hw=0,hh=0;int measured;
+    vec3_t point,centre;float hw=0,hh=0;int measured;tpid_box_t box;
     if(!tpid_point(point)){
         Con_Printf("dbg tp id: %s has no point in %s; you stand where the teleport put you.\n",tpid.label,sv.name);
-        tpid_arrived(p,NULL,0,0);return;
+        tpid_arrived(p,NULL,0,NULL,0);return;
     }
-    measured=tpid_measure(point,centre,&hw,&hh);
-    if(!measured)VectorCopy(point,centre);
-    tpid_near(p,centre,hw,hh,measured);
-    tpid_arrived(p,centre,hw,measured);
+    measured=measure_box(tpid.map,tpid.reference,point,&box);
+    if(measured){VectorCopy(box.centre,centre);AW_BoxExtent((const float (*)[3])box.axis,&hw,&hh);}
+    else VectorCopy(point,centre);
+    tpid_near(p,measured?&box:NULL,centre,hw,hh,measured,tpid_focus_rule());
+    tpid_arrived(p,centre,hw,measured?&box:NULL,measured);
 }
 /* A being with no free spot beside it (place_beside): a spot in reach of the middle of its box, as an object's, else
  * turned and tilted to that middle from where the player stands */
 static void tpid_being_near(edict_t *p,edict_t *being){
     vec3_t middle;float half=being->v.maxs[0]>being->v.maxs[1]?being->v.maxs[0]:being->v.maxs[1];
     VectorCopy(being->v.origin,middle);middle[2]+=(being->v.mins[2]+being->v.maxs[2])*.5f;
-    tpid_near(p,middle,half,(being->v.maxs[2]-being->v.mins[2])*.5f,1);
-    tpid_arrived(p,middle,half,1);
+    tpid_near(p,NULL,middle,half,(being->v.maxs[2]-being->v.mins[2])*.5f,1,0);   /* the talk reach rule alone */
+    tpid_arrived(p,middle,half,NULL,1);
 }
 /* Where the player stands, as the debug HUD says it (map, Interior or Exterior, the layer, the cell, the points, the
  * view as its LOCAL XYZ row writes it: compass point, heading, tilt P positive looking down), and what he faces; then
  * god and vanish. The view is the one the server holds for him (v_angle: the one given, or his own when none was). */
-static void tpid_arrived(edict_t *p,const float *centre,float half_width,int measured){
-    long cx=0,cy=0;char cell[64],view[24];const char *region=NULL;vec3_t g,eye;int where;
+static void tpid_arrived(edict_t *p,const float *centre,float half_width,const tpid_box_t *box,int measured){
+    long cx=0,cy=0;char cell[64],view[24],from[64];const char *region=NULL;vec3_t g,eye,aim;int where;float in;
     tpid.stage=TPID_ARRIVED;tpid.at=realtime;tpid.angles[0]=p->v.v_angle[0];tpid.angles[1]=p->v.v_angle[1];
     view_words(p->v.v_angle,view,sizeof(view));
     Q_snprintf(tpid.scene,sizeof(tpid.scene),"%s",sv.name);
@@ -603,11 +701,16 @@ static void tpid_arrived(edict_t *p,const float *centre,float half_width,int mea
     if(centre){
         int being=!tpid.object;
         VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];
-        Con_Printf("dbg tp id: facing %s %s (reference %lu, %s) at %ld %ld %ld, %.1f from the eye (%s reach %.0f)%s\n",
+        /* the point faced (a box's nearest point, tpid_aim) and where the line to it enters the box */
+        in=tpid_aim(box,eye,centre,half_width,aim);
+        if(box)Q_snprintf(from,sizeof(from),"; the box: %s",tpid_box_words[box->from&3]);
+        else from[0]=0;
+        Con_Printf("dbg tp id: facing %s %s (reference %lu, %s) at %ld %ld %ld, %.1f from the eye (%s reach %.0f)%s%s\n",
                    kind_word(tpid.kind),tpid.id,tpid.reference,measured?"its box measured":"its placed point",
-                   (long)centre[0],(long)centre[1],(long)centre[2],AW_TpReach(eye,centre,half_width),being?"talk":"use",
-                   being?(float)TPID_TALK_REACH:AW_ActivateDistance(),
-                   measured?"":"; its height not measured: aimed at its placed point");
+                   (long)aim[0],(long)aim[1],(long)aim[2],in,being?"talk":"use",
+                   being?(float)TPID_TALK_REACH:AW_ActivateDistance(),from,
+                   measured?"":"; no box of it in this scene (not the use key's own box, a room placement or a drawn "
+                   "model): aimed at its placed point");
     }
     if(tpid.options&AW_TPID_GOD)Cbuf_AddText("aw_godmode on\n");
     if(tpid.options&AW_TPID_VANISH)Cbuf_AddText("aw_godmode vanish on\n");
@@ -658,7 +761,10 @@ static void tpid_tick(void){
         return;
     }
     tpid.focus=AW_SceneFocusKind();
-    {const char *name=AW_SceneTargetName();Q_snprintf(tpid.focus_name,sizeof(tpid.focus_name),"%s",name?name:"");}
+    /* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74: a placed row's name too (a sign board's), AW_SceneTargetName names none */
+    {const char *name=AW_SceneTargetName();
+     if((!name || !*name) && tpid.focus==AW_FOCUS_THING)name=AW_PlacedAimName();
+     Q_snprintf(tpid.focus_name,sizeof(tpid.focus_name),"%s",name?name:"");}
     Con_Printf("dbg tp id: use on %s (the client's view %s): the focus is %s%s%s%s\n",tpid.label,client_view,
                focus_word(tpid.focus),tpid.focus_name[0]?" (":"",tpid.focus_name,tpid.focus_name[0]?")":"");
     /* the activate key's own command (cl_input.c IN_AWUseDown: the intro, the controls a script locks, the census
@@ -674,6 +780,7 @@ static void report_command(void){
     if(realtime<tpid.at+TPID_REPORT){Cbuf_AddText("wait\naw_tp_id_report\n");return;}
     focus=key_dest==key_game && !AW_SceneStarting()?AW_SceneFocusKind():-1;
     name=focus>=0?AW_SceneTargetName():NULL;
+    if((!name || !*name) && focus==AW_FOCUS_THING)name=AW_PlacedAimName();
     Con_Printf("dbg tp id: used %s %s (reference %lu): now %s, map %s%s; the focus %s%s%s%s\n",kind_word(tpid.kind),
                tpid.id,tpid.reference,screen_now(),sv.name,AW_SceneStarting()?" (a scene is loading)":
                strcmp(sv.name,tpid.scene)?" (another scene)":"",

@@ -239,9 +239,11 @@ class DoorEngineCheck(unittest.TestCase):
         # the engine's own reach and wall slack, as the check uses them
         scene = (SRC / 'aw_scene.c').read_text(encoding='utf-8')
         # the reach is door_hit's argument since a Target spell's bolt asks the whole of its flight
-        # (OPEN-SPELL-TARGET-BOLT-LOCKS-70); the use asks 56, the check's reach
+        # (OPEN-SPELL-TARGET-BOLT-LOCKS-70); the use asks 56, the check's reach (more while Telekinesis lasts, and then
+        # for a door with a box only: TELEKINESIS-EFFECT-73)
         self.assertIn('float near=0,far=reach', scene)
-        self.assertIn('float closest;int best=door_along(56,&closest);', scene)
+        self.assertIn('#define USE_DOOR_REACH 56.0f', scene)
+        self.assertIn('float closest;int best=door_along(USE_DOOR_REACH+use_extra,USE_DOOR_REACH,&closest);', scene)
         self.assertIn('(1-tr.fraction)*distance>(links[i].bounds?DOOR_USE_SLACK:12.0f)', scene)
         # DOOR-USE-BLOCKED-53: the doorway a door is set in may close it up to 11 units in front; the check reads the
         # engine's own value

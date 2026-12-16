@@ -1,0 +1,31 @@
+#% macro 1
+#% what: A switch that works another object: the Ghostgate's gate switch, used as the use key uses it, raises the portcullis of the first gate in the Ghost Fence
+#% feature: levers
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint, force-target
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: exterior base cell "2,4" region "Ashlands Region" global 20736 38816 1326 ref 296005 object ex_gg_gateswitch_01
+#% expect: loaded; health > 0
+#% budget: 900
+#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% end
+# MACRO-LIBRARY-73 (docs/FS-UAE-DEVELOPMENT.md, dbg interact's outcomes). Why this switch: the only switches of the base
+# game that work another object in the open, among peaceful guards: ex_gg_gateswitch_01 (Morrowind.esm, script
+# GG_OpenGate1) raises ex_gg_portcullis_01 (reference 248226) 210 units over three seconds and lowers it again after
+# eighteen. Two copies stand in Ghostgate, one each side of the gate; this entry uses reference 296005, the one on the
+# south side. dbg interact judges the use: "lever moved" is a scripted mover away from its start that was not before.
+# The place row is the master's: cell 2,4 (Ghostgate, Ashlands Region) and the reference's position; the map id and
+# its local point come from the first run's place line.
+call smoke/hors_new_game
+dbg tp id ex_gg_gateswitch_01 1
+waitfor line "dbg tp id: facing" timeout 240
+waitfor loaded timeout 120
+dbg interact ref 296005 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: lever moved" timeout 1
+sleep 4
+assert health > 0

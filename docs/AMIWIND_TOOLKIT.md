@@ -1,6 +1,6 @@
 # AmiWind Toolkit
 
-_Last updated with AmiWind v0.0.73-dev7 (13 December 2026)._
+_Last updated with AmiWind v0.0.74-dev3 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -24,6 +24,7 @@ _Last updated with AmiWind v0.0.73-dev7 (13 December 2026)._
   - [Track your own build](#track-your-own-build)
 - [Monitor](#monitor)
 - [Gallery](#gallery)
+- [Live Feed](#live-feed)
 - [Faces](#faces)
 - [Mesh Compare](#mesh-compare)
 - [Seam Check](#seam-check)
@@ -933,7 +934,7 @@ written entry is put over it later, the row says it was first indexed by the aut
 
 The main page's buttons are **Game** (the game's features as a tree; in this version the page says the tree comes
 later), World, Local, 3D Inspector, **Build Monitor** (the Monitor above), Mesh Compare, Seam Check, Gallery,
-[**Faces**](#faces) and **Live Feed** (automated playtests as they run; until one runs, the page says none is running).
+[**Faces**](#faces) and [**Live Feed**](#live-feed) (scripted test sessions as they run, one tile each).
 A page opened on its own shows the same list of pages under its header, back to the main page. In a narrow window the list folds behind a three-line
 menu button that opens it.
 
@@ -996,6 +997,42 @@ read), `/gallery/media/<path>` (byte ranges for video; with `?download=1` sent a
 row names its `poster` once it is made, and `/gallery/thumb/p-....jpg` sends it with a long cache time),
 `/gallery/text/<path>` (a text link beside the media), `/gallery/thumb/<name>.jpg`. `tests/test_toolkit_gallery.py`
 checks them with an index holding a still, a clip and a broken entry.
+
+## Live Feed
+
+The **Live Feed** tab (`amiwind-toolkit/live.html`) shows the scripted test sessions that are running now, one tile
+each: the newest picture of the session's screen (click it for a bigger view; Esc closes it), the macro or script it
+plays, the step it is at ("Step 3 of 12: ..."), its last result, where it is in the game (map or cell, local position,
+facing and tilt, when the session knows them), its state and how long ago it last moved. The page asks the server every
+3 seconds and updates the tiles in place; a new picture replaces the old one only once it has loaded, so a tile never
+goes blank. A running session that has not moved for its stall time (60 seconds unless the session sets another) turns
+amber and says **stalled**. A run that ended says passed or failed and links to its recording and result in the
+[Gallery](#gallery) (`gallery.html?who=RUN`). Until a session writes to the live folder, the page says that no live
+feed is running.
+
+```sh
+python3 tools/toolkit_serve.py --live DIR
+```
+
+- `--live DIR`: the live folder your sessions write into: a folder per session holding its `status.json` and its newest
+  `frame.png` or `frame.jpg` ([the format and the writer](LIVE_FEED.md), `tools/live_feed.py`). Without it the server
+  shows the folder its settings file names, and the page shows the command that sets it there:
+
+  ```sh
+  python3 tools/live_feed.py settings --live /full/path/to/live
+  ```
+
+  The server reads the file again when it changes, so a running server shows the folder within a few seconds, and never
+  writes it. A server started with `--live` keeps that folder.
+- `--live-keep-hours H` (12): a session whose status has not moved for H hours (a run that ended) is no longer listed;
+  nothing is removed.
+
+Endpoints, all read only (GET): `/live/config.json` (whether a folder is shown, and without `--live` the command that
+sets it), `/live/sessions.json` (the sessions: running and stalled ones in the order they started, then the ended ones,
+newest first; a session folder that cannot be shown is an error row saying why) and `/live/frame/<session>` (its newest
+picture, only when it is a whole PNG or JPEG, so a picture caught half written is never served; with an ETag). Nothing
+outside the live folder is served. `tests/test_toolkit_live.py` checks them with a live folder holding two running
+sessions and one that ended.
 
 ## Faces
 

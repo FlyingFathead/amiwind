@@ -4,18 +4,18 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 14 December 2026, in v0.0.74-dev1 |
-| Last checked | 15 December 2026, in v0.0.74-dev2, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed), 14 December 2026; not confirmed in play yet. |
+| Status | Fixed, since 15 December 2026, in v0.0.74-dev3 |
+| Last checked | 15 December 2026, in v0.0.74-dev3, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c), 15 December 2026. |
 | Filed | By the developer, on 14 December 2026 at 16:01 UTC, in v0.0.74-dev1 |
-| Closed | Not closed |
+| Closed | By the maintainer, on 15 December 2026 at 05:48 UTC, in v0.0.74-dev3; fixed (d3b490c, gate 17997) |
 | Where | The werewolf form in first person, the paws, in the stats gym's ring with a mudcrab before them |
 | Map | `gym` (interior, the base game; map file `maps/gym.bsp`) |
 | Coordinates | local -36 0 16; facing E 090, tilt P:0; cell Stats gym; from a picture's debug HUD |
 | First noticed | 14 December 2026, in v0.0.74-dev1 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.74-dev1 (last seen) |
+| Persists in | fixed in v0.0.74-dev2 |
 | Severity | low: A colour difference from the original on the werewolf's first-person claws; the form plays as it should. |
 | Family | First-person hands and torch (`torch-hands`) |
 | Feature | The player's body and gear (`player-body`) |
@@ -38,6 +38,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.74-dev2 (353d97b6d) | 2026-12-14 | tests/test_werewolf_parts.py Claws (4 tests: the old route draws tan at the tip, the new one within 10 of the original's dark grey) and a rebake of the first-person arms measured face by face | the first-person claws keep the original's dark grey: the claw areas the reduction folded into the fingertips give their colour to the fingertip faces, all ten tips draw near-black (25, 23, 17) against the original's (24, 20, 21); the shape is unchanged |
 | shipped | the v0.0.74-dev2 snapshot build | v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed) | 2026-12-14 23:27 +0200 | the delivered build's commit 716b1ed52 holds the fix commit 353d97b6d (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 | confirmed in play | a scripted session | v0.0.74-dev2 (716b1ed52) | 2026-12-15 | a scripted emulator session at 32 MB Fast in the stats gym (map gym.bsp, interior), local -36 0 16 facing east (090), tilt 0; werewolf form, claws readied by the F key; a still, a 3x crop of its bottom and a clip | the readied first-person claw tips are drawn dark and near-neutral (their pixels from (7,5,3) to (20,20,15) in the gym's dim light) on the brown fur, no longer the fur's reddish brown; the shade against the original's dark grey is still to be judged by the maintainer on the stills |
+| confirmed by the maintainer | the maintainer | v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c) | 2026-12-15 | the stills of the sessions wolfrun (r1, r3, r5) and wolfsneak (s2, s5) on the delivered v0.0.74-dev3 image, looked at by the maintainer; PLACE map gym (the stats gym), interior, local XYZ -36 0 16 to -23 0 16, facing E 090, tilt P:0 (the overlay in every still) | the first-person claws are drawn dark, the shipped colour fix of v0.0.74-dev2 in play; the claws' shape stays open on WEREWOLF-FP-CLAWS-CUT-BACK-74 |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -45,6 +46,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-14: fixed in source: a gated commit, v0.0.74-dev2 (353d97b6d); tests/test_werewolf_parts.py Claws (4 tests: the old route draws tan at the tip, the new one within 10 of the original's dark grey) and a rebake of the first-person arms measured face by face: the first-person claws keep the original's dark grey: the claw areas the reduction folded into the fingertips give their colour to the fingertip faces, all ten tips draw near-black (25, 23, 17) against the original's (24, 20, 21); the ...
 - 2026-12-14 23:27 +0200: shipped: the v0.0.74-dev2 snapshot build, v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed); the delivered build's commit 716b1ed52 holds the fix commit 353d97b6d (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-15: confirmed in play: a scripted session, v0.0.74-dev2 (716b1ed52); a scripted emulator session at 32 MB Fast in the stats gym (map gym.bsp, interior), local -36 0 16 facing east (090), tilt 0; werewolf form, claws readied by the F key; a still, a 3x crop of its bottom and a clip: the readied first-person claw tips are drawn dark and near-neutral (their pixels from (7,5,3) to (20,20,15) in the gym's dim light) on the brown fur, no longer the fur's reddish brown; the shade against the original's dark grey is still to ...
+- 2026-12-15: confirmed by the maintainer: the maintainer, v0.0.74-dev3 (d3b490c4d, build 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c); the stills of the sessions wolfrun (r1, r3, r5) and wolfsneak (s2, s5) on the delivered v0.0.74-dev3 image, looked at by the maintainer; PLACE map gym (the stats gym), interior, local XYZ -36 0 16 to -23 0 16, facing E 090, tilt P:0 (the overlay in every still): the first-person claws are drawn dark, the shipped colour fix of v0.0.74-dev2 in play; the claws' shape stays open on WEREWOLF-FP-CLAWS-CUT-BACK-74
 
 <!-- END GENERATED TIMELINE -->
 

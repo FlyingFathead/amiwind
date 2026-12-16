@@ -1,0 +1,31 @@
+#% macro 1
+#% what: From the waypoint save zainsubani: back to Caius in Balmora with Hassour Zainsubani's notes, the Emperor's plan told, a promotion and the orders for the Urshilaku camp, kept over urshilaku_orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save zainsubani from quests/main/from_caius_report_to_zainsubani
+#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 752.0 -1505.4 -226.9 ref 294909 object "hassour zainsubani"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A2_1_MeetSulMatuul = 1; item bk_a1_1_packagedecoded = 1; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% saves: urshilaku_orders
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 14, the end of the informants and the start of the
+# Nerevarine's road (Morrowind.esm, quests A1_11_ZainsubaniInformant and A2_1_MeetSulMatuul). It starts from the save
+# zainsubani that quests/main/from_caius_report_to_zainsubani leaves (the harness loads it first:
+# tests/macros/README.md, "Running one"). The stages: start (seg_from_zainsubani); caiusurshilaku and urshilaku
+# (seg_caius_urshilaku: one leg to Caius in Balmora, a declared teleport, and orders with its three Continue choices:
+# A2_1_MeetSulMatuul 1, a promotion, 200 gold and the decoded package); urshilakukept (seg_kept_urshilaku: the journal
+# over a quicksave and its load, the waypoint save urshilaku_orders). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_zainsubani
+call quests/main/seg_caius_urshilaku
+call quests/main/seg_kept_urshilaku
+call quests/main/seg_end

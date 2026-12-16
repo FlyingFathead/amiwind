@@ -1,0 +1,28 @@
+#% macro 1
+#% what: The opening's state kept over a quicksave and its load in the house of Caius Cosades: the journal, the package gone, the gold
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: loaded; map bmcaius; journal A1_2_AntabolisInformant = 1
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# MACRO-LIBRARY-73: the kept rung of tests/macros/quests/main/opening_seyda_to_caius.awdbg, its lines as they stand there.
+echo ladder kept: the quest's state over a quicksave and its load
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map bmcaius
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 1
+assert item bk_a1_1_caiuspackage = 0
+assert item gold_001 >= 200
+waitfor alive "caius cosades" timeout 30
+assert health > 0

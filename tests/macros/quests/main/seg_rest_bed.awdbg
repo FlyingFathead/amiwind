@@ -1,0 +1,46 @@
+#% macro 1
+#% what: Rests in a bed by the rest window's own rules until a full night passes: a rest a script wakes is taken again, its attacker fought first; at most six rests (BED)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" ref 57329 object "active_de_p_bed_04"
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% args: BED
+#% end
+# DBG-PLAYTHROUGH-73: call quests/main/seg_rest_bed BED, by the bed (seg_levelup_box), in a script file whose handler
+# line is "on messagebox call quests/main/seg_box_ok". dbg rest 8 bed BED is the rest window's own code with its clicks
+# skipped. The game opens the level-up box only after a full rest; a rest a script wakes (WakeUpPC) gives none. So the
+# rest is taken again, whatever woke it, until one passes all its hours ("8 of 8 hours passed", the line that also says
+# when the level-up box opened), at most six rests: the cap. A run that reaches it fails at this until's end ("not true
+# after 6 tries"), and tools/quest_ladder.py names the rests and what woke them. A full night without the box (no
+# level-up due) ends the loop too, and seg_levelup_coins then fails on the missing box.
+# What wakes a sleeper in Caius's house, as the masters' own scripts do it (aw_wait.c AW_RestWake is their WakeUpPC):
+# - Tribunal's dbattackScript rolls once a sleep. Below level 4 its chance is 20 less 10 for each earlier attack, met by
+#   a roll of 0 to 99 at or under it: at most three attacks in all, the third only on a roll of 0. Each wakes the
+#   sleeper with "You are awakened by a loud noise." (a box without buttons: a timed notice, nothing to press) and
+#   places an assassin (db_assassin1b), who attacks at once. The next try fights him first (v0.0.74-dev5: two attacks
+#   and a dream in the first three rests of boxtwo).
+# - Morrowind's Sleepers: the main quest's four dreams, each once, each a box with one button, Ok. In Balmora the first
+#   comes once A1_2_AntabolisInformant is 10 or more (A1_Dreams 1); the second needs A1_6_AddhiranirrInformant 45.
+#   The box is pressed by the handler (seg_box_ok) while this loop's waitfor or sleep waits. The rest's report line is
+#   printed before it runs: the wake ends the rest in the frame it starts, the report comes in the next frame, after
+#   the waitfor has started, and the event is looked for one frame later (a handler's own lines are never the waiting
+#   step's: docs/FS-UAE-DEVELOPMENT.md, the events).
+# So rung 8 sees at most four woken rests before a full one; six rests leave one more. One repeat at a time: the box's
+# pointer loop runs in its handler, a batch of its own, never inside this until.
+until line "8 of 8 hours passed" tries 6
+sleep 2
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg rest 8 bed $1
+waitfor line "dbg rest: " timeout 300
+end
+sleep 1

@@ -1,0 +1,35 @@
+#% macro 1
+#% what: From the waypoint save caius_report: Caius's orders for Hassour Zainsubani, the Ald Skar Inn in Ald'ruhn, his gift customs, a book of poetry given (declared) and his notes, kept over zainsubani
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target, give-items
+#% start: save caius_report from quests/main/from_addhiranirr_to_caius_report
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map ri62eedf6bdd interior base cell "Ald-ruhn, Ald Skar Inn" local 752.0 -1505.4 -226.9 ref 294909 object "hassour zainsubani"
+#% expect: journal A1_11_ZainsubaniInformant = 50; item bk_a1_11_zainsubaninotes = 1; health > 0
+#% budget: 4200
+#% last-pass: unrecorded
+#% saves: zainsubani
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 13, the Ashlander informant (Morrowind.esm, quest
+# A1_11_ZainsubaniInformant). It starts from the save caius_report that quests/main/from_addhiranirr_to_caius_report
+# leaves (the harness loads it first: tests/macros/README.md, "Running one"). The stages: start
+# (seg_from_caius_report); zainsubani (seg_caius_zainsubani: Caius's orders, index 1 and 100 gold); aldskar and
+# customs (seg_zainsubani_customs: one leg to Hassour Zainsubani in the Ald Skar Inn, a declared teleport, and his gift
+# customs, 20); giftbook (seg_zainsubani_book: Words of the Wind given, declared give-items); gift and hassournotes
+# (seg_zainsubani_notes: the gift taken, 32, and his notes, 50); zainsubanikept (seg_kept_zainsubani: the journal over
+# a quicksave and its load, the waypoint save zainsubani). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_caius_report
+call quests/main/seg_caius_zainsubani
+call quests/main/seg_zainsubani_customs
+call quests/main/seg_zainsubani_book
+call quests/main/seg_zainsubani_notes
+call quests/main/seg_kept_zainsubani
+call quests/main/seg_end

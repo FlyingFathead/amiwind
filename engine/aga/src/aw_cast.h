@@ -174,6 +174,10 @@ int AW_MagicHitLook(struct edict_s *on,int mgef,float seconds);
  * was trapped (aw_soulgem.c AW_SoulGemTrap); no sound of its own. Its handle, 0 when nothing plays (the looks off, no
  * such look in the table, no slot free). */
 int AW_MagicSoulTrapLook(const float origin[3]);
+/* TELEKINESIS-EFFECT-73: the glow in effect MGEF's colour over the box MINS..MAXS (the running map's units) for SECONDS:
+ * a door used through Telekinesis (OpenMW 0.53 mwclass/door.cpp 125-139: the effect's colour for 1 second). How many
+ * particles started; 0 when the looks are off or the effect has no colour in the table. */
+int AW_MagicGlow(const float mins[3],const float maxs[3],int mgef,float seconds);
 /* CAST-EGG-SYNC-62: the look of a cast that plays the cast animation: started on the animation's frame by CASTER (0 the
  * player, else an actor's edict casting at the player), the hand glow, the cast sound and the shell with it; it waits
  * for AW_MagicCastLookRelease on the frame the spell leaves (OK 1), fails (0, the failure sound) or is dropped (-1).

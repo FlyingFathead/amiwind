@@ -13,8 +13,11 @@
 #% last-pass: unrecorded
 #% end
 # The seen-in-play sweep (tests/macros/sweep.json, row dialogue-scripts). The test character Hors leaves the census
-# office with Fargoth's ring (dbg aw hors); the topic "ring" then gives Fargoth's answer whose result script sets the
-# journal MS_FargothRing to 100 and takes the ring from the player (Morrowind.esm, topic ring, speaker fargoth).
+# office with Fargoth's ring (dbg aw hors). In Morrowind.esm (topic ring, speaker fargoth) the topic first gives his
+# question, whose result script sets the journal MS_FargothRing to 10 and opens a Choice: row 1 "Uhhh. No, sorry. No
+# ring." (1), row 2 "Yes, I found it! Here take it." (2). Goodbye takes no click while the Choice is open (as in
+# OpenMW). Row 2 with the ring carried gives the answer whose result script sets the journal to 100, gives him the
+# ring and takes it from the player; Goodbye then ends the conversation.
 cmd dbg aw hors 0
 wait 5
 until loaded 180
@@ -27,7 +30,7 @@ waitfor line "dbg tp id: facing" timeout 180
 end
 rec sweep_fargoth_ring
 batch sweepringtalk timeout 240
-dbg autodialogue id fargoth guided ring goodbye
+dbg autodialogue id fargoth guided ring choice:2 goodbye
 waitfor line "Autodialogue: done" timeout 180
 waitfor line "Autodialogue: done: OK" timeout 1
 waitfor journal MS_FargothRing >= 100 timeout 10

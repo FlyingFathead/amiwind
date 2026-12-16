@@ -1,0 +1,30 @@
+#% macro 1
+#% what: The gym's ring from a new game as Hors against a mudcrab: ten blows struck with a long blade, ten taken in light armour, ten blocked with a shield
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, give-items, gym-workout
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 3000
+#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% end
+# MACRO-LIBRARY-73, the gym tours (docs/STATS_GYM.md "The ring"; tools/engine_smoke.py --macro gym/tour_ring). The
+# partner is the mudcrab, the creature the ring first ran against in v0.0.74-dev1. The long blade kit's first piece
+# (the one-handed long blade) is worn for the strike and stays in hand; the light armour set is worn for the blows
+# taken; the block kit's light shield with that blade for the block. Then every gym copy out and back.
+call smoke/hors_new_game
+call gym/gym_enter ring 74
+call gym/kit_give longblade 100
+call gym/ring_partner mudcrab
+call gym/ring_blows strike 10
+call gym/kit_give lightarmor 100
+call gym/ring_blows take 10
+call gym/kit_give block 100
+call gym/ring_blows block 10
+call gym/kit_ditch all
+call gym/gym_close ring

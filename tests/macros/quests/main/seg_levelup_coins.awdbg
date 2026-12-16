@@ -1,0 +1,46 @@
+#% macro 1
+#% what: The level-up box played: a coin on Strength, Endurance and Agility and its OK, each a press and a release of the left button through dbg pointer, the new level read back (LEVEL)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" ref 57329 object "active_de_p_bed_04"
+#% expect: in-play
+#% budget: 120
+#% last-pass: unrecorded
+#% args: LEVEL
+#% end
+# DBG-PLAYTHROUGH-73: call quests/main/seg_levelup_coins LEVEL after quests/main/seg_levelup_box, with the level-up box
+# open (the screen report names it levelup; the executor's screen word for a world window's panel is "window"). The box
+# (engine/aga/src/aw_levelup.c box_key, BOX and ROW geometry; it is drawn at one place whatever the character, and has
+# no targets in the screen report): a coin on Strength (the left column's first row, 100 152), Endurance (the right
+# column's second, 220 161) and Agility (the left column's fourth, 100 179), then OK (258 185), each a press and a
+# release of the left button through the mouse's own input path (dbg pointer). The box's own line ("Level up: level
+# LEVEL") is the outcome; a coin missed leaves OK doing nothing and that line never comes. tests/test_quest_ladder.py
+# checks the four points against the box's hit tests in the source.
+dbg screen
+waitfor line levelup timeout 10
+dbg pointer to 100 152
+waitfor line "Pointer at 100 152 (window open" timeout 5
+dbg pointer down
+dbg pointer up
+dbg pointer to 220 161
+waitfor line "Pointer at 220 161 (window open" timeout 5
+dbg pointer down
+dbg pointer up
+dbg pointer to 100 179
+waitfor line "Pointer at 100 179 (window open" timeout 5
+dbg pointer down
+dbg pointer up
+dbg pointer to 258 185
+waitfor line "Pointer at 258 185 (window open" timeout 5
+dbg pointer down
+waitfor line "Level up: level $1, health " timeout 10
+dbg pointer up
+waitfor screen game timeout 10
+dbg levelup
+waitfor line "Level $1, level progress " timeout 10
+assert health > 0

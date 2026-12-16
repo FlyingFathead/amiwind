@@ -334,4 +334,8 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [WEREWOLF-RACE-SCALE-68](WEREWOLF-RACE-SCALE-68.md): A werewolf is drawn at one size whatever the race of the player or the character turned
 - [WEST-GASH-DARK-PLANES-AT-MUDCRAB-73](WEST-GASH-DARK-PLANES-AT-MUDCRAB-73.md): Large flat black triangles are drawn across the water around a mudcrab on the West Gash shore
 
+Related bugs in other categories:
+
+- [ACTOR-RANGED-RATING-MELEE-REACH-74](ACTOR-RANGED-RATING-MELEE-REACH-74.md): An actor weighing its ranged weapon judges itself beyond the enemy's reach by the enemy's melee reach, even when the enemy holds a bow
+
 <!-- END GENERATED CATEGORY -->

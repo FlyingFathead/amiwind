@@ -147,6 +147,9 @@ static int choices(const aw_screen_t *s,char *out,int capacity,const char *head)
 static void phase(aw_ad_run_t *r,int p,double now){r->phase=p;r->phase_at=now;}
 static int total(const aw_ad_run_t *r){return r->a.steps;}
 static const char *step_id(const aw_ad_run_t *r){return r->at<r->a.steps?r->a.step[r->at].id:"-";}
+/* what the run aims at now: the step's target, or the topic list's bar while the step's row is looked for */
+static const char *aim_id(const aw_ad_run_t *r){return r->scrolling?AW_AD_LIST_BAR:step_id(r);}
+static const char *plural(int n){return n==1?"":"s";}
 /* the run's end: RESULT, its line (OK, or the first failure with the step, what was expected, the generation and the
  * pointer) into OUT and kept for report */
 static int end(aw_ad_run_t *r,const aw_ad_seen_t *s,int result,char *out,int capacity,const char *fmt,...){
@@ -174,6 +177,36 @@ static int end(aw_ad_run_t *r,const aw_ad_seen_t *s,int result,char *out,int cap
     }
     add(out,capacity,"%s",r->last);
     return 0;
+}
+
+/* AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74: a guided step's topic row is not drawn (the list draws only its first rows):
+ * the list's scroll bar is clicked at an arrow end, a line a click, as a player does, and the rows read again after
+ * each click (PH_FIND), down to the list's end, then up to its start. No bar, or nothing to scroll: the whole list is
+ * drawn, and the topic is not in it. */
+static int scroll_list(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,int capacity){
+    const aw_screen_target_t *t;int i=AW_AdFind(s->screen,AW_AD_LIST_BAR);
+    if(i<0 || !s->screen->target[i].on){
+        if(!r->scroll_dir)
+            return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not in the conversation's targets (lit: %s)",step_id(r),
+                       lit_id(s->screen));
+        return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, the topic list's bar is gone after %d click%s on it",
+                   step_id(r),r->scrolls,plural(r->scrolls));
+    }
+    if(r->scrolls>=AW_AD_SCROLLS)
+        return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not drawn after %d clicks on %s, the list still moving",
+                   step_id(r),r->scrolls,AW_AD_LIST_BAR);
+    if(!r->scroll_dir){
+        r->scroll_dir=1;
+        add(out,capacity,"Autodialogue step %d/%d %s: not among the topic rows drawn: the list scrolled down by %s, a line a click",
+            r->at+1,total(r),step_id(r),AW_AD_LIST_BAR);
+    }
+    t=&s->screen->target[i];
+    r->scrolling=1;r->want=*t;r->gen_read=r->gen;
+    r->tx=t->rect[0]+t->rect[2]/2;
+    r->ty=r->scroll_dir>0?t->rect[1]+t->rect[3]-1-AW_AD_ARROW_IN:t->rect[1]+AW_AD_ARROW_IN;
+    act->kind=AW_AD_ACT_MOVE;act->dx=r->tx-s->px;act->dy=r->ty-s->py;
+    phase(r,PH_HOVER,s->now);
+    return 1;
 }
 
 void AW_AdStart(aw_ad_run_t *r,const aw_ad_args_t *a,double now,char *out,int capacity){
@@ -261,8 +294,15 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
             return end(r,s,AW_AD_OK,out,capacity,"explore: %d of %d topics, stopped at a Choice of %d row%s (dbg autodialogue branch lists them)",
                        r->at,total(r),n,n==1?"":"s");
         }
-        if((i=AW_AdFind(s->screen,step_id(r)))<0)
+        if((i=AW_AdFind(s->screen,step_id(r)))<0){
+            if(r->a.mode==AW_AD_GUIDED && starts(step_id(r),"topic:"))return scroll_list(r,s,act,out,capacity);
             return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not in the conversation's targets (lit: %s)",step_id(r),lit_id(s->screen));
+        }
+        if(r->scrolling){   /* drawn after the list moved: aimed at the row from here on */
+            r->scrolling=0;
+            add(out,capacity,"Autodialogue step %d/%d %s: drawn after %d click%s on %s",r->at+1,total(r),step_id(r),r->scrolls,
+                plural(r->scrolls),AW_AD_LIST_BAR);
+        }
         t=&s->screen->target[i];
         if(!t->on)return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, shown but it takes no click now",step_id(r));
         r->want=*t;r->gen_read=r->gen;
@@ -274,36 +314,51 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
         return 1;
     case PH_HOVER:
         if(!s->open || !s->screen)return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, the conversation closed",step_id(r));
-        i=AW_AdFind(s->screen,step_id(r));
+        i=AW_AdFind(s->screen,aim_id(r));
         if(r->gen!=r->gen_read || i<0){   /* the layout moved since it was read: read it again, never click a stale spot */
             if(i<0 && r->gen==r->gen_read)
-                return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, gone from the conversation's targets",step_id(r));
+                return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, gone from the conversation's targets",aim_id(r));
             if(++r->rereads>AW_AD_REREADS)
-                return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, the layout changed %d times while aiming at it",step_id(r),r->rereads);
+                return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, the layout changed %d times while aiming at it",aim_id(r),r->rereads);
             add(out,capacity,"Autodialogue step %d/%d %s: the layout changed (generation %lu to %lu): read again",
                 r->at+1,total(r),step_id(r),r->gen_read,r->gen);
             phase(r,PH_FIND,s->now);
             return 1;
         }
         if(s->px!=r->tx || s->py!=r->ty)
-            return end(r,s,AW_AD_HOVER_FAILED,out,capacity,"expected %s, the pointer is at %d %d, not at %d %d",step_id(r),
+            return end(r,s,AW_AD_HOVER_FAILED,out,capacity,"expected %s, the pointer is at %d %d, not at %d %d",aim_id(r),
                        s->px,s->py,r->tx,r->ty);
         if(!s->screen->target[i].hover)
-            return end(r,s,AW_AD_HOVER_FAILED,out,capacity,"expected %s lit under the pointer, lit: %s",step_id(r),lit_id(s->screen));
-        r->asked_before=s->asked;r->held=1;
+            return end(r,s,AW_AD_HOVER_FAILED,out,capacity,"expected %s lit under the pointer, lit: %s",aim_id(r),lit_id(s->screen));
+        r->asked_before=s->asked;r->held=1;r->scroll_gen=r->gen;
         act->kind=AW_AD_ACT_PRESS;
-        add(out,capacity,"Autodialogue step %d/%d %s: lit under the pointer at %d %d, generation %lu: press",r->at+1,total(r),
-            step_id(r),s->px,s->py,r->gen);
+        if(!r->scrolling)   /* a click on the bar is said by its step's lines (scrolled, drawn after N clicks) */
+            add(out,capacity,"Autodialogue step %d/%d %s: lit under the pointer at %d %d, generation %lu: press",r->at+1,total(r),
+                step_id(r),s->px,s->py,r->gen);
         phase(r,PH_PRESSED,s->now);
         return 1;
     case PH_PRESSED:
         act->kind=AW_AD_ACT_RELEASE;r->held=0;
-        add(out,capacity,"Autodialogue step %d/%d %s: release",r->at+1,total(r),step_id(r));
+        if(!r->scrolling)add(out,capacity,"Autodialogue step %d/%d %s: release",r->at+1,total(r),step_id(r));
         phase(r,PH_RELEASED,s->now);
         return 1;
     case PH_RELEASED:{
         const char *id=step_id(r),*want_name=r->want.rec[0]?r->want.rec:r->want.label;
         aw_ad_record_t *k;
+        if(r->scrolling){   /* a click on the bar: the list moved a line, or that end of it is reached */
+            r->scrolls++;
+            if(r->gen!=r->scroll_gen)r->rereads=0;   /* a new read of the rows: its own three rereads */
+            else{
+                if(r->scroll_dir<0)
+                    return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not in the whole topic list (scrolled down to its "
+                               "end and up to its start, %d clicks on %s) (lit: %s)",id,r->scrolls,AW_AD_LIST_BAR,lit_id(s->screen));
+                r->scroll_dir=-1;
+                add(out,capacity,"Autodialogue step %d/%d %s: the list's end reached after %d click%s, the row not drawn: "
+                    "the list scrolled up",r->at+1,total(r),id,r->scrolls,plural(r->scrolls));
+            }
+            phase(r,PH_FIND,s->now);
+            return 1;
+        }
         if(starts(id,"button:goodbye")){
             if(s->open)return end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"Goodbye clicked, the conversation is still open");
         }else{
@@ -338,7 +393,7 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
             add(out,capacity,"Autodialogue step %d/%d %s: OK: topic \"%s\", INFO entry %ld, generation %lu",r->at+1,total(r),id,
                 s->asked_topic,s->asked_entry,r->gen);
         }
-        r->done=++r->at;r->rereads=0;
+        r->done=++r->at;r->rereads=0;r->scrolling=r->scroll_dir=r->scrolls=0;
         if(r->at>=total(r))return end(r,s,AW_AD_OK,out,capacity,"%d step%s",total(r),total(r)==1?"":"s");
         phase(r,PH_FIND,s->now);
         return 1;}

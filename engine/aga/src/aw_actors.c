@@ -2827,9 +2827,40 @@ static void Died (edict_t *e)
 	}
 }
 
+/* GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74: a fight that starts before an actor's first think runs that think first
+ * (aw_combat.c AW_CombatEngage, which then holds the actor's think until the fight ends). world.qc aw_npc spawns it with
+ * no box and not solid; aw_npc_floor, its first think a tenth of a second later, sets it on the floor, gives it its box
+ * (pr_cmds.c SetMinMaxSize: a creature's own clip) and makes it solid. Before, an actor engaged in that tenth of a second
+ * fought the whole fight with no box: every shot passed through it (the stats gym's partner put back after a kill,
+ * engaged the next frame). Run as SV_RunThink runs a think (sv_phys.c); the QuakeC state of a caller is kept. */
+extern void (*aw_combat_actor_stand)(struct edict_s *e);
+static void Stand (edict_t *e)
+{
+	dfunction_t *first;
+	int self, other;
+	float when;
+	if (!e || e->free || e->v.solid != SOLID_NOT || e->v.nextthink <= 0 || !e->v.think)
+		return;
+	first = ED_FindFunction ("aw_npc_floor");
+	if (!first || e->v.think != first - pr_functions)
+		return;		/* not an actor waiting for its first think */
+	self = pr_global_struct->self;
+	other = pr_global_struct->other;
+	when = pr_global_struct->time;
+	e->v.nextthink = 0;
+	pr_global_struct->time = sv.time;
+	pr_global_struct->self = EDICT_TO_PROG(e);
+	pr_global_struct->other = EDICT_TO_PROG(sv.edicts);
+	PR_ExecuteProgram (e->v.think);
+	pr_global_struct->self = self;
+	pr_global_struct->other = other;
+	pr_global_struct->time = when;
+}
+
 void AW_ActorsInit (void)
 {
 	aw_combat_actor_died = Died;
+	aw_combat_actor_stand = Stand;
 	aw_save_changes_export = SaveExport;
 	aw_save_changes_import = SaveImport;
 	aw_save_actor_leave = AW_ActorsCapture;	/* a place unloaded: every NPC and creature on the list as it stands */

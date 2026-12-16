@@ -1,0 +1,37 @@
+#% macro 1
+#% what: The puzzle box rung's journal over a quicksave and its load in Arkngthand: every stage so far, the box carried, both quests' status read back; the quicksave is the waypoint save puzzle_box
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri273ed45816 interior base cell "Arkngthand, Cells of Hollow Hand" ref 369136 object misc_dwrv_ark_cube00
+#% expect: loaded; map ri273ed45816; journal A1_1_FindSpymaster = 18; journal A1_2_AntabolisInformant = 7; item misc_dwrv_ark_cube00 = 1
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74: the journal at the end of the puzzle box rung, kept over the game's
+# own quicksave and its load. After the load: every journal stage set so far (A1_1_FindSpymaster 18, finished;
+# A1_2_AntabolisInformant 7, active), the box carried and the package gone, and each quest's status as dbg quest
+# reads it from the journal table ("stage N now, finished" or "active"). The quicksave written here is the waypoint
+# save puzzle_box (the chain's saves row): a run started from it begins in this room with this state.
+# Not checked from a macro yet: the journal book's own quest list (its Quests page needs a click the screen report
+# has no target for yet) and its dated pages (aw_journal opens the book, which only a key closes again).
+echo ladder boxkept: the journal over a quicksave and its load at the puzzle box, the waypoint save puzzle_box
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map ri273ed45816
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 7
+assert item misc_dwrv_ark_cube00 = 1
+assert item bk_a1_1_caiuspackage = 0
+dbg quest A1_1_FindSpymaster
+waitfor line "stage 18 now, finished" timeout 10
+dbg quest A1_2_AntabolisInformant
+waitfor line "stage 7 now, active" timeout 10
+assert health > 0

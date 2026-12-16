@@ -1,0 +1,51 @@
+#% macro 1
+#% what: Mehra Milo spoken to again at the back of the library once her walk is done, then asked about Progress of Truth and the Nerevarine cult, the index Caius's report needs
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map rif10106a691 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
+#% expect: journal A1_10_MehraMilo = 50; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, rung 9 (Morrowind.esm, quest A1_10_MehraMilo). Stage backroom: MehraMiloScript sets its local
+# travelDone to 1 when her AiTravel to the back of the library is done (or once she is past Y 1730); until then her
+# greeting is INFO 4429145741529722521 (follow me, no change). So the player waits a little, walks up to her and uses
+# her, again, until her greeting is INFO 21168250872981731791 (travelDone 1: Journal A1_10_MehraMilo 20, addtopic
+# "Progress of Truth"); a try whose greeting did not move the journal is closed with Goodbye (a refused one when the use
+# found no window). Stage truth: Progress of Truth (INFO 674262862325718452, Journal 30). Stage milocult: the
+# Nerevarine cult (INFO 5662240352721728034, Journal 50, modDisposition 10), asked last so the index stays at 50.
+echo ladder backroom: Mehra Milo spoken to again at the back of the library, once her walk is done
+waitfor alive "mehra milo" timeout 30
+assert map rif10106a691
+assert journal A1_10_MehraMilo = 10
+until journal A1_10_MehraMilo >= 20 tries 12
+sleep 5
+dbg interact ref 294923 auto path
+waitfor line "interact: done" timeout 300
+if journal A1_10_MehraMilo < 20
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: " timeout 120
+waitfor screen game timeout 30
+end
+end
+waitfor screen dialogue timeout 10
+echo ladder truth: Mehra Milo asked about Progress of Truth
+dbg autodialogue guided topic:progress_of_truth
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_10_MehraMilo = 30 timeout 10
+echo ladder milocult: Mehra Milo asked about the Nerevarine cult, the index Caius's report needs
+dbg autodialogue guided topic:nerevarine_cult
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_10_MehraMilo = 50 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

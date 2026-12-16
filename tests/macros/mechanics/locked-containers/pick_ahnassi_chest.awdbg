@@ -1,0 +1,41 @@
+#% macro 1
+#% what: A lock picked in the world with the player's own pick: the chest nobody owns in Ahnassi's House in Pelagiad (lock 15, no trap), one pick that opens it, no crime
+#% feature: locked-containers
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, give-items, set-stats, noclip, force-target, gym-workout
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map ri17d620732d interior base cell "Pelagiad, Ahnassi's House" ref 276407 object com_chest_02_pos
+#% expect: bounty = 0; health > 0
+#% budget: 900
+#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% end
+# MACRO-LIBRARY-73 (docs/STATS_GYM.md "World tries"; tests/sessions/stats_gym_a4.txt batch a11). Why this chest: the
+# Chest in Pelagiad, Ahnassi's House (com_chest_02_pos, reference 276407, Morrowind.esm) has lock 15, no trap, no owner
+# and no faction, and nobody is placed in the house, so no try is a crime and nobody sees it. Security is set to 100
+# first: the start character's own Security makes a success at lock 15 uncertain, and this entry checks the world
+# pick's path (the aim, the try with the player's own tool, the lock gone), not the odds. The workout ends when nothing
+# is left to try: one pick, no disarm.
+call smoke/hors_new_game
+dbg tp "Pelagiad, Ahnassi's House"
+waitfor line Scene ready: timeout 240
+waitfor loaded timeout 120
+assert bounty = 0
+player->additem pick_apprentice_01 6
+waitfor item pick_apprentice_01 >= 6 timeout 10
+player->setsecurity 100
+waitfor skill security = 100 timeout 10
+noclip
+waitfor line noclip ON timeout 5
+aw_placed container 276407 aim
+waitfor line Aimed at timeout 10
+dbg gym security world 30 pick_apprentice_01
+waitfor line "pick_apprentice_01, aimed container 276407 at lock 15" timeout 10
+waitfor line "Gym: workout ended: no lock or trap to try" timeout 600
+waitfor line " 1 picked, 0 disarmed, " timeout 1
+dbg unstuck
+waitfor line "Unstuck: " timeout 5
+assert bounty = 0

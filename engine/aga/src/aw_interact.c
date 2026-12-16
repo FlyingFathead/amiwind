@@ -16,7 +16,15 @@
  * the strafe keys' move aside for a person or creature in the way, once round a blocked link), then the WALK stage
  * takes the last stretch straight to the target. No grid in the player's or the target's cell or room: no route,
  * named (auto: the teleport). Every done line ends with the route's kind: straight, grid (the points walked), teleport
- * or teleport fallback. */
+ * or teleport fallback.
+ * ORBIT (DBG-INTERACT-PLACE-POINT-CROUCH-74; interact, and goto ... auto, on an object the use key's focus can hold,
+ * unless the word noorbit): when the face's focus is not the object after its aim points, the run goes round it as a
+ * player does (aw_interact.h "the orbit"): on rings round its middle, a stand every AW_IX_ORBIT_STEP degrees, reached by
+ * the strafe keys with the view held on it (turned and tilted, up as well as down) and the focus read on the way; at
+ * each stand the crosshair over its box and a little round its middle (AW_InteractSweepPoint), standing and, where it
+ * lies lower than the eye, crouched by the player's own sneak key (the use key's focus looks from the drawn eye, lower
+ * while sneaking: aw_move.h AW_MoveEyeDrop). Every try is a line; where the focus is it, the FACE stage holds the view
+ * there and uses it. The stance he had is put back at every end. */
 #include <stdarg.h>
 #include "quakedef.h"
 #include "aw_listbox.h"
@@ -29,7 +37,9 @@
 #include "aw_exec.h"
 #include "aw_security.h"      /* the focused door's reference: AW_SceneAimedLoadDoor, AW_HingedDoorAimed */
 #include "aw_interact.h"
+#include "aw_aimpoint.h"     /* the one aim point of the automated aims (AIM-LEVEL-WALK-CENTRE-MASS-74) */
 #include "aw_pathfind.h"     /* the path grid route (DBG-PATHFIND-73) */
+#include "aw_move.h"         /* the sneak stance and its drawn eye (DBG-INTERACT-PLACE-POINT-CROUCH-74) */
 
 int AW_SceneStarting(void);                                   /* aw_scene.c */
 float AW_ActivateDistance(void);                              /* aw_inventory.c: the activation reach of a thing */
@@ -40,9 +50,15 @@ int AW_WorldContains(const char *name,const float *local);   /* aw_world.c: insi
 int AW_TpIdBusy(unsigned long *runs);                         /* aw_tpplaces.c: dbg tp id has not arrived yet */
 unsigned AW_PlacedAimReference(void);                         /* aw_inventory.c: the aimed placed row's reference */
 float AW_PlacedRayRef(unsigned reference,const float *eye,const float *dir);   /* aw_inventory.c: a placed-list item */
+int AW_PlacedBoxRef(unsigned reference,float centre[3],float axis[3][3]);      /* aw_inventory.c: the focus's own box */
+const char *AW_PlacedAimName(void);                           /* aw_inventory.c: the aimed placed row's name */
 int AW_DoorFocus(unsigned reference,int *level);              /* aw_hinged_door.c: bit 1 locked */
 int AW_MwscriptSpeakerDisposition(const char *record,unsigned long reference,int fallback);   /* aw_mwhost.c */
+int AW_PlacedFocusHolds(unsigned reference);                  /* aw_inventory.c: the use key's focus can hold it */
+/* aw_scene.c: the focus as the use key would find it from another spot (the player put back) */
+int AW_SceneFocusFrom(const float *origin,const float *angles,unsigned *reference,edict_t **actor);
 extern int con_asked_reply;                                   /* console.c: printed with the debug text off too */
+extern int (*aw_combat_input_locked)(void);   /* aw_intro.c, set by aw_combat.c: knocked down or out, or paralysed */
 void (*aw_interact_frame)(usercmd_t *cmd);                    /* aw_debug.c walkto_move calls it; NULL: nothing runs */
 
 static const char ids_path[]="tp-ids.lut";
@@ -56,9 +72,15 @@ static const char ids_path[]="tp-ids.lut";
 #define IX_FACE_FRAMES 3      /* frames the view rests on the aim point before the focus is read */
 #define IX_FACE_SECONDS 0.25
 #define IX_PICK_MAX 512       /* an id's placements looked through for the one in this scene */
-enum {IX_OFF,IX_KEYS,IX_WALK,IX_TP,IX_FACE,IX_USED,IX_ROUTE};
+#define IX_DOWN_WAIT 60.0     /* seconds the run waits for the player to get up (knocked down or out, or paralysed) */
+enum {IX_OFF,IX_KEYS,IX_WALK,IX_TP,IX_FACE,IX_USED,IX_ROUTE,IX_ORBIT};
 static const char *const stage_words[]={"off","waiting for the game","walking","teleporting","facing it","watching the use",
-                                         "walking the path grid route"};
+                                         "walking the path grid route","going round it for the use key's focus"};
+/* the orbit's own steps: the strafe to a stand, the crosshair positions there, the sneak key's change of stance */
+enum {ORB_NONE,ORB_MOVE,ORB_SWEEP,ORB_STANCE,ORB_DONE};
+#define IX_STANCE_WAIT 1.5    /* seconds the sneak key may take to change the stance */
+#define IX_STANCE_EASE 0.25   /* then the drawn eye's ease (view.c SNEAK_EASE, .2 s) */
+#define IX_ORBIT_QUIET 0.5    /* seconds the strafe reads no focus after the face found it was not it there */
 /* the way a run took, for its done line: straight (the walk), grid (the path grid route), none (a path run with no
  * route), the teleport asked for, or the teleport after the walk could not get there (auto) */
 enum {IX_RK_STRAIGHT,IX_RK_GRID,IX_RK_NONE};
@@ -77,8 +99,13 @@ static struct {
     double started,stage_at,first_change,cell_at;
     aw_ix_walk_t walk;
     float walked,last[3],aim[3],half,yaw,pitch;
-    float lo[3],hi[3];               /* an object's measured box (ix.measured) */
+    float lo[3],hi[3];               /* an object's measured box (ix.measured), upright round it */
+    /* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74: that box as measured (its middle and half axes, aw_listbox.h AW_BoxAim),
+     * what it was read from (IX_BOX_*), its half width on the level, and how far the aim point lies inside it */
+    float box_centre[3],box_axis[3][3],box_half,inside;
+    int box_from;
     int aim_try,backing;             /* the aim point tried (AW_InteractAimTry); stepping back (AW_IX_STAND_BACK) */
+    aw_aimpoint_t aimed;             /* a being's aim point and its words (AIM-LEVEL-WALK-CENTRE-MASS-74) */
     long cell[2];int cell_known;
     aw_ix_seen_t before;unsigned bits;int used_frame;
     char scene[64];                  /* the scene the stage began in */
@@ -86,6 +113,18 @@ static struct {
     int path,route,leg,legs,seams,points_walked,sidesteps,retries,retried,evade_side,avoiding;
     double evade_until,walk_began;
     char route_why[192];             /* why there is no route, or why the walk gave way to the teleport */
+    /* DBG-TP-DOOR-REACH-MISMATCH-74: when the player went down (0 up) and how often in this run */
+    double down_at;int downs;
+    /* the orbit (DBG-INTERACT-PLACE-POINT-CROUCH-74): its rings and stands (aw_interact.h), its step (ORB_*), the stand
+     * walked to, the crosshair position, the stance asked for and the step after it, its middle and box, the degrees
+     * gone round from the ring's start, positions tried; the sneak key held (aw_sneak_toggle 0) and the toggled sneak
+     * before it, put back at the end; what it found or why it ended, for the done line */
+    int noorbit;
+    aw_ix_orbit_t orbit;
+    int orb,orb_step,orb_k,orb_want,orb_after,orb_tries,orb_stuck,orb_crouched,sneak_held,sneak_was,sneak_used;
+    float orb_mid[3],orb_lo[3],orb_hi[3],orb_theta,orb_last[2];
+    double orb_began,orb_at,orb_settled,orb_quiet;
+    char orb_found[96],orb_why[192];
 } ix;
 
 static edict_t *player(void){
@@ -101,18 +140,13 @@ static const char *layer_word(int l){return l>=0 && l<4?layer_words[l]:layer_wor
 static const char *focus_word(int k){return k>=0 && k<AW_FOCUS_KINDS?focus_words[k]:"unknown";}
 /* a line a script asked for: printed with the debug text off too (console.c, DEBUG-TEXT-STREAM-SWITCH-73) */
 static void say(const char *fmt,...){
-    char text[896];va_list ap;
+    char text[1280];va_list ap;
     va_start(ap,fmt);vsnprintf(text,sizeof(text),fmt,ap);va_end(ap);
     con_asked_reply++;Con_Printf("%s\n",text);con_asked_reply--;
 }
-/* a view as the debug HUD writes it (aw_hud.c: +Y north, yaw 0 east, the tilt P positive looking down): "W 270 P:19" */
-static void view_words(const float *angles,char *out,int size){
-    static const char *const compass[8]={"N","NE","E","SE","S","SW","W","NW"};
-    long heading=(long)(90-angles[1]);
-    while(heading<0)heading+=360;
-    while(heading>=360)heading-=360;
-    Q_snprintf(out,size,"%s %03ld P:%ld",compass[((heading+22)/45)&7],heading,(long)angles[0]);
-}
+/* a view as the debug HUD writes it (aw_hud.c: +Y north, yaw 0 east, the tilt P positive looking down): "W 270 P:19"
+ * (aw_interact_rules.c AW_InteractViewWords, which the orbit's lines use too) */
+static void view_words(const float *angles,char *out,int size){AW_InteractViewWords(angles[1],angles[0],out,size);}
 /* where the player stands, as the debug HUD says it: map, Interior or Exterior, the cell, the points, the facing */
 static void place_words(edict_t *p,char *out,int size){
     long cx=0,cy=0;char cell[64],view[24];const char *region=NULL;vec3_t g;int where;
@@ -129,6 +163,21 @@ static void place_words(edict_t *p,char *out,int size){
                    where==2?cell:"unknown",(long)p->v.origin[0],(long)p->v.origin[1],(long)p->v.origin[2],view);
 }
 static void stop_run_key(void){if(ix.run_held){Cbuf_AddText("-speed\n");ix.run_held=0;}}
+/* DBG-INTERACT-PLACE-POINT-CROUCH-74: the sneak key as the player presses it (cl_input.c IN_SneakDown): once to change
+ * the stance (aw_sneak_toggle 1, the default), held down or let go (0) */
+static void sneak_key(int down){
+    ix.sneak_used=1;
+    if(Cvar_VariableValue("aw_sneak_toggle"))Cbuf_AddText("+aw_sneak\n-aw_sneak\n");
+    else if(down && !ix.sneak_held){Cbuf_AddText("+aw_sneak\n");ix.sneak_held=1;}
+    else if(!down && ix.sneak_held){Cbuf_AddText("-aw_sneak\n");ix.sneak_held=0;}
+}
+/* at every end of a run whose orbit pressed the sneak key: the key let go, the toggled sneak as it was before */
+static void stop_sneak_key(void){
+    if(ix.sneak_held){Cbuf_AddText("-aw_sneak\n");ix.sneak_held=0;}
+    if(ix.sneak_used && Cvar_VariableValue("aw_sneak_toggle") && AW_MoveSneakOn()!=ix.sneak_was)
+        AW_MoveSneakSet(ix.sneak_was);
+    ix.sneak_used=0;
+}
 /* the way the run took: straight, grid (its points walked), teleport or teleport fallback (and why) */
 static void route_words(char *out,int size){
     if(ix.teleported && ix.how==AW_IX_TP)Q_snprintf(out,size,"teleport");
@@ -143,19 +192,25 @@ static void route_words(char *out,int size){
                     "the target nearer than the path grid":"",ix.path?")":"");
     if(ix.path && ix.route!=IX_RK_GRID && ix.sidesteps)
         Q_snprintf(out+strlen(out),size-(int)strlen(out),", %d side step%s",ix.sidesteps,ix.sidesteps==1?"":"s");
+    /* the orbit round it (DBG-INTERACT-PLACE-POINT-CROUCH-74): where it found the focus, or how far it went */
+    if(ix.orb && ix.orb_found[0])
+        Q_snprintf(out+strlen(out),size-(int)strlen(out),", orbit: the focus at %s after %d crosshair position%s",
+                   ix.orb_found,ix.orb_tries,ix.orb_tries==1?"":"s");
+    else if(ix.orb && ix.orb_why[0])Q_snprintf(out+strlen(out),size-(int)strlen(out),", orbit: %s",ix.orb_why);
 }
 /* the end of a run: its one done line (OUTCOME "failed: REASON" or what it did), then nothing runs */
 static void finish(const char *outcome,const char *detail){
-    edict_t *p=player();char place[256],route[224];
+    edict_t *p=player();char place[256],route[448];
     if(p)place_words(p,place,sizeof(place));else Q_snprintf(place,sizeof(place),"no game");
     stop_run_key();
+    stop_sneak_key();
     route_words(route,sizeof(route));
     say("%s: done: %s: %s %s; at %s; %s; route %s",verb(),outcome,ix.label,detail,place,run_kind(),route);
     ix.stage=IX_OFF;aw_interact_frame=NULL;
     AW_PathfindFree();
 }
 static void fail(const char *reason,const char *fmt,...){
-    char detail[384],outcome[64];va_list ap;
+    char detail[640],outcome[64];va_list ap;
     va_start(ap,fmt);vsnprintf(detail,sizeof(detail),fmt,ap);va_end(ap);
     Q_snprintf(outcome,sizeof(outcome),"failed: %s",reason);
     finish(outcome,detail);
@@ -215,11 +270,10 @@ static float target_ray(int placed,const float *eye,const float *dir){
         d=AW_PlacedRayRef((unsigned)AW_InteractRefOther(ix.reference),eye,dir);
     return d;
 }
-/* an object measured by its drawn shape (target_ray, rays along the axes through POINT): the middle, the half width and
- * its box (ix.lo, ix.hi) */
-static int measure_by(int placed,const float *point,float *centre,float *half){
+/* an object measured by its drawn shape (target_ray, rays along the axes through POINT): its corners LO and HI */
+static int measure_by(int placed,const float *point,float *lo,float *hi){
     static const int axes[3]={2,0,1};
-    vec3_t eye,dir,at;float d,lo[3],hi[3];int a,k,s;
+    vec3_t eye,dir,at;float d;int a,k,s;
     VectorCopy(point,at);
     for(a=0;a<3;a++){
         k=axes[a];
@@ -232,17 +286,49 @@ static int measure_by(int placed,const float *point,float *centre,float *half){
         if(hi[k]<lo[k])return 0;
         at[k]=(lo[k]+hi[k])*.5f;
     }
-    VectorCopy(at,centre);VectorCopy(lo,ix.lo);VectorCopy(hi,ix.hi);
-    *half=(hi[0]-lo[0]>hi[1]-lo[1]?hi[0]-lo[0]:hi[1]-lo[1])*.5f;
     return 1;
 }
-static int measure(const float *point,float *centre,float *half){
+/* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, BAR-FLAP-MELDOR-NO-FOCUS-74: an object's box (ix.box_*, ix.lo, ix.hi), in
+ * this order: the box the use key's focus itself tests (a named activator's, in a room as outdoors; an exterior
+ * container's: aw_inventory.c AW_PlacedBoxRef), its room's placement box, the model the placed list draws for it. 0
+ * none: it is aimed at its placed point. Before, nothing outdoors was measured (a stone, a signpost, a stump aimed at
+ * its placed point), and a room's mover by the box its room grows round its hinge to hold every pose (chim_room.c), so
+ * the bar's flap was aimed at its hinge while the focus meets only the flap's own board. */
+enum {IX_BOX_NONE,IX_BOX_FOCUS,IX_BOX_ROOM,IX_BOX_PLACED};
+static const char *const box_words[4]={"no box","the use key's own box","its room placement","its drawn model"};
+static int measure(const float *point){
+    float lo[3],hi[3];unsigned long other=AW_InteractRefOther(ix.reference);
+    ix.box_from=IX_BOX_NONE;
     if(!ix.reference)return 0;
-    if(ix.map[0] && aw_room_ray && measure_by(0,point,centre,half))return 1;
-    return measure_by(1,point,centre,half);
+    if(AW_PlacedBoxRef((unsigned)ix.reference,ix.box_centre,ix.box_axis) ||
+       (other!=ix.reference && AW_PlacedBoxRef((unsigned)other,ix.box_centre,ix.box_axis)))ix.box_from=IX_BOX_FOCUS;
+    else if(ix.map[0] && aw_room_ray && measure_by(0,point,lo,hi))ix.box_from=IX_BOX_ROOM;
+    else if(measure_by(1,point,lo,hi))ix.box_from=IX_BOX_PLACED;
+    else return 0;
+    if(ix.box_from!=IX_BOX_FOCUS)AW_BoxFromBounds(lo,hi,ix.box_centre,ix.box_axis);
+    AW_BoxBounds(ix.box_centre,(const float (*)[3])ix.box_axis,ix.lo,ix.hi);   /* the aim tries' upright box */
+    AW_BoxExtent((const float (*)[3])ix.box_axis,&ix.box_half,NULL);
+    return 1;
 }
-/* the aim point now (ix.aim, ix.half): a being's upper chest (its own box for a creature), an object's middle (its
- * measured box in a room, else its placed point); 0 when it is not in this scene now */
+/* the aim point on the box from the eye now (aw_listbox.h AW_BoxAim: its point nearest the eye, a small object's
+ * middle): ix.aim; ix.half the level distance from it back to where the line from the eye enters the box (a small
+ * object, aimed at its middle: its half width, as before), ix.inside that line's length inside the box */
+static void box_aim(void){
+    edict_t *p=player();float eye[3],seg[3],in,length,flat;
+    if(!p)return;
+    VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2]-AW_MoveEyeDrop(p);
+    in=AW_BoxAim(eye,ix.box_centre,(const float (*)[3])ix.box_axis,ix.aim);
+    VectorSubtract(ix.aim,ix.box_centre,seg);
+    if(DotProduct(seg,seg)<1e-4f){ix.half=ix.box_half;ix.inside=0;return;}
+    VectorSubtract(ix.aim,eye,seg);
+    length=(float)sqrt(DotProduct(seg,seg));flat=(float)sqrt(seg[0]*seg[0]+seg[1]*seg[1]);
+    ix.inside=length-in;
+    ix.half=length>1e-3f?flat*ix.inside/length:0;
+}
+/* the aim point now (ix.aim, ix.half): a being's by the one aim rule of the automated aims (aw_aimpoint.c AW_AimPointOf,
+ * AIM-LEVEL-WALK-CENTRE-MASS-74: a person's upper chest at three quarters of its drawn height, a creature's drawn body's
+ * middle), its half width from its own box for a creature, else its box, else its model's; an object's box's point
+ * nearest the eye (box_aim: a small object's middle), else its placed point; 0 when it is not in this scene now */
 static int aim_now(void){
     float local[3];
     if(!here(local))return 0;
@@ -256,20 +342,37 @@ static int aim_now(void){
                 VectorCopy(sv.models[index]->mins,lo);VectorCopy(sv.models[index]->maxs,hi);
             }
         }
-        AW_InteractAimPoint(e->v.origin,lo[2],hi[2],1,ix.aim);
+        AW_AimPointOf(e,&ix.aimed);VectorCopy(ix.aimed.point,ix.aim);
         ix.half=hi[0]>hi[1]?hi[0]:hi[1];
         if(ix.half<1)ix.half=AW_PERSON_HALF_X;
         ix.measured=1;
         return 1;
     }
-    if(ix.aim_scene[0] && !strcmp(ix.aim_scene,sv.name))return 1;
-    ix.half=0;
-    if(!(ix.measured=measure(local,ix.aim,&ix.half)))VectorCopy(local,ix.aim);
-    Q_snprintf(ix.aim_scene,sizeof(ix.aim_scene),"%s",sv.name);
+    if(!(ix.aim_scene[0] && !strcmp(ix.aim_scene,sv.name))){   /* its box measured once a scene */
+        ix.half=0;ix.inside=0;
+        if(!(ix.measured=measure(local)))VectorCopy(local,ix.aim);
+        Q_snprintf(ix.aim_scene,sizeof(ix.aim_scene),"%s",sv.name);
+    }
+    /* the point nearest the eye as the player moves, until the face moves the crosshair over the box (aim tries) */
+    if(ix.measured && !ix.aim_try)box_aim();
     return 1;
 }
-static void eye_of(edict_t *p,float *eye){VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];}
+/* the eye the view is drawn from and the use key's focus looks from: lower while sneaking (aw_move.h AW_MoveEyeDrop) */
+static void eye_of(edict_t *p,float *eye){VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2]-AW_MoveEyeDrop(p);}
 static float use_reach(void){return ix.being?(float)IX_TALK_REACH:AW_ActivateDistance();}
+/* DBG-TP-DOOR-REACH-MISMATCH-74: how far it is from EYE, the one measure of the walk, the face and their lines, and the
+ * one dbg tp id gives (aw_tpplaces.c tpid_aim): a measured object's box where the line from the eye to its point nearest
+ * the eye enters it (aw_listbox.h AW_BoxAim), whichever crosshair point the face is trying; else the aim point less its
+ * half width (AW_TpReach). Before, the face measured to the crosshair point it tried last: a door 16 from the eye was
+ * called 49 away, out of reach. */
+static float reach_of(const float *eye){
+    float nearest[3];
+    if(!ix.being && ix.measured)return AW_BoxAim(eye,ix.box_centre,(const float (*)[3])ix.box_axis,nearest);
+    return AW_TpReach(eye,ix.aim,ix.half);
+}
+/* the player knocked down or out, or paralysed (aw_combat.c input_locked): his controls locked, his eye near the floor
+ * while down */
+static int player_down(void){return aw_combat_input_locked && aw_combat_input_locked();}
 static float stop_distance(void){
     float r;
     if(ix.being)return IX_TALK_STOP;
@@ -283,7 +386,7 @@ static const char *line_blocker(edict_t *p,float *short_by){
     eye_of(p,eye);VectorCopy(ix.aim,to);
     t=SV_Move(eye,vec3_origin,vec3_origin,to,ix.being?MOVE_NORMAL:MOVE_NOMONSTERS,p);
     VectorSubtract(to,eye,to);dist=(float)sqrt(DotProduct(to,to));
-    allow=ix.measured?ix.half+6:12;
+    allow=ix.measured?(ix.inside>ix.half?ix.inside:ix.half)+6:12;   /* the aim lies that far inside its box */
     if(ix.being)allow=ix.half+4;
     if(t.fraction>=1 || (1-t.fraction)*dist<=allow)return NULL;
     e=t.ent;
@@ -357,7 +460,7 @@ static void look(aw_ix_seen_t *s){
 
 /* ---- the stages ---- */
 static void to_face(edict_t *p,const char *how){
-    char place[256];float eye[3];
+    char place[256],at[192];float eye[3];
     if(!aim_now()){
         if(ix.being)fail("missing reference","is not alive in its scene now (dead, disabled or not placed)");
         else fail("not reached","the scene in play is not its scene (%s)",ix.map[0]?ix.map:"outdoors");
@@ -368,9 +471,14 @@ static void to_face(edict_t *p,const char *how){
     set_view(p,1);
     eye_of(p,eye);
     place_words(p,place,sizeof(place));
-    say("%s: reached %s %s: %s; %ld from the eye (use reach %ld), aimed at its %s; %s",verb(),kind_word(ix.kind),
-        ix.label,how,(long)AW_TpReach(eye,ix.aim,ix.half),(long)use_reach(),
-        ix.being?"upper chest":ix.measured?"measured middle":"placed point (its box not measured)",place);
+    /* a being: the aim rule's words ("the person, 3/4 of its height: ...", "the creature, the middle of its drawn body,
+     * ...") */
+    if(ix.being){strcpy(at,"the ");AW_AimPointWords(&ix.aimed,at+4,(int)sizeof(at)-4);}
+    else Q_snprintf(at,sizeof(at),"its %s%s%s",!ix.measured?"placed point (no box of it in this scene: not the use "
+                    "key's own box, a room placement or a drawn model)":ix.inside>0?"box's point nearest the eye":
+                    "measured middle",!ix.measured?"":", the box: ",!ix.measured?"":box_words[ix.box_from&3]);
+    say("%s: reached %s %s: %s; %ld from the eye (use reach %ld), aimed at %s; %s",verb(),kind_word(ix.kind),
+        ix.label,how,(long)reach_of(eye),(long)use_reach(),at,place);
     stage(IX_FACE);
 }
 static void to_teleport(void){
@@ -634,7 +742,7 @@ static void walk_frame(edict_t *p,usercmd_t *cmd){
     track(p);
     if(going_round(p,ix.aim,cmd))return;
     eye_of(p,eye);
-    distance=AW_TpReach(eye,ix.aim,ix.half);
+    distance=reach_of(eye);
     blocker=line_blocker(p,&short_by);
     /* INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74: there when the place is good (aw_interact.h AW_InteractStand: within the
      * reach, the stop on the level, the view's tilt), never by the eye's distance alone: for a low target that was met
@@ -696,28 +804,259 @@ static void tp_frame(edict_t *p){
     }
     to_face(p,"(dbg tp id's teleport)");
 }
-/* the aim points the face tried over its box, for a failure's words ("" when only the middle) */
+/* the aim points the face tried over its box, and the orbit's end, for a failure's words ("" when only the middle) */
 static const char *tried_words(void){
-    static char text[48];
-    if(!ix.aim_try)return "";
-    Q_snprintf(text,sizeof(text),"; %d aim points over its box tried",ix.aim_try+1);
+    static char text[256];
+    text[0]=0;
+    if(ix.aim_try)Q_snprintf(text,sizeof(text),"; %d aim points over its box tried",ix.aim_try+1);
+    if(ix.orb && ix.orb_why[0])Q_snprintf(text+strlen(text),(int)(sizeof(text)-strlen(text)),"; the orbit: %s",ix.orb_why);
     return text;
+}
+
+/* ---- the orbit (DBG-INTERACT-PLACE-POINT-CROUCH-74, aw_interact.h) ---- */
+/* an object the run goes round when the face's focus is not it: interact's, and goto ... auto's, unless noorbit; one
+ * the use key's focus can hold here (aw_inventory.c AW_PlacedFocusHolds: not taken, hidden or an actor's own) */
+static int orbit_wanted(void){
+    unsigned long other=AW_InteractRefOther(ix.reference);
+    if(ix.being || ix.kind==AW_TPI_DOOR || ix.noorbit || !(ix.use || ix.how==AW_IX_AUTO) || !ix.reference)return 0;
+    return AW_PlacedFocusHolds((unsigned)ix.reference) || (other!=ix.reference && AW_PlacedFocusHolds((unsigned)other));
+}
+static int is_it(unsigned aimed){return aimed && (aimed==ix.reference || aimed==AW_InteractRefOther(ix.reference));}
+/* the use key's focus now: 1 when it is the object; else WORDS say what it is and what the line to the aim point meets */
+static int focus_now(edict_t *p,char *words,int size){
+    int focus=AW_SceneFocusKind();const char *name,*blocker;float short_by=0;
+    if(focus==AW_FOCUS_THING && is_it(AW_PlacedAimReference())){Q_snprintf(words,size,"it");return 1;}
+    name=AW_SceneTargetName();
+    if((!name || !*name) && focus==AW_FOCUS_THING)name=AW_PlacedAimName();
+    Q_snprintf(words,size,"%s%s%s%s",focus_word(focus),name && *name?" (":"",name && *name?name:"",name && *name?")":"");
+    if((blocker=line_blocker(p,&short_by))!=NULL)
+        Q_snprintf(words+strlen(words),size-(int)strlen(words),", the line meets %s %ld short of it",blocker,
+                   (long)short_by);
+    return 0;
+}
+/* one try of the orbit, as its line says it (aw_interact.h AW_InteractTryWords): POSITION the crosshair's (-1 while
+ * strafing), FOCUS what the focus was */
+static void try_say(int position,const char *focus,aw_ix_try_t *t){
+    char words[640];
+    t->stand=ix.orbit.stands+(ix.orb==ORB_MOVE);   /* while strafing: the stand walked to */
+    t->ring=ix.orbit.ring+1;t->step=ix.orb_step;t->radius=ix.orbit.radius[ix.orbit.ring];
+    t->crouched=AW_MoveSneaking();t->position=position;t->yaw=cl.viewangles[1];t->pitch=cl.viewangles[0];t->focus=focus;
+    AW_InteractTryWords(t,words,sizeof(words));
+    say("%s: %s",verb(),words);
+}
+/* the focus is it here: the face holds the view and uses it (or finds it is not, and the orbit goes on: orbit_on) */
+static void orbit_found(int position){
+    aw_ix_try_t t;
+    try_say(position,"it",&t);
+    Q_snprintf(ix.orb_found,sizeof(ix.orb_found),"stand %d of ring %d, %s, %s",t.stand,t.ring,
+               t.crouched?"crouched":"standing",position<0?"strafing round it":AW_InteractSweepName(position));
+    stage(IX_FACE);
+}
+/* the orbit ended without the focus: WHY (NULL every stand tried); the face looks once more from here, then fails with
+ * its words and these */
+static void orbit_done(const char *why){
+    int rings=ix.orbit.ring+1;
+    Q_snprintf(ix.orb_why,sizeof(ix.orb_why),"%d stand%s on %d ring%s, %d crosshair position%s, %s, none with the focus "
+               "on it%s%s",ix.orbit.stands,ix.orbit.stands==1?"":"s",rings,rings==1?"":"s",ix.orb_tries,
+               ix.orb_tries==1?"":"s",ix.orb_crouched?"standing and crouched":"standing",why?" (":"",why?why:"");
+    if(why)Q_snprintf(ix.orb_why+strlen(ix.orb_why),(int)(sizeof(ix.orb_why)-strlen(ix.orb_why)),")");
+    ix.orb=ORB_DONE;ix.orb_found[0]=0;
+    VectorCopy(ix.orb_mid,ix.aim);
+    stage(IX_FACE);
+}
+/* the next stand to strafe to: on this ring, else the next ring (from where he stands), else the orbit is done */
+static void orbit_next(edict_t *p){
+    float from[2];
+    while(!AW_InteractOrbitNext(&ix.orbit,&ix.orb_step)){
+        from[0]=p->v.origin[0];from[1]=p->v.origin[1];
+        if(!AW_InteractOrbitNextRing(&ix.orbit,from)){orbit_done(NULL);return;}
+        ix.orb_theta=0;
+        say("%s: orbit ring %d of %d, %ld from its middle",verb(),ix.orbit.ring+1,ix.orbit.rings,
+            (long)ix.orbit.radius[ix.orbit.ring]);
+    }
+    ix.orb=ORB_MOVE;ix.frames=0;ix.orb_quiet=0;
+    AW_InteractWalkStart(&ix.walk,realtime);
+}
+/* the crosshair position ix.orb_k from the eye now (aw_interact.h AW_InteractSweepPoint), held a few frames */
+static void sweep_aim(edict_t *p){
+    float eye[3];
+    eye_of(p,eye);
+    if(!AW_InteractSweepPoint(ix.orb_lo,ix.orb_hi,eye,ix.orb_k,ix.aim))VectorCopy(ix.orb_mid,ix.aim);
+    ix.frames=0;ix.orb_at=realtime;
+}
+static void sweep_start(edict_t *p){ix.orb=ORB_SWEEP;ix.orb_k=0;sweep_aim(p);}
+/* the sneak key for the stance WANT (1 crouched), then AFTER (ORB_SWEEP the positions again, ORB_MOVE the next stand) */
+static void stance(int want,int after){
+    ix.orb=ORB_STANCE;ix.orb_want=want;ix.orb_after=after;ix.orb_at=realtime;ix.orb_settled=0;
+    if(AW_MoveSneaking()!=want && !ix.orb_stuck)sneak_key(want);
+}
+static void stance_frame(edict_t *p){
+    if(AW_MoveSneaking()==ix.orb_want || ix.orb_stuck){
+        if(!ix.orb_settled)ix.orb_settled=realtime;
+        if(realtime<ix.orb_settled+IX_STANCE_EASE)return;   /* the drawn eye eases down or up */
+    }else if(realtime<ix.orb_at+IX_STANCE_WAIT)return;
+    else{
+        ix.orb_stuck=1;
+        say("%s: orbit: the sneak key did not change the stance in %.1f s (sneaking now: %s); the orbit goes on as it "
+            "stands",verb(),IX_STANCE_WAIT,AW_MoveSneaking()?"yes":"no");
+    }
+    if(ix.orb_after==ORB_SWEEP){ix.orb_crouched|=AW_MoveSneaking();sweep_start(p);}
+    else orbit_next(p);
+}
+/* the next crosshair position; after the last: crouched where it lies lower than the standing eye, then up again for
+ * the strafe to the next stand */
+static void sweep_next(edict_t *p){
+    float eye_z=p->v.origin[2]+p->v.view_ofs[2];
+    if(++ix.orb_k<AW_IX_SWEEP){sweep_aim(p);return;}
+    if(!ix.orb_stuck && !AW_MoveSneaking() && AW_InteractCrouchHelps(ix.orb_mid[2],eye_z)){stance(1,ORB_SWEEP);return;}
+    if(!ix.orb_stuck && AW_MoveSneaking()){stance(0,ORB_MOVE);return;}
+    orbit_next(p);
+}
+static void sweep_frame(edict_t *p){
+    char focus[384];aw_ix_try_t t;
+    set_view(p,0);
+    if(++ix.frames<IX_FACE_FRAMES || realtime<ix.orb_at+IX_FACE_SECONDS)return;
+    ix.orb_tries++;
+    if(focus_now(p,focus,sizeof(focus))){orbit_found(ix.orb_k);return;}
+    try_say(ix.orb_k,focus,&t);
+    sweep_next(p);
+}
+/* "where the ring starts" or "30 degrees to the left of where the ring starts" */
+static void round_words(int step,char *out,int size){
+    if(!step)Q_snprintf(out,size,"where the ring starts");
+    else Q_snprintf(out,size,"%d degrees to the %s of where the ring starts",(step<0?-step:step)*AW_IX_ORBIT_STEP,
+                    step<0?"left":"right");
+}
+/* ORBIT: the strafe to the stand (the view held on its middle, the focus read on the way), the positions there, the
+ * stance; it ends when the focus is it (the face uses it), every stand was tried, or AW_IX_ORBIT_SECONDS passed */
+static void orbit_frame(edict_t *p,usercmd_t *cmd){
+    float pos[2],facing[2],fwd=0,side=0,left,remaining,speed,to[3];int verdict;char focus[384],place[256],round[64];
+    if(!game_has_keys() || strcmp(sv.name,ix.scene) || AW_PlayerDead()){
+        fail("interrupted","the orbit was stopped: %s",AW_PlayerDead()?"the player died":strcmp(sv.name,ix.scene)?
+             "the scene changed":"a window or the console opened");
+        return;
+    }
+    if(!aim_now()){fail("missing reference","left the scene during the orbit");return;}
+    pos[0]=p->v.origin[0];pos[1]=p->v.origin[1];
+    ix.orb_theta+=AW_InteractTurned(ix.orb_mid,ix.orb_last,pos);ix.orb_last[0]=pos[0];ix.orb_last[1]=pos[1];
+    if(realtime>ix.orb_began+AW_IX_ORBIT_SECONDS){orbit_done("its time ran out");return;}
+    if(ix.orb==ORB_STANCE){stance_frame(p);return;}
+    if(ix.orb==ORB_SWEEP){sweep_frame(p);return;}
+    left=(float)(ix.orb_step*AW_IX_ORBIT_STEP)-ix.orb_theta;
+    facing[0]=ix.orb_mid[0]-pos[0];facing[1]=ix.orb_mid[1]-pos[1];
+    remaining=AW_InteractOrbitKeys(ix.orb_mid,ix.orbit.radius[ix.orbit.ring],pos,facing,left,&fwd,&side);
+    verdict=AW_InteractWalkJudge(&ix.walk,remaining,AW_IX_ORBIT_REACHED,1,realtime);
+    if(verdict!=AW_IX_GOING){
+        AW_InteractOrbitMoved(&ix.orbit,verdict==AW_IX_ARRIVED);
+        round_words(ix.orb_step,round,sizeof(round));
+        place_words(p,place,sizeof(place));
+        if(verdict==AW_IX_ARRIVED){
+            say("%s: orbit stand %d of ring %d (%s, %ld from its middle) reached, at %s",verb(),ix.orbit.stands,
+                ix.orbit.ring+1,round,(long)ix.orbit.radius[ix.orbit.ring],place);
+            sweep_start(p);return;
+        }
+        AW_InteractOrbitStandAt(&ix.orbit,ix.orb_step,to);to[2]=p->v.origin[2];
+        say("%s: orbit: the strafe to the stand %s of ring %d stopped %ld short of it after %ld s: %s, in the way: %s; that "
+            "way round is given up; at %s",verb(),round,ix.orbit.ring+1,(long)remaining,(long)(realtime-ix.walk.started),
+            verdict==AW_IX_TOO_LONG?"too long":"no nearer for a second and a half",walk_blocker(p,to),place);
+        orbit_next(p);return;
+    }
+    /* the view held on its middle; the focus as it goes round: on it, the face holds the view there and uses it */
+    VectorCopy(ix.orb_mid,ix.aim);set_view(p,0);
+    if(++ix.frames>=IX_FACE_FRAMES && realtime>=ix.orb_quiet && focus_now(p,focus,sizeof(focus))){
+        cmd->forwardmove=cmd->sidemove=cmd->upmove=0;orbit_found(-1);return;
+    }
+    /* the player's own forward and strafe keys */
+    speed=walk_speed();
+    cmd->forwardmove=fwd*speed;cmd->sidemove=side*speed;cmd->upmove=0;
+}
+/* the orbit begins where the face stands (FOCUS, NAME: its focus there): the rings in the use band on this level, the
+ * first side by the focus from its two first stands (or the line from their eyes to its middle), standing first.
+ * 0 when it cannot (ix.orb_why says why) */
+static int orbit_begin(edict_t *p,int focus,const char *name){
+    float eye[3],e[3],stand[3],angles[3],least,most,half,flat,x,y,nearest,shorts[2],radius[AW_IX_ORBIT_RINGS],from[2],
+          d[3];
+    int s,rings,side;unsigned r;trace_t t;char rings_words[64];
+    ix.orb=ORB_DONE;ix.orb_found[0]=0;ix.orb_tries=0;ix.orb_crouched=0;ix.orb_stuck=0;ix.sneak_was=AW_MoveSneakOn();
+    if(ix.measured){
+        VectorCopy(ix.box_centre,ix.orb_mid);VectorCopy(ix.lo,ix.orb_lo);VectorCopy(ix.hi,ix.orb_hi);
+        ix.aim_try=AW_IX_AIM_TRIES-1;
+    }else{VectorCopy(ix.aim,ix.orb_mid);VectorCopy(ix.aim,ix.orb_lo);VectorCopy(ix.aim,ix.orb_hi);}
+    VectorCopy(p->v.origin,eye);eye[2]+=p->v.view_ofs[2];          /* the standing eye */
+    x=ix.orb_mid[0]-p->v.origin[0];y=ix.orb_mid[1]-p->v.origin[1];flat=(float)sqrt(x*x+y*y);
+    half=ix.measured?ix.box_half:0;
+    nearest=(p->v.maxs[0]>8?p->v.maxs[0]:16)+half+2;               /* the player's box beside its box */
+    if(!AW_InteractStandBand(half,ix.orb_mid[2]-eye[2],use_reach(),stop_distance(),&least,&most)){
+        Q_snprintf(ix.orb_why,sizeof(ix.orb_why),"it could not begin: no place on this level is within its use reach");
+        return 0;
+    }
+    if(!(rings=AW_InteractOrbitRings(flat,least,most,nearest,radius))){
+        Q_snprintf(ix.orb_why,sizeof(ix.orb_why),"it could not begin: on this level its use reach ends %ld from its middle, "
+                   "nearer than the player's box beside it allows (%ld)",(long)most,(long)nearest);
+        return 0;
+    }
+    from[0]=p->v.origin[0];from[1]=p->v.origin[1];
+    AW_InteractOrbitStart(&ix.orbit,ix.orb_mid,from,radius,rings,1);
+    for(s=0;s<2;s++){
+        AW_InteractOrbitStandAt(&ix.orbit,s?-1:1,stand);stand[2]=p->v.origin[2];
+        VectorCopy(stand,e);e[2]+=p->v.view_ofs[2];
+        angles[1]=cl.viewangles[1];angles[2]=0;AW_InteractView(e,ix.orb_mid,&angles[1],&angles[0]);
+        if(AW_SceneFocusFrom(stand,angles,&r,NULL)==AW_FOCUS_THING && is_it(r)){shorts[s]=0;continue;}
+        t=SV_Move(e,vec3_origin,vec3_origin,ix.orb_mid,MOVE_NOMONSTERS,p);
+        VectorSubtract(ix.orb_mid,e,d);
+        shorts[s]=(1-t.fraction)*(float)sqrt(DotProduct(d,d))-half;
+        if(shorts[s]<.5f)shorts[s]=.5f;
+    }
+    side=AW_InteractOrbitFirstSide(shorts[0],shorts[1]);
+    AW_InteractOrbitStart(&ix.orbit,ix.orb_mid,from,radius,rings,side);
+    Q_snprintf(rings_words,sizeof(rings_words),"%ld",(long)radius[0]);
+    for(s=1;s<rings;s++)Q_snprintf(rings_words+strlen(rings_words),(int)(sizeof(rings_words)-strlen(rings_words)),
+                                   ", %ld",(long)radius[s]);
+    ix.orb_began=realtime;ix.orb_theta=0;ix.orb_last[0]=from[0];ix.orb_last[1]=from[1];
+    say("%s: orbit: the focus where the face stands is %s%s%s%s, not it; round it on %d ring%s (%s from its middle; its "
+        "use reach on this level %ld to %ld), a stand every %d degrees, the %s first (from its first stand there the "
+        "focus is %s), the crosshair on %d positions at each, standing%s",verb(),focus_word(focus),
+        name && *name?" (":"",name && *name?name:"",name && *name?")":"",rings,rings==1?"":"s",rings_words,(long)least,
+        (long)most,AW_IX_ORBIT_STEP,side>0?"right":"left",shorts[side>0?0:1]<=0?"it":"not it",AW_IX_SWEEP,
+        AW_InteractCrouchHelps(ix.orb_mid[2],eye[2])?" and crouched (it lies lower than the eye)":"");
+    stage(IX_ORBIT);
+    if(AW_MoveSneaking())stance(0,ORB_MOVE);else orbit_next(p);
+    return 1;
+}
+/* after the face's aim points: 1 when the orbit runs (begun now, or on after a position where the face found the focus
+ * was not it after all), 0 when it is not for this run, could not begin, or is done */
+static int orbit_on(edict_t *p,int focus,const char *name){
+    if(ix.orb==ORB_DONE || !orbit_wanted())return 0;
+    if(ix.orb==ORB_NONE)return orbit_begin(p,focus,name);
+    say("%s: orbit: the focus did not hold there (it is %s); on round it",verb(),focus_word(focus));
+    ix.orb_found[0]=0;
+    stage(IX_ORBIT);
+    if(ix.orb==ORB_SWEEP){sweep_next(p);return 1;}
+    ix.orb=ORB_MOVE;ix.frames=0;ix.orb_quiet=realtime+IX_ORBIT_QUIET;AW_InteractWalkStart(&ix.walk,realtime);
+    return 1;
+}
+/* goto's end at the face: faced, MORE after the distance */
+static void faced(float distance,const char *more){
+    char detail[512];
+    if(ix.disposition>=0)Q_snprintf(detail,sizeof(detail),"faced, %ld from the eye (use reach %ld), disposition %d%s",
+                                    (long)distance,(long)use_reach(),ix.disposition,more);
+    else Q_snprintf(detail,sizeof(detail),"faced, %ld from the eye (use reach %ld)%s",(long)distance,(long)use_reach(),
+                    more);
+    finish("reached",detail);
 }
 /* FACE: the view on the aim point; then goto ends, interact uses it */
 static void face_frame(edict_t *p){
-    float eye[3],short_by=0,distance;int focus;const char *blocker,*name;edict_t *actor;unsigned aimed;
+    float eye[3],short_by=0,distance;int focus,orbit;const char *blocker,*name;edict_t *actor;unsigned aimed;
+    char more[384];
     if(cls.signon!=SIGNONS || strcmp(sv.name,ix.scene)){fail("interrupted","the scene changed while facing it");return;}
     if(!aim_now()){fail("missing reference","left the scene or died");return;}
     set_view(p,0);
     if(++ix.frames<IX_FACE_FRAMES || realtime<ix.stage_at+IX_FACE_SECONDS)return;
-    eye_of(p,eye);distance=AW_TpReach(eye,ix.aim,ix.half);
-    if(!ix.use){
-        char detail[128];
-        if(ix.disposition>=0)Q_snprintf(detail,sizeof(detail),"faced, %ld from the eye (use reach %ld), disposition %d",
-                                        (long)distance,(long)use_reach(),ix.disposition);
-        else Q_snprintf(detail,sizeof(detail),"faced, %ld from the eye (use reach %ld)",(long)distance,(long)use_reach());
-        finish("reached",detail);return;
-    }
+    eye_of(p,eye);distance=reach_of(eye);
+    /* goto ends here; goto ... auto on an object the focus can hold first finds the focus on it, as interact does
+     * (the orbit, DBG-INTERACT-PLACE-POINT-CROUCH-74) */
+    orbit=orbit_wanted();
+    if(!ix.use && !orbit){faced(distance,"");return;}
     if(!game_has_keys()){
         if(realtime>ix.stage_at+IX_KEYS_WAIT)fail("interrupted","the game never got the keys for the use");
         return;
@@ -725,6 +1064,8 @@ static void face_frame(edict_t *p){
     /* the frame's focus (aw_scene.c focus_kind, from this view) must be the target */
     focus=AW_SceneFocusKind();
     name=AW_SceneTargetName();
+    /* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74: a placed row's name too (a sign board's), AW_SceneTargetName names none */
+    if((!name || !*name) && focus==AW_FOCUS_THING)name=AW_PlacedAimName();
     if(ix.being){
         actor=focus==AW_FOCUS_ACTOR?AW_ActivateActor(p,cl.viewangles):NULL;
         if(actor && ix.edict>0 && actor==EDICT_NUM(ix.edict))focus=-1;   /* the target has it */
@@ -745,6 +1086,12 @@ static void face_frame(edict_t *p){
            AW_InteractAimTry(ix.lo,ix.hi,eye,ix.aim_try+1,ix.aim)){
             ix.aim_try++;stage(IX_FACE);return;
         }
+        /* DBG-INTERACT-PLACE-POINT-CROUCH-74: round it, the crosshair over it, crouched where it lies low (the orbit) */
+        if(orbit && orbit_on(p,focus,name))return;
+        if(!ix.use){
+            Q_snprintf(more,sizeof(more),"; the use key's focus is %s, not it%s",focus_word(focus),tried_words());
+            faced(distance,more);return;
+        }
         if(distance>use_reach())fail("out of reach","is %ld from the eye, the use reach %ld; the focus is %s%s",
                                      (long)distance,(long)use_reach(),focus_word(focus),tried_words());
         else if((blocker=line_blocker(p,&short_by))!=NULL)
@@ -754,12 +1101,18 @@ static void face_frame(edict_t *p){
                   name && *name?" (":"",name && *name?name:"",name && *name?")":"",(long)distance,tried_words());
         return;
     }
+    if(!ix.use){
+        Q_snprintf(more,sizeof(more),"; the use key's focus is it%s%s",ix.orb_found[0]?", found by the orbit at ":"",
+                   ix.orb_found);
+        faced(distance,more);return;
+    }
     if(ix.kind==AW_TPI_DOOR)ix.locked=AW_DoorFocus((unsigned)ix.reference,&ix.lock_level)&1;
     /* what the game looks like before the use, then the activate key's own command, pressed and released */
     look(&ix.before);
     say("%s: use on %s: the focus is it (%s), %ld from the eye%s%s; the use key's command",verb(),ix.label,
-        ix.being?"a person or creature":focus_word(AW_SceneFocusKind()),(long)distance,ix.aim_try?", aimed at its ":"",
-        ix.aim_try?AW_InteractAimTryName(ix.aim_try):"");
+        ix.being?"a person or creature":focus_word(AW_SceneFocusKind()),(long)distance,
+        ix.orb_found[0]?", found by the orbit at ":ix.aim_try?", aimed at its ":"",
+        ix.orb_found[0]?ix.orb_found:ix.aim_try?AW_InteractAimTryName(ix.aim_try):"");
     Cbuf_AddText("+aw_use\n-aw_use\n");
     ix.bits=0;ix.first_change=0;ix.used_frame=host_framecount;
     stage(IX_USED);
@@ -811,10 +1164,39 @@ static void used_frame(edict_t *p){
     }
     finish(AW_InteractOutcome(main),detail);
 }
+/* DBG-TP-DOOR-REACH-MISMATCH-74: the player down (player_down) while the run walks, faces or goes round: the stage holds,
+ * nothing judged and no aim point tried from the eye near the floor, until he is up (IX_DOWN_WAIT at most); then the
+ * stage judges afresh: the walk's and the strafe's stall timers, the face's aim points from the first. 1 while it holds. */
+static int down_hold(usercmd_t *cmd){
+    double down;
+    if(ix.stage!=IX_WALK && ix.stage!=IX_ROUTE && ix.stage!=IX_FACE && ix.stage!=IX_ORBIT)return 0;
+    if(player_down()){
+        if(!ix.down_at){
+            ix.down_at=realtime;ix.downs++;
+            say("%s: the player is down (knocked down or paralysed) while %s: the run waits till he is up",verb(),
+                stage_words[ix.stage]);
+        }else if(realtime>ix.down_at+IX_DOWN_WAIT){
+            fail("interrupted","the player was down (knocked down or paralysed) for %.0f s while %s",IX_DOWN_WAIT,
+                 stage_words[ix.stage]);
+            return 1;
+        }
+        cmd->forwardmove=cmd->sidemove=cmd->upmove=0;
+        return 1;
+    }
+    if(!ix.down_at)return 0;
+    down=realtime-ix.down_at;ix.down_at=0;
+    say("%s: the player is up again after %.1f s: %s afresh",verb(),down,stage_words[ix.stage]);
+    if(ix.stage==IX_FACE){ix.aim_try=0;stage(IX_FACE);return 1;}   /* the aim points again, from the standing eye */
+    ix.stage_at+=down;ix.frames=0;
+    AW_InteractWalkStart(&ix.walk,realtime);
+    if(ix.stage==IX_ORBIT){ix.orb_began+=down;ix.orb_at=realtime;ix.orb_settled=0;}
+    return 1;
+}
 /* every frame while a run is on (aw_debug.c walkto_move, before the move is sent) */
 static void ix_frame(usercmd_t *cmd){
     edict_t *p=player();
     if(!p){if(ix.stage)fail("interrupted","the game ended");return;}
+    if(down_hold(cmd))return;
     switch(ix.stage){
     case IX_KEYS:keys_frame(p);break;
     case IX_WALK:walk_frame(p,cmd);break;
@@ -822,6 +1204,7 @@ static void ix_frame(usercmd_t *cmd){
     case IX_FACE:face_frame(p);break;
     case IX_USED:used_frame(p);break;
     case IX_ROUTE:route_frame(p,cmd);break;
+    case IX_ORBIT:orbit_frame(p,cmd);break;
     default:aw_interact_frame=NULL;break;
     }
 }
@@ -853,15 +1236,19 @@ static void not_found(int use,const char *fmt,...){
     say("%s: done: failed: not found: %s; at %s",use?"interact":"goto",detail,place);
 }
 static void usage(int use){
-    say("Usage: dbg %s <record id> [N] [walk|run|tp|auto] [path] | ref <reference> [walk|run|tp|auto] [path] | stop | "
-        "status",use?"interact":"goto");
+    say("Usage: dbg %s <record id> [N] [walk|run|tp|auto] [path] [noorbit] | ref <reference> [walk|run|tp|auto] [path] "
+        "[noorbit] | stop | status",use?"interact":"goto");
 }
 static void status(void){
     if(!ix.stage){say("%s: nothing runs",verb());return;}
-    say("%s: %s, %s (%s, reference %lu), %ld s since it started (%s%s)",verb(),stage_words[ix.stage],ix.label,
-        kind_word(ix.kind),ix.reference,(long)(realtime-ix.started),AW_InteractHowName(ix.how),ix.path?", path":"");
+    say("%s: %s, %s (%s, reference %lu), %ld s since it started (%s%s%s)",verb(),stage_words[ix.stage],ix.label,
+        kind_word(ix.kind),ix.reference,(long)(realtime-ix.started),AW_InteractHowName(ix.how),ix.path?", path":"",
+        ix.noorbit?", noorbit":"");
     if(ix.stage==IX_ROUTE)say("%s: route point %d of %d, %d side step%s, %d time%s round",verb(),ix.leg+1,ix.legs,
                               ix.sidesteps,ix.sidesteps==1?"":"s",ix.retries,ix.retries==1?"":"s");
+    if(ix.stage==IX_ORBIT)say("%s: orbit ring %d of %d, %d stand%s reached, %d crosshair position%s tried, %ld of %ld s",
+                              verb(),ix.orbit.ring+1,ix.orbit.rings,ix.orbit.stands,ix.orbit.stands==1?"":"s",ix.orb_tries,
+                              ix.orb_tries==1?"":"s",(long)(realtime-ix.orb_began),(long)AW_IX_ORBIT_SECONDS);
 }
 static void command(int use){
     char *words[16],named[AW_TP_ID];FILE *f=NULL;long size,base,first=-1,count=0,n;int k;aw_ix_args_t a;
@@ -905,6 +1292,7 @@ static void command(int use){
     if(!k){not_found(use,"%s is unreadable",ids_path);return;}
     memset(&ix,0,sizeof(ix));
     ix.use=use;ix.how=a.how;ix.kind=row.kind;ix.layer=row.layer;ix.reference=row.reference;ix.path=a.path;
+    ix.noorbit=a.noorbit;
     ix.being=row.kind==AW_TPI_PERSON || row.kind==AW_TPI_CREATURE;
     ix.copy=a.copy;ix.copies=count;ix.disposition=-1;
     memcpy(ix.id,row.id,sizeof(ix.id));memcpy(ix.map,row.map,sizeof(ix.map));
@@ -929,6 +1317,7 @@ static void use_command(void){command(1);}
 static void interact_reset(int new_game){
     (void)new_game;
     if(ix.run_held)Cbuf_AddText("-speed\n");
+    if(ix.sneak_held)Cbuf_AddText("-aw_sneak\n");   /* the toggled sneak: New Game's own reset (aw_loadfail.c) */
     memset(&ix,0,sizeof(ix));aw_interact_frame=NULL;
     AW_PathfindFree();
 }

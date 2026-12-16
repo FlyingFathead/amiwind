@@ -3,7 +3,9 @@
 0.53 mwclass/weapon.cpp getEquipmentSlots 84-106: the Ammo class goes to Slot_Ammunition as its stack). The real builder
 stage (tools/prepare_inventory.py) writes the catalogue rows from a synthetic master; the real engine reader and rules
 (tests/aga_ammo_slot_test.c: aw_inventory.c) equip them and give the shot its round through the two hooks of aw_combat.c
-(aw_combat_player_round, aw_combat_player_spend_round); tests/aga_inventory_save_test.c saves the slot and its count."""
+(aw_combat_player_round, aw_combat_player_spend_round); tests/aga_inventory_save_test.c saves the slot and its count.
+GYM-SHOOT-RANGED-WEAPON-UNSEEN-74: the same fixture reads the fight's sheet of the player (aw_combat_equipment, bound by
+AW_InventoryCombatBind) with a bow, a crossbow, a thrown weapon and a dagger in the right hand."""
 import os
 import shutil
 import struct
@@ -69,7 +71,8 @@ class AmmunitionSlotTests(unittest.TestCase):
             id1 = catalogue(tmp, quiver_master())
             native.NativeSourceTests().compile_run(
                 'aga_ammo_slot_test.c',
-                [SRC / n for n in ('aw_inventory.c', 'aw_state.c', 'aw_ledger.c', 'aw_ledger_drops.c', 'mathlib.c')],
+                [SRC / n for n in ('aw_inventory.c', 'aw_state.c', 'aw_ledger.c', 'aw_ledger_drops.c', 'mathlib.c',
+                                   'aw_combat_rules.c')],
                 arguments=[str(id1)], cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
 
     def test_the_engine_binds_the_hooks_outside_the_keyed_header(self):
@@ -77,6 +80,9 @@ class AmmunitionSlotTests(unittest.TestCase):
         init = inventory[inventory.index('void AW_InventoryInit(void){'):]
         init = init[:init.index('\n}\n')]
         self.assertIn('AW_InventoryRoundsBind();', init)
+        self.assertIn('AW_InventoryCombatBind();', init)                    # the fixture's binder is the engine's
+        self.assertIn('aw_combat_equipment=inv_combat;aw_combat_equipment_store=inv_store;', inventory)
+        self.assertIn('aw_combat_player_ranged=inv_ranged;aw_combat_player_weapon_normal=inv_weapon_normal;', inventory)
         self.assertIn('aw_combat_player_round=inv_round;aw_combat_player_spend_round=inv_spend_round;', inventory)
         combat = (SRC / 'aw_combat.c').read_text(encoding='utf-8')
         self.assertIn('int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);', combat)

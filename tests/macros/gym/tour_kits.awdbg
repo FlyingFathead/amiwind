@@ -1,0 +1,40 @@
+#% macro 1
+#% what: The gym's kits from a new game as Hors: every one of the fifteen kits given and taken out, one given worn at half condition, then back with every gain
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, give-items
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map gym interior local 0 0 17
+#% expect: loaded; map seyda; health > 0
+#% budget: 1500
+#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% end
+# MACRO-LIBRARY-73, the gym tours (docs/STATS_GYM.md; run with tools/engine_smoke.py --macro gym/tour_kits). From the
+# known start (smoke/hors_new_game: Seyda Neen's centre) into the gym, its log tagged kits. Every kit of
+# config/gym-kits.txt by its name, in the file's order: given, its line read, taken out, its line read. Then the light
+# armour set given at 50 % and worn, and every gym copy taken out. Every step is one call, so no part of the script
+# ever starts between a command and the wait for its line.
+call smoke/hors_new_game
+call gym/gym_enter kits 74
+call gym/kit_round lightarmor
+call gym/kit_round mediumarmor
+call gym/kit_round heavyarmor
+call gym/kit_round unarmored
+call gym/kit_round block
+call gym/kit_round shortblade
+call gym/kit_round longblade
+call gym/kit_round blunt
+call gym/kit_round axe
+call gym/kit_round spear
+call gym/kit_round marksman
+call gym/kit_round handtohand
+call gym/kit_round security
+call gym/kit_round armorer
+call gym/kit_round alchemy
+call gym/kit_give lightarmor 50
+call gym/kit_ditch all
+call gym/gym_close kits

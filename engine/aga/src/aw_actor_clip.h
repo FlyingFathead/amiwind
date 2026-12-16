@@ -50,5 +50,13 @@ int AW_CreatureOwnBox(const edict_t *e, float mins[3], float maxs[3]);
 float AW_CreatureContactHeight(const edict_t *e);
 /* Read the table (start-up: AW_ActorClipInit). */
 void AW_CreatureBoxLoad(void);
+/* PLAYER-MELEE-MISSES-LOW-CREATURE-73 (aw_scene.c, beside AW_NPCTargetReach): the actor the player P's melee blow takes in
+ * the exact hit mode: the one whose aim box (a creature's own box above, a person's body) the view's column crosses
+ * nearest within LIMIT along the ground, low or high within ANGLE_Z (fCombatAngleZ / 90) of the view, less than REACH
+ * above his head or below his feet, in sight (aw_activate.h AW_MeleeColumn); the eye DROP lower (sneaking). An actor for
+ * which DEAD (may be NULL) says 1 is passed by, a body as in the original's hit contact. *NEAR_HIT: where the column
+ * enters its box, along the ground from the eye; -1 and NULL for none. */
+edict_t *AW_NPCMeleeTarget(edict_t *p, float drop, float limit, float reach, float angle_z, int (*dead)(edict_t *e),
+                           float *near_hit);
 
 #endif

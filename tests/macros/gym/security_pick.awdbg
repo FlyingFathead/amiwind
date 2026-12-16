@@ -1,0 +1,23 @@
+#% macro 1
+#% what: One Security workout at the gym's box: a lock of LEVEL picked TRIES times with the plainest lockpick, to its end with every try made
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: gym-workout
+#% start: in-play
+#% place: map gym interior local -36 0 17 facing 90 tilt 52
+#% expect: in-play
+#% budget: 960
+#% last-pass: unrecorded
+#% args: LEVEL TRIES
+#% end
+# A macro: call gym/security_pick LEVEL TRIES, in the gym (docs/STATS_GYM.md "Security"). The station: local -36 0 17
+# of map gym (aw_gym.h AW_GYM_STATION), facing the box along +x (the HUD's 90), tilted down to the box's near face
+# (about 52, aw_gym.c station). The workout gives its own picks; it ends "Gym: workout ended: done; TRIES tries: ..."
+# when every try was made, else with the reason it stopped.
+dbg gym security pick $1 $2
+waitfor line "Gym plan: pick, lock $1, trap none, tries $2" timeout 10
+waitfor line Gym: workout ended timeout 900
+waitfor line "Gym: workout ended: done; $2 tries:" timeout 1

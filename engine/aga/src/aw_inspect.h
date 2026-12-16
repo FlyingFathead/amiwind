@@ -10,10 +10,18 @@ int AW_InspectFrameCentre(struct entity_s *candidate,float *out);
 extern int (*aw_inspect_buttons)(int bits);
 extern int (*aw_inspect_crosshair)(void);
 extern void (*aw_inspect_reset)(void);
-/* DBG-NPCATTACK-NO-SWINGS-73: the name of the automated fight or autoheal (aw_fight.c) while it plays the player's attack
- * button, else NULL. While it is set the button passes to the hands with the inspect HUD on and nothing is pinned;
- * before, each of its presses was a pin and the fight never swung. */
-extern const char *aw_inspect_attack_owner;
+/* DBG-NPCATTACK-NO-SWINGS-73, GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74: an automated player of the player's attack button
+ * (the automated fight or autoheal of aw_fight.c, the gym's strike ring of aw_gym.c) takes the button by its own name
+ * while it plays it (own 1) and lets go of that name only (own 0). While any name holds it the button passes to the hands
+ * with the inspect HUD on and nothing is pinned; before, each of its presses was a pin and nothing swung. One that ends,
+ * or a request that runs while another plays the button (dbg ready during the strike ring), never takes it from the
+ * other: in v0.0.74-dev2 the stance request of the ring's own dbg ready wrote "no owner" over the ring's name, and every
+ * press of the ring was a pin. The names are kept here only: no module writes them itself. */
+void AW_InspectAttackOwn(const char *who,int own);
+/* a player whose name changes (aw_fight.c: the fight's command, autoheal, none): lets go of *mine, takes want (NULL: none)
+ * and keeps it in *mine; the same name again changes nothing. Names are matched by their pointer: each module's own. */
+void AW_InspectAttackSwap(const char **mine,const char *want);
+const char *AW_InspectAttackOwner(void);   /* the newest name holding the button, NULL when none */
 /* The CHIM placement a view ray hits (INSPECT-CHIM-PLACEMENT-UNNAMED-42): a placed
  * model in a CHIM frame collides as the world, so the pin asks the frame which
  * placement record it was. Set by Chim_Init; NULL without a CHIM map. */

@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "amiwind-live-1",
+  "title": "AmiWind live session status (amiwind-live, schema 1)",
+  "description": "The status of one scripted test session as it runs: the file status.json in the session's own folder (named by its id) of a live folder, beside the session's newest picture (frame.png or frame.jpg). Written whole and renamed into place by tools/live_feed.py (or any harness that writes this format); read by the Toolkit's Live Feed page (tools/toolkit_serve.py --live DIR). See docs/LIVE_FEED.md.",
+  "type": "object",
+  "required": ["format", "schema", "session", "run", "macro", "state", "started", "updated", "seq"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "amiwind-live"},
+    "schema": {"const": 1},
+    "session": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,80}$", "description": "The session id: the name of its folder in the live folder."},
+    "run": {"type": "string", "minLength": 1, "description": "The run id the session's recording and stills go into the gallery under (an entry's 'run'); by default the session id."},
+    "macro": {"type": "string", "minLength": 1, "description": "The macro or script the session plays."},
+    "who": {"type": "string", "description": "Who runs it: a person, a job, a test runner (the gallery entry's 'who'; the run id when not given)."},
+    "title": {"type": "string", "description": "What it tests, one line (the gallery entry's 'what' when the end gives none)."},
+    "state": {"enum": ["running", "passed", "failed", "stalled"], "description": "running while it plays; passed or failed when it ended; stalled when the harness says it waits on something that does not come. A reader also shows a running session as stalled when its status has not moved for stall_after_s seconds."},
+    "step": {
+      "type": ["object", "null"], "additionalProperties": false,
+      "description": "The step it is at.",
+      "properties": {
+        "n": {"type": "integer", "description": "The step's number (0 before the first)."},
+        "of": {"type": ["integer", "null"], "description": "How many steps the macro has, when known."},
+        "text": {"type": "string", "description": "The step's text, one line."}
+      }
+    },
+    "result": {"type": ["string", "null"], "description": "The last result line: what the last check or step found, one line; on the end, the run's last line."},
+    "where": {
+      "type": "object", "additionalProperties": false,
+      "description": "Where the session is in the game, when known: the gallery index's place fields (docs/GALLERY_INDEX.md), merged as they come.",
+      "properties": {
+        "map": {"type": "string"}, "map_file": {"type": "string"}, "scene": {"type": "string"},
+        "space": {"enum": ["interior", "exterior"]}, "master": {"type": "string"}, "cell": {"type": "string"},
+        "region": {"type": "string"}, "clicked": {"type": "string"}, "screen": {"type": "string"},
+        "none": {"type": "string"}, "from": {"type": "string"},
+        "global": {"$ref": "#/$defs/xyz"}, "local": {"$ref": "#/$defs/xyz"},
+        "facing": {"type": "number", "description": "Degrees."}, "tilt": {"type": "number", "description": "Degrees."}
+      }
+    },
+    "why": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "todo": {"type": "array", "items": {"type": "string"}, "description": "Task IDs."},
+        "register": {"type": "array", "items": {"type": "string"}, "description": "Bug IDs."},
+        "note": {"type": "string"}
+      }
+    },
+    "recent": {
+      "type": "array", "maxItems": 12,
+      "description": "The last updates, oldest first, each with its time: the start, every step, result, stall and the end.",
+      "items": {
+        "type": "object", "required": ["at", "text"], "additionalProperties": false,
+        "properties": {"at": {"type": "number", "description": "Seconds since 1970 (UTC)."}, "text": {"type": "string"}}
+      }
+    },
+    "version": {"type": "string", "description": "The AmiWind version it plays."},
+    "commit": {"type": "string", "description": "The commit of that build."},
+    "build": {"type": "string", "description": "The build it plays."},
+    "started": {"type": "number", "description": "When it started: seconds since 1970 (UTC)."},
+    "updated": {"type": "number", "description": "The time of the last update of this file."},
+    "ended": {"type": ["number", "null"], "description": "When it ended (passed or failed); null while it runs."},
+    "stall_after_s": {"type": "number", "exclusiveMinimum": 0, "description": "Seconds without an update after which a reader shows a running session as stalled (default 60)."},
+    "seq": {"type": "integer", "minimum": 0, "description": "Counts the writes of this file."},
+    "gallery": {
+      "type": "object", "additionalProperties": false,
+      "description": "Written by the end: the run id its recording and stills were added to the gallery under, and their entry ids, or why they were not.",
+      "properties": {
+        "run": {"type": "string"},
+        "ids": {"type": "array", "items": {"type": "string"}},
+        "error": {"type": "string"}
+      }
+    }
+  },
+  "$defs": {
+    "xyz": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
+  }
+}

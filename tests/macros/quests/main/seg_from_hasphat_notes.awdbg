@@ -1,0 +1,29 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save hasphat_notes: the events on, the place and the journal the save holds checked after its load, Hasphat's notes carried
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmfighters interior base cell "Balmora, Guild of Fighters" ref 67614 object "hasphat antabolis"
+#% expect: loaded; map bmfighters; journal A1_2_AntabolisInformant = 15; item bk_a1_2_antabolistocosades = 1
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save hasphat_notes (left by
+# quests/main/from_puzzle_box_to_hasphat_notes: its quicksave in the Balmora Fighters Guild, after Hasphat Antabolis
+# gave his notes for Caius). The harness loads that save before the script runs (tests/macros/README.md, "Running
+# one"); this rung checks, after the load, the state the save must hold: the map, both quests' journal stages, the box
+# given and the notes carried. The event lines go on first, so every change after it is a line of the log.
+echo ladder start: from the waypoint save hasphat_notes in the Balmora Fighters Guild, Hasphat's notes carried
+dbg events on journal quest topic item faction death
+waitfor loaded timeout 300
+assert map bmfighters
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 15
+assert item misc_dwrv_ark_cube00 = 0
+assert item bk_a1_2_antabolistocosades = 1
+assert health > 0
+dbg autoheal 50 any

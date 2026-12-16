@@ -1,0 +1,40 @@
+#% macro 1
+#% what: Mehra Milo's rung's journal over a quicksave and its load in the Library of Vivec: every stage so far, Caius's note carried, the quests' status; the waypoint save mehra_milo
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rif10106a691 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
+#% expect: loaded; map rif10106a691; journal A1_10_MehraMilo = 50; journal A1_V_VivecInformants = 1
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, after Mehra Milo's answers. Every journal
+# stage set so far is read back by an assert (A1_1_FindSpymaster 18, A1_2_AntabolisInformant 20, A1_4_MuzgobInformant
+# 55, A1_V_VivecInformants 1, A1_10_MehraMilo 50), Caius's note too, and both quests' status by dbg quest. The
+# image's journal is built from the selected masters in load order (tools/prepare_world_ui.py journal_assets), and
+# Tribunal.esm and Bloodmoon.esm, which repeat the base journal entries, mark A1_10_MehraMilo 50 finished (Morrowind.esm
+# alone marks none of these quests; the opening's checks read the same marks, A1_1_FindSpymaster 18 finished); A1_V 1
+# stays active. The quicksave is the waypoint save mehra_milo (slot 0 of the run's character).
+echo ladder milokept: the journal over a quicksave and its load after Mehra Milo's answers, the waypoint save mehra_milo
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map rif10106a691
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 55
+assert journal A1_V_VivecInformants = 1
+assert journal A1_10_MehraMilo = 50
+assert item bk_a1_v_vivecinformants = 1
+dbg quest A1_10_MehraMilo
+waitfor line "stage 50 now, finished" timeout 10
+dbg quest A1_V_VivecInformants
+waitfor line "stage 1 now, active" timeout 10
+waitfor alive "mehra milo" timeout 30
+assert health > 0

@@ -159,6 +159,7 @@ static struct {
     int on,role,want,blows,hits,blocks,misses,stalls,resets,pressed,guard,partner;
     int shoot,flying,strays,lost;     /* the shooting line: the strike role with shots, one in flight, its stops, its losses */
     double until,pressed_at,blow_at,flying_at;unsigned long uses;
+    unsigned long marksman;           /* the shooting line: the uses of Marksman among the uses (STATS-GYM-73) */
 } rg;
 static char partner_id[40];           /* the last one spawned in the gym (dbg gym spawn): the ring's partner */
 static int partner_num;               /* its entity's number (0: none) */
@@ -288,7 +289,7 @@ static void log_on(const char *tag){
         log_line("# class,%s,%d,%s\n",k->id,k->special,s);
     }else log_line("# class,none,-1,\n");
     log_line("# columns,try,seq,hours,mode,tool_kind,tool,quality,uses_before,uses,reference,level,trap,cost,agility,luck,"
-             "security,fatigue_term,fatigue,fatigue_max,chance,roll,result\n");
+             "security,fatigue_term,fatigue,fatigue_max,chance,roll,result,copy\n");
     log_line("# columns,skilluse,seq,hours,mode,skill,use,scale,skill_before,progress_before,skill_after,progress_after,"
              "result,level\n");
     log_line("# columns,event,seq,hours,mode,what,detail\n");
@@ -792,10 +793,12 @@ static void on_try(const aw_security_try_t *x){
         else if(x->result==AW_SEC_FAIL)wo.failed++;else wo.impossible++;
         if(x->uses_before<=1)wo.used_up++;
     }
-    log_line("try,%lu,%.4f,%s,%s,%s,%.4f,%d,%d,%u,%d,%s,%d,%.3f,%.3f,%.3f,%.6f,%.3f,%.3f,%.5f,%d,%s\n",++log_seq,hours(),
+    /* GYM-PICK-COPY-SWITCH-UNCHECKED-74: the last column names the copy in the hand, so the reference follows each copy's
+     * uses by its name (a copy put away keeps its uses and may come back after others) */
+    log_line("try,%lu,%.4f,%s,%s,%s,%.4f,%d,%d,%u,%d,%s,%d,%.3f,%.3f,%.3f,%.6f,%.3f,%.3f,%.5f,%d,%s,%lu\n",++log_seq,hours(),
              mode(),x->probe?"probe":"pick",x->tool,x->quality,x->uses_before,x->uses,x->reference,x->level,
              x->trap?x->trap:"",x->cost,x->agility,x->luck,x->security,x->fatigue_term,fcur,fmax,x->chance,x->roll,
-             x->result>=0 && x->result<=2?result_name[x->result]:"?");
+             x->result>=0 && x->result<=2?result_name[x->result]:"?",(unsigned long)x->copy);
 }
 static void on_use(int sk,int use,float scale,int skill_before,float progress_before,int result){
     if(sk<0 || sk>=27)return;
@@ -809,8 +812,12 @@ static void on_use(int sk,int use,float scale,int skill_before,float progress_be
     if(fl.on && sk==AW_LU_ACROBATICS && use==AW_USE_FALL)fl.uses++;   /* a landing's Acrobatics_Fall (aw_move.c) */
     /* the ring: a hit's weapon skill, a block's Block, a blow's armour or Unarmored (aw_combat.c), all use 0 */
     if(rg.on && use==0 && (sk==AW_SK_BLOCK || sk==AW_SK_MEDIUM || sk==AW_SK_HEAVY || (sk>=AW_SK_BLUNT && sk<=AW_SK_SPEAR) ||
-                           sk==AW_SK_UNARMORED || sk==AW_SK_LIGHT || sk==AW_SK_SHORT || sk==AW_SK_MARKSMAN || sk==AW_SK_H2H))
+                           sk==AW_SK_UNARMORED || sk==AW_SK_LIGHT || sk==AW_SK_SHORT || sk==AW_SK_MARKSMAN || sk==AW_SK_H2H)){
         rg.uses++;
+        /* the shooting line names its shots' Marksman uses apart from the others (a blow of the partner's that was under
+         * way when the line began trains the armour it lands on) */
+        if(rg.shoot && sk==AW_SK_MARKSMAN)rg.marksman++;
+    }
     log_line("skilluse,%lu,%.4f,%s,%d,%d,%.3f,%d,%.6f,%d,%.6f,%d,%d\n",++log_seq,hours(),mode(),sk,use,scale,skill_before,
              progress_before,aw_character.skills[sk],aw_character.progress[sk],result,aw_character.level);
 }
@@ -1083,7 +1090,7 @@ static int ring_engage(edict_t *e,char *why,int size){
     return 1;
 }
 static void ring_end(const char *why){
-    edict_t *e=partner();char d[192];
+    edict_t *e=partner();char d[256];
     if(!rg.on)return;
     if(rg.pressed)Cbuf_AddText("-attack\n");
     if(rg.guard)Cbuf_AddText("-aw_alt\n");
@@ -1091,8 +1098,9 @@ static void ring_end(const char *why){
     ring_aim(0);
     if(e && rg.partner && NUM_FOR_EDICT(e)==rg.partner)AW_CombatActorEnd(e);
     if(rg.shoot)                                         /* the shooting line: shots, their hits, misses and stops */
-        snprintf(d,sizeof(d),"shoot, %d of %d shots, %d hits, %d missed, %d stopped short, %d lost, %lu skill uses, "
-                 "%d partner resets (%s)",rg.blows,rg.want,rg.hits,rg.misses,rg.strays,rg.lost,rg.uses,rg.resets,why);
+        snprintf(d,sizeof(d),"shoot, %d of %d shots, %d hits, %d missed, %d stopped short, %d lost, %lu Marksman uses, "
+                 "%lu other skill uses, %d partner resets (%s)",rg.blows,rg.want,rg.hits,rg.misses,rg.strays,rg.lost,
+                 rg.marksman,rg.uses-rg.marksman,rg.resets,why);
     else snprintf(d,sizeof(d),"%s, %d of %d blows, %d hits, %d blocked, %d missed, %lu skill uses, %d partner resets (%s)",
              ring_word[rg.role&3],rg.blows,rg.want,rg.hits,rg.blocks,rg.misses,rg.uses,rg.resets,why);
     log_event("ring end",d);state_row("ring end");log_flush();
@@ -1266,8 +1274,18 @@ static const char *shoot_wear(int weapon,sounds_t *snd){
     if(AW_StateGet(&aw_state,AW_ITEM,id)<1)return "its rounds are not carried (dbg gym give marksman)";
     return wear(rows[j].id,snd);
 }
+/* GYM-SHOOT-RANGED-WEAPON-UNSEEN-74: the right hand's bow (10), crossbow (11) or thrown weapon (12) by the game's own
+ * test, the one its attack key asks before it shoots (aw_combat.c player_strike: aw_combat_player_ranged, the
+ * inventory's right hand), and that item for its kind; 0 when the right hand holds none. Before, the station read the
+ * fight's sheet, which held melee weapons only, and refused every ranged weapon in hand. */
+static int shoot_hand(void){
+    aw_inventory_item_t it;
+    if(!aw_combat_player_ranged || !aw_combat_player_ranged() || !AW_InventoryEquippedItem(AW_SLOT_RIGHT,&it) ||
+       it.category!=AW_INV_WEAPON || !AW_INV_RANGED(it.weapon))return 0;
+    return it.weapon;
+}
 static void shoot_start(int want,char *kind){
-    edict_t *p=player();aw_fighter_t me;sounds_t snd;unsigned char chop[2];int k,enchanted=0,count=0;const char *why;
+    edict_t *p=player();sounds_t snd;unsigned char chop[2];int k,hand,enchanted=0,count=0;const char *why;
     if(!AW_GymActive() || !p){Con_Printf("Gym: the shooting is at the ring in the gym (dbg gym first).\n");return;}
     if(busy()){Con_Printf("Gym: a station runs (dbg gym stop).\n");return;}
     if(!partner()){Con_Printf("Gym: no target at the ring: dbg gym spawn ID first (a person or a creature).\n");return;}
@@ -1280,12 +1298,11 @@ static void shoot_start(int want,char *kind){
         AW_CombatEquipmentChanged();sounds_play(&snd);
         if(why){Con_Printf("Gym: the marksman kit's %s: %s.\n",shoot_kind[k],why);return;}
     }
-    AW_CombatPlayerSheet(&me);
-    if(!AW_COMBAT_RANGED(me.weapon)){
+    if(!(hand=shoot_hand())){
         Con_Printf("Gym: no bow, crossbow or thrown weapon in hand (dbg gym give marksman, then dbg gym shoot SHOTS bow).\n");
         return;}
     if(!aw_combat_player_round || !aw_combat_player_round(chop,&enchanted,&count) || count<1){
-        Con_Printf("Gym: no round for the %s in hand (dbg gym give marksman).\n",shoot_kind[me.weapon-10]);return;}
+        Con_Printf("Gym: no round for the %s in hand (dbg gym give marksman).\n",shoot_kind[hand-10]);return;}
     ring_start(RG_STRIKE,want,1);
 }
 
@@ -1940,12 +1957,13 @@ static unsigned long gym_digest(void){
  * lock, open and icon hooks are chained at the first visit (chain()), never at start. */
 /* GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74: the strike ring plays the attack button as the automated fight does
  * (DBG-NPCATTACK-NO-SWINGS-73); while it runs it is the button's owner, so with the inspect HUD on (dbg hud on, the
- * place rows of a still) its presses reach the hands instead of each being a pin (aw_inspect.h) */
+ * place rows of a still) its presses reach the hands instead of each being a pin (aw_inspect.h). It takes and lets go of
+ * its own name in the inspect HUD's list: the stance request of its own dbg ready (aw_fight.c), which runs after this,
+ * no longer writes "no owner" over it (the v0.0.74-dev2 play: three presses, three pins, no blow) */
 static const char ring_owner[]="dbg gym ring";
 static void arm(void){
     int listen=wo.on || mv.on || cs.on || rg.on || fl.on || log_file;
-    if(rg.on && rg.role==RG_STRIKE)aw_inspect_attack_owner=ring_owner;
-    else if(aw_inspect_attack_owner==ring_owner)aw_inspect_attack_owner=NULL;
+    AW_InspectAttackOwn(ring_owner,rg.on && rg.role==RG_STRIKE);
     aw_gym_spawn=session?gym_spawn:NULL;aw_gym_key=session?gym_key:NULL;
     aw_trap_extra=session?box_trap:NULL;aw_trap_extra_gone=session?box_trap_gone:NULL;
     aw_inventory_gym_item=session?gym_item:NULL;aw_focus_own_rows=session?own_rows:NULL;aw_spawn_seen=session?spawn_seen:NULL;

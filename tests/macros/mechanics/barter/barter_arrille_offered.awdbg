@@ -1,0 +1,19 @@
+#% macro 1
+#% what: Barter offered where the game first offers it: Arrille in his tradehouse in Seyda Neen shows the Barter row in his conversation (the trade window itself is not checked)
+#% feature: barter
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, force-target, waypoint
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 331473 object arrille
+#% expect: loaded; health > 0
+#% budget: 400
+#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% end
+# MACRO-LIBRARY-73. Why Arrille: the trader (Morrowind.esm, AIDT services: barter and spells) a few steps from the start,
+# reference 331473, the only one placed. mechanics/barter/service_offered does the work.
+call smoke/hors_new_game
+call mechanics/barter/service_offered arrille 331473 barter

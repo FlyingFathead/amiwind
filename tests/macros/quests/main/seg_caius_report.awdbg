@@ -1,0 +1,34 @@
+#% macro 1
+#% what: Caius Cosades in his house: the package handed over and the Blades joined, by his own answers to Report to Caius Cosades
+#% feature: quest-main
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A1_1_FindSpymaster = 14; item bk_a1_1_caiuspackage = 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# MACRO-LIBRARY-73: the report rung of tests/macros/quests/main/opening_seyda_to_caius.awdbg, its lines as they stand there.
+echo ladder report: Caius Cosades in his house, the package handed over and the Blades joined
+waitfor alive "caius cosades" timeout 30
+assert map bmcaius
+assert journal A1_1_FindSpymaster = 1
+assert item bk_a1_1_caiuspackage = 1
+dbg interact ref 67647 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided topic:report_to_caius_cosades
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor item bk_a1_1_caiuspackage = 0 timeout 10
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_1_FindSpymaster = 14 timeout 10

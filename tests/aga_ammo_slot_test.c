@@ -6,10 +6,12 @@
  * mwclass/weapon.cpp getEquipmentSlots 84-106 (the Ammo class: Slot_Ammunition, stacked), hasItemHealth 62-68 and
  * canBeEquipped 293-306 (no condition), mwmechanics/character.cpp 1319-1329 (a bow's round is an arrow of the slot, a
  * crossbow's a bolt), mwrender/weaponanimation.cpp releaseArrow 121-172 (one round off the stack; a thrown weapon is
- * its own round). argv[1]: the id1 folder. */
+ * its own round). GYM-SHOOT-RANGED-WEAPON-UNSEEN-74: the fight's sheet of the player read from the same inventory with
+ * each ranged weapon in hand, and the shot's own rule run on it. argv[1]: the id1 folder. */
 #include "quakedef.h"
 #include "aw_inventory.h"
 #include "aw_ledger.h"
+#include "aw_combat.h"
 #include <assert.h>
 server_t sv;server_static_t svs;client_state_t cl;client_static_t cls;
 char *pr_strings;
@@ -51,6 +53,24 @@ int (*aw_combat_player_round)(unsigned char chop[2],int *enchanted,int *count);
 int (*aw_combat_player_spend_round)(void);
 int (*aw_combat_player_round_id)(char *id,int capacity);
 void AW_InventoryRoundsBind(void);
+/* GYM-SHOOT-RANGED-WEAPON-UNSEEN-74: the fight's view of the player's gear (aw_combat.c's hooks, defined there in the
+ * engine; aw_combat_rules.c gives the unarmoured rating), bound by AW_InventoryCombatBind as AW_InventoryInit binds them */
+aw_combat_settings_t aw_combat_settings;
+void (*aw_combat_equipment)(aw_fighter_t *sheet);
+void (*aw_combat_equipment_store)(const aw_fighter_t *sheet);
+int (*aw_combat_player_ranged)(void);
+int (*aw_combat_player_weapon_normal)(void);
+void AW_InventoryCombatBind(void);
+/* the shot's swing (aw_combat_rules.c; declared where it is used, aw_combat.c, not in aw_combat.h) */
+void AW_CombatShotSwing(const aw_combat_settings_t *s,aw_fighter_t *a,aw_fighter_t *v,float strength,aw_combat_rng_t *r,
+                        aw_swing_t *out);
+/* the player's sheet as the fight takes it from the inventory: the fields the gear writes cleared to a mark first */
+static aw_fighter_t sheet_now(void){
+    aw_fighter_t f;
+    memset(&f,0,sizeof(f));f.weapon=99;f.weapon_skill=99;f.weapon_health=f.weapon_health_max=-1;
+    aw_combat_equipment(&f);
+    return f;
+}
 static const char *round_id(void){
     static char id[40];
     strcpy(id,"?");
@@ -127,5 +147,87 @@ int main(int argc,char **argv){
     assert(!carried("iron dart") && !slot(AW_SLOT_RIGHT)[0] && !round_now() && carried("flame arrow")==3);
     assert(!strcmp(slot(AW_SLOT_AMMUNITION),"flame arrow"));
     printf("thrown: its own stack of 3, the hand empty after the third; the enchanted arrow says enchanted\n");
+    /* GYM-SHOOT-RANGED-WEAPON-UNSEEN-74: the fight's sheet holds the right hand's weapon, a ranged one too (OpenMW 0.53
+     * combat.cpp projectileHit 232-266: the shot by the weapon's skill, Marksman, its chop and its condition; a thrown
+     * weapon keeps none, mwworld/store.cpp 919-920). Before, a bow, crossbow or thrown weapon left the sheet empty-handed
+     * (Hand-to-hand, no chop, no condition): the player's shot was rolled as the fists', and the stats gym's shooting
+     * line refused every ranged weapon in hand. */
+    AW_InventoryCombatBind();
+    assert(aw_combat_equipment && aw_combat_equipment_store && aw_combat_player_ranged && aw_combat_player_weapon_normal);
+    {aw_fighter_t f,g;aw_inventory_item_t dagger=row("iron dagger");
+     f=sheet_now();                                                        /* the right hand empty: the fists */
+     assert(!slot(AW_SLOT_RIGHT)[0] && f.weapon==0 && f.weapon_skill==AW_SK_H2H && !f.weapon_health_max);
+     assert(!aw_combat_player_ranged());
+     assert(AW_InventoryEquip(&aw_state,&bow) && aw_combat_player_ranged()==1);
+     f=sheet_now();
+     printf("bow on the sheet: weapon %d skill %d chop %d-%d condition %.0f of %.0f weight %.1f\n",f.weapon,f.weapon_skill,
+            f.damage[0][0],f.damage[0][1],(double)f.weapon_health,(double)f.weapon_health_max,(double)f.weight);
+     assert(f.weapon==10 && f.weapon_skill==AW_SK_MARKSMAN && f.damage[0][0]==1 && f.damage[0][1]==10);
+     assert(f.weapon_health_max==500 && f.weapon_health==500 && f.weight==2);
+     /* the bow's wear a shot leaves on the sheet is kept on the worn copy and read back */
+     f.weapon_health=250;aw_combat_equipment_store(&f);g=sheet_now();
+     assert(g.weapon==10 && g.weapon_health==250 && g.weapon_health_max==500);
+     assert(AW_InventoryEquip(&aw_state,&crossbow) && aw_combat_player_ranged()==1);
+     f=sheet_now();
+     assert(f.weapon==11 && f.weapon_skill==AW_SK_MARKSMAN && f.damage[0][0]==1 && f.damage[0][1]==20);
+     assert(f.weapon_health_max==600 && f.weapon_health==600 && f.weight==8);
+     assert(AW_ItemAdd(&aw_state,"iron dart",5) && AW_InventoryEquip(&aw_state,&dart) && aw_combat_player_ranged()==1);
+     f=sheet_now();
+     assert(f.weapon==12 && f.weapon_skill==AW_SK_MARKSMAN && f.damage[0][0]==2 && f.damage[0][1]==5);
+     assert(f.weapon_health_max==0 && f.weapon_health==0);                 /* a thrown weapon keeps no condition */
+     aw_combat_equipment_store(&f);assert(sheet_now().weapon==12 && carried("iron dart")==5);
+     /* a melee weapon as before: its own kind and skill, no shot */
+     assert(AW_ItemAdd(&aw_state,"iron dagger",1) && AW_InventoryEquip(&aw_state,&dagger) && !aw_combat_player_ranged());
+     f=sheet_now();
+     assert(f.weapon==1 && f.weapon_skill==AW_SK_SHORT && f.damage[0][0]==4 && f.damage[2][0]==5);
+     assert(f.weapon_health_max==400 && f.weapon_health==400);
+     printf("sheet: bow 10, crossbow 11, thrown 12 (no condition), dagger 1, all Marksman but the dagger; the bow's wear "
+            "kept on its copy\n");}
+    /* the shot's own rule on that sheet and the round in hand (aw_combat_rules.c AW_CombatShotSheet and
+     * AW_CombatShotSwing, which aw_combat.c player_shot_hit runs on the player's sheet), dice off so each shot lands:
+     * rolled by Marksman, the weapon's chop and the round's added as health damage (a thrown weapon is its own round, its
+     * chop counted twice as in OpenMW 0.53 combat.cpp projectileHit 253-262), the bow and the crossbow worn by it
+     * (reduceWeaponCondition), the thrown weapon not, and the weapon's weight in the fatigue the shot costs (weaponanimation
+     * releaseArrow 119). The empty-handed sheet the earlier rule left with a ranged weapon in hand rolls by Hand-to-hand
+     * and does fatigue damage. Settings: the masters' values, as tests/aga_combat_rules_test.c sets them. */
+    {static const struct {const char *n;float v;} rows[]={
+        {"fFatigueBase",1.25f},{"fFatigueMult",.5f},{"fMinHandToHandMult",.1f},{"fMaxHandToHandMult",.5f},
+        {"fHandtoHandHealthPer",.1f},{"fDamageStrengthBase",.5f},{"fDamageStrengthMult",.1f},{"fCombatArmorMinMult",.25f},
+        {"fCombatKODamageMult",1.5f},{"fCombatCriticalStrikeMult",4},{"fKnockDownMult",.5f},{"iKnockDownOddsBase",50},
+        {"iKnockDownOddsMult",50},{"fFatigueAttackBase",2},{"fFatigueAttackMult",0},{"fWeaponFatigueMult",.25f},
+        {"fWeaponDamageMult",.1f}};
+     aw_combat_settings_t cs;aw_combat_rng_t rng;aw_fighter_t f,shot,v,fists;aw_swing_t out;unsigned char chop[2];
+     int k,e,c,kind;float before,raw;
+     memset(&cs,0,sizeof(cs));memset(&f,0,sizeof(f));
+     for(k=0;k<(int)(sizeof(rows)/sizeof(rows[0]));k++)assert(AW_CombatSettingSet(&cs,rows[k].n,rows[k].v));
+     AW_CombatSeed(&rng,1);aw_combat_dice=0;
+     assert(AW_InventoryEquip(&aw_state,&arrow) && AW_ItemAdd(&aw_state,"iron bolt",5) && AW_ItemAdd(&aw_state,"iron dart",1));
+     for(kind=10;kind<=12;kind++){
+         assert(AW_InventoryEquip(&aw_state,kind==10?&bow:kind==11?&crossbow:&dart) && aw_combat_player_ranged()==1);
+         if(kind==11)assert(AW_InventoryEquip(&aw_state,&bolt));
+         f=sheet_now();assert(f.weapon==kind);
+         assert(aw_combat_player_round(chop,&e,&c)==1 && !e);
+         f.skills[AW_SK_MARKSMAN]=60;f.skills[AW_SK_H2H]=5;f.attributes[AW_STR]=50;f.fatigue=f.fatigue_max=100;
+         memset(&v,0,sizeof(v));v.health=v.health_max=1000;v.fatigue=v.fatigue_max=100;v.aware=1;
+         assert(AW_CombatHitChance(&cs,&f,&v)==75);                 /* Marksman 60 x 1.25 (Hand-to-hand 5 would be 6) */
+         AW_CombatShotSheet(&f,chop,&shot);before=shot.fatigue;
+         AW_CombatShotSwing(&cs,&shot,&v,1,&rng,&out);
+         raw=(float)(f.damage[0][1]+chop[1])*(f.weapon_health_max>0?f.weapon_health/f.weapon_health_max:1);
+         printf("shot rule, weapon %d: chance %d, %s %.2f (weapon chop to %d + round to %d, condition %.0f of %.0f), "
+                "wear %.0f, fatigue %.2f\n",kind,out.chance,out.outcome==AW_HIT_HEALTH?"health":"other",(double)out.raw,
+                f.damage[0][1],chop[1],(double)f.weapon_health,(double)f.weapon_health_max,(double)out.weapon_wear,
+                (double)(before-shot.fatigue));
+         assert(out.outcome==AW_HIT_HEALTH && fabsf(out.raw-raw)<.01f && v.health<1000);
+         assert(fabsf(before-shot.fatigue-(2+f.weight*.25f))<.01f);  /* fFatigueAttackBase + weight x draw x mult */
+         if(kind==12)assert(!out.weapon_wear && !shot.weapon_health_max && f.damage[0][1]==chop[1]);
+         else assert(out.weapon_wear>=1 && shot.weapon_health==f.weapon_health-out.weapon_wear);
+     }
+     fists=f;fists.weapon=0;fists.weapon_skill=AW_SK_H2H;fists.weapon_health=fists.weapon_health_max=0;
+     memset(&v,0,sizeof(v));v.health=v.health_max=1000;v.fatigue=v.fatigue_max=100;v.aware=1;
+     assert(AW_CombatHitChance(&cs,&fists,&v)==6);
+     AW_CombatShotSheet(&fists,chop,&shot);AW_CombatShotSwing(&cs,&shot,&v,1,&rng,&out);
+     assert(out.outcome==AW_HIT_FATIGUE && !out.weapon_wear && v.health==1000);
+     printf("shot rule on the empty-handed sheet: chance 6 by Hand-to-hand, fatigue damage, no wear\n");
+     aw_combat_dice=1;}
     return 0;
 }

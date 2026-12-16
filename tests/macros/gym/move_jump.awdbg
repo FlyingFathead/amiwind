@@ -1,0 +1,23 @@
+#% macro 1
+#% what: The gym's jumping spot: TIMES jumps in place through the game's own jump, each one an Acrobatics use, ended with every jump made
+#% feature: stats-skills
+#% register: none
+#% todo: MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: gym-workout
+#% start: in-play
+#% place: map gym interior local 100 80 17 facing 90 tilt 0
+#% expect: in-play
+#% budget: 600
+#% last-pass: unrecorded
+#% args: TIMES
+#% end
+# A macro: call gym/move_jump TIMES, in the gym (docs/STATS_GYM.md "Running and jumping"). The spot: local 100 80 17 of
+# map gym (aw_gym.h AW_GYM_JUMP_X/Y), facing +x (the HUD's 90), tilt 0. The station counts a jump by its Acrobatics
+# jump use, so the end line must read "Gym: jump, TIMES of TIMES jumps, TIMES skill uses": every jump made and one
+# use each.
+dbg gym jump $1
+waitfor line "Gym: jumping in place" timeout 10
+waitfor line "Gym: jump, " timeout 600
+waitfor line "Gym: jump, $1 of $1 jumps, $1 skill uses" timeout 1
