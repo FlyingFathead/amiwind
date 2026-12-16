@@ -71,6 +71,47 @@ RUNGS = {
 # a rung's state in the report: its evidence (yes), none (NO), or evidence only through a declared intervention
 STATE = {True: 'yes', False: 'NO', None: 'INTERVENED'}
 
+# THE ROOMS the ladder names, by their cell IDs in the master, and the map each ships as. The map is the builder's own
+# name for the room (tools/mwscript/rooms.py room_table, after tools/room_batches.py build_map: a room a town or scene
+# list holds keeps that list's map name, as Vivec's rooms do, vpi011 and so on; every other room has its batch name),
+# the name the build stages the room under and writes into the image's cell-numbers.json. Never the "map" field of
+# config/room-batches.json read alone: a room a town lists is never built under it (QUEST-LADDER-MAP-IDS-NOT-SHIPPED-74;
+# tests/test_quest_macro_maps.py holds the quest macros' own map names to the same rule).
+ROOMS = {
+    'caius': "Balmora, Caius Cosades' House",
+    'fighters': 'Balmora, Guild of Fighters',
+    'mages': 'Balmora, Guild of Mages',
+    'hollow hand': 'Arkngthand, Cells of Hollow Hand',
+    'andrano': 'Andrano Ancestral Tomb',
+    'library': 'Vivec, Library of Vivec',
+    'cornerclub': 'Vivec, Black Shalk Cornerclub',
+    'lower waistworks': 'Vivec, Foreign Quarter Lower Waistworks',
+    'jobasha': "Vivec, Jobasha's Rare Books",
+    'underworks': 'Vivec, St. Olms Underworks',
+    'olms waistworks': 'Vivec, St. Olms Waistworks',
+    'ald skar': 'Ald-ruhn, Ald Skar Inn',
+}
+_ROOM_TABLES = {}
+
+
+def room_map(cell, root=None):
+    """The map a build ships the room CELL as (the builder's rule above); KeyError when the repo's room lists give it
+    no map (then the verdict cannot name the room's place, and says so instead of asserting a map no image holds)."""
+    key = str(root)
+    if key not in _ROOM_TABLES:
+        tools = str(Path(__file__).resolve().parent)
+        if tools not in sys.path:
+            sys.path.insert(0, tools)
+        from mwscript.rooms import room_table
+        _ROOM_TABLES[key] = room_table(root)
+    row = _ROOM_TABLES[key].get(cell.casefold())
+    if not row or not row.get('map'):
+        raise KeyError('no shipped map for the room %r in the builder\'s room table (tools/mwscript/rooms.py)' % cell)
+    return row['map']
+
+
+MAPS = {k: room_map(v) for k, v in ROOMS.items()}
+
 # THE QUESTS: per macro, its stages in order. A talk stage's steps are the autodialogue steps with the topic the
 # window must report for each; effects are Event lines its answers' scripts print; journal the index they set.
 QUESTS = {
@@ -87,7 +128,7 @@ QUESTS = {
              'master':'A1_1_FindSpymaster 1 (the orders and the package from Sellus Gravius), '
                        'bk_a1_1_caiuspackage carried'},
             {'id': 'road', 'kind': 'road', 'legs': 9},
-            {'id': 'report', 'kind': 'talk', 'speaker': 'caius cosades', 'map': 'bmcaius', 'approach': True,
+            {'id': 'report', 'kind': 'talk', 'speaker': 'caius cosades', 'map': MAPS['caius'], 'approach': True,
              'steps': (('topic:report_to_caius_cosades', 'report to caius cosades'),
                        ('choice:1', 'report to caius cosades'),
                        ('choice:1', 'report to caius cosades')),
@@ -127,7 +168,7 @@ QUESTS['quests/main/opening_chain_to_hasphat'] = {
              'Hasphat Antabolis and his favor (A1_2_AntabolisInformant)',
     'stages': _OPENING[:-1] + (
         {'id': 'guild', 'kind': 'road', 'legs': 1},
-        {'id': 'favor', 'kind': 'talk', 'speaker': 'hasphat antabolis', 'map': 'bmfighters', 'approach': True,
+        {'id': 'favor', 'kind': 'talk', 'speaker': 'hasphat antabolis', 'map': MAPS['fighters'], 'approach': True,
          'steps': (('topic:favor', 'favor'),),
          'effects': (),
          'journal': ('A1_2_AntabolisInformant', 5),
@@ -149,7 +190,7 @@ QUESTS['quests/main/chain_to_puzzle_box'] = {
                  'and readied: the character Hors needs for the bandits beside the box (the first run died '
                  'bare-handed there)'},
         {'id': 'ark', 'kind': 'road', 'legs': 1},
-        {'id': 'box', 'kind': 'take', 'item': 'misc_dwrv_ark_cube00', 'map': 'ri273ed45816',
+        {'id': 'box', 'kind': 'take', 'item': 'misc_dwrv_ark_cube00', 'map': MAPS['hollow hand'],
          'effects': ((r'^Event: Item added \(id: misc_dwrv_ark_cube00, count 1\b',
                       'the box carried: the script\'s Activate'),),
          'journal': ('A1_2_AntabolisInformant', 7),
@@ -178,14 +219,14 @@ QUESTS['quests/main/from_puzzle_box_to_hasphat_notes'] = {
              'the Sixth House for Caius Cosades (A1_2_AntabolisInformant 10 and 15)',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
-         'state': ((r'^assert map ri273ed45816$', 'the save\'s place, Arkngthand, Cells of Hollow Hand'),
+         'state': (('^assert map %s$' % re.escape(MAPS['hollow hand']), 'the save\'s place, Arkngthand, Cells of Hollow Hand'),
                    (r'^assert journal A1_1_FindSpymaster = 18$', 'the journal A1_1_FindSpymaster at 18'),
                    (r'^assert journal A1_2_AntabolisInformant = 7$', 'the journal A1_2_AntabolisInformant at 7'),
                    (r'^assert item misc_dwrv_ark_cube00 = 1$', 'the puzzle box misc_dwrv_ark_cube00 carried')),
          'master': 'the waypoint save puzzle_box of quests/main/chain_to_puzzle_box: A1_1_FindSpymaster 18, '
                    'A1_2_AntabolisInformant 7, misc_dwrv_ark_cube00 carried'},
         {'id': 'back', 'kind': 'road', 'legs': 1},
-        {'id': 'boxgiven', 'kind': 'talk', 'speaker': 'hasphat antabolis', 'map': 'bmfighters', 'approach': True,
+        {'id': 'boxgiven', 'kind': 'talk', 'speaker': 'hasphat antabolis', 'map': MAPS['fighters'], 'approach': True,
          'steps': (('topic:favor', 'favor'),),
          'effects': ((r'^Event: Item removed \(id: misc_dwrv_ark_cube00, count 1\b',
                       'the box taken: Player->RemoveItem "misc_dwrv_Ark_cube00" 1'),),
@@ -216,14 +257,14 @@ QUESTS['quests/main/from_hasphat_notes_to_sharn_orders'] = {
              '(A1_2_AntabolisInformant 20) and his orders to see Sharn gra-Muzgob (A1_4_MuzgobInformant 1)',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
-         'state': ((r'^assert map bmfighters$', 'the save\'s place, the Balmora Fighters Guild'),
+         'state': (('^assert map %s$' % re.escape(MAPS['fighters']), 'the save\'s place, the Balmora Fighters Guild'),
                    (r'^assert journal A1_1_FindSpymaster = 18$', 'the journal A1_1_FindSpymaster at 18'),
                    (r'^assert journal A1_2_AntabolisInformant = 15$', 'the journal A1_2_AntabolisInformant at 15'),
                    (r'^assert item bk_a1_2_antabolistocosades = 1$', 'the notes bk_a1_2_antabolistocosades carried')),
          'master': 'the waypoint save hasphat_notes of quests/main/from_puzzle_box_to_hasphat_notes: '
                    'A1_1_FindSpymaster 18, A1_2_AntabolisInformant 15, bk_a1_2_antabolistocosades carried'},
         {'id': 'caius', 'kind': 'road', 'legs': 1},
-        {'id': 'notesgiven', 'kind': 'talk', 'speaker': 'caius cosades', 'map': 'bmcaius', 'approach': True,
+        {'id': 'notesgiven', 'kind': 'talk', 'speaker': 'caius cosades', 'map': MAPS['caius'], 'approach': True,
          'steps': (('topic:orders', 'orders'),),
          'effects': ((r'^Event: Item removed \(id: bk_a1_2_antabolistocosades, count 1\b',
                       'the notes taken: Player->RemoveItem "bk_A1_2_AntabolisToCosades" 1'),),
@@ -254,13 +295,13 @@ QUESTS['quests/main/from_sharn_orders_to_sharn_errand'] = {
              'Andrano Ancestral Tomb (A1_4_MuzgobInformant 10 and 12)',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
-         'state': ((r'^assert map bmcaius$', 'the save\'s place, the house of Caius Cosades'),
+         'state': (('^assert map %s$' % re.escape(MAPS['caius']), 'the save\'s place, the house of Caius Cosades'),
                    (r'^assert journal A1_2_AntabolisInformant = 20$', 'the journal A1_2_AntabolisInformant at 20'),
                    (r'^assert journal A1_4_MuzgobInformant = 1$', 'the journal A1_4_MuzgobInformant at 1')),
          'master': 'the waypoint save sharn_orders of quests/main/from_hasphat_notes_to_sharn_orders: '
                    'A1_1_FindSpymaster 18, A1_2_AntabolisInformant 20, A1_4_MuzgobInformant 1'},
         {'id': 'mages', 'kind': 'road', 'legs': 1},
-        {'id': 'errand', 'kind': 'talk', 'speaker': 'sharn gra-muzgob', 'map': 'bmmages', 'approach': True,
+        {'id': 'errand', 'kind': 'talk', 'speaker': 'sharn gra-muzgob', 'map': MAPS['mages'], 'approach': True,
          'steps': (('topic:errand', 'errand'),),
          'effects': (),
          'journal': ('A1_4_MuzgobInformant', 10),
@@ -292,13 +333,13 @@ QUESTS['quests/main/from_sharn_errand_to_llevule_skull'] = {
              'Ancestral Tomb (A1_4_MuzgobInformant stays at 12)',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
-         'state': ((r'^assert map bmmages$', 'the save\'s place, the Balmora Mages Guild'),
+         'state': (('^assert map %s$' % re.escape(MAPS['mages']), 'the save\'s place, the Balmora Mages Guild'),
                    (r'^assert journal A1_4_MuzgobInformant = 12$', 'the journal A1_4_MuzgobInformant at 12'),
                    (r'^assert item fireblade = 1$', 'Fireblade carried')),
          'master': 'the waypoint save sharn_errand of quests/main/from_sharn_orders_to_sharn_errand: '
                    'A1_2_AntabolisInformant 20, A1_4_MuzgobInformant 12, Fireblade carried'},
         {'id': 'tombroad', 'kind': 'road', 'legs': 1},
-        {'id': 'skull', 'kind': 'take', 'item': 'misc_skull_llevule', 'map': 'ri8c361151ce',
+        {'id': 'skull', 'kind': 'take', 'item': 'misc_skull_llevule', 'map': MAPS['andrano'],
          'effects': ((r'^Event: Item added \(id: misc_skull_llevule, count 1\b', 'the skull carried'),),
          'journal': None,
          'master': 'MISC misc_Skull_Llevule "Skull of Llevule Andrano" (reference 376620, Andrano Ancestral Tomb), no '
@@ -339,13 +380,13 @@ QUESTS['quests/main/from_llevule_skull_to_sharn_notes'] = {
              'on the Nerevarine cult for Caius Cosades (A1_4_MuzgobInformant 15 and 20)',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
-         'state': ((r'^assert map ri8c361151ce$', 'the save\'s place, Andrano Ancestral Tomb'),
+         'state': (('^assert map %s$' % re.escape(MAPS['andrano']), 'the save\'s place, Andrano Ancestral Tomb'),
                    (r'^assert journal A1_4_MuzgobInformant = 12$', 'the journal A1_4_MuzgobInformant at 12'),
                    (r'^assert item misc_skull_llevule = 1$', 'the skull misc_skull_llevule carried')),
          'master': 'the waypoint save llevule_skull of quests/main/from_sharn_errand_to_llevule_skull: '
                    'A1_4_MuzgobInformant 12, misc_skull_llevule carried'},
         {'id': 'sharnback', 'kind': 'road', 'legs': 1},
-        {'id': 'skullgiven', 'kind': 'talk', 'speaker': 'sharn gra-muzgob', 'map': 'bmmages', 'approach': True,
+        {'id': 'skullgiven', 'kind': 'talk', 'speaker': 'sharn gra-muzgob', 'map': MAPS['mages'], 'approach': True,
          'steps': (('topic:errand', 'errand'),),
          'effects': ((r'^Event: Item removed \(id: misc_skull_llevule, count 1\b',
                       'the skull taken: Player->RemoveItem "misc_skull_llevule" 1'),),
@@ -375,13 +416,13 @@ QUESTS['quests/main/from_sharn_notes_to_blades_apprentice'] = {
              'to Blades Apprentice and his scrolls (A1_4_MuzgobInformant 25 and 55)',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
-         'state': ((r'^assert map bmmages$', 'the save\'s place, the Balmora Mages Guild'),
+         'state': (('^assert map %s$' % re.escape(MAPS['mages']), 'the save\'s place, the Balmora Mages Guild'),
                    (r'^assert journal A1_4_MuzgobInformant = 20$', 'the journal A1_4_MuzgobInformant at 20'),
                    (r'^assert item bk_a1_4_sharnsnotes = 1$', 'the notes bk_a1_4_sharnsnotes carried')),
          'master': 'the waypoint save sharn_notes of quests/main/from_llevule_skull_to_sharn_notes: '
                    'A1_4_MuzgobInformant 20, bk_a1_4_sharnsnotes carried'},
         {'id': 'caiusagain', 'kind': 'road', 'legs': 1},
-        {'id': 'promoted', 'kind': 'talk', 'speaker': 'caius cosades', 'map': 'bmcaius', 'approach': True,
+        {'id': 'promoted', 'kind': 'talk', 'speaker': 'caius cosades', 'map': MAPS['caius'], 'approach': True,
          'steps': (('topic:orders', 'orders'),),
          'effects': ((r'^Event: Item removed \(id: bk_a1_4_sharnsnotes, count 1\b',
                       'the notes taken: Player->RemoveItem "bk_A1_4_SharnsNotes" 1'),
@@ -430,7 +471,7 @@ QUESTS['quests/main/from_blades_apprentice_to_vivec_informants'] = {
              'level-up played), then Caius Cosades\'s orders for the Vivec informants (A1_V_VivecInformants 1)',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
-         'state': ((r'^assert map bmcaius$', 'the save\'s place, Caius\'s house'),
+         'state': (('^assert map %s$' % re.escape(MAPS['caius']), 'the save\'s place, Caius\'s house'),
                    (r'^assert journal A1_4_MuzgobInformant = 55$', 'the journal A1_4_MuzgobInformant at 55'),
                    (r'^waitfor line "Level 1, level progress " timeout [0-9.]+$', 'the character at level 1')),
          'master': 'the waypoint save blades_apprentice of quests/main/from_sharn_notes_to_blades_apprentice: '
@@ -439,7 +480,7 @@ QUESTS['quests/main/from_blades_apprentice_to_vivec_informants'] = {
         {'id': 'boxtwo', 'kind': 'levelup', 'level': 2, 'lines': _levelup(2)},
         {'id': 'gymthree', 'kind': 'prep', 'what': _GYM % 3},
         {'id': 'boxthree', 'kind': 'levelup', 'level': 3, 'lines': _levelup(3)},
-        {'id': 'informants', 'kind': 'talk', 'speaker': 'caius cosades', 'map': 'bmcaius', 'approach': True,
+        {'id': 'informants', 'kind': 'talk', 'speaker': 'caius cosades', 'map': MAPS['caius'], 'approach': True,
          'steps': (('link:orders', 'orders'),),
          'effects': ((r'^Event: Item added \(id: gold_001, count 200\b', '200 gold: Player->AddItem "Gold_001" 200'),
                      (r'^Event: Item added \(id: bk_a1_v_vivecinformants, count 1\b',
@@ -468,20 +509,20 @@ QUESTS['quests/main/from_vivec_informants_to_mehra_milo'] = {
              '30 and 50)',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
-         'state': ((r'^assert map bmcaius$', 'the save\'s place, Caius\'s house'),
+         'state': (('^assert map %s$' % re.escape(MAPS['caius']), 'the save\'s place, Caius\'s house'),
                    (r'^assert journal A1_V_VivecInformants = 1$', 'the journal A1_V_VivecInformants at 1'),
                    (r'^assert item bk_a1_v_vivecinformants = 1$', 'Caius\'s note bk_a1_v_vivecinformants carried'),
                    (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
          'master': 'the waypoint save vivec_informants of quests/main/from_blades_apprentice_to_vivec_informants: '
                    'A1_4_MuzgobInformant 55, A1_V_VivecInformants 1, bk_A1_V_VivecInformants carried, level 3'},
         {'id': 'library', 'kind': 'road', 'legs': 1},
-        {'id': 'milo', 'kind': 'talk', 'speaker': 'mehra milo', 'map': 'rif10106a691', 'approach': True,
+        {'id': 'milo', 'kind': 'talk', 'speaker': 'mehra milo', 'map': MAPS['library'], 'approach': True,
          'greeting': True, 'steps': (), 'effects': (),
          'journal': ('A1_10_MehraMilo', 10),
          'master': 'DIAL "Greeting 5", speaker mehra milo, A1_V_VivecInformants 1 or more (the entries before it need '
                    'A1_10_MehraMilo 10 or 50, or travelDone 1): INFO 252108991767214832 (AiTravel -6 1734 -114, Journal '
                    'A1_10_MehraMilo 10, Goodbye)'},
-        {'id': 'backroom', 'kind': 'talk', 'speaker': 'mehra milo', 'map': 'rif10106a691', 'approach': True,
+        {'id': 'backroom', 'kind': 'talk', 'speaker': 'mehra milo', 'map': MAPS['library'], 'approach': True,
          'greeting': True, 'steps': (), 'effects': (),
          'journal': ('A1_10_MehraMilo', 20),
          'master': 'MehraMiloScript: travelDone 1 when her AiTravel is done (or past Y 1730); DIAL "Greeting 5", speaker '
@@ -520,14 +561,14 @@ QUESTS['quests/main/from_mehra_milo_to_huleeya'] = {
              '(A1_7HuleeyaInformant 1, 2, 18, 20 and 50)',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
-         'state': ((r'^assert map rif10106a691$', 'the save\'s place, the Library of Vivec'),
+         'state': (('^assert map %s$' % re.escape(MAPS['library']), 'the save\'s place, the Library of Vivec'),
                    (r'^assert journal A1_10_MehraMilo = 50$', 'the journal A1_10_MehraMilo at 50'),
                    (r'^assert item bk_a1_v_vivecinformants = 1$', 'Caius\'s note bk_a1_v_vivecinformants carried'),
                    (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
          'master': 'the waypoint save mehra_milo of quests/main/from_vivec_informants_to_mehra_milo: '
                    'A1_V_VivecInformants 1, A1_10_MehraMilo 50, bk_A1_V_VivecInformants carried, level 3'},
         {'id': 'cornerclub', 'kind': 'road', 'legs': 1},
-        {'id': 'huleeya', 'kind': 'talk', 'speaker': 'huleeya', 'map': 'ri1e494fb6c9', 'approach': True,
+        {'id': 'huleeya', 'kind': 'talk', 'speaker': 'huleeya', 'map': MAPS['cornerclub'], 'approach': True,
          'steps': (("link:friend's_bookstore", "friend's bookstore"),),
          'effects': (),
          'journal': ('A1_7HuleeyaInformant', 1),
@@ -540,7 +581,7 @@ QUESTS['quests/main/from_mehra_milo_to_huleeya'] = {
          'journal': ('A1_7HuleeyaInformant', 2),
          'master': 'DIAL "troublesome fools", speaker huleeya, in the Black Shalk Cornerclub, the thugs alive: INFO '
                    '6972632857616578 (Journal A1_7HuleeyaInformant 2)'},
-        {'id': 'travel', 'kind': 'talk', 'speaker': 'huleeya', 'map': 'ri1e494fb6c9', 'approach': True,
+        {'id': 'travel', 'kind': 'talk', 'speaker': 'huleeya', 'map': MAPS['cornerclub'], 'approach': True,
          'steps': (('link:travel_together', 'travel together'), ('choice:1', 'travel together')),
          'effects': (),
          'journal': ('A1_7HuleeyaInformant', 18),
@@ -556,7 +597,7 @@ QUESTS['quests/main/from_mehra_milo_to_huleeya'] = {
          'master': 'INFO 23461218033190417363: "Favel Gobor"->ModFight 40, "Urven Davor"->ModFight 40, "Ethys '
                    'Savil"->ModFight 40, then StartCombat Player on each'},
         {'id': 'escort', 'kind': 'road', 'legs': 2, 'walk_from': 1},
-        {'id': 'arrival', 'kind': 'arrive', 'from_map': 'ri2e403a4fc8', 'map': 'ric45a1d4179', 'follower': 'huleeya',
+        {'id': 'arrival', 'kind': 'arrive', 'from_map': MAPS['lower waistworks'], 'map': MAPS['jobasha'], 'follower': 'huleeya',
          'journal': ('A1_7HuleeyaInformant', 20),
          'master': 'HuleeyaFollow: while her follow runs (GetCurrentAiPackage 3), GetPCCell "Vivec, Jobasha\'s Rare '
                    'Books" (or the follow done): Journal A1_7HuleeyaInformant 20, Player->ModReputation 1, '
@@ -588,14 +629,14 @@ QUESTS['quests/main/from_huleeya_to_addhiranirr'] = {
              '(A1_6_AddhiranirrInformant 12, 15, 30 and 45)',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
-         'state': ((r'^assert map ric45a1d4179$', 'the save\'s place, Jobasha\'s Rare Books'),
+         'state': (('^assert map %s$' % re.escape(MAPS['jobasha']), 'the save\'s place, Jobasha\'s Rare Books'),
                    (r'^assert journal A1_7HuleeyaInformant = 50$', 'the journal A1_7HuleeyaInformant at 50'),
                    (r'^assert item bk_a1_7_huleeyainformant = 1$', 'Huleeya\'s notes bk_a1_7_huleeyainformant carried'),
                    (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
          'master': 'the waypoint save huleeya of quests/main/from_mehra_milo_to_huleeya: A1_V_VivecInformants 1, '
                    'A1_10_MehraMilo 50, A1_7HuleeyaInformant 50, bk_A1_7_HuleeyaInformant carried, level 3'},
         {'id': 'underworks', 'kind': 'road', 'legs': 1},
-        {'id': 'addhiranirr', 'kind': 'talk', 'speaker': 'addhiranirr', 'map': 'rid26e0399e6', 'approach': True,
+        {'id': 'addhiranirr', 'kind': 'talk', 'speaker': 'addhiranirr', 'map': MAPS['underworks'], 'approach': True,
          'steps': (('link:census_and_excise_agent', 'census and excise agent'),),
          'effects': (),
          'journal': ('A1_6_AddhiranirrInformant', 12),
@@ -603,7 +644,7 @@ QUESTS['quests/main/from_huleeya_to_addhiranirr'] = {
                    '2711927743097530568 (no change); DIAL "Census and Excise agent", speaker addhiranirr: INFO '
                    '10835105092190023105 (Journal A1_6_AddhiranirrInformant 12)'},
         {'id': 'duvianus', 'kind': 'road', 'legs': 1},
-        {'id': 'lie', 'kind': 'talk', 'speaker': 'duvianus platorius', 'map': 'ri48b9730447', 'approach': True,
+        {'id': 'lie', 'kind': 'talk', 'speaker': 'duvianus platorius', 'map': MAPS['olms waistworks'], 'approach': True,
          'steps': (('topic:addhiranirr', 'addhiranirr'), ('choice:1', 'addhiranirr')),
          'effects': (),
          'journal': ('A1_6_AddhiranirrInformant', 15),
@@ -612,7 +653,7 @@ QUESTS['quests/main/from_huleeya_to_addhiranirr'] = {
                    'Choice 1: INFO 92883195733039123 (Journal A1_6_AddhiranirrInformant 15); Choice 3: INFO '
                    '309721447752941233 (Journal 53, the bad path)'},
         {'id': 'back', 'kind': 'road', 'legs': 1},
-        {'id': 'thanks', 'kind': 'talk', 'speaker': 'addhiranirr', 'map': 'rid26e0399e6', 'approach': True,
+        {'id': 'thanks', 'kind': 'talk', 'speaker': 'addhiranirr', 'map': MAPS['underworks'], 'approach': True,
          'greeting': True, 'steps': (), 'effects': (),
          'journal': ('A1_6_AddhiranirrInformant', 30),
          'master': 'DIAL "Greeting 5", speaker addhiranirr, A1_6_AddhiranirrInformant 15 or more (the entries before '
@@ -642,7 +683,7 @@ QUESTS['quests/main/from_addhiranirr_to_caius_report'] = {
              'on the three Vivec informants to Caius Cosades and the rank of Blades Journeyman (A1_V_VivecInformants 50)',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
-         'state': ((r'^assert map rid26e0399e6$', 'the save\'s place, the St. Olms Underworks'),
+         'state': (('^assert map %s$' % re.escape(MAPS['underworks']), 'the save\'s place, the St. Olms Underworks'),
                    (r'^assert journal A1_6_AddhiranirrInformant = 45$', 'the journal A1_6_AddhiranirrInformant at 45'),
                    (r'^assert item bk_a1_7_huleeyainformant = 1$', 'Huleeya\'s notes bk_a1_7_huleeyainformant carried'),
                    (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
@@ -654,7 +695,7 @@ QUESTS['quests/main/from_addhiranirr_to_caius_report'] = {
                  '1629619842882527404, no journal change) comes before the report in the file\'s order; buying it is '
                  'the played path once a barter has a console word'},
         {'id': 'caiusreport', 'kind': 'road', 'legs': 1},
-        {'id': 'report', 'kind': 'talk', 'speaker': 'caius cosades', 'map': 'bmcaius', 'approach': True,
+        {'id': 'report', 'kind': 'talk', 'speaker': 'caius cosades', 'map': MAPS['caius'], 'approach': True,
          'steps': (('link:orders', 'orders'),),
          'effects': ((r'^Event: Item added \(id: gold_001, count 200\b', '200 gold: player->additem gold_001 200'),
                      (r'^Event: Faction rank changed \(id: blades, rank 2\b', 'the rank of Blades Journeyman: '
@@ -683,12 +724,12 @@ QUESTS['quests/main/from_caius_report_to_zainsubani'] = {
              'and 50)',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
-         'state': ((r'^assert map bmcaius$', 'the save\'s place, Caius\'s house'),
+         'state': (('^assert map %s$' % re.escape(MAPS['caius']), 'the save\'s place, Caius\'s house'),
                    (r'^assert journal A1_V_VivecInformants = 50$', 'the journal A1_V_VivecInformants at 50'),
                    (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
          'master': 'the waypoint save caius_report of quests/main/from_addhiranirr_to_caius_report: '
                    'A1_V_VivecInformants 50, the rank of Blades Journeyman, level 3'},
-        {'id': 'zainsubani', 'kind': 'talk', 'speaker': 'caius cosades', 'map': 'bmcaius', 'approach': True,
+        {'id': 'zainsubani', 'kind': 'talk', 'speaker': 'caius cosades', 'map': MAPS['caius'], 'approach': True,
          'steps': (('link:orders', 'orders'),),
          'effects': ((r'^Event: Item added \(id: gold_001, count 100\b', '100 gold: player->additem gold_001 100'),),
          'journal': ('A1_11_ZainsubaniInformant', 1),
@@ -696,7 +737,7 @@ QUESTS['quests/main/from_caius_report_to_zainsubani'] = {
                    'more, A1_V_VivecInformants 50 or more: Journal A1_11_ZainsubaniInformant 1, player->additem '
                    'gold_001 100); localDaysPassed below 1: INFO 2919124893811226563, not ready yet'},
         {'id': 'aldskar', 'kind': 'road', 'legs': 1},
-        {'id': 'customs', 'kind': 'talk', 'speaker': 'hassour zainsubani', 'map': 'ri62eedf6bdd', 'approach': True,
+        {'id': 'customs', 'kind': 'talk', 'speaker': 'hassour zainsubani', 'map': MAPS['ald skar'], 'approach': True,
          'steps': (('topic:business', 'business'), ('choice:1', 'business'),
                    ('link:thoughtful_gift', 'thoughtful gift')),
          'effects': (),
@@ -709,7 +750,7 @@ QUESTS['quests/main/from_caius_report_to_zainsubani'] = {
          'what': 'a copy of Words of the Wind given (give-items), the book of Ashlander poetry Hassour Zainsubani does '
                  'not own; buying it from Codus Callonus in Ald\'ruhn is the played path once a barter has a console '
                  'word'},
-        {'id': 'gift', 'kind': 'talk', 'speaker': 'hassour zainsubani', 'map': 'ri62eedf6bdd', 'approach': True,
+        {'id': 'gift', 'kind': 'talk', 'speaker': 'hassour zainsubani', 'map': MAPS['ald skar'], 'approach': True,
          'steps': (('topic:business', 'business'), ('link:thoughtful_gift', 'thoughtful gift')),
          'effects': ((r'^Event: Item removed \(id: bk_words_of_the_wind, count 1\b',
                       'the gift taken: player->removeitem "bk_words_of_the_wind" 1'),),
@@ -739,14 +780,14 @@ QUESTS['quests/main/from_zainsubani_to_urshilaku_orders'] = {
              'the Emperor\'s plan told, a promotion and the orders for the Urshilaku camp (A2_1_MeetSulMatuul 1)',
     'stages': (
         {'id': 'start', 'kind': 'start', 'lines': (),
-         'state': ((r'^assert map ri62eedf6bdd$', 'the save\'s place, the Ald Skar Inn'),
+         'state': (('^assert map %s$' % re.escape(MAPS['ald skar']), 'the save\'s place, the Ald Skar Inn'),
                    (r'^assert journal A1_11_ZainsubaniInformant = 50$', 'the journal A1_11_ZainsubaniInformant at 50'),
                    (r'^assert item bk_a1_11_zainsubaninotes = 1$', 'Hassour\'s notes carried'),
                    (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
          'master': 'the waypoint save zainsubani of quests/main/from_caius_report_to_zainsubani: '
                    'A1_11_ZainsubaniInformant 50, bk_A1_11_ZainsubaniNotes carried, level 3'},
         {'id': 'caiusurshilaku', 'kind': 'road', 'legs': 1},
-        {'id': 'urshilaku', 'kind': 'talk', 'speaker': 'caius cosades', 'map': 'bmcaius', 'approach': True,
+        {'id': 'urshilaku', 'kind': 'talk', 'speaker': 'caius cosades', 'map': MAPS['caius'], 'approach': True,
          'steps': (('link:orders', 'orders'), ('choice:1', 'orders'), ('choice:1', 'orders'), ('choice:1', 'orders')),
          'effects': ((r'^Event: Item added \(id: gold_001, count 200\b', '200 gold: player->additem gold_001 200'),
                      (r'^Event: Item added \(id: bk_a1_1_packagedecoded, count 1\b',

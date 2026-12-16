@@ -8,7 +8,7 @@
 #% shortcuts: teleport, waypoint, force-target
 #% start: save vivec_informants from quests/main/from_blades_apprentice_to_vivec_informants
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
-#% place: map rif10106a691 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
 #% expect: journal A1_10_MehraMilo = 50; journal A1_V_VivecInformants = 1; health > 0
 #% budget: 3600
 #% last-pass: unrecorded

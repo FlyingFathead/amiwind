@@ -1000,8 +1000,12 @@ class Library:
         if first == 'dbg':
             rest = tuple(w.lower() for w in words[1:])
             return not rest or any(r and r[0] == rest[0] for r in rows)
-        if '->' in first:
-            return first.split('->', 1)[1] in mw
+        # "ID"->Function or ID->Function, spaces round the arrow allowed: the console's own parse
+        # (engine/aga/src/aw_mwconsole.c token, AW_MwConsoleParse: a quoted token, or a bare one up to a space,
+        # a comma or the arrow); a quoted id holds spaces ("mehra milo"->getpos y)
+        m = re.match(r'\s*(?:"[^"]*"|[^\s,"]+?)\s*->\s*([^\s,]+)', text)
+        if m:
+            return m.group(1).lower() in mw
         return first in engine or first in mw
 
     # -----------------------------------------------------------------------------------------------------------------

@@ -1569,6 +1569,23 @@ int AW_SceneAimedLoadDoor(unsigned *reference,float origin[3],char *name,int siz
     if(name && size>0)Q_strcpy_bounded(name,links[i].label,(size_t)size);
     return 1;
 }
+/* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74 (aw_security.h; aw_interact.c, dbg goto and dbg interact): the use box of
+ * load door REFERENCE in this map, its door bank row's box (the one door_hit tests for the use key), in the running
+ * map's units; 0 when no row of this map is that door, its row has no box (the old links file) or a script has
+ * switched it off. Before, the commands aimed at a load door's placed point and walked to the use reach of it: outside
+ * Andrano Ancestral Tomb the doorway held the player 42 from that point while the use key took the door from 50. */
+int AW_SceneLoadDoorBox(unsigned reference,float lo[3],float hi[3]) {
+    int i;vec3_t shift;
+    if(!reference)return 0;
+    read_links_for(door_scene());door_shift(shift);
+    for(i=0;i<count;i++){
+        if(links[i].reference!=reference || !links[i].bounds || strcmp(door_scene(),links[i].source) ||
+           door_off(&links[i]))continue;
+        VectorAdd(links[i].mins,shift,lo);VectorAdd(links[i].maxs,shift,hi);
+        return 1;
+    }
+    return 0;
+}
 /* Travel stays unavailable until the destination has a validated arrival
  * and map registration. A stray BSP file alone must never enable a paid ride. */
 static int travel_open,travel_choice;

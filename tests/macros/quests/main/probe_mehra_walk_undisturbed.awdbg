@@ -1,0 +1,40 @@
+#% macro 1
+#% what: From the save vivec_informants: Mehra Milo met in the Library of Vivec, her walk watched for 60 s with the player still and no talk, then the backroom stage as the rung runs it
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save vivec_informants from quests/main/from_blades_apprentice_to_vivec_informants
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
+#% expect: journal A1_10_MehraMilo = 50; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% end
+# NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: trial (b) beside quests/main/from_vivec_informants_to_mehra_milo (trial
+# (a), the rung as it runs). The same save and the same first stages (seg_from_vivec_informants, seg_mehra_milo: to
+# the library, her first greeting, Journal 10 and her AiTravel to -6 1734 -114); then seg_mehra_walk_watch, 60 s of
+# readings with the player standing still (twelve calls of seg_mehra_walk_sample), nothing that walks, talks or opens a menu; then seg_mehra_backroom as the
+# rung runs it. No waypoint save: a probe, not a rung of the ladder.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_vivec_informants
+call quests/main/seg_mehra_milo
+call quests/main/seg_mehra_walk_watch
+call quests/main/seg_mehra_walk_sample
+call quests/main/seg_mehra_walk_sample
+call quests/main/seg_mehra_walk_sample
+call quests/main/seg_mehra_walk_sample
+call quests/main/seg_mehra_walk_sample
+call quests/main/seg_mehra_walk_sample
+call quests/main/seg_mehra_walk_sample
+call quests/main/seg_mehra_walk_sample
+call quests/main/seg_mehra_walk_sample
+call quests/main/seg_mehra_walk_sample
+call quests/main/seg_mehra_walk_sample
+call quests/main/seg_mehra_walk_sample
+call quests/main/seg_mehra_backroom
+call quests/main/seg_end

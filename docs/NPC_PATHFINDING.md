@@ -1,6 +1,6 @@
 # NPC pathfinding: how NPCs find their way
 
-_Last updated with AmiWind v0.0.73-dev6 (12 December 2026)._
+_Last updated with AmiWind v0.0.74-dev7 (16 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -434,9 +434,18 @@ idle walk to a random other destination), walk the route at the original walk sp
 units, choose again. Decisions every 0.25 s (OpenMW's reaction time), steps every think (0.1 s; `chim actors ambient think S`), one
 step trace set per walking actor per think, nothing for idle or far actors. A greeting pauses the walk; combat
 owns a fighting actor and the package resumes after; ten failed steps in a row end a walk; an idle actor far from
-all its destinations walks back. `chim actors ambient` prints the counters and cost, `chim actors ambient list` the actors, `chim actors ambient steplog on` one line per failed step (where, which way,
+all its destinations walks back. `chim actors ambient` prints the counters and cost, `chim actors ambient list` the actors
+(a travelling one with a second line: its target, the distance in the plane and less its half height, the stuck steps,
+straight or on routes, the ground here and at the target, and how its next step moves), `chim actors ambient steplog on` one line per failed step (where, which way,
 what the standing hull met, and a walker that starts its step inside solid) (no console command or
-variable of its own: the resident registry budget).
+variable of its own: the resident registry budget). `chim actors ambient trace REF [LINES] [RADIUS]` (v0.0.74-dev7;
+`off` stops it) follows one actor: a line before and after each of its thinks while its travel runs within RADIUS map
+units of the target (64 by default) and at every change of its walk, with its place in map units and in the
+original's, the distance in the plane less its half height, the arrival distance, its speed and step, the ground and
+how its next step moves, the greeting's pause and the player's distance; why a frame passed it by; and its script's
+runs (what MenuMode, GetCurrentAIPackage, GetAIPackageDone, GetPos and GetJournalIndex returned to it and the locals
+it set, `aw_mwvm.c` `AW_MwvmTrace`). A line equal to the last is counted, not printed, and LINES (2000 by default)
+bounds each part. A readout only: kept by `tests/test_mwvm_trace_native.py`.
 
 **A walker inside solid** (AMBIENT-UNSTUCK-FLOOD-61, v0.0.61): every step runs Quake's stuck search first (the
 player's walk, `sv_phys.c` `SV_CheckStuck`: up to 164 position tests, the developer message "Unstuck."). A walker

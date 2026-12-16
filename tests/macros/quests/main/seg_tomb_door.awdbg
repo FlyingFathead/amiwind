@@ -1,5 +1,5 @@
 #% macro 1
-#% what: A leg of the tomb walk inside Andrano Ancestral Tomb: on foot to a hinged door on the route, the undead that attack fought during the walk, then the door opened by the use key (N, REF, WHAT)
+#% what: A leg of the tomb walk inside Andrano Ancestral Tomb: on foot to a hinged door on the route, attackers fought, the door opened facing its leaf, then the player out of its swing
 #% feature: quest-main
 #% register: none
 #% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
@@ -12,17 +12,37 @@
 #% expect: in-play
 #% budget: 900
 #% last-pass: unrecorded
-#% args: N REF WHAT
+#% args: N REF WHAT X Y YAW CX CY
 #% end
-# DBG-PLAYTHROUGH-73: call quests/main/seg_tomb_door N REF WHAT, a leg of quests/main/tomb_walk_to_llevule_skull.
-# The tomb's path grid (Morrowind.esm, PGRD "Andrano Ancestral Tomb") runs from the arrival down to the skull's room
-# through two hinged doors, 332331 and 332329 (in_velothismall_ndoor_01, closed as the master places them). The walk
-# fights back while it goes (v0.0.74-dev5: an ancestor ghost attacked on sight at 751 units and a skeleton archer
-# blocked the route, and a walk of 42 s answered neither): the walk on the grid is started, and every 2 s, while
-# someone fights the player, it is stopped, the attackers are fought, and the walk starts again; the loop ends when
-# dbg goto status says nothing runs (the walk reached the door or gave up). Then the door is opened as the player opens
-# it (dbg interact: "door opened"); a door already open closes on the use, so the loop asks for "door opened" and uses
-# it again then, anyone fighting the player fought first.
+# DBG-PLAYTHROUGH-73: call quests/main/seg_tomb_door N REF WHAT X Y YAW CX CY, a leg of
+# quests/main/tomb_walk_to_llevule_skull. The tomb's path grid (Morrowind.esm, PGRD "Andrano Ancestral Tomb") runs from
+# the arrival down to the skull's room through two hinged doors, 332331 and 332329 (in_velothismall_ndoor_01, closed as
+# the master places them). The walk fights back while it goes (v0.0.74-dev5: an ancestor ghost attacked on sight at
+# 751 units and a skeleton archer blocked the route, and a walk of 42 s answered neither): the walk on the grid is
+# started, and every 2 s, while someone fights the player, it is stopped, the attackers are fought, and the walk starts
+# again; the loop ends when dbg goto status says nothing runs (the walk reached the door or gave up).
+# Then the player walks in front of the door's leaf and faces it. A hinged door turns about its hinge, and its room
+# keeps a square round the hinge that holds every pose; dbg goto and dbg interact measure the door by that square
+# (DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74). On v0.0.74-dev5 (r5) leg 4's walk ended inside the square but beside the
+# doorway (map local 678 1243 3328, 22 units east of the hinge at 656 1217 3312), so the use did not walk, and its five
+# aim points, all over the square, missed the leaf: the focus met the wall six times. So the player walks to X Y (map
+# local units, the master's placement divided by four: a point about 20 units in front of the leaf's middle, on the
+# side the route comes from; the walk stops within 12 of it) with the forward key (dbg view walk, ordinary input),
+# and turns level to YAW (dbg aim, the engine's yaw: 270 faces -Y). In r6 the use from there (map local 247 1430
+# 3456) opened 332331 on its first try, its fourth aim point (the square's top, over the hinge) meeting the leaf 35
+# from the eye. The leaves, read from the door model and placed by the master: 332331 X 240..272, Y 1407..1409;
+# 332329 X 624..656, Y 1215..1217. The door is opened as the player opens it (dbg interact: "door opened"); a door
+# already open closes on the use, so the loop asks for "door opened" and uses it again then, anyone fighting the
+# player fought first.
+# Then the player steps out of the leaf's swing. The leaf turns a quarter turn clockwise seen from above, into the
+# side the route comes from: it sweeps the quarter circle of radius 32 north of the doorway, from 32 west of the hinge
+# to the hinge. It stops while its next step would meet the player and turns on once he is out of the way
+# (engine/aga/src/aw_hinged_door.c AW_HingedDoorTick; OpenMW's World::rotateDoor the same). In r6 the player stood in
+# that swing at the use: the leaf stopped across the doorway (by where the next walk stopped, about 25 degrees open),
+# and leg 4's walk on the grid stopped at map local 262 1424 3456, 41 short of the point past the door, "in the way:
+# the map" (DBG-GOTO-HINGED-DOOR-NAMED-MAP-74). So the player walks to CX CY (on the path grid's route on the side
+# the route comes from, out of the swing; the walk stops within 12 of it) and waits while the leaf turns on (a quarter
+# turn takes a second).
 echo ladder tombroad: leg $1 of 5, $3
 dbg goto ref $2 walk path
 until line ": nothing runs" tries 90
@@ -40,8 +60,14 @@ if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
+dbg view walk $4 $5
+waitfor line "Walk to: reached." timeout 30
+dbg aim $6 0
 dbg interact ref $2 auto path
 waitfor line "interact: done" timeout 600
 end
+dbg view walk $7 $8
+waitfor line "Walk to: reached." timeout 30
+sleep 2
 assert map ri8c361151ce
 assert health > 0

@@ -1389,6 +1389,24 @@ int main(void){
    assert(AW_SceneActivate(activated[k].ref) && !strcmp(queued,"map census\n"));
    strcpy(sv.name,"census");AW_SceneSpawn(&p);assert(p.v.origin[0]==activated[k].x);
   }
+  /* INTERACT-AIMS-UNMEASURED-PLACED-POINT-74: dbg goto and dbg interact measure a load door by its row's box, the box
+   * the use key tests (door_hit), in the running map's units: the door that is on; none for the one a script has
+   * switched off, a reference no row of this map holds, or reference 0; every door on without the script host. Before,
+   * they aimed at the door's placed point and walked to the use reach of it: outside Andrano Ancestral Tomb the
+   * doorway held the player 42 from that point (the reach less its margin is 40) while the use key took the door 50
+   * from it, so the walk gave way to the teleport. */
+  {
+   extern int AW_SceneLoadDoorBox(unsigned reference,float lo[3],float hi[3]);   /* aw_security.h */
+   float lo[3],hi[3];
+   AW_SceneCancelTransition();strcpy(sv.name,"seyda");
+   assert(AW_SceneLoadDoorBox(8418049,lo,hi));
+   assert(lo[0]==-5 && lo[1]==35 && lo[2]==25 && hi[0]==5 && hi[1]==45 && hi[2]==35);
+   assert(!AW_SceneLoadDoorBox(8398850,lo,hi));                 /* switched off by its script */
+   assert(!AW_SceneLoadDoorBox(999,lo,hi) && !AW_SceneLoadDoorBox(0,lo,hi));
+   aw_scene_door_disabled=NULL;
+   assert(AW_SceneLoadDoorBox(8398850,lo,hi) && lo[0]==-5 && hi[2]==35);   /* no script host: every door on */
+   strcpy(sv.name,"census");assert(!AW_SceneLoadDoorBox(8418049,lo,hi));  /* a door of another map */
+  }
   door_off_a=door_off_b=0;aw_scene_door_disabled=NULL;
   AW_SceneCancelTransition();strcpy(sv.name,"prison");assert(!AW_SceneActivate(999));twin_doors=0;   /* seyda's own bank next */
   target=saved_target;harvest_fixture=harvest_was;queued[0]=0;

@@ -1,0 +1,27 @@
+#% macro 1
+#% what: One reading of Mehra Milo's walk 5 s on, nothing changed: her ambient slot, the counters, her travel package and GetPos as her script reads them, her locals, MenuMode and the journal index
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
+#% expect: in-play
+#% budget: 30
+#% last-pass: unrecorded
+#% end
+# NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: one sample of seg_mehra_walk_watch (its header says what each line reads).
+# Console reads only: the game's state is not changed.
+sleep 5
+chim actors ambient list
+chim actors ambient
+"mehra milo"->getcurrentaipackage
+"mehra milo"->getaipackagedone
+"mehra milo"->getpos x
+"mehra milo"->getpos y
+"mehra milo"->getpos z
+"mehra milo"->showvars
+menumode
+getjournalindex A1_10_MehraMilo

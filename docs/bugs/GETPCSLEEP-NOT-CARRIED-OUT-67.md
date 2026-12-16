@@ -213,6 +213,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [FIRST-KILL-SPHERES-STILL-BLOCK-72](FIRST-KILL-SPHERES-STILL-BLOCK-72.md): After Dagoth Ur's first form dies, the two spherical doors turn open but still block the player: the Heart Ring behind them cannot be reached or taken
 - [FOCUS-EYE-INSIDE-ACTOR-BOX-68](FOCUS-EYE-INSIDE-ACTOR-BOX-68.md): The use key goes to a creature instead of the door under the crosshair when the player stands inside the creature's use box: the Unmarked Shipwreck's trapdoor cannot be used while a dreugh is near
 - [FOCUS-IGNORES-SNEAK-EYE-74](FOCUS-IGNORES-SNEAK-EYE-74.md): While sneaking, the use key's focus was worked out from the standing eye height, not from the lower eye the view is drawn from
+- [FOLLOW-DONE-READS-AS-TRAVEL-74](FOLLOW-DONE-READS-AS-TRAVEL-74.md): A finished follow order reads as a finished travel order to scripts
 - [GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67](GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67.md): A script reading the player's angle on the z axis gets a value 90 degrees off the view
 - [GETEFFECT-TABLE-84-OF-143-68](GETEFFECT-TABLE-84-OF-143-68.md): GetEffect knew 84 of the game's 143 magic effects, three of them by another name than their game setting id
 - [GETWATERLEVEL-COLUMN-NOT-ROOM-67](GETWATERLEVEL-COLUMN-NOT-ROOM-67.md): GetWaterLevel reads the water in the player's column, not the room's own level, so it reads 0 in Old Mournhold: Temple Sewers West, whose water lies under every placement: the Black Dart gang's script then sets their health to 0 on arrival and the lit torches switch to burned out
@@ -431,6 +432,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [TAKEN-LIGHT-FLAME-STAYS-60](TAKEN-LIGHT-FLAME-STAYS-60.md): Picking up a lit candle leaves its flame floating where it stood
 - [TAKEN-LIGHT-OUTDOOR-EFFECTS-UNLINKED-61](TAKEN-LIGHT-OUTDOOR-EFFECTS-UNLINKED-61.md): The flames and night lights of carriable lights outdoors are not tied to the item
 - [TAKEN-LIGHT-OUTDOORS-NOT-TAKEN-61](TAKEN-LIGHT-OUTDOORS-NOT-TAKEN-61.md): A carriable light placed outdoors (a lantern in Seyda Neen) cannot be taken
+- [TALK-IGNORED-4S-AFTER-WINDOW-74](TALK-IGNORED-4S-AFTER-WINDOW-74.md): Using a person within four seconds of a conversation window opening does nothing
 - TALK-PROMPT-NOT-TALKABLE-54 (no report page): The Talk prompt shows for any target with a voice string: hostile, dead, knocked out or without dialogue
 - [TAXMAN-BODY-NO-GROUND-UNDER-IT-73](TAXMAN-BODY-NO-GROUND-UNDER-IT-73.md): Processus Vitellius' body in Seyda Neen finds no ground under it, so the game keeps it waiting to fall for as long as the town is loaded
 - [TELEKINESIS-OUTDOOR-PLANTS-NO-RANGE-74](TELEKINESIS-OUTDOOR-PLANTS-NO-RANGE-74.md): With Telekinesis active, outdoor plants can still only be harvested from the normal reach

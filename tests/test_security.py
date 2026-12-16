@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -77,6 +78,20 @@ class SecurityNativeTests(unittest.TestCase):
     def test_engine_pick_on_the_focus_lock_spells_and_the_locked_chest(self):
         native.NativeSourceTests().compile_run('aga_security_glue_test.c',
                                                [SRC / 'aw_security.c', SRC / 'aw_security_rules.c'], cflags=UBSAN)
+
+    # GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74: the same two fixtures as an emulator's JIT FPU runs the 68040 code
+    # (FS-UAE 3.1.66 jit/compemu_fpp.cpp: FSADD and FSMUL rounded to single only with fpu_strict, off by default): x87
+    # extended precision with the steps kept in registers. The chances near 0 must still be the original's single
+    # precision ones; the rules before each step was rounded gave a roll at exactly 0 and a step below it here.
+    def test_rules_and_the_pick_near_0_in_extended_precision(self):
+        machine = subprocess.run(['cc', '-dumpmachine'], capture_output=True, text=True).stdout
+        if not re.match(r'(x86_64|i[3-6]86)-', machine):
+            self.skipTest('x87 extended precision needs an x86 host compiler, not %s' % machine.strip())
+        x87 = ['-O1', '-mfpmath=387', '-fexcess-precision=fast', *UBSAN]
+        tests = native.NativeSourceTests()
+        tests.compile_run('aga_security_test.c', [SRC / 'aw_security_rules.c'], defines=('AW_TEST_X87=1',), cflags=x87)
+        tests.compile_run('aga_security_glue_test.c', [SRC / 'aw_security.c', SRC / 'aw_security_rules.c'],
+                          defines=('AW_TEST_X87=1',), cflags=x87)
 
 
 class SecurityBuilderTests(unittest.TestCase):

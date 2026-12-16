@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 14 December 2026, in v0.0.74-dev1 |
-| Last checked | 14 December 2026, in v0.0.74-dev1, a report (time not recorded) |
+| Last checked | 15 December 2026, in v0.0.74-dev6, in play, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed), 14 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 14 December 2026 at 16:05 UTC, in v0.0.74-dev1 |
 | Closed | Not closed |
@@ -37,12 +37,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a commit on the v0.0.74-dev2 line | v0.0.74-dev2 2733eed25 | 2026-12-14 | tests/test_stats_gym.py test_a_partner_killed_in_the_strike_ring_is_put_back | a partner killed in the strike role is put back as a worn one; take and block still end on a death |
 | shipped | the v0.0.74-dev2 snapshot build | v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed) | 2026-12-14 23:27 +0200 | the delivered build's commit 716b1ed52 holds the fix commit 2733eed25 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a scripted play session at the stats gym | v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff) | 2026-12-15 | The same line: the mudcrab died twice and was put back each time (2 partner resets), and the line went on to 10 of 10 blows instead of ending at the first kill. The v0.0.74-dev4 ring tour showed the same without the inspect view (10 of 10 blows, 3 partner resets). | The fix (a partner killed in the strike role is put back) shipped in v0.0.74-dev2; this session is its first check in play with stills and a clip naming it. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-14: reported in v0.0.74-dev1
 - 2026-12-14: fixed in source: a commit on the v0.0.74-dev2 line, v0.0.74-dev2 2733eed25; tests/test_stats_gym.py test_a_partner_killed_in_the_strike_ring_is_put_back: a partner killed in the strike role is put back as a worn one; take and block still end on a death
 - 2026-12-14 23:27 +0200: shipped: the v0.0.74-dev2 snapshot build, v0.0.74-dev2 (716b1ed52, build 2026_12_14_v0.0.74-dev2_full-v0.0.74-dev2_716b1ed); the delivered build's commit 716b1ed52 holds the fix commit 2733eed25 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-15: confirmed in play: a scripted play session at the stats gym, v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff); The same line: the mudcrab died twice and was put back each time (2 partner resets), and the line went on to 10 of 10 blows instead of ending at the first kill. The v0.0.74-dev4 ring tour showed the same without the inspect view (10 of 10 blows, 3 partner resets).: The fix (a partner killed in the strike role is put back) shipped in v0.0.74-dev2; this session is its first check in play with stills and a clip naming it.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -106,6 +108,8 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DEBUG-VIEW-PITCH-DRIFT-54](DEBUG-VIEW-PITCH-DRIFT-54.md): aw_view alone lets the pitch drift, and the greeting camera takes the view during scripted sessions
 - DEV2-REGION-LOAD-CRASH-57 (no report page): v0.0.57-dev1 dev2 image crashes with NUM_FOR_EDICT: bad pointer when a teleport loads another region (dev1 did not)
 - [ENGINE-UNLINK-STUB-35](ENGINE-UNLINK-STUB-35.md): unlink was a stub that deleted nothing, so -condebug appended to the previous console log
+- [FIGHTALL-ALLY-IN-LINE-STALL-74](FIGHTALL-ALLY-IN-LINE-STALL-74.md): The automatic fight command stalls when an ally stands in its line
+- [FIGHTALL-SWINGS-THROUGH-ALLY-74](FIGHTALL-SWINGS-THROUGH-ALLY-74.md): The automatic fight command strikes an ally standing in front of its target
 - [GAME-RECORDER-FIGHT-SEED-61](GAME-RECORDER-FIGHT-SEED-61.md): A recording made while an NPC fights the player does not replay the same: the fight takes a seed of its own on the replay's load
 - [GAME-RECORDER-HOTKEY-DIALOGUE-61](GAME-RECORDER-HOTKEY-DIALOGUE-61.md): While a recording runs, Ctrl+R does not stop it when the dialogue window is open: the key goes into the dialogue search field
 - [GAME-RECORDER-MISSING-61](GAME-RECORDER-MISSING-61.md): Requested: a gameplay recorder that records a play session and plays it back in another game instance
@@ -127,6 +131,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [INSPECT-OVER-VIEWPORT-42](INSPECT-OVER-VIEWPORT-42.md): Inspect mode (dbg hud) draws its hint and pinned panel on black boxes over the 3D view
 - [INSPECT-PIN-LOAD-DOOR-51](INSPECT-PIN-LOAD-DOOR-51.md): The inspect pin at an exterior load door names the building shell around it, not the door: the drawn door looks absent
 - [INTERACT-AIMS-UNMEASURED-PLACED-POINT-74](INTERACT-AIMS-UNMEASURED-PLACED-POINT-74.md): The debug teleport and interact commands aim at a standing stone's or a signpost's placement point instead of its shape, and the use misses
+- [INTERACT-DOOR-WINDOW-LONG-FRAME-74](INTERACT-DOOR-WINDOW-LONG-FRAME-74.md): A door use is reported as failed when its frame is long
 - [INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74](INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74.md): The debug interact route walks onto a low target and looks straight down, so the use key picks something else
 - [MAP-TELEPORT-28](MAP-TELEPORT-28.md): F10 map teleport intermittently fails
 - [MENU-TITLE-AFTER-CONSOLE-START-68](MENU-TITLE-AFTER-CONSOLE-START-68.md): After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it
@@ -138,6 +143,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [REMOTE-CONSOLE-APPEND-31](REMOTE-CONSOLE-APPEND-31.md): Remote console log keeps only the last message
 - [REMOTE-CONSOLE-LOG-COST-32](REMOTE-CONSOLE-LOG-COST-32.md): With the remote console on, every console line costs about 7-18 ms in FS-UAE
 - [REMOTE-STATE-WIDTH-31](REMOTE-STATE-WIDTH-31.md): Remote state file printed 51.*ld for fractional fields
+- [SESSION-FAST-MB-NOT-POWER-OF-TWO-74](SESSION-FAST-MB-NOT-POWER-OF-TWO-74.md): A session with 48 MB of Fast RAM cannot boot
 - [SESSION-PLAYER-ATTACK-CONSOLE-71](SESSION-PLAYER-ATTACK-CONSOLE-71.md): A scripted test session cannot make the player attack: the attack command typed into the console starts no swing
 - [SWEEP-GNISIS-LOAD-STALL-57](SWEEP-GNISIS-LOAD-STALL-57.md): Settlement sweep: the teleport to Gnisis shows no game-clock progress for 20 s (hang or a load over 20 s)
 - [SWEEP-SLOW-ARRIVALS-57](SWEEP-SLOW-ARRIVALS-57.md): Settlement sweep: 13 of 82 places run above 50 ms a frame just after arrival at 32 MB Fast

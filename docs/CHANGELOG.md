@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.74-dev6 (15 December 2026)._
+_Last updated with AmiWind v0.0.74-dev7 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.74-dev7: seventh snapshot of v0.0.74, 15 December 2026](#v0074-dev7-seventh-snapshot-of-v0074-15-december-2026)
 - [v0.0.74-dev6: sixth snapshot of v0.0.74, 15 December 2026](#v0074-dev6-sixth-snapshot-of-v0074-15-december-2026)
 - [v0.0.74-dev5: fifth snapshot of v0.0.74, 15 December 2026](#v0074-dev5-fifth-snapshot-of-v0074-15-december-2026)
 - [v0.0.74-dev4: fourth snapshot of v0.0.74, 15 December 2026](#v0074-dev4-fourth-snapshot-of-v0074-15-december-2026)
@@ -275,6 +276,69 @@ _Last updated with AmiWind v0.0.74-dev6 (15 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.74-dev7: seventh snapshot of v0.0.74, 15 December 2026
+
+The seventh development snapshot of v0.0.74 ([release notes](releases/notes/RELEASE-v0.0.74-dev7.md)). Emulator presets:
+`AmiWind-v0.0.74-dev7-FS-UAE.fs-uae` and `AmiWind-v0.0.74-dev7-WinUAE.uae`, both with 32 MB of Fast RAM. Each change
+below is tested and gated; the casting tracker's tries and the main quest's rung 8 and tomb walk were run in play on the
+v0.0.74-dev5 image, Paralyze was seen in play on the v0.0.74-dev6 image, and the rest of the game's own changes are not
+seen in play yet.
+
+**New**
+
+- A casting tracker for the spells, powers and scrolls of the three masters: a catalog, batch sessions that cast scrolls
+  on the player and on the gym partner, one sealed row per try, and an effect table built from them. A script
+  function's read is never counted a pass. Of the 134 scrolls, 12 passed, 10 failed, 111 are not measurable yet and 1 is
+  not tried; the spells and powers are not tried ([MAGIC_CASTING.md](MAGIC_CASTING.md),
+  [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md)). Tries seen in play on the v0.0.74-dev5 image.
+- Divine and Almsivi Intervention send the player to the nearest Imperial shrine or Tribunal temple marker by the
+  original's rule ([MAGIC_EFFECTS.md](MAGIC_EFFECTS.md)). Not seen in play yet.
+- Telekinesis: the use key reaches further by the effect's magnitude in feet, by kind as the original does, and nothing
+  behind a person or an open load door is shown or used. Not seen in play yet.
+- Paralyze holds a person or creature in a fight where it stands until the effect ends; before, only the player was held
+  ([MAGIC-PARALYZE-DOES-NOT-HOLD-72](bugs/MAGIC-PARALYZE-DOES-NOT-HOLD-72.md)). Seen in play on the v0.0.74-dev6 image:
+  a scroll cast twice at the gym's sparring partner held it each time.
+- The automated use of objects: `dbg interact` goes round an object until the use key's focus is on it, crouched where
+  it lies low, and the focus looks from the drawn eye. Not seen in play yet.
+- `dbg goto` and `dbg interact` measure a load door by the box the use key tests, so the walk reaches a door set deep in
+  its doorway, as outside Andrano Ancestral Tomb
+  ([INTERACT-AIMS-UNMEASURED-PLACED-POINT-74](bugs/INTERACT-AIMS-UNMEASURED-PLACED-POINT-74.md)). Not seen in play yet.
+- A scripted conversation scrolls the topic list to reach a topic below the visible rows. Not seen in play yet.
+- The main quest continues as automated runs: rung 8 (level 3 by two gym visits and two played level-ups, then the
+  orders about the Vivec informants), the walk through Andrano Ancestral Tomb as its own entry, and rungs 9 to 14
+  written as waypoint entries ([MACROS.md](MACROS.md), [the main quest's page](macros/quest-main.md)). Seen in play on
+  the v0.0.74-dev5 image: rung 8 passed with both level-ups played; in the tomb both doors were opened, the undead
+  fought and the skull taken, but the walk to the tomb's outside door did not reach it, so that run counts as failed.
+  Rungs 9 to 14 are not run yet. The rooms of the quest runs from the Vivec informants on are named by the map names the
+  build ships, held by a test ([QUEST-LADDER-MAP-IDS-NOT-SHIPPED-74](bugs/QUEST-LADDER-MAP-IDS-NOT-SHIPPED-74.md)); not
+  run in play yet.
+- Security chances near 0 are worked out in single precision, step by step, in the engine and the stats gym's reference,
+  so a try at a chance of exactly 0 comes out the same however the code is run, and the gym's combined lock and trap
+  workout no longer logs a failure where both are impossible
+  ([STATS_GYM.md](STATS_GYM.md),
+  [GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74](bugs/GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74.md)). Not seen in play
+  yet.
+- A living town resident is no longer taken for dead by the script functions that ask for an AI package or for who
+  stands on or touches something, nor by the residents' reset; before, a quest waiting for Mehra Milo's walk in the
+  Library of Vivec never moved on. Fixed in source, not seen in play yet.
+- The console's position and variable lines on a named reference read that reference, and `chim actors ambient trace
+  REF [LINES] [RADIUS]` gives a bounded readout of one actor's AI package and script runs, which the main quest's run
+  starts at Mehra Milo ([NPC_PATHFINDING.md](NPC_PATHFINDING.md)). Not seen in play yet.
+- The MWScript tracker is measured on the v0.0.74-dev6 image: of the 1,074 scripts the original game uses, 1,066 run and
+  8 are AmiWind adaptations ([MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md)).
+- The build's start-up watch writes its final heartbeat after its thread's last write, so its test no longer fails by
+  timing ([TEST-BUILD-STALL-STARTUP-TIMING-67](bugs/TEST-BUILD-STALL-STARTUP-TIMING-67.md)); fixed in source in
+  v0.0.74-dev6.
+
+**Known**
+
+- The Known list of [v0.0.74-dev6](releases/notes/RELEASE-v0.0.74-dev6.md#known-in-this-build) stands, except for the
+  Paralyze (seen in play on the v0.0.74-dev6 image) and the debug commands' aim at a load door above (not seen in play
+  yet). New: most of the casting tracker's results are open (10 scrolls failed, 111 not measurable yet), the walk to the
+  tomb's outside door did not reach it in play, and the debug commands' walks at a hinged door in a room are open
+  ([DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74](bugs/DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74.md),
+  [DBG-GOTO-HINGED-DOOR-NAMED-MAP-74](bugs/DBG-GOTO-HINGED-DOOR-NAMED-MAP-74.md)).
 
 ## v0.0.74-dev6: sixth snapshot of v0.0.74, 15 December 2026
 

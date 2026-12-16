@@ -23,7 +23,10 @@
 # with its two potions drunk, the second fought the ancestor ghost with a normal weapon it resists, the third with
 # Fireblade, a short blade, a skill Hors has at 5, at a hit chance of -10); the road (stage
 # tombroad, five legs): the tomb's door outside (leg 1, a teleport, declared), through it (leg 2, a straight walk), the
-# two hinged doors on the path grid's route opened (legs 3 and 4, seg_tomb_door) and the skull reached (leg 5,
+# two hinged doors on the path grid's route opened (legs 3 and 4, seg_tomb_door: each from a point in front of its
+# leaf, walked to and faced, then the player walked out of the leaf's swing so that it opens all the way: the map
+# local X Y, the facing and the point out of the swing given here; 201 1440 is the grid's point 49, 560 1253 lies on
+# its link from point 34 to point 33) and the skull reached (leg 5,
 # seg_tomb_skull), every leg from 2 on foot, the undead that attack fought during the walks (stopped, fought, walked
 # on); then the skull taken (stage skull) and the state kept over the save (stage skullkept, seg_kept_skull: the waypoint
 # save llevule_skull, the same state as the rung's other entry leaves). tools/quest_ladder.py has it in QUESTS: its
@@ -35,8 +38,8 @@ on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_sharn_errand
 call quests/main/seg_tomb_kit
 call quests/main/seg_tomb_entrance
-call quests/main/seg_tomb_door 3 332331 "the first hinged door on the route down, reference 332331"
-call quests/main/seg_tomb_door 4 332329 "the door of the skull's room, reference 332329"
+call quests/main/seg_tomb_door 3 332331 "the first hinged door on the route down, reference 332331" 256 1426 270 201 1440
+call quests/main/seg_tomb_door 4 332329 "the door of the skull's room, reference 332329" 634 1236 270 560 1253
 call quests/main/seg_tomb_skull
 call quests/main/seg_kept_skull
 call quests/main/seg_end

@@ -2,10 +2,11 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 2 times; something has to be done
+## PERSISTING: reported 3 times; something has to be done
 
 - Reported with v0.0.74-dev3 at 2026-12-15 03:21 +0200: Seen on v0.0.74-dev3 with the Seyda Neen tree stump: its placement point lies under the ground, so the commands aim below the ground and report it out of reach.
 - Reported with v0.0.74-dev5 at 2026-12-15 21:34 +0200: Seen on v0.0.74-dev5 with the load door of Andrano Ancestral Tomb: the commands aimed at the door's placement point, the doorway kept the walk 42 units from it while the walk wanted 40, and the automated run fell back to the teleport although the use key reaches the door from where the player stood.
+- Reported with v0.0.74-dev5 at 2026-12-16 03:42 +0200: Seen again on v0.0.74-dev5 in an automated run: the walk to the Andrano Ancestral Tomb door stopped short of it outside the tomb, before this entry's fix.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -14,8 +15,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 15 December 2026, in v0.0.74-dev2 |
-| Last checked | 15 December 2026 19:34 UTC, in v0.0.74-dev5, a report |
-| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev5. |
+| Last checked | 16 December 2026 01:42 UTC, in v0.0.74-dev5, a report |
+| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev5. |
 | Filed | By the developer, on 15 December 2026 at 01:17 UTC, in v0.0.74-dev3 |
 | Closed | Not closed |
 | Where | dbg tp id and dbg interact, on activators whose height is not measured (the Erlendr stone on Solstheim, the Seyda Neen signpost) |
@@ -48,19 +49,21 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-15T01:17Z | v0.0.74-dev3 | filed | - | - | - | - | the developer | - |
 | 2026-12-15 03:21 +0200 | v0.0.74-dev3 | seen again | 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c | `seyda` (exterior, the base game) | local -370 176 14; facing E 090, tilt P:78; cell -2,-9; from a session report | - | session | Seen on v0.0.74-dev3 with the Seyda Neen tree stump: its placement point lies under the ground, so the commands aim below the ground and report it out of reach. |
 | 2026-12-15 21:34 +0200 | v0.0.74-dev5 | seen again | v0.0.74-dev5 | `seyda` (exterior, the base game) | global -814 -66204 739; local 2612 1368 184; facing SW 219, tilt P:0; cell -1,-9; Bitter Coast Region; from a session report | - | session | Seen on v0.0.74-dev5 with the load door of Andrano Ancestral Tomb: the commands aimed at the door's placement point, the doorway kept the walk 42 units from it while the walk wanted 40, and the automated run fell back to the teleport ... |
+| 2026-12-16 03:42 +0200 | v0.0.74-dev5 | seen again | - | - | - | - | - | Seen again on v0.0.74-dev5 in an automated run: the walk to the Andrano Ancestral Tomb door stopped short of it outside the tomb, before this entry's fix. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-15: reported in v0.0.74-dev2
 - 2026-12-15 03:21 +0200: seen again in v0.0.74-dev3: Seen on v0.0.74-dev3 with the Seyda Neen tree stump: its placement point lies under the ground, so the commands aim below the ground and report it out of reach.
 - 2026-12-15 21:34 +0200: seen again in v0.0.74-dev5: Seen on v0.0.74-dev5 with the load door of Andrano Ancestral Tomb: the commands aimed at the door's placement point, the doorway kept the walk 42 units from it while the walk wanted 40, and the automated run fell back to the teleport ...
+- 2026-12-16 03:42 +0200: seen again in v0.0.74-dev5: Seen again on v0.0.74-dev5 in an automated run: the walk to the Andrano Ancestral Tomb door stopped short of it outside the tomb, before this entry's fix.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [PERSISTING: reported 3 times; something has to be done](#persisting-reported-3-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
@@ -133,6 +136,8 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DEBUG-VIEW-PITCH-DRIFT-54](DEBUG-VIEW-PITCH-DRIFT-54.md): aw_view alone lets the pitch drift, and the greeting camera takes the view during scripted sessions
 - DEV2-REGION-LOAD-CRASH-57 (no report page): v0.0.57-dev1 dev2 image crashes with NUM_FOR_EDICT: bad pointer when a teleport loads another region (dev1 did not)
 - [ENGINE-UNLINK-STUB-35](ENGINE-UNLINK-STUB-35.md): unlink was a stub that deleted nothing, so -condebug appended to the previous console log
+- [FIGHTALL-ALLY-IN-LINE-STALL-74](FIGHTALL-ALLY-IN-LINE-STALL-74.md): The automatic fight command stalls when an ally stands in its line
+- [FIGHTALL-SWINGS-THROUGH-ALLY-74](FIGHTALL-SWINGS-THROUGH-ALLY-74.md): The automatic fight command strikes an ally standing in front of its target
 - [GAME-RECORDER-FIGHT-SEED-61](GAME-RECORDER-FIGHT-SEED-61.md): A recording made while an NPC fights the player does not replay the same: the fight takes a seed of its own on the replay's load
 - [GAME-RECORDER-HOTKEY-DIALOGUE-61](GAME-RECORDER-HOTKEY-DIALOGUE-61.md): While a recording runs, Ctrl+R does not stop it when the dialogue window is open: the key goes into the dialogue search field
 - [GAME-RECORDER-MISSING-61](GAME-RECORDER-MISSING-61.md): Requested: a gameplay recorder that records a play session and plays it back in another game instance
@@ -154,6 +159,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [INSPECT-NO-RIGHT-CLICK-EXIT-42](INSPECT-NO-RIGHT-CLICK-EXIT-42.md): Inspect mode cannot be left with the mouse: only the console command dbg hud off
 - [INSPECT-OVER-VIEWPORT-42](INSPECT-OVER-VIEWPORT-42.md): Inspect mode (dbg hud) draws its hint and pinned panel on black boxes over the 3D view
 - [INSPECT-PIN-LOAD-DOOR-51](INSPECT-PIN-LOAD-DOOR-51.md): The inspect pin at an exterior load door names the building shell around it, not the door: the drawn door looks absent
+- [INTERACT-DOOR-WINDOW-LONG-FRAME-74](INTERACT-DOOR-WINDOW-LONG-FRAME-74.md): A door use is reported as failed when its frame is long
 - [INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74](INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74.md): The debug interact route walks onto a low target and looks straight down, so the use key picks something else
 - [MAP-TELEPORT-28](MAP-TELEPORT-28.md): F10 map teleport intermittently fails
 - [MENU-TITLE-AFTER-CONSOLE-START-68](MENU-TITLE-AFTER-CONSOLE-START-68.md): After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it
@@ -165,6 +171,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [REMOTE-CONSOLE-APPEND-31](REMOTE-CONSOLE-APPEND-31.md): Remote console log keeps only the last message
 - [REMOTE-CONSOLE-LOG-COST-32](REMOTE-CONSOLE-LOG-COST-32.md): With the remote console on, every console line costs about 7-18 ms in FS-UAE
 - [REMOTE-STATE-WIDTH-31](REMOTE-STATE-WIDTH-31.md): Remote state file printed 51.*ld for fractional fields
+- [SESSION-FAST-MB-NOT-POWER-OF-TWO-74](SESSION-FAST-MB-NOT-POWER-OF-TWO-74.md): A session with 48 MB of Fast RAM cannot boot
 - [SESSION-PLAYER-ATTACK-CONSOLE-71](SESSION-PLAYER-ATTACK-CONSOLE-71.md): A scripted test session cannot make the player attack: the attack command typed into the console starts no swing
 - [SWEEP-GNISIS-LOAD-STALL-57](SWEEP-GNISIS-LOAD-STALL-57.md): Settlement sweep: the teleport to Gnisis shows no game-clock progress for 20 s (hang or a load over 20 s)
 - [SWEEP-SLOW-ARRIVALS-57](SWEEP-SLOW-ARRIVALS-57.md): Settlement sweep: 13 of 82 places run above 50 ms a frame just after arrival at 32 MB Fast

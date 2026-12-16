@@ -101,6 +101,8 @@ int AW_DoorLockLevel(unsigned reference,int *original);
 int AW_DoorOwner(unsigned reference,char *owner,int size,int *faction);
 /* aw_scene.c: the load door of this frame's focus */
 int AW_SceneAimedLoadDoor(unsigned *reference,float origin[3],char *name,int size);
+/* aw_scene.c: the use box of a load door of this map, by its reference (dbg goto and dbg interact measure it) */
+int AW_SceneLoadDoorBox(unsigned reference,float lo[3],float hi[3]);
 /* aw_inventory.c: the aimed container and its owner */
 int AW_InventoryAimedContainer(unsigned *reference,float origin[3],char *name,int size,int *level,int *original,int *owned);
 int AW_InventoryContainerOwner(unsigned reference,char *owner,int *faction);

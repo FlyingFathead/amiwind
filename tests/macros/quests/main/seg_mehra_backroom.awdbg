@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint, teleport, force-target
 #% start: in-play
-#% place: map rif10106a691 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
 #% expect: journal A1_10_MehraMilo = 50; health > 0
 #% budget: 1200
 #% last-pass: unrecorded
@@ -19,14 +19,37 @@
 # "Progress of Truth"); a try whose greeting did not move the journal is closed with Goodbye (a refused one when the use
 # found no window). Stage truth: Progress of Truth (INFO 674262862325718452, Journal 30). Stage milocult: the
 # Nerevarine cult (INFO 5662240352721728034, Journal 50, modDisposition 10), asked last so the index stays at 50.
+# Each try also reads her walk (NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74): the ambient list (her slot, or none: TRAVEL while the
+# AiTravel runs, TRAVEL-DONE once it ended; her position in local units; under it the travel line: the target, the
+# distance in the plane, her half height, the stuck steps, straight or on routes, the ground and the move mode), the
+# ambient counters (travels done, the waits where the collision does not hold the ground), what her script reads:
+# GetCurrentAiPackage and GetAIPackageDone through the script host, GetPos X Y Z in the original's units (Y 1730 is
+# her script's failsafe; local 433.5 reads 1734 when the room has no shift), her locals by slot (ShowVars: 0
+# travelDone, 1 travelNow, 2 noLore, declared in that order), MenuMode and the journal index; and, under developer 1,
+# the greeting the window picked (Dial greeting: its INFO entry and its text). Run r2 on v0.0.74-dev6 stopped here:
+# twelve tries over about 80 s, her greeting never moved the journal from 10, and she stood still in the aisle
+# about 45 units north of the player (map vpi011, Interior, cell "Vivec, Library of Vivec", the player at local
+# 0 367 -15, facing N 359 P:8), short of her AiTravel point -6 1734 -114 (local about -1.5 433.5).
 echo ladder backroom: Mehra Milo spoken to again at the back of the library, once her walk is done
 waitfor alive "mehra milo" timeout 30
-assert map rif10106a691
+assert map vpi011
 assert journal A1_10_MehraMilo = 10
 until journal A1_10_MehraMilo >= 20 tries 12
 sleep 5
+chim actors ambient list
+chim actors ambient
+"mehra milo"->getcurrentaipackage
+"mehra milo"->getaipackagedone
+"mehra milo"->getpos x
+"mehra milo"->getpos y
+"mehra milo"->getpos z
+"mehra milo"->showvars
+menumode
+getjournalindex A1_10_MehraMilo
+developer 1
 dbg interact ref 294923 auto path
 waitfor line "interact: done" timeout 300
+developer 0
 if journal A1_10_MehraMilo < 20
 dbg autodialogue guided goodbye
 waitfor line "Autodialogue: " timeout 120

@@ -158,6 +158,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [DOOR-CHECK-DOORWAY-STAGES-68](DOOR-CHECK-DOORWAY-STAGES-68.md): The door check lets the first door of a doorway answer for every door the scripts switch between there: three entrances counted as not usable both ways
 - [DOOR-CHECK-NO-SWIM-CASE-68](DOOR-CHECK-NO-SWIM-CASE-68.md): The build's door check has no case for an entrance reached by swimming: the Stahlman's Gorge entrance under the Mortrag Glacier stops the image stage
 - DOOR-ENTRANCE-AUDIT-51 (no report page): Requested: an entrance check in every build: each exterior entrance of the original must have a door that leads into its interior, found from the map, missing ones listed
+- [EMU-SESSIONS-SERIAL-DESPITE-SLOTS-74](EMU-SESSIONS-SERIAL-DESPITE-SLOTS-74.md): The development session launcher runs only one scripted emulator session at a time although it has several slots
 - [EMU-SLOT-NO-PRIORITY-73](EMU-SLOT-NO-PRIORITY-73.md): A priority gate's boot check waits behind other emulator sessions for a free emulator slot
 - EMULATOR-SESSION-BESIDE-SMOKE-53 (no report page): A scripted FS-UAE evidence session ran beside a gate boot smoke (one emulator at a time)
 - [ENGINE-O2-STRNCPY-WARNINGS-36](ENGINE-O2-STRNCPY-WARNINGS-36.md): At -O2 the engine build printed four -Wstringop-truncation warnings for bounded strncpy copies
@@ -182,6 +183,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - GATE-STAGES-DIRTY-WORKTREE-54 (no report page): A gate copies the worktree as it is when it starts, not the commit it was launched for
 - [GATE-SUITE-WRITABLE-32](GATE-SUITE-WRITABLE-32.md): The test suite needs a writable source copy and an executable /tmp; the documented command does not say so
 - [GYM-HELP-READ-AS-FIXED-KEY-74](GYM-HELP-READ-AS-FIXED-KEY-74.md): The stats gym's help line for the seed read as a fixed key hint to the test that keeps fixed key letters out of the game's texts
+- [GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74](GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74.md): The stats gym's combined lock and trap workout logs a pick try with no chance as a failure instead of impossible, except on a fresh pick
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
@@ -216,6 +218,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [PREGATE-WORDING-ERRORS-HIDDEN-68](PREGATE-WORDING-ERRORS-HIDDEN-68.md): The pregate's public wording step refused a gate with four test errors and printed no error text; the same tests passed on a rerun
 - [PUBLIC-GUARD-SPELLS-TOOL-NAMES-67](PUBLIC-GUARD-SPELLS-TOOL-NAMES-67.md): The public privacy check spells the private words it refuses, split in pieces, in its own code
 - [PUBLIC-PROGRESS-SNAPSHOT-STALE-68](PUBLIC-PROGRESS-SNAPSHOT-STALE-68.md): The public progress tracker still counts Solstheim's land as not in the game, while the build's own tracker counts all of it as built
+- [QUEST-LADDER-MAP-IDS-NOT-SHIPPED-74](QUEST-LADDER-MAP-IDS-NOT-SHIPPED-74.md): The main quest's scripted playthrough checks six Vivec rooms by map names the image does not ship
 - [README-REST-LEVELUP-CONDITIONS-68](README-REST-LEVELUP-CONDITIONS-68.md): The front page states the level-up on resting and the attacks on a rest as if they always happen, without their conditions
 - [REGISTER-FIXED-STEP-STALE-PAGES-68](REGISTER-FIXED-STEP-STALE-PAGES-68.md): Recording a fix in both trackers wrote the work list but refused the bug register while another job was writing the register at the same moment
 - [REGISTER-WRITE-EINVAL-67](REGISTER-WRITE-EINVAL-67.md): The register tool stops now and then with "Invalid argument" while it writes docs/BUGS.md, after it has already saved the entry

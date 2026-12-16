@@ -7,15 +7,15 @@
 #% level: A
 #% shortcuts: waypoint, teleport, force-target
 #% start: in-play
-#% place: map rid26e0399e6 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
-#% place: map ri48b9730447 interior base cell "Vivec, St. Olms Waistworks" ref 294922 object "duvianus platorius"
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
+#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" ref 294922 object "duvianus platorius"
 #% expect: journal A1_6_AddhiranirrInformant = 15; health > 0
 #% budget: 1800
 #% last-pass: unrecorded
 #% end
 # DBG-PLAYTHROUGH-73, the main quest's rung 11, the third Vivec informant (Morrowind.esm, quest
-# A1_6_AddhiranirrInformant). Addhiranirr (reference 294918) hides in the St. Olms Underworks (map rid26e0399e6) from
-# Duvianus Platorius of the Census and Excise Office (reference 294922, the St. Olms Waistworks, map ri48b9730447).
+# A1_6_AddhiranirrInformant). Addhiranirr (reference 294918) hides in the St. Olms Underworks (map voi016) from
+# Duvianus Platorius of the Census and Excise Office (reference 294922, the St. Olms Waistworks, map voi024).
 # Each walk to another map is the teleport fallback, declared (the hints the canton's people give about where she
 # hides, and the trapdoors down, are not walked yet). Stage underworks: one leg to her. Stage addhiranirr: her greeting
 # the first time (INFO 2711927743097530568, no change), then "Census and Excise agent" (INFO 10835105092190023105,
@@ -39,7 +39,7 @@ end
 waitfor loaded timeout 300
 echo ladder addhiranirr: Addhiranirr's greeting, then her topic Census and Excise agent: she wants Duvianus gone
 waitfor alive "addhiranirr" timeout 30
-assert map rid26e0399e6
+assert map voi016
 assert journal A1_6_AddhiranirrInformant = 0
 dbg interact ref 294918 auto path
 waitfor line "interact: done" timeout 300
@@ -64,7 +64,7 @@ end
 waitfor loaded timeout 300
 echo ladder lie: Duvianus asked about Addhiranirr, the first answer chosen: she took a gondola to the mainland
 waitfor alive "duvianus platorius" timeout 30
-assert map ri48b9730447
+assert map voi024
 dbg interact ref 294922 auto path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1

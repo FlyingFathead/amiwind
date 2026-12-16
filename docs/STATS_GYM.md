@@ -1,6 +1,6 @@
 # The stats gym
 
-_Last updated with AmiWind v0.0.74-dev5 (15 December 2026)._
+_Last updated with AmiWind v0.0.74-dev7 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -308,6 +308,8 @@ console prints the path) and writes, until `dbg gym log off`:
   quality and uses, the lock level, the trap, the trap cost, Agility, Luck, Security, the fatigue term,
   fatigue, the chance, the roll, the result and the copy in the hand (its own number; 0 for an item's
   only copy), so each copy's uses can be followed (logs of v0.0.74-dev3 and older have no copy column);
+  the fatigue term and the chance to 9 decimals, the game's single precision values themselves (older
+  logs kept 6 and 5, which show a chance a float's step above 0, a roll, as 0);
 - `skilluse` rows, apart from the tries (the game raises Security on a success only): the skill, the
   use type, the skill and its progress before and after, a raise;
 - `event` rows: enter, arrive, leave, back, reset, give, ditch, spawn, despawn, menu, the workout's start
@@ -463,8 +465,13 @@ and specialization) and the class in the log's header. It never calls the engine
 
 - integrity: the header, the rows, the end line's count and checksum;
 - mechanical, exact: each try's fatigue term and chance from its logged inputs, its result from its
-  roll, one use spent a try, one skill use for each success and none otherwise, each skill use's
-  progress gain and raise. Each pick and probe copy is followed by its own uses, as in the original: a
+  roll. The chance is worked out in single precision, each step rounded as the game rounds it, since
+  near 0 the rounding decides whether a lock is too complex (chance at most 0) or rolled: Agility 30,
+  Luck 40 and Security 6 with an apprentice's pick at a level 20 lock, rested, give exactly 0. A try
+  whose logged chance or rule's chance is within 0.001 of 0 is classed by the rule's chance; when the
+  fatigue term's logged digits leave it either side of 0 (older logs), the try is counted undecided
+  and either result stands. Then one use spent a try, one skill use for each success and none
+  otherwise, each skill use's progress gain and raise. Each pick and probe copy is followed by its own uses, as in the original: a
   copy put away partly used keeps its uses and may come back after other copies and tools, a copy is
   gone with its last use, and a copy taken from a stack has all its uses. With the copy column a copy
   is followed by its number (it must come back with exactly one use less than at its last try); in an

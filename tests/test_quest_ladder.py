@@ -10,6 +10,7 @@ is the one named. The same opening as a chain of segments (quests/main/opening_c
 the executor expands them) is played the same way, with its next rung, Hasphat Antabolis's favor.
 """
 import io
+import math
 import re
 import shlex
 import sys
@@ -97,11 +98,11 @@ PLACES = {
     332331: ('door', 'in_velothismall_ndoor_01', 'ri8c361151ce', None, None, '1088 5636 13760', None),
     332329: ('door', 'in_velothismall_ndoor_01', 'ri8c361151ce', None, None, '2624 4868 13248', None),
     # Mehra Milo: the master's placement in the Library of Vivec (no run has reached her yet: the map's local unknown)
-    294923: ('person', 'mehra milo', 'rif10106a691', None, None, 'unknown', None),
+    294923: ('person', 'mehra milo', 'vpi011', None, None, 'unknown', None),
 }
 ROOMS = {'bmcaius': 'Balmora, Caius Cosades\' House', 'bmfighters': 'Balmora, Guild of Fighters',
          'ri273ed45816': 'Arkngthand, Cells of Hollow Hand', 'bmmages': 'Balmora, Guild of Mages',
-         'ri8c361151ce': 'Andrano Ancestral Tomb', 'rif10106a691': 'Vivec, Library of Vivec'}
+         'ri8c361151ce': 'Andrano Ancestral Tomb', 'vpi011': 'Vivec, Library of Vivec'}
 # what using an item prints (its script's lines first, then the interact done line), and dbg quest's status line
 USES = {369136: [
     'Event: Journal notice (text: Your journal has been updated., shown)',
@@ -1703,21 +1704,101 @@ class InformantsTests(unittest.TestCase):
 
 
 TOMB = 'quests/main/tomb_walk_to_llevule_skull'
-TOMB_STEPS = 141     # tools/macro_library.py expands it to that many steps (each until's body once)
+TOMB_STEPS = 153     # tools/macro_library.py expands it to that many steps (each until's body once)
+# DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74: each hinged door's leaf closed, in map local units (the door model's box,
+# tools/mesh_convert.py, placed by the master's position and yaw, divided by four): X from, X to, the Y of its face on
+# the side the route comes from (the leaf is 2 units thick behind it)
+TOMB_LEAVES = {332331: (240, 272, 1409), 332329: (624, 656, 1217)}
+# The hinges, in route order (map local X Y): each leaf runs 32 units west of its hinge and opens a quarter turn
+# clockwise seen from above (engine/aga/src/aw_hinged_door.c pose: the yaw falls by the amount open), into the side
+# the route comes from; it stops while its next step would meet the player (AW_HingedDoorTick)
+TOMB_HINGES = {332331: (272, 1409), 332329: (656, 1217)}
+TOMB_LEAF = 32
+TOMB_PLAYER = (7.32, 7.12)     # half the player's box in X and Y (engine/aga/qc/world.qc PutClientInServer)
+TOMB_PAST = {332329: 332331, 376620: 332329}   # a walk's target, and the door its route goes through
+# v0.0.74-dev5 r6, console.log:784 and 813: leg 4's walk on the grid from map local 247 1430, where leg 3's use left the
+# player in the swing of 332331's leaf, so the leaf stopped across the doorway
+TOMB_BLOCKED = ['goto: start: door in_velothismall_ndoor_01 (342 of 954), reference 332329, base game, map '
+                'ri8c361151ce (Interior) at 656 1217 3312; by walk over the path grid',
+                'goto: done: failed: blocked: in_velothismall_ndoor_01 (342 of 954) the link from the room\'s point 50 '
+                'to the room\'s point 23 is blocked, 41 short of it, in the way: the map (a wall or a fixed shape); at '
+                'map ri8c361151ce, Interior, cell "Andrano Ancestral Tomb", local 262 1424 3456, facing S 187 P:0; '
+                'waypoint-assisted; route grid, 1 of 6 points walked, 0 seams, 10 side steps, 1 time round']
+
+
+def in_swing(ref, at):
+    """True when the player's box at AT (map local X Y) meets the quarter circle REF's leaf sweeps as it opens."""
+    hx, hy = TOMB_HINGES[ref]
+    x0, x1 = at[0] - TOMB_PLAYER[0], min(at[0] + TOMB_PLAYER[0], hx)
+    y0, y1 = max(at[1] - TOMB_PLAYER[1], hy), at[1] + TOMB_PLAYER[1]
+    if x0 > x1 or y0 > y1:
+        return False
+    nx, ny = min(max(hx, x0), x1), min(max(hy, y0), y1)
+    return (nx - hx) ** 2 + (ny - hy) ** 2 < TOMB_LEAF ** 2
+
+
+def tomb_side(at):
+    """The side of the doors a walk's point AT is on, the route's side of the nearest door: 0 before 332331, 1 between
+    the doors (the macro walks only to points beside a door, before it)."""
+    near = [(hx - at[0]) ** 2 + (hy - at[1]) ** 2 for hx, hy in TOMB_HINGES.values()]
+    return near.index(min(near))
+# v0.0.74-dev5 r5, console.log:909: the use from beside the doorway of 332329, inside its hinge square, its five aim
+# points over that square
+TOMB_REFUSED = ('interact: done: failed: refused: in_velothismall_ndoor_01 (342 of 954) the use key\'s focus is '
+                'nothing, not it (35 from the eye; 5 aim points over its box tried); at map ri8c361151ce, Interior, '
+                'cell "Andrano Ancestral Tomb", local 678 1243 3328, facing SW 221 P:-24; full gameplay; route '
+                'straight (the target nearer than the path grid)')
 
 
 class TombRun(MadeRun):
     """MadeRun inside Andrano Ancestral Tomb: its load door from outside, its hinged doors opened (aw_interact_rules.c
     "door opened", or "door closed" for one already open), and the undead dbg fightallhostiles takes on (aw_fight.c's
-    enemy lines), one of FOES a fight."""
+    enemy lines), one of FOES a fight. A hinged door's use meets its leaf only from in front of it, facing it (the
+    walk to X Y, dbg view walk, and the facing, dbg aim 270): otherwise the r5 refusal (TOMB_REFUSED). A door opened
+    from inside its leaf's swing stays held across its doorway until a walk takes the player out of the swing; the walk
+    on the grid through a door shut or held fails there (r6, TOMB_BLOCKED), and a walk to a point past it does not
+    arrive. WALK_ENDS (a walk's target X Y: X Y) puts the player elsewhere when that walk ends."""
 
     FOES = [(441380, 'Skeleton Archer'), (331123, 'Bonewalker'), (452515, 'Skeleton')]
 
-    def __init__(self, open_doors=(), foes=None, attacked=(), **kw):
+    def __init__(self, open_doors=(), foes=None, attacked=(), walk_ends=None, **kw):
         super().__init__(**kw)
         self.open_doors, self.foes = set(open_doors), list(self.FOES if foes is None else foes)
         self.attacked = set(attacked)   # the walks (by reference) attacked on the way: they run until stopped
         self.walking = None
+        self.walk_ends = dict(walk_ends or {})
+        self.stand, self.yaw = None, None
+        self.room = 0          # the side of the doors the player is on: 0 before 332331, 1 between, 2 past 332329
+        self.held = set()      # the doors whose leaf the player holds, standing in its swing
+
+    def facing_the_leaf(self, ref):
+        """1 when the player stands in front of REF's leaf, on the route's side within the use's reach, facing -Y."""
+        if ref not in TOMB_LEAVES or self.stand is None or self.yaw != 270:
+            return False
+        lo, hi, face = TOMB_LEAVES[ref]
+        x, y = self.stand
+        return lo < x < hi and 0 < y - face <= 40
+
+    def blocked(self, ref, how):
+        """The lines of a walk to REF whose route meets a door shut or held across its doorway, or None."""
+        past = TOMB_PAST.get(ref)
+        if past is None or (past in self.open_doors and past not in self.held):
+            if past is not None:
+                self.room = max(self.room, list(TOMB_HINGES).index(past) + 1)
+            return None
+        if ref == 332329 and how == 'walk':
+            return list(TOMB_BLOCKED)
+        kind, oid, mp, cell, region, local, glob = PLACES[ref]
+        start = 'goto: start: %s %s, reference %d, base, map %s (Interior) at %s; by %s, over the path grid' % (
+            kind, oid, ref, mp, local, how)
+        if how == 'walk':
+            return [start, 'goto: done: failed: blocked: %s the link from the room\'s point 33 to the room\'s point 36 '
+                    'is blocked, 30 short of it, in the way: the map (a wall or a fixed shape); at map ri8c361151ce, '
+                    'Interior, cell "Andrano Ancestral Tomb", local 646 1244 3328, facing S 180 P:0; '
+                    'waypoint-assisted; route grid, 1 of 3 points walked, 0 seams, 0 side steps, 1 time round' % oid]
+        return [start, 'goto: done: reached: %s faced, 40 from the eye (use reach 48); at %s; teleport-assisted; route '
+                'teleport fallback (the walk stopped 30 from it, in the way: the map (a wall or a fixed shape))' % (
+                    oid, self.place(ref))]
 
     def command(self, text, n):
         g = self.game
@@ -1730,7 +1811,26 @@ class TombRun(MadeRun):
                 'fireblade': 'short blade Fireblade (fireblade)',
                 'silver war axe': 'axe Silver War Axe (silver war axe)'}.get(g.get('right'),
                                                                             'axe Iron Battle Axe (iron battle axe)')]
+        m = re.match(r'^dbg view walk (-?\d+) (-?\d+)$', text)
+        if m:   # aw_debug.c walkto_command, then walkto_move within 12 units of it; a point past a door never reached
+            goal = (int(m.group(1)), int(m.group(2)))
+            if tomb_side(goal) != self.room:
+                return ['Walk to: %s %s.' % m.groups()]
+            self.stand = self.walk_ends.get(goal, goal)
+            self.held = {r for r in self.held if in_swing(r, self.stand)}   # out of its swing, the leaf turns on
+            return ['Walk to: %s %s.' % m.groups(), 'Walk to: reached.']
+        m = re.match(r'^dbg aim (\d+) (-?\d+)$', text)
+        if m:   # aw_debug.c aim: the view set, no line
+            self.yaw = int(m.group(1))
+            return []
+        m = re.match(r'^dbg goto ref (\d+) (walk|auto) path$', text)
+        if m:
+            out = self.blocked(int(m.group(1)), m.group(2))
+            if out:
+                return out
         m = re.match(r'^dbg goto ref (\d+) walk path$', text)
+        if m:   # a walk on the grid leaves wherever it ends: the stand and the facing are taken again after it
+            self.stand, self.yaw = None, None
         if m and int(m.group(1)) in self.attacked:   # aw_interact.c: the start line, the walk going on
             ref = int(m.group(1))
             self.attacked.discard(ref)
@@ -1760,8 +1860,13 @@ class TombRun(MadeRun):
                 return [start, 'interact: done: door used: %s (reference %d); at map ri8c361151ce, Interior, cell '
                         '"Andrano Ancestral Tomb", local 1376 7552 14624, facing S; full gameplay; route straight (in '
                         'reach where the player stands: no walk)' % (oid, ref)]
+            if not self.facing_the_leaf(ref):
+                return [start, TOMB_REFUSED]
             was = ref in self.open_doors
             self.open_doors ^= {ref}
+            self.held.discard(ref)
+            if not was and in_swing(ref, self.stand):   # opened with the player in its swing: it stops against him
+                self.held.add(ref)
             return [start, 'interact: done: door %s: %s (reference %d); at map ri8c361151ce, Interior, cell "Andrano '
                     'Ancestral Tomb", local %s, facing S; waypoint-assisted; route grid, 9 of 9 points walked, 0 seams, '
                     '0 side steps, 0 times round' % ('closed' if was else 'opened', oid, ref, local)]
@@ -1868,8 +1973,11 @@ class TombWalkTests(unittest.TestCase):
         # an undead that is not the tomb's own (a creature of another place) does not count
         self.assertFails(self.run_tomb(foes=[(9001, 'Cliff Racer')] * 3), 2, 'tombroad', 'none of the place')
         # leg 4's door reached by a teleport: the walk is not played there
-        out = TombRun(quest=TOMB, total=TOMB_STEPS, saved=self.SAVED, talks=((None, -1, []),),
-                      hostile=self.FIGHTS).command('dbg interact ref 332329 auto path', 1)
+        made = TombRun(quest=TOMB, total=TOMB_STEPS, saved=self.SAVED, talks=((None, -1, []),), hostile=self.FIGHTS)
+        made.room = 1   # past the first door
+        made.command('dbg view walk 634 1236', 1)
+        made.command('dbg aim 270 0', 1)
+        out = made.command('dbg interact ref 332329 auto path', 1)
         out = [x.replace('waypoint-assisted; route grid, 9 of 9 points walked, 0 seams, 0 side steps, 0 times round',
                          'teleport-assisted; route teleport fallback (not in the scene in play)') for x in out]
         self.assertFails(self.run_tomb(change={('dbg interact ref 332329 auto path', 1): {'out': out}}), 2,
@@ -1884,9 +1992,74 @@ class TombWalkTests(unittest.TestCase):
         self.assertFails(self.run_tomb(change={('dbg interact ref 332331 auto path', k): nothing for k in range(1, 7)}),
                          2, 'tombroad', 'leg 3 of 5')
 
+    def test_each_door_is_used_from_in_front_of_its_leaf_facing_it(self):
+        # DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74: before each use the player walks to a point in front of the leaf and
+        # faces it level; the walk stops within 12 units of that point, so from the r5 spot beside leg 4's doorway
+        # (map local 678 1243) it still ends in front of the leaf
+        steps = [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (TOMB + '.awdbg'))]
+        for ref, came_from in ((332331, (253, 1417)), (332329, (678, 1243))):
+            use = steps.index('dbg interact ref %d auto path' % ref)
+            walk, reached, aim = steps[use - 3:use]
+            m = re.match(r'^dbg view walk (-?\d+) (-?\d+)$', walk)
+            self.assertTrue(m, (ref, walk))
+            self.assertEqual((reached, aim), ('waitfor line "Walk to: reached." timeout 30', 'dbg aim 270 0'))
+            lo, hi, face = TOMB_LEAVES[ref]
+            x, y = int(m.group(1)), int(m.group(2))
+            self.assertTrue(lo < x < hi and 0 < y - face <= 40, (ref, x, y))
+            dx, dy = came_from[0] - x, came_from[1] - y
+            far = (dx * dx + dy * dy) ** 0.5
+            stop = (x + 12 * dx / far, y + 12 * dy / far) if far > 12 else came_from
+            self.assertTrue(lo < stop[0] < hi and 0 < stop[1] - face <= 40, (ref, stop))
+
+    def test_a_use_from_beside_the_doorway_is_refused_and_fails_the_leg(self):
+        # r5: the walk ended inside 332329's hinge square but beside its doorway; the use's aim points missed the leaf
+        # six times, so leg 4 fails with the refusal, never a pass
+        lines = self.run_tomb(walk_ends={(634, 1236): (678, 1243)})
+        self.assertEqual(sum(1 for x in lines if x == TOMB_REFUSED), 6)
+        self.assertFails(lines, 2, 'tombroad', 'leg 4 of 5', 'until line "interact: done: door opened" tries 6')
+
+    def test_each_door_is_left_out_of_its_swing_before_the_route_goes_on(self):
+        # r6: leg 3's use left the player in the swing of 332331's leaf (map local 247 1430); the leaf stopped across
+        # the doorway and leg 4's walk on the grid stopped at it. After each use the player walks out of the swing, to
+        # a point on the route's grid on the side it comes from, and waits while the leaf turns on (a second at most)
+        route = {332331: ((201.2, 1440.2), (258.0, 1438.2)),   # the grid's link from point 49 to point 50
+                 332329: ((482.2, 1252.2), (640.2, 1253.2))}   # and from point 34 to point 33 (Morrowind.esm / 4)
+        used_from = {332331: ((256, 1426), (247, 1430), (253, 1417)),   # the stand, r6's and r5's place of the use
+                     332329: ((634, 1236), (636, 1242), (678, 1243))}   # the stand, its stop from point 33, r5's
+        self.assertTrue(in_swing(332331, (247, 1430)) and in_swing(332331, (253, 1417)))
+        steps = [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (TOMB + '.awdbg'))]
+        for ref in TOMB_HINGES:
+            use = steps.index('dbg interact ref %d auto path' % ref)
+            end = steps.index('end', use)
+            walk, reached, wait = steps[end + 1:end + 4]
+            m = re.match(r'^dbg view walk (-?\d+) (-?\d+)$', walk)
+            self.assertTrue(m, (ref, walk))
+            self.assertEqual((reached, wait), ('waitfor line "Walk to: reached." timeout 30', 'sleep 2'))
+            goal = (int(m.group(1)), int(m.group(2)))
+            self.assertEqual(tomb_side(goal), list(TOMB_HINGES).index(ref))
+            (ax, ay), (bx, by) = route[ref]
+            t = max(0.0, min(1.0, ((goal[0] - ax) * (bx - ax) + (goal[1] - ay) * (by - ay)) /
+                             ((bx - ax) ** 2 + (by - ay) ** 2)))
+            self.assertLess(math.hypot(goal[0] - ax - t * (bx - ax), goal[1] - ay - t * (by - ay)), 2, (ref, goal))
+            for start in used_from[ref]:   # the walk stops 12 short of its point, on the line from where it starts
+                far = math.hypot(start[0] - goal[0], start[1] - goal[1])
+                stop = (goal[0] + 12 * (start[0] - goal[0]) / far, goal[1] + 12 * (start[1] - goal[1]) / far)
+                self.assertFalse(in_swing(ref, stop), (ref, start, stop))
+                self.assertGreater(stop[1] - TOMB_PLAYER[1], TOMB_HINGES[ref][1], (ref, start, stop))
+
+    def test_a_player_left_in_the_swing_holds_the_door_and_fails_the_next_leg(self):
+        # r6: the walk out of the swing ending where leg 3's use stood (map local 247 1430): the leaf stays across the
+        # doorway, leg 4's walk on the grid stops at it, and the walk to the next door's leaf never arrives
+        lines = self.run_tomb(walk_ends={(201, 1440): (247, 1430)})
+        self.assertIn(TOMB_BLOCKED[1], lines)
+        self.assertFails(lines, 2, 'tombroad', 'leg 4 of 5', 'waitfor line "Walk to: reached." timeout 30')
+        # the same at the second door: leg 5's walk on the grid is blocked and its last steps teleport, never a pass
+        lines = self.run_tomb(walk_ends={(560, 1253): (636, 1242)})
+        self.assertFails(lines, 2, 'tombroad', 'leg 5 teleported where the walk is played')
+
 
 MILO = 'quests/main/from_vivec_informants_to_mehra_milo'
-MILO_STEPS = 88      # tools/macro_library.py expands it to that many steps (each until's body once)
+MILO_STEPS = 101     # tools/macro_library.py expands it to that many steps (each until's body once)
 MILO_REF = 294923
 
 
@@ -1898,10 +2071,10 @@ class MiloRun(MadeRun):
 
     TOPICS = {'topic:progress_of_truth': ('Progress of Truth', 4601, 30, 'Mehra Milo told me of Progress of Truth.'),
               'topic:nerevarine_cult': ('Nerevarine cult', 4602, 50, 'Mehra Milo told me of the Nerevarine cult.')}
-    START = ('interact: start: person mehra milo, reference %d, base game, map rif10106a691 (Interior) at -3 489 -94; '
+    START = ('interact: start: person mehra milo, reference %d, base game, map vpi011 (Interior) at -3 489 -94; '
              'by auto, over the path grid' % MILO_REF)
     DONE = ('interact: done: dialogue opened: mehra milo (with Mehra Milo, reference %d, disposition 50, was 50); at map '
-            'rif10106a691, Interior, cell "Vivec, Library of Vivec", local unknown, facing E; full gameplay; route '
+            'vpi011, Interior, cell "Vivec, Library of Vivec", local unknown, facing E; full gameplay; route '
             'straight' % MILO_REF)
 
     def __init__(self, walk=1, **kw):
@@ -2050,9 +2223,9 @@ class HuleeyaRun(MadeRun):
               'link:travel_together': ('travel together', 7103, None, None),
               'choice:1': ('travel together', 7104, 18, 'Huleeya will follow me to Jobasha\'s Rare Books.'),
               'link:nerevarine_cult': ('Nerevarine cult', 7105, 50, 'Huleeya told me of the Nerevarine cult.')}
-    MAPS = {'library': 'rif10106a691', 'club': 'ri1e494fb6c9', 'works': 'ri2e403a4fc8', 'shop': 'ric45a1d4179'}
-    CELLS = {'ri1e494fb6c9': 'Vivec, Black Shalk Cornerclub', 'ri2e403a4fc8': 'Vivec, Foreign Quarter Lower Waistworks',
-             'ric45a1d4179': 'Vivec, Jobasha\'s Rare Books'}
+    MAPS = {'library': 'vpi011', 'club': 'vqi005', 'works': 'vqi007', 'shop': 'vqi016'}
+    CELLS = {'vqi005': 'Vivec, Black Shalk Cornerclub', 'vqi007': 'Vivec, Foreign Quarter Lower Waistworks',
+             'vqi016': 'Vivec, Jobasha\'s Rare Books'}
 
     def __init__(self, follows=True, greets=True, fought=tuple(THUGS), dead=tuple(THUGS), walk='waypoint-assisted',
                  **kw):
@@ -2075,13 +2248,13 @@ class HuleeyaRun(MadeRun):
             return ['Level 3, level progress 5/10']
         if text == 'dbg goto ref %d auto path' % HULEEYA_REF:
             g['map'] = self.MAPS['club']
-            return ['goto: start: person huleeya, reference %d, base game, map ri1e494fb6c9 (Interior) at 172 -86 -12; '
+            return ['goto: start: person huleeya, reference %d, base game, map vqi005 (Interior) at 172 -86 -12; '
                     'by auto, over the path grid' % HULEEYA_REF,
                     'goto: done: reached: huleeya faced, 40 from the eye (use reach 48); %s; teleport-assisted; route '
-                    'teleport fallback (the target is in map ri1e494fb6c9)' % self.at(g['map'])]
+                    'teleport fallback (the target is in map vqi005)' % self.at(g['map'])]
         if text == 'dbg interact ref %d auto path' % HULEEYA_REF:
             g['screen'], g['speaker'] = 'dialogue', 'Huleeya'
-            return ['interact: start: person huleeya, reference %d, base game, map ri1e494fb6c9 (Interior) at 172 -86 '
+            return ['interact: start: person huleeya, reference %d, base game, map vqi005 (Interior) at 172 -86 '
                     '-12; by auto, over the path grid' % HULEEYA_REF,
                     'interact: done: dialogue opened: huleeya (with Huleeya, reference %d, disposition 40, was 40); %s; '
                     'full gameplay; route straight' % (HULEEYA_REF, self.at(g['map']))]
@@ -2148,7 +2321,7 @@ class HuleeyaTests(unittest.TestCase):
     Jobasha's Rare Books with her following, her script's index 20 there (an arrive stage), the Nerevarine cult, kept
     over huleeya."""
 
-    SAVED = {'map': 'rif10106a691', 'journal': dict(MiloTests.SAVED['journal'], A1_10_MehraMilo=50),
+    SAVED = {'map': 'vpi011', 'journal': dict(MiloTests.SAVED['journal'], A1_10_MehraMilo=50),
              'items': dict(MiloTests.SAVED['items'])}
 
     def run_huleeya(self, **kw):
@@ -2255,8 +2428,8 @@ class AddhiranirrRun(MadeRun):
               'topic:addhiranirr': ('Addhiranirr', 6102, None, None),
               'choice:1': ('Addhiranirr', 6103, 15, 'I said Addhiranirr took a gondola.'),
               'link:sixth_house_cult': ('Sixth House cult', 6104, 45, 'Addhiranirr told me of the smugglers.')}
-    WHO = {CAT_REF: ('addhiranirr', 'Addhiranirr', 'rid26e0399e6', 'Vivec, St. Olms Underworks'),
-           DUVIANUS_REF: ('duvianus platorius', 'Duvianus Platorius', 'ri48b9730447', 'Vivec, St. Olms Waistworks')}
+    WHO = {CAT_REF: ('addhiranirr', 'Addhiranirr', 'voi016', 'Vivec, St. Olms Underworks'),
+           DUVIANUS_REF: ('duvianus platorius', 'Duvianus Platorius', 'voi024', 'Vivec, St. Olms Waistworks')}
 
     def __init__(self, thanks=True, **kw):
         super().__init__(**kw)
@@ -2315,7 +2488,7 @@ class AddhiranirrTests(unittest.TestCase):
     her topic on Duvianus (12), the lie to Duvianus (15), her greeting's thanks (a greeting stage, 30), the Sixth House
     cult (45), kept over addhiranirr."""
 
-    SAVED = {'map': 'ric45a1d4179', 'journal': dict(HuleeyaTests.SAVED['journal'], A1_7HuleeyaInformant=50),
+    SAVED = {'map': 'vqi016', 'journal': dict(HuleeyaTests.SAVED['journal'], A1_7HuleeyaInformant=50),
              'items': dict(HuleeyaTests.SAVED['items'], bk_a1_7_huleeyainformant=1)}
 
     def run_cat(self, **kw):
@@ -2401,7 +2574,7 @@ class ReportTests(unittest.TestCase):
     of Progress of Truth given (a declared prep), the road to Caius, the report under orders (50, Blades Journeyman),
     kept over caius_report."""
 
-    SAVED = {'map': 'rid26e0399e6',
+    SAVED = {'map': 'voi016',
              'journal': dict(AddhiranirrTests.SAVED['journal'], A1_6_AddhiranirrInformant=45),
              'items': dict(AddhiranirrTests.SAVED['items'])}
 

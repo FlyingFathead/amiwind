@@ -794,8 +794,10 @@ static void on_try(const aw_security_try_t *x){
         if(x->uses_before<=1)wo.used_up++;
     }
     /* GYM-PICK-COPY-SWITCH-UNCHECKED-74: the last column names the copy in the hand, so the reference follows each copy's
-     * uses by its name (a copy put away keeps its uses and may come back after others) */
-    log_line("try,%lu,%.4f,%s,%s,%s,%.4f,%d,%d,%u,%d,%s,%d,%.3f,%.3f,%.3f,%.6f,%.3f,%.3f,%.5f,%d,%s,%lu\n",++log_seq,hours(),
+     * uses by its name (a copy put away keeps its uses and may come back after others).
+     * GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74: the fatigue term and the chance to 9 decimals, the single precision
+     * values themselves (a chance of a step above 0, 0.0000019 at a level 20 lock, rolls; 5 decimals showed it as 0) */
+    log_line("try,%lu,%.4f,%s,%s,%s,%.4f,%d,%d,%u,%d,%s,%d,%.3f,%.3f,%.3f,%.9f,%.3f,%.3f,%.9f,%d,%s,%lu\n",++log_seq,hours(),
              mode(),x->probe?"probe":"pick",x->tool,x->quality,x->uses_before,x->uses,x->reference,x->level,
              x->trap?x->trap:"",x->cost,x->agility,x->luck,x->security,x->fatigue_term,fcur,fmax,x->chance,x->roll,
              x->result>=0 && x->result<=2?result_name[x->result]:"?",(unsigned long)x->copy);

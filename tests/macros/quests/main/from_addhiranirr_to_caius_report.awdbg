@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: teleport, waypoint, force-target, give-items
 #% start: save addhiranirr from quests/main/from_huleeya_to_addhiranirr
-#% place: map rid26e0399e6 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
 #% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
 #% expect: journal A1_V_VivecInformants = 50; health > 0
 #% budget: 2400

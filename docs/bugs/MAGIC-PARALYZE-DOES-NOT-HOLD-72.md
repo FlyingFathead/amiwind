@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Open, since 15 December 2026, in v0.0.74-dev5 |
 | Last checked | 15 December 2026 18:04 UTC, in v0.0.74-dev5, a report |
-| Status reason | Fixed in source in v0.0.74-dev6 (3be10ff50), 15 December 2026; not in a release yet. Came back 1 time; last between v0.0.72-dev9 and v0.0.74-dev5. |
+| Status reason | The fix shipped in v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff), 15 December 2026; not confirmed in play yet. Came back 1 time; last between v0.0.72-dev9 and v0.0.74-dev5. |
 | Filed | By a worker, on 8 December 2026 at 01:23 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Reopened | &bull; 15 December 2026, 16:11 UTC, version v0.0.74-dev5 |
@@ -48,6 +48,8 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.74-dev6 (3be10ff50) | 2026-12-15 | tests/aga_combat_test.c: a paralysed fighter within reach makes no swing in 6 s and keeps its frame, swings when the effect ends, and a swing paralysed halfway stops on its frame; fails on the code before (it swung through the effect) | the fight loop of people and creatures never asked the Paralyze effect; the v0.0.72 fix held the player only. Now a paralysed fighter is held: no think, no clock, no blow or release, no frame (OpenMW 0.53 actors.cpp 1696 and 1719) |
+| confirmed in play | a scripted play session at the stats gym | v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff) | 2026-12-15 | The stats gym's casting place (map gym, interior, local -60 80 16, facing E 090, tilt 0), the partner Vori before the player: a Scroll of Sertises' Porphyry (Paralyze 1 for 15 s) cast at her twice. Each time the console reports her held where she stands, GetParalysis reads 1 through the hold, she does not attack while held, and her swings start as soon as the console reports the Paralyze ended. The casting tracker's partner batch on the same image gave the same: 0 swings in the 12 s she was held, 4 after. Stills and a clip of each hold are in the gallery. | The fix (Paralyze holds every fighter, not only the player) shipped in this build; this session is its first check in play. On v0.0.74-dev5 the same batch saw the partner keep striking. |
+| shipped | the v0.0.74-dev6 snapshot build | v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff) | 2026-12-15 23:31 +0200 | the delivered build's commit 3be10ff50 holds the fix commit 3be10ff50 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -71,9 +73,11 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-08: Before the regression: fixed in source, v0.0.72 (2f483908f, branch v0.0.72-magicparity at b3f1eecd5) (a gated commit; gate 17013 passed on b3f1eecd5; tests/aga_combat_test.c, tests/aga_jump_test.c, tests/aga_interact_test.c ...
 - 2026-12-08 13:37 +0200: Before the regression: shipped, v0.0.72-dev9 (31b8eb483, build 2026_12_08_v0.0.72-dev9_full-v0.0.72-dev9_31b8eb4) (the v0.0.72-dev9 snapshot build; the delivered build's commit 31b8eb483 holds the fix commits 2f483908f, b3f1eecd5 (in its ...
 - 2026-12-15: fixed in source: a gated commit, v0.0.74-dev6 (3be10ff50); tests/aga_combat_test.c: a paralysed fighter within reach makes no swing in 6 s and keeps its frame, swings when the effect ends, and a swing paralysed halfway stops on its frame; fails on the code before (it swung through the effect): the fight loop of people and creatures never asked the Paralyze effect; the v0.0.72 fix held the player only.
+- 2026-12-15: confirmed in play: a scripted play session at the stats gym, v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff); The stats gym's casting place (map gym, interior, local -60 80 16, facing E 090, tilt 0), the partner Vori before the player: a Scroll of Sertises' Porphyry (Paralyze 1 for 15 s) cast at her twice. Each time the console reports her held where she stands, GetParalysis reads 1 through the hold, she does not attack while held, and her swings start as soon as the console reports the Paralyze ended. The casting tracker's partner batch on the same image gave the same: 0 swings in the 12 s she was held, 4 after. Stills and a clip of each hold are in the gallery.: The fix (Paralyze holds every fighter, not only the player) shipped in this build; this session is its first check in play.
 - 2026-12-15 18:11 +0200: seen again in v0.0.74-dev5: A person under Paralyze from a scroll kept attacking at the normal rate for the whole 15 seconds of the effect, while the script reads showed the effect on them; the earlier fix held the player only.
 - 2026-12-15 18:11 +0200: v0.0.74-dev5: Came back in v0.0.74-dev5 after its fix (v0.0.72, v0.0.72-dev9, closed internally) did not hold: A person under Paralyze from a scroll kept attacking at the normal rate for the whole 15 seconds of the effect, while the script reads showed ...
 - 2026-12-15 20:04 +0200: seen again in v0.0.74-dev5: Seen again on two Paralyze scrolls on the gym partner: while her paralysis reads 1 she keeps swinging (9 swings in 12 s, 20 in 27 s)
+- 2026-12-15 23:31 +0200: shipped: the v0.0.74-dev6 snapshot build, v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff); the delivered build's commit 3be10ff50 holds the fix commit 3be10ff50 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 - 2026-12-15T16:11Z: came back in v0.0.74-dev5 (closed internally in v0.0.72-dev9 before): A person under Paralyze from a scroll kept attacking at the normal rate for the whole 15 seconds of the effect, while the script reads showed the effect on them; the earlier fix held the player only.
 
 <!-- END GENERATED TIMELINE -->
@@ -242,6 +246,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [FIRST-KILL-SPHERES-STILL-BLOCK-72](FIRST-KILL-SPHERES-STILL-BLOCK-72.md): After Dagoth Ur's first form dies, the two spherical doors turn open but still block the player: the Heart Ring behind them cannot be reached or taken
 - [FOCUS-EYE-INSIDE-ACTOR-BOX-68](FOCUS-EYE-INSIDE-ACTOR-BOX-68.md): The use key goes to a creature instead of the door under the crosshair when the player stands inside the creature's use box: the Unmarked Shipwreck's trapdoor cannot be used while a dreugh is near
 - [FOCUS-IGNORES-SNEAK-EYE-74](FOCUS-IGNORES-SNEAK-EYE-74.md): While sneaking, the use key's focus was worked out from the standing eye height, not from the lower eye the view is drawn from
+- [FOLLOW-DONE-READS-AS-TRAVEL-74](FOLLOW-DONE-READS-AS-TRAVEL-74.md): A finished follow order reads as a finished travel order to scripts
 - [GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67](GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67.md): A script reading the player's angle on the z axis gets a value 90 degrees off the view
 - [GETEFFECT-TABLE-84-OF-143-68](GETEFFECT-TABLE-84-OF-143-68.md): GetEffect knew 84 of the game's 143 magic effects, three of them by another name than their game setting id
 - [GETPCSLEEP-NOT-CARRIED-OUT-67](GETPCSLEEP-NOT-CARRIED-OUT-67.md): Resting never wakes the scripts that wait for the player's sleep: the Dark Brotherhood never attacks a resting player
@@ -460,6 +465,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [TAKEN-LIGHT-FLAME-STAYS-60](TAKEN-LIGHT-FLAME-STAYS-60.md): Picking up a lit candle leaves its flame floating where it stood
 - [TAKEN-LIGHT-OUTDOOR-EFFECTS-UNLINKED-61](TAKEN-LIGHT-OUTDOOR-EFFECTS-UNLINKED-61.md): The flames and night lights of carriable lights outdoors are not tied to the item
 - [TAKEN-LIGHT-OUTDOORS-NOT-TAKEN-61](TAKEN-LIGHT-OUTDOORS-NOT-TAKEN-61.md): A carriable light placed outdoors (a lantern in Seyda Neen) cannot be taken
+- [TALK-IGNORED-4S-AFTER-WINDOW-74](TALK-IGNORED-4S-AFTER-WINDOW-74.md): Using a person within four seconds of a conversation window opening does nothing
 - TALK-PROMPT-NOT-TALKABLE-54 (no report page): The Talk prompt shows for any target with a voice string: hostile, dead, knocked out or without dialogue
 - [TAXMAN-BODY-NO-GROUND-UNDER-IT-73](TAXMAN-BODY-NO-GROUND-UNDER-IT-73.md): Processus Vitellius' body in Seyda Neen finds no ground under it, so the game keeps it waiting to fall for as long as the town is loaded
 - [TELEKINESIS-OUTDOOR-PLANTS-NO-RANGE-74](TELEKINESIS-OUTDOOR-PLANTS-NO-RANGE-74.md): With Telekinesis active, outdoor plants can still only be harvested from the normal reach

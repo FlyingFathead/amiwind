@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 7 times; something has to be done
+## PERSISTING: reported 8 times; something has to be done
 
 - Reported with v0.0.59-dev3 at 2026-11-02 02:43 +0200: Seen again in 2026_11_02_v0.0.59-dev3_full-v0.0.59-dev3_0ce2752: the image step ran 17m19s at 16.4 of 24 cores, under half its cores with units queued twice, longest 2m10s.
 - Reported with v0.0.67-dev2 at 2026-11-18 (time not recorded): Seen again in the v0.0.67-dev2 build of 0d6f7ab7: the image step's finalize phase took 9 min 54 s at 3.9 of 24 cores, with the underuse warning at 7.8 to 8.5 cores while 23 pool workers ran at about 60 percent each. The v0.0.67-dev1 image step took 875 s at 4.2 cores on average.
@@ -11,6 +11,7 @@
 - Reported with v0.0.73-dev4 at 2026-12-11 13:40 +0200: Seen again in the v0.0.73-dev4 build: the image step's finalize phase took 11 min 6 s at 5 of 24 cores, then the hard-disk file was written by a single-threaded tool for several minutes at under one core.
 - Reported with v0.0.74-dev4 at 2026-12-15 09:05 +0200: The image step's finalize phase again ran mostly on one core for several minutes (two coverage passes and the frame-map heap one after another) while the other cores sat idle.
 - Reported with v0.0.74-dev5 at 2026-12-15 13:37 +0200: The v0.0.74-dev5 build's image step ran on 9 of 24 cores for 70 seconds in its finalize phase, with 1321 units queued and none running; the warning named no sub-step.
+- Reported with v0.0.74-dev6 at 2026-12-15 21:57 +0200: The image step's finalize phase ran under half its cores for about six minutes again in a development build.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -19,7 +20,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 15 December 2026 11:37 UTC, in v0.0.74-dev5, a report |
+| Last checked | 15 December 2026 19:57 UTC, in v0.0.74-dev6, a report |
 | Status reason | Came back (reopened 2 times; last between v0.0.57 and v0.0.72-dev7). |
 | Filed | By the developer, on 24 October 2026, time not recorded, in v0.0.48 |
 | Closed | Not closed |
@@ -64,6 +65,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-11 13:40 +0200 | v0.0.73-dev4 | seen again | - | - | - | - | - | Seen again in the v0.0.73-dev4 build: the image step's finalize phase took 11 min 6 s at 5 of 24 cores, then the hard-disk file was written by a single-threaded tool for several minutes at under one core. |
 | 2026-12-15 09:05 +0200 | v0.0.74-dev4 | seen again | - | - | - | - | - | The image step's finalize phase again ran mostly on one core for several minutes (two coverage passes and the frame-map heap one after another) while the other cores sat idle. |
 | 2026-12-15 13:37 +0200 | v0.0.74-dev5 | seen again | - | - | - | - | - | The v0.0.74-dev5 build's image step ran on 9 of 24 cores for 70 seconds in its finalize phase, with 1321 units queued and none running; the warning named no sub-step. |
+| 2026-12-15 21:57 +0200 | v0.0.74-dev6 | seen again | - | - | - | - | - | The image step's finalize phase ran under half its cores for about six minutes again in a development build. |
 | unknown | v0.0.48 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
@@ -86,6 +88,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-13: deferred by the maintainer: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73)
 - 2026-12-15 09:05 +0200: seen again in v0.0.74-dev4: The image step's finalize phase again ran mostly on one core for several minutes (two coverage passes and the frame-map heap one after another) while the other cores sat idle.
 - 2026-12-15 13:37 +0200: seen again in v0.0.74-dev5: The v0.0.74-dev5 build's image step ran on 9 of 24 cores for 70 seconds in its finalize phase, with 1321 units queued and none running; the warning named no sub-step.
+- 2026-12-15 21:57 +0200: seen again in v0.0.74-dev6: The image step's finalize phase ran under half its cores for about six minutes again in a development build.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -94,7 +97,7 @@ _Last updated with AmiWind v0.0.48 (23 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
+- [PERSISTING: reported 8 times; something has to be done](#persisting-reported-8-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 27 October 2026](#status-27-october-2026)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)

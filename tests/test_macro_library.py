@@ -71,6 +71,18 @@ class RealLibraryTests(unittest.TestCase):
     def test_the_library_passes(self):
         self.assertEqual(self.lib.check(), [])
 
+    def test_a_quoted_console_target_is_read_as_the_console_reads_it(self):
+        """NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: an id with a space is quoted before the arrow, as the engine's
+        console parses it (aw_mwconsole.c token); the function after the arrow is what is checked."""
+        known = self.lib.command_known
+        for line in ('"mehra milo"->getpos y', '"mehra milo" -> showvars', '"mehra milo"->GetAIPackageDone',
+                     'player->additem "iron battle axe" 1', 'player -> equip "iron battle axe"', 'menumode',
+                     'getjournalindex A1_10_MehraMilo', 'developer 1'):
+            self.assertTrue(known(line), line)
+        for line in ('"mehra milo"->nosuchfunction', '"mehra milo"', '"mehra milo" getpos y',
+                     'nosuchcommand 1'):
+            self.assertFalse(known(line), line)
+
     def test_every_type_folder_has_an_entry_or_is_listed_empty(self):
         self.assertTrue(self.lib.entries)
         for e in self.lib.entries.values():

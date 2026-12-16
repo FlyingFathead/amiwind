@@ -136,11 +136,12 @@ void AW_MsgBoxShow(const char *text,const char *const *buttons,int count){
 }
 /* the player: Agility 50, Luck 40, Security 30, rested */
 static aw_actor_t player;
+static float agility=50,luck=40,security=30;
 aw_actor_t *AW_MwscriptPlayerRecord(void){return &player;}
 float AW_ActorStat(const aw_actor_t *a,int stat){
     assert(a==&player);
     /* Agility 50, Luck 40, Security 30; for the repair Strength 50 and Armorer 30 */
-    return stat==AWA_ATTRIBUTE+3?50:stat==AWA_ATTRIBUTE+7?40:stat==AWA_SKILL+18?30:stat==AWA_ATTRIBUTE+0?50:
+    return stat==AWA_ATTRIBUTE+3?agility:stat==AWA_ATTRIBUTE+7?luck:stat==AWA_SKILL+18?security:stat==AWA_ATTRIBUTE+0?50:
            stat==AWA_SKILL+1?30:0;
 }
 int AW_StatsSheet(aw_stats_sheet_t *out){(void)out;assert(0);return 0;}
@@ -233,6 +234,9 @@ static void hold_probe(float quality,int uses,float share){
     hold_pick(quality,uses,share);strcpy(held.id,"probe_apprentice_01");strcpy(held.name,"Apprentice's Probe");
     held.tool_kind=AW_TOOL_PROBE;
 }
+/* STATS-GYM-73: the try as the gym's log is told it (aw_security_try) */
+static aw_security_try_t seen;static int seen_tries;
+static void seen_try(const aw_security_try_t *x){seen=*x;seen_tries++;}
 /* a seed whose first roll is above ABOVE */
 static unsigned seed_above(int above){unsigned s;for(s=1;;s++){srand(s);if(AW_Roll(100)>above)return s;}}
 static unsigned seed_at_most(int most){unsigned s;for(s=1;;s++){srand(s);if(AW_Roll(100)<=most)return s;}}
@@ -471,6 +475,42 @@ int main(void){
      argv2=NULL;assert(aw_inventory_command() && changes==was+5 && fabsf(condition-.4f)<1e-6f);
      assert(taken==t && unequipped==u && holding && hammers==1);
      argv1=argv2=argv3=NULL;holding=0;hammer_condition=1;}
+    /* GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74: a pick try near a chance of 0 through the strike key's own path, with
+     * a fresh copy (25 of 25 uses) and a used one (24), alone and after a probe's turn on the box's trap (the gym's pick
+     * and both workouts): the class is the original's single precision chance's (security.cpp 51-58), whatever the copy
+     * or the turn before it. Rested (100 of 100), the apprentice's pick (1.0) or the master's (1.3); Agility 30, Luck 40,
+     * Security 6 at a level 20 lock is the v0.0.74-dev6 gym's try: exactly 0, too complex. tests/test_security.py builds
+     * this file once more as an emulator's JIT FPU runs the 68040 code (AW_TEST_X87), where these chances came out
+     * 0.000000358, 0.000000186, 0.000000231 and -0.00000097 before the rules rounded each step. */
+    {static const struct {float agility,luck,security,quality;int level,roll0,result;float chance;} edge[]={
+         {82,28,16,1.0f,44,0,AW_SEC_IMPOSSIBLE,-3.814697265625e-06f},   /* a step of the lock's float below 0 */
+         {30,40,6,1.0f,20,0,AW_SEC_IMPOSSIBLE,0},                       /* exactly 0 */
+         {20,84,6,1.0f,23,1,AW_SEC_SUCCESS,1.9073486328125e-06f},       /* a step above: roll 0 is at or below it */
+         {20,84,6,1.0f,23,0,AW_SEC_FAIL,1.9073486328125e-06f},
+         {84,22,5,1.3f,39,0,AW_SEC_FAIL,3.814697265625e-06f}};          /* the master's pick, two steps above */
+     int i,fresh,both;
+     aw_security_try=seen_try;focus=AW_FOCUS_THING;chest_owned=0;trap=NULL;
+     for(i=0;i<(int)(sizeof(edge)/sizeof(edge[0]));i++)for(fresh=0;fresh<2;fresh++)for(both=0;both<2;both++){
+         agility=edge[i].agility;luck=edge[i].luck;security=edge[i].security;
+         chest_level=chest_original=edge[i].level;
+         if(both){                                                     /* the probe's turn: one try on the trap */
+             trap="trap_shock00";hold_probe(.25f,5,1);n=seen_tries;
+             assert(aw_combat_player_tool() && seen_tries==n+1 && seen.probe);
+             trap=NULL;
+         }
+         hold_pick(edge[i].quality,25,fresh?1:AW_SecurityUsesShare(24,25));
+         srand(edge[i].roll0?seed_at_most(0):seed_above(0));
+         n=seen_tries;
+         assert(aw_combat_player_tool() && seen_tries==n+1 && !seen.probe && seen.uses_before==(fresh?25:24));
+         if(seen.chance!=edge[i].chance || seen.result!=edge[i].result){
+             printf("pick, %s copy%s, Agility %g Luck %g Security %g quality %.9g lock %d, roll %d: chance %.9g, result %d; "
+                    "the original's %.9g, %d\n",fresh?"a fresh":"a used",both?" after a probe's turn":"",edge[i].agility,
+                    edge[i].luck,edge[i].security,edge[i].quality,edge[i].level,seen.roll,seen.chance,seen.result,
+                    edge[i].chance,edge[i].result);
+             return 1;
+         }
+     }
+     aw_security_try=NULL;agility=50;luck=40;security=30;chest_level=chest_original=0;}
     /* the console: the status, and the pick as the strike key would make it */
     hold_pick(5,25,1);focus=AW_FOCUS_HINGED;door_level=20;lock_calls=0;
     argv1="security";AW_SecurityCommand(1);assert(lock_calls==0);

@@ -152,6 +152,36 @@ class PlayersOwnWay(unittest.TestCase):
         self.assertNotIn('!map[0]', boxed)                              # outdoors too
         self.assertIn('if((!name || !*name) && tpid.focus==AW_FOCUS_THING)name=AW_PlacedAimName();', tpid)
 
+    def test_a_load_door_measured_by_its_use_box(self):
+        """INTERACT-AIMS-UNMEASURED-PLACED-POINT-74: a load door is measured by its door bank row's box, the box the use
+        key tests for it (aw_scene.c door_hit), after the focus's own boxes and before the room and drawn shapes; the
+        words name it. Before, a load door was aimed at its placed point: outside Andrano Ancestral Tomb (map seyda,
+        cell -1,-9, reference 148757) the doorway held the walk 42 from that point, the reach less its margin being 40,
+        and auto gave way to the teleport although the use key took the door 50 from it (the v0.0.74-dev5 tomb walk,
+        runs 3 to 7). The row's box itself: tests/aga_scene_test.c."""
+        glue = uncommented(code('aw_interact.c'))
+        measure = function(glue, 'static int measure(const float *point){')
+        door = measure.index('AW_SceneLoadDoorBox((unsigned)ix.reference,lo,hi)')
+        self.assertLess(measure.index('AW_PlacedBoxRef((unsigned)ix.reference,'), door)
+        self.assertLess(door, measure.index('measure_by(0,'))
+        self.assertIn('AW_SceneLoadDoorBox((unsigned)other,lo,hi)', measure)   # an expansion's other reference form
+        self.assertIn('ix.box_from=IX_BOX_DOOR;', measure)
+        self.assertIn('if(ix.box_from!=IX_BOX_FOCUS)AW_BoxFromBounds(lo,hi,ix.box_centre,ix.box_axis);', measure)
+        self.assertIn('enum {IX_BOX_NONE,IX_BOX_FOCUS,IX_BOX_ROOM,IX_BOX_PLACED,IX_BOX_DOOR,IX_BOX_KINDS};', glue)
+        self.assertIn('"its load door\'s use box"', glue)
+        self.assertIn('box_words[ix.box_from<IX_BOX_KINDS?ix.box_from:IX_BOX_NONE]', glue)
+        self.assertNotIn('box_words[ix.box_from&3]', glue)
+        self.assertIn('"load door\'s use box, a room placement or a drawn model)"',
+                      function(glue, 'static void to_face(edict_t *p,const char *how){'))
+        self.assertIn('int AW_SceneLoadDoorBox(unsigned reference,float lo[3],float hi[3]);', code('aw_security.h'))
+        scene = uncommented(code('aw_scene.c'))
+        box = function(scene, 'int AW_SceneLoadDoorBox(unsigned reference,float lo[3],float hi[3]) {')
+        for check in ('read_links_for(door_scene());door_shift(shift);',
+                      'if(links[i].reference!=reference || !links[i].bounds || strcmp(door_scene(),links[i].source) ||',
+                      'door_off(&links[i]))continue;',
+                      'VectorAdd(links[i].mins,shift,lo);VectorAdd(links[i].maxs,shift,hi);'):
+            self.assertIn(check, box)
+
     def test_the_engines_fpu_safe_trig_only(self):
         for name in ('aw_interact_rules.c', 'aw_interact.c'):
             self.assertNotRegex(uncommented(code(name)), r'[^_A-Za-z](sin|cos|tan|atan|atan2|pow|exp)\(', name)

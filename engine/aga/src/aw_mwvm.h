@@ -286,6 +286,13 @@ int AW_MwvmFindDialogueRows(int (*read)(void *user,uint32_t offset,void *out,uin
                             int speaker,int *row_speaker,int *broken);
 /* One frame: DT seconds of game time, PLAYER the player's position (engine units). */
 void AW_MwvmTick(float dt,const float player[3]);
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: a bounded trace of REFERENCE's script runs, for the console (aw_ambient.c
+ * "chim actors ambient trace"): per run, what MenuMode, GetCurrentAIPackage ("package"), GetAIPackageDone
+ * ("packagedone"), GetPos, GetJournalIndex and the engine queries returned to the script, the locals it set by slot,
+ * its other calls and how it ended; or why the tick skipped it (not active, quiet, the frame's budget spent). A line
+ * equal to the last one is counted, not printed. LINES lines at most, each given to OUT; REFERENCE 0 or LINES 0 stops
+ * it. A readout only: nothing a script reads or does changes. */
+void AW_MwvmTrace(uint32_t reference,int lines,void (*out)(const char *line));
 const aw_mwvm_stats_t *AW_MwvmStats(void);
 /* Values for tests and the debug command. */
 int32_t AW_MwvmGlobalInt(int global);

@@ -9,6 +9,8 @@
  * allocation while running; every script's code is checked once at load (operands, jump targets, stack depth),
  * so the loop itself does no bounds checks. Functions the engine cannot carry out yet are NOTYET: logged once,
  * never a crash. */
+#include <stdarg.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "aw_mwvm.h"
@@ -959,6 +961,52 @@ static int pc_cell(int row){
     for(r+=2*rooms,i=0;i<outside;i++)if((signed char)r[2*i]==x && (signed char)r[2*i+1]==y)return 1;
     return 0;
 }
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: the bounded trace of one reference's script runs (AW_MwvmTrace, aw_mwvm.h).
+ * A run's line holds what the opcodes returned to the script as it ran (each value as the run itself read it, never
+ * asked again) and what it set; a line equal to the last one printed is counted, and the count goes out before the
+ * next different line. A readout only: nothing a script reads or does changes. */
+static struct {
+    uint32_t ref;int left;void (*out)(const char *line);
+    char line[240],last[240];int len;unsigned long same,first_same;
+} trace;
+static void trace_emit(const char *text){
+    if(trace.left<=0 || !trace.out)return;
+    trace.out(text);
+    if(--trace.left<=0){trace.out("script trace: its line budget is used up, the trace stops");trace.ref=0;}
+}
+static void trace_add(const char *format,...){
+    va_list a;int n;
+    if(trace.len>=(int)sizeof(trace.line)-1)return;
+    va_start(a,format);n=vsnprintf(trace.line+trace.len,sizeof(trace.line)-(size_t)trace.len,format,a);va_end(a);
+    if(n>0)trace.len+=n;
+    if(trace.len>(int)sizeof(trace.line)-1)trace.len=(int)sizeof(trace.line)-1;
+}
+static void trace_same_out(void){
+    char b[96];unsigned long n=trace.same;
+    if(!n)return;
+    trace.same=0;
+    snprintf(b,sizeof(b),"script f%lu and on: the same again %lu time%s",trace.first_same,n,n==1?"":"s");
+    trace_emit(b);
+}
+static void trace_flush(void){
+    char b[300];
+    if(!trace.len)return;
+    trace.line[trace.len]=0;trace.len=0;
+    if(!trace.ref)return;
+    if(!strcmp(trace.line,trace.last)){if(!trace.same++)trace.first_same=vm.stats.frames;return;}
+    trace_same_out();
+    memcpy(trace.last,trace.line,sizeof(trace.last));
+    snprintf(b,sizeof(b),"script f%lu dt %.3f:%s",vm.stats.frames,(double)vm.dt,trace.line);
+    trace_emit(b);
+}
+static void trace_skip(const aw_mwvm_instance_t *in,const char *why){
+    if(trace.ref && in->reference==trace.ref){trace_add(" skipped, %s",why);trace_flush();}
+}
+void AW_MwvmTrace(uint32_t reference,int lines,void (*out)(const char *line)){
+    if(trace.ref)trace_same_out();
+    memset(&trace,0,sizeof(trace));
+    if(reference && lines>0 && out){trace.ref=reference;trace.left=lines;trace.out=out;}
+}
 static int run(int k){
     aw_mwvm_instance_t *in=&vm.inst[k];
     const unsigned char *s=vm.scrp+16*in->script,*pc=vm.code+u32(s+8);
@@ -968,6 +1016,7 @@ static int run(int k){
     /* CellChanged reads 1 on this run and 0 on the next: the next one runs too ("if ( CellChanged == 0 )" starts
      * the sound markers' loops), so CellChanged needs no VOLATILE */
     int cell_changed=(in->flags&AWI_CELLCHANGED)!=0;
+    int tr=trace.ref && in->reference==trace.ref;   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: its runs traced */
     float elapsed=vm.now-in->last_run;
     if(elapsed<=0)elapsed=vm.dt;     /* the first run after attaching: this frame's time */
     for(;;){
@@ -976,12 +1025,12 @@ static int run(int k){
         AW_MWVM_PROFILE(op);    /* native measurements only (the bench's opcode pairs); never in the engine build */
 #endif
         if(++ops>limit){
-            vm.stats.aborted++;
+            vm.stats.aborted++;if(tr){trace_add(" (the opcode limit)");}
             if(h && h->warn)h->warn("a run reached the opcode limit",AW_MwvmScriptName(in->script));
             break;
         }
         switch(op){
-        case AWM_END:case AWM_RET:goto done;
+        case AWM_END:case AWM_RET:if(tr){trace_add(op==AWM_RET?" return":" end");}goto done;
         case AWM_JMP:pc+=2+S16(pc);break;
         case AWM_JZ:--sp;pc+=sp->i?2:2+S16(pc);break;
         case AWM_JNEB:--sp;pc+=sp->i==(int32_t)(int8_t)pc[0]?3:3+S16(pc+1);break;
@@ -995,8 +1044,8 @@ static int run(int k){
         case AWM_PUSHL:sp->i=(int32_t)u32(pc);pc+=4;sp++;break;
         case AWM_PUSHF:sp->f=f32(pc);pc+=4;sp++;break;
         case AWM_GETL:*sp++=locals[*pc++];break;
-        case AWM_SETL:--sp;if(locals[*pc].i!=sp->i){locals[*pc].i=sp->i;changed=1;}pc++;break;
-        case AWM_SETLS:--sp;{int32_t v=short16(sp->i);if(locals[*pc].i!=v){locals[*pc].i=v;changed=1;}}pc++;break;
+        case AWM_SETL:--sp;if(tr){trace_add(" local%d=%ld",(int)*pc,(long)sp->i);}if(locals[*pc].i!=sp->i){locals[*pc].i=sp->i;changed=1;}pc++;break;
+        case AWM_SETLS:--sp;if(tr){trace_add(" local%d=%ld",(int)*pc,(long)short16(sp->i));}{int32_t v=short16(sp->i);if(locals[*pc].i!=v){locals[*pc].i=v;changed=1;}}pc++;break;
         case AWM_GETG:*sp++=vm.globals[U16(pc)];pc+=2;break;
         case AWM_SETG:case AWM_SETGS:{
             int32_t v=op==AWM_SETGS?short16(sp[-1].i):sp[-1].i;aw_mwcell_t *g=&vm.globals[U16(pc)];--sp;pc+=2;
@@ -1011,7 +1060,8 @@ static int run(int k){
             aw_mwcell_t *c=member(U16(pc),pc[2],1);int32_t v=op==AWM_SETMS?short16(sp[-1].i):sp[-1].i;--sp;pc+=3;
             if(c && c->i!=v){c->i=v;changed=1;vm.generation++;}
             break;}
-        case AWM_GETJ:sp->i=h && h->journal_get?h->journal_get(U16(pc)):0;sp++;pc+=2;break;
+        case AWM_GETJ:sp->i=h && h->journal_get?h->journal_get(U16(pc)):0;
+            if(tr){trace_add(" journal%u=%ld",(unsigned)U16(pc),(long)sp->i);}sp++;pc+=2;break;
         case AWM_SETJ:case AWM_JOURNAL:{
             int topic=U16(pc);int32_t before=h && h->journal_get?h->journal_get(topic):0;--sp;pc+=2;
             if(h && h->journal_set)h->journal_set(topic,sp->i,op==AWM_JOURNAL);
@@ -1045,7 +1095,8 @@ static int run(int k){
         case AWM_GEF:--sp;sp[-1].i=sp[-1].f>=sp->f;break;
         case AWM_POP:--sp;break;
         case AWM_REF:target=U16(pc)==AWM_NONE?AW_MWVM_PLAYER:(int)U16(pc);pc+=2;break;
-        case AWM_QUERY:sp->i=h && h->query?h->query(k,pc[0],(int)U16(pc+1)):0;sp++;pc+=3;target=AW_MWVM_SELF;break;
+        case AWM_QUERY:sp->i=h && h->query?h->query(k,pc[0],(int)U16(pc+1)):0;
+            if(tr){trace_add(" query%d=%ld",(int)pc[0],(long)sp->i);}sp++;pc+=3;target=AW_MWVM_SELF;break;
         case AWM_NOTYET:{
             /* the import route: counted by function number; the host may carry it out by that number with the
              * arguments as the script gave them; else logged once, nothing done, 0 read */
@@ -1056,13 +1107,16 @@ static int run(int k){
              if(aw_mwvm_clock)vm.stats.host_time+=aw_mwvm_clock()-c0;}
             if(done){vm.stats.host_calls++;if(done!=AW_MWVM_CALL_READ)acted=1;in=&vm.inst[k];}
             else{log_notyet((int)U16(pc+2),in->script);r.i=0;}   /* did nothing: not an action for the quiet rule */
+            if(tr){trace_add(" call%d%s",fn,done?"":" (not carried out)");}
             if(flags&0x80)*sp++=r;
             pc+=6+2*pc[5];target=AW_MWVM_SELF;
             break;}
         case AWM_GETPCCELL:sp->i=pc_cell((int)U16(pc));sp++;pc+=2;target=AW_MWVM_SELF;break;
-        case AWM_GETPOS:sp->f=h && h->position?h->position(k,target,pc[0]):0.0f;sp++;pc++;target=AW_MWVM_SELF;break;
+        case AWM_GETPOS:sp->f=h && h->position?h->position(k,target,pc[0]):0.0f;
+            if(tr){trace_add(" getpos%s%c=%.2f",target==AW_MWVM_SELF?" ":" (other) ",'x'+pc[0],(double)sp->f);}sp++;pc++;target=AW_MWVM_SELF;break;
         case AWM_AIPACKAGE:
-            sp->i=h && h->ai_package?h->ai_package(k,target,pc[0]):(pc[0]?0:-1);sp++;pc++;target=AW_MWVM_SELF;break;
+            sp->i=h && h->ai_package?h->ai_package(k,target,pc[0]):(pc[0]?0:-1);
+            if(tr){trace_add(pc[0]?" packagedone=%ld":" package=%ld",(long)sp->i);}sp++;pc++;target=AW_MWVM_SELF;break;
         case AWM_PLAYERMOVE:{
             const unsigned char *m=vm.pmov+20*U16(pc);float at[3];
             at[0]=f32(m+4);at[1]=f32(m+8);at[2]=f32(m+12);pc+=2;
@@ -1091,7 +1145,8 @@ static int run(int k){
             if(forced_random>=0 && (int)in->script==forced_random){sp[-1].f=0.0f;vm.stats.forced_rolls++;}
             if(watched_random>=0 && (int)in->script==watched_random){watched_draws++;watched_last=sp[-1].f;}   /* DBG-REST-73 */
             break;}
-        case AWM_MENUMODE:sp->i=h && h->menu_mode?h->menu_mode():0;sp++;break;
+        case AWM_MENUMODE:sp->i=h && h->menu_mode?h->menu_mode():0;if(tr){trace_add(" menumode=%ld",(long)sp->i);}sp++;
+            break;
         case AWM_CELLCHANGED:sp->i=(in->flags&AWI_CELLCHANGED)?1:0;sp++;break;
         case AWM_STARTSCRIPT:{
             int sk=(int)U16(pc),gk=vm.runnable[sk]?global_instance(sk,1):-1;pc+=2;
@@ -1181,6 +1236,7 @@ static int run(int k){
             sp-=count;
             for(i=0;i<count;i++)values[i]=sp[i].i;
             if(h && h->wander)h->wander(k,target,values,count);
+            if(tr){trace_add(" aiwander");}
             acted=1;target=AW_MWVM_SELF;break;}
         case AWM_DEADCOUNT:
             sp->i=h && h->dead_count && U16(pc)!=AWM_NONE?h->dead_count((int)U16(pc)):0;sp++;pc+=2;
@@ -1190,6 +1246,7 @@ static int run(int k){
     }
 done:
     in=&vm.inst[k];
+    if(tr)trace_flush();
     in->last_run=vm.now;
     /* MWSCRIPT-MEMBER-QUIET-READER-66: another script reads this one's variables (AWS_SHARED, the compiler's
      * whole-program pass): its own change moves the state generation, so a quiet reader runs again and sees it */
@@ -1222,13 +1279,13 @@ void AW_MwvmTick(float dt,const float player[3]){
     for(i=0;i<n;i++){
         int k=(start+i)%n;aw_mwvm_instance_t *in=&vm.inst[k];int flags;
         if(!(in->flags&AWI_USED))continue;
-        if(!active(in,player)){in->flags&=~AWI_ACTIVE;vm.stats.skipped_far++;continue;}
+        if(!active(in,player)){in->flags&=~AWI_ACTIVE;vm.stats.skipped_far++;trace_skip(in,"not active");continue;}
         if(!(in->flags&AWI_ACTIVE)){in->flags|=AWI_ACTIVE|AWI_CELLCHANGED;in->flags&=~AWI_QUIET;}
         flags=(int)U16(vm.scrp+16*in->script+4);
         if(!(flags&AWS_VOLATILE) && (in->flags&AWI_QUIET) && in->generation==vm.generation &&
-           !(in->flags&AWI_CELLCHANGED)){vm.stats.skipped_quiet++;continue;}
+           !(in->flags&AWI_CELLCHANGED)){vm.stats.skipped_quiet++;trace_skip(in,"quiet");continue;}
         /* out of budget: the first one left waits at the head of next frame's round */
-        if(used>=vm.ops_frame){vm.stats.deferred++;if(next<0)next=k;continue;}
+        if(used>=vm.ops_frame){vm.stats.deferred++;if(next<0)next=k;trace_skip(in,"the frame's budget spent");continue;}
         used+=run(k);vm.stats.runs++;
     }
     vm.cursor=next>=0?next:start+1;
@@ -1247,7 +1304,7 @@ int AW_MwvmRunDialogue(int script,uint32_t reference,int speaker){
         in=&vm.inst[k];
         if((in->flags&(AWI_USED|AWI_GLOBAL))==AWI_USED && reference && in->reference==reference &&
            (int)in->script==speaker){
-            in->script=(uint16_t)script;ok=1;run(k);in->script=(uint16_t)speaker;vm.stats.dialogue_runs++;
+            in->script=(uint16_t)script;ok=1;if(trace.ref && reference==trace.ref)trace_add(" dialogue result:");run(k);in->script=(uint16_t)speaker;vm.stats.dialogue_runs++;
             return ok;
         }
     }
@@ -1258,6 +1315,7 @@ int AW_MwvmRunDialogue(int script,uint32_t reference,int speaker){
     in->script=(uint16_t)script;in->flags=AWI_USED|AWI_GLOBAL;in->reference=reference;in->locals=vm.high;in->last_run=vm.now;
     if(p && nlocals(p->script)>=n)memcpy(&vm.cells[vm.high],&vm.park[p->at],(size_t)n*sizeof(aw_mwcell_t));
     else memset(&vm.cells[vm.high],0,(size_t)n*sizeof(aw_mwcell_t));
+    if(trace.ref && reference==trace.ref)trace_add(" dialogue result (parked):");
     run(k);
     if(p && nlocals(p->script)>=n)memcpy(&vm.park[p->at],&vm.cells[vm.high],(size_t)n*sizeof(aw_mwcell_t));
     vm.high+=n;in->flags=0;

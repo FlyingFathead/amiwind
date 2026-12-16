@@ -1,0 +1,29 @@
+#% macro 1
+#% what: The start of the 60 s watch of Mehra Milo's walk: the player stays where her first greeting left it, no talk; the place and the journal checked before the samples
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
+#% expect: journal A1_10_MehraMilo >= 10; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, trial (b) of rung 9: her walk with nothing in its way from the macro. Run
+# r2 walked the player up to her every 5 s and opened the dialogue each time: the player's body may stand in her
+# aisle, and every dialogue pauses her script (MehraMiloScript returns at MenuMode 1). Here the player stays where
+# seg_mehra_milo's first greeting left it (beside her start, local 39 122 -15 facing W in r2; she walks north to about
+# local -1.5 433.5) and only reads, twelve times 5 s apart (seg_mehra_walk_sample, called by the entry
+# quests/main/probe_mehra_walk_undisturbed after this start, one part each): the ambient list (her slot or
+# none, TRAVEL or TRAVEL-DONE, her position in local units), the ambient counters, GetCurrentAiPackage and
+# GetAIPackageDone through the script host as her script calls them, GetPos X Y Z in the original's units (Y past
+# 1730 is her script's failsafe), her locals by slot (ShowVars: 0 travelDone, 1 travelNow, 2 noLore, the compiler's
+# slots in declaration order), MenuMode and the journal index. Nothing here changes the game. If her walk ends here and
+# not under the r2 macro, the macro is at fault too.
+echo ladder milowatch: Mehra Milo's walk watched for 60 s, the player standing still, no talk
+waitfor alive "mehra milo" timeout 30
+assert map vpi011
+assert journal A1_10_MehraMilo = 10

@@ -137,6 +137,21 @@ class Census(unittest.TestCase):
         self.assertIn('AW_MwvmScratch((uint32_t)r->_float,NUM_FOR_EDICT(e))', begin)
         self.assertIn('*who=AW_MWVM_SELF;', begin)
 
+    def test_a_named_reference_is_read_where_it_stands_and_with_its_own_locals(self):
+        # NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66: the scratch instance of a line on
+        # a named reference stands where the reference stands (GetPos read 0 0 0), and ShowVars on it shows the
+        # reference's own script and locals (it showed the scratch's: script 0, 0 locals), in the line's old form
+        host = re.sub(r'/\*.*?\*/', '', (SRC / 'aw_mwhost.c').read_text(encoding='utf-8'), flags=re.S)
+        begin = host[host.index('static int console_begin('):host.index('static int console_stat(')]
+        edict = begin[begin.index('if((*instance=AW_MwvmScratch((uint32_t)r->_float,NUM_FOR_EDICT(e)))<0)return 0;'):]
+        self.assertIn('AW_MwvmSetOrigin(*instance,e->v.origin);', edict[:edict.index('*who=AW_MWVM_SELF;')])
+        show = host[host.index('case AWF_SHOWVARS:case AWF_SV:'):]
+        show = show[:show.index('console_group_calls++')]
+        self.assertIn('if(target==AW_MWVM_SELF && (in=AW_MwvmInstance(instance))!=NULL && (in->flags&AWI_GLOBAL) && '
+                      'in->reference){', show)
+        self.assertIn('AW_MwvmLocalGet(ref,0,&script,&v)', show)
+        self.assertIn('"ShowVars: script %d, %d locals (%s, reference %lu)\\n",script,n,name,(unsigned long)ref', show)
+
     def test_the_weather_lines_find_the_region_by_its_id(self):
         # v0.0.68 (MW-CONSOLE-COMMANDS-62): ChangeWeather and ModRegion typed on the console. The region is found by its
         # id in the compiled file's region table (RGNS: the catalogue's order, the index a script line's call gets),

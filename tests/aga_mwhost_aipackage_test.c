@@ -10,6 +10,9 @@
  * arrives within 16 (aw_ambient.c ARRIVE); a wander stands; the package and its end are read as
  * aw_ambient.c AW_AmbientAiPackage reads them (1 Travel, done once arrived; 0 Wander). The old engine: the init never
  * set aw_mwscript_ai_package, every GetAIPackageDone read 0 and the walk stood at its first leg for ever.
+ * NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: the walker is a resident, its edict's health 0 (world.qc aw_npc sets none);
+ * host_ai_package's death test (actor_dead, cut out with it) reads the body (aw_combat.c AW_CombatSlotState, stood in
+ * for below) and the engine's deadflag, never the health alone; the old test read -1 for every living resident.
  *
  * Usage: aga_mwhost_aipackage_test OUT FILE.awm LOOKOUT_REF WALKDONE_GLOBAL */
 #include "quakedef.h"
@@ -17,6 +20,7 @@
 #include "aw_mwcode.h"
 #include "aw_actorstate.h"
 #include "aw_ambient.h"
+#include "aw_actors.h"
 #include <assert.h>
 server_t sv;
 edict_t *sv_player;
@@ -32,7 +36,13 @@ int (*aw_mwscript_travel)(struct edict_s *e,const float to[3]);
 int (*aw_mwscript_ai_package)(struct edict_s *e,int *done);
 
 /* the ambient module's packages, as the script sees them */
-static struct {int travel,wandering;float to[3];unsigned long starts,arrivals;} walker;
+static struct {int travel,wandering,dead;float to[3];unsigned long starts,arrivals;} walker;
+/* the fight module's view of the body: 2 dead (a fight's dead body or one placed dead), else not in a fight */
+int AW_CombatSlotState(edict_t *e,float *health){
+    if(health)*health=0;
+    return e==&entities[1] && walker.dead?2:0;
+}
+int AW_MwscriptActors(void){return 1;}
 int AW_AmbientTravel(struct edict_s *e,const float to[3]){
     if(e!=&entities[1] || !to)return 0;
     if(!AW_AmbientTravelInRange((int)(to[0]-e->v.origin[0]),(int)(to[1]-e->v.origin[1]),(int)(to[2]-e->v.origin[2])))
@@ -91,7 +101,7 @@ static int attach(void){
     }
     return n;
 }
-/* WalkTest's locals: timer walkstate travelling */
+/* WalkTest's locals: timer walkstate travelling bothseen lastread */
 static int local_int(uint32_t ref,int slot){
     int script;aw_mwcell_t v;
     return AW_MwvmLocalGet(ref,slot,&script,&v)?(int)v.i:-99;
@@ -105,11 +115,13 @@ int main(int argc,char **argv){
     nbuf=(long)fread(buf,1,sizeof(buf),f);fclose(f);
     lookout=(uint32_t)strtoul(argv[3],NULL,10);walkdone=atoi(argv[4]);
     memset(&sv,0,sizeof(sv));memset(entities,0,sizeof(entities));
-    sv_player=&entities[0];entities[1].v.health=50;
+    sv_player=&entities[0];entities[0].v.health=100;
+    entities[1].v.health=0;              /* a resident's edict: no health of its own */
     host.ai_package=host_ai_package;host.wander=host_wander;host.call=host_call;
     assert(AW_MwvmLoad(buf,(unsigned long)nbuf,&host));
     AW_MwvmBeginMap();
     wire();
+    fprintf(out,"resident health %.0f\n",entities[1].v.health);
     fprintf(out,"hooks wander %d travel %d package %d\n",aw_mwscript_wander!=NULL,aw_mwscript_travel!=NULL,
             aw_mwscript_ai_package!=NULL);
     fprintf(out,"attached %d\n",attach());
@@ -124,8 +136,18 @@ int main(int argc,char **argv){
             last=state;
         }
     }
-    fprintf(out,"end walkstate %d walkdone %ld travelling %d legs %lu arrivals %lu travels %lu refused %lu wanders %lu "
-            "queries %lu at %.0f %.0f\n",local_int(lookout,1),(long)AW_MwvmGlobalInt(walkdone),local_int(lookout,2),
+    /* the package read after the walk: alive, its body dead, killed by the engine, the living resident again */
+    {
+        static const char *const what[4]={"alive","body-dead","engine-killed","living-resident"};int step,t;
+        for(step=0;step<4;step++){
+            walker.dead=step==1;entities[1].v.deadflag=step==2?2:0;
+            AW_MwvmStateChanged();
+            for(t=0;t<4;t++)AW_MwvmTick(0.25f,player);
+            fprintf(out,"read %s %d\n",what[step],local_int(lookout,4));
+        }
+    }
+    fprintf(out,"end walkstate %d walkdone %ld travelling %d bothseen %d legs %lu arrivals %lu travels %lu refused %lu wanders %lu "
+            "queries %lu at %.0f %.0f\n",local_int(lookout,1),(long)AW_MwvmGlobalInt(walkdone),local_int(lookout,2),local_int(lookout,3),
             walker.starts,walker.arrivals,travels,travels_refused,wanders,ai_queries,entities[1].v.origin[0],
             entities[1].v.origin[1]);
     fprintf(out,"done\n");

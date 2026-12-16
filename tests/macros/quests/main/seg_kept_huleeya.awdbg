@@ -7,8 +7,8 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map ric45a1d4179 interior base cell "Vivec, Jobasha's Rare Books" ref 218138 object "jobasha"
-#% expect: loaded; map ric45a1d4179; journal A1_7HuleeyaInformant = 50; journal A1_V_VivecInformants = 1
+#% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" ref 218138 object "jobasha"
+#% expect: loaded; map vqi016; journal A1_7HuleeyaInformant = 50; journal A1_V_VivecInformants = 1
 #% budget: 600
 #% last-pass: unrecorded
 #% end
@@ -24,7 +24,7 @@ waitfor line "Saved Quicksave" timeout 120
 aw_quickload
 waitfor line "Game restored" timeout 300
 waitfor loaded timeout 300
-assert map ric45a1d4179
+assert map vqi016
 assert journal A1_1_FindSpymaster = 18
 assert journal A1_2_AntabolisInformant = 20
 assert journal A1_4_MuzgobInformant = 55

@@ -707,7 +707,8 @@ int AW_AmbientResetActors(void) {
     int i,n=0;vec3_t home;edict_t *e;
     if(slots_world!=sv.worldmodel)return 0;
     for(i=0;i<SLOTS;i++){
-        if(!(e=slots[i].e) || e->free || e==sv_player || e->v.health<=0)continue;
+        /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: the dead by the record and the body (a resident's edict has no health) */
+        if(!(e=slots[i].e) || e->free || e==sv_player || AW_MwscriptEdictDead(e))continue;
         VectorCopy(slots[i].home,home);
         release(&slots[i],1);
         VectorCopy(home,e->v.origin);VectorCopy(vec3_origin,e->v.velocity);SV_LinkEdict(e,false);n++;
@@ -1382,8 +1383,75 @@ static void think(slot_t *s,float dt) {
     case S_WALK:AW_SPIKE_STAGE(AW_SP_AMBWALK,walk(s,dt));break;
     }
 }
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: "chim actors ambient trace REF [LINES] [RADIUS]" (off: REF 0 or "off"): a
+ * bounded trace of one actor's package before and after each of its thinks, and of its script's runs (aw_mwvm.c
+ * AW_MwvmTrace, "script" lines). An "ai" line goes out while its travel runs within RADIUS map units of the target
+ * (default 64, 256 of the original's) and at every change of its travel, walk state, waypoint, straight leg, stuck count
+ * or greeting pause anywhere; one equal to the last is counted. Why a frame passed it by (beyond the actor range,
+ * another owner, disabled, no slot holds it) goes out once per change. LINES lines at most for each (default 2000). The
+ * values: its position in map units and in the original's (the GetPos rule, AW_MwscriptGameUnits), the target, the
+ * distance in the plane, half its height, the distance less the half height (OpenMW aitravel.cpp), the arrival distance,
+ * the walk speed and this think's step, the ground here and at the target and how the next step moves, the greeting's
+ * pause (aw_face_until, which holds the package), its hello distance and the player's distance in the plane. A readout
+ * only: nothing the actor or its script does changes. */
+static struct {
+    float ref,radius;int left;char last[420];unsigned long same;double first_same;const char *skip;
+    int travel,state,at,manual,stuck,paused,valid;
+} atrace;
+static void atrace_out(const char *line){Con_Printf("trace %.2f %s\n",sv.time,line);}
+static void atrace_emit(const char *text){
+    if(atrace.left<=0)return;
+    Con_Printf("trace %.2f %s\n",sv.time,text);
+    if(--atrace.left<=0){Con_Printf("trace %.2f ai trace: its line budget is used up, the trace stops\n",sv.time);atrace.ref=0;}
+}
+static void atrace_same_out(void){
+    char b[96];unsigned long n=atrace.same;
+    if(!n)return;
+    atrace.same=0;
+    snprintf(b,sizeof(b),"ai from %.2f: the same again %lu time%s",atrace.first_same,n,n==1?"":"s");
+    atrace_emit(b);
+}
+static void atrace_skip(const char *why){
+    char b[160];
+    if(!atrace.ref || why==atrace.skip)return;
+    atrace.skip=why;
+    if(!why)return;
+    atrace_same_out();
+    snprintf(b,sizeof(b),"ai: passed by, %s",why);atrace_emit(b);
+}
+static void atrace_think(slot_t *s,const char *when,float dt){
+    char b[420];edict_t *p=sv_player;
+    float tx,ty,plane,half,g[3],pause,speed,px=0,py=0;int here,there,mode,paused,changed;
+    if(!atrace.ref || s->ref!=atrace.ref)return;
+    atrace.skip=NULL;
+    tx=s->travel_to[0]-s->e->v.origin[0];ty=s->travel_to[1]-s->e->v.origin[1];
+    plane=(float)sqrt(tx*tx+ty*ty);half=(s->e->v.maxs[2]-s->e->v.mins[2])*.5f;
+    pause=field(s->e,"aw_face_until",0)-(float)sv.time;paused=pause>0;
+    changed=!atrace.valid || atrace.travel!=s->travel || atrace.state!=s->state || atrace.at!=s->at ||
+            atrace.manual!=s->manual_walk || atrace.stuck!=s->stuck || atrace.paused!=paused;
+    if(!changed && !(s->travel==1 && plane<=atrace.radius))return;
+    atrace.valid=1;atrace.travel=s->travel;atrace.state=s->state;atrace.at=s->at;atrace.manual=s->manual_walk;
+    atrace.stuck=s->stuck;atrace.paused=paused;
+    speed=walk_speed(s);
+    here=ground_at(s->e->v.origin);there=ground_at(s->travel_to);
+    mode=AW_AmbientGroundMove(here,there,!s->manual_walk && s->at>=0,offground_on);
+    AW_MwscriptGameUnits(s->e->v.origin,g);
+    if(p){px=p->v.origin[0]-s->e->v.origin[0];py=p->v.origin[1]-s->e->v.origin[1];}
+    snprintf(b,sizeof(b),"travel %d state %d at %d goal %u %s stuck %u of %d; at %.1f %.1f %.1f (game %.1f %.1f %.1f); "
+             "target %.1f %.1f %.1f: plane %.2f, half height %.2f, less it %.2f, arrival %.0f; speed %.1f step %.2f; "
+             "ground %d at the target %d move %s; greeting pause %.2f s, hello distance %.0f, the player %.1f away",
+             s->travel,s->state,s->at,(unsigned)s->goal,s->manual_walk?"straight":"routes",(unsigned)s->stuck,STUCK_STEPS,
+             s->e->v.origin[0],s->e->v.origin[1],s->e->v.origin[2],g[0],g[1],g[2],s->travel_to[0],s->travel_to[1],
+             s->travel_to[2],plane,half,plane-half,ARRIVE,speed,speed*dt,here,there,
+             mode==AW_AMBIENT_MOVE_STEP?"step":mode==AW_AMBIENT_MOVE_ROUTE?"route":"wait",paused?pause:0.0f,
+             field(s->e,"aw_hello_distance",0),(float)sqrt(px*px+py*py));
+    if(!strcmp(b,atrace.last)){if(!atrace.same++)atrace.first_same=sv.time;return;}
+    atrace_same_out();
+    memcpy(atrace.last,b,sizeof(atrace.last));
+    {char line[460];snprintf(line,sizeof(line),"ai %s dt %.3f: %s",when,dt,b);atrace_emit(line);}
+}
 void AW_AmbientPhysics(void) {
-    edict_t *p;int i,m;float interval;double t0;
+    edict_t *p;int i,m,traced=0;float interval;double t0;
     if(!ambient_on || !(p=player()))return;
     st.elapsed+=host_frametime;                   /* the per-second counters (status) */
     if(slots_world!=sv.worldmodel)reset_all();
@@ -1399,24 +1467,31 @@ void AW_AmbientPhysics(void) {
     for(i=0;i<SLOTS;i++){
         slot_t *s=&slots[i];vec3_t d;float dt;
         if(!s->e)continue;
-        if(s->e->free || s->ref!=field(s->e,"aw_ref",0)){release(s,0);continue;}
+        if(s->e->free || s->ref!=field(s->e,"aw_ref",0)){
+            if(atrace.ref && s->ref==atrace.ref)atrace_skip("its slot released (its entity freed or its reference changed)");
+            release(s,0);continue;}
+        if(atrace.ref && s->ref==atrace.ref)traced=1;
         if(sv.time<s->next_think)continue;
         dt=(float)(sv.time-s->last_think);s->last_think=(float)sv.time;s->next_think=(float)sv.time+interval;
         VectorSubtract(s->e->v.origin,p->v.origin,d);
-        if(DotProduct(d,d)>ACTOR_RANGE*ACTOR_RANGE)continue;   /* OpenMW: no actor is processed beyond this range */
+        if(DotProduct(d,d)>ACTOR_RANGE*ACTOR_RANGE){   /* OpenMW: no actor is processed beyond this range */
+            if(atrace.ref && s->ref==atrace.ref){atrace_skip("beyond the actor range");}continue;}
         /* combat first (it stops the actor's think while it fights); then anyone else holding the think (the
          * companion, the animation stage) owns the actor */
         if(!AW_CombatSlotState(s->e,NULL) && !s->fighting &&
-           (AW_CompanionEdict(s->e) || s->e->v.nextthink<=0 || field(s->e,"aw_story_hidden",0)))continue;
+           (AW_CompanionEdict(s->e) || s->e->v.nextthink<=0 || field(s->e,"aw_story_hidden",0))){
+            if(atrace.ref && s->ref==atrace.ref)atrace_skip("another owner holds it (a companion, no think, hidden)");
+            continue;}
         /* PLAZA-FABRICANTS-LIVE-AT-START-67: a script's Disable takes the actor out of the world (OpenMW World::disable:
          * out of the scene, its packages not run): no aggro check, no wander, no idle while disabled; it goes on where
          * it stood when a script enables it (the Plaza's fabricants, fab_attack_1 / fab_attack_2, until FabAttack is 1) */
         if(!AW_CombatSlotState(s->e,NULL) && s->ref>=1 && s->ref<=16777215.0f && AW_ObjectDisabled((unsigned int)s->ref)){
-            st.disabled++;continue;}
+            if(atrace.ref && s->ref==atrace.ref){atrace_skip("disabled");}st.disabled++;continue;}
         if(dt>.5f)dt=.5f;
-        {double a0;AW_SPIKE_BEGIN(a0);st.thinks++;think(s,dt);
+        {double a0;atrace_think(s,"before",dt);AW_SPIKE_BEGIN(a0);st.thinks++;think(s,dt);atrace_think(s,"after",dt);
          if(aw_spike_on && a0>0)AW_SpikeEnt(s->num,Sys_FloatTime()-a0);}   /* the slowest actor named on the spike line */
     }
+    if(atrace.ref && !traced)atrace_skip("no slot holds it");
     t0=Sys_FloatTime()-t0;st.seconds+=t0;if(t0>st.worst)st.worst=t0;
 }
 
@@ -1852,7 +1927,8 @@ static void status(void) {
                st.slide_stops);
     Con_Printf("  cost: %.3f ms per think, worst frame %.3f ms\n",st.thinks?st.seconds*1000.0/st.thinks:0.0,st.worst*1000.0);
 }
-/* "chim actors ambient [on|off|think S|list|reset]" (aw_actors.c forwards it; arguments from the fourth word) */
+/* "chim actors ambient [on|off|think S|list|trace REF [LINES] [RADIUS]|reset]" (aw_actors.c forwards it; arguments
+ * from the fourth word) */
 void AW_AmbientCommand(void) {
     const char *a=Cmd_Argc()>3?Cmd_Argv(3):"status";
     if(!strcmp(a,"on") || !strcmp(a,"off")){
@@ -1956,6 +2032,17 @@ void AW_AmbientCommand(void) {
         for(i=0;i<SLOTS;i++)slots[i].unsticks=0;
         Con_Printf("Ambient: counters reset\n");
     }
+    else if(!strcmp(a,"trace") && Cmd_Argc()>4){
+        /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: the bounded trace of one actor (atrace, above AW_AmbientPhysics) */
+        float ref=!strcmp(Cmd_Argv(4),"off")?0:(float)Q_atof(Cmd_Argv(4));
+        int lines=Cmd_Argc()>5?Q_atoi(Cmd_Argv(5)):2000;
+        if(atrace.ref)atrace_same_out();
+        memset(&atrace,0,sizeof(atrace));
+        if(ref>0 && lines>0){atrace.ref=ref;atrace.left=lines;atrace.radius=Cmd_Argc()>6?(float)Q_atof(Cmd_Argv(6)):64;}
+        AW_MwvmTrace(atrace.ref>0?(uint32_t)ref:0,atrace.ref>0?lines:0,atrace_out);
+        if(atrace.ref>0)Con_Printf("Ambient: trace of reference %ld on, %d lines at most each for its package (ai) and its script (script), within %.0f of a travel's target\n",(long)ref,lines,atrace.radius);
+        else Con_Printf("Ambient: trace off\n");
+    }
     else if(!strcmp(a,"list")){
         int i;
         for(i=0;i<SLOTS;i++)if(slots[i].e){
@@ -1970,6 +2057,21 @@ void AW_AmbientCommand(void) {
                        field(s->e,"aw_scale",1),s->unsticks,
                        s->e->v.model?pr_strings+s->e->v.model:"-",AW_CombatSlotState(s->e,NULL)?" fighting":"",
                        s->off_ground?" offground":"");
+            if(s->travel==1 || s->travel==2){
+                /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: what the travel's end rules read (travel_end: the arrival within
+                 * ARRIVE in the plane, the stuck steps; OpenMW aitravel.cpp: the distance in the plane less the half
+                 * height) and how its next step would move (AW_AmbientGroundMove toward the target: a WAIT never
+                 * counts a stuck step). A readout only: nothing is changed. */
+                float tx=s->travel_to[0]-s->e->v.origin[0],ty=s->travel_to[1]-s->e->v.origin[1];
+                float plane=(float)sqrt(tx*tx+ty*ty),half=(s->e->v.maxs[2]-s->e->v.mins[2])*.5f;
+                int here=ground_at(s->e->v.origin),there=ground_at(s->travel_to),
+                    mode=AW_AmbientGroundMove(here,there,!s->manual_walk && s->at>=0,offground_on);
+                Con_Printf("    travel to %.1f %.1f %.1f: %.1f in the plane (arrival %.0f), half height %.1f, beyond it "
+                           "%.1f; stuck %u of %d, %s, ground here %d at the target %d, move %s\n",
+                           s->travel_to[0],s->travel_to[1],s->travel_to[2],plane,ARRIVE,half,plane-half,
+                           (unsigned)s->stuck,STUCK_STEPS,s->manual_walk?"straight":"on routes",here,there,
+                           mode==AW_AMBIENT_MOVE_STEP?"step":mode==AW_AMBIENT_MOVE_ROUTE?"route":"wait");
+            }
         }
     }
     else status();

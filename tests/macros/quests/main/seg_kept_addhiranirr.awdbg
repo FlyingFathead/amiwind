@@ -7,8 +7,8 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map rid26e0399e6 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
-#% expect: loaded; map rid26e0399e6; journal A1_6_AddhiranirrInformant = 45; journal A1_V_VivecInformants = 1
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
+#% expect: loaded; map voi016; journal A1_6_AddhiranirrInformant = 45; journal A1_V_VivecInformants = 1
 #% budget: 600
 #% last-pass: unrecorded
 #% end
@@ -26,7 +26,7 @@ waitfor line "Saved Quicksave" timeout 120
 aw_quickload
 waitfor line "Game restored" timeout 300
 waitfor loaded timeout 300
-assert map rid26e0399e6
+assert map voi016
 assert journal A1_1_FindSpymaster = 18
 assert journal A1_2_AntabolisInformant = 20
 assert journal A1_4_MuzgobInformant = 55

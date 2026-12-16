@@ -1028,6 +1028,14 @@ static int greet(void){
     {   /* the spoken greeting follows the picked one (VOICE-COVERAGE-58): that INFO's voice from the voice table */
         static char raw[1024];
         read_string(AW_DialTextAt(&conv,answer),raw,sizeof(raw));
+        {   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74 (developer 1): the greeting picked, as answer_of's line for a topic:
+             * its INFO entry and the start of its text, so a run shows which entry a speaker greeted with */
+            char head[49];int i;
+            for(i=0;i<48 && raw[i];i++)head[i]=raw[i]=='\n'?' ':raw[i];
+            head[i]=0;
+            Con_DPrintf("Dial greeting: topic %d, answer %d, INFO entry %ld: %s\n",topic,answer,
+                        answer>=0 && answer<conv.answers?(long)conv.answer[answer].entry:-1L,head);
+        }
         AW_GlutGreetVoice(speaker,raw);
     }
     run_result(answer,topic);

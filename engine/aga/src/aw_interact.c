@@ -293,15 +293,21 @@ static int measure_by(int placed,const float *point,float *lo,float *hi){
  * container's: aw_inventory.c AW_PlacedBoxRef), its room's placement box, the model the placed list draws for it. 0
  * none: it is aimed at its placed point. Before, nothing outdoors was measured (a stone, a signpost, a stump aimed at
  * its placed point), and a room's mover by the box its room grows round its hinge to hold every pose (chim_room.c), so
- * the bar's flap was aimed at its hinge while the focus meets only the flap's own board. */
-enum {IX_BOX_NONE,IX_BOX_FOCUS,IX_BOX_ROOM,IX_BOX_PLACED};
-static const char *const box_words[4]={"no box","the use key's own box","its room placement","its drawn model"};
+ * the bar's flap was aimed at its hinge while the focus meets only the flap's own board. A load door: its door bank
+ * row's box, the one the use key tests for it (aw_scene.c AW_SceneLoadDoorBox, door_hit); before, its placed point, and
+ * outside Andrano Ancestral Tomb the doorway held the walk 42 from that point (the reach less its margin is 40) while
+ * the use key took the door 50 from it, so auto gave way to the teleport. */
+enum {IX_BOX_NONE,IX_BOX_FOCUS,IX_BOX_ROOM,IX_BOX_PLACED,IX_BOX_DOOR,IX_BOX_KINDS};
+static const char *const box_words[IX_BOX_KINDS]={"no box","the use key's own box","its room placement",
+                                                  "its drawn model","its load door's use box"};
 static int measure(const float *point){
     float lo[3],hi[3];unsigned long other=AW_InteractRefOther(ix.reference);
     ix.box_from=IX_BOX_NONE;
     if(!ix.reference)return 0;
     if(AW_PlacedBoxRef((unsigned)ix.reference,ix.box_centre,ix.box_axis) ||
        (other!=ix.reference && AW_PlacedBoxRef((unsigned)other,ix.box_centre,ix.box_axis)))ix.box_from=IX_BOX_FOCUS;
+    else if(AW_SceneLoadDoorBox((unsigned)ix.reference,lo,hi) ||
+            (other!=ix.reference && AW_SceneLoadDoorBox((unsigned)other,lo,hi)))ix.box_from=IX_BOX_DOOR;
     else if(ix.map[0] && aw_room_ray && measure_by(0,point,lo,hi))ix.box_from=IX_BOX_ROOM;
     else if(measure_by(1,point,lo,hi))ix.box_from=IX_BOX_PLACED;
     else return 0;
@@ -472,11 +478,14 @@ static void to_face(edict_t *p,const char *how){
     eye_of(p,eye);
     place_words(p,place,sizeof(place));
     /* a being: the aim rule's words ("the person, 3/4 of its height: ...", "the creature, the middle of its drawn body,
-     * ...") */
+     * ..."); an object: the box it was measured by, a load door's use box among them (IX_BOX_DOOR, the fifth kind, so
+     * the index is bounded by IX_BOX_KINDS, never masked) */
     if(ix.being){strcpy(at,"the ");AW_AimPointWords(&ix.aimed,at+4,(int)sizeof(at)-4);}
     else Q_snprintf(at,sizeof(at),"its %s%s%s",!ix.measured?"placed point (no box of it in this scene: not the use "
-                    "key's own box, a room placement or a drawn model)":ix.inside>0?"box's point nearest the eye":
-                    "measured middle",!ix.measured?"":", the box: ",!ix.measured?"":box_words[ix.box_from&3]);
+                    "key's own box, a "
+                    "load door's use box, a room placement or a drawn model)":ix.inside>0?
+                    "box's point nearest the eye":"measured middle",!ix.measured?"":", the box: ",
+                    !ix.measured?"":box_words[ix.box_from<IX_BOX_KINDS?ix.box_from:IX_BOX_NONE]);
     say("%s: reached %s %s: %s; %ld from the eye (use reach %ld), aimed at %s; %s",verb(),kind_word(ix.kind),
         ix.label,how,(long)reach_of(eye),(long)use_reach(),at,place);
     stage(IX_FACE);

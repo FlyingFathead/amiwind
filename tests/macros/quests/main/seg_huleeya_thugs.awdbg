@@ -7,9 +7,9 @@
 #% level: A
 #% shortcuts: none
 #% start: in-play
-#% place: map ri1e494fb6c9 interior base cell "Vivec, Black Shalk Cornerclub" ref 217852 object "urven davor"
-#% place: map ri1e494fb6c9 interior base cell "Vivec, Black Shalk Cornerclub" ref 217853 object "ethys savil"
-#% place: map ri1e494fb6c9 interior base cell "Vivec, Black Shalk Cornerclub" ref 217854 object "favel gobor"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217852 object "urven davor"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217853 object "ethys savil"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217854 object "favel gobor"
 #% expect: health > 0
 #% budget: 1300
 #% last-pass: unrecorded

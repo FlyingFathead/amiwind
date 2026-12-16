@@ -7,7 +7,7 @@
 #% level: A
 #% shortcuts: waypoint, teleport, force-target
 #% start: in-play
-#% place: map rid26e0399e6 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
 #% expect: journal A1_6_AddhiranirrInformant = 45; health > 0
 #% budget: 1200
 #% last-pass: unrecorded
@@ -34,7 +34,7 @@ end
 waitfor loaded timeout 300
 echo ladder thanks: Addhiranirr's greeting thanks the player for Duvianus gone
 waitfor alive "addhiranirr" timeout 30
-assert map rid26e0399e6
+assert map voi016
 assert journal A1_6_AddhiranirrInformant = 15
 dbg interact ref 294918 auto path
 waitfor line "interact: done" timeout 300

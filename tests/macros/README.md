@@ -1,6 +1,6 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.74-dev5 (15 December 2026)._
+_Last updated with AmiWind v0.0.74-dev7 (15 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -77,7 +77,7 @@ Every file starts with the header: its first line is `#% macro 1`, then one `#% 
 | `level` | the evidence level it can reach: `A`, `B` or `C` (below) |
 | `shortcuts` | every debug shortcut its steps take, or `none` (below) |
 | `start` | `map ID` (the harness starts on that map), `save NAME from ENTRY` (a save another entry leaves), `title` (the title menu) or `in-play` (wherever the player stands) |
-| `place` | where it acts, one line each: `map ID`, `cell "NAME"`, `region "NAME"`, `interior` or `exterior`, `base`, `tribunal` or `bloodmoon`, `local X Y Z`, `global X Y Z`, `facing DEG`, `tilt DEG`, `ref N`, `object ID`; or `anywhere` |
+| `place` | where it acts, one line each: `map ID`, `cell "NAME"`, `region "NAME"`, `interior` or `exterior`, `base`, `tribunal` or `bloodmoon`, `local X Y Z`, `global X Y Z`, `facing DEG`, `tilt DEG`, `ref N`, `object ID`; or `anywhere`. The map ID is the name the build ships the place under: a room's is the builder's own name for it (`tools/mwscript/rooms.py`, the name the image's `cell-numbers.json` lists; a room a town lists keeps the town's name, `vpi011` for the Library of Vivec), never the batch name `config/room-batches.json` gives it; `tests/test_quest_macro_maps.py` checks every quest macro's |
 | `expect` | `target` (a pointer's or a stack's own checks decide), `in-play`, or conditions separated by `;` that the harness asserts after the run (`loaded; health > 0`) |
 | `budget` | the time budget in seconds: the harness's limit for the run |
 | `last-pass` | `unrecorded`, or the version, commit, date and run of its last pass: its last PASS try of the tries ledger, written by `macro_library.py try` only (below) |
@@ -266,7 +266,14 @@ Axe is a major skill of the class), then the road (stage `tombroad`, five legs) 
 declared), through it (leg 2, a straight walk: that cell has no path grid), opens the two hinged doors on the tomb's
 path grid route down (legs 3 and 4, `seg_tomb_door`) and reaches the skull (leg 5, `seg_tomb_skull`). The walks inside
 fight back while they go: every 2 s, while someone fights the player, the walk is stopped (`dbg goto stop`), the
-attackers are fought and the walk starts again, until `dbg goto status` says nothing runs. Its verdict fails a leg
+attackers are fought and the walk starts again, until `dbg goto status` says nothing runs. Before each door's use the
+player walks with the forward key to a point in front of the door's leaf (`dbg view walk X Y`, map local units, the
+walk stopping within 12 of it) and faces it level (`dbg aim 270 0`): a hinged door's room keeps a square round its
+hinge that holds every pose, the use measures the door by that square, and from beside the doorway inside it its aim
+points missed the leaf (DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74). After the use the player walks out of the leaf's
+swing to a point on the route beside the door and waits two seconds: the leaf turns a quarter turn into the side the
+route comes from and stops while the player stands in its way, so from inside its swing it stays across the doorway
+and the next walk is blocked there. Its verdict fails a leg
 from 2 on that teleported, and a walk on which none of the tomb's eight undead (their references from the master) was
 fought; it names the ones fought. Then the same take and kept stages, and the same waypoint save `llevule_skull`.
 

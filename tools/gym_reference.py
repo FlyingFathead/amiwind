@@ -9,9 +9,11 @@ pass.
   mechanical     exact, row by row: each try's fatigue term and chance worked out again from its logged inputs (the
                  rules of OpenMW 0.53 mwmechanics/security.cpp, read, not copied: a pick's (0.2 Agility + 0.1 Luck +
                  Security) x quality x fatigue term + fPickLockMult x lock level; a probe's (0.2 Agility + 0.1 Luck +
-                 Security + fTrapCostMult x trap cost) x quality x fatigue term; the fatigue term fFatigueBase -
-                 fFatigueMult x (1 - fatigue / maximum)); its result from its roll (at most 0: impossible; roll <= chance:
-                 success); one use spent per try, each copy of a pick or probe followed by its own uses (a copy put
+                 Security + fTrapCostMult x trap cost) x (quality x fatigue term); the fatigue term fFatigueBase -
+                 fFatigueMult x (1 - fatigue / maximum)), in single precision as the game works it out, each step
+                 rounded to a float; its result from its roll (at most 0: impossible; roll <= chance: success), and where
+                 the logged chance is too near 0 to show its side of it, from the rule's chance (try_class); one use
+                 spent per try, each copy of a pick or probe followed by its own uses (a copy put
                  away keeps them and may come back after other copies and tools: security.cpp 74-76 and 125-127,
                  containerstore.cpp 397-400; by the copy's name, by its uses in a log of v0.0.74-dev3 or older;
                  tool_copies); one skill use per success and none otherwise (OpenMW raises Security on
@@ -140,8 +142,14 @@ BLOCK = 0                     # the skill ids (components/esm3/loadskil.hpp): Bl
 ARMOUR_SKILLS = (2, 3, 21, 17)  # Medium Armor, Heavy Armor, Light Armor, Unarmored (an empty slot)
 # the stations of the gym and the skill uses each may make (skill: its use types; components/esm3/loadskil.hpp)
 STATION_USES = {'run': {8: (0,)}, 'jump': {20: (0,)}, 'cast': {skill: (0,) for skill in range(10, 16)}}
-CHANCE_TOLERANCE = 0.01       # the log keeps the inputs to 3 decimals and the chance to 5
+CHANCE_TOLERANCE = 0.01       # the log keeps the inputs to 3 decimals and the chance to 9 (older logs to 5)
 TERM_TOLERANCE = 0.001
+# GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74: a chance within this of 0 (the logged one or the rule's) is classed by the
+# rule's single precision arithmetic, never by the logged number: 5 decimals showed a step above 0 (0.0000019 at a level
+# 20 lock, a roll) as 0, and an arithmetic off by its last bits (an emulator's JIT FPU: 0.000000186 where the rule gives
+# exactly 0) puts it on the wrong side. Far above those bits (a float's step at a chance of 190 is 0.000015) and far below
+# the chance's own tolerance (CHANCE_TOLERANCE).
+ZERO_BAND = 1e-3
 PROGRESS_TOLERANCE = 1e-5     # the log keeps 6 decimals; the engine adds in single precision
 FIRST_FAULTS = 12
 
@@ -153,6 +161,11 @@ class LogError(ValueError):
 def number(text):
     value = float(text)
     return int(value) if value.is_integer() and 'e' not in text.lower() and '.' not in text else value
+
+
+def decimals(text):
+    """The digits a logged number keeps after its point ('1.250000': 6); None in exponent form."""
+    return None if 'e' in text.lower() else len(text.partition('.')[2])
 
 
 def read_log(path):
@@ -190,6 +203,8 @@ def read_log(path):
                     raise LogError('line %d: %s is not a number: %r' % (at, name, value)) from None
             else:
                 row[name] = value
+        if kind == 'try':                 # the fatigue term's printed decimals: 9, 6 in older logs (try_class)
+            row['term_decimals'] = decimals(dict(zip(names, values))['fatigue_term'])
         rows.append(row)
     return {'header': header, 'rows': rows, 'lines': len(lines)}
 
@@ -354,17 +369,46 @@ def fatigue_term(values, fatigue, maximum):
     return values['fFatigueBase'] - values['fFatigueMult'] * (1.0 - normalised)
 
 
+def single(value):
+    """VALUE rounded to a single precision float, as each step of the game's arithmetic is rounded (the product of two
+    floats is exact in a Python float, and so are the sums of the security rules, so this one rounding is the game's)."""
+    return struct.unpack('<f', struct.pack('<f', value))[0]
+
+
 def chance_of(values, row, term):
-    base = 0.2 * row['agility'] + 0.1 * row['luck'] + row['security']
+    """security.cpp pickLock 51-53 and probeTrap 101-103 (OpenMW 0.53, read, not copied) in single precision, each step
+    rounded to a float as the game rounds it (GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74): near 0 the rounding decides
+    the class. Rested (fatigue term 1.25), quality 1: Agility 30, Luck 40, Security 6 at a level 20 lock give exactly 0,
+    too complex; Agility 20, Luck 84, Security 6 at a level 23 lock 0.0000019, a roll (roll 0 succeeds), where the same
+    sums unrounded in double precision give 0."""
+    agility, luck, security, quality = (single(row[k]) for k in ('agility', 'luck', 'security', 'quality'))
+    x = single(single(single(single(0.2) * agility) + single(single(0.1) * luck)) + security)
+    scale = single(quality * single(term))                          # x *= quality x fatigue term
     if row['tool_kind'] == 'probe':
-        return (base + values['fTrapCostMult'] * row['cost']) * row['quality'] * term
-    return base * row['quality'] * term + values['fPickLockMult'] * row['level']
+        return single(single(x + single(single(values['fTrapCostMult']) * row['cost'])) * scale)
+    return single(single(x * scale) + single(single(values['fPickLockMult']) * row['level']))
 
 
 def expected_result(chance, roll):
     if chance <= 0:
         return 'impossible'
     return 'success' if roll <= chance else 'fail'
+
+
+def try_class(values, row):
+    """(the result a try's roll should have had, whether the rule's chance decided it) for a try row
+    (GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74). From the logged chance; when it or the rule's is within ZERO_BAND of 0,
+    from the rule's chance (chance_of) on the logged inputs, at both ends of the fatigue terms the logged digits allow, up
+    to the rested term fFatigueBase (9 decimals: the float itself; 6 in older logs: 0.0000005 either side; the chance only
+    grows with the term). None when the two ends give two classes: that log cannot tell, either result
+    stands. The inputs are taken as logged (3 decimals: the gym's attributes and skill are whole)."""
+    if min(abs(row['chance']), abs(chance_of(values, row, row['fatigue_term']))) >= ZERO_BAND:
+        return expected_result(row['chance'], row['roll']), False
+    places, term = row.get('term_decimals'), row['fatigue_term']
+    step = 0.0 if places is None else 0.5 * 10.0 ** -places
+    ends = {expected_result(chance_of(values, row, t), row['roll'])
+            for t in (term - step, min(term + step, values['fFatigueBase']))}
+    return (ends.pop() if len(ends) == 1 else None), True
 
 
 def requirement(values, klass, skill, base):
@@ -589,7 +633,7 @@ def tool_copies(rows):
 def mechanical(log, values):
     gmst = values['gmst']
     klass = header_class(log['header'])
-    faults, counts = [], {'tries': 0, 'skilluses': 0, 'successes': 0, 'raises': 0}
+    faults, counts = [], {'tries': 0, 'skilluses': 0, 'successes': 0, 'raises': 0, 'undecided': 0}
     rows = log['rows']
     copy_faults, copies = tool_copies(rows)
     for index, row in enumerate(rows):
@@ -601,11 +645,16 @@ def mechanical(log, values):
             chance = chance_of(gmst, row, row['fatigue_term'])
             if abs(chance - row['chance']) > CHANCE_TOLERANCE:
                 faults.append('line %d: chance %.4f, the rule gives %.4f' % (row['line'], row['chance'], chance))
-            want = expected_result(row['chance'], row['roll'])
-            near = row['chance'] > 0 and abs(row['roll'] - row['chance']) < CHANCE_TOLERANCE
-            if row['result'] != want and not near:
-                faults.append('line %d: roll %d against chance %.4f is %s, logged %s' % (
-                    row['line'], row['roll'], row['chance'], want, row['result']))
+            # near 0 the class is the rule's single precision chance's (try_class); elsewhere a roll within a hair of the
+            # logged chance may go either way
+            want, by_rule = try_class(gmst, row)
+            near = not by_rule and row['chance'] > 0 and abs(row['roll'] - row['chance']) < CHANCE_TOLERANCE
+            if want is None:
+                counts['undecided'] += 1
+            elif row['result'] != want and not near:
+                faults.append('line %d: roll %d against chance %s is %s, logged %s' % (
+                    row['line'], row['roll'], '%.9g (the rule\'s, near 0)' % chance if by_rule else '%.4f' % row['chance'],
+                    want, row['result']))
             # one use spent a try, each copy followed by its own uses (tool_copies)
             faults.extend(copy_faults.get(row['line'], ()))
             following = next((r for r in rows[index + 1:] if r['kind'] in ('try', 'skilluse')), None)

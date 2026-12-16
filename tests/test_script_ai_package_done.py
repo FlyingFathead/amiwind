@@ -13,6 +13,15 @@ every GetCurrentAIPackage -1 in every script: on the v0.0.69-dev8 image the nigh
 AITravel, the status line's package queries marked "no ambient tables") and lookoutScript stood at walkstate 3 for
 ever, the stump empty. AW_AmbientInit now sets it with the other script hooks.
 
+NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: GetCurrentAIPackage then gave -1 for every living resident all the same: the
+script host took an edict's health of 0 for death, and a resident's edict carries no health (world.qc aw_npc sets
+none). Mehra Milo's script asks GetCurrentAiPackage == 1 before it reads GetAIPackageDone, so her walk ended and the
+main quest stood at its first step. The walker here is such a resident (its edict's health 0): its package reads 1
+while it travels and at the moment its end is seen (OpenMW 0.51 aiextensions.cpp OpGetCurrentAIPackage: the last run
+package's type, -1 only when the actor is dead, CreatureStats isDead), -1 once its body is dead (a fight's dead body or
+one placed dead, aw_combat.c AW_CombatSlotState 2; an entity the engine killed, deadflag), 1 again for the living
+resident.
+
 The behaviour runs natively: a synthetic master compiled by the builder's own compiler and writer (a two-leg walk as
 lookoutScript's), the real interpreter, the script host's own calls cut out of aw_mwhost.c and the hooks as
 AW_AmbientInit sets them (tests/aga_mwhost_aipackage_test.c). AMIWIND_RUNTIME_SOURCE selects another engine tree:
@@ -43,6 +52,8 @@ SCRIPT = '''Begin WalkTest
 float timer
 short walkstate
 short travelling
+short bothseen
+short lastread
 if ( walkstate == 0 )
     "walker_test"->AiTravel 4000 0 0
     set walkstate to 1
@@ -51,6 +62,9 @@ elseif ( walkstate == 1 )
         set travelling to travelling + 1
     endif
     if ( "walker_test"->GetAiPackageDone == 1 )
+        if ( "walker_test"->GetCurrentAIPackage == 1 )
+            set bothseen to bothseen + 1
+        endif
         set walkstate to 2
     endif
 elseif ( walkstate == 2 )
@@ -62,9 +76,14 @@ elseif ( walkstate == 2 )
     endif
 elseif ( walkstate == 3 )
     if ( "walker_test"->GetAiPackageDone == 1 )
+        if ( "walker_test"->GetCurrentAIPackage == 1 )
+            set bothseen to bothseen + 1
+        endif
         set walkstate to 4
         set WalkDone to 2
     endif
+elseif ( walkstate == 4 )
+    set lastread to "walker_test"->GetCurrentAIPackage
 endif
 End'''
 HOOKS = ('wander', 'travel', 'ai_package')
@@ -104,6 +123,7 @@ def slices(host, ambient):
     calls = ('/* cut from aw_mwhost.c by tests/test_script_ai_package_done.py */\n'
              + function(host, 'static void host_wander(int instance,int target,const int32_t *values,int count){')
              + 'static unsigned long ai_queries;\n'
+             + function(host, 'static int actor_dead(const aw_actor_t *a,edict_t *e){')
              + function(host, 'static int32_t host_ai_package(int instance,int target,int verb){'))
     travel = host[host.index('    case AWF_AITRAVEL:{'):host.index('    case AWF_AIFOLLOW:{')]
     init = re.sub(r'/\*.*?\*/', '', function(ambient, INIT), flags=re.S)
@@ -155,11 +175,22 @@ class AiPackageDoneNativeTests(unittest.TestCase):
         end = self.end()
         self.assertEqual((end['walkstate'], end['walkdone']), ('4', '2'), self.out)
         self.assertEqual((end['legs'], end['arrivals'], end['travels'], end['refused']), ('2', '2', '2', '0'), self.out)
+        # both legs' ends seen with GetCurrentAIPackage still 1 in the same run (OpenMW's last run package)
+        self.assertEqual(end['bothseen'], '2', self.out)
         # GetCurrentAIPackage read Travel (1) while the first leg ran (the old engine: -1, none)
         self.assertGreater(int(end['travelling']), 100, self.out)
         # at the second point (1000 500, arrived within 16)
         x, y = map(float, self.line('end').split()[-2:])
         self.assertLessEqual((x - 1000) ** 2 + (y - 500) ** 2, 16 ** 2 + 1, self.out)
+
+    def test_a_living_resident_reads_its_package_and_a_dead_one_none(self):
+        # the walker's edict has no health (a resident's), so the old death test read -1 for it all along
+        self.assertEqual(self.line('resident'), 'resident health 0', self.out)
+        # after the walk: its finished travel reads 1; its body dead (a fight's, or placed dead) -1; an entity the
+        # engine killed -1; living again (health still 0) 1
+        self.assertEqual([l for l in self.out if l.startswith('read ')],
+                         ['read alive 1', 'read body-dead -1', 'read engine-killed -1', 'read living-resident 1'],
+                         self.out)
 
     def test_each_leg_starts_where_the_last_ended(self):
         # the first point reached (within 16 of 1000 0) when its end is seen; the second leg after the three seconds'

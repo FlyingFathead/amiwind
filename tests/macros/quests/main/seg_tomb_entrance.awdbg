@@ -19,7 +19,12 @@
 # as the player uses it (dbg interact): it loads the tomb, the player at its arrival point (1376 7552 14624 in the
 # master's units, by the tomb's way out, reference 322676). Leg 2 walks straight (no path): cell -1,-9 has no path grid,
 # and a path walk there gives way to the teleport (v0.0.74-dev5: the door 50 from the eye after leg 1, the use reach
-# 48, the use teleport-assisted); the straight walk is the player's keys.
+# 48, the use teleport-assisted); the straight walk is the player's keys. Runs 3 to 7 of v0.0.74-dev5 still used it
+# teleport-assisted: dbg interact aimed at the door's placed point (the middle of its model, 21 under the eye) and
+# walked to 40 of it (the reach less its margin), but the doorway held the player 42 from it (local 2612 1368 184,
+# facing SW 219), while the use key took the door from leg 1's stand (local 2623 1374 182, 50 from the point). Since
+# INTERACT-AIMS-UNMEASURED-PLACED-POINT-74's load door box, it measures the door by the box the use key tests for it
+# and uses it from where leg 1 leaves the player.
 echo ladder tombroad: leg 1 of 5, the door of Andrano Ancestral Tomb, reference 148757, cell -1,-9
 until line "goto: done: reached" tries 4
 if hostile

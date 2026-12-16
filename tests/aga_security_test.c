@@ -10,6 +10,27 @@
 
 static int near(float a,float b){return fabsf(a-b)<1e-3f;}
 
+/* GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74: the pick chance near 0, against OpenMW's single precision arithmetic
+ * (security.cpp 51-53: each step a float). Rested (fatigue term 1.25), the game's picks; the values are exact: 0, and a
+ * step of the lock's float either side (2^-18 = 0.000003814697265625, 2^-19 = 0.0000019073486328125). As the JIT FPU of
+ * an emulator runs the 68040 code without rounding between the steps (tests/test_security.py builds this file once that
+ * way too, AW_TEST_X87), the same inputs gave 0.000000358, 0.000000186, 0.000000231 and -0.00000097. */
+static const struct {const char *where;float agility,luck,security,quality;int level;float chance;int roll,result;} edge[]={
+    {"below",82,28,16,1.0f,44,-3.814697265625e-06f,0,AW_SEC_IMPOSSIBLE},
+    {"at",30,40,6,1.0f,20,0,0,AW_SEC_IMPOSSIBLE},                       /* the v0.0.74-dev6 gym's both workout */
+    {"above",20,84,6,1.0f,23,1.9073486328125e-06f,0,AW_SEC_SUCCESS},   /* roll 0 is at or below it */
+    {"above",20,84,6,1.0f,23,1.9073486328125e-06f,1,AW_SEC_FAIL},
+    {"above, master's pick",84,22,5,1.3f,39,3.814697265625e-06f,1,AW_SEC_FAIL},
+};
+/* the old rule's arithmetic, unrounded between its steps, on inputs the compiler cannot fold: the control that this build
+ * keeps them (the x87 build: 0.000000186 > 0) or rounds them (the host's own: exactly 0) */
+static volatile float in[6]={30,40,6,1.0f,1.25f,20};
+static float unrounded(void){
+    float x=.2f*in[0]+.1f*in[1]+in[2];
+    x*=in[3]*in[4];
+    return x+(-1.0f)*in[5];
+}
+
 int main(void){
     aw_security_settings_t s;float ft;
     AW_SecurityDefaults(&s);
@@ -29,12 +50,35 @@ int main(void){
     assert(near(AW_SecurityPickChance(&s,50,40,30,5.0f,ft,100),175));
     /* tired: 44 x 1.0 x 0.75 - 30 = 3 */
     assert(near(AW_SecurityPickChance(&s,50,40,30,1.0f,AW_SecurityFatigueTerm(&s,0,100),30),3));
+    /* GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74: near 0 the class is OpenMW's, in this build and in the x87 one */
+#ifdef AW_TEST_X87
+    assert(unrounded()>0);    /* the build keeps the steps unrounded, as the emulator's JIT FPU did */
+#else
+    assert(unrounded()==0);
+#endif
+    {int i;
+     for(i=0;i<(int)(sizeof(edge)/sizeof(edge[0]));i++){
+         float c=AW_SecurityPickChance(&s,edge[i].agility,edge[i].luck,edge[i].security,edge[i].quality,ft,edge[i].level);
+         int r=AW_SecurityRoll(c,edge[i].roll);
+         if(c!=edge[i].chance || r!=edge[i].result){
+             printf("pick chance %s 0 (Agility %g, Luck %g, Security %g, quality %.9g, lock %d): %.9g gives %d at roll %d, "
+                    "the original's %.9g gives %d\n",edge[i].where,edge[i].agility,edge[i].luck,edge[i].security,
+                    edge[i].quality,edge[i].level,c,r,edge[i].roll,edge[i].chance,edge[i].result);
+             return 1;
+         }
+     }}
     /* the roll: at or below the chance passes; a chance of 0 or less is impossible (no roll) */
     assert(AW_SecurityRoll(5,5)==AW_SEC_SUCCESS && AW_SecurityRoll(5,0)==AW_SEC_SUCCESS && AW_SecurityRoll(5,6)==AW_SEC_FAIL);
     assert(AW_SecurityRoll(0,0)==AW_SEC_IMPOSSIBLE && AW_SecurityRoll(-5,0)==AW_SEC_IMPOSSIBLE);
     assert(AW_SecurityRoll(175,99)==AW_SEC_SUCCESS && AW_SecurityRoll(99.5f,99)==AW_SEC_SUCCESS);
     /* probeTrap: (0.2 x 50 + 0.1 x 40 + 30 + 0 x cost) x 1.0 x 1.25 = 55, whatever the spell's cost in the masters */
     assert(near(AW_SecurityProbeChance(&s,50,40,30,1.0f,ft,100),55));
+    /* x *= quality x fatigue term (probeTrap 103), in that order: a journeyman's probe (0.75) at fatigue 30 of 100 (term
+     * 0.9) with Agility 20, Luck 20, Security 34: 40 x (0.75 x 0.9) = 26.999998, roll 27 fails; (40 x 0.75) x 0.9 = 27
+     * would pass it */
+    {float c=AW_SecurityProbeChance(&s,20,20,34,.75f,AW_SecurityFatigueTerm(&s,30,100),0);
+     if(c!=26.9999980926513671875f || AW_SecurityRoll(c,27)!=AW_SEC_FAIL){
+         printf("probe chance %.9g, the original's 26.9999981 (roll 27 fails)\n",c);return 1;}}
     /* a game setting of the data file: fTrapCostMult 0.1 and a spell of cost 100: (44 + 10) x 1.25 = 67.5 */
     assert(AW_SecuritySetting(&s,"fTrapCostMult",.1f) && near(AW_SecurityProbeChance(&s,50,40,30,1.0f,ft,100),67.5f));
     assert(AW_SecuritySetting(&s,"fPickLockMult",-2) && near(AW_SecurityPickChance(&s,50,40,30,1.0f,ft,20),15));

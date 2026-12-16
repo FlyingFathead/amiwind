@@ -7,9 +7,9 @@
 #% level: A
 #% shortcuts: teleport, waypoint, force-target
 #% start: save huleeya from quests/main/from_mehra_milo_to_huleeya
-#% place: map ric45a1d4179 interior base cell "Vivec, Jobasha's Rare Books" ref 218138 object "jobasha"
-#% place: map rid26e0399e6 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
-#% place: map ri48b9730447 interior base cell "Vivec, St. Olms Waistworks" ref 294922 object "duvianus platorius"
+#% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" ref 218138 object "jobasha"
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
+#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" ref 294922 object "duvianus platorius"
 #% expect: journal A1_6_AddhiranirrInformant = 45; journal A1_V_VivecInformants = 1; health > 0
 #% budget: 4200
 #% last-pass: unrecorded

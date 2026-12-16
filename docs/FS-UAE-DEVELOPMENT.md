@@ -462,12 +462,16 @@ mudcrab low, a cliff racer in flight high), an object at the point of its box ne
 its faces, so a small object at its middle, a tall stone at the eye's height and a stump
 sunk in the ground at its rim. The box is measured as `dbg tp id` measures it, indoors and outdoors alike: first the
 box the use key's focus itself tests (a named activator's, such as a sign board, a shrine or a bar's hinged flap, and
-an outdoor container's), then the room's own placement, then the model the placed list draws for an item. Only an
-object with none of these is aimed at its placed point, and the line says so and why. The reach is measured where the
-line from the eye enters that box, as the focus measures it: the walk, the face and `dbg tp id` give the same number,
-whichever crosshair point the face tries (up to v0.0.74-dev5 the face measured to the point it tried last, so a door
-16 units from the eye was called 49 away, out of reach). The view rests there for at least three frames and a
-quarter of a second, so that the game's focus is worked out from it. When the focus is not the target, the crosshair is moved over what shows of
+an outdoor container's), then a load door's use box (its door bank row's box, the one the use key tests for it), then
+the room's own placement, then the model the placed list draws for an item. Only an object with none of these is
+aimed at its placed point, and the line says so and why. Aimed at its placed point, a load door set deep in its
+doorway could not be reached: outside Andrano Ancestral Tomb the doorway held the walk 42 units from the door's middle
+while the use key took the door from 50, so `auto` teleported (`INTERACT-AIMS-UNMEASURED-PLACED-POINT-74`). The reach
+is measured where the line from the eye enters that box, as the focus measures it: the walk, the face and `dbg tp id`
+give the same number, whichever crosshair point the face tries (up to v0.0.74-dev5 the face measured to the point it
+tried last, so a door 16 units from the eye was called 49 away, out of reach). The view rests there for at least three
+frames and a quarter of a second, so that the game's focus is worked out from it. When the focus is not the target,
+the crosshair is moved over what shows of
 a measured object, as a player does, each point resting the same time: the middle of the side facing the player, the
 near corner, the other near side and the top; the run fails only when none of them gives it the focus, and says how
 many points were tried.

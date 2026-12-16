@@ -1,6 +1,6 @@
 # MWScript compiled by the builder
 
-_Last updated with AmiWind v0.0.73-dev2 (11 December 2026)._
+_Last updated with AmiWind v0.0.74-dev7 (16 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -576,6 +576,12 @@ walked up to 256 instances and 2,816 parked objects).
 - An opcode budget per frame (4,000) is shared round robin; a script left over waits at the head of the next frame.
   One run stops after 2,000 opcodes (an endless loop), logged once.
 - NOTYET calls are logged once per function name, never a crash.
+- **A trace of one reference's runs** (v0.0.74-dev7, `AW_MwvmTrace`, the console's `chim actors ambient trace REF`):
+  per run, what MenuMode, GetCurrentAIPackage, GetAIPackageDone, GetPos, GetJournalIndex and the engine queries
+  returned to the script, the locals it set by slot, its other calls and how it ended, or why the frame passed it by
+  (not active, quiet, the budget spent). A line equal to the last is counted, not printed, and the trace stops after
+  its line budget. A readout only: `tests/test_mwvm_trace_native.py` runs a travel watch with the trace on, off and
+  cut short and finds the same locals at every tick.
 
 ### Which objects run scripts
 

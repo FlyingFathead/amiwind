@@ -156,7 +156,51 @@ def copy_log(tries, named=True, events=None):
     return '\n'.join(lines) + '\n'
 
 
-FALL_VALUES = {'fFallDamageDistanceMin': 400.0, 'fFallDistanceBase': 0.0, 'fFallDistanceMult': 0.07,
+# GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74: pick tries whose chance is within a float's step of 0, rested (fatigue term
+# 1.25), (Agility, Luck, Security, quality as logged, lock level, the chance as the game works it out in single precision,
+# security.cpp 51-53). 'at' is the v0.0.74-dev6 gym's both workout: exactly 0, too complex. Worked out without rounding
+# between the steps (an emulator's JIT FPU running the 68040 code), the same inputs gave 0.000000186 at, 0.000000358 below
+# and -0.00000097 for the master's pick; in double precision 'above' gives 0.
+EDGE = {'below': (82, 28, 16, '1.0000', 44, -3.814697265625e-06), 'at': (30, 40, 6, '1.0000', 20, 0.0),
+        'above': (20, 84, 6, '1.0000', 23, 1.9073486328125e-06),
+        'above, master': (84, 22, 5, '1.3000', 39, 3.814697265625e-06)}
+
+
+def edge_log(tries, nine=True):
+    """A gym log of TRIES (tool, uses before, copy, EDGE key, roll, result, logged chance or None for the rule's), the
+    probes on the box's trap (a bent probe, a chance of 8.4375, roll 99: a fail); the fatigue term and chance to 9
+    decimals as the engine logs them now (NINE), or to 6 and 5 as in older logs. A success has its skill use."""
+    lines = ['# AWGYM1,stats gym log', '# engine,v0.0.74-test', '# image,test', '# tag,unit', '# seed,7,dbg gym seed',
+             '# setting,fPickLockMult,-1.000000', '# class,test_class,2,' + ' '.join(map(str, CLASS_SKILLS)),
+             '# columns,try,' + ','.join(ref.LAYOUTS['try'][1])]
+    seq = [0]
+
+    def row(kind, *fields):
+        seq[0] += 1
+        lines.append(','.join([kind, str(seq[0]), '%.4f' % (seq[0] / 1000.0), 'gym'] + [str(f) for f in fields]))
+    states = ('1', '0', '0000aaaa', '40 40 40 40 40 40 40 40', ' '.join(['5'] * 18 + ['15'] + ['5'] * 8), '0.000000',
+              '100.0', '50.0', '300.0')
+    term, chance_format = ('1.250000000', '%.9f') if nine else ('1.250000', '%.5f')
+    row('state', 'enter', *states)
+    for tool, before, copy, key, roll, result, logged in tries:
+        rid, quality, full = GYM_TOOLS[tool]
+        if tool == 'probe':
+            row('try', tool, rid, quality, before, full, 16776960, 0, 'trap_shock00', 0, '40.000', '40.000', '15.000',
+                term, '300.000', '300.000', chance_format % 8.4375, 99, 'fail', copy)
+            continue
+        agility, luck, security, quality, level, chance = EDGE[key]
+        row('try', tool, 'aw_gym_pick_apprentice_01' if quality == '1.0000' else 'aw_gym_pick_master', quality, before,
+            full, 16776960, level, '', 0, '%.3f' % agility, '%.3f' % luck, '%.3f' % security, term, '300.000', '300.000',
+            chance_format % (chance if logged is None else logged), roll, result, copy)
+        if result == 'success':
+            gain = 1.0 / ((security + 1) * 0.75 * 0.8)                       # major, and Stealth is the class's own
+            row('skilluse', 18, 1, '1.000', security, '0.000000', security, '%.6f' % gain, 0, 1)
+    row('state', 'leave', *states)
+    lines.append('# end,0000aaaa,%d' % (len(lines) + 1))
+    return '\n'.join(lines) + '\n'
+
+
+FALL_VALUES ={'fFallDamageDistanceMin': 400.0, 'fFallDistanceBase': 0.0, 'fFallDistanceMult': 0.07,
                'fFallAcroBase': 0.25, 'fFallAcroMult': 0.01}
 VALUES_ALL = {'gmst': {**VALUES['gmst'], **FALL_VALUES},
               'skills': {**VALUES['skills'], '8': {'specialization': 0, 'use': [0.5, 1.0, 0.0, 0.0]},
@@ -745,6 +789,79 @@ class Reference(unittest.TestCase):
     def test_tired_tries_use_the_fatigue_term(self):
         self.assertEqual(self.judge(make_log(fatigue=(75.0, 300.0)))['verdict'], 'pass')
         self.assertAlmostEqual(ref.fatigue_term(VALUES['gmst'], 0.4, 0.5), 1.25)   # a maximum under 1 counts as full
+
+    # GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74: the class of a try near a chance of 0 (impossible, or a roll) is the
+    # original's single precision chance's, for a fresh copy and a used one, in a pick workout and a both workout.
+    @staticmethod
+    def edge_tries(rows, both):
+        """ROWS (EDGE key, roll, result, logged chance or None) as pick tries of a workout: a copy's two tries each (its
+        first, fresh, 25 uses; its second, used, 24), after a probe's turn on the trap each in a both workout."""
+        turns = [t for _ in rows for t in ((('probe', 1),) if both else ()) + (('pick', 2),)]
+        picks = iter([row for row in rows for _ in (0, 1)])
+        return [(tool, before, copy) + (next(picks) if tool == 'pick' else (None, 99, 'fail', None))
+                for tool, before, copy in workout_tries(turns, {'pick': len(rows), 'probe': len(rows)})]
+
+    def edge_report(self, rows, both, nine=True):
+        tries = self.edge_tries(rows, both)
+        report = self.judge(edge_log(tries, nine))['mechanical']
+        self.assertEqual(report['tries'], len(tries))
+        self.assertEqual([before for tool, before, copy, *_ in tries if tool == 'pick'], [25, 24] * len(rows))
+        return report
+
+    def test_the_rule_is_single_precision_near_0(self):
+        def rule(key, term=1.25):
+            agility, luck, security, quality, level, _ = EDGE[key]
+            return ref.chance_of(VALUES['gmst'], {'tool_kind': 'pick', 'agility': agility, 'luck': luck,
+                                                  'security': security, 'quality': float(quality), 'level': level}, term)
+        for key, (*_, chance) in EDGE.items():
+            self.assertEqual(rule(key), chance, key)
+        self.assertEqual((0.2 * 20 + 0.1 * 84 + 6) * 1.0 * 1.25 - 23, 0.0)     # 'above' in double precision: 0
+        # probeTrap 103: x *= quality x fatigue term, in that order (a journeyman's probe, fatigue 30 of 100)
+        probe = {'tool_kind': 'probe', 'agility': 20, 'luck': 20, 'security': 34, 'quality': 0.75, 'cost': 0}
+        self.assertEqual(ref.chance_of(VALUES['gmst'], probe, ref.fatigue_term(VALUES['gmst'], 30, 100)),
+                         26.9999980926513671875)
+
+    def test_tries_near_0_by_the_rules_pass_fresh_and_used_copies(self):
+        rows = [('below', 0, 'impossible', None), ('at', 0, 'impossible', None), ('at', 89, 'impossible', None),
+                ('above', 0, 'success', None), ('above', 50, 'fail', None), ('above, master', 1, 'fail', None)]
+        for both in (False, True):
+            report = self.edge_report(rows, both)
+            self.assertEqual((report['verdict'], report['faults']), ('pass', 0), (both, report['first_faults']))
+            self.assertEqual(report['undecided'], 0)
+
+    def test_the_jit_fpus_classes_near_0_fail(self):
+        # the chances an arithmetic unrounded between its steps logs: each is a step off 0 on the wrong side, a roll
+        # where the original's is too complex and too complex where it is a roll; the reference before this change read
+        # the logged chance and passed them all
+        rows = [('at', 89, 'fail', 1.86264515e-07), ('at', 0, 'success', 1.86264515e-07),
+                ('below', 50, 'fail', 3.57627869e-07), ('above, master', 50, 'impossible', -9.70438123e-07)]
+        for both in (False, True):
+            report = self.edge_report(rows, both)
+            self.assertEqual(report['verdict'], 'fail')
+            tries = self.edge_tries(rows, both)
+            text = edge_log(tries)
+            wrong = [i + 1 for i, line in enumerate(text.split('\n')) if line.startswith('try,') and ',pick,' in line]
+            self.assertEqual(report['fault_lines'], wrong, (both, report['first_faults']))
+            self.assertTrue(all('(the rule\'s, near 0)' in f for f in report['first_faults']), report['first_faults'])
+
+    def test_a_log_of_five_decimals_near_0(self):
+        # the v0.0.74-dev6 gym's both workout: Agility 30, Luck 40, Security 6 at lock 20, exactly 0; its first pick try
+        # impossible, the next logged fail at 0.00000: the fails are faults, a fresh copy's and a used one's alike
+        rows = [('at', 89, 'impossible', None), ('at', 89, 'fail', None), ('at', 3, 'fail', None)]
+        for both in (False, True):
+            tries = self.edge_tries(rows, both)
+            text = edge_log(tries, nine=False)
+            report = self.judge(text)['mechanical']
+            lines = [i + 1 for i, line in enumerate(text.split('\n')) if line.startswith('try,') and ',pick,' in line]
+            self.assertEqual(report['fault_lines'], lines[2:], (both, report['first_faults']))
+        # a roll the original makes at a step above 0 shows as 0.00000: a fault before this change; the six decimals of
+        # the fatigue term leave it either side of 0 (1.2499995 gives too complex), so it is undecided, never a fault;
+        # one below 0 stays too complex at both ends
+        rows = [('above', 50, 'fail', None), ('above', 0, 'success', None), ('below', 50, 'impossible', None)]
+        for both in (False, True):
+            report = self.edge_report(rows, both, nine=False)
+            self.assertEqual((report['verdict'], report['faults']), ('pass', 0), (both, report['first_faults']))
+            self.assertEqual(report['undecided'], 4)
 
     def test_the_plan_sizes_a_run(self):
         self.assertEqual(ref.plan(None, 0.05), math.ceil(3.29 ** 2 * 0.25 / 0.0025))

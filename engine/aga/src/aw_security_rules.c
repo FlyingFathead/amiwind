@@ -6,6 +6,16 @@
 #include <string.h>
 #include "aw_security.h"
 
+/* GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74: OpenMW works these rules out in single precision, each step rounded to a
+ * float, and near a class's edge the rounding decides it: Agility 30, Luck 40, Security 6, a pick of quality 1 and a
+ * fatigue term of 1.25 at a level 20 lock give exactly 0, too complex. The 68040's FSADD and FSMUL round each step
+ * themselves, and so does an emulator's interpreter, but an emulator's JIT FPU keeps the extended result unless its
+ * strict setting is on (FS-UAE 3.1.66 jit/compemu_fpp.cpp FSADD and FSMUL, fpu_strict off by default): there the same
+ * try came out 0.000000186, a roll that fails, as soon as the code ran compiled. A store to memory rounds a value to a
+ * float on every one of them (FMOVE.S to memory), so each step goes through one: the result is the original's on the
+ * real 68040, in the interpreter and in the JIT alike. */
+static float single(float v){volatile float r=v;return r;}
+
 void AW_SecurityDefaults(aw_security_settings_t *s){
     s->pick_lock_mult=-1;s->trap_cost_mult=0;s->repair_amount_mult=3;s->fatigue_base=1.25f;s->fatigue_mult=.5f;
 }
@@ -20,21 +30,25 @@ int AW_SecuritySetting(aw_security_settings_t *s,const char *name,float value){
     return 1;
 }
 float AW_SecurityFatigueTerm(const aw_security_settings_t *s,float current,float maximum){
-    float share=maximum>=1?current/maximum:1;   /* a maximum whose whole part is 0 counts as full */
+    float share=maximum>=1?single(current/maximum):1;   /* a maximum whose whole part is 0 counts as full */
     if(!(share>0))share=0;
-    return s->fatigue_base-s->fatigue_mult*(1-share);
+    return single(s->fatigue_base-single(s->fatigue_mult*single(1-share)));
+}
+/* 0.2 AGILITY + 0.1 LUCK + SECURITY, step by step as security.cpp 51 and 101 */
+static float base_of(float agility,float luck,float security){
+    return single(single(single(.2f*agility)+single(.1f*luck))+security);
 }
 float AW_SecurityPickChance(const aw_security_settings_t *s,float agility,float luck,float security,float quality,
                             float fatigue_term,int level){
-    float x=.2f*agility+.1f*luck+security;
-    x*=quality*fatigue_term;
-    return x+s->pick_lock_mult*(float)level;
+    float x=base_of(agility,luck,security);
+    x=single(x*single(quality*fatigue_term));
+    return single(x+single(s->pick_lock_mult*(float)level));
 }
 float AW_SecurityProbeChance(const aw_security_settings_t *s,float agility,float luck,float security,float quality,
                              float fatigue_term,int cost){
-    float x=.2f*agility+.1f*luck+security;
-    x+=s->trap_cost_mult*(float)cost;
-    return x*quality*fatigue_term;
+    float x=base_of(agility,luck,security);
+    x=single(x+single(s->trap_cost_mult*(float)cost));
+    return single(x*single(quality*fatigue_term));   /* x *= quality x fatigue term (probeTrap 103), not (x x q) x t */
 }
 int AW_SecurityRoll(float chance,int roll){
     if(!(chance>0))return AW_SEC_IMPOSSIBLE;
@@ -68,7 +82,7 @@ float AW_SecurityUsesShare(int left,int uses){
 }
 /* REPAIR-WITH-TOOLS-70 (repair.cpp 37-62) */
 float AW_SecurityRepairChance(float strength,float luck,float armorer,float fatigue_term){
-    return (.1f*strength+.1f*luck+armorer)*fatigue_term;
+    return single(single(single(single(.1f*strength)+single(.1f*luck))+armorer)*fatigue_term);   /* as the chances above */
 }
 int AW_SecurityRepairAmount(const aw_security_settings_t *s,float quality,int roll){
     float y=s->repair_amount_mult*quality*(float)roll;

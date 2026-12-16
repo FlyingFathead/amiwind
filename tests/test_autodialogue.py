@@ -131,6 +131,8 @@ class Wiring(unittest.TestCase):
         self.assertIn('asked(topic,0,a);', function(dial, 'answer_of'))
         self.assertIn('asked(topic,k+1,answer);', function(dial, 'pick_choice'))
         self.assertIn('return asked_count;', function(dial, 'AW_DialAsked'))
+        # NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: the greeting picked is a developer line too (its INFO entry and its text's start)
+        self.assertIn('Con_DPrintf("Dial greeting: topic %d, answer %d, INFO entry %ld: %s\\n"', function(dial, 'greet'))
         self.assertIn('#include "aw_autodial.h"', code('aw_dialwin.c'))
 
 

@@ -2399,13 +2399,35 @@ static void host_wander(int instance,int target,const int32_t *values,int count)
  * OpGetCurrentAIPackage, OpGetAiPackageDone): the actor's package by the ambient tables; a dead actor has none
  * (-1); no actor, the player or no ambient tables: -1 and not done */
 static unsigned long ai_queries;
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: an actor's death as the game keeps it (OpenMW 0.51 aiextensions.cpp
+ * OpGetCurrentAIPackage reads CreatureStats isDead, never a world entity's field): its record's dead flag (A, when it has
+ * one), a fight's dead body or a body placed dead (aw_combat.c AW_CombatSlotState 2), an entity the engine killed
+ * (deadflag). Never the entity's health alone: a resident's edict carries none (world.qc aw_npc sets no health; only a
+ * fighter, an arena opponent and the player have one), so every living resident read as dead: GetCurrentAIPackage
+ * gave -1 to Mehra Milo's own script while she travelled and after, and the second step of the main quest never came. */
+static int actor_dead(const aw_actor_t *a,edict_t *e){
+    if(a && (a->flags&AWL_DEAD))return 1;
+    if(!e || e->free)return 0;
+    if(e==sv_player)return e->v.health<=0;
+    if(AW_CombatSlotState(e,NULL)==2)return 1;
+    return e->v.deadflag!=0 && e->v.health<=0;
+}
+/* the same for an edict with no instance at hand (its record found by its reference and record id, not made) */
+int AW_MwscriptEdictDead(edict_t *e){
+    eval_t *r;int row;aw_actor_t *a=NULL;
+    if(!e || e->free)return 0;
+    if(e!=sv_player && AW_MwscriptActors() && (r=field_ref(e))!=NULL && r->_float>0 &&
+       (row=row_of_edict(e))!=AW_ACTOR_NONE)
+        a=AW_ActorGet((uint32_t)r->_float,row,0);
+    return actor_dead(a,e);
+}
 static int32_t host_ai_package(int instance,int target,int verb){
     edict_t *e;aw_actor_t *a=actor_of(instance,target,&e);int done=0,current;
     ai_queries++;
     if(!e || e==sv_player || !aw_mwscript_ai_package)return verb?0:-1;
     current=aw_mwscript_ai_package(e,&done);
     if(verb)return done?1:0;
-    if((a && (a->flags&AWL_DEAD)) || e->v.health<=0)return -1;
+    if(actor_dead(a,e))return -1;
     return current;
 }
 int AW_MwscriptSpeedAttribute(struct edict_s *e){
@@ -2640,6 +2662,9 @@ static void water_plane_apply(void){
 /* The loaded room map's shift (map units = game units / 4 + shift), found when the map attached; the focus box's
  * placed rows use it (aw_inventory.c). 0 outdoors or before the scripts attached this map. */
 void AW_MwscriptRoomShift(float shift[3]){int i;for(i=0;i<3;i++)shift[i]=room_shift[i];}
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: LOCAL (engine units) in the original's game units by the rule GetPos uses
+ * (to_game_units), for the ambient module's trace */
+void AW_MwscriptGameUnits(const float local[3],float out[3]){vec3_t l;VectorCopy(local,l);to_game_units(l,out);}
 static void to_game_units(const vec3_t local,float out[3]){
     int i;
     if(AW_WorldToSource(sv.name,local,out))return;            /* an outdoor map: its own origin */
@@ -4887,7 +4912,7 @@ static int hit_on_me(int instance,int target,const char *weapon){
 static unsigned long uncalled_calls,uncalled_refused;
 static int actor_touches(const edict_t *x,const edict_t *e,int standing){
     int i;
-    if(!x || x->free || x==e || (x!=sv_player && !is_actor(x)) || x->v.health<=0)return 0;
+    if(!x || x->free || x==e || (x!=sv_player && !is_actor(x)) || AW_MwscriptEdictDead((edict_t *)x))return 0;
     if(standing)return ((int)x->v.flags&FL_ONGROUND) && PROG_TO_EDICT(x->v.groundentity)==e;
     for(i=0;i<3;i++)if(x->v.absmin[i]>e->v.absmax[i]+1 || x->v.absmax[i]<e->v.absmin[i]-1)return 0;
     return 1;
@@ -5066,7 +5091,24 @@ static int console_group_call(int instance,int target,int function,const aw_mwce
         /* ShowVars (OpenMW OpShowVars: the reference's local variables, else the globals): the object's script's
          * locals by slot (each shown as a whole number and as a fraction: the slot's type is the compiler's), the
          * player or no object: every global */
-        if(target!=AW_MWVM_PLAYER && (k=object_instance(instance,target,&e))>=0 && (in=AW_MwvmInstance(k))!=NULL){
+        if(target==AW_MWVM_SELF && (in=AW_MwvmInstance(instance))!=NULL && (in->flags&AWI_GLOBAL) && in->reference){
+            /* CONSOLE-SHOWVARS-SCRATCH-INSTANCE-66, NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: a line on a named reference
+             * runs on a scratch instance (console_begin), a dialogue result maybe on a parked one: those have no locals
+             * of their own; the reference's own script's are shown, attached or parked (AW_MwvmLocalGet), as OpenMW's
+             * ShowVars shows the reference's. It printed "script 0, 0 locals" for every named reference. The first
+             * line keeps its form "ShowVars: script ROW, N locals" (the journeys read the row from it). */
+            int script=-1,n,i;aw_mwcell_t v;char name[64];uint32_t ref=in->reference;
+            if(!AW_MwvmLocalGet(ref,0,&script,&v))
+                Con_Printf("ShowVars: reference %lu has no script locals here (no script attached or parked, or one "
+                           "without locals)\n",(unsigned long)ref);
+            else{
+                n=AW_MwvmLocalCount(script);
+                if(!read_string(AW_MwvmScriptName(script),name,sizeof(name)))Q_snprintf(name,sizeof(name),"%d",script);
+                Con_Printf("ShowVars: script %d, %d locals (%s, reference %lu)\n",script,n,name,(unsigned long)ref);
+                for(i=0;i<n;i++)if(AW_MwvmLocalGet(ref,i,&script,&v))
+                    Con_Printf("  local %d = %ld / %g\n",i,(long)v.i,(double)v.f);
+            }
+        }else if(target!=AW_MWVM_PLAYER && (k=object_instance(instance,target,&e))>=0 && (in=AW_MwvmInstance(k))!=NULL){
             int n=AW_MwvmLocalCount(in->script),i;aw_mwcell_t v;
             Con_Printf("ShowVars: script %d, %d locals\n",(int)in->script,n);
             for(i=0;i<n;i++){v=AW_MwvmLocal(k,i);Con_Printf("  local %d = %ld / %g\n",i,(long)v.i,(double)v.f);}
@@ -9446,6 +9488,9 @@ static int console_begin(const char *target,int *instance,int *who,edict_t **edi
     if(e==sv_player)return 1;
     if(!(r=field_ref(e)) || r->_float<=0)return 0;
     if((*instance=AW_MwvmScratch((uint32_t)r->_float,NUM_FOR_EDICT(e)))<0)return 0;
+    /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: where it stands now, as an attached instance's origin follows its edict
+     * each frame: GetPos on a named reference read the scratch's empty origin (0 0 0) */
+    AW_MwvmSetOrigin(*instance,e->v.origin);
     *who=AW_MWVM_SELF;
     return 1;
 }

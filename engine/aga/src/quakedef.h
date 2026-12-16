@@ -543,6 +543,8 @@ extern int (*aw_inventory_intercept)(unsigned reference);   /* aw_inventory.c; a
 int ChimRoom_Hide(unsigned reference,int hide);   /* chim/chim_room.c: a room's placements of REFERENCE out (1) or back */
 int ChimRoom_Has(unsigned reference);             /* chim/chim_room.c: the loaded room's drawn placements of REFERENCE */
 void AW_MwscriptRoomShift(float shift[3]);
+int AW_MwscriptEdictDead(edict_t *e);   /* the actor's record or body says dead (never the edict's health alone) */
+void AW_MwscriptGameUnits(const float local[3],float out[3]);
 int AW_MwscriptAfterCensus(void);   /* aw_mwhost.c: start AW_AfterCensus on the next tick (DBG-HORS-AFTER-CENSUS-67) */
 /* DBG-AW-ENDGAME-START-72 ('dbg aw nerevarine'): aw_mwhost.c starts AW_EndgameStart on the next tick and then puts the
  * endgame's gear on as the inventory window does (0: no such script on this disk); aw_levelup.c gives the new character
