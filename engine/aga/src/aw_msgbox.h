@@ -112,6 +112,9 @@ int AW_DeathBoxButtonAt(int count,int vw,int vh,int px,int py);
 
 /* The game (aw_msgbox.c): show a box (no buttons: a timed notice), its keys and drawing (1 = the key was used). */
 void AW_MsgBoxShow(const char *text,const char *const *buttons,int count);
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: who raises the next AW_MsgBoxShow, for dbg events box ("global script ID",
+ * "script ID on reference R"; NULL or none: "the engine"); used by that one call, kept with its box for the press */
+void AW_MsgBoxRaisedBy(const char *who);
 int AW_MsgBoxActive(void);
 int AW_MsgBoxGameKey(int key);
 void AW_MsgBoxDraw(void);

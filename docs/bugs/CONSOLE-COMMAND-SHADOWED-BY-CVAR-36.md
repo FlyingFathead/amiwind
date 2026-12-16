@@ -113,6 +113,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection
 - [DBG-GOTO-HINGED-DOOR-NAMED-MAP-74](DBG-GOTO-HINGED-DOOR-NAMED-MAP-74.md): dbg goto and dbg interact report a hinged door in a room that stops their walk as the map (a wall or a fixed shape), and their walk on the path grid stops at a shut or part-open door on its route
 - [DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74](DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74.md): dbg interact measures a hinged door in a room by the square its room keeps round the hinge for every pose, so beside the doorway it neither walks in front of the door nor aims at it, and the use meets the wall
+- [DBG-INTERACT-NOTICE-READS-NOTHING-74](DBG-INTERACT-NOTICE-READS-NOTHING-74.md): The debug interact command reports nothing happened when a use shows only a notice
 - [DBG-PLACED-LOOK-VIEW-NOT-TURNED-61](DBG-PLACED-LOOK-VIEW-NOT-TURNED-61.md): The test commands aw_placed look and aw_view set the view angles but the view does not turn
 - [DBG-QUOTED-ID-REFUSED-62](DBG-QUOTED-ID-REFUSED-62.md): A debug command with a quoted record ID holding a space is refused as an unknown debug command (dbg npcs talk "agronian guy")
 - [DBG-SCREEN-NO-DEATH-BOX-74](DBG-SCREEN-NO-DEATH-BOX-74.md): The debug screen report does not list the death box: while it asks whether to load the most recent save, the report says the game is in play

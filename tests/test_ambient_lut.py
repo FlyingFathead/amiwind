@@ -432,7 +432,8 @@ class AmbientSourceContractTests(unittest.TestCase):
         engage = c.split('int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {')[1][:900]
         self.assertIn('if(slot_fallen(&slots[i])){', engage)     # the rule by name since v0.0.68 (sixteen slots)
         self.assertIn('static int slot_fallen(const slot_t *s) {return s->e && (s->f.dead || s->state==S_DEAD || s->e->free);}', c)
-        self.assertLess(engage.index('aw_combat_actor_died(slots[i].e)'), engage.index('release(&slots[i])'))
+        # its death onto its record and the change list first (actor_died, ACTOR-HEALTH-STATES-74)
+        self.assertLess(engage.index('actor_died(&slots[i]);'), engage.index('release(&slots[i])'))
         a = self.code('aw_actors.c')
         self.assertIn('aw_combat_actor_died = Died;', a)
         self.assertIn('c->dead = 1;', a.split('static void Died (edict_t *e)')[1][:200])
@@ -540,8 +541,11 @@ class AmbientSourceContractTests(unittest.TestCase):
         self.assertIn('VectorCopy(placed_at[n],s->home);', placed)
         self.assertIn('aw_actors_placed=AW_AmbientPlacedAt;', c)
         self.assertIn('void AW_AmbientServerReset(void) {slots_world=NULL;memset(placed_ref,0,sizeof(placed_ref));}', c)
-        wander = c[c.index('int AW_AmbientWander(edict_t *e,'):c.index('int AW_AmbientAiPackage(')]
-        self.assertLess(wander.index('AW_AmbientAllow(&s->pkg,(unsigned)distance);'), wander.index('AW_AmbientCurrent(&s->pkg,'))
+        # a script's Wander (AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74: around its centre, where the actor stands) allows its
+        # points, then takes the allowed one nearest the actor
+        wander = c[c.index('static void wander_centre(slot_t *s,const float c[3]) {'):c.index('int AW_AmbientAiPackage(')]
+        self.assertLess(wander.index('AW_AmbientAllowAt(&s->pkg,s->wander_distance,'), wander.index('AW_AmbientCurrent(&s->pkg,'))
+        self.assertIn('wander_centre(s,e->v.origin);', wander[wander.index('int AW_AmbientWander(edict_t *e,'):])
         a = self.code('aw_actors.c')
         self.assertIn('void (*aw_actors_placed)(edict_t *ent, const float placed[3], int spawned);', a)
         spawn = a[a.index('static int SpawnOne (pending_t *q)'):a.index('static int		table_on;')]

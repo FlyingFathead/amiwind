@@ -1,0 +1,47 @@
+#% macro 1
+#% what: A fight a resident starts on sight (her Fight raised by a script) when she is already hurt by a script: the start takes her record's values
+#% feature: melee-ranged
+#% register: none
+#% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: teleport, god, set-stats
+#% start: map seyda
+#% place: map lighthouse interior base cell "Seyda Neen, Lighthouse" ref 129174 object "thavere vedrano"
+#% expect: loaded; map lighthouse; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# ACTOR-HEALTH-STATES-74, ledger rows C3, C10 and D1 in play: Thavere Vedrano (reference 129174) in the lighthouse of
+# Seyda Neen (map lighthouse, Interior). A script first takes 10 health, 20 fatigue and 5 magicka from her outside any
+# fight, then raises her Fight to 100 (SetFight): she attacks the player when she sees him, the aggression start. The
+# trace's load line shows the fight's sheet taken from her record, 10 below her maximum. Then StopCombat and her Fight
+# set back to 0 (a value the save keeps; this run makes no save).
+echo actor health sight: Thavere Vedrano in the lighthouse, reference 129174
+waitfor loaded timeout 300
+dbg events on death
+dbg god on
+dbg tp "Seyda Neen, Lighthouse"
+waitfor loaded timeout 300
+assert map lighthouse
+waitfor alive "thavere vedrano" timeout 30
+dbg actorstate trace on
+waitfor line "actorstate trace on" timeout 10
+call mechanics/melee-ranged/actor_health_read 129174 before
+"thavere vedrano"->modcurrenthealth -10
+"thavere vedrano"->modcurrentfatigue -20
+"thavere vedrano"->modcurrentmagicka -5
+call mechanics/melee-ranged/actor_health_read 129174 hurt-by-a-script
+"thavere vedrano"->gethealth
+echo actor health step 1: her Fight raised, she attacks on sight
+"thavere vedrano"->setfight 100
+waitfor hostile timeout 60
+sleep 2
+call mechanics/melee-ranged/actor_health_read 129174 on-sight
+"thavere vedrano"->gethealth
+"thavere vedrano"->stopcombat
+"thavere vedrano"->setfight 0
+sleep 3
+call mechanics/melee-ranged/actor_health_read 129174 end
+dbg actorstate trace off
+assert health > 0

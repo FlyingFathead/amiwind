@@ -1,0 +1,64 @@
+#% macro 1
+#% what: A fight started by the player's blow on a resident already hurt by a script, then left and taken up again on the return: each start takes his record's values
+#% feature: melee-ranged
+#% register: none
+#% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: teleport, god, give-items, console-equip, force-target, set-stats
+#% start: map seyda
+#% place: map foryn interior base cell "Seyda Neen, Foryn Gilnith's Shack" ref 129177 object "foryn gilnith"
+#% expect: loaded; map foryn; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% end
+# ACTOR-HEALTH-STATES-74, ledger rows C1, C5, C10 and D1 in play: Foryn Gilnith (reference 129177) in his shack in Seyda
+# Neen (map foryn, Interior). A script first takes 10 health, 20 fatigue and 5 magicka from him outside any fight
+# (ModCurrentHealth, ModCurrentFatigue, ModCurrentMagicka: his record changes, his table values do not), so a fight
+# that starts from the table instead of his record shows at once. 1. the player's first blow (dbg npcattack, limit 2)
+# starts the fight: the trace's load line shows the sheet taken from the record (health 10 below his maximum). 2. the
+# player leaves while he still fights (Seyda Neen outside) and comes back: the change list's kept fight starts again,
+# and its load line too takes the record, with the blows' damage kept. Then StopCombat.
+echo actor health blow: Foryn Gilnith in his shack, reference 129177
+waitfor loaded timeout 300
+dbg events on death
+dbg god on
+dbg tp "Seyda Neen, Foryn Gilnith's Shack"
+waitfor loaded timeout 300
+assert map foryn
+waitfor alive "foryn gilnith" timeout 30
+dbg actorstate trace on
+waitfor line "actorstate trace on" timeout 10
+call mechanics/melee-ranged/actor_health_read 129177 before
+"foryn gilnith"->modcurrenthealth -10
+"foryn gilnith"->modcurrentfatigue -20
+"foryn gilnith"->modcurrentmagicka -5
+call mechanics/melee-ranged/actor_health_read 129177 hurt-by-a-script
+"foryn gilnith"->gethealth
+"foryn gilnith"->getfatigue
+"foryn gilnith"->getmagicka
+echo actor health step 1: the player's first blow starts the fight
+player->additem "iron dagger" 1
+player->equip "iron dagger"
+dbg npcattack 129177 noloot limit 2
+waitfor line "dbg npcattack: at map" timeout 120
+call mechanics/melee-ranged/actor_health_read 129177 after-the-blow
+"foryn gilnith"->gethealth
+echo actor health step 2: the player leaves while the fight goes on, and comes back
+dbg tp seydaneen
+waitfor loaded timeout 300
+assert map seyda
+sleep 3
+call mechanics/melee-ranged/actor_health_read 129177 away
+dbg tp "Seyda Neen, Foryn Gilnith's Shack"
+waitfor loaded timeout 300
+assert map foryn
+waitfor alive "foryn gilnith" timeout 30
+sleep 2
+call mechanics/melee-ranged/actor_health_read 129177 resumed
+"foryn gilnith"->gethealth
+"foryn gilnith"->stopcombat
+sleep 3
+call mechanics/melee-ranged/actor_health_read 129177 end
+dbg actorstate trace off
+assert health > 0

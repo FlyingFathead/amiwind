@@ -1,6 +1,6 @@
 # The actor record
 
-_Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
+_Last updated with AmiWind v0.0.74-dev7 (16 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -9,6 +9,8 @@ _Last updated with AmiWind v0.0.72-dev1 (3 December 2026)._
 - [The file](#the-file)
 - [In memory](#in-memory)
 - [The calls](#the-calls)
+- [Health, magicka, fatigue and death: one authority](#health-magicka-fatigue-and-death-one-authority)
+- [The fight sheet](#the-fight-sheet)
 - [The scripts' actor functions](#the-scripts-actor-functions)
 - [A body's things](#a-bodys-things)
 - [Saved games](#saved-games)
@@ -71,7 +73,7 @@ after the script sections. Big-endian; the layout is in `tools/mwscript/actors.p
 | ACTB | 96 | one actor: id, kind, flags, level, attributes, skills, behaviour ratings, disposition, reputation, rank, health, magicka, fatigue, race, class, faction, gold, its inventory and spell lists, its weapon, creature type, attacks, soul | on disk |
 | AINV | 6 | an inventory entry: item, count, flags (worn, from a levelled list, restocks) | on disk |
 | AITM | 32 | a shared item: id, kind, type, condition, armour rating, damage, flags, weight, speed, reach, its enchantment (v0.0.61; 28 bytes before, still read), and the model an actor holding it is drawn with (v0.0.69: a weapon's and a shield's, the item model of its mesh, the one the player holds; none for every other item) | on disk |
-| ASPT | 4 | a shared spell: id, type, its flags (autocalculated, a starting spell, always succeeds; v0.0.61) | on disk |
+| ASPT | 4 | a shared spell: id, type, its flags (autocalculated, a starting spell, always succeeds; v0.0.61); every spell of the masters has one (v0.0.74, below) | on disk |
 | ASPL | 2 | a spell entry | on disk |
 | ASPC | 4 | a spell's name and price cost (per ASPT row; the dialogue's Spells service) | on disk |
 | ASPE / AEFF | 4 / 14 | a spell's effects (per ASPT row: the first entry and count; each effect as the record has it) | on disk |
@@ -96,6 +98,14 @@ script functions), 1,797 items (AITM 50,316 bytes), 660 spells (ASPT 2,640) and 
 | OACT (resident) | 976 |
 | Names added to STRS | 74,000 (about) |
 | All, on disk | 606,920 |
+
+Every spell of the masters has its ASPT row (v0.0.74). Before, a spell had a row only when a character, a race, a
+script, the starting rule, a trap or a birthsign named it: 779 of the 1,065 spells of the three masters. The 286
+others (the shrine and skill blessings and the spells no character sells, knows or casts) now
+follow every named row, in the masters' record order, so a named spell keeps its row number and a saved game made
+before still names the same spells. Measured on the three masters (16 December 2026): ASPT, ASPC and ASPE 1,065
+rows each (4,260 bytes each, 1,144 more), AEFF 310 more effects (4,340 bytes), the id index ASPX 572 bytes more, and
+536 more names in STRS (13,674 bytes): 22,016 bytes more on disk, nothing more in memory.
 
 For comparison, `combat/actors.txt` (the combat sheets, kept: nothing of it is removed) is about 480 KB of text for
 the NPCs of Morrowind.esm only, without inventory, spells or creatures.
@@ -177,6 +187,93 @@ Not yet: a script's explicit call on an actor placed more than once changing the
 does that for RemoveItem and the behaviour ratings), the derived disposition (Get reads the base), autocalculated NPCs'
 spells by the original spell autocalculation, the abilities' effects on the stats (Fortify Maximum Magicka and the
 like come with the magic work).
+
+## Health, magicka, fatigue and death: one authority
+
+An NPC's or creature's health, magicka and fatigue (their maximum and current values) and its death belong to its
+live record, as the original keeps them with the actor (a current health under 1 is death). A fight works on a copy,
+the fight sheet; while an actor fights, the sheet is the newer of the two. The engine entity's own health field is the
+player's only: the game's entity code sets none for a person or creature, so for them it reads 0.
+
+Every part of the engine that asks whether an actor is alive, or how hurt it is, asks one module,
+`engine/aga/src/aw_actorhealth.h`:
+
+```c
+int AW_ActorVitals(struct edict_s *e,aw_vitals_t *out);   /* current and maximum health, magicka, fatigue; dead; source */
+int AW_ActorIsDead(struct edict_s *e);
+int AW_ActorIsAlive(struct edict_s *e);
+float AW_ActorHealth(struct edict_s *e);
+int AW_ActorHurt(struct edict_s *e);
+```
+
+What each kind of entity reads:
+
+| Entity | Health and death read from |
+| --- | --- |
+| The player | His entity's health and his character sheet; dead at 0 or below |
+| A placed NPC or creature (one of the game data, a script's or a spell's summon, a debug spawn) | Its fight sheet while it fights, else its live record (dead when marked dead, or out of a fight when its health is under 1); with no record it never changed and is alive (the record is made from its row to read its values) |
+| A body the game data places dead | Dead |
+| An actor with no game reference (the arena's opponents, a role the builder made) | Its fight sheet while it fights; otherwise alive, with no values |
+
+The record is found through a table indexed by the entity's number (checked against the record on every read), so a
+question costs no search of the records. A source check (`tests/test_actor_health_guard.py`) refuses a new read of an
+entity's health or death flag outside the module, and a death question asked of the fight alone, unless it is the
+player's or Quake's own and is listed with its reason.
+
+Up to v0.0.74-dev7 a place's unload gave every resident a change-list row as if hurt (the entity's health field read
+as the actor's), and several checks of "alive" (the path finder's obstacles, the debug teleport's beings, the aim
+follow, the debug fight, the companion pick, a creature count) asked the fight alone, so a death kept only on the
+record (a script's kill, a body whose fight slot went to another fighter) read as alive. The tracker item is
+ACTOR-HEALTH-STATES-74.
+
+## The fight sheet
+
+A fight takes an actor's values from its record and gives them back, so the record stays the one store:
+
+- Every fight start fills the sheet from the actor's record (current and maximum health, magicka and fatigue): the
+  player's blow, a shot, a harmful spell, being seen by a hostile actor, a scripted StartCombat, a crime, a companion's
+  fight and a fight resumed after a place change alike. An actor already fighting keeps its sheet, and an actor whose
+  record is dead starts no fight. Up to v0.0.74-dev7 the blow, the shot, the spell, sight and a resumed fight started
+  from the actor's table values, so a hurt resident fought at its full health.
+- Every frame each fight's sheet is written onto its record, whoever the fight is against. Up to v0.0.74-dev7 that
+  happened only while someone fought the player, so a fight between two actors never reached either record.
+- When a fight slot is let go (the fight ends, the place unloads, a save is made, a fallen fighter's slot goes to
+  another fighter) its sheet is written onto the record first, and a death reaches the record at once, before it is
+  handed on to the change list and the body's rules.
+- A spell that lands on a fighter changes its record; the sheet then takes the record's values, so the magicka and
+  fatigue the spell changed are kept.
+- A script's read of a fighter (GetHealth and the other actor functions) answers the sheet's values and writes
+  nothing; a change (SetHealth, ModHealth and the others) takes the sheet's values onto the record, makes the change
+  and gives the result back to the sheet.
+- The health share that picks a voice line and a greeting's state is the actor's own (its sheet while it fights, else
+  its record), not only a fight's.
+
+`dbg actorstate` shows the stores side by side for one actor (the one aimed at, or a reference number; `fights`:
+every fighter): its record, its fight slot and sheet, its entity's own health field (filled only for the player),
+what the one reading answers, and the AI package a script reads (none for a dead actor). It reads them directly
+and writes nothing. `dbg actorstate counts` gives the frame number (two counts apart give the cost per frame),
+the reading's reads and searches, the records a read made (a script's actor function or a read of an actor's
+values makes the record of an actor that has none, from its base) and the fight sheets loaded and stored;
+`dbg actorstate trace on` prints a line for each load and store of a fight sheet with its reason (engage, frame,
+release, death, all, sync), a frame's store only when it changed the record or is the first after a load. It is
+off by default; off, it costs one pointer test per load and store.
+
+Every state and transition this covers, with what shows it, is listed in [ACTOR_HEALTH.md](ACTOR_HEALTH.md).
+
+Three more native tests run the engine's own code on the real records. `tests/test_resident_package_native.py`: a
+living resident's AI package through the script host's opcode path (its actor lookup, death test and package
+query, the real interpreter), with the resident's entity health 0 as the game has it and 50 as a synthetic control,
+in both nestings of the two package questions; against the death line the engine had before v0.0.74-dev7 (a
+reconstruction of that one line) the real-shape resident reads no package and a walk that asks its end inside
+"if ( GetCurrentAIPackage == 1 )" never ends, while the control passes. `tests/test_actor_capture_native.py`: the
+change list's rows at a place's unload (aw_actors.c AW_ActorsCapture); before v0.0.74-dev8 every resident with a
+record got a row at health 0, a hurt one's row said 0 and one killed on its record alone stayed alive in its row.
+`tests/test_actor_health_native.py` also takes a hurt, a killed and an untouched resident through a save and its
+load by the engine's own writer and reader of the records.
+
+The native tests are `tests/test_fight_sheet.py` (every fight start, the frame's write, and a blow followed by the
+fight's end, a place change, a save or a slot taken past the limit) and `tests/test_actor_health_native.py` (a
+script's read writes nothing).
 
 ## The scripts' actor functions
 

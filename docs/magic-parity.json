@@ -2,9 +2,9 @@
  "format": "aw-magic-parity-1",
  "effects": 143,
  "counts": {
-  "works": 7,
-  "engine": 77,
-  "partial": 51,
+  "works": 4,
+  "engine": 63,
+  "partial": 68,
   "missing": 8
  },
  "rows": [
@@ -157,8 +157,10 @@
     }
    ],
    "play": [],
-   "state": "engine",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Swimmer's Blessing (Swimmer's_Blessing), batch spells-self-8 try 24 in v0.0.74-dev6 (2026-12-15): up by 5 expected while it ran"
+   ]
   },
   {
    "effect": 2,
@@ -364,8 +366,10 @@
     }
    ],
    "play": [],
-   "state": "engine",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Eye of Talos (eye of talos), batch spells-self-9 try 53 in v0.0.74-dev6 (2026-12-15): up by 1-8 expected while it ran"
+   ]
   },
   {
    "effect": 4,
@@ -438,8 +442,10 @@
     }
    ],
    "play": [],
-   "state": "engine",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Fire Barrier (fire_fathasa_unique), batch spells-self-14 try 2 in v0.0.74-dev6 (2026-12-15): it never showed among the active effects after the cast"
+   ]
   },
   {
    "effect": 5,
@@ -943,8 +949,10 @@
      "hand": true
     }
    ],
-   "state": "works",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "2 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Stop the Moon Blessings (shrine_stopmoon_sp), batch spells-partner-4 try 24 in v0.0.74-dev6 (2026-12-16): never on the partner after the cast"
+   ]
   },
   {
    "effect": 11,
@@ -1473,9 +1481,19 @@
      "test": "test_any_effect_on_any_actor"
     }
    ],
-   "play": [],
-   "state": "engine",
-   "missing": []
+   "play": [
+    {
+     "version": "v0.0.74-dev6",
+     "date": "2026-12-15",
+     "from": "casts",
+     "casts": 1,
+     "seen": "1 cast passed it in the casting tracker (docs/magic-casting/); the newest, power Berserk (orc_beserk), batch powers-1 try 7: Agility 100 before, 0 during (-100), 100 after 65 s"
+    }
+   ],
+   "state": "partial",
+   "missing": [
+    "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Grave Curse: Agilitiy (grave curse: agility), batch spells-partner-11 try 6 in v0.0.74-dev6 (2026-12-16): still on the partner after its duration"
+   ]
   },
   {
    "effect": 18,
@@ -2967,8 +2985,10 @@
    },
    "tests": [],
    "play": [],
-   "state": "engine",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Sanil's Murdrum (sanil's murdrum), batch spells-self-8 try 20 in v0.0.74-dev6 (2026-12-15): up by 1 expected while it ran"
+   ]
   },
   {
    "effect": 40,
@@ -3060,8 +3080,10 @@
    },
    "tests": [],
    "play": [],
-   "state": "engine",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "2 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Gaenor's Escape (gaenor_spell), batch spells-partner-5 try 13 in v0.0.74-dev6 (2026-12-16): up by 1 expected while it ran"
+   ]
   },
   {
    "effect": 41,
@@ -3194,8 +3216,10 @@
    },
    "tests": [],
    "play": [],
-   "state": "engine",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Baleful Glower (baleful glower), batch spells-self-9 try 49 in v0.0.74-dev6 (2026-12-15): up by 1-8 expected while it ran"
+   ]
   },
   {
    "effect": 43,
@@ -3510,7 +3534,8 @@
    "play": [],
    "state": "partial",
    "missing": [
-    "another person or creature under it still moves, turns and fights, a paralysed swimmer does not float up and the player's view still turns (MAGIC-PARALYZE-DOES-NOT-HOLD-72); the player's movement, attack, casting and use are held"
+    "another person or creature under it still moves, turns and fights, a paralysed swimmer does not float up and the player's view still turns (MAGIC-PARALYZE-DOES-NOT-HOLD-72); the player's movement, attack, casting and use are held",
+    "4 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Hunter's Venom (BM_paralyze_hirc), batch spells-partner-5 try 6 in v0.0.74-dev6 (2026-12-16): a paralysed partner swung: it should be held (OpenMW apps/openmw/mwmechanics/aicombat.cpp:146, creaturestats.cpp:207-214)"
    ]
   },
   {
@@ -3679,8 +3704,10 @@
    },
    "tests": [],
    "play": [],
-   "state": "engine",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Blind (blindself), batch spells-self-8 try 35 in v0.0.74-dev6 (2026-12-15): up by 10 expected while it ran"
+   ]
   },
   {
    "effect": 48,
@@ -3948,7 +3975,7 @@
    "play": [],
    "state": "partial",
    "missing": [
-    "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Tevil's Peace (sc_tevilspeace), batch scrolls-partner-3 try 8 in v0.0.74-dev5 (2026-12-15): on the partner, a person: OpenMW apps/openmw/mwmechanics/spelleffects.cpp:56-66, 595-607 drops it there"
+    "4 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Soothe the Savage Beast (soothe the savage beast), batch spells-partner-22 try 21 in v0.0.74-dev6 (2026-12-16): on the partner, a person: OpenMW apps/openmw/mwmechanics/spelleffects.cpp:56-66, 595-607 drops it there"
    ]
   },
   {
@@ -4100,7 +4127,7 @@
    "play": [],
    "state": "partial",
    "missing": [
-    "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Gonar's Goad (sc_gonarsgoad), batch scrolls-partner-2 try 8 in v0.0.74-dev5 (2026-12-15): on the partner, a person: OpenMW apps/openmw/mwmechanics/spelleffects.cpp:56-66, 591-594 drops it there"
+    "3 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Frenzy Creature (frenzy creature), batch spells-partner-22 try 6 in v0.0.74-dev6 (2026-12-16): on the partner, a person: OpenMW apps/openmw/mwmechanics/spelleffects.cpp:56-66, 591-594 drops it there"
    ]
   },
   {
@@ -4252,7 +4279,7 @@
    "play": [],
    "state": "partial",
    "missing": [
-    "2 casts failed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Tendil's Trembling (sc_tendilstrembling), batch scrolls-partner-2 try 2 in v0.0.74-dev5 (2026-12-15): on the partner, a person: OpenMW apps/openmw/mwmechanics/spelleffects.cpp:56-66, 608-611 drops it there"
+    "4 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Demoralize Creature (demoralize creature), batch spells-partner-21 try 20 in v0.0.74-dev6 (2026-12-16): on the partner, a person: OpenMW apps/openmw/mwmechanics/spelleffects.cpp:56-66, 608-611 drops it there"
    ]
   },
   {
@@ -4404,7 +4431,7 @@
    "play": [],
    "state": "partial",
    "missing": [
-    "2 casts failed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Tousu's Abiding Beast (sc_toususabidingbeast), batch scrolls-partner-2 try 3 in v0.0.74-dev5 (2026-12-15): on the partner, a person: OpenMW apps/openmw/mwmechanics/spelleffects.cpp:56-66, 612-615 drops it there"
+    "4 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Rally Creature (rally creature), batch spells-partner-17 try 11 in v0.0.74-dev6 (2026-12-16): on the partner, a person: OpenMW apps/openmw/mwmechanics/spelleffects.cpp:56-66, 612-615 drops it there"
    ]
   },
   {
@@ -6055,15 +6082,17 @@
      "hand": true
     },
     {
-     "version": "v0.0.74-dev5",
-     "date": "2026-12-15",
+     "version": "v0.0.74-dev6",
+     "date": "2026-12-16",
      "from": "casts",
-     "casts": 6,
-     "seen": "6 casts passed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Vitality (sc_vitality), batch scrolls-self-1 try 19: health 25/55 before, 55/55 after 65 s (+30), back to the maximum"
+     "casts": 16,
+     "seen": "16 casts passed it in the casting tracker (docs/magic-casting/); the newest, spell Heal Companion (heal companion), batch spells-partner-4 try 5: on the partner after the cast: no; after 6 s: no; Health 31 before (lowered by 30), 46 after 6 s (+15)"
     }
    ],
-   "state": "works",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "7 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Veloth's Gift (veloth's gift), batch spells-partner-4 try 29 in v0.0.74-dev6 (2026-12-16): up by 10 x 1 s expected (up to the 30 taken off)"
+   ]
   },
   {
    "effect": 76,
@@ -6136,11 +6165,11 @@
    "tests": [],
    "play": [
     {
-     "version": "v0.0.74-dev5",
+     "version": "v0.0.74-dev6",
      "date": "2026-12-15",
      "from": "casts",
      "casts": 2,
-     "seen": "2 casts passed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Restoration (sc_restoration), batch scrolls-self-1 try 17: magicka 0/30 before, 30/30 after 35 s (+30), back to the maximum"
+     "seen": "2 casts passed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Restoration (sc_restoration), batch scrolls-self-2 try 18: magicka 0/30 before, 30/30 after 35 s (+30), back to the maximum"
     }
    ],
    "state": "works",
@@ -6366,17 +6395,18 @@
    ],
    "play": [
     {
-     "version": "v0.0.74-dev5",
-     "date": "2026-12-15",
+     "version": "v0.0.74-dev6",
+     "date": "2026-12-16",
      "from": "casts",
-     "casts": 7,
-     "seen": "7 casts passed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of The Oathfast (sc_oathfast), batch scrolls-self-1 try 17: Willpower 40 before, 65 during (+25), 40 after 65 s"
+     "casts": 28,
+     "seen": "28 casts passed it in the casting tracker (docs/magic-casting/); the newest, spell Lustidrike Cocktail (lustidrike_cocktail), batch spells-partner-5 try 4: on the partner after the cast: yes; after 35 s: no; Strength 55 before, 60 during, 55 after"
     }
    ],
    "state": "partial",
    "missing": [
     "when it ends on the player, the character sheet keeps the drop as damage",
-    "on another character it does not count in the blows that character deals and takes"
+    "on another character it does not count in the blows that character deals and takes",
+    "23 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Vivec's Humility (vivec's humility), batch spells-partner-4 try 32 in v0.0.74-dev6 (2026-12-16): never on the partner after the cast"
    ]
   },
   {
@@ -6442,9 +6472,19 @@
      "test": "test_fortify_drain_damage_restore_and_the_save"
     }
    ],
-   "play": [],
-   "state": "engine",
-   "missing": []
+   "play": [
+    {
+     "version": "v0.0.74-dev6",
+     "date": "2026-12-15",
+     "from": "casts",
+     "casts": 3,
+     "seen": "3 casts passed it in the casting tracker (docs/magic-casting/); the newest, spell Blood Gift (blood gift), batch spells-self-7 try 14: health 920/920 before, 935/935 during, 920/920 after 65 s"
+    }
+   ],
+   "state": "partial",
+   "missing": [
+    "4 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Roris's Bloom (roris's bloom), batch spells-self-10 try 43 in v0.0.74-dev6 (2026-12-15): maximum up by 5 expected while it ran (no active effect line after the cast)"
+   ]
   },
   {
    "effect": 81,
@@ -6506,15 +6546,17 @@
    "tests": [],
    "play": [
     {
-     "version": "v0.0.74-dev5",
+     "version": "v0.0.74-dev6",
      "date": "2026-12-15",
      "from": "casts",
      "casts": 1,
-     "seen": "1 cast passed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Mageweal (sc_mageweal), batch scrolls-self-1 try 16: magicka 30/30 before, 52/52 during, 30/30 after 65 s"
+     "seen": "1 cast passed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Mageweal (sc_mageweal), batch scrolls-self-1 try 16: magicka 30/30 before, 56/56 during, 30/30 after 65 s"
     }
    ],
-   "state": "works",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "3 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Veloth's Indwelling (veloth's indwelling), batch spells-partner-4 try 30 in v0.0.74-dev6 (2026-12-16): never on the partner after the cast"
+   ]
   },
   {
    "effect": 82,
@@ -6574,9 +6616,19 @@
     "named": []
    },
    "tests": [],
-   "play": [],
-   "state": "engine",
-   "missing": []
+   "play": [
+    {
+     "version": "v0.0.74-dev6",
+     "date": "2026-12-15",
+     "from": "casts",
+     "casts": 4,
+     "seen": "4 casts passed it in the casting tracker (docs/magic-casting/); the newest, spell Vigor (vigor), batch spells-self-8 try 28: fatigue 400/400 before, 407/407 during, 400/400 after 35 s"
+    }
+   ],
+   "state": "partial",
+   "missing": [
+    "3 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Spirit of Nerevar (spirit of nerevar), batch spells-partner-4 try 27 in v0.0.74-dev6 (2026-12-16): never on the partner after the cast"
+   ]
   },
   {
    "effect": 83,
@@ -6659,16 +6711,17 @@
      "hand": true
     },
     {
-     "version": "v0.0.74-dev5",
+     "version": "v0.0.74-dev6",
      "date": "2026-12-15",
      "from": "casts",
-     "casts": 5,
-     "seen": "5 casts passed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of the Hidden Killer (sc_hiddenkiller), batch scrolls-self-1 try 14: Sneak 5 before, 65 during (+60), 5 after 65 s"
+     "casts": 18,
+     "seen": "18 casts passed it in the casting tracker (docs/magic-casting/); the newest, spell Sanguine Horny Fist (dynamic horny fist), batch spells-self-7 try 27: Hand-to-hand 100 before, 110 during (+10), 100 after 35 s"
     }
    ],
    "state": "partial",
    "missing": [
-    "on another character it does not count in the blows that character deals and takes"
+    "on another character it does not count in the blows that character deals and takes",
+    "197 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell The Eight Gifts (the eight gifts), batch spells-self-10 try 65 in v0.0.74-dev6 (2026-12-15): up by 1-8 expected while it ran (no active effect line after the cast)"
    ]
   },
   {
@@ -7508,8 +7561,10 @@
     }
    ],
    "play": [],
-   "state": "engine",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell The Dove's Promise (the dove's promise), batch spells-self-10 try 64 in v0.0.74-dev6 (2026-12-15): up by 1-30 expected while it ran"
+   ]
   },
   {
    "effect": 95,
@@ -7638,8 +7693,10 @@
     }
    ],
    "play": [],
-   "state": "engine",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "5 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Meris's Warding (meris's warding), batch spells-self-10 try 31 in v0.0.74-dev6 (2026-12-15): up by 20 expected while it ran"
+   ]
   },
   {
    "effect": 97,
@@ -7979,8 +8036,10 @@
     }
    ],
    "play": [],
-   "state": "engine",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "7 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Turn Undead (turn undead), batch spells-partner-23 try 2 in v0.0.74-dev6 (2026-12-16): on the partner, a person: OpenMW apps/openmw/mwmechanics/spelleffects.cpp:578-582 drops it there"
+   ]
   },
   {
    "effect": 102,
@@ -8177,7 +8236,8 @@
    "play": [],
    "state": "partial",
    "missing": [
-    "the creature follows the player but does not fight the player's foes"
+    "the creature follows the player but does not fight the player's foes",
+    "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Summon Hrelvesuu (sp_nchurdamzsummon), batch spells-self-14 try 38 in v0.0.74-dev6 (2026-12-15): it never showed among the active effects after the cast"
    ]
   },
   {
@@ -9036,8 +9096,10 @@
    },
    "tests": [],
    "play": [],
-   "state": "engine",
-   "missing": []
+   "state": "partial",
+   "missing": [
+    "2 casts failed it in the casting tracker (docs/magic-casting/); the newest, spell Vivec's Fury (vivec's fury), batch spells-partner-4 try 31 in v0.0.74-dev6 (2026-12-16): never on the partner after the cast"
+   ]
   },
   {
    "effect": 118,
@@ -9263,6 +9325,13 @@
      "date": "2026-12-08",
      "seen": "on the v0.0.72-dev8 image with the magic branch's engine, cast by the player with an iron dagger worn: one bound dagger given and worn; after a quick save and a quick load while it lasted still one, none given again, its time left as saved; at its end the bound dagger taken and the iron dagger worn again in the right hand",
      "hand": true
+    },
+    {
+     "version": "v0.0.74-dev6",
+     "date": "2026-12-15",
+     "from": "casts",
+     "casts": 1,
+     "seen": "1 cast passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Dagger (bound dagger), batch spells-self-3 try 30: bound_dagger 0 before, 1 during, 0 after"
     }
    ],
    "state": "partial",
@@ -9362,7 +9431,15 @@
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
     }
    ],
-   "play": [],
+   "play": [
+    {
+     "version": "v0.0.74-dev6",
+     "date": "2026-12-15",
+     "from": "casts",
+     "casts": 1,
+     "seen": "1 cast passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Longsword (bound longsword), batch spells-self-4 try 4: bound_longsword 0 before, 1 during, 0 after"
+    }
+   ],
    "state": "partial",
    "missing": [
     "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
@@ -9460,7 +9537,15 @@
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
     }
    ],
-   "play": [],
+   "play": [
+    {
+     "version": "v0.0.74-dev6",
+     "date": "2026-12-15",
+     "from": "casts",
+     "casts": 1,
+     "seen": "1 cast passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Mace (bound mace), batch spells-self-4 try 5: bound_mace 0 before, 1 during, 0 after"
+    }
+   ],
    "state": "partial",
    "missing": [
     "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
@@ -9560,11 +9645,11 @@
    ],
    "play": [
     {
-     "version": "v0.0.74-dev5",
+     "version": "v0.0.74-dev6",
      "date": "2026-12-15",
      "from": "casts",
-     "casts": 1,
-     "seen": "1 cast passed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Lord Mhas' Vengeance (sc_lordmhasvengeance), batch scrolls-self-1 try 15: bound_battle_axe 0 before, 1 during, 0 after"
+     "casts": 2,
+     "seen": "2 casts passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Battle-Axe (bound battle-axe), batch spells-self-3 try 27: bound_battle_axe 0 before, 1 during, 0 after"
     }
    ],
    "state": "partial",
@@ -9664,7 +9749,15 @@
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
     }
    ],
-   "play": [],
+   "play": [
+    {
+     "version": "v0.0.74-dev6",
+     "date": "2026-12-15",
+     "from": "casts",
+     "casts": 1,
+     "seen": "1 cast passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Spear (bound spear), batch spells-self-4 try 7: bound_spear 0 before, 1 during, 0 after"
+    }
+   ],
    "state": "partial",
    "missing": [
     "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
@@ -9762,7 +9855,15 @@
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
     }
    ],
-   "play": [],
+   "play": [
+    {
+     "version": "v0.0.74-dev6",
+     "date": "2026-12-15",
+     "from": "casts",
+     "casts": 1,
+     "seen": "1 cast passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Longbow (bound longbow), batch spells-self-4 try 3: bound_longbow 0 before, 1 during, 0 after"
+    }
+   ],
    "state": "partial",
    "missing": [
     "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
@@ -9921,7 +10022,7 @@
    ],
    "play": [
     {
-     "version": "v0.0.74-dev5",
+     "version": "v0.0.74-dev6",
      "date": "2026-12-15",
      "from": "casts",
      "casts": 1,
@@ -9930,7 +10031,8 @@
    ],
    "state": "partial",
    "missing": [
-    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before",
+    "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Cuirass (bound cuirass), batch spells-self-3 try 29 in v0.0.74-dev6 (2026-12-15): bound_cuirass not given while the effect ran"
    ]
   },
   {
@@ -10027,11 +10129,11 @@
    ],
    "play": [
     {
-     "version": "v0.0.74-dev5",
+     "version": "v0.0.74-dev6",
      "date": "2026-12-15",
      "from": "casts",
-     "casts": 1,
-     "seen": "1 cast passed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Lord Mhas' Vengeance (sc_lordmhasvengeance), batch scrolls-self-1 try 15: bound_helm 0 before, 1 during, 0 after"
+     "casts": 2,
+     "seen": "2 casts passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Helm (bound helm), batch spells-self-4 try 2: bound_helm 0 before, 1 during, 0 after"
     }
    ],
    "state": "partial",
@@ -10133,11 +10235,11 @@
    ],
    "play": [
     {
-     "version": "v0.0.74-dev5",
+     "version": "v0.0.74-dev6",
      "date": "2026-12-15",
      "from": "casts",
-     "casts": 1,
-     "seen": "1 cast passed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Lord Mhas' Vengeance (sc_lordmhasvengeance), batch scrolls-self-1 try 15: bound_boots 0 before, 1 during, 0 after"
+     "casts": 2,
+     "seen": "2 casts passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Boots (bound boots), batch spells-self-3 try 28: bound_boots 0 before, 1 during, 0 after"
     }
    ],
    "state": "partial",
@@ -10239,7 +10341,7 @@
    ],
    "play": [
     {
-     "version": "v0.0.74-dev5",
+     "version": "v0.0.74-dev6",
      "date": "2026-12-15",
      "from": "casts",
      "casts": 1,
@@ -10248,7 +10350,8 @@
    ],
    "state": "partial",
    "missing": [
-    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before",
+    "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Shield (bound shield), batch spells-self-4 try 6 in v0.0.74-dev6 (2026-12-15): bound_shield not given while the effect ran"
    ]
   },
   {
@@ -10341,11 +10444,11 @@
    ],
    "play": [
     {
-     "version": "v0.0.74-dev5",
+     "version": "v0.0.74-dev6",
      "date": "2026-12-15",
      "from": "casts",
-     "casts": 1,
-     "seen": "1 cast passed it in the casting tracker (docs/magic-casting/); the newest, scroll Scroll of Lord Mhas' Vengeance (sc_lordmhasvengeance), batch scrolls-self-1 try 15: bound_gauntlet_left 0 before, 1 during, 0 after; bound_gauntlet_right 0 before, 1 during, 0 after"
+     "casts": 2,
+     "seen": "2 casts passed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Gauntlets (bound gauntlets), batch spells-self-4 try 1: bound_gauntlet_left 0 before, 1 during, 0 after; bound_gauntlet_right 0 before, 1 during, 0 after"
     }
    ],
    "state": "partial",

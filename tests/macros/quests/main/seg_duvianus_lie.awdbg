@@ -1,0 +1,51 @@
+#% macro 1
+#% what: Duvianus Platorius found in the St. Olms Waistworks and asked about Addhiranirr, the first answer chosen: she took a gondola to the mainland
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 550 248 -87 ref 294922 object "duvianus platorius"
+#% expect: journal A1_6_AddhiranirrInformant = 15; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 11, the third Vivec informant (Morrowind.esm, quest
+# A1_6_AddhiranirrInformant): Duvianus Platorius of the Census and Excise Office (reference 294922, the St. Olms
+# Waistworks, map voi024), whom Addhiranirr wants gone (quests/main/seg_addhiranirr_duvianus). Stage duvianus: legs 1
+# and 2, the doors up from the Underworks, are the entry's (quests/main/from_huleeya_to_addhiranirr, the road and why
+# there); leg 3 is here, a fight first when someone fights the player, then the walk to him over the Waistworks' path
+# grid (from the Canalworks door's arrival about 1906 units, ending 49 short of him). It goes by auto (the teleport
+# where the walk cannot go on, declared); the verdict refuses a teleported leg (walk_from 1). Stage lie: his
+# greeting, then "Addhiranirr" (INFO 18068278061564118475, a Choice) and its first answer, the lie that she took a
+# gondola to the mainland (INFO 92883195733039123, Journal 15); the third answer sends him to the underworks (Journal
+# 53, the bad path). Addhiranirr sorts at the top of his topic list, and his greeting names her too.
+echo ladder duvianus: leg 3 of 3, Duvianus Platorius in the St. Olms Waistworks, reference 294922
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 294922 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+echo ladder lie: Duvianus asked about Addhiranirr, the first answer chosen: she took a gondola to the mainland
+waitfor alive "duvianus platorius" timeout 30
+assert map voi024
+dbg interact ref 294922 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided topic:addhiranirr
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A1_6_AddhiranirrInformant = 15 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30

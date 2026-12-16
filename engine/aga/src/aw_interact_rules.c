@@ -423,3 +423,6 @@ const char *AW_InteractOutcome(unsigned bit){
 int AW_InteractFinal(unsigned bits){
     return (bits&(AW_IX_DOOR_USED|AW_IX_DIALOGUE|AW_IX_CONTAINER|AW_IX_BOOK|AW_IX_MESSAGE))!=0;
 }
+double AW_InteractWatchStep(double seconds){
+    return seconds>AW_IX_FRAME_CAP?AW_IX_FRAME_CAP:seconds>0?seconds:0;
+}

@@ -2055,7 +2055,9 @@ def sweep_verdict(lib, name, run):
 # one sealed row a line, never typed, edited or removed. A PASS also moves the entry's last-pass row (the one route
 # that writes it). The run's own lines decide everything: the result as tools/playthrough_report.py reads it (and, for
 # a quest it knows, the quest ladder's verdict, tools/quest_ladder.py), the conversation from the autodialogue's lines
-# (engine/aga/src/aw_autodial_rules.c), the journal from the Event lines, the place from the place lines. The tries
+# (engine/aga/src/aw_autodial_rules.c), the journal from the Event lines, the place from the place lines, what
+# happened (each rest's end line, the box, dialogue and attack Event lines: tools/quest_ladder.py happenings; a try
+# written before 16 December 2026 has no such field: PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74). The tries
 # are rendered per quest row of docs/complete-game.json (docs/macros/QUEST.md, the quest's outcome tree), and
 # "untried" lists the Choice rows a run listed that no try took.
 
@@ -2563,7 +2565,8 @@ def read_try(lib, name, run, version, commit, date=None):
                                                        .strftime('%Y-%m-%d')),
            'time': stamp.group('time') if stamp else '',
            'result': 'FAILED' if failure else 'PASS', 'ladder': verdict.result_line() if verdict else '',
-           'failure': failure, 'path': path, 'listed': listed, 'journal': journal, 'place': place,
+           'failure': failure, 'path': path, 'listed': listed, 'journal': journal,
+           'happened': [{'kind': k, 'line': t} for _, k, t, _ in ql.happenings(seg)], 'place': place,
            'stills': [p.relative_to(run).as_posix() for p in files if p.suffix.lower() in RUN_STILLS],
            'clips': [p.relative_to(run).as_posix() for p in files if p.suffix.lower() in RUN_CLIPS],
            'console': hashlib.sha256(console.read_bytes()).hexdigest()}
@@ -2618,6 +2621,7 @@ def record_try(lib, name, run, version, commit, date=None):
     out += ['  listed: %s' % ', '.join('%s at topic "%s"' % (x['choice'], x['topic']) for x in row['listed'])
             if row['listed'] else '  listed: no Choice row']
     out.append('  place: %s' % (row['place'] or 'no place line in the run'))
+    out += ['  happened: %s' % h['line'] for h in row['happened']]
     if row['result'] == 'PASS':
         want = last_pass_value(last_of(rows, passed=True)[row['entry'].lower()][0])
         if lib.get(row['entry'])['header'].get('last-pass') != want:
@@ -2766,6 +2770,130 @@ def last_try_text(r, code=False):
                                        ': ' + esc(where_text(r, code)) if r['failure'] else '')
 
 
+# ---- the chart (tools/quest_ladder.py CHART) ----
+
+CHART_QUEST = 'quest-main'          # the quest row whose page shows the chart
+CHART_STATES = ('PASSED', 'WRITTEN', 'MISSING')
+
+
+def chart_cover(ql):
+    """{rung: {(journal id in lower case, index)}}: the journal indexes each entry of the quest ladder's QUESTS sets,
+    in the ladder's order."""
+    out = {}
+    for name, spec in ql.QUESTS.items():
+        out[name] = {(s['journal'][0].lower(), s['journal'][1]) for s in spec['stages'] if s.get('journal')}
+    return out
+
+
+def rung_state(lib, best, name):
+    """(state, text) of one rung: passed (its last PASS try in the ledger, with its version, build and run; else its
+    last-pass row, written before the ledger began), intervened (that pass came only through a declared
+    intervention), written (in the library, no pass yet) or missing (no entry of that name)."""
+    e = lib.get(name)
+    if not e or not e['header'] or e['errors']:
+        return 'missing', '`%s` is no entry of the library' % name
+    b = best.get(e['name'].lower())
+    if b:
+        r = b[0]
+        where = '%s, build %s, run %s, %s' % (r['version'], r['build'] or '-', r['run'], r['date'])
+        if 'INTERVENED' in (r.get('ladder') or ''):
+            return 'intervened', '`%s` passed only through a declared intervention (%s)' % (name, where)
+        return 'passed', '`%s` passed in play (%s)' % (name, where)
+    lp = e['header'].get('last-pass')
+    if isinstance(lp, dict):
+        return 'passed', '`%s` passed in play (%s, run %s, %s; recorded before the tries ledger)' % (
+            name, lp['version'], lp['run'], lp['date'])
+    return 'written', '`%s` written, no pass yet' % name
+
+
+def chart_state(lib, best, rungs):
+    """(PASSED, WRITTEN or MISSING, [(state, text) of each rung]): PASSED when every rung passed in play, MISSING when
+    nothing covers it."""
+    states = [rung_state(lib, best, r) for r in rungs]
+    if not states:
+        return 'MISSING', states
+    return ('PASSED' if all(s == 'passed' for s, _ in states) else 'WRITTEN'), states
+
+
+def chart_rows(lib, rows=None):
+    """Each row of the quest ladder's CHART with the rungs that cover it (the QUESTS entries that set one of its
+    journals, then the rungs it names), the indexes they set of each of its journals, and its status; each of its
+    checks with its rungs and status the same way."""
+    if rows is None:
+        rows, _ = ledger(lib)
+    _, ql = _readers()
+    cover, best, out = chart_cover(ql), last_of(rows, passed=True), []
+    for spec in ql.CHART:
+        ids = {j.lower() for j, _ in spec['journals']}
+        rungs = [n for n, s in cover.items() if any(j in ids for j, _ in s)]
+        rungs += [r for r in spec['rungs'] if r not in rungs]
+        reached = {j: sorted({ix for n in rungs for (k, ix) in cover.get(n, ()) if k == j.lower()})
+                   for j, _ in spec['journals']}
+        state, states = chart_state(lib, best, rungs)
+        checks = []
+        for c in spec.get('checks', ()):
+            cs, cstates = chart_state(lib, best, list(c['rungs']))
+            checks.append({'check': c, 'rungs': list(c['rungs']), 'state': cs, 'rung_states': cstates})
+        out.append({'row': spec, 'rungs': rungs, 'reached': reached, 'state': state, 'rung_states': states,
+                    'checks': checks})
+    return out
+
+
+def chart_status_text(item):
+    if item['state'] == 'MISSING':
+        return '**MISSING**: no rung covers it'
+    return '**%s**: %s' % (item['state'], '; '.join(t for _, t in item['rung_states']))
+
+
+def render_chart(lib, rows):
+    """The chart section of the main quest page: every row of the quest ladder's CHART by its part, with its order,
+    reference (page title and revision), journals (the indexes its rungs set, of the master's), rungs and status, and
+    the checks of the rows that have them."""
+    _, ql = _readers()
+    items = chart_rows(lib, rows)
+    checks = [c for it in items for c in it['checks']]
+    total = sum(len(s) for it in items for _, s in it['row']['journals'])
+    set_ = sum(len(v) for it in items for v in it['reached'].values())
+    count = lambda xs, st: sum(1 for x in xs if x['state'] == st)
+    out = ['## The chart', '',
+           'Every quest of the main quest\'s chart (reference: %s, revision %d) as the quest ladder holds it '
+           '(`CHART` in [tools/quest_ladder.py](../../tools/quest_ladder.py)): the journals the master writes for each '
+           'quest with the indexes the ladder\'s rungs set of them, the rungs that cover it, and its status, generated '
+           'from the library and the tries ledger: PASSED (every rung passed in play, with its version, build and '
+           'run), WRITTEN (a rung is written and not every rung has passed yet), MISSING (no rung covers it). A '
+           'reference is cited by its page title and revision only.' % ql.CHART_REFERENCE, '',
+           '%d quests: %d PASSED, %d WRITTEN, %d MISSING. Journal indexes set by a rung: %d of the master\'s %d. '
+           'Checks: %d, %d PASSED, %d WRITTEN, %d MISSING.' % (
+               len(items), count(items, 'PASSED'), count(items, 'WRITTEN'), count(items, 'MISSING'), set_, total,
+               len(checks), count(checks, 'PASSED'), count(checks, 'WRITTEN'), count(checks, 'MISSING')), '']
+    for part, title in ql.CHART_PARTS:
+        mine = [it for it in items if it['row']['part'] == part]
+        if not mine:
+            continue
+        out += ['### %s' % title, '', '| Quest | Order | Reference | Journals: indexes set by a rung, of the '
+                'master\'s | Status |', '| --- | --- | --- | --- | --- |']
+        for it in mine:
+            r = it['row']
+            js = ['`%s` %s of %s' % (j, ', '.join(str(x) for x in it['reached'][j]) or 'none', ', '.join(
+                str(x) for x in st)) for j, st in r['journals']]
+            js += ['`%s` (%s; its indexes not read)' % (j, r.get('master', '')) for j, _ in r.get('other', ())]
+            name = esc(r['title']) + (' (condition: %s)' % esc(r['condition']) if r.get('condition') else '')
+            ref = '%s, revision %d' % (esc(r['reference'][0]), r['reference'][1]) if r['reference'] else 'none read'
+            out.append('| %s | %s | %s | %s | %s |' % (name, esc(r['order']), ref, '<br>'.join(js) or '-',
+                                                     esc(chart_status_text(it))))
+        out.append('')
+        for it in mine:
+            if not it['checks']:
+                continue
+            out += ['#### %s: its checks' % it['row']['title'], '', '| Check | What it shows | Status |',
+                    '| --- | --- | --- |']
+            for c in it['checks']:
+                out.append('| `%s` | %s | %s |' % (c['check']['id'], esc(c['check']['what']),
+                                                   esc(chart_status_text(c))))
+            out.append('')
+    return out
+
+
 def render_quest_page(lib, quest, rows, version=None):
     """docs/macros/QUEST.md: the quest's entries with their last try and last pass, its outcome tree (each
     conversation the tries reached, its topics and Choice rows: tried and passed, tried and failed with where and why,
@@ -2794,6 +2922,8 @@ def render_quest_page(lib, quest, rows, version=None):
            'tried.' % (len(mine), len(entries), sum(1 for i in mine if rows[i]['result'] == 'PASS'),
                        sum(1 for i in mine if rows[i]['result'] != 'PASS'), states.count('passed'),
                        states.count('failed'), states.count('untried')), '']
+    if quest == CHART_QUEST:
+        out += render_chart(lib, rows)
     out += ['## Entries', '', '| Entry | What it tests | Tries | Last try | Last pass |', '| --- | --- | --- | --- | --- |']
     for e in entries:
         mine_e = [rows[i] for i in sorted(mine) if rows[i]['entry'].lower() == e['name'].lower()]

@@ -1,6 +1,6 @@
 # Resting and waiting
 
-_Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
+_Last updated with AmiWind v0.0.74-dev7 (16 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -14,6 +14,7 @@ _Last updated with AmiWind v0.0.69-dev7 (27 November 2026)._
 - [Interrupted in the wilderness](#interrupted-in-the-wilderness)
 - [The Dark Brotherhood in your sleep](#the-dark-brotherhood-in-your-sleep)
 - [Resting and waiting from the debug console](#resting-and-waiting-from-the-debug-console)
+- [How each rest ended](#how-each-rest-ended)
 - [Rules followed and what is not in yet](#rules-followed-and-what-is-not-in-yet)
 
 <!-- contents end -->
@@ -175,11 +176,37 @@ Rest, `dbg wait` waits all the same, which the window itself does not offer; its
 intervention.
 
 Both print the health, magicka and fatigue before and after, the hours that passed, how the rest ended (all its hours,
-cut by the roll, or woken by a script), the frames the scripts saw the player asleep, and the sleep scripts' outcome:
+cut by the roll, woken by a script, or stopped when other code closed the window), the frames the scripts saw the
+player asleep, and the sleep scripts' outcome:
 how many times a script woke the player and placed something, and for Tribunal's Dark Brotherhood script whether it
 ran, its roll and its chance (`sleep scripts: dbAttackScript rolled 37 of 0..99 (1 draw), chance 20 (20 for level band
 1, less 0 for earlier attacks): over it: no assassin this sleep`), or why it did not roll. The last line is `dbg rest:
 OK (...)` or `dbg rest: REFUSED: ...`, so a scripted run reads whether it ran. Nothing of it is saved.
+
+## How each rest ended
+
+Since v0.0.74 every rest and wait, from the window, a bed, `dbg rest`, `dbg wait` or `dbg dbattack`, ends with one
+console line that names its one cause, the frame after it ends (before `dbg rest`'s own report), with what scripts
+placed during the hours and the player's place as the debug HUD gives it:
+
+- `rest: ended: woken by a WakeUpPC from WHO after N of M hours`, then, for example, `; placed during the rest: ID
+  (reference R) by PlaceAtPC from WHO` and `; at map bmcaius, Interior, cell "Balmora, Caius Cosades' House", local X
+  Y Z, facing ...`: a script's WakeUpPC. WHO is `global script ID` (with `on reference R` when it runs on one),
+  `script ID on reference R` for a reference's own script, or `an unnamed caller`. When the wilderness roll had
+  planned to cut the same rest, the line says so, with its sleep list, roll and creature;
+- `rest: ended: the wilderness roll after N of M hours: sleep list LIST, roll R of 0..M-1, a cut below C; creature:
+  ID (reference R)` (or `none placed`);
+- `rest: ended: the window closed by other code after 3 of 8 hours, not a WakeUpPC`;
+- `rest: ended: the level-up box after a full rest of 8 hours`, `rest: ended: a full rest of 8 hours, no level-up box`
+  or `rest: ended: a full wait of 1 hour`;
+- `rest: ended: no clock after ...`, and `rest: ended: the game ended or was left after ...; at no game`.
+
+Up to four placements are named (`and more` after them); a placement after the line is not added to it. The line is
+printed whatever the debug settings; `dbg events on box dialogue attack` adds the notice of an interrupted rest, each
+script's box and the button pressed, the dialogue windows a script opens (a ForceGreeting names its script) and each
+attack on the player with its cause and the script or the roll that placed the attacker
+([the console commands](AMIWIND_CONSOLE_COMMANDS.md)). `tools/playthrough_report.py` and `tools/quest_ladder.py` list
+them for each run.
 
 ## Rules followed and what is not in yet
 

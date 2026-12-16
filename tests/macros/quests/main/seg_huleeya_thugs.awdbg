@@ -19,14 +19,23 @@
 # fight is waited for, fought by dbg fightallhostiles (Huleeya, a follower of the player, takes his side), again while
 # anyone still fights the player, and the three are read dead. A follower in a fight does not come through a door
 # with the player (aw_ambient.c AW_AmbientFollowersOf, as OpenMW's getFollowers), so the walk waits for the fight's end.
+# THE FIRST CHECK ON THE NEXT BUILD (the blow's own rule decides the swing, v0.0.74-fightaim; not checked in play):
+# a swing is made only when the blow would take the target. Read every "no swing:" line of the fight: "the blow
+# would find NAME (entity N) first" is someone in the way (here Huleeya, the player's ally, can stand between the
+# player and a thug: FIGHTALL-SWINGS-THROUGH-ALLY-74); "the blow would find no one ... a step aside" is the case to
+# watch, since the fighter then steps aside instead of closer, until the 10 s off-target end. With developer 1 the
+# debug log follows each with a "no swing at:" line in that frame: the fighter's map, local XYZ and facing, the
+# target's local XYZ and the one in the way's. dbg pos after each fight gives the player's place at its end.
 echo ladder thugs: the three thugs who attack as Huleeya follows the player, fought (the fight path, a declared stage)
 waitfor hostile timeout 30
 dbg fightallhostiles once
 waitfor line "killed, " timeout 600
+dbg pos
 sleep 3
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 600
+dbg pos
 end
 waitfor dead "urven davor" timeout 30
 waitfor dead "ethys savil" timeout 30

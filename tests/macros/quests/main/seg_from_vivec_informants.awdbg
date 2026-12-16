@@ -17,7 +17,7 @@
 # the three Vivec informants). The harness loads that save before the script runs (tests/macros/README.md, "Running
 # one"); this rung checks, after the load, the state the save must hold, and the level the two level-ups gave (3).
 echo ladder start: from the waypoint save vivec_informants in Caius's house, his orders for the three Vivec informants carried
-dbg events on journal quest topic item faction death
+dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
 assert map bmcaius
 assert journal A1_1_FindSpymaster = 18

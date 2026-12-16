@@ -17,7 +17,7 @@
 # The harness loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks, after
 # the load, the state the save must hold, and the level (3).
 echo ladder start: from the waypoint save zainsubani in the Ald Skar Inn, Hassour Zainsubani's notes carried
-dbg events on journal quest topic item faction death
+dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
 assert map ri62eedf6bdd
 assert journal A1_V_VivecInformants = 50

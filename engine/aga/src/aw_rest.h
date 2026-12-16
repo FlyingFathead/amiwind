@@ -55,6 +55,26 @@ int AW_RestOpen(unsigned long bed_reference);   /* T (0) or a bed's ShowRestMenu
 int AW_RestSleeping(void);                      /* GetPCSleep: the hours of a rest are passing (GETPCSLEEP-NOT-CARRIED-OUT-67) */
 int AW_RestCanSleep(void);                      /* the window is open in rest mode (sleeping allowed here) */
 int AW_RestWake(void);                          /* WakeUpPC: the hours stop, the window closes; 1 when one was there */
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: what ended each rest, one console line a rest, the frame after its end (so what
+ * the waking script placed in the same run is in it), with the player's place:
+ *   rest: ended: woken by a WakeUpPC from WHO after N of M hours[; the planned wilderness interruption came with it:
+ *     sleep list L, roll R of 0..M-1, a cut below C; creature: ...][; placed during the rest: WHAT by VERB from WHO,
+ *     ...][ and K more]; at PLACE
+ *   rest: ended: the wilderness roll after N of M hours: sleep list L, roll R of 0..M-1, a cut below C; creature: ...
+ *   rest: ended: the window closed by other code after N of M hours, not a WakeUpPC
+ *   rest: ended: the level-up box after a full rest of M hours
+ *   rest: ended: a full rest of M hours, no level-up box   /   rest: ended: a full wait of M hours
+ *   rest: ended: no clock after N of M hours
+ *   rest: ended: the game ended or was left after N of M hours; at no game
+ * every line but the last with the placements and "; at PLACE" (aw_interact.h AW_InteractPlaceWords); "hour" for 1.
+ * WHO as aw_mwhost.c names a script instance: "global script ID" (" on reference R" when it runs on one), "script ID
+ * on reference R", or "the engine".
+ * AW_RestWakeBy: WakeUpPC from WHO (NULL: an unnamed caller); AW_RestWatching: 1 while a rest runs or its line is due
+ * (the placements' callers ask it first); AW_RestPlaced: WHAT ("ID (reference R)") placed during the rest by WHO with
+ * VERB ("PlaceAtPC"); WHO NULL: the wilderness roll's creature. At most four placements are named, the rest counted. */
+int AW_RestWakeBy(const char *who);
+int AW_RestWatching(void);
+void AW_RestPlaced(const char *what,const char *who,const char *verb);
 void AW_RestTick(void);                         /* every frame (host.c), the world held or not: the hours passing */
 int AW_RestStart(int count);                    /* COUNT hours: the open window's Enter from code (dbg dbattack) */
 /* A refused bed (the trespass crime, CRIME-59; NULL until it lands): the bed's reference and its owner or faction. */

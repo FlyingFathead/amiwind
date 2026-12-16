@@ -54,8 +54,10 @@ TEXT_LIMIT = 1048576
 LARGE_TEXT_LIMIT = 16777216
 # The bug register grows with every bug: its JSON source and the generated table (docs/bugs/README.md).
 # The CHIM inclusion ledger (tools/chim_inclusion.py) grows with every packaged build, like the register.
+# The casting ledger (tests/magic/casts.json, written only by tools/magic_casting.py try) grows with every sealed
+# casting batch, like the register (MAGIC-CAST-TRACKER-74: 1262 tries of 52 batches, 2.0 MB, in v0.0.74-dev8).
 LARGE_TEXT = {"docs/bugs/bugs.json": LARGE_TEXT_LIMIT, "docs/BUGS.md": LARGE_TEXT_LIMIT,
-              "docs/chim/cell-progress-reference.json": LARGE_TEXT_LIMIT,
+              "docs/chim/cell-progress-reference.json": LARGE_TEXT_LIMIT, "tests/magic/casts.json": LARGE_TEXT_LIMIT,
               "amiwind-toolkit/chim-inclusion.json": LARGE_TEXT_LIMIT, "amiwind-toolkit/chim-inclusion.js": LARGE_TEXT_LIMIT}
 # Whitespace baselines (docs/releases/patches/PATCH-v<version>.json; at the docs/ root until v0.0.54) list every
 # file of the published base release and grow with the repository (RELEASE-PATCH-SIZE-33).

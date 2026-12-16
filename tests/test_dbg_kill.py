@@ -47,7 +47,7 @@ class DbgKillTests(unittest.TestCase):
         # dbg kill REF is chim actors kill REF
         self.assertIn('actors kill"', code('aw_console.c'))
         # a body is not a target
-        self.assertIn('AW_CombatSlotState(pick.target,NULL)==2', body(comp, 'static edict_t *pick_target'))
+        self.assertIn('AW_ActorIsDead(pick.target)', body(comp, 'static edict_t *pick_target'))
         # one console line per kill
         self.assertIn('dbg kill: %s (ref %.0f) is dead', act)
 

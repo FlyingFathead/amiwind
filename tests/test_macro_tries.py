@@ -254,9 +254,45 @@ class TryTests(unittest.TestCase):
         self.assertEqual(r['place'], NEAR_NPC)
         self.assertEqual((r['stills'], r['clips']), (['shots/final.png', 'shots/x0-at-fargoth.png'],
                                                      ['shots/autodial-explore.mp4']))
+        self.assertEqual(r['happened'], [])     # no rest and no box, dialogue or attack line in it
         lib = lab.lib()
         self.assertEqual(lib.get(SIDE)['header']['last-pass'], ml.last_pass_value(r))
         self.assertEqual(lib.check(), [])
+
+    def test_a_try_keeps_what_happened(self):
+        # PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the dialogue window and its topic and choice, a rest's end and a box, as
+        # the engine prints them (dbg events on box dialogue attack), kept on the try in order, printed by try
+        happened = [
+            ('dialogue', 'Event: Dialogue opened (by the player\'s activation; speaker: fargoth, reference 128964; '
+                         'greeting: INFO entry 22570, topic greeting 0; at %s)' % NEAR_NPC),
+            ('topic', 'Event: Dialogue topic (speaker: fargoth, reference 128964; topic: ring; answer: INFO entry '
+                      '22579; at %s)' % NEAR_NPC),
+            ('choice', 'Event: Dialogue choice (speaker: fargoth, reference 128964; choice 2: Yes.; answer: INFO entry '
+                       '22578; at %s)' % NEAR_NPC),
+            ('rest', 'rest: ended: a full wait of 1 hour; at %s' % NEAR_NPC),
+            ('notice', 'Event: Message box notice (by the engine\'s journal update; no buttons, a timed notice; at %s; '
+                       'text: Your journal has been updated.)' % NEAR_NPC)]
+        console = explore_console()
+        console.insert(console.index('Autodialogue: conversation open (Fargoth), generation 1') + 1, happened[0][1])
+        console.insert(console.index('Autodialogue step 2/3 topic:ring: OK: topic "ring", INFO entry 22579, generation '
+                                     '3'), happened[1][1])
+        at = console.index('Event: Journal updated (id: MS_FargothRing, index 100)')
+        console[at:at] = [happened[2][1], happened[3][1], happened[4][1]]
+        run = self.lab.run('autodial_happened', SIDE, console, '12:23:18 smoke RESULT PASS script, 76 s', BUILD5,
+                           '2026-12-15 14:23 +0200 / 2026-12-15 12:23 UTC')
+        report = ml.record_try(self.lab.lib(), SIDE, run, 'v0.0.74-dev5', 'de10711')
+        r = ml.ledger(self.lab.lib())[0][0]
+        self.assertEqual([(h['kind'], h['line']) for h in r['happened']], happened)
+        self.assertEqual([x for x in report if x.startswith('  happened: ')], ['  happened: %s' % t for _, t in happened])
+        self.assertEqual(r['seal'], ml.seal_of(r))
+        # a try written before the field: still a row of the ledger (the one field a row may lack)
+        old = {k: v for k, v in r.items() if k != 'happened'}
+        old['seal'] = ml.seal_of(old)
+        self.assertEqual(ml.row_problems(old, ml.tries_schema(self.lab.lib())['$defs'], 'old'), [])
+        # a kind the schema does not know is refused
+        bad = dict(r, happened=[{'kind': 'journal', 'line': 'Event: Journal updated (id: X, index 1)'}])
+        bad['seal'] = ml.seal_of(bad)
+        self.assertTrue(ml.row_problems(bad, ml.tries_schema(self.lab.lib())['$defs'], 'bad'))
 
     def test_the_rows_listed_and_not_taken_are_not_tried_until_a_try_takes_them(self):
         lab = self.lab
@@ -444,8 +480,12 @@ class RealLedgerTests(unittest.TestCase):
         schema = json.loads((ROOT / ml.TRIES_SCHEMA).read_text(encoding='utf-8'))
         self.assertEqual(schema['$schema'], 'https://json-schema.org/draft/2020-12/schema')
         self.assertEqual(schema['$defs']['end']['const'], ml.TRIES_END)
-        for d in ('row', 'failure', 'step', 'listed', 'journal'):
-            self.assertEqual(sorted(schema['$defs'][d]['required']), sorted(schema['$defs'][d]['properties']), d)
+        for d in ('row', 'failure', 'step', 'listed', 'journal', 'happening'):
+            # a row's one optional field: happened, which the tries written before it do not have
+            # (PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74); the tool writes it on every try
+            optional = {'happened'} if d == 'row' else set()
+            self.assertEqual(sorted(schema['$defs'][d]['required']),
+                             sorted(set(schema['$defs'][d]['properties']) - optional), d)
 
     def test_the_command_line(self):
         def run(*args):

@@ -524,3 +524,24 @@ WEAK edict_t *AW_BodyOverlapping(edict_t *e){(void)e;return NULL;}
  * "aw_clip" key to: nothing marked in fixtures that link the parse without world.c */
 void AW_BoundaryKey(edict_t *ent,const char *value);
 WEAK void AW_BoundaryKey(edict_t *ent,const char *value){(void)ent;(void)value;}
+/* ACTOR-HEALTH-STATES-74: an actor's health and death (aw_actorhealth.c) in fixtures that do not link it, as the
+ * module answers in a game without an actor table: dead or hurt only by its fight (aw_combat.c AW_CombatSlotState, or
+ * its stand-in above: 2 a fight's body, its sheet's health while it fights), alive with no values otherwise. A
+ * fixture that links the module gets the real one (tests/test_actor_health_native.py tests it with the record). */
+#include "aw_actorhealth.h"
+WEAK int AW_ActorIsDead(edict_t *e){return e && !e->free && AW_CombatSlotState(e,NULL)==2;}
+/* its Health Percent by its fight (aw_combat.c, when linked), else no values; a fight's sheet onto no record */
+extern int AW_CombatHealthPercent(edict_t *e) WEAK;
+WEAK int AW_ActorHealthPercent(edict_t *e){return e && !e->free && AW_CombatHealthPercent?AW_CombatHealthPercent(e):-1;}
+WEAK int AW_ActorSheetSync(edict_t *e){(void)e;return 0;}
+/* the fights' sheets onto their records (aw_combat.c, when linked) */
+WEAK void AW_CombatSheetsStore(void){}
+WEAK int AW_ActorIsAlive(edict_t *e){return e && !e->free && !AW_ActorIsDead(e);}
+WEAK int AW_ActorVitals(edict_t *e,aw_vitals_t *out){
+    float h=0;int state=e && !e->free?AW_CombatSlotState(e,&h):0;
+    memset(out,0,sizeof(*out));
+    if(state){out->source=AW_VITALS_SHEET;out->current[AW_VITAL_HEALTH]=h;out->dead=state==2;}
+    return e && !e->free;
+}
+WEAK float AW_ActorHealth(edict_t *e){aw_vitals_t v;AW_ActorVitals(e,&v);return v.current[AW_VITAL_HEALTH];}
+WEAK int AW_ActorHurt(edict_t *e){(void)e;return 0;}

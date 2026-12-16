@@ -549,7 +549,7 @@ QUESTS['quests/main/from_vivec_informants_to_mehra_milo'] = {
         _HASPHAT[-1]),
 }
 # Rung 10, the second of the three Vivec informants (A1_7HuleeyaInformant): from the save mehra_milo, the road to
-# Huleeya in the Black Shalk Cornerclub (one leg, the teleport fallback, DBG-TRAVEL-RIDE-SCRIPTED-74), her three topics,
+# Huleeya in the Black Shalk Cornerclub (five legs, every one walked, DBG-PATHFIND-73), her three topics,
 # the thugs' attack her answer starts (the fight path: a fight stage, declared, outside the ladder, played), the walk
 # to Jobasha's Rare Books with her following (two legs on foot), the arrival (her script HuleeyaFollow sets 20 when
 # the player is in the shop while her follow runs, and greets him), the Nerevarine cult, and the journal kept over
@@ -567,7 +567,7 @@ QUESTS['quests/main/from_mehra_milo_to_huleeya'] = {
                    (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
          'master': 'the waypoint save mehra_milo of quests/main/from_vivec_informants_to_mehra_milo: '
                    'A1_V_VivecInformants 1, A1_10_MehraMilo 50, bk_A1_V_VivecInformants carried, level 3'},
-        {'id': 'cornerclub', 'kind': 'road', 'legs': 1},
+        {'id': 'cornerclub', 'kind': 'road', 'legs': 5, 'walk_from': 1},
         {'id': 'huleeya', 'kind': 'talk', 'speaker': 'huleeya', 'map': MAPS['cornerclub'], 'approach': True,
          'steps': (("link:friend's_bookstore", "friend's bookstore"),),
          'effects': (),
@@ -618,11 +618,37 @@ QUESTS['quests/main/from_mehra_milo_to_huleeya'] = {
                                                                           'at 1'))},
         _HASPHAT[-1]),
 }
+# The main quest's third dream (Morrowind.esm, the global script Sleepers, SLEEPERS-AWAKE-IN-PLAY-74): from the save
+# mehra_milo, the walk to the St. Olms Underworks (a room of Vivec whose rest window offers Rest; the Library of Vivec
+# forbids sleep), a rest there that the script wakes with the third dream (A1_Dreams 1 to 10, its box answered), and a
+# second rest there with no dream due. The road is walked, every leg (walk_from 1): the Library's door to the Hall of
+# Wisdom, its north door to the canal walkway, the St. Olms Waistworks' north door from the waist walkway, its door to
+# the Canalworks, the trapdoor to the Underworks, Addhiranirr (the macro's comment says why this way).
+QUESTS['quests/main/dream_three_from_mehra_milo'] = {
+    'title': 'the main quest\'s third dream from the waypoint save mehra_milo: a rest in a room of Vivec once '
+             'A1_10_MehraMilo is at 50 wakes the sleeper with the dream (A1_Dreams 1 to 10), a second rest gives none',
+    'stages': (
+        QUESTS['quests/main/from_mehra_milo_to_huleeya']['stages'][0],
+        {'id': 'underworks', 'kind': 'road', 'legs': 6, 'walk_from': 1},
+        {'id': 'dream', 'kind': 'rest', 'before': 1, 'map': MAPS['underworks'],
+         'place': 'Vivec, St. Olms Underworks: the cell name starts with Vivec, the town the script tests',
+         'journal': ('A1_Dreams', 10),
+         'master': 'Sleepers, run while the player sleeps (GetPCSleep): in a cell whose name starts with Vivec, '
+                   'A1_10_MehraMilo 50 or more and A1_Dreams below 10: WakeUpPC, a box with one button (Ok), Journal '
+                   'A1_Dreams 10'},
+        {'id': 'nodream', 'kind': 'rest', 'before': 10, 'map': MAPS['underworks'],
+         'place': 'Vivec, St. Olms Underworks, the same room',
+         'holds': ('A1_Dreams', 10),
+         'master': 'Sleepers with A1_Dreams at 10: the second dream needs A1_6_AddhiranirrInformant 45 and A1_Dreams '
+                   'below 5, the fourth A1_11_ZainsubaniInformant 50, the attacks A2_2_6thHouse 50: none is due, no '
+                   'WakeUpPC, no box'},
+        _HASPHAT[-1]),
+}
 # Rung 11, the third of the three Vivec informants (A1_6_AddhiranirrInformant): from the save huleeya, Addhiranirr in
 # the St. Olms Underworks and her topic Census and Excise agent (12), Duvianus Platorius in the St. Olms Waistworks
 # told she left by gondola (15), her greeting's thanks (30), the Sixth House cult (45, the index Caius's report checks
-# for exactly), and the journal kept over the waypoint save addhiranirr. Each walk to another map is the teleport
-# fallback, declared.
+# for exactly), and the journal kept over the waypoint save addhiranirr. Every road is walked door by door
+# (DBG-PATHFIND-73): six legs from Jobasha's to her, three up to him, three back down.
 QUESTS['quests/main/from_huleeya_to_addhiranirr'] = {
     'title': 'the main quest from the waypoint save huleeya: Addhiranirr met in the St. Olms Underworks, Duvianus '
              'Platorius told she took a gondola to the mainland, her thanks and the Sixth House cult '
@@ -635,7 +661,7 @@ QUESTS['quests/main/from_huleeya_to_addhiranirr'] = {
                    (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
          'master': 'the waypoint save huleeya of quests/main/from_mehra_milo_to_huleeya: A1_V_VivecInformants 1, '
                    'A1_10_MehraMilo 50, A1_7HuleeyaInformant 50, bk_A1_7_HuleeyaInformant carried, level 3'},
-        {'id': 'underworks', 'kind': 'road', 'legs': 1},
+        {'id': 'underworks', 'kind': 'road', 'legs': 6, 'walk_from': 1},
         {'id': 'addhiranirr', 'kind': 'talk', 'speaker': 'addhiranirr', 'map': MAPS['underworks'], 'approach': True,
          'steps': (('link:census_and_excise_agent', 'census and excise agent'),),
          'effects': (),
@@ -643,7 +669,7 @@ QUESTS['quests/main/from_huleeya_to_addhiranirr'] = {
          'master': 'DIAL "Greeting 5", speaker addhiranirr, A1_V_VivecInformants 1 or more, TalkedToPC 0: INFO '
                    '2711927743097530568 (no change); DIAL "Census and Excise agent", speaker addhiranirr: INFO '
                    '10835105092190023105 (Journal A1_6_AddhiranirrInformant 12)'},
-        {'id': 'duvianus', 'kind': 'road', 'legs': 1},
+        {'id': 'duvianus', 'kind': 'road', 'legs': 3, 'walk_from': 1},
         {'id': 'lie', 'kind': 'talk', 'speaker': 'duvianus platorius', 'map': MAPS['olms waistworks'], 'approach': True,
          'steps': (('topic:addhiranirr', 'addhiranirr'), ('choice:1', 'addhiranirr')),
          'effects': (),
@@ -652,7 +678,7 @@ QUESTS['quests/main/from_huleeya_to_addhiranirr'] = {
                    '18068278061564118475 (Choice: 1 the lie, a gondola to the mainland; 2 no; 3 the underworks); '
                    'Choice 1: INFO 92883195733039123 (Journal A1_6_AddhiranirrInformant 15); Choice 3: INFO '
                    '309721447752941233 (Journal 53, the bad path)'},
-        {'id': 'back', 'kind': 'road', 'legs': 1},
+        {'id': 'back', 'kind': 'road', 'legs': 3, 'walk_from': 1},
         {'id': 'thanks', 'kind': 'talk', 'speaker': 'addhiranirr', 'map': MAPS['underworks'], 'approach': True,
          'greeting': True, 'steps': (), 'effects': (),
          'journal': ('A1_6_AddhiranirrInformant', 30),
@@ -807,6 +833,365 @@ QUESTS['quests/main/from_zainsubani_to_urshilaku_orders'] = {
         _HASPHAT[-1]),
 }
 
+# THE CHART (DBG-PLAYTHROUGH-73, SLEEPERS-AWAKE-IN-PLAY-74): every quest of the main quest's chart as a row, so
+# that what the ladder covers is measured, never remembered. A row holds the journals the master writes for that
+# quest with their indexes (read from Morrowind.esm on v0.0.74-dev7, 3d5e8615b: 104 journals, 366 indexes; Tribunal
+# and Bloodmoon repeat them unchanged), its place in the chart's order, and its reference by page title and
+# revision only. The rungs that cover a row are the QUESTS entries with a stage that sets one of its journals,
+# and the rungs the row names itself (a rung that sets no journal). A check is a part of a row that a journal
+# index alone does not show (a dream, a placement, an attack), with its own rungs. Each row and check has a
+# status, generated from the macro library and its tries ledger (tools/macro_library.py chart_rows): PASSED
+# (every rung passed in play, with its build and run), WRITTEN (a rung in the library without a pass yet) or
+# MISSING (no rung). The main quest page docs/macros/quest-main.md shows it.
+CHART_REFERENCE = ('Morrowind:Main Quest', 3267836)
+CHART_PARTS = (
+    ('caius', 'Caius Cosades\' quests, in this order'),
+    ('trials', 'The third trial'),
+    ('hortators', 'The fourth trial: Hortator of the three Great Houses (the fourth and fifth trials in either order)'),
+    ('nerevarines', 'The fifth trial: Nerevarine of the four Ashlander tribes'),
+    ('skip', 'A branch: the fourth and fifth trials bypassed'),
+    ('endgame', 'The endgame'),
+    ('optional', 'Beside the main quest'),
+)
+CHART = (
+    {'id': 'report', 'part': 'caius', 'title': 'Report to Caius Cosades',
+     'reference': ('Morrowind:Report to Caius Cosades', 3417020), 'order': '1 of 9',
+     'journals': (
+         ('A1_1_FindSpymaster', (1, 2, 5, 10, 11, 12, 14, 18, 20, 22)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'antabolis', 'part': 'caius', 'title': 'Antabolis Informant',
+     'reference': ('Morrowind:Antabolis Informant', 3502907), 'order': '2 of 9',
+     'journals': (
+         ('A1_2_AntabolisInformant', (1, 5, 7, 10, 15, 20, 25)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'gramuzgob', 'part': 'caius', 'title': 'Gra-Muzgob Informant',
+     'reference': ('Morrowind:Gra-Muzgob Informant', 3546331), 'order': '3 of 9',
+     'journals': (
+         ('A1_4_MuzgobInformant', (1, 10, 12, 15, 20, 25, 30, 55)),
+     ),
+     'rungs': ('quests/main/from_sharn_errand_to_llevule_skull', 'quests/main/tomb_walk_to_llevule_skull',),
+     },
+    {'id': 'vivecinformants', 'part': 'caius', 'title': 'Vivec Informants',
+     'reference': ('Morrowind:Vivec Informants', 3556933), 'order': '4 of 9',
+     'journals': (
+         ('A1_V_VivecInformants', (1, 50, 55)),
+         ('A1_10_MehraMilo', (10, 20, 30, 40, 50)),
+         ('A1_7HuleeyaInformant', (1, 2, 15, 18, 20, 50)),
+         ('A1_6_AddhiranirrInformant', (5, 10, 12, 15, 30, 45, 53, 56, 60)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'zainsubani', 'part': 'caius', 'title': 'Zainsubani Informant',
+     'reference': ('Morrowind:Zainsubani Informant', 3387452), 'order': '5 of 9',
+     'journals': (
+         ('A1_11_ZainsubaniInformant', (1, 10, 20, 31, 32, 33, 34, 35, 50)),
+         ('A1_11_ZainsubaniGift', (1,)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'sulmatuul', 'part': 'caius', 'title': 'Meet Sul-Matuul',
+     'reference': ('Morrowind:Meet Sul-Matuul', 3342652), 'order': '6 of 9',
+     'journals': (
+         ('A2_1_MeetSulMatuul', (1, 5, 11, 13, 20, 35, 40, 42, 45, 51, 52, 53, 54, 55, 56, 60)),
+         ('A2_1_Kurapli_Zallay', (1, 10, 50)),
+         ('A2_1_Supplies', (5,)),
+         ('A2_1_Supplies2', (5,)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'sixthhouse', 'part': 'caius', 'title': 'Sixth House Base',
+     'reference': ('Morrowind:Sixth House Base', 3544915), 'order': '7 of 9',
+     'journals': (
+         ('A2_2_6thHouse', (1, 2, 5, 7, 10, 20, 40, 42, 44, 46, 48, 49, 50)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'corprus', 'part': 'caius', 'title': 'Corprus Cure',
+     'reference': ('Morrowind:Corprus Cure', 3557160), 'order': '8 of 9',
+     'journals': (
+         ('A2_3_CorprusCure', (1, 5, 10, 12, 15, 20, 25, 28, 30, 32, 40, 46, 50)),
+         ('A2_3_Corprus_Vistha', (1,)),
+         ('A2_3_CorprusKiller', (10, 20, 30)),
+         ('A2_3_CorprusSafe', (10, 100)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'prophecies', 'part': 'caius', 'title': 'Mehra Milo and the Lost Prophecies',
+     'reference': ('Morrowind:Mehra Milo and the Lost Prophecies', 3557136), 'order': '9 of 9',
+     'journals': (
+         ('A2_4_MiloGone', (1, 10, 15, 20, 22, 25, 30, 40, 42, 44, 46, 48, 49, 50)),
+         ('A2_4_Milo_hola_go', (1,)),
+         ('A2_4_MiloCaiusGone', (5,)),
+         ('A2_4_MiloGone_books', (1,)),
+         ('A2_4_MiloPrisonSafe', (100,)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'incarnate', 'part': 'trials', 'title': 'The Path of the Incarnate',
+     'reference': ('Morrowind:The Path of the Incarnate', 3556843),
+     'order': 'after Mehra Milo and the Lost Prophecies',
+     'journals': (
+         ('A2_6_Incarnate', (1, 3, 5, 10, 15, 20, 22, 24, 26, 28, 29, 50, 52, 54, 60, 62, 64, 66, 70, 72, 74, 76, 78, 80)),
+         ('A2_6_Ane_Teria', (100,)),
+         ('A2_6_Conoon', (100,)),
+         ('A2_6_Erur-Dan', (100,)),
+         ('A2_6_Hort-Ledd', (100,)),
+         ('A2_6_Idrenie', (100,)),
+         ('A2_6_Peakstar', (100,)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'redoran', 'part': 'hortators', 'title': 'Redoran Hortator',
+     'reference': ('Morrowind:Redoran Hortator', 3557161), 'order': 'any order',
+     'journals': (
+         ('B5_RedoranHort', (50, 60, 70)),
+         ('B5_ArobarHort', (5, 10, 20, 50, 60)),
+         ('B5_LlethriHort', (5, 10, 20, 50, 60)),
+         ('B5_MorvaynHort', (5, 10, 20, 50, 60)),
+         ('B5_RamoranHort', (5, 10, 20, 50, 60)),
+         ('B5_RedoranBook', (1,)),
+         ('B5_SarethiHort', (5, 10, 50)),
+         ('B5_VenimHort', (10, 20, 30, 50)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'hlaalu', 'part': 'hortators', 'title': 'Hlaalu Hortator',
+     'reference': ('Morrowind:Hlaalu Hortator', 3582475), 'order': 'any order',
+     'journals': (
+         ('B6_HlaaluHort', (50,)),
+         ('B6_BeroHort', (5, 50)),
+         ('B6_CurioHort', (5, 50, 60, 65)),
+         ('B6_DrenHortator', (50,)),
+         ('B6_HlaaluBook', (1, 30)),
+         ('B6_OmaniHort', (5, 20, 50)),
+         ('B6_UlesHort', (5, 20, 50)),
+         ('B6_YnglingHort', (5, 10, 20, 50, 70)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'telvanni', 'part': 'hortators', 'title': 'Telvanni Hortator',
+     'reference': ('Morrowind:Telvanni Hortator', 3411187), 'order': 'any order',
+     'journals': (
+         ('B7_TelvanniHort', (50, 60, 70)),
+         ('B7_AryonHort', (5, 40, 50, 55)),
+         ('B7_BaladasHort', (5, 30, 50)),
+         ('B7_DrathaHort', (5, 10, 30, 50, 60)),
+         ('B7_GothrenHort', (5, 30, 50, 60)),
+         ('B7_NelothHort', (5, 30, 50)),
+         ('B7_TelvanniBook', (1,)),
+         ('B7_TheranaHort', (5, 30, 50)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'urshilaku', 'part': 'nerevarines', 'title': 'Urshilaku Nerevarine',
+     'reference': ('Morrowind:Urshilaku Nerevarine', 3342878), 'order': 'first of the four tribes',
+     'journals': (
+         ('B1_UnifyUrshilaku', (1, 5, 10, 15, 20, 25, 50)),
+         ('B1_UrshilakuKill', (1,)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'ahemmusa', 'part': 'nerevarines', 'title': 'Ahemmusa Nerevarine',
+     'reference': ('Morrowind:Ahemmusa Nerevarine', 3540748), 'order': 'after the Urshilaku, any order',
+     'journals': (
+         ('B2_AhemmusaSafe', (1, 4, 5, 10, 15, 20, 25, 30, 35, 40, 50)),
+         ('B2_AhemmusaKill', (1,)),
+         ('B2_AhemmusaWalk', (10,)),
+         ('B2a_Kausi', (1,)),
+         ('B2b_Dutadalk', (1,)),
+         ('B2c_Yenammu', (1,)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'zainab', 'part': 'nerevarines', 'title': 'Zainab Nerevarine',
+     'reference': ('Morrowind:Zainab Nerevarine', 3475222), 'order': 'after the Urshilaku, any order',
+     'journals': (
+         ('B3_ZainabBride', (1, 3, 4, 5, 20, 22, 25, 30, 35, 40, 45, 47, 50, 55, 60)),
+         ('B3_ZainabKill', (1,)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'erabenimsun', 'part': 'nerevarines', 'title': 'Erabenimsun Nerevarine',
+     'reference': ('Morrowind:Erabenimsun Nerevarine', 3616561), 'order': 'after the Urshilaku, any order',
+     'journals': (
+         ('B4_KillWarLovers', (1, 5, 10, 35, 40, 41, 42, 43, 50, 55)),
+         ('B4_ErabenimsunKill', (1,)),
+         ('B4_HeartFire', (1, 5)),
+         ('B4_Robe', (1, 5)),
+         ('B4_WarAxe', (1, 5)),
+         ('B4_WarLoverKill', (1,)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'bypass', 'part': 'skip', 'title': 'The fourth and fifth trials bypassed',
+     'reference': ('Morrowind:The Path of the Incarnate', 3556843), 'order': 'instead of the fourth and fifth trials',
+     'journals': (),
+     'condition': "the master's rows: from A2_6_Incarnate 50, with reputation 50 or more and level 20 or more "
+                  '(PcReputation, PcLevel; the reference pages say 21 and 20), six greetings, each once: Athyn '
+                  'Sarethi B8_BackDoor1, Crassius Curio B8_BackDoor2, Divayth Fyr B8_BackDoor3, Mehra Milo '
+                  'B8_BackDoor4, Gilvas Barelo B8_BackDoor5, Nibani Maesa B8_BackDoor6, each setting its journal at 1',
+     'rungs': (),
+     },
+    {'id': 'hortatornerevarine', 'part': 'endgame', 'title': 'Hortator and Nerevarine',
+     'reference': ('Morrowind:Hortator and Nerevarine', 3636255),
+     'order': 'after the fourth and fifth trials or their bypass',
+     'journals': (
+         ('B8_MeetVivec', (1, 5, 20, 25, 30, 34, 36, 38, 40, 50, 55)),
+         ('B8_All_Hortator', (50,)),
+         ('B8_All_Nerevarine', (50,)),
+         ('B8_BackDoor1', (1,)),
+         ('B8_BackDoor2', (1,)),
+         ('B8_BackDoor3', (1,)),
+         ('B8_BackDoor4', (1,)),
+         ('B8_BackDoor5', (1,)),
+         ('B8_BackDoor6', (1,)),
+         ('B8_Failed_Nerevarine', (1,)),
+         ('B8_Nibani_2_Vivec', (1,)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'citadels', 'part': 'endgame', 'title': 'The Citadels of the Sixth House',
+     'reference': ('Morrowind:The Citadels of the Sixth House', 3636252), 'order': 'last',
+     'journals': (
+         ('C3_DestroyDagoth', (5, 10, 20, 50)),
+         ('C0_Act_C', (1, 2, 3, 4, 5, 6, 7, 10, 15, 20)),
+         ('C0_Act_C_Expo', (1,)),
+         ('C2_Sunder', (1,)),
+     ),
+     'rungs': (),
+     },
+    {'id': 'sleepers', 'part': 'optional', 'title': 'Sleepers Awake',
+     'reference': ('Morrowind:Sleepers Awake', 3624334),
+     'order': 'starts beside the informants, once Antabolis Informant is at 10',
+     'journals': (
+         ('A1_SleepersAwake', (1, 3, 5, 7, 50)),
+         ('A1_Dreams', (1, 5, 10, 15)),
+         ('A1_SleeperDreamer02', (1, 50)),
+         ('A1_Sleepers_Alvura', (1,)),
+         ('A1_Sleepers_Assi', (1,)),
+         ('A1_Sleepers_Daynasa', (1,)),
+         ('A1_Sleepers_Dralas', (1,)),
+         ('A1_Sleepers_Drarayne', (1,)),
+         ('A1_Sleepers_Dravasa', (1,)),
+         ('A1_Sleepers_Endris', (1,)),
+         ('A1_Sleepers_Eralane', (1,)),
+         ('A1_Sleepers_Llandras', (1,)),
+         ('A1_Sleepers_Neldris', (1,)),
+         ('A1_Sleepers_Nelmil', (1,)),
+         ('A1_Sleepers_Rararyn', (1,)),
+         ('A1_Sleepers_Relur', (1,)),
+         ('A1_Sleepers_Vireveri', (1,)),
+         ('A1_Sleepers_Vivyne', (1,)),
+     ),
+     'rungs': (),
+     'checks': (
+         {'id': 'dream1', 'rungs': (), 'what': 'dream 1: a rest in Balmora, Ald-ruhn or Vivec once '
+                                               'A1_2_AntabolisInformant is at 10 or more sets A1_Dreams 1 (the '
+                                               'Sleepers script, started at A1_2_AntabolisInformant 1)'},
+         {'id': 'dream2', 'rungs': (), 'what': 'dream 2: a rest in one of the three towns once '
+                                               'A1_6_AddhiranirrInformant is at 45 or more, while A1_Dreams is below '
+                                               '5, sets A1_Dreams 5'},
+         {'id': 'dream3', 'rungs': ('quests/main/dream_three_from_mehra_milo',),
+          'what': 'dream 3: a rest in one of the three towns once A1_10_MehraMilo is at 50 or more, while '
+                  'A1_Dreams is below 10, sets A1_Dreams 10'},
+         {'id': 'dream4', 'rungs': (), 'what': 'dream 4: a rest in one of the three towns once '
+                                               'A1_11_ZainsubaniInformant is at 50 or more, while A1_Dreams is below '
+                                               '15, sets A1_Dreams 15'},
+         {'id': 'dreamorder', 'rungs': (), 'what': "the ladder's order (Mehra Milo before Addhiranirr): after dream "
+                                                   '1, a town rest between A1_10_MehraMilo 50 and '
+                                                   'A1_6_AddhiranirrInformant 45 gives dream 3, after which dream 2 '
+                                                   'never comes (A1_Dreams is past 5); without that rest, dreams 2 '
+                                                   'and 3 come on two rests in a row'},
+         {'id': 'restelsewhere', 'rungs': (), 'what': 'a rest outside the three towns gives no dream and no attack'},
+         {'id': 'balmorain', 'rungs': (), 'what': 'a rest indoors in Balmora (a room whose cell name starts with '
+                                                  'Balmora) counts as Balmora'},
+         {'id': 'balmoraout', 'rungs': (), 'what': 'a rest outdoors in Balmora counts as Balmora'},
+         {'id': 'aldruhnin', 'rungs': (), 'what': 'a rest indoors in Ald-ruhn counts as Ald-ruhn'},
+         {'id': 'aldruhnout', 'rungs': (), 'what': 'a rest outdoors in Ald-ruhn counts as Ald-ruhn'},
+         {'id': 'vivecin', 'rungs': ('quests/main/dream_three_from_mehra_milo',),
+          'what': 'a rest indoors in Vivec counts as Vivec'},
+         {'id': 'vivecout', 'rungs': (), 'what': 'a rest outdoors in Vivec counts as Vivec'},
+         {'id': 'talkersbefore', 'rungs': (), 'what': 'the twelve Dreamer_Talker01 to Dreamer_Talker12 absent at '
+                                                      'their placements before A2_2_6thHouse 50'},
+         {'id': 'talkersafter', 'rungs': (), 'what': 'the twelve present at their placements once A2_2_6thHouse is '
+                                                     'at 50 (dreamer_talkerEnable enables each when its cell is '
+                                                     'loaded)'},
+         {'id': 'greet', 'rungs': (), 'what': 'each of the 14 sleepers that carry sleeperScript greets the player by '
+                                              'itself at night (game hour 18 to 6) within 150 units, once per '
+                                              'approach (again after 3000 units), from A1_2_AntabolisInformant 10 '
+                                              'until C3_DestroyDagoth 50, while its cultist lives and before it has '
+                                              'talked to the player: A1_SleepersAwake 1'},
+         {'id': 'drarayne', 'rungs': (), 'what': 'Drarayne Girith (Tel Aruhn, reference 176968) carries no script in '
+                                                 'the master, so she never greets by herself and her sleeper '
+                                                 'greeting (INFO 97182097114567898, which needs the local sleeperOn '
+                                                 "at 1) never comes: the original's own data, which the original and "
+                                                 'OpenMW read alike (a local condition fails on an actor without a '
+                                                 'script); her Sixth House rows (INFO 174945220564429347 once Dagoth '
+                                                 'Fovon is dead, 1620433712379331887 after the endgame) need no '
+                                                 'local, so her freed line comes'},
+         {'id': 'greetday', 'rungs': (), 'what': 'no such greeting by day (game hour 6 to 18)'},
+         {'id': 'greetdisposition', 'rungs': (),
+          'what': "the sleepers' Fight rising and disposition falling as they speak, by the master's rows: asked "
+                  'about Sixth House from A1_2_AntabolisInformant 10 by a player not of their race (SameRace 0), '
+                  'Fight 10 up and disposition 10 down each time; from A2_3_CorprusCure 50, their greeting (its '
+                  'cultist alive, the local sleeperOn 1) Fight 20 up and disposition 20 down, and n\'wah must die '
+                  '(SameRace 0, its cultist alive) Fight 10 up and disposition 10 down; when that ends in an attack '
+                  "is the engine's Fight rule"},
+         {'id': 'attackin', 'rungs': (), 'what': 'the sleep attack indoors: after A2_2_6thHouse 50 and before '
+                                                 'C3_DestroyDagoth 50, a rest in a room of Balmora, Ald-ruhn or '
+                                                 "Vivec while that town's cultist lives wakes the player with an ash "
+                                                 'zombie beside them: A1_SleepersAwake 3 and the topic attacked '
+                                                 'while sleeping'},
+         {'id': 'attackout', 'rungs': (), 'what': 'the sleep attack outdoors, as indoors'},
+         {'id': 'attackonce', 'rungs': (), 'what': 'one attack until a rest outside the three towns'},
+         {'id': 'attackreported', 'rungs': (), 'what': 'Caius Cosades told on attacked while sleeping: '
+                                                       'A1_SleepersAwake 5'},
+         {'id': 'cultists', 'rungs': (), 'what': 'the four cultists killed (Dagoth Fovon in Balmora, Hanarai '
+                                                 'Assutlanipal in Ald-ruhn, Dagoth_Hlevul in Vivec, Dagoth Draven): '
+                                                 'each of their sleepers asked about Sixth House then gives '
+                                                 'reputation 1 and sets its A1_Sleepers_ journal at 1, 15 in all'},
+         {'id': 'gindrala', 'rungs': (), 'what': 'Gindrala Hleran asked about strange man after A2_2_6thHouse 50: '
+                                                 'A1_SleeperDreamer02 1 and the key key_gindrala; with '
+                                                 'Dreamer_Talker02 dead: A1_SleeperDreamer02 50 and reputation 1'},
+         {'id': 'finish', 'rungs': (), 'what': 'after Dagoth Ur (C3_DestroyDagoth 50): no more greetings and no '
+                                               "sleep attacks; the sleepers' freed lines; A1_SleepersAwake 50 set "
+                                               "by Tribunal's AzuraEnd in the same step as C3_DestroyDagoth 50 "
+                                               '(Morrowind.esm alone sets it nowhere); A1_SleepersAwake 7 set by no '
+                                               'script and no dialogue row of the three masters, so play never '
+                                               'reaches it'},
+     ),
+     },
+    {'id': 'assassins', 'part': 'optional', 'title': 'The Dark Brotherhood in the night (Tribunal)',
+     'reference': None, 'order': 'any rest with Tribunal loaded, apart from the main quest',
+     'journals': (),
+     'master': 'Tribunal.esm', 'other': (('TR_DBAttack', None),),
+     'rungs': (),
+     'checks': (
+         {'id': 'roll', 'rungs': (), 'what': "a rest outside the Census and Excise Office rolls dbattackScript's "
+                                             'chance by level (20 below level 4, 40 below 10, 50 below 20, 70 below '
+                                             '30, 90 from 30, less 10 for each earlier attack): woken, the assassin '
+                                             'placed beside the player (db_assassin1b, db_assassin1, db_assassin2, '
+                                             'db_assassin3, db_assassin4 by level; two from level 20 after the first '
+                                             'attack)'},
+         {'id': 'apart', 'rungs': (), 'what': 'its own roll, a script apart from the Sixth House sleep attack, on '
+                                              'the same rests'},
+         {'id': 'end', 'rungs': (), 'what': 'no attack once TR_DBAttack is at 50 or more'},
+     ),
+     },
+    {'id': 'wraithguard', 'part': 'optional', 'title': 'Yagrum Bagarn and Wraithguard',
+     'reference': ('Morrowind:Yagrum Bagarn and Wraithguard', 3423009),
+     'order': 'the alternate ending: Wraithguard without Vivec',
+     'journals': (
+         ('CX_BackPath', (1, 5, 10, 25, 50, 55, 60, 65)),
+     ),
+     'rungs': (),
+     },
+)
+
 FAIL_STATES =('failed', 'timed-out', 'hang', 'cancelled', 'refused')
 # an interact run that reached its target and pressed use, without the change wanted (aw_interact.c fail()): the
 # approach held, the use did not take
@@ -840,6 +1225,33 @@ ENEMY = re.compile(r'^dbg fightallhostiles: enemy \d+: (?P<name>.+?) \(reference
 WOKEN = re.compile(r'^dbg rest: after: .*; woken after \d+ of \d+ hours ')
 # Tribunal's dbattackScript placed its assassin during a dbg rest (engine/aga/src/aw_mwhost.c, the sleep scripts' lines)
 ASSASSIN = re.compile(r'^sleep scripts: dbAttackScript rolled .*: the assassin comes$')
+# PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: what happened on the way, in the game's own lines. Every rest's one end line
+# (engine/aga/src/aw_rest.h: "rest: ended: CAUSE[; placed during the rest: ...]; at PLACE", printed for every rest) and
+# the lines of dbg events box, dialogue and attack (engine/aga/src/aw_events.h: a message box or a notice, who raised it,
+# its text and buttons, the button pressed; a dialogue window, its opener, speaker and greeting, each topic and choice
+# taken; a fight started on the player and its cause), each with the place
+REST_ENDED = re.compile(r'^rest: ended: (?P<cause>.*?)(?:; at (?P<place>[^;]*))?$')
+HAPPENED = re.compile(r'^Event: (?P<what>Message box(?: notice| button)?|Dialogue (?:opened|topic|choice)|Attack) '
+                      r'\((?P<body>.*)\)$')
+HAPPENED_KIND = {'Message box': 'box', 'Message box notice': 'notice', 'Message box button': 'button',
+                 'Dialogue opened': 'dialogue', 'Dialogue topic': 'topic', 'Dialogue choice': 'choice',
+                 'Attack': 'attack'}
+HAPPENED_AT = re.compile(r'; at ([^;]*?)(?:; text: |\)$)')
+WOKEN_BY = re.compile(r'^woken by a WakeUpPC from (?P<who>.+?) after \d+ of \d+ hours?\b')
+# a rest's cause in a few words: the start of its end line's cause
+REST_CAUSES = (('the wilderness roll ', 'the wilderness roll'),
+               ('the window closed by other code ', 'the window closed by other code'),
+               ('the level-up box ', 'the level-up box'), ('a full rest ', 'a full rest'), ('a full wait ', 'a full wait'),
+               ('no clock ', 'no clock'), ('the game ended or was left ', 'the game left'))
+# a dbg rest's report (engine/aga/src/aw_wait.c debug_report): how its hours ended (all of them, woken by a script, cut
+# by the wilderness roll, stopped), the frames of the hours and those the scripts saw the player asleep in
+REST_AFTER = re.compile(r'^dbg rest: after: .*?; (?P<end>(?P<done>\d+) of (?P<of>\d+) hours passed|woken after [^;]*|'
+                        r'interrupted after [^;]*|stopped after [^;]*); now [^;]*; (?P<frames>\d+) frames?, '
+                        r'(?P<asleep>\d+) of them asleep \(GetPCSleep 1\)')
+# the scripts' WakeUpPC and placements during a dbg rest's hours (engine/aga/src/aw_mwhost.c sleep_report)
+SLEEP_WAKES = re.compile(r'^sleep scripts: WakeUpPC (?P<wakes>\d+), placements (?P<places>\d+) during the hours$')
+# dbg rest's last line: it ran, or the rest window's refusal (engine/aga/src/aw_wait.c debug_start, debug_report)
+REST_END = re.compile(r'^dbg rest: (?P<result>OK|REFUSED)\b:? ?(?P<why>.*)$')
 
 
 def step_id(word):
@@ -980,6 +1392,37 @@ def texts(stage):
     return [t for _, t in stage.lines]
 
 
+def happenings(lines):
+    """[(index, kind, line, place)] of LINES ([(index, text)]), in order: each rest's end line (kind 'rest') and each
+    line of dbg events box, dialogue and attack (kind box, notice, button, dialogue, topic, choice or attack); PLACE the
+    place the line names ('' when it names none)."""
+    out = []
+    for no, t in lines:
+        t = t.rstrip()
+        m = REST_ENDED.match(t)
+        if m:
+            out.append((no, 'rest', t, (m.group('place') or '').strip()))
+            continue
+        m = HAPPENED.match(t)
+        if m:
+            at = HAPPENED_AT.search(t)
+            out.append((no, HAPPENED_KIND[m.group('what')], t, at.group(1).strip() if at else ''))
+    return out
+
+
+def rest_cause(line):
+    """The cause of a rest's end LINE in a few words ('a WakeUpPC from global script X', 'the wilderness roll', ...),
+    '' for another line."""
+    m = REST_ENDED.match(line.rstrip())
+    if not m:
+        return ''
+    cause = m.group('cause')
+    w = WOKEN_BY.match(cause)
+    if w:
+        return 'a WakeUpPC from %s' % w.group('who')
+    return next((words for start, words in REST_CAUSES if cause.startswith(start)), cause)
+
+
 def ix_lines(lines, verb=None):
     out = []
     for t in lines:
@@ -987,6 +1430,24 @@ def ix_lines(lines, verb=None):
         if m and (verb is None or m.group('verb') == verb):
             out.append((m.group('verb'), m.group('outcome'),) + ix_parts(m.group('rest')) + (t,))
     return out
+
+
+def door_by_scene(last, lines, steps, maps=None):
+    """INTERACT-DOOR-WINDOW-LONG-FRAME-74: a use whose watch ended before the door's load started says nothing
+    happened while the door took the player through. LAST (an ix_lines row): such a done line; a completed waitfor
+    map or assert map after it in STEPS, on another map than the one the use was made in (and one of MAPS when
+    given), is the door used, seen by the scene: that step shown, else ''."""
+    if not last or last[1] != 'failed: nothing happened':
+        return ''
+    at = re.match(r'^map (\S+?),', last[3])
+    said = max(no for no, t in lines if t == last[6])
+    for s in steps:
+        if s.state != 'completed' or s.no <= said or not s.text.startswith(('waitfor map ', 'assert map ')):
+            continue
+        m = s.text.split()[2]
+        if at and m != at.group(1) and (maps is None or m in maps):
+            return s.shown()
+    return ''
 
 
 def completed(stage, prefix):
@@ -1081,7 +1542,10 @@ class Verdict:
         for n, what, lines, steps in st.legs:
             dones = ix_lines([t for _, t in lines])
             last = dones[-1] if dones else None
-            self.legs.append({'leg': n, 'what': what, 'outcome': last[1] if last else 'no done line',
+            # a door leg ends by its scene (door_by_scene, INTERACT-DOOR-WINDOW-LONG-FRAME-74)
+            scene = door_by_scene(last, lines, steps)
+            outcome = 'door used' if scene else last[1] if last else 'no done line'
+            self.legs.append({'leg': n, 'what': what, 'outcome': outcome, 'scene': scene,
                               'kind': last[4] if last else '', 'place': last[3] if last else '',
                               'route': last[5] if last else '', 'seconds': round(sum(s.secs for s in steps), 1),
                               'tries': sum(1 for s in steps if s.text.startswith(('dbg goto ', 'dbg interact '))
@@ -1121,9 +1585,12 @@ class Verdict:
         kinds = {}
         for lg in mine:
             kinds[lg['kind']] = kinds.get(lg['kind'], 0) + 1
-        self.yes(2, st.id, '%d legs: %s%s' % (len(mine), ', '.join(
+        seen = [lg for lg in mine if lg['scene']]
+        self.yes(2, st.id, '%d legs: %s%s%s' % (len(mine), ', '.join(
             '%d %s' % (v, k) for k, v in sorted(kinds.items())), '; fought on the walk: %s' % ', '.join(
-            '%s (reference %s)' % (nm, r) for r, nm in met) if met else ''))
+            '%s (reference %s)' % (nm, r) for r, nm in met) if met else '', ''.join(
+            '; leg %d: the door used, seen by the scene after its use said nothing happened (%s)' % (
+                lg['leg'], lg['scene']) for lg in seen)))
 
     def stage_talk(self, spec, st, failed):
         """A conversation's stage: rungs 1 to 3 (when the stage walks up to the speaker) and 4 to 8. Where a step
@@ -1141,7 +1608,8 @@ class Verdict:
                 self.yes(1, st.id, '%s; %s' % (alive[-1].shown(), where[-1].shown()))
             done = ix_lines(lines, 'interact')
             if rung is None or rung > 2:
-                if not done or done[-1][1].startswith('failed'):
+                # a use that reached the speaker and opened nothing (USED) held the approach: rung 3 fails
+                if not done or (done[-1][1].startswith('failed') and done[-1][1] not in USED):
                     return self.no(2, st.id, done[-1][6] if done else 'no interact done line')
                 self.yes(2, st.id, done[-1][6])
             if rung is None or rung > 3:
@@ -1353,7 +1821,7 @@ class Verdict:
                 return 2, why + '; no interact done line'
             if done[-1][1] in ('failed: not found', 'failed: missing reference'):
                 return 1, why + '; ' + done[-1][6]
-            return (2 if done[-1][1].startswith('failed') else 3), why + '; ' + done[-1][6]
+            return (2 if done[-1][1].startswith('failed') and done[-1][1] not in USED else 3), why + '; ' + done[-1][6]
         if t.startswith(('waitfor line "Autodialogue: done', 'dbg autodialogue')):
             done = [x for x in before if AD_DONE.match(x) or AD_REFUSED.match(x)]
             last = done[-1] if done else ''
@@ -1425,9 +1893,16 @@ class Verdict:
         boxes = sum(1 for no, event, handler, sid in self.run['events'] if sid == st.id and event == 'messagebox')
         # the until's end fails naming it (engine/aga/src/aw_exec.c: "UNTIL: not true after N tries: ...")
         cap = re.match(r'^until line "8 of 8 hours passed" tries (\d+): not true after ', failed.detail)
-        return '%s; %d rest%s in the bed, %d woken by a script (%d by an assassin, %d with a message box)' % (
+        # PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: what ended each rest, counted by its one cause (its end line)
+        counted = {}
+        for t in said:
+            c = rest_cause(t)
+            if c:
+                counted[c] = counted.get(c, 0) + 1
+        return '%s; %d rest%s in the bed, %d woken by a script (%d by an assassin, %d with a message box)%s' % (
             '; the rest loop\'s cap of %s rests reached, none a full night' % cap.group(1) if cap else '',
-            len(rests), '' if len(rests) == 1 else 's', woken, killers, boxes)
+            len(rests), '' if len(rests) == 1 else 's', woken, killers, boxes,
+            '; ended by: %s' % ', '.join('%d %s' % (n, c) for c, n in counted.items()) if counted else '')
 
     def stage_fight(self, spec, st, failed):
         """A fight played between the rungs (a declared stage: the foes a conversation's answer set on the player,
@@ -1470,9 +1945,12 @@ class Verdict:
                 return self.no(1, st.id, 'no completed assert map %s (the door\'s place)' % spec['from_map'])
             self.yes(1, st.id, where[-1].shown())
         if rung is None or rung > 2:
-            if not done or done[-1][1] != 'door used':
+            # the door used, or seen used by the arrival's map after a use that said nothing happened (door_by_scene)
+            scene = door_by_scene(done[-1] if done else None, st.lines, st.steps, (spec['map'],))
+            if not done or (done[-1][1] != 'door used' and not scene):
                 return self.no(2, st.id, done[-1][6] if done else 'no interact done line')
-            self.yes(2, st.id, done[-1][6])
+            self.yes(2, st.id, done[-1][6] + ('; the door used, seen by the scene after its use said nothing '
+                                              'happened (%s)' % scene if scene else ''))
         if not late and rung <= 6:
             return self.no(rung, st.id, why)
         quest, index = spec['journal']
@@ -1521,7 +1999,121 @@ class Verdict:
             return 3, why + '; no window from the follower\'s ForceGreeting'
         return 2, why     # a wait before the door (sleep), an event while it waited
 
+    def stage_rest(self, spec, st, failed):
+        """A rest's stage (the main quest's dreams: a global script that wakes a sleeper in a town and moves the
+        journal): rung 0 the journal before the rest (spec 'before', a completed assert), 1 the place (spec 'map'
+        asserted: a room whose cell name the script reads as the town), 2 the rest taken by the rest window's own rules
+        (dbg rest's report and its OK line, never its refusal), 6 the script run in the sleep: with spec 'journal' a
+        rest the script woke (WakeUpPC) and the message box it raised, answered by the run's handler, then 7 and 8 the
+        journal index and its notice, and the index read after the rest; with spec 'holds' a rest whose hours all
+        passed with the player asleep, no WakeUpPC and no box (or one only Tribunal's assassin woke, its roll line
+        said, no box), then 7 the index unchanged: no journal line for it, the index read after the rest. Where a step
+        failed, it decides the rung, after the rungs before it."""
+        rung, why = self.classify_rest(spec, st, failed) if failed is not None else (None, '')
+        quest, index = spec.get('journal') or spec['holds']
+        lines = texts(st)
+        after = [(no, t) for no, t in st.lines if REST_AFTER.match(t)]
+        rested = after[0][0] if after else None
+        if rung is None or rung > 0:
+            before = [s for s in completed(st, 'assert journal %s = %d' % (quest, spec['before']))
+                      if rested is None or s.no < rested]
+            if not before:
+                return self.no(0, st.id, 'no completed assert journal %s = %d before the rest' % (
+                    quest, spec['before']))
+            self.yes(0, st.id, before[-1].shown())
+        if rung == 0:
+            return self.no(0, st.id, why)
+        if rung is None or rung > 1:
+            where = completed(st, 'assert map ' + spec['map'])
+            if not where:
+                return self.no(1, st.id, 'no completed assert map %s (the rest\'s place)' % spec['map'])
+            self.yes(1, st.id, '%s (%s)' % (where[-1].shown(), spec['place']))
+        if rung == 1:
+            return self.no(1, st.id, why)
+        if rung is None or rung > 2:
+            refused = [t for t in lines if REST_END.match(t) and REST_END.match(t).group('result') == 'REFUSED']
+            ran = [t for t in lines if REST_END.match(t) and REST_END.match(t).group('result') == 'OK']
+            if refused or not after or not ran:
+                return self.no(2, st.id, refused[-1] if refused else 'no dbg rest report (its after and OK lines)')
+            self.yes(2, st.id, '%s; %s' % (after[0][1], ran[0]))
+        if rung == 2:
+            return self.no(2, st.id, why)
+        m = REST_AFTER.match(after[0][1])
+        wakes = [SLEEP_WAKES.match(t) for t in lines if SLEEP_WAKES.match(t)]
+        boxes = [(no, handler) for no, event, handler, sid in self.run['events']
+                 if sid == st.id and event == 'messagebox']
+        killer = [t for t in lines if ASSASSIN.match(t)]
+        if rung is None or rung > 6:
+            if not wakes:
+                return self.no(6, st.id, 'no sleep scripts line (WakeUpPC and placements during the hours)')
+            woke, placed = int(wakes[0].group('wakes')), int(wakes[0].group('places'))
+            said = '%s; %s' % (m.group('end'), wakes[0].group(0))
+            if spec.get('journal'):
+                if not m.group('end').startswith('woken after') or woke < 1:
+                    return self.no(6, st.id, 'the rest was not woken by a script: %s' % said)
+                if not boxes:
+                    return self.no(6, st.id, 'woken, but no message box over the game: %s' % said)
+                self.yes(6, st.id, '%s; the message box answered by %s%s (the master: %s)' % (
+                    said, boxes[0][1], '; Tribunal\'s assassin as well: %s' % killer[0] if killer else '',
+                    spec['master']))
+            else:
+                if boxes:
+                    return self.no(6, st.id, 'a message box over the game during the rest (%s): %s' % (
+                        boxes[0][1], said))
+                if int(m.group('asleep')) < 1:
+                    return self.no(6, st.id, 'no frame of the hours with the player asleep: %s' % said)
+                if woke > (1 if killer and placed else 0):
+                    return self.no(6, st.id, 'a script woke the rest, %s: %s' % (
+                        'besides Tribunal\'s assassin' if killer and placed else 'not Tribunal\'s assassin', said))
+                if not woke and not m.group('done'):
+                    return self.no(6, st.id, 'the hours did not all pass: %s' % said)
+                self.yes(6, st.id, '%s; %s frames asleep, no message box%s (the master: %s)' % (
+                    said, m.group('asleep'), '; woken by Tribunal\'s assassin only: %s' % killer[0] if woke else '',
+                    spec['master']))
+        if rung == 6:
+            return self.no(6, st.id, why)
+        read = [s for s in completed(st, 'assert journal %s = %d' % (quest, index))
+                if rested is not None and s.no > rested]
+        if spec.get('journal'):
+            if self.journal_rungs(spec, st, rung):
+                return
+            if not read:
+                return self.no(7, st.id, 'no completed assert journal %s = %d after the rest' % (quest, index))
+        else:
+            moved = [t for t in lines
+                     if JOURNAL.match(t) and JOURNAL.match(t).group('quest').casefold() == quest.casefold()]
+            if moved:
+                return self.no(7, st.id, 'the rest moved the journal: %s' % moved[0])
+            if not read:
+                return self.no(7, st.id, 'no completed assert journal %s = %d after the rest' % (quest, index))
+            self.yes(7, st.id, '%s (no journal line for %s during the rest)' % (read[-1].shown(), quest))
+        if rung is not None:
+            self.no(rung, st.id, why)
+
+    def classify_rest(self, spec, st, failed):
+        """The rung of a rest stage's failing step, and why."""
+        why = 'step failed: %s%s' % (failed.shown(), self.interrupted(failed))
+        t = failed.text
+        before = [x for no, x in st.lines if no <= failed.no]
+        rested = any(REST_AFTER.match(x) for x in before)
+        if t.startswith('assert journal') and not rested:
+            return 0, why + '; the journal before the rest'
+        if t.startswith(('assert map', 'waitfor map', 'waitfor loaded')):
+            return 1, why
+        if t.startswith(('dbg rest', 'waitfor line "dbg rest: ')) and not rested:
+            refused = [x for x in before if x.startswith('dbg rest: REFUSED: ')]
+            return 2, why + ('; ' + refused[-1] if refused else '')
+        if t.startswith(('assert journal', 'waitfor journal')):
+            seen = [x for x in before if JOURNAL.match(x)]
+            return 7, why + ('; the last journal line: %s' % seen[-1] if seen else '; no journal line')
+        return 6, why     # the waits after the rest: its box and its handler, a fight, the screen back to the game
+
     # ---- the result ----
+    def happened(self):
+        """[(stage, kind, line, place)]: what ended each rest and the box, dialogue and attack lines, stage by stage
+        (happenings)."""
+        return [(st.id,) + h[1:] for st in self.run['stages'] for h in happenings(st.lines)]
+
     def result_line(self):
         if self.fail:
             rung, stage, detail = self.fail
@@ -1561,6 +2153,8 @@ class Verdict:
                 if lg['fights'] else '', lg['place'] or 'unknown', lg['route'] or 'unknown'))
         for no, event, handler, sid in self.run['events']:
             out.append('event %s in stage %s: handler %s' % (event, sid, handler))
+        for sid, kind, text, place in self.happened():
+            out.append('happened in stage %s: %s' % (sid, text))
         for stage, rung, ok, detail in self.report:
             out.append('%s rung %s%s: %s: %s' % (stage, rung if rung is not None else '-',
                                                 ' ' + RUNGS[rung] if rung is not None else '', STATE[ok], detail))
@@ -1576,6 +2170,7 @@ class Verdict:
                            for s in self.run['stages']],
                 'legs': self.legs, 'infos': self.infos,
                 'events': [{'event': e, 'handler': h, 'stage': s} for _, e, h, s in self.run['events']],
+                'happened': [{'stage': s, 'kind': k, 'line': t, 'place': p} for s, k, t, p in self.happened()],
                 'ladder': [{'stage': s, 'rung': r, 'ok': ok is True, 'state': STATE[ok].lower(), 'evidence': d}
                            for s, r, ok, d in self.report],
                 'interventions': [{'stage': s, 'rung': r, 'shortcut': sc, 'fault': f}

@@ -167,7 +167,16 @@ static void decide(void){
     base(&v);v.off_target=.5f;AW_FightDecide(&v,&m);
     assert(!m.attack && m.phase==AW_FIGHT_PHASE_AIM && !m.side && !m.forward);
     v.off_target=2.5f;AW_FightDecide(&v,&m);assert(!m.attack && m.side==1);
-    v.off_target=4.5f;AW_FightDecide(&v,&m);assert(!m.attack && m.side==-1);
+    /* FIGHTALL-ALLY-IN-LINE-STALL-74: one way, the line's, as long as it lasts (it went right and left in turn, each 2 s,
+     * back into the same line); walking in past what is in the way while the target is beyond half the reach */
+    v.off_target=4.5f;AW_FightDecide(&v,&m);assert(!m.attack && m.side==1);
+    v.off_target=58.5f;AW_FightDecide(&v,&m);assert(!m.attack && m.side==1 && !m.forward);
+    v.line_way=-1;AW_FightDecide(&v,&m);assert(!m.attack && m.side==-1 && !m.forward && m.phase==AW_FIGHT_PHASE_AIM);
+    v.gap=30;AW_FightDecide(&v,&m);assert(!m.attack && m.side==-1 && m.forward==1 && m.phase==AW_FIGHT_PHASE_AIM);
+    v.yaw_error=20;AW_FightDecide(&v,&m);assert(m.phase==AW_FIGHT_PHASE_TURN && m.side==-1 && !m.attack);
+    /* its own sidestep took the target past the strike's share: the walk in goes on the same way, not the stall's */
+    base(&v);v.gap=36;v.off_target=3;v.line_way=-1;v.stalled=4.5f;AW_FightDecide(&v,&m);
+    assert(m.forward==1 && m.side==-1 && m.phase==AW_FIGHT_PHASE_UNSTICK && !m.attack);
     base(&v);v.off_target=1;v.yaw_error=20;AW_FightDecide(&v,&m);assert(m.phase==AW_FIGHT_PHASE_TURN);  /* turning first */
     assert(strstr(AW_FightPhaseWord(AW_FIGHT_PHASE_AIM),"crosshair"));
 }
@@ -204,6 +213,12 @@ static void trace(void){
     assert(strstr(out,"crosshair on the world") && strstr(out,"held none"));
     t.pick=-1;AW_FightTraceLine(out,sizeof(out),"npcattack",1,AW_FIGHT_PHASE_TURN,&v,&t);
     assert(strstr(out,"crosshair not read"));
+    /* the crosshair on the target, the blow's rule on a nearer actor in its column: said, and no strike (aiming) */
+    t.pick=6;t.blow=3;AW_FightTraceLine(out,sizeof(out),"fightallhostiles",1,AW_FIGHT_PHASE_AIM,&v,&t);
+    assert(strstr(out,"crosshair on it (entity 6), but the blow finds entity 3 first") && strstr(out,"aiming"));
+    t.blow=-1;AW_FightTraceLine(out,sizeof(out),"fightallhostiles",1,AW_FIGHT_PHASE_AIM,&v,&t);
+    assert(strstr(out,"crosshair on it (entity 6), but the blow finds no one") && strstr(out,"aiming"));
+    t.blow=0;
     assert(!strcmp(AW_FightHandsWord(4),"lowering") && !strcmp(AW_FightHandsWord(7),"unknown"));
 }
 /* DBG-READY-STANCE-73: the stance the hands show, the steps toward one, and the commands' words */
@@ -310,7 +325,53 @@ static void lines(void){
     view[1]=270;AW_FightViewWords(view,out,sizeof(out));assert(!strcmp(out,"S 180 P:0"));
     view[1]=45;AW_FightViewWords(view,out,sizeof(out));assert(!strcmp(out,"NE 045 P:0"));
 }
+/* FIGHTALL-ALLY-IN-LINE-STALL-74: an ally held in the line of the blow. In a try of a quest run on v0.0.74-dev7 a
+ * fight stood 58.7 s in front of an enemy with an ally in the line: its frames took 0.35 to 0.9 s of real time; the
+ * count was the frame time, which the host caps at 0.1 s a frame, and every frame in which its own sidestep had taken
+ * the target out of the strike's share of the reach set it back to 0, so its end never came; the sidestep went right
+ * and left in turn, back into the same line. Here 60 s of frames of 0.5 s, the line read blocked whenever it is read
+ * and every third frame not read: no swing, one way all along with a walk in past the ally, and the end at 10 s of
+ * real time. */
+static void line_held(void){
+    aw_fight_line_t l;aw_fight_view_t v;aw_fight_move_t m;float spot[2]={100,0},seconds,ended=-1;
+    int i,side=0,turns=0,walks=0;
+    memset(&l,0,sizeof(l));
+    for(i=0;i<120;i++){
+        int read=i%3!=2;double now=i*.5;
+        seconds=AW_FightLineStep(&l,now,read,read,-1,spot,32);   /* the ally on the right: a step to the left */
+        assert(seconds>0 && seconds>=(float)now-.001f);           /* from the first frame on, never set back */
+        base(&v);v.reach=32;v.gap=read?24:28;v.off_target=seconds;v.line_way=l.way;
+        AW_FightDecide(&v,&m);
+        assert(!m.attack);                                        /* never a swing into the ally */
+        if(m.side){if(side && m.side!=side)turns++;side=m.side;}
+        if(m.forward>0)walks++;
+        if(ended<0 && seconds>AW_FIGHT_OFF_TARGET)ended=(float)now;
+    }
+    assert(side==-1 && !turns && walks>0);
+    assert(ended>AW_FIGHT_OFF_TARGET && ended<=AW_FIGHT_OFF_TARGET+.5f);   /* the end at 10.5 s, by the clock */
+}
+/* the line's clock: started by the first blocked read, kept through the frames not read (the fight's own sidestep or
+ * walk in), counted in real time whatever the frames, its way chosen once; set back only by a clear read or the
+ * target gone off past the reach */
+static void line_clock(void){
+    aw_fight_line_t l;float at[2]={0,0};
+    memset(&l,0,sizeof(l));
+    assert(AW_FightLineStep(&l,5,0,0,0,at,32)==0 && !l.on);                    /* not read, never blocked: clear */
+    assert(AW_FightLineStep(&l,10,1,0,0,at,32)==0 && !l.on);                   /* read clear */
+    assert(near(AW_FightLineStep(&l,10,1,1,0,at,32),.001f) && l.on && l.way==1);   /* the first blocked read */
+    assert(near(AW_FightLineStep(&l,10.9,0,0,-1,at,32),.9f));                  /* a frame of 0.9 s not read: on */
+    assert(near(AW_FightLineStep(&l,11.8,0,0,-1,at,32),1.8f) && l.way==1);
+    assert(near(AW_FightLineStep(&l,12.2,1,1,-1,at,32),2.2f) && l.way==1);     /* read blocked again: the same way */
+    at[0]=20;assert(near(AW_FightLineStep(&l,13,0,0,0,at,32),3));              /* the target stepped 20: the same line */
+    at[0]=40;assert(AW_FightLineStep(&l,14,0,0,0,at,32)==0 && !l.on);          /* gone off past the reach: a new line */
+    assert(near(AW_FightLineStep(&l,15,1,1,-1,at,32),.001f) && l.way==-1);
+    assert(AW_FightLineStep(&l,16,1,0,0,at,32)==0 && !l.on);                   /* read clear: over */
+    /* the way from what holds the line: facing +x, an actor at -y (on the right) is stepped from to the left */
+    {float from[3]={0,0,0},to[3]={40,0,0},right[3]={20,-6,0},left[3]={20,6,0};
+     assert(AW_FightLineAway(from,to,right)==-1 && AW_FightLineAway(from,to,left)==1 && AW_FightLineAway(from,to,NULL)==0);}
+}
 int main(void){
+    line_held();line_clock();
     attack_words();loot_words();all_words();heal_words();heal_pick();turning();swings();decide();counts();lines();
     aim();trace();stance();ready_words();
     printf("aga_fight_test: ok\n");

@@ -1,0 +1,73 @@
+#% macro 1
+#% what: A resident hurt in a fight that ends without a death: the start from his record, the hurt kept after the end, the next start from it, then the waypoint save actor_health_part1
+#% feature: melee-ranged
+#% register: none
+#% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: teleport, god, give-items, console-equip, force-target
+#% start: map seyda
+#% place: map draren interior base cell "Seyda Neen, Draren Thiralas' House" ref 129176 object "draren thiralas"
+#% expect: loaded; map draren; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% saves: actor_health_part1
+#% end
+# ACTOR-HEALTH-STATES-74, ledger rows B1, B2, C1, C6, D1, D2, F4, H2 and H3 in play: Draren Thiralas (reference 129176)
+# in his house in Seyda Neen (map draren, Interior). The player is put there (teleport) and kept unhurt (god), so only
+# the resident's values move. Each step is read by mechanics/melee-ranged/actor_health_read (his record, fight slot and
+# sheet, the one reading, the counts) and by the scripts' own GetHealth, GetMagicka and GetFatigue; the trace
+# (dbg actorstate trace on) prints every load of a fight sheet from his record and every store back, with its reason.
+# 1. before: no record or a whole one. 2. a script's StartCombat: the load line shows the sheet taken from the record.
+# 3. the player's blows for 4 s with an iron dagger (dbg npcattack, limit 4: not meant to kill): the frame's stores.
+# 4. StopCombat: the fight ends without a death; the release's store keeps the last blow. 5. StartCombat again: the
+# load takes the hurt values, never the full ones. 6. StopCombat, then a quicksave: the waypoint save
+# actor_health_part1 that mechanics/saves/actor_health_part2 loads. Expected: the health read at 4, 5 and after the
+# save is the same hurt value, below his maximum.
+echo actor health part 1: Draren Thiralas in his house, reference 129176
+waitfor loaded timeout 300
+dbg events on death
+dbg god on
+dbg tp "Seyda Neen, Draren Thiralas' House"
+waitfor loaded timeout 300
+assert map draren
+waitfor alive "draren thiralas" timeout 30
+dbg actorstate trace on
+waitfor line "actorstate trace on" timeout 10
+call mechanics/melee-ranged/actor_health_read 129176 before
+"draren thiralas"->gethealth
+"draren thiralas"->getmagicka
+"draren thiralas"->getfatigue
+echo actor health step 2: a script's StartCombat on the player
+"draren thiralas"->startcombat player
+waitfor line "actorstate trace 129176" timeout 10
+call mechanics/melee-ranged/actor_health_read 129176 startcombat
+echo actor health step 3: the player's blows for 4 s with an iron dagger
+player->additem "iron dagger" 1
+player->equip "iron dagger"
+dbg npcattack 129176 noloot limit 4
+waitfor line "dbg npcattack: at map" timeout 120
+call mechanics/melee-ranged/actor_health_read 129176 hurt-in-the-fight
+"draren thiralas"->gethealth
+echo actor health step 4: StopCombat, the fight ends without a death
+"draren thiralas"->stopcombat
+sleep 3
+call mechanics/melee-ranged/actor_health_read 129176 after-the-fight
+"draren thiralas"->gethealth
+"draren thiralas"->getmagicka
+"draren thiralas"->getfatigue
+echo actor health step 5: StartCombat again, the fight starts from the hurt values
+"draren thiralas"->startcombat player
+waitfor line "actorstate trace 129176" timeout 10
+call mechanics/melee-ranged/actor_health_read 129176 second-start
+"draren thiralas"->gethealth
+"draren thiralas"->stopcombat
+sleep 3
+call mechanics/melee-ranged/actor_health_read 129176 second-end
+echo actor health step 6: the quicksave, the waypoint save actor_health_part1
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+call mechanics/melee-ranged/actor_health_read 129176 saved
+"draren thiralas"->gethealth
+dbg actorstate trace off
+assert health > 0

@@ -11,7 +11,7 @@
 #% place: map vpi011 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
 #% expect: journal A1_10_MehraMilo = 50; journal A1_V_VivecInformants = 1; health > 0
 #% budget: 3600
-#% last-pass: unrecorded
+#% last-pass: v0.0.74-dev7 3d5e8615b 2026-12-16 2026_12_16_v0.0.74-dev7_full-v0.0.74-dev7_3d5e861
 #% saves: mehra_milo
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 9 and the first of Caius's three Vivec informants

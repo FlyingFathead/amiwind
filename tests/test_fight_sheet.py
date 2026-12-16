@@ -1,0 +1,223 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""An actor's fight sheet and its record (ACTOR-HEALTH-STATES-74; FIGHT-START-HEALS-HURT-RESIDENT-74, H1, H2).
+
+An NPC's or creature's health, magicka, fatigue and death are its live record's; a fight works on a copy, the fight
+slot's sheet (engine/aga/src/aw_actorhealth.h "THE FIGHT SHEET"). Before this change a fight started from whatever
+sheet its caller had read: the player's blow, his shot, his harmful spell, sight and a resumed fight read the actor
+table's row, so a hurt resident got its full health, magicka and fatigue back when a fight started; only a script's
+StartCombat, a crime and an ally's join copied the record first. The sheet reached the record once a frame only while
+someone fought the player (a fight between two actors that both lived never did), and a slot let go in the same frame
+as a blow, a place left or a fighter past the slot limit lost the blow.
+
+The behaviour runs natively through the real combat layer (aw_combat.c) and the real module (aw_actorhealth.c),
+around the combat fixture's synthetic server, with the script host's own frame sync cut out of aw_mwhost.c (file-static
+in an engine file too large to link alone) into a slice tests/aga_fight_sheet_test.c includes. AMIWIND_RUNTIME_SOURCE
+selects another engine tree: against the engine before the change (the v0.0.74-dev7 line, and the actor health
+module's first step without the sheet) the fixture builds and fails at its checks C1-C5, C7, C8, H1 and H2a-H2e.
+
+dbg actorstate (aw_actorhealth_dbg.c) runs on the same fixture: its readout of a resident out of and in a fight reads
+the record and the sheet directly and changes neither (D1); its trace gives a line for every fight sheet load and
+store with its reason (engage, frame, release, death, all), a frame's store only when it changed the record or is
+the first after a load; off, the default, nothing is traced. The engine before it has no such command: the checks
+D1-D3 are not run there."""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import test_aga_native_source as native
+
+ROOT = Path(__file__).resolve().parents[1]
+ENGINE = Path(os.environ.get('AMIWIND_RUNTIME_SOURCE', str(ROOT / 'engine/aga')))
+SRC = ENGINE / 'src'
+COMPILER = os.environ.get('CC') or shutil.which('cc') or shutil.which('gcc')
+sys.path.insert(0, str(ROOT / 'src'))
+sys.path.insert(1, str(ROOT / 'tools'))
+
+
+def function(text, head):
+    """The C definition starting at HEAD, to its closing brace at column 0."""
+    at = text.index(head)
+    return text[at:text.index('\n}\n', at) + 3]
+
+
+def code(name):
+    return re.sub(r'/\*.*?\*/', '', (SRC / name).read_text(encoding='utf-8', errors='replace'), flags=re.S)
+
+
+SYNC_FROM = 'static int compare_edicts(const void *a,const void *b){'
+SYNC = 'static void actors_from_fights(void){'
+
+
+def sync_slice(text):
+    """from_fighter, and everything from compare_edicts to the end of actors_from_fights (the frame's sync and, on an
+    engine before v0.0.74, its gate fights_dead_unread), cut unchanged."""
+    end = text.index('\n}\n', text.index(SYNC)) + 3
+    return ('/* cut from aw_mwhost.c by tests/test_fight_sheet.py */\n'
+            + function(text, 'static void from_fighter(aw_actor_t *a,const aw_fighter_t *f){')
+            + text[text.index(SYNC_FROM):end])
+
+
+def compile_and_run(test):
+    with tempfile.TemporaryDirectory(prefix='amiwind-fightsheet-') as tmp:
+        tmp = Path(tmp)
+        native.tree_project_version().generate_native(ROOT / 'VERSION', tmp)
+        (tmp / 'fight_sync_slice.c').write_text(
+            sync_slice((SRC / 'aw_mwhost.c').read_text(encoding='utf-8', errors='replace')), encoding='utf-8')
+        exe = tmp / 'check'
+        names = ['aw_combat.c', 'aw_combat_rules.c', 'aw_move_rules.c', 'aw_npcpath.c', 'mathlib.c', 'aw_anim.c',
+                 'aw_cast_rules.c', 'aw_effects.c', 'aw_format.c']
+        if (SRC / 'aw_actorhealth.c').exists():
+            names.append('aw_actorhealth.c')
+        if (SRC / 'aw_actorhealth_dbg.c').exists():
+            names.append('aw_actorhealth_dbg.c')
+        cmd = [COMPILER, '-fsanitize=undefined', '-fno-sanitize-recover=all', '-DAW_ANIM_HOST_TEST',
+               '-DAW_ACTORHEALTH_HOST_FIELDS', '-std=gnu89', '-ffunction-sections', '-fdata-sections',
+               '-include', str(ROOT / 'tests/aga_test_files.h'), '-Wl,--gc-sections', '-I' + str(tmp),
+               '-I' + str(SRC), '-I' + str(ROOT / 'tests'), str(ROOT / 'tests/aga_fight_sheet_test.c'),
+               *[str(SRC / n) for n in names], str(ROOT / 'tests/aga_hook_stubs.c'), '-lm', '-o', str(exe)]
+        built = subprocess.run(cmd, capture_output=True, text=True)
+        test.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+        return subprocess.run([str(exe)], cwd=tmp, capture_output=True, text=True, timeout=120)
+
+
+_RUN = {}
+
+
+def fixture_run(test):
+    """The fixture built and run once for the module's native tests."""
+    if 'run' not in _RUN:
+        _RUN['run'] = compile_and_run(test)
+    return _RUN['run']
+
+
+CHECKS = (
+    'PASS  C1 the player\'s blow: the fight starts from the record (magicka 40, health 63 at most)',
+    'PASS  C2 the player\'s shot: the fight starts from the record (magicka 40, health under 63 after the hit)',
+    'PASS  C3 sight: the fight starts from the record',
+    'PASS  C4 the player\'s harmful spell: health 55 from the spell, magicka 40 and fatigue 150 from the record',
+    'PASS  C5 a resumed fight starts from the record',
+    'PASS  C6 control: StartCombat (the host\'s own copy) starts from the record',
+    'PASS  C7 an actor engaged again keeps its fight\'s health (50), not the table\'s',
+    'PASS  C8 a record marked dead starts no fight',
+    'PASS  C9 its body\'s slot is laid',
+    'PASS  C10 a start reads the record and writes nothing to it',
+    'PASS  H1 one frame\'s sync carries both fighters\' health to their records',
+    'PASS  H2a a blow then a disengage in the same frame: the record keeps it (40)',
+    'PASS  H2b a blow then a place left: the record keeps it (41)',
+    'PASS  H2c a blow then a save: the record the save copies holds it (42), the fight goes on',
+    'PASS  H2d a killing blow then its slot taken past the limit: the record is dead, once',
+    'PASS  H2e a death reaches the record at once, before any frame\'s sync',
+    'PASS  H2f the next frame\'s sync does not count it again',
+    'PASS  D1 the readout in a fight leaves the record and the sheet as they were',
+    'PASS  D2 trace on sets the trace',
+    'PASS  D3 trace off clears it (the default)',
+)
+NUMBER = r'[\d.]+'
+DBG_LINES = (
+    # out of a fight: the record (63 of 94), no slot, the entity's own field 0 (never filled for an actor)
+    r'actorstate 1003 record health 63\.0 of 94\.0 magicka 40\.0 of 112\.0 fatigue 150\.0 of 208\.0 dead 0 died 0 '
+    r'changed 1 combat 0',
+    r'actorstate 1003 entity 3 aw_npc mevil molor "Mevil Molor" at 200 0 0 health field 0\.0 deadflag 0',
+    r'actorstate 1003 slot 0 none \(not fighting\)',
+    r'actorstate 1003 reading dead 0 alive 1 hurt 1 share 67',
+    # its package as a script reads it: travel (1) while it lives
+    r'actorstate 1003 package 1 done 0, a script reads 1',
+    r'actorstate trace on',
+    # the fight's start: the incoming sheet is the table's, the sheet the record's
+    r'actorstate trace 1003 t [\d.]+ load: incoming sheet 94\.0 112\.0 208\.0 \| record 63\.0 of 94\.0 magicka '
+    r'40\.0 fatigue 150\.0 of 208\.0 -> sheet 63\.0 of 94\.0 magicka 40\.0 fatigue 150\.0 of 208\.0',
+    r'actorstate 1003 slot 1 sheet health 63\.0 of 94\.0 magicka 40\.0 fatigue 150\.0 of 208\.0 dead 0',
+    # the spell's 50: the first frame's store carries it
+    r'actorstate trace 1003 t [\d.]+ store frame \(the first after its load\): sheet 50\.0 of 94\.0 magicka 40\.0 '
+    r'fatigue [\d.]+ dead 0 \| record 63\.0 40\.0 150\.0 dead 0 -> 50\.0 40\.0 [\d.]+ dead 0',
+    r'actorstate trace 1003 t [\d.]+ store release: sheet 50\.0 of 94\.0 magicka 40\.0 fatigue [\d.]+ dead 0 \| '
+    r'record 50\.0 40\.0 [\d.]+ dead 0 -> 50\.0 40\.0 [\d.]+ dead 0',
+    r'actorstate trace 1004 t [\d.]+ store death: sheet 0\.0 of 94\.0 magicka 40\.0 fatigue [\d.]+ dead 1 \| '
+    r'record 63\.0 40\.0 150\.0 dead 0 -> 0\.0 40\.0 [\d.]+ dead 1',
+    r'actorstate trace 1005 t [\d.]+ store all: sheet 63\.0 of 94\.0 magicka 40\.0 fatigue [\d.]+ dead 0 \| record '
+    r'63\.0 40\.0 150\.0 dead 0 -> 63\.0 40\.0 [\d.]+ dead 0',
+    r'actorstate 1004 slot 2 sheet health 0\.0 of 94\.0 magicka 40\.0 fatigue [\d.]+ of 208\.0 dead 1',
+    r'actorstate 1004 reading dead 1 alive 0 hurt 1 share 0',
+    # dead: none (-1), whatever the ambient tables hold
+    r'actorstate 1004 package 1 done 0, a script reads -1',
+    r'actorstate counts frame \d+ \| reads \d+ hits \d+ searches \d+ notable \d+ \| records made by the reading 0 \(by a read 0, '
+    r'by a fight 0\) by the scripts 0 \(by a read 0\) \| sheets loaded \d+ none \d+ dead \d+ stored \d+ changed '
+    r'\d+ \| fights loaded \d+ stored \d+ refused \d+',
+    r'actorstate trace off',
+)
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+@unittest.skipUnless(COMPILER, 'a host C compiler is required')
+class FightSheetNativeTests(unittest.TestCase):
+    def test_every_start_from_the_record_and_every_last_blow_kept(self):
+        run = fixture_run(self)
+        for line in CHECKS:
+            with self.subTest(check=line[6:9].strip()):
+                self.assertIn(line, run.stdout, run.stdout + run.stderr)
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn('VERDICT: 23 passed, 0 failed', run.stdout)
+
+    def test_dbg_actorstate_reads_directly_and_traces_every_load_and_store(self):
+        run = fixture_run(self)
+        lines = [l for l in run.stdout.splitlines() if l.startswith('actorstate')]
+        for pattern in DBG_LINES:
+            with self.subTest(pattern=pattern[:40]):
+                self.assertTrue(any(re.fullmatch(pattern, l) for l in lines), pattern + '\n' + '\n'.join(lines))
+        # the frame's store of an unchanged sheet is not shown: one frame line for 1003, the second frame silent
+        self.assertEqual(sum(' store frame' in l for l in lines if l.startswith('actorstate trace 1003 ')), 1)
+        # off: the fight started after it is not traced
+        self.assertFalse([l for l in lines if l.startswith('actorstate trace 1006 ')])
+
+
+class FightSheetWiringTests(unittest.TestCase):
+    """The boundaries the native fixture drives by their first step: the engine's own callers make that step."""
+
+    def test_every_fight_start_takes_the_record_in_the_one_engage(self):
+        combat = code('aw_combat.c')
+        engage = function(combat, 'int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {')
+        load = engage.index('aw_combat_sheet_load(e,&start)')
+        self.assertLess(engage.index('s=&slots[i];}'), load)                   # the slot chosen first
+        self.assertLess(load, engage.index('memset(s,0,sizeof(*s));s->e=e;s->f=start;'))
+        self.assertIn('if(s->e==e)sheet_store(s,"engage");', engage)                     # engaged again: its newer values first
+        self.assertEqual(combat.count('memset(s,0,sizeof(*s));s->e=e;'), 1, 'every slot is taken in AW_CombatEngage')
+        host = code('aw_mwhost.c')
+        self.assertIn('aw_combat_sheet_load=AW_ActorSheetLoad;aw_combat_sheet_store=AW_ActorSheetStore;', host)
+
+    def test_every_slot_let_go_stores_its_sheet_first(self):
+        combat = code('aw_combat.c')
+        release = function(combat, 'static void release(slot_t *s) {')
+        self.assertLess(release.index('sheet_store(s,"release");'), release.index('memset('))
+        self.assertEqual(combat.count('aw_combat_actor_died('), 1, 'a death reaches the change list only by actor_died')
+        died = function(combat, 'static void actor_died(slot_t *s) {')
+        self.assertLess(died.index('sheet_store(s,"death");'), died.index('aw_combat_actor_died(s->e);'))
+        # the place unloads: the fights stored before anything is captured; the slots are emptied after it
+        leave = function(code('aw_save.c'), 'int AW_SaveLeave(void)\n{')
+        self.assertLess(leave.index('AW_CombatSheetsStore();'), leave.index('AW_SaveCapture();'))
+        # a save: the fights stored before the records are copied
+        export = function(code('aw_mwhost.c'), 'static int actor_records_export(aw_ledger_t *l){')
+        self.assertLess(export.index('AW_CombatSheetsStore();'), export.index('AW_ActorStateRecordsCopy('))
+        # a capture (a place left, a room's tick, an actor let go by the actor window): a fighter's sheet first
+        actors = (SRC / 'aw_actors.c').read_text(encoding='utf-8', errors='replace')
+        capture = actors[actors.index('\tint state = AW_CombatSlotState (e, NULL), dead;'):]
+        self.assertLess(capture.index('AW_ActorSheetSync (e);'), capture.index('AW_ActorVitals (e, &v);'))
+
+    def test_the_frame_sync_has_no_gate_on_the_players_fights(self):
+        sync = function(code('aw_mwhost.c'), SYNC)
+        self.assertNotIn('AW_CombatHostiles()', sync)
+        self.assertNotIn('fights_dead_unread', code('aw_mwhost.c'))
+        self.assertIn('AW_ActorSheetStore(e,f);', sync)
+
+    def test_the_hooks_are_declared_by_their_users(self):
+        header = (SRC / 'aw_combat.h').read_text(encoding='utf-8')
+        for name in ('aw_combat_sheet_load', 'aw_combat_sheet_store', 'AW_CombatSheetsStore', 'AW_CombatSheetCounts'):
+            self.assertNotIn(name, header)       # aw_combat.h is keyed by the CHIM world stage
+
+
+if __name__ == '__main__':
+    unittest.main()

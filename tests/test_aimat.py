@@ -71,7 +71,7 @@ class EngineWiring(unittest.TestCase):
         # every live actor the game draws: people and creatures alike (aw_npc), never the dead
         self.assertIn('strcmp(pr_strings+e->v.classname,"aw_npc")', glue)
         self.assertIn('e->v.modelindex<=0', glue)
-        self.assertIn('AW_CombatSlotState(e,NULL)==2', glue)
+        self.assertIn('out->dead=AW_ActorIsDead(e);', glue)   # dead as the game keeps it (aw_actorhealth.c)
         # the engine's FPU-safe arc tangent (a 68040 does not implement libm's trig instructions)
         for name in ('aw_aimat_rules.c', 'aw_aimat.c'):
             self.assertNotRegex(uncommented(code(name)), r'[^_A-Za-z](sin|cos|tan|atan|atan2|pow|exp)\(', name)

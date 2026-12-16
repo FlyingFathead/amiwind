@@ -1,0 +1,36 @@
+#% macro 1
+#% what: One walked leg through a load door (stage, leg, count, door reference, the map behind it, words): a fight first, the walk over the path grid, the door used, its map waited for
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PATHFIND-73, DBG-PLAYTHROUGH-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 700
+#% last-pass: unrecorded
+#% args: STAGE N OF REF MAP WHAT
+#% end
+# DBG-PATHFIND-73: a leg of a played road (a quest stage with walk_from, tools/quest_ladder.py): the door is walked to
+# over the path grids of the scene in play and used with the player's use key (dbg interact ... auto path). Where the
+# walk cannot go on, auto takes the teleport and says so in its done line; the verdict refuses a teleported leg where
+# the walk is played, so the run goes on and names the leg. A fight on the way is fought before the leg is tried again.
+# INTERACT-DOOR-WINDOW-LONG-FRAME-74: the leg ends by its scene (until map), never by the use's done line alone: a use
+# whose watch ended before the door's load started (one long frame) said nothing happened while the door took the
+# player through, and the next try used the door from the other side. A second of the game's time and the load are
+# awaited inside each try (the form of seg_caius_door and seg_huleeya_escort).
+echo ladder $1: leg $2 of $3, $6
+until map $5 tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref $4 auto path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map $5 timeout 300

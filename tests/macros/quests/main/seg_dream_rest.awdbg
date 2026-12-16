@@ -1,0 +1,48 @@
+#% macro 1
+#% what: One rest of 8 hours by the rest window's own rules, the main quest's dream journal read before and after it, a fight before or after it taken on the way (STAGE MAP BEFORE AFTER)
+#% feature: quest-main
+#% register: none
+#% todo: SLEEPERS-AWAKE-IN-PLAY-74, DBG-PLAYTHROUGH-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
+#% expect: in-play
+#% budget: 700
+#% last-pass: unrecorded
+#% args: STAGE MAP BEFORE AFTER
+#% end
+# SLEEPERS-AWAKE-IN-PLAY-74: call quests/main/seg_dream_rest STAGE MAP BEFORE AFTER, in a script file whose handler line
+# is "on messagebox call quests/main/seg_box_ok". Stage STAGE, a rest stage of tools/quest_ladder.py: A1_Dreams at BEFORE
+# in map MAP, one rest of 8 hours (dbg rest 8: the rest window's own code with its clicks skipped; refused where the
+# window offers only Wait), then A1_Dreams at AFTER.
+# The main quest's global script Sleepers runs while the player sleeps. In a room or cell whose name starts with one of
+# its three towns, with the quest where a dream is due, it wakes the sleeper (WakeUpPC), shows a box with one button,
+# Ok, and moves A1_Dreams; otherwise the hours all pass. Tribunal's dbAttackScript may roll an assassin in the same
+# sleep: its notice has no buttons, and the assassin is fought after the rest.
+# The rest's report prints in one frame, one frame after the rest ends (engine/aga/src/aw_wait.c debug_report): the
+# after line with how it ended, the sleep scripts' line (WakeUpPC and the placements during the hours), then OK. A
+# waitfor sees the lines of the step before it and its own, so the macro waits for the report and its OK only;
+# tools/quest_ladder.py stage_rest judges the rest from all of its lines. A dream needs "woken after", WakeUpPC 1 or
+# more and the box answered by the handler; a rest without one needs every hour asleep, no box, and no WakeUpPC but
+# the assassin's. An image whose event lines name a box's caller and the script that woke a rest (dbg events on box)
+# gives stage_rest those lines as well, with box added to the dbg events line of the entry's start.
+echo ladder $1: one rest of 8 hours by the rest window's own rules in map $2, A1_Dreams $3 before it and $4 after
+assert journal A1_Dreams = $3
+assert map $2
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg rest 8
+waitfor line "dbg rest: " timeout 300
+waitfor line "dbg rest: OK" timeout 1
+sleep 3
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+waitfor screen game timeout 30
+assert journal A1_Dreams = $4
+assert health > 0

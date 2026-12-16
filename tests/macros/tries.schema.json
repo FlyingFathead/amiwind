@@ -37,6 +37,7 @@
     "path": {"type": "array", "items": {"$ref": "#/$defs/step"}, "description": "Every autodialogue step the run ended, in order: the branch path it took."},
     "listed": {"type": "array", "items": {"$ref": "#/$defs/listed"}, "description": "The Choice rows an explore or branch run listed, each at its point."},
     "journal": {"type": "array", "items": {"$ref": "#/$defs/journal"}, "description": "The journal indexes the run's Event lines set, in order."},
+    "happened": {"type": "array", "items": {"$ref": "#/$defs/happening"}, "description": "What happened during the run, in order: each rest's end line (what ended it, what was placed during it, the place) and the lines of dbg events box, dialogue and attack. The one field a row may lack: the tries written before 16 December 2026 do not have it."},
     "place": {"type": "string", "description": "As the run printed it (map, Interior or Exterior, the cell, local and global X Y Z, facing and tilt): the last place line before the failure, or the run's last."},
     "stills": {"type": "array", "items": {"$ref": "#/$defs/name"}},
     "clips": {"type": "array", "items": {"$ref": "#/$defs/name"}},
@@ -87,6 +88,15 @@
     "after": {"type": "array", "items": {"$ref": "#/$defs/choice"}},
     "choice": {"$ref": "#/$defs/choice"},
     "label": {"type": "string"}
+   }
+  },
+  "happening": {
+   "type": "object",
+   "required": ["kind", "line"],
+   "additionalProperties": false,
+   "properties": {
+    "kind": {"enum": ["rest", "box", "notice", "button", "dialogue", "topic", "choice", "attack"], "description": "rest: a rest's end line (rest: ended: ...); box, notice, button: a message box with buttons, one without, the button pressed; dialogue, topic, choice: a dialogue window opened, a topic asked, a Choice taken; attack: a fight started on the player."},
+    "line": {"type": "string", "minLength": 1, "description": "The game's line as the console log holds it."}
    }
   },
   "journal": {

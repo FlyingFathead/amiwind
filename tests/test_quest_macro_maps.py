@@ -16,7 +16,9 @@ never stages, even with the player standing in the right room. The names come fr
 - the test rooms every image holds (tools/build_aga.py: gym, torchtest, lighttest).
 
 A place row that names its cell is held to that cell's own name; a step that names only a map is held to the names
-the build gives at all. The verdict (tools/quest_ladder.py) takes its rooms' maps from the same rule.
+the build gives at all. A segment's step that names its argument (`assert map $2`) is held to the map each call
+of it passes there (`call quests/main/seg_dream_rest dream voi016 1 10`). The verdict (tools/quest_ladder.py)
+takes its rooms' maps from the same rule.
 """
 import re
 import shlex
@@ -115,19 +117,59 @@ class QuestMacroMapsTest(unittest.TestCase):
                 bad.append('%s:%d: map %s is not a map the build ships' % (where, no, name))
         self.assertEqual(bad, [], '\n'.join(bad))
 
-    def test_every_map_step_names_a_shipped_map(self):
-        bad = []
-        for where, no, text in macro_lines():
-            names = []
+    def map_steps(self):
+        """(file, line, map name) of every map a quest macro's lines name, a segment's argument ($N) replaced by
+        what each call of it passes (file and line of the call), and the (segment, argument) pairs read."""
+        lines = list(macro_lines())
+        names, args = [], set()
+        for where, no, text in lines:
+            found = []
             m = STEP.match(text)
             if m:
-                names.append(m.group(1))
+                found.append(m.group(1))
             if text.startswith('#% expect:'):
-                names += EXPECT.findall(text[len('#% expect:'):])
-            for name in names:
-                if name not in self.shipped and not re.match(r'^rc[mp]\d+_[mp]\d+$', name):
-                    bad.append('%s:%d: map %s is not a map the build ships' % (where, no, name))
+                found += EXPECT.findall(text[len('#% expect:'):])
+            for name in found:
+                arg = re.match(r'^\$(\d+)$', name)
+                if arg:
+                    args.add((where.split('/', 2)[2].rsplit('.', 1)[0], int(arg.group(1))))
+                else:
+                    names.append((where, no, name))
+        for where, no, text in lines:
+            words = text.split()
+            if 'call' not in words or text.startswith('#'):
+                continue
+            at = words.index('call')
+            for seg, n in args:
+                passed = words[at + 1 + n] if words[at + 1:at + 2] == [seg] and len(words) > at + 1 + n else None
+                if passed is not None and not passed.startswith('$'):
+                    names.append((where, no, passed))
+        return names, args
+
+    def test_every_map_step_names_a_shipped_map(self):
+        bad = []
+        names, args = self.map_steps()
+        for where, no, name in names:
+            if name not in self.shipped and not re.match(r'^rc[mp]\d+_[mp]\d+$', name):
+                bad.append('%s:%d: map %s is not a map the build ships' % (where, no, name))
         self.assertEqual(bad, [], '\n'.join(bad))
+
+    def test_a_segments_map_argument_is_held_where_it_is_called(self):
+        names, args = self.map_steps()
+        self.assertIn(('quests/main/seg_dream_rest', 2), args)
+        self.assertIn(('quests/main/seg_door_leg', 5), args)
+        calls = [(where, name) for where, no, name in names
+                 if where == 'tests/macros/quests/main/dream_three_from_mehra_milo.awdbg']
+        # the walked road's five doors (the map behind each), then the two rests
+        self.assertEqual([name for _, name in calls], ['vpi008', 'vivec_city', 'voi024', 'voi008', 'voi016',
+                                                       'voi016', 'voi016'])
+        # a call that passes a map the build never ships is read as that map, at the call's own line
+        from unittest import mock
+        made = [('tests/macros/quests/main/seg_made.awdbg', 3, 'assert map $1'),
+                ('tests/macros/quests/main/made_entry.awdbg', 7, 'call quests/main/seg_made nosuchmap 1')]
+        with mock.patch.object(sys.modules[__name__], 'macro_lines', lambda: iter(made)):
+            self.assertEqual(self.map_steps(), ([('tests/macros/quests/main/made_entry.awdbg', 7, 'nosuchmap')],
+                                                {('quests/main/seg_made', 1)}))
 
     def test_the_verdict_takes_its_maps_from_the_rule(self):
         import quest_ladder as ql

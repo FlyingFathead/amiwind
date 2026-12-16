@@ -27,6 +27,7 @@
  * there and uses it. The stance he had is put back at every end. */
 #include <stdarg.h>
 #include "quakedef.h"
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 #include "aw_listbox.h"
 #include "aw_world.h"
 #include "aw_reset.h"
@@ -97,6 +98,7 @@ static struct {
     float point[3];                  /* the placement: the room's units, or the original's global units outdoors */
     int edict;                       /* a being's live edict number, 0 none yet */
     double started,stage_at,first_change,cell_at;
+    double watched,watch_last;       /* the watch's game time since the use, the clock at its last frame */
     aw_ix_walk_t walk;
     float walked,last[3],aim[3],half,yaw,pitch;
     float lo[3],hi[3];               /* an object's measured box (ix.measured), upright round it */
@@ -162,6 +164,14 @@ static void place_words(edict_t *p,char *out,int size){
         Q_snprintf(out,size,"%s %s, Interior, cell \"%s\", local %ld %ld %ld, facing %s","map",sv.name,
                    where==2?cell:"unknown",(long)p->v.origin[0],(long)p->v.origin[1],(long)p->v.origin[2],view);
 }
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 (aw_interact.h): the same words for the rest's end line and dbg events */
+int AW_InteractPlaceWords(char *out,int size){
+    edict_t *p=player();
+    if(!out || size<1)return 0;
+    if(!p){Q_snprintf(out,size,"no game");return 0;}
+    place_words(p,out,size);
+    return 1;
+}
 static void stop_run_key(void){if(ix.run_held){Cbuf_AddText("-speed\n");ix.run_held=0;}}
 /* DBG-INTERACT-PLACE-POINT-CROUCH-74: the sneak key as the player presses it (cl_input.c IN_SneakDown): once to change
  * the stance (aw_sneak_toggle 1, the default), held down or let go (0) */
@@ -226,13 +236,13 @@ static unsigned long edict_ref(edict_t *e){
     eval_t *v=GetEdictFieldValue(e,"aw_ref");
     return v && v->_float>0?(unsigned long)v->_float:0;
 }
-/* a person or creature of the scene that is alive (aw_tpplaces.c live_actor: the fight sheet holds its health) */
+/* a person or creature of the scene that is alive (aw_actorhealth.c: its fight, else its record) */
 static int live_actor(edict_t *e){
     const char *c;
     if(e->free || !e->v.classname)return 0;
     c=pr_strings+e->v.classname;
     if(strcmp(c,"aw_npc") && strcmp(c,"aw_creature"))return 0;
-    return e->v.health>=0 && AW_CombatSlotState(e,NULL)!=2;
+    return !AW_ActorIsDead(e);
 }
 /* the placement in this scene's units: 1 when its scene is the one in play */
 static int here(float *local){
@@ -1125,28 +1135,36 @@ static void face_frame(edict_t *p){
     Cbuf_AddText("+aw_use\n-aw_use\n");
     ix.bits=0;ix.first_change=0;ix.used_frame=host_framecount;
     stage(IX_USED);
+    ix.watched=0;ix.watch_last=realtime;
 }
 /* USED: what the use changed, read each frame until it is told */
 static void used_frame(edict_t *p){
     aw_ix_seen_t now;unsigned main,rest;char detail[256];int k,done;size_t n;
     (void)p;
+    /* INTERACT-DOOR-WINDOW-LONG-FRAME-74: each frame's time counted at most AW_IX_FRAME_CAP, the use's own frame
+     * included however long its scripts ran; before, the clock's 4 s were spent by one 4.3 s frame and the door
+     * whose load started after it was reported as nothing happened */
+    ix.watched+=AW_InteractWatchStep(realtime-ix.watch_last);ix.watch_last=realtime;ix.frames++;
     if(host_framecount<ix.used_frame+2)return;          /* the command runs in the next frame's buffer */
     look(&now);
-    if(now.loading){ix.stage_at=realtime;return;}       /* a door's load: the watch starts again once it is in play */
+    /* a door's load: the watch starts again once it is in play */
+    if(now.loading){ix.stage_at=realtime;ix.watched=0;ix.frames=0;return;}
     ix.bits|=AW_InteractChanges(&ix.before,&now);
     if(ix.bits && !ix.first_change)ix.first_change=realtime;
     /* a window or another scene ends it at once (the new scene once it has settled a moment), other changes once
      * they have settled, none after the watch's time */
     done=(AW_InteractFinal(ix.bits) && !(ix.bits&AW_IX_DOOR_USED)) ||
          (ix.first_change && realtime>=ix.first_change+AW_IX_SETTLE_SECONDS) ||
-         (!ix.first_change && realtime>=ix.stage_at+AW_IX_WATCH_SECONDS);
+         (!ix.first_change && ix.watched>=AW_IX_WATCH_SECONDS);
     if(!done)return;
     main=AW_InteractMain(ix.bits);
     if(!main){
-        if(ix.locked)fail("refused","is locked (level %d) and stayed shut; nothing else changed in %ld s",ix.lock_level,
-                          (long)AW_IX_WATCH_SECONDS);
-        else fail("nothing happened","no window, other scene, item, mover or door changed in %ld s after the use",
-                  (long)AW_IX_WATCH_SECONDS);
+        if(ix.locked)fail("refused","is locked (level %d) and stayed shut; nothing else changed in %ld s (the game's "
+                          "time: %d frames, each at most %.1f s of it; %.1f s by the clock)",ix.lock_level,
+                          (long)AW_IX_WATCH_SECONDS,ix.frames,AW_IX_FRAME_CAP,realtime-ix.stage_at);
+        else fail("nothing happened","no window, other scene, item, mover or door changed in %ld s after the use "
+                  "(the game's time: %d frames, each at most %.1f s of it; %.1f s by the clock)",
+                  (long)AW_IX_WATCH_SECONDS,ix.frames,AW_IX_FRAME_CAP,realtime-ix.stage_at);
         return;
     }
     if(main==AW_IX_DIALOGUE && ix.being && ix.edict>0 && ix.edict<sv.num_edicts){

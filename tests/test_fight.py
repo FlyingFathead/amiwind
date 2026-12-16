@@ -180,13 +180,73 @@ class NoSwingsAimAndStance(unittest.TestCase):
         self.assertIn('cl.viewangles[PITCH]+=e;', function(fight, 'face'))
         # a strike only with the inspect HUD's own pick on the target
         self.assertIn('AW_InspectTarget(&n,focal)', step)
-        self.assertIn('if(fight.pick!=NUM_FOR_EDICT(t)){', step)   # nothing read is no confirmation either
+        self.assertIn('if(fight.pick!=NUM_FOR_EDICT(t) || fight.blow){', step)   # nothing read is no confirmation either
+        # and the blow's own rule must take the target (an ally nearer in the crosshair's column took a blow meant
+        # for its enemy): asked before the confirmation, said once per actor in the way
+        self.assertLess(step.index('blow=AW_CombatBlowTarget(p,&blow_gap,&way);'),
+                        step.index('if(fight.pick!=NUM_FOR_EDICT(t) || fight.blow){'))
+        self.assertIn('fight.blow=blow==t?0:blow?NUM_FOR_EDICT(blow):-1;', step)   # another actor, or no one
+        self.assertIn('if(fight.blow && fight.blow!=fight.blow_said){', step)
+        # FIGHTALL-SWINGS-THROUGH-ALLY-74: the place in the frame of the no-swing, in the debug log only, after the
+        # no-swing lines and inside the same once-per-actor block
+        said = step.index('if(fight.blow && fight.blow!=fight.blow_said){')
+        place = step.index('if(developer.value){', said)
+        self.assertLess(step.index('a step aside\\n",', said), place)
+        self.assertLess(place, step.index('fight.blow_said=fight.blow;'))
+        self.assertIn('AW_InteractViewWords(cl.viewangles[YAW],cl.viewangles[PITCH],facing,sizeof(facing));', step)
+        self.assertIn('Con_DPrintf("dbg %s: no swing at: %s %s, the fighter local %ld %ld %ld, facing %s; the target '
+                      'local "\n                            "%ld %ld %ld; in the way %s\\n",', step)
+        self.assertEqual(fight.count('no swing at:'), 1)
+        self.assertNotIn('Con_Printf("dbg %s: no swing at:', fight)   # never in the console's own lines
+        self.assertIn('tr.blow=fight.blow;', step)
+        # one rule for the blow and the question: the swing's melee_target and AW_CombatBlowTarget both pick by
+        # blow_target; only the swing counts and prints
+        combat = uncommented(code('aw_combat.c'))
+        self.assertIn('edict_t *t=blow_target(p,reach,gap,&way);', function(combat, 'melee_target'))
+        question = function(combat, 'AW_CombatBlowTarget')
+        self.assertIn('t=blow_target(p,AW_CombatReach(&aw_combat_settings,f)*SCALE,&g,&way);', question)
+        self.assertNotIn('melee_', question)
+        self.assertNotIn('Con_Printf', question)
+        # the reach as the swing's own (player_strike)
+        self.assertIn('float reach=AW_CombatReach(&aw_combat_settings,&you)*SCALE', function(combat, 'player_strike'))
         self.assertNotIn('fight.pick>=0 && fight.pick!=NUM_FOR_EDICT(t)', step)
-        self.assertLess(step.index('v.off_target=fight.off_target>0?fight.off_target:.001f;'),
+        self.assertLess(step.index('v.off_target=AW_FightLineStep(&fight.line,realtime,looked,blocked,'),
                         step.index('AW_FightDecide(&v,&m);'))
         # one trace line a second with the target's position and the aim point, while the combat readout is on
         self.assertIn('Cvar_VariableValue("aw_combat_readout")', step)
         self.assertIn('VectorCopy(t->v.origin,tr.target);VectorCopy(mid,tr.aim);', step)
+
+    def test_the_lines_clock_runs_in_real_time_and_a_spells_damage_is_taken(self):
+        # FIGHTALL-ALLY-IN-LINE-STALL-74: a fight stood 58.7 s in front of an enemy with an ally in the line; the count
+        # was the frame time (capped at 0.1 s a frame) and every frame off the aim point set it back to 0. The clock is
+        # the rules' (aga_fight_test.c line_held, line_clock), given the host's realtime once a frame, set back only by
+        # a clear line read; its end says what held the line and where
+        fight = uncommented(code('aw_fight.c'))
+        step = function(fight, 'fight_step')
+        self.assertIn('v.off_target=AW_FightLineStep(&fight.line,realtime,looked,blocked,', step)
+        self.assertIn('v.line_way=fight.line.way;', step)
+        self.assertNotIn('host_frametime', step[step.index('fight.pick=-1;'):step.index('AW_FightDecide(&v,&m);')])
+        self.assertNotIn('off_target=0', step)
+        self.assertNotIn('fight.off_target', fight)
+        self.assertIn('if(v.off_target>AW_FIGHT_OFF_TARGET){line_end(p,t,v.off_target);stop(AW_FIGHT_OFF_TARGET_END);',
+                      step)
+        self.assertIn('stayed blocked %.1f s of real time, last by %s; the sidestep went %s; ', function(fight, 'line_end'))
+        # the place line of the no-swing (a0f7b87) is kept
+        self.assertEqual(fight.count('no swing at:'), 1)
+        # a spell's damage on the player is taken: each step of a damage effect on him is told (aw_effects.c), and the
+        # combat layer adds it to the totals the fight's "taken" reads (aga_combat_test.c "spell damage ok")
+        entry = function(uncommented(code('aw_effects.c')), 'act_entry')
+        self.assertIn('aw_effects_player_hurt(e->effect,before-a->dyn_cur[0]);', entry)
+        combat = uncommented((SRC / 'aw_combat.c').read_text(encoding='latin-1'))
+        self.assertIn('totals.taken_health+=health;', function(combat, 'effect_hurt'))
+        self.assertIn('aw_effects_player_hurt=effect_hurt;', function(combat, 'AW_CombatInit'))
+        self.assertIn('hurt_say();', function(combat, 'AW_CombatPhysics'))
+        self.assertIn('c->taken=s->taken_health;', function(fight, 'counts_now'))
+        # each cast's outcome said, and each landing on the player by effect
+        self.assertIn('"Combat: %s\'s %s %s (roll %d, chance %.0f %%)\\n"', function(combat, 'cast_release'))
+        land = function(uncommented((SRC / 'aw_mwhost.c').read_text(encoding='latin-1')), 'AW_MwscriptLandFrom')
+        self.assertIn('"Combat: %s\'s %s on you: %s lands, magnitude %.1f for %.0f s (resisted %.0f %%)\\n"', land)
+        self.assertIn('"Combat: %s\'s %s on you: %d of %d effects landed, health %.1f -> %.1f\\n"', land)
 
     def test_one_stance_function_through_the_players_own_paths(self):
         fight = uncommented(code('aw_fight.c'))

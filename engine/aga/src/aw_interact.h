@@ -58,6 +58,11 @@ typedef struct {
  * way, path or noorbit twice, path with tp: a teleport walks no route). */
 int AW_InteractArgs(int argc,char **argv,aw_ix_args_t *out);
 const char *AW_InteractHowName(int how);
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 (aw_interact.c, engine only): where the player stands, as the debug HUD and the
+ * goto lines say it ("map M, Exterior, cell X,Y (Region), local x y z, global x y z, facing W 270 P:19" or "map M,
+ * Interior, cell \"C\", local x y z, facing ..."), into OUT (SIZE bytes): the rest's end line and dbg events' box,
+ * dialogue and attack lines. 0 and "no game" when no game runs. */
+int AW_InteractPlaceWords(char *out,int size);
 
 /* A reference in the other form the engine keeps for an expansion's reference (aw_mwhost.c ref_other_form: master
  * index x 2^22 + number for a script's instance, x 2^20 for the stable one); a base game number is both. */
@@ -241,6 +246,13 @@ int AW_InteractFinal(unsigned bits);
 /* the watch: how long after the use a first change is waited for, and how long the other changes after it */
 #define AW_IX_WATCH_SECONDS 4.0
 #define AW_IX_SETTLE_SECONDS 0.75
+/* INTERACT-DOOR-WINDOW-LONG-FRAME-74: the watch for a first change counts the game's time, not the clock's: each
+ * frame at most AW_IX_FRAME_CAP of it (the host's own longest step, host.c Host_FilterTime). One long frame (a
+ * script tick of seconds in the frame of the use, 4.3 s on a 64 MB replay) then never spends the watch before the
+ * change the use starts, a door's load, can be seen. AW_InteractWatchStep: the part of a frame's clock time
+ * SECONDS the watch counts. */
+#define AW_IX_FRAME_CAP 0.1
+double AW_InteractWatchStep(double seconds);
 
 /* ---- aw_interact.c, the engine's half ---- */
 void AW_InteractInit(void);

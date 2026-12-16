@@ -17,7 +17,7 @@
 # The harness loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks, after
 # the load, the state the save must hold, and the level (3).
 echo ladder start: from the waypoint save mehra_milo in the Library of Vivec, Mehra Milo's answers given
-dbg events on journal quest topic item faction death
+dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
 assert map vpi011
 assert journal A1_1_FindSpymaster = 18

@@ -323,7 +323,10 @@ int AW_CastActorRelease(edict_t *caster,edict_t *target,int row,float reach){
         vec3_t d;float gap;
         VectorSubtract(t->v.origin,caster->v.origin,d);d[2]=0;
         gap=(float)Length(d)-caster->v.maxs[0]-t->v.maxs[0];
-        if(gap<=reach && AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,row,-1)>0)landed++;
+        if(gap<=reach){if(AW_MwscriptLandFrom(caster,t==sv_player?NULL:t,e,m,n,AW_RANGE_TOUCH,row,-1)>0)landed++;}
+        else if(t==sv_player && Cvar_VariableValue("aw_combat_readout"))   /* FIGHTALL-ALLY-IN-LINE-STALL-74 */
+            Con_Printf("Combat: %s's touch spell misses you: gap %.0f, its reach %.0f\n",
+                       caster->v.netname?pr_strings+caster->v.netname:"an actor",(double)gap,(double)reach);
         hits++;
     }
     if(ranges&(1<<AW_RANGE_TARGET)){
@@ -1057,7 +1060,8 @@ static void spell_command(int A){
 #undef ARGS
 /* ---- DBG-GIVE-SPELL-67: dbg give spell [ID / all / list [N]] (the maintainer, 18 November 2026: the spells of the
  * game's files, one or all of them in their base form) ----
- * The list is the actor table's spells (ASPT: every spell an actor, a script, the starting rule or a trap names) of the
+ * The list is the actor table's spells (ASPT: every spell of the masters since v0.0.74; before, only those an actor, a
+ * script, the starting rule or a trap named) of the
  * kinds a player can know and cast: spells and powers (abilities, blights, diseases and curses are not given). It is
  * read once when the box opens or a word needs it (about seven small reads a row), held while the box is open and
  * freed when it closes; nothing resident. The player's list keeps at most AW_ACTOR_SPELLS changes. */

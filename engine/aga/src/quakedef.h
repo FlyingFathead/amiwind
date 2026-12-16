@@ -521,6 +521,13 @@ extern int (*aw_mwscript_followers)(struct edict_s *player,struct edict_s **out,
 /* aw_scene.c: a door, travel or region crossing is about to load the next map (LEAVE 1) / the player was placed there
  * (LEAVE 0); aw_mwhost.c carries the followers through (v0.0.62) */
 extern void (*aw_scene_followers)(struct edict_s *player,int leave);
+/* aw_scene.c: the map a door, travel or region crossing is loading (from the leave until the player is placed), NULL
+ * none (the followers' stayoutside, aw_ambient.c AW_AmbientFollowersOf) */
+const char *AW_SceneLoadTarget(void);
+/* aw_mwhost.c: actor E's script local NAME, read only (no script runs): 1 found (*VALUE; a float local truncated, as
+ * OpenMW Locals::getIntVar reads it), 0 E has no script or its script no such local, -1 the file's variable names
+ * cannot be read (aw_ambient.c defines it; NULL none set) */
+extern int (*aw_ambient_script_local)(struct edict_s *e,const char *name,long *value);
 extern int (*aw_mwscript_packages_export)(unsigned char *out,int capacity);   /* aw_ambient.c: saved travel/follow */
 extern int (*aw_mwscript_packages_import)(const unsigned char *data,int bytes);   /* the ambient tables' AITravel (aw_mwhost.c) */
 extern int (*aw_mwscript_ai_package)(struct edict_s *e,int *done);   /* the ambient tables' AI package (aw_mwhost.c) */

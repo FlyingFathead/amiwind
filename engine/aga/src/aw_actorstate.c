@@ -52,9 +52,14 @@ static void release(aw_actor_t *a){
  * abilities) has to be added again (aw_mwhost.c creation_spells) */
 static unsigned long pool_epoch;
 unsigned long AW_ActorStateEpoch(void){return pool_epoch;}
+/* ACTOR-HEALTH-STATES-74: one more each time the pool makes a record, loads records or is emptied (declared where it
+ * is read, aw_actorhealth.c: an entity found without a record keeps that answer until this moves) */
+static unsigned long pool_generation;
+unsigned long AW_ActorStateGeneration(void);   /* its prototype here: the engine build refuses a function without one */
+unsigned long AW_ActorStateGeneration(void){return pool_generation;}
 static void pool_empty(void){
     int i;
-    pool_epoch++;
+    pool_epoch++;pool_generation++;
     for(i=0;i<RECORDS();i++)release(REC(i));
     for(i=0;i<st->blocks;i++)memset(st->block[i],0,sizeof(aw_actor_t)*AW_ACTOR_POOL);
     release(&st->player);memset(&st->player,0,sizeof(st->player));
@@ -134,7 +139,7 @@ int AW_ActorStateOpen(const unsigned char *head,uint32_t head_bytes,const aw_act
     /* v0.0.61 (PLAYER-CASTING-59): the enchantments and the starting spells; absent in older tables */
     if(find_section(head,head_bytes,"AENC",&st->aenc) && st->aenc.bytes!=st->aenc.rows*AENC_BYTES)memset(&st->aenc,0,sizeof(st->aenc));
     if(find_section(head,head_bytes,"APCS",&st->apcs) && st->apcs.bytes!=APCS_HEAD+2*st->apcs.rows)memset(&st->apcs,0,sizeof(st->apcs));
-    st->nactors=(int)actb.rows;
+    st->nactors=(int)actb.rows;pool_generation++;
     if(!(st->dead=(uint16_t *)AW_TryMalloc(sizeof(uint16_t)*(unsigned long)st->nactors)) || !grow()){
         AW_ActorStateClose();return 0;}
     memset(st->dead,0,sizeof(uint16_t)*(unsigned long)st->nactors);
@@ -260,6 +265,7 @@ static void from_block(aw_actor_t *a,const aw_stat_block_t *s){
 void (*aw_actor_made)(aw_actor_t *a,const uint16_t *spells,int n);
 static void from_base(aw_actor_t *a,uint32_t reference,int row){
     aw_actor_base_t b;int i;aw_stat_block_t got;
+    pool_generation++;
     release(a);memset(a,0,sizeof(*a));
     a->reference=reference;a->base=(uint16_t)row;a->flags=AWL_USED;
     if(stats_on && reference!=AW_ACTOR_PLAYER_REF){
@@ -908,8 +914,8 @@ int AW_ActorSpellInfo(int spell,int *type,char *name,int capacity,int *cost){
     if(name && U16(e)!=0xFFFF)string_at((int)U16(e),name,capacity,0);
     return 1;
 }
-/* DBG-GIVE-SPELL-67: the ASPT rows (every spell an actor, a script, the starting rule or a trap names) and a row's
- * record id */
+/* DBG-GIVE-SPELL-67: the ASPT rows (every spell of the masters since v0.0.74; before, only those an actor, a script,
+ * the starting rule or a trap named) and a row's record id */
 int AW_ActorSpellCount(void){return st?(int)st->aspt.rows:0;}
 int AW_ActorSpellId(int spell,char *out,int capacity){
     unsigned char e[ASPT_BYTES];
@@ -1047,6 +1053,7 @@ static int get_record(const unsigned char *p,const unsigned char *end,aw_actor_t
 static int import_records(const unsigned char *p,const unsigned char *end,int records,int version){
     int i,n;
     if(records>AW_ACTOR_POOL_MAX)return 0;
+    pool_generation++;
     for(i=0;i<records;i++){
         aw_actor_t *a=import_slot(end-p>=4?u32(p):0);
         if(!a)return 0;

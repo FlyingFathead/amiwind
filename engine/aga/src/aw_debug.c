@@ -434,6 +434,7 @@ void AW_DebugInit(void) {
     AW_AimAtInit();   /* aw_aim follow's New Game reset (PARADE-CAMERA-FACES-FIGHTER-69) */
     AW_VanishInit();  /* dbg vanish: its New Game reset, the load's end of it, the HUD mark (DBG-VANISH-72) */
     {void AW_ScreenInit(void);AW_ScreenInit();}   /* dbg screen: the screen report, nothing runs until asked (DBG-SCREEN-REPORT-73) */
+    {void AW_ActorHealthDbgInit(void);AW_ActorHealthDbgInit();}   /* dbg actorstate: nothing runs until asked (ACTOR-HEALTH-STATES-74) */
     AW_EventsInit();  /* dbg events: the command; every hook NULL until it is on (DBG-GAME-EVENT-LINES-73) */
     {void AW_InteractInit(void);AW_InteractInit();}   /* dbg goto / interact: nothing runs until asked (DBG-INTERACT-ROUTES-73) */
     AW_FightInit();   /* dbg npcattack, npcloot, fightallhostiles, autoheal: the commands; the frame hook NULL until one is on */

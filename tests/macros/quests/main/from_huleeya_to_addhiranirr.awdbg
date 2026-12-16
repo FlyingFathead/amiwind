@@ -2,34 +2,68 @@
 #% what: From the waypoint save huleeya: Addhiranirr in the St. Olms Underworks, the Census and Excise agent told she left, her thanks and the Sixth House cult, kept over addhiranirr
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-PATHFIND-73
 #% kind: teleport-assisted
 #% level: A
 #% shortcuts: teleport, waypoint, force-target
 #% start: save huleeya from quests/main/from_mehra_milo_to_huleeya
 #% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" ref 218138 object "jobasha"
-#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" ref 294918 object "addhiranirr"
-#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" ref 294922 object "duvianus platorius"
+#% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" local 128 96 -160 ref 218155 object "door to the Foreign Quarter Lower Waistworks"
+#% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" local 4288 2688 13440 ref 216218 object "door to the waist walkway"
+#% place: map vivec_city exterior base cell "4,-12" local 3777 6378 1887 global 36545 -91926 1887 ref 137082 object "door to the St. Olms Waistworks"
+#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 1957 -576 -384 ref 216482 object "door to the St. Olms Canalworks"
+#% place: map voi008 interior base cell "Vivec, St. Olms Canalworks" local 2665 266 -257 ref 424452 object "trapdoor to the St. Olms Underworks"
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 5907 474 162 ref 294918 object "addhiranirr"
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 6608 928 400 ref 424780 object "door up to the St. Olms Canalworks"
+#% place: map voi008 interior base cell "Vivec, St. Olms Canalworks" local 2943 -212 256 ref 203509 object "door to the St. Olms Waistworks"
+#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 550 248 -87 ref 294922 object "duvianus platorius"
 #% expect: journal A1_6_AddhiranirrInformant = 45; journal A1_V_VivecInformants = 1; health > 0
-#% budget: 4200
+#% budget: 6000
 #% last-pass: unrecorded
 #% saves: addhiranirr
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 11 and the third of Caius's three Vivec informants
 # (Morrowind.esm, quest A1_6_AddhiranirrInformant). It starts from the save huleeya that
 # quests/main/from_mehra_milo_to_huleeya leaves (the harness loads it first: tests/macros/README.md, "Running one").
-# The stages: start (seg_from_huleeya); underworks and addhiranirr (seg_addhiranirr_duvianus: to her in the St. Olms
-# Underworks, a declared teleport, and her topic Census and Excise agent, 12); duvianus and lie (to Duvianus
-# Platorius in the St. Olms Waistworks, a declared teleport, and the lie that she took a gondola to the mainland, 15);
-# back, thanks and sixth (seg_addhiranirr_thanks: to her again, her greeting thanks the player, 30, and the Sixth
-# House cult, 45); addhiranirrkept (seg_kept_addhiranirr: the journal over a quicksave and its load, the waypoint
-# save addhiranirr). tools/quest_ladder.py has it in QUESTS.
+# The stages: start (seg_from_huleeya); underworks (six legs on foot from Jobasha's: the five doors below, then
+# seg_addhiranirr_duvianus's walk to her) and addhiranirr (her topic Census and Excise agent, 12); duvianus (three
+# legs up: two doors, then seg_duvianus_lie's walk to him) and lie (the lie that she took a gondola to the mainland,
+# 15); back (three legs down: two doors, then seg_addhiranirr_thanks's walk to her), thanks and sixth (her greeting
+# thanks the player, 30, and the Sixth House cult, 45); addhiranirrkept (seg_kept_addhiranirr: the journal over a
+# quicksave and its load, the waypoint save addhiranirr). tools/quest_ladder.py has it in QUESTS.
+# THE ROADS, every leg walked (DBG-PATHFIND-73; the verdict refuses a teleported leg, walk_from 1), each a fight first
+# when someone fights the player, then the walk (quests/main/seg_door_leg). To her: Jobasha's door 218155 (map
+# vqi007); the Foreign Quarter Lower Waistworks' door 216218 out to the waist walkway of cell 3,-10 (Vivec's frame,
+# vivec_city); over the canal walkways to the St. Olms waist walkway and the Waistworks' north door 137082 (map
+# voi024); the Waistworks' door 216482 down to the Canalworks (map voi008); the Canalworks' trapdoor 424452 (map
+# voi016); Addhiranirr there. The two grates of cell 4,-12 into the Underworks lie under water, off the original's path
+# grid, and the Waistworks is entered only from the waist walkway. Up to him: the Underworks' door 424780 overhead,
+# under that trapdoor (map voi008); the Canalworks' door 203509 up to the Waistworks (map voi024); Duvianus there.
+# Back down: the Waistworks' door 216482 (map voi008); the trapdoor 424452 (map voi016); Addhiranirr. Which door: in a
+# room the original's path grid comes within 180 units (flat) of every door, so the shorter walk in all decides (down
+# by 216481 instead, the Canalworks' walk to the trapdoor is 5792 units against 1997); outdoors the grid ends on the
+# walkway 195 to 500 units short of the waist doors, so the shortest stretch off the grid decides (the engine's route
+# rules over the original's grids, Morrowind.esm). The last stretches to her: 96, 143, 339 (325 flat, the door 94 above
+# the walkway point as placed), 141, 177 and 55 units, the routes a step in the shop, then about 3649, 25324, 2547, 1997
+# and 1591; up: 310 (148 flat, the door 272 above the grid's last point), 81 and 49, the routes 1591, 1997 and 1906;
+# down: 141, 177 and 55, the routes 2001, 1997 and 1591. The legs go by auto (the teleport where the walk cannot go on,
+# declared in the shortcuts row), so a run goes on to the talks while the verdict fails the road by the leg's number.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_huleeya
+call quests/main/seg_door_leg underworks 1 6 218155 vqi007 "Jobasha's door to the Foreign Quarter Lower Waistworks, reference 218155"
+call quests/main/seg_door_leg underworks 2 6 216218 vivec_city "the Lower Waistworks' door out to the waist walkway of cell 3,-10, reference 216218"
+call quests/main/seg_door_leg underworks 3 6 137082 voi024 "over the canal walkways to the St. Olms waist walkway and the Waistworks' north door, reference 137082"
+call quests/main/seg_door_leg underworks 4 6 216482 voi008 "the Waistworks' door down to the Canalworks, reference 216482"
+call quests/main/seg_door_leg underworks 5 6 424452 voi016 "the Canalworks' trapdoor to the St. Olms Underworks, reference 424452"
 call quests/main/seg_addhiranirr_duvianus
+call quests/main/seg_door_leg duvianus 1 3 424780 voi008 "the Underworks' door overhead, under the trapdoor to the Canalworks, reference 424780"
+call quests/main/seg_door_leg duvianus 2 3 203509 voi024 "the Canalworks' door up to the St. Olms Waistworks, reference 203509"
+call quests/main/seg_duvianus_lie
+call quests/main/seg_door_leg back 1 3 216482 voi008 "the Waistworks' door down to the Canalworks, reference 216482"
+call quests/main/seg_door_leg back 2 3 424452 voi016 "the Canalworks' trapdoor to the St. Olms Underworks, reference 424452"
 call quests/main/seg_addhiranirr_thanks
 call quests/main/seg_kept_addhiranirr
 call quests/main/seg_end

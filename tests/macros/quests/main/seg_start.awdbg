@@ -14,7 +14,7 @@
 #% end
 # MACRO-LIBRARY-73: the start rung of tests/macros/quests/main/opening_seyda_to_caius.awdbg, its lines as they stand there.
 echo ladder start: Hors out of the census office in Seyda Neen, with the package and the orders
-dbg events on journal quest topic item faction death
+dbg events on journal quest topic item faction death box dialogue attack
 dbg aw hors
 waitfor line "Created Hors" timeout 120
 sleep 2

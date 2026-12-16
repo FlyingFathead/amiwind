@@ -15,6 +15,7 @@
 #include "aw_actors.h"
 #include "aw_reset.h"
 #include "aw_aimat.h"
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 #include "aw_actor_clip.h"   /* a creature's own box and contact height (CREATURE-RACER-BODY-ABOVE-POSITION-69) */
 #include "aw_aimpoint.h"     /* the one aim point of the automated aims (AIM-LEVEL-WALK-CENTRE-MASS-74) */
 
@@ -35,7 +36,7 @@ static int aimat_actor(edict_t *e,edict_t *p,aw_aimat_actor_t *out){
     out->name=e->v.netname?pr_strings+e->v.netname:"";
     out->id=aimat_record_id(e);
     out->player=e==p;
-    out->dead=AW_CombatSlotState(e,NULL)==2;
+    out->dead=AW_ActorIsDead(e);
     return 1;
 }
 static int aimat_each(void *ctx,int i,aw_aimat_actor_t *out){

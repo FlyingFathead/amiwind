@@ -6,6 +6,6 @@ One page per quest row of docs/complete-game.json that has an entry of the macro
 
 | Quest | Entries | Tries | Branches tried and passed | Tried and failed | Not tried |
 | --- | --- | --- | --- | --- | --- |
-| [The main quest](quest-main.md) (`quest-main`) | 93 | 9 (7 passed, 2 failed) | 11 | 0 | 0 |
+| [The main quest](quest-main.md) (`quest-main`) | 97 | 18 (13 passed, 5 failed) | 14 | 4 | 0 |
 
 0 tries of entries outside the quest rows: their last try is in [MACROS.md](../MACROS.md), and `tools/macro_library.py untried NAME` lists the Choice rows their runs listed and no try took.

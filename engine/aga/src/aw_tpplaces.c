@@ -16,7 +16,8 @@
  * or outdoors ("is not in this scene now" for Vivec in his palace, Almalexia, the Verminous Fabricant): it skipped
  * every edict whose health is 0 or less, and a placed actor's edict health is 0 while it lives (world.qc aw_npc never
  * sets it; a resident's life is its fight sheet's, aw_combat.c). A being is now a living actor (live_actor: the actor
- * classes, dead only when its fight says so). And the free spot beside it stood the player's box with its height
+ * classes, dead only when its fight says so; since v0.0.74 by aw_actorhealth.c AW_ActorIsDead: its fight, or its
+ * record's death, ACTOR-HEALTH-STATES-74). And the free spot beside it stood the player's box with its height
  * turned the wrong way round, 32 units into the floor, so no spot was ever free: the box now stands on the being's
  * floor as a room arrival does (AW_TpBeingArrival), tried a little over it and set down. Outdoors (CHIM) the scene's
  * actors join after the arrival, one per tick, the nearest first (aw_actors.c SpawnQueued), so a being not there at
@@ -53,6 +54,7 @@
  * room's hinged doors join the use key's focus only after the room's arrival, aw_scene.c AW_SceneSpawn).
  */
 #include "quakedef.h"
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 #include "aw_listbox.h"
 #include "aw_tryalloc.h"
 #include "aw_world.h"
@@ -211,15 +213,15 @@ static const char *edict_id(edict_t *e){
     return v && v->string?pr_strings+v->string:"";
 }
 /* DBG-TP-BEING-RESIDENT-NOT-FOUND-69: a person or creature of the scene that is alive. Never its edict health: that is
- * 0 for every living placed actor (world.qc aw_npc sets none; the fight sheet holds its health). The actor classes
- * (aw_npc, aw_creature; an authored body, aw_corpse, is no being), dead when its fight says so (a body a fight left, a
- * saved death laid down again: aw_combat.c AW_CombatLayCorpse) or by a negative health (the script host's dead). */
+ * 0 for every living placed actor (world.qc aw_npc sets none). The actor classes (aw_npc, aw_creature; an authored
+ * body, aw_corpse, is no being), alive as aw_actorhealth.c reads it (its fight, else its record: a body a fight left,
+ * a saved death laid down again, a death a script gave it are dead; ACTOR-HEALTH-STATES-74). */
 static int live_actor(edict_t *e){
     const char *c;
     if(e->free || !e->v.classname)return 0;
     c=pr_strings+e->v.classname;
     if(strcmp(c,"aw_npc") && strcmp(c,"aw_creature"))return 0;
-    return e->v.health>=0 && AW_CombatSlotState(e,NULL)!=2;
+    return !AW_ActorIsDead(e);
 }
 static edict_t *player(void){
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !svs.clients[0].edict)return NULL;

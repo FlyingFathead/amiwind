@@ -48,6 +48,7 @@
 #include "chim/chim_actor_table.h"
 #include "aw_character.h"
 #include "aw_save.h"
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 
 /* "chim actors ambient ..." (aw_ambient.c sets it at init; NULL: not in this engine) */
 void (*aw_ambient_cmd)(void);
@@ -266,21 +267,30 @@ static long RoomNumber (void)
 }
 /* REGRESSION CHIM-CROSSING-SLUGGISH-43 end */
 
-/* An actor's state into its change entry (when it leaves, and for a save): dead, where, health, fight, follow. */
+/* An actor's state into its change entry (when it leaves, and for a save): dead, where, health, fight, follow. Its
+ * death and health as the game keeps them (aw_actorhealth.h: its fight sheet while it fights, else its record), never
+ * its entity's health field, which an actor's entity does not carry (ACTOR-HEALTH-STATES-74). */
 static void Capture (edict_t *e, change_t *c)
 {
-	float h = e->v.health, d[3];
-	int state = AW_CombatSlotState (e, &h);
+	aw_vitals_t v;
+	float d[3];
+	int state = AW_CombatSlotState (e, NULL), dead;
+	/* a fighter's values onto its record first: a map change empties the fight slots with no release, so the capture
+	 * before it is the fight's last write (aw_actorhealth.h "THE FIGHT SHEET") */
+	if (state)
+		AW_ActorSheetSync (e);
+	AW_ActorVitals (e, &v);
+	dead = v.dead || AW_ActorIsDead (e);
 	IslandOffset (d);
 	/* death stays until its respawn (slice 7, Respawned): an actor a level change spawned again from its map is not
 	 * alive again; the time it is first kept dead is its time of death */
-	if (!c->dead && state == 2)
+	if (!c->dead && dead)
 		c->died = GameHours () > 0 ? GameHours () : 0;
-	c->dead = c->dead || state == 2;
-	c->fight = state == 1;
+	c->dead = c->dead || dead;
+	c->fight = state == 1 && !dead;
 	c->follow = AW_CompanionEdict (e) ? 1 : 0;
 	c->moved = 1;
-	c->health = h;
+	c->health = v.current[AW_VITAL_HEALTH];
 	c->room = RoomNumber ();
 	if (c->room)
 		d[0] = d[1] = d[2] = 0;		/* a room keeps its own coordinates */
@@ -1512,7 +1522,7 @@ void AW_ActorsRoomTick (void)
 	/* keep the room's actors captured as they stand: the room's map goes away without a leave of its own.
 	 * ROOM-CREATURES-NO-AGGRO-62: one in a fight every tick, as outdoors (Tick), so a fight the player walks out of
 	 * through a load door is on its row when the room goes: the actor stays behind (only followers and escorts go
-	 * through, AW_AmbientFollowersOf, never one in a fight) and takes the fight up again when the player comes back
+	 * through, AW_AmbientFollowersOf, never one fighting the player) and takes the fight up again when the player comes back
 	 * (ApplyLoaded: AW_CombatTestEngage with its health), as in the original and OpenMW 0.51 */
 	for (i=1 ; i<sv.num_edicts ; i++)
 	{
@@ -1648,7 +1658,7 @@ static void CreaturesNear (float range)
 		VectorSubtract (e->v.origin, p->v.origin, d);
 		d[2] = 0;
 		dd = DotProduct (d, d);
-		if (AW_CombatSlotState (e, NULL) == 2)
+		if (AW_ActorIsDead (e))
 		{
 			dead += dd <= range * range;
 			continue;
@@ -1687,7 +1697,7 @@ static edict_t *Nearest (void)
 	for (i=1 ; i<sv.num_edicts ; i++)
 	{
 		e = EDICT_NUM(i);
-		if (!IsActor (e) || AW_CombatSlotState (e, NULL) == 2)
+		if (!IsActor (e) || AW_ActorIsDead (e))
 			continue;
 		for (k=0 ; k<ntried && tried[k]!=e ; k++)
 			;
@@ -2044,7 +2054,7 @@ static void Command (void)
 			for (k=1 ; k<sv.num_edicts ; k++)
 			{
 				e = EDICT_NUM(k);
-				if (IsActor (e) && RefOf (e) == want && AW_CombatSlotState (e, NULL) != 2)
+				if (IsActor (e) && RefOf (e) == want && !AW_ActorIsDead (e))
 				{
 					src = e;
 					break;
@@ -2109,7 +2119,7 @@ static void Command (void)
 				cx = cy = held = 0;
 			Con_Printf ("  %ld %s ref %.0f cell %ld %ld%s at %.0f %.0f %.0f%s%s\n", (long)i,
 				e->v.netname ? pr_strings + e->v.netname : "?", RefOf (e), (long)cx, (long)cy, held ? "" : " (outside)",
-				e->v.origin[0], e->v.origin[1], e->v.origin[2], state == 1 ? " FIGHTING" : state == 2 ? " DEAD" : "",
+				e->v.origin[0], e->v.origin[1], e->v.origin[2], AW_ActorIsDead (e) ? " DEAD" : state == 1 ? " FIGHTING" : "",
 				AW_CompanionEdict (e) ? " COMPANION" : "");
 		}
 	}
@@ -2358,23 +2368,21 @@ int AW_ActorsMoveTo (unsigned reference, long room, const float origin[3], float
 
 /* The save contract, rule 2 (decided 2026-11-14, SAVE-ACTOR-ROWS-256-66): at a place's unload (aw_save.c AW_SaveLeave)
  * an actor without a row gets one only when its state differs from the game data: dead, in a fight, following the
- * player, or hurt below its record's base health (the host answers through aw_actor_hurt_record; NULL: never hurt). A
- * calm, unhurt actor at its wander keeps no row, so leaving a visited place costs nothing for the actors it did not
- * change; an actor that has a row keeps it current as before. */
-int (*aw_actor_hurt_record) (unsigned reference, float health);
+ * player, or hurt below its record's base health (aw_actorhealth.c AW_ActorHurt; no record: never hurt). A calm,
+ * unhurt actor at its wander keeps no row, so leaving a visited place costs nothing for the actors it did not
+ * change; an actor that has a row keeps it current as before. EVERY-RESIDENT-SAVED-AS-HURT-74: the hurt test read
+ * the entity's health field, 0 for every resident (world.qc aw_npc sets none), below every base: every actor of a
+ * visited place got a row (moved, health 0) at its unload. */
 void AW_ActorsCapture (edict_t *e)
 {
 	change_t *c;
-	float h;
 	int state;
 	if (!e || e->free || !IsActor (e))
 		return;
 	if (!(c = Change (RefOf (e), 0)))
 	{
-		h = e->v.health;
-		state = AW_CombatSlotState (e, &h);
-		if (state != 1 && state != 2 && !AW_CompanionEdict (e) &&
-		    !(aw_actor_hurt_record && aw_actor_hurt_record ((unsigned)RefOf (e), h)))
+		state = AW_CombatSlotState (e, NULL);
+		if (state != 1 && !AW_ActorIsDead (e) && !AW_CompanionEdict (e) && !AW_ActorHurt (e))
 			return;
 		c = Change (RefOf (e), 1);
 	}

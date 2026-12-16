@@ -18,7 +18,7 @@
 # the load, the state the save must hold: the map, both quests' journal stages and the box carried. The event lines go
 # on first, so every change after it is a line of the log (tools/quest_ladder.py reads them).
 echo ladder start: from the waypoint save puzzle_box in Arkngthand, Cells of Hollow Hand, the puzzle box carried
-dbg events on journal quest topic item faction death
+dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
 assert map ri273ed45816
 assert journal A1_1_FindSpymaster = 18

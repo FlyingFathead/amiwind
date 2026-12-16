@@ -83,21 +83,23 @@ class WiringTests(unittest.TestCase):
         self.assertIn('aw_save_objects_export=objects_export;aw_save_objects_import=objects_import;', host)
         # death stays (no respawn yet), also for an actor a level change spawned again from its map; a load's (or a
         # new map's) changes reach the scene's own actors at the next window tick, after the combat set-up
-        self.assertIn('c->dead = c->dead || state == 2;', actors)
+        self.assertIn('c->dead = c->dead || dead;', actors)
+        self.assertIn('dead = v.dead || AW_ActorIsDead (e);', actors)   # its fight or its record (aw_actorhealth.c)
         self.assertLess(actors.index('if (apply_pending)\n\t\tApplyLoaded ();'), actors.index('SpawnQueued ();\n\tif (++n % 10)'))
 
     def test_unload_rows_only_for_actors_whose_state_differs(self):
         # the save contract, rule 2 (14 November 2026): at a place's unload an actor without a change-list row gets one
-        # only when dead, in a fight, following, or hurt below its record's base health; the host answers "hurt" from
-        # the live record; the block grows before a save is refused; the explored land's bound is a guard above the game
+        # only when dead, in a fight, following, or hurt below its record's base health; "hurt" and "dead" are read
+        # from its fight or its live record (aw_actorhealth.c), never the entity's health field, 0 for every resident
+        # (EVERY-RESIDENT-SAVED-AS-HURT-74); the block grows before a save is refused; the explored land's bound is a
+        # guard above the game
         actors = (SRC / 'aw_actors.c').read_text(encoding='utf-8')
         capture = actors[actors.index('void AW_ActorsCapture (edict_t *e)'):actors.index('void AW_ActorsReset (unsigned reference)')]
         self.assertIn('if (!(c = Change (RefOf (e), 0)))', capture)
-        self.assertIn('if (state != 1 && state != 2 && !AW_CompanionEdict (e) &&', capture)
-        self.assertIn('aw_actor_hurt_record ((unsigned)RefOf (e), h)', capture)
-        host = (SRC / 'aw_mwhost.c').read_text(encoding='utf-8')
-        self.assertIn('return a && health<a->dyn_base[0]-0.5f?1:0;', host)
-        self.assertIn('aw_actor_hurt_record=actor_hurt_record;', host)
+        self.assertIn('if (state != 1 && !AW_ActorIsDead (e) && !AW_CompanionEdict (e) && !AW_ActorHurt (e))', capture)
+        self.assertNotIn('v.health', capture)
+        health = (SRC / 'aw_actorhealth.c').read_text(encoding='utf-8')
+        self.assertIn('return a && a->dyn_cur[0]<a->dyn_base[0]-0.5f;', health)
         save = (SRC / 'aw_save.c').read_text(encoding='utf-8')
         self.assertIn('while((save_changes.actor_bytes=aw_save_actors_export(save_changes.actors,block))<0){', save)
         self.assertIn('int grown=block<AW_SAVE_ACTOR_MAX_BYTES?', save)

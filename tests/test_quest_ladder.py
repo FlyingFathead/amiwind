@@ -707,6 +707,18 @@ class LadderTests(unittest.TestCase):
             'interact: done: nothing happened: caius cosades (reference 67647); at map bmcaius, Interior, cell '
             '"Balmora, Caius Cosades\' House", local 40 -57 64, facing E; full gameplay; route straight']}}).log(),
             3, 'report', 'interact: done: nothing happened')
+        # the form the engine prints (aw_interact.c fail()): the use reached the speaker and opened no window, so
+        # the approach held and the window is the rung that failed
+        self.assertFails(MadeRun(change={('dbg interact ref 67647 auto path', 1): {'out': [
+            'interact: done: failed: nothing happened: caius cosades no window, other scene, item, mover or door '
+            'changed in 4 s after the use; at map bmcaius, Interior, cell "Balmora, Caius Cosades\' House", local '
+            '40 -57 64, facing E; full gameplay; route straight']}}).log(),
+            3, 'report', 'interact: done: failed: nothing happened')
+        # a use that never got there is still the approach
+        self.assertFails(MadeRun(change={('dbg interact ref 67647 auto path', 1): {'out': [
+            'interact: done: failed: not reached: caius cosades (reference 67647); at map bmcaius, Interior, cell '
+            '"Balmora, Caius Cosades\' House", local 40 -57 64, facing E; full gameplay; route straight']}}).log(),
+            2, 'report', 'interact: done: failed: not reached')
         self.assertFails(MadeRun(change={('dbg autodialogue guided topic:orders', 1): {'out': [
             'Autodialogue: REFUSED: no conversation open (talk to someone first, or give id and the speaker)']}}).log(),
             3, 'orders', 'no conversation open')
@@ -1395,6 +1407,8 @@ INFORMANTS_TALKS = (
     (None, -1, []),
 )
 BED = 57329
+# the place the engine names at the bed (engine/aga/src/aw_interact.c place_words, as a v0.0.74 run printed it there)
+BED_PLACE = 'map bmcaius, Interior, cell "Balmora, Caius Cosades\' House", local 0 -19 34, facing NW 337 P:0'
 
 
 def box_geometry():
@@ -1482,8 +1496,15 @@ class LevelRun(MadeRun):
             if self.woken:
                 kind = self.woken.pop(0)
                 g.update(screen='game' if kind == 'assassin' else 'messagebox', hostile=kind != 'dream')
-                return out + ['dbg rest: after: health 80/80; woken after 2 of 8 hours (a script\'s WakeUpPC, or the '
-                              'window closed); now 9 Last Seed 427, 12:00; 1 frame, 1 of them asleep (GetPCSleep 1)',
+                # the rest's one end line comes first, the frame after the end (aw_wait.c rest_after_frame); the
+                # waker and the placer as the host names them (aw_mwhost.c script_who). ex_dream and ex_assassin are
+                # the model's ids; dbattackScript is the script the sleep scripts' line names
+                return out + ['rest: ended: woken by a WakeUpPC from global script %s after 2 of 8 hours%s; at %s' % (
+                                  'dbattackScript' if kind == 'assassin' else 'ex_dream',
+                                  '; placed during the rest: ex_assassin (reference 9300) by PlaceAtPC from global '
+                                  'script dbattackScript' if kind != 'dream' else '', BED_PLACE),
+                              'dbg rest: after: health 80/80; woken after 2 of 8 hours (a script\'s WakeUpPC); now 9 '
+                              'Last Seed 427, 12:00; 1 frame, 1 of them asleep (GetPCSleep 1)',
                               'sleep scripts: WakeUpPC 1, placements %d during the hours' % (kind != 'dream'),
                               'sleep scripts: dbAttackScript rolled %s of 0..99 (1 draw), chance 20 (20 for level band '
                               '1, less 0 for earlier attacks): %s' % (
@@ -1493,7 +1514,9 @@ class LevelRun(MadeRun):
             due = g['progress'] >= 10
             if due:
                 g.update(screen='window', box=[])
-            return out + ['dbg rest: after: health 80/80; 8 of 8 hours passed; now 9 Last Seed 427, 18:00; 240 frames, '
+            return out + ['rest: ended: %s; at %s' % ('the level-up box after a full rest of 8 hours' if due else
+                                                      'a full rest of 8 hours, no level-up box', BED_PLACE),
+                          'dbg rest: after: health 80/80; 8 of 8 hours passed; now 9 Last Seed 427, 18:00; 240 frames, '
                           '240 of them asleep (GetPCSleep 1)%s' % ('; the level-up box opened' if due else ''),
                           'dbg rest: OK (kind: full gameplay: the rest window\'s own code, its clicks skipped)']
         if w[:2] == ['dbg', 'pointer']:
@@ -1643,6 +1666,21 @@ class InformantsTests(unittest.TestCase):
                                'boxthree (level 3)', '\n'.join(v.lines()))
         rests = [x for x in lines if x.startswith('dbg rest: after: ')]
         self.assertEqual(len(rests), 5)   # four in boxtwo (the last a full night), one in boxthree
+        # PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: what ended each rest, in the verdict's lines and its JSON, stage by stage
+        ended = [(h['stage'], h['kind'], h['line'].split('; at ')[0]) for h in v.as_json()['happened']]
+        self.assertEqual(ended, [
+            ('boxtwo', 'rest', 'rest: ended: woken by a WakeUpPC from global script dbattackScript after 2 of 8 hours; '
+                               'placed during the rest: ex_assassin (reference 9300) by PlaceAtPC from global script '
+                               'dbattackScript'),
+            ('boxtwo', 'rest', 'rest: ended: woken by a WakeUpPC from global script ex_dream after 2 of 8 hours'),
+            ('boxtwo', 'rest', 'rest: ended: woken by a WakeUpPC from global script dbattackScript after 2 of 8 hours; '
+                               'placed during the rest: ex_assassin (reference 9300) by PlaceAtPC from global script '
+                               'dbattackScript'),
+            ('boxtwo', 'rest', 'rest: ended: the level-up box after a full rest of 8 hours'),
+            ('boxthree', 'rest', 'rest: ended: the level-up box after a full rest of 8 hours')])
+        self.assertTrue(all(h['place'] == BED_PLACE for h in v.as_json()['happened']))
+        self.assertIn('happened in stage boxtwo: rest: ended: the level-up box after a full rest of 8 hours; at %s'
+                      % BED_PLACE, v.lines())
         self.assertEqual(sum(1 for x in lines if x.startswith('dbg fightallhostiles: OK: ')), 2)
         self.assertEqual(sum(1 for x in lines if x.startswith('batch q1 event messagebox: handler ')), 1)
         self.assertEqual(sum(1 for x in lines if x.startswith('batch q1 resume step ')), 1)
@@ -1659,7 +1697,9 @@ class InformantsTests(unittest.TestCase):
         self.assertTrue(line.startswith('QUEST RESULT FAIL (stage boxtwo, outside the ladder): step failed: end (until '
                                         'line "8 of 8 hours passed" tries 6: not true after 6 tries: '), line)
         self.assertTrue(line.endswith('; the rest loop\'s cap of 6 rests reached, none a full night; 6 rests in the '
-                                      'bed, 6 woken by a script (3 by an assassin, 3 with a message box)'), line)
+                                      'bed, 6 woken by a script (3 by an assassin, 3 with a message box); ended by: 3 a '
+                                      'WakeUpPC from global script ex_dream, 3 a WakeUpPC from global script '
+                                      'dbattackScript'), line)
         # a box the handler cannot answer (no Ok under the pointer): the rest's wait fails, naming the handler
         v, line = judge(self.run_informants(woken=['dream'],
                                             change={('dbg pointer down', 1): {'game': {'screen': 'messagebox'}}}))
@@ -1704,7 +1744,7 @@ class InformantsTests(unittest.TestCase):
 
 
 TOMB = 'quests/main/tomb_walk_to_llevule_skull'
-TOMB_STEPS = 153     # tools/macro_library.py expands it to that many steps (each until's body once)
+TOMB_STEPS = 155     # tools/macro_library.py expands it to that many steps (each until's body once)
 # DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74: each hinged door's leaf closed, in map local units (the door model's box,
 # tools/mesh_convert.py, placed by the master's position and yaw, divided by four): X from, X to, the Y of its face on
 # the side the route comes from (the leaf is 2 units thick behind it)
@@ -1724,6 +1764,60 @@ TOMB_BLOCKED = ['goto: start: door in_velothismall_ndoor_01 (342 of 954), refere
                 'to the room\'s point 23 is blocked, 41 short of it, in the way: the map (a wall or a fixed shape); at '
                 'map ri8c361151ce, Interior, cell "Andrano Ancestral Tomb", local 262 1424 3456, facing S 187 P:0; '
                 'waypoint-assisted; route grid, 1 of 6 points walked, 0 seams, 10 side steps, 1 time round']
+
+
+class HappeningsTests(unittest.TestCase):
+    """PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the rest's end lines (engine/aga/src/aw_rest.h) and the box, dialogue and
+    attack lines of dbg events (engine/aga/src/aw_events.h), read in the forms the engine prints them
+    (tests/aga_wait_test.c, tests/aga_events_lines_test.c)."""
+
+    LINES = [
+        'rest: ended: woken by a WakeUpPC from global script dbattackScript after 4 of 8 hours; placed during the rest: '
+        'db_assassin1b (reference 9301) by PlaceAtPC from global script dbattackScript; at ' + BED_PLACE,
+        'rest: ended: the wilderness roll after 9 of 12 hours: sleep list ex_bittercoast_sleep, roll 1 of 0..11, a cut '
+        'below 3; creature: ex_mudcrab (reference 77); at map seyda, Exterior, cell -2,-9 (Bitter Coast Region), local '
+        '266 36 74, global -10198 -71534 232, facing NE 45 P:0',
+        'rest: ended: the window closed by other code after 3 of 8 hours, not a WakeUpPC; at ' + BED_PLACE,
+        'rest: ended: the level-up box after a full rest of 8 hours; at ' + BED_PLACE,
+        'rest: ended: a full rest of 8 hours, no level-up box; at ' + BED_PLACE,
+        'rest: ended: a full wait of 1 hour; at ' + BED_PLACE,
+        'rest: ended: no clock after 2 of 8 hours; at ' + BED_PLACE,
+        'rest: ended: the game ended or was left after 2 of 8 hours; at no game',
+        'Event: Message box (by global script ex_dream; buttons 1: [Ok]; at %s; text: You had a disturbing dream. (and '
+        'more); at the end)' % BED_PLACE,
+        'Event: Message box notice (by the engine\'s rest interruption; no buttons, a timed notice; at %s; text: Your '
+        'rest has been interrupted.)' % BED_PLACE,
+        'Event: Message box button (by global script ex_dream; pressed 1 of 1: [Ok]; at %s)' % BED_PLACE,
+        'Event: Dialogue opened (by a script\'s ForceGreeting from script ex_follower on reference 4410; speaker: '
+        'caius cosades, reference 4410; greeting: INFO entry 12, topic greeting 1; at %s)' % BED_PLACE,
+        'Event: Dialogue topic (speaker: caius cosades, reference 4410; topic: orders; answer: INFO entry 40; at %s)'
+        % BED_PLACE,
+        'Event: Dialogue choice (speaker: caius cosades, reference 4410; choice 1: Yes.; answer: none; at %s)' % BED_PLACE,
+        'Event: Attack (attacker: db_assassin1b, reference 9301, at local 10 -20 34; cause: script dbattackScript\'s '
+        'StartCombat (run on ref 0, the actor ref 9301); placed by PlaceAtPC from global script dbattackScript; at %s)'
+        % BED_PLACE,
+        'Event: Journal updated (id: A1_Dreams, index 1)',
+        'dbg rest: after: health 55/55; woken after 4 of 8 hours (a script\'s WakeUpPC); now 7 p.m.',
+    ]
+
+    def test_each_line_its_kind_and_place(self):
+        got = ql.happenings(list(enumerate(self.LINES)))
+        self.assertEqual([k for _, k, _, _ in got], ['rest'] * 8 + ['box', 'notice', 'button', 'dialogue', 'topic',
+                                                                  'choice', 'attack'])
+        self.assertEqual([no for no, _, _, _ in got], list(range(15)))      # neither the journal nor dbg rest's line
+        places = [p for _, _, _, p in got]
+        self.assertEqual(places[1], 'map seyda, Exterior, cell -2,-9 (Bitter Coast Region), local 266 36 74, global '
+                                    '-10198 -71534 232, facing NE 45 P:0')
+        self.assertEqual(places[7], 'no game')
+        self.assertTrue(all(p == BED_PLACE for i, p in enumerate(places) if i not in (1, 7)), places)
+
+    def test_each_rest_its_one_cause(self):
+        self.assertEqual([ql.rest_cause(t) for t in self.LINES[:8]], [
+            'a WakeUpPC from global script dbattackScript', 'the wilderness roll', 'the window closed by other code',
+            'the level-up box', 'a full rest', 'a full wait', 'no clock', 'the game left'])
+        self.assertEqual(ql.rest_cause(self.LINES[-1]), '')
+        self.assertEqual(ql.rest_cause('rest: ended: woken by a WakeUpPC from an unnamed caller after 2 of 8 hours; at '
+                                       'no game'), 'a WakeUpPC from an unnamed caller')
 
 
 def in_swing(ref, at):
@@ -2205,18 +2299,51 @@ class MiloTests(unittest.TestCase):
 
 
 HULEEYA = 'quests/main/from_mehra_milo_to_huleeya'
-HULEEYA_STEPS = 143 # tools/macro_library.py expands it to that many steps (each until's body once)
+HULEEYA_STEPS = 200 # tools/macro_library.py expands it to that many steps (each until's body once); 188 walked
+                    # door by door, and four seg_door_leg calls with the scene's sleep and load in each try
 HULEEYA_REF = 217856
 CLUB_DOOR = 217865     # the Black Shalk Cornerclub's door to the Foreign Quarter Lower Waistworks
 SHOP_DOOR = 216250     # the Lower Waistworks' door to Jobasha's Rare Books
 THUGS = {217852: 'urven davor', 217853: 'ethys savil', 217854: 'favel gobor'}
+# the walked roads' doors (DBG-PATHFIND-73): reference -> (the map it is used in, the map behind it, that place's words)
+ROAD_DOORS = {216689: ('vpi011', 'vpi008', 'Interior, cell "Vivec, Hall of Wisdom"'),
+              482647: ('vpi008', 'vivec_city', 'Exterior, cell 4,-12 (Ascadian Isles Region)'),
+              186512: ('vivec_city', 'vqi007', 'Interior, cell "Vivec, Foreign Quarter Lower Waistworks"'),
+              216242: ('vqi007', 'vqi005', 'Interior, cell "Vivec, Black Shalk Cornerclub"'),
+              218155: ('vqi016', 'vqi007', 'Interior, cell "Vivec, Foreign Quarter Lower Waistworks"'),
+              216218: ('vqi007', 'vivec_city', 'Exterior, cell 3,-10 (Ascadian Isles Region)'),
+              137082: ('vivec_city', 'voi024', 'Interior, cell "Vivec, St. Olms Waistworks"'),
+              216482: ('voi024', 'voi008', 'Interior, cell "Vivec, St. Olms Canalworks"'),
+              424452: ('voi008', 'voi016', 'Interior, cell "Vivec, St. Olms Underworks"'),
+              424780: ('voi016', 'voi008', 'Interior, cell "Vivec, St. Olms Canalworks"'),
+              203509: ('voi008', 'voi024', 'Interior, cell "Vivec, St. Olms Waistworks"')}
+
+
+def road_door(game, text, flown=()):
+    """The lines of `dbg interact ref R auto path` for a door R of ROAD_DOORS, else None: walked when the player is in
+    the door's map and R is not in FLOWN, else the teleport fallback; the player is then in the map behind it."""
+    m = re.match(r'^dbg interact ref (\d+) auto path$', text)
+    if not m or int(m.group(1)) not in ROAD_DOORS:
+        return None
+    ref = int(m.group(1))
+    here, there, words = ROAD_DOORS[ref]
+    was = game['map']
+    walked = was == here and ref not in flown
+    how, route = ('waypoint-assisted', 'grid, 9 of 9 points walked, 0 seams, 0 side steps, 0 times round') \
+        if walked else ('teleport-assisted', 'teleport fallback (the walk could not go on)')
+    game['map'] = there
+    return ['interact: start: door door, reference %d, base game, map %s (%s) at 0 0 0; by auto, over the path grid'
+            % (ref, here, 'Exterior' if here == 'vivec_city' else 'Interior'),
+            'interact: done: door used: door (reference %d); at map %s, %s, local unknown, facing E; %s; route %s'
+            % (ref, there, words, how, route)]
 
 
 class HuleeyaRun(MadeRun):
     """MadeRun from the Library of Vivec to Huleeya (Morrowind.esm, HuleeyaFollow): her three topics, the travel
     answer (Journal 18, the thugs' StartCombat), the thugs fought (FOUGHT: the references dbg fightallhostiles engages;
     DEAD: the ones read dead after it), the two doors, and at Jobasha's her script (FOLLOWS: she came through the door,
-    so her script sets 20 there; GREETS: its ForceGreeting opens the window). WALK: the kind of the walks' goto runs."""
+    so her script sets 20 there; GREETS: its ForceGreeting opens the window). WALK: the kind of the walks' goto runs.
+    FLOWN: the road's doors (references) whose walk the engine could not go on, so auto took the teleport there."""
 
     TOPICS = {"link:friend's_bookstore": ("friend's bookstore", 7101, 1, 'Huleeya asked me to travel with him.'),
               'link:troublesome_fools': ('troublesome fools', 7102, 2, 'Racist thugs are bothering Huleeya.'),
@@ -2228,9 +2355,10 @@ class HuleeyaRun(MadeRun):
              'vqi016': 'Vivec, Jobasha\'s Rare Books'}
 
     def __init__(self, follows=True, greets=True, fought=tuple(THUGS), dead=tuple(THUGS), walk='waypoint-assisted',
-                 **kw):
+                 flown=(), **kw):
         super().__init__(**kw)
         self.follows, self.greets, self.fought, self.dead, self.walk = follows, greets, fought, set(), walk
+        self.flown = set(flown)
         self.will_die = set(dead)
 
     @staticmethod
@@ -2246,12 +2374,18 @@ class HuleeyaRun(MadeRun):
         g = self.game
         if text == 'dbg levelup':
             return ['Level 3, level progress 5/10']
+        door = road_door(g, text, self.flown)
+        if door:
+            return door
         if text == 'dbg goto ref %d auto path' % HULEEYA_REF:
+            walked = g['map'] == self.MAPS['club']
             g['map'] = self.MAPS['club']
             return ['goto: start: person huleeya, reference %d, base game, map vqi005 (Interior) at 172 -86 -12; '
                     'by auto, over the path grid' % HULEEYA_REF,
-                    'goto: done: reached: huleeya faced, 40 from the eye (use reach 48); %s; teleport-assisted; route '
-                    'teleport fallback (the target is in map vqi005)' % self.at(g['map'])]
+                    'goto: done: reached: huleeya faced, 40 from the eye (use reach 48); %s; %s' % (
+                        self.at(g['map']), 'waypoint-assisted; route grid, 5 of 5 points walked, 0 seams, 0 side '
+                        'steps, 0 times round' if walked else 'teleport-assisted; route teleport fallback (the '
+                        'target is in map vqi005)')]
         if text == 'dbg interact ref %d auto path' % HULEEYA_REF:
             g['screen'], g['speaker'] = 'dialogue', 'Huleeya'
             return ['interact: start: person huleeya, reference %d, base game, map vqi005 (Interior) at 172 -86 '
@@ -2357,7 +2491,7 @@ class HuleeyaTests(unittest.TestCase):
 
     def test_the_rung_passes_with_the_thugs_fought_and_huleeya_followed(self):
         v, line = judge(self.run_huleeya())
-        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 3 legs, 2 without a teleport; fights '
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 7 legs, 7 without a teleport; fights '
                                'played: thugs (3 of 3 foes fought)', '\n'.join(v.lines()))
         rungs = {(s, r) for s, r, ok, _ in v.report if ok}
         for rung in (1, 2, 3, 6, 7, 8):
@@ -2371,7 +2505,7 @@ class HuleeyaTests(unittest.TestCase):
             'link:travel together: topic "travel together", INFO entry 7103',
             'choice:1: topic "travel together", INFO entry 7104',
             'link:nerevarine cult: topic "Nerevarine cult", INFO entry 7105'])
-        self.assertEqual([lg['kind'] for lg in v.legs], ['teleport-assisted', 'waypoint-assisted', 'waypoint-assisted'])
+        self.assertEqual([lg['kind'] for lg in v.legs], ['waypoint-assisted'] * 7)
         script = [d for s, r, ok, d in v.report if (s, r) == ('arrival', 6)][0]
         self.assertIn('Event: Journal updated (id: A1_7HuleeyaInformant, index 20), set after the door by huleeya\'s '
                       'script', script)
@@ -2399,9 +2533,137 @@ class HuleeyaTests(unittest.TestCase):
         self.assertTrue(line.startswith('QUEST RESULT FAIL (stage thugs, outside the ladder): step failed: waitfor '
                                         'dead "ethys savil" timeout 30'), '\n'.join(v.lines()))
 
+    def test_the_cornerclub_road_is_walked_door_by_door(self):
+        # the macro's legs from the Library: each door used from the map before it, the map behind it waited for
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (HULEEYA + '.awdbg'))
+        texts = [x for _, x in steps]
+        texts = texts[:[i for i, x in enumerate(texts) if x.startswith('echo ladder huleeya:')][0]]
+        uses = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map '))]
+        self.assertEqual(uses, [
+            'dbg interact ref 216689 auto path', 'waitfor map vpi008 timeout 300',
+            'dbg interact ref 482647 auto path', 'waitfor map vivec_city timeout 300',
+            'dbg interact ref 186512 auto path', 'waitfor map vqi007 timeout 300',
+            'dbg interact ref 216242 auto path', 'waitfor map vqi005 timeout 300',
+            'dbg goto ref %d auto path' % HULEEYA_REF])
+        self.assertEqual([ql.room_map(c) for c in ('Vivec, Foreign Quarter Lower Waistworks',
+                                                   'Vivec, Black Shalk Cornerclub')], ['vqi007', 'vqi005'])
+
+    def test_a_teleported_cornerclub_leg_fails_the_road(self):
+        # the walk could not go on at the Lower Waistworks' door: auto took the teleport, the road fails at rung 2
+        self.assertFails(self.run_huleeya(flown=(186512,)), 2, 'cornerclub',
+                         'leg 3 teleported where the walk is played (legs 1 to 5)')
+
     def test_an_escort_walk_that_teleported_fails_the_road(self):
         self.assertFails(self.run_huleeya(walk='teleport-assisted'), 2, 'escort',
                          'legs 1, 2 teleported where the walk is played (legs 1 to 2)')
+
+    @staticmethod
+    def late_door(tries=1, through=True):
+        """The club door's use whose watch ended before its load started (INTERACT-DOOR-WINDOW-LONG-FRAME-74: one
+        frame of 4.3 s in the frame of the use, on a 64 MB replay): its done line says nothing happened, at the club;
+        THROUGH: the door's load came after it all the same."""
+        line = ('interact: done: failed: nothing happened: door no window, other scene, item, mover or door changed in '
+                '4 s after the use (the game\'s time: 2 frames, each at most 0.1 s of it; 4.4 s by the clock); at map '
+                'vqi005, Interior, cell "Vivec, Black Shalk Cornerclub", local unknown, facing E; waypoint-assisted; '
+                'route grid, 9 of 9 points walked, 0 seams, 0 side steps, 0 times round')
+        start = ('interact: start: door door, reference %d, base game, map vqi005 (Interior) at 0 0 0; by walk, over '
+                 'the path grid' % CLUB_DOOR)
+        return {('dbg interact ref %d walk path' % CLUB_DOOR, n): {
+            'out': [start, line], 'game': {'map': 'vqi007' if through else 'vqi005'}} for n in range(1, tries + 1)}
+
+    def test_a_door_whose_load_came_after_its_use_ends_the_leg_by_the_scene(self):
+        # the leg ends at the Lower Waistworks: the door is used once, never again from the other side, and the road
+        # counts it as used, seen by the scene; on the done line alone the macro tried the door four times more
+        lines = self.run_huleeya(change=self.late_door())
+        v, line = judge(lines)
+        # the road walked door by door (five legs to the club, two of the escort; v0.0.74-questchart 945467db8)
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 7 legs, 7 without a teleport; fights '
+                               'played: thugs (3 of 3 foes fought)', '\n'.join(v.lines()))
+        self.assertEqual(sum(1 for x in lines if x.startswith('interact: start: door door, reference %d' % CLUB_DOOR)),
+                         1)
+        club = [lg for lg in v.legs if 'reference %d' % CLUB_DOOR in lg['what']]
+        self.assertEqual([(lg['outcome'], lg['tries']) for lg in club], [('door used', 2)])   # its walk and its use
+        self.assertTrue(club[0]['scene'].startswith('waitfor map vqi007 timeout 300'), club[0]['scene'])
+        road = [d for s, r, ok, d in v.report if (s, r) == ('escort', 2) and ok][0]
+        self.assertIn('leg 1: the door used, seen by the scene after its use said nothing happened (waitfor map '
+                      'vqi007 timeout 300', road)
+        # a door used on its done line is not marked
+        v, line = judge(self.run_huleeya())
+        self.assertEqual([lg['scene'] for lg in v.legs], [''] * 7)
+
+    def test_a_door_that_truly_did_nothing_still_fails_the_road(self):
+        # the scene never changed: four tries, then the until's end fails naming the map, and no leg is called used
+        lines = self.run_huleeya(change=self.late_door(tries=4, through=False))
+        v = self.assertFails(lines, 2, 'escort', 'until map vqi007 tries 4: not true after 4 tries: map vqi005')
+        club = [lg for lg in v.legs if 'reference %d' % CLUB_DOOR in lg['what']]
+        self.assertEqual([(lg['outcome'], lg['scene']) for lg in club], [('failed: nothing happened', '')])
+
+    def test_jobashas_door_whose_load_came_after_its_use_is_judged_by_the_scene(self):
+        # the arrival's single use: its done line says nothing happened in the Lower Waistworks, the shop loaded after
+        # it and her script ran there; the arrival's rung 2 counts the door used, seen by the shop's map
+        start = ('interact: start: door door, reference %d, base game, map vqi007 (Interior) at 0 0 0; by walk, over '
+                 'the path grid' % SHOP_DOOR)
+        late = ('interact: done: failed: nothing happened: door no window, other scene, item, mover or door changed in '
+                '4 s after the use (the game\'s time: 2 frames, each at most 0.1 s of it; 4.4 s by the clock); at map '
+                'vqi007, Interior, cell "Vivec, Foreign Quarter Lower Waistworks", local unknown, facing E; '
+                'waypoint-assisted; route grid, 9 of 9 points walked, 0 seams, 0 side steps, 0 times round')
+        key = ('dbg interact ref %d walk path' % SHOP_DOOR, 1)
+        lines = self.run_huleeya(change={key: {
+            'out': [start, late] + HuleeyaRun.journal(20, 'Huleeya has followed me to Jobasha\'s Rare Books.'),
+            'game': {'map': 'vqi016', 'screen': 'dialogue', 'speaker': 'Huleeya'}}})
+        v, line = judge(lines)
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 7 legs, 7 without a teleport; fights '
+                               'played: thugs (3 of 3 foes fought)', '\n'.join(v.lines()))
+        door = [d for s, r, ok, d in v.report if (s, r) == ('arrival', 2) and ok][0]
+        self.assertTrue(door.startswith(late) and door.endswith('; the door used, seen by the scene after its use said '
+                                                                'nothing happened (assert map vqi016 (map vqi016))'), door)
+        # the door truly did nothing: the shop's map never came, rung 2 names the use
+        lines = self.run_huleeya(change={key: {'out': [start, late], 'game': {'map': 'vqi007'}}})
+        self.assertFails(lines, 2, 'arrival', 'assert map vqi016', 'nothing happened')
+
+    def test_the_thugs_fight_reads_the_players_place_after_each_fight(self):
+        # the blow rule's first check on the next build: the place after each fight, the no-swing lines read
+        steps = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_huleeya_thugs.awdbg')]
+        fights = [i for i, t in enumerate(steps) if t == 'dbg fightallhostiles once']
+        self.assertEqual(len(fights), 2)
+        for i in fights:
+            self.assertEqual(steps[i + 1:i + 3], ['waitfor line "killed, " timeout 600', 'dbg pos'])
+        notes = (ROOT / 'tests/macros/quests/main/seg_huleeya_thugs.awdbg').read_text(encoding='utf-8')
+        for words in ('THE FIRST CHECK ON THE NEXT BUILD', 'FIGHTALL-SWINGS-THROUGH-ALLY-74',
+                      '"the blow\n# would find NAME (entity N) first"', 'a step aside'):
+            self.assertIn(words, notes)
+
+    def test_every_door_leg_of_the_quest_macros_ends_by_its_scene(self):
+        # INTERACT-DOOR-WINDOW-LONG-FRAME-74: a door leg's until looks at the map, never at the use's done line alone;
+        # each try waits a second of the game's clock and the load after the use's done line
+        legs = 0
+        for path in sorted((ROOT / 'tests' / 'macros' / 'quests').rglob('*.awdbg')):
+            steps = [x for _, x in script_lines(path)]
+            self.assertNotIn('until line "interact: done: door used" tries 4', steps, path.name)
+            self.assertNotIn('waitfor line "interact: done: door used" timeout 1', steps, path.name)
+            for i, x in enumerate(steps):   # a single use of a load door: the same waits, then the map asserted
+                if x == 'dbg interact ref %d walk path' % SHOP_DOOR:
+                    legs += 1
+                    self.assertEqual(steps[i + 1:i + 5], ['waitfor line "interact: done" timeout 300', 'sleep 1',
+                                                          'waitfor loaded timeout 300', 'assert map vqi016'])
+            for i, x in enumerate(steps):
+                if not x.startswith('until map '):
+                    continue
+                depth, end = 0, i
+                for end in range(i, len(steps)):     # the until's own end: an if inside it opens and ends its own
+                    depth += steps[end].startswith(('if ', 'until ')) - (steps[end] == 'end')
+                    if not depth:
+                        break
+                body = steps[i + 1:end]
+                use = [k for k, y in enumerate(body) if y.startswith('dbg interact ref ')]
+                if not use:
+                    continue
+                legs += 1
+                self.assertEqual(body[use[-1] + 1:], ['waitfor line "interact: done" timeout 600', 'sleep 1',
+                                                      'waitfor loaded timeout 300'], path.name)
+                self.assertEqual(steps[end + 1:end + 3], ['waitfor loaded timeout 300',
+                                                          'waitfor map %s timeout 300' % x.split()[2]], path.name)
+        self.assertEqual(legs, 6)   # five until legs (seg_door_leg's among them) and the shop door
 
     def test_the_travel_answer_without_its_journal_fails_rung_7(self):
         # the answer picked, but not the one that sets 18 (the thugs talked round would give INFO 11390266152058014181)
@@ -2412,8 +2674,211 @@ class HuleeyaTests(unittest.TestCase):
         self.assertFails(lines, 7, 'travel', 'waitfor journal A1_7HuleeyaInformant = 18')
 
 
+DREAM = 'quests/main/dream_three_from_mehra_milo'
+DREAM_STEPS = 128        # tools/macro_library.py expands it to that many steps (each until's body once); five
+                         # seg_door_leg calls with the scene's sleep and load in each try
+UNDERWORKS_REF = 294918  # Addhiranirr, the St. Olms Underworks (map voi016)
+
+
+class DreamRun(LevelRun):
+    """LevelRun from the save mehra_milo with the main quest's global script Sleepers as
+    tests/macros/quests/main/seg_dream_rest.awdbg tells it (Morrowind.esm): dbg rest 8 is refused in the Library of
+    Vivec (the window offers only Wait there); elsewhere, in a room of Vivec with A1_10_MehraMilo at 50 or more and
+    A1_Dreams below 10, the rest is woken with the third dream (Journal A1_Dreams 10, WakeUpPC, a box with one button,
+    Ok), else every hour passes asleep. SLEEPERS False: the script never wakes the sleeper; AGAIN: a box and a WakeUpPC
+    on the second rest too (a dream that comes twice); ASSASSIN: the rests, by number, in which Tribunal's dbAttackScript
+    places an assassin who attacks (its notice has no buttons); EXTRA: one more WakeUpPC in every rest, from a
+    script with no box. FLOWN: the doors (references) whose walk the engine could not go on, so auto took the
+    teleport there."""
+
+    VIVEC = ('vpi011', 'voi016')
+    NO_SLEEP = ('vpi011',)
+
+    def __init__(self, sleepers=True, again=False, assassin=(), extra=0, flown=(), **kw):
+        super().__init__(**kw)
+        self.sleepers, self.again, self.assassin, self.extra, self.rests = sleepers, again, set(assassin), extra, 0
+        self.flown = set(flown)
+        self.game.update(level=3, progress=4)
+
+    def command(self, text, n):
+        g = self.game
+        door = road_door(g, text, self.flown)
+        if door:
+            return door
+        if text == 'dbg goto ref %d auto path' % UNDERWORKS_REF:
+            walked = g['map'] == 'voi016'
+            g['map'] = 'voi016'
+            return ['goto: start: person addhiranirr, reference %d, base game, map voi016 (Interior) at 0 0 0; by auto, '
+                    'over the path grid' % UNDERWORKS_REF,
+                    'goto: done: reached: addhiranirr faced, 40 from the eye (use reach 48); at map voi016, Interior, '
+                    'cell "Vivec, St. Olms Underworks", local unknown, facing E; %s' % (
+                        'waypoint-assisted; route grid, 7 of 7 points walked, 0 seams, 0 side steps, 0 times round'
+                        if walked else 'teleport-assisted; route teleport fallback (the target is in map voi016)')]
+        if text == 'dbg rest 8':
+            if g['map'] in self.NO_SLEEP:
+                return ['dbg rest: REFUSED: you may not rest here (the window offers only Wait here: dbg wait waits)']
+            self.rests += 1
+            j = g['journal']
+            dream = self.sleepers and g['map'] in self.VIVEC and j.get('A1_10_MehraMilo', 0) >= 50 and \
+                j.get('A1_Dreams', 0) < 10
+            box = dream or (self.again and self.rests == 2)
+            killer = self.rests in self.assassin
+            out = ['dbg rest 8: resting 8 hours from 12 Last Seed 427, 22:00; before: health 80/80, magicka 40/40, '
+                   'fatigue 120/200']
+            if dream:
+                out += ['Event: Journal notice (text: Your journal has been updated., shown)',
+                        'Event: Journal updated (id: A1_Dreams, index 10)',
+                        'Event: Journal entry (id: A1_Dreams, index 10, text: A dream woke me in the night.)']
+            if box:
+                g['screen'] = 'messagebox'
+            if killer:
+                g['hostile'] = True
+            woke = box or killer or self.extra
+            frames = 1 if woke else 240
+            return out + ['dbg rest: after: health 80/80, magicka 40/40, fatigue 160/200; %s; now 12 Last Seed 427, '
+                          '%s; %d frame%s, %d of them asleep (GetPCSleep 1)' % (
+                              "woken after 1 of 8 hours (a script's WakeUpPC, or the window closed)" if woke else
+                              '8 of 8 hours passed', '23:00' if woke else '6:00', frames, '' if woke else 's', frames),
+                          'sleep scripts: WakeUpPC %d, placements %d during the hours' % (
+                              box + killer + self.extra, killer),
+                          'sleep scripts: dbAttackScript rolled %s of 0..99 (1 draw), chance 20 (20 for level band 1, '
+                          'less 0 for earlier attacks): %s' % (('10', 'at or under it: the assassin comes') if killer
+                                                               else ('53', 'over it: no assassin this sleep')),
+                          "dbg rest: OK (kind: full gameplay: the rest window's own code, its clicks skipped)"]
+        return super().command(text, n)
+
+
+class DreamTests(unittest.TestCase):
+    """The dream rung as a waypoint entry (quests/main/dream_three_from_mehra_milo): from the save mehra_milo, one leg
+    to the St. Olms Underworks, a rest there that the main quest's Sleepers script wakes with the third dream
+    (A1_Dreams 1 to 10, its box answered by seg_box_ok), then a second rest there with no dream; the chart's dream3 and
+    vivecin checks counted by it."""
+
+    SAVED = {'map': 'vpi011', 'journal': dict(HuleeyaTests.SAVED['journal'], A1_Dreams=1),
+             'items': dict(HuleeyaTests.SAVED['items'])}
+
+    def run_dream(self, **kw):
+        return DreamRun(quest=DREAM, total=DREAM_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    @staticmethod
+    def evidence(v, stage, rung):
+        return [d for s, r, ok, d in v.report if (s, r) == (stage, rung) and ok][0]
+
+    def test_the_entry_starts_from_mehra_milo_and_rests_in_a_room_of_vivec(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(DREAM)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'mehra_milo', 'from': MILO})
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (DREAM + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', x).group(1) for _, x in steps if x.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[DREAM]['stages']])
+        self.assertEqual(sum(1 for _, x in steps if not x.startswith('on ')), DREAM_STEPS)
+        self.assertEqual([' '.join(x.split()[1:4]) for _, x in steps if x.startswith('on ')], [
+            'death call quests/main/stop_on_event', 'arrest call quests/main/stop_on_event',
+            'messagebox call quests/main/seg_box_ok', 'levelup call quests/main/stop_on_event'])
+        # the rests where the window offers Rest, never in the Library of Vivec (no sleep there), the journal read
+        # before and after each
+        self.assertEqual(ql.MAPS['underworks'], 'voi016')
+        self.assertEqual([x for _, x in steps if x.startswith(('dbg rest', 'assert map', 'assert journal A1_Dreams'))], [
+            'assert map vpi011', 'assert journal A1_Dreams = 1', 'assert map voi016', 'dbg rest 8',
+            'assert journal A1_Dreams = 10', 'assert journal A1_Dreams = 10', 'assert map voi016', 'dbg rest 8',
+            'assert journal A1_Dreams = 10'])
+
+    def test_the_third_dream_then_a_rest_without_one_pass(self):
+        v, line = judge(self.run_dream())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 6 legs, 6 without a teleport',
+                         '\n'.join(v.lines()))
+        self.assertIn('6 legs: 6 waypoint-assisted', self.evidence(v, 'underworks', 2))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        self.assertLessEqual({('dream', r) for r in (0, 1, 2, 6, 7, 8)} | {('nodream', r) for r in (0, 1, 2, 6, 7)},
+                             rungs)
+        woke = self.evidence(v, 'dream', 6)
+        for words in ("woken after 1 of 8 hours (a script's WakeUpPC, or the window closed); sleep scripts: WakeUpPC 1, "
+                      'placements 0 during the hours', 'the message box answered by quests/main/seg_box_ok'):
+            self.assertIn(words, woke)
+        self.assertNotIn('assassin', woke)
+        self.assertIn('Event: Journal updated (id: A1_Dreams, index 10)', self.evidence(v, 'dream', 7))
+        quiet = self.evidence(v, 'nodream', 6)
+        self.assertIn('8 of 8 hours passed; sleep scripts: WakeUpPC 0, placements 0 during the hours; 240 frames '
+                      'asleep, no message box', quiet)
+        self.assertIn('no journal line for A1_Dreams during the rest', self.evidence(v, 'nodream', 7))
+
+    def test_the_road_is_walked_door_by_door(self):
+        # the macro's legs: each door used from the map before it, the map behind it waited for, Addhiranirr last
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (DREAM + '.awdbg'))
+        uses = [x for _, x in steps if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map '))]
+        self.assertEqual(uses, [
+            'dbg interact ref 216689 auto path', 'waitfor map vpi008 timeout 300',
+            'dbg interact ref 482647 auto path', 'waitfor map vivec_city timeout 300',
+            'dbg interact ref 137082 auto path', 'waitfor map voi024 timeout 300',
+            'dbg interact ref 216482 auto path', 'waitfor map voi008 timeout 300',
+            'dbg interact ref 424452 auto path', 'waitfor map voi016 timeout 300',
+            'dbg goto ref %d auto path' % UNDERWORKS_REF])
+        self.assertEqual([ql.room_map(c) for c in ('Vivec, Hall of Wisdom', 'Vivec, St. Olms Waistworks',
+                                                   'Vivec, St. Olms Canalworks')], ['vpi008', 'voi024', 'voi008'])
+
+    def test_a_teleported_leg_fails_the_road(self):
+        # the walk could not go on at the Waistworks' door: auto took the teleport and the run went on to both rests,
+        # while the road fails at rung 2 and names the leg
+        lines = self.run_dream(flown=(137082,))
+        self.assertFails(lines, 2, 'underworks', 'leg 3 teleported where the walk is played (legs 1 to 6)')
+        self.assertEqual(sum(1 for x in lines if x.startswith('dbg rest: OK')), 2)
+        self.assertTrue(lines[-1].startswith('dbgscript ') and ' done: completed ' in lines[-1], lines[-1])
+
+    def test_a_rest_the_window_refuses_fails_rung_2(self):
+        lines = self.run_dream(change={('dbg rest 8', 1): {'out': [
+            'dbg rest: REFUSED: you may not rest here (the window offers only Wait here: dbg wait waits)']}})
+        self.assertFails(lines, 2, 'dream', 'dbg rest: REFUSED: you may not rest here')
+
+    def test_a_rest_the_script_did_not_wake_fails_rung_6(self):
+        # every hour passed asleep, no box, A1_Dreams still 1
+        self.assertFails(self.run_dream(sleepers=False), 6, 'dream',
+                         'the rest was not woken by a script: 8 of 8 hours passed')
+
+    def test_a_box_on_the_second_rest_fails_it(self):
+        self.assertFails(self.run_dream(again=True), 6, 'nodream', 'a message box over the game during the rest')
+
+    def test_tribunals_assassin_is_no_dream(self):
+        # the second rest woken by the assassin alone, placed and fought: still no dream
+        v, line = judge(self.run_dream(assassin=(2,)))
+        self.assertTrue(line.startswith('QUEST RESULT PASS'), '\n'.join(v.lines()))
+        self.assertIn("woken by Tribunal's assassin only: sleep scripts: dbAttackScript rolled 10 of 0..99",
+                      self.evidence(v, 'nodream', 6))
+        # the dream's rest with an assassin as well
+        v, line = judge(self.run_dream(assassin=(1,)))
+        self.assertTrue(line.startswith('QUEST RESULT PASS'), '\n'.join(v.lines()))
+        self.assertIn("Tribunal's assassin as well: sleep scripts: dbAttackScript rolled 10 of 0..99",
+                      self.evidence(v, 'dream', 6))
+        # the assassin's WakeUpPC and another script's in the second rest: that one is no rest without a dream
+        self.assertFails(self.run_dream(assassin=(2,), extra=1), 6, 'nodream',
+                         "a script woke the rest, besides Tribunal's assassin: woken after 1 of 8 hours",
+                         'WakeUpPC 2, placements 1')
+        # a script's WakeUpPC with no assassin and no box
+        self.assertFails(self.run_dream(extra=1), 6, 'nodream',
+                         "a script woke the rest, not Tribunal's assassin")
+
+    def test_the_charts_dream3_and_vivecin_checks_are_counted_by_it(self):
+        row = [r for r in ql.CHART if r['id'] == 'sleepers'][0]
+        checks = {c['id']: c for c in row['checks']}
+        for cid in ('dream3', 'vivecin'):
+            self.assertEqual(checks[cid]['rungs'], (DREAM,))
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        item = [it for it in ml.chart_rows(ml.Library(ROOT)) if it['row']['id'] == 'sleepers'][0]
+        self.assertIn(DREAM, item['rungs'])     # its rest sets A1_Dreams 10, one of the row's journals
+        self.assertIn(10, item['reached']['A1_Dreams'])
+        # no longer MISSING: WRITTEN until a try passes it in play, then PASSED
+        states = {c['check']['id']: c['state'] for c in item['checks']}
+        for cid in ('dream3', 'vivecin'):
+            self.assertIn(states[cid], ('WRITTEN', 'PASSED'), cid)
+
+
 ADDHIRANIRR = 'quests/main/from_huleeya_to_addhiranirr'
-ADDHIRANIRR_STEPS = 121 # tools/macro_library.py expands it to that many steps (each until's body once)
+ADDHIRANIRR_STEPS = 238 # tools/macro_library.py expands it to that many steps (each until's body once); nine
+                        # seg_door_leg calls with the scene's sleep and load in each try
 CAT_REF = 294918         # Addhiranirr, the St. Olms Underworks
 DUVIANUS_REF = 294922    # Duvianus Platorius of the Census and Excise Office, the St. Olms Waistworks
 
@@ -2422,7 +2887,8 @@ class AddhiranirrRun(MadeRun):
     """MadeRun from Jobasha's Rare Books to Addhiranirr (Morrowind.esm, A1_6_AddhiranirrInformant): her topic on
     Duvianus (12), his topic and the lie (15), her greeting's thanks once the index is 15 (30: THANKS, as the window
     opens, between the use's start and done lines), and the Sixth House cult (45). The journal texts are the model's
-    own short lines, not the game's."""
+    own short lines, not the game's. FLOWN: the roads' doors (references) whose walk the engine could not go on,
+    so auto took the teleport there."""
 
     TOPICS = {'link:census_and_excise_agent': ('Census and Excise agent', 6101, 12, 'Addhiranirr wants him gone.'),
               'topic:addhiranirr': ('Addhiranirr', 6102, None, None),
@@ -2431,9 +2897,10 @@ class AddhiranirrRun(MadeRun):
     WHO = {CAT_REF: ('addhiranirr', 'Addhiranirr', 'voi016', 'Vivec, St. Olms Underworks'),
            DUVIANUS_REF: ('duvianus platorius', 'Duvianus Platorius', 'voi024', 'Vivec, St. Olms Waistworks')}
 
-    def __init__(self, thanks=True, **kw):
+    def __init__(self, thanks=True, flown=(), **kw):
         super().__init__(**kw)
         self.thanks = thanks
+        self.flown = set(flown)
 
     @staticmethod
     def journal(index, text):
@@ -2445,6 +2912,9 @@ class AddhiranirrRun(MadeRun):
         g = self.game
         if text == 'dbg levelup':
             return ['Level 3, level progress 6/10']
+        door = road_door(g, text, self.flown)
+        if door:
+            return door
         m = re.match(r'^dbg (goto|interact) ref (\d+) auto path$', text)
         if m and int(m.group(2)) in self.WHO:
             verb, ref = m.group(1), int(m.group(2))
@@ -2518,7 +2988,7 @@ class AddhiranirrTests(unittest.TestCase):
 
     def test_the_rung_passes_with_the_lie_and_her_thanks(self):
         v, line = judge(self.run_cat())
-        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 3 legs, 0 without a teleport',
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 12 legs, 12 without a teleport',
                          '\n'.join(v.lines()))
         rungs = {(s, r) for s, r, ok, _ in v.report if ok}
         for stage in ('addhiranirr', 'lie', 'thanks'):
@@ -2532,6 +3002,32 @@ class AddhiranirrTests(unittest.TestCase):
             'topic:addhiranirr: topic "Addhiranirr", INFO entry 6102',
             'choice:1: topic "Addhiranirr", INFO entry 6103',
             'link:sixth house cult: topic "Sixth House cult", INFO entry 6104'])
+
+    def test_the_roads_are_walked_door_by_door(self):
+        # to her from Jobasha's, up to him, back down to her: each door used from the map before it
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (ADDHIRANIRR + '.awdbg'))
+        texts = [x for _, x in steps]
+        texts = texts[:[i for i, x in enumerate(texts) if x.startswith('echo ladder addhiranirrkept:')][0]]
+        uses = [x for x in texts if x.startswith(('dbg interact ref ', 'dbg goto ref ', 'waitfor map '))]
+
+        def doors(*legs):
+            return [x for ref, m in legs
+                    for x in ('dbg interact ref %d auto path' % ref, 'waitfor map %s timeout 300' % m)]
+
+        self.assertEqual(uses, doors((218155, 'vqi007'), (216218, 'vivec_city'), (137082, 'voi024'),
+                                     (216482, 'voi008'), (424452, 'voi016')) +
+                         ['dbg goto ref %d auto path' % CAT_REF, 'dbg interact ref %d auto path' % CAT_REF] +
+                         doors((424780, 'voi008'), (203509, 'voi024')) +
+                         ['dbg goto ref %d auto path' % DUVIANUS_REF, 'dbg interact ref %d auto path' % DUVIANUS_REF] +
+                         doors((216482, 'voi008'), (424452, 'voi016')) +
+                         ['dbg goto ref %d auto path' % CAT_REF, 'dbg interact ref %d auto path' % CAT_REF])
+
+    def test_a_teleported_leg_up_fails_the_duvianus_road(self):
+        # the walk could not reach the door overhead: auto took the teleport, the road to him fails at rung 2
+        v = self.assertFails(self.run_cat(flown=(424780,)), 2, 'duvianus',
+                             'leg 1 teleported where the walk is played (legs 1 to 3)')
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        self.assertIn(('underworks', 2), rungs)
 
     def test_a_greeting_without_her_thanks_fails_rung_5(self):
         self.assertFails(self.run_cat(thanks=False), 5, 'thanks',
@@ -2832,6 +3328,147 @@ class UrshilakuTests(unittest.TestCase):
         # the third Continue not taken: no promotion, no journal
         talks = URSHILAKU_TALKS[:3] + (('orders', 4603, []),) + URSHILAKU_TALKS[4:]
         self.assertFails(self.run_ursh(talks=talks), 6, 'urshilaku', 'no Event line for 200 gold')
+
+
+class _ChartLib:
+    """A library of the entries named, each with its last-pass row (None: none recorded)."""
+    def __init__(self, entries):
+        self.entries = {n: {'name': n, 'header': {'last-pass': lp} if lp else {'what': n}, 'errors': []}
+                        for n, lp in entries.items()}
+
+    def get(self, name):
+        return self.entries.get(name)
+
+
+class ChartTests(unittest.TestCase):
+    """The chart (tools/quest_ladder.py CHART): every quest of the main quest a row, every row a status."""
+    KEYS = {'id', 'part', 'title', 'reference', 'order', 'journals', 'rungs', 'checks', 'condition', 'master', 'other'}
+
+    @staticmethod
+    def ml():
+        import macro_library as ml
+        return ml
+
+    def test_every_journal_of_the_main_quest_is_in_one_row(self):
+        ids = [j.lower() for r in ql.CHART for j, _ in r['journals']]
+        # the master's main quest: 104 journals with 366 indexes (Morrowind.esm, read on v0.0.74-dev7)
+        self.assertEqual(len(ids), 104)
+        self.assertEqual(len(set(ids)), 104)
+        self.assertEqual(sum(len(s) for r in ql.CHART for _, s in r['journals']), 366)
+        for r in ql.CHART:
+            for j, s in r['journals']:
+                self.assertEqual(list(s), sorted(set(s)), j)
+            for j, s in r.get('other', ()):
+                self.assertNotIn(j.lower(), ids)
+                self.assertIn('master', r)
+
+    def test_every_index_a_rung_sets_is_one_the_master_has(self):
+        rows = {j.lower(): s for r in ql.CHART for j, s in r['journals']}
+        for name, spec in ql.QUESTS.items():
+            for st in spec['stages']:
+                if st.get('journal'):
+                    j, ix = st['journal']
+                    self.assertIn(j.lower(), rows, '%s %s' % (name, st['id']))
+                    self.assertIn(ix, rows[j.lower()], '%s %s: %s %d' % (name, st['id'], j, ix))
+
+    def test_every_rung_covers_a_row_and_every_named_rung_is_one(self):
+        ids = {j.lower() for r in ql.CHART for j, _ in r['journals']}
+        named = {n for r in ql.CHART for n in r['rungs']} | {
+            n for r in ql.CHART for c in r.get('checks', ()) for n in c['rungs']}
+        self.assertLessEqual(named, set(ql.QUESTS))
+        for name, spec in ql.QUESTS.items():
+            sets = {s['journal'][0].lower() for s in spec['stages'] if s.get('journal')}
+            self.assertTrue(sets & ids or name in named, '%s covers no row of the chart' % name)
+
+    def test_what_the_master_does_is_read_not_left_open(self):
+        # every condition and check says what the masters' rows and scripts do; none is left to be read
+        texts = [r.get('condition', '') for r in ql.CHART] + [
+            c['what'] for r in ql.CHART for c in r.get('checks', ())]
+        self.assertEqual([x for x in texts if 'to be read' in x], [])
+        # the bypass: six greetings, each setting one back-door journal the chart holds, at the master's level 20
+        bypass = [r for r in ql.CHART if r['id'] == 'bypass'][0]['condition']
+        journals = {j for r in ql.CHART for j, _ in r['journals']}
+        doors = ['B8_BackDoor%d' % i for i in range(1, 7)]
+        self.assertEqual([d for d in doors if d not in bypass or d not in journals], [])
+        self.assertIn('level 20 or more', bypass)
+        # Sleepers Awake: 7 set by nothing, 50 by Tribunal's AzuraEnd beside the end of the main quest
+        finish = {c['id']: c['what'] for r in ql.CHART for c in r.get('checks', ())}['finish']
+        self.assertIn('A1_SleepersAwake 7 set by no script and no dialogue row', finish)
+        self.assertIn("A1_SleepersAwake 50 set by Tribunal's AzuraEnd", finish)
+
+    def test_rows_are_data_and_cite_their_reference_by_title_and_revision(self):
+        parts = [p for p, _ in ql.CHART_PARTS]
+        self.assertEqual(len(parts), len(set(parts)))
+        self.assertEqual(len({r['id'] for r in ql.CHART}), len(ql.CHART))
+        for ref in [ql.CHART_REFERENCE] + [r['reference'] for r in ql.CHART if r['reference']]:
+            self.assertIsInstance(ref, tuple)
+            self.assertEqual(len(ref), 2)
+            self.assertTrue(ref[0].startswith('Morrowind:'), ref)
+            self.assertIsInstance(ref[1], int)
+            self.assertGreater(ref[1], 0)
+        for r in ql.CHART:
+            self.assertLessEqual(set(r), self.KEYS, r['id'])
+            self.assertIn(r['part'], parts)
+            self.assertTrue(r['title'] and r['order'], r['id'])
+            checks = r.get('checks', ())
+            self.assertEqual(len({c['id'] for c in checks}), len(checks), r['id'])
+            for c in checks:
+                self.assertEqual(set(c), {'id', 'rungs', 'what'}, c)
+        # the chart's own shape: the Caius quests in order, the four tribes with the Urshilaku first, the bypass a
+        # branch of its own, Sleepers Awake and the alternate ending beside the main quest
+        self.assertEqual([r['order'] for r in ql.CHART if r['part'] == 'caius'], ['%d of 9' % i for i in range(1, 10)])
+        tribes = [r for r in ql.CHART if r['part'] == 'nerevarines']
+        self.assertEqual((len(tribes), tribes[0]['id'], tribes[0]['order']), (4, 'urshilaku', 'first of the four tribes'))
+        self.assertEqual(len([r for r in ql.CHART if r['part'] == 'hortators']), 3)
+        self.assertEqual([r['id'] for r in ql.CHART if r['part'] == 'skip'], ['bypass'])
+        self.assertLessEqual({'sleepers', 'assassins', 'wraithguard'}, {r['id'] for r in ql.CHART if r['part'] ==
+                                                                        'optional'})
+
+    def test_every_row_and_check_of_the_library_has_a_status(self):
+        ml = self.ml()
+        items = ml.chart_rows(ml.Library(ROOT))
+        self.assertEqual([it['row']['id'] for it in items], [r['id'] for r in ql.CHART])
+        for it in items + [c for it in items for c in it['checks']]:
+            self.assertIn(it['state'], ml.CHART_STATES)
+            self.assertEqual(it['state'] == 'MISSING', not it['rungs'])
+            self.assertEqual(len(it['rung_states']), len(it['rungs']))
+        report = next(it for it in items if it['row']['id'] == 'report')
+        self.assertIn('quests/main/opening_seyda_to_caius', report['rungs'])
+        self.assertIn(14, report['reached']['A1_1_FindSpymaster'])
+
+    def test_the_status_follows_the_rungs(self):
+        ml = self.ml()
+        lib = _ChartLib({'quests/main/a': None, 'quests/main/b': {'version': 'v0.0.74-dev4', 'commit': '7b698c2c0',
+                                                                  'date': '2026-12-14', 'run': 'b_run'},
+                         'quests/main/c': None})
+        best = {'quests/main/a': ({'version': 'v0.0.74-dev7', 'build': '2026_12_16_v0.0.74-dev7_full-x_3d5e861',
+                                   'run': 'a_r1', 'date': '2026-12-16', 'ladder': 'QUEST RESULT PASS'}, 0),
+                'quests/main/c': ({'version': 'v0.0.74-dev7', 'build': '', 'run': 'c_r1', 'date': '2026-12-16',
+                                   'ladder': 'QUEST RESULT INTERVENED (stage box): box'}, 1)}
+        self.assertEqual(ml.chart_state(lib, best, []), ('MISSING', []))
+        state, states = ml.chart_state(lib, best, ['quests/main/a', 'quests/main/b'])
+        self.assertEqual(state, 'PASSED')
+        self.assertIn('build 2026_12_16_v0.0.74-dev7_full-x_3d5e861, run a_r1', states[0][1])
+        self.assertIn('recorded before the tries ledger', states[1][1])
+        self.assertEqual(ml.chart_state(lib, best, ['quests/main/a', 'quests/main/c'])[0], 'WRITTEN')
+        self.assertEqual(ml.chart_state(lib, {}, ['quests/main/a'])[1], [('written', '`quests/main/a` written, no pass '
+                                                                                     'yet')])
+        self.assertEqual(ml.chart_state(lib, best, ['quests/main/a', 'quests/main/gone'])[0], 'WRITTEN')
+
+    def test_the_main_quest_page_shows_every_row_with_its_status(self):
+        ml = self.ml()
+        lib = ml.Library(ROOT)
+        page = ml.render_pages(lib)['docs/macros/quest-main.md']
+        chart = page.split('## The chart', 1)[1].split('## Entries', 1)[0]
+        lines = chart.splitlines()
+        for it in ml.chart_rows(lib):
+            row = [x for x in lines if x.startswith('| %s' % it['row']['title'].replace('|', '\\|'))]
+            self.assertEqual(len(row), 1, it['row']['title'])
+            self.assertIn('**%s**' % it['state'], row[0])
+            for c in it['checks']:
+                self.assertTrue(any(x.startswith('| `%s` |' % c['check']['id']) and '**%s**' % c['state'] in x
+                                    for x in lines), c['check']['id'])
+        self.assertIn('%s, revision %d' % ql.CHART_REFERENCE, chart)
 
 
 if __name__ == '__main__':

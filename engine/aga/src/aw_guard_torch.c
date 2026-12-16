@@ -3,6 +3,7 @@
  * collision, inventory or the player's carried torch. All storage is bounded.
  */
 #include "quakedef.h"
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 #include "r_local.h"
 #include "aw_sky.h"
 #include "aw_clock.h"
@@ -324,7 +325,7 @@ static guard_asset_t *asset(entity_t *ent,edict_t **actor,int automatic)
     index=(int)(offset/sizeof(entity_t));if(index<=0 || index>=sv.num_edicts)return NULL;
     e=EDICT_NUM(index);
     if(e->free || !e->v.classname || strcmp(pr_strings+e->v.classname,"aw_npc") ||
-        e->v.deadflag || e->v.waterlevel>=2 || (automatic && e->v.enemy))return NULL;
+        AW_ActorIsDead(e) || e->v.waterlevel>=2 || (automatic && e->v.enemy))return NULL;
     /* Static scene actors do not run the stock swimming physics update. */
     {vec3_t torso;VectorCopy(e->v.origin,torso);torso[2]+=16;
      if(SV_PointContents(torso)<=CONTENTS_WATER)return NULL;}

@@ -149,14 +149,16 @@ class ActorStateWiringTests(unittest.TestCase):
         # a fighter in a room is captured every tick (the room's map goes without a leave), as outdoors
         self.assertIn('(((int)sv.time * 2 + i) % 64 && AW_CombatSlotState (e, NULL) == 0)', room)
         self.assertIn('if (IsActor (e) && AW_CombatSlotState (e, NULL) != 0)', body(actors, 'static void Tick (void)'))
-        self.assertIn('c->fight = state == 1;', body(actors, 'static void Capture (edict_t *e, change_t *c)'))
+        # (a dead actor's row is no fight: its record's death with a slot left over, ACTOR-HEALTH-STATES-74)
+        self.assertIn('c->fight = state == 1 && !dead;', body(actors, 'static void Capture (edict_t *e, change_t *c)'))
         # coming back: the row's fight is taken up again with the health it had
         # (FightResume: against the one its order names, COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68)
         self.assertIn('else if (c->fight && FightResume (e))', body(actors, 'static void ApplyLoaded (void)\n{'))
-        # never through the door: the followers handed to the door are AIFollow ones, a fighting one is left
+        # through the door go the AIFollow ones only (a hostile actor never: it has no follow of the player), and
+        # one fighting the player stays with its fight ended (OpenMW actionteleport.cpp; tests/test_followers_door.py)
         followers = body(code('aw_ambient.c'), 'int AW_AmbientFollowersOf(edict_t *p,edict_t **out,int max) {')
-        self.assertIn('(s->travel!=3 && s->travel!=4)', followers)
-        self.assertIn('if(AW_CombatSlotState(s->e,NULL))continue;', followers)
+        self.assertIn('choice=AW_AmbientFollowerChoice(running,combat,fights,stay,from_out,to_out,dist2);', followers)
+        self.assertIn('AW_CombatActorEnd(s->e);AW_ActorsCapture(s->e);', followers)
 
 
 class ScriptLocalsWiringTests(unittest.TestCase):

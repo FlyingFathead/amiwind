@@ -15,7 +15,9 @@
  *   6  a person (500), no record, his slot a person's;
  *   7  a creature (600) 551 engine units away: 2204 original units, out of range;
  *   8  a creature (650) 549 engine units below: 2196 original units, in range;
- *   9  a creature (700) with health below 0;   10 a creature (800) whose record is dead;
+ *   9  a creature (700) whose record's health is below 1, not marked dead yet (the original's isDead: health below
+ *      1; until v0.0.74 a health below 0 in its entity's own field, which nothing fills for an actor);
+ *   10 a creature (800) whose record is dead;
  *   11 a body (900, aw_corpse) with a creature's model;   12 a disabled creature (1000);   13 a freed entity;
  *   14 a scrib spawned beside him (14745602) and killed as "chim actors kill" and a fight's last blow leave it
  *      (aw_combat.c AW_CombatTestEngage dead: its fight slot dead with health 0; the entity keeps its class aw_npc, its
@@ -45,6 +47,7 @@
 #include "quakedef.h"
 #include "aw_detect.h"
 #include "aw_actorstate.h"
+#include "aw_actorhealth.h"
 #include <stdarg.h>
 #include <stdio.h>
 
@@ -159,6 +162,22 @@ static void place(int i,const char *class,const char *model,unsigned ref,float d
 }
 static void record(int i,unsigned ref,int kind,int flags){
     records[i].reference=ref;records[i].kind=(unsigned char)kind;records[i].flags=(uint16_t)flags;
+    records[i].dyn_base[0]=records[i].dyn_cur[0]=30;   /* alive; a dead one's death is its flag or its health */
+}
+/* the one reading of an actor's death (aw_actorhealth.c AW_ActorIsDead, ACTOR-HEALTH-STATES-74; its own native test
+ * tests/test_actor_health_native.py) on this fixture's records and fights: a body placed dead; an actor by its fight
+ * (a fight's body), else its record (marked dead, or out of a fight its health under 1); never the entity's health */
+int AW_ActorIsDead(edict_t *e){
+    const char *c;eval_t *r;aw_actor_t *a;int state;
+    if(!e || e->free || !e->v.classname)return 0;
+    if(e==sv_player)return e->v.health<=0;
+    c=pr_strings+e->v.classname;
+    if(!strcmp(c,"aw_corpse"))return 1;
+    if(strcmp(c,"aw_npc") && strcmp(c,"aw_creature"))return 0;
+    if((state=AW_CombatSlotState(e,NULL))==2)return 1;
+    r=GetEdictFieldValue(e,"aw_ref");
+    a=r?AW_ActorGet((uint32_t)r->_float,AW_ACTOR_NONE,0):NULL;
+    return a && ((a->flags&AWL_DEAD) || (state!=1 && AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])));
 }
 static void expect(const char *what,float (*got)[3],int n,const int *want,int wanted){
     int i,k;
@@ -251,7 +270,7 @@ int main(void){
     place(6,"aw_npc","progs/n_b0a3e5c1d2f4.mdl",500,-30,0,0,40);
     place(7,"aw_npc","progs/c_6b3c0a7f2e11.mdl",600,551,0,0,25);record(2,600,1,0);
     place(8,"aw_npc","progs/c_6b3c0a7f2e11.mdl",650,0,0,-549,25);record(3,650,1,0);
-    place(9,"aw_npc","progs/c_6b3c0a7f2e11.mdl",700,10,10,0,-1);record(4,700,1,0);
+    place(9,"aw_npc","progs/c_6b3c0a7f2e11.mdl",700,10,10,0,0);record(4,700,1,0);records[4].dyn_cur[0]=0.5f;
     place(10,"aw_npc","progs/c_6b3c0a7f2e11.mdl",800,-10,-10,0,30);record(5,800,1,AWL_DEAD);
     place(11,"aw_corpse","progs/c_6b3c0a7f2e11.mdl",900,5,5,0,0);
     place(12,"aw_npc","progs/c_6b3c0a7f2e11.mdl",1000,20,-20,0,25);

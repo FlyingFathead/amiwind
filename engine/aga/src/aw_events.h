@@ -33,6 +33,26 @@
  *                                                           globals the engine moves itself are not script sets)
  *   Event: Death (id: ACTOR, reference R)                  an actor's record died (every path: a blow, a spell, a
  *                                                           fall, a script's health, a debug kill)
+ *   (PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: box, dialogue and attack; each with the player's place, AT: the debug HUD's
+ *   words, aw_interact.h AW_InteractPlaceWords; WHO: "global script ID", "script ID on reference R", or "the engine"
+ *   and what of it, as aw_mwhost.c names a script instance)
+ *   Event: Message box (by WHO; buttons N: [A] [B]; at AT; text: TEXT)   a box with buttons opened (aw_msgbox.c
+ *                                                           AW_MsgBoxShow: a script's MessageBox, the jail's, a load
+ *                                                           failure's; aw_levelup.c the level-up box), its whole text
+ *   Event: Message box notice (by WHO; no buttons, a timed notice; at AT; text: TEXT)   a box without buttons (the
+ *                                                           journal's notice, the rest's interruption, a crime's line)
+ *   Event: Message box button (by WHO; pressed N of M: [LABEL]; at AT)   the player chose a button (a key or a click)
+ *   Event: Dialogue opened (by HOW; speaker: ID, reference R; greeting: INFO entry N, topic T; at AT)   the window
+ *                                                           opened (HOW: the player's activation, a script's
+ *                                                           ForceGreeting from WHO, a script's Activate, a crime's
+ *                                                           arrest, dbg npcs talk); "greeting: none, the voice line"
+ *   Event: Dialogue topic (speaker: ID, reference R; topic: T; answer: INFO entry N; at AT)   a topic asked
+ *   Event: Dialogue choice (speaker: ID, reference R; choice N: TEXT; answer: INFO entry N; at AT)   a Choice taken
+ *   Event: Attack (attacker: ID, reference R, at local X Y Z; cause: CAUSE[; placed by VERB from WHO]; at AT)   a
+ *                                                           fight against the player starts (aw_combat.c
+ *                                                           AW_CombatEngage, its console line's cause: a script's
+ *                                                           StartCombat, on sight, a crime, an ally's fight); an
+ *                                                           attacker a script placed this session names its placer
  * Each line is written at the one place where the game makes that change (aw_mwhost.c host_journal_set and the known
  * topics, aw_dialwin.c journal_updated for the notice, aw_state.c item_set, aw_pcstanding.c, aw_actorstate.c AW_ActorKill and its spell changes, aw_mwvm.c's global
  * set), through a hook pointer that is set only while the feed is on: off (the default, not saved, kept across New
@@ -60,8 +80,11 @@
 #define AW_EV_SPELL 64u
 #define AW_EV_GLOBAL 128u
 #define AW_EV_DEATH 256u
-#define AW_EV_KINDS 9
-#define AW_EV_ALL 511u
+#define AW_EV_BOX 512u
+#define AW_EV_DIALOGUE 1024u
+#define AW_EV_ATTACK 2048u
+#define AW_EV_KINDS 12
+#define AW_EV_ALL ((1u<<AW_EV_KINDS)-1u)   /* every kind bit */
 
 /* the kinds on (0: the feed is off) */
 extern unsigned aw_events_mask;
@@ -72,8 +95,24 @@ extern void (*aw_event_topic)(int row);
 /* aw_dialwin.c's hook (NULL while the journal kind is off): the journal-updated notice TEXT was put on the screen,
  * SHOWN 1 when it is the line shown now (0: a held notice shows first, aw_ui.c AW_UIHeldNotice) */
 extern void (*aw_event_journal_notice)(const char *text,int shown);
-/* the kind bit of WORD ("journal", "quest", "topic", "item", "bounty", "faction", "spell", "global", "death"; any
- * case), 0 none; the name of kind bit K (0..AW_EV_KINDS-1), NULL past the end */
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74, the box kind (NULL while it is off): aw_msgbox.c's hooks, a box opened by WHO
+ * with TEXT and COUNT BUTTONS (0: a timed notice; aw_wait.c and aw_levelup.c call it for their own notice and box),
+ * and its button BUTTON (from 0) of COUNT, LABEL, pressed */
+extern void (*aw_event_box)(const char *who,const char *text,const char *const *buttons,int count);
+extern void (*aw_event_box_pressed)(const char *who,int button,const char *label,int count);
+/* the dialogue kind (aw_dialwin.c): WHAT 0 the window opened (HOW its opener, TOPIC the greeting's topic, "" none:
+ * the voice line), 1 a topic asked (TOPIC its name), 2 a Choice taken (TOPIC its text, CHOICE its number); SPEAKER the
+ * record id, REFERENCE its reference, ENTRY the answer's INFO entry (-1 none) */
+extern void (*aw_event_dialogue)(int what,const char *how,const char *speaker,unsigned long reference,const char *topic,
+                                 int choice,long entry);
+/* the attack kind: aw_combat.c's (a fight against the player starts: the attacker E and its CAUSE) and aw_mwhost.c's
+ * placements (an actor placed by a script's VERB, PlaceAtPC or PlaceAtMe, from WHO, or by the rest's wilderness roll:
+ * its REFERENCE and record ID), so an attack names who placed its attacker */
+struct edict_s;
+extern void (*aw_event_attack)(struct edict_s *e,const char *cause);
+extern void (*aw_event_placed)(unsigned long reference,const char *id,const char *who,const char *verb);
+/* the kind bit of WORD ("journal", "quest", "topic", "item", "bounty", "faction", "spell", "global", "death", "box",
+ * "dialogue", "attack"; any case), 0 none; the name of kind bit K (0..AW_EV_KINDS-1), NULL past the end */
 unsigned AW_EventsKind(const char *word);
 const char *AW_EventsKindName(int k);
 /* the command and the hooks' binding (aw_debug.c AW_DebugInit) */

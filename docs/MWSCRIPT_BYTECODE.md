@@ -857,16 +857,30 @@ room's number; the target and the cell). On the ambient tables (aw_ambient.c `AW
 - the escort (GetCurrentAIPackage 2) walks straight to the destination while the escorted actor keeps up (450
   original units at the start, then the actor's half extent + 450 while near) and stands once it falls behind (the
   half extent + 250 then); outside the place an AIEscortCell names it waits; done within 64 units of the destination;
-- the player's followers go along through a door, a travel or a region map's load (OpenMW's getFollowers: those
-  within 800 original units, not fighting): the package is kept, the follower's entity block is kept for the session
+- the player's followers go along through a door, a travel or a region map's load (OpenMW's ActionTeleport: those
+  within 800 original units in three dimensions, exactly 800 kept; one fighting the player stays behind and its
+  fight ends; one fighting anyone else goes along, its fight left behind; a dead one stays; a guard pursuing the
+  player to arrest stays, as OpenMW's pursuit goes through no door; a follower whose script's `stayoutside` is 1
+  stays when the player goes from an exterior into an interior, Mournhold's districts counting as interiors, as their
+  cells are): the package is kept,
+  the follower's entity block is kept for the session
   (from the loaded map, or for an outdoor actor from the CHIM frame map it was joined from: one open and two reads,
   behind the loading screen), and once the player stands in the new place the follower is spawned beside the player
   there, its row of the world change list saying so, its own script attached again. A coordinate teleport takes no
-  follower along. Escorts never go through a door (OpenMW: the player brings them back);
+  follower along. Escorts never go through a door (OpenMW: the player brings them back). Every actor that follows
+  or followed the player gets one console line per crossing, `Followers: ID (ref N), D units away: ...` with its
+  choice and the reason (comes along, left behind, not taken and why), then a line when it is carried, when it
+  arrives (where, and whether its script attached) and for every loss on the way;
 - every AIFollow and AIFollowCell of the player compiles a VISI row of any room (room 0xFFFFFFFF) for the follower,
   so a room it was left in, or a saved game made there, spawns it there again;
-- the packages are kept in saved games (the AWPK block, version 2: 30 bytes a package, the place added; a version 1
-  block still loads).
+- the packages are kept in saved games (the AWPK block, version 4 since v0.0.74: 39 bytes a package, the place, the
+  kind of a package that ended and a script's AIWander with its centre added; a version 1 to 3 block still loads, a
+  package that ended in a version 1 or 2 block reading as a finished travel);
+- a script's AIWander is centred where the actor stands when it starts (OpenMW aiwander.cpp mInitialActorPosition),
+  never back at its spawn (v0.0.74; docs/NPC_PATHFINDING.md);
+- a follow or escort that ended reads as itself with its done (GetCurrentAIPackage 3 or 2, GetAIPackageDone 1)
+  until the next package, as a finished travel reads 1 (v0.0.74); a follow whose target is not here (gone or
+  disabled) waits for it, neither ending nor counting its duration (OpenMW aifollow.cpp).
 
 Counted in `aw_mwscript_status` and `chim actors ambient`. Not carried yet: a follower whose home is outdoors, after a
 saved game is loaded in a room, comes back only once its home frame loads (its entity is read from its home room's map

@@ -184,6 +184,9 @@ class BeingArrivalWiring(unittest.TestCase):
         places = (SRC / 'aw_tpplaces.c').read_text(encoding='utf-8')
         beings = places[places.index('static int live_actor('):]
         self.assertNotIn('v.health<=0', beings)              # 0 is every living placed actor's edict health
+        live = beings[:beings.index('static edict_t *player(void)')]
+        self.assertIn('return !AW_ActorIsDead(e);', live)     # dead by its fight or its record (ACTOR-HEALTH-STATES-74)
+        self.assertNotIn('v.health', live)
         self.assertEqual(beings.count('!live_actor(e)'), 2)  # the scene's being and the loaded exterior's
         self.assertIn('AW_TpBeingArrival(feet,p->v.mins[2],cand);', beings)   # the box on the being's floor
         self.assertIn('aw_tp_being_tick=being_tick;', places)

@@ -17,7 +17,7 @@
 # Andrano was taken). The harness loads that save before the script runs (tests/macros/README.md, "Running one"); this
 # rung checks, after the load, the state the save must hold. The event lines go on first.
 echo ladder start: from the waypoint save llevule_skull in Andrano Ancestral Tomb, the skull carried
-dbg events on journal quest topic item faction death
+dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
 assert map ri8c361151ce
 assert journal A1_1_FindSpymaster = 18

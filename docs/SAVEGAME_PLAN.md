@@ -371,7 +371,10 @@ follow packages started by the scripts (AITravel, AIFollow) are saved as their o
 the actor, the state, the target point, the followed actor, the hours left) and started again when the actor is in
 the map; OpenMW keeps the whole package sequence in the actor's state (components/esm3/aisequence.cpp), here only those
 two. Since v0.0.62 the block is version 2 (30 bytes a package, the place an AIFollowCell or AIEscortCell names added)
-and holds the escorts too; a version 1 block still loads. Kept by `tests/aga_save_changes_test.c` (a room entry round trip and its refusals).
+and holds the escorts too; since v0.0.74 version 3 (31 bytes a package: a byte more, the kind of a package that
+ended, so a finished follow or escort reads as itself after a load); since v0.0.74 version 4 too (39 bytes a package:
+a script's Wander is kept, with its centre, the hours left, its distance, duration, repeat flag and idle chances, so it
+wanders again where it was after a load); a version 1, 2 or 3 block still loads. Kept by `tests/aga_save_changes_test.c` (a room entry round trip and its refusals) and `tests/test_wander_centre.py`.
 
 ## The world change list (v0.0.59)
 

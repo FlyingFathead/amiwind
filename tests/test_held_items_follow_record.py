@@ -193,10 +193,11 @@ class WiringTests(unittest.TestCase):
         told = 0
         for at in deaths:
             after = self.combat[at:at + 600]
-            if 'aw_combat_actor_died' not in after or 'engage_dead' in after:
+            # its death handed on by actor_died (the record first, then the change list: ACTOR-HEALTH-STATES-74)
+            if 'actor_died(' not in after or 'engage_dead' in after:
                 continue
             if 'died_holding(' in after:
-                self.assertLess(after.index('died_holding('), after.index('aw_combat_actor_died'))
+                self.assertLess(after.index('died_holding('), after.index('actor_died('))
                 told += 1
         self.assertEqual(told, 3)
         holding = body(self.combat, 'static void died_holding(slot_t *s) {')

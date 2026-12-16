@@ -64,6 +64,7 @@
 #include "aw_security.h"
 #include "aw_hinged_door.h"
 #include "aw_combat.h"
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 #include "aw_msgbox.h"
 #include "aw_reset.h"
 #include "aw_statswin.h"
@@ -874,7 +875,7 @@ static int spawn_seen(const char *id,uint32_t key,edict_t *e,int full){
     spawned_here++;
     if(e){partner_num=NUM_FOR_EDICT(e);snprintf(partner_id,sizeof(partner_id),"%.39s",id);}   /* the ring's partner */
     snprintf(d,sizeof(d),"%s ref %lu, %s, script off, health %ld",id,(unsigned long)key,full?"as the game makes it":
-             "its model only",whole(e?e->v.health:0.0f));
+             "its model only",whole(e?AW_ActorHealth(e):0.0f));
     log_event("spawn",d);log_flush();
     return 0;
 }

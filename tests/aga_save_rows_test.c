@@ -10,6 +10,7 @@
 #include "aw_save.c"
 #include "aw_mapfog.h"
 void AW_CombatEquipmentStore(void){}
+void AW_CombatSheetsStore(void){}   /* the fights' sheets onto their records (aw_combat.c): no fights here */
 server_t sv;server_static_t svs;client_state_t cl;
 double realtime;char com_gamedir[MAX_OSPATH];int pr_edict_size;
 char *pr_strings;vec3_t vec3_origin;keydest_t key_dest;

@@ -19,7 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'engine' / 'aga' / 'src'
 CHECKED = ['-fsanitize=address,undefined', '-fno-sanitize-recover=all']
 HOOKS = ('aw_event_journal', 'aw_event_journal_notice', 'aw_event_topic', 'aw_item_count_changed', 'aw_standing_changed',
-         'aw_actor_spell_changed', 'aw_actor_died', 'aw_mwvm_global_changed')
+         'aw_actor_spell_changed', 'aw_actor_died', 'aw_mwvm_global_changed',
+         # PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: box, dialogue, attack
+         'aw_event_box', 'aw_event_box_pressed', 'aw_event_dialogue', 'aw_event_attack', 'aw_event_placed')
 
 
 def code(name):
@@ -43,6 +45,12 @@ class Native(unittest.TestCase):
             'aga_events_test.c', [SRC / n for n in ('aw_state.c', 'aw_pcstanding.c', 'aw_jhist.c', 'aw_ledger.c',
                                                     'aw_questbook.c', 'aw_save_codec.c', 'mathlib.c')],
             cflags=CHECKED)
+
+    def test_box_dialogue_and_attack_lines(self):
+        # PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74, on the real aw_events.c: the kinds' words bind only their hooks, each
+        # line exact with the player's place, a box's whole text on one line, an attacker's placer (fails on
+        # v0.0.74-dev7: no such kind)
+        native.NativeSourceTests().compile_run('aga_events_lines_test.c', [SRC / 'aw_events.c'], cflags=CHECKED)
 
 
 class OnePlaceEach(unittest.TestCase):
@@ -142,6 +150,105 @@ class OnePlaceEach(unittest.TestCase):
         self.assertEqual(len(set_bits), 1)
         self.assertNotIn('aw_mwvm_global_changed', set_bits[0])
 
+    # PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: box, dialogue, attack, each where the game does it, each call behind a test of
+    # its pointer (a kind off costs that one test)
+
+    def test_boxes_where_they_open_and_their_buttons_where_pressed(self):
+        box = uncommented(code('aw_msgbox.c'))
+        show = function(box, 'void AW_MsgBoxShow(const char *raw,const char *const *buttons,int count) {')
+        # the timed notice after it is put up, the box after it opens; each once, with its raiser or the engine
+        self.assertLess(show.index('AW_UIPickupNotice(text,AW_MsgBoxSeconds(text));'),
+                        show.index('if(aw_event_box)aw_event_box(raiser[0]?raiser:"the engine",text,NULL,0);'))
+        self.assertLess(show.index('AW_MsgBoxOpen(&box,text,buttons,count);'), show.index('aw_event_box(owner,box.text,labels,i);'))
+        self.assertLess(show.index('if(aw_event_box){'), show.index('aw_event_box(owner,'))
+        self.assertEqual(box.count('aw_event_box('), 2)
+        # a box a tutorial row hides is no box: its raiser forgotten, no line
+        hidden = show[show.index('if(aw_msgbox_tutorial && (row=aw_msgbox_tutorial('):show.index('return;}')]
+        self.assertNotIn('aw_event_box', hidden)
+        key = function(box, 'int AW_MsgBoxGameKey(int key) {')
+        self.assertLess(key.index('if(AW_MsgBoxKey(&box,k)>=0){'), key.index('aw_event_box_pressed(owner[0]?owner:"the engine",'
+                                                                            'box.pressed,box.button[box.pressed],box.count);'))
+        self.assertEqual(box.count('aw_event_box_pressed('), 1)
+        # a script's MessageBox names its script; the journal's notice its update
+        host = uncommented(code('aw_mwhost.c'))
+        message = function(host, 'static void host_message(int instance,int text,const float *numbers,int number,')
+        self.assertLess(message.index('if(aw_event_box){char who[96];script_who(instance,who,sizeof(who));'
+                                      'AW_MsgBoxRaisedBy(who);}'), message.index('AW_MsgBoxShow(shown,list,count);'))
+        journal = function(uncommented(code('aw_dialwin.c')), 'static void journal_updated(void){')
+        self.assertLess(journal.index('if(aw_event_box)AW_MsgBoxRaisedBy("the engine\'s journal update");'),
+                        journal.index('AW_MsgBoxShow(words,NULL,0);'))
+        # the rest's interruption (a subtitle, not a box) and the level-up box (a world window) tell it themselves
+        wait = uncommented(code('aw_wait.c'))
+        self.assertEqual(wait.count('if(aw_event_box)aw_event_box("the engine\'s rest interruption",line,NULL,0);'), 1)
+        self.assertEqual(wait.count('aw_event_box('), 1)
+        levelup = uncommented(code('aw_levelup.c'))
+        opened = function(levelup, 'static int box_open(void)\n{')
+        self.assertLess(opened.index('AW_MusicTriumph();'), opened.index('aw_event_box("the engine\'s level-up box",shown,ok,1);'))
+        ok = function(levelup, 'static int box_ok(void)\n{')
+        self.assertLess(ok.index('Con_Printf("Level up: level %ld'),
+                        ok.index('if(aw_event_box_pressed)aw_event_box_pressed("the engine\'s level-up box",0,"OK",1);'))
+
+    def test_dialogue_where_the_window_opens_and_where_it_asks(self):
+        win = uncommented(code('aw_dialwin.c'))
+        opened = function(win, 'int AW_DialWindowOpen(edict_t *e,const char *greeting,int again){')
+        # the opener its caller named is taken first, whatever comes of the open; the line after the window is open
+        self.assertLess(opened.index('Q_snprintf(open_how,sizeof(open_how),"%s",opened_how);opened_how[0]=0;'),
+                        opened.index('if(active || !e)return 0;'))
+        self.assertLess(opened.index('greeted_topic=-1;greeted_entry=-1;'), opened.index('if(!greet()){'))
+        self.assertLess(opened.index('Con_Printf("Dialogue: window open in %d ms'),
+                        opened.index('aw_event_dialogue(0,open_how[0]?open_how:"the player\'s activation",'))
+        self.assertEqual(opened.count('aw_event_dialogue('), 1)
+        greet = function(win, 'static int greet(void){')
+        self.assertIn('greeted_topic=topic;greeted_entry=answer<conv.answers?(long)conv.answer[answer].entry:-1L;', greet)
+        asked = function(win, 'static void asked(int topic,int choice_row,int answer){')
+        self.assertIn('if(aw_event_dialogue){', asked)
+        self.assertIn('aw_event_dialogue(2,NULL,speaker_record,speaker_reference,choice_text[choice_row-1],', asked)
+        self.assertIn('aw_event_dialogue(1,NULL,speaker_record,speaker_reference,name,0,asked_entry);', asked)
+        self.assertEqual(win.count('aw_event_dialogue('), 3)
+        # every opener other than the player's use: set before its open, cleared after it
+        host = uncommented(code('aw_mwhost.c'))
+        forced = host[host.index('case AWF_FORCEGREETING:'):]
+        forced = forced[:forced.index('return 1;}')]
+        self.assertLess(forced.index('snprintf(how,sizeof(how),"a script\'s ForceGreeting from %s",who);'
+                                     'AW_DialWindowOpenedBy(how);'), forced.index('script_greeting(n>0?edict_of(n):NULL);'))
+        self.assertLess(forced.index('script_greeting(n>0?edict_of(n):NULL);'),
+                        forced.index('if(named)AW_DialWindowOpenedBy(NULL);'))
+        activate = function(host, 'static void object_activate(uint32_t reference){')
+        self.assertLess(activate.index('AW_DialWindowOpenedBy("a script\'s Activate");'), activate.index('AW_DialWindowTalkTo(e);'))
+        crime = function(uncommented(code('aw_crime.c')), 'static void pursuers(void){')
+        self.assertLess(crime.index('AW_DialWindowOpenedBy("a crime: the guard\'s arrest");'),
+                        crime.index('if(aw_crime_greet && aw_crime_greet(e)){'))
+        talk = function(win, 'void AW_DialWindowTalk(const char *want){')
+        self.assertLess(talk.index('AW_DialWindowOpenedBy("dbg npcs talk");'), talk.index('AW_DialWindowTalkTo(best)'))
+
+    def test_attack_where_a_fight_against_the_player_starts(self):
+        combat = uncommented(code('aw_combat.c'))
+        engage = function(combat, 'int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {')
+        call = 'if(aw_event_attack && !passive && !target[0])aw_event_attack(e,cause[0]?cause:"a caller that did not say why");'
+        self.assertLess(engage.index('passive?"none":target[0]?target:"the player");'), engage.index(call))
+        self.assertLess(engage.index(call), engage.index('fight_warm(e);'))
+        self.assertEqual(combat.count('aw_event_attack('), 1)
+        # a script's StartCombat reads its script's name for the line too; its placements are told to it
+        host = uncommented(code('aw_mwhost.c'))
+        self.assertIn('if(!aw_event_attack && !Cvar_VariableValue("aw_combat_readout"))return;',
+                      function(host, 'static void script_cause(int instance,const aw_actor_t *a){'))
+        self.assertIn('if(made && (aw_event_placed || AW_RestWatching()))placed_tell(instance,&r,function);', host)
+        self.assertIn('if(aw_event_placed && r->kind==PLACE_ACTOR && placed_last)aw_event_placed(placed_last,id,who,verb);',
+                      function(host, 'static void placed_tell(int instance,const place_row_t *r,int function){'))
+        self.assertIn('aw_event_placed(key,id,list,"the rest\'s wilderness roll");',
+                      function(host, 'static void rest_creature(const char *sleep_list){'))
+        self.assertEqual(host.count('aw_event_placed('), 2)
+
+    def test_every_new_call_tests_its_pointer(self):
+        # a kind off: one test of its pointer at each call, nothing read or formatted
+        for name in ('aw_msgbox.c', 'aw_wait.c', 'aw_levelup.c', 'aw_dialwin.c', 'aw_combat.c', 'aw_mwhost.c'):
+            text = uncommented(code(name))
+            for hook in ('aw_event_box', 'aw_event_box_pressed', 'aw_event_dialogue', 'aw_event_attack', 'aw_event_placed'):
+                for m in re.finditer(r'\b%s\(' % hook, text):
+                    before = text[max(0, m.start() - 400):m.start()]
+                    guard = max(before.rfind('if(%s' % hook), before.rfind('if(%s)' % hook))
+                    self.assertGreaterEqual(guard, 0, '%s: %s without a test of it' % (name, hook))
+
 
 class SwitchOnly(unittest.TestCase):
     """Off is the game as without it: every hook NULL; the lines only read."""
@@ -176,7 +283,10 @@ class SwitchOnly(unittest.TestCase):
                      'Topic added (id: ', 'Item added (id: ', 'Item removed (id: ', 'Bounty changed (now ',
                      'Reputation changed (now ', 'Faction rank changed (id: ', 'Faction reputation changed (id: ',
                      'Faction expelled (id: ', 'Faction expulsion cleared (id: ', 'Global set (id: ', 'Death (id: ',
-                     'Journal notice (text: ', 'Journal entry (id: ', 'Quest status (id: '):
+                     'Journal notice (text: ', 'Journal entry (id: ', 'Quest status (id: ',
+                     # PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74
+                     'Message box (by ', 'Message box notice (by ', 'Message box button (by ', 'Dialogue opened (by ',
+                     'Dialogue topic (speaker: ', 'Dialogue choice (speaker: ', 'Attack (attacker: '):
             self.assertIn('Event: ' + text, header, text)
             self.assertIn(text, events, text)
         self.assertIn('Con_Printf("Event: %s\\n",text);', events)
@@ -187,13 +297,14 @@ class Catalogue(unittest.TestCase):
         rows = [l for l in (ROOT / 'config/debug-commands.txt').read_text(encoding='utf-8').splitlines()
                 if l.startswith('DIAGNOSTICS|events|aw_events|')]
         self.assertEqual(len(rows), 1)
-        for kind in ('journal', 'quest', 'topic', 'item', 'bounty', 'faction', 'spell', 'global', 'death'):
+        for kind in ('journal', 'quest', 'topic', 'item', 'bounty', 'faction', 'spell', 'global', 'death', 'box', 'dialogue',
+                     'attack'):
             self.assertIn(kind, rows[0], kind)
         self.assertIn('| `dbg events` |', (ROOT / 'docs/AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8'))
         self.assertIn(' aw_events.c ', (ROOT / 'engine/aga/Makefile').read_text(encoding='utf-8'))
         listed = (ROOT / 'tools/release-files.json').read_text(encoding='utf-8')
         for name in ('engine/aga/src/aw_events.c', 'engine/aga/src/aw_events.h', 'tests/aga_events_test.c',
-                     'tests/test_events.py'):
+                     'tests/aga_events_lines_test.c', 'tests/test_events.py'):
             self.assertIn('"%s"' % name, listed, name)
 
 

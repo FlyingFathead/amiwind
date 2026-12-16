@@ -14,13 +14,19 @@
 #% end
 # MACRO-LIBRARY-73: leg 9 of tests/macros/quests/main/opening_seyda_to_caius.awdbg, its lines as they stand there.
 echo ladder road: leg 9 of 9, the door of the house of Caius Cosades, reference 32637, cell -2,-2
-until line "interact: done: door used" tries 4
+# INTERACT-DOOR-WINDOW-LONG-FRAME-74: the leg ends by its scene, never by the use's done line alone: a use whose
+# watch ended before the door's load started (one long frame) said nothing happened while the door took the
+# player through, and the next try used the door from the other side. A second of the game's time and the load
+# are awaited inside each try.
+until map bmcaius tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
 dbg interact ref 32637 auto path
 waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
 end
 waitfor loaded timeout 300
 waitfor map bmcaius timeout 300

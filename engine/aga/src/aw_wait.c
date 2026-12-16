@@ -16,6 +16,8 @@
 #include "aw_levelup.h"
 #include "aw_move.h"
 #include "aw_pcstanding.h"
+#include "aw_interact.h"     /* the player's place on the rest's end line (PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74) */
+#include "aw_events.h"       /* the interruption's notice to dbg events box */
 static int modal,hours=1,help_page;
 static const struct {const char *command,*action;} help_bindings[]={
     {"+forward","Move forward"},{"+back","Move back"},
@@ -448,6 +450,17 @@ static int rest_running,rest_wanted,rest_done,rest_stop,rest_cut;static double r
 int AW_RestSleeping(void){return modal==3 && rest_sleeping && rest_running;}
 int AW_RestCanSleep(void){return modal==3 && rest_sleeping;}
 static void rest_finish(int woken);
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 (aw_rest.h): what ended the rest, kept from its end to its line the frame after
+ * (rest_end_line), so a placement the waking script makes after its WakeUpPC in the same run is named on it too. The
+ * rest's one cause (END_*), its hours, the script that woke the player, the wilderness roll's list, roll and creature,
+ * and the placements of the hours. 560 bytes, written only at a rest's start, its end and a placement during it. */
+enum{END_FULL,END_LEVELUP,END_WAKEUP,END_WILDERNESS,END_WINDOW,END_NOCLOCK};
+static struct {
+    int due,kind,sleeping,placed_count;long done,wanted;
+    char waker[96],creature[96],list[64],roll[64],placed[256];
+} rest_end;
+static char rest_waker[96];   /* AW_RestWakeBy's caller while its WakeUpPC runs; "" none */
+static int rest_after;        /* a rest's end line or a dbg rest's report due: the one flag a frame tests while no rest runs */
 /* WakeUpPC (MWSCRIPT-SMALL-FUNCTIONS-62; OpenMW 0.51 miscextensions.cpp OpWakeUpPC, waitdialog.cpp wakeUp): the hours
  * stop where they are (what they restored is kept; the planned interruption still comes: its line and its creature;
  * no level-up) and the window closes, as it does when it only waits for the choice; 1 when a rest window was there */
@@ -455,6 +468,23 @@ int AW_RestWake(void){
     if(modal!=3)return 0;
     if(rest_running)rest_finish(1);else close_modal();
     return 1;
+}
+/* WakeUpPC from WHO (aw_mwhost.c: the script instance that called it), named on the rest's end line */
+int AW_RestWakeBy(const char *who){
+    int woke;
+    snprintf(rest_waker,sizeof(rest_waker),"%s",who?who:"");
+    woke=AW_RestWake();rest_waker[0]=0;
+    return woke;
+}
+int AW_RestWatching(void){return rest_running || rest_end.due;}
+void AW_RestPlaced(const char *what,const char *who,const char *verb){
+    size_t n=strlen(rest_end.placed);
+    if(!rest_running && !rest_end.due)return;
+    if(!who){snprintf(rest_end.creature,sizeof(rest_end.creature),"%s",what?what:"?");return;}   /* the roll's creature */
+    if(rest_end.placed_count<4 && n+8<sizeof(rest_end.placed))
+        snprintf(rest_end.placed+n,sizeof(rest_end.placed)-n,"%s%s by %s from %s",n?", ":"",what?what:"?",
+                 verb?verb:"a placement",who);
+    rest_end.placed_count++;
 }
 /* WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69 (aw_crime.c): 1 = refused to the player in werewolf form, the game's line shown.
  * Declared here and by its maker, not in a header a stage keys. */
@@ -538,12 +568,16 @@ int AW_RestOpen(unsigned long bed_reference)
  * the rest, as before; the roll and how many of the hours' values cut go to the console at the end (rest_finish), so a
  * run's cut rate is counted from its log. */
 static int rest_roll=-1,rest_roll_hours;
+static void rest_end_line(void);
 static void rest_run(int wanted)
 {
     if(rest_running || wanted<1)return;
     rest_roll=rest_sleeping && rest_list[0] && rest_data?AW_Roll(wanted):-1;rest_roll_hours=wanted;
     rest_stop=rest_roll>=0?AW_RestInterruptAt(&rest_settings,wanted,rest_roll):0;
     rest_wanted=wanted;rest_done=0;rest_cut=0;rest_due=0;rest_running=1;
+    /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the last rest's line first, should it still be due */
+    if(rest_end.due)rest_end_line();
+    memset(&rest_end,0,sizeof(rest_end));rest_end.sleeping=rest_sleeping;
 }
 /* "roll R of 0..W-1, a cut below C": C = how many of the W values cut (3 of 12 at fSleepRandMod 0.25) */
 static void rest_roll_line(char *out,int size)
@@ -621,7 +655,7 @@ static void debug_start(int sleeping)
     hours=count;   /* the window's own hour count, as its arrows set it before Enter */
     rest_run(count);
     if(!rest_running){close_modal();Con_Printf("%s: REFUSED: the hours did not start\n",name);return;}
-    debug_rest=sleeping?1:2;debug_due=debug_frames=debug_asleep=debug_level_up=0;debug_end[0]=0;
+    debug_rest=sleeping?1:2;debug_due=debug_frames=debug_asleep=debug_level_up=0;debug_end[0]=0;rest_after=1;
     date_now(AW_DATE_REST,date,sizeof(date));
     Con_Printf("%s %d: %s %d hour%s%s from %s; before: %s\n",name,count,sleeping?"resting":"waiting",count,count==1?"":"s",
                bed?" in the bed":"",date,before);
@@ -644,20 +678,68 @@ static void debug_report(void)
 static void debug_abandon(void){if(debug_rest && aw_rest_debug_scripts)aw_rest_debug_scripts(2);debug_rest=debug_due=0;}
 static void debug_rest_command(void){debug_start(1);}
 static void debug_wait_command(void){debug_start(0);}
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the rest's one end line (aw_rest.h), the frame after its end, every rest (the
+ * window's, dbg rest's, dbg dbattack's): its one cause, what was placed during the hours, the player's place (aw_interact.c
+ * AW_InteractPlaceWords, the debug HUD's words). Printed in parts, one console line. */
+static void rest_end_line(void)
+{
+    char place[256];long done=rest_end.done,wanted=rest_end.wanted;const char *s=wanted==1?"":"s";
+    rest_end.due=0;
+    switch(rest_end.kind){
+    case END_WAKEUP:
+        Con_Printf("rest: ended: woken by a WakeUpPC from %s after %ld of %ld hour%s",rest_end.waker,done,wanted,s);
+        if(rest_end.list[0])Con_Printf("; the planned wilderness interruption came with it: sleep list %s, %s; creature: %s",
+                                       rest_end.list,rest_end.roll,rest_end.creature[0]?rest_end.creature:"none placed");
+        break;
+    case END_WILDERNESS:
+        Con_Printf("rest: ended: the wilderness roll after %ld of %ld hour%s: sleep list %s, %s; creature: %s",done,wanted,s,
+                   rest_end.list,rest_end.roll,rest_end.creature[0]?rest_end.creature:"none placed");
+        break;
+    case END_WINDOW:
+        Con_Printf("rest: ended: the window closed by other code after %ld of %ld hour%s, not a WakeUpPC",done,wanted,s);
+        break;
+    case END_LEVELUP:Con_Printf("rest: ended: the level-up box after a full rest of %ld hour%s",wanted,s);break;
+    case END_FULL:
+        if(rest_end.sleeping)Con_Printf("rest: ended: a full rest of %ld hour%s, no level-up box",wanted,s);
+        else Con_Printf("rest: ended: a full wait of %ld hour%s",wanted,s);
+        break;
+    default:Con_Printf("rest: ended: no clock after %ld of %ld hour%s",done,wanted,s);break;
+    }
+    if(rest_end.placed_count)
+        Con_Printf("; placed during the rest: %s%s",rest_end.placed,rest_end.placed_count>4?" and more":"");
+    AW_InteractPlaceWords(place,sizeof(place));
+    Con_Printf("; at %s\n",place);
+}
+/* the game ended or was left while the hours passed: the rest ends there, said at once (no place: no game); a line still
+ * due from a rest that ended the frame before is said first */
+static void rest_lost(void)
+{
+    if(rest_end.due)rest_end_line();
+    if(rest_running)Con_Printf("rest: ended: the game ended or was left after %ld of %ld hour%s; at no game\n",(long)rest_done,
+                               (long)rest_wanted,rest_wanted==1?"":"s");
+    rest_running=0;rest_end.due=0;
+}
+/* the frame after a rest's end: its line, then a dbg rest's report (or its end without one) */
+static void rest_after_frame(void)
+{
+    if(rest_end.due)rest_end_line();
+    if(debug_rest){if(debug_due)debug_report();else debug_abandon();}
+    rest_after=0;
+}
 /* Every frame, the world held or not (host.c): the hours this frame's real time is worth, at least one (the clock,
  * recharge and spell effects hour by hour), or, once they are all done, the end. */
 void AW_RestTick(void)
 {
     int end,n;
-    /* DBG-REST-73 (DEBUG-ZERO-COST-DEFAULT-73): while no dbg rest runs, one flag test (debug_rest); its report the frame
-     * after the end, or its end without one */
-    if(!rest_running){if(debug_rest){if(debug_due)debug_report();else debug_abandon();}return;}
+    /* DBG-REST-73 (DEBUG-ZERO-COST-DEFAULT-73): while no rest runs, one flag test (rest_after); the rest's end line and
+     * a dbg rest's report the frame after the end, or its end without one */
+    if(!rest_running){if(rest_after)rest_after_frame();return;}
     if(!sv.active || svs.maxclients!=1 || !svs.clients || !svs.clients[0].edict){
-        rest_running=0;
+        rest_lost();
         if(debug_rest)debug_abandon();
         return;
     }
-    if(modal!=3){rest_stop=0;rest_finish(1);return;}   /* the window closed by other code: the hours done count */
+    if(modal!=3){rest_stop=0;rest_finish(2);return;}   /* the window closed by other code: the hours done count */
     end=rest_stop?rest_stop:rest_wanted;
     if(rest_done>=end){rest_finish(0);return;}
     if(host_frametime>0 && host_frametime<1)rest_due+=host_frametime*REST_HOURS_A_SECOND;
@@ -676,7 +758,8 @@ void AW_RestTick(void)
     if(debug_rest){debug_frames++;if(AW_RestSleeping())debug_asleep++;}
 }
 /* The hours done: the stats by the rules, the window closed, then the interruption (planned, or WOKEN with one
- * planned: OpenMW wakeUp runs onWaitingInterrupted), else the line, and the level-up when a full rest ends with it due */
+ * planned: OpenMW wakeUp runs onWaitingInterrupted), else the line, and the level-up when a full rest ends with it due.
+ * WOKEN: 0 the hours done (or no clock), 1 a script's WakeUpPC (AW_RestWake), 2 the window closed by other code */
 static void rest_finish(int woken)
 {
     int done=rest_done,interrupted=rest_stop && (woken || done==rest_stop),full=!woken && !rest_cut && done==rest_wanted;
@@ -685,10 +768,15 @@ static void rest_finish(int woken)
     clock_fraction=0;
     rest_body(&b);AW_RestRestore(&rest_settings,&b,(float)done,rest_sleeping);rest_store(&b);
     if(modal==3)close_modal();
+    /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the one cause, its line the next frame (rest_end_line) */
+    rest_end.due=1;rest_after=1;rest_end.done=done;rest_end.wanted=rest_wanted;
+    rest_end.kind=woken==1?END_WAKEUP:woken?END_WINDOW:interrupted?END_WILDERNESS:full?END_FULL:END_NOCLOCK;
+    if(woken==1)snprintf(rest_end.waker,sizeof(rest_end.waker),"%s",rest_waker[0]?rest_waker:"an unnamed caller");
     if(debug_rest){   /* DBG-REST-73: how it ended, reported the next frame */
         debug_due=1;
-        snprintf(debug_end,sizeof(debug_end),interrupted?"interrupted after %ld of %ld hours (the wilderness roll)":
-                 woken?"woken after %ld of %ld hours (a script's WakeUpPC, or the window closed)":
+        snprintf(debug_end,sizeof(debug_end),woken==1?"woken after %ld of %ld hours (a script's WakeUpPC)":
+                 woken?"stopped after %ld of %ld hours (the window closed by other code)":
+                 interrupted?"interrupted after %ld of %ld hours (the wilderness roll)":
                  full?"%ld of %ld hours passed":"stopped after %ld of %ld hours (no clock)",(long)done,(long)rest_wanted);
     }
     if(interrupted){
@@ -696,9 +784,13 @@ static void rest_finish(int woken)
          * onWaitingInterrupted: messageBox sSleepInterrupt, spawnRandomCreature; aw_mwhost.c rest_creature) */
         char roll[64];
         rest_text("sSleepInterrupt","Your rest has been interrupted.",line,sizeof(line));AW_UISubtitle("",line,5);
+        /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the notice to dbg events box, once (NULL while that kind is off) */
+        if(aw_event_box)aw_event_box("the engine's rest interruption",line,NULL,0);
         Con_Printf("rest: %s (after %ld of %ld h, sleep list %s)\n",line,(long)done,(long)rest_wanted,
                    rest_list[0]?rest_list:"-");
         rest_roll_line(roll,sizeof(roll));Con_Printf("rest: %s\n",roll);   /* REST-CUT-TOO-OFTEN-67: the roll */
+        snprintf(rest_end.list,sizeof(rest_end.list),"%s",rest_list[0]?rest_list:"-");
+        snprintf(rest_end.roll,sizeof(rest_end.roll),"%s",roll);
         if(aw_rest_spawn && rest_list[0])aw_rest_spawn(rest_list);
         return;
     }
@@ -714,7 +806,7 @@ static void rest_finish(int woken)
     snprintf(line,sizeof(line),"%s: %ld h. %s",verb,(long)done,date);}
     AW_UISubtitle("",line,5);
     /* only a full rest opens a due level-up (OpenMW WaitDialog::onWaitingFinished) */
-    if(rest_sleeping && full){int up=AW_LevelupRested();if(debug_rest)debug_level_up=up;}
+    if(rest_sleeping && full){int up=AW_LevelupRested();if(debug_rest)debug_level_up=up;if(up)rest_end.kind=END_LEVELUP;}
 }
 /* CRIME-59: the jail's days as a rest (OpenMW jailscreen.cpp onJailFinished: rest(days x 24, true) and the time) */
 void AW_RestPass(int many,int sleeping)
@@ -842,7 +934,7 @@ void AW_WaitTick(void) {
     double delta;int whole;
     /* daynight_hold is kept here on purpose: it outlives the map change. */
     if(!sv.active){
-        modal=0;rest_running=0;clock_fraction=0;gallery_stop();cycle_steps=0;light_active=0;
+        rest_lost();modal=0;clock_fraction=0;gallery_stop();cycle_steps=0;light_active=0;
         if(debug_rest)debug_abandon();   /* DBG-REST-73: a dbg rest's report dies with its game */
         return;
     }

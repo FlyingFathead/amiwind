@@ -83,6 +83,16 @@ int AW_CombatTestEngage(edict_t *t,int dead){(void)t;(void)dead;return 0;}
 void AW_CombatEquipmentChanged(void){}
 int AW_ContainerChange(unsigned reference,const char *id,int count,int owner_mark){(void)reference;(void)id;(void)count;(void)owner_mark;return 0;}
 int AW_DialWindowActive(void){return 0;}
+/* dbg events dialogue (aw_dialwin.c in the game; PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74): the arrest names itself as the
+ * window's opener while the guard's greeting runs, and clears it after */
+void (*aw_event_dialogue)(int what,const char *how,const char *speaker,unsigned long reference,const char *topic,
+                          int choice,long entry);
+static char opener[128],opener_at_greet[128];
+void AW_DialWindowOpenedBy(const char *how){snprintf(opener,sizeof(opener),"%s",how?how:"");}
+static void dialogue_line(int what,const char *how,const char *speaker,unsigned long reference,const char *topic,
+                          int choice,long entry){
+    (void)what;(void)how;(void)speaker;(void)reference;(void)topic;(void)choice;(void)entry;
+}
 int AW_GlutSay(struct edict_s *e,int topic,int talked){(void)e;(void)topic;(void)talked;return 0;}
 const char *AW_GlutText(void){return "";}
 int AW_Interior(void){return 0;}
@@ -121,7 +131,7 @@ static int witness(edict_t *e,aw_crime_witness_t *w){
 }
 static int attack(edict_t *e,int fight){(void)fight;attacked[NUM_FOR_EDICT(e)]=1;npcs[NUM_FOR_EDICT(e)].engaged=1;return 1;}
 static int pursue(edict_t *e,int on){pursuing[NUM_FOR_EDICT(e)]=on;return 1;}
-static int greet(edict_t *e){(void)e;greets++;return 1;}
+static int greet(edict_t *e){(void)e;greets++;snprintf(opener_at_greet,sizeof(opener_at_greet),"%s",opener);return 1;}
 static int guard_of(edict_t *e){return npcs[NUM_FOR_EDICT(e)].guard;}
 static void calm(edict_t *e){npcs[NUM_FOR_EDICT(e)].engaged=0;}
 
@@ -221,9 +231,25 @@ int main(void){
      assert(AW_CrimeAssault(g) && AW_StandingCrime()==40 && pursuing[NUM_FOR_EDICT(g)]);
      realtime+=1;AW_CrimeTick(.1f);
      assert(greets==1 && !pursuing[NUM_FOR_EDICT(g)]);
+     /* dbg events dialogue off: no opener named (the one pointer test); this is the same arrest again below with it on */
+     assert(!opener_at_greet[0] && !opener[0]);
      assert(AW_CrimeAssault(g) && AW_StandingCrime()==80);
      npcs[NUM_FOR_EDICT(g)].engaged=1;dies(g);assert(AW_CrimeKilled(g,-1));
      if(AW_StandingCrime()!=1080){printf("(b) bounty %d, expected 1080\n",AW_StandingCrime());assert(0);}}
+
+    /* (b2) PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the same arrest with dbg events dialogue on: the arrest is named as the
+     * window's opener while the guard's greeting runs (aw_dialwin.c's "Dialogue opened (by ...)" line), and nothing
+     * stays named after it */
+    {edict_t *g;
+     aw_event_dialogue=dialogue_line;
+     street();g=npc("Guard",101,100,1,10);npc("Guard",103,100,1,500);
+     player->v.origin[2]=0;g->v.mins[2]=-24;
+     assert(AW_CrimeAssault(g) && pursuing[NUM_FOR_EDICT(g)]);
+     realtime+=1;AW_CrimeTick(.1f);
+     assert(greets==1);
+     if(strcmp(opener_at_greet,"a crime: the guard's arrest") || opener[0]){
+         printf("(b2) the opener at the greeting \"%s\", after it \"%s\"\n",opener_at_greet,opener);assert(0);}
+     aw_event_dialogue=NULL;opener_at_greet[0]=0;}
 
     /* (c) an NPC without a placed reference (a story actor) keeps no crime row: the assault is reported, but his
      * death once he fights is no murder (no crime number to remember) */

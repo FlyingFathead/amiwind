@@ -18,7 +18,7 @@
 # checks, after the load, the state the save must hold. The level is read too: the chain has had no rest so far, so
 # the character is at level 1, and Caius's next orders need level 3 (the gym segments after this one).
 echo ladder start: from the waypoint save blades_apprentice in Caius's house, a Blades Apprentice at level 1
-dbg events on journal quest topic item faction death
+dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
 assert map bmcaius
 assert journal A1_1_FindSpymaster = 18

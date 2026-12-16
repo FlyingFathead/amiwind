@@ -2,37 +2,55 @@
 #% what: From the waypoint save mehra_milo: to Huleeya in the Black Shalk Cornerclub, the thugs' attack fought, Huleeya followed to Jobasha's Rare Books and asked about the Nerevarine cult, kept over huleeya
 #% feature: quest-main
 #% register: none
-#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-PATHFIND-73
 #% kind: teleport-assisted
 #% level: A
 #% shortcuts: teleport, waypoint, force-target
 #% start: save mehra_milo from quests/main/from_vivec_informants_to_mehra_milo
-#% place: map vpi011 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
-#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217856 object "huleeya"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -3 489 -95 ref 294923 object "mehra milo"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -320 640 -128 ref 216689 object "door to the Hall of Wisdom"
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 5312 6464 12672 ref 482647 object "door to the canal walkway"
+#% place: map vivec_city exterior base cell "3,-10" local 7768 1786 1887 global 32344 -80134 1887 ref 186512 object "door to the Foreign Quarter Lower Waistworks"
+#% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" local 5568 4224 13440 ref 216242 object "door to the Black Shalk Cornerclub"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" local 690 -347 -48 ref 217856 object "huleeya"
 #% place: map vqi016 interior base cell "Vivec, Jobasha's Rare Books" ref 218138 object "jobasha"
 #% expect: journal A1_7HuleeyaInformant = 50; journal A1_V_VivecInformants = 1; health > 0
-#% budget: 4800
+#% budget: 6000
 #% last-pass: unrecorded
 #% saves: huleeya
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 10 and the second of Caius's three Vivec informants
 # (Morrowind.esm, quest A1_7HuleeyaInformant). It starts from the save mehra_milo that
 # quests/main/from_vivec_informants_to_mehra_milo leaves (the harness loads it first: tests/macros/README.md, "Running
-# one"). The stages: start (seg_from_mehra_milo, the save's state and the level read after the load); cornerclub
-# (seg_huleeya_cornerclub, one leg to Huleeya in the Black Shalk Cornerclub: a teleport, declared, as the ride's travel
-# menu cannot be chosen from a script yet, DBG-TRAVEL-RIDE-SCRIPTED-74); huleeya, fools and travel (her friend's
-# bookstore, 1; the troublesome fools, 2; travel together and its first answer, 18: she follows the player and the
-# three thugs attack); thugs (seg_huleeya_thugs: the fight path, a declared stage outside the ladder, played: talking
-# the thugs round needs their disposition at 60 and the persuasion window has no dbg autodialogue step yet); escort
-# (seg_huleeya_escort, two legs on foot: the club's door, then the Lower Waistworks to Jobasha's door); arrival and cult
-# (seg_huleeya_jobasha: through the door with her, her script sets 20 and greets the player; the Nerevarine cult, 50,
-# her notes for Caius); huleeyakept (seg_kept_huleeya: the journal over a quicksave and its load, the waypoint save
-# huleeya). tools/quest_ladder.py has it in QUESTS.
+# one"). The stages: start (seg_from_mehra_milo, the save's state and the level read after the load); cornerclub (five
+# legs on foot to Huleeya in the Black Shalk Cornerclub: the four doors below, then seg_huleeya_cornerclub's walk to
+# her); huleeya, fools and travel (her friend's bookstore, 1; the troublesome fools, 2; travel together and its first
+# answer, 18: she follows the player and the three thugs attack); thugs (seg_huleeya_thugs: the fight path, a declared
+# stage outside the ladder, played: talking the thugs round needs their disposition at 60 and the persuasion window
+# has no dbg autodialogue step yet); escort (seg_huleeya_escort, two legs on foot: the club's door, then the Lower
+# Waistworks to Jobasha's door); arrival and cult (seg_huleeya_jobasha: through the door with her, her script sets 20
+# and greets the player; the Nerevarine cult, 50, her notes for Caius); huleeyakept (seg_kept_huleeya: the journal over
+# a quicksave and its load, the waypoint save huleeya). tools/quest_ladder.py has it in QUESTS.
+# THE ROAD TO THE CLUB, every leg walked (DBG-PATHFIND-73; the verdict refuses a teleported leg, walk_from 1), each a
+# fight first when someone fights the player, then the walk (quests/main/seg_door_leg): the Library's door 216689 to
+# the Hall of Wisdom (map vpi008); the Hall's north door 482647 out to the canal walkway of cell 4,-12 (Vivec's frame,
+# vivec_city); over the canal walkways to the Foreign Quarter's lower waist walkway and the Lower Waistworks' door
+# 186512 (map vqi007); the Lower Waistworks to the club's door 216242 (map vqi005); Huleeya there. Which door: in a
+# room the original's path grid comes within 180 units (flat) of every door, so the shorter walk in all decides;
+# outdoors the grid ends on the walkway 195 to 500 units short of the waist doors, so the shortest stretch off the grid
+# decides (the engine's route rules over the original's grids, Morrowind.esm). The last stretches are 112, 107, 217
+# (195 flat, the door 95 above the walkway point as placed), 143 and 36 units, the routes about 291, 1641, 31523, 4421
+# and 943 units long. The legs go by auto (the teleport where the walk cannot go on, declared in the shortcuts row), so
+# a run goes on to her talk while the verdict fails the road by the leg's number.
 on death call quests/main/stop_on_event death
 on arrest call quests/main/stop_on_event arrest
 on messagebox call quests/main/stop_on_event messagebox
 on levelup call quests/main/stop_on_event levelup
 call quests/main/seg_from_mehra_milo
+call quests/main/seg_door_leg cornerclub 1 5 216689 vpi008 "the Library's door to the Hall of Wisdom, reference 216689"
+call quests/main/seg_door_leg cornerclub 2 5 482647 vivec_city "the Hall of Wisdom's north door to the canal walkway of cell 4,-12, reference 482647"
+call quests/main/seg_door_leg cornerclub 3 5 186512 vqi007 "over the canal walkways to the Foreign Quarter's lower waist walkway and the Lower Waistworks' door, reference 186512"
+call quests/main/seg_door_leg cornerclub 4 5 216242 vqi005 "the Lower Waistworks' door to the Black Shalk Cornerclub, reference 216242"
 call quests/main/seg_huleeya_cornerclub
 call quests/main/seg_huleeya_thugs
 call quests/main/seg_huleeya_escort

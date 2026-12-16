@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 15 December 2026, in v0.0.74-dev5 |
 | Last checked | 15 December 2026, in v0.0.74-dev5, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev5. |
+| Status reason | The fix shipped in v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff), 16 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 15 December 2026 at 17:02 UTC, in v0.0.74-dev5 |
 | Closed | Not closed |
 | Where | The debug console's scripted conversation command, with a speaker whose topic list is longer than the window (Caius Cosades in his house in Balmora) |
@@ -27,6 +27,25 @@
 | Platform or emulator | emulator |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.74-dev6 (af5c9b6af) | 2026-12-15 | the guided topic step scrolls the topic list until the row is drawn; its native test with a list longer than the window | a topic offered but sorted below the drawn rows was not a target, so the step stopped at once |
+| shipped | the v0.0.74-dev6 snapshot build | v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff) | 2026-12-16 00:53 +0200 | the delivered build's commit 3be10ff50 holds the fix commit af5c9b6af (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-15: reported in v0.0.74-dev5
+- 2026-12-15: fixed in source: a gated commit, v0.0.74-dev6 (af5c9b6af); the guided topic step scrolls the topic list until the row is drawn; its native test with a list longer than the window: a topic offered but sorted below the drawn rows was not a target, so the step stopped at once
+- 2026-12-16 00:53 +0200: shipped: the v0.0.74-dev6 snapshot build, v0.0.74-dev6 (3be10ff50, build 2026_12_15_v0.0.74-dev6_full-v0.0.74-dev6_3be10ff); the delivered build's commit 3be10ff50 holds the fix commit af5c9b6af (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -139,6 +158,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - LINUX-VALID-02 (no report page): Linux test fixtures failed to link (missing stubs)
 - [LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68](LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68.md): The look book's journey page is not judged on the delivered development images, and the result still reads as a full pass
 - [LOOKBOOK-NO-COLOUR-CHECK-68](LOOKBOOK-NO-COLOUR-CHECK-68.md): The look book checks only numbers on its pages, so a palette change that alters the colours of every confirmed look cannot fail any page
+- [MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74](MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74.md): The in-play smoke macro waits for a console line that is printed with an extra space, so it always times out
 - [MWAD-NAME-CLASH-66](MWAD-NAME-CLASH-66.md): tools/mwad.py has the name of the src/mwad package and hides it for any process with tools before src
 - [MWAD-TEXT-WRITER-LF-35](MWAD-TEXT-WRITER-LF-35.md): Some JSON and text writers do not pin LF and UTF-8
 - [NEXT-DEV-BUILD-WAITS-PREVIOUS-KIT-74](NEXT-DEV-BUILD-WAITS-PREVIOUS-KIT-74.md): A development build cannot start until the previous snapshot's release kit has been checked
@@ -249,10 +269,12 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [TEST-SAVED-EQUIPMENT-NATIVE-FLAKY-64](TEST-SAVED-EQUIPMENT-NATIVE-FLAKY-64.md): The saved equipment native test errors once in a full suite run while the machine is busy and passes when run alone
 - [TEST-SKEL-NATIVE-FLAKY-UNDER-LOAD-60](TEST-SKEL-NATIVE-FLAKY-UNDER-LOAD-60.md): Native test test_skel_native (left_arm_takes_the_layer_frame) fails once under host load
 - [TEST-SPAWN-SCAN-DOCSTRING-KEY-48](TEST-SPAWN-SCAN-DOCSTRING-KEY-48.md): The spawn contract scan read a docstring example in hand_metadata.py as a map key named key
+- [TEST-STALL-GUARD-TIMING-UNDER-LOAD-74](TEST-STALL-GUARD-TIMING-UNDER-LOAD-74.md): The step watcher's test for a progressing step can stop that step under heavy parallel test load
 - [TEST-TOWN-BOUNDS-40](TEST-TOWN-BOUNDS-40.md): Town expansion left recovery fixtures and coordinate audit stale
 - [TEST-TRACKER-SLOW-48](TEST-TRACKER-SLOW-48.md): Bug register render, contents check and tracker tests take 5 to 6 minutes on one core
 - [TEST-WORKER-SYSPATH-32](TEST-WORKER-SYSPATH-32.md): Pool workers started from tests import tools/mwad.py instead of the mwad package
 - [TESTS-HEAD-REDUCER-BYTES-CI-45](TESTS-HEAD-REDUCER-BYTES-CI-45.md): A byte-exact head reducer test fails on some GitHub runners
+- [TESTS-SUPERVISOR-ORDERED-MAP-CLOCK-74](TESTS-SUPERVISOR-ORDERED-MAP-CLOCK-74.md): A second scheduler test compares the start times worker processes read and can fail when one of them starts late
 - [TESTS-SUPERVISOR-START-CLOCK-46](TESTS-SUPERVISOR-START-CLOCK-46.md): A scheduler test sorted units by the clock each worker read, and failed when the host delayed a thread
 - [TOOLKIT-TEST-POINTERLOCK-31](TOOLKIT-TEST-POINTERLOCK-31.md): Inspector test left pointer lock set, breaking later drag checks
 - TOOLS-UNPINNED-WRITER-ATMOS-54 (no report page): tools/particle_emitters.py wrote JSON without pinned line endings

@@ -784,6 +784,17 @@ static void change_checks(void){
     assert(AW_InteractChanges(&b,&n)==(AW_IX_DIALOGUE|AW_IX_LEVER));
     assert(!AW_InteractFinal(AW_IX_ITEM|AW_IX_LEVER|AW_IX_OPENED|AW_IX_CLOSED) && !AW_InteractFinal(0));
     assert(!strcmp(AW_InteractOutcome(3),"nothing happened"));                     /* two bits: no one outcome */
+    /* INTERACT-DOOR-WINDOW-LONG-FRAME-74: the watch counts a frame at most AW_IX_FRAME_CAP. A use whose own frame
+     * took 4.307 s (one script tick on a 64 MB replay) has spent 0.1 s of the watch, and the frames after it still
+     * get the rest: at 50 frames a second, 195 more; the clock's rule had ended it at the first look */
+    {double w=AW_InteractWatchStep(4.307);int frames=0;
+     assert(w==AW_IX_FRAME_CAP && AW_InteractWatchStep(0.02)==0.02 && AW_InteractWatchStep(0.1)==0.1);
+     assert(AW_InteractWatchStep(0)==0 && AW_InteractWatchStep(-0.5)==0);
+     while(w<AW_IX_WATCH_SECONDS-1e-9){w+=AW_InteractWatchStep(0.02);frames++;}
+     assert(frames==195);
+     /* a slow machine at 5 frames a second: each counts 0.1 s, so 40 frames, as the game's own clock steps */
+     for(w=0,frames=0;w<AW_IX_WATCH_SECONDS-1e-9;frames++)w+=AW_InteractWatchStep(0.2);
+     assert(frames==40);}
 }
 
 int main(void){

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 16 December 2026, in v0.0.74-dev7 |
 | Last checked | 16 December 2026, in v0.0.74-dev7, a report (time not recorded) |
-| Status reason | Fixed in source in v0.0.74-dev8 (1c7c616), 16 December 2026; not in a release yet. |
+| Status reason | The fix shipped in v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124), 16 December 2026; not confirmed in play yet. |
 | Filed | By a build check, on 16 December 2026 at 05:44 UTC, in v0.0.74-dev7 |
 | Closed | Not closed |
 | Where | The debug command that fights every hostile actor waits for a clear line to its target; when an ally stays in that line, its sidestep restarts its own give-up timer, so it stands in front of the target without striking while the target casts spells; reproduced by the automated run of the macro quests/main/from_mehra_milo_to_huleeya (tests/macros/quests/main/from_mehra_milo_to_huleeya.awdbg, the step at line 1; page docs/macros/quest-main.md) |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a commit on the fight-aim branch, gated with the v0.0.74-dev8 assembly | v0.0.74-dev8 (1c7c616) | 2026-12-16 | the native fight tests (a line held by an ally for 60 s; the clock through unread frames) and the combat test of spell damage counted on the player, which fail on the earlier fight code | while another actor holds the line, the fight command steps one way, away from it, and walks in; its give-up time runs on real time and its own sidestep no longer restarts it; each spell cast and each effect on the player is logged and spell damage counts in the fight's damage taken. Seen in play only when the Huleeya fight passes on v0.0.74-dev8. |
+| shipped | the v0.0.74-dev8 snapshot build | v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124) | 2026-12-16 16:57 +0200 | the delivered build's commit 1da81243a holds the fix commit 1c7c616 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-16: reported in v0.0.74-dev7
 - 2026-12-16: fixed in source: a commit on the fight-aim branch, gated with the v0.0.74-dev8 assembly, v0.0.74-dev8 (1c7c616); the native fight tests (a line held by an ally for 60 s; the clock through unread frames) and the combat test of spell damage counted on the player, which fail on the earlier fight code: while another actor holds the line, the fight command steps one way, away from it, and walks in; its give-up time runs on real time and its own sidestep no longer restarts it; each spell cast and each effect on the player is logged and ...
+- 2026-12-16 16:57 +0200: shipped: the v0.0.74-dev8 snapshot build, v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124); the delivered build's commit 1da81243a holds the fix commit 1c7c616 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
 
 <!-- END GENERATED TIMELINE -->
 
@@ -72,6 +74,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection
 - [DBG-GOTO-HINGED-DOOR-NAMED-MAP-74](DBG-GOTO-HINGED-DOOR-NAMED-MAP-74.md): dbg goto and dbg interact report a hinged door in a room that stops their walk as the map (a wall or a fixed shape), and their walk on the path grid stops at a shut or part-open door on its route
 - [DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74](DBG-INTERACT-HINGED-DOOR-HINGE-BOX-74.md): dbg interact measures a hinged door in a room by the square its room keeps round the hinge for every pose, so beside the doorway it neither walks in front of the door nor aims at it, and the use meets the wall
+- [DBG-INTERACT-NOTICE-READS-NOTHING-74](DBG-INTERACT-NOTICE-READS-NOTHING-74.md): The debug interact command reports nothing happened when a use shows only a notice
 - [DBG-PLACED-LOOK-VIEW-NOT-TURNED-61](DBG-PLACED-LOOK-VIEW-NOT-TURNED-61.md): The test commands aw_placed look and aw_view set the view angles but the view does not turn
 - [DBG-QUOTED-ID-REFUSED-62](DBG-QUOTED-ID-REFUSED-62.md): A debug command with a quoted record ID holding a space is refused as an unknown debug command (dbg npcs talk "agronian guy")
 - [DBG-SCREEN-NO-DEATH-BOX-74](DBG-SCREEN-NO-DEATH-BOX-74.md): The debug screen report does not list the death box: while it asks whether to load the most recent save, the report says the game is in play

@@ -72,7 +72,10 @@ def compile_and_run(test):
         exe = tmp / 'check'
         sources = [SRC / n for n in ('aw_combat.c', 'aw_combat_rules.c', 'aw_move_rules.c', 'aw_npcpath.c', 'mathlib.c',
                                      'aw_anim.c', 'aw_cast_rules.c', 'aw_effects.c', 'aw_format.c')]
-        cmd = [COMPILER, '-fsanitize=undefined', '-fno-sanitize-recover=all', '-DAW_ANIM_HOST_TEST', '-std=gnu89',
+        if (SRC / 'aw_actorhealth.c').exists():          # to_fighter's copy since v0.0.74 (ACTOR-HEALTH-STATES-74)
+            sources.append(SRC / 'aw_actorhealth.c')
+        cmd = [COMPILER, '-fsanitize=undefined', '-fno-sanitize-recover=all', '-DAW_ANIM_HOST_TEST',
+               '-DAW_ACTORHEALTH_HOST_FIELDS', '-std=gnu89',
                '-ffunction-sections', '-fdata-sections', '-include', str(ROOT / 'tests/aga_test_files.h'),
                '-Wl,--gc-sections', '-I' + str(tmp), '-I' + str(SRC), '-I' + str(ROOT / 'tests'),
                str(ROOT / 'tests/aga_combat_slots_test.c'), *[str(p) for p in sources],

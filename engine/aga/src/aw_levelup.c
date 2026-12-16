@@ -24,6 +24,7 @@
 #include "aw_listbox.h"   /* DBG-STATS-COMMANDS-62: the level prompt */
 #include "aw_combat.h"    /* DBG-STATS-COMMANDS-62: the fight sheet's fatigue */
 #include "aw_mwconsole.h" /* DBG-SET-ATTRIBUTES-73: the original console's SetStrength and the rest */
+#include "aw_events.h"    /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the box and its OK to dbg events box */
 
 aw_levelup_rules_t aw_levelup_rules;
 extern int aw_stats_level_total;        /* aw_statswin.c: the level progress bar's total (0 = no bar) */
@@ -270,6 +271,7 @@ static int box_ok(void)
     level=AW_LevelupApply(&aw_levelup_rules,&aw_character,s->box.picks,s->box.count);
     if(p)p->v.health=aw_character.current[0];
     Con_Printf("Level up: level %ld, health %ld/%ld.\n",(long)level,(long)aw_character.current[0],(long)aw_character.maximum[0]);
+    if(aw_event_box_pressed)aw_event_box_pressed("the engine's level-up box",0,"OK",1);   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 */
     return 0;
 }
 static int box_key(int key,int mouse_x,int mouse_y)
@@ -317,6 +319,11 @@ static int box_open(void)
     aw_worldui_panel_holds_escape=1;   /* no cancel in the original: Esc stays in the box */
     if(raise_sound[0])S_LocalSoundBeside(raise_sound);
     AW_MusicTriumph();
+    if(aw_event_box){   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the box once, its title and text, its one button */
+        static const char *const ok[1]={"OK"};char shown[sizeof(s->title)+sizeof(s->text)+4];
+        snprintf(shown,sizeof(shown),"%s. %s",s->title,s->text);
+        aw_event_box("the engine's level-up box",shown,ok,1);
+    }
     return 1;
 }
 int AW_LevelupRested(void){return box_open();}

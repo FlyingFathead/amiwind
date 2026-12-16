@@ -1,6 +1,6 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.74-dev7 (15 December 2026)._
+_Last updated with AmiWind v0.0.74-dev7 (16 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -133,6 +133,12 @@ the rows). Each macro a run played is one row: passed, failed or stalled (it nev
 that did not pass, the row names the step (its number, its batch, the entry's line it came from), the line it waited
 for, what the game saw instead, the last place the game printed before it (map, cell, local point, facing and tilt),
 the place rows of the macro that step belongs to, the still nearest in time and the game's own lines around the step.
+Every row, passed or not, also lists what happened during it (the column `happened`, one line each): what ended each
+rest (its `rest: ended:` line, [RESTING.md](../../docs/RESTING.md#how-each-rest-ended)) and, with `dbg events on box
+dialogue attack`, every message box or notice with who raised it and the button pressed, every dialogue window with
+its opener, greeting, topics and choices, and every fight started on the player with its cause and placer. The quest
+ladder lists the same for each stage (`happened in stage S: ...`, and `happened` in its JSON), and a level-up stage
+that fails counts its rests by what ended them; a try keeps them in its `happened` field.
 A gym end line that breaks its station's rule fails the row even when the script completed: Marksman's uses equal
 the hits, one Acrobatics use per jump and per landing that cost health without a knockdown, one use of the spell's
 school per success. The summary also names the gym logs a run wrote (for `tools/gym_reference.py check`) and, for a
@@ -182,7 +188,8 @@ How the run marks it for the verdict:
 - Each stage starts with a step `echo ladder STAGE: what it does`; the road's legs with `echo ladder road: leg N of
   M, ...`. The stages and what each must show (the topics, the effects, the journal index, with the master's dialogue
   records they come from) are the quest's row in `QUESTS` of `tools/quest_ladder.py`, read from the master's data.
-- `dbg events on journal quest topic item faction death` at its start, so the log holds the changes as lines.
+- `dbg events on journal quest topic item faction death box dialogue attack` at its start, so the log holds the
+  changes as lines, and every message box, dialogue window and attack on the player with who or what caused it.
 - `on death`, `on arrest`, `on messagebox` and `on levelup` call `quests/main/stop_on_event EVENT`: a screen report
   into the log, then the run stops with the event named, read as the step it interrupted failing.
 - Each command whose outcome matters is followed by a `waitfor line` on its done line and a second one, `timeout 1`,
@@ -190,7 +197,14 @@ How the run marks it for the verdict:
 
 A road leg walks along the path grid within a map and teleports where the walk cannot go on (the next map, no route,
 blocked); its done line says which, so a run's kind is `teleport-assisted` until a walk can cross from one map to the
-next. A conversation the run did not open (a greeting forced on the player on the way) has no handler yet: the
+next. A leg through a load door ends by its scene: `until map M tries 4` round the walk and the use, each try
+waiting `sleep 1` and `waitfor loaded` after the use's done line, then `waitfor loaded` and `waitfor map M` after
+the block. A single use of a load door (an arrival through it) waits the same `sleep 1` and `waitfor loaded` after
+its done line, then asserts the map. A use whose watch ended before the door's load began says `nothing happened`
+while the door took the player through; ended by that line alone, the next try used the door again from the other
+side. The ladder's road and arrival judges count such a use as the door used, seen by the scene, and name it in
+their evidence.
+A conversation the run did not open (a greeting forced on the player on the way) has no handler yet: the
 `dialogue` event cannot have one, since the run's own `dbg interact` opens a conversation too.
 `tests/test_quest_ladder.py` plays the macro's own steps against a model of the game's lines: one run passes, and the
 broken ones fail at each rung.
@@ -406,6 +420,17 @@ tree (each conversation its tries reached: the topics and the Choice rows, each 
 where and why, or not tried yet), the journal indexes its tries reached, and every try, newest first. A branch is not
 tried when a run listed it and no try took it; an ending no run listed is not on the page (the endings are in the
 game's data, which the page does not read).
+
+The main quest's page (`quest-main`) begins with the chart: every quest of the main quest's chart is a row of
+`CHART` in [tools/quest_ladder.py](../../tools/quest_ladder.py), with the journals the master writes for it and
+their indexes (104 journals with 366 indexes, read from Morrowind.esm), its place in the chart's order, its
+reference by page title and revision only, the rungs that cover it (the entries of `QUESTS` with a stage that sets
+one of its journals, and the rungs it names itself) and its status: PASSED (every rung passed in play, with its
+version, build and run), WRITTEN (a rung is written and not every rung has passed yet) or MISSING (no rung covers
+it). A row may hold checks, the parts a journal index alone does not show (Sleepers Awake's dreams, placements
+and attacks; the Dark Brotherhood's attacks at night), each with its own rungs and status. The quest ladder's
+tests (`ChartTests` in tests/test_quest_ladder.py) fail when a journal of the master is in no row or in two, an
+index a rung sets is not one the master has, a rung covers no row, or a row or a check has no status.
 
 ```
 python3 tools/macro_library.py untried QUEST|NAME [--json]

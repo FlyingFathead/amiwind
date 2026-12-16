@@ -1,0 +1,50 @@
+#% macro 1
+#% what: From the save blades_apprentice: rests in Caius Cosades' bed with the box, dialogue and attack event lines on until a full night passes; the log names what ended each rest
+#% feature: beds
+#% register: none
+#% todo: PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: teleport, waypoint
+#% start: save blades_apprentice from quests/main/from_sharn_notes_to_blades_apprentice
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" ref 57329 object "active_de_p_bed_04"
+#% expect: map bmcaius; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the rest's one end line and the lines of dbg events box, dialogue and attack, seen
+# in play. From the waypoint save blades_apprentice (Caius Cosades' house, a Blades Apprentice at level 1; the harness
+# loads it first: tests/macros/README.md, "Running one"), to his bed (reference 57329, active_de_p_bed_04, no owner; the
+# house forbids sleeping without a bed), then rests by the rest window's own code until one passes all its hours, at
+# most six, as quests/main/seg_rest_bed does it: a rest a script wakes is taken again, its attacker fought first, a
+# dream's box answered by quests/main/seg_box_ok. What can end a rest here (the masters' scripts, as seg_rest_bed lists
+# them): Tribunal's dbattackScript (a timed notice, an assassin placed by PlaceAtPC, his attack), Morrowind's first
+# dream (a box with Ok; A1_2_AntabolisInformant is 20 in this save), or the full night. Each rest's end comes first, the
+# frame after it: `rest: ended: CAUSE ...; at PLACE`, then dbg rest's report; the waits below read both. What each
+# printed is read from the run with tools/playthrough_report.py (the column happened). No waypoint save of its own.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_ok
+echo rests in Caius Cosades' bed with the box, dialogue and attack event lines on, until a full night passes
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+assert map bmcaius
+assert health > 0
+dbg goto ref 57329 auto path
+waitfor line "goto: done" timeout 120
+until line "8 of 8 hours passed" tries 6
+sleep 2
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg rest 8 bed 57329
+waitfor line "rest: ended: " timeout 300
+waitfor line "dbg rest: " timeout 30
+end
+sleep 1
+dbg events status
+waitfor line "Events: on: " timeout 10
+dbg events off
+assert health > 0

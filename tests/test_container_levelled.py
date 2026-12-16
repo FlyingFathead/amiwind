@@ -154,7 +154,9 @@ class EngineSourceTests(unittest.TestCase):
         self.assertIn('set_state(s,S_DEAD,G_DEATH);s->e->v.solid=SOLID_NOT;', combat)
         # a death goes onto the change list at once (a room captures its actors only every half minute), from a fight
         # and from chim actors kill alike, and (v0.0.61, PLAYER-CASTING-59) from a spell's damage (AW_CombatSpellHit)
-        self.assertEqual(combat.count('if(aw_combat_actor_died)aw_combat_actor_died(s->e);'), 3)
+        # since v0.0.74 through actor_died, which stores the fight's sheet onto the record first (ACTOR-HEALTH-STATES-74)
+        self.assertEqual(combat.count('actor_died(s);'), 3)
+        self.assertEqual(combat.count('aw_combat_actor_died('), 1)
         hit = combat[combat.index('int AW_CombatSpellHit('):combat.index('int AW_CombatSetHealth(')]
         self.assertIn('set_state(s,S_DEAD,G_DEATH);s->e->v.solid=SOLID_NOT;', hit)
         self.assertIn('found=AW_NPCTarget(p,p->v.v_angle)==best;', corpse)

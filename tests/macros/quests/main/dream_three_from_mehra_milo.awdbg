@@ -1,0 +1,69 @@
+#% macro 1
+#% what: From the save mehra_milo: the walk to the St. Olms Underworks by the canton's doors, a rest there giving the third dream (A1_Dreams 10 and its box), then a second rest there giving none
+#% feature: quest-main
+#% register: none
+#% todo: SLEEPERS-AWAKE-IN-PLAY-74, DBG-PLAYTHROUGH-73, DBG-PATHFIND-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: save mehra_milo from quests/main/from_vivec_informants_to_mehra_milo
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -3 489 -95 ref 294923 object "mehra milo"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local -320 640 -128 ref 216689 object "door to the Hall of Wisdom"
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 5312 6464 12672 ref 482647 object "door to the canal walkway"
+#% place: map vivec_city exterior base cell "4,-12" local 3777 6378 1887 global 36545 -91926 1887 ref 137082 object "door to the St. Olms Waistworks"
+#% place: map voi024 interior base cell "Vivec, St. Olms Waistworks" local 1957 -576 -384 ref 216482 object "door to the St. Olms Canalworks"
+#% place: map voi008 interior base cell "Vivec, St. Olms Canalworks" local 2665 266 -257 ref 424452 object "trapdoor to the St. Olms Underworks"
+#% place: map voi016 interior base cell "Vivec, St. Olms Underworks" local 5907 474 162 ref 294918 object "addhiranirr"
+#% expect: journal A1_Dreams = 10; journal A1_10_MehraMilo = 50; health > 0
+#% budget: 2400
+#% last-pass: v0.0.74-dev7 3d5e8615b 2026-12-16 2026_12_16_v0.0.74-dev7_full-v0.0.74-dev7_3d5e861
+#% end
+# SLEEPERS-AWAKE-IN-PLAY-74: a waypoint entry for the main quest's dreams (Morrowind.esm, the global script Sleepers,
+# quest A1_Dreams). It starts from the save mehra_milo that quests/main/from_vivec_informants_to_mehra_milo leaves (the
+# harness loads it first: tests/macros/README.md, "Running one"), where Mehra Milo's answers have set A1_10_MehraMilo
+# to 50 and the first dream has set A1_Dreams to 1. The stages: start (seg_from_mehra_milo, the save's state and the
+# level); underworks (the walk to Addhiranirr's room, the St. Olms Underworks, six legs, every one walked); dream (one
+# rest there: its cell name starts with Vivec, so the script's town test holds, and the third dream is due: A1_Dreams
+# 10, its box answered by seg_box_ok); nodream (a second rest in the same room: no dream is due, A1_Dreams stays 10).
+# The Library of Vivec, where the save is, forbids sleep (the window offers only Wait), so the rest is not taken there.
+# tools/quest_ladder.py has it in QUESTS; the main quest's chart counts it for the Sleepers row's dream3 and vivecin
+# checks.
+# THE ROAD, the player's usual way into the canton: the Library's door 216689 to the Hall of Wisdom (map vpi008); the
+# Hall's north door 482647 out to the canal walkway of cell 4,-12 (Vivec's frame, vivec_city); up the walkway's ramps to
+# the St. Olms waist walkway and the Waistworks' north door 137082 (map voi024); the Waistworks' door 216482 down to the
+# Canalworks (map voi008); the Canalworks' trapdoor 424452 to the Underworks (map voi016); Addhiranirr there. Why this
+# way and not the fewest doors: the two grates of cell 4,-12 into the Underworks (186575, 137152) lie under water, about
+# 800 units below the walkway, and no point of the original's path grid comes within 940 units of either; the St. Olms
+# Plaza and the Waist North rooms, which the grid also reaches, have no door to the Waistworks; the Waistworks is
+# entered only from the waist walkway. Which door: in a room the original's path grid comes within 180 units (flat) of
+# every door, so the shorter walk in all decides (the Waistworks' door 216482 over 216481, from which the Canalworks'
+# walk to the trapdoor is 5792 units against 1997); outdoors the grid ends on the walkway 195 to 500 units short of the
+# waist doors, so the shortest stretch off the grid decides (the engine's route rules over the original's grids,
+# Morrowind.esm). The last stretches are 112, 107, 325, 141, 177 and 55 units, the routes about 291, 1641, 9141, 2547,
+# 1997 and 1591 units long. The 325 units at the Waistworks' door
+# are the one stretch the exterior grid does not cover (its last point on the waist walkway, the door 94 above it as
+# placed); the walk takes it straight. The legs go by auto (the teleport where the walk cannot go on, declared in the
+# shortcuts row), so a run goes on to the rests; the verdict refuses a teleported leg here (walk_from 1).
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_ok
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_mehra_milo
+call quests/main/seg_door_leg underworks 1 6 216689 vpi008 "the Library's door to the Hall of Wisdom, reference 216689"
+call quests/main/seg_door_leg underworks 2 6 482647 vivec_city "the Hall of Wisdom's north door to the canal walkway of cell 4,-12, reference 482647"
+call quests/main/seg_door_leg underworks 3 6 137082 voi024 "up to the St. Olms waist walkway and the Waistworks' north door, reference 137082"
+call quests/main/seg_door_leg underworks 4 6 216482 voi008 "the Waistworks' door down to the Canalworks, reference 216482"
+call quests/main/seg_door_leg underworks 5 6 424452 voi016 "the Canalworks' trapdoor to the St. Olms Underworks, reference 424452"
+echo ladder underworks: leg 6 of 6, Addhiranirr in the St. Olms Underworks, reference 294918, a room of Vivec where the rest window offers Rest
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 294918 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+call quests/main/seg_dream_rest dream voi016 1 10
+call quests/main/seg_dream_rest nodream voi016 10 10
+call quests/main/seg_end

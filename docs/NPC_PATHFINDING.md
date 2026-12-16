@@ -597,10 +597,23 @@ The tree's collision on those links is its own finding in the bug register. Kept
 guard's compiled points and next hops with the house's box from the dev4 frame: the old start crosses the house, the new
 one does not; the progress rule at the house's wall) and `tests/test_ambient_lut.py`.
 
+**A script's Wander is centred where the actor stands (v0.0.74, `AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74`).** Four
+places are kept apart: the spawn (the placement, where the compiled routes are added), where the actor stands, a
+travel's target, and the wander's centre. A Wander a script starts (`AIWander`) is centred where the actor stands when
+it starts, as OpenMW 0.51 does (`aiwander.cpp`: `mInitialActorPosition` is the actor's position when the package first
+runs). Before, it was centred on the spawn: a companion whose follow ended at the quest's destination, or an actor a
+travel or a position change took elsewhere, walked back toward its spawn when its script gave it a Wander. Its allowed
+destinations are the compiled grid points within its distance of the centre; with fewer than two (the centre is far
+from the routes, or there are none), it wanders near the centre by hand (`aw_ambient.h` `AW_AmbientAllowAt`). The
+record's own package stays centred on the spawn. A script's Wander is saved with its centre, the hours it has left, its
+distance, duration, repeat flag and idle chances (the `AWPK` block, version 4; OpenMW keeps `POS_` and the rest in the
+saved package), and starts again there after a load. A repeating script Wander runs its own duration again (before, the
+record's). Kept by `tests/test_wander_centre.py`.
+
 Not done yet (said so, not invented): occupied destinations (flyers and swimmers move since v0.0.57, below); the
-time of day is kept but unused (OpenMW reads it nowhere either); a package set by a script keeps the spawn position
-as its start; the walk speed is the actor record's Speed attribute (50 only for an actor without a record); baked models
-without an Idle2..Idle9 group only walk; packages other than Wander; the package is not saved.
+time of day is kept but unused (OpenMW reads it nowhere either); the walk speed is the actor record's Speed attribute
+(50 only for an actor without a record); baked models without an Idle2..Idle9 group only walk; packages other than
+Wander; the record's own package is not saved (it starts again from its row).
 
 **Levelled creatures (v0.0.57).** Most wild creatures are not placed by name: the cell holds a levelled list (6,352
 references, 5,082 outdoors) and the engine rolls the creature when the cell joins. In OpenMW 0.51 the picked creature

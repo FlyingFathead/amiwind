@@ -2,12 +2,13 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 4 times; something has to be done
+## PERSISTING: reported 5 times; something has to be done
 
 - Reported with v0.0.73-dev1 at 2026-12-10 01:10 +0200: The v0.0.73-dev1 delivery went out without the day's register and feature-table updates; two fixes it carries still show as open there. They follow in the next development build.
 - Reported with v0.0.73-dev1 at 2026-12-10 01:26 +0200: The v0.0.73-dev1 release notes and front page went out with the development line's opening text, saying nothing was merged, although the snapshot carries three changes. Corrected in a documentation update.
 - Reported with v0.0.73-dev2 at 2026-12-10 21:15 +0200: The v0.0.73-dev2 delivery built its first source hand-over from the build commit, whose bug register did not yet hold the snapshot's own fixes; it was held back and replaced by a hand-over built after the register was brought up to date.
 - Reported with v0.0.73-dev3 at 2026-12-11 02:55 +0200: The v0.0.73-dev3 release notes, front page and changelog were written in the development line wording, saying the line so far adds its changes and naming v0.0.73-dev2 as the newest snapshot; corrected before the source hand-over of the snapshot was built.
+- Reported with v0.0.74-dev7 at 2026-12-16 09:17 +0200: The seventh v0.0.74 snapshot's source hand-over was first built without its finished documents (the readme, the changelog, the roadmap and the snapshot's release notes) and without the night's last register filings; it was held back and is made again from the current documents.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -16,8 +17,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 4 December 2026, in v0.0.72-dev3 |
-| Last checked | 11 December 2026 00:55 UTC, in v0.0.73-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 11 December 2026, in v0.0.73-dev3. |
+| Last checked | 16 December 2026 07:17 UTC, in v0.0.74-dev7, a report |
+| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev7. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | the development snapshot delivery chain, before the source hand-over |
@@ -51,6 +52,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-10 01:26 +0200 | v0.0.73-dev1 | seen again | - | - | - | - | - | The v0.0.73-dev1 release notes and front page went out with the development line's opening text, saying nothing was merged, although the snapshot carries three changes. |
 | 2026-12-10 21:15 +0200 | v0.0.73-dev2 | seen again | - | - | - | - | - | The v0.0.73-dev2 delivery built its first source hand-over from the build commit, whose bug register did not yet hold the snapshot's own fixes; it was held back and replaced by a hand-over built after the register was brought up to date. |
 | 2026-12-11 02:55 +0200 | v0.0.73-dev3 | seen again | 980a8cf07 | - | - | - | review | The v0.0.73-dev3 release notes, front page and changelog were written in the development line wording, saying the line so far adds its changes and naming v0.0.73-dev2 as the newest snapshot; corrected before the source hand-over of the ... |
+| 2026-12-16 09:17 +0200 | v0.0.74-dev7 | seen again | - | - | - | - | review | The seventh v0.0.74 snapshot's source hand-over was first built without its finished documents (the readme, the changelog, the roadmap and the snapshot's release notes) and without the night's last register filings; it was held back and is ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -59,13 +61,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-10 01:26 +0200: seen again in v0.0.73-dev1: The v0.0.73-dev1 release notes and front page went out with the development line's opening text, saying nothing was merged, although the snapshot carries three changes.
 - 2026-12-10 21:15 +0200: seen again in v0.0.73-dev2: The v0.0.73-dev2 delivery built its first source hand-over from the build commit, whose bug register did not yet hold the snapshot's own fixes; it was held back and replaced by a hand-over built after the register was brought up to date.
 - 2026-12-11 02:55 +0200: seen again in v0.0.73-dev3: The v0.0.73-dev3 release notes, front page and changelog were written in the development line wording, saying the line so far adds its changes and naming v0.0.73-dev2 as the newest snapshot; corrected before the source hand-over of the ...
+- 2026-12-16 09:17 +0200: seen again in v0.0.74-dev7: The seventh v0.0.74 snapshot's source hand-over was first built without its finished documents (the readme, the changelog, the roadmap and the snapshot's release notes) and without the night's last register filings; it was held back and is ...
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 4 times; something has to be done](#persisting-reported-4-times-something-has-to-be-done)
+- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -230,6 +233,7 @@ Family: Development tooling, receipts and packaging (`tracker-tooling`). Receipt
 - TOOLKIT-RELOAD-WORLD-55 (no report page): A reload of the Toolkit always opened the World tab instead of the tab that was open
 - TOOLKIT-RESULTS-NO-OPEN-55 (no report page): Requested: a build in the monitor's Recent builds and gates list opens that run with one click
 - TOOLKIT-SERVE-SOCKET-BUFFER-57 (no report page): The Toolkit server stops for good on one transient socket error while heavy builds run
+- [TOOLKIT-SERVED-COPY-WHOLE-AGAIN-74](TOOLKIT-SERVED-COPY-WHOLE-AGAIN-74.md): The Toolkit's served copy of a build writes every file again, one at a time, although most are unchanged since the previous copy
 - [TOOLKIT-STALE-DOT-FOR-INGESTED-DATA-48](TOOLKIT-STALE-DOT-FOR-INGESTED-DATA-48.md): The World map status dot says stale for finished ingested data
 - [TOOLKIT-STATUS-STALE-BY-CLOCK-64](TOOLKIT-STATUS-STALE-BY-CLOCK-64.md): The World Map status strip says stale for data that covers the newest delivered build
 - TOOLKIT-TIMELINE-CORES-TOP-48 (no report page): Toolkit Monitor stage timeline: the top of the cores line ran into its label, so the peaks could not be seen

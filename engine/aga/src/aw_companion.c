@@ -21,6 +21,7 @@
  * small record below (model, kind) and the arrival spot.
  */
 #include "quakedef.h"
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 #include "aw_links.h"
 #include "aw_npcpath.h"
 #include "aw_anim.h"
@@ -428,7 +429,7 @@ static edict_t *pick_target(void) {
     if(pick.frame!=host_framecount){
         pick.frame=host_framecount;pick.target=AW_NPCTargetReach(p,cl.viewangles,PICK_REACH);
         if(pick.target && pick.target==c.e)pick.target=NULL;
-        if(pick.kill && pick.target && AW_CombatSlotState(pick.target,NULL)==2)pick.target=NULL;   /* a body is not killed twice */
+        if(pick.kill && pick.target && AW_ActorIsDead(pick.target))pick.target=NULL;   /* a body is not killed twice */
         /* dbg despawn: a model-only placeholder of dbg spawn is no NPC to the aim; the thing the view's ray hits */
         if(pick.despawn && !pick.target && aw_companion_placeholder){
             vec3_t eye,end,f,r,u;trace_t tr;

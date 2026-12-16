@@ -334,6 +334,10 @@ int AW_DialWrapNext(const char **text,int cols,char *out,int capacity);
 struct edict_s;
 void AW_DialWindowInit(void);
 int AW_DialWindowOpen(struct edict_s *e,const char *greeting,int talked);
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: what opens the next windows, for dbg events dialogue ("a script's ForceGreeting
+ * from global script ID", "a crime: the guard's arrest", "a script's Activate", "dbg npcs talk"), set by the caller
+ * before its open and cleared with NULL after; none: "the player's activation" */
+void AW_DialWindowOpenedBy(const char *how);
 void AW_DialWindowReadCache(int on);   /* dbg npcs talkcache on|off: the conversation's block cache (default on) */
 /* dbg npcs talk [ID]: Talk with the nearest NPC that can be talked to (or record ID), the player turned to it. */
 void AW_DialWindowTalk(const char *id);

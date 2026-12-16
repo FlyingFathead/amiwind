@@ -1405,8 +1405,10 @@ class DetectAnimalTests(unittest.TestCase):
         self.assertIn('a.position[k]=e->v.origin[k]/AW_MOVE_UNIT_SCALE;', marks)
         self.assertIn('at[k]=p->v.origin[k]/AW_MOVE_UNIT_SCALE;', marks)
         # dead as the original's isDead() (worldimp.cpp 3434-3435): a fight's body by its fight slot (a kill leaves the
-        # entity an aw_npc with its reference; a spawned one has no live record), a record marked dead, a health below 0
-        self.assertIn('a.dead=AW_CombatSlotState(e,NULL)==2 || e->v.health<0 || (r && (r->flags&AWL_DEAD));', marks)
+        # entity an aw_npc with its reference; a spawned one has no live record), a record marked dead: the one reading
+        # (aw_actorhealth.c AW_ActorIsDead, ACTOR-HEALTH-STATES-74); an actor's entity health is never read
+        self.assertIn('a.dead=AW_ActorIsDead(e);', marks)
+        self.assertNotIn('v.health', marks)
         self.assertIn('a.disabled=ref && AW_ObjectDisabled(ref);', marks)
         self.assertIn('werewolf=aw_worldui_werewolf && aw_worldui_werewolf();', marks)
         self.assertIn('if(!AW_DetectCreature(at,magnitude,werewolf,&a))continue;', marks)

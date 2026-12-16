@@ -300,6 +300,7 @@ void AW_AnimEvents(const aw_anim_t *a,int group,unsigned long crossed,void (*emi
 #ifndef AW_ANIM_HOST_TEST
 #include "quakedef.h"
 #include "aw_combat.h"
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74 */
 #include "aw_glut.h"      /* AW_GLUT_* topics only: the table is reached through the hooks below */
 #include "aw_roll.h"      /* the voice odds and pick rolls (REST-CUT-TOO-OFTEN-67) */
 
@@ -478,7 +479,7 @@ static cvar_t voice_pick={"aw_npc_voice_pick","0",true};     /* 0 first match (O
 #define SPEAKERS 32
 static struct {edict_t *e;double until;} speaking[SPEAKERS];
 static int health_percent(edict_t *e) {
-    int h=AW_CombatHealthPercent(e);                          /* -1: not fighting, so unhurt */
+    int h=AW_ActorHealthPercent(e);                           /* -1: no values (an unchanged actor), so whole */
     return h<0?100:h;
 }
 static int pool_has(const char *name) {

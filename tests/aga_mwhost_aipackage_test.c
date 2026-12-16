@@ -11,16 +11,22 @@
  * aw_ambient.c AW_AmbientAiPackage reads them (1 Travel, done once arrived; 0 Wander). The old engine: the init never
  * set aw_mwscript_ai_package, every GetAIPackageDone read 0 and the walk stood at its first leg for ever.
  * NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: the walker is a resident, its edict's health 0 (world.qc aw_npc sets none);
- * host_ai_package's death test (actor_dead, cut out with it) reads the body (aw_combat.c AW_CombatSlotState, stood in
- * for below) and the engine's deadflag, never the health alone; the old test read -1 for every living resident.
+ * host_ai_package's death test (actor_dead, cut out with it) asks the actor health module (aw_actorhealth.c
+ * AW_ActorIsDead, ACTOR-HEALTH-STATES-74: a fight's body or the record's death; stood in for below, its own native
+ * test is tests/test_actor_health_native.py), never the edict's health; the old test read -1 for every living
+ * resident.
+ * NPC-SCRIPTED-ROUTINES-SWEEP-74: the same harness runs the walker's own script in the shape of Mehra Milo's (its
+ * GetAIPackageDone read only inside a GetCurrentAIPackage == 1 block, a position failsafe beside it); HEALTH gives the
+ * walker's edict a health of its own (the control: a body with health, which the old death test read as living).
  *
- * Usage: aga_mwhost_aipackage_test OUT FILE.awm LOOKOUT_REF WALKDONE_GLOBAL */
+ * Usage: aga_mwhost_aipackage_test OUT FILE.awm SCRIPT_REF WALKDONE_GLOBAL [HEALTH] */
 #include "quakedef.h"
 #include "aw_mwvm.h"
 #include "aw_mwcode.h"
 #include "aw_actorstate.h"
 #include "aw_ambient.h"
 #include "aw_actors.h"
+#include "aw_actorhealth.h"
 #include <assert.h>
 server_t sv;
 edict_t *sv_player;
@@ -36,13 +42,19 @@ int (*aw_mwscript_travel)(struct edict_s *e,const float to[3]);
 int (*aw_mwscript_ai_package)(struct edict_s *e,int *done);
 
 /* the ambient module's packages, as the script sees them */
-static struct {int travel,wandering,dead;float to[3];unsigned long starts,arrivals;} walker;
+static struct {int travel,wandering,dead,record_dead;float to[3];unsigned long starts,arrivals;} walker;
 /* the fight module's view of the body: 2 dead (a fight's dead body or one placed dead), else not in a fight */
 int AW_CombatSlotState(edict_t *e,float *health){
     if(health)*health=0;
     return e==&entities[1] && walker.dead?2:0;
 }
 int AW_MwscriptActors(void){return 1;}
+/* the actor health module's answer (aw_actorhealth.c AW_ActorIsDead): the player by his health; the walker dead by its
+ * fight (a fight's body or one placed dead) or by its record (a death a script gave it, a body whose slot went) */
+int AW_ActorIsDead(edict_t *e){
+    if(e==sv_player)return e->v.health<=0;
+    return e==&entities[1] && (AW_CombatSlotState(e,NULL)==2 || walker.record_dead);
+}
 int AW_AmbientTravel(struct edict_s *e,const float to[3]){
     if(e!=&entities[1] || !to)return 0;
     if(!AW_AmbientTravelInRange((int)(to[0]-e->v.origin[0]),(int)(to[1]-e->v.origin[1]),(int)(to[2]-e->v.origin[2])))
@@ -116,7 +128,7 @@ int main(int argc,char **argv){
     lookout=(uint32_t)strtoul(argv[3],NULL,10);walkdone=atoi(argv[4]);
     memset(&sv,0,sizeof(sv));memset(entities,0,sizeof(entities));
     sv_player=&entities[0];entities[0].v.health=100;
-    entities[1].v.health=0;              /* a resident's edict: no health of its own */
+    entities[1].v.health=argc>5?(float)atof(argv[5]):0;   /* a resident's edict: no health of its own */
     host.ai_package=host_ai_package;host.wander=host_wander;host.call=host_call;
     assert(AW_MwvmLoad(buf,(unsigned long)nbuf,&host));
     AW_MwvmBeginMap();
@@ -136,16 +148,18 @@ int main(int argc,char **argv){
             last=state;
         }
     }
-    /* the package read after the walk: alive, its body dead, killed by the engine, the living resident again */
+    /* the package read after the walk: alive, its body dead, its record dead, the living resident again */
     {
-        static const char *const what[4]={"alive","body-dead","engine-killed","living-resident"};int step,t;
+        static const char *const what[4]={"alive","body-dead","record-dead","living-resident"};int step,t;
         for(step=0;step<4;step++){
-            walker.dead=step==1;entities[1].v.deadflag=step==2?2:0;
+            walker.dead=step==1;walker.record_dead=step==2;
             AW_MwvmStateChanged();
             for(t=0;t<4;t++)AW_MwvmTick(0.25f,player);
             fprintf(out,"read %s %d\n",what[step],local_int(lookout,4));
         }
     }
+    fprintf(out,"locals %d %d %d %d %d\n",local_int(lookout,0),local_int(lookout,1),local_int(lookout,2),
+            local_int(lookout,3),local_int(lookout,4));
     fprintf(out,"end walkstate %d walkdone %ld travelling %d bothseen %d legs %lu arrivals %lu travels %lu refused %lu wanders %lu "
             "queries %lu at %.0f %.0f\n",local_int(lookout,1),(long)AW_MwvmGlobalInt(walkdone),local_int(lookout,2),local_int(lookout,3),
             walker.starts,walker.arrivals,travels,travels_refused,wanders,ai_queries,entities[1].v.origin[0],

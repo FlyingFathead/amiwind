@@ -22,7 +22,12 @@ one, else the still taken closest to the failure's time). A script's steps and e
 (logs/script-NAME.result: every step line, whatever the console's level) when there is one, else from the console log;
 its place lines, station lines and events always from the console log. The summary also names each run's harness
 result, the gym logs the runs wrote (for tools/gym_reference.py check) and, for a quest macro, the quest ladder's
-verdict (tools/quest_ladder.py).
+verdict (tools/quest_ladder.py). Every row, passed or not, also lists what happened during it, one a line in order
+(the column happened): what ended each rest (its "rest: ended:" line: the script that called WakeUpPC, the wilderness
+roll and its creature, the window closed by other code, the level-up box, a full rest; what was placed during it; the
+place) and, with `dbg events on box dialogue attack`, every message box or notice (who raised it, its text, buttons
+and the button pressed), every dialogue window (its opener, speaker, greeting, topics and choices) and every fight
+started on the player (its cause and placer).
 
 The station rules (docs/STATS_GYM.md; engine/aga/src/aw_gym.c counts each on the game's own skill uses), read from
 the end lines a script's run printed:
@@ -52,7 +57,8 @@ import quest_ladder as ql  # noqa: E402  the executor's line forms in one place 
 FAIL_STATES = ('failed', 'timed-out', 'hang', 'cancelled', 'not-run')
 VERDICTS = ('PASSED', 'FAILED', 'STALLED')
 COLUMNS = ('run', 'macro', 'verdict', 'steps_ended', 'steps', 'seconds', 'step', 'batch', 'origin', 'step_text',
-           'waited_for', 'seen', 'place', 'macro_place', 'still', 'lines_near', 'problems', 'run_result', 'notes')
+           'waited_for', 'seen', 'place', 'macro_place', 'still', 'lines_near', 'problems', 'run_result', 'notes',
+           'happened')
 NEAR = 6   # the game's own lines shown beside a failure: printed during the step and the one before it (a command's
            # lines come before its step line), or the last ones of a run that never ended
 NOISE = re.compile(r'^(?:\s|Long frame |batch \S+ (?:step |done: |event )|dbgscript )')
@@ -394,6 +400,12 @@ def judge(rec):
     return 'PASSED', None, ''
 
 
+def happened_text(lines):
+    """PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: what ended each rest and the lines of dbg events box, dialogue and attack in
+    LINES ({index: line}), one a line in order (tools/quest_ladder.py happenings)."""
+    return '\n'.join(t for _, _, t, _ in ql.happenings(sorted(lines.items())))
+
+
 def blank_row(run, macro, result, notes):
     row = dict.fromkeys(COLUMNS, '')
     row.update(run=str(run), macro=macro, notes=' | '.join(notes),
@@ -421,7 +433,7 @@ def script_row(run, srec, ctx, lib, result, ends, notes, result_file=None):
     if ended == '':
         ended = sum(1 for s in srec.steps if not s.again)
     row.update(verdict=verdict, steps_ended=ended, steps=total, seconds=secs,
-               problems=' | '.join(([why] if why else []) + problems))
+               problems=' | '.join(([why] if why else []) + problems), happened=happened_text(ctx.lines))
     if verdict == 'PASSED':
         return row
     if by_station:   # every step completed: the row names the station line and the step that waited for it
@@ -492,7 +504,8 @@ def harness_row(run, console, result, lib, notes):
         verdict, why = 'PASSED', ''
     else:
         verdict, why = ('STALLED' if any(w in result[1] for w in STALL_WORDS) else 'FAILED'), result[1]
-    row.update(verdict=verdict, steps_ended=sum(1 for s, _ in steps if not s.again), problems=why)
+    row.update(verdict=verdict, steps_ended=sum(1 for s, _ in steps if not s.again), problems=why,
+               happened=happened_text(lines))
     if verdict == 'PASSED':
         return row
     bad = next(((s, m) for s, m in steps if s.state in FAIL_STATES and not s.again), None)
@@ -601,6 +614,8 @@ def summary(rows, runs, results, missing):
                     out.append('  why: %s' % p)
             for n in r['notes'].split(' | ') if r['notes'] else ():
                 out.append('  note: %s' % n)
+            for h in r['happened'].split('\n') if r['happened'] else ():
+                out.append('  happened: %s' % h)
     return '\n'.join(out) + '\n'
 
 

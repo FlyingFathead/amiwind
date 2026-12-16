@@ -1411,6 +1411,36 @@
    "evidence": {
     "gallery": "g20261213T101232-b98b92"
    }
+  },
+  {
+   "row": "alchemy",
+   "version": "v0.0.74-dev8",
+   "commit": "3d5e8615b",
+   "at": "2026-12-16 09:47 UTC",
+   "by": "developer",
+   "why": "Seen in play on v0.0.74-dev7: a potion drunk and an ingredient eaten from the inventory, the alchemy window opened from a mortar and pestle, potions made with its keys, a stronger one with a retort, the made potions listed; checked by the alchemy tests",
+   "gate": 18048,
+   "from": "built",
+   "to": "tested",
+   "kind": "forward",
+   "evidence": {
+    "test": "tests/test_alchemy.py"
+   }
+  },
+  {
+   "row": "alchemy",
+   "version": "v0.0.74-dev8",
+   "commit": "3d5e8615b",
+   "at": "2026-12-16 09:47 UTC",
+   "by": "developer",
+   "why": "Seen in play on v0.0.74-dev7: a potion drunk and an ingredient eaten from the inventory, the alchemy window opened from a mortar and pestle, potions made with its keys, a stronger one with a retort, the made potions listed; checked by the alchemy tests",
+   "gate": 18048,
+   "from": "tested",
+   "to": "seen",
+   "kind": "forward",
+   "evidence": {
+    "gallery": "g20261216T093612-5bce34"
+   }
   }
  ],
  "works": [
@@ -1468,7 +1498,7 @@
     "dialogue": "built",
     "followers": "built",
     "crime": "built",
-    "alchemy": "built",
+    "alchemy": "seen",
     "containers": "built",
     "death-corpses": "built",
     "carried-lights": "seen",
@@ -1478,8 +1508,8 @@
     "levelling": "built",
     "rest-wait": "built"
    },
-   "version": "v0.0.73-dev10",
-   "at": "2026-12-13 14:02 UTC"
+   "version": "v0.0.74-dev9",
+   "at": "2026-12-16 09:47 UTC"
   },
   {
    "key": "dialogue",

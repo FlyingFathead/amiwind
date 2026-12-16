@@ -25,6 +25,9 @@ Built once from the game data by the mwscript stage, written as sections of id1/
         actor's own inventory (aw_actorstate.c AW_ActorCarriedLight); every other other item keeps type 0.
   ASPT  4 bytes a spell: u16 id  u8 type (0 spell, 1 ability, 2 blight, 3 disease, 4 curse, 5 power)
           u8 the SPDT flags (1 autocalc, 2 a starting spell of the player, 4 always succeeds; 0 before v0.0.61)
+        Every SPEL record of the masters has a row (v0.0.74; before, only the spells an actor, a race, a script, the
+        start rule, a trap or a birthsign named): first the named ones in the order they were named, then every other
+        one in the masters' record order, so a row keeps its number when a spell no one names is added after it.
   AENC  16 bytes an enchantment (every ENCH record), sorted by its folded id (binary search by id; v0.0.61):
           u16 id  u8 type (ENDT: 0 cast once, 1 when strikes, 2 when used, 3 constant)  u8 flags (1 autocalc)
           f32 cast cost (before the caster's Enchant skill)  f32 charge (the item's full charge)
@@ -573,10 +576,47 @@ class ActorTables:
         aitm = b''.join(struct.pack('>HBBHH6sHfffHH', r['id'], r['kind'], r['type'], r['health'], r['rating'],
                                     r['damage'], r['flags'], r['weight'], r['speed'], r['reach'], r['enchant'], h)
                         for r, h in zip(self.items, held))
-        aspt = b''.join(struct.pack('>HBB', r['id'], r['type'], r['flags']) for r in self.spells)
         aspl = b''.join(struct.pack('>H', i) for i in self.spell_list)
+        # APCS (v0.0.61): the settings of the starting-spell rule, then the starting spells
+        g = self.records['GMST']
+
+        def setting(name, default):
+            f = g.get(name.casefold())
+            raw = (_first(f, 'FLTV') if name[0] == 'f' else _first(f, 'INTV')) if f else b''
+            return struct.unpack('<f' if name[0] == 'f' else '<i', raw)[0] if len(raw) == 4 else default
+        apcs = struct.pack('>ffHHf', setting('fPCbaseMagickaMult', 1.0), setting('fAutoPCSpellChance', 50.0),
+                           max(0, min(0xFFFF, setting('iAutoPCSpellMax', 100))),
+                           max(0, min(0xFFFF, setting('iAutoSpellAttSkillMin', 70))), setting('fEffectCostMult', 0.5))
+        apcs += b''.join(struct.pack('>H', i) for i in self.pc_start)
+        # AMGE: the magic effects (Spellmaking, Enchanting, casting)
+        mgef = self.records.get('MGEF', {})
+        names = effect_names(self.records)
+        missing = [i for i in range(MAGIC_EFFECTS) if i in mgef and not names[i]]
+        if missing:
+            raise ValueError('magic effects without a name in the game settings: %s' % missing[:10])
+        amge = bytearray()
+        for i in range(MAGIC_EFFECTS):
+            medt = _first(mgef.get(i, []), 'MEDT')
+            school, base, flags = struct.unpack_from('<ifi', medt) if len(medt) >= 12 else (255, 0.0, 0)
+            name = s(names[i]) if names[i] else NONE
+            amge += struct.pack('>IfBBH', flags & 0xFFFFFFFF, base, school & 255, 1 if len(medt) >= 12 else 0, name)
+        # SPELLS-NOT-NAMED-LEFT-OUT-OF-BUILD-74: every other spell of the masters gets its ASPT row (with its effects,
+        # name and cost) after every row above, in the masters' record order. Before, a row existed only for a spell an
+        # actor, a race, a script, the start rule, a trap or a birthsign named: 286 of the three masters' 1,065 spells
+        # (the shrine and Imperial skill blessings, the Wild, Daedric, Assured, Masterful, Surpassing and Sanguine
+        # sets, Fortify X Skill, Weakness to Frost ...) had none, so no console AddSpell, no dbg give spell, no cast and
+        # no saved game could name them. The rows above keep their numbers (a saved game names a spell by its row), and
+        # their strings are interned here, after every string the tables named before (the held models', the effects'),
+        # so every earlier string keeps its number too.
+        before = len(self.spells)
+        for key, fields in self.records['SPEL'].items():
+            if key not in self.spell_index:
+                self.spell(_text(_first(fields, 'NAME')) or key)
+        self.report['spells_no_one_names'] = len(self.spells) - before
+        self.report['spells'] = len(self.spells)
+        aspt = b''.join(struct.pack('>HBB', r['id'], r['type'], r['flags']) for r in self.spells)
         aspc = b''.join(struct.pack('>HH', r['name'], r['cost']) for r in self.spells)
-        # ASPE / AEFF: each spell's effects; AMGE: the magic effects (Spellmaking, Enchanting, casting)
+        # ASPE / AEFF: each spell's effects
         aspe, aeff = bytearray(), bytearray()
         for r in self.spells:
             aspe += struct.pack('>HBB', len(aeff) // AEFF_BYTES, min(255, len(r['effects'])), 0)
@@ -591,32 +631,10 @@ class ActorTables:
                 aeff += struct.pack('>hbbBBHHHH', *e)
         if len(aeff) // AEFF_BYTES > 0xFFFF:
             raise ValueError('spell and enchantment effects too many for 16-bit indexes')
-        # APCS (v0.0.61): the settings of the starting-spell rule, then the starting spells
-        g = self.records['GMST']
-
-        def setting(name, default):
-            f = g.get(name.casefold())
-            raw = (_first(f, 'FLTV') if name[0] == 'f' else _first(f, 'INTV')) if f else b''
-            return struct.unpack('<f' if name[0] == 'f' else '<i', raw)[0] if len(raw) == 4 else default
-        apcs = struct.pack('>ffHHf', setting('fPCbaseMagickaMult', 1.0), setting('fAutoPCSpellChance', 50.0),
-                           max(0, min(0xFFFF, setting('iAutoPCSpellMax', 100))),
-                           max(0, min(0xFFFF, setting('iAutoSpellAttSkillMin', 70))), setting('fEffectCostMult', 0.5))
-        apcs += b''.join(struct.pack('>H', i) for i in self.pc_start)
-        mgef = self.records.get('MGEF', {})
-        names = effect_names(self.records)
-        missing = [i for i in range(MAGIC_EFFECTS) if i in mgef and not names[i]]
-        if missing:
-            raise ValueError('magic effects without a name in the game settings: %s' % missing[:10])
-        amge = bytearray()
-        for i in range(MAGIC_EFFECTS):
-            medt = _first(mgef.get(i, []), 'MEDT')
-            school, base, flags = struct.unpack_from('<ifi', medt) if len(medt) >= 12 else (255, 0.0, 0)
-            name = s(names[i]) if names[i] else NONE
-            amge += struct.pack('>IfBBH', flags & 0xFFFFFFFF, base, school & 255, 1 if len(medt) >= 12 else 0, name)
         oact = b''.join(struct.pack('>H', NONE if self.actor(o['id']) is None else self.actor(o['id']))
                         for o in objects)
         if len(self.rows) > 0xFFFE or len(self.items) > 0xFFFE or len(self.inventory) > 0xFFFF \
-                or len(self.spell_list) > 0xFFFF:
+                or len(self.spell_list) > 0xFFFF or len(self.spells) > 0xFFFE:
             raise ValueError('actor tables too large for 16-bit indexes')
         assert len(actb) == ACTB_BYTES * len(self.rows)
 

@@ -223,6 +223,9 @@ int AW_CrimeOnMurder(unsigned long ref);
  * derived disposition adds it). */
 int AW_CrimeAlarmed(unsigned long ref);
 int AW_CrimeDispositionOf(unsigned long ref);
+/* 1 while the NPC of REF pursues the player to arrest (its row's pursuit; aw_ambient.c AW_AmbientFollowersOf leaves it
+ * at a door, as OpenMW's AiPursue goes through none) */
+int AW_CrimePursues(unsigned long ref);
 /* PayFine (CONFISCATE 1), PayFineThief (0) and GotoJail: see the top. GotoJail runs when the conversation has
  * closed (the player reads the guard's line first). */
 void AW_CrimePayFine(int confiscate);

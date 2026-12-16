@@ -173,6 +173,8 @@ static const char *const phase_words[AW_FIGHT_PHASES]={"readying the weapon","tu
     "sidestepping","stepping back","blocking","striking","swinging","letting go of the button",
     "aiming (the crosshair is not on it)"};
 const char *AW_FightPhaseWord(int phase){return phase>=0 && phase<AW_FIGHT_PHASES?phase_words[phase]:"unknown";}
+/* the sidestep for a clear line: one way, the line's (FIGHTALL-ALLY-IN-LINE-STALL-74) */
+static signed char line_side(const aw_fight_view_t *v){return (signed char)(v->line_way<0?-1:1);}
 void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m){
     float yaw=v->yaw_error<0?-v->yaw_error:v->yaw_error,pitch=v->pitch_error<0?-v->pitch_error:v->pitch_error;
     memset(m,0,sizeof(*m));
@@ -196,24 +198,56 @@ void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m){
     }
     if(v->gap>v->reach*AW_FIGHT_IN_REACH){
         m->forward=1;
-        if(v->stalled>=AW_FIGHT_STALL)m->side=(signed char)(((int)(v->stalled/AW_FIGHT_STALL))%2?1:-1);
-        if(m->phase==AW_FIGHT_PHASE_WAIT)m->phase=v->stalled>=AW_FIGHT_STALL?AW_FIGHT_PHASE_UNSTICK:AW_FIGHT_PHASE_APPROACH;
+        /* FIGHTALL-ALLY-IN-LINE-STALL-74: the line to it still blocked (the sidestep for it took the target out of the
+         * strike's share of the reach): the walk in goes on the line's way, past what is in the way */
+        if(v->off_target>=AW_FIGHT_STALL)m->side=line_side(v);
+        else if(v->stalled>=AW_FIGHT_STALL)m->side=(signed char)(((int)(v->stalled/AW_FIGHT_STALL))%2?1:-1);
+        if(m->phase==AW_FIGHT_PHASE_WAIT)m->phase=m->side?AW_FIGHT_PHASE_UNSTICK:AW_FIGHT_PHASE_APPROACH;
         return;
     }
     if(m->phase!=AW_FIGHT_PHASE_WAIT)return;   /* in reach, the weapon not up yet */
     /* the button let go once after a swing: a held button never swings again */
     if(v->attack_held)return;
     if(v->enemy_winding && v->shield){m->block=1;m->phase=AW_FIGHT_PHASE_BLOCK;return;}
-    if(yaw>AW_FIGHT_FACE_STRIKE || pitch>2*AW_FIGHT_FACE_STRIKE){m->phase=AW_FIGHT_PHASE_TURN;return;}
-    /* turned to it, but the crosshair holds something else (a post, another actor): no swing into it; a sidestep for a
-     * clear line once it lasts */
+    if(yaw>AW_FIGHT_FACE_STRIKE || pitch>2*AW_FIGHT_FACE_STRIKE){
+        m->phase=AW_FIGHT_PHASE_TURN;
+        if(v->off_target>=AW_FIGHT_STALL)m->side=line_side(v);   /* the sidestep for a clear line goes on as it turns */
+        return;
+    }
+    /* turned to it, but the line holds something else (a post, another actor: the crosshair's pick or the blow's rule):
+     * no swing into it; once it lasts, a sidestep one way, the line's, until it clears, walking in past what is in the
+     * way while the target is beyond AW_FIGHT_CLOSE_PAST of the reach (FIGHTALL-ALLY-IN-LINE-STALL-74: right and left
+     * in turn, each AW_FIGHT_STALL, came back into the same blocked line) */
     if(v->off_target>0){
         m->phase=AW_FIGHT_PHASE_AIM;
-        if(v->off_target>=AW_FIGHT_STALL)m->side=(signed char)(((int)(v->off_target/AW_FIGHT_STALL))%2?1:-1);
+        if(v->off_target>=AW_FIGHT_STALL){
+            m->side=line_side(v);
+            if(v->gap>v->reach*AW_FIGHT_CLOSE_PAST)m->forward=1;
+        }
         return;
     }
     AW_FightSwingMove(v->swings,&m->forward,&m->side);
     m->attack=1;m->phase=AW_FIGHT_PHASE_STRIKE;
+}
+/* FIGHTALL-ALLY-IN-LINE-STALL-74 (aw_fight.h aw_fight_line_t) */
+float AW_FightLineStep(aw_fight_line_t *l,double now,int read,int blocked,int away,const float *target,float reach){
+    double t;
+    if(l->on && reach>0){
+        float dx=target[0]-l->spot[0],dy=target[1]-l->spot[1];
+        if(dx*dx+dy*dy>reach*reach)memset(l,0,sizeof(*l));   /* the target went elsewhere: a new line */
+    }
+    if(read && !blocked){memset(l,0,sizeof(*l));return 0;}
+    if(read && !l->on){l->on=1;l->since=now;l->spot[0]=target[0];l->spot[1]=target[1];l->way=away<0?-1:1;}
+    if(!l->on)return 0;
+    t=now-l->since;
+    return t>.001?(float)t:.001f;
+}
+int AW_FightLineAway(const float *from,const float *to,const float *in_way){
+    float fx,fy,dx,dy;
+    if(!in_way)return 0;
+    fx=to[0]-from[0];fy=to[1]-from[1];dx=in_way[0]-from[0];dy=in_way[1]-from[1];
+    /* the right of the line from FROM to TO is (fy, -fx): Quake's AngleVectors, right = (sin yaw, -cos yaw) */
+    return dx*fy-dy*fx>0?-1:1;
 }
 /* the one aim rule (aw_aimpoint_rules.c, AIM-LEVEL-WALK-CENTRE-MASS-74) with what a box tells */
 float AW_FightAimHeight(int creature,float feet,float top,int body_known,float body_middle){
@@ -233,9 +267,13 @@ static const char *const hands_words[5]={"down","drawing","ready","swinging","lo
 const char *AW_FightHandsWord(int hands){return hands>=0 && hands<5?hands_words[hands]:"unknown";}
 int AW_FightTraceLine(char *out,int size,const char *command,float seconds,int phase,const aw_fight_view_t *v,
                       const aw_fight_trace_t *t){
-    char pick[48];
+    char pick[96];
     if(t->pick<0)strcpy(pick,"not read");
     else if(!t->pick)strcpy(pick,"on the world");
+    else if(t->pick==t->target_edict && t->blow>0)
+        snprintf(pick,sizeof(pick),"on it (entity %d), but the blow finds entity %d first",t->pick,t->blow);
+    else if(t->pick==t->target_edict && t->blow<0)
+        snprintf(pick,sizeof(pick),"on it (entity %d), but the blow finds no one",t->pick);
     else if(t->pick==t->target_edict)snprintf(pick,sizeof(pick),"on it (entity %d)",t->pick);
     else snprintf(pick,sizeof(pick),"on entity %d, not it",t->pick);
     return snprintf(out,(size_t)size,"dbg %s: trace %.1f s: %s; gap %.1f, reach %.1f; target at %.1f %.1f %.1f, aim %.1f "

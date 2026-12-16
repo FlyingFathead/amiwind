@@ -32,6 +32,7 @@ int AW_DetectKindCreature(int record,int slot,const char *model){
 #ifndef AW_DETECT_RULES_ONLY
 #include "quakedef.h"
 #include "aw_actorstate.h"
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 #include "aw_combat.h"      /* aw_combat_effect_magnitude: the active effects and the always-active spells together */
 #include "aw_inventory.h"   /* aw_worldui_werewolf: the player's werewolf form; AW_InventoryDetect, AW_InventoryDetectBits */
 #include "aw_move.h"        /* AW_MOVE_UNIT_SCALE: original to engine units */
@@ -166,8 +167,8 @@ int AW_DetectMarks(float (*out)[3],unsigned char *kind,int max){
             /* DETECT-ANIMAL-DEAD-STILL-MARKED-72: dead as the original's isDead() (health below 1): a fight's body by its
              * fight slot (a kill leaves the entity an aw_npc with its reference, and a spawned actor has no live record; the
              * session of 8 December 2026 killed one of two scribs and both stayed marked), a body laid or placed dead (the
-             * same state), a record marked dead */
-            a.dead=AW_CombatSlotState(e,NULL)==2 || e->v.health<0 || (r && (r->flags&AWL_DEAD));
+             * same state), a record marked dead: aw_actorhealth.c, ACTOR-HEALTH-STATES-74 */
+            a.dead=AW_ActorIsDead(e);
             a.disabled=ref && AW_ObjectDisabled(ref);
             if(!AW_DetectCreature(at,magnitude,werewolf,&a))continue;
             for(k=0;k<3;k++)out[n][k]=e->v.origin[k];

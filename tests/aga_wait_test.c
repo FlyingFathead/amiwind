@@ -58,7 +58,8 @@ int AW_CrimeWerewolfRefuse(const char *what){
     assert(!strcmp(what,"bed"));were_refused++;return 1;
 }
 int AW_StandingRank(const char *faction){(void)faction;return player_rank;}
-int AW_LevelupRested(void){level_ups++;return 1;}
+static int level_up_none;   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: a full rest with no level-up due */
+int AW_LevelupRested(void){level_ups++;return !level_up_none;}
 void AW_MwscriptEffectsAdvance(float seconds){effect_seconds+=seconds;}
 aw_character_t aw_character;aw_birth_t aw_births[16];int aw_birth_count;
 int COM_FOpenFile(char *path,FILE **file){
@@ -72,6 +73,19 @@ int COM_FOpenFile(char *path,FILE **file){
     return 60;
 }
 void IN_AWClearButtons(void){}void AW_UISubtitle(const char *a,const char *b,double d){snprintf(subtitle,sizeof subtitle,"%s",b);}
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the player's place as the debug HUD words it (aw_interact.c in the engine) and
+ * dbg events box's hook (aw_msgbox.c): the rest's interruption notice, recorded */
+#define PLACE_WORDS "map ex_test, Exterior, cell 5,5 (Test Region), local 1 2 3, global 4 5 6, facing N 000 P:0"
+int AW_InteractPlaceWords(char *out,int size){
+    if(!sv.active){snprintf(out,size,"no game");return 0;}
+    snprintf(out,size,"%s",PLACE_WORDS);return 1;
+}
+void (*aw_event_box)(const char *who,const char *text,const char *const *buttons,int count);
+static int box_notices;static char box_who[96],box_text[96];
+static void box_seen(const char *who,const char *text,const char *const *buttons,int count){
+    assert(!buttons && !count);box_notices++;
+    snprintf(box_who,sizeof(box_who),"%s",who);snprintf(box_text,sizeof(box_text),"%s",text);
+}
 /* the console's lines since con_clear (DBG-REST-73 reads its result lines); a full buffer starts again */
 static char con_log[8192];static size_t con_len;
 static void con_clear(void){con_len=0;con_log[0]=0;}
@@ -313,7 +327,11 @@ static void daynight_hold(void){
  * at rank allowed, Rest even in a no-sleep cell. */
 /* the creature of a rest cut short (aw_mwhost.c rest_creature in the engine): the calls and the list handed over */
 static int spawn_calls;static char spawn_list[64];
-static void rest_spawn_seen(const char *list){spawn_calls++;snprintf(spawn_list,sizeof(spawn_list),"%s",list);}
+static void rest_spawn_seen(const char *list){
+    spawn_calls++;snprintf(spawn_list,sizeof(spawn_list),"%s",list);
+    AW_RestPlaced("ex_test_creature (reference 77)",NULL,NULL);   /* the creature rest_creature placed, for the end line */
+}
+static const char *con_last(void);   /* the console's last line (below) */
 /* the frames of a started rest (host.c: AW_RestTick, then the scripts): how many frames' scripts saw GetPCSleep 1 */
 static int rest_frames(void){
     int asleep=0,n;
@@ -391,24 +409,37 @@ static void rest_and_wait(void){
      * 12 - int(0.3 x 12) = 9 hours, with the game's line and the region's sleep list handed to the creature's spawn
      * (aw_mwhost.c rest_creature); an undisturbed one runs its 12 hours and spawns nothing */
     cell_kind=1;cell_x=cell_y=5;cell_region="Test Region";aw_rest_spawn=rest_spawn_seen;
+    /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the end line the frame after names the roll and its creature (or the level-up
+     * box after a whole night), and dbg events box is told the interruption's notice once */
+    aw_event_box=box_seen;box_notices=0;
     {int tries,cut=0,whole=0;
      for(tries=0;tries<200 && (!cut || !whole);tries++){
-         int before=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms"),calls=spawn_calls,i;
+         int before=AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms"),calls=spawn_calls,notices=box_notices,i;
          subtitle[0]=0;open_wait();assert(AW_RestCanSleep());
          for(i=0;i<11;i++)AW_WaitKey(K_RIGHTARROW);
          AW_WaitKey(K_ENTER);assert(rest_frames()>=1);
+         assert(!strstr(con_last(),"rest: ended:"));AW_RestTick();
          if(spawn_calls>calls){
              assert(spawn_calls==calls+1 && !strcmp(spawn_list,"ex_test_sleep") && !strcmp(subtitle,"Test: interrupted."));
              assert(AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms")==(before+9*3600000)%86400000);
+             {static const char cut_line[]="rest: ended: the wilderness roll after 9 of 12 hours: sleep list ex_test_sleep, "
+                  "roll ";
+              assert(!strncmp(con_last(),cut_line,sizeof(cut_line)-1));}
+             assert(strstr(con_last()," of 0..11, a cut below 3; creature: ex_test_creature (reference 77); at "
+                           PLACE_WORDS "\n"));
+             assert(box_notices==notices+1 && !strcmp(box_who,"the engine's rest interruption") &&
+                    !strcmp(box_text,"Test: interrupted."));
              cut++;
          }else{
              assert(!strncmp(subtitle,"Rest: 12 h.",11));
              assert(AW_StateGet(&aw_state,AW_GLOBAL,"amiwind:clock:ms")==(before+12*3600000)%86400000);
+             assert(!strcmp(con_last(),"rest: ended: the level-up box after a full rest of 12 hours; at " PLACE_WORDS "\n"));
+             assert(box_notices==notices);
              whole++;
          }
      }
      assert(cut && whole);}
-    aw_rest_spawn=NULL;cell_region="Quiet Region";
+    aw_rest_spawn=NULL;aw_event_box=NULL;cell_region="Quiet Region";
     cell_kind=1;cell_x=cell_y=5;rest_data=0;aw_character.valid=0;
 }
 /* DBG-REST-73: dbg rest and dbg wait are the T window's own path without its clicks: its refusals with its lines, the
@@ -517,6 +548,95 @@ static void debug_rest_and_wait(void){
     AW_RestTick();assert(debug_phases[1]==i && !*AW_WaitWindowName());
     aw_rest_debug_scripts=NULL;cell_kind=1;cell_x=cell_y=5;rest_data=0;aw_character.valid=0;
     puts("dbg rest / dbg wait: the window's refusals, the same 8 h restoration, level-up, wake, wait, beds, report");
+}
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: what ended each rest, one console line a rest with the player's place, said the
+ * frame after the end: a script's WakeUpPC with the script named and what it placed during the hours (and after its
+ * wake in the same run), four placements named and the rest counted; a wake nobody named; the level-up box after a
+ * whole night; a whole night without it; a whole wait; the game left during the hours (said at once) or just after the
+ * end (the line still said); a new rest before the frame after (the last one's line first). Never a second line for
+ * one rest, nothing joins a rest's line after it is said. (The wilderness roll's line: rest_and_wait above.) Fails on
+ * the v0.0.74-dev7 code: there was no such line, and a script's wake and a window closed by other code read the same */
+static int said(const char *what){
+    int n=0;const char *p=con_log;
+    while((p=strstr(p,what))){n++;p+=strlen(what);}
+    return n;
+}
+static void rest_start(int hours){   /* the T window's Rest of HOURS (from 1) */
+    int i;
+    open_wait();assert(key_dest==key_menu && AW_RestCanSleep());
+    for(i=1;i<hours;i++)AW_WaitKey(K_RIGHTARROW);
+    AW_WaitKey(K_ENTER);assert(AW_RestSleeping());
+}
+static void rest_end_lines(void){
+    AW_StateReset();assert(AW_ClockEnsure());rest_data=1;
+    cell_kind=1;cell_x=cell_y=5;cell_region="Quiet Region";host_frametime=1;key_dest=key_game;
+    assert(!AW_RestWatching());
+    /* a whole night with the level-up box: no line until the frame after, then one */
+    debug_body_set();con_clear();rest_start(8);assert(rest_frames()>=1 && !said("rest: ended:"));
+    AW_RestTick();
+    assert(!strcmp(con_last(),"rest: ended: the level-up box after a full rest of 8 hours; at " PLACE_WORDS "\n"));
+    AW_RestTick();AW_RestTick();assert(said("rest: ended:")==1 && !AW_RestWatching());
+    /* the same night with no level-up due */
+    level_up_none=1;debug_body_set();con_clear();rest_start(8);rest_frames();AW_RestTick();
+    assert(!strcmp(con_last(),"rest: ended: a full rest of 8 hours, no level-up box; at " PLACE_WORDS "\n"));
+    level_up_none=0;
+    /* a script's WakeUpPC after 3 of 8 hours (an hour a frame), the script named; what it placed during the hours and
+     * after its wake in the same run named with it; nothing joins once the line is said */
+    host_frametime=1.0/60;debug_body_set();con_clear();rest_start(8);
+    assert(AW_RestWatching());
+    AW_RestTick();AW_RestTick();
+    AW_RestPlaced("ex_test_ghost (reference 900)","global script ex_dream","PlaceAtPC");
+    AW_RestTick();
+    assert(AW_RestWakeBy("global script ex_dream") && key_dest==key_game && !AW_RestSleeping());
+    assert(AW_RestWatching() && !said("rest: ended:"));
+    AW_RestPlaced("ex_test_lord (reference 901)","script ex_bed on reference 57329","PlaceAtMe");
+    AW_RestTick();
+    assert(!strcmp(con_last(),"rest: ended: woken by a WakeUpPC from global script ex_dream after 3 of 8 hours; placed "
+                   "during the rest: ex_test_ghost (reference 900) by PlaceAtPC from global script ex_dream, ex_test_lord "
+                   "(reference 901) by PlaceAtMe from script ex_bed on reference 57329; at " PLACE_WORDS "\n"));
+    assert(!AW_RestWatching());
+    AW_RestPlaced("ex_late (reference 902)","global script ex_dream","PlaceAtPC");AW_RestTick();
+    assert(said("rest: ended:")==1 && !strstr(con_log,"ex_late"));
+    /* five placements: four named, the fifth counted; a second wake wakes nothing and names nobody */
+    debug_body_set();con_clear();rest_start(8);AW_RestTick();
+    AW_RestPlaced("ex_a (reference 1)","global script ex_many","PlaceAtPC");
+    AW_RestPlaced("ex_b (reference 2)","global script ex_many","PlaceAtPC");
+    AW_RestPlaced("ex_c (reference 3)","global script ex_many","PlaceAtPC");
+    AW_RestPlaced("ex_d (reference 4)","global script ex_many","PlaceAtPC");
+    AW_RestPlaced("ex_e (reference 5)","global script ex_many","PlaceAtPC");
+    assert(AW_RestWakeBy("global script ex_many") && !AW_RestWakeBy("global script ex_other"));
+    AW_RestTick();
+    assert(!strcmp(con_last(),"rest: ended: woken by a WakeUpPC from global script ex_many after 1 of 8 hours; placed "
+                   "during the rest: ex_a (reference 1) by PlaceAtPC from global script ex_many, ex_b (reference 2) by "
+                   "PlaceAtPC from global script ex_many, ex_c (reference 3) by PlaceAtPC from global script ex_many, ex_d "
+                   "(reference 4) by PlaceAtPC from global script ex_many and more; at " PLACE_WORDS "\n"));
+    assert(!strstr(con_log,"ex_other"));
+    /* a wake whose caller gave no name (the engine's own AW_RestWake) */
+    debug_body_set();con_clear();rest_start(8);AW_RestTick();AW_RestTick();
+    assert(AW_RestWake());AW_RestTick();
+    assert(!strcmp(con_last(),"rest: ended: woken by a WakeUpPC from an unnamed caller after 2 of 8 hours; at "
+                   PLACE_WORDS "\n"));
+    /* a new rest before the frame after: the last rest's line first, once */
+    debug_body_set();con_clear();rest_start(8);AW_RestTick();assert(AW_RestWakeBy("global script ex_dream"));
+    rest_start(8);
+    assert(said("rest: ended: woken by a WakeUpPC from global script ex_dream after 1 of 8 hours; at ")==1);
+    AW_RestTick();AW_RestTick();assert(said("rest: ended:")==1);
+    /* the game left during the hours: said at once, no place; and just after a wake: the line still said */
+    sv.active=0;AW_WaitTick();
+    assert(!strcmp(con_last(),"rest: ended: the game ended or was left after 2 of 8 hours; at no game\n"));
+    sv.active=1;key_dest=key_game;AW_RestTick();assert(said("rest: ended:")==2);
+    debug_body_set();con_clear();rest_start(8);AW_RestTick();assert(AW_RestWakeBy("global script ex_dream"));
+    sv.active=0;AW_WaitTick();
+    assert(!strcmp(con_last(),"rest: ended: woken by a WakeUpPC from global script ex_dream after 1 of 8 hours; at no "
+                   "game\n"));
+    sv.active=1;key_dest=key_game;AW_RestTick();assert(said("rest: ended:")==1);
+    /* a whole wait where the window offers only Wait: one hour */
+    host_frametime=1;cell_x=-2;cell_y=-9;debug_body_set();con_clear();
+    open_wait();assert(!AW_RestCanSleep());AW_WaitKey(K_ENTER);rest_frames();AW_RestTick();
+    assert(!strcmp(con_last(),"rest: ended: a full wait of 1 hour; at " PLACE_WORDS "\n"));
+    cell_x=cell_y=5;rest_data=0;aw_character.valid=0;
+    puts("rest end lines: the level-up box, a whole night, a named wake with its placements, an unnamed wake, a new rest, "
+         "the game left, a whole wait");
 }
 int main(void){
     aw_state_t saved;int i;char exact[5];
@@ -636,6 +756,7 @@ int main(void){
     cycle->value=1;host_frametime=1;
     rest_and_wait();
     debug_rest_and_wait();
+    rest_end_lines();
     tour_camera();night_tour_camera();daynight_hold();
     AW_StateReset();for(i=0;i<31;i++){char name[32];sprintf(name,"full%ld",(long)i);AW_StateSet(&aw_state,AW_GLOBAL,name,i);}
     saved=aw_state;assert(!AW_ClockEnsure() && !memcmp(&saved,&aw_state,sizeof(saved)));

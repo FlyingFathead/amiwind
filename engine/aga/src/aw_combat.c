@@ -37,6 +37,7 @@
 #include "aw_actor_clip.h"      /* a creature's own contact height (CREATURE-RACER-BODY-ABOVE-POSITION-69) */
 #include "aw_glut.h"            /* the shots' sound moments, AW_SE_* (PLAYER-RANGED-SHOT-MISSING-70) */
 #include "aw_vanish.h"          /* dbg vanish: the player not there for any fighter (DBG-VANISH-72) */
+#include "aw_events.h"          /* dbg events attack (PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74) */
 
 #define SLOTS 4               /* fighters whose held weapon and shield have edicts kept for them on every map */
 /* MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68: the fight slots. The original has no limit on the actors fighting at once
@@ -177,7 +178,7 @@ static float you_hit_at=-1,you_down_at;static int you_hit_roll,you_down_seen;
  * everyone stood and how they were when the fight began. */
 static struct {
     int valid;vec3_t origin,angles;aw_fighter_t you;
-    struct {edict_t *e;vec3_t origin,angles;aw_fighter_t f;float health;} npc[FIGHTS];
+    struct {edict_t *e;vec3_t origin,angles;aw_fighter_t f;} npc[FIGHTS];
 } retry;
 static edict_t *enemy;static float enemy_until;
 static aw_combat_stats_t totals;
@@ -1181,6 +1182,30 @@ void (*aw_combat_actor_died)(edict_t *e);
  * one started in that tenth of a second (the stats gym's partner put back after a kill, engaged the next frame; a fight
  * on sight or a script's StartCombat right after a spawn) was fought with no box: a shot passed through the actor. */
 void (*aw_combat_actor_stand)(edict_t *e);
+/* ACTOR-HEALTH-STATES-74 (FIGHT-START-HEALS-HURT-RESIDENT-74; H1, H2): an actor's health, magicka, fatigue and death are
+ * its record's; a fight works on a copy, the slot's sheet (aw_actorhealth.h "THE FIGHT SHEET"). LOAD: a fight that
+ * starts takes the record's values into its sheet (1 loaded; 0 no record: the caller's sheet stands; -1 the record is
+ * dead: no fight, only a body's slot). STORE: the sheet onto the record before a slot is let go or started again, at a
+ * death, before a place unloads and before a save copies the records: the last write of a fight is never lost. NULL:
+ * none (the host tests). aw_mwhost.c binds both and declares them there: aw_combat.h is keyed by the CHIM world stage. */
+int (*aw_combat_sheet_load)(edict_t *e,aw_fighter_t *sheet);
+int (*aw_combat_sheet_store)(edict_t *e,const aw_fighter_t *sheet);
+/* what the store after it is, for dbg actorstate trace (aw_actorhealth.c AW_ActorSheetWhy; NULL: none) */
+void (*aw_combat_sheet_why)(const char *why);
+static unsigned long sheets_loaded,sheets_stored,dead_refused;
+/* the counts since the start (dbg actorstate): sheets loaded at a start, stored, fights refused to a dead record */
+void AW_CombatSheetCounts(unsigned long out[3]);
+void AW_CombatSheetCounts(unsigned long out[3]) {out[0]=sheets_loaded;out[1]=sheets_stored;out[2]=dead_refused;}
+static void sheet_store(slot_t *s,const char *why) {
+    if(!s->e || s->e->free || !aw_combat_sheet_store)return;
+    if(aw_combat_sheet_why)aw_combat_sheet_why(why);
+    aw_combat_sheet_store(s->e,&s->f);sheets_stored++;
+}
+/* a fighter's death: its sheet onto its record (the record dead at once), then onto the change list (aw_actors.c) */
+static void actor_died(slot_t *s) {
+    sheet_store(s,"death");
+    if(aw_combat_actor_died)aw_combat_actor_died(s->e);
+}
 /* `dbg combat calm` and `dbg combat off` (NULL: none; aw_mwhost.c binds it and declares it there: aw_combat.h is keyed
  * by the CHIM world stage) */
 void (*aw_combat_calmed)(void);
@@ -1298,6 +1323,7 @@ static void sheathes_update(int now) {
 }
 static void release(slot_t *s) {
     edict_t *alive=s->e && !s->e->free && s->state!=S_DEAD?s->e:NULL;
+    sheet_store(s,"release");   /* ACTOR-HEALTH-STATES-74 H1, H2: the fight's last values onto the record */
     /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: let go while down, it stands where its body lay (the last walk's place; nothing is
      * traced here) */
     if(alive && s->state==S_KNOCK && s->knock_rest==2 && knock_rest_on && !VectorCompare(s->knock_stand,alive->v.origin)){
@@ -1447,6 +1473,9 @@ void AW_CombatEngageCause(const char *cause) {
 static void engage_target_set(const char *name) {
     strncpy(engage_target,name?name:"",sizeof(engage_target)-1);engage_target[sizeof(engage_target)-1]=0;
 }
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 (aw_events.h; NULL while dbg events attack is off): a fight against the player
+ * starts, its attacker and the cause its caller said (the console line's "started by") */
+void (*aw_event_attack)(edict_t *e,const char *cause);
 /* MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68: the slots in use at most (aw_combat_slots), a slot whose fighter has fallen
  * (a new fighter may take it), and the slots a new fighter can take now. AW_CombatSlotsFree is declared by its callers
  * (aw_mwhost.c, aw_ambient.c), not in aw_combat.h, which the CHIM world stage keys. */
@@ -1531,7 +1560,8 @@ static void fighter_were(slot_t *s) {
                                 "in its own form again: its own weapon and spells");
 }
 int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
-    slot_t *s=slot_of(e);int i,passive;double t0=Sys_FloatTime(),d0=disk_wait();char cause[128],target[32];
+    slot_t *s=slot_of(e);int i,passive,loaded=0;double t0=Sys_FloatTime(),d0=disk_wait();char cause[128],target[32];
+    aw_fighter_t start;
     /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: what its caller said started it, for this engage only */
     strcpy(cause,engage_cause);strcpy(target,engage_target);engage_cause[0]=engage_target[0]=0;
     if(!combat_on.value || !e || e->free || !fighter || !AW_CombatSettingsLoad())return 0;
@@ -1552,19 +1582,27 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
          * first ones die, COMBAT-PACK-SLOTS-57); its death is handed to the actors' change list first, so the corpse
          * stays dead when its cell joins again (aw_actors.c) */
         if(used>=cap)for(i=0;i<FIGHTS;i++)if(slot_fallen(&slots[i])){
-            if(!slots[i].e->free && aw_combat_actor_died)aw_combat_actor_died(slots[i].e);
+            if(!slots[i].e->free)actor_died(&slots[i]);
             release(&slots[i]);used--;break;
         }
         if(used>=cap){full_refused++;Con_Printf("Combat: %ld hostile NPCs already.\n",(long)cap);return 0;}
         for(i=0;i<FIGHTS && slots[i].e;i++){}
         s=&slots[i];}
+    /* FIGHT-START-HEALS-HURT-RESIDENT-74 (ACTOR-HEALTH-STATES-74): the fight starts from the record, whatever started it
+     * and whatever sheet the caller read (the actor table's full values for a blow, a shot, a spell, sight or a resumed
+     * fight); a slot it holds already gives its newer values to the record first. A dead record starts no fight:
+     * only a body's slot (engage_dead) */
+    start=*fighter;
+    if(s->e==e)sheet_store(s,"engage");
+    if(aw_combat_sheet_load && (loaded=aw_combat_sheet_load(e,&start))<0 && !engage_dead){dead_refused++;return 0;}
+    if(loaded>0)sheets_loaded++;
     /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: an actor that cannot fight takes a passive slot: no encounter of its own */
-    passive=!engage_dead && AW_CombatCannotFight(fighter,AW_ActorStationary(e));
+    passive=!engage_dead && AW_CombatCannotFight(&start,AW_ActorStationary(e));
     if(!engage_dead && !passive && !AW_CombatHostiles())begin_encounter();
     items_hide(s);              /* a re-engaged NPC: its items again from the start */
     AW_CombatSheathed(e);       /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a set still being put away goes (a new draw comes) */
     bodies_drop(e);             /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: and the set its body kept (shown again below) */
-    memset(s,0,sizeof(*s));s->e=e;s->f=*fighter;s->f.aware=1;s->passive=(unsigned char)passive;
+    memset(s,0,sizeof(*s));s->e=e;s->f=start;s->f.aware=1;s->passive=(unsigned char)passive;
     s->ranged_item=s->wield_item=-1;   /* ARENA-RANGED-NO-AMMO-69: read with its rounds (ammo_read) */
     s->think=e->v.think;s->nextthink=e->v.nextthink;e->v.nextthink=0;    /* its QuakeC idle stops */
     if(!layout){
@@ -1584,7 +1622,7 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
     set_state(s,S_CHASE,G_IDLE);
     if(retry.valid && retry.npc[s-slots].e!=e){
         retry.npc[s-slots].e=e;VectorCopy(e->v.origin,retry.npc[s-slots].origin);VectorCopy(e->v.angles,retry.npc[s-slots].angles);
-        retry.npc[s-slots].f=s->f;retry.npc[s-slots].health=e->v.health;
+        retry.npc[s-slots].f=s->f;
     }
     if(engage_dead){start_cost(Sys_FloatTime()-t0,disk_wait()-d0,0);return 1;}    /* a corpse: the caller marks it dead at once */
     if(passive)passive_engages++;
@@ -1600,6 +1638,7 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
                                 "only takes the blows":"attacks",s->were?" with its claws (a werewolf)":"",seed_used,
                                 NUM_FOR_EDICT(e),cause[0]?cause:"a caller that did not say why",
                                 passive?"none":target[0]?target:"the player");
+    if(aw_event_attack && !passive && !target[0])aw_event_attack(e,cause[0]?cause:"a caller that did not say why");
     fight_warm(e);              /* AMBIENT-SOUND-READ-IN-FRAME-68: what its blows read, read now */
     if(!passive)voice(e,AW_VOICE_START);   /* an actor that cannot fight says no battle cry */
     start_cost(Sys_FloatTime()-t0,disk_wait()-d0,0);
@@ -1642,7 +1681,7 @@ int AW_CombatRetry(void) {
     for(i=0;i<FIGHTS;i++){
         slot_t *s=&slots[i];
         if(!s->e || s->e->free || retry.npc[i].e!=s->e)continue;
-        s->f=retry.npc[i].f;s->f.aware=1;s->e->v.health=retry.npc[i].health;
+        s->f=retry.npc[i].f;s->f.aware=1;
         VectorCopy(retry.npc[i].origin,s->e->v.origin);VectorCopy(retry.npc[i].angles,s->e->v.angles);
         if(s->state==S_DEAD)s->e->v.solid=SOLID_SLIDEBOX;
         set_state(s,S_CHASE,G_IDLE);s->cooldown=1;s->struck=0;
@@ -1880,7 +1919,7 @@ static int victim_outcome(slot_t *v,edict_t *attacker,const aw_swing_t *out) {
         set_state(v,S_DEAD,G_DEATH);v->e->v.solid=SOLID_NOT;SV_LinkEdict(v->e,false);
         if(v->rolled){v->e->v.angles[2]=90;v->e->v.origin[2]+=2;}
         died_holding(v);    /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: did it die holding its set */
-        if(aw_combat_actor_died)aw_combat_actor_died(v->e);
+        actor_died(v);
         essential_death(v->e);
         if(readout.value)Con_Printf("Combat: %s is dead\n",v->f.name);
         voice(v->e,AW_VOICE_DEATH);
@@ -2293,24 +2332,52 @@ static int melee_body(edict_t *e){
  * distance to the reach: the blow lands when *GAP is not over REACH. In the exact mode the gap is the nearer of the
  * body's near side along the crosshair's column less the player's own half width and the distance between the two
  * collision boxes (gap_to, the measure before: nothing struck before is out of reach now). */
-static edict_t *melee_target(edict_t *p,float reach,float *gap){
+static const char *const blow_ways[5]={"","the Morrowind cone","the crosshair's column","the crosshair's ray",
+                                       "the hit cone"};
+/* the pick alone, no count and no line (WAY: 1 to 4, blow_ways; 0 none): the blow's (melee_target) and the automated
+ * fight's question before it swings (AW_CombatBlowTarget), one rule */
+static edict_t *blow_target(edict_t *p,float reach,float *gap,int *way){
     edict_t *t;float near,g,dz,half=p->v.maxs[0]>8?p->v.maxs[0]:7.32f,   /* the player's half width, as gap_to's */
           drop=AW_MoveSneaking()?SNEAK_EYE_DROP*(p->v.view_ofs[2]-p->v.mins[2]):0;
-    const char *how;
-    *gap=0;
+    *gap=0;*way=0;
     if(melee_cvar.value){
         if(!(t=cone_target(p,reach,gap)))return NULL;
-        melee_cone++;how="the Morrowind cone";
-    }else if((t=AW_NPCMeleeTarget(p,drop,reach+16,reach,aw_combat_settings.fCombatAngleZ/90.0f,melee_body,&near))!=NULL){
+        *way=1;return t;
+    }
+    if((t=AW_NPCMeleeTarget(p,drop,reach+16,reach,aw_combat_settings.fCombatAngleZ/90.0f,melee_body,&near))!=NULL){
         g=gap_to(p,t,&dz);*gap=near-half<g?near-half:g;
-        melee_column++;how="the crosshair's column";
-    }else if((t=AW_NPCTargetReach(p,p->v.v_angle,reach+16))!=NULL){   /* from the eye: plus the player's own half width */
-        *gap=gap_to(p,t,&dz);melee_ray++;how="the crosshair's ray";      /* an actor without a box: the earlier test */
-    }else if(contact_on && (t=contact_target(p,reach))!=NULL){         /* the original's hit cone over the fighters */
-        *gap=gap_to(p,t,&dz);how="the hit cone";
-    }else return NULL;
+        *way=2;return t;
+    }
+    if((t=AW_NPCTargetReach(p,p->v.v_angle,reach+16))!=NULL){   /* from the eye: plus the player's own half width */
+        *gap=gap_to(p,t,&dz);*way=3;return t;                     /* an actor without a box: the earlier test */
+    }
+    if(contact_on && (t=contact_target(p,reach))!=NULL){         /* the original's hit cone over the fighters */
+        *gap=gap_to(p,t,&dz);*way=4;return t;
+    }
+    return NULL;
+}
+static edict_t *melee_target(edict_t *p,float reach,float *gap){
+    int way;edict_t *t=blow_target(p,reach,gap,&way);
+    if(!t)return NULL;
+    if(way==1)melee_cone++;
+    else if(way==2)melee_column++;
+    else if(way==3)melee_ray++;
     if(readout.value)Con_Printf("Combat: your blow finds %s by %s (gap %ld, reach %ld)\n",
-                                t->v.netname?pr_strings+t->v.netname:"an actor",how,(long)*gap,(long)reach);
+                                t->v.netname?pr_strings+t->v.netname:"an actor",blow_ways[way],(long)*gap,(long)reach);
+    return t;
+}
+/* The actor the player's blow would take now, by the rule a swing's hit uses (blow_target, the reach as
+ * player_strike's), no count and no line; *HOW its words. The automated fight asks it before a swing (aw_fight.c,
+ * declared there: aw_combat.h is left as it is; its prototype here, the engine build refuses a function without one). */
+edict_t *AW_CombatBlowTarget(edict_t *p,float *gap,const char **how);
+edict_t *AW_CombatBlowTarget(edict_t *p,float *gap,const char **how){
+    const aw_fighter_t *f=AW_CombatPlayer();aw_fighter_t sheet;float g=0;int way=0;edict_t *t=NULL;
+    if(p){
+        if(!f){AW_CombatPlayerSheet(&sheet);f=&sheet;}
+        t=blow_target(p,AW_CombatReach(&aw_combat_settings,f)*SCALE,&g,&way);
+    }
+    if(gap)*gap=g;
+    if(how)*how=blow_ways[way];
     return t;
 }
 static void resist_notice(void){
@@ -2445,7 +2512,7 @@ static void player_strike(edict_t *p) {
         died_holding(s);    /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: did it die holding its set */
         /* the death onto the change list at once (CORPSE-LOOT-60): a room captures its actors only every half
          * minute, so a body killed just before the player left came back alive and its search was lost */
-        if(aw_combat_actor_died)aw_combat_actor_died(s->e);
+        actor_died(s);
         essential_death(s->e);
         if(readout.value)Con_Printf("Combat: %s is dead\n",s->f.name);
         voice(s->e,AW_VOICE_DEATH);
@@ -2677,11 +2744,54 @@ static int start_cast(slot_t *s,edict_t *p) {
 }
 /* the release of a cast under way: the roll (CastSpell::cast), then the delivery as the player's */
 static void cast_release(slot_t *s) {
-    int ok=AW_CombatRoll100(&rng)<(int)s->spell_chance || s->spell_chance>=100;
+    int roll=AW_CombatRoll100(&rng),ok=roll<(int)s->spell_chance || s->spell_chance>=100,sent=-1;
     s->cast_left=1;
-    if(ok && AW_CastActorRelease(s->e,NULL,s->spell,AW_CombatReach(&aw_combat_settings,&s->f)*SCALE)>=0)totals.npc_casts++;
-    else{ok=0;totals.npc_cast_fails++;}
+    if(ok && (sent=AW_CastActorRelease(s->e,NULL,s->spell,AW_CombatReach(&aw_combat_settings,&s->f)*SCALE))>=0)
+        totals.npc_casts++;
+    else totals.npc_cast_fails++;
+    /* FIGHTALL-ALLY-IN-LINE-STALL-74: what came of the cast, said (before, only its start was: a fight lost to an
+     * enemy's spells showed its casts and nothing of them); its landing on the player by effect is aw_mwhost.c
+     * AW_MwscriptLandFrom's line, a touch out of reach aw_cast.c AW_CastActorRelease's */
+    if(readout.value){
+        char name[32];
+        if(!AW_ActorSpellInfo(s->spell,NULL,name,sizeof(name),NULL))name[0]=0;
+        Con_Printf("Combat: %s's %s %s (roll %d, chance %.0f %%)\n",s->f.name,name,
+                   !ok?"fails":sent<0?"is cast but leaves for no one":"is cast",roll,s->spell_chance);
+    }
+    ok=ok && sent>=0;
     if(s->cast_look){AW_MagicCastLookRelease(s->cast_look,ok);s->cast_look=0;}
+}
+/* FIGHTALL-ALLY-IN-LINE-STALL-74: the health a spell's damage effect takes from the player (aw_effects.c
+ * aw_effects_player_hurt, told each step of a Damage Health, a Poison, an element's damage, an Absorb Health or a Sun
+ * Damage on him; declared here and there, not in aw_effects.h, which world stages key) is taken as a blow's is: added
+ * to totals.taken_health, which the automated fights' "taken" reads, and said once a second of play by effect while
+ * the readout is on and an enemy fights the player (outside a fight, a vampire's sun damage say, it is counted only).
+ * Before, only the blows counted: a fight lost to an enemy's spells showed almost nothing taken. */
+extern void (*aw_effects_player_hurt)(int effect,float health);
+#define HURT_KINDS 8
+static const short hurt_effect[HURT_KINDS-1]={23,27,14,15,16,86,135};
+static const char *const hurt_words[HURT_KINDS]={"Damage Health","Poison","Fire Damage","Shock Damage","Frost Damage",
+                                                 "Absorb Health","Sun Damage","A damage effect"};
+static struct {float health[HURT_KINDS];double from;int on;} hurt;
+static unsigned long hurt_steps;static double hurt_total;   /* dbg combat: the steps told and their health, all along */
+static void effect_hurt(int effect,float health) {
+    int i;
+    if(!(health>0))return;
+    totals.taken_health+=health;hurt_steps++;hurt_total+=health;
+    for(i=0;i<HURT_KINDS-1 && hurt_effect[i]!=effect;i++);
+    hurt.health[i]+=health;
+    if(!hurt.on){hurt.on=1;hurt.from=sv.time;}
+}
+static void hurt_say(void) {
+    edict_t *p;int i;
+    if(!hurt.on || (sv.time>=hurt.from && sv.time-hurt.from<1))return;   /* a new map's clock: at once */
+    if(readout.value && AW_CombatHostiles()){
+        p=player();
+        for(i=0;i<HURT_KINDS;i++)if(hurt.health[i]>0)
+            Con_Printf("Combat: %s took %.1f health from you in %.1f s (health %.1f left)\n",hurt_words[i],
+                       (double)hurt.health[i],sv.time-hurt.from,p?(double)p->v.health:0.0);
+    }
+    memset(&hurt,0,sizeof(hurt));
 }
 
 /* ---- the think ---- */
@@ -3705,6 +3815,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
 /* SV_Physics, after the entities and the companion. */
 void AW_CombatPhysics(void) {
     edict_t *p;int i,any=0,fought=0;float dt=(float)host_frametime,interval;double t0,f0,fd0,b0;unsigned int allow=~0u;
+    hurt_say();   /* FIGHTALL-ALLY-IN-LINE-STALL-74: the spells' damage on the player, said once a second */
     if(!combat_on.value || !(p=player()))return;
     /* Only for a spawned player (MUSIC-DEATH-TRACK-RANDOM-60): a new map's settle frames (sv_main.c SV_SpawnServer runs
      * SV_Physics twice) and the signon frames after "connect local" see the fresh client edict at health 0 before
@@ -3938,6 +4049,12 @@ void AW_CombatServerReset(void) {
     memset(sheathes,0,sizeof(sheathes));   /* the old edicts are gone with the server (never freed again here) */
     memset(bodies,0,sizeof(bodies));       /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: the bodies' sets too */
 }
+/* ACTOR-HEALTH-STATES-74 H2: every fight's sheet onto its record. Before a place unloads (aw_save.c AW_SaveLeave: the
+ * slots are emptied after it with no release, AW_CombatServerReset, AW_CombatSceneSpawn) and before a save copies the
+ * records (aw_mwhost.c actor_records_export): a blow of this frame, which no frame's sync has carried yet, is kept.
+ * Declared by its callers: aw_combat.h is keyed by the CHIM world stage. */
+void AW_CombatSheetsStore(void);
+void AW_CombatSheetsStore(void) {int i;for(i=0;i<FIGHTS;i++)if(slots[i].e)sheet_store(&slots[i],"all");}
 /* aw_scene.c: a new map; the old edicts are gone. */
 void AW_CombatSceneSpawn(void) {
     int i;for(i=0;i<FIGHTS;i++)memset(&slots[i],0,sizeof(slots[i]));
@@ -3996,6 +4113,8 @@ static void report(void) {
     Con_Printf("Spells: %s; spell choices %lu, casts %lu, failed %lu (ratings %lu; all actors' casts %lu; spell reads %lu, at the fight's start only)\n",
         spells_on?"fighters cast the spells they know (dbg combat spells off: weapons only)":"weapons only",
         totals.npc_spell_choices,totals.npc_casts,totals.npc_cast_fails,spell_ratings,AW_CastActorCasts(),totals.npc_spell_reads);
+    Con_Printf("Spell damage on you: %lu steps of damage effects took %.1f health, taken as the blows' is\n",hurt_steps,
+        hurt_total);
     /* NPC-WEREWOLF-FIGHTS-ARMED-68: the werewolves in the fights, their claws' multiplier and attack distance */
     {int n=0;for(i=0;i<FIGHTS;i++)n+=slots[i].e!=NULL && slots[i].were;
      Con_Printf("Werewolves: %d fighting with their claws%s; turned in a fight %lu, back %lu (spells put away %lu); claw "
@@ -4273,6 +4392,7 @@ void AW_CombatInit(void) {
     aw_combat_enemy_bar=AW_CombatEnemyBar;aw_combat_scene=AW_CombatSceneSpawn;
     {extern float (*aw_worldui_armor_rating)(void);aw_worldui_armor_rating=AW_CombatPlayerArmorRating;}
     {extern void (*aw_defaults_migrate)(int level);aw_defaults_migrate=AW_CombatDefaultsMigrate;}
+    aw_effects_player_hurt=effect_hurt;   /* FIGHTALL-ALLY-IN-LINE-STALL-74: a spell's damage on the player is taken */
     aw_items_spares=spares_of;   /* ARENA-RANGED-NO-AMMO-69: the melee weapons a ranged fighter may take up, loaded at its spawn */
 }
 /* BEST-ATTACK-OPTION-62: run once for a saved configuration of defaults level LEVEL (aw_fog.c horizon_migrate, after
@@ -4353,7 +4473,7 @@ int AW_CombatTestEngage(edict_t *t,int dead) {
     if(dead){s->f.dead=1;s->f.health=0;set_state(s,S_DEAD,G_DEATH);s->e->v.solid=SOLID_NOT;
         if(s->rolled && s->e->v.angles[2]!=90){s->e->v.angles[2]=90;s->e->v.origin[2]+=2;}   /* stand-in: lie down */
         SV_LinkEdict(s->e,false);
-        if(aw_combat_actor_died)aw_combat_actor_died(s->e);   /* on the change list at once, as a fight's death */
+        actor_died(s);   /* on the record and the change list at once, as a fight's death */
         if(!lay_saved)essential_death(s->e);   /* a saved death laid down again is not a new death */
         /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69 (v0.0.72): a saved death that died holding its set holds it again, less what
          * was taken since (aw_items.c); only with edicts to spare, as a fighter's */
@@ -4396,7 +4516,7 @@ int AW_CombatSpellHit(edict_t *e,float health,int harmful) {
         set_state(s,S_DEAD,G_DEATH);s->e->v.solid=SOLID_NOT;SV_LinkEdict(s->e,false);sound(SND_FALL);
         if(s->rolled){s->e->v.angles[2]=90;s->e->v.origin[2]+=2;}           /* stand-in: lie down */
         died_holding(s);    /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: did it die holding its set */
-        if(aw_combat_actor_died)aw_combat_actor_died(s->e);
+        actor_died(s);
         essential_death(s->e);
         if(readout.value)Con_Printf("Combat: %s is dead\n",s->f.name);
         voice(s->e,AW_VOICE_DEATH);

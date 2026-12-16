@@ -863,6 +863,22 @@ class EngineSource(unittest.TestCase):
         self.assertNotIn('aw_voice_deadline = time + 8', greet)
         idle = qc.split('void() aw_npc_idle = {', 1)[1].split('\n};', 1)[0]
         self.assertNotIn('aw_voice_deadline', idle)
+        # TALK-IGNORED-4S-AFTER-WINDOW-74: the talk that opened the window leaves the use key free (the window
+        # holds itself while it is up); only the spoken hello, which has no window, keeps the 4 s
+        window = greet.split('seconds = aw_converse(npc, npc.aw_manual_count > 0);', 1)[1]
+        window = window.split('return;', 1)[0]
+        self.assertIn('npc.aw_manual_count = npc.aw_manual_count + 1;', window)
+        # the lockout is the speaker's own field, set only where no window opened (an actor without a record),
+        # and read after the target is known (the run of these cases: tests/aga_talk_qc_test.c)
+        self.assertNotIn('aw_voice_deadline', qc)
+        self.assertIn('\n.float aw_voice_until;', qc)
+        self.assertIn('if (npc.aw_source_id == "") npc.aw_voice_until = time + 4;', window)
+        spoken = greet.split('if (automatic) {', 1)[1].split('} else {', 1)[1]
+        self.assertIn('npc.aw_voice_until = time + 4;', spoken)
+        self.assertEqual(qc.count('aw_voice_until = time + 4;'), 2)
+        interact = qc.split('void() aw_interact = {', 1)[1].split('\n};', 1)[0]
+        self.assertLess(interact.index('npc = aw_npctarget(self);'), interact.index('time < npc.aw_voice_until'))
+        self.assertNotIn('time <', interact.split('npc = aw_npctarget(self);', 1)[0])
         builtins = (src / 'pr_cmds.c').read_text(encoding='latin-1').split('builtin_t pr_builtin[] =', 1)[1]
         for name in ('PF_aw_glut_prep, /* #84', 'PF_aw_glut_say,  /* #85', 'PF_aw_glut_text  /* #86'):
             self.assertIn(name, builtins)

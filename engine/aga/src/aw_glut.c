@@ -476,6 +476,7 @@ void AW_GlutSpeakerValues(const aw_glut_t *g,int npc,const char *name,aw_textdef
 #include "quakedef.h"
 #include "aw_anim.h"
 #include "aw_combat.h"
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74 */
 #include "aw_tryalloc.h"
 #include "aw_character.h"
 #include "aw_roll.h"
@@ -726,7 +727,9 @@ int AW_GlutPrep(edict_t *e) {
     return 1;
 }
 static void state_of(edict_t *e,int talked,aw_glut_state_t *s) {
-    edict_t *p=svs.maxclients>0?EDICT_NUM(1):NULL;int h=AW_CombatHealthPercent(e);
+    /* the speaker's Health Percent its own: its fight's, else its record's (ACTOR-HEALTH-STATES-74; a hurt resident
+     * out of a fight read 100 before) */
+    edict_t *p=svs.maxclients>0?EDICT_NUM(1):NULL;int h=AW_ActorHealthPercent(e);
     s->speaker_health_percent=h<0?100:h;
     s->player_health=p && !p->free?(int)p->v.health:100;
     s->player_health_percent=p && !p->free && p->v.max_health>0?(int)(p->v.health*100/p->v.max_health):100;

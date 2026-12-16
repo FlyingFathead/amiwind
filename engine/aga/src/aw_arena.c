@@ -341,7 +341,7 @@ void AW_ArenaEntities(void) {
         e=ED_Alloc();
         e->v.classname=ED_NewString("aw_npc")-pr_strings;e->v.netname=ED_NewString(o->name)-pr_strings;
         e->v.model=sv.model_precache[index]-pr_strings;e->v.modelindex=index;
-        e->v.movetype=MOVETYPE_NONE;e->v.solid=SOLID_BBOX;e->v.health=o->sheet.health;
+        e->v.movetype=MOVETYPE_NONE;e->v.solid=SOLID_BBOX;
         {   /* the residents' standing box (world.qc aw_npc_floor), through setsize's own code */
             static vec3_t low={-7.32f,-7.12f,0},high={7.32f,7.12f,33.25f};
             SetMinMaxSize(e,low,high,false);

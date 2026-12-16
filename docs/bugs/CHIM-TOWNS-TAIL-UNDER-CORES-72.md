@@ -1,12 +1,21 @@
 # CHIM-TOWNS-TAIL-UNDER-CORES-72: The town CHIM stage runs a long tail on about one core
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.72-dev2 at 2026-12-04 13:12 +0200: Seen again on the same v0.0.72-dev2 build: the Vivec town CHIM stage ran about 14 minutes using under a tenth of one core while the rest of the build waited on it.
+- Reported with v0.0.74-dev8 at 2026-12-16 13:40 +0200: Seen again in a development build: the Vivec town stage baked its residents one after another on one core for about half an hour after the world stage was rebuilt.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 4 December 2026, in v0.0.72-dev2 |
-| Last checked | 4 December 2026 11:12 UTC, in v0.0.72-dev2, a report |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev2. |
+| Last checked | 16 December 2026 11:40 UTC, in v0.0.74-dev8, a report |
+| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev8. |
 | Filed | By a build check, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | the town CHIM stage (Balmora, Seyda Neen, Vivec) of a full build |
@@ -38,13 +47,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-04 | v0.0.72-dev3 | filed | - | - | - | - | a build check | - |
 | 2026-12-04 | v0.0.72-dev2 | noticed | 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132 | - | - | - | build | - |
 | 2026-12-04 13:12 +0200 | v0.0.72-dev2 | seen again | - | - | - | - | - | Seen again on the same v0.0.72-dev2 build: the Vivec town CHIM stage ran about 14 minutes using under a tenth of one core while the rest of the build waited on it. |
+| 2026-12-16 13:40 +0200 | v0.0.74-dev8 | seen again | - | - | - | - | - | Seen again in a development build: the Vivec town stage baked its residents one after another on one core for about half an hour after the world stage was rebuilt. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-04: reported in v0.0.72-dev2
 - 2026-12-04 13:12 +0200: seen again in v0.0.72-dev2: Seen again on the same v0.0.72-dev2 build: the Vivec town CHIM stage ran about 14 minutes using under a tenth of one core while the rest of the build waited on it.
+- 2026-12-16 13:40 +0200: seen again in v0.0.74-dev8: Seen again in a development build: the Vivec town stage baked its residents one after another on one core for about half an hour after the world stage was rebuilt.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

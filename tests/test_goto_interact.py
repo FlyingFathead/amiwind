@@ -112,6 +112,24 @@ class PlayersOwnWay(unittest.TestCase):
         self.assertIn('AW_AimPointOf(e,&ix.aimed);VectorCopy(ix.aimed.point,ix.aim);', glue)
         self.assertIn('#define AW_AIMPOINT_PERSON_SHARE 0.75f', code('aw_aimpoint.h'))
 
+    def test_the_watch_after_the_use_counts_the_games_time(self):
+        # INTERACT-DOOR-WINDOW-LONG-FRAME-74: one 4.3 s frame in the use's frame spent the clock's 4 s watch before
+        # the door's load started, and the run said nothing happened; the watch now adds each frame's time, at most
+        # AW_IX_FRAME_CAP, from the use on, and starts again over a load
+        glue = uncommented(code('aw_interact.c'))
+        used = function(glue, 'static void used_frame(edict_t *p){')
+        count = used.index('ix.watched+=AW_InteractWatchStep(realtime-ix.watch_last);ix.watch_last=realtime;'
+                           'ix.frames++;')
+        self.assertLess(count, used.index('if(host_framecount<ix.used_frame+2)return;'))
+        self.assertIn('if(now.loading){ix.stage_at=realtime;ix.watched=0;ix.frames=0;return;}', used)
+        self.assertIn('(!ix.first_change && ix.watched>=AW_IX_WATCH_SECONDS);', used)
+        self.assertNotIn('realtime>=ix.stage_at+AW_IX_WATCH_SECONDS', used)
+        face = function(glue, 'static void face_frame(edict_t *p){')
+        self.assertIn('stage(IX_USED);\n    ix.watched=0;ix.watch_last=realtime;', face)
+        self.assertIn('#define AW_IX_FRAME_CAP 0.1\n', code('aw_interact.h'))
+        # the host's own longest step is the same tenth of a second
+        self.assertIn('if (host_frametime > 0.1)\n            host_frametime = 0.1;', code('host.c'))
+
     def test_an_object_measured_by_the_focuss_own_box_first(self):
         """INTERACT-AIMS-UNMEASURED-PLACED-POINT-74, BAR-FLAP-MELDOR-NO-FOCUS-74: an object is measured by the box the use
         key's focus itself tests (a named activator's in a room as outdoors, an exterior container's), then its room

@@ -818,6 +818,7 @@ const char *AW_SceneWorldModel(const char *name) {
     return NULL;
 }
 /* the test rooms count as rooms: the torch room, the light test corridor and the stats gym (STATS-GYM-73, aw_gym.h) */
+const char *AW_SceneLoadTarget(void) {return pending?next.target:NULL;}   /* quakedef.h */
 int AW_Interior(void) {return sv.active && (!strcmp(sv.name,"torchtest") || !strcmp(sv.name,"lighttest") || !strcmp(sv.name,"gym") || (AW_MapId(sv.name)>=0 && AW_TownFind(sv.name)<0 && AW_TerrainId(sv.name)<0));}
 /* ENGINE-SCENE-NAME-BOUND-35: map names go into 16-byte fields; copy bounded. */
 static void copy_name(char *out,size_t size,const char *in){Q_strcpy_bounded(out,in,size);}

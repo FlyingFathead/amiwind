@@ -57,6 +57,7 @@ static int items_shown,items_hidden;
  * here, so no fighter knows a spell and every fight below stays with weapons and fists (the rules are linked:
  * aw_cast_rules.c, aw_effects.c; their own test is aga_spell_ai_test.c) */
 #include "aw_cast.h"
+#include "aw_effects.h"   /* FIGHTALL-ALLY-IN-LINE-STALL-74: a spell's damage on the player, taken */
 /* NPC-NO-SPELLCASTING-65, the cheaper version: with spell_actor set the fighter has a record that knows two spells;
  * every actor table read of its spells is counted (spell_reads), so the test proves the think reads none after the
  * fight's start */
@@ -2436,6 +2437,34 @@ int main(void){
      assert(AW_CombatActorLoad("mevil molor",&a) && AW_CombatEngage(npc,&a,NULL) && AW_CombatHostiles()==1);
      printf("vanish ok: the fight on him ended, none started, no world damage, his blows struck no one; actors fight on\n");
      AW_CombatClear();p->v.flags=keep_flags;p->v.health=60;p->v.origin[0]=300;p->v.origin[1]=0;target=npc;}
+    /* FIGHTALL-ALLY-IN-LINE-STALL-74: a spell's damage on the player is taken as a blow's is. Each step of a damage
+     * effect on his record (the real aw_effects.c) is told, and the combat layer adds it to the totals the automated
+     * fights' "taken" reads; before, only the blows counted (a fight lost to an enemy's spells showed almost nothing
+     * taken). A heal, a drain and another's loss are not the player's damage; at the death only what it took counts. */
+    {aw_actor_t you_rec,other;float taken=AW_CombatStats()->taken_health;
+     memset(&you_rec,0,sizeof(you_rec));you_rec.reference=AW_ACTOR_PLAYER_REF;you_rec.dyn_cur[0]=you_rec.dyn_base[0]=60;
+     other=you_rec;other.reference=4321;
+     AW_EffectsReset();
+     assert(AW_EffectsLandBy(&you_rec,AW_EFFECT_POISON,AW_EFFECT_NO_ARG,2,3,0,4321));    /* Poison 2 a second for 3 s */
+     assert(fabsf(AW_CombatStats()->taken_health-taken)<.001f);                          /* nothing yet: each second */
+     for(i=0;i<3;i++)AW_EffectsTick(&you_rec,1);
+     if(fabsf(you_rec.dyn_cur[0]-54)>=.001f || fabsf(AW_CombatStats()->taken_health-taken-6)>=.001f){
+         fprintf(stderr,"spell damage: health %.1f (expected 54), taken %.1f more (expected 6)\n",
+                 (double)you_rec.dyn_cur[0],(double)(AW_CombatStats()->taken_health-taken));
+         assert(0);
+     }
+     assert(AW_EffectsLandBy(&you_rec,14,AW_EFFECT_NO_ARG,10,0,0,4321));                  /* Fire Damage 10 at once */
+     assert(fabsf(you_rec.dyn_cur[0]-44)<.001f && fabsf(AW_CombatStats()->taken_health-taken-16)<.001f);
+     assert(AW_EffectsLandBy(&you_rec,75,AW_EFFECT_NO_ARG,5,0,0,AW_ACTOR_PLAYER_REF));    /* Restore Health 5 */
+     assert(AW_EffectsLandBy(&you_rec,18,AW_EFFECT_NO_ARG,5,2,0,4321));                   /* Drain Health 5 for 2 s */
+     assert(fabsf(you_rec.dyn_cur[0]-44)<.001f);
+     assert(AW_EffectsLandBy(&other,AW_EFFECT_POISON,AW_EFFECT_NO_ARG,7,0,0,AW_ACTOR_PLAYER_REF));   /* another's */
+     assert(fabsf(other.dyn_cur[0]-53)<.001f && fabsf(AW_CombatStats()->taken_health-taken-16)<.001f);
+     you_rec.dyn_cur[0]=3;assert(AW_EffectsLandBy(&you_rec,23,AW_EFFECT_NO_ARG,10,0,0,4321));   /* Damage Health 10 */
+     assert(you_rec.dyn_cur[0]==0 && fabsf(AW_CombatStats()->taken_health-taken-19)<.001f);
+     AW_EffectsReset();
+     printf("spell damage ok: Poison, Fire Damage and Damage Health on the player taken (19), a heal, a drain and "
+            "another's loss not\n");}
     printf("combat ok: %ld steps, %ld sounds\n",(long)steps,(long)sounds);
     AW_CombatClear();assert(items_hidden>=items_shown);   /* every release hides them */
     return 0;

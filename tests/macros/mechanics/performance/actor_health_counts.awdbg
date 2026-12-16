@@ -1,0 +1,44 @@
+#% macro 1
+#% what: The one reading's cost on two busy places, Seyda Neen outside and the Foreign Quarter Waistworks of Vivec: its reads and table searches over 600 frames at each
+#% feature: performance
+#% register: none
+#% todo: ACTOR-HEALTH-STATES-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, god
+#% start: map seyda
+#% place: map seyda exterior base
+#% place: map vivec exterior base
+#% expect: loaded; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# ACTOR-HEALTH-STATES-74, ledger row H4 in play: dbg actorstate counts at the start and the end of 30 s standing still
+# (the player unhurt, god) in each place; each counts line holds the frame number, so the difference of two lines is
+# the reads, hits and table searches per frame. Expected: searches stay near one per entity and record that came into
+# view (they do not grow with the frames), reads per frame about the number of actors the frame asks about. dbg pos
+# gives the place of each.
+echo actor health counts: Seyda Neen outside
+waitfor loaded timeout 300
+dbg god on
+dbg tp seydaneen
+waitfor loaded timeout 300
+assert map seyda
+sleep 10
+dbg pos
+dbg actorstate counts
+waitfor line "actorstate counts frame" timeout 10
+sleep 30
+dbg actorstate counts
+waitfor line "actorstate counts frame" timeout 10
+echo actor health counts: Vivec, Foreign Quarter Waistworks
+dbg tp "Vivec, Foreign Quarter Waistworks"
+waitfor loaded timeout 300
+sleep 10
+dbg pos
+dbg actorstate counts
+waitfor line "actorstate counts frame" timeout 10
+sleep 30
+dbg actorstate counts
+waitfor line "actorstate counts frame" timeout 10
+assert health > 0

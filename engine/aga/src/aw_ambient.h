@@ -108,6 +108,11 @@ void AW_AmbientPoint (const aw_ambient_pkg_t *p, int index, int xyz[3], int *kin
  * one, also the starting position and (only at the record's own distance) the part-way points; with none, the
  * package wanders manually (distance > 0) or stands. cur = the allowed destination closest to the start. */
 void AW_AmbientAllow (aw_ambient_pkg_t *p, unsigned distance);
+/* AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74: the same for a wander centred at the offset X Y Z (engine units from the start:
+ * where the actor stood when its package started, OpenMW aiwander.cpp mInitialActorPosition): the grid points within
+ * DISTANCE of it; the start and the part-way points only for a centre at the start (offset 0, AW_AmbientAllow); cur the
+ * allowed destination nearest the centre. Fewer than two: the package wanders near its centre by hand. */
+void AW_AmbientAllowAt (aw_ambient_pkg_t *p, unsigned distance, int x, int y, int z);
 /* An allowed destination other than cur, picked uniformly by ROLL (setPathToAnAllowedPosition), or -1 when there is none
  * (cur itself may have been dropped by AW_AmbientTrimRoute: then every allowed destination can come up). */
 int AW_AmbientPickDestination (const aw_ambient_pkg_t *p, unsigned roll);
@@ -202,6 +207,32 @@ float AW_AmbientRouteHeight (float z, float target_z, float step, float len);
  *                         after 1.5 s of such steps and its Wander gives up ten frames later). */
 int AW_AmbientRouteStart (const aw_ambient_pkg_t *p, int x, int y, int z, int goal, int *beyond);
 int AW_AmbientSameSpot (float before, float after, float step);
+/* Whether a follower of the player goes through a door, a travel or a region map's load with the player (OpenMW
+ * actionteleport.cpp: executeImp collects the followers with includeHostiles set; getFollowers keeps one within 800
+ * original units in 3D, exactly 800 kept; teleport leaves one in combat WITH THE PLAYER behind and stops its combat;
+ * one fighting anyone else goes along). RUNNING: 1 its follow runs, 2 it escorts, 3 it pursues the player (a guard's
+ * pursuit to arrest), 0 no follow running; COMBAT: aw_combat.c AW_CombatSlotState (0 none, 1 in a fight, 2 dead);
+ * FIGHTS_PLAYER: its fight is against the player; STAY_OUTSIDE: its script's local stayoutside (0 when it has none);
+ * FROM_EXTERIOR, TO_EXTERIOR: the map left and the map loaded hold the original's exterior cells
+ * (AW_AmbientMapExterior); DIST2: its squared distance from the player in 3D, engine units. One of AW_FOLLOWER_*.
+ * Only a package that follows the player through doors counts (OpenMW AiPackage::Options followTargetThroughDoors,
+ * set by AiFollow alone: an escort and a pursuit stay; actors.cpp getActorsFollowing); a follower whose stayoutside
+ * is 1 does not go from an exterior into an interior (getFollowers). */
+#define AW_FOLLOWER_COMES      0
+#define AW_FOLLOWER_FAR        1   /* farther than AW_FOLLOWER_RANGE */
+#define AW_FOLLOWER_DEAD       2
+#define AW_FOLLOWER_FIGHTS_YOU 3   /* its fight ends and it stays */
+#define AW_FOLLOWER_ESCORTS    4   /* an escort never goes through a door (AW_AmbientPackage) */
+#define AW_FOLLOWER_ENDED      5   /* it followed or escorted the player; nothing of that runs now */
+#define AW_FOLLOWER_PURSUES    6   /* a pursuer never goes through a door */
+#define AW_FOLLOWER_STAYS_OUT  7   /* stayoutside 1, from an exterior into an interior */
+#define AW_FOLLOWER_RANGE      200.0f   /* 800 original units */
+int AW_AmbientFollowerChoice (int running, int combat, int fights_player, int stay_outside, int from_exterior,
+                              int to_exterior, float dist2);
+/* 1 when map MAP holds the original's exterior cells: an open-world map of Vvardenfell or Solstheim (vfNNNN, slNNNN),
+ * a town's map or one of its region maps (aw_town.h); 0 a room, and Mournhold's district maps (mhNNNN): their cells
+ * are interior cells that behave like an exterior (cell flag 0x80, tools/actor_library.py DISTRICT_FLAG). */
+int AW_AmbientMapExterior (const char *map);
 
 #ifndef AW_AMBIENT_HOST_TEST
 struct edict_s;
@@ -243,8 +274,9 @@ int AW_AmbientFollow (struct edict_s *e, struct edict_s *target, float hours, co
  * leads TARGET for HOURS (0: no limit) to POINT (the map's units; for PLACE > 0 that room map's own) in PLACE (the room's
  * stable number; 0 none named; -1 a cell that is no room). 0 when E is no actor here or cannot walk. */
 int AW_AmbientPackage (struct edict_s *e, struct edict_s *target, int kind, float hours, const float *point, long place);
-/* The player's followers within OpenMW's 800 units (actionteleport.cpp getFollowers), not fighting: up to MAX into
- * OUT, and each one's package kept (as a saved one) to be applied when the follower is in the next map; the count. */
+/* The player's followers that go along (AW_AmbientFollowerChoice): up to MAX into OUT, and each one's package kept
+ * (as a saved one) to be applied when the follower is in the next map; the count. One console line per actor that
+ * follows or followed the player, with its choice and the reason ("Followers: ..."). */
 int AW_AmbientFollowersOf (struct edict_s *player, struct edict_s **out, int max);
 /* the actor E follows or escorts (its package's target), NULL none (COMBAT-ACTOR-VS-ACTOR-62: the fights' sides) */
 struct edict_s *AW_AmbientLeaderOf (struct edict_s *e);
@@ -259,7 +291,8 @@ extern int (*aw_ambient_speed_attribute)(struct edict_s *e);
 extern int (*aw_ambient_forced_run)(struct edict_s *e);
 /* GetCurrentAIPackage / GetAIPackageDone for the interpreter (AW_AmbientInit sets the script host's
  * aw_mwscript_ai_package hook to this; unset until v0.0.69-dev9): OpenMW's package number (-1 none, 0 Wander, 1 Travel, 2 Escort, 3 Follow; Activate is not run yet and reads
- * as none), *done 1 once a non-repeating Wander has run its duration or a travel, escort or follow ended. */
+ * as none), *done 1 once a non-repeating Wander has run its duration or a travel, escort or follow ended; an ended
+ * package reads as its own number until the next one (FOLLOW-DONE-READS-AS-TRAVEL-74: an ended follow read as 1). */
 int AW_AmbientAiPackage (struct edict_s *e, int *done);
 /* The row flags (AW_AMBIENT_FLYER, AW_AMBIENT_SWIMMER, ...) of the package E runs, 0 without one (no disk read). */
 int AW_AmbientFlags (struct edict_s *e);

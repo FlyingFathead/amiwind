@@ -182,6 +182,9 @@ void Con_Printf(char *f,...){(void)f;}
 void Con_DPrintf(char *f,...){(void)f;}
 void Sys_Error(char *f,...){(void)f;abort();}
 int AW_CombatHealthPercent(edict_t *e){(void)e;return -1;}
+/* since v0.0.74 the speaker's own (aw_actorhealth.c: its fight's, else its record's): none here, whole */
+int AW_ActorHealthPercent(edict_t *e);
+int AW_ActorHealthPercent(edict_t *e){(void)e;return -1;}
 int AW_MwscriptActorFaction(const char *record,char *out,int capacity){(void)record;(void)capacity;out[0]=0;return 0;}
 int AW_MwscriptNpcRank(edict_t *e){(void)e;return -1;}
 void AW_ExpandDialogue(char *out,int capacity,const char *source){

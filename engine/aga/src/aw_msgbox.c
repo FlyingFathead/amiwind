@@ -8,6 +8,7 @@
 #include "quakedef.h"
 #include "aw_msgbox.h"
 #include "aw_screen.h"       /* DBG-SCREEN-REPORT-73: the box's part of the screen report */
+#include "aw_events.h"       /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: dbg events box */
 
 extern int (*aw_msgbox_key)(int key);
 extern void (*aw_msgbox_draw)(void);
@@ -28,18 +29,36 @@ static void hook(void) {
 /* OPENING-TUTORIAL-KEYS-65 (aw_textdef.c sets it): a box that names a control or announces a window gets the player's
  * bound key (config/tutorial-texts.json); NULL in fixtures without it */
 int (*aw_msgbox_tutorial)(const char *text,char *out,int capacity);
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 (aw_events.h; NULL while dbg events box is off): a box opened or a notice shown,
+ * and a button pressed; RAISER the next box's (AW_MsgBoxRaisedBy), OWNER the open box's, for its press line */
+void (*aw_event_box)(const char *who,const char *text,const char *const *buttons,int count);
+void (*aw_event_box_pressed)(const char *who,int button,const char *label,int count);
+static char raiser[96],owner[96];
+void AW_MsgBoxRaisedBy(const char *who) {snprintf(raiser,sizeof(raiser),"%s",who?who:"");}
 void AW_MsgBoxShow(const char *raw,const char *const *buttons,int count) {
     static char text[1024],keyed[1024];int row=0;
     hook();
     /* -1: a box its row hides (the original's second menu hint, which the box before it already says in our text,
      * TUTORIAL-BOX-SHOWN-TWICE-65); the script goes on as after its Ok (none of them reads the button) */
-    if(aw_msgbox_tutorial && (row=aw_msgbox_tutorial(raw,keyed,sizeof(keyed)))<0){Con_DPrintf("MessageBox: not shown (said by the box before it)\n");return;}
+    if(aw_msgbox_tutorial && (row=aw_msgbox_tutorial(raw,keyed,sizeof(keyed)))<0){
+        Con_DPrintf("MessageBox: not shown (said by the box before it)\n");raiser[0]=0;return;}
     if(aw_msgbox_tutorial && row>0)raw=keyed;
     AW_ExpandDialogue(text,sizeof(text),raw);    /* the text defines (BOOK-TEXT-MACROS-58), as OpenMW's message boxes */
-    if(count<1){AW_UIPickupNotice(text,AW_MsgBoxSeconds(text));return;}
+    if(count<1){
+        AW_UIPickupNotice(text,AW_MsgBoxSeconds(text));
+        if(aw_event_box)aw_event_box(raiser[0]?raiser:"the engine",text,NULL,0);
+        raiser[0]=0;return;
+    }
     AW_MsgBoxOpen(&box,text,buttons,count);opened++;
     mouse_x=mouse_y=-1;     /* the pointer starts in the middle of the screen (AW_MsgBoxDraw) */
     Con_DPrintf("MessageBox: %s (%d buttons)\n",text,count);
+    if(aw_event_box){
+        const char *labels[AW_MSGBOX_BUTTONS];int i;
+        for(i=0;i<box.count && i<AW_MSGBOX_BUTTONS;i++)labels[i]=box.button[i];
+        snprintf(owner,sizeof(owner),"%s",raiser[0]?raiser:"the engine");
+        aw_event_box(owner,box.text,labels,i);
+    }
+    raiser[0]=0;
 }
 int AW_MsgBoxActive(void) {return ready && box.open;}
 /* DIALOGUE-MSGBOX-BEHIND-60: a box raised by a dialogue answer's result script (or under any world window) is shown
@@ -63,7 +82,11 @@ int AW_MsgBoxGameKey(int key) {
     else if(key==K_ENTER || key==K_SPACE || key=='e' || key=='E')k=AW_MSGKEY_CHOOSE;
     else if(key>='1' && key<='9')k=AW_MSGKEY_DIGIT+(key-'0');
     if(!k)return 0;
-    if(AW_MsgBoxKey(&box,k)>=0)Con_DPrintf("MessageBox: button %d\n",box.pressed);
+    if(AW_MsgBoxKey(&box,k)>=0){
+        Con_DPrintf("MessageBox: button %d\n",box.pressed);
+        if(aw_event_box_pressed && box.pressed>=0 && box.pressed<box.count)   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 */
+            aw_event_box_pressed(owner[0]?owner:"the engine",box.pressed,box.button[box.pressed],box.count);
+    }
     return 1;
 }
 /* The box's layout (aw_msgbox_rules.c AW_MsgBoxPlan: SHRINE-BOX-BUTTON-LABELS-OVERFLOW-72, OpenMW's rule) from its text

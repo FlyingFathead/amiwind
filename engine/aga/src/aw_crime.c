@@ -39,6 +39,7 @@
 #include "aw_tryalloc.h" /* the rows' table from the heap */
 #include "aw_were_rules.h"  /* the werewolf's settings' defaults (WEREWOLF-TRANSFORM-RULES-PARTIAL-68) */
 #include "aw_vanish.h"      /* dbg vanish: nobody sees the player (DBG-VANISH-72) */
+#include "aw_events.h"      /* dbg events dialogue: the arrest opens the window (PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74) */
 int AW_SceneStarting(void);   /* aw_scene.c: a map load is pending */
 
 int (*aw_crime_witness)(edict_t *e,aw_crime_witness_t *out);
@@ -415,6 +416,10 @@ int AW_CrimeAlarmed(unsigned long ref){
     aw_crime_actor_t *row=actors_ready?AW_CrimeActorFind(actors,actors_room,ref):NULL;
     return row && row->alarmed;
 }
+int AW_CrimePursues(unsigned long ref){
+    aw_crime_actor_t *row=actors_ready?AW_CrimeActorFind(actors,actors_room,ref):NULL;
+    return row && row->pursue;
+}
 int AW_CrimeDispositionOf(unsigned long ref){
     aw_crime_actor_t *row=actors_ready?AW_CrimeActorFind(actors,actors_room,ref):NULL;
     return row?row->disposition:0;
@@ -659,9 +664,12 @@ static void pursuers(void){
          * every talk to one): the guard that sees it attacks by the werewolf's Fight (aw_combat_were.h) instead; the
          * pursuit stays for the change back, when the bounty is still there */
         if(aw_move_werewolf){pursue_werewolf++;continue;}
+        /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: dbg events dialogue names the arrest as the window's opener */
+        if(aw_event_dialogue)AW_DialWindowOpenedBy("a crime: the guard's arrest");
         if(aw_crime_greet && aw_crime_greet(e)){
             r->pursue=0;if(aw_crime_pursue)aw_crime_pursue(e,0);arrests++;
         }else greet_refused++;
+        if(aw_event_dialogue)AW_DialWindowOpenedBy(NULL);
     }
 }
 /* a guard that notices a player with a bounty of iCrimeThreshold pursues to arrest; at x iCrimeThresholdMultiplier

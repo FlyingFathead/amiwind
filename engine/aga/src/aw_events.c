@@ -13,12 +13,13 @@
 #include "aw_actorstate.h"
 #include "aw_mwvm.h"
 #include "aw_questbook.h"
+#include "aw_interact.h"     /* the player's place on the box, dialogue and attack lines (AW_InteractPlaceWords) */
 
 unsigned aw_events_mask;
 extern int con_asked_reply;   /* console.c: > 0, a reply somebody asked for */
 static unsigned long counts[AW_EV_KINDS];
 static const char *const kind_names[AW_EV_KINDS]=
-    {"journal","quest","topic","item","bounty","faction","spell","global","death"};
+    {"journal","quest","topic","item","bounty","faction","spell","global","death","box","dialogue","attack"};
 
 unsigned AW_EventsKind(const char *word){
     int k;
@@ -29,7 +30,7 @@ unsigned AW_EventsKind(const char *word){
 const char *AW_EventsKindName(int k){return k>=0 && k<AW_EV_KINDS?kind_names[k]:NULL;}
 
 static void line(unsigned kind,const char *fmt,...){
-    char text[320];va_list ap;int k;
+    char text[640];va_list ap;int k;
     if(!(aw_events_mask&kind))return;
     for(k=0;k<AW_EV_KINDS && !(kind&(1u<<k));k++);
     if(k<AW_EV_KINDS)counts[k]++;
@@ -140,6 +141,88 @@ static void on_global(int global,int32_t before,int32_t after,int script_name){
     else line(AW_EV_GLOBAL,"Global set (id: %s, value %ld, was %ld, script: %s)",name,(long)after,(long)before,script);
 }
 
+/* ---- PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: box, dialogue, attack (aw_events.h), each with the player's place ---- */
+/* a line from a buffer of its own (a box's whole text is longer than line()'s), counted as line() counts */
+static void own_line(unsigned kind,const char *text){
+    int k;
+    for(k=0;k<AW_EV_KINDS && !(kind&(1u<<k));k++);
+    if(k<AW_EV_KINDS)counts[k]++;
+    con_asked_reply++;
+    Con_Printf("Event: %s\n",text);
+    con_asked_reply--;
+}
+/* a box opened (COUNT buttons) or a notice (0): who raised it, its buttons, the place, then its whole text on one line */
+static void on_box(const char *who,const char *text,const char *const *buttons,int count){
+    char at[256],*out;size_t n,used,i;int b;
+    if(!who || !*who)who="the engine";
+    if(!text)text="";
+    AW_InteractPlaceWords(at,sizeof(at));
+    n=strlen(text)+strlen(who)+strlen(at)+128;
+    for(b=0;b<count;b++)n+=(buttons && buttons[b]?strlen(buttons[b]):0)+4;
+    if(!(out=(char *)AW_TryMalloc(n))){line(AW_EV_BOX,"Message box (by %s; not read: no memory)",who);return;}
+    if(count>0){
+        used=(size_t)sprintf(out,"Message box (by %s; buttons %d:",who,count);
+        for(b=0;b<count;b++)used+=(size_t)sprintf(out+used," [%s]",buttons && buttons[b]?buttons[b]:"");
+        used+=(size_t)sprintf(out+used,"; at %s; text: ",at);
+    }else used=(size_t)sprintf(out,"Message box notice (by %s; no buttons, a timed notice; at %s; text: ",who,at);
+    for(i=0;text[i];i++)out[used++]=text[i]=='\n' || text[i]=='\r' || text[i]=='\t'?' ':text[i];
+    out[used++]=')';out[used]=0;
+    own_line(AW_EV_BOX,out);
+    free(out);
+}
+static void on_box_pressed(const char *who,int button,const char *label,int count){
+    char at[256];
+    AW_InteractPlaceWords(at,sizeof(at));
+    line(AW_EV_BOX,"Message box button (by %.95s; pressed %d of %d: [%.63s]; at %s)",who && *who?who:"the engine",button+1,
+         count,label?label:"",at);
+}
+static void on_dialogue(int what,const char *how,const char *speaker,unsigned long reference,const char *topic,int choice,
+                        long entry){
+    char at[256],answer[32];const char *s=speaker && *speaker?speaker:"?",*t=topic?topic:"";
+    AW_InteractPlaceWords(at,sizeof(at));
+    if(entry>=0)sprintf(answer,"INFO entry %ld",entry);else strcpy(answer,"none");
+    if(what==0 && *t)
+        line(AW_EV_DIALOGUE,"Dialogue opened (by %.127s; speaker: %.63s, reference %lu; greeting: %s, topic %.63s; at %s)",
+             how && *how?how:"the player's activation",s,reference,answer,t,at);
+    else if(what==0)
+        line(AW_EV_DIALOGUE,"Dialogue opened (by %.127s; speaker: %.63s, reference %lu; greeting: none, the voice line; at %s)",
+             how && *how?how:"the player's activation",s,reference,at);
+    else if(what==1)
+        line(AW_EV_DIALOGUE,"Dialogue topic (speaker: %.63s, reference %lu; topic: %.63s; answer: %s; at %s)",s,reference,t,
+             answer,at);
+    else line(AW_EV_DIALOGUE,"Dialogue choice (speaker: %.63s, reference %lu; choice %d: %.160s; answer: %s; at %s)",s,
+              reference,choice,t,answer,at);
+}
+/* the last actors placed (a script's PlaceAtPC or PlaceAtMe, the rest's wilderness roll), so an attack names its
+ * attacker's placer: a ring of PLACED, cleared when the feed goes on. A placement names an attacker of the same
+ * reference and the same record (any case; an attacker without a record id by its reference alone): kept across New
+ * Game and loads like the switch itself, a placement of an earlier game whose reference a later actor took again
+ * names no placer for it */
+#define PLACED 4
+static struct {unsigned long reference;char id[48],who[96],verb[40];} placed[PLACED];
+static int placed_next;
+static void on_placed(unsigned long reference,const char *id,const char *who,const char *verb){
+    int i=placed_next;
+    placed_next=(placed_next+1)%PLACED;
+    placed[i].reference=reference;
+    snprintf(placed[i].id,sizeof(placed[i].id),"%s",id?id:"?");
+    snprintf(placed[i].who,sizeof(placed[i].who),"%s",who?who:"the engine");
+    snprintf(placed[i].verb,sizeof(placed[i].verb),"%s",verb?verb:"a placement");
+}
+static void on_attack(struct edict_s *e,const char *cause){
+    char at[256],by[160];eval_t *id,*ref;unsigned long r;int i;const char *name;
+    if(!e)return;
+    id=GetEdictFieldValue(e,"aw_source_id");ref=GetEdictFieldValue(e,"aw_ref");
+    r=ref && ref->_float>0?(unsigned long)ref->_float:0;by[0]=0;
+    name=id && id->string?pr_strings+id->string:"";
+    for(i=0;i<PLACED;i++)if(r && placed[i].reference==r && (!name[0] || !Q_strcasecmp((char *)name,placed[i].id)))
+        snprintf(by,sizeof(by),"; placed by %s from %s",placed[i].verb,placed[i].who);
+    AW_InteractPlaceWords(at,sizeof(at));
+    line(AW_EV_ATTACK,"Attack (attacker: %.63s, reference %lu, at local %ld %ld %ld; cause: %.127s%s; at %s)",
+         id && id->string?pr_strings+id->string:"?",r,(long)e->v.origin[0],(long)e->v.origin[1],(long)e->v.origin[2],
+         cause && *cause?cause:"not said",by,at);
+}
+
 /* the pointers follow the mask: each one bound only while its kind is on */
 static void bind(void){
     unsigned m=aw_events_mask;
@@ -151,6 +234,11 @@ static void bind(void){
     aw_actor_spell_changed=m&AW_EV_SPELL?on_spell:NULL;
     aw_actor_died=m&AW_EV_DEATH?on_death:NULL;
     aw_mwvm_global_changed=m&AW_EV_GLOBAL?on_global:NULL;
+    aw_event_box=m&AW_EV_BOX?on_box:NULL;
+    aw_event_box_pressed=m&AW_EV_BOX?on_box_pressed:NULL;
+    aw_event_dialogue=m&AW_EV_DIALOGUE?on_dialogue:NULL;
+    aw_event_attack=m&AW_EV_ATTACK?on_attack:NULL;
+    aw_event_placed=m&AW_EV_ATTACK?on_placed:NULL;
 }
 static void status(void){
     int k;
@@ -176,7 +264,7 @@ static void events_command(void){
         m|=bit;
     }
     if(!m)m=AW_EV_ALL;
-    memset(counts,0,sizeof(counts));
+    memset(counts,0,sizeof(counts));memset(placed,0,sizeof(placed));placed_next=0;
     aw_events_mask=m;bind();
     Con_Printf("Events: on (not saved; dbg events off stops them)\n");
     status();

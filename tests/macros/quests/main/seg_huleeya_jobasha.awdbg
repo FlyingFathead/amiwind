@@ -27,9 +27,12 @@
 echo ladder arrival: through Jobasha's door with Huleeya near, her script run in the shop sets 20 and greets the player
 sleep 4
 assert map vqi007
+# INTERACT-DOOR-WINDOW-LONG-FRAME-74: the door is judged by its scene, never by the use's done line alone: a use
+# whose watch ended before the door's load started (one long frame) said nothing happened while the door took the
+# player through. A second of the game's clock and the load are awaited after the done line, then the map.
 dbg interact ref 216250 walk path
 waitfor line "interact: done" timeout 300
-waitfor line "interact: done: door used" timeout 1
+sleep 1
 waitfor loaded timeout 300
 assert map vqi016
 waitfor journal A1_7HuleeyaInformant = 20 timeout 60

@@ -105,7 +105,7 @@ class CannotFightTests(unittest.TestCase):
                         aggro.index('AW_CombatEngage(e,&f,layout)'))
         engage = function(self.c, 'int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {')
         order = [engage.index(s) for s in (
-            'passive=!engage_dead && AW_CombatCannotFight(fighter,AW_ActorStationary(e));',
+            'passive=!engage_dead && AW_CombatCannotFight(&start,AW_ActorStationary(e));',
             'if(!engage_dead && !passive && !AW_CombatHostiles())begin_encounter();',
             's->passive=(unsigned char)passive;', 'if(!passive)voice(e,AW_VOICE_START);')]
         self.assertEqual(order, sorted(order))
@@ -140,15 +140,19 @@ class CannotFightTests(unittest.TestCase):
     def test_the_scripts_health_reaches_the_slot(self):
         # LorkhanHeart's SetHealth 5000 every frame: the record from the slot's sheet, the set, the sheet from the record
         host = function(self.h, 'static aw_mwcell_t host_actor(int instance,int target,int verb,int stat,aw_mwcell_t value){')
-        order = [host.index(s) for s in ('f=fighter_of(e);from_fighter(a,f);', 'if(verb==AWV_SET)AW_ActorSetStat(a,stat,v);',
-                                          'to_fighter(a,f);')]
+        # (since v0.0.74 a read writes nothing: the sheet onto the record only for a change, ACTOR-HEALTH-STATES-74)
+        order = [host.index(s) for s in ('f=fighter_of(e);', 'from_fighter(a,f);',
+                                          'if(verb==AWV_SET)AW_ActorSetStat(a,stat,v);', 'to_fighter(a,f);')]
         self.assertEqual(order, sorted(order))
-        self.assertIn('f->health=a->dyn_cur[0];f->health_max=a->dyn_base[0];',
+        self.assertIn('AW_ActorRecordToSheet(a,f);',
                       function(self.h, 'static void to_fighter(const aw_actor_t *a,aw_fighter_t *f){'))
-        # its health and death reach its record while no one fights the player (since ENCHANTING-61 the line also lets
-        # through a death no hostile is left to carry: tests/test_soulgem.py)
-        self.assertIn('if(!AW_CombatHostiles() && !AW_CombatPassives() && !fights_dead_unread())return;',
-                      function(self.h, 'static void actors_from_fights(void){'))
+        self.assertIn('f->health=a->dyn_cur[0];f->health_max=a->dyn_base[0];',
+                      (SRC / 'aw_actorhealth.c').read_text(encoding='utf-8'))
+        # its health and death reach its record while no one fights the player: since v0.0.74 every fight every frame,
+        # whoever it is against (ACTOR-HEALTH-STATES-74 H1; tests/test_fight_sheet.py)
+        sync = function(self.h, 'static void actors_from_fights(void){')
+        self.assertNotIn('AW_CombatHostiles()', sync)
+        self.assertIn('AW_ActorSheetStore(e,f);', sync)
 
     def test_the_world_stage_header_is_untouched(self):
         header = (SRC / 'aw_combat.h').read_text(encoding='utf-8', errors='replace')

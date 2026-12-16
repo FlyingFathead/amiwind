@@ -984,8 +984,25 @@ middle and its waist 9 to 16 below it. Only a tall person pressed right up again
 between the middles) has the top of its head out of the view. The view turns
 and tilts toward that point as the mouse turns it, at most 360 degrees a second. A swing starts only within reach, turned to the aim point (12 degrees across,
 24 up or down) and with the crosshair on the target by the same pick the inspect HUD uses (`dbg hud on`); when the
-crosshair holds something else (a post, another actor) the player sidesteps, left and right in turn, for a clear
-line, and after 10 seconds the run ends. The attack button is held through the swing, as a full-strength blow is
+crosshair holds something else (a post, another actor) the player waits two seconds, then sidesteps one way, away
+from what holds the line, and walks in past it while the target is more than half the reach away; after 10 seconds of
+real time with the line blocked the run ends, with one line naming what held it last, the way the sidestep went and
+the place (the map, the fighter's and the target's local position, the facing). The 10 seconds are counted on the
+clock, however long the frames take, and the fight's own sidestep or walk in, which can take the target out of the
+strike's reach for a moment, does not start them again: only a clear line does, or the target moving off by more
+than the reach. Up to v0.0.74-dev7 they were counted in game time, at most 0.1 s a frame, started again by any such
+moment, and the sidestep went left and right in turn: a fight stood almost a minute in front of an enemy with a
+companion in the line, never swinging and never ending.
+The blow's own rule must take the target too: before a swing the fight asks
+which actor the swing's hit would take now, by the hit mode the swing uses (the crosshair's column, its ray, the hit
+cone, or the original's cone), and when that is another actor (a companion standing nearer in the crosshair's column)
+or no one, it does not swing and sidesteps the same way, with one line naming the actor the blow would find (`dbg
+npcattack: no swing: the blow would find NAME (entity N) first, by the crosshair's column (gap G), not TARGET (entity
+M); a step aside`, or "would find no one"). With `developer 1` the debug log adds the place in that frame: `dbg
+npcattack: no swing at: map MAP, the fighter local X Y Z, facing W 270 P:0; the target local X Y Z; in the way
+entity N, local X Y Z` ("in the way no one" when the blow finds no one). Before, a swing started on the crosshair
+alone, and a blow meant for an enemy could land on a companion beside it.
+The attack button is held through the swing, as a full-strength blow is
 held. While a fight or autoheal plays the attack button, the inspect HUD passes it on to the hands instead of pinning
 what is under the crosshair (its hint says so); up to v0.0.73-dev7 every press became a pin with the HUD on, and a
 run with the HUD on never swung. Each player of the button (a fight, autoheal, the stats gym's strike ring) takes and
@@ -1022,6 +1039,16 @@ Autoheal writes each heal with the health before it, the line, the potion or spe
 after, the effect's magnitude and seconds, and the health after; a cast names its cost and the magicka before and
 after, and whether the Restore Health effect landed.
 
+**Spells on the player.** While the combat readout is on, a fighter's cast says how it went (`Combat: NAME's SPELL
+is cast (roll R, chance C %)`, `... fails (...)` or `... is cast but leaves for no one`), a touch spell out of reach
+says so (`Combat: NAME's touch spell misses you: gap G, its reach R`), and a spell that lands on the player names each
+of its effects (`Combat: NAME's SPELL on you: Poison lands, magnitude 14.0 for 10 s (resisted 0 %)`, or absorbed, or
+resisted in full) and the health before and after. The health a damage effect takes from the player (Damage Health,
+Poison, Fire, Frost and Shock Damage, Absorb Health, Sun Damage), at once or over its seconds, is taken as a blow's
+is: counted in the fight's result and summary lines and in `dbg combat`, and, while an enemy fights the player, said
+once a second of play by effect (`Combat: Poison took 4.0 health from you in 1.0 s (health 31.2 left)`). Up to v0.0.74-dev7 a cast said only its
+start and a spell's damage counted nothing: a fight lost to an enemy's spells showed almost nothing taken.
+
 While the combat readout is on (`dbg combat readout on`, the default), a fight writes one trace line a second, so a
 run that fails says why:
 
@@ -1033,7 +1060,9 @@ dbg npcattack: trace 2.0 s: striking; gap 21.0, reach 30.1; target at -512.0 88.
 The phase, the gap between the two bodies and the weapon's reach, the target's position this frame and the point
 aimed at with how it was found (a person: three quarters of its height, with its race, its race's height and its own
 scale, or "race not known" when its record names none; a creature: the middle of its drawn body, or of its own box or
-its box when its drawn body is not known), what the view still has to turn and tilt, what the crosshair holds, the hands (down, drawing, ready, swinging, lowering) with the stance
+its box when its drawn body is not known), what the view still has to turn and tilt, what the crosshair holds (on the
+target: "but the blow finds entity N first" or "but the blow finds no one" when the blow's rule takes another actor
+or none), the hands (down, drawing, ready, swinging, lowering) with the stance
 wanted and the magic, the controls held, the swings and the attack presses still without a swing.
 
 ### The stance (v0.0.73)

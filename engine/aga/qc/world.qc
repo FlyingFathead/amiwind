@@ -63,7 +63,9 @@ void(entity client, string text) sprint = #24;
 .float aw_manual_count;
 .string aw_greeting;       // the conversation greeting of a first meeting (build time, original records)
 .string aw_greeting_again; // the one of later talks, when it differs
-float aw_voice_deadline;
+/* TALK-IGNORED-4S-AFTER-WINDOW-74: the use key's lockout after this speaker's hello line or subtitle (time + 4),
+ * per speaker: another person talks at once; the same one is not started over itself */
+.float aw_voice_until;
 /* A voice bark (aw_anim.c AW_VoiceSay): topic 0 attack, 1 hit, 2 flee, 3 idle; odds in percent. The engine
  * rolls the odds and, for idle lines, checks sight and range (OpenMW Actors::playIdleDialogue). */
 float(entity actor, float topic, float odds) aw_bark = #82;
@@ -90,7 +92,13 @@ void(entity npc, entity listener, float automatic) aw_greet = {
             npc.aw_hello_polls = 0;
             npc.aw_face_until = time + npc.aw_greet_duration;
             npc.aw_manual_count = npc.aw_manual_count + 1;
-            aw_voice_deadline = time + 4;
+            /* TALK-IGNORED-4S-AFTER-WINDOW-74: a conversation window holds no use-key lockout. The window
+             * refuses a second open while it is up (aw_dialwin.c AW_DialWindowOpen), and after Goodbye the
+             * next use talks at once, as in OpenMW (ActionTalk pushes the dialogue on every activation). An
+             * actor without a record never has a window (its row is found by the record, aw_glut.c
+             * AW_GlutNpcOf): its greeting was a subtitle (pr_cmds.c PF_aw_converse), held 4 s for this
+             * speaker as the hello line below. */
+            if (npc.aw_source_id == "") npc.aw_voice_until = time + 4;
             return;
         }
     }
@@ -112,7 +120,7 @@ void(entity npc, entity listener, float automatic) aw_greet = {
         npc.aw_hello_count = npc.aw_hello_count + 1;
     } else {
         npc.aw_manual_count = npc.aw_manual_count + 1;
-        aw_voice_deadline = time + 4;
+        npc.aw_voice_until = time + 4;      /* this speaker only (TALK-IGNORED-4S-AFTER-WINDOW-74) */
     }
 };
 void() aw_npc_idle = {
@@ -196,9 +204,13 @@ void() aw_corpse = {
 entity(entity player) aw_npctarget = #79;
 void() aw_interact = {
     local entity npc;
-    if (self.movetype != 3 || time < aw_voice_deadline) return;
+    if (self.movetype != 3) return;
     npc = aw_npctarget(self);
     if (npc == world) return;
+    /* TALK-IGNORED-4S-AFTER-WINDOW-74: the 4 s after a hello line or a subtitle hold that speaker only; before,
+     * one deadline for everyone was read before the target was known, so one person's hello kept another
+     * person's window shut */
+    if (time < npc.aw_voice_until) return;
     /* an NPC without its own hello line talks when the voice table has its record (a cached lookup) */
     if (npc.classname == "aw_npc" && !npc.aw_intro_role && (npc.aw_voice != "" || aw_glut_prep(npc)))
         aw_greet(npc,self,0);

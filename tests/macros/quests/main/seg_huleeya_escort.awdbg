@@ -19,7 +19,11 @@
 # through a door with him (aw_mwhost.c followers, v0.0.62). Leg 2 along the Lower Waistworks (map vqi007, its
 # path grid) to the door of Jobasha's Rare Books (reference 216250), reached; the next stage uses it.
 echo ladder escort: leg 1 of 2, out of the Black Shalk Cornerclub by its door, reference 217865, Huleeya following
-until line "interact: done: door used" tries 4
+# INTERACT-DOOR-WINDOW-LONG-FRAME-74: the leg ends by its scene, never by the use's done line alone: a use whose
+# watch ended before the door's load started (one long frame) said nothing happened while the door took the
+# player through, and the next try used the door from the other side. A second of the game's time and the load
+# are awaited inside each try.
+until map vqi007 tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
@@ -29,6 +33,8 @@ waitfor line "goto: done" timeout 600
 sleep 4
 dbg interact ref 217865 walk path
 waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
 end
 waitfor loaded timeout 300
 waitfor map vqi007 timeout 300

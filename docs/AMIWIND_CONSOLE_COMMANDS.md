@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.74-dev7._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.74-dev8._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -342,6 +342,7 @@ logs).
 | Command | Also | Arguments and notes |
 | --- | --- | --- |
 | `dbg actorclip` | - | [on/off, true/false or 1/0; no argument toggles] creatures collide only up to their drawn body, not in a person-sized box (on in a default build; off: the person box for every actor) (not saved) |
+| `dbg actorstate` | - | [REF / fights / counts / trace [on/off]] an actor's health, magicka, fatigue, death, AI package, read directly (nothing written): record, fight sheet, entity field, reading; no argument: the actor aimed at; counts: frame, reads, records a read made, sheets loaded and stored; trace: each sheet load and store, its reason (cost: off none) |
 | `dbg all` | - | [on/off, true/false or 1/0; no argument toggles] every debug display: off = the console stream, debug HUD, overlays, coordinates, FPS, RAM icon and the pushed reports (rcount, fpucount, input trace, loadtrace, combat readout, npclod show, events); on = the overlays, coordinates and console stream back; the compass stays |
 | `dbg blockers` | - | - |
 | `dbg cell` | - | (original Morrowind cell here: exterior grid CELL x,y, or interior INT n with its full cell ID; the debug HUD shows the same at the end of its shorter row) |
@@ -352,7 +353,7 @@ logs).
 | `dbg dimensions` | - | - |
 | `dbg drawlist` | - | [next / death / off; bare: status] one frame's draw list to the console and drawlist.txt in the remote folder: every entity (number, model, origin, angles, frame, skin, drawn box; listed by the relink, the body join or later; an NPC from parts by its entity); next = the next frame, death = the death camera's first frame; nothing kept while off |
 | `dbg ent` | - | print and pin the current crosshair target; raw entity, source id/ref when retained, model and position. Snapshot, not live; merged scenery may have no source identity. |
-| `dbg events` | - | [on [KIND ...] / off / status; no argument: status] the game's changes as console lines with record ids (Event: Journal updated (id: QUEST, index N) ...); KIND: journal (with its notice, page entry and quest row), quest, topic, item, bounty, faction, spell, global (a script's set), death; none named: all. Off by default, not saved; changes nothing |
+| `dbg events` | - | [on [KIND ...] / off / status] the game's changes as Event: lines with record ids; KIND: journal (notice, entry, quest), quest, topic, item, bounty, faction, spell, global, death, box (box, notice, button), dialogue (opener, greeting, topic, choice), attack (cause, placer), all 3 with the place; none: all. Off by default, unsaved; off: a pointer test |
 | `dbg eyeheight` | - | [offset above player origin] |
 | `dbg fps` | - | on/off |
 | `dbg fpu` | - | (CPU and FPU support library status: 68040.library/68060.library resident or none) |

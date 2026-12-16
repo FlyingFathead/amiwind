@@ -12,7 +12,7 @@
 #% place: map gym interior local -60 80 17 facing 90 tilt 0
 #% expect: journal A1_V_VivecInformants = 1; item bk_a1_v_vivecinformants = 1; health > 0
 #% budget: 7200
-#% last-pass: unrecorded
+#% last-pass: v0.0.74-dev5 de107114e 2026-12-15 2026_12_15_v0.0.74-dev5_full-v0.0.74-dev5_de10711
 #% saves: vivec_informants
 #% end
 # DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 8. It starts from the save blades_apprentice that

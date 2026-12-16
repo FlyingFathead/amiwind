@@ -41,6 +41,7 @@
 #include "aw_combat.h"
 #include "aw_world.h"
 #include "aw_actors.h"
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74 */
 
 extern int (*aw_fall_held)(edict_t *e);          /* aw_scene.c */
 int AW_ObjectDisabled(unsigned int reference);    /* aw_mwhost.c */
@@ -128,7 +129,7 @@ static void landed(edict_t *e,fall_t *f,int water){
     st.loss=loss;
     if(!(loss>0))return;
     st.hurt++;
-    if(AW_CombatSlotState(e,&health)==1)a->dyn_cur[0]=health;    /* a fight's health is the live one */
+    AW_ActorSheetSync(e);    /* a fight's values are the live ones (aw_actorhealth.c) */
     a->dyn_cur[0]-=loss;health=a->dyn_cur[0];
     play(e,AW_SND_HEALTH,1);
     if(AW_ACTOR_HEALTH_DEAD(health)){     /* under 1 is death (MWSCRIPT-SETHEALTH-ZERO-NO-DEATH-66) */

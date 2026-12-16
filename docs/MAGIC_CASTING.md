@@ -1,6 +1,6 @@
 # The casting tracker
 
-_Last updated with AmiWind v0.0.74-dev5 (15 December 2026)._
+_Last updated with AmiWind v0.0.74-dev7 (16 December 2026)._
 
 The casting tracker checks every spell, power and scroll of the three masters (924 spells, 20 powers and 134
 scrolls) against what its effects should do. It is checked in automated runs of the game in the
@@ -86,7 +86,9 @@ Icarian Flight comes first: Acrobatics +1000 for 7 seconds, and back.
 | `spells-self-N`, `spells-partner-N` | the spells | written on demand |
 | `powers-N` | the powers | written on demand |
 
-- **A spell or power try.** The spell is learnt (`dbg give spell`) and selected. Its counts of casts, failures and
+- **A spell or power try.** The spell is learnt (`dbg give spell`) and selected. Every spell of the masters is in
+  the game's spell table, so each one can be given, cast and saved (since v0.0.74; before, the 286 of the 1,065
+  that no character, script, trap, birthsign or starting rule names were missing). Its counts of casts, failures and
   refusals, and the magicka, are read around the cast. Every skill and attribute is at 100 first (`dbg maxstats`).
   A spell that costs more than 100 is cast in god mode, so its effects are read; its magicka and roll are not.
 - **A try on touch or target.** A new gym partner is spawned first (`dbg gym spawn vori`: a peaceful person with no

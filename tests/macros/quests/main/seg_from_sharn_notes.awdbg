@@ -17,7 +17,7 @@
 # her notes on the Nerevarine cult). The harness loads that save before the script runs (tests/macros/README.md,
 # "Running one"); this rung checks, after the load, the state the save must hold. The event lines go on first.
 echo ladder start: from the waypoint save sharn_notes in the Balmora Mages Guild, Sharn's notes carried
-dbg events on journal quest topic item faction death
+dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
 assert map bmmages
 assert journal A1_1_FindSpymaster = 18

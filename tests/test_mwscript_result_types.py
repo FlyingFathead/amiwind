@@ -178,14 +178,72 @@ class DebugRestSleepScripts(unittest.TestCase):
         self.assertIn('Cmd_AddCommand("aw_wait_hours",debug_wait_command);', wait)
         start = wait[wait.index('static void debug_start(int sleeping)'):wait.index('static void debug_report(void)')]
         self.assertLess(start.index('if(!AW_RestOpen(bed)){'), start.index('rest_run(count);'))   # the window's path
-        # DEBUG-ZERO-COST-DEFAULT-73: off, the frame's only debug work is one flag test (debug_rest); its report the
-        # frame after the end. Fails on a tick that calls into the debug code every frame
+        # DEBUG-ZERO-COST-DEFAULT-73: off, the frame's only work while no rest runs is one flag test; its report the
+        # frame after the end. Fails on a tick that calls into the debug code every frame. Since
+        # PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 the flag is rest_after: set by a dbg rest's start and by every rest's end
+        # (its end line), cleared once the frame after it has said them
         tick = wait[wait.index('void AW_RestTick(void)'):wait.index('static void rest_finish(int woken)\n{')]
-        self.assertIn('if(!rest_running){if(debug_rest){if(debug_due)debug_report();else debug_abandon();}return;}', tick)
-        self.assertEqual(tick.count('debug_abandon();'), tick.count('if(debug_rest)debug_abandon();') + 1)
+        self.assertIn('if(!rest_running){if(rest_after)rest_after_frame();return;}', tick)
+        self.assertEqual(tick.count('debug_abandon();'), tick.count('if(debug_rest)debug_abandon();'))
+        after = wait[wait.index('static void rest_after_frame(void)'):wait.index('void AW_RestTick(void)')]
+        self.assertIn('if(debug_rest){if(debug_due)debug_report();else debug_abandon();}', after)
+        self.assertIn('rest_after=0;', after)
+        self.assertIn('rest_after=1;', start)
         between = wait[wait.index('void AW_WaitTick(void) {'):]
         between = between[:between.index('if(!date_names_read)')]
         self.assertIn('if(debug_rest)debug_abandon();', between)
+
+
+class RestEndCause(unittest.TestCase):
+    """PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: every rest ends with one line naming its one cause (aw_rest.h; the causes a
+    native run reaches are played in tests/aga_wait_test.c rest_end_lines). These are the paths it cannot reach."""
+
+    def test_the_window_closed_by_other_code_is_its_own_cause_never_a_wakeuppc(self):
+        wait = code('aw_wait.c')
+        tick = wait[wait.index('void AW_RestTick(void)'):wait.index('static void rest_finish(int woken)\n{')]
+        # before: rest_finish(1), the same end as a script's WakeUpPC
+        self.assertIn('if(modal!=3){rest_stop=0;rest_finish(2);return;}', tick)
+        self.assertNotIn('rest_finish(1)', tick)
+        finish = wait[wait.index('static void rest_finish(int woken)\n{'):wait.index('void AW_RestPass(int many')]
+        self.assertIn('rest_end.kind=woken==1?END_WAKEUP:woken?END_WINDOW:interrupted?END_WILDERNESS:full?END_FULL:'
+                      'END_NOCLOCK;', finish)
+        self.assertIn('rest_end.due=1;rest_after=1;', finish)
+        line = wait[wait.index('static void rest_end_line(void)'):wait.index('static void rest_lost(void)')]
+        self.assertIn('"rest: ended: the window closed by other code after %ld of %ld hour%s, not a WakeUpPC"', line)
+        self.assertIn('"rest: ended: no clock after %ld of %ld hour%s"', line)
+        self.assertIn('Con_Printf("; at %s\\n",place);', line)
+        wake = wait[wait.index('int AW_RestWake(void){'):]
+        self.assertIn('if(rest_running)rest_finish(1);else close_modal();', wake[:wake.index('\n}\n')])
+
+    def test_the_game_left_during_the_hours_ends_the_rest_with_a_line(self):
+        wait = code('aw_wait.c')
+        lost = wait[wait.index('static void rest_lost(void)'):wait.index('static void rest_after_frame(void)')]
+        self.assertLess(lost.index('if(rest_end.due)rest_end_line();'), lost.index('if(rest_running)'))
+        self.assertIn('the game ended or was left after %ld of %ld hour%s; at no game', lost)
+        tick = wait[wait.index('void AW_RestTick(void)'):wait.index('static void rest_finish(int woken)\n{')]
+        self.assertLess(tick.index('rest_lost();'), tick.index('if(debug_rest)debug_abandon();'))
+        between = wait[wait.index('void AW_WaitTick(void) {'):]
+        between = between[:between.index('if(!date_names_read)')]
+        self.assertLess(between.index('rest_lost();'), between.index('if(debug_rest)debug_abandon();'))
+
+    def test_the_host_names_the_waker_and_the_placer_only_while_a_rest_listens(self):
+        host = code('aw_mwhost.c')
+        wake = host[host.index('case AWF_WAKEUPPC:{'):]
+        wake = wake[:wake.index('return 1;}')]
+        self.assertIn('if(AW_RestWatching())script_who(instance,who,sizeof(who));', wake)
+        self.assertIn('if(AW_RestWakeBy(who)){wakeups++;AW_MwvmStateChanged();}', wake)
+        self.assertNotIn('AW_RestWake()', wake)
+        place = host[host.index('static int place_call('):]
+        place = place[:place.index('\n}\n')]
+        self.assertIn('if(made && (aw_event_placed || AW_RestWatching()))placed_tell(instance,&r,function);', place)
+        creature = host[host.index('static void rest_creature(const char *sleep_list){'):]
+        creature = creature[:creature.index('\n}\n')]
+        self.assertIn('AW_RestPlaced(what,NULL,NULL);', creature)
+        who = host[host.index('static void script_who(int instance,char *out,int capacity){'):]
+        who = who[:who.index('\n}\n')]
+        for words in ('"the engine"', '"script %s on reference %lu"', '"global script %s on reference %lu"',
+                      '"global script %s"'):
+            self.assertIn(words, who)
 
 
 class RestHoursOverFrames(unittest.TestCase):

@@ -341,19 +341,20 @@ class SoulGemSourceTests(unittest.TestCase):
         """Seen in play 2026-12-11 (session s3): a mudcrab under the player's Soultrap, killed by a guard 30 s into the
         60, filled no gem. The guard's blow left no hostile of the player (the dead slot and the guard's actor-against-
         actor slot are not counted by AW_CombatHostiles), so actors_from_fights returned before carrying the death to
-        the record: no AW_ActorKill, no actor_killed, no trap. Now a dead fighter whose record is not dead yet lets the
-        frame through, and the death goes through from_fighter to AW_ActorKill as any other."""
+        the record: no AW_ActorKill, no actor_killed, no trap. Then a dead fighter whose record was not dead yet let the
+        frame through (fights_dead_unread). Since v0.0.74 (ACTOR-HEALTH-STATES-74) a death reaches the record at once,
+        its fight's sheet stored before it is handed on (aw_combat.c actor_died), and every fight's sheet reaches its
+        record every frame, whoever it is against; the death goes to AW_ActorKill as any other. The native proof:
+        tests/test_fight_sheet.py H1, H2d-H2f."""
         host = code('aw_mwhost.c')
         fights = body(host, 'static void actors_from_fights(void){')
-        self.assertIn('if(!AW_CombatHostiles() && !AW_CombatPassives() && !fights_dead_unread())return;', fights)
-        self.assertNotIn('if((!AW_CombatHostiles() && !AW_CombatPassives()) || !AW_ActorStateReady())return;', fights)
-        self.assertIn('from_fighter(a,f);', fights)
+        self.assertNotIn('AW_CombatHostiles()', fights)
+        self.assertNotIn('fights_dead_unread', host)
+        self.assertIn('AW_ActorSheetStore(e,f);', fights)
         self.assertIn('if(f->dead && !(a->flags&AWL_DEAD))AW_ActorKill(a);',
-                      body(host, 'static void from_fighter(aw_actor_t *a,const aw_fighter_t *f){'))
-        unread = body(host, 'static int fights_dead_unread(void){')
-        self.assertIn('n=AW_CombatFighterEdicts(fighting,AW_COMBAT_FIGHTERS_MAX);', unread)   # dead slots included
-        self.assertIn('!f->dead', unread)
-        self.assertIn('if(!(a=AW_ActorGet(ref,row,0)) || !(a->flags&AWL_DEAD))return 1;', unread)
+                      body(code('aw_actorhealth.c'), 'void AW_ActorSheetToRecord(aw_actor_t *a,const aw_fighter_t *f){'))
+        died = body(code('aw_combat.c'), 'static void actor_died(slot_t *s) {')
+        self.assertLess(died.index('sheet_store(s,"death");'), died.index('aw_combat_actor_died(s->e);'))
         # the fighter list hands out every occupied slot, the dead ones too (AW_CombatHostiles skips them)
         self.assertIn('if(slots[i].e && !slots[i].e->free)out[n++]=slots[i].e;',
                       body(code('aw_combat.c'), 'int AW_CombatFighterEdicts(edict_t **out,int max) {'))

@@ -174,16 +174,24 @@ static void act_base(aw_actor_t *a,int kind,int stat,float m,int sign){
     }
     act(a,kind,stat,m,sign);
 }
+/* FIGHTALL-ALLY-IN-LINE-STALL-74: told the health each step of a damage effect (a Damage Health, a Poison, an element's
+ * damage, an Absorb Health, a Sun Damage) took from the player: EFFECT its number, HEALTH what it took (never a drain,
+ * never an effect's end). The combat layer counts it as taken and says it (aw_combat.c effect_hurt); NULL in the
+ * fixtures. Declared here and by its setter, not in aw_effects.h (world stages key it). */
+void (*aw_effects_player_hurt)(int effect,float health);
 /* one step of entry E on its owner A; -1 when it did not act because the caster of its Absorb is dead (the entry is
  * to end: a dead actor's spells on others end, OpenMW 0.53 actors.cpp 1849); an end (SIGN -1) always undoes A's part */
 static int act_entry(aw_actor_t *a,const effect_t *e,float m,int sign){
-    int group,kind=AW_EffectKind(e->effect,&group),stat=kind>=0?AW_EffectStat(group,e->arg):-1;
+    int group,kind=AW_EffectKind(e->effect,&group),stat=kind>=0?AW_EffectStat(group,e->arg):-1;float before;
     if(stat<0)return 0;
     /* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72: the caster's half first, so a dead caster's Absorb takes nothing more */
     if((e->flags&FL_CASTER) && caster_half(a,e,stat,m,sign)<0 && sign>0)return -1;
     /* an ability's Sun Damage hurts the current health only (OpenMW 0.53 spelleffects.cpp 760-776 adjustDynamicStat:
      * not the Damage Health branch whose ability lowers the maximum, 697-722) */
+    before=a->dyn_cur[0];
     if((e->flags&FL_BASE) && e->effect!=AW_EFFECT_SUN_DAMAGE)act_base(a,kind,stat,m,sign);else act(a,kind,stat,m,sign);
+    if(aw_effects_player_hurt && kind==AW_FX_DAMAGE && sign>0 && a->reference==AW_ACTOR_PLAYER_REF && a->dyn_cur[0]<before)
+        aw_effects_player_hurt(e->effect,before-a->dyn_cur[0]);
     return 0;
 }
 static int entry_stat(const effect_t *e){int group,kind=AW_EffectKind(e->effect,&group);return kind>=0?AW_EffectStat(group,e->arg):-1;}

@@ -118,6 +118,39 @@ int main(int argc,char **argv) {
         assert(k==3);                                       /* every other destination comes up */
         AW_AmbientAllow(&pk,100);assert(pk.count==2 && !pk.manual);   /* the one point and the start */
         AW_AmbientAllow(&pk,0);assert(pk.count==0 && !pk.manual);
+        {   /* AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74: a Wander centred away from the start allows the grid points within its
+             * distance of that centre, its current destination the one nearest it; the start and the part-way points
+             * join only a centre at the start (AW_AmbientAllow); with fewer than two it wanders near its centre by hand */
+            aw_ambient_pkg_t at=pk,c=pk;int far=-1,xyz[3],kind;long fd=-1,d;
+            for(i=0;i<pk.destinations;i++){
+                AW_AmbientPoint(&pk,(int)i,xyz,&kind);d=(long)xyz[0]*xyz[0]+(long)xyz[1]*xyz[1];
+                if(kind==AW_AMBIENT_GRID && d>fd){fd=d;far=(int)i;}
+            }
+            assert(far>=0);
+            AW_AmbientAllow(&c,700);AW_AmbientAllowAt(&at,700,0,0,0);
+            assert(at.count==c.count && at.cur==c.cur && at.manual==c.manual && !memcmp(at.allowed,c.allowed,sizeof(at.allowed)));
+            AW_AmbientAllow(&c,100);AW_AmbientAllowAt(&at,100,0,0,0);   /* the one point and the start, as before */
+            assert(at.count==2 && !memcmp(at.allowed,c.allowed,sizeof(at.allowed)));
+            AW_AmbientPoint(&pk,far,xyz,NULL);
+            AW_AmbientAllowAt(&at,1,xyz[0],xyz[1],xyz[2]);             /* centred on the farthest grid point */
+            assert(at.count==1 && at.cur==far && at.manual);           /* that point, no start: by hand near it */
+            for(i=0;i<pk.destinations;i++){
+                int other[3];AW_AmbientPoint(&pk,(int)i,other,&kind);
+                if(kind!=AW_AMBIENT_GRID)assert(!((at.allowed[i>>3]>>(i&7))&1));
+            }
+            AW_AmbientAllowAt(&at,700,xyz[0],xyz[1],xyz[2]);
+            {   /* every allowed point within 700 of that centre, every grid point within it allowed */
+                int j,q[3];
+                for(j=0;j<pk.destinations;j++){
+                    AW_AmbientPoint(&pk,j,q,&kind);
+                    assert(((at.allowed[j>>3]>>(j&7))&1)==(kind==AW_AMBIENT_GRID &&
+                                                         AW_AmbientWithin(q[0]-xyz[0],q[1]-xyz[1],q[2]-xyz[2],700)));
+                }
+                AW_AmbientPoint(&at,at.cur,q,NULL);assert(at.cur==far);   /* the nearest to the centre: itself */
+            }
+            AW_AmbientAllowAt(&at,700,12000,0,0);assert(at.count==0 && at.manual);   /* none near: by hand */
+            AW_AmbientAllowAt(&at,0,xyz[0],xyz[1],xyz[2]);assert(at.count==0 && !at.manual);   /* distance 0: stands */
+        }
         assert(AW_AmbientNearest(&pk,150,0,0)>=0);
         {   /* AITravel (v0.0.57): the route starts at the point nearest the actor and ends at the destination nearest
              * the target; a package without points plans nothing (the walk goes straight) */

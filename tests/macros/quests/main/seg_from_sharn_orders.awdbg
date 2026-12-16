@@ -18,7 +18,7 @@
 # (tests/macros/README.md, "Running one"); this rung checks, after the load, the state the save must hold. The event
 # lines go on first, so every change after it is a line of the log.
 echo ladder start: from the waypoint save sharn_orders in the house of Caius Cosades, the orders for Sharn gra-Muzgob given
-dbg events on journal quest topic item faction death
+dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
 assert map bmcaius
 assert journal A1_1_FindSpymaster = 18

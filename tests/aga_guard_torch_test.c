@@ -20,6 +20,10 @@ cvar_t aw_torch_strength={"aw_torch_strength","0.7",true,false,.7f};cvar_t aw_gu
 void Cvar_SetValue(char *n,float v){(void)n;aw_guard_torch_radius.value=v;}
 char strings[]="\0aw_npc\0aw_corpse\0guard_a\0guard_b\0ordinary_npc\0";char *pr_strings=strings;
 static edict_t actors[40];static eval_t source[40];
+/* ACTOR-HEALTH-STATES-74: a guard's death as the engine reads it (aw_actorhealth.c AW_ActorIsDead; an actor's
+ * entity carries no deadflag): the guard marked dead here */
+static edict_t *dead_guard;
+int AW_ActorIsDead(edict_t *e){return e && e==dead_guard;}
 static byte registry[8+(AW_GUARD_TORCH_TYPES+1)*(260+21*12)],torch[716],pixels[336*210];static short depths[320*200];
 static int registry_size,argc_=1,clock_ms,exterior=1,gallery,liquid,blocked_x=-1;
 static const char *argument="";static cvar_t *cycle;static void(*cmd)(void);
@@ -209,8 +213,8 @@ int main(void)
     }
     set_command("on");AW_GuardTorchUpdate();assert(lights()==2);exterior=1;
     liquid=1;AW_GuardTorchUpdate();assert(!lights()&&cl_numvisedicts==4);liquid=0;
-    actors[1].v.deadflag=1;actors[2].v.classname=8;actors[3].v.waterlevel=2;
-    AW_GuardTorchUpdate();assert(cl_numvisedicts==5);actors[1].v.deadflag=0;actors[2].v.classname=1;actors[3].v.waterlevel=0;
+    dead_guard=&actors[1];actors[2].v.classname=8;actors[3].v.waterlevel=2;
+    AW_GuardTorchUpdate();assert(cl_numvisedicts==5);dead_guard=NULL;actors[2].v.classname=1;actors[3].v.waterlevel=0;
     set_command("auto");actors[1].v.enemy=1;AW_GuardTorchUpdate();assert(cl_numvisedicts==6);actors[1].v.enemy=0;
     gallery=1;AW_GuardTorchUpdate();assert(!lights());gallery=0;
     /* Original actor frame remains the paired companion/equipment frame. */

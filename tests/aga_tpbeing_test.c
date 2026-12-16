@@ -56,12 +56,16 @@ eval_t *GetEdictFieldValue(edict_t *e,char *name){
     return NULL;
 }
 static int dead[EDICTS];            /* the fight says dead (aw_combat.c) */
+static int record_dead[EDICTS];     /* its record says dead (aw_actorstate.c AWL_DEAD: a script's kill, no body) */
 int AW_CombatSlotState(edict_t *e,float *health){if(health)*health=0;return dead[e-edicts]?2:0;}
+/* the one reading of an actor's death (aw_actorhealth.c AW_ActorIsDead, ACTOR-HEALTH-STATES-74): its fight's body,
+ * else its record; never the entity's health field */
+int AW_ActorIsDead(edict_t *e){return dead[e-edicts] || record_dead[e-edicts];}
 /* an actor as the room's entity text spawns it: classname, record id, the person box (world.qc aw_npc_floor) */
 static edict_t *actor(const char *classname,const char *id,float x,float y,float z){
     edict_t *e=&edicts[sv.num_edicts];int n=sv.num_edicts++;
     assert(sv.num_edicts<=EDICTS);
-    memset(e,0,sizeof(*e));dead[n]=0;
+    memset(e,0,sizeof(*e));dead[n]=0;record_dead[n]=0;
     e->v.classname=str_at(classname);source_id[n].string=str_at(id);
     e->v.origin[0]=x;e->v.origin[1]=y;e->v.origin[2]=z;
     e->v.mins[0]=-7.32f;e->v.mins[1]=-7.12f;e->v.mins[2]=0;e->v.maxs[0]=7.32f;e->v.maxs[1]=7.12f;e->v.maxs[2]=33.25f;
@@ -941,11 +945,12 @@ int main(void){
     tick(1);arrive_command();aw_tp_being_arrive();
     assert(count("Teleport:")==2 && same3(player->v.origin,before));
 
-    /* a negative edict health is dead too (the script host's) */
+    /* dead by its record with no fight (a script's kill), its entity's health field still 0: dead too
+     * (ACTOR-HEALTH-STATES-74; before it, a negative entity health was read, which nothing sets on an actor) */
     console[0]=0;elsewhere();
     assert(AW_TpBeingByIdGo("dagoth_ur_1")==1 && room_loads==4);
     scene("facility",10,20,17);floor_z=0;wall_x=1e9f;
-    dagoth=actor("aw_npc","dagoth_ur_1",10,20,0);dagoth->v.health=-1;
+    dagoth=actor("aw_npc","dagoth_ur_1",10,20,0);record_dead[dagoth-edicts]=1;
     arrive_room();tick(3.1);
     assert(count("is not in this scene now")==1 && !count("beside"));
 

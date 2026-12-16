@@ -249,9 +249,14 @@ int AW_SaveCapture(void)
     return 1;
 }
 void (*aw_save_actor_leave)(edict_t *e);   /* aw_actors.c AW_ActorsCapture */
+void AW_CombatSheetsStore(void);   /* aw_combat.c; declared here: aw_combat.h is keyed by the CHIM world stage */
 int AW_SaveLeave(void)
 {
-    int i,ok=AW_SaveCapture();edict_t *e;
+    int i,ok;edict_t *e;
+    /* ACTOR-HEALTH-STATES-74 H2: the fights' last values onto their records before anything is captured (a blow of
+     * this frame, which no frame's sync has carried yet); the slots are emptied after the unload with no release */
+    if(sv.active)AW_CombatSheetsStore();
+    ok=AW_SaveCapture();
     if(sv.active && aw_save_actor_leave)
         for(i=1;i<sv.num_edicts;i++){e=EDICT_NUM(i);if(!e->free && row_actor(e))aw_save_actor_leave(e);}
     return ok;

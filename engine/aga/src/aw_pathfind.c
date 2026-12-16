@@ -13,6 +13,7 @@
 #include "aw_world.h"
 #include "aw_activate.h"      /* AW_PERSON_HALF_X */
 #include "aw_pathfind.h"
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 
 int AW_CombatSlotState(edict_t *e,float *health);             /* aw_combat.c: 2 dead */
 edict_t *AW_CombatTargetOf(edict_t *e,int *fights_player);    /* aw_combat.c: *FIGHTS_PLAYER its fight is the player */
@@ -220,7 +221,7 @@ int AW_PathfindAvoid(edict_t *p,const float to[3],float goal_distance,int skip,f
         VectorCopy(e->v.origin,o[n].at);o[n].at[2]+=e->v.mins[2];
         o[n].half=e->v.maxs[0]>=1?e->v.maxs[0]:AW_PERSON_HALF_X;
         o[n].half_z=(e->v.maxs[2]-e->v.mins[2])*.5f;
-        o[n].dead=e->v.health<0 || AW_CombatSlotState(e,NULL)==2;
+        o[n].dead=AW_ActorIsDead(e);
         AW_CombatTargetOf(e,&fights);
         o[n].hostile=!o[n].dead && fights;
         actor_speed(i,e->v.origin,o[n].vel);

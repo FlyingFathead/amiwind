@@ -57,7 +57,8 @@ class ActorVsActor(unittest.TestCase):
         # the hit recovery through start_hit since v0.0.69 (its own hitN's time, ACTOR-ATTACK-ONE-CLOCK-69), through
         # hit_recovery since v0.0.70-dev6 (none over the victim's own attack: ACTOR-HIT-CANCELS-OWN-ATTACK-69); a blocked
         # blow through blocked() since v0.0.70-dev6 (from the clip's start, never over a swing: ACTOR-BLOCK-RULES-DIFFER-69)
-        for part in ('set_state(v,S_DEAD,G_DEATH)', 'aw_combat_actor_died(v->e)', 'essential_death(v->e)',
+        # its death onto its record and the change list at once (actor_died: ACTOR-HEALTH-STATES-74)
+        for part in ('set_state(v,S_DEAD,G_DEATH)', 'actor_died(v);', 'essential_death(v->e)',
                      'set_state(v,S_KNOCK,G_KNOCK)', 'hit_recovery(v)', 'blocked(v)'):
             self.assertIn(part, outcome)
 

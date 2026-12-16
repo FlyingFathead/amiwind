@@ -18,14 +18,21 @@ script host took an edict's health of 0 for death, and a resident's edict carrie
 none). Mehra Milo's script asks GetCurrentAiPackage == 1 before it reads GetAIPackageDone, so her walk ended and the
 main quest stood at its first step. The walker here is such a resident (its edict's health 0): its package reads 1
 while it travels and at the moment its end is seen (OpenMW 0.51 aiextensions.cpp OpGetCurrentAIPackage: the last run
-package's type, -1 only when the actor is dead, CreatureStats isDead), -1 once its body is dead (a fight's dead body or
-one placed dead, aw_combat.c AW_CombatSlotState 2; an entity the engine killed, deadflag), 1 again for the living
-resident.
+package's type, -1 only when the actor is dead, CreatureStats isDead), -1 once it is dead as the actor health module
+reads it (aw_actorhealth.c AW_ActorIsDead, ACTOR-HEALTH-STATES-74: a fight's dead body or one placed dead, or its
+record's death), 1 again for the living resident.
 
 The behaviour runs natively: a synthetic master compiled by the builder's own compiler and writer (a two-leg walk as
 lookoutScript's), the real interpreter, the script host's own calls cut out of aw_mwhost.c and the hooks as
 AW_AmbientInit sets them (tests/aga_mwhost_aipackage_test.c). AMIWIND_RUNTIME_SOURCE selects another engine tree:
-against the engine before the change the walker arrives at the first point and the script never sees it."""
+against the engine before the change the walker arrives at the first point and the script never sees it.
+
+NPC-SCRIPTED-ROUTINES-SWEEP-74: the shape of Mehra Milo's script, kept as its own case: the script is the walker's own,
+and it reads GetAIPackageDone only inside a GetCurrentAIPackage == 1 block, a position failsafe beside it. Its walker is
+a resident (an edict with no health). The same harness, built once with the host's death test as it is and once with
+the old one put back in the cut (an edict's health of 0 read as death), shows the fault and its fix: the old test never
+lets the script into the block, so the walk ends and the script stands at its first state; today's sees the end. A
+walker whose edict has a health of its own is the control: the shape works on both."""
 import os
 import re
 import shutil
@@ -88,15 +95,69 @@ endif
 End'''
 HOOKS = ('wander', 'travel', 'ai_package')
 INIT = 'void AW_AmbientInit(void) {'
+# NPC-SCRIPTED-ROUTINES-SWEEP-74: the walker's own script, in the shape of Mehra Milo's (written for this test): its
+# travel's end read only while GetCurrentAIPackage reads Travel, a position failsafe beside it (the walk goes along X, so
+# the failsafe never fires and the end is the package's own); the harness reads slot 1 as the state and slot 4 last
+NESTED = '''Begin NestedWalk
+short arrived
+short walkstate
+short moving
+short failsafe
+short lastread
+if ( MenuMode == 1 )
+    return
+endif
+if ( arrived == 1 )
+    set lastread to GetCurrentAIPackage
+    return
+endif
+if ( walkstate == 0 )
+    AiTravel 4000 0 0
+    set walkstate to 1
+    return
+endif
+if ( GetCurrentAIPackage == 1 )
+    set moving to 1
+    if ( GetAIPackageDone == 1 )
+        set arrived to 1
+        set moving to 0
+        set walkstate to 2
+        set WalkDone to 2
+        AiWander 0 0 0 0 0 0 0 0 0
+    endif
+    if ( GetPos Y > 9000 )
+        set failsafe to 1
+        set arrived to 1
+        set moving to 0
+        set walkstate to 3
+        AiWander 0 0 0 0 0 0 0 0 0
+    endif
+else
+    set moving to 0
+endif
+End'''
+# the death test before NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74 (an edict's health alone), put back in the cut only
+OLD_DEATH_TEST = ('    if(actor_dead(a,e))return -1;\n',
+                  '    if((a && (a->flags&AWL_DEAD)) || e->v.health<=0)return -1;\n')
 
 
-def compiled():
+def compiled(nested=False):
+    """The compiled program and its file: the lookout's two-leg walk, or (NESTED) the walker's own nested script."""
     tmp = Path(tempfile.mkdtemp(prefix='aw-ai-package-'))
     try:
+        npdt = sub('NPDT', struct.pack('<24i', 0, 4, *([20] * 8), 30, 0, 60, 10, 40, 5, 15, 1, 3, 2, 4, 0, 0, 0))
+        if nested:
+            out = [record('TES3', sub('HEDR', b'\0' * 300)), glob('WalkDone', 's', 0), scpt('NestedWalk', NESTED),
+                   record('CREA', sub('NAME', 'walker_test'), npdt, sub('FLAG', struct.pack('<I', 0x48)),
+                          sub('SCRI', 'NestedWalk'))]
+            out.append(cell_exterior(0, 0, [(WALKER, 'walker_test', (0, 0, 0))]))
+            (tmp / 'Morrowind.esm').write_bytes(b''.join(out))
+            data = GameData().load(tmp)
+            prog, comp = compile_program(data, None, handwritten=(), rooms={})
+            raw, _ = awms.write(prog, comp, bindings(prog, comp), {'ops_per_run': 500})
+            return prog, raw
         out = [record('TES3', sub('HEDR', b'\0' * 300)), glob('WalkDone', 's', 0), scpt('WalkTest', SCRIPT),
-               record('CREA', sub('NAME', 'walker_test'),
-                      sub('NPDT', struct.pack('<24i', 0, 4, *([20] * 8), 30, 0, 60, 10, 40, 5, 15, 1, 3, 2, 4, 0, 0, 0)),
-                      sub('FLAG', struct.pack('<I', 0x48))),
+               record('CREA', sub('NAME', 'walker_test'), npdt, sub('FLAG', struct.pack('<I', 0x48))),
                record('ACTI', sub('NAME', 'walk_lookout'), sub('SCRI', 'WalkTest'))]
         out.append(cell_exterior(0, 0, [(WALKER, 'walker_test', (0, 0, 0)), (LOOKOUT, 'walk_lookout', (8, 0, 0))]))
         (tmp / 'Morrowind.esm').write_bytes(b''.join(out))
@@ -186,10 +247,10 @@ class AiPackageDoneNativeTests(unittest.TestCase):
     def test_a_living_resident_reads_its_package_and_a_dead_one_none(self):
         # the walker's edict has no health (a resident's), so the old death test read -1 for it all along
         self.assertEqual(self.line('resident'), 'resident health 0', self.out)
-        # after the walk: its finished travel reads 1; its body dead (a fight's, or placed dead) -1; an entity the
-        # engine killed -1; living again (health still 0) 1
+        # after the walk: its finished travel reads 1; its body dead (a fight's, or placed dead) -1; its record dead
+        # (a script's kill, a body whose slot went) -1; living again (health still 0) 1
         self.assertEqual([l for l in self.out if l.startswith('read ')],
-                         ['read alive 1', 'read body-dead -1', 'read engine-killed -1', 'read living-resident 1'],
+                         ['read alive 1', 'read body-dead -1', 'read record-dead -1', 'read living-resident 1'],
                          self.out)
 
     def test_each_leg_starts_where_the_last_ended(self):
@@ -199,6 +260,88 @@ class AiPackageDoneNativeTests(unittest.TestCase):
         x, y = float(rows[2][5]), float(rows[2][6])
         self.assertLessEqual((x - 1000) ** 2 + y ** 2, 16 ** 2 + 1, self.out)
         self.assertGreaterEqual(int(rows[3][3]) - int(rows[2][3]), 12, self.out)
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a C compiler is required')
+class NestedPackageShapeNativeTests(unittest.TestCase):
+    """NPC-SCRIPTED-ROUTINES-SWEEP-74: Done nested inside Current, on a resident walker; the death test as it is and as
+    it was; a walker with a health of its own as the control."""
+    HEALTHS = ('0', '50')
+
+    @classmethod
+    def setUpClass(cls):
+        from test_aga_native_source import NativeSourceTests
+        cls.prog, raw = compiled(nested=True)
+        calls, travel, wire = slices((SRC / 'aw_mwhost.c').read_text(encoding='utf-8', errors='replace'),
+                                     (SRC / 'aw_ambient.c').read_text(encoding='utf-8', errors='replace'))
+        cls.cut_once = calls.count(OLD_DEATH_TEST[0])
+        cls.out = {}
+        for variant, host in (('line', calls), ('old', calls.replace(*OLD_DEATH_TEST))):
+            with tempfile.TemporaryDirectory(prefix='aw-ai-package-nested-') as tmp:
+                tmp = Path(tmp)
+                (tmp / 'test.awm').write_bytes(raw)
+                (tmp / 'host_slice.c').write_text(host, encoding='utf-8')
+                (tmp / 'travel_slice.c').write_text(travel, encoding='utf-8')
+                (tmp / 'wire_slice.c').write_text(wire, encoding='utf-8')
+                outs = {h: tmp / ('out-%s.txt' % h) for h in cls.HEALTHS}
+                case = cls('test_a_resident_sees_the_end_inside_its_package_block')
+                NativeSourceTests.compile_run(
+                    case, 'aga_mwhost_aipackage_test.c', [SRC / 'aw_mwvm.c', SRC / 'aw_ambient.c'],
+                    defines=['AW_AMBIENT_HOST_TEST'],
+                    cflags=['-I' + str(tmp), '-Wall', '-Wno-unused-function', '-fsanitize=address,undefined',
+                            '-fno-sanitize-recover=all'],
+                    argument_sets=[[str(outs[h]), str(tmp / 'test.awm'), str(WALKER),
+                                    str(cls.prog.globals.index['walkdone']), h] for h in cls.HEALTHS])
+                for h, path in outs.items():
+                    cls.out[variant, h] = path.read_text(encoding='ascii').splitlines()
+
+    def lines(self, variant, health, head):
+        return [l for l in self.out[variant, health] if l.startswith(head + ' ')]
+
+    def states(self, variant, health):
+        return [int(l.split()[1]) for l in self.lines(variant, health, 'state')]
+
+    def end(self, variant, health):
+        words = (self.lines(variant, health, 'end') or ['end'])[0].split()
+        return dict(zip(words[1::2], words[2::2]))
+
+    def test_the_old_death_test_is_cut_from_todays_host(self):
+        # the old test goes back exactly where today's stands (host_ai_package), or the comparison below means nothing
+        self.assertEqual(self.cut_once, 1)
+
+    def test_a_resident_sees_the_end_inside_its_package_block(self):
+        out = self.out['line', '0']
+        self.assertIn('resident health 0', out)
+        self.assertIn('attached 1', out)
+        # walkstate 1 (travelling), then 2: the end seen through GetAIPackageDone inside the GetCurrentAIPackage block,
+        # never 3 (the failsafe)
+        self.assertEqual(self.states('line', '0'), [1, 2], out)
+        end = self.end('line', '0')
+        self.assertEqual((end['walkdone'], end['legs'], end['arrivals']), ('2', '1', '1'), out)
+        # arrived 1, walkstate 2, moving 0, failsafe 0, lastread: the wander it stands in once alive again (0)
+        self.assertEqual(self.lines('line', '0', 'locals'), ['locals 1 2 0 0 0'], out)
+        self.assertEqual(self.lines('line', '0', 'read'),
+                         ['read alive 0', 'read body-dead -1', 'read record-dead -1', 'read living-resident 0'], out)
+
+    def test_the_old_death_test_leaves_the_resident_short_of_its_end(self):
+        # NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74 as it was: the walk ends (the walker arrives), but GetCurrentAIPackage
+        # reads -1 for the resident, so the script never enters its block: walkstate 1 for ever, WalkDone 0
+        out = self.out['old', '0']
+        self.assertEqual(self.states('old', '0'), [1], out)
+        end = self.end('old', '0')
+        self.assertEqual((end['walkdone'], end['legs'], end['arrivals']), ('0', '1', '1'), out)
+        self.assertEqual(self.lines('old', '0', 'locals'), ['locals 0 1 0 0 0'], out)
+
+    def test_a_walker_with_health_is_the_control(self):
+        # the control: an edict with a health of its own (as a fighter's) read as living by both tests; the shape itself
+        # works with either
+        for variant in ('line', 'old'):
+            with self.subTest(variant=variant):
+                out = self.out[variant, '50']
+                self.assertIn('resident health 50', out)
+                self.assertEqual(self.states(variant, '50'), [1, 2], out)
+                self.assertEqual(self.end(variant, '50')['walkdone'], '2', out)
 
 
 class AiPackageDoneWiringTests(unittest.TestCase):

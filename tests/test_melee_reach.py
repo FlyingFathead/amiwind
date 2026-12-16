@@ -51,7 +51,11 @@ class MeleeHitModeSourceTests(unittest.TestCase):
         self.assertIn('if(!s || s->f.dead || gap>reach){', strike)
         self.assertNotIn('AW_NPCTargetReach', strike)
         self.assertNotIn('gap_to(', strike)
-        target = function(combat, 'static edict_t *melee_target(edict_t *p,float reach,float *gap){')
+        # the rule is blow_target's, which the swing (melee_target) and the automated fight's question before a swing
+        # (AW_CombatBlowTarget, aw_fight.c) both use; the swing alone counts and prints
+        swing = function(combat, 'static edict_t *melee_target(edict_t *p,float reach,float *gap){')
+        self.assertIn('edict_t *t=blow_target(p,reach,gap,&way);', swing)
+        target = function(combat, 'static edict_t *blow_target(edict_t *p,float reach,float *gap,int *way){')
         # exact: the column, then the ray, then the fighters' cone; the cone mode: the original's cone alone
         order = [target.index(s) for s in ('if(melee_cvar.value){', 'cone_target(p,reach,gap)', 'AW_NPCMeleeTarget(p,drop,',
                                            'AW_NPCTargetReach(p,p->v.v_angle,reach+16)', 'contact_target(p,reach)')]
@@ -62,7 +66,8 @@ class MeleeHitModeSourceTests(unittest.TestCase):
         # the column's gap: never farther than the measure before (nothing struck before is out of reach now)
         self.assertIn('g=gap_to(p,t,&dz);*gap=near-half<g?near-half:g;', target)
         # the readout says how the blow found its target
-        self.assertIn('"Combat: your blow finds %s by %s (gap %ld, reach %ld)\\n"', target)
+        self.assertIn('"Combat: your blow finds %s by %s (gap %ld, reach %ld)\\n"', swing)
+        self.assertNotIn('Con_Printf', target)
 
     def test_the_sneak_drop_is_the_drawn_cameras(self):
         combat = code('aw_combat.c')

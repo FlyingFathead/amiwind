@@ -36,13 +36,19 @@ waitfor line "goto: done" timeout 600
 end
 waitfor loaded timeout 300
 echo ladder tombroad: leg 2 of 5, into Andrano Ancestral Tomb through its door, reference 148757
-until line "interact: done: door used" tries 4
+# INTERACT-DOOR-WINDOW-LONG-FRAME-74: the leg ends by its scene, never by the use's done line alone: a use whose
+# watch ended before the door's load started (one long frame) said nothing happened while the door took the
+# player through, and the next try used the door from the other side. A second of the game's time and the load
+# are awaited inside each try.
+until map ri8c361151ce tries 4
 if hostile
 dbg fightallhostiles once
 waitfor line "killed, " timeout 300
 end
 dbg interact ref 148757 auto
 waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
 end
 waitfor loaded timeout 300
 waitfor map ri8c361151ce timeout 300

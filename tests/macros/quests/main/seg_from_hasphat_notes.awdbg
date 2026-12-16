@@ -18,7 +18,7 @@
 # one"); this rung checks, after the load, the state the save must hold: the map, both quests' journal stages, the box
 # given and the notes carried. The event lines go on first, so every change after it is a line of the log.
 echo ladder start: from the waypoint save hasphat_notes in the Balmora Fighters Guild, Hasphat's notes carried
-dbg events on journal quest topic item faction death
+dbg events on journal quest topic item faction death box dialogue attack
 waitfor loaded timeout 300
 assert map bmfighters
 assert journal A1_1_FindSpymaster = 18

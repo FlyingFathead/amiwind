@@ -10,7 +10,7 @@
 #% place: map vpi011 interior base cell "Vivec, Library of Vivec" ref 294923 object "mehra milo"
 #% expect: journal A1_10_MehraMilo = 50; health > 0
 #% budget: 3600
-#% last-pass: unrecorded
+#% last-pass: v0.0.74-dev7 3d5e8615b 2026-12-16 2026_12_16_v0.0.74-dev7_full-v0.0.74-dev7_3d5e861
 #% end
 # NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: trial (b) beside quests/main/from_vivec_informants_to_mehra_milo (trial
 # (a), the rung as it runs). The same save and the same first stages (seg_from_vivec_informants, seg_mehra_milo: to

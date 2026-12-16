@@ -80,6 +80,19 @@ aw_actor_t *AW_ActorGet(uint32_t reference,int row,int create){
     return NULL;
 }
 void AW_MwvmStateChanged(void){}
+/* ACTOR-HEALTH-STATES-74: the actor health module (aw_actorhealth.c, linked for the host's to_fighter, its copy since
+ * v0.0.74) reads the record pool by these calls (aw_actorstate.c's), over the records here; a record made moves the
+ * pool's generation */
+static unsigned long pool_generation=1;
+int AW_ActorStateReady(void){return 1;}
+unsigned long AW_ActorStateGeneration(void){return pool_generation;}
+int AW_ActorRecordSlots(void){return RECORDS;}
+aw_actor_t *AW_ActorRecordAt(int i){return i>=0 && i<RECORDS && records[i].reference?&records[i]:NULL;}
+void AW_ActorKill(aw_actor_t *a){
+    if(!a || (a->flags&AWL_DEAD))return;
+    a->flags|=AWL_DEAD|AWL_DIED;a->flags&=~AWL_COMBAT;a->fight_ref=0;if(a->dyn_cur[0]>0)a->dyn_cur[0]=0;
+}
+void AW_ActorMarkChanged(aw_actor_t *a){if(a)a->flags|=AWL_CHANGED;}
 float Cvar_VariableValue(char *name){int i;for(i=0;i<cvar_count;i++)if(!strcmp(cvars[i]->name,name))return cvars[i]->value;return 0;}
 #ifndef AW_MOVE_UNIT_SCALE
 #define AW_MOVE_UNIT_SCALE 0.25f          /* aw_move.h */
@@ -150,7 +163,7 @@ static void record(int rec){
     records[rec].reference=1000u+(unsigned)rec;records[rec].base=0;records[rec].flags=AWL_USED;
     records[rec].dyn_base[0]=records[rec].dyn_cur[0]=94;records[rec].dyn_base[1]=records[rec].dyn_cur[1]=112;
     records[rec].dyn_base[2]=records[rec].dyn_cur[2]=208;
-    record_edict[rec]=0;
+    record_edict[rec]=0;pool_generation++;
 }
 static void place(int k,int rec,float x,float y){record(rec);load(k,rec,x,y);}
 /* the fights and the orders end (the helper clears the marks itself, so the cases stay apart on an engine whose calm

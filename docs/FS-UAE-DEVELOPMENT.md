@@ -563,7 +563,10 @@ round once, or the line from the eye meets something; all name what is in the wa
 `refused` (the focus is something else, or a locked door stayed shut; after the orbit the reason names how far it
 went), `interrupted` (a window, the console, another
 scene or the player's death during the walk, a stop, or a new run), and `nothing happened` (the use changed none of
-the watched things).
+the watched things within 4 seconds of the game's time after it; the line says how many frames that took and the
+seconds by the clock). The watch counts each frame as at most a tenth of a second, the game's own longest step, so a
+long frame (a script that runs for seconds in the frame of the use) does not end the watch before a door's load has
+started; a load starts the watch again once the new scene is in play.
 
 A macro waits for the done line and checks it:
 

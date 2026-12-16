@@ -24,6 +24,7 @@
 #include "aw_actorstate.h"
 #include "aw_character.h"
 #include "aw_combat.h"
+#include "aw_actorhealth.h"   /* ACTOR-HEALTH-STATES-74: an actor's health and death, one reading */
 #include "aw_animpick.h"
 #include "aw_pcstanding.h"
 #include "aw_effects.h"
@@ -1072,8 +1073,11 @@ static void object_activate(uint32_t reference){
          * use: not yet */
         int n=entity_of_reference(reference);edict_t *e=edict_of(n);
         /* CONTAINER-SCRIPT-ACTIVATE-67: a dead actor's own use is the search of its body (aw_corpse.c), never a talk */
-        if(e && !e->free && !strcmp(pr_strings+e->v.classname,"aw_npc") && !AW_CorpseActivate(e,reference))
+        if(e && !e->free && !strcmp(pr_strings+e->v.classname,"aw_npc") && !AW_CorpseActivate(e,reference)){
+            if(aw_event_dialogue)AW_DialWindowOpenedBy("a script's Activate");   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 */
             AW_DialWindowTalkTo(e);
+            if(aw_event_dialogue)AW_DialWindowOpenedBy(NULL);
+        }
     }
 }
 /* gone from the world: taken or disabled (not drawn, no aim box, no actor spawned) */
@@ -1539,8 +1543,7 @@ void AW_MwscriptResistReport(void){
      for(i=0;i<n && shown<8;i++){
          aw_actor_t *a=AW_ActorGet(owners[i],AW_ACTOR_NONE,0);edict_t *e=regen_edict(owners[i],0);float health;int fight;
          if(!a || !e || !AW_SpellStoreRegenRate(owners[i],rate))continue;
-         fight=AW_CombatSlotState(e,&health);
-         if(fight!=1)health=a->dyn_cur[0];
+         fight=AW_CombatSlotState(e,NULL);health=AW_ActorHealth(e);   /* its fight's, else its record's */
          Con_Printf("  %lu %s: health %.1f/%.0f%s, a second: health %.1f magicka %.1f fatigue %.1f\n",(unsigned long)owners[i],
                     e->v.netname?pr_strings+e->v.netname:"?",(double)health,(double)a->dyn_base[0],
                     fight==1?" (its fight)":fight==2?" (dead)":"",(double)rate[0],(double)rate[1],(double)rate[2]);
@@ -1578,22 +1581,42 @@ static uint32_t caster_ref_of(edict_t *caster){
     fx_edict_keep(a->reference,caster);
     return a->reference;
 }
+/* FIGHTALL-ALLY-IN-LINE-STALL-74: the readout's words for an effect: the game's word, else its number */
+static const char *effect_word(const aw_mgef_t *m,int effect,char *out,int size){
+    if(m->name[0])Q_strcpy_bounded(out,m->name,size);
+    else Q_snprintf(out,size,"effect %d",effect);
+    return out;
+}
 static int is_actor(const edict_t *e);
 int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,
                         int source,int cost){
     aw_actor_t *a;int i,k=0,harmful=0,on_player=!target || target==sv_player,chances=-1;float health,chance[8];
     uint32_t by=caster_ref_of(caster);
+    /* FIGHTALL-ALLY-IN-LINE-STALL-74: an actor's spell on the player (its cast, its bolt, its weapon's enchantment; not
+     * the player's own, not a trap's) said by effect while the combat readout is on (its cast's outcome: aw_combat.c
+     * cast_release); before, the debug log's summary line alone */
+    int tell=on_player && by!=AW_ACTOR_PLAYER_REF && by!=AW_EFFECT_NO_CASTER && Cvar_VariableValue("aw_combat_readout")!=0,
+        in_range=0;
+    char caster_words[48],spell_words[40],effect_words[40];
     a=on_player?player_record():record_of_edict(target);
     if(!a)return -1;
     if(!on_player){
         /* dead: its record's mark, or its edict's (a fight's body, a body placed dead: NPC-STRIP-ALL-72) */
-        if((a->flags&AWL_DEAD) || AW_CombatSlotState(target,NULL)==2)return 0;
-        if(AW_CombatSlotState(target,&health)==1)a->dyn_cur[0]=health;   /* the fight's health is the live one */
+        if((a->flags&AWL_DEAD) || AW_ActorIsDead(target))return 0;
+        AW_ActorSheetSync(target);   /* the fight's values are the live ones (ACTOR-HEALTH-STATES-74) */
     }
     health=a->dyn_cur[0];
+    if(tell){
+        Q_strcpy_bounded(caster_words,caster && !caster->free && caster->v.netname?pr_strings+caster->v.netname:
+                         "something",sizeof(caster_words));
+        if(source<0 || source>=AW_EFFECT_SOURCE_ITEM ||
+           !AW_ActorSpellInfo(source,NULL,spell_words,sizeof(spell_words),NULL) || !spell_words[0])
+            Q_strcpy_bounded(spell_words,source>=AW_EFFECT_SOURCE_ITEM?"enchantment":"spell",sizeof(spell_words));
+    }
     for(i=0;i<n;i++){
-        float mag;int arg;
+        float mag,resisted=0;int arg;
         if(e[i].range!=range)continue;
+        in_range++;
         /* SPELL-ABSORPTION-NOT-IN-ENGINE-72 (OpenMW 0.53 spelleffects.cpp applyProtections 330-363, absorbSpell 304-320):
          * a Touch or Target effect of a cast spell, scroll or item (never one of the caster's own Self effects) may be
          * absorbed by the target's Spell Absorption, each effect on its own, before its resistance: it does not land
@@ -1605,6 +1628,8 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
                 if(cost<0 && (source<0 || source>=AW_EFFECT_SOURCE_ITEM || !AW_ActorSpellInfo(source,NULL,NULL,0,&cost)))cost=0;
                 a->dyn_cur[1]=AW_CastRaiseCurrent(a->dyn_cur[1],a->dyn_base[1],(float)(cost>0?cost:0));
                 absorbed_effects++;
+                if(tell)Con_Printf("Combat: %s's %s on you: %s absorbed (your magicka +%d)\n",caster_words,spell_words,
+                                   effect_word(&m[i],e[i].effect,effect_words,sizeof(effect_words)),cost);
                 Con_DPrintf("Spell: effect %d absorbed by %s, magicka +%d\n",e[i].effect,on_player?"you":"the target",cost);
                 continue;
             }
@@ -1683,9 +1708,12 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
                                          (float)AW_Roll(10001)/100.0f,(m[i].flags&AW_MGEF_NO_MAGNITUDE)!=0);
                 resists_seen++;
                 if(resist>=100.0f){resists_full++;
+                    if(tell)Con_Printf("Combat: %s's %s on you: %s resisted in full (%.0f %%)\n",caster_words,
+                                       spell_words,effect_word(&m[i],e[i].effect,effect_words,sizeof(effect_words)),
+                                       (double)resist);
                     Con_DPrintf("Spell: effect %d resisted in full (resistance %.0f %%)\n",e[i].effect,(double)resist);continue;}
                 if(resist!=0.0f){mag*=1.0f-resist/100.0f;resists_part++;}
-                last_resist=resist;last_resist_effect=e[i].effect;
+                last_resist=resist;last_resist_effect=e[i].effect;resisted=resist;
             }
         }
         arg=e[i].attribute>=0?e[i].attribute:e[i].skill>=0?e[i].skill:AW_EFFECT_NO_ARG;
@@ -1694,10 +1722,17 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
          * the cast's own look already shows */
         if(AW_EffectsLandBy(a,e[i].effect,arg,mag,AW_CastDuration(&e[i],&m[i]),source,by)){
             k++;AW_MagicHitLook(on_player?NULL:target,e[i].effect,AW_CastDuration(&e[i],&m[i]));
+            if(tell)Con_Printf("Combat: %s's %s on you: %s lands, magnitude %.1f for %.0f s (resisted %.0f %%)\n",
+                               caster_words,spell_words,effect_word(&m[i],e[i].effect,effect_words,sizeof(effect_words)),
+                               (double)mag,
+                               (double)AW_CastDuration(&e[i],&m[i]),(double)resisted);
         }
     }
     Con_DPrintf("Spell: %d of %d effects (range %d) landed on %s, health %.1f -> %.1f\n",k,n,range,
                 on_player?"you":(target->v.netname?pr_strings+target->v.netname:"an actor"),health,a->dyn_cur[0]);
+    if(tell)Con_Printf("Combat: %s's %s on you: %d of %d effects landed, health %.1f -> %.1f\n",caster_words,spell_words,
+                       k,in_range,
+                       (double)health,(double)a->dyn_cur[0]);
     if(on_player)player_store(a);
     else{
         fx_edict_keep(a->reference,target);
@@ -1712,6 +1747,11 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
                AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0]) && !(a->flags&AWL_DEAD) && is_actor(target))
                 AW_CombatTestEngage(target,1);
         }
+        /* ACTOR-HEALTH-STATES-74: what the effects changed on its record (its fatigue, its magicka, a maximum) reaches
+         * the sheet of a fight it is in; the sheet is stored onto the record every frame of the fight, and before it
+         * held its own values over the effects' */
+        {aw_fighter_t *f=(aw_fighter_t *)AW_CombatFighter(target);   /* the live sheet, as fighter_of gives it */
+         if(f && !f->dead && !(a->flags&AWL_DEAD))AW_ActorRecordToSheet(a,f);}
         /* the death first, then its spells go: a Soultrap on it is still there when its death is reported (ENCHANTING-61,
          * OpenMW 0.53 actors.cpp 1831-1833 soulTrap before 1847 clears the spells) */
         if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){if(!(a->flags&AWL_DEAD))AW_ActorKill(a);AW_EffectsForget(a->reference);}
@@ -1954,7 +1994,7 @@ static edict_t *regen_edict(uint32_t ref,int may_walk){
     return e;
 }
 static void regen_tick(float dt){
-    uint32_t owners[AW_SPELLSTORE_REGEN];float rate[3],seconds,health;int n,i,fight,turn;
+    uint32_t owners[AW_SPELLSTORE_REGEN];float rate[3],seconds;int n,i,fight,turn;
     if(!(dt>0))return;
     regen_seconds+=dt;
     if(regen_seconds<1.0f)return;
@@ -1965,7 +2005,7 @@ static void regen_tick(float dt){
         aw_actor_t *a;edict_t *e;
         if(!(a=AW_ActorGet(owners[i],AW_ACTOR_NONE,0)) || (a->flags&AWL_DEAD) || !AW_SpellStoreRegenRate(owners[i],rate))continue;
         if(!(e=regen_edict(owners[i],i==turn)))continue;   /* not in the loaded world */
-        fight=AW_CombatSlotState(e,&health);
+        fight=AW_CombatSlotState(e,NULL);
         if(fight==2)continue;   /* dead in its fight */
         if(fight==1){
             if(AW_CombatSlotRestore(e,rate[0]*seconds,rate[2]*seconds,rate[1]*seconds,a->dyn_base[1]))regen_fights++;
@@ -2021,6 +2061,12 @@ static edict_t *speaker_edict(uint32_t ref){
 }
 /* The record a script's target names: the player's, its own object's, or another object's (its one placed
  * reference and the OACT table). EDICT: the actor's edict when its map has it loaded. */
+/* the records the scripts' actor functions made since the start: any function (actor_of), and a read's
+ * (GetHealth and the other reads, host_actor): dbg actorstate counts (ACTOR-HEALTH-STATES-74) */
+unsigned long AW_ActorStateGeneration(void);   /* aw_actorstate.c: one more each time the pool makes, loads or empties */
+static unsigned long actor_records_made,actor_reads_made;
+void AW_MwscriptActorsMade(unsigned long out[2]);
+void AW_MwscriptActorsMade(unsigned long out[2]){out[0]=actor_records_made;out[1]=actor_reads_made;}
 static aw_actor_t *actor_of(int instance,int target,edict_t **edict){
     aw_mwvm_instance_t *in=AW_MwvmInstance(instance);int row;uint32_t ref;edict_t *e=NULL;
     *edict=NULL;
@@ -2040,21 +2086,22 @@ static aw_actor_t *actor_of(int instance,int target,edict_t **edict){
     }
     if(row==AW_ACTOR_NONE)return NULL;
     *edict=e && !e->free?e:NULL;
-    return disposition_restore(AW_ActorGet(ref,row,1));
+    {   /* a script's actor function makes the record of an actor that has none, from its base (a read too: counted,
+         * dbg actorstate counts) */
+        unsigned long generation=AW_ActorStateGeneration();aw_actor_t *a=AW_ActorGet(ref,row,1);
+        if(AW_ActorStateGeneration()!=generation)actor_records_made++;
+        return disposition_restore(a);
+    }
 }
 /* an engaged NPC: its fighter sheet holds the live dynamic stats (aw_combat.c) */
 static aw_fighter_t *fighter_of(edict_t *e){return e && e!=sv_player?(aw_fighter_t *)AW_CombatFighter(e):NULL;}
+/* the sheet onto the record and back: the actor health module's copies, the one place they are made
+ * (aw_actorhealth.h "THE FIGHT SHEET", ACTOR-HEALTH-STATES-74) */
 static void from_fighter(aw_actor_t *a,const aw_fighter_t *f){
-    if(!a || !f)return;
-    a->dyn_cur[0]=f->health;if(f->health_max>0)a->dyn_base[0]=f->health_max;
-    a->dyn_cur[2]=f->fatigue;if(f->fatigue_max>0)a->dyn_base[2]=f->fatigue_max;
-    a->dyn_cur[1]=f->magicka;
-    if(f->dead && !(a->flags&AWL_DEAD))AW_ActorKill(a);
+    AW_ActorSheetToRecord(a,f);
 }
 static void to_fighter(const aw_actor_t *a,aw_fighter_t *f){
-    if(!a || !f)return;
-    f->health=a->dyn_cur[0];f->health_max=a->dyn_base[0];f->fatigue=a->dyn_cur[2];f->fatigue_max=a->dyn_base[2];
-    f->magicka=a->dyn_cur[1];
+    AW_ActorRecordToSheet(a,f);
 }
 /* MAGIC-ABSORB-CASTER-GAINS-NOTHING-72 (aw_effects.h aw_effects_caster): an Absorb's caster with its live values: the
  * player's record from his character (his live health the edict's), an actor's record from the pool (none made) with
@@ -2126,24 +2173,32 @@ uint32_t AW_MwscriptNpcReference(edict_t *e){
     return a && a->kind==0 && a->reference!=AW_ACTOR_PLAYER_REF?a->reference:0;
 }
 static aw_mwcell_t host_actor(int instance,int target,int verb,int stat,aw_mwcell_t value){
-    aw_mwcell_t out;edict_t *e;aw_actor_t *a=actor_of(instance,target,&e);aw_fighter_t *f;
+    aw_mwcell_t out;edict_t *e;unsigned long generation=AW_ActorStateGeneration();
+    aw_actor_t *a=actor_of(instance,target,&e);aw_fighter_t *f;
     int whole=stat>=AWA_LEVEL && verb!=AWV_RATIO,was_dead;float v,before;
     out.i=0;actor_calls++;
     if(!a){actor_misses++;return out;}
-    f=fighter_of(e);from_fighter(a,f);
+    f=fighter_of(e);
     if(verb==AWV_GET || verb==AWV_RATIO){
-        if(verb==AWV_RATIO)out.f=AW_ActorRatio(a,stat);
-        else if(stat==AWA_ONDEATH)out.i=AW_ActorOnDeath(a);
+        if(AW_ActorStateGeneration()!=generation)actor_reads_made++;   /* its record made from its base by the read */
+        /* ACTOR-HEALTH-STATES-74: a read writes nothing. A fighter's live values are read from its sheet over a copy of
+         * its record (before, the sheet was written into the record first: a script's GetHealth during a fight was a
+         * sync of its own, and a look at the record hid what the frame's sync had missed) */
+        aw_actor_t view;const aw_actor_t *r=a;
+        if(f){AW_ActorSheetView(a,f,&view);r=&view;}
+        if(verb==AWV_RATIO)out.f=AW_ActorRatio(r,stat);
+        else if(stat==AWA_ONDEATH)out.i=AW_ActorOnDeath(a);   /* its one-time mark is the record's */
         else if(stat==AWA_FIGHT || stat==AWA_FLEE){
             /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72: GetFight and GetFlee read the value with the Fight and Flee effects on the
              * actor now, uncapped (OpenMW 0.53 aiextensions.cpp OpGetAiSetting 270: getModified(false)) */
-            int mod[2];ai_effects_of(a,mod);
-            out.i=(int32_t)AW_CombatAiSetting((int)AW_ActorStat(a,stat),mod[stat==AWA_FLEE],0);
+            int mod[2];ai_effects_of(r,mod);
+            out.i=(int32_t)AW_CombatAiSetting((int)AW_ActorStat(r,stat),mod[stat==AWA_FLEE],0);
         }
-        else if(whole)out.i=(int32_t)AW_ActorStat(a,stat);
-        else out.f=AW_ActorStat(a,stat);
+        else if(whole)out.i=(int32_t)AW_ActorStat(r,stat);
+        else out.f=AW_ActorStat(r,stat);
         return out;
     }
+    from_fighter(a,f);   /* a change: the fight's live values onto the record, the change, then back onto the sheet */
     /* the original's endgame scripts change dagoth_ur_1 from afar after he is gone: ignored, as OpenMW does
      * (statsextensions.cpp OpModDynamic) */
     if(dagoth_ur_1==-2)dagoth_ur_1=AW_ActorFind("dagoth_ur_1");
@@ -2331,9 +2386,9 @@ static void fight_orders(float dt){
                 if((a=AW_ActorGet(refs[k],AW_ACTOR_NONE,0))!=NULL)AW_ActorOrder(a,0);
                 orders_dropped++;continue;
             }
-            if(!whom[k] || !is_actor(whom[k]) || whom[k]->v.health<0)continue;
+            if(!whom[k] || !is_actor(whom[k]) || AW_ActorIsDead(whom[k]))continue;
         }else if(sv_player->v.health<=0)continue;
-        if(!e || !is_actor(e) || e->v.health<0 || AW_CombatFighter(e) || AW_ObjectDisabled(refs[k]))continue;
+        if(!e || !is_actor(e) || AW_ActorIsDead(e) || AW_CombatFighter(e) || AW_ObjectDisabled(refs[k]))continue;
         VectorSubtract(e->v.origin,sv_player->v.origin,d);
         if(DotProduct(d,d)>range*range)continue;
         away[k]=DotProduct(d,d);ready++;
@@ -2401,26 +2456,17 @@ static void host_wander(int instance,int target,const int32_t *values,int count)
 static unsigned long ai_queries;
 /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: an actor's death as the game keeps it (OpenMW 0.51 aiextensions.cpp
  * OpGetCurrentAIPackage reads CreatureStats isDead, never a world entity's field): its record's dead flag (A, when it has
- * one), a fight's dead body or a body placed dead (aw_combat.c AW_CombatSlotState 2), an entity the engine killed
- * (deadflag). Never the entity's health alone: a resident's edict carries none (world.qc aw_npc sets no health; only a
- * fighter, an arena opponent and the player have one), so every living resident read as dead: GetCurrentAIPackage
- * gave -1 to Mehra Milo's own script while she travelled and after, and the second step of the main quest never came. */
+ * one; an actor with no entity here has only it), else aw_actorhealth.c AW_ActorIsDead, the one reading of it
+ * (ACTOR-HEALTH-STATES-74: a fight's body, its record, a body placed dead; the player by his health). Never the
+ * entity's health: a resident's edict carries none (world.qc aw_npc sets no health), so every living resident read
+ * as dead: GetCurrentAIPackage gave -1 to Mehra Milo's own script while she travelled and after, and the second
+ * step of the main quest never came. */
 static int actor_dead(const aw_actor_t *a,edict_t *e){
     if(a && (a->flags&AWL_DEAD))return 1;
-    if(!e || e->free)return 0;
-    if(e==sv_player)return e->v.health<=0;
-    if(AW_CombatSlotState(e,NULL)==2)return 1;
-    return e->v.deadflag!=0 && e->v.health<=0;
+    return AW_ActorIsDead(e);
 }
-/* the same for an edict with no instance at hand (its record found by its reference and record id, not made) */
-int AW_MwscriptEdictDead(edict_t *e){
-    eval_t *r;int row;aw_actor_t *a=NULL;
-    if(!e || e->free)return 0;
-    if(e!=sv_player && AW_MwscriptActors() && (r=field_ref(e))!=NULL && r->_float>0 &&
-       (row=row_of_edict(e))!=AW_ACTOR_NONE)
-        a=AW_ActorGet((uint32_t)r->_float,row,0);
-    return actor_dead(a,e);
-}
+/* the same for an edict with no instance at hand (its record found by its reference, not made) */
+int AW_MwscriptEdictDead(edict_t *e){return AW_ActorIsDead(e);}
 static int32_t host_ai_package(int instance,int target,int verb){
     edict_t *e;aw_actor_t *a=actor_of(instance,target,&e);int done=0,current;
     ai_queries++;
@@ -2557,52 +2603,47 @@ static int lay_armed(struct edict_s *e){
 static int compare_edicts(const void *a,const void *b){
     const edict_t *x=*(edict_t *const *)a,*y=*(edict_t *const *)b;return x<y?-1:x>y;
 }
-int AW_CombatPassives(void);   /* aw_combat.c; declared here: aw_combat.h is keyed by the CHIM world stage */
-/* ENCHANTING-61: a fighter dead in its slot whose record does not know it yet. A death that leaves no hostile of the
+/* ENCHANTING-61: a fighter dead in its slot whose record did not know it yet. A death that left no hostile of the
  * player (a guard's blow on the last one, a fight between two actors) left AW_CombatHostiles at 0 and no frame carried
  * it to the record: no AW_ActorKill, so no Soultrap at the death (aw_mwhost.c actor_killed; in play 2026-12-11 a
- * mudcrab under the player's Soultrap, killed by a Seyda Neen guard 30 s into the 60, filled no gem), and its record
- * not dead, which a fight order against it reads (GUARD-ORDER-DEAD-SPAWNED-TARGET-72, by reading, not checked in play).
- * OpenMW 0.53 actors.cpp: every actor's death is handled in its own frame, whoever fights. */
-static int fights_dead_unread(void){
-    int i,n,row;edict_t *e,*fighting[AW_COMBAT_FIGHTERS_MAX];const aw_fighter_t *f;uint32_t ref;aw_actor_t *a;
-    n=AW_CombatFighterEdicts(fighting,AW_COMBAT_FIGHTERS_MAX);
-    for(i=0;i<n;i++){
-        e=fighting[i];
-        if(e->free || !(f=AW_CombatFighter(e)) || !f->dead || !(ref=ref_of_edict(e)) || (row=row_of_edict(e))==AW_ACTOR_NONE)
-            continue;
-        if(!(a=AW_ActorGet(ref,row,0)) || !(a->flags&AWL_DEAD))return 1;
-    }
-    return 0;
-}
+ * mudcrab under the player's Soultrap, killed by a Seyda Neen guard 30 s into the 60, filled no gem). Its check here
+ * (fights_dead_unread) covered the deaths only: a fight between two actors that both lived carried no blow to their
+ * records at all (ACTOR-HEALTH-STATES-74 H1). Since v0.0.74 every fight is carried every frame, whoever it is against,
+ * and a death reaches the record at once (aw_combat.c actor_died). OpenMW 0.53 actors.cpp: every actor's death is
+ * handled in its own frame, whoever fights. */
 static void actors_from_fights(void){
     int i,n;edict_t *e,*fighting[AW_COMBAT_FIGHTERS_MAX];const aw_fighter_t *f;
-    /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: an actor that cannot fight takes blows in a slot of its own while no one
-     * fights the player (the Heart of Lorkhan after Dagoth Ur): its health and death reach its record too; and a death
-     * no hostile of the player is left to carry (fights_dead_unread, ENCHANTING-61) */
+    /* every fight slot, whoever it fights: the player, another actor (ACTOR-HEALTH-STATES-74 H1: before v0.0.74 only
+     * while one fought the player, an actor that cannot fight held a slot, HEART-SWINGS-AFTER-DAGOTH-DEAD-72, or a death
+     * was unread, ENCHANTING-61), so a guard's fight with a creature reaches both records; no slot in use: nothing */
     if(!AW_ActorStateReady())return;
-    if(!AW_CombatHostiles() && !AW_CombatPassives() && !fights_dead_unread())return;
     /* MWSCRIPT-TICK-SHARE-66: the fight slots' edicts (in edict order, as the scan met them), not every edict */
     n=AW_CombatFighterEdicts(fighting,AW_COMBAT_FIGHTERS_MAX);
     qsort(fighting,(size_t)n,sizeof(fighting[0]),compare_edicts);
     for(i=0;i<n;i++){
-        eval_t *v;uint32_t ref;int row;aw_actor_t *a;float before;int dead;
         e=fighting[i];if(e->free || !(f=AW_CombatFighter(e)))continue;
-        v=field_ref(e);ref=v && v->_float>0?(uint32_t)v->_float:0;
-        if(!ref || (row=row_of_edict(e))==AW_ACTOR_NONE || !(a=AW_ActorGet(ref,row,1)))continue;
-        before=a->dyn_cur[0];dead=(a->flags&AWL_DEAD)!=0;
-        from_fighter(a,f);
-        if(a->dyn_cur[0]!=before || dead!=((a->flags&AWL_DEAD)!=0)){
-            if(a->dyn_cur[0]!=a->dyn_base[0])a->flags|=AWL_CHANGED;
-            AW_MwvmStateChanged();
-        }
+        AW_ActorSheetWhy("frame");AW_ActorSheetStore(e,f);   /* changed: kept and the scripts told (aw_actorhealth.c) */
     }
 }
 
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: script instance INSTANCE named for the console's lines (the rest's end line, dbg
+ * events): "global script ID" (a global script; "... on reference R" when it runs on one, a dialogue result's), "script
+ * ID on reference R" (a reference's own), "the engine" (no instance). Read only when a line asks for it. */
+static void script_who(int instance,char *out,int capacity){
+    aw_mwvm_instance_t *in=instance>=0?AW_MwvmInstance(instance):NULL;char name[40];int s;
+    if(!in || !(in->flags&AWI_USED)){snprintf(out,capacity,"the engine");return;}
+    if((s=AW_MwvmScriptName(in->script))<0 || !read_string(s,name,sizeof(name)))strcpy(name,"?");
+    if(!(in->flags&AWI_GLOBAL))snprintf(out,capacity,"script %s on reference %lu",name,(unsigned long)in->reference);
+    else if(in->reference)snprintf(out,capacity,"global script %s on reference %lu",name,(unsigned long)in->reference);
+    else snprintf(out,capacity,"global script %s",name);
+}
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 (aw_events.h; NULL while dbg events attack is off): an actor placed by a script's
+ * PlaceAtPC or PlaceAtMe (place_call) or by the rest's wilderness roll (rest_creature), so an attack names its placer */
+void (*aw_event_placed)(unsigned long reference,const char *id,const char *who,const char *verb);
 /* --- MessageBox (aw_msgbox.c shows it): the text and the buttons read from the file's strings --- */
 static void host_message(int instance,int text,const float *numbers,int number,const unsigned char *buttons,int count){
     static char format[AW_MSGBOX_TEXT],shown[AW_MSGBOX_TEXT],labels[AW_MSGBOX_BUTTONS][AW_MSGBOX_LABEL];
-    const char *list[AW_MSGBOX_BUTTONS];int i;(void)instance;
+    const char *list[AW_MSGBOX_BUTTONS];int i;
     if(!read_string(text,format,sizeof(format)))return;
     AW_MsgBoxFormat(shown,sizeof(shown),format,numbers,number);
     if(count>AW_MSGBOX_BUTTONS)count=AW_MSGBOX_BUTTONS;
@@ -2610,6 +2651,8 @@ static void host_message(int instance,int text,const float *numbers,int number,c
         if(!read_string((buttons[2*i]<<8)|buttons[2*i+1],labels[i],sizeof(labels[i])))labels[i][0]=0;
         list[i]=labels[i];
     }
+    /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: dbg events box names the script that raised it */
+    if(aw_event_box){char who[96];script_who(instance,who,sizeof(who));AW_MsgBoxRaisedBy(who);}
     AW_MsgBoxShow(shown,list,count);
 }
 static int host_button(int instance){(void)instance;return AW_MsgBoxPressed();}
@@ -3465,12 +3508,12 @@ static void summons_tick(void){
     int i,k;aw_effect_info_t fx;
     if(!sv_player || !sv.active)return;
     for(i=0;i<SUMMONS;i++){
-        summon_t *s=&summons[i];edict_t *e;float health=1;
+        summon_t *s=&summons[i];edict_t *e;
         if(!s->used)continue;
         e=summon_edict(s);
         if(s->dead_at>0){if(realtime>=s->dead_at)summon_end(s,1);continue;}
         if(!AW_EffectsHasOn(AW_ACTOR_PLAYER_REF,s->effect)){summon_end(s,1);summons_ended++;continue;}
-        if(e && (AW_CombatSlotState(e,&health)==2 || (e->v.health<=0 && e->v.deadflag))){
+        if(e && AW_ActorIsDead(e)){
             /* it died: its effect ends (OpenMW Actors: a dead summon's effect is removed), the body goes soon */
             AW_EffectsEnd(NULL,AW_ACTOR_PLAYER_REF,s->effect);
             s->dead_at=realtime+SUMMON_BODY_SECONDS;summons_died++;continue;
@@ -3494,7 +3537,8 @@ static void summons_tick(void){
         else summons[free_slot].retry_at=realtime+2;
     }
 }
-/* one copy of row R (number ROW) at LOCAL on this map facing YAW: 1 made */
+/* one copy of row R (number ROW) at LOCAL on this map facing YAW: 1 made; an actor's new reference in placed_last */
+static uint32_t placed_last;
 static int place_here(int row,const place_row_t *r,const vec3_t local,float yaw){
     if(r->kind==PLACE_ITEM){
         int at;int32_t where;float game[3];char id[64];
@@ -3504,7 +3548,19 @@ static int place_here(int row,const place_row_t *r,const vec3_t local,float yaw)
     {uint32_t key=placed_key(row);
      if(!key || !AW_ActorsPlaceRow(key,local,yaw))return 0;
      if(!placed_spawn(key)){AW_ActorsPlacedForget(key);AW_MwvmForget(key);return 0;}
+     placed_last=key;
      return 1;}
+}
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: a script's PlaceAtPC or PlaceAtMe (FUNCTION) of row R that made something, told to
+ * the rest's end line while a rest runs or its line is due (aw_rest.h AW_RestPlaced) and to dbg events attack */
+static void placed_tell(int instance,const place_row_t *r,int function){
+    char who[96],id[48],what[96];const char *verb=function==AWF_PLACEATPC?"PlaceAtPC":"PlaceAtMe";
+    script_who(instance,who,sizeof(who));
+    if(!read_string(r->id,id,sizeof(id)))strcpy(id,"?");
+    if(r->kind==PLACE_ACTOR && placed_last)snprintf(what,sizeof(what),"%s (reference %lu)",id,(unsigned long)placed_last);
+    else snprintf(what,sizeof(what),"%s",id);
+    if(AW_RestWatching())AW_RestPlaced(what,who,verb);
+    if(aw_event_placed && r->kind==PLACE_ACTOR && placed_last)aw_event_placed(placed_last,id,who,verb);
 }
 /* --- dbg spawn (DBG-SPAWN-MENU-67): any NPC or creature the build has a model for (the actor table's base of the record,
  * aw_actors.h AW_ActorsBaseText), in front of the player as a summon appears (safePlaceObject: 120 game units ahead, the
@@ -3660,6 +3716,13 @@ static void rest_creature(const char *sleep_list){
     rest_creatures++;spawns_made++;
     Con_Printf("rest: interrupted by %s from %s (ref %lu).\n",e->v.netname?pr_strings+e->v.netname:"a creature",sleep_list,
                (unsigned long)key);
+    {   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the creature on the rest's end line, and its placer for dbg events attack */
+        eval_t *v=field_source(e);char id[48],what[96],list[80];
+        snprintf(id,sizeof(id),"%s",v && v->string?pr_strings+v->string:"?");
+        snprintf(what,sizeof(what),"%s (reference %lu)",id,(unsigned long)key);AW_RestPlaced(what,NULL,NULL);
+        if(aw_event_placed){snprintf(list,sizeof(list),"sleep list %s",sleep_list);
+                            aw_event_placed(key,id,list,"the rest's wilderness roll");}
+    }
 }
 /* dbg despawn's click (aw_companion.c): the aimed actor goes; a spawned one with its row and script values, a game actor
  * until its place loads again (its row of the world change list stays as it was) */
@@ -3710,7 +3773,9 @@ static int place_call(int instance,int target,int function,const aw_mwcell_t *nu
             }
         }
         place_spot(base,yaw,numbers[1].f*0.25f,numbers[2].i,r.kind==PLACE_ACTOR,local);
+        placed_last=0;
         for(i=0;i<copies;i++)made+=place_here(row,&r,local,yaw);
+        if(made && (aw_event_placed || AW_RestWatching()))placed_tell(instance,&r,function);   /* the rest's line, dbg events */
     }else if(function==AWF_PLACEITEM){
         float game[3];
         if(count<5)return 0;
@@ -3811,7 +3876,10 @@ static int ai_package(int instance,int target,int function,const aw_mwcell_t *nu
  * arrive), -1 another map loaded (none come) */
 static void followers(edict_t *p,int leave){
     int i,n;
-    if(leave<0){crossing_count=0;return;}
+    if(leave<0){
+        if(crossing_count)Con_Printf("Followers: %d carried left behind: another map loaded\n",crossing_count);
+        crossing_count=0;return;
+    }
     if(leave>0){
         edict_t *list[CROSSING];
         crossing_count=0;
@@ -3820,33 +3888,44 @@ static void followers(edict_t *p,int leave){
         for(i=0;i<n;i++){
             eval_t *v=GetEdictFieldValue(list[i],"aw_ref");uint32_t ref=v && v->_float>0?(uint32_t)v->_float:0;
             unsigned long length;char map[64];
-            if(!ref)continue;
+            if(!ref){Con_Printf("Followers: entity %d not carried: it has no reference\n",NUM_FOR_EDICT(list[i]));continue;}
             carry_text(ref);
             if(!carried_of(ref,&length) && AW_ActorsFrameMap(list[i],map,sizeof(map))){
                 /* an outdoor actor: its entity from the frame map it was joined from */
                 char *text=home_text(map,ref,&length);
                 if(text){carry_copy(ref,text,length);free(text);}
             }
-            if(carried_of(ref,&length))crossing[crossing_count++]=ref;else crossed_lost++;
+            if(carried_of(ref,&length)){
+                crossing[crossing_count++]=ref;
+                Con_Printf("Followers: ref %lu carried (its entity, %lu bytes)\n",(unsigned long)ref,length);
+            }else{crossed_lost++;Con_Printf("Followers: ref %lu lost: no entity of it to carry\n",(unsigned long)ref);}
         }
         return;
     }
     for(i=0;i<crossing_count;i++){
         uint32_t ref=crossing[i];unsigned long length=0;const char *text=carried_of(ref,&length);edict_t *e;vec3_t spot;
-        float yaw=p->v.angles[1];int h;
-        if(!text){crossed_lost++;continue;}
+        float yaw=p->v.angles[1];int h,no_room;unsigned long attached=attach_edicts,refused=attach_refused;eval_t *v;
+        if(!text){crossed_lost++;Con_Printf("Followers: ref %lu lost: its carried entity is gone\n",(unsigned long)ref);continue;}
         /* behind the player, side by side when several (OpenMW puts them on the player's own spot); the heading table,
          * no sin or cos (the 68040 lacks them in hardware) */
         h=((int)((yaw+180.0f)*AW_PATH_FAN/360.0f+0.5f)+(i*2-(crossing_count-1))*2)%AW_PATH_FAN;if(h<0)h+=AW_PATH_FAN;
         spot[0]=p->v.origin[0]+aw_path_fan[h][0]*40.0f/AW_PATH_FAN_RADIUS;
         spot[1]=p->v.origin[1]+aw_path_fan[h][1]*40.0f/AW_PATH_FAN_RADIUS;spot[2]=p->v.origin[2];
-        if(!AW_ActorsArriveHere(ref,spot,yaw)){crossed_lost++;continue;}
+        if(!AW_ActorsArriveHere(ref,spot,yaw)){
+            crossed_lost++;Con_Printf("Followers: ref %lu lost: its row could not be moved here\n",(unsigned long)ref);continue;}
         AW_MwvmStateChanged();
-        if(!(e=AW_ActorsSpawnVisitor(text,length))){crossed_lost++;continue;}
-        if(SV_TestEntityPosition(e)){VectorCopy(p->v.origin,e->v.origin);SV_LinkEdict(e,false);}   /* no room: the player's spot */
+        if(!(e=AW_ActorsSpawnVisitor(text,length))){
+            crossed_lost++;Con_Printf("Followers: ref %lu lost: it could not be spawned here\n",(unsigned long)ref);continue;}
+        no_room=SV_TestEntityPosition(e)?1:0;
+        if(no_room){VectorCopy(p->v.origin,e->v.origin);SV_LinkEdict(e,false);}   /* no room: the player's spot */
         edict_refs_refresh();
         attach_visitor(ref,NUM_FOR_EDICT(e),e);
         crossed++;
+        v=field_source(e);
+        Con_Printf("Followers: %s (ref %lu) arrived at %.0f %.0f %.0f%s; its script %s\n",
+                   v && v->string?pr_strings+v->string:"?",(unsigned long)ref,e->v.origin[0],e->v.origin[1],
+                   e->v.origin[2],no_room?" (the player's spot: no room beside)":"",
+                   attach_edicts>attached?"attached":attach_refused>refused?"could not attach":"none here");
     }
     crossing_count=0;
 }
@@ -4518,9 +4597,12 @@ static int small_call(int instance,int target,int function,const aw_mwcell_t *nu
     case AWF_ONKNOCKOUT:{
         vec3_t at;int n=locate(instance,target,at);e=n>0?edict_of(n):NULL;
         result->i=e && e!=sv_player && knocked_now(e);return AW_MWVM_CALL_READ;}
-    case AWF_WAKEUPPC:
-        if(AW_RestWake()){wakeups++;AW_MwvmStateChanged();}
-        return 1;
+    case AWF_WAKEUPPC:{
+        /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the script that woke the player, named on the rest's end line */
+        char who[96];who[0]=0;
+        if(AW_RestWatching())script_who(instance,who,sizeof(who));
+        if(AW_RestWakeBy(who)){wakeups++;AW_MwvmStateChanged();}
+        return 1;}
     case AWF_ROTATEWORLD:{
         /* RotateWorld AXIS DEGREES-A-SECOND (OpenMW OpRotateWorld: about the world's axis, times the frame's duration;
          * an actor only about z). About z that is Rotate's turn; about x and y it is taken as Quake's pitch and roll,
@@ -5618,10 +5700,14 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         /* ForceGreeting (OpenMW dialogueextensions.cpp OpForceGreeting: the actor opens the dialogue with its
          * greeting, whatever the use key's talk rule says): script_greeting, below pc_hit. Nothing happens with no
          * actor or no player. */
-        vec3_t at;int n=locate(instance,target,at);
+        vec3_t at;int n=locate(instance,target,at),named=aw_event_dialogue!=NULL;
+        /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: dbg events dialogue names this script as the window's opener */
+        if(named){char who[96],how[128];script_who(instance,who,sizeof(who));
+                  snprintf(how,sizeof(how),"a script's ForceGreeting from %s",who);AW_DialWindowOpenedBy(how);}
         /* DBG-VANISH-72: no one greets the vanished player (counted); the script goes on */
         if(!AW_Vanished(sv_player))script_greeting(n>0?edict_of(n):NULL);
         else greetings_vanished++;
+        if(named)AW_DialWindowOpenedBy(NULL);
         return 1;}
     case AWF_AITRAVEL:{
         /* AITravel X Y Z [repeat] (OpenMW aiextensions.cpp OpAiTravel, aitravel.cpp): the actor walks to the point
@@ -6666,6 +6752,10 @@ static int fight_sheet(edict_t *e,aw_fighter_t *out){
  * record, its death by the scripts' death path (actor_world_hurt) */
 extern int (*aw_combat_bystander_sheet)(struct edict_s *e,aw_fighter_t *out);
 extern int (*aw_combat_bystander_hurt)(struct edict_s *e,float loss);
+/* ACTOR-HEALTH-STATES-74 (aw_combat.c): a fight starts from the record and ends on it (aw_actorhealth.c) */
+extern int (*aw_combat_sheet_load)(struct edict_s *e,aw_fighter_t *sheet);
+extern int (*aw_combat_sheet_store)(struct edict_s *e,const aw_fighter_t *sheet);
+extern void (*aw_combat_sheet_why)(const char *why);
 /* PLAYER-SHOT-ROUND-NOT-KEPT-70: the player's round a struck actor keeps (keep_round, below with the id lookups) */
 extern int (*aw_combat_keep_round)(struct edict_s *e,const char *id);
 static int keep_round(edict_t *e,const char *id);
@@ -6724,7 +6814,7 @@ static void join_fights(float dt){
     alarm=AW_CrimeAlarmRadius();
     for(i=1;i<sv.num_edicts;i++){
         edict_t *e=EDICT_NUM(i),*leader,*x=NULL;vec3_t d;int guard,why;
-        if(e->free || e==sv_player || !is_actor(e) || AW_CombatFighter(e) || e->v.health<0)continue;
+        if(e->free || e==sv_player || !is_actor(e) || AW_CombatFighter(e) || AW_ActorIsDead(e))continue;
         VectorSubtract(e->v.origin,sv_player->v.origin,d);
         if(DotProduct(d,d)>range*range)continue;
         /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 (actors.cpp engageCombat 646-648, 757-759): one under its own kind's Calm
@@ -7057,7 +7147,7 @@ static void dbattack_report(void){
         if(e->free || !(s=field_source(e)) || !s->string || Q_strncasecmp(pr_strings+s->string,"db_assassin",11))continue;
         VectorSubtract(e->v.origin,sv_player->v.origin,d);
         Con_Printf("dbg dbattack: %s (%s) is here, %.0f game units from the player%s.\n",
-                   e->v.netname?pr_strings+e->v.netname:"?",pr_strings+s->string,Length(d)*4,e->v.health>0?"":" (dead)");
+                   e->v.netname?pr_strings+e->v.netname:"?",pr_strings+s->string,Length(d)*4,AW_ActorIsDead(e)?" (dead)":"");
         found++;
     }
     if(!found)Con_Printf("dbg dbattack: FAILED: no Dark Brotherhood assassin (db_assassin*) is in this map after the "
@@ -7999,6 +8089,22 @@ static void pc_hit(edict_t *e){
     if(script<0 || (slot=pchit_slot(script))<0)return;
     if(AW_MwvmLocalSet(ref,script,slot,1)){pchit_set++;AW_MwvmStateChanged();}
 }
+/* quakedef.h aw_ambient_script_local: a follower's script local by its name's key among the script's LOCN keys (as
+ * OnPCHitMe above), its value as the instance holds it (attached, else parked); nothing set, no script run. The table
+ * is read for the call and let go (a door crossing, a few followers). */
+static int ambient_script_local(edict_t *e,const char *name,long *value){
+    uint32_t ref=ref_of_edict(e),want;int script=-1,n=0,i,slot=-1,is_float=0;const uint32_t *keys;aw_mwcell_t cell;
+    *value=0;
+    if(!ref || !AW_MwvmLoaded() || !AW_MwvmLocalGet(ref,0,&script,&cell) || script<0)return 0;   /* no locals */
+    want=AW_LedgerNameHash(name)&0x3FFFFFFFu;
+    keys=locn_keys(script,&n);
+    for(i=0;keys && i<n;i++)if((keys[i]&0x3FFFFFFFu)==want){slot=i;is_float=(keys[i]>>30)==AW_LEDGER_LOCAL_FLOAT;break;}
+    script_names_done();locn_now_script=-1;
+    if(!keys)return -1;
+    if(slot<0 || !AW_MwvmLocalGet(ref,slot,&script,&cell))return 0;
+    *value=is_float?(long)cell.f:(long)cell.i;
+    return 1;
+}
 /* --- DBG-REST-73: the sleep scripts' outcome of a dbg rest or dbg wait (aw_wait.c aw_rest_debug_scripts), read, never
  * changed. At the start the WakeUpPC and placement counts are taken and the Random of Tribunal's dbAttackScript (the
  * Dark Brotherhood's attack while the player sleeps) is watched (aw_mwvm.c AW_MwvmWatchRandom: counted, not changed);
@@ -8173,13 +8279,13 @@ static edict_t *share_edict(uint32_t ref){
 static aw_actor_t *share_record(uint32_t ref){edict_t *e=share_edict(ref);return e?record_of_edict(e):NULL;}
 static int share_here(unsigned reference){
     edict_t *e=share_edict(reference);
-    return e && record_of_edict(e) && AW_CombatSlotState(e,NULL)!=2;
+    return e && record_of_edict(e) && !AW_ActorIsDead(e);
 }
 /* BODY-SEARCH-NOT-ACTOR-RECORD-70 (v0.0.71; aw_cstrip.h): a dead actor's body is searched through these hooks too, its
  * things its record's (OpenMW 0.51 mwclass/npc.cpp 846-855, creature.cpp 462 getContainerStore: the one inventory store
  * the scripts change, mwscript/containerextensions.cpp 158 and 271, and the window shows a dead actor's from,
  * mwgui/container.cpp 163-175). 1 while REFERENCE's loaded actor is dead. */
-static int share_dead(unsigned reference){edict_t *e=share_edict(reference);return e && AW_CombatSlotState(e,NULL)==2;}
+static int share_dead(unsigned reference){edict_t *e=share_edict(reference);return e && AW_ActorIsDead(e);}
 /* what a save of v0.0.70 or before keeps of a body on the world change list (what was taken from it or put into it,
  * its levelled entries' rolls and their mark, under its reference) moved onto its record once, at its first search
  * (aw_actorstate.h AW_ActorBodyMerge), then dropped there: from then on the record is the body's one store. No room
@@ -8402,6 +8508,7 @@ static void locals_import(const aw_ledger_t *l){
                    "script or variable is gone).\n",locals_by_name,locals_dropped);
     script_names_done();
 }
+void AW_CombatSheetsStore(void);   /* aw_combat.c; declared here: aw_combat.h is keyed by the CHIM world stage */
 /* CELL-CHANGES-59 slice 6 (ACTOR-STATE-POOL-LIMITS-54): the changed actor records go into the world change list as
  * its RECORDS part ("AWAR"), held only until the save is written; the actor block keeps the dead counts. */
 /* SAVE-EXPORT-FAILURE-ACCEPTED-65: 1 kept (or nothing to keep), 0 the save must not be written (a save without them
@@ -8411,6 +8518,7 @@ static int actor_records_export(aw_ledger_t *l){
     unsigned char *b;int need,ok;
     AW_LedgerRecordsSet(l,NULL,0);
     if(!AW_ActorStateReady())return 1;
+    AW_CombatSheetsStore();   /* ACTOR-HEALTH-STATES-74 H2: a blow of this frame is in the save */
     if(!AW_ActorStateRecordsCopy(records_alloc,AW_LEDGER_RECORDS_MAX,&b,&need)){
         Con_Printf("Saved actor records could not be copied (too large or no memory).\n");return 0;}
     if(!b)return 1;
@@ -8768,13 +8876,6 @@ static int actor_dead_record(unsigned reference){
     aw_actor_t *a=AW_ActorStateReady() && reference?AW_ActorGet((uint32_t)reference,AW_ACTOR_NONE,0):NULL;
     return a && (a->flags&AWL_DEAD)?1:0;
 }
-/* the save contract, rule 2 (2026-11-14): an actor HEALTH below its live record's base health at its place's unload
- * earns a change-list row (aw_actors.c AW_ActorsCapture); no record, or at its base: it does not */
-extern int (*aw_actor_hurt_record)(unsigned reference,float health);
-static int actor_hurt_record(unsigned reference,float health){
-    aw_actor_t *a=AW_ActorStateReady() && reference?AW_ActorGet((uint32_t)reference,AW_ACTOR_NONE,0):NULL;
-    return a && health<a->dyn_base[0]-0.5f?1:0;
-}
 /* COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68 (aw_actors.c SpawnOne, ApplyLoaded): the change list's kept fight of E starts
  * again against its order's target. An order against another actor: against that actor when it is here and alive; when
  * it is not, nothing now (the order waits for it, fight_orders), never the player in its place. No order on its record
@@ -8788,7 +8889,7 @@ static int fight_resume(edict_t *e){
     if(!a || !(a->flags&AWL_COMBAT) || !a->fight_ref || a->fight_ref==AW_ACTOR_PLAYER_REF){
         ok=AW_CombatTestEngage(e,0);AW_CombatEngageCause(NULL);return ok;}
     o=edict_of(edict_of_ref(a->fight_ref));
-    if(!o || o==e || !is_actor(o) || o->v.health<0 || !(b=record_of_edict(o)) || (b->flags&AWL_DEAD)){
+    if(!o || o==e || !is_actor(o) || AW_ActorIsDead(o) || !(b=record_of_edict(o)) || (b->flags&AWL_DEAD)){
         AW_CombatEngageCause(NULL);return 0;}
     ok=fight_start(a,e,o,b);AW_CombatEngageCause(NULL);
     return ok;
@@ -8834,7 +8935,8 @@ static int trap_cast(const char *spell);
  * combat (LorkhanHeart on the Heart's reference orders dagoth_ur_2's fight) */
 static void script_cause(int instance,const aw_actor_t *a){
     aw_mwvm_instance_t *in=instance>=0?AW_MwvmInstance(instance):NULL;char name[40],why[128];int s;
-    if(!Cvar_VariableValue("aw_combat_readout"))return;   /* no line to say it on: no name read */
+    /* no line to say it on: no name read (the console's readout, or dbg events attack: PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74) */
+    if(!aw_event_attack && !Cvar_VariableValue("aw_combat_readout"))return;
     if(!in || (s=AW_MwvmScriptName(in->script))<0 || !read_string(s,name,sizeof(name)))strcpy(name,"a script");
     sprintf(why,"script %.39s's StartCombat (run on ref %lu, the actor ref %lu)",name,in?(unsigned long)in->reference:0UL,
             a?(unsigned long)a->reference:0UL);
@@ -8862,7 +8964,6 @@ void AW_MwscriptInit(void){
     aw_cstrip_share.items=share_items;aw_cstrip_share.move=share_move;aw_cstrip_share.profit=share_profit;
     aw_cstrip_share.load=share_load;aw_cstrip_share.here=share_here;
     aw_actor_dead_record=actor_dead_record;
-    aw_actor_hurt_record=actor_hurt_record;   /* the unload row only for a changed actor (the save contract, rule 2) */
     aw_mwvm_clock=Sys_FloatTime;   /* MWSCRIPT-TICK-SHARE-66 */
     aw_save_other_ok=save_other_ok;aw_save_ident_refresh=save_ident_refresh;aw_save_migrate=save_migrate;
     aw_save_drop_actor_records=save_drop_actor_records;
@@ -8945,12 +9046,15 @@ void AW_MwscriptInit(void){
     aw_actors_fight_resume=fight_resume;   /* COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68 */
     aw_combat_attacked=attacked_hook;   /* GetAttacked (MWSCRIPT-GAPS-63) */
     aw_combat_bystander_sheet=fight_sheet;aw_combat_bystander_hurt=actor_world_hurt;   /* SHOT-STRAY-ACTOR-NO-DAMAGE-70 */
+    aw_combat_sheet_load=AW_ActorSheetLoad;aw_combat_sheet_store=AW_ActorSheetStore;   /* ACTOR-HEALTH-STATES-74 */
+    aw_combat_sheet_why=AW_ActorSheetWhy;   /* the stores' reasons, for dbg actorstate trace */
     aw_combat_keep_round=keep_round;          /* the player's round a struck actor keeps (PLAYER-SHOT-ROUND-NOT-KEPT-70) */
     aw_combat_armour_class=armour_class_of;   /* a creature's shield's class (CREATURE-SHIELD-NEVER-BLOCKS-69) */
     aw_combat_noticed=combat_noticed;         /* the opening blow's awareness (COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69) */
     aw_combat_player_kill=were_kill_hook;   /* GetWerewolfKills (MWSCRIPT-GAPS-63) */
     aw_combat_weapon_hit=weapon_hit;   /* HitOnMe: the last weapon per victim (MWSCRIPT-INVENTORY-HITONME-62) */
     aw_ambient_fight_now=ambient_fight_now;   /* DIALOGUE-AGGRO-62: a bystander's raised Fight counts */
+    aw_ambient_script_local=ambient_script_local;   /* a follower's stayoutside at a door (read only) */
     aw_combat_ai_effects=ai_effects_edict;    /* Calm, Frenzy, Demoralize, Rally, Turn Undead (MAGIC-FIGHT-FLEE-EFFECTS-NONE-72) */
     aw_combat_disease_contact=disease_contact;   /* a blow passes its diseases on (COMBAT-BLOW-PASSES-NO-DISEASE-69) */
     AW_CrimeInit();
@@ -9007,7 +9111,7 @@ static int crime_witness(edict_t *e,aw_crime_witness_t *w){
     memset(w,0,sizeof(*w));
     if(!(a=crime_actor(e)))return 0;
     f=AW_CombatFighter(e);
-    w->can_report=!(a->flags&AWL_DEAD) && e->v.health>=0 && !(f && (f->dead || f->knocked));   /* canReportCrime */
+    w->can_report=!(a->flags&AWL_DEAD) && !AW_ActorIsDead(e) && !(f && (f->dead || f->knocked));   /* canReportCrime */
     w->engaged=f && !f->dead;
     w->alarm=(int)AW_ActorStat(a,AWA_ALARM);w->fight=(int)AW_ActorStat(a,AWA_FIGHT);
     w->disposition=(int)AW_ActorStat(disposition_restore(a),AWA_DISPOSITION);

@@ -1020,10 +1020,13 @@ static void show_answer(int answer){
 /* The greeting (OpenMW DialogueManager::startDialogue): the first Greeting topic's answer this speaker passes now,
  * shown, its topics made known and its result script run. 0 when the table has none for this speaker (then the
  * voice table's line is shown, as before). */
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the greeting this open picked (its topic, its INFO entry; -1 none), for dbg events */
+static int greeted_topic=-1;static long greeted_entry=-1;
 static int greet(void){
     int topic,answer;
     conv.cond.choice=-1;
     if((answer=AW_DialGreeting(&conv,&state,&topic))<0)return 0;
+    greeted_topic=topic;greeted_entry=answer<conv.answers?(long)conv.answer[answer].entry:-1L;
     show_answer(answer);
     {   /* the spoken greeting follows the picked one (VOICE-COVERAGE-58): that INFO's voice from the voice table */
         static char raw[1024];
@@ -1071,9 +1074,31 @@ static void answer_with(int topic,int answer,const char *heading,int journal){
 static unsigned long asked_count;
 static int asked_topic=-1,asked_choice;
 static long asked_entry=-1;
+/* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 (aw_events.h; NULL while dbg events dialogue is off): the window opened, a topic
+ * asked, a Choice taken; OPENED_HOW what opens the next windows (AW_DialWindowOpenedBy) */
+void (*aw_event_dialogue)(int what,const char *how,const char *speaker,unsigned long reference,const char *topic,
+                          int choice,long entry);
+static char opened_how[128],open_how[128];   /* the next open's opener; the last open's (AW_DialWindowOpen takes it) */
+void AW_DialWindowOpenedBy(const char *how){Q_snprintf(opened_how,sizeof(opened_how),"%s",how?how:"");}
+/* the name of the table's TOPIC: the conversation's own list, else read from the table (a greeting's) */
+static void topic_name_of(int topic,char *out,int size){
+    int k=topic>=0?AW_DialFind(&conv,topic):-1;
+    out[0]=0;
+    if(k>=0)Q_snprintf(out,size,"%s",names+NAME_CHARS*k);
+    else if(topic>=0 && !AW_DialWindowTopicName(topic,out,size))out[0]=0;
+    out[size-1]=0;
+}
 static void asked(int topic,int choice_row,int answer){
     asked_count++;asked_topic=topic;asked_choice=choice_row;
     asked_entry=answer>=0 && answer<conv.answers?(long)conv.answer[answer].entry:-1L;
+    if(aw_event_dialogue){   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the topic or the Choice taken */
+        char name[NAME_CHARS];
+        if(choice_row>0 && choice_row<=CHOICES)
+            aw_event_dialogue(2,NULL,speaker_record,speaker_reference,choice_text[choice_row-1],choice_number[choice_row-1],
+                              asked_entry);
+        else{topic_name_of(topic,name,sizeof(name));
+             aw_event_dialogue(1,NULL,speaker_record,speaker_reference,name,0,asked_entry);}
+    }
 }
 static void answer_of(int topic,const char *heading){
     int a=AW_DialFind(&conv,topic)<0?-1:AW_DialAnswer(&conv,topic,&state);
@@ -2036,6 +2061,8 @@ int AW_DialWindowOpen(edict_t *e,const char *greeting,int again){
                                       "refresh","panel"};
     int ph_ms[PH_N];unsigned long ph_reads[PH_N];double tp=t0;unsigned long fr=file_reads;int ph=0;
 #define PHASE() do{double tn_=Sys_FloatTime();ph_ms[ph]=(int)((tn_-tp)*1000);ph_reads[ph]=file_reads-fr;tp=tn_;fr=file_reads;ph++;}while(0)
+    /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: the opener its caller named is this open's, whatever comes of it */
+    Q_snprintf(open_how,sizeof(open_how),"%s",opened_how);opened_how[0]=0;
     /* SELLUS-GRAVIUS-GREETING-ONLY-64: every refusal says why on the console (the talk then stays a subtitle) */
     if(active || !e)return 0;
     if(!load()){Con_Printf("Dialogue: the dialogue table is not loaded; %s answers with a line only.\n",pr_strings+e->v.netname);return 0;}
@@ -2097,6 +2124,7 @@ int AW_DialWindowOpen(edict_t *e,const char *greeting,int again){
     speaker=e;history_len=0;nparas=0;nhits=0;focus=-1;scroll=0;pane=PANE_LIST;
     topics_sync();                   /* the saved known topics: a loaded game, AddTopic since the last conversation */
     PHASE();
+    greeted_topic=-1;greeted_entry=-1;
     if(!greet()){                    /* the voice table's line when the dialogue table has no greeting for this speaker */
         char ranked[1024];
         if(!fill_line(greeting && *greeting?greeting:"...",ranked,sizeof(ranked)))
@@ -2126,6 +2154,11 @@ int AW_DialWindowOpen(edict_t *e,const char *greeting,int again){
             n+=Q_snprintf(line+n,sizeof(line)-n," %s %d/%lu",ph_name[i],ph_ms[i],ph_reads[i]);
         Con_Printf("Dialogue: window open in %d ms, %lu script-file string reads; phases ms/reads:%s\n",
                    (int)((Sys_FloatTime()-t0)*1000),AW_MwscriptStringReads()-r0,line);
+    }
+    if(aw_event_dialogue){   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: who opened it, the speaker, the greeting */
+        char name[NAME_CHARS];topic_name_of(greeted_topic,name,sizeof(name));
+        aw_event_dialogue(0,open_how[0]?open_how:"the player's activation",speaker_record,speaker_reference,
+                          greeted_topic>=0?name:"",0,greeted_entry);
     }
     return 1;
 }
@@ -2304,7 +2337,9 @@ void AW_DialWindowTalk(const char *want){
     VectorSubtract(best->v.origin,p->v.origin,delta);delta[2]=0;
     p->v.angles[0]=0;p->v.angles[1]=(float)(atan2(delta[1],delta[0])*180/M_PI);p->v.angles[2]=0;p->v.fixangle=1;
     Con_Printf("Talk: %s (%.0f units)\n",pr_strings+best->v.netname,best_d);
+    AW_DialWindowOpenedBy("dbg npcs talk");   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 */
     if(!AW_DialWindowTalkTo(best))Con_Printf("Talk: no dialogue window for this NPC.\n");
+    AW_DialWindowOpenedBy(NULL);
 }
 /* The conversation with E, as the player's use opens it (its first-meeting or again greeting, the voice table's
  * line without one): dbg npcs talk above, and a script's Activate on an NPC (aw_mwhost.c object_activate: the census
@@ -2419,6 +2454,7 @@ static void journal_updated(void){
     if(!load() || !read_journal(table.at_ui_texts+(long)AW_DIAL_UI_TEXT*AW_DIAL_TEXT_JOURNAL_ENTRY,words,sizeof(words)))return;
     words[AW_DIAL_UI_TEXT-1]=0;
     if(!words[0])return;
+    if(aw_event_box)AW_MsgBoxRaisedBy("the engine's journal update");   /* PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74 */
     AW_MsgBoxShow(words,NULL,0);
     if(aw_event_journal_notice)aw_event_journal_notice(words,AW_UISubtitleIs(words));   /* the line on screen now? */
 }

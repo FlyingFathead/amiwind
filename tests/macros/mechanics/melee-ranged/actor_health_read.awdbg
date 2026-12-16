@@ -1,0 +1,27 @@
+#% macro 1
+#% what: One read for the actor health ledger: the player's place, the actor's record, fight sheet, entity field, the one reading, its AI package and the counts; console reads only
+#% feature: melee-ranged
+#% register: none
+#% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 60
+#% last-pass: unrecorded
+#% args: REF POINT
+#% end
+# ACTOR-HEALTH-STATES-74: one capture point of the actor health sessions, named by POINT in its echo line. dbg pos: the
+# player's place (map, cell, local position, facing) for the ledger's place rows; dbg actorstate REF: the actor's record
+# (health, magicka, fatigue, each of its maximum, dead, died), its fight slot and sheet, its entity's own health field,
+# the one reading's answer and the AI package a script reads, read directly (nothing written); dbg actorstate counts:
+# the frame number, the reading's reads and searches, the records a read made, the sheets loaded and stored. A run
+# whose image has no dbg actorstate stops at the waitfor. Nothing here changes the game.
+echo actor health $2: reference $1
+dbg pos
+dbg actorstate $1
+waitfor line "actorstate $1 record" timeout 10
+dbg actorstate counts
+waitfor line "actorstate counts frame" timeout 10

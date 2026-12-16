@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.74-dev7 (15 December 2026)._
+_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.74-dev8: eighth snapshot of v0.0.74, 16 December 2026](#v0074-dev8-eighth-snapshot-of-v0074-16-december-2026)
 - [v0.0.74-dev7: seventh snapshot of v0.0.74, 15 December 2026](#v0074-dev7-seventh-snapshot-of-v0074-15-december-2026)
 - [v0.0.74-dev6: sixth snapshot of v0.0.74, 15 December 2026](#v0074-dev6-sixth-snapshot-of-v0074-15-december-2026)
 - [v0.0.74-dev5: fifth snapshot of v0.0.74, 15 December 2026](#v0074-dev5-fifth-snapshot-of-v0074-15-december-2026)
@@ -276,6 +277,67 @@ _Last updated with AmiWind v0.0.74-dev7 (15 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.74-dev8: eighth snapshot of v0.0.74, 16 December 2026
+
+The eighth development snapshot of v0.0.74 ([release notes](releases/notes/RELEASE-v0.0.74-dev8.md)). Emulator presets:
+`AmiWind-v0.0.74-dev8-FS-UAE.fs-uae` and `AmiWind-v0.0.74-dev8-WinUAE.uae`, both with 32 MB of Fast RAM. Each change
+below is tested and gated; the casting tracker's 52 batches were run in play on the v0.0.74-dev6 image, the main quest's
+third dream and its walked road passed in play on the v0.0.74-dev7 image, and the rest of the game's own changes are not
+seen in play yet.
+
+**New**
+
+- A fight starts from a character's real health and keeps every blow: the actor's record is the one store, every fight
+  start loads the fight's copy from it and every fight's end, death, place change and save stores it back. Before, a
+  hurt resident fought at full health, damage between two characters was lost, and a blow landed in the frame a fight
+  ended was lost ([FIGHT-START-HEALS-HURT-RESIDENT-74](bugs/FIGHT-START-HEALS-HURT-RESIDENT-74.md),
+  [ACTOR-VS-ACTOR-DAMAGE-LOST-74](bugs/ACTOR-VS-ACTOR-DAMAGE-LOST-74.md),
+  [FIGHT-RELEASE-LOSES-LAST-BLOW-74](bugs/FIGHT-RELEASE-LOSES-LAST-BLOW-74.md)). `dbg actorstate` shows an actor's
+  stores and traces its fight sheet, and a ledger of every health state and what shows it is checked at the gate
+  ([ACTOR_HEALTH.md](ACTOR_HEALTH.md)). Not seen in play yet.
+- Every rest and wait names what ended it, and `dbg events` logs message boxes, dialogue windows and attacks with the
+  player's place ([RESTING.md](RESTING.md)). Not seen in play yet.
+- Every spell of the three masters has its row in the spell table, 286 more than before, so `AddSpell`, `dbg give spell`,
+  a cast and a saved game can name them; 22,016 bytes more on disk, nothing more resident
+  ([SPELLS-NOT-NAMED-LEFT-OUT-OF-BUILD-74](bugs/SPELLS-NOT-NAMED-LEFT-OUT-OF-BUILD-74.md)). Not seen in play yet.
+- The automated fight asks the blow's own target rule before a swing, so it no longer swings through a companion, sidesteps
+  one way for a clear line and ends a blocked line by real time
+  ([FIGHTALL-SWINGS-THROUGH-ALLY-74](bugs/FIGHTALL-SWINGS-THROUGH-ALLY-74.md),
+  [FIGHTALL-ALLY-IN-LINE-STALL-74](bugs/FIGHTALL-ALLY-IN-LINE-STALL-74.md), fixed in source in v0.0.74-dev8). A fighter's
+  spells say their outcome. Not seen in play yet.
+- The use key talks again at once after a conversation window; the 4-second wait now belongs to the speaker of a spoken
+  hello ([TALK-USE-LOCKOUT-4S-SILENT-74](bugs/TALK-USE-LOCKOUT-4S-SILENT-74.md), fixed in source in v0.0.74-dev8). Not
+  seen in play yet.
+- Companions and followers go through doors by the original's follow rules, with a console line per follower and
+  crossing; a guard in pursuit goes through no door
+  ([FOLLOW-CROSSING-ANY-FIGHT-SKIPPED-74](bugs/FOLLOW-CROSSING-ANY-FIGHT-SKIPPED-74.md),
+  [PURSUER-GOES-THROUGH-DOOR-74](bugs/PURSUER-GOES-THROUGH-DOOR-74.md)). An ended follow or escort reads as itself to the
+  scripts, and a follow waits for a target that is not here
+  ([FOLLOW-DONE-READS-AS-TRAVEL-74](bugs/FOLLOW-DONE-READS-AS-TRAVEL-74.md)). A script's wander is centred where its actor
+  stands and kept in saved games
+  ([AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74](bugs/AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74.md)). Not seen in play yet.
+- A door use survives a long frame, and the quest macros' door legs end by their scene
+  ([INTERACT-DOOR-WINDOW-LONG-FRAME-74](bugs/INTERACT-DOOR-WINDOW-LONG-FRAME-74.md)). Not seen in play yet.
+- The main quest's chart is a table of 104 journals and 366 indexes with each quest's status, the third dream is a
+  waypoint entry, and the roads to the Vivec informants are walked door by door ([MACROS.md](MACROS.md),
+  [the main quest's page](macros/quest-main.md)). Seen in play on the v0.0.74-dev7 image: the third dream passed and its
+  walked road passed, six legs, none teleported; the road to Huleeya failed in the thugs' fight, and the roads to
+  Addhiranirr and Duvianus are not run yet.
+- A test bench runs the game's scripted routines through the real script interpreter and the actor AI, and a test of a
+  follower's two ways to one reward; tools of the tests, not changes of the game.
+- The casting tracker holds the 52 batches of the v0.0.74-dev6 image, run in play at 32 MB Fast RAM: of the 924 spells, 49
+  passed, 263 failed and 611 are not measurable yet; of the 134 scrolls, 12 passed, 10 failed and 112 are not measurable
+  yet; of the 20 powers, 2 passed, 2 failed and 16 are not measurable yet. In the effect table, 4 of 143 effects work
+  ([MAGIC_CASTING.md](MAGIC_CASTING.md), [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md)).
+- The MWScript tracker is measured on the v0.0.74-dev7 image: of the 1,074 scripts the original game uses, 1,066 run and
+  8 are AmiWind adaptations ([MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md)).
+
+**Known**
+
+- The Known list of [v0.0.74-dev7](releases/notes/RELEASE-v0.0.74-dev7.md#known-in-this-build) stands. New: most of the
+  casting tracker's results are open (263 spells and 10 scrolls failed, 611 spells and 112 scrolls are not measurable
+  yet), and the road to Huleeya failed in the thugs' fight in play.
 
 ## v0.0.74-dev7: seventh snapshot of v0.0.74, 15 December 2026
 

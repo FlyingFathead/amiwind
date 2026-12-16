@@ -1,6 +1,6 @@
 # AmiWind documentation
 
-_Generated from `docs/README.topics.json` with AmiWind v0.0.74-dev7._
+_Generated from `docs/README.topics.json` with AmiWind v0.0.74-dev8._
 
 Every document of the project, by topic, with the version and date of its last update. A document marked "needs a refresh" predates the current state of its subject and is due for a review; its facts may be out of date. Release notes and whitespace baselines are listed in [releases](releases/README.md); one-off records and replaced documents in [history](history/README.md).
 
@@ -85,7 +85,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [STATS_GYM.md](STATS_GYM.md) | The stats gym | v0.0.74-dev7 (15 December 2026) |
 | [LOOKBOOK.md](LOOKBOOK.md) | The confirmed look book | v0.0.73-dev6 (12 December 2026) |
 | [MACROS.md](MACROS.md) | The macro library | generated (v0.0.74-dev7) |
-| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.74-dev7) |
+| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.74-dev8) |
 | [CONSOLE_COMMANDS_MORROWIND.md](CONSOLE_COMMANDS_MORROWIND.md) | The original game's console commands in AmiWind | v0.0.68-dev4 (21 November 2026) |
 | [GAME_STATE_RESET.md](GAME_STATE_RESET.md) | Game state reset and failed loads | v0.0.74-dev1 (14 December 2026) |
 | [LOAD_ERRORS.md](LOAD_ERRORS.md) | When a place cannot be loaded | v0.0.73-dev7 (13 December 2026) |
@@ -133,9 +133,9 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.74-dev7 (14 December 2026) |
+| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.74-dev8 (14 December 2026) |
 | [game-features.json](game-features.json) | game-features.json | data file |
-| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.74-dev7 (15 December 2026) |
+| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.74-dev8 (16 December 2026) |
 | [WORLD_MECHANISMS.md](WORLD_MECHANISMS.md) | World mechanisms | v0.0.64-dev1 (10 November 2026) |
 | [OPENING_SEQUENCE.md](OPENING_SEQUENCE.md) | The opening, step by step | v0.0.72-dev2 (4 December 2026) |
 | [mwscript-features.json](mwscript-features.json) | mwscript-features.json | data file |
@@ -179,7 +179,8 @@ Every document of the project, by topic, with the version and date of its last u
 | --- | --- | --- |
 | [ANIMATION.md](ANIMATION.md) | Character animation | v0.0.72-dev6 (6 December 2026) |
 | [ANIMKIT.md](ANIMKIT.md) | Animation kit | v0.0.73-dev6 (12 December 2026) |
-| [ACTOR_STATE.md](ACTOR_STATE.md) | The actor record | v0.0.72-dev1 (3 December 2026) |
+| [ACTOR_STATE.md](ACTOR_STATE.md) | The actor record | v0.0.74-dev7 (16 December 2026) |
+| [ACTOR_HEALTH.md](ACTOR_HEALTH.md) | Actor health: the states and what shows them | v0.0.74-dev7 (16 December 2026) |
 | [ACTOR_STATS.md](ACTOR_STATS.md) | Every being's stats | v0.0.61-dev3 (2026-11-06) |
 | [CHARACTER_CREATION.md](CHARACTER_CREATION.md) | Next milestone: dock and Census Office character creation | v0.0.73-dev7 (13 December 2026), needs a refresh |
 | [CHARACTER_EQUIPMENT_ROADMAP.md](CHARACTER_EQUIPMENT_ROADMAP.md) | Mutable character equipment and shared assets | v0.0.67-dev2 (18 November 2026), needs a refresh |
@@ -202,10 +203,10 @@ Every document of the project, by topic, with the version and date of its last u
 | [MOVEMENT_SPEED_STUDY.md](MOVEMENT_SPEED_STUDY.md) | Movement speed study | v0.0.68 (24 November 2026) |
 | [COMBAT.md](COMBAT.md) | Combat and the Vivec Arena minigame | v0.0.74-dev5 (15 December 2026) |
 | [MECHANICS_PARITY.md](MECHANICS_PARITY.md) | Mechanics parity: every actor by its own stats | v0.0.66-dev1 (13 November 2026) |
-| [RESTING.md](RESTING.md) | Resting and waiting | v0.0.69-dev7 (27 November 2026) |
+| [RESTING.md](RESTING.md) | Resting and waiting | v0.0.74-dev7 (16 December 2026) |
 | [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md) | Magic effects | v0.0.73-dev4 (11 December 2026) |
 | [magic-parity.json](magic-parity.json) | magic-parity.json | data file |
-| [MAGIC_CASTING.md](MAGIC_CASTING.md) | The casting tracker | v0.0.74-dev5 (15 December 2026) |
+| [MAGIC_CASTING.md](MAGIC_CASTING.md) | The casting tracker | v0.0.74-dev7 (16 December 2026) |
 | [ALCHEMY.md](ALCHEMY.md) | Alchemy | v0.0.62-dev1 (2026-11-07) |
 | [ENCHANTING_WINDOW.md](ENCHANTING_WINDOW.md) | The Enchanting window | v0.0.73-dev4 (11 December 2026) |
 | [INVENTORY.md](INVENTORY.md) | Inventory | v0.0.74-dev1 (14 December 2026) |
@@ -228,7 +229,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [VOICED_DIALOGUE.md](VOICED_DIALOGUE.md) | Voiced dialogue: event lookup and runtime plan | v0.0.66-dev12 (16 November 2026) |
 | [DIALOGUE_AND_WAIT.md](DIALOGUE_AND_WAIT.md) | Dialogue, character confirmation and waiting — v0.0.23-dev4 | v0.0.69-dev7 (27 November 2026), needs a refresh |
 | [DIALOGUE_DESIGN.md](DIALOGUE_DESIGN.md) | Dialogue: design (topics, conditions, choices, disposition, journal) | v0.0.72-dev7 (7 December 2026) |
-| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.74-dev7 (8 December 2026) |
+| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.74-dev8 (8 December 2026) |
 | [dialogue-features.json](dialogue-features.json) | dialogue-features.json | data file |
 | [dialogue-choices.json](dialogue-choices.json) | dialogue-choices.json | data file |
 | [VOICE_FEATURES.md](VOICE_FEATURES.md) | Voices and sounds | v0.0.67-dev2 (19 November 2026) |
@@ -282,14 +283,14 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.74-dev7) |
+| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.74-dev8) |
 
 ## Releases
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.74-dev7 (15 December 2026) |
-| [ROADMAP.md](ROADMAP.md) | Roadmap | v0.0.74-dev7 (15 December 2026) |
+| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.74-dev8 (16 December 2026) |
+| [ROADMAP.md](ROADMAP.md) | Roadmap | v0.0.74-dev8 (16 December 2026) |
 | [complete-game.json](complete-game.json) | complete-game.json | data file |
 | [complete-game.schema.json](complete-game.schema.json) | complete-game.schema.json | data file |
 | [feature-moves.json](feature-moves.json) | feature-moves.json | data file |

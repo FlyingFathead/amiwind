@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Fixed, since 4 December 2026, in v0.0.72-dev2 |
-| Last checked | 4 December 2026, in v0.0.71, in play, the fault not seen (time not recorded) |
-| Status reason | The fix is confirmed: confirmed in play, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884), 4 December 2026. |
+| Last checked | 16 December 2026, in v0.0.74-dev7, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.74-dev7 (3d5e8615b, build 2026_12_16_v0.0.74-dev7_full-v0.0.74-dev7_3d5e861), 16 December 2026. |
 | Filed | By someone not recorded, on 7 November 2026, time not recorded, in v0.0.62-dev1 |
 | Closed | By someone not recorded, on 4 December 2026, time not recorded, in v0.0.72-dev2; the maintainer's approval not recorded; fixed (fc3d4db) |
 | Where | the game features list: Alchemy marked missing; the inventory had no use for potions or ingredients |
@@ -38,6 +38,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | shipped | a numbered build | v0.0.63-dev2 (d2c6408, build 2026_11_09_v0.0.63-dev2_full-v0.0.63-dev2_d2c6408) | 2026-11-09 | the delivered build's commit holds the fix commit fc3d4db9 (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | confirmed in play | a play check on the v0.0.71 release image | v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884) | 2026-12-04 | a scripted session without warp at 32 MB Fast, by the windows' own keys only: the inventory key, Tab to Potions and Enter drank the potion (health 880 to 902); the inventory key, Tab to Misc and Enter on the mortar opened the alchemy window; Enter, Down, Enter put both ingredients in and showed Restore Health; C made the potion and the window said so | potions are drunk from the inventory and an apparatus brews potions, as in the original |
 | fixed in source | a gated commit | v0.0.62-dev1 (fc3d4db9) | 2026-12-04 | gate 8223 | potions are drunk from the inventory and brewed in the alchemy window by its own keys, the made potion with its picture; seen in play on the v0.0.71 release image |
+| confirmed in play | a play check on the v0.0.74-dev7 image | v0.0.74-dev7 (3d5e8615b, build 2026_12_16_v0.0.74-dev7_full-v0.0.74-dev7_3d5e861) | 2026-12-16 | a scripted session at 32 MB Fast in Seyda Neen (Vvardenfell, Bitter Coast Region, base game exterior, cell -2,-9, global -11264 -71680 228, local 0 0 57, facing north, tilt 0; the start after the census office), by the windows' own keys only, recorded as a clip with stills: the inventory key, Tab to Potions and Enter drank a Restore Health potion (health 880 to 905.6); Tab to Ingredients and Enter ate Marshmerrow, whose first effect landed (Restore Health 3 for 36 s, health 880 to 886.6); Tab to Misc and Enter on the mortar opened the alchemy window; Enter, Down, Enter put two ingredients in; C twice made two Restore Health potions of magnitude 4 for 12 s; with a Journeyman's Retort a third of magnitude 5 for 13 s; the made potions show in the Potions list with their pictures; the maintainer heard the alchemy sounds in the clip | drinking, eating, the alchemy window and brewing work in play on the current development image, with their sounds; the magnitudes and durations match the original's formulas |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -55,6 +56,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-11 02:54 +0200: seen again in v0.0.64-dev4: v0.0.64-dev4: a carried Restore Health potion (p_restore_health_s) is not drunk through the console equip routes (player->Equip, aw_inventory equip); health stayed at 25.
 - 2026-12-04: confirmed in play: a play check on the v0.0.71 release image, v0.0.71 (5fadedf28, build 2026_12_02_v0.0.71_full-v0.0.71-reuse-check_0978884); a scripted session without warp at 32 MB Fast, by the windows' own keys only: the inventory key, Tab to Potions and Enter drank the potion (health 880 to 902); the inventory key, Tab to Misc and Enter on the mortar opened the alchemy window; Enter, Down, Enter put both ingredients in and showed Restore Health; C made the potion and the window said so: potions are drunk from the inventory and an apparatus brews potions, as in the original
 - 2026-12-04: fixed in source: a gated commit, v0.0.62-dev1 (fc3d4db9); gate 8223: potions are drunk from the inventory and brewed in the alchemy window by its own keys, the made potion with its picture; seen in play on the v0.0.71 release image
+- 2026-12-16: confirmed in play: a play check on the v0.0.74-dev7 image, v0.0.74-dev7 (3d5e8615b, build 2026_12_16_v0.0.74-dev7_full-v0.0.74-dev7_3d5e861); a scripted session at 32 MB Fast in Seyda Neen (Vvardenfell, Bitter Coast Region, base game exterior, cell -2,-9, global -11264 -71680 228, local 0 0 57, facing north, tilt 0; the start after the census office), by the windows' own keys only, recorded as a clip with stills: the inventory key, Tab to Potions and Enter drank a Restore Health potion (health 880 to 905.6); Tab to Ingredients and Enter ate Marshmerrow, whose first effect landed (Restore Health 3 for 36 s, health 880 to 886.6); Tab to Misc and Enter on the mortar opened the alchemy window; Enter, Down, Enter put two ingredients in; C twice made two Restore Health potions of magnitude 4 for 12 s; with a Journeyman's Retort a third of magnitude 5 for 13 s; the made potions show in the Potions list with their pictures; the maintainer heard the alchemy sounds in the clip: drinking, eating, the alchemy window and brewing work in play on the current development image, with their sounds; the magnitudes and durations match the original's formulas
 
 <!-- END GENERATED TIMELINE -->
 
@@ -111,6 +113,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [CHIM-FRAME-SOURCE-CONVERSION-59](CHIM-FRAME-SOURCE-CONVERSION-59.md): On CHIM frame maps the conversion to the game's coordinates says no for most engine callers
 - CLOCK-01 (no report page): Automatic clock dropped fractional milliseconds each frame
 - [COLLECT-CAPACITY-REJECTED-60](COLLECT-CAPACITY-REJECTED-60.md): After looting a corpse, picking up items fails with an inventory or state capacity message
+- [COMBAT-ATTACK-DELAY-CUT-BY-THINK-74](COMBAT-ATTACK-DELAY-CUT-BY-THINK-74.md): A fighter's attack delay is partly used up before it starts: the next swing can come almost at once
 - [COMBAT-BLOCKING-36](COMBAT-BLOCKING-36.md): Requested: blocking in combat - NPCs block by their Block skill with a block animation, the player blocks with the right mouse button
 - [COMBAT-CHASE-CHIM-STUCK-46](COMBAT-CHASE-CHIM-STUCK-46.md): Actors spawned on a CHIM frame without a baked ground point stay in the air: the spawn floor snap runs before the streamed ground under them is collidable (the chase itself works)
 - [COMBAT-CHASE-SPEED-FIXED-66](COMBAT-CHASE-SPEED-FIXED-66.md): Every fighter chased, fled and flew at one fixed speed instead of its own Speed and Athletics
@@ -213,6 +216,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [FOCUS-EYE-INSIDE-ACTOR-BOX-68](FOCUS-EYE-INSIDE-ACTOR-BOX-68.md): The use key goes to a creature instead of the door under the crosshair when the player stands inside the creature's use box: the Unmarked Shipwreck's trapdoor cannot be used while a dreugh is near
 - [FOCUS-IGNORES-SNEAK-EYE-74](FOCUS-IGNORES-SNEAK-EYE-74.md): While sneaking, the use key's focus was worked out from the standing eye height, not from the lower eye the view is drawn from
 - [FOLLOW-DONE-READS-AS-TRAVEL-74](FOLLOW-DONE-READS-AS-TRAVEL-74.md): A finished follow order reads as a finished travel order to scripts
+- [FOLLOWER-STANDS-AFTER-DOOR-74](FOLLOWER-STANDS-AFTER-DOOR-74.md): A follower carried through a door with the player stops following once it arrives in the new area
 - [GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67](GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67.md): A script reading the player's angle on the z axis gets a value 90 degrees off the view
 - [GETEFFECT-TABLE-84-OF-143-68](GETEFFECT-TABLE-84-OF-143-68.md): GetEffect knew 84 of the game's 143 magic effects, three of them by another name than their game setting id
 - [GETPCSLEEP-NOT-CARRIED-OUT-67](GETPCSLEEP-NOT-CARRIED-OUT-67.md): Resting never wakes the scripts that wait for the player's sleep: the Dark Brotherhood never attacks a resting player
@@ -221,6 +225,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [GODMODE-LAVA-DEATH-62](GODMODE-LAVA-DEATH-62.md): The player can die in a lava pool with god mode on
 - [GUARD-RESIST-ARREST-NOTHING-61](GUARD-RESIST-ARREST-NOTHING-61.md): Choosing to resist arrest in a guard's conversation does nothing: the guard does not attack
 - [HAND-TO-HAND-NO-HIT-64](HAND-TO-HAND-NO-HIT-64.md): Fists rarely land and do almost nothing, even after the stats are raised during the fight
+- [HANDS-KEY-LOST-IN-AUTOSAVE-FRAME-74](HANDS-KEY-LOST-IN-AUTOSAVE-FRAME-74.md): The hands-up key pressed while an autosave is written can be lost, so a carried light stays unlit
 - [HANDS-STATE-LOST-THROUGH-DOORS-67](HANDS-STATE-LOST-THROUGH-DOORS-67.md): A readied spell stance turns into a weapon or fists stance after the player goes through a door into a building
 - [INTRO-CAMERA-GATING-38](INTRO-CAMERA-GATING-38.md): Opening vanity and third-person cameras expose an unselected default race
 - [INVENTORY-CATALOG-LOOKUP-40](INVENTORY-CATALOG-LOOKUP-40.md): Inventory catalogue lookup and name sorting use an equality-only comparison
@@ -244,8 +249,10 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [LOADED-ITEMS-NOT-WEIGHED-61](LOADED-ITEMS-NOT-WEIGHED-61.md): After loading a save of another character the carried weight reads 0 until the next place load
 - [LOCKED-CONTAINERS-NEVER-OPEN-67](LOCKED-CONTAINERS-NEVER-OPEN-67.md): Locked containers never open: no key, lockpick or Open spell works on them
 - [MAGIC-ABSORB-CASTER-GAINS-NOTHING-72](MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md): An Absorb effect takes from its target but gives the one who cast it nothing
+- [MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74](MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74.md): Damage, Drain and Absorb Magicka cast on another character leave its Magicka unchanged
 - [MAGIC-BOUND-ITEMS-NOT-GIVEN-72](MAGIC-BOUND-ITEMS-NOT-GIVEN-72.md): The Bound spells give no weapon or armour
 - [MAGIC-COMMAND-ON-PERSON-74](MAGIC-COMMAND-ON-PERSON-74.md): The Scroll of Greater Domination is used up without either effect landing on a person, and Command Creature stays on a person
+- [MAGIC-DAMAGE-ATTRIBUTE-SHORT-74](MAGIC-DAMAGE-ATTRIBUTE-SHORT-74.md): A Damage Attribute spell or scroll cast on another character lowers the attribute far less than its magnitude over its duration
 - [MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72](MAGIC-DEAD-CASTER-SPELLS-KEEP-ACTING-72.md): A spell cast by a person or creature keeps acting on its target after the caster dies; only an Absorb ends
 - [MAGIC-PARALYZE-DOES-NOT-HOLD-72](MAGIC-PARALYZE-DOES-NOT-HOLD-72.md): A Paralyze effect does not hold its target: the paralysed player still moves, attacks and casts, and a paralysed person or creature keeps moving and fighting
 - [MAGIC-SHELL-ORB-NOT-EGG-67](MAGIC-SHELL-ORB-NOT-EGG-67.md): A spell effect on the player shows the dotted orb instead of the upright egg-shaped shell, and it does not draw properly in first person

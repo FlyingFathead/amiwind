@@ -426,6 +426,40 @@ class NativeSourceTests(unittest.TestCase):
                 arguments=[str(directory/'progs.dat')])
 
 
+    def test_compiled_use_key_talk_waits_per_speaker(self):
+        # TALK-IGNORED-4S-AFTER-WINDOW-74: the 4 s after a hello line or a subtitle hold that speaker only, and a
+        # conversation window holds none (it refuses a second open while it is up): the compiled QC's aw_interact on
+        # stand-in builtins (tests/aga_talk_qc_test.c, cases a to e). One deadline for everyone kept another person's
+        # window shut after a hello line (case a), and the same person's window shut for 4 s after Goodbye (case b).
+        compiler=os.environ.get('QCC_PATH') or shutil.which('qcc-host')
+        if not compiler:
+            self.skipTest('set QCC_PATH to the validated host QCC')
+        from build_aga import validate_quakec
+        # the fixture binds the builtins by the QC's numbers: they must be the engine table's
+        # every entry of the table counts (SV_MoveToGoal too), the build's branch of its QUAKE2 block
+        builtin_source=(Path(SOURCE)/'src/pr_cmds.c').read_text()
+        table=builtin_source.split('builtin_t pr_builtin[] =',1)[1].split('};',1)[0]
+        table=re.sub(r'/\*.*?\*/|//[^\n]*','',table,flags=re.S)
+        table=re.sub(r'#ifdef QUAKE2.*?#else(.*?)#endif',r'\1',table,flags=re.S)
+        builtin_names=[x.strip() for x in table.replace('{',' ').split(',') if x.strip()]
+        self.assertEqual(builtin_names[36:38],['PF_rint','PF_floor'])
+        world=(Path(SOURCE)/'qc/world.qc').read_text()
+        for name,engine in (('aw_npctarget','PF_aw_npctarget'),('aw_converse','PF_aw_converse'),
+                            ('aw_glut_prep','PF_aw_glut_prep'),('aw_glut_say','PF_aw_glut_say'),
+                            ('aw_glut_text','PF_aw_glut_text'),('centerprint','PF_centerprint')):
+            number=int(re.search(r'\b%s = #(\d+);' % name,world).group(1))
+            self.assertEqual(builtin_names[number],engine,name)
+        with tempfile.TemporaryDirectory() as tmp:
+            directory=Path(tmp);qc=directory/'qc';qc.mkdir()
+            for name in ('defs.qc','world.qc','progs.src'):
+                shutil.copyfile(Path(SOURCE)/'qc'/name,qc/name)
+            result=subprocess.run([str(Path(compiler).resolve())],cwd=qc,capture_output=True,text=True)
+            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+            validate_quakec(directory/'progs.dat')
+            self.compile_run('aga_talk_qc_test.c',[Path(SOURCE)/'src/pr_exec.c'],
+                cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
+                arguments=[str(directory/'progs.dat')])
+
     def test_torch_controls_bounded_light_surface_illumination_and_overlay(self):
         self.compile_run('aga_torch_test.c', [Path(SOURCE)/'src'/n for n in
             ('aw_torch.c','cl_main.c','r_light.c','r_surf.c','r_bsp.c','cvar.c','mathlib.c')],

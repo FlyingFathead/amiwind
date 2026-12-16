@@ -147,6 +147,30 @@ class ReportTests(unittest.TestCase):
         self.assertIn('gym log saves/gym-003.csv (tools/gym_reference.py check)', row['notes'])
         self.assertEqual((row['step'], row['still'], row['problems']), ('', '', ''))
 
+    def test_every_row_lists_what_happened(self):
+        # PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: what ended each rest and the box, dialogue and attack lines of dbg events,
+        # in order, passed or not; the journal's Event lines and dbg rest's own lines are not among them
+        happened = ['Event: Message box (by global script ex_dream; buttons 1: [Ok]; at %s; text: A dream.)' % PLACE_SEYDA,
+                    'Event: Message box button (by global script ex_dream; pressed 1 of 1: [Ok]; at %s)' % PLACE_SEYDA,
+                    'rest: ended: woken by a WakeUpPC from global script ex_dream after 2 of 8 hours; at %s' % PLACE_SEYDA,
+                    'Event: Attack (attacker: ex_assassin, reference 9300, at local 1 2 3; cause: script dbattackScript\'s '
+                    'StartCombat (run on ref 0, the actor ref 9300); placed by PlaceAtPC from global script '
+                    'dbattackScript; at %s)' % PLACE_SEYDA]
+        run = self.make_pass()
+        log = run / 'logs' / 'console.log'
+        lines = log.read_text(encoding='utf-8').splitlines()
+        lines[3:3] = [happened[0], 'Event: Journal updated (id: A1_Dreams, index 1)', happened[1], happened[2],
+                      'dbg rest: after: health 80/80; woken after 2 of 8 hours (a script\'s WakeUpPC); now 12:00',
+                      happened[3]]
+        log.write_text(''.join(x + '\n' for x in lines), encoding='utf-8')
+        rows, runs, results, missing = pr.report([str(run)])
+        self.assertEqual(rows[0]['verdict'], 'PASSED')
+        self.assertEqual(rows[0]['happened'].split('\n'), happened)
+        text = pr.summary(rows, runs, results, missing)
+        self.assertIn('\n'.join('  happened: %s' % h for h in happened), text)
+        (other,) = self.rows(self.make_failure())
+        self.assertEqual(other['happened'], '')
+
     def test_a_failure_names_the_step_the_wait_what_was_seen_the_place_and_the_still(self):
         run = self.make_failure()
         (row,) = self.rows(run)

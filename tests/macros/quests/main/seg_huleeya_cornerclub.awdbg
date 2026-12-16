@@ -7,16 +7,18 @@
 #% level: A
 #% shortcuts: waypoint, teleport, force-target
 #% start: in-play
-#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217856 object "huleeya"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" local 690 -347 -48 ref 217856 object "huleeya"
 #% expect: journal A1_7HuleeyaInformant = 18; health > 0
 #% budget: 1500
 #% last-pass: unrecorded
 #% end
 # DBG-PLAYTHROUGH-73, the main quest's rung 10, the second Vivec informant (Morrowind.esm, quest A1_7HuleeyaInformant):
 # Huleeya (reference 217856, script HuleeyaFollow) sits in the Black Shalk Cornerclub (map vqi005) with three
-# thugs (urven davor 217852, ethys savil 217853, favel gobor 217854). Stage cornerclub: one leg, a fight first when
-# someone fights the player, then the walk; the club is another map, so the leg is the teleport fallback (declared:
-# the silt strider's travel menu cannot be chosen from a script yet, DBG-TRAVEL-RIDE-SCRIPTED-74). Stage huleeya: her
+# thugs (urven davor 217852, ethys savil 217853, favel gobor 217854). Stage cornerclub: legs 1 to 4, the doors from the
+# Library of Vivec to the club, are the entry's (quests/main/from_mehra_milo_to_huleeya, the road and why there); leg
+# 5 is here, a fight first when someone fights the player, then the walk to her over the club's path grid (from the
+# door's arrival about 943 units, ending 36 short of her). It goes by auto (the teleport where the walk cannot go on,
+# declared); the verdict refuses a teleported leg (walk_from 1). Stage huleeya: her
 # greeting the first time (INFO 2507632029393927903, no journal), then "friend's bookstore" (INFO 2061188022966727680,
 # Journal 1; its text gives "travel together"). Stage fools: "troublesome fools" (INFO 6972632857616578, Journal 2).
 # Stage travel: "travel together" (INFO 178631673225958934, a Choice) and its first answer. With the thugs not talked
@@ -32,7 +34,12 @@
 # bookstore's answer (INFO 2061188022966727680). The fools' answer links no travel together, so the window is closed
 # and she is spoken to again: her greeting then (INFO 19839148032677922528, index 1 or more, not 15, followNow 0, no
 # change) asks "Are we ready to travel together", and travel together is asked by that link.
-echo ladder cornerclub: leg 1 of 1, Huleeya in the Black Shalk Cornerclub, reference 217856
+# The second talk waits 4 s after the first: the use key opens no conversation for 4 s after a conversation
+# opened (engine/aga/qc/world.qc: aw_greet sets aw_voice_deadline = time + 4 when the window opens, and
+# aw_interact returns while time < aw_voice_deadline), so a use right after Goodbye does nothing. Runs r1 and r3
+# on v0.0.74-dev7 used her again under 2 s after the first window opened and got no window; r2 waited 4 s and
+# the window opened.
+echo ladder cornerclub: leg 5 of 5, Huleeya in the Black Shalk Cornerclub, reference 217856
 until line "goto: done: reached" tries 4
 if hostile
 dbg fightallhostiles once
@@ -65,6 +72,7 @@ waitfor screen game timeout 30
 echo ladder travel: Huleeya spoken to again and asked to travel together, the first answer chosen: she follows the player, the thugs attack
 waitfor alive "huleeya" timeout 30
 assert map vqi005
+sleep 4
 dbg interact ref 217856 auto path
 waitfor line "interact: done" timeout 300
 waitfor line "interact: done: dialogue opened" timeout 1
