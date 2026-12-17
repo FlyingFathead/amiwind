@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 29 November 2026 22:58 UTC, in v0.0.70-dev6, a report |
-| Status reason | Not seen or checked since v0.0.70-dev6 (3 releases); the last look: a sighting, 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev6 (4 releases); the last look: a sighting, 29 November 2026. |
 | Filed | By the maintainer, on 29 November 2026, time not recorded, in v0.0.70-dev7 |
 | Closed | Not closed |
 | Where | the session checks of the project tooling |

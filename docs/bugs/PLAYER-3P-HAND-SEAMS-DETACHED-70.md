@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 30 November 2026, in v0.0.70-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70-dev7 (3 releases); the last look: first noticed, 30 November 2026. Its last fix step: shipped, v0.0.71-dev1 (f3c9d44, build 2026_11_30_v0.0.71-dev1_full-v0.0.71-dev1_f3c9d44), 30 November 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev7 (4 releases); the last look: first noticed, 30 November 2026. Its last fix step: shipped, v0.0.71-dev1 (f3c9d44, build 2026_11_30_v0.0.71-dev1_full-v0.0.71-dev1_f3c9d44), 30 November 2026. |
 | Filed | By the maintainer, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
 | Closed | Not closed |
 | Where | the player's third-person body (the player body parts the builder bakes per race and sex) |

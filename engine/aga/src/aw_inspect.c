@@ -253,6 +253,21 @@ static void print_pin(void) {
     for(i=0;i<rows;i++)Con_Printf("%s\n",pinned[i]);
     con_asked_reply--;con_notify_quiet=0;
 }
+/* MACRO-SHOT-AND-DONE-NOTIFY-74 (aw_shotlog.c, dbg screenshot): the pinned snapshot's rows in one line, joined by
+ * " | " as the HUD packs them; the count of rows given (0: nothing pinned, OUT empty; rows that do not fit are left out
+ * whole, never cut) */
+int AW_InspectPinnedLines(char *out,int size) {
+    int i,n=0,len;
+    if(size<1)return 0;
+    out[0]=0;
+    for(i=0;i<rows;i++){
+        len=(int)strlen(out);
+        if(len+(n?3:0)+(int)strlen(pinned[i])>=size)break;
+        if(n)strcat(out," | ");
+        strcat(out,pinned[i]);n++;
+    }
+    return n;
+}
 static void reset(void) {
     /* Keep explicit mode choice through scene loads, discard old identities.
      * Also wait for release so loading with attack held cannot select/attack. */

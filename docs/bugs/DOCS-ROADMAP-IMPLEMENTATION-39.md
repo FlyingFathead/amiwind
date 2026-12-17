@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.41 (date not recorded) |
 | Last checked | 13 October 2026, in v0.0.38, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.38 (35 releases); the last look: first noticed, 13 October 2026. |
+| Status reason | Not seen or checked since v0.0.38 (36 releases); the last look: first noticed, 13 October 2026. |
 | Filed | By someone not recorded, on 14 October 2026, time not recorded, in v0.0.39 |
 | Closed | Not closed |
 | Where | docs/ROADMAP.md gameplay and exterior coverage; animation-kit reference |

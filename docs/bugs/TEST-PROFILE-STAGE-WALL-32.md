@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 29 October 2026, in v0.0.55 |
 | Last checked | 25 October 2026 14:41 UTC, in v0.0.52-dev, a report |
-| Status reason | Not seen or checked since v0.0.52-dev (21 releases); the last look: a sighting, 25 October 2026. |
+| Status reason | Not seen or checked since v0.0.52-dev (22 releases); the last look: a sighting, 25 October 2026. |
 | Filed | By a build check, on 9 October 2026, time not recorded, in v0.0.33 |
 | Closed | Not closed |
 | Where | tests/test_build_profile.py stage CPU and wall time assertion |

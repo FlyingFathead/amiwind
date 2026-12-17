@@ -1638,7 +1638,8 @@ class Engine(unittest.TestCase):
         self.assertLess(frame.index('ring_end("your health fell under a third'), frame.index('ring_reset('))
         reset = self.body(gym, 'static void ring_reset(')
         self.assertIn('log_event("partner reset",d);', reset)
-        self.assertIn('AW_SpawnCommand(id,NULL);', reset)
+        self.assertIn('partner_anew();', reset)
+        self.assertIn('AW_SpawnCommand(id,NULL);', self.body(gym, 'static void partner_anew('))
         for heal in ('health=', 'health_max=', 'fatigue='):
             self.assertNotIn('f->' + heal, reset)
             self.assertNotIn('f->' + heal, frame)
@@ -1660,6 +1661,69 @@ class Engine(unittest.TestCase):
         doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
         for words in ('## The ring', '`dbg gym ring strike`', '`blow` rows'):
             self.assertIn(words, doc)
+
+    def test_a_station_puts_back_a_partner_that_lies_dead(self):
+        # GYM-RING-DEAD-PARTNER-74 (the v0.0.74-dev9 playtest wave, gym/tour_shoot): the bow line's tenth shot killed its
+        # mudcrab and the line ended on its count, before the put-back a kill gets between shots; the crossbow line then
+        # took the dead body as its partner, the fight refused the dead record (aw_combat.c AW_CombatEngage) and the
+        # station never started ("its fight did not start"). A station puts a partner that lies dead back first, as
+        # between blows, before its fight starts; the shooting line starts through the same ring_start.
+        gym = code('aw_gym.c')
+        start = self.body(gym, 'static void ring_start(')
+        self.assertIn('if(AW_ActorIsDead(e)){', start)
+        dead = start[start.index('if(AW_ActorIsDead(e)){'):]
+        self.assertIn('log_event("partner reset",d);', dead[:dead.index('partner_anew();')])
+        self.assertLess(dead.index('partner_anew();'), dead.index('if(!(e=partner()) || AW_ActorIsDead(e)){'))
+        for later in ('rg.partner=NUM_FOR_EDICT(e);', 'ring_engage(e,why,sizeof(why))', 'ring_place(p,e);'):
+            self.assertLess(start.index('partner_anew();'), start.index(later), later)
+        self.assertLess(start.index('if(!e){'), start.index('if(AW_ActorIsDead(e)){'))   # no partner: refused as before
+        anew = self.body(gym, 'static void partner_anew(')
+        self.assertLess(anew.index('AW_MwscriptDespawnAll();'), anew.index('AW_SpawnCommand(id,NULL);'))
+        self.assertIn('memcpy(id,partner_id,sizeof(id));', anew)          # the spawn names partner_id anew (spawn_seen)
+        shoot = self.body(gym, 'static void shoot_start(')
+        self.assertIn('ring_start(RG_STRIKE,want,1);', shoot)
+        self.assertNotIn('ring_engage(', shoot)
+        doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
+        self.assertIn('A partner that lies dead when a station starts', doc)
+
+    def test_the_gym_seed_fixes_the_fights_rolls_too(self):
+        # GYM-SEED-NOT-COMBAT-DICE-74 (the v0.0.74-dev9 wave, gym/tour_shoot): dbg gym seed seeded only the C library's
+        # generator (srand: the game's own rolls, aw_roll.h); a fight rolls on its own generator (aw_combat_rules.c
+        # xorshift32), seeded at each encounter from aw_combat_seed (aw_combat.c), else from the boot seed and the count
+        # of encounters, so a seeded gym run did not repeat its fights. The command sets aw_combat_seed as the arena does
+        # for its replays and names both seeds on its console line, its log row and the log's header; a gym run without
+        # it leaves the fights' seeds as in play.
+        gym = code('aw_gym.c')
+        command = self.body(gym, 'static void command(')
+        seed = command[command.index('if(!Q_strcasecmp(w,"seed") && argc>=3){'):]
+        seed = seed[:seed.index('return;')]
+        self.assertIn('srand((unsigned)seed_set);', seed)                         # the game's rolls, as before (aw_seed)
+        # the fights': 24 bits, exact in the float cvar, never 0 (0 there is a new seed each fight)
+        self.assertIn('Cvar_SetValue("aw_combat_seed",(float)fight_seed);', seed)
+        self.assertIn('fight_seed=(unsigned long)seed_set&0xffffffUL;if(!fight_seed)fight_seed=1;', seed)
+        self.assertIn('snprintf(d,sizeof(d),"%ld; fights %lu",seed_set,fight_seed);log_event("seed",d);', seed)
+        printed = '"Gym: random seed %ld (as aw_seed); fight seed %lu (as dbg combat seed).\\n",seed_set,fight_seed'
+        self.assertIn(printed, seed)
+        # the macro's wait still matches the line (aw_exec.c: a waitfor line is found within a printed line)
+        macro = (ROOT / 'tests/macros/gym/gym_enter.awdbg').read_text(encoding='utf-8')
+        self.assertIn('waitfor line "Gym: random seed $2 (as aw_seed)"', macro)
+        self.assertIn('Gym: random seed %ld (as aw_seed)', printed)
+        # the seed command is the gym's only setter: no visit, station or log seeds the fights of an unseeded run
+        self.assertEqual(gym.count('Cvar_SetValue("aw_combat_seed"'), 1)
+        self.assertNotIn('aw_combat_seed', self.body(gym, 'static void enter('))
+        # the log's header names the fight seed as the log opens (0: a new seed each fight)
+        joined = re.sub(r'"\s*\n\s*"', '', gym)
+        self.assertIn('log_line("# fight_seed,%ld,aw_combat_seed (dbg gym seed or dbg combat seed; 0: a new seed each '
+                      'fight)\\n",(long)Cvar_VariableValue("aw_combat_seed"));', re.sub(r'\n\s+', '', joined))
+        # the cvar is the one each encounter seeds its rolls from, and the arena's replays set
+        combat = code('aw_combat.c')
+        self.assertIn('static cvar_t seed_cvar={"aw_combat_seed","0"};', combat)
+        self.assertIn('unsigned long seed=(unsigned long)seed_cvar.value;', combat)
+        self.assertIn('AW_CombatSeed(&rng,seed);seed_used=seed;', combat)
+        self.assertIn('Cvar_SetValue("aw_combat_seed",(float)replay_seed);', code('aw_arena.c'))
+        doc = (ROOT / 'docs/STATS_GYM.md').read_text(encoding='utf-8')
+        self.assertIn('as `dbg combat seed SEED`', doc)
+        self.assertIn('Without this command each fight draws its own seed, as in play', doc)
 
     def test_the_ring_aims_at_the_partners_centre_of_mass(self):
         # GYM-RING-AIM-CENTRE-MASS-74 (the maintainer's rule: aim for the centre of mass by default, turn and tilt; a

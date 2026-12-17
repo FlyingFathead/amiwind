@@ -290,6 +290,11 @@ float AW_RoutePointReach(float half,float speed,float frame_seconds){
     float r=1.2f*half+2*speed*frame_seconds;
     return r<AW_PF_REACH_MIN?AW_PF_REACH_MIN:r;
 }
+int AW_RoutePointDone(float distance,float reach,int next_clear,float best,double still){
+    if(distance<=AW_PF_REACH_MIN)return 1;
+    if(!(distance<=reach))return 0;
+    return next_clear || distance>best+AW_PF_PASSED || still>=AW_PF_HOLD_SECONDS;
+}
 int AW_RouteAvoid(const float self[3],const float fwd[2],float speed,float half,float half_z,float limit,
                   const aw_pf_actor_t *o,int n,float move[2]){
     float right[2],check=AW_PF_AHEAD,soonest,corr[2]={0,0},len;int i,who=-1;

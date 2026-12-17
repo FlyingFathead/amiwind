@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 11 November 2026, in v0.0.64 |
 | Last checked | 5 November 2026, in v0.0.61-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.61-dev1 (12 releases); the last look: a sighting, 5 November 2026. Its last fix step: shipped, v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557), 3 December 2026. |
+| Status reason | Not seen or checked since v0.0.61-dev1 (13 releases); the last look: a sighting, 5 November 2026. Its last fix step: shipped, v0.0.72-dev1 (34e3557, build 2026_12_03_v0.0.72-dev1_full-build-chim-main-memory-46-whole-world-proof_34e3557), 3 December 2026. |
 | Filed | By a build check, on 6 November 2026, time not recorded, in v0.0.61-dev2 |
 | Closed | Not closed |
 | Where | GitHub Actions: test suite part 3 of 6, step "Use the bootstrapped tools" |

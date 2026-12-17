@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 October 2026, in v0.0.43 |
 | Last checked | 15 October 2026, in v0.0.40-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.40-dev2 (33 releases); the last look: first noticed, 15 October 2026. |
+| Status reason | Not seen or checked since v0.0.40-dev2 (34 releases); the last look: first noticed, 15 October 2026. |
 | Filed | By someone not recorded, on 15 October 2026, time not recorded, in v0.0.40 |
 | Closed | Not closed |
 | Where | tools/prepare_world_regions.py terrain_triangles and town_ground_triangles |

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 November 2026, in v0.0.61 |
+| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 4 December 2026, in v0.0.71, in play, the fault not seen (time not recorded) |
-| Status reason | The fix shipped in v0.0.62 (99299d8d5), 9 November 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.71 (3 releases); the last look: a confirmation (confirmed in play), 4 December 2026. Its last fix step: fixed in source, v0.0.62-dev2 (b885e6e4, after v0.0.62-dev1), 4 December 2026. |
 | Filed | By the maintainer, on 9 November 2026, time not recorded, in v0.0.62 |
 | Closed | Not closed |
 | Where | levelling in play (engine/aga/src/aw_levelup.c and the places that report a skill use) |
@@ -204,6 +204,8 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [FOCUS-EYE-INSIDE-ACTOR-BOX-68](FOCUS-EYE-INSIDE-ACTOR-BOX-68.md): The use key goes to a creature instead of the door under the crosshair when the player stands inside the creature's use box: the Unmarked Shipwreck's trapdoor cannot be used while a dreugh is near
 - [FOCUS-IGNORES-SNEAK-EYE-74](FOCUS-IGNORES-SNEAK-EYE-74.md): While sneaking, the use key's focus was worked out from the standing eye height, not from the lower eye the view is drawn from
 - [FOLLOW-DONE-READS-AS-TRAVEL-74](FOLLOW-DONE-READS-AS-TRAVEL-74.md): A finished follow order reads as a finished travel order to scripts
+- [FOLLOWER-ARRIVES-IN-PLAYER-WAY-74](FOLLOWER-ARRIVES-IN-PLAYER-WAY-74.md): A follower carried through a door into a narrow corridor arrives in front of the player and blocks the way on
+- [FOLLOWER-FALLS-BEHIND-ON-WALK-74](FOLLOWER-FALLS-BEHIND-ON-WALK-74.md): A follower can fall far behind the player on a walk through a busy corridor and is then left behind at the next door
 - [FOLLOWER-STANDS-AFTER-DOOR-74](FOLLOWER-STANDS-AFTER-DOOR-74.md): A follower carried through a door with the player stops following once it arrives in the new area
 - [GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67](GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67.md): A script reading the player's angle on the z axis gets a value 90 degrees off the view
 - [GETEFFECT-TABLE-84-OF-143-68](GETEFFECT-TABLE-84-OF-143-68.md): GetEffect knew 84 of the game's 143 magic effects, three of them by another name than their game setting id

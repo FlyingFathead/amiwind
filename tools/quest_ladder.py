@@ -1454,6 +1454,15 @@ def completed(stage, prefix):
     return [s for s in stage.steps if s.text.startswith(prefix) and s.state == 'completed']
 
 
+class Shown:
+    """Evidence that is no step of its own (a judge's reading of other lines), shown as a step is."""
+    def __init__(self, text):
+        self.text = text
+
+    def shown(self):
+        return self.text
+
+
 class Verdict:
     def __init__(self, quest, run):
         self.quest, self.run = quest, run
@@ -1947,6 +1956,8 @@ class Verdict:
         if rung is None or rung > 2:
             # the door used, or seen used by the arrival's map after a use that said nothing happened (door_by_scene)
             scene = door_by_scene(done[-1] if done else None, st.lines, st.steps, (spec['map'],))
+            if done and not scene and done[-1][1] == 'failed: nothing happened':
+                scene = self.arrived_by_script(spec, st, done[-1])
             if not done or (done[-1][1] != 'door used' and not scene):
                 return self.no(2, st.id, done[-1][6] if done else 'no interact done line')
             self.yes(2, st.id, done[-1][6] + ('; the door used, seen by the scene after its use said nothing '
@@ -1956,9 +1967,20 @@ class Verdict:
         quest, index = spec['journal']
         since = max(no for no, t in st.lines if t == done[-1][6])
         there = [s for s in completed(st, 'assert map ' + spec['map']) if s.no > since]
-        hit = [(no, t) for no, t in st.lines if no > since and JOURNAL.match(t)
+        # the use's own start: the engine sets the index while the use is watched, before its done line (seen in play
+        # 2026-12-17, fix5: 'Journal updated' and her ForceGreeting, then 'interact: done: door used ... also dialogue
+        # opened'); the use started in the door's place, where her script does not set it
+        begun = ([no for no, t in st.lines if no < since and t.startswith('interact: start:')] or [since])[-1]
+        hit = [(no, t) for no, t in st.lines if no > begun and JOURNAL.match(t)
                and JOURNAL.match(t).group('quest').casefold() == quest.casefold()
                and int(JOURNAL.match(t).group('index')) == index]
+        if not there and hit and self.arrived_by_script(spec, st, done[-1]):
+            # FOLLOWER-ARRIVES-IN-PLAYER-WAY-74 (seen in play 2026-12-17): the follower's ForceGreeting opens its window
+            # the moment the room has loaded, and the engine's map and loaded conditions need the game in play
+            # (aw_exec.c), so no map step can complete in this stage; the index her script sets only in that room,
+            # after the use, is the room seen
+            there = [Shown('%s (the room seen by %s\'s script, which sets it only there)' % (hit[0][1],
+                                                                                         spec['follower']))]
         if not there or not hit:
             return self.no(6, st.id, 'no %s after the door: %s' % (' and '.join(w for w, ok in (
                 ('completed assert map %s' % spec['map'], there),
@@ -1975,6 +1997,20 @@ class Verdict:
             return self.no(3, st.id, 'no completed waitfor screen dialogue after %s' % hit[0][1])
         self.yes(3, st.id, '%s (the window %s\'s ForceGreeting opened; the game picks the greeting)' % (
             window[-1].shown(), spec['follower']))
+
+    @staticmethod
+    def arrived_by_script(spec, st, last):
+        """FOLLOWER-ARRIVES-IN-PLAYER-WAY-74: the arrival's room seen without a map step: the journal index spec
+        'journal' set after the use's done line LAST, by the follower's script, which sets it only in that room (its
+        GetPCCell test) and runs only on the follower, there only when it came through the door with the player; a
+        completed waitfor journal step of that index after the use names it. That step shown, else ''."""
+        quest, index = spec['journal']
+        said = max(no for no, t in st.lines if t == last[6])
+        said = ([no for no, t in st.lines if no < said and t.startswith('interact: start:')] or [said])[-1]
+        for s in completed(st, 'waitfor journal %s = %d' % (quest, index)):
+            if s.no > said:
+                return '%s, set by %s\'s script only in that room' % (s.shown(), spec['follower'])
+        return ''
 
     def classify_arrive(self, spec, st, failed):
         """The rung of an arrival stage's failing step, and why."""

@@ -36,7 +36,7 @@
 | Severity | high: Regressed in v0.0.64-dev3 (was medium): Seen in gates 6858 and 6866 on the corpseaim branch; the reruns passed, so each hit costs a gate rerun |
 | Family | Gates, CI and tests (`tests-ci`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-13: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73) |
+| Deferred by the maintainer | 2026-12-17: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.61-dev1 (commit not recorded) and v0.0.64-dev3 (commit not recorded) |
 | Playtest version | unknown |
@@ -89,7 +89,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-30 16:17 +0200: seen again in v0.0.71-dev1: Seen again in the v0.0.71-dev1 delivery: the smoke at 16 MB, below the game's 32 MB requirement, got no remote control after boot; the 32 MB smoke passed.
 - 2026-12-04 23:12 +0200: seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 delivery: the boot smoke at 16 MB Fast, below the game's 32 MB requirement, got no remote control after boot, as in the v0.0.72-dev2 and dev3 deliveries; at 16 MB it now happens every time.
 - 2026-12-05 02:55 +0200: seen again in v0.0.72-dev4: Seen again in a scripted session on a MiniWind effects test build: the game ran but the remote control did not answer within 20 seconds of the boot; the same build answered after 15 seconds in the two runs before.
-- 2026-12-13: deferred by the maintainer: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73)
+- 2026-12-17: deferred by the maintainer: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74)
 
 <!-- END GENERATED TIMELINE -->
 

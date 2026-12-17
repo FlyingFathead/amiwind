@@ -112,7 +112,11 @@ HEADER_END = '#% end'
 HEADER_LINE = re.compile(r'^#% ([a-z-]+): (\S.*)$')
 LIST_FIELDS = ('register', 'todo', 'shortcuts', 'args', 'saves')
 SINGLE_FIELDS = ('what', 'feature', 'register', 'todo', 'kind', 'level', 'shortcuts', 'start', 'expect', 'budget',
-                 'last-pass', 'file', 'page', 'args', 'saves', 'status', 'recording')
+                 'last-pass', 'file', 'page', 'args', 'saves', 'status', 'recording', 'notify')
+# MACRO-SHOT-AND-DONE-NOTIFY-74: '#% notify: done, stuck' asks the session harness for an end notice (done: always;
+# stuck: only when a step timed out or hung); the harness reads the line from the session script, which carries the
+# macro's own text
+NOTIFY_WORDS = ('done', 'stuck')
 LEVELS = ('A', 'B', 'C')
 
 # A RECORDED MACRO (GAME-RECORDER-61; docs/GAME_RECORDER.md "Macros: record, save, repeat"): the game's recorder writes
@@ -616,10 +620,19 @@ def parse_last_pass(value):
     return {'version': w[0], 'commit': w[1], 'date': w[2], 'run': w[3]}
 
 
+def parse_notify(value):
+    """'#% notify: done, stuck' -> ['done', 'stuck'] (each once, in that order); MacroError for another word."""
+    words = [w for w in re.split(r'[,\s]+', value.strip()) if w]
+    bad = [w for w in words if w not in NOTIFY_WORDS]
+    if not words or bad:
+        raise MacroError('notify: done and/or stuck, comma separated, not %s' % (', '.join(bad) or 'nothing'))
+    return [w for w in NOTIFY_WORDS if w in words]
+
+
 PARSERS = {
     'what': str.strip, 'feature': str.strip, 'kind': str.strip, 'level': str.strip, 'file': str.strip,
     'page': str.strip, 'status': str.strip, 'recording': str.strip, 'start': parse_start, 'expect': parse_expect,
-    'last-pass': parse_last_pass, 'place': parse_place,
+    'last-pass': parse_last_pass, 'place': parse_place, 'notify': parse_notify,
 }
 
 
@@ -1497,6 +1510,8 @@ class Library:
                 # a dbg word its route refuses; god mode turned on before a New Game that turns it off
                 errors += dbg_route_problems(p, lines, self.route_rows(), self.route_extras())
                 errors += god_reset_problems(p, lines)
+                # a quick save with no character (the debug start has none)
+                errors += quicksave_character_problems(p, lines, h.get('start'))
             # the shortcuts, the kind and the level
             declared = set(h['shortcuts'])
             if uses - declared:
@@ -2079,6 +2094,36 @@ def god_reset_problems(path, lines):
                    '(engine/aga/src/aw_debug.c godmode_reset), and never after it: turn it on after the reset'
                    % (path, lost[0], lost[1]))
     return out
+
+
+# a quick save and a quick load as the console takes them (engine/aga/src/aw_save.c AW_SaveInit: aw_quicksave,
+# aw_quickload [PROFILE [SLOT]]), and the menu's New Game as the console takes it (aw_new_game: the opening played)
+QUICKSAVE_LINE = re.compile(r'^aw_quicksave\s*$', re.I)
+QUICKLOAD_LINE = re.compile(r'^aw_quickload\b', re.I)
+MENU_NEW_GAME = re.compile(r'^aw_new_game\b', re.I)
+
+
+def quicksave_character_problems(path, lines, start):
+    """The refusals of an entry PATH that starts from the debug start (START {'kind': 'map'}) and quick saves (its
+    console LINES) before a New Game (dbg aw hors, dbg aw nerevarine, aw_new_game) or a load gave it a character. The
+    debug start has none, and the game writes no save without one: aw_quicksave answers "Choose a character in Load
+    game first: no save without one." (engine/aga/src/aw_save.c quicksave), and an entry waiting for "Saved Quicksave"
+    waits in vain
+    (the v0.0.74-dev9 wave: mechanics/death-corpses/actor_health_kill and mechanics/melee-ranged/actor_health_part1).
+    A New Game makes the character (its first autosave makes the save folder). A start from a save, from the title
+    (the New Game is played) or in play (a segment of a chain that has its character) is not judged."""
+    if (start or {}).get('kind') != 'map':
+        return []
+    for line in lines:
+        t = line.strip()
+        if NEW_GAME.match(t) or MENU_NEW_GAME.match(t) or QUICKLOAD_LINE.match(t):
+            return []
+        if QUICKSAVE_LINE.match(t):
+            return ['%s: a quick save (%s) from the debug start before any New Game or load: the debug start has no '
+                    'character, and the game writes no save without one (aw_save.c quicksave: "Choose a character in '
+                    'Load game first"); start a New Game first (call smoke/hors_new_game) or start from a save' %
+                    (path, t)]
+    return []
 
 
 def part_start_line_waits(path, cut):

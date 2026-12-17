@@ -110,7 +110,6 @@
   {"row": "clockwork-traps", "why": "The blades, spikes and hot oil hurt by their timing: the proof is the player's health read under each trap. Next pass."},
   {"row": "mines-rugs", "why": "A trapped rug or a Dwemer mine goes off when the player comes near: its place and the health read under it. Next pass."},
   {"row": "scripted-items", "why": "An item's script acts when it is taken, read or worn: one entry for each kind of trigger, each with its item's place. Next pass."},
-  {"row": "quest-main", "why": "The main quest is played through by its own quest entries (tests/macros/quests/main/), not from one place."},
   {"row": "quest-hlaalu", "why": "A quest line is played through by its own quest entries (tests/macros/quests/), not from one place."},
   {"row": "quest-redoran", "why": "A quest line is played through by its own quest entries (tests/macros/quests/), not from one place."},
   {"row": "quest-telvanni", "why": "A quest line is played through by its own quest entries (tests/macros/quests/), not from one place."},

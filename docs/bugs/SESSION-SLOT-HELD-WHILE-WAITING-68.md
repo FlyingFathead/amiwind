@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026, in v0.0.68-dev8, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev8 (5 releases); the last look: first noticed, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev8 (6 releases); the last look: first noticed, 22 November 2026. |
 | Filed | By a build check, on 23 November 2026, time not recorded, in v0.0.68-dev11 |
 | Closed | Not closed |
 | Where | the test session runner and the gate smoke's emulator slots |

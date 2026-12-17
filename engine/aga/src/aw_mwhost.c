@@ -4086,31 +4086,56 @@ static int ai_package(int instance,int target,int function,const aw_mwcell_t *nu
     if(aw_mwscript_package(e,t,follow?3:2,numbers[0].f,point,place))(*ok)++;else (*refused)++;
     return 1;
 }
-/* FOLLOWER-STANDS-AFTER-DOOR-74: where follower K of N that came along stands when it arrives, its feet in OUT; 0 when no
- * spot beside the player will do (it then takes the player's own spot). OpenMW 0.51 (actionteleport.cpp teleport) moves
- * every follower to the door's destination itself, the player's spot; here it stands 40 units out so the two hulls do
- * not overlap: behind the player (side by side when several), else beside, else ahead, the first spot where a person
- * stands, tested with the hull every actor walks with (world.qc aw_npc_floor: -7.32 -7.12 0 .. 7.32 7.12 33.25) on a
- * walkable floor within a step of the player's feet, with nothing between it and the player's middle, and no other
- * follower of this crossing there. Before, the spot was 40 units straight behind, tested as a point (the spawn's hull
- * is set a tenth of a second later): a door's destination faces away from the door back, so the spot could lie past
- * that door, with the door between the follower and the player (Huleeya in the Lower Waistworks: the player arrived
- * at 1408 1024 and she was put at 1408 1064, by the console's lines, while the door back to the Black Shalk
- * Cornerclub stands at 1392 1056 by the master; map units). Cost: at most 8 spots of two traces each, per follower. */
+/* FOLLOWER-STANDS-AFTER-DOOR-74, FOLLOWER-ARRIVES-IN-PLAYER-WAY-74: where follower K of N that came along stands when it
+ * arrives, its feet in OUT; 0 when no spot behind the player will do (it then shares the player's own spot, below).
+ * OpenMW 0.51 (actionteleport.cpp teleport) moves every follower to the door's destination itself, the player's spot,
+ * and lets the two walk apart: an overlapping actor stops only a move toward its middle
+ * (mwphysics/actorconvexcallback.cpp), the stuck test leaves actor contacts out (movementsolver.cpp unstuck), a
+ * follower within its distance stands (aifollow.cpp) and never steps aside ('NPCs avoid collisions' is off by default,
+ * mwmechanics/actors.cpp predictAndAvoidCollisions). Here it stands where the player never has to pass it: its box
+ * wholly behind the player's box along the way the player faces (the two boxes apart on that line), so no step ahead
+ * or to either side meets it. Straight behind first (side by side when several), 40 units out, then nearer (32, 24, 16),
+ * then turned 22.5, 45 and 67.5 degrees to either side; the first spot where a person stands, tested with the hull
+ * every actor walks with (world.qc aw_npc_floor: -7.32 -7.12 0 .. 7.32 7.12 33.25) on a walkable floor within a step of
+ * the player's feet, with nothing between it and the player's middle (never past the door), and clear of every other
+ * follower of this crossing. Never beside or ahead: in the Foreign Quarter Lower Waistworks the player arrives at
+ * 1408 1024 facing south into the wall of a corner alcove, the door back (1392..1424 1056) behind him, the corridor
+ * west the only way on; the v0.0.74-dev9 rule (behind, else beside, else ahead, 40 out) put Huleeya 40 units west in
+ * that corridor (1368 1024), where a person's middle has a band of 23 units (1012 to 1036) and the player cannot pass
+ * her; now she stands 16 units straight behind him (1408 1040), between him and the door. Before v0.0.74-dev9 the spot
+ * was 40 units straight behind, tested as a point, past that door (1408 1064). Cost: at most 28 spots of two traces
+ * each, per follower; a spot that cannot lie wholly behind is skipped before its traces. Every direction, the way the
+ * player faces included, is a heading of the fan table (aw_path_fan, 11.25-degree steps), never the C library's sine and
+ * cosine: they reach FPU instructions the 68040 does not have (ENGINE-FPU-UNIMPL-31; the engine build's check refused
+ * them here, gate 18098). */
+static int facing_fan(float yaw){   /* the fan heading nearest the way YAW (degrees) faces */
+    int h=(int)((yaw+180.0f)*AW_PATH_FAN/360.0f+0.5f)+AW_PATH_FAN/2;   /* behind, as the fan was always read, turned */
+    h%=AW_PATH_FAN;
+    return h<0?h+AW_PATH_FAN:h;
+}
 static int arrival_spot(edict_t *p,int k,int n,vec3_t taken[],int ntaken,vec3_t out){
-    static const signed char turn[]={0,4,-4,8,-8,12,-12,16};   /* fan steps (11.25 degrees) from behind */
+    static const signed char turn[]={0,2,-2,4,-4,6,-6};   /* fan steps (11.25 degrees) from straight behind */
+    static const float out_to[]={40,32,24,16};            /* units out from the player's middle, the farthest first */
     vec3_t mins,maxs,spot,start,end;trace_t tr;
-    float feet=p->v.origin[2]+p->v.mins[2],apart=2*AW_PERSON_HALF_X;
-    int c,j,h,behind=(int)((p->v.angles[1]+180.0f)*AW_PATH_FAN/360.0f+0.5f)+(k*2-(n-1))*2;
+    float feet=p->v.origin[2]+p->v.mins[2],face[2],back,dx,dy;
+    int c,r,j,h,ahead=facing_fan(p->v.angles[1]),behind=ahead+AW_PATH_FAN/2+(k*2-(n-1))*2;
     mins[0]=-AW_PERSON_HALF_X;mins[1]=-AW_PERSON_HALF_Y;mins[2]=0;
     maxs[0]=AW_PERSON_HALF_X;maxs[1]=AW_PERSON_HALF_Y;maxs[2]=AW_PERSON_TOP;
-    for(c=0;c<(int)(sizeof(turn)/sizeof(turn[0]));c++){
+    face[0]=aw_path_fan[ahead][0]/(float)AW_PATH_FAN_RADIUS;face[1]=aw_path_fan[ahead][1]/(float)AW_PATH_FAN_RADIUS;
+    /* how far behind the player's middle, along the way it faces, a person's middle stands at the least for its box to
+     * be wholly behind the player's: the person's box reaches this far forward of its middle, the player's this far
+     * back of his */
+    back=AW_PERSON_HALF_X*(face[0]<0?-face[0]:face[0])+AW_PERSON_HALF_Y*(face[1]<0?-face[1]:face[1])
+        -(face[0]>0?p->v.mins[0]:p->v.maxs[0])*face[0]-(face[1]>0?p->v.mins[1]:p->v.maxs[1])*face[1];
+    for(c=0;c<(int)(sizeof(turn)/sizeof(turn[0]));c++)for(r=0;r<(int)(sizeof(out_to)/sizeof(out_to[0]));r++){
         h=(behind+turn[c])%AW_PATH_FAN;if(h<0)h+=AW_PATH_FAN;
-        spot[0]=p->v.origin[0]+aw_path_fan[h][0]*40.0f/AW_PATH_FAN_RADIUS;
-        spot[1]=p->v.origin[1]+aw_path_fan[h][1]*40.0f/AW_PATH_FAN_RADIUS;
-        for(j=0;j<ntaken;j++){
-            float dx=spot[0]-taken[j][0],dy=spot[1]-taken[j][1];
-            if(dx*dx+dy*dy<apart*apart)break;
+        spot[0]=p->v.origin[0]+aw_path_fan[h][0]*out_to[r]/AW_PATH_FAN_RADIUS;
+        spot[1]=p->v.origin[1]+aw_path_fan[h][1]*out_to[r]/AW_PATH_FAN_RADIUS;
+        if((spot[0]-p->v.origin[0])*face[0]+(spot[1]-p->v.origin[1])*face[1]>-back)continue;   /* not wholly behind */
+        for(j=0;j<ntaken;j++){   /* clear of the boxes of the followers placed before it */
+            dx=spot[0]-taken[j][0];dx=dx<0?-dx:dx;
+            dy=spot[1]-taken[j][1];dy=dy<0?-dy:dy;
+            if(dx<2*AW_PERSON_HALF_X && dy<2*AW_PERSON_HALF_Y)break;
         }
         if(j<ntaken)continue;
         /* on the player's side of every wall and door */
@@ -4160,12 +4185,19 @@ static void followers(edict_t *p,int leave){
         uint32_t ref=crossing[i];unsigned long length=0;const char *text=carried_of(ref,&length);edict_t *e;vec3_t spot;
         float yaw=p->v.angles[1];int no_room;unsigned long attached=attach_edicts,refused=attach_refused;eval_t *v;
         if(!text){crossed_lost++;Con_Printf("Followers: ref %lu lost: its carried entity is gone\n",(unsigned long)ref);continue;}
-        /* beside the player where a person stands (arrival_spot), else on the player's own spot, where OpenMW puts every
-         * follower; chosen before its row is written, so the row and the entity agree (the row places it again at the
-         * room's first tick, aw_actors.c ApplyLoaded: the fallback moved the entity alone before, and the row put it
-         * back behind the player) */
+        /* behind the player where a person stands (arrival_spot), else on the player's own spot, where OpenMW puts every
+         * follower, its middle one unit back of the player's along the way he faces: the two walk apart as in OpenMW
+         * (world.c AW_BodyOverlap stops only a move toward the other's middle, so every step of the player ahead or
+         * aside passes it), and the arrival's step off an overlapping body (aw_scene.c arrival_step_off, the directions
+         * away from the body first) moves the player ahead of it, never past it; chosen before its row is written, so
+         * the row and the entity agree (the row places it again at the room's first tick, aw_actors.c ApplyLoaded: the
+         * fallback moved the entity alone before, and the row put it back behind the player) */
         no_room=!arrival_spot(p,i,crossing_count,taken,ntaken,spot);
-        if(no_room){VectorCopy(p->v.origin,spot);spot[2]+=p->v.mins[2]+0.25f;}
+        if(no_room){   /* one unit back along the fan heading the player faces (facing_fan: no library trigonometry) */
+            int ahead=facing_fan(yaw);
+            VectorCopy(p->v.origin,spot);spot[2]+=p->v.mins[2]+0.25f;
+            spot[0]-=aw_path_fan[ahead][0]/(float)AW_PATH_FAN_RADIUS;spot[1]-=aw_path_fan[ahead][1]/(float)AW_PATH_FAN_RADIUS;
+        }
         VectorCopy(spot,taken[ntaken]);ntaken++;
         if(!AW_ActorsArriveHere(ref,spot,yaw)){
             crossed_lost++;Con_Printf("Followers: ref %lu lost: its row could not be moved here\n",(unsigned long)ref);continue;}
@@ -4178,7 +4210,7 @@ static void followers(edict_t *p,int leave){
         v=field_source(e);
         Con_Printf("Followers: %s (ref %lu) arrived at %.0f %.0f %.0f%s; its script %s\n",
                    v && v->string?pr_strings+v->string:"?",(unsigned long)ref,e->v.origin[0],e->v.origin[1],
-                   e->v.origin[2],no_room?" (the player's spot: no room beside)":"",
+                   e->v.origin[2],no_room?" (the player's spot: no room behind)":"",
                    attach_edicts>attached?"attached":attach_refused>refused?"could not attach":"none here");
     }
     crossing_count=0;

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 16 November 2026 08:34 UTC, in v0.0.66-dev10, a report |
-| Status reason | Not seen or checked since v0.0.66-dev10 (7 releases); the last look: a sighting, 16 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev10 (8 releases); the last look: a sighting, 16 November 2026. |
 | Filed | By a build check, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
 | Where | the console's MWScript lines on a reference with an entity (aw_mwhost.c console_begin, host_position) |
@@ -79,6 +79,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-SETTING-WORD-SILENT-70](DBG-SETTING-WORD-SILENT-70.md): dbg atmos status printed nothing and turned the falling weather and the smoke off on an image whose debug command list had no atmos status entry: the word reached the setting aw_atmos and was read as 0
 - [DBG-SPAWN-CELL-ZERO-67](DBG-SPAWN-CELL-ZERO-67.md): An actor placed by the debug spawn command is booked in cell 0,0 instead of the player's cell: the focus names it under the crosshair, but nothing is drawn there
 - [DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74](DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74.md): The debug spawn command cannot find people who live only in a room and reports that they have no model
+- [DBG-SPAWN-SLOT-REUSE-KEEPS-HEALTH-74](DBG-SPAWN-SLOT-REUSE-KEEPS-HEALTH-74.md): After 256 debug spawns, a reused spawn slot brings back the earlier creature's health: the stats gym's sparring partner arrives already worn out
 - [DBG-TOGGLE-WORDS-31](DBG-TOGGLE-WORDS-31.md): dbg on/off words turned settings off
 - [DBG-TP-BEING-RESIDENT-NOT-FOUND-69](DBG-TP-BEING-RESIDENT-NOT-FOUND-69.md): A teleport to Vivec by name lands at his spot instead of beside him: the engine does not find him as a being in the loaded room
 - [DBG-TP-BEINGS-66](DBG-TP-BEINGS-66.md): Requested: the dbg tp list chooses All, Exteriors, Interiors or Beings and reaches any person or creature by name
@@ -107,6 +108,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - DEV2-REGION-LOAD-CRASH-57 (no report page): v0.0.57-dev1 dev2 image crashes with NUM_FOR_EDICT: bad pointer when a teleport loads another region (dev1 did not)
 - [ENGINE-UNLINK-STUB-35](ENGINE-UNLINK-STUB-35.md): unlink was a stub that deleted nothing, so -condebug appended to the previous console log
 - [FIGHTALL-ALLY-IN-LINE-STALL-74](FIGHTALL-ALLY-IN-LINE-STALL-74.md): The automatic fight command stalls when an ally stands in its line
+- [FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74](FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74.md): The automatic fight command never swings while a dead body lies in its crosshair in front of its target
 - [FIGHTALL-SWINGS-THROUGH-ALLY-74](FIGHTALL-SWINGS-THROUGH-ALLY-74.md): The automatic fight command strikes an ally standing in front of its target
 - [GAME-RECORDER-FIGHT-SEED-61](GAME-RECORDER-FIGHT-SEED-61.md): A recording made while an NPC fights the player does not replay the same: the fight takes a seed of its own on the replay's load
 - [GAME-RECORDER-HOTKEY-DIALOGUE-61](GAME-RECORDER-HOTKEY-DIALOGUE-61.md): While a recording runs, Ctrl+R does not stop it when the dialogue window is open: the key goes into the dialogue search field
@@ -145,6 +147,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [REMOTE-CONSOLE-APPEND-31](REMOTE-CONSOLE-APPEND-31.md): Remote console log keeps only the last message
 - [REMOTE-CONSOLE-LOG-COST-32](REMOTE-CONSOLE-LOG-COST-32.md): With the remote console on, every console line costs about 7-18 ms in FS-UAE
 - [REMOTE-STATE-WIDTH-31](REMOTE-STATE-WIDTH-31.md): Remote state file printed 51.*ld for fractional fields
+- [ROUTE-POINT-REACH-CUTS-CORNER-74](ROUTE-POINT-REACH-CUTS-CORNER-74.md): The test walk along a room's path grid counts a grid point reached from short of it and walks straight on into the furniture the grid goes round
 - [SESSION-FAST-MB-NOT-POWER-OF-TWO-74](SESSION-FAST-MB-NOT-POWER-OF-TWO-74.md): A session with 48 MB of Fast RAM cannot boot
 - [SESSION-PLAYER-ATTACK-CONSOLE-71](SESSION-PLAYER-ATTACK-CONSOLE-71.md): A scripted test session cannot make the player attack: the attack command typed into the console starts no swing
 - [SWEEP-GNISIS-LOAD-STALL-57](SWEEP-GNISIS-LOAD-STALL-57.md): Settlement sweep: the teleport to Gnisis shows no game-clock progress for 20 s (hang or a load over 20 s)

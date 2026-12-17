@@ -37,7 +37,7 @@
 | Severity | medium: About 3 minutes of a 16-minute image step on a few of 24 cores |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-13: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73) |
+| Deferred by the maintainer | 2026-12-17: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74) |
 | CHIM | Builder ([CHIM Engine tracker](CHIM_TRACKER.md)) |
 | Playtest version | 2026_10_25_v0.0.52-dev1_dev1-try2_d27706d6 |
 | From commit | source d27706d, engine d27706d, CHIM world d27706d |
@@ -91,7 +91,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-05: fixed in source: a gated commit, v0.0.72-dev5 (bb0388e6, after v0.0.72-dev4); gate 15960: The contact check of placed people now finds each actor's owning map on the map workers and hands its measurements out largest first, results in map order.
 - 2026-12-05 09:25 +0200: seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 build: the contact check of the placed people ran 70.4 s on 9.4 of the 24 cores.
 - 2026-12-05 17:18 +0200: shipped: the v0.0.72-dev5 snapshot build, v0.0.72-dev5 (ea483f8a5, build 2026_12_05_v0.0.72-dev5_full-v0.0.72-dev5_ea483f8); the delivered build's commit ea483f8a5 holds the fix commit bb0388e6 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
-- 2026-12-13: deferred by the maintainer: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73)
+- 2026-12-17: deferred by the maintainer: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -344,6 +344,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [CHIM-STAIRGATE-SLOW-33](CHIM-STAIRGATE-SLOW-33.md): The CHIM stair gate takes over 10 minutes on the Balmora and Vivec Arena world
 - [CHIM-TOWN-VIVEC-STAGE-SLOWER-72](CHIM-TOWN-VIVEC-STAGE-SLOWER-72.md): The Vivec town stage of a full build is slower than every earlier build and ends on one core
 - [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core
+- [DELIVER-TOOLKIT-COPY-38MIN-74](DELIVER-TOOLKIT-COPY-38MIN-74.md): The delivery step that copies a build's maps and world stores for the Toolkit takes about 38 minutes on one core and holds the release route behind it
 - [DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69](DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69.md): The snapshot route learns that the build needs expected rebuilds named only after the gate and publish have run
 - [EXPANSION-READER-ONE-MASTER-64](EXPANSION-READER-ONE-MASTER-64.md): Most builder readers load only the base game file; the roadmap calls the readers master-list readers
 - [GATE-IMAGE-REMOVED-52](GATE-IMAGE-REMOVED-52.md): A cleanup removed the image the gate s Linux host-parity step runs: the in-use check looked at containers only

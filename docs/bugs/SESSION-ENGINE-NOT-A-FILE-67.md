@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (6 releases); the last look: first noticed, 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev2 (7 releases); the last look: first noticed, 18 November 2026. |
 | Filed | By the developer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | the emulator session and journey runners given an engine override (an engine binary to run in place of the image's own): an override path that does not exist was accepted. The preparation container mounts that path; the container engine makes a missing mount source as an empty folder, so the play copy got a folder named AmiWind in place of the engine, nothing started, and the run waited for the remote control until its 320 s limit. The session's own record shows it: an empty engine hash and "Is a directory" for the engine read back. Seen twice on 2026-11-18 (a journey and a camera session, each with a gate's engine given as a relative path); both were first taken for the intermittent GATE-SMOKE-NO-REMOTE-CONTROL-60. Fixed the same day in the runners: an override that is not a file (and a data file or saves folder that is not what it should be) is refused before the session queues, and the preparation stops when the play copy holds no engine file. |

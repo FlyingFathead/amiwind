@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 20 November 2026, in v0.0.67, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67 (6 releases); the last look: first noticed, 20 November 2026. |
+| Status reason | Not seen or checked since v0.0.67 (7 releases); the last look: first noticed, 20 November 2026. |
 | Filed | By the developer, on 20 November 2026, time not recorded, in v0.0.68-dev1 |
 | Closed | Not closed |
 | Where | tools/cell_progress.py result, record, owner and ingest: the inputs remembered in the tracker folder's sources.json, read through read_json |

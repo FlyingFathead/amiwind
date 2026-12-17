@@ -66,7 +66,7 @@
 | Severity | high: Regressed in v0.0.62-dev1 (was medium): Several image passes run serially or leave most CPUs idle, slowing builds. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-13: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73) |
+| Deferred by the maintainer | 2026-12-17: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.48 (commit not recorded) and v0.0.62-dev1 (commit not recorded) |
 
@@ -176,7 +176,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04 19:25 +0200: seen again in v0.0.72-dev3: The early image steps ran one after another again (world UI alone took 22 seconds on one core), keeping the image step on about 7 of 24 cores for six minutes.
 - 2026-12-04 22:36 +0200: seen again in v0.0.72-dev4: The image stage of a development snapshot build that changed only the version ran on about one of its 24 planned cores for six minutes while it reused the first-person parts.
 - 2026-12-05 09:28 +0200: seen again in v0.0.72-dev4: Seen again in the v0.0.72-dev4 build: 746.5 s for the image step at an average of 5.75 cores.
-- 2026-12-13: deferred by the maintainer: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73)
+- 2026-12-17: deferred by the maintainer: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -537,6 +537,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [CHIM-STAIRGATE-SLOW-33](CHIM-STAIRGATE-SLOW-33.md): The CHIM stair gate takes over 10 minutes on the Balmora and Vivec Arena world
 - [CHIM-TOWN-VIVEC-STAGE-SLOWER-72](CHIM-TOWN-VIVEC-STAGE-SLOWER-72.md): The Vivec town stage of a full build is slower than every earlier build and ends on one core
 - [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core
+- [DELIVER-TOOLKIT-COPY-38MIN-74](DELIVER-TOOLKIT-COPY-38MIN-74.md): The delivery step that copies a build's maps and world stores for the Toolkit takes about 38 minutes on one core and holds the release route behind it
 - [DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69](DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69.md): The snapshot route learns that the build needs expected rebuilds named only after the gate and publish have run
 - [EXPANSION-READER-ONE-MASTER-64](EXPANSION-READER-ONE-MASTER-64.md): Most builder readers load only the base game file; the roadmap calls the readers master-list readers
 - [GATE-IMAGE-REMOVED-52](GATE-IMAGE-REMOVED-52.md): A cleanup removed the image the gate s Linux host-parity step runs: the in-use check looked at containers only

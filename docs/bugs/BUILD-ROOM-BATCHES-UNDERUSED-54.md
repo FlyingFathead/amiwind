@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 28 November 2026 17:27 UTC, in v0.0.69-dev6, a report |
-| Status reason | Not seen or checked since v0.0.69-dev6 (4 releases); the last look: a sighting, 28 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev6 (5 releases); the last look: a sighting, 28 November 2026. |
 | Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.55-dev1 |
 | Closed | Not closed |
 | Where | the chim-room-batches stage |
@@ -30,7 +30,7 @@
 | Severity | medium: Rule 6: a stage under half its cores for minutes; the build waits on it. |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-13: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73) |
+| Deferred by the maintainer | 2026-12-17: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74) |
 | Playtest version | 2026_10_28_v0.0.54-dev2_full-dev2-try2_dea1bef |
 | From commit | source dea1bef, engine dea1bef, CHIM world dea1bef |
 | CHIM engine version | CHIM 0.2.2, engine dea1bef, world format 0.13 |
@@ -60,7 +60,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-08: seen again in v0.0.62: Seen again in the v0.0.62 release build: the Vivec rooms stage ran at about 4 of 24 cores for a while.
 - 2026-11-17: seen again in v0.0.66: Seen again in the v0.0.66 from-scratch check (commit ac37e80b, 20 cores, 628 minutes): five underuse warnings for chim-room-batches: 2.2 of 5 cores for 142 s with 3 units queued and none running; 1.0 of 7 cores for 61 s with 1,701 queued ...
 - 2026-11-28 19:27 +0200: seen again in v0.0.69-dev6: Seen again in the v0.0.69-dev6 build that rebuilt the room batches: 6 h 8 min at 12.5 of 24 cores on average (the v0.0.68 from-scratch build 5 h 25 min at 12.2), with 9 under-half warnings: 1.7 of 8 cores for 192 s with 3 units queued and ...
-- 2026-12-13: deferred by the maintainer: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73)
+- 2026-12-17: deferred by the maintainer: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74)
 
 <!-- END GENERATED TIMELINE -->
 
@@ -329,6 +329,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [CHIM-STAIRGATE-SLOW-33](CHIM-STAIRGATE-SLOW-33.md): The CHIM stair gate takes over 10 minutes on the Balmora and Vivec Arena world
 - [CHIM-TOWN-VIVEC-STAGE-SLOWER-72](CHIM-TOWN-VIVEC-STAGE-SLOWER-72.md): The Vivec town stage of a full build is slower than every earlier build and ends on one core
 - [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core
+- [DELIVER-TOOLKIT-COPY-38MIN-74](DELIVER-TOOLKIT-COPY-38MIN-74.md): The delivery step that copies a build's maps and world stores for the Toolkit takes about 38 minutes on one core and holds the release route behind it
 - [DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69](DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69.md): The snapshot route learns that the build needs expected rebuilds named only after the gate and publish have run
 - [EXPANSION-READER-ONE-MASTER-64](EXPANSION-READER-ONE-MASTER-64.md): Most builder readers load only the base game file; the roadmap calls the readers master-list readers
 - [GATE-IMAGE-REMOVED-52](GATE-IMAGE-REMOVED-52.md): A cleanup removed the image the gate s Linux host-parity step runs: the in-use check looked at containers only

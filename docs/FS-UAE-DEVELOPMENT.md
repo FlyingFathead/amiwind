@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
+_Last updated with AmiWind v0.0.74 (17 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -8,6 +8,7 @@ _Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
 - [Engine boot and map-load smoke](#engine-boot-and-map-load-smoke)
   - [Batches](#batches)
   - [Scripts](#scripts)
+  - [Shots and console logs](#shots-and-console-logs)
   - [Go to and use](#go-to-and-use)
   - [Talking by script](#talking-by-script)
   - [The macro library](#the-macro-library)
@@ -401,6 +402,57 @@ part ends. The console's level from before the script is put back when the scrip
 
 With no script running the command costs nothing: no work on the frames, one test in the console's Enter key.
 
+### Shots and console logs
+
+Since v0.0.74 a run can take its own pictures and keep its own console log, each with the place it was taken. Both
+are console commands, so a script step or a macro line runs them as typed: a `dbg screenshot NAME` line after the
+`waitfor` that marks the point takes the picture there.
+
+- `dbg screenshot [NAME]` writes the last frame drawn as a PCX picture, with the screenshot command's writer, into
+  `shots/` of the game folder, or into `shots/SEGMENT/` while `dbg logtofile SEGMENT` is open. With a NAME the file is
+  `NAME.pcx` (one of that name is replaced, and the line says `(replaced)`); without one it is `shotNNNN.pcx`, the first
+  number from 0001 not taken in that folder, so an automatic name never writes over a file. One console line names the
+  file and where it was taken, in the debug HUD's terms: the map id, interior or exterior, the base game, Tribunal or
+  Bloodmoon, the cell (an exterior's `CELL x,y` and region, a room's `INT` number and id), the global XYZ (`none` in a
+  room), the local XYZ, the facing (compass word and degrees) and tilt, the game time, and the clicked object's pinned
+  lines from `dbg hud on` (or `clicked: none`). For example:
+  `Shot: shots/run1/arrival.pcx; map bitter; exterior; base game; cell CELL -2,-9; region Bitter Coast Region; global
+  XYZ -11766 -71567 94; local XYZ 1234 -567 89; facing E 090; tilt -12; game day 16.8.427 09:05; clicked: none`.
+  Typed at the open console the picture shows the console, as the screenshot command's does; a script's step shows the
+  view.
+- `dbg logtofile NAME` writes the console's lines, at the level the console prints them (`dbg consolestream`), also
+  into `logs/NAME.log` of the game folder, appended to what is there. A second `dbg logtofile NAME2` closes the first
+  (its lines written) and opens the next, so one run gives one log and one shot folder a segment. Each segment starts
+  with `=== Console log NAME opened (AmiWind vX[; after OLD]): PLACE` and ends with `=== Console log NAME closed (WHY;
+  N lines): PLACE`, the place as in the shot's line with the game time. `dbg logtofile off` closes it, `dbg logtofile`
+  alone says which segment is open. Quitting closes it, and a fatal error writes what was collected and the error.
+- NAME: letters, digits, `-` and `_`, at most 26, so that `NAME.pcx` and `NAME.log` keep to the 30 characters a name may
+  have on the Amiga's own file system; any other name is refused with the reason. The folders `shots/`, `logs/` and
+  `shots/NAME/` are made when missing (dos.library's CreateDir on the Amiga, `mkdir` in a host build).
+- The log is off by default and never saved; a load or New Game leaves it as it is. Off it costs one pointer test a
+  console print and one flag test a frame. On, it holds an 8 KiB buffer and writes it in one append about twice a
+  second, when it is full, at a segment's close and at quit, so no print waits on the disk
+  ([the debug cost page](performance/DEBUG_COST.md)).
+
+A script that walks a route and keeps its own record:
+
+```
+dbg logtofile seyda-walk
+waitfor loaded
+dbg screenshot start
+dbg goto fargoth walk path
+waitfor line "goto: done" timeout 600
+dbg screenshot at-fargoth
+dbg logtofile seyda-talk
+dbg interact fargoth
+waitfor screen dialogue timeout 30
+dbg screenshot
+dbg logtofile off
+```
+
+The pictures land in `shots/seyda-walk/start.pcx`, `shots/seyda-walk/at-fargoth.pcx` and
+`shots/seyda-talk/shot0001.pcx`, the lines in `logs/seyda-walk.log` and `logs/seyda-talk.log`.
+
 ### Go to and use
 
 Since v0.0.73 two console commands take the player to one placed person, creature or object and use it the way a
@@ -498,7 +550,10 @@ The stance the player had is put back at every end. A macro that may need the or
 below, `timeout 300`.
 
 A `path` walk reaches each grid point within 1.2 times the player's half width and two frames of his step, by the
-same keys with the view turned to the point. A person or creature that is not fighting the player and would meet
+same keys with the view turned to the point. Short of the point itself (more than 8 units from it), it counts only
+when the player's box can go straight on to the next point from where he stands; otherwise he walks on to the
+point (the original's points stand round counters, tables and corners, and from a slow frame's reach the straight
+line on can cross them), and it counts once he gets no nearer to it. A person or creature that is not fighting the player and would meet
 him within 2 seconds (looked for within 50 units, the full turn within 25; the original game's rule for its own
 people) is passed by turning the move aside with the strafe key, never backward, at the same speed; a body is
 passed with half the turn, and the target itself is never stepped round. A stretch that gets no 8 units nearer for
@@ -521,6 +576,7 @@ goto: walk to ID from PLACE
 goto: a step back from ID: from here the view to it tilts past 80 down or 70 up (D from it on the level, its aim point H below the eye); at PLACE
 goto: path: grid route, N points over C cells from X,Y to X,Y (S seams between them), L units of grid from cell X,Y point P (D from the player) to cell X,Y point P (D from the target)
 goto: point K of N (cell X,Y point P, over the cell border) at local X Y Z
+goto: point K of N (the room's point P) D away, within reach, but the way on to the next point is not in sight from here: on to the point itself; at PLACE
 goto: side step to the left round ID in the way; at PLACE
 goto: no nearer for a second and a half, in the way: WHAT; once round it to the right (right open, left shut); at PLACE
 goto: route walked, K of N points; straight to ID from PLACE

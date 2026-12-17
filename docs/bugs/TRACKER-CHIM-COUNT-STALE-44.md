@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 3 November 2026, in v0.0.59 |
 | Last checked | 30 October 2026 01:16 UTC, in v0.0.56, a report |
-| Status reason | Not seen or checked since v0.0.56 (17 releases); the last look: a sighting, 30 October 2026. |
+| Status reason | Not seen or checked since v0.0.56 (18 releases); the last look: a sighting, 30 October 2026. |
 | Filed | By the maintainer, on 19 October 2026, time not recorded, in v0.0.44 |
 | Closed | Not closed |
 | Where | tracker ingest and status (tools/cell_progress.py), docs/chim/CELL_TRACKER.md, Toolkit map |

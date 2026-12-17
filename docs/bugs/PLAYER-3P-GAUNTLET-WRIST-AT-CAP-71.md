@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 1 December 2026, in v0.0.71-dev2 |
+| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 1 December 2026 07:39 UTC, in v0.0.71-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 1 December 2026, in v0.0.71-dev4. |
+| Status reason | Not seen or checked since v0.0.71-dev4 (3 releases); the last look: a sighting, 1 December 2026. |
 | Filed | By the developer, on 1 December 2026, time not recorded, in v0.0.71-dev4 |
 | Closed | Not closed |
 | Where | the player-view stage: the third-person hand parts of two gauntlets at the hand's triangle cap |

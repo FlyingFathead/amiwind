@@ -1,6 +1,6 @@
 # Development overlays
 
-_Last updated with AmiWind v0.0.74-dev4 (15 December 2026)._
+_Last updated with AmiWind v0.0.74 (17 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -288,6 +288,12 @@ The numbers measured in the emulator are kept with the other debug costs under `
 Older builds without the switch: `con_notifytime 0` in id1/autoexec.cfg keeps the lines off the view (they still go to
 the console and the logs).
 
+`dbg logtofile NAME` (v0.0.74) also writes the console's lines into `logs/NAME.log` of the game folder, at the level
+they are printed: what the stream leaves out is not in that log either, and a reply asked for at the silent level is.
+A second NAME closes the first and opens the next, one log a segment of a run; `dbg logtofile off` closes it. Each
+segment opens and closes with a line naming it, its place and the game time. It is off by default and not saved
+([Shots and console logs](FS-UAE-DEVELOPMENT.md#shots-and-console-logs)).
+
 ## Compact console in checkpoint-016
 
 The default console font is original 3x5 glyphs in 4x6 cells. It has a 475-byte
@@ -326,6 +332,12 @@ surfaces; do not interpret those differences as a new player size.
 (vertical pitch). Capture all fields plus version and area. Keep the same fog,
 overlay/viewport and hand mode for comparisons. Existing maintainer lower-hold views:
 (12,142,-9), DEG47/P11; (-3,276,-8), DEG282/P10; (7,234,-9), DEG95/P-8.
+
+`dbg screenshot [NAME]` (v0.0.74) writes the frame as a PCX in `shots/` of the game folder and prints the place with
+it in one line, as the debug HUD shows it: the map id, interior or exterior, the base game, Tribunal or Bloodmoon, the
+cell and region, the global and local XYZ, the facing and tilt, the game time, and the clicked object's pinned lines
+(`dbg hud on`, then a click). The line goes into the report as it stands
+([Shots and console logs](FS-UAE-DEVELOPMENT.md#shots-and-console-logs)).
 
 ## Teleport shortcuts and destination menu (v0.0.24-dev4)
 

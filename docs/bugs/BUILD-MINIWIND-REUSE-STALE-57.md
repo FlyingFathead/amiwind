@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 29 November 2026 17:00 UTC, in v0.0.70-dev5, a report |
-| Status reason | Not seen or checked since v0.0.70-dev5 (3 releases); the last look: a sighting, 29 November 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev5 (4 releases); the last look: a sighting, 29 November 2026. |
 | Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.57 |
 | Closed | Not closed |
 | Where | The project's MiniWind build launcher: its default reuse source |

@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 3 November 2026, in v0.0.59 |
 | Last checked | 30 October 2026 01:16 UTC, in v0.0.56, a report |
-| Status reason | Not seen or checked since v0.0.56 (17 releases); the last look: a sighting, 30 October 2026. |
+| Status reason | Not seen or checked since v0.0.56 (18 releases); the last look: a sighting, 30 October 2026. |
 | Filed | By a build check, on 13 October 2026, time not recorded, in v0.0.38 |
 | Closed | Not closed |
 | Where | resources/emulators and tools/run_fs_uae.py |

@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 3 December 2026, in v0.0.71 |
+| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 3 December 2026, in v0.0.71, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 3 December 2026, in v0.0.71. |
+| Status reason | Not seen or checked since v0.0.71 (3 releases); the last look: first noticed, 3 December 2026. |
 | Filed | By the maintainer, on 3 December 2026, time not recorded, in v0.0.72-dev1 |
 | Closed | Not closed |
 | Where | the release route's repeating alert |

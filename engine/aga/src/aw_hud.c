@@ -31,6 +31,9 @@ static int view_source(const float *local,float *world) {
     if(sv.active && AW_WorldToSource(sv.name,local,world))return 1;
     return sv.active && aw_chim_source && aw_chim_source(local,world);
 }
+/* dbg screenshot's place line (aw_shotlog.c): the GLOBAL the HUD shows, 0 when it shows none (a room) */
+int AW_HudViewSource(const float *local,float *world);
+int AW_HudViewSource(const float *local,float *world) {return view_source(local,world);}
 static cvar_t coords = {"_aw_debug_coords", "0", true};
 static cvar_t overlays = {"_aw_debug_all", "0", true};
 static cvar_t fps = {"_aw_debug_fps", "0", true};

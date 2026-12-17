@@ -282,6 +282,9 @@ static void log_on(const char *tag){
     log_line("# tag,%s\n",tag?tag:"");
     if(seed_set>=0)log_line("# seed,%ld,dbg gym seed\n",seed_set);
     else log_line("# seed,boot,the console's Random: boot seed line\n");
+    /* GYM-SEED-NOT-COMBAT-DICE-74: the fights roll on their own generator; its seed as it stands (0: a new one each) */
+    log_line("# fight_seed,%ld,aw_combat_seed (dbg gym seed or dbg combat seed; 0: a new seed each fight)\n",
+             (long)Cvar_VariableValue("aw_combat_seed"));
     log_line("# fast_ram_note,the session's own setting (the game needs 32 MB Fast)\n");
     header_settings();
     if(aw_character.valid && aw_character.clas>=0 && aw_character.clas<AW_CharacterClassCount()){
@@ -1109,18 +1112,24 @@ static void ring_end(const char *why){
     log_event("ring end",d);state_row("ring end");log_flush();
     Con_Printf("Gym: %s.\n",d);
 }
+/* a new one of the partner's id in the old one's place: the spawned ones taken away, then the spawn ahead of the player
+ * at the ring (spawn_seen names it; aw_mwhost.c AW_MwscriptSpawn has placed it, its id field set, when this returns) */
+static void partner_anew(void){
+    char id[40];
+    memcpy(id,partner_id,sizeof(id));
+    AW_MwscriptDespawnAll();
+    AW_SpawnCommand(id,NULL);
+}
 /* a partner knocked out or worn out: a new one of the same id in its place, between blows */
 static void ring_reset(const char *why,const aw_fighter_t *f){
-    edict_t *e=partner();char d[192],id[40];
+    edict_t *e=partner();char d[192];
     snprintf(d,sizeof(d),"%s %s at health %ld of %ld, fatigue %ld: a new one in its place",partner_id,why,whole(f->health),
              whole(f->health_max),whole(f->fatigue));
     log_event("partner reset",d);log_flush();
     if(++rg.resets>20){ring_end("twenty partner resets");return;}
     if(e)AW_CombatActorEnd(e);
     rg.partner=0;rg.until=realtime+3;
-    memcpy(id,partner_id,sizeof(id));
-    AW_MwscriptDespawnAll();
-    AW_SpawnCommand(id,NULL);                            /* ahead of the player at the ring: spawn_seen names it */
+    partner_anew();
 }
 static void ring_start(int role,int want,int shoot){
     edict_t *p=player(),*e=partner();aw_fighter_t me;const aw_fighter_t *f;char d[192],why[96];
@@ -1130,6 +1139,18 @@ static void ring_start(int role,int want,int shoot){
     AW_CombatPlayerSheet(&me);
     if(role==RG_BLOCK && (!me.shield || AW_TWO_HANDED(me.weapon))){
         Con_Printf("Gym: the block needs a shield and a one-handed weapon equipped (dbg gym kits).\n");return;}
+    /* GYM-RING-DEAD-PARTNER-74: a partner the last station's last blow or shot killed lies dead at the ring (that station
+     * ended on its count, before the put-back a kill gets between blows), and a fight never starts with a dead record
+     * (aw_combat.c AW_CombatEngage), so the next station refused it ("its fight did not start"). A new one of the same
+     * id takes its place first, logged as the put-back between blows is. */
+    if(AW_ActorIsDead(e)){
+        snprintf(d,sizeof(d),"%s dead at the station's start: a new one in its place",partner_id);
+        log_event("partner reset",d);log_flush();
+        partner_anew();
+        if(!(e=partner()) || AW_ActorIsDead(e)){
+            Con_Printf("Gym: the partner %s lies dead and no new one stands in its place (dbg gym spawn %s).\n",partner_id,
+                       partner_id);return;}
+    }
     memset(&rg,0,sizeof(rg));
     rg.role=role;rg.want=want<1?1:want>1000?1000:want;rg.partner=NUM_FOR_EDICT(e);rg.shoot=shoot!=0;
     if(!ring_engage(e,why,sizeof(why))){Con_Printf("Gym: the partner %s: %s.\n",partner_id,why);memset(&rg,0,sizeof(rg));return;}
@@ -1836,7 +1857,7 @@ static const char help_text[]=
     " leave: back where you came from | reset: as you came in\n"
     " report: entry and now | state [TAG]: numbers, checksum\n"
     " log on [TAG] / off: the CSV log, saves/gym-NNN.csv\n"
-    " seed NUM: the rolls' seed | pace FRAMES: a step every FRAMES frames\n"
+    " seed NUM: the rolls' and fights' seed | pace FRAMES: a step every FRAMES frames\n"
     " security pick LEVEL TRIES [PICK] / probe TRIES [PROBE] [TRAP] / both LEVEL TRIES [TRAP]\n"
     " security world TRIES [TOOL]: your own tool at a real lock\n"
     " box LEVEL [TRAP|none]: the box by hand\n"
@@ -1892,9 +1913,17 @@ static void command(void){
         Con_Printf("Gym: the log is %s%s\n",log_file?"on: ":"off",log_file?log_path:"");return;
     }
     if(!Q_strcasecmp(w,"seed") && argc>=3){
+        /* GYM-SEED-NOT-COMBAT-DICE-74: the fights' rolls too. A fight rolls on its own generator (xorshift32,
+         * aw_combat_rules.c), seeded at each encounter from aw_combat_seed (aw_combat.c; 0: a new seed each fight),
+         * never from srand; the arena sets the same cvar for its replays (aw_arena.c). Its low 24 bits, exact in the
+         * float cvar (0 as 1: 0 there means a new seed each fight); it stays set after the gym, as dbg combat seed.
+         * Without this command the gym's fights draw their seeds as in play. */
+        unsigned long fight_seed;
         seed_set=Q_atoi(Cmd_Argv(2));srand((unsigned)seed_set);
-        {char d[32];snprintf(d,sizeof(d),"%ld",seed_set);log_event("seed",d);log_flush();}
-        Con_Printf("Gym: random seed %ld (as aw_seed).\n",seed_set);return;
+        fight_seed=(unsigned long)seed_set&0xffffffUL;if(!fight_seed)fight_seed=1;
+        Cvar_SetValue("aw_combat_seed",(float)fight_seed);
+        {char d[64];snprintf(d,sizeof(d),"%ld; fights %lu",seed_set,fight_seed);log_event("seed",d);log_flush();}
+        Con_Printf("Gym: random seed %ld (as aw_seed); fight seed %lu (as dbg combat seed).\n",seed_set,fight_seed);return;
     }
     if(!Q_strcasecmp(w,"pace") && argc>=3){
         int n=Q_atoi(Cmd_Argv(2));pace=n<1?1:n>100?100:n;

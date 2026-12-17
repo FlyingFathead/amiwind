@@ -127,7 +127,7 @@ SRCS = \
 	aw_spawn.c aw_scenery.c aw_region.c aw_section.c aw_mappath.c aw_gallery.c aw_gallery_view.c aw_facetrack_rules.c aw_facetrack.c aw_gym.c aw_gym_kits.c aw_sweep.c aw_stream.c aw_spike.c aw_heapsize.c aw_fopenbuf.c \
 	aw_walk.c aw_actor_clip.c aw_move_rules.c aw_move.c aw_fall.c aw_world.c aw_bounds_rules.c aw_bounds.c aw_torch.c aw_guard_torch.c aw_lamps.c aw_arealoop.c aw_remote.c aw_exec_rules.c aw_exec.c aw_script.c aw_exec_values.c aw_fog_location.c aw_weather_rules.c aw_weather.c aw_weathersnd.c aw_regionsnd.c aw_atmos.c aw_stormfx_rules.c aw_stormfx_draw.c aw_stormfx.c aw_efx_rules.c aw_efx_draw.c aw_efx_world.c aw_curtain_rules.c aw_curtain.c aw_oil_rules.c aw_oil.c aw_hand_models.c aw_hands.c aw_npc_lod.c \
 	aw_music.c aw_aread.c aw_log.c aw_recorder.c aw_macro_rules.c \
-	aw_profile.c aw_render_ranges.c aw_fpu_status.c aw_photo.c aw_talk.c aw_miniwind.c aw_quickchar.c aw_testbox.c \
+	aw_profile.c aw_render_ranges.c aw_fpu_status.c aw_photo.c aw_talk.c aw_miniwind.c aw_quickchar.c aw_testbox.c aw_shotlog.c \
 	aw_platform.c aw_objpose.c aw_track.c aw_trackplay.c \
 	aw_fog.c aw_horizon.c aw_palset.c \
 	chase.c \

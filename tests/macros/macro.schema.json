@@ -106,7 +106,8 @@
         "args": {"type": "array", "minItems": 1, "maxItems": 9, "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"}, "description": "A macro's words ($1 .. $9): it is called (call NAME WORD...), never run alone."},
         "saves": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/word"}, "description": "The saves it leaves for other entries (their start: save NAME from this entry)."},
         "status": {"enum": ["active", "draft"], "description": "draft: listed, never part of a stack's run."},
-        "recording": {"type": "string", "pattern": "^[A-Za-z0-9_-]+\\.awr$", "description": "A recorded macro's recording: NAME.awr beside it (the line \"AWR2 BYTES\", then base64), written by the game with the macro, never typed."}
+        "recording": {"type": "string", "pattern": "^[A-Za-z0-9_-]+\\.awr$", "description": "A recorded macro's recording: NAME.awr beside it (the line \"AWR2 BYTES\", then base64), written by the game with the macro, never typed."},
+        "notify": {"type": "array", "minItems": 1, "maxItems": 2, "uniqueItems": true, "items": {"enum": ["done", "stuck"]}, "description": "The end notice the session harness sends the maintainer: done (always) and/or stuck (only when a step timed out or hung), with the end lines, the dbg screenshot place lines, the game's shots and logs and the last still. Optional; changes nothing in play."}
       }
     },
     "step": {

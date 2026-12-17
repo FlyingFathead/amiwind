@@ -1,6 +1,6 @@
 # The stats gym
 
-_Last updated with AmiWind v0.0.74-dev7 (15 December 2026)._
+_Last updated with AmiWind v0.0.74-dev9 (17 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -55,7 +55,7 @@ can check.
 | `dbg gym report` | The entry state, the state now and the difference of every value (level, attributes, skills and their progress, maxima). |
 | `dbg gym state [TAG]` | The character's numbers and their checksum; with the log on, a state row tagged TAG. |
 | `dbg gym log on [TAG]` / `off` | The CSV log, one file a session (see below). The console names the file. |
-| `dbg gym seed SEED` | The rolls' seed, as `aw_seed SEED`; written in the log. |
+| `dbg gym seed SEED` | Two seeds at once. The game's rolls (the Security tries, casting and the other rolls of the game's own generator), as `aw_seed SEED`; and the fights' rolls (hits, blocks, damage and knockdowns in the ring, on the shooting line and in any fight after it), which come from their own generator, as `dbg combat seed SEED` (the seed's low 24 bits; 0 counts as 1). So a seeded run repeats its fights. The fight seed stays set after the gym until `dbg combat seed 0`. Without this command each fight draws its own seed, as in play: keep one such run beside the seeded ones. Both seeds are written in the log. |
 | `dbg gym security pick LEVEL TRIES [PICK]` | The Security workout on a lock of LEVEL (1 to 100): TRIES tries with a lockpick (the plainest by default). |
 | `dbg gym security probe TRIES [PROBE] [TRAP]` | TRIES tries with a probe on a trapped box (the shock trap by default). |
 | `dbg gym security both LEVEL TRIES [TRAP]` | A locked and trapped box: the probe first, then the pick. |
@@ -302,7 +302,8 @@ the rests, and a state row at both ends.
 console prints the path) and writes, until `dbg gym log off`:
 
 - a header of `#` lines: the format (`AWGYM1`), the engine version, the image's build stamp, the tag,
-  the seed (`dbg gym seed SEED`, or the boot seed the console printed at start), the Security settings, the
+  the seed (`dbg gym seed SEED`, or the boot seed the console printed at start), the fight seed
+  (`aw_combat_seed` as the log opens: set by `dbg gym seed` or `dbg combat seed`; 0: a new seed each fight), the Security settings, the
   class (its specialization and skills), the columns of every row kind;
 - `try` rows: every pick and probe try, in the gym or out of it (mode `gym` or `world`): the tool, its
   quality and uses, the lock level, the trap, the trap cost, Agility, Luck, Security, the fatigue term,
@@ -391,7 +392,10 @@ knockdown, the block chance (the partner blocks the player's blows by the game's
 a shield), the armour's share and its wear, the hit recovery and the getting up. A partner that is knocked
 out or worn under a quarter of its health, or, in `strike`, killed by the player's blow, is not healed:
 between two blows it is taken away and a new one of the same id is spawned in its place (a `partner reset`
-event with the numbers it had). The station ends after BLOWS blows of its role, when the player's health
+event with the numbers it had). A partner that lies dead when a station starts (the last blow or shot of
+the station before killed it, and that station ended on its count) is put back the same way first, so the
+next station starts against a living one (up to v0.0.74-dev9 the next station refused it: "its fight did
+not start"). The station ends after BLOWS blows of its role, when the player's health
 falls under a third of its maximum (rest, then go on), after three stalls in a row (a press of the attack
 key without a blow, or no blow of the partner for 8 seconds), when the partner dies in `take` or `block`
 or after twenty partner resets, or with `dbg gym stop`, `dbg gym leave` or `dbg gym reset`. With the

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 28 November 2026, in v0.0.70, a test, the fault not seen (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70 (3 releases); the last look: a confirmation (confirmed by a test), 28 November 2026. |
+| Status reason | Not seen or checked since v0.0.70 (4 releases); the last look: a confirmation (confirmed by a test), 28 November 2026. |
 | Filed | By someone not recorded, on 28 November 2026, time not recorded, in v0.0.70-dev1 |
 | Closed | Not closed |
 | Where | the tracker view of the private work list and the bug register |

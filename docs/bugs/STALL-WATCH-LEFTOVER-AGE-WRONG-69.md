@@ -15,7 +15,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 30 November 2026 00:15 UTC, in v0.0.70-dev7, a report |
-| Status reason | Not seen or checked since v0.0.70-dev7 (3 releases); the last look: a sighting, 30 November 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev7 (4 releases); the last look: a sighting, 30 November 2026. |
 | Filed | By the developer, on 28 November 2026, time not recorded, in v0.0.69-dev9 |
 | Closed | Not closed |
 | Where | the development process watch beside the build container |

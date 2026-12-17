@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 23 November 2026 08:52 UTC, in v0.0.68-dev9, a report |
-| Status reason | Not seen or checked since v0.0.68-dev9 (5 releases); the last look: a sighting, 23 November 2026. Its last fix step: shipped, v0.0.69-dev1 (1021cef, build 2026_11_25_v0.0.69-dev1_full-v0.0.69-dev1_1021cef), 5 December 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev9 (6 releases); the last look: a sighting, 23 November 2026. Its last fix step: shipped, v0.0.69-dev1 (1021cef, build 2026_11_25_v0.0.69-dev1_full-v0.0.69-dev1_1021cef), 5 December 2026. |
 | Filed | By the maintainer, on 11 November 2026, time not recorded, in v0.0.64 |
 | Closed | Not closed |
 | Where | docs/chim/PROGRESS_TRACKER.md, section "Current state" |

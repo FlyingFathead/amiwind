@@ -1,6 +1,6 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.74-dev7 (16 December 2026)._
+_Last updated with AmiWind v0.0.74 (17 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -9,6 +9,7 @@ _Last updated with AmiWind v0.0.74-dev7 (16 December 2026)._
 - [The header](#the-header)
   - [Evidence levels and shortcuts](#evidence-levels-and-shortcuts)
 - [Running one](#running-one)
+  - [Pictures and a log from the run itself](#pictures-and-a-log-from-the-run-itself)
   - [Reading a batch of runs](#reading-a-batch-of-runs)
 - [Quest runs](#quest-runs)
 - [Tries and outcomes](#tries-and-outcomes)
@@ -85,6 +86,7 @@ Every file starts with the header: its first line is `#% macro 1`, then one `#% 
 | `args` | a macro's words, by name (`LEVEL TRIES`) |
 | `saves` | the saves it leaves for other entries |
 | `status` | `draft`: listed, never run by a stack |
+| `notify` | `done`, `stuck` or both (`done, stuck`): when the session ends, the harness sends the maintainer a notice of the run (each batch's and script's end line, the `dbg screenshot` lines with their places, the shots and logs the game wrote, the last still); `stuck` alone only when a step timed out or hung. Optional; it changes nothing in play |
 
 The places are copied from the debug HUD (`dbg hud on`), the register entry or the session's own lines, never
 guessed. A first budget is the session's own wait limits plus a margin; a measured run replaces it.
@@ -124,6 +126,28 @@ gameplay from the title menu or a save.
 After every run, passed or not: `python3 tools/macro_library.py try NAME RUN --version V --commit SHA` records the
 try from the run folder (below, "Tries and outcomes"); after a pass it also writes the entry's last-pass row, and it
 renders the index and the quest pages again.
+
+### Pictures and a log from the run itself
+
+A macro can take its own pictures and keep its own console log, without the harness: `dbg screenshot [NAME]` writes the
+frame as `shots/NAME.pcx` (or the next free `shots/shotNNNN.pcx`) in the game folder and prints one line with the
+file and its place (map id, interior or exterior, base game, Tribunal or Bloodmoon, cell, region, global and local XYZ,
+facing, tilt, game time and the clicked object); `dbg logtofile NAME` keeps the console's lines in `logs/NAME.log` and
+puts the shots in `shots/NAME/`, and a second NAME starts the next segment
+([Shots and console logs](../../docs/FS-UAE-DEVELOPMENT.md#shots-and-console-logs)). Neither is a shortcut: they change
+nothing in play. For example, a picture at each stage of a walk, one log a stage:
+
+```
+dbg logtofile stage-1
+dbg goto fargoth walk path
+waitfor line "goto: done" timeout 600
+dbg screenshot at-fargoth
+dbg logtofile stage-2
+dbg interact fargoth
+waitfor screen dialogue timeout 30
+dbg screenshot
+dbg logtofile off
+```
 
 ### Reading a batch of runs
 

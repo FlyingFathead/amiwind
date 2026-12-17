@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026 09:51 UTC, in v0.0.68-dev6, a report |
-| Status reason | Not seen or checked since v0.0.68-dev6 (5 releases); the last look: a sighting, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev6 (6 releases); the last look: a sighting, 22 November 2026. |
 | Filed | By a build check, on 20 November 2026, time not recorded, in v0.0.68-dev1 |
 | Closed | Not closed |
 | Where | The script host's angle read (engine, aw_move_rules) |
@@ -203,6 +203,8 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [FOCUS-EYE-INSIDE-ACTOR-BOX-68](FOCUS-EYE-INSIDE-ACTOR-BOX-68.md): The use key goes to a creature instead of the door under the crosshair when the player stands inside the creature's use box: the Unmarked Shipwreck's trapdoor cannot be used while a dreugh is near
 - [FOCUS-IGNORES-SNEAK-EYE-74](FOCUS-IGNORES-SNEAK-EYE-74.md): While sneaking, the use key's focus was worked out from the standing eye height, not from the lower eye the view is drawn from
 - [FOLLOW-DONE-READS-AS-TRAVEL-74](FOLLOW-DONE-READS-AS-TRAVEL-74.md): A finished follow order reads as a finished travel order to scripts
+- [FOLLOWER-ARRIVES-IN-PLAYER-WAY-74](FOLLOWER-ARRIVES-IN-PLAYER-WAY-74.md): A follower carried through a door into a narrow corridor arrives in front of the player and blocks the way on
+- [FOLLOWER-FALLS-BEHIND-ON-WALK-74](FOLLOWER-FALLS-BEHIND-ON-WALK-74.md): A follower can fall far behind the player on a walk through a busy corridor and is then left behind at the next door
 - [FOLLOWER-STANDS-AFTER-DOOR-74](FOLLOWER-STANDS-AFTER-DOOR-74.md): A follower carried through a door with the player stops following once it arrives in the new area
 - [GETEFFECT-TABLE-84-OF-143-68](GETEFFECT-TABLE-84-OF-143-68.md): GetEffect knew 84 of the game's 143 magic effects, three of them by another name than their game setting id
 - [GETPCSLEEP-NOT-CARRIED-OUT-67](GETPCSLEEP-NOT-CARRIED-OUT-67.md): Resting never wakes the scripts that wait for the player's sleep: the Dark Brotherhood never attacks a resting player

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026 07:47 UTC, in v0.0.68-dev6, a report |
-| Status reason | Not seen or checked since v0.0.68-dev6 (5 releases); the last look: a sighting, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev6 (6 releases); the last look: a sighting, 22 November 2026. |
 | Filed | By the maintainer, on 22 November 2026, time not recorded, in v0.0.68-dev6 |
 | Closed | Not closed |
 | Where | Solstheim, the Mortrag Glacier cells -25..-27, 25..27 (the iceberg shards and the two icebergs), test images of the glacier |

@@ -5,6 +5,7 @@ engine wiring (the choice each second, the cast from its range with the spellcas
 the delivery as the player's, the switch) is checked in the source."""
 from pathlib import Path
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -104,6 +105,38 @@ class NpcSpellcasting(unittest.TestCase):
         for doc in ('config/debug-commands.txt', 'docs/AMIWIND_CONSOLE_COMMANDS.md'):
             self.assertIn('/ potions /', (ROOT / doc).read_text(encoding='utf-8'))
         self.assertIn('dbg combat potions off', (ROOT / 'docs/COMBAT.md').read_text(encoding='utf-8'))
+
+    def test_the_potion_entry_hurts_him_enough_to_drink(self):
+        """The macro library's mechanics/alchemy/fighter_drinks_potion (NPC-DRINK-POTIONS-74 in play) waits for its
+        partner to drink a Standard Restore Health potion (10 points for 5 s). The game's rule (OpenMW
+        mwmechanics/spellpriority.cpp rateEffect, Restore Health, 410-446; aw_cast_rules.c AW_SpellAiRateEffect, the
+        same numbers host-built in aga_spell_ai_test.c) rates it by the health the entry leaves him: the entry's two
+        health lines (the record's, then after the script's hurt) are read and rated here. Up to v0.0.74-dev9 it hurt
+        him by 25, to 38 of 63, above half: the potion rated under 0 and he kept it, as the original does, and the entry
+        waited for a drink that never came."""
+        text = (ROOT / 'tests/macros/mechanics/alchemy/fighter_drinks_potion.awdbg').read_text(encoding='utf-8')
+        health = [int(n) for n in re.findall(r'^waitfor line "gethealth -> (\d+)"', text, re.M)]
+        hurt = [int(n) for n in re.findall(r'^"vodunius nuccius"->modcurrenthealth (-?\d+)$', text, re.M)]
+        self.assertEqual(len(health), 2, 'the entry checks his health before and after the hurt')
+        self.assertEqual(len(hurt), 1)
+        self.assertEqual(health[0] + hurt[0], health[1])
+        self.assertIn('"vodunius nuccius"->additem "p_restore_health_s" 1', text)
+
+        def rate(current, modified, magnitude=10, duration=5, priority=4.0):
+            to_heal = magnitude * max(1, duration)
+            damage = max(modified - current, 0)
+            heal, overheal = to_heal, 0.0
+            if damage < to_heal and current > modified * 0.5:
+                overheal, heal = to_heal - damage, damage
+            return (priority - 1) / 2 * (damage / modified + 0.6) ** (priority * 2) \
+                + priority * (heal - 2 * overheal) / modified - 0.5
+        self.assertGreater(rate(health[1], health[0]), 0)
+        self.assertLess(rate(38, 63), 0)          # the hurt of 25 up to v0.0.74-dev9: kept, as in the original
+        # the choice turns between 37 (kept) and 36 (drunk), as aga_spell_ai_test.c holds on the engine's rule; the
+        # entry's own health stays well inside the drinking side
+        self.assertLess(rate(37, 63), 0)
+        self.assertGreater(rate(36, 63), 0)
+        self.assertLessEqual(health[1], 36)
 
     def test_the_fight_uses_magic_items(self):
         """NPC-USE-MAGIC-ITEMS-74: the rating is host-built above (aga_spell_ai_test.c) and the turn, the worn rule, the

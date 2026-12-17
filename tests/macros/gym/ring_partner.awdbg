@@ -16,6 +16,7 @@
 # A macro: call gym/ring_partner ID, in the gym (docs/STATS_GYM.md "The ring"). The player is put at the ring, local
 # -60 80 17 of map gym (aw_gym.h AW_GYM_RING_*), facing +x (the HUD's 90); the partner stands 30 map units ahead. The
 # spawn line is "dbg spawn: NAME (ID, ref N)." (aw_mwhost.c AW_MwscriptSpawn); a refusal names the ID too but never
-# with ", ref".
-dbg gym spawn $1
+# with ", ref". The ID is passed in quotes, so an id with a space (call gym/ring_partner "iveri llothri") reaches dbg
+# gym spawn as one word, never as an ID and a second word read as "model".
+dbg gym spawn "$1"
 waitfor line "($1, ref " timeout 30

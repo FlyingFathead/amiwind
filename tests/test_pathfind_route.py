@@ -123,6 +123,32 @@ class PlayersOwnKeys(unittest.TestCase):
         self.assertIn('static float walk_speed(void){return cl_forwardspeed.value*(ix.run_held?cl_movespeedkey.value:1);}',
                       glue)
 
+    def test_a_point_within_reach_counts_only_with_the_way_on_in_sight(self):
+        # ROUTE-POINT-REACH-CUTS-CORNER-74: in the Black Shalk Cornerclub the room's point 7 (at the bar counter's
+        # corner) counted as walked 21 to 26 units short of it, and the straight line on to point 5 crossed the
+        # counter: the walk stopped there, "the link from the room's point 7 to the room's point 5 is blocked". A
+        # point within the reach counts only when the player's box goes straight on to the next point from where he
+        # stands; otherwise he walks on to the point itself, and a hold without coming nearer counts it as before
+        glue = uncommented(code('aw_interact.c'))
+        route = function(glue, 'static void route_frame(edict_t *p,usercmd_t *cmd){')
+        within = route[route.index('if(distance<=reach){'):route.index('if(going_round(p,s->at,cmd))return;')]
+        self.assertIn('const aw_pf_step_t *n=AW_PathfindStep(ix.leg+1);', within)
+        self.assertIn('if(!AW_RoutePointDone(distance,reach,!n || AW_PathfindLineClear(p,n->at),ix.hold_best,'
+                      'realtime-ix.hold_at)){', within)
+        held = within[within.index('if(!AW_RoutePointDone('):within.index('ix.leg++;')]
+        self.assertIn('face_way(p,s->at);\n            cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;\n'
+                      '            steer(p,s->at,flat_to(p,ix.aim),cmd);\n            return;', held)
+        self.assertIn('within reach, but the way on to the next point is not in sight from here: on to the point '
+                      'itself', flat(held))
+        # the held point is checked before it counts; a new route starts with none held
+        self.assertLess(within.index('AW_RoutePointDone('), within.index('ix.leg++;ix.points_walked++;'))
+        plan = function(glue, 'static void plan_route(edict_t *p){')
+        self.assertIn('ix.leg=0;ix.points_walked=0;ix.hold_leg=0;', plan)
+        rules = uncommented(code('aw_pathfind_rules.c'))
+        done = function(rules, 'int AW_RoutePointDone(')
+        self.assertIn('if(distance<=AW_PF_REACH_MIN)return 1;', done)
+        self.assertIn('return next_clear || distance>best+AW_PF_PASSED || still>=AW_PF_HOLD_SECONDS;', done)
+
     def test_once_round_then_blocked_by_name(self):
         glue = uncommented(code('aw_interact.c'))
         go = function(glue, 'static int go_round(edict_t *p,const float *to,const char *what){')
@@ -219,7 +245,9 @@ class ListedAndDocumented(unittest.TestCase):
         section = ' '.join(doc[doc.index('### Go to and use'):doc.index('## Which interface does what?')].split())
         for words in ('`dbg goto ID [N] [walk|run|tp|auto] [path]`', '`path`', '`no route`', '`waypoint-assisted`',
                       'goto: path: grid route,', 'goto: point K of N', 'goto: side step to the left round ID',
-                      '`teleport fallback`', 'never walked through by a guess', 'gone round once'):
+                      '`teleport fallback`', 'never walked through by a guess', 'gone round once',
+                      'the way on to the next point is not in sight from here: on to the point itself',
+                      'it counts only when the player\'s box can go straight on to the next point'):
             self.assertIn(words, section, words)
         cost = (ROOT / 'docs' / 'performance' / 'DEBUG_COST.md').read_text(encoding='utf-8')
         rows = [l for l in cost.splitlines() if l.startswith('| The path grid route of a test run')]

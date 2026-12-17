@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 26 November 2026, in v0.0.69-dev5 |
+| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 1 December 2026 14:44 UTC, in v0.0.71-dev4, a report |
-| Status reason | Seen within the last 3 releases: last seen 1 December 2026, in v0.0.71-dev4. |
+| Status reason | Not seen or checked since v0.0.71-dev4 (3 releases); the last look: a sighting, 1 December 2026. |
 | Filed | By someone not recorded, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | the test suite (tests/test_bug_tracker.py), run on its own in a container on a bind-mounted checkout |

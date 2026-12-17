@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 30 November 2026, in v0.0.71-dev1 |
+| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 30 November 2026, in v0.0.71-dev1, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.72-dev2 (15f8132, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132), 5 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.71-dev1 (3 releases); the last look: first noticed, 30 November 2026. Its last fix step: shipped, v0.0.72-dev2 (15f8132, build 2026_12_04_v0.0.72-dev2_full-v0.0.72-dev2_15f8132), 5 December 2026. |
 | Filed | By the maintainer, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
 | Closed | Not closed |
 | Where | the version change step of the builder tooling |

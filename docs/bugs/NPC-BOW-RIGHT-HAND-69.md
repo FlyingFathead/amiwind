@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026 04:56 UTC, in v0.0.69-dev5, a report |
-| Status reason | Not seen or checked since v0.0.69-dev5 (4 releases); the last look: a sighting, 27 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (5 releases); the last look: a sighting, 27 November 2026. |
 | Filed | By the developer, on 26 November 2026, time not recorded, in v0.0.69-dev5 |
 | Closed | Not closed |
 | Where | the item tags of skeletal actors (tools/skeletal_actor.py skeletal_tag, tools/npc_library.py), every actor whose weapon is a bow |

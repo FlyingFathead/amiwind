@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.35 (date not recorded) |
 | Last checked | 9 October 2026, in v0.0.32, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.32 (41 releases); the last look: first noticed, 9 October 2026. |
+| Status reason | Not seen or checked since v0.0.32 (42 releases); the last look: first noticed, 9 October 2026. |
 | Filed | By someone not recorded, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | NPC gallery model m733c45e63ae7480a (whole bake, tools/npc_geometry.py) |

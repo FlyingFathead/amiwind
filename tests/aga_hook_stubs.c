@@ -576,3 +576,8 @@ WEAK int AW_MwvmRunTopic(void){return -1;}
 /* aw_dialwin.c: the answer whose result script runs now (a travel's record): none in fixtures without the window */
 int AW_DialResultOrigin(char *topic,int size,long *entry);
 WEAK int AW_DialResultOrigin(char *topic,int size,long *entry){(void)topic;(void)size;(void)entry;return 0;}
+/* aw_shotlog.c: dbg logtofile, off in fixtures that link host.c without it (the frame's flag clear, nothing to close) */
+#include "aw_shotlog.h"
+WEAK int aw_logtofile_open;
+WEAK void AW_LogToFileFrame(void){}
+WEAK void AW_LogToFileQuit(void){}

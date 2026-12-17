@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 10 November 2026, in v0.0.64-dev2 |
+| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 30 November 2026 12:21 UTC, in v0.0.71-dev1, a report |
-| Status reason | Seen within the last 3 releases: last seen 30 November 2026, in v0.0.71-dev1. |
+| Status reason | Not seen or checked since v0.0.71-dev1 (3 releases); the last look: a sighting, 30 November 2026. |
 | Filed | By someone not recorded, on 10 November 2026, time not recorded, in v0.0.64-dev3 |
 | Closed | Not closed |
 | Where | tools/bug_register.py report |

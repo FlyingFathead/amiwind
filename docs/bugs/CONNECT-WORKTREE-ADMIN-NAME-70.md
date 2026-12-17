@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 30 November 2026, in v0.0.70, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70 (3 releases); the last look: first noticed, 30 November 2026. |
+| Status reason | Not seen or checked since v0.0.70 (4 releases); the last look: first noticed, 30 November 2026. |
 | Filed | By the maintainer, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
 | Closed | Not closed |
 | Where | the release connect step (after a published release, the dev line is joined to it) |

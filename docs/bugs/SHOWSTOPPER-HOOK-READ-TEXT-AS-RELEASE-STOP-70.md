@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 30 November 2026 02:55 UTC, in v0.0.70, a report |
-| Status reason | Not seen or checked since v0.0.70 (3 releases); the last look: a sighting, 30 November 2026. |
+| Status reason | Not seen or checked since v0.0.70 (4 releases); the last look: a sighting, 30 November 2026. |
 | Filed | By the maintainer, on 29 November 2026, time not recorded, in v0.0.70-dev7 |
 | Closed | Not closed |
 | Where | the session's show-stopper hook |

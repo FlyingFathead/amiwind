@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 17 November 2026, in v0.0.67-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev1 (6 releases); the last look: first noticed, 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.67-dev1 (7 releases); the last look: first noticed, 17 November 2026. |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | the Toolkit world map, World and Local tabs (amiwind-toolkit/world-map.html: showSelected, fillMapSelect, drawLocal, the open3d button); the build monitor's server |

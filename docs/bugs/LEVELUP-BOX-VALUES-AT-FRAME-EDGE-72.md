@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 4 December 2026, in v0.0.71 |
+| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 4 December 2026, in v0.0.71, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.71. |
+| Status reason | Not seen or checked since v0.0.71 (3 releases); the last look: first noticed, 4 December 2026. |
 | Filed | By a build check, on 4 December 2026, time not recorded, in v0.0.72-dev2 |
 | Closed | Not closed |
 | Where | The level-up box shown after a rest when a level-up is due |

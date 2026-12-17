@@ -67,6 +67,7 @@ WALKER_WORDS = {
     'mark': re.compile(r''),
     'saw': re.compile(r'\d+ \S.*'),
     'topic': re.compile(r'\S.*'),
+    'ask': re.compile(r'\d+ \S.*'),
     'face': re.compile(r'%s %s %s' % (NUM, NUM, NUM)),
     'aimed': re.compile(r'\d+( \d+)?'),
     'lookat': re.compile(r'\d+'),

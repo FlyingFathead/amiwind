@@ -97,6 +97,7 @@ class EveryWayIn(unittest.TestCase):
         files.discard('aw_exec.c')     # what a waitfor saw ("map NAME, scene NAME, ..."), not a command
         files.discard('host_cmd.c')    # Host_Map_f's own test-aid message
         files.discard('aw_macro_rules.c')   # a recorded macro's place row and its words ("map NAME exterior ..."), not a command
+        files.discard('aw_shotlog.c')   # a shot's or a log segment's place line ("map NAME; exterior; ..."), not a command
         self.assertEqual(files, RAW_MAP_FILES)
         page = (ROOT / 'docs' / 'LOAD_ERRORS.md').read_text(encoding='utf-8')
         for name in RAW_MAP_FILES:

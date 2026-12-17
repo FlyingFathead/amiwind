@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 1 December 2026, in v0.0.71-dev5 |
+| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 1 December 2026, in v0.0.71-dev5, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 1 December 2026, in v0.0.71-dev5. |
+| Status reason | Not seen or checked since v0.0.71-dev5 (3 releases); the last look: first noticed, 1 December 2026. |
 | Filed | By someone not recorded, on 1 December 2026, time not recorded, in v0.0.71-dev6 |
 | Closed | Not closed |
 | Where | Fights: a hit recovery of a creature on its own animation table |

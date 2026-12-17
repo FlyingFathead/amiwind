@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 19 October 2026, in v0.0.44 |
 | Last checked | 16 October 2026, in v0.0.41, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.41 (32 releases); the last look: first noticed, 16 October 2026. |
+| Status reason | Not seen or checked since v0.0.41 (33 releases); the last look: first noticed, 16 October 2026. |
 | Filed | By someone not recorded, on 17 November 2026, time not recorded, in v0.0.66 |
 | Closed | Not closed |
 | Where | bug register: entry states and statuses |

@@ -20,10 +20,18 @@
 # in the gym); it attacks him (god mode: he takes no damage) and its blows keep it in his record, while no summon stands.
 # 2. Summon Scamp lands on him (aw_mwscript_status summon 102 SECONDS, as a cast's Self effect lands): the scamp
 # appears 120 game units in front of him ("Summon: ID (effect 102, reference N) by you.").
-# 3. Within the next look of the summons (four a second) the scamp takes the mudcrab as its foe: the combat readout's
-# line "Summon: NAME takes NAME as its foe (its summoner's hit attempt, at once)" and the engage line of its fight
-# ("started by a summoned creature takes its summoner's attacker or target"); the summons' counts line follows.
-# The scamp never takes the player: its engage line names the mudcrab as its target.
+# 3. Within the next look of the summons (four a second) the scamp takes the mudcrab as its foe: the engage line of its
+# fight ("started by a summoned creature takes its summoner's attacker or target; target mudcrab") and then the combat
+# readout's line "Summon: NAME takes NAME as its foe (its summoner's hit attempt, at once)", printed together
+# (aw_mwhost.c, the summons' look: the foe line only after the engage). The scamp never takes the player: the foe line
+# names the mudcrab. The summons' status lines follow: one summon now, one foe taken at once.
+# THE WAITS: a line condition sees only the lines printed while the step before it and its own step ran (docs/
+# FS-UAE-DEVELOPMENT.md, Batches), so of the lines one command or one look prints together, only one is waited for:
+# the step-2 command's landed line and summon line come together, and so do the look's engage and foe lines. Up to
+# v0.0.74-dev9 the entry waited for the landed line and then 30 s for the summon line printed with it, which had gone
+# by (SUMMON-MACRO-WAITS-LINE-GONE-BY-74), while the scamp took the mudcrab at once and killed it. Now one wait, on
+# the look's foe line, right after the command (the look comes in that command's frame or a later one: either way the
+# wait sees it), and each status line through a status command of its own.
 echo summon takes attacker: the player's scamp against a mudcrab, in the stats gym
 waitfor loaded timeout 300
 call gym/gym_enter summon 74
@@ -34,15 +42,13 @@ dbg spawn mudcrab
 waitfor line "(mudcrab, ref " timeout 30
 waitfor line "target the player" timeout 60
 sleep 4
-echo summon takes attacker step 2: Summon Scamp lands on the player
+echo summon takes attacker steps 2 and 3: Summon Scamp lands on the player and the scamp takes the mudcrab at once
 aw_mwscript_status summon 102 120
-waitfor line "Summon: effect 102 on you for 120 s: landed" timeout 10
-waitfor line "(effect 102, reference " timeout 30
-echo summon takes attacker step 3: the scamp takes the mudcrab as its foe at once
-waitfor line "as its foe (its summoner's hit attempt, at once)" timeout 60
-waitfor line "started by a summoned creature takes its summoner's attacker or target" timeout 10
+waitfor line "Scamp takes Mudcrab as its foe (its summoner's hit attempt, at once)" timeout 60
 sleep 5
 aw_mwscript_status
-waitfor line "Summons' foes: " timeout 10
+waitfor line "Summoned creatures: 1 now; 1 called up" timeout 10
+aw_mwscript_status
+waitfor line "Summons' foes: 1 taken at once (their summoner's hit attempt)" timeout 10
 dbg combat readout off
 assert health > 0

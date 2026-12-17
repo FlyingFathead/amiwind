@@ -66,6 +66,9 @@ int		con_notify_quiet;	// lines printed while set never show as notify lines (aw
 int			con_vislines;
 
 qboolean	con_debuglog;
+/* dbg logtofile (aw_shotlog.c, DBG-LOGTOFILE-SEGMENTS-74): every print also to the open segment's log; NULL while off,
+ * the one test a print */
+void	(*aw_logtofile_print)(const char *msg);
 
 /* DEBUG-TEXT-STREAM-SWITCH-73: the console stream, dbg consolestream on|off|silent|status (dbg verbose, dbg consoleout
  * and dbg consolelog the same), one setting saved in config.cfg, aw_consolestream 2 on (the default), 1 off, 0 silent
@@ -489,6 +492,8 @@ void Con_Printf (char *fmt, ...)
 		AW_ExecConsole (msg);	// and a batch's line conditions, as with the stream on (aw_exec.c)
 		if (AW_RemoteLogging ())
 			AW_RemoteLog (msg);
+		if (aw_logtofile_print)
+			aw_logtofile_print (msg);	// dbg logtofile: a reply goes into the open segment's log too
 		return;
 	}
 	con_stream_prints[0]++;
@@ -497,6 +502,8 @@ void Con_Printf (char *fmt, ...)
 	Sys_Printf ("%s", msg);
 	AW_TestBoxPrint (msg);	// the test mailbox's result (aw_testbox.c), while a command runs
 	AW_ExecConsole (msg);	// a batch's "waitfor line" (aw_exec.c)
+	if (aw_logtofile_print)
+		aw_logtofile_print (msg);	// dbg logtofile: collected, one append twice a second (aw_shotlog.c)
 
 // log all messages to file
 	if (con_debuglog)

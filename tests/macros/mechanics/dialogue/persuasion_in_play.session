@@ -4,7 +4,7 @@
 #% register: DIALOGUE-FIGHT-DISPOSITION-57 PERSUASION-BROKEN-62
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset force-target give-items god
+#% shortcuts: character-preset force-target give-items god set-stats
 #% start: map seyda
 #% place: map seyda exterior base
 #% expect: target

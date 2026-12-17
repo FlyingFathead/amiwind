@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 30 November 2026, in v0.0.70-dev7 |
+| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 1 December 2026 00:40 UTC, in v0.0.71-dev2, a report |
-| Status reason | The fix shipped in v0.0.71-dev3 (823b45b77, build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b), 1 December 2026; not confirmed in play yet. |
+| Status reason | Not seen or checked since v0.0.71-dev2 (3 releases); the last look: a sighting, 1 December 2026. Its last fix step: shipped, v0.0.71-dev3 (823b45b77, build 2026_12_01_v0.0.71-dev3_full-v0.0.71-dev3_823b45b), 1 December 2026. |
 | Filed | By the maintainer, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
 | Closed | Not closed |
 | Where | Ascadian Isles, outdoors, the assassin of the night attack after resting |

@@ -17,7 +17,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.48 |
 | Last checked | 20 October 2026 06:30 UTC, in v0.0.45, a report |
-| Status reason | Not seen or checked since v0.0.45 (28 releases); the last look: a sighting, 20 October 2026. |
+| Status reason | Not seen or checked since v0.0.45 (29 releases); the last look: a sighting, 20 October 2026. |
 | Filed | By a build check, on 20 October 2026, time not recorded, in v0.0.46 |
 | Closed | Not closed |
 | Where | NPC bake skin bytes vary with the OpenBLAS kernel (tools/npc_geometry.py); its test in GitHub CI |

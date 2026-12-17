@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
 | Last checked | 30 November 2026, in v0.0.70-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70-dev7 (3 releases); the last look: first noticed, 30 November 2026. Its last fix step: shipped, v0.0.71-dev2 (0ae27fafc), 30 November 2026. |
+| Status reason | Not seen or checked since v0.0.70-dev7 (4 releases); the last look: first noticed, 30 November 2026. Its last fix step: shipped, v0.0.71-dev2 (0ae27fafc), 30 November 2026. |
 | Filed | By someone not recorded, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
 | Closed | Not closed |
 | Where | tools/engine_smoke.py netstat_at and netover (the gate's boot smoke and the delivery smoke) |

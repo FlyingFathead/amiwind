@@ -1,0 +1,220 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * dbg screenshot and dbg logtofile (aw_shotlog.c; MACRO-SHOT-AND-DONE-NOTIFY-74, DBG-LOGTOFILE-SEGMENTS-74), natively:
+ * off by default; the shot's line carries every place field (exterior, interior, no scene, the clicked object);
+ * automatic names never take an existing file; a given name is used as given and a bad one refused with its reason;
+ * the folders made when missing; the log buffered (nothing on the disk before its half second), a segment switch writes
+ * the old one's lines and its closing line and opens the next with its opening line; off, quit and a fatal error close
+ * it; a log that cannot be written is refused. Runs in its own temp folder (compile_run's working folder). */
+#include "quakedef.h"
+#include "aw_shotlog.h"
+#include "aw_inspect.h"
+#include <assert.h>
+#include <sys/stat.h>
+server_t sv;server_static_t svs;client_state_t cl;client_static_t cls;viddef_t vid;double realtime;
+char com_gamedir[MAX_OSPATH];byte *host_basepal;int con_asked_reply;
+void (*aw_logtofile_print)(const char *msg);   /* console.c's hook */
+static char printed[65536];static int pcx_writes,have_global,cell_kind,map_game,clock_ready;static long room;
+static const char *pinned_text;static char cell_id[96];
+static edict_t player_edict;static client_t client;
+typedef void (*command_t)(void);
+static struct {const char *name;command_t fn;} commands[4];static int command_count;
+static const char *argv_now[4];static int argc_now;
+void Cmd_AddCommand(char *name,xcommand_t fn){commands[command_count].name=name;commands[command_count++].fn=fn;}
+int Cmd_Argc(void){return argc_now;}
+char *Cmd_Argv(int i){return (char *)(i<argc_now?argv_now[i]:"");}
+int Q_strcasecmp(char *a,char *b){return strcasecmp(a,b);}
+float anglemod(float a){while(a>=360)a-=360;while(a<0)a+=360;return a;}
+int Sys_FileTime(char *path){FILE *f=fopen(path,"rb");if(!f)return -1;fclose(f);return 1;}
+/* the console as console.c prints: the text, then the log's hook */
+void Con_Printf(char *fmt,...){
+    char msg[4096];va_list ap;
+    va_start(ap,fmt);vsnprintf(msg,sizeof msg,fmt,ap);va_end(ap);
+    strncat(printed,msg,sizeof(printed)-strlen(printed)-1);
+    if(aw_logtofile_print)aw_logtofile_print(msg);
+}
+void WritePCXfile(char *filename,byte *data,int width,int height,int rowbytes,byte *palette){
+    char path[256];FILE *f;(void)data;(void)width;(void)height;(void)rowbytes;(void)palette;
+    sprintf(path,"%s/%s",com_gamedir,filename);f=fopen(path,"wb");assert(f);fputs("PCX",f);fclose(f);pcx_writes++;
+}
+void D_EnableBackBufferAccess(void){}
+void D_DisableBackBufferAccess(void){}
+int AW_HudViewSource(const float *local,float *world){
+    if(!have_global)return 0;
+    world[0]=local[0]-13000;world[1]=local[1]-71000;world[2]=local[2]+5;return 1;
+}
+int AW_HudPlayerCell(long *x,long *y,char *id,int size,const char **region){
+    *region=NULL;if(size>0)id[0]=0;
+    if(cell_kind==1){*x=-2;*y=-9;*region="Bitter Coast Region";}
+    if(cell_kind==2){strncpy(id,cell_id,size-1);id[size-1]=0;}
+    return cell_kind;
+}
+long AW_HudRoomNumber(void){return room;}
+int AW_SaveMapGame(const char *map){(void)map;return map_game;}
+int AW_ClockReady(void){return clock_ready;}
+void AW_ClockDate(int *year,int *month,int *day,int *hour,int *minute){*year=427;*month=8;*day=16;*hour=9;*minute=5;}
+int AW_InspectPinnedLines(char *out,int size){
+    if(!pinned_text){if(size>0)out[0]=0;return 0;}
+    strncpy(out,pinned_text,size-1);out[size-1]=0;return 2;
+}
+
+static void run(const char *a0,const char *a1){
+    int i;argv_now[0]=a0;argv_now[1]=a1;argc_now=a1?2:1;printed[0]=0;
+    for(i=0;i<command_count;i++)if(!strcmp(commands[i].name,a0)){commands[i].fn();return;}
+    assert(!"command registered");
+}
+static void shot(const char *name){run("aw_screenshot",name);}
+static void logto(const char *name){run("aw_logtofile",name);}
+static int has(const char *text,const char *part){return strstr(text,part)!=NULL;}
+static char file_text[65536];
+static const char *read_file(const char *path){
+    FILE *f=fopen(path,"rb");size_t n;
+    file_text[0]=0;if(!f)return NULL;
+    n=fread(file_text,1,sizeof(file_text)-1,f);fclose(f);file_text[n]=0;return file_text;
+}
+static int is_dir(const char *path){struct stat st;return !stat(path,&st) && S_ISDIR(st.st_mode);}
+static const char *const fields[]={"map ","; cell ","; region ","; global XYZ ","; local XYZ ","; facing ",
+                                   "; tilt ","; clicked: ",NULL};
+static void every_field(const char *line){
+    int i;
+    for(i=0;fields[i];i++)if(!has(line,fields[i]))printf("missing field \"%s\" in: %s",fields[i],line);
+    for(i=0;fields[i];i++)assert(has(line,fields[i]));
+    assert(has(line,"; game day ") || has(line,"; game time unknown"));
+    assert(has(line,"; exterior; ") || has(line,"; interior; ") || has(line,"; no scene; "));
+    assert(has(line,"; base game; ") || has(line,"; Tribunal; ") || has(line,"; Bloodmoon; ") || has(line,"; game unknown; "));
+}
+int main(void){
+    const char *t;char long_name[40];int writes;FILE *f;
+    assert(!mkdir("game",0777));strcpy(com_gamedir,"game");
+    vid.buffer=(pixel_t *)"x";vid.width=320;vid.height=200;vid.rowbytes=320;
+    AW_ShotLogInit();
+    /* off by default: no hook in the console, the frame's flag clear, nothing on the disk */
+    assert(!aw_logtofile_open && !aw_logtofile_print && !AW_LogToFileSegment()[0]);
+    logto(NULL);assert(has(printed,"Console log: off"));
+    assert(!is_dir("game/logs") && !is_dir("game/shots"));
+
+    /* names: letters, digits, - and _, 1 to 26 */
+    assert(AW_ShotNameOk("arrival-1") && AW_ShotNameOk("A_b-9") && AW_ShotNameOk("abcdefghijklmnopqrstuvwxyz"));
+    assert(!AW_ShotNameOk("") && !AW_ShotNameOk("abcdefghijklmnopqrstuvwxyz1") && !AW_ShotNameOk("../x") &&
+           !AW_ShotNameOk("a b") && !AW_ShotNameOk("a.pcx") && !AW_ShotNameOk("AWTEST:x"));
+
+    /* no scene: the shot is written, its line says so with every field */
+    shot(NULL);
+    assert(pcx_writes==1 && is_dir("game/shots") && read_file("game/shots/shot0001.pcx"));
+    assert(has(printed,"Shot: shots/shot0001.pcx; map none; no scene; "));every_field(printed);
+    assert(has(printed,"; game time unknown; clicked: none\n"));
+
+    /* outdoors: every place field as the debug HUD shows it, the clicked object's pinned lines on the same line */
+    sv.active=true;strcpy(sv.name,"bitter");svs.maxclients=1;svs.clients=&client;client.edict=&player_edict;
+    player_edict.v.origin[0]=1234;player_edict.v.origin[1]=-567;player_edict.v.origin[2]=89;
+    cl.viewangles[YAW]=0;cl.viewangles[PITCH]=-12;
+    have_global=1;cell_kind=1;map_game=1;clock_ready=1;pinned_text="Entity: 42 npc fargoth | Model: progs/b_n_wood_elf_m.mdl";
+    shot("arrival-1");
+    assert(pcx_writes==2 && read_file("game/shots/arrival-1.pcx"));
+    every_field(printed);
+    assert(has(printed,"Shot: shots/arrival-1.pcx; map bitter; exterior; base game; cell CELL -2,-9; region Bitter Coast "
+                       "Region; global XYZ -11766 -71567 94; local XYZ 1234 -567 89; facing E 090; tilt -12; game day "
+                       "16.8.427 09:05; clicked: Entity: 42 npc fargoth | Model: progs/b_n_wood_elf_m.mdl\n"));
+    cl.viewangles[YAW]=90;shot("arrival-1");   /* yaw 90 = the original's north; the same name again: replaced */
+    assert(pcx_writes==3 && has(printed,"Shot: shots/arrival-1.pcx (replaced); ") && has(printed,"; facing N 000; "));
+    cl.viewangles[YAW]=180;shot("west");assert(has(printed,"; facing W 270; "));
+
+    /* indoors: interior, the room's number and cell id, no global position; Tribunal; nothing pinned */
+    have_global=0;cell_kind=2;room=412;strcpy(cell_id,"Mournhold, Royal Palace: Reception Area");map_game=2;
+    pinned_text=NULL;strcpy(sv.name,"ri71c3339d8b");
+    shot("indoors");
+    every_field(printed);
+    assert(has(printed,"; map ri71c3339d8b; interior; Tribunal; cell INT 412 Mournhold, Royal Palace: Reception Area; "
+                       "region none (interior); global XYZ none (interior); local XYZ 1234 -567 89; "));
+    assert(has(printed,"; clicked: none\n"));
+    map_game=3;room=0;shot("indoors2");assert(has(printed,"; interior; Bloodmoon; cell Mournhold, Royal Palace"));
+    map_game=0;cell_kind=0;shot("unknown");assert(has(printed,"; game unknown; cell unknown; region unknown; "));
+    have_global=1;cell_kind=1;map_game=1;strcpy(sv.name,"bitter");
+
+    /* bad names: refused with the reason, nothing written */
+    writes=pcx_writes;
+    shot("../x");assert(has(printed,"refused") && has(printed,"'.'") && pcx_writes==writes);
+    memset(long_name,'a',27);long_name[27]=0;
+    shot(long_name);assert(has(printed,"refused") && has(printed,"27 characters, at most 26") && pcx_writes==writes);
+
+    /* automatic names never take an existing file: shot0002 is someone else's */
+    f=fopen("game/shots/shot0002.pcx","wb");assert(f);fputs("MINE",f);fclose(f);
+    shot(NULL);assert(has(printed,"Shot: shots/shot0003.pcx; "));
+    t=read_file("game/shots/shot0002.pcx");assert(t && !strcmp(t,"MINE"));
+    shot(NULL);assert(has(printed,"Shot: shots/shot0004.pcx; "));
+
+    /* the log: logs/ made, the opening line on the disk at once; then lines wait for the half second */
+    realtime=10;
+    logto("run1");
+    assert(aw_logtofile_open && aw_logtofile_print && !strcmp(AW_LogToFileSegment(),"run1") && is_dir("game/logs"));
+    assert(has(printed,"Console log: logs/run1.log open (appended), shots into shots/run1/"));
+    t=read_file("game/logs/run1.log");
+    assert(t && has(t,"=== Console log run1 opened (AmiWind v") && has(t,"): map bitter; exterior; base game; ") &&
+           has(t,"; game day 16.8.427 09:05; clicked: none\n"));
+    assert(!has(t,"Console log: logs/run1.log open"));   /* the reply waits in the buffer */
+    Con_Printf("step 1 done\n");
+    realtime=10.2;AW_LogToFileFrame();
+    assert(!has(read_file("game/logs/run1.log"),"step 1 done"));   /* not before its half second */
+    realtime=10.6;AW_LogToFileFrame();
+    t=read_file("game/logs/run1.log");
+    assert(has(t,"Console log: logs/run1.log open (appended)") && has(t,"step 1 done\n"));
+
+    /* a shot in the segment: its own folder, made when missing; numbering starts again there */
+    shot(NULL);
+    assert(is_dir("game/shots/run1") && read_file("game/shots/run1/shot0001.pcx"));
+    assert(has(printed,"Shot: shots/run1/shot0001.pcx; map bitter; exterior; "));
+    shot("at-the-door");assert(read_file("game/shots/run1/at-the-door.pcx"));
+
+    /* the next segment: run1 gets its waiting lines and its closing line at once, run2 its opening line */
+    Con_Printf("step 2 done\n");
+    logto("run2");
+    t=read_file("game/logs/run1.log");
+    assert(has(t,"Shot: shots/run1/shot0001.pcx; ") && has(t,"Shot: shots/run1/at-the-door.pcx; ") &&
+           has(t,"step 2 done\n") && has(t,"Console log: logs/run1.log closed, logs/run2.log next.\n"));
+    assert(has(t,"=== Console log run1 closed (the next segment opened; ") && has(t," lines): map bitter; exterior; "));
+    assert(!has(t,"step 3"));
+    t=read_file("game/logs/run2.log");
+    assert(t && has(t,"=== Console log run2 opened (AmiWind v") && has(t,"; after run1): map bitter; "));
+    assert(aw_logtofile_open && !strcmp(AW_LogToFileSegment(),"run2"));
+    logto("run2");assert(has(printed,"logs/run2.log is already open"));
+    shot(NULL);assert(has(printed,"Shot: shots/run2/shot0001.pcx; "));
+    logto(NULL);assert(has(printed,"Console log: logs/run2.log, ") && has(printed,"shots into shots/run2/"));
+    logto("bad.name");assert(has(printed,"refused") && !strcmp(AW_LogToFileSegment(),"run2"));
+    Con_Printf("step 3 done\n");
+
+    /* off (any case): closed with its line, the hook gone; later prints stay out of the file */
+    logto("OFF");
+    assert(!aw_logtofile_open && !aw_logtofile_print && !AW_LogToFileSegment()[0]);
+    t=read_file("game/logs/run2.log");
+    assert(has(t,"step 3 done\n") && has(t,"=== Console log run2 closed (dbg logtofile off; "));
+    Con_Printf("after the log\n");
+    assert(!has(read_file("game/logs/run2.log"),"after the log"));
+    logto("off");assert(has(printed,"already off"));
+    /* without a segment the shots go to shots/ again, still never over a file there */
+    shot(NULL);assert(has(printed,"Shot: shots/shot0005.pcx; "));
+
+    /* the buffer full: written without waiting for the frame */
+    logto("big");
+    {int i;for(i=0;i<300;i++)Con_Printf("a line of about forty characters %03d\n",i);}
+    t=read_file("game/logs/big.log");assert(has(t,"characters 150\n"));
+    /* quit: the closing line with the place, everything written */
+    AW_LogToFileQuit();
+    t=read_file("game/logs/big.log");
+    assert(has(t,"characters 299\n") && has(t,"=== Console log big closed (quit; ") && !aw_logtofile_open);
+
+    /* a fatal error: the lines and the error, then closed (Sys_Error's Host_Shutdown finds nothing open) */
+    logto("crash");Con_Printf("before the error\n");
+    AW_LogToFileFatal("Hunk_Alloc: failed on 1024 bytes");
+    t=read_file("game/logs/crash.log");
+    assert(has(t,"before the error\n") && has(t,"=== Console log crash ended by a fatal error: Hunk_Alloc: failed"));
+    assert(!aw_logtofile_open && !aw_logtofile_print);
+    AW_LogToFileQuit();assert(!has(read_file("game/logs/crash.log"),"closed (quit"));
+
+    /* a log that cannot be written: refused, nothing left on */
+    assert(!mkdir("game2",0777));f=fopen("game2/logs","wb");assert(f);fclose(f);   /* logs is a file there */
+    strcpy(com_gamedir,"game2");
+    logto("nowhere");
+    assert(has(printed,"refused") && !aw_logtofile_open && !aw_logtofile_print);
+    strcpy(com_gamedir,"game");
+    puts("dbg screenshot and dbg logtofile: place line, names, folders, buffered segments, off, quit, fatal error");
+    return 0;
+}

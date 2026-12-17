@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 20 times; something has to be done
+## PERSISTING: reported 21 times; something has to be done
 
 - Reported with v0.0.36-dev3 at 2026-10-11 01:43 +0300: maintainer via the Monitor: chim 19.0-29.1 min on about 1 core in the 270-frame coast build; validation 8 min, heap gate and zone walk 1 min each (file times)
 - Reported with v0.0.36-dev4 at 2026-10-11 10:20 +0300: perf guard seed: CHIM heap gate 295 s on 0.94 of 12 cores in the dev4 whole-city Vivec MiniWind (e7a8e82); the chim-speed repair has not reached the line
@@ -24,6 +24,7 @@
 - Reported with v0.0.68-dev8 at 2026-11-23 06:54 +0200: Seen again: in a build that had to rebuild the CHIM world stage, its packing and validation ran slower and on fewer cores than in the build before.
 - Reported with v0.0.72-dev1 at 2026-12-03 23:10 +0200: The full world build still packs its frames on one core for about four minutes (terrain records about 107 s).
 - Reported with v0.0.72-dev3 at 2026-12-04 18:51 +0200: Seen again in the v0.0.72-dev3 build: the pack step of the world stage spent about 100 s writing the terrain records on one core and about 55 s on the texture ids, so the stage ran well under its cores for about five minutes. Builder speed only; the build output is unaffected.
+- Reported with v0.0.74 at 2026-12-17 15:02 +0200: Seen again in the v0.0.74 release build: the CHIM world stage ran several minutes on a few of its cores in its serial phases.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -32,8 +33,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 11 October 2026, in v0.0.36-dev3 |
-| Last checked | 4 December 2026 16:51 UTC, in v0.0.72-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev3. |
+| Last checked | 17 December 2026 13:02 UTC, in v0.0.74, a report |
+| Status reason | Seen within the last 3 releases: last seen 17 December 2026, in v0.0.74. |
 | Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | tools/chim/validate.py validate, chim/heap.py ring_peak, chim/zone_sim.py walk |
@@ -84,6 +85,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-23 06:54 +0200 | v0.0.68-dev8 | seen again | - | - | - | - | - | Seen again: in a build that had to rebuild the CHIM world stage, its packing and validation ran slower and on fewer cores than in the build before. |
 | 2026-12-03 23:10 +0200 | v0.0.72-dev1 | seen again | - | - | - | - | - | The full world build still packs its frames on one core for about four minutes (terrain records about 107 s). |
 | 2026-12-04 18:51 +0200 | v0.0.72-dev3 | seen again | - | - | - | - | - | Seen again in the v0.0.72-dev3 build: the pack step of the world stage spent about 100 s writing the terrain records on one core and about 55 s on the texture ids, so the stage ran well under its cores for about five minutes. |
+| 2026-12-17 15:02 +0200 | v0.0.74 | seen again | - | - | - | - | - | Seen again in the v0.0.74 release build: the CHIM world stage ran several minutes on a few of its cores in its serial phases. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -112,6 +114,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-23 06:54 +0200: seen again in v0.0.68-dev8: Seen again: in a build that had to rebuild the CHIM world stage, its packing and validation ran slower and on fewer cores than in the build before.
 - 2026-12-03 23:10 +0200: seen again in v0.0.72-dev1: The full world build still packs its frames on one core for about four minutes (terrain records about 107 s).
 - 2026-12-04 18:51 +0200: seen again in v0.0.72-dev3: Seen again in the v0.0.72-dev3 build: the pack step of the world stage spent about 100 s writing the terrain records on one core and about 55 s on the texture ids, so the stage ran well under its cores for about five minutes.
+- 2026-12-17 15:02 +0200: seen again in v0.0.74: Seen again in the v0.0.74 release build: the CHIM world stage ran several minutes on a few of its cores in its serial phases.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -120,7 +123,7 @@ _Last updated with AmiWind v0.0.61-dev1 (5 November 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 20 times; something has to be done](#persisting-reported-20-times-something-has-to-be-done)
+- [PERSISTING: reported 21 times; something has to be done](#persisting-reported-21-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 3 November 2026 (v0.0.59)](#status-3-november-2026-v0059)
 - [Status: 23 October 2026 (v0.0.48)](#status-23-october-2026-v0048)
@@ -531,6 +534,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [CHIM-STAIRGATE-SLOW-33](CHIM-STAIRGATE-SLOW-33.md): The CHIM stair gate takes over 10 minutes on the Balmora and Vivec Arena world
 - [CHIM-TOWN-VIVEC-STAGE-SLOWER-72](CHIM-TOWN-VIVEC-STAGE-SLOWER-72.md): The Vivec town stage of a full build is slower than every earlier build and ends on one core
 - [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core
+- [DELIVER-TOOLKIT-COPY-38MIN-74](DELIVER-TOOLKIT-COPY-38MIN-74.md): The delivery step that copies a build's maps and world stores for the Toolkit takes about 38 minutes on one core and holds the release route behind it
 - [DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69](DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69.md): The snapshot route learns that the build needs expected rebuilds named only after the gate and publish have run
 - [EXPANSION-READER-ONE-MASTER-64](EXPANSION-READER-ONE-MASTER-64.md): Most builder readers load only the base game file; the roadmap calls the readers master-list readers
 - [GATE-IMAGE-REMOVED-52](GATE-IMAGE-REMOVED-52.md): A cleanup removed the image the gate s Linux host-parity step runs: the in-use check looked at containers only

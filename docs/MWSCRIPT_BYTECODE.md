@@ -1,6 +1,6 @@
 # MWScript compiled by the builder
 
-_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
+_Last updated with AmiWind v0.0.74-dev9 (17 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -871,12 +871,18 @@ room's number; the target and the cell). On the ambient tables (aw_ambient.c `AW
   not see the player from where it arrived stood there); its remaining hours, final point and place are the kept
   ones. The follower's entity block is kept for the session
   (from the loaded map, or for an outdoor actor from the CHIM frame map it was joined from: one open and two reads,
-  behind the loading screen), and once the player stands in the new place the follower is spawned 40 units from the
-  player where a person's body fits on a floor within a step of the player's feet, with no wall or door between it
-  and the player: behind the player, else beside, else ahead, else on the player's own spot, where OpenMW puts every
-  follower (v0.0.74; before, it stood straight behind, its spot tested as a point, which at a door whose destination
-  faces away from the door back could lie past that door); its row of the world change list says so, its own script
-  is attached again. A coordinate teleport takes no
+  behind the loading screen), and once the player stands in the new place the follower is spawned behind the player,
+  where the player never has to pass it: its body wholly behind the player's along the way he faces, so no step of
+  his ahead or to either side meets it; straight behind first (side by side when several), 40 units out, then nearer
+  (32, 24, 16), then turned up to 67.5 degrees to either side, where a person's body fits on a floor within a step of
+  the player's feet with no wall or door between it and the player; never beside or ahead. With no room behind it
+  shares the player's own spot, where OpenMW puts every follower, its middle one unit back of his: the two walk apart
+  as in OpenMW (only a move toward the other's middle is stopped) and the arrival's step off a body moves the player
+  ahead of it, and the arrival line says `(the player's spot: no room behind)` (v0.0.74; before, it stood straight
+  behind, its spot tested as a point, which at a door whose destination faces away from the door back could lie past
+  that door; then, in v0.0.74-dev9, behind, else beside, else ahead, 40 units out, which in the Foreign Quarter Lower
+  Waistworks put the follower in the narrow corridor that is the only way on, where the player could not pass it);
+  its row of the world change list says so, its own script is attached again. A coordinate teleport takes no
   follower along. Escorts never go through a door (OpenMW: the player brings them back). Every actor that follows
   or followed the player gets one console line per crossing, `Followers: ID (ref N), D units away: ...` with its
   choice and the reason (comes along, left behind, not taken and why), then a line when it is carried, when it

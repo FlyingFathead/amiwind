@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 25 November 2026 21:23 UTC, in v0.0.69-dev4, a report |
-| Status reason | Not seen or checked since v0.0.69-dev4 (4 releases); the last look: a sighting, 25 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev4 (5 releases); the last look: a sighting, 25 November 2026. |
 | Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | AmiWind Toolkit Monitor tab (monitor.html) during the v0.0.36-dev3 image step |

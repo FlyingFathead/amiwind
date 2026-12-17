@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 24 October 2026, in v0.0.50 |
 | Last checked | 21 October 2026, in v0.0.47-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.47-dev1 (26 releases); the last look: first noticed, 21 October 2026. |
+| Status reason | Not seen or checked since v0.0.47-dev1 (27 releases); the last look: first noticed, 21 October 2026. |
 | Filed | By the maintainer, on 21 October 2026, time not recorded, in v0.0.47-dev3 |
 | Closed | Not closed |
 | Where | Bitter Coast cell -5,-6: x/ex_de_docks_end@s1 (model 296) meets the terrain |

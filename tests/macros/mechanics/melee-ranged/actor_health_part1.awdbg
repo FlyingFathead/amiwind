@@ -5,7 +5,7 @@
 #% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: teleport, god, give-items, console-equip, force-target
+#% shortcuts: character-preset, teleport, god, give-items, console-equip, force-target
 #% start: map seyda
 #% place: map draren interior base cell "Seyda Neen, Draren Thiralas' House" ref 129176 object "draren thiralas"
 #% expect: loaded; map draren; health > 0
@@ -23,8 +23,13 @@
 # 4. StopCombat: the fight ends without a death; the release's store keeps the last blow. 5. StartCombat again: the
 # load takes the hurt values, never the full ones. 6. StopCombat, then a quicksave: the waypoint save
 # actor_health_part1 that mechanics/saves/actor_health_part2 loads. Expected: the health read at 4, 5 and after the
-# save is the same hurt value, below his maximum.
+# save is the same hurt value, below his maximum. The run starts with a New Game (smoke/hors_new_game, before god mode,
+# which its reset turns off): the debug start has no character, and the game writes no save without one ("Choose a
+# character in Load game first", aw_save.c quicksave); up to v0.0.74-dev9 the quicksave of step 6 was refused so, the
+# wait for "Saved Quicksave" ran out and no waypoint save was left for part 2. The save is the New Game character's
+# (Hors), the folder part 2's session loads.
 echo actor health part 1: Draren Thiralas in his house, reference 129176
+call smoke/hors_new_game
 waitfor loaded timeout 300
 dbg events on death
 dbg god on

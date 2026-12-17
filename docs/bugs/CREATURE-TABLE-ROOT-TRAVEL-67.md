@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 26 November 2026 17:52 UTC, in v0.0.69-dev5, a report |
-| Status reason | Not seen or checked since v0.0.69-dev5 (4 releases); the last look: a sighting, 26 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (5 releases); the last look: a sighting, 26 November 2026. |
 | Filed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
 | Where | tools/creature_tables.py table (skeletal_actor.build_table holds the root named bip01 only) |

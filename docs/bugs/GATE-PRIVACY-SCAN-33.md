@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), in v0.0.36 (date not recorded) |
 | Last checked | 9 October 2026, in v0.0.33-dev, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.33-dev (40 releases); the last look: first noticed, 9 October 2026. |
+| Status reason | Not seen or checked since v0.0.33-dev (41 releases); the last look: first noticed, 9 October 2026. |
 | Filed | By someone not recorded, on 9 October 2026, time not recorded, in v0.0.33 |
 | Closed | Not closed |
 | Where | source preflight of the gate (tools/release.py preflight); the transfer kit scan has it |

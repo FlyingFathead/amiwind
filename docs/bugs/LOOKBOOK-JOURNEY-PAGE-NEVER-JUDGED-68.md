@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
 | Last checked | 22 November 2026, in v0.0.68-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68-dev5 (5 releases); the last look: first noticed, 22 November 2026. |
+| Status reason | Not seen or checked since v0.0.68-dev5 (6 releases); the last look: first noticed, 22 November 2026. |
 | Filed | By the developer, on 22 November 2026, time not recorded, in v0.0.68-dev7 |
 | Closed | Not closed |
 | Where | the look book (tools/lookbook.py) and the delivery of development images |

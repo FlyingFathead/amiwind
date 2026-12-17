@@ -24,6 +24,7 @@ char *ID = "$VER: AmiWind " AMIWIND_VERSION "\r\n";
 #include "quakedef.h"
 #include "aw_log.h"
 #include "aw_remote.h"
+#include "aw_shotlog.h"
 extern cvar_t aw_logs_live;
 
 
@@ -423,6 +424,8 @@ void Sys_Error (char *error, ...)
     /* a test session's console copy (collected in memory, SESSION-STALL-AFTER-LONG-FRAME-62) gets the
      * fatal-exit note now, before any shutdown step that could fail again */
     AW_RemoteLogFlush();
+    /* dbg logtofile (aw_shotlog.c): the open segment's collected lines and the error, no place (the state may be bad) */
+    AW_LogToFileFatal(text);
     /* DOS calls avoid the allocating stdio path during heap exhaustion.
      * Resolve the file itself so the displayed path matches this launch's cwd. */
     strcpy(errorPath,"ERROR.TXT (in the launch directory)");

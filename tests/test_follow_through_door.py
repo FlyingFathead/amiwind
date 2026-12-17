@@ -10,8 +10,14 @@ where she arrived: the quest stayed at its stage. Two things made her stand:
   from the door back, so the spot could lie past that door: in the Lower Waistworks the player arrived at 1408 1024
   and the follower was put at 1408 1064 (the console's lines), while the door back to the Black Shalk Cornerclub
   stands at 1392 1056 (the master; map units). It now stands where a person's body
-  fits on a floor on the player's side of every wall and door (behind, beside, ahead), else on the player's own spot,
-  where OpenMW 0.51 puts every follower (apps/openmw/mwworld/actionteleport.cpp teleport).
+  fits on a floor on the player's side of every wall and door, else on the player's own spot, where OpenMW 0.51 puts
+  every follower (apps/openmw/mwworld/actionteleport.cpp teleport).
+- Where it arrived next (FOLLOWER-ARRIVES-IN-PLAYER-WAY-74). That spot was behind the player, else beside, else ahead:
+  in the Lower Waistworks the player arrives facing south into the wall of a corner alcove with the door back behind
+  him, so behind was shut and Huleeya was put 40 units west (1368 1024), in the corridor that is the only way on and
+  too narrow to pass her. A follower now stands with its box wholly behind the player's along the way he faces (straight
+  behind first, nearer when farther is shut: 1408 1040 there), never beside or ahead; with no room behind it shares the
+  player's spot as in OpenMW, one unit back of his middle, so every step of his ahead or aside walks out of it.
 - Its package. A follow kept through a door or a saved game was started again as a new one (aw_ambient.c
   apply_saved_packages through AW_AmbientFollow), so it waited until the target was in reach and in sight again, seen
   from the actor's feet. OpenMW keeps the whole package: the door moves the same actor with its packages, and a
@@ -22,7 +28,9 @@ where she arrived: the quest stayed at its stage. Two things made her stand:
 The behaviour runs natively through the real script host and ambient actor module (the routine bench,
 tests/aga_routine_bench.c and tests/routine_bench.py, with its door, wall and floor) on a master written here.
 AMIWIND_RUNTIME_SOURCE selects another engine tree: against the engine before the change, the follower behind the door
-stands, and a started follow that is out of reach when its package starts again (after a door or a load) stands."""
+stands, and a started follow that is out of reach when its package starts again (after a door or a load) stands;
+against the v0.0.74-dev9 engine the follower arrives beside the player, in the Lower Waistworks' corridor and where
+behind is shut."""
 import math
 import os
 import shutil
@@ -75,10 +83,11 @@ class FollowThroughDoorTests(unittest.TestCase):
     def tearDownClass(cls):
         shutil.rmtree(cls.work, ignore_errors=True)
 
-    def run_bench(self, steps, player=1200):
-        """The bench: an exterior, the player PLAYER game units along x, the follower at 800, then STEPS; its lines."""
-        head = ['data %s' % (self.work / 'data'), 'map ext 0 0 8192', 'player %d 0 0' % player,
-                'actor %d follower_test creature 800 0 0' % FOLLOWER, 'tick']
+    def run_bench(self, steps, player=1200, bodies=False):
+        """The bench: an exterior, the player PLAYER game units along x, the follower at 800, then STEPS; its lines.
+        BODIES: the player and the follower stand in the engine's own boxes (the bench's 'bodies')."""
+        head = ['data %s' % (self.work / 'data'), 'map ext 0 0 8192', 'player %d 0 0' % player] + \
+            (['bodies'] if bodies else []) + ['actor %d follower_test creature 800 0 0' % FOLLOWER, 'tick']
         scenario = self.work / ('%s.txt' % self._testMethodName)
         scenario.write_text('\n'.join(head + steps) + '\n', encoding='ascii')
         r = subprocess.run([str(self.exe), str(scenario)], capture_output=True, text=True, timeout=600)
@@ -124,10 +133,58 @@ class FollowThroughDoorTests(unittest.TestCase):
         self.assertTrue(self.events(arrive, 'moved'), [l for l in arrive if not l.startswith('run ')][:40])
         self.assertTrue(self.events(arrive, 'near'), [l for l in arrive if not l.startswith('run ')][-40:])
         self.assertLess(self.gap(lines, (-500.0, 0.0)), NEAR, lines[-12:])
-        # it arrived on the player's side of the door, 40 units out (beside the player: behind is past the door)
+        # it arrived on the player's side of the door, straight behind the player, as far out as its body fits before
+        # the door: 16 units (40, 32 and 24 reach into the wall); before FOLLOWER-ARRIVES-IN-PLAYER-WAY-74, 40 units out
+        # beside him
         spot = self.events(arrive, 'arrive')[0].split()
-        self.assertLess(float(spot[5]), 25.0 - 7.12, spot)
-        self.assertAlmostEqual(math.hypot(float(spot[4]), float(spot[5])), 40.0, delta=0.5, msg=spot)
+        self.assertLessEqual(float(spot[5]) + 7.12, 25.0, spot)
+        self.assertAlmostEqual(float(spot[4]), 0.0, delta=0.01, msg=spot)
+        self.assertAlmostEqual(float(spot[5]), 16.0, delta=0.01, msg=spot)
+
+    def behind(self, spot, player, half):
+        """How far the follower's box at SPOT (its arrive line) stands behind the player's box at PLAYER (map units),
+        the player facing south (yaw 270), so behind is north: the gap between the two boxes on that line, negative
+        when they share some of it. HALF: the player's half depth (the bench's box 4, the engine's 7.12)."""
+        return (float(spot[5]) - 7.12) - (player[1] + half)
+
+    def test_a_follower_through_the_waistworks_door_arrives_behind_the_player_out_of_the_corridor(self):
+        # the Foreign Quarter Lower Waistworks (map vqi007; the v0.0.74-dev9 room's own collision, map units): the
+        # player arrives from the Black Shalk Cornerclub at 1408 1024 facing south (yaw 270), in a corner alcove whose
+        # walls stand, for a person's box, at y 1054.43 (the door back, 1392 to 1424 at 1056, behind him), x 1430.57
+        # (east) and y 1001.83 (south, ahead of him); the corridor to Jobasha's Rare Books, the only way on, runs west
+        # from x 1376 between y 1005.17 and 1042.88, so a person's middle has a band of 23 units there (1012 to 1036)
+        # and the player cannot pass someone standing in its middle. The bench's planes, in game units (map units x 4);
+        # z 0 for the floor (the room's 3360).
+        walls = ['wall y 4217.70 5504 5760', 'wall x 5722.28 3960 4240', 'wall y 4007.32 5504 5760',
+                 'wall y 4171.52 4800 5504', 'wall y 4020.68 4800 5504']
+        lines = self.run_bench(self.FOLLOWING + walls + ['floor', 'door 5632 4096 0 270', 'frames 20 0.1',
+                                                         'moveplayer 5200 4096 0 4', 'frames 300 0.1'], bodies=True)
+        arrive = self.after(lines, 'door')
+        spot = self.events(arrive, 'arrive')[0].split()
+        # behind him, out of the corridor (before: 1368 1024, 40 units west in the corridor, level with him)
+        self.assertGreaterEqual(self.behind(spot, (1408.0, 1024.0), 7.12), 0.0, spot)
+        self.assertGreaterEqual(float(spot[4]) - 7.32, 1376.0, spot)
+        self.assertLessEqual(float(spot[5]) + 7.12, 1054.43, spot)   # on the player's side of the door
+        self.assertEqual([float(spot[4]), float(spot[5])], [1408.0, 1040.0], spot)
+        self.assertFalse([l for l in arrive if 'no room behind' in l], arrive[:20])
+        # and it follows him along the corridor
+        self.assertTrue(self.events(arrive, 'moved'), [l for l in arrive if not l.startswith('run ')][:40])
+        self.assertLess(self.gap(lines, (1300.0, 1024.0)), NEAR, lines[-12:])
+
+    def test_a_follower_with_no_room_behind_the_player_shares_his_spot_a_unit_back(self):
+        # the door back 10 map units behind the player (a wall along y = 40 game units), the sides open: no spot behind
+        # holds a person's box, so the follower takes the player's spot as in OpenMW, its middle one unit back of his
+        # along the way he faces (before: 40 units beside him)
+        lines = self.run_bench(self.FOLLOWING + ['wall y 40', 'floor', 'door 0 0 0 270', 'frames 20 0.1',
+                                                 'moveplayer -2000 0 0 10', 'frames 300 0.1'])
+        arrive = self.after(lines, 'door')
+        spot = self.events(arrive, 'arrive')[0].split()
+        self.assertAlmostEqual(float(spot[4]), 0.0, delta=0.01, msg=spot)
+        self.assertAlmostEqual(float(spot[5]), 1.0, delta=0.01, msg=spot)
+        self.assertTrue([l for l in arrive if "(the player's spot: no room behind)" in l], arrive[:20])
+        # it follows the player out of it
+        self.assertTrue(self.events(arrive, 'moved'), [l for l in arrive if not l.startswith('run ')][:40])
+        self.assertLess(self.gap(lines, (-500.0, 0.0)), NEAR, lines[-12:])
 
     def test_a_started_follow_goes_on_through_a_door_with_the_player_out_of_its_reach(self):
         # the first scan after a door can wait up to 3 s for the new place's area tables (aw_ambient.c mode_now) while

@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 17 November 2026, in v0.0.66, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66 (7 releases); the last look: first noticed, 17 November 2026. |
+| Status reason | Not seen or checked since v0.0.66 (8 releases); the last look: first noticed, 17 November 2026. |
 | Filed | By the maintainer, on 18 November 2026, time not recorded, in v0.0.67-dev2 |
 | Closed | Not closed |
 | Where | The delivery and gate checks: the boot smoke and the journey walk only a few places and read no error line of the console |

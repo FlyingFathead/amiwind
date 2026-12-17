@@ -37,6 +37,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 #include "aw_combat.h"
 #include "aw_mwvm.h"
 #include "aw_arealoop.h"
+#include "aw_shotlog.h"
 #include <time.h>	/* the boot seed's clock off the Amiga (host tests) */
 
 /*
@@ -701,6 +702,8 @@ void _Host_Frame (float time)
 // allow mice or other external controllers to add commands
     AW_SPIKE_STAGE (AW_SP_INPUT, IN_Commands ());
     AW_SPIKE_STAGE (AW_SP_REMOTE, AW_RemotePoll ());	// headless test sessions: command file, state file
+    if (aw_logtofile_open)
+        AW_LogToFileFrame ();	// dbg logtofile: its lines appended twice a second (aw_shotlog.c); off: this test only
     AW_RecorderInput ();		// a replay: the recorded keys and command lines of this frame
 
 // Do not run queued commands or world simulation during debug playback.
@@ -1117,6 +1120,8 @@ void Host_Shutdown(void)
 
 // keep Con_Printf from trying to update the screen
     scr_disabled_for_loading = true;
+
+    AW_LogToFileQuit ();	// dbg logtofile: the open segment's last line, with its place, and its text written
 
     AW_PhotoConfigRestore ();	// config.cfg keeps the pre-photo-mode settings
     Host_WriteConfiguration ();

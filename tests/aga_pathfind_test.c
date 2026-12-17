@@ -204,6 +204,24 @@ static void walk_checks(void){
     /* a point is reached within 1.2 half widths and two frames' steps, at least the floor */
     assert(near(AW_RoutePointReach(7.32f,50,.02f),10.784f,.001f));
     assert(near(AW_RoutePointReach(1,1,.001f),AW_PF_REACH_MIN,0));
+    /* ROUTE-POINT-REACH-CUTS-CORNER-74, the Black Shalk Cornerclub's case: the player 26 units short of the room's
+     * point 7 at the bar counter's corner, the reach of a slow frame 27, the way on to point 5 across the counter: not
+     * walked yet (the old rule counted it and walked into the counter); on to the point itself */
+    assert(!AW_RoutePointDone(26.1f,27,0,26.1f,0));
+    /* coming nearer: still not; the way on in sight: walked */
+    assert(!AW_RoutePointDone(15,27,0,15,.5));
+    assert(AW_RoutePointDone(15,27,1,15,0));
+    /* the last point of the route: walked within the reach as before (nothing on to look at) */
+    assert(AW_RoutePointDone(26.1f,27,1,26.1f,0));
+    /* at the point itself: walked whatever is ahead */
+    assert(AW_RoutePointDone(AW_PF_REACH_MIN,27,0,AW_PF_REACH_MIN,0));
+    /* walked by it (now further than the least so far) or held without coming nearer: walked, as before */
+    assert(AW_RoutePointDone(12+AW_PF_PASSED+.1f,27,0,12,0));
+    assert(!AW_RoutePointDone(12+AW_PF_PASSED,27,0,12,0));
+    assert(AW_RoutePointDone(20,27,0,20,AW_PF_HOLD_SECONDS));
+    assert(!AW_RoutePointDone(20,27,0,20,AW_PF_HOLD_SECONDS-.01));
+    /* outside the reach: never */
+    assert(!AW_RoutePointDone(27.5f,27,1,27.5f,5));
     memset(&o,0,sizeof(o));o.half=7.32f;o.half_z=16;
     /* a person standing ahead, a little to the right: the walker turns left, still forward */
     o.at[0]=3;o.at[1]=30;

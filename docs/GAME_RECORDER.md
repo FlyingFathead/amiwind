@@ -1,6 +1,6 @@
 # Gameplay recorder
 
-_Last updated with AmiWind v0.0.73-dev6 (13 December 2026)._
+_Last updated with AmiWind v0.0.74-dev9 (17 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -491,6 +491,9 @@ turn, naming where the player stands:
 - `lookat REF`: turn the view to a small placed item that the map does not draw itself (the town's items, not a
   room's own) with the game's own test aim at the nearest placed items;
 - `topic NAME`: in the open dialogue window, type the topic's name into its search box and choose it;
+- `ask N NAME`: the topic asked again and again, at most N times, while the dialogue window stays open, with a
+  picture after each; the window shutting (a person who attacks ends the conversation) ends the step, not the run,
+  and a window still open after N is left to the next steps to judge (the persuasion session's taunts);
 - `mark` and `saw SECS TEXT`: a console line printed after the mark;
 - `until loaded SECS`: after a door or a teleport, wait until the new map is in play and has settled, instead of a
   fixed number of seconds; `until map NAME SECS` (also `screen`, `server`) and `until journal QUEST N SECS` (the

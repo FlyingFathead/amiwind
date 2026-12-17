@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 December 2026, in v0.0.74-dev8 |
-| Last checked | 16 December 2026, in v0.0.74-dev8, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev8. |
+| Last checked | 17 December 2026, in v0.0.74, in play, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 17 December 2026, in v0.0.74, in play, the fault not seen (time not recorded). |
 | Filed | By the developer, on 16 December 2026 at 13:36 UTC, in v0.0.74-dev8 |
 | Closed | Not closed |
 | Where | Vivec, Foreign Quarter Lower Waistworks, after the Black Shalk Cornerclub's door, with Huleeya following (main quest); reproduced by the automated run of the macro quests/main/from_mehra_milo_to_huleeya (tests/macros/quests/main/from_mehra_milo_to_huleeya.awdbg, the step at line 57; page docs/MACROS.md) |
@@ -26,7 +26,39 @@
 
 <!-- END GENERATED FACTS -->
 
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed in play | the v0.0.74 release build | v0.0.74 (b4c5ce19) | 2026-12-17 | session: the main quest ladder rung 10 (quests/main/from_mehra_milo_to_huleeya) on the release image, 199 of 199 steps, recorded (gallery: the escort clip, the arrival still and clip) | Huleeya came through the Black Shalk Cornerclub's door with the player, kept following through the Lower Waistworks and through Jobasha's door; her script set the journal to 20 on arrival |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-16: reported in v0.0.74-dev8
+- 2026-12-17: confirmed in play: the v0.0.74 release build, v0.0.74 (b4c5ce19); session: the main quest ladder rung 10 (quests/main/from_mehra_milo_to_huleeya) on the release image, 199 of 199 steps, recorded (gallery: the escort clip, the arrival still and clip): Huleeya came through the Black Shalk Cornerclub's door with the player, kept following through the Lower Waistworks and through Jobasha's door; her script set the journal to 20 on arrival
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
+
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
+
+## Possibly related
+
+Entries that are probably the same fault seen another way, or that may share its cause; each keeps its own timeline. One listed here as fixed or closed may have come back: read its history and check its guard before calling this one new.
+
+- Possibly related: [FOLLOWER-ARRIVES-IN-PLAYER-WAY-74](FOLLOWER-ARRIVES-IN-PLAYER-WAY-74.md) (open): A follower carried through a door into a narrow corridor arrives in front of the player and blocks the way on. Why: the arrival spot added by that fix puts the follower ahead of the player when behind and beside are shut
 
 ## Bugs in the same category
 
@@ -183,6 +215,8 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [FOCUS-EYE-INSIDE-ACTOR-BOX-68](FOCUS-EYE-INSIDE-ACTOR-BOX-68.md): The use key goes to a creature instead of the door under the crosshair when the player stands inside the creature's use box: the Unmarked Shipwreck's trapdoor cannot be used while a dreugh is near
 - [FOCUS-IGNORES-SNEAK-EYE-74](FOCUS-IGNORES-SNEAK-EYE-74.md): While sneaking, the use key's focus was worked out from the standing eye height, not from the lower eye the view is drawn from
 - [FOLLOW-DONE-READS-AS-TRAVEL-74](FOLLOW-DONE-READS-AS-TRAVEL-74.md): A finished follow order reads as a finished travel order to scripts
+- [FOLLOWER-ARRIVES-IN-PLAYER-WAY-74](FOLLOWER-ARRIVES-IN-PLAYER-WAY-74.md): A follower carried through a door into a narrow corridor arrives in front of the player and blocks the way on
+- [FOLLOWER-FALLS-BEHIND-ON-WALK-74](FOLLOWER-FALLS-BEHIND-ON-WALK-74.md): A follower can fall far behind the player on a walk through a busy corridor and is then left behind at the next door
 - [GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67](GETANGLE-PLAYER-Z-READS-OBJECT-AXIS-67.md): A script reading the player's angle on the z axis gets a value 90 degrees off the view
 - [GETEFFECT-TABLE-84-OF-143-68](GETEFFECT-TABLE-84-OF-143-68.md): GetEffect knew 84 of the game's 143 magic effects, three of them by another name than their game setting id
 - [GETPCSLEEP-NOT-CARRIED-OUT-67](GETPCSLEEP-NOT-CARRIED-OUT-67.md): Resting never wakes the scripts that wait for the player's sleep: the Dark Brotherhood never attacks a resting player
@@ -445,5 +479,6 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 Related bugs in other categories:
 
 - [FOLLOW-START-SIGHT-FROM-FEET-74](FOLLOW-START-SIGHT-FROM-FEET-74.md): The sight check that starts a follow package runs from the follower's feet, not its eyes: a low obstacle can stop the follow
+- [ROUTE-POINT-REACH-CUTS-CORNER-74](ROUTE-POINT-REACH-CUTS-CORNER-74.md): The test walk along a room's path grid counts a grid point reached from short of it and walks straight on into the furniture the grid goes round
 
 <!-- END GENERATED CATEGORY -->

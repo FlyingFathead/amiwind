@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 14 times; something has to be done
+## PERSISTING: reported 15 times; something has to be done
 
 - Reported with v0.0.71-dev1 at 2026-11-30 15:42 +0200: Seen again in the v0.0.71-dev1 build: the alert called a reused stage of 31 seconds slow against a recorded 5 seconds.
 - Reported with v0.0.71-dev2 at 2026-11-30 22:48 +0200: Seen again in the v0.0.71-dev2 build: the alert called a reused stage of 17 seconds slow against a recorded 5 seconds.
@@ -18,6 +18,7 @@
 - Reported with v0.0.72-dev6 at 2026-12-06 05:02 +0200: The slow-stage alert again compared a stage whose residents were mostly baked fresh with a recorded time from a run where they came from the cache.
 - Reported with v0.0.72-dev6 at 2026-12-06 11:20 +0200: A reused stage's time includes verifying every stored file; the slow-stage alert compares it with a recorded time that leaves that out, so a reused stage is reported as slow.
 - Reported with v0.0.74-dev3 at 2026-12-15 02:26 +0200: Seen again in the v0.0.74-dev3 build, the other way round: a stage that was planned as reused but had to run (its input had changed) was reported as slow against the reuse's time.
+- Reported with v0.0.74 at 2026-12-17 15:10 +0200: Seen again in the v0.0.74 release build: the slow-stage alert flagged the cell progress stage against a recorded time shorter than its real runs.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -26,8 +27,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 30 November 2026, in v0.0.70 |
-| Last checked | 15 December 2026 00:26 UTC, in v0.0.74-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev3. |
+| Last checked | 17 December 2026 13:10 UTC, in v0.0.74, a report |
+| Status reason | Seen within the last 3 releases: last seen 17 December 2026, in v0.0.74. |
 | Filed | By the developer, on 30 November 2026, time not recorded, in v0.0.70 |
 | Closed | Not closed |
 | Where | tooling: the build's slow-stage alert (the stall reports of the build monitor) |
@@ -72,6 +73,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-06 05:02 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | The slow-stage alert again compared a stage whose residents were mostly baked fresh with a recorded time from a run where they came from the cache. |
 | 2026-12-06 11:20 +0200 | v0.0.72-dev6 | seen again | - | - | - | - | - | A reused stage's time includes verifying every stored file; the slow-stage alert compares it with a recorded time that leaves that out, so a reused stage is reported as slow. |
 | 2026-12-15 02:26 +0200 | v0.0.74-dev3 | seen again | 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c | - | - | - | - | Seen again in the v0.0.74-dev3 build, the other way round: a stage that was planned as reused but had to run (its input had changed) was reported as slow against the reuse's time. |
+| 2026-12-17 15:10 +0200 | v0.0.74 | seen again | - | - | - | - | - | Seen again in the v0.0.74 release build: the slow-stage alert flagged the cell progress stage against a recorded time shorter than its real runs. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
@@ -90,13 +92,14 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-06 05:02 +0200: seen again in v0.0.72-dev6: The slow-stage alert again compared a stage whose residents were mostly baked fresh with a recorded time from a run where they came from the cache.
 - 2026-12-06 11:20 +0200: seen again in v0.0.72-dev6: A reused stage's time includes verifying every stored file; the slow-stage alert compares it with a recorded time that leaves that out, so a reused stage is reported as slow.
 - 2026-12-15 02:26 +0200: seen again in v0.0.74-dev3: Seen again in the v0.0.74-dev3 build, the other way round: a stage that was planned as reused but had to run (its input had changed) was reported as slow against the reuse's time.
+- 2026-12-17 15:10 +0200: seen again in v0.0.74: Seen again in the v0.0.74 release build: the slow-stage alert flagged the cell progress stage against a recorded time shorter than its real runs.
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 14 times; something has to be done](#persisting-reported-14-times-something-has-to-be-done)
+- [PERSISTING: reported 15 times; something has to be done](#persisting-reported-15-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Bugs in the same category](#bugs-in-the-same-category)
 
@@ -311,6 +314,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [CHIM-STAIRGATE-SLOW-33](CHIM-STAIRGATE-SLOW-33.md): The CHIM stair gate takes over 10 minutes on the Balmora and Vivec Arena world
 - [CHIM-TOWN-VIVEC-STAGE-SLOWER-72](CHIM-TOWN-VIVEC-STAGE-SLOWER-72.md): The Vivec town stage of a full build is slower than every earlier build and ends on one core
 - [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core
+- [DELIVER-TOOLKIT-COPY-38MIN-74](DELIVER-TOOLKIT-COPY-38MIN-74.md): The delivery step that copies a build's maps and world stores for the Toolkit takes about 38 minutes on one core and holds the release route behind it
 - [DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69](DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69.md): The snapshot route learns that the build needs expected rebuilds named only after the gate and publish have run
 - [EXPANSION-READER-ONE-MASTER-64](EXPANSION-READER-ONE-MASTER-64.md): Most builder readers load only the base game file; the roadmap calls the readers master-list readers
 - [GATE-IMAGE-REMOVED-52](GATE-IMAGE-REMOVED-52.md): A cleanup removed the image the gate s Linux host-parity step runs: the in-use check looked at containers only

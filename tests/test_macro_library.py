@@ -127,6 +127,16 @@ class RefusalTests(unittest.TestCase):
     def test_no_header(self):
         self.assertRefused(Fixture(self).add('smoke/bare.awdbg', ['echo hello']).check(), 'line 1 must be "#% macro 1"')
 
+    def test_notify_header(self):
+        """MACRO-SHOT-AND-DONE-NOTIFY-74: '#% notify: done, stuck' asks the session harness for its end notice; done and
+        stuck in either order, each once; any other word is refused with the rule."""
+        body = ['waitfor loaded timeout 10', 'echo macro test']
+        self.assertEqual(Fixture(self).add('smoke/n1.awdbg', head(notify='done, stuck') + body).check(), [])
+        self.assertEqual(Fixture(self).add('smoke/n2.awdbg', head(notify='stuck') + body).check(), [])
+        self.assertEqual(ml.parse_notify('stuck,done done'), ['done', 'stuck'])
+        self.assertRefused(Fixture(self).add('smoke/n3.awdbg', head(notify='always') + body).check(),
+                           'notify: done and/or stuck, comma separated, not always')
+
     def test_an_echo_text_the_console_splits(self):
         """MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74: the console prints 'echo a: b' as 'a : b', so a waitfor line of the text
         as written never matches; the library refuses such an echo text and passes the text without it."""
@@ -200,6 +210,33 @@ class RefusalTests(unittest.TestCase):
         for lines in (['dbg godmode on', 'dbg aw nerevarine'], ['tgm', 'aw_debug_hors'],
                       ['dbg god on', 'dbg aw hors', 'dbg god on', 'dbg aw hors 0']):
             self.assertTrue(ml.god_reset_problems('x', lines), lines)
+
+    def test_a_quicksave_from_the_debug_start_needs_a_character(self):
+        """The debug start (start: map ID) has no character and the game writes no save without one (aw_save.c
+        quicksave: "Choose a character in Load game first"): a quick save before a New Game or a load is refused (the
+        v0.0.74-dev9 wave: actor_health_kill and actor_health_part1 waited 120 s for "Saved Quicksave"); after dbg aw
+        hors, after a load, or from a save, the title or in play it passes."""
+        h = head(kind='debug-intervention', start='map seyda', expect='loaded; map seyda')
+        self.assertRefused(Fixture(self).add('smoke/nosave.awdbg', h + ['waitfor loaded timeout 60', 'aw_quicksave',
+                                                                         'waitfor line "Saved Quicksave" timeout 120'])
+                           .check(), 'a quick save (aw_quicksave) from the debug start', 'call smoke/hors_new_game')
+        h = head(kind='debug-intervention', shortcuts='character-preset', start='map seyda', expect='loaded; map seyda')
+        self.assertEqual(Fixture(self).add('smoke/saves.awdbg', h + ['dbg aw hors 0', 'waitfor loaded timeout 60',
+                                                                      'aw_quicksave']).check(), [])
+        for lines in (['dbg aw nerevarine', 'aw_quicksave'], ['aw_quickload p0000abcd 0', 'aw_quicksave'],
+                      ['aw_new_game', 'key Escape', 'aw_quicksave'],
+                      ['aw_debug_hors', 'aw_quicksave'], ['dbg god on', 'echo no save here']):
+            self.assertEqual(ml.quicksave_character_problems('x', lines, {'kind': 'map', 'map': 'seyda'}), [], lines)
+        for start in ({'kind': 'save', 'save': 'w', 'from': 'e'}, {'kind': 'title'}, {'kind': 'in-play'}, None):
+            self.assertEqual(ml.quicksave_character_problems('x', ['aw_quicksave'], start), [], start)
+        for lines in (['aw_quicksave'], ['dbg tp x', 'AW_QuickSave', 'dbg aw hors 0'], ['aw_quicksave', 'aw_quickload']):
+            self.assertTrue(ml.quicksave_character_problems('x', lines, {'kind': 'map', 'map': 'seyda'}), lines)
+        # the library's own entries that quick save from the debug start make the character first
+        lib = ml.Library(ROOT)
+        for name in ('mechanics/death-corpses/actor_health_kill', 'mechanics/melee-ranged/actor_health_part1'):
+            e = lib.get(name)
+            self.assertEqual(e['header']['start']['kind'], 'map', name)
+            self.assertIn('call smoke/hors_new_game', Path(e['abs']).read_text(encoding='utf-8'), name)
 
     def test_a_line_wait_never_opens_a_part_after_its_line(self):
         """The executor cuts a script into parts of 64 steps and a line wait sees only the lines printed while the step
@@ -834,7 +871,9 @@ class SaveStartTests(unittest.TestCase):
 
     def setUp(self):
         self.fix = Fixture(self)
-        self.fix.add('smoke/leaves.awdbg', head(saves='here', start='map seyda') + ['aw_quicksave'])
+        # its New Game first: the debug start has no character to save (quicksave_character_problems)
+        self.fix.add('smoke/leaves.awdbg', head(saves='here', start='map seyda', kind='debug-intervention',
+                                                shortcuts='character-preset') + ['dbg aw hors 0', 'aw_quicksave'])
         self.fix.add('smoke/waypoint.awdbg', head(start='save here from smoke/leaves') + ['echo from the save'])
         self.lib = ml.Library(ROOT, library=self.fix.dir)
         self.assertEqual(self.fix.check(), [])

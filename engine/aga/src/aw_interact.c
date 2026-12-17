@@ -120,6 +120,9 @@ static struct {
     char aim_scene[64];              /* an object's aim point is measured once a scene (its placement does not move) */
     int path,route,leg,legs,seams,points_walked,sidesteps,retries,retried,evade_side,avoiding;
     double evade_until,walk_began;
+    /* ROUTE-POINT-REACH-CUTS-CORNER-74: the route point held (its leg + 1, 0 none) because the way on to the next one
+     * was not in sight within the reach; the least distance to it so far and when it last came nearer */
+    int hold_leg;float hold_best;double hold_at;
     char route_why[192];             /* why there is no route, or why the walk gave way to the teleport */
     /* DBG-TP-DOOR-REACH-MISMATCH-74: when the player went down (0 up) and how often in this run */
     double down_at;int downs;
@@ -635,7 +638,7 @@ static void plan_route(edict_t *p){
         Q_snprintf(ix.route_why,sizeof(ix.route_why),"the target nearer than the path grid's points");
         say("%s: path: straight, the target is nearer than the path grid's points (%s)",verb(),about);return;
     }
-    ix.route=IX_RK_GRID;ix.legs=plan.count;ix.seams=plan.seams;ix.leg=0;ix.points_walked=0;
+    ix.route=IX_RK_GRID;ix.legs=plan.count;ix.seams=plan.seams;ix.leg=0;ix.points_walked=0;ix.hold_leg=0;
     a=AW_PathfindStep(0);b=AW_PathfindStep(1);
     if(a && b && AW_RoutePastFirst(feet,a->at,b->at) && AW_PathfindLineClear(p,b->at))ix.leg=1;
     AW_PathfindStepName(0,first,sizeof(first));AW_PathfindStepName(plan.count-1,last,sizeof(last));
@@ -672,6 +675,27 @@ static void route_frame(edict_t *p,usercmd_t *cmd){
     distance=flat_to(p,s->at);
     reach=AW_RoutePointReach(p->v.maxs[0],walk_speed(),(float)host_frametime);
     if(distance<=reach){
+        /* ROUTE-POINT-REACH-CUTS-CORNER-74: within the reach, the point counts only when the way on is in sight;
+         * otherwise on to the point itself (held: no nearer, then it counts as before) */
+        const aw_pf_step_t *n=AW_PathfindStep(ix.leg+1);
+        int fresh=ix.hold_leg!=ix.leg+1;
+        if(fresh){ix.hold_leg=ix.leg+1;ix.hold_best=distance;ix.hold_at=realtime;}
+        else{
+            if(distance<ix.hold_best-AW_PF_PASSED)ix.hold_at=realtime;
+            if(distance<ix.hold_best)ix.hold_best=distance;
+        }
+        if(!AW_RoutePointDone(distance,reach,!n || AW_PathfindLineClear(p,n->at),ix.hold_best,realtime-ix.hold_at)){
+            if(fresh){
+                AW_PathfindStepName(ix.leg,name,sizeof(name));
+                place_words(p,place,sizeof(place));
+                say("%s: point %d of %d (%s) %ld away, within reach, but the way on to the next point is not in sight "
+                    "from here: on to the point itself; at %s",verb(),ix.leg+1,ix.legs,name,(long)distance,place);
+            }
+            face_way(p,s->at);
+            cmd->forwardmove=walk_speed();cmd->sidemove=0;cmd->upmove=0;
+            steer(p,s->at,flat_to(p,ix.aim),cmd);
+            return;
+        }
         AW_PathfindStepName(ix.leg,name,sizeof(name));
         say("%s: point %d of %d (%s%s) at local %ld %ld %ld",verb(),ix.leg+1,ix.legs,name,
             s->seam?", over the cell border":"",(long)p->v.origin[0],(long)p->v.origin[1],(long)p->v.origin[2]);

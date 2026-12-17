@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.74-dev9._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.74._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -363,6 +363,7 @@ logs).
 | `dbg hud` | - | on/off true/false 1/0 (no argument toggles); click-to-pin raw target identity (not saved), shown under the stat bars; a CHIM placement is named by mesh, reference and cell. Attack selects while on; right click or off leaves it and restores attacks after releasing the button. Use dbg overlay for overlays without inspection. |
 | `dbg hud type` | - | 1 original / 2 compact (default) |
 | `dbg logs live` | - | [on/off, true/false or 1/0] write the diagnostic logs (DEBUG.TXT, walk-profile.csv, frame-stalls.csv, heap-audit.log, cell-load-profile.tsv, music-events.csv, ...) as they happen, for benchmarks; default off: kept in memory (oldest lines drop) and written at Exit game or with dbg savelogs (saved once set) |
+| `dbg logtofile` | - | [NAME / off; bare: status] the console also into logs/NAME.log of the game folder (appended), dbg screenshot into shots/NAME/; a new NAME closes the open one (a log per segment), each opened and closed with a line of its place and game time; written twice a second (not saved; cost: off one test a print and a frame; on an 8 KiB buffer) |
 | `dbg npcfloors` | - | (read-only ground-contact report) |
 | `dbg npclod` | - | [auto/0/1/2/3 / target <0..3/auto> / show on/off / bands <d0> <d1> <d2> / stats] NPC model levels (--npc-lod on builds): 0..3 forces a level on every NPC, auto = distance bands; target = the NPC under the crosshair; show labels level, triangles, KiB, distance; bands sets the edges live; stats (not saved) |
 | `dbg npcs` | - | [talk [ID]] the NPCs of the area with their positions; talk: open the dialogue window with the nearest NPC or talking creature that has topics (or record ID), turned to face it, as Talk (E) does |
@@ -374,6 +375,7 @@ logs).
 | `dbg rigidhead` | - | [on/off, true/false or 1/0; no argument toggles] a person's head and hair as one rigid piece on the head bone, not rounded to the posed grid: its points keep their places in every pose (the mouth still talks); on, the default; off: the whole body from the grid, as before; 1,568 bytes; a console line at each change (not saved) |
 | `dbg save status` | - | the autosave as it stands (read only): on or off and how many are kept, how many autosaves this character has, when the next is due, what holds it back now (a fight, a menu, the air, ...), a save waiting for a script step, the last save's outcome (written, or why not), the saved actor rows and the last save's change entries |
 | `dbg savelogs` | - | write the in-memory diagnostic logs to the game folder now (also done at Exit game) |
+| `dbg screenshot` | - | [NAME] the last frame as a PCX in shots/ of the game folder (shots/SEGMENT/ while dbg logtofile is open): NAME.pcx (A-Z a-z 0-9 - _, up to 26) or shotNNNN.pcx, never over another; one line names it and its place: map, interior/exterior, game, cell, region, global and local XYZ, facing, tilt, game time, the dbg hud click (cost: off none) |
 | `dbg sealevel` | - | on/off |
 | `dbg show fps` | - | [on/off] |
 | `dbg showram` | - | on/off |

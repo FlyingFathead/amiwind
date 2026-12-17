@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 14 October 2026, in v0.0.39 |
 | Last checked | 11 October 2026, in v0.0.36-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.36-dev5 (37 releases); the last look: first noticed, 11 October 2026. |
+| Status reason | Not seen or checked since v0.0.36-dev5 (38 releases); the last look: first noticed, 11 October 2026. |
 | Filed | By the maintainer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
 | Where | docs/bugs/bugs.json register entries of work merged on other branches |

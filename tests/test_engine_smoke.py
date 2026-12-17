@@ -2149,6 +2149,35 @@ class WalkerStepTests(unittest.TestCase):
         self.assertEqual(lines[3:-1], ['key BackSpace'] * len('CaiusCosades'))
 
     @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_ask_asks_until_the_window_shuts_and_never_stops_the_run_for_it(self):
+        """PERSUASION-SESSION-ATTACK-REPORTED-FAIL-74: ask N T is topic T again and again while the window stays open;
+        the window shutting (the person attacks) ends the step, not the run; the first ask needs the window."""
+        # the third Enter shuts the window (the fake game: the person attacks)
+        shuts = ('sleep(){ N=$((N+1)); }\nkey(){ echo "key $1"; [ "$1" = Return ] || return 0; A=$((A+1)); '
+                 '[ $A = 3 ] && echo game > $R/screen; :; }\n')
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, 'screen').write_text('dialogue\n')
+            lines = self.run_sh(tmp, 'ask 5 Taunt', shuts)
+        self.assertEqual([l for l in lines if l.startswith(('log', 'shot'))],
+                         ['log topic Taunt (typed Taunt, Enter)', 'shot ask01', 'log topic Taunt (typed Taunt, Enter)',
+                          'shot ask02', 'log topic Taunt (typed Taunt, Enter)', 'shot ask03',
+                          'log ask Taunt: the dialogue window shut after ask 3 of 5 (screen game)'])
+        self.assertEqual(lines[-1], 'done')
+        # open after N: both asks, logged, and the next steps decide
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, 'screen').write_text('dialogue\n')
+            lines = self.run_sh(tmp, 'ask 2 Bribe 10 Gold')
+        self.assertEqual([l for l in lines if l.startswith('log')],
+                         ['log topic Bribe 10 Gold (typed Bribe10Gold, Enter)'] * 2 +
+                         ['log ask Bribe 10 Gold: the dialogue window still open after 2 asks'])
+        self.assertEqual(lines[-1], 'done')
+        # no window at the first ask: topic's own failure
+        with tempfile.TemporaryDirectory() as tmp:
+            lines = self.run_sh(tmp, 'ask 5 Taunt')
+        self.assertEqual(lines[0], 'shot topic-no-window')
+        self.assertTrue(lines[-1].startswith('finish FAIL topic Taunt: the dialogue window is not open (screen game'))
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
     def test_face_turns_the_view_to_a_point_from_the_eye(self):
         with tempfile.TemporaryDirectory() as tmp:
             lines = self.run_sh(tmp, 'face 20 30 20\nface 0 20 30')
@@ -2179,17 +2208,104 @@ class WalkerStepTests(unittest.TestCase):
         block = text[start:text.index('\nfi\n', start) + 4]
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, 'script.txt').write_text('walkto 1 2 3\nwaitfor screen 5 dialogue box\nboxes\nmark\nsaw 4 a b\n'
-                                              'topic my trade\nface 1 2 3\naimed 42 7\n', encoding='utf-8', newline='\n')
+                                              'topic my trade\nask 40 Bribe 10 Gold\nface 1 2 3\naimed 42 7\n',
+                                              encoding='utf-8', newline='\n')
             stubs = ('R=%s\nlog(){ :; }\nrc(){ :; }\nalive(){ return 0; }\nclines(){ echo 7; }\n'
                      'walk_to(){ echo "walk_to $*"; }\nwait_for(){ echo "wait_for $*"; }\nboxes(){ echo boxes; }\n'
                      'saw(){ echo "saw $* after $M0"; }\ntopic(){ echo "topic $*"; }\nface(){ echo "face $*"; }\n'
-                     'aimed(){ echo "aimed $*"; }\n'
+                     'aimed(){ echo "aimed $*"; }\nask(){ echo "ask $1 / ${2}_$3_$4"; }\n'
                      'st(){ case "$1" in screen) echo game;; signon) echo 4;; *) echo 1;; esac; }\n'
                      'finish(){ echo "finish $1"; exit 0; }\nt0=0\n' % Path(tmp).as_posix())
             done = subprocess.run(['sh', '-c', stubs + block], capture_output=True, text=True, timeout=30, input='')
-        self.assertEqual(done.stdout.splitlines()[:7],
+        self.assertEqual(done.stdout.splitlines()[:8],
                          ['walk_to 1 2 3', 'wait_for screen 5 dialogue box', 'boxes', 'saw 4 a b after 7',
-                          'topic my trade', 'face 1 2 3', 'aimed 42 7'], done.stderr)
+                          'topic my trade', 'ask 40 / Bribe_10_Gold', 'face 1 2 3', 'aimed 42 7'], done.stderr)
+
+
+class PersuasionSessionTests(unittest.TestCase):
+    """PERSUASION-SESSION-ATTACK-REPORTED-FAIL-74: tests/sessions/persuasion_in_play.txt run by the probe's own script
+    loop and walker steps against a fake game in which the person attacks at a given taunt (the window shuts and the
+    console names the conversation's fight) or never. The attack is the session's pass; a person who never attacks
+    fails it. Up to v0.0.74-dev9 the session asked "topic Taunt" 40 times in a row: the attack (dev9, at the 40th
+    taunt) stopped the run as a failure ("the dialogue window is not open"), and a person who never attacked (dev8)
+    ran to the end and passed."""
+
+    SESSION = ROOT / 'tests/sessions/persuasion_in_play.txt'
+    ATTACK = ('Combat: Fargoth (level 2) attacks; seed 8577907; edict 8, started by its conversation (Fight 80, '
+              'rating 107 at 557 units); target the player\n')
+    # Morrowind's settings the rating reads (the image's combat/settings.txt "ai" lines) and Fargoth's distance at the
+    # office's door (557 original units, the v0.0.74-dev9 run's attack line)
+    DISTANCE_BASE, DISTANCE_MULT, DISP_MULT, DISTANCE = 20, 0.005, 0.2, 557
+
+    def run_session(self, attack_at):
+        text = engine_smoke.PROBE
+        walker = text[text.index('# WALKER-STEPS-BEGIN'):text.index('# WALKER-STEPS-END')]
+        start = text.index('if [ -s $R/script.txt ]; then')
+        loop = text[start:text.index('\nfi\n', start) + 4]
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, 'awctl').mkdir()
+            Path(tmp, 'awctl', 'console.log').write_text('', encoding='utf-8')
+            Path(tmp, 'attack.txt').write_text(self.ATTACK, encoding='utf-8', newline='\n')
+            Path(tmp, 'screen').write_text('game\n')
+            Path(tmp, 'script.txt').write_text(self.SESSION.read_text(encoding='utf-8'), encoding='utf-8', newline='\n')
+            # the fake game: dbg npcs talk opens Fargoth's window; Enter on a typed Taunt counts a taunt, and the
+            # ATTACK_AT-th shuts the window with the conversation's attack line; Escape shuts it (goodbye)
+            fake = ('R=%s\nK=1\nN=0\nt0=0\nATTACK_AT=%d\n' % (Path(tmp).as_posix(), attack_at) +
+                    'log(){ echo "log $*"; }\nalive(){ return 0; }\nshot(){ echo "shot $1"; }\nplay(){ :; }\n'
+                    'finish(){ echo "finish $1"; exit 0; }\nsleep(){ N=$((N+1)); }\n'
+                    'st(){ case "$1" in screen) cat $R/screen;; signon) echo 4;; world_leafs) echo 620;; '
+                    'map) echo maps/seyda-chim.chim;; local) echo "261 -9 70";; *) echo 1;; esac; }\n'
+                    'rc(){ echo "rc $1"; case "$1" in "dbg npcs talk"*) echo dialogue > $R/screen; '
+                    'echo "Talk: Fargoth (139 units)" >> $R/awctl/console.log;; esac; }\n'
+                    'xdo(){ case "$1" in "type --delay 60 "*) echo "${1#type --delay 60 }" > $R/typed;; esac; }\n'
+                    'key(){ [ "$1" = Escape ] && { echo game > $R/screen; return 0; }\n'
+                    '  [ "$1" = Return ] && [ "$(cat $R/screen)" = dialogue ] && [ "$(cat $R/typed)" = Taunt ] || return 0\n'
+                    '  T=$(( $(cat $R/taunts 2>/dev/null || echo 0) + 1 )); echo $T > $R/taunts\n'
+                    '  if [ $ATTACK_AT -gt 0 ] && [ $T -ge $ATTACK_AT ]; then echo game > $R/screen; '
+                    'cat $R/attack.txt >> $R/awctl/console.log; fi; }\n')
+            done = subprocess.run(['sh', '-c', fake + walker + loop], capture_output=True, text=True, timeout=120,
+                                  input='')
+        return done.stdout.splitlines(), done.stderr
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_the_attack_after_the_taunts_is_the_pass(self):
+        # v0.0.74-dev9: the first taunt is p4's, the attack came at the 40th taunt in all (the 39th of the row)
+        for attack_at, asks in ((40, 39), (3, 2)):
+            lines, err = self.run_session(attack_at)
+            self.assertTrue(lines[-1].startswith('finish PASS script'), (attack_at, lines[-12:], err))
+            self.assertIn('log ask Taunt: the dialogue window shut after ask %d of 40 (screen game)' % asks, lines)
+            self.assertIn("log saw 'started by its conversation' after 0 s", lines)
+            self.assertIn('shot t99-attacked', lines)
+            # the person named and waited for, and the Fight set after the bribes, before the row of taunts
+            self.assertIn('rc dbg npcs talk fargoth', lines)
+            self.assertIn("log saw 'Talk: Fargoth' after 0 s", lines)
+            self.assertLess(lines.index('shot p7-bribe-1000'), lines.index('rc fargoth->setfight 76'))
+            self.assertLess(lines.index('rc fargoth->setfight 76'), lines.index('shot ask01'))
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_a_person_who_never_attacks_fails_it(self):
+        # v0.0.74-dev8: 41 taunts and no attack; the old session ran to its end and passed
+        lines, err = self.run_session(0)
+        self.assertIn('log ask Taunt: the dialogue window still open after 40 asks', lines)
+        self.assertEqual(lines[-1], "finish FAIL waitfor screen game: read 'dialogue' after 10 s (map "
+                                    "maps/seyda-chim.chim, screen dialogue, local 261 -9 70)", (lines[-12:], err))
+
+    def test_the_fight_set_makes_the_attack_come_from_a_taunt(self):
+        """The Fight the session sets: the rating (aw_combat_rules.c AW_CombatFightRating: Fight + int(distance bias +
+        disposition bias)) reaches 100 once the taunts bring the disposition to 0, and stays below 100 at the
+        disposition the bribes left on v0.0.74-dev9 (38), so the attack comes from a taunt in its conversation."""
+        text = self.SESSION.read_text(encoding='utf-8')
+        fight = int(re.search(r'(?m)^cmd fargoth->setfight (\d+)$', text).group(1))
+        lines = [l for l in text.splitlines() if l and not l.startswith('#')]
+        self.assertLess(lines.index('shot p7-bribe-1000'), lines.index('cmd fargoth->setfight %d' % fight))
+        self.assertLess(lines.index('cmd fargoth->setfight %d' % fight), lines.index('ask 40 Taunt'))
+        self.assertFalse([l for l in lines[lines.index('ask 40 Taunt'):] if l.startswith('topic ')])
+
+        def rating(disposition):
+            return fight + int(self.DISTANCE_BASE - self.DISTANCE_MULT * self.DISTANCE +
+                               (50 - disposition) * self.DISP_MULT)
+        self.assertGreaterEqual(rating(0), 100)
+        self.assertLess(rating(38), 100)
 
 
 def camera(group='walkforward2c', frame=1761, picks=12, playing=True, clock=True, hit='yes', frames=(1760, 1770),

@@ -13,9 +13,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 27 October 2026, in v0.0.53 |
+| Status | Unknown (stale), since 17 December 2026, in v0.0.74 |
 | Last checked | 1 December 2026 00:45 UTC, in v0.0.71-dev2, a report |
-| Status reason | Seen within the last 3 releases: last seen 1 December 2026, in v0.0.71-dev2. |
+| Status reason | Not seen or checked since v0.0.71-dev2 (3 releases); the last look: a sighting, 1 December 2026. |
 | Filed | By a build check, on 28 October 2026, time not recorded, in v0.0.54 |
 | Closed | Not closed |
 | Where | .github/workflows/source-check.yml tests job, tools/run_tests.py --shard, tests/module-timings.json |

@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.74-dev9 (16 December 2026)._
+_Last updated with AmiWind v0.0.74 (17 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.74: In Good Company, 17 December 2026](#v0074-in-good-company-17-december-2026)
 - [v0.0.74-dev9: ninth snapshot of v0.0.74, 16 December 2026](#v0074-dev9-ninth-snapshot-of-v0074-16-december-2026)
 - [v0.0.74-dev8: eighth snapshot of v0.0.74, 16 December 2026](#v0074-dev8-eighth-snapshot-of-v0074-16-december-2026)
 - [v0.0.74-dev7: seventh snapshot of v0.0.74, 15 December 2026](#v0074-dev7-seventh-snapshot-of-v0074-15-december-2026)
@@ -278,6 +279,76 @@ _Last updated with AmiWind v0.0.74-dev9 (16 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.74: In Good Company, 17 December 2026
+
+In Good Company, released on 17 December 2026 ([release notes](releases/notes/RELEASE-v0.0.74.md)). It is made from the
+ninth development snapshot, [v0.0.74-dev9](releases/notes/RELEASE-v0.0.74-dev9.md), with the version and these documents on
+top; it carries all nine snapshots, [dev1](releases/notes/RELEASE-v0.0.74-dev1.md) to
+[dev9](releases/notes/RELEASE-v0.0.74-dev9.md). Emulator presets: `AmiWind-v0.0.74-FS-UAE.fs-uae` and
+`AmiWind-v0.0.74-WinUAE.uae`, both with 32 MB of Fast RAM.
+
+**New**
+
+- Company. A companion or follower within reach goes through a load door with the player and keeps following, by the
+  original's follow rules ([FOLLOWER-STANDS-AFTER-DOOR-74](bugs/FOLLOWER-STANDS-AFTER-DOOR-74.md),
+  [FOLLOW-CROSSING-ANY-FIGHT-SKIPPED-74](bugs/FOLLOW-CROSSING-ANY-FIGHT-SKIPPED-74.md),
+  [PURSUER-GOES-THROUGH-DOOR-74](bugs/PURSUER-GOES-THROUGH-DOOR-74.md)); a summoned creature fights its summoner's foes
+  ([COMBAT-SUMMON-ALLY-62](bugs/COMBAT-SUMMON-ALLY-62.md), [CREATURE-SUMMONED-62](bugs/CREATURE-SUMMONED-62.md)); fighters
+  drink the potions they carry and use their enchanted items
+  ([NPC-CAST-MAGICKA-NOT-PAID-66](bugs/NPC-CAST-MAGICKA-NOT-PAID-66.md)); people put on the armour and clothing they are
+  given and start dressed as the original dresses them ([MWSCRIPT-ADDITEM-NO-EQUIP-68](bugs/MWSCRIPT-ADDITEM-NO-EQUIP-68.md)); a
+  caster wears its bound items at once ([MAGIC-BOUND-ITEMS-NOT-GIVEN-72](bugs/MAGIC-BOUND-ITEMS-NOT-GIVEN-72.md)). Not yet
+  seen in play.
+- Alchemy: each item's use is named in the inventory's key line, every apparatus opens the alchemy window, a potion can be
+  named and made several times over ([ALCHEMY-MISSING-61](bugs/ALCHEMY-MISSING-61.md)). Seen in play on v0.0.74-dev7: a potion
+  drunk, an ingredient eaten, the window opened from the mortar and pestle, two potions made and a stronger one made with a
+  retort; the key line and the several-at-once making are not yet seen in play.
+- Fights from a character's real health, with one store for it and every blow kept
+  ([FIGHT-START-HEALS-HURT-RESIDENT-74](bugs/FIGHT-START-HEALS-HURT-RESIDENT-74.md),
+  [ACTOR-VS-ACTOR-DAMAGE-LOST-74](bugs/ACTOR-VS-ACTOR-DAMAGE-LOST-74.md)); a fight lowers an actor's magicka and fatigue
+  ([MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74](bugs/MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74.md)); rests and waits name what ended them;
+  every spell of the three masters is in the spell table
+  ([SPELLS-NOT-NAMED-LEFT-OUT-OF-BUILD-74](bugs/SPELLS-NOT-NAMED-LEFT-OUT-OF-BUILD-74.md)). Not yet seen in play.
+- Paralyze holds a fighter ([MAGIC-PARALYZE-DOES-NOT-HOLD-72](bugs/MAGIC-PARALYZE-DOES-NOT-HOLD-72.md)). Seen in play.
+- The player's own bow, crossbow and thrown weapon on the fight's sheet, and melee that reaches a low creature
+  ([PLAYER-RANGED-SHOT-MISSING-70](bugs/PLAYER-RANGED-SHOT-MISSING-70.md),
+  [PLAYER-MELEE-MISSES-LOW-CREATURE-73](bugs/PLAYER-MELEE-MISSES-LOW-CREATURE-73.md)). The bow and the crossbow were seen
+  in play; the rest is not yet seen in play.
+- The werewolf's own sounds and claws that strike once readied
+  ([WEREWOLF-PLAYER-NO-ATTACK-73](bugs/WEREWOLF-PLAYER-NO-ATTACK-73.md); seen in play), and its first-person view, paws
+  while sneaking and dark grey claws ([WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74](bugs/WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74.md),
+  [WEREWOLF-FP-CLAWS-NOT-GREY-74](bugs/WEREWOLF-FP-CLAWS-NOT-GREY-74.md); not yet seen in play).
+- Playing by script: a stats gym that measures each skill and attribute against the original's numbers (`dbg gym`; its
+  sparring ring was seen in play), a dialogue command (`dbg autodialogue`), walks that stand where the use key focuses and
+  use what they reach, the main quest's opening and its road to the rank of Blades Apprentice as automated rungs (passed in
+  play), the casting tracker over 924 spells, 20 powers and 134 scrolls, and the MWScript tracker over 1,207 scripts.
+
+**Fixed**
+
+- Console words and steps reach their command, and a debug script's line condition survives a load
+  ([DBG-SUBWORD-ROUTE-DROPPED-62](bugs/DBG-SUBWORD-ROUTE-DROPPED-62.md),
+  [AUTODIALOGUE-STEP-EQUALS-REFUSED-74](bugs/AUTODIALOGUE-STEP-EQUALS-REFUSED-74.md),
+  [DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74](bugs/DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74.md)).
+- The use key talks again at once after a conversation window
+  ([TALK-USE-LOCKOUT-4S-SILENT-74](bugs/TALK-USE-LOCKOUT-4S-SILENT-74.md)), an automated fight no longer swings through an
+  ally ([FIGHTALL-SWINGS-THROUGH-ALLY-74](bugs/FIGHTALL-SWINGS-THROUGH-ALLY-74.md)), and a wander is centred where the actor
+  stands ([AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74](bugs/AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74.md)). Not yet seen in play.
+
+**Changed**
+
+- The debug console carries the new commands, listed in [the console commands page](AMIWIND_CONSOLE_COMMANDS.md).
+- The version is 0.0.74 and the emulator presets are `AmiWind-v0.0.74-FS-UAE.fs-uae` and `AmiWind-v0.0.74-WinUAE.uae`.
+
+**Known**
+
+- The character and creature models ship as an exception, by the maintainer's decision: they do not pass the model
+  shape check ([ACTOR-BAKE-GATE-WARN-ONLY-72](bugs/ACTOR-BAKE-GATE-WARN-ONLY-72.md),
+  [MESH-REDUCTION-SEAMS-62](bugs/MESH-REDUCTION-SEAMS-62.md)). The body does not show bound armour on the beast races, the
+  werewolf's first-person paws can still go after a view switch
+  ([WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73](bugs/WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73.md)), and
+  most of the casting tracker's results are open. The full list is in the [release
+  notes](releases/notes/RELEASE-v0.0.74.md#known-in-this-build); every other open entry is in the [bug tracker](BUGS.md).
 
 ## v0.0.74-dev9: ninth snapshot of v0.0.74, 16 December 2026
 

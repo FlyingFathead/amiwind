@@ -172,6 +172,21 @@ int main(void) {
     CHECK(AW_SpellAiRatePotion(&c,&e[1],&m[1],1)>r);
     c.health=70;CHECK(AW_SpellAiRatePotion(&c,e,m,1)>0 && AW_SpellAiRatePotion(&c,&e[1],&m[1],1)<0);
     c.health=100;CHECK(AW_SpellAiRatePotion(&c,e,m,1)<0);   /* unhurt: saved for later */
+    /* the macro library's mechanics/alchemy/fighter_drinks_potion: the Standard Restore Health potion (10 points for
+     * 5 s) on a fighter of 63 health. At 38 (hurt by 25, above half) it would heal 25 past the wound and rates under 0:
+     * kept, as in the original; at 28 (hurt by 35, under half) above 0 (tests/test_npc_spellcasting.py rates the
+     * entry's own health lines by the same rule) */
+    effect(&e[1],&m[1],75,AW_RANGE_SELF,10,10,5,1,0);c.health_max=63;
+    c.health=38;CHECK(AW_SpellAiRatePotion(&c,&e[1],&m[1],1)<0);
+    c.health=28;CHECK(AW_SpellAiRatePotion(&c,&e[1],&m[1],1)>0);
+    /* FIGHTER-POTION-MACRO-HURT-TOO-LITTLE-74: the choice turns between 37 and 36, both above half, where the over-heal
+     * (heal - 2 x overheal) still counts: with this file's fighter it rates -1.781 at 37 (hurt by 26: kept) and +1.296
+     * at 36 (hurt by 27: drunk); the size scales with the effect's cost, the sign is the rule's. Both sides held: a rule
+     * without the over-heal term drinks at 38 and 37, one with its half line at 0.6 drinks at 37, one that weighs the
+     * over-heal 2.2 times keeps it at 36; 38 and 28 alone pass the last two */
+    c.health=37;CHECK(AW_SpellAiRatePotion(&c,&e[1],&m[1],1)<0);
+    c.health=36;CHECK(AW_SpellAiRatePotion(&c,&e[1],&m[1],1)>0);
+    c.health=c.health_max=100;
     /* its effects sum: Restore Health and Fortify Attack (never weighed: 0) rate as Restore Health alone */
     c.health=20;effect(&e[1],&m[1],80,AW_RANGE_SELF,10,10,30,1,0);
     CHECK(NEAR(AW_SpellAiRatePotion(&c,e,m,2),r));c.health=100;

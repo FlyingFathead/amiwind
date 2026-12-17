@@ -19,7 +19,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 6 November 2026, in v0.0.61 |
 | Last checked | 31 October 2026 15:10 UTC, in v0.0.58, a report |
-| Status reason | Not seen or checked since v0.0.58 (15 releases); the last look: a sighting, 31 October 2026. |
+| Status reason | Not seen or checked since v0.0.58 (16 releases); the last look: a sighting, 31 October 2026. |
 | Filed | By a build check, on 31 October 2026, time not recorded, in v0.0.57 |
 | Closed | Not closed |
 | Where | boot smoke, music off/on step |

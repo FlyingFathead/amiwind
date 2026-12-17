@@ -49,6 +49,8 @@ int AW_InspectHudLift(void);
 extern const char *(*aw_inspect_hint)(void);
 extern int (*aw_inspect_strip)(char lines[][AW_INSPECT_LINE],int max,int width);
 int AW_InspectEnabled(void);
+/* dbg screenshot (aw_shotlog.c): the pinned rows joined by " | " into OUT; how many (0: nothing pinned) */
+int AW_InspectPinnedLines(char *out,int size);
 /* keys.c: the right (and middle) mouse button leaves inspect mode. */
 extern int (*aw_inspect_key)(int key);
 #endif

@@ -120,6 +120,17 @@ int AW_RoutePlan(aw_pf_graph_t *g,const float start[3],int start_point,const flo
  * his step (OpenMW aipackage.cpp getPointTolerance), at least AW_PF_REACH_MIN */
 #define AW_PF_REACH_MIN 8.0f
 float AW_RoutePointReach(float half,float speed,float frame_seconds);
+/* ROUTE-POINT-REACH-CUTS-CORNER-74: a route point within REACH of the player's feet (DISTANCE, flat) counts as walked
+ * only when the way on is in sight from where he stands: NEXT_CLEAR (his box goes straight to the next point; 1 when
+ * the point is the route's last), or he stands within AW_PF_REACH_MIN of it, or he gets no nearer to it: DISTANCE past
+ * BEST (the least so far within the reach) by AW_PF_PASSED (walked by it), or STILL seconds without coming
+ * AW_PF_PASSED nearer (AW_PF_HOLD_SECONDS: held; then it counts as before). Otherwise he walks on to the point itself.
+ * The original's points stand round counters, tables and corners; with the reach of a slow frame (26 units at the
+ * emulator's rate) the straight line on from short of a corner point can cross what the grid goes round (OpenMW
+ * pathfinding.cpp skips a point early only after its navigator's shortcut check, isValidShortcut). 1 walked, 0 not */
+#define AW_PF_PASSED 1.0f
+#define AW_PF_HOLD_SECONDS 1.0
+int AW_RoutePointDone(float distance,float reach,int next_clear,float best,double still);
 /* stepping aside: the look ahead (engine units, the original's 10, 200 and 100 x 0.25) */
 #define AW_PF_GAP 2.5f
 #define AW_PF_LOOK 50.0f

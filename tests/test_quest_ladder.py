@@ -417,10 +417,13 @@ class MadeRun:
         if kind == 'line':
             want = arg.strip('"')
             return any(want in x for x in out), 'the lines since the step before'
+        # aw_exec.c: loaded and map need the game in play (seen 2026-12-17: a dialogue window open on arrival kept
+        # 'waitfor loaded' and 'waitfor map' false for 300 s, "screen dialogue, not in play")
+        play = g['screen'] != 'dialogue'
         if kind == 'loaded':
-            return True, 'map %s, in play' % g['map']
+            return play, 'map %s, %s' % (g['map'], 'in play' if play else 'screen dialogue, not in play')
         if kind == 'map':
-            return arg in g['map'], 'map %s' % g['map']
+            return play and arg in g['map'], 'map %s%s' % (g['map'], '' if play else ', screen dialogue, not in play')
         if kind == 'screen':
             return g['screen'] == arg, 'screen %s' % g['screen']
         if kind == 'alive':
@@ -1458,7 +1461,9 @@ class LevelRun(MadeRun):
 
     def command(self, text, n):
         g = self.game
-        w = text.split()
+        # the words as the console takes them (Cmd_TokenizeString): a quoted run is one word, its quotes left out
+        # (gym/ring_partner passes its id quoted: dbg gym spawn "mudcrab")
+        w = [a or b for a, b in re.findall(r'"([^"]*)"|(\S+)', text)]
         if text == 'dbg levelup':
             return self.status()
         if text == 'dbg gym':
@@ -1468,7 +1473,7 @@ class LevelRun(MadeRun):
             if w[2] == 'log':
                 return ['Gym: logging to gym/%s.log' % w[4]] if w[3] == 'on' else ['Gym: log closed: gym/x.log (40 rows)']
             if w[2] == 'seed':
-                return ['Gym: random seed %s (as aw_seed)' % w[3]]
+                return ['Gym: random seed %s (as aw_seed); fight seed %s (as dbg combat seed).' % (w[3], w[3])]
             if w[2] == 'give':
                 return ['Gym: the %s kit given (2 gym copies, 1 worn, condition %s %%). dbg gym ditch %s takes it out.'
                         % (w[3], w[5], w[3])]
@@ -2299,8 +2304,10 @@ class MiloTests(unittest.TestCase):
 
 
 HULEEYA = 'quests/main/from_mehra_milo_to_huleeya'
-HULEEYA_STEPS = 200 # tools/macro_library.py expands it to that many steps (each until's body once); 188 walked
-                    # door by door, and four seg_door_leg calls with the scene's sleep and load in each try
+HULEEYA_STEPS = 199 # tools/macro_library.py expands it to that many steps (each until's body once); 188 walked
+                    # door by door, and four seg_door_leg calls with the scene's sleep and load in each try; 199 since
+                    # Jobasha's door waits on her journal (FOLLOWER-ARRIVES-IN-PLAYER-WAY-74, the 2026-12-17 fix5 run
+                    # ended 199 of 199 steps)
 HULEEYA_REF = 217856
 CLUB_DOOR = 217865     # the Black Shalk Cornerclub's door to the Foreign Quarter Lower Waistworks
 SHOP_DOOR = 216250     # the Lower Waistworks' door to Jobasha's Rare Books
@@ -2615,11 +2622,33 @@ class HuleeyaTests(unittest.TestCase):
         self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 7 legs, 7 without a teleport; fights '
                                'played: thugs (3 of 3 foes fought)', '\n'.join(v.lines()))
         door = [d for s, r, ok, d in v.report if (s, r) == ('arrival', 2) and ok][0]
-        self.assertTrue(door.startswith(late) and door.endswith('; the door used, seen by the scene after its use said '
-                                                                'nothing happened (assert map vqi016 (map vqi016))'), door)
-        # the door truly did nothing: the shop's map never came, rung 2 names the use
+        # her greeting is open as the shop loads, so no map step completes there (the engine's map and loaded need the
+        # game in play): the index her script sets only in the shop, after the use, is the room seen
+        self.assertTrue(door.startswith(late + '; the door used, seen by the scene after its use said nothing happened '
+                                        '(waitfor journal A1_7HuleeyaInformant = 20 timeout 300')
+                        and door.endswith('(journal A1_7HuleeyaInformant: stage 20), set by huleeya\'s script only in '
+                                          'that room)'), door)
+        # the door truly did nothing: the shop never came and her script never ran, rung 2 names the use
         lines = self.run_huleeya(change={key: {'out': [start, late], 'game': {'map': 'vqi007'}}})
-        self.assertFails(lines, 2, 'arrival', 'assert map vqi016', 'nothing happened')
+        self.assertFails(lines, 2, 'arrival', 'nothing happened', 'Lower Waistworks')
+        # the engine's order (seen in play 2026-12-17, fix5): her script sets 20 and opens her greeting while the use is
+        # watched, so the journal lines come before the door's done line, which names the dialogue opened
+        seen = ('interact: done: door used: in_velothismall_ndoor_01 (807 of 954) (reference %d); also dialogue opened, '
+                'notice: Your journal has been updated.; at map vqi016, Interior, cell "Vivec, Jobasha\'s Rare Books", '
+                'local 16 -8 -23, facing W 270 P:0; full gameplay; route straight (the target nearer than the path '
+                'grid)' % SHOP_DOOR)
+        lines = self.run_huleeya(change={key: {
+            'out': [start] + HuleeyaRun.journal(20, 'Huleeya has followed me to Jobasha\'s Rare Books.') + [seen],
+            'game': {'map': 'vqi016', 'screen': 'dialogue', 'speaker': 'Huleeya'}}})
+        v, line = judge(lines)
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 7 legs, 7 without a teleport; fights '
+                               'played: thugs (3 of 3 foes fought)', '\n'.join(v.lines()))
+        # the door used but she did not come through it: her script never ran in the shop, rung 6 says so
+        used = ('interact: done: door used: door (reference %d); at map vqi016, Interior, cell "Vivec, Jobasha\'s Rare '
+                'Books", local unknown, facing E; waypoint-assisted; route grid, 9 of 9 points walked, 0 seams, 0 side '
+                'steps, 0 times round' % SHOP_DOOR)
+        lines = self.run_huleeya(change={key: {'out': [start, used], 'game': {'map': 'vqi016'}}})
+        self.assertFails(lines, 6, 'arrival', 'stage 18', 'did huleeya come through the door?')
 
     def test_the_thugs_fight_reads_the_players_place_after_each_fight(self):
         # the blow rule's first check on the next build: the place after each fight, the no-swing lines read
@@ -2641,11 +2670,16 @@ class HuleeyaTests(unittest.TestCase):
             steps = [x for _, x in script_lines(path)]
             self.assertNotIn('until line "interact: done: door used" tries 4', steps, path.name)
             self.assertNotIn('waitfor line "interact: done: door used" timeout 1', steps, path.name)
-            for i, x in enumerate(steps):   # a single use of a load door: the same waits, then the map asserted
+            for i, x in enumerate(steps):   # a single use of a load door: the same waits, then the room seen
                 if x == 'dbg interact ref %d walk path' % SHOP_DOOR:
+                    # FOLLOWER-ARRIVES-IN-PLAYER-WAY-74: Huleeya's ForceGreeting opens the window as the shop loads,
+                    # so no loaded or map wait can hold there; the index her script sets only in the shop is the
+                    # room seen (quest_ladder.arrived_by_script), the map waited for after the Goodbye
                     legs += 1
                     self.assertEqual(steps[i + 1:i + 5], ['waitfor line "interact: done" timeout 300', 'sleep 1',
-                                                          'waitfor loaded timeout 300', 'assert map vqi016'])
+                                                          'waitfor journal A1_7HuleeyaInformant = 20 timeout 300',
+                                                          'waitfor screen dialogue timeout 30'])
+                    self.assertIn('waitfor map vqi016 timeout 30', steps[i + 5:], path.name)
             for i, x in enumerate(steps):
                 if not x.startswith('until map '):
                     continue

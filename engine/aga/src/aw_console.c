@@ -736,7 +736,12 @@ static void dispatch(void) {
     r=AW_DebugTranslateArgs(n,argv,Cmd_Args(),out,sizeof(out));
     if(r<0)catalogue_error();else if(r==2)help_show(NULL,0);else if(r==1)Cbuf_InsertText(out);
     else{
-        Con_Printf("Unknown debug command; use debug help\n");
+        /* MACRO-SHOT-AND-DONE-NOTIFY-74 (seen in play 2026-12-17, check3: dbg screenshot ../bad answered "Unknown debug
+         * command"): a shot or log NAME with a character the route does not pass ('/', '!', ...) is answered with the
+         * name rule (aw_shotlog.c); the batch step still fails, as no shot was taken and no log opened */
+        if(n==3 && (!Q_strcasecmp(argv[1],"screenshot") || !Q_strcasecmp(argv[1],"logtofile")))
+            Con_Printf("dbg %s: refused: \"%s\": a name has letters, digits, - and _ only, at most 26\n",argv[1],argv[2]);
+        else Con_Printf("Unknown debug command; use debug help\n");
         /* a batch's command step fails, named by its first two words (CONSOLE-HOST-CHANNEL-FAST-73) */
         snprintf(out,sizeof(out),"%s%s%s",argv[0],n>1?" ":"",n>1?argv[1]:"");AW_ExecUnknown(out);
     }

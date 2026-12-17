@@ -2,8 +2,9 @@
 # bribes on one person, then Taunt again and again until the person attacks. A FULL image, FS-UAE at 32 MB Fast, warp
 # off, started with --map seyda; on an image older than a fix, the engine (--engine) of the fixed commit. A
 # character after the census (dbg aw hors walks the player out of the census office in Seyda Neen, whatever map was
-# loaded; its last message box answered with boxes), 1200 gold added for the bribes. The person is the nearest one
-# with a dialogue row (dbg npcs talk without a name; the console's "Talk: NAME (N units)" line names who). Runs of
+# loaded; its last message box answered with boxes), 1200 gold added for the bribes. The person is Fargoth, named
+# (dbg npcs talk fargoth; the console's "Talk: Fargoth (N units)" line is waited for): he stands about 139 map units
+# (557 original units) from the office's door, the nearest person there in every run since 2026-11-23. Runs of
 # 2026-11-23: the first stopped at the census's last message box and Tolvise Othralen (of the v0.0.62-dev1 report) was
 # not among the references loaded at the office's door; the second asked for Hul, who is in Balmora, not Seyda Neen.
 # Expected, on the pictures (the disposition bar's number on top of the window, the answer in the text):
@@ -12,13 +13,24 @@
 #   topics again (the v0.0.62-dev1 fault: Admire and Intimidate fell back to the topics, Taunt showed nothing);
 # - p2..p7: each action adds its name as a heading and the person's own "<Kind> Success" or "<Kind> Fail" answer, and
 #   the bar's number moves (up on an Admire or bribe success, down on a Taunt; a failed bribe keeps the gold);
-# - t01..t40: Taunt again and again. A successful taunt raises the person's Fight and lowers the disposition; once the
-#   Fight with the disposition's bias reaches 100 the person attacks and the conversation ends at once (OpenMW: the
-#   actor turns hostile). From then the window is shut, so the NEXT "topic Taunt" stops the run with "FAIL topic Taunt:
-#   the dialogue window is not open" and its picture topic-no-window: THAT IS THE EXPECTED END of this script (the
-#   last t-picture and topic-no-window show the attack; the state lines log screen none). A run that reaches t40 with
-#   the window still open means the person never attacked: the console's getfight / getdisposition lines after the
-#   loop give the numbers.
+# - ask01..: Taunt again and again (the ask step: at most 40 taunts, while the window stays open). Every taunt lowers
+#   the disposition (aw_dial.c AW_DialPersuade: by at least 5 points, a fail included); once the Fight with the
+#   distance's and the disposition's biases reaches 100 the person attacks and the conversation ends at once (OpenMW:
+#   the actor turns hostile; aw_dialwin.c persuade, aw_mwhost.c AW_MwscriptSpeakerAggro). THAT IS THE PASS: the window
+#   shuts, the console says the fight was "started by its conversation", and the run ends in play (picture
+#   t99-attacked). A window still open after the 40 taunts means the person never attacked: the run FAILS at the
+#   "until screen game" step (its picture waitfor-screen), the getfight / getdisposition lines before it give the
+#   numbers.
+# THE FIGHT IS SET (fargoth->setfight 76) after the bribes, so the attack never rests on the dice. Fargoth's own Fight
+# is raised only by a successful taunt, and once the taunts have brought the disposition to 0 (where both the
+# v0.0.74-dev8 and dev9 runs stood) a taunt succeeds at the 5 % floor (iPerMinChance): 40 taunts left him short of 100
+# on v0.0.74-dev8 (the run reached its end and was reported a pass) and brought him to Fight 80 at the 40th on
+# v0.0.74-dev9 (he attacked, and the old script's next "topic Taunt" was reported a failure); the rolls differ between
+# builds (PERSUASION-SESSION-ATTACK-REPORTED-FAIL-74). The rating (combat.cpp getFightTerm, aw_combat_rules.c
+# AW_CombatFightRating) is Fight + (iFightDistanceBase 20 - 0.005 x 557) + 0.2 x (50 - disposition): at Fight 76 it
+# reaches 100 once the disposition is 16 or less (102 at 0), and stays below at the bribes' disposition (38 on
+# v0.0.74-dev9), so the attack comes from a taunt, in its conversation, within a few taunts. The taunt's own Fight
+# raise is checked on the persuasion rules (tests/test_persuasion_62.py, tests/aga_dial_test.c).
 wait 8
 cmd dbg all on
 cmd dbg headlamp off
@@ -34,8 +46,10 @@ state screen
 cmd player->additem gold_001 1200
 wait 1
 boxes
-cmd dbg npcs talk
+mark
+cmd dbg npcs talk fargoth
 waitfor screen 10 dialogue
+saw 10 Talk: Fargoth
 wait 2
 shot p0-disposition-before
 topic Persuasion
@@ -61,170 +75,16 @@ topic Bribe 1000 Gold
 wait 2
 shot p7-bribe-1000
 state screen
-topic Taunt
+cmd fargoth->setfight 76
 wait 1
-state screen
-shot t01-taunt
-topic Taunt
-wait 1
-state screen
-shot t02-taunt
-topic Taunt
-wait 1
-state screen
-shot t03-taunt
-topic Taunt
-wait 1
-state screen
-shot t04-taunt
-topic Taunt
-wait 1
-state screen
-shot t05-taunt
-topic Taunt
-wait 1
-state screen
-shot t06-taunt
-topic Taunt
-wait 1
-state screen
-shot t07-taunt
-topic Taunt
-wait 1
-state screen
-shot t08-taunt
-topic Taunt
-wait 1
-state screen
-shot t09-taunt
-topic Taunt
-wait 1
-state screen
-shot t10-taunt
-topic Taunt
-wait 1
-state screen
-shot t11-taunt
-topic Taunt
-wait 1
-state screen
-shot t12-taunt
-topic Taunt
-wait 1
-state screen
-shot t13-taunt
-topic Taunt
-wait 1
-state screen
-shot t14-taunt
-topic Taunt
-wait 1
-state screen
-shot t15-taunt
-topic Taunt
-wait 1
-state screen
-shot t16-taunt
-topic Taunt
-wait 1
-state screen
-shot t17-taunt
-topic Taunt
-wait 1
-state screen
-shot t18-taunt
-topic Taunt
-wait 1
-state screen
-shot t19-taunt
-topic Taunt
-wait 1
-state screen
-shot t20-taunt
-topic Taunt
-wait 1
-state screen
-shot t21-taunt
-topic Taunt
-wait 1
-state screen
-shot t22-taunt
-topic Taunt
-wait 1
-state screen
-shot t23-taunt
-topic Taunt
-wait 1
-state screen
-shot t24-taunt
-topic Taunt
-wait 1
-state screen
-shot t25-taunt
-topic Taunt
-wait 1
-state screen
-shot t26-taunt
-topic Taunt
-wait 1
-state screen
-shot t27-taunt
-topic Taunt
-wait 1
-state screen
-shot t28-taunt
-topic Taunt
-wait 1
-state screen
-shot t29-taunt
-topic Taunt
-wait 1
-state screen
-shot t30-taunt
-topic Taunt
-wait 1
-state screen
-shot t31-taunt
-topic Taunt
-wait 1
-state screen
-shot t32-taunt
-topic Taunt
-wait 1
-state screen
-shot t33-taunt
-topic Taunt
-wait 1
-state screen
-shot t34-taunt
-topic Taunt
-wait 1
-state screen
-shot t35-taunt
-topic Taunt
-wait 1
-state screen
-shot t36-taunt
-topic Taunt
-wait 1
-state screen
-shot t37-taunt
-topic Taunt
-wait 1
-state screen
-shot t38-taunt
-topic Taunt
-wait 1
-state screen
-shot t39-taunt
-topic Taunt
-wait 1
-state screen
-shot t40-taunt
-topic Back
-wait 1
-key Escape
-wait 2
+cmd fargoth->getfight
+cmd fargoth->getdisposition
+mark
+ask 40 Taunt
+cmd fargoth->getfight
+cmd fargoth->getdisposition
+until screen game 10
+saw 10 started by its conversation
 state screen
 wait 2
-shot t99-never-attacked
+shot t99-attacked

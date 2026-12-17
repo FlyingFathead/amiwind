@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 25 October 2026, in v0.0.51 |
 | Last checked | 24 October 2026 04:48 UTC, in v0.0.48, a report |
-| Status reason | Not seen or checked since v0.0.48 (25 releases); the last look: a sighting, 24 October 2026. |
+| Status reason | Not seen or checked since v0.0.48 (26 releases); the last look: a sighting, 24 October 2026. |
 | Filed | By someone not recorded, on 14 October 2026, time not recorded, in v0.0.39 |
 | Closed | Not closed |
 | Where | Publication wrapper and release version validation |

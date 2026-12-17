@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
 | Last checked | 20 November 2026, in v0.0.67, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67 (6 releases); the last look: first noticed, 20 November 2026. |
+| Status reason | Not seen or checked since v0.0.67 (7 releases); the last look: first noticed, 20 November 2026. |
 | Filed | By someone not recorded, on 21 November 2026, time not recorded, in v0.0.68-dev3 |
 | Closed | Not closed |
 | Where | the creature library (tools/creature_library.py bake_skeletal) and the resident bake (tools/skeletal_actor.py skeletal_resident) |

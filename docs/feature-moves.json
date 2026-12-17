@@ -1441,6 +1441,62 @@
    "evidence": {
     "gallery": "g20261216T093612-5bce34"
    }
+  },
+  {
+   "row": "quest-main",
+   "version": "v0.0.75-dev1",
+   "commit": "b4c5ce19",
+   "at": "2026-12-17 15:01 UTC",
+   "by": "developer",
+   "why": "Seen in play on the v0.0.74 release build: twelve of the fourteen steps of the main quest's scripted playthrough passed in play, from the first orders to Caius's orders for the Urshilaku camp, each one recorded.",
+   "from": "built",
+   "to": "tested",
+   "kind": "forward",
+   "evidence": {
+    "test": "tests/macros/quests/main/from_mehra_milo_to_huleeya.awdbg"
+   }
+  },
+  {
+   "row": "quest-main",
+   "version": "v0.0.75-dev1",
+   "commit": "b4c5ce19",
+   "at": "2026-12-17 15:01 UTC",
+   "by": "developer",
+   "why": "Seen in play on the v0.0.74 release build: twelve of the fourteen steps of the main quest's scripted playthrough passed in play, from the first orders to Caius's orders for the Urshilaku camp, each one recorded.",
+   "from": "tested",
+   "to": "seen",
+   "kind": "forward",
+   "evidence": {
+    "gallery": "g20261217T144516-0258d5"
+   }
+  },
+  {
+   "row": "followers",
+   "version": "v0.0.75-dev1",
+   "commit": "b4c5ce19",
+   "at": "2026-12-17 15:01 UTC",
+   "by": "developer",
+   "why": "Seen in play on the v0.0.74 release build: in the main quest, Huleeya follows the player on foot from the Black Shalk Cornerclub through its door and the Lower Waistworks into Jobasha's Rare Books, where her own script moves the quest on.",
+   "from": "built",
+   "to": "tested",
+   "kind": "forward",
+   "evidence": {
+    "test": "tests/test_follow_fold.py"
+   }
+  },
+  {
+   "row": "followers",
+   "version": "v0.0.75-dev1",
+   "commit": "b4c5ce19",
+   "at": "2026-12-17 15:01 UTC",
+   "by": "developer",
+   "why": "Seen in play on the v0.0.74 release build: in the main quest, Huleeya follows the player on foot from the Black Shalk Cornerclub through its door and the Lower Waistworks into Jobasha's Rare Books, where her own script moves the quest on.",
+   "from": "tested",
+   "to": "seen",
+   "kind": "forward",
+   "evidence": {
+    "gallery": "g20261217T144516-0258d5"
+   }
   }
  ],
  "works": [
@@ -1496,7 +1552,7 @@
     "keys-tools": "built",
     "skill-books": "built",
     "dialogue": "built",
-    "followers": "built",
+    "followers": "seen",
     "crime": "built",
     "alchemy": "seen",
     "containers": "built",
@@ -1508,8 +1564,8 @@
     "levelling": "built",
     "rest-wait": "built"
    },
-   "version": "v0.0.74-dev9",
-   "at": "2026-12-16 09:47 UTC"
+   "version": "v0.0.75-dev1",
+   "at": "2026-12-17 15:01 UTC"
   },
   {
    "key": "dialogue",

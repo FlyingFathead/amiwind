@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026, in v0.0.69-dev7, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.69-dev7 (4 releases); the last look: first noticed, 27 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev7 (5 releases); the last look: first noticed, 27 November 2026. |
 | Filed | By the developer, on 27 November 2026, time not recorded, in v0.0.69-dev7 |
 | Closed | Not closed |
 | Where | Seyda Neen and the Bitter Coast around it (the town frame's ground) |

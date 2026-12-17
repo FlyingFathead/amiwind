@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 27 November 2026 03:26 UTC, in v0.0.69-dev5, a report |
-| Status reason | Not seen or checked since v0.0.69-dev5 (4 releases); the last look: a sighting, 27 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (5 releases); the last look: a sighting, 27 November 2026. |
 | Filed | By a build check, on 26 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | the builder: the town stages of Balmora and Vivec (street residents) |

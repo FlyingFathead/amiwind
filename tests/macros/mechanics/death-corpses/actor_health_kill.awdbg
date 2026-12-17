@@ -5,7 +5,7 @@
 #% todo: ACTOR-HEALTH-STATES-74, RESIDENT-DEATH-TEST-HEALTH-74
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: teleport, god, give-items, console-equip, force-target, set-stats
+#% shortcuts: character-preset, teleport, god, give-items, console-equip, force-target, set-stats
 #% start: map seyda
 #% place: map terurise interior base cell "Seyda Neen, Terurise Girvayne's House" ref 322182 object "teruise girvayne"
 #% expect: loaded; map terurise; health > 0
@@ -17,8 +17,12 @@
 # The trace shows the store with the reason death at her last blow, before any frame's store and before the slot is
 # let go; her record reads dead with health 0; after the slot is gone (a few seconds later) the one reading still says
 # dead. Then a quicksave and its load: dead again after the load. This run kills a resident of Seyda Neen; its save
-# is its own (no other entry starts from it).
+# is its own (no other entry starts from it). The run starts with a New Game (smoke/hors_new_game, before god mode,
+# which its reset turns off): the debug start has no character, and the game writes no save without one ("Choose a
+# character in Load game first", aw_save.c quicksave); up to v0.0.74-dev9 the quicksave was refused so and the wait
+# for "Saved Quicksave" ran out.
 echo actor health kill: Teruise Girvayne in her house, reference 322182
+call smoke/hors_new_game
 waitfor loaded timeout 300
 dbg events on death
 dbg god on

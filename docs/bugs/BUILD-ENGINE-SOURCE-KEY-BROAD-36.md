@@ -2,7 +2,7 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 6 times; something has to be done
+## PERSISTING: reported 7 times; something has to be done
 
 - Reported with v0.0.45 at 2026-10-20 02:30 +0300: v0.0.45 release build: engine/aga/src edits (aw_debug.c, aw_heapsize.c and 20 more) rebuilt world-flora and chim-town stages
 - Reported with v0.0.46-dev1 at 2026-10-20 14:48 +0300: v0.0.46-dev1: still open; key breadth repeats in the CHIM unit and gallery keys (see the -46 bugs)
@@ -10,6 +10,7 @@
 - Reported with v0.0.63-dev1 at 2026-11-09 04:26 +0000: Seen again on the v0.0.63 scripting line: edits of engine/aga/src/aw_combat.c and aw_combat.h (the fights between two actors, GetAttacked, the werewolf kills) re-key the chim, world-flora and chim-town stages in the reuse plan against the v0.0.62 build; the chim stage keys the whole file for one define (tools/map_engine_limits.py reads SLOTS from aw_combat.c).
 - Reported with v0.0.63-dev1 at 2026-11-09 07:19 +0200: aw_combat.c edits re-keyed chim, chim-town-balmora, chim-town-seyda, chim-town-vivec_city and world-flora
 - Reported with v0.0.64-dev4 at 2026-11-11 00:29 +0200: The chim stage key moved between v0.0.64-dev3 and dev4 although no converted area changed: the engine memory census added a free() wrapper macro and prototypes in the target-only branch of aw_tryalloc.h, kept because the word "free" appears in compiled C and in strings of the converter; the option text "mirror" of a new default-off converter method kept an unchanged extern declaration in glquake.h; and the off-by-default two-sided see-through method put its code into the key. All 69,508 CHIM world files of dev4 are byte-identical to dev3 (only the stats and timing reports differ). Fixed forward: header words keep only value items, target-only items keep only what carries a size, and default-off converter switches leave the stage key (reading 5).
+- Reported with v0.0.74 at 2026-12-17 14:42 +0200: Seen again in the v0.0.74 release build: two engine source files that only the debug screenshot and log commands use re-keyed five world stages (their units came from the cache).
 
 <!-- END GENERATED PERSISTING -->
 
@@ -18,7 +19,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 5 December 2026, in v0.0.72-dev5 |
-| Last checked | 5 December 2026 09:37 UTC, in v0.0.72-dev5, a report |
+| Last checked | 17 December 2026 12:42 UTC, in v0.0.74, a report |
 | Status reason | Came back (reopened 3 times; last between v0.0.63 and v0.0.72-dev5). |
 | Filed | By the developer, on 11 October 2026, time not recorded, in v0.0.36 |
 | Closed | Not closed |
@@ -33,7 +34,7 @@
 | Severity | critical: Regressed in v0.0.62 (was high): Regressed in v0.0.59-dev6 (was medium): An engine-only edit reruns the CHIM world stages again (came back in v0.0.54-dev1),... |
 | Family | Build speed (`build-speed`) |
 | Feature | The builder, its caches and the gates (`builder`) |
-| Deferred by the maintainer | 2026-12-13: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73) |
+| Deferred by the maintainer | 2026-12-17: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74) |
 | Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
 | Regression window | Came back between v0.0.54-dev1 (commit not recorded) and v0.0.59-dev6 (commit not recorded)<br>Came back between v0.0.59-dev7 (commit not recorded) and v0.0.62 (commit not recorded)<br>Came back between v0.0.63 (commit not recorded) and v0.0.72-dev5 (commit not recorded) |
 | Playtest version | none: found in source (development branch, tests or gates), not in a playtest build |
@@ -61,6 +62,7 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-11-09 07:19 +0200 | v0.0.63-dev1 | seen again | - | - | - | - | - | aw_combat.c edits re-keyed chim, chim-town-balmora, chim-town-seyda, chim-town-vivec_city and world-flora |
 | 2026-11-11 00:29 +0200 | v0.0.64-dev4 | seen again | - | - | - | - | - | The chim stage key moved between v0.0.64-dev3 and dev4 although no converted area changed: the engine memory census added a free() wrapper macro and prototypes in the target-only branch of aw_tryalloc.h, kept because the word "free" ... |
 | 2026-12-05T09:37Z | v0.0.72-dev5 | came back | not recorded | - | - | - | someone not recorded | Came back between v0.0.63 (commit not recorded) and v0.0.72-dev5 (commit not recorded). |
+| 2026-12-17 14:42 +0200 | v0.0.74 | seen again | - | - | - | - | - | Seen again in the v0.0.74 release build: two engine source files that only the debug screenshot and log commands use re-keyed five world stages (their units came from the cache). |
 | unknown | v0.0.54-dev1 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 | unknown | v0.0.59-dev7 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
 | unknown | v0.0.63 | fixed | - | - | - | - | someone not recorded | fixed; the maintainer's approval not recorded |
@@ -85,7 +87,8 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-09 07:19 +0200: seen again in v0.0.63-dev1: aw_combat.c edits re-keyed chim, chim-town-balmora, chim-town-seyda, chim-town-vivec_city and world-flora
 - 2026-11-11 00:29 +0200: seen again in v0.0.64-dev4: The chim stage key moved between v0.0.64-dev3 and dev4 although no converted area changed: the engine memory census added a free() wrapper macro and prototypes in the target-only branch of aw_tryalloc.h, kept because the word "free" ...
 - 2026-12-05T09:37Z: came back in v0.0.72-dev5 (fixed in v0.0.63 before): Seen again in v0.0.72-dev5: one new QuakeC spawn function for the room effect rows was enough to rebuild the CHIM world, the CHIM towns, Mournhold, Solstheim and the world flora in the reuse plan.
-- 2026-12-13: deferred by the maintainer: deferred to v0.0.74 by the maintainer's decision for the v0.0.73 release (not new in v0.0.73)
+- 2026-12-17: deferred by the maintainer: deferred by the maintainer to v0.0.75 (the v0.0.74 release triage; not new in v0.0.74)
+- 2026-12-17 14:42 +0200: seen again in v0.0.74: Seen again in the v0.0.74 release build: two engine source files that only the debug screenshot and log commands use re-keyed five world stages (their units came from the cache).
 
 <!-- END GENERATED TIMELINE -->
 
@@ -94,7 +97,7 @@ _Last updated with AmiWind v0.0.51 (24 October 2026)._
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 6 times; something has to be done](#persisting-reported-6-times-something-has-to-be-done)
+- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Status: 27 October 2026](#status-27-october-2026)
 - [Status: 24 October 2026](#status-24-october-2026)
@@ -390,6 +393,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [CHIM-STAIRGATE-SLOW-33](CHIM-STAIRGATE-SLOW-33.md): The CHIM stair gate takes over 10 minutes on the Balmora and Vivec Arena world
 - [CHIM-TOWN-VIVEC-STAGE-SLOWER-72](CHIM-TOWN-VIVEC-STAGE-SLOWER-72.md): The Vivec town stage of a full build is slower than every earlier build and ends on one core
 - [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core
+- [DELIVER-TOOLKIT-COPY-38MIN-74](DELIVER-TOOLKIT-COPY-38MIN-74.md): The delivery step that copies a build's maps and world stores for the Toolkit takes about 38 minutes on one core and holds the release route behind it
 - [DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69](DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69.md): The snapshot route learns that the build needs expected rebuilds named only after the gate and publish have run
 - [EXPANSION-READER-ONE-MASTER-64](EXPANSION-READER-ONE-MASTER-64.md): Most builder readers load only the base game file; the roadmap calls the readers master-list readers
 - [GATE-IMAGE-REMOVED-52](GATE-IMAGE-REMOVED-52.md): A cleanup removed the image the gate s Linux host-parity step runs: the in-use check looked at containers only

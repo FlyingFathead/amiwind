@@ -420,6 +420,13 @@ fi
 #                       them) and Enter: the topic or answer chosen by its name, never by a count of keys; the box
 #                       is cleared after it (a topic the speaker does not offer yet, such as Sellus Gravius' duties
 #                       before his Morrowind answer names them, leaves its name there)
+#   ask N T             topic T asked again and again, at most N times, while the dialogue window stays open, a
+#                       picture after each (askNN); the window shutting ends the step, never the run (a person who
+#                       attacks ends the conversation: persuasion_in_play's taunts), and its count is logged; still
+#                       open after N is logged and left to the next steps (an "until screen game" fails it). The
+#                       window must be open for the first ask (topic's FAIL otherwise). Before it, a fixed row of
+#                       "topic T" steps stopped the run with "the dialogue window is not open" at the very end its
+#                       script expected (PERSUASION-SESSION-ATTACK-REPORTED-FAIL-74)
 #   face X Y Z          turn the view to a map-local point from where the eye stands now (aw_aim yaw pitch)
 #   lookat REF          turn the view to a placed item the map does not draw itself (aw_placed look N, the game's own
 #                       test aim at the Nth nearest such item) until it names REF; else FAIL (a small item on a table,
@@ -456,6 +463,13 @@ topic(){ [ "$(st screen)" = dialogue ] || { shot topic-no-window; finish "FAIL t
   # a name the list does not hold leaves it in the search box ("(no topics)"); an asked topic empties it: either way
   # the box is cleared so the next topic starts from an empty search (BackSpace on an empty search does nothing)
   i=0; while [ $i -lt ${#t} ]; do key BackSpace; i=$((i+1)); done; }
+ask(){ askn=$1; shift; aski=0
+  while :; do
+    if [ $aski -gt 0 ] && [ "$(st screen)" != dialogue ]; then
+      log "ask $*: the dialogue window shut after ask $aski of $askn (screen $(st screen))"; return 0; fi
+    [ $aski -ge $askn ] && { log "ask $*: the dialogue window still open after $askn asks"; return 0; }
+    aski=$((aski+1)); topic "$*"; sleep $((1*K)); shot "ask$(printf '%02d' $aski)"
+  done; }
 # JOURNEY-AIM-RETRY-YAW-66: every aim is computed from the eye as it is NOW (read back with st local), never from a
 # remembered one: the v0.0.66-dev5 journey turned to the door from local 247 9 70, the player then stood at 266 36 70
 # (the restored game had moved it), and the thirteen retries ran round the old turn (yaw 45) while the door lay at 227.7.
@@ -825,6 +839,7 @@ if [ -s $R/script.txt ]; then
     mark) M0=$(clines); log "mark at console line $M0";;
     saw\ *) set -- ${line#saw }; saw "$@";;
     topic\ *) topic "${line#topic }";;
+    ask\ *) set -- ${line#ask }; ask "$@";;
     face\ *) set -- ${line#face }; face "$1" "$2" "$3";;
     aimed\ *) set -- ${line#aimed }; aimed "$1" "$2";;
     lookat\ *) look_at "${line#lookat }";;

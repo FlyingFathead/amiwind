@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
 | Last checked | 26 November 2026, in v0.0.69-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.69-dev5 (4 releases); the last look: first noticed, 26 November 2026. |
+| Status reason | Not seen or checked since v0.0.69-dev5 (5 releases); the last look: first noticed, 26 November 2026. |
 | Filed | By the maintainer, on 26 November 2026, time not recorded, in v0.0.69-dev5 |
 | Closed | Not closed |
 | Where | NPC models, for example Sugar-Lips Habasi in the South Wall Cornerclub, Balmora |

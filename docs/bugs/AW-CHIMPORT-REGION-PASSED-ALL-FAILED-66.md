@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 28 November 2026, in v0.0.69 |
 | Last checked | 12 November 2026, in v0.0.66-dev1, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.66-dev1 (7 releases); the last look: first noticed, 12 November 2026. Its last fix step: shipped, v0.0.67-dev2 (0d6f7ab7b, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab), 18 November 2026. |
+| Status reason | Not seen or checked since v0.0.66-dev1 (8 releases); the last look: first noticed, 12 November 2026. Its last fix step: shipped, v0.0.67-dev2 (0d6f7ab7b, build 2026_11_18_v0.0.67-dev2_full-v0.0.67-dev2_0d6f7ab), 18 November 2026. |
 | Filed | By the developer, on 17 November 2026, time not recorded, in v0.0.67-dev1 |
 | Closed | Not closed |
 | Where | tools/aw_service.py submit_chimport (the result status of a chimport-region request) |

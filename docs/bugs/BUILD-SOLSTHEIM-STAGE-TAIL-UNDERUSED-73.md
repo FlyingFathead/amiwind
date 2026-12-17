@@ -1,12 +1,21 @@
 # BUILD-SOLSTHEIM-STAGE-TAIL-UNDERUSED-73: The builder's Solstheim stage uses well under half of the cores it is given: its running units wait, and it ends on one long unit
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.74-dev3 at 2026-12-15 02:10 +0200: Seen again in the v0.0.74-dev3 build: the Solstheim world stage used 4 to 7 of its allowed 12 to 24 cores with a full queue at its start.
+- Reported with v0.0.74 at 2026-12-17 14:52 +0200: Seen again in the v0.0.74 release build: the Solstheim stage ran on well under half of the cores it was given.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 13 December 2026, in v0.0.73-dev5 |
-| Last checked | 15 December 2026 00:10 UTC, in v0.0.74-dev3, a report |
-| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev3. |
+| Last checked | 17 December 2026 12:52 UTC, in v0.0.74, a report |
+| Status reason | Seen within the last 3 releases: last seen 17 December 2026, in v0.0.74. |
 | Filed | By a build check, on 13 December 2026 at 03:51 UTC, in v0.0.73-dev8 |
 | Closed | Not closed |
 | Where | the builder's Solstheim world stage (bloodmoon-solstheim) |
@@ -38,13 +47,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-13 | v0.0.73-dev5 | noticed | v0.0.73-dev8 build | - | - | - | build | - |
 | 2026-12-13T03:51Z | v0.0.73-dev8 | filed | - | - | - | - | a build check | - |
 | 2026-12-15 02:10 +0200 | v0.0.74-dev3 | seen again | 2026_12_15_v0.0.74-dev3_full-v0.0.74-dev3_d3b490c | - | - | - | - | Seen again in the v0.0.74-dev3 build: the Solstheim world stage used 4 to 7 of its allowed 12 to 24 cores with a full queue at its start. |
+| 2026-12-17 14:52 +0200 | v0.0.74 | seen again | - | - | - | - | - | Seen again in the v0.0.74 release build: the Solstheim stage ran on well under half of the cores it was given. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-13: reported in v0.0.73-dev5
 - 2026-12-15 02:10 +0200: seen again in v0.0.74-dev3: Seen again in the v0.0.74-dev3 build: the Solstheim world stage used 4 to 7 of its allowed 12 to 24 cores with a full queue at its start.
+- 2026-12-17 14:52 +0200: seen again in v0.0.74: Seen again in the v0.0.74 release build: the Solstheim stage ran on well under half of the cores it was given.
 
 <!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -254,6 +274,7 @@ Family: Build speed (`build-speed`). Every stage on the shared worker pool; per-
 - [CHIM-STAIRGATE-SLOW-33](CHIM-STAIRGATE-SLOW-33.md): The CHIM stair gate takes over 10 minutes on the Balmora and Vivec Arena world
 - [CHIM-TOWN-VIVEC-STAGE-SLOWER-72](CHIM-TOWN-VIVEC-STAGE-SLOWER-72.md): The Vivec town stage of a full build is slower than every earlier build and ends on one core
 - [CHIM-TOWNS-TAIL-UNDER-CORES-72](CHIM-TOWNS-TAIL-UNDER-CORES-72.md): The town CHIM stage runs a long tail on about one core
+- [DELIVER-TOOLKIT-COPY-38MIN-74](DELIVER-TOOLKIT-COPY-38MIN-74.md): The delivery step that copies a build's maps and world stores for the Toolkit takes about 38 minutes on one core and holds the release route behind it
 - [DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69](DEV-CHAIN-BUILD-CHECK-AFTER-GATE-69.md): The snapshot route learns that the build needs expected rebuilds named only after the gate and publish have run
 - [EXPANSION-READER-ONE-MASTER-64](EXPANSION-READER-ONE-MASTER-64.md): Most builder readers load only the base game file; the roadmap calls the readers master-list readers
 - [GATE-IMAGE-REMOVED-52](GATE-IMAGE-REMOVED-52.md): A cleanup removed the image the gate s Linux host-parity step runs: the in-use check looked at containers only

@@ -14,41 +14,45 @@
 #% last-pass: unrecorded
 #% end
 # MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (tools/engine_smoke.py --macro gym/tour_bound; docs/STATS_GYM.md "The ring",
-# docs/MAGIC_EFFECTS.md "Bound items"). The partner is Estirdalin (High Elf, Morrowind.esm), who knows Bound Dagger
-# and Bound Helm and carries a steel spider blade. She casts the game's spells "bound dagger" and "bound helm" on
-# herself through the original's Cast (60 seconds each, Self). The record's answers are the original's HasItemEquipped
-# on her: the bound dagger and helm worn at once, her blade no longer in the hand; the five blows of the ring are
-# struck with the bound dagger (dbg combat readout: "holds the bound weapon its spell gave it"); at the spells' end
-# both are gone and her blade is worn again. The engine's counts close it: dbg cast spell list (given, taken, put on
-# or off) and dbg combat (taken up, on her sheet). A partner spawned in play draws a held model only when the level
-# has it loaded: the drawn dagger is judged on a placed caster, not here.
+# docs/MAGIC_EFFECTS.md "Bound items"). The partner is Iveri Llothri (Dark Elf witch of the Grazelands, Morrowind.esm),
+# who knows Bound Dagger and holds a fiend tanto (the builder's start set of her record: the tanto in the hand,
+# Widowmaker carried, not held). She casts the game's spells "bound dagger" and "bound helm" on herself through the
+# original's Cast (60 seconds each, Self); Cast takes any spell by its id, known to the caster or not (OpenMW
+# mwscript/miscextensions.cpp OpCast). The record's answers are the original's HasItemEquipped on her: the bound
+# dagger and helm worn at once, her tanto no longer in the hand; the five blows of the ring are struck with the bound
+# dagger (dbg combat readout: "holds the bound weapon its spell gave it"); at the spells' end both are gone and her
+# tanto is worn again. The engine's counts close it: dbg cast spell list (given, taken, put on or off) and dbg combat
+# (taken up, on her sheet). A partner spawned in play draws a held model only when the level has it loaded: the drawn
+# dagger is judged on a placed caster, not here. Up to v0.0.74-dev9 the partner was Estirdalin, who lives only in the
+# Balmora Guild of Mages room: dbg spawn finds the island actor table's people only, so she could not be spawned
+# (DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74); Iveri Llothri lives outdoors and is in that table.
 call smoke/hors_new_game
 call gym/gym_enter bound 74
-call gym/ring_partner estirdalin
+call gym/ring_partner "iveri llothri"
 dbg combat readout on
-estirdalin->HasItemEquipped "steel spider blade"
-waitfor line "hasitemequipped steel spider blade -> 1" timeout 10
-estirdalin->Cast "bound dagger" estirdalin
-waitfor line "cast bound dagger on estirdalin: cast." timeout 10
-estirdalin->Cast "bound helm" estirdalin
-waitfor line "cast bound helm on estirdalin: cast." timeout 10
+"iveri llothri"->HasItemEquipped "fiend tanto"
+waitfor line "hasitemequipped fiend tanto -> 1" timeout 10
+"iveri llothri"->Cast "bound dagger" "iveri llothri"
+waitfor line "cast bound dagger on iveri llothri: cast." timeout 10
+"iveri llothri"->Cast "bound helm" "iveri llothri"
+waitfor line "cast bound helm on iveri llothri: cast." timeout 10
 until line "hasitemequipped bound_dagger -> 1" tries 10
 sleep 1
-estirdalin->HasItemEquipped bound_dagger
+"iveri llothri"->HasItemEquipped bound_dagger
 end
-estirdalin->HasItemEquipped bound_helm
+"iveri llothri"->HasItemEquipped bound_helm
 waitfor line "hasitemequipped bound_helm -> 1" timeout 10
-estirdalin->HasItemEquipped "steel spider blade"
-waitfor line "hasitemequipped steel spider blade -> 0" timeout 10
+"iveri llothri"->HasItemEquipped "fiend tanto"
+waitfor line "hasitemequipped fiend tanto -> 0" timeout 10
 call gym/ring_blows take 5
 until line "hasitemequipped bound_dagger -> 0" tries 40
 sleep 2
-estirdalin->HasItemEquipped bound_dagger
+"iveri llothri"->HasItemEquipped bound_dagger
 end
-estirdalin->HasItemEquipped bound_helm
+"iveri llothri"->HasItemEquipped bound_helm
 waitfor line "hasitemequipped bound_helm -> 0" timeout 10
-estirdalin->HasItemEquipped "steel spider blade"
-waitfor line "hasitemequipped steel spider blade -> 1" timeout 10
+"iveri llothri"->HasItemEquipped "fiend tanto"
+waitfor line "hasitemequipped fiend tanto -> 1" timeout 10
 dbg cast spell list
 waitfor line "Bound items of other actors: 2 given, 2 taken, 0 carry" timeout 10
 dbg combat

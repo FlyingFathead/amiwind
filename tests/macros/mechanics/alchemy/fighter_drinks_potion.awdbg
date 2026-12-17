@@ -15,8 +15,13 @@
 #% end
 # NPC-DRINK-POTIONS-74 in play (docs/COMBAT.md, docs/ALCHEMY.md). The partner is Vodunius Nuccius of Seyda Neen
 # (Morrowind.esm: no weapon, no spell, no potion and no enchanted item of his own), spawned at the gym's ring with his
-# script off. He is given one Standard Restore Health potion (p_restore_health_s), a script takes 25 of his health,
-# and he is set on the player, who is in god mode. The combat readout prints his choice: "Combat: NAME drinks ID
+# script off. He is given one Standard Restore Health potion (p_restore_health_s: Restore Health 10 points for 5
+# seconds), a script takes 35 of his 63 health (to 28, under half), and he is set on the player, who is in god mode.
+# The hurt is under half his health because the game's rule (OpenMW mwmechanics/spellpriority.cpp rateEffect, Restore
+# Health, lines 410-446; aw_cast_rules.c AW_SpellAiRateEffect) counts, above half, the healing a potion would give past
+# the wound against it: at 38 of 63 (the 25 this entry took up to v0.0.74-dev9) the potion rates under 0 and he keeps
+# it, as in the original (tests/test_npc_spellcasting.py reads the two health lines below and rates them). The combat
+# readout prints his choice: "Combat: NAME drinks ID
 # (rating R, its best other action O; health H/M; ...)" (aw_combat.c next_action, potion_drink); the potion is then gone
 # from his record. Since v0.0.74's action loop his next action after the potion's 0.75 s is weighed again with the rest
 # at a reaction, and with no potion left it is his fists: "Combat: NAME's next action is its fists (rating R; from D,
@@ -32,8 +37,10 @@ waitfor line "(vodunius nuccius, ref " timeout 30
 "vodunius nuccius"->additem "p_restore_health_s" 1
 waitfor line "additem p_restore_health_s -> 1" timeout 5
 "vodunius nuccius"->gethealth
-"vodunius nuccius"->modcurrenthealth -25
+waitfor line "gethealth -> 63" timeout 5
+"vodunius nuccius"->modcurrenthealth -35
 "vodunius nuccius"->gethealth
+waitfor line "gethealth -> 28" timeout 5
 "vodunius nuccius"->startcombat player
 waitfor line " drinks p_restore_health_s (rating " timeout 90
 waitfor line "'s next action is its fists (rating " timeout 30

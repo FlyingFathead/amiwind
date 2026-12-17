@@ -16,7 +16,7 @@
 | --- | --- |
 | Status | Unknown (stale), since 21 October 2026, in v0.0.47 |
 | Last checked | 19 October 2026 08:30 UTC, in v0.0.44-dev1, a report |
-| Status reason | Not seen or checked since v0.0.44-dev1 (29 releases); the last look: a sighting, 19 October 2026. |
+| Status reason | Not seen or checked since v0.0.44-dev1 (30 releases); the last look: a sighting, 19 October 2026. |
 | Filed | By the maintainer, on 10 October 2026, time not recorded, in v0.0.35 |
 | Closed | Not closed |
 | Where | Whole-model NPC bake (tools/npc_geometry.py), every humanoid head |
