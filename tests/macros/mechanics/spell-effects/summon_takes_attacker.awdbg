@@ -1,0 +1,48 @@
+#% macro 1
+#% what: The player's summoned scamp takes as its foe a creature that attacks him, at once, without waiting to see it, and never turns on him
+#% feature: spell-effects
+#% register: COMBAT-SUMMON-ALLY-62, CREATURE-SUMMONED-62
+#% todo: SUMMONED-CREATURES-62
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: teleport, god, force-cast
+#% start: map seyda
+#% place: map gym interior local 0 0 17
+#% expect: loaded; map gym; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# SUMMONED-CREATURES-62 and COMBAT-SUMMON-ALLY-62 in play, in the stats gym (map gym, Interior, the player put at local
+# 0 0 17 by gym/gym_enter). The rule (docs/MAGIC_EFFECTS.md "Summoning"; OpenMW 0.53 apps/openmw/mwmechanics/actors.cpp
+# engageCombat 652-668, apps/openmw/mwclass/npc.cpp onHit 699-712): the player keeps the first creature whose blow
+# reached him as his hit attempt actor, and his summon fights that one at once, with no sight or awareness check.
+# 1. A mudcrab is spawned in front of the player (dbg spawn: the record as the game makes it, aggressive, its script off
+# in the gym); it attacks him (god mode: he takes no damage) and its blows keep it in his record, while no summon stands.
+# 2. Summon Scamp lands on him (aw_mwscript_status summon 102 SECONDS, as a cast's Self effect lands): the scamp
+# appears 120 game units in front of him ("Summon: ID (effect 102, reference N) by you.").
+# 3. Within the next look of the summons (four a second) the scamp takes the mudcrab as its foe: the combat readout's
+# line "Summon: NAME takes NAME as its foe (its summoner's hit attempt, at once)" and the engage line of its fight
+# ("started by a summoned creature takes its summoner's attacker or target"); the summons' counts line follows.
+# The scamp never takes the player: its engage line names the mudcrab as its target.
+echo summon takes attacker: the player's scamp against a mudcrab, in the stats gym
+waitfor loaded timeout 300
+call gym/gym_enter summon 74
+dbg god on
+dbg combat readout on
+echo summon takes attacker step 1: a mudcrab attacks the player
+dbg spawn mudcrab
+waitfor line "(mudcrab, ref " timeout 30
+waitfor line "target the player" timeout 60
+sleep 4
+echo summon takes attacker step 2: Summon Scamp lands on the player
+aw_mwscript_status summon 102 120
+waitfor line "Summon: effect 102 on you for 120 s: landed" timeout 10
+waitfor line "(effect 102, reference " timeout 30
+echo summon takes attacker step 3: the scamp takes the mudcrab as its foe at once
+waitfor line "as its foe (its summoner's hit attempt, at once)" timeout 60
+waitfor line "started by a summoned creature takes its summoner's attacker or target" timeout 10
+sleep 5
+aw_mwscript_status
+waitfor line "Summons' foes: " timeout 10
+dbg combat readout off
+assert health > 0

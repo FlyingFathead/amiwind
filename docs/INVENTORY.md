@@ -1,6 +1,6 @@
 # Inventory
 
-_Last updated with AmiWind v0.0.74-dev1 (14 December 2026)._
+_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -75,8 +75,9 @@ same way, at once, on one item, and the key line at the bottom names it:
 | Weapon, arrows and bolts, shield, armour piece, clothing, ring, amulet, carried light | Equip; Unequip when worn or held | `E/Enter equip`, `E/Enter unequip` |
 | Lockpick, probe | Equip to pick locks, Equip to disarm; Unequip when held | `E/Enter equip to pick locks`, `E/Enter equip to disarm`, `E/Enter unequip` |
 | Scroll with a Cast Once enchantment | Use: cast at once, the scroll used up | `E/Enter use` |
-| Potion, ingredient | Use: one drunk or eaten (the right button's menu offers Drink or Eat) | `E/Enter use` |
-| Alchemy apparatus | Use: the alchemy window | `E/Enter use` |
+| Potion | Drink: one drunk | `E/Enter drink` |
+| Ingredient | Eat: one eaten | `E/Enter eat` |
+| Alchemy apparatus (mortar and pestle, alembic, calcinator, retort, the skooma pipes) | Alchemy: the alchemy window | `E/Enter alchemy` |
 | Repair tool | Use to repair items: the repair window | `E/Enter use to repair items` |
 | Any other book, note or scroll | Read | `E/Enter read` |
 | Misc items, keys, soul gems | none | (none) |
@@ -94,7 +95,11 @@ double-click paragraph below).
 The words of the actions are the original's (sEquip, sUnequip, sUse in the game data), except for the tools (since
 v0.0.73): a repair tool's `Use to repair items`, a lockpick's `Equip to pick locks` and a probe's `Equip to disarm` are
 AmiWind's words, as the original names no action for them; each fits the key line (at most 20 letters after the key),
-which then leaves out the drop key for them. The information box's action button is sized to its words and the box
+which then leaves out the drop key for them. Since v0.0.74 a potion's action is `Drink`, an ingredient's `Eat` and a
+piece of apparatus's `Alchemy` (the game's name of the skill): AmiWind's words for what the use does, from one table,
+so the key line, the right button's menu, the count box's question and the information box's button always say the
+same word (before, the menu said Drink and Eat but the key line and the information box said Use, and a piece of
+apparatus said Use everywhere). The information box's action button is sized to its words and the box
 widens sideways, centred, to hold the button row, so no action label is cut (in v0.0.73-dev2 the box kept 15
 characters and the hammer's button read "Use to repair i"); a row too wide even for the widest box is drawn in the
 console font instead of being cut (the shared layout's rule, see HUD.md). Every label is measured at 320 x 200 by
@@ -193,7 +198,9 @@ field for how many (1 to the stack, starting at 1; Left/Right, Page Up/Down, Hom
 mouse on the slider); OK uses that many one after the other, as OpenMW uses a dragged stack one at a time, stops at
 the first refusal, and the short box says how many (`Drank 3 <name>`; `Drank <name>` for one). Enter is OK; Esc or I
 is Cancel and keeps the window open. OpenMW's own count box starts at the whole stack; this one starts at one (OpenMW's
-controller Use takes one at once without the box, as the use key and the double-click do here). A scroll with a Cast
+controller Use takes one at once without the box, as the use key and the double-click do here). Since v0.0.74 the
+same box (its slider, number field and keys; Esc cancels) asks how many potions the alchemy window's Create makes
+(`docs/ALCHEMY.md`). A scroll with a Cast
 Once enchantment is cast by its Use (E, Enter or a double-click): the window closes and the scroll's spell is cast as the cast button casts a magic item, no success
 roll, the scroll used up (decided for the project on 18 November 2026; the original reads a scroll there and casts it
 only from the magic menu, which still works: the Magic window's Magic Items, below, since v0.0.64). A script that

@@ -30,7 +30,7 @@ RUNTIME_ENV, RUNTIME_IMAGE_ENV, RUNTIME = 'AW_RUNTIME', 'AW_RUNTIME_IMAGE', 'doc
 IMAGE_ARG = 'BUILDER_IMAGE'
 DOCKERFILE = f'''FROM {BASE_IMAGE}
 ENV DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-venv python3-pip ca-certificates build-essential ffmpeg unzip xz-utils fonts-dejavu-core libgmp10 libmpfr6 libmpc3 && rm -rf /var/lib/apt/lists/*
+RUN ok=0; for try in 1 2 3 4 5; do if apt-get -o Acquire::Retries=3 update; then ok=1; break; fi; echo "apt-get update failed (try $try of 5: a package mirror in mid-sync serves index files of the wrong size); next try in 30 s"; sleep 30; done; [ "$ok" = 1 ] && apt-get -o Acquire::Retries=3 install -y --no-install-recommends python3 python3-venv python3-pip ca-certificates build-essential ffmpeg unzip xz-utils fonts-dejavu-core libgmp10 libmpfr6 libmpc3 && rm -rf /var/lib/apt/lists/*
 COPY source/ /opt/amiwind/
 WORKDIR /opt/amiwind
 RUN chmod +x build.sh && python3 tools/build.py --autoinstall --install-dependencies --yes --tools-dir /opt/amiwind-tools && rm -rf /var/lib/apt/lists/* /root/.cache/pip

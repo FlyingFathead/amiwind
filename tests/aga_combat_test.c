@@ -137,7 +137,20 @@ static void test_bow_equipment(aw_fighter_t *sheet){
  * 41 a short bow, 42 a longsword (AW_ActorItem below). Every change of the hand is counted (wields, wield_last: the
  * row given to aw_items.c, -2 the record's own weapon, -1 empty). */
 static struct {int item,count,equipped;} inv[6];static int inv_n,playground,wields,wield_last=-99;
-aw_actor_t *AW_MwscriptActorOf(struct edict_s *e,int *row){(void)e;if(row)*row=-1;return spell_actor || ranged_actor?&spell_record:NULL;}
+/* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): the row the fighter's sheet holds in its right hand (-1: none known, the
+ * worn marks stand); AITM rows 49 a black dart and 50 a steel dart, both thrown (44-48 are the potion tests') */
+static int sheet_right=-1;
+int AW_ActorSheetSlots(const aw_actor_t *a,int slots[AW_ACTOR_SLOTS]){
+    int k;(void)a;for(k=0;k<AW_ACTOR_SLOTS;k++)slots[k]=-1;
+    if(sheet_right<0)return 0;
+    slots[AW_ACTOR_SLOT_RIGHT]=sheet_right;return 1;
+}
+/* the action loop (v0.0.74, slice g): KINDS_ACTOR has the creature record KINDS_RECORD (its kind and flags: how it moves) */
+static aw_actor_t kinds_record;static edict_t *kinds_actor;
+aw_actor_t *AW_MwscriptActorOf(struct edict_s *e,int *row){
+    if(row)*row=-1;
+    if(kinds_actor && e==kinds_actor)return &kinds_record;
+    return spell_actor || ranged_actor?&spell_record:NULL;}
 int AW_ActorItems(const aw_actor_t *a,int *items,int *counts,int *equipped,int max){
     int i,n=0;
     if(inv_n && a && (ranged_actor?a==&spell_record:playground && a!=&spell_record && (a->base==11 || a->base==7))){
@@ -146,8 +159,9 @@ int AW_ActorItems(const aw_actor_t *a,int *items,int *counts,int *equipped,int m
     }
     if(!ranged_actor || max<1 || arrows<=0)return 0;items[0]=40;counts[0]=arrows;equipped[0]=0;return 1;
 }
+static aw_actor_t *removed_from;   /* NPC-DRINK-POTIONS-74: the record the last item left */
 int AW_ActorRemoveItem(aw_actor_t *a,int item,int count){
-    int i;(void)a;
+    int i;removed_from=a;
     if(inv_n){
         assert(ranged_actor && count==1);               /* a playground fighter's record is never written */
         for(i=0;i<inv_n;i++)if(inv[i].item==item){assert(inv[i].count>0);inv[i].count--;removed++;return 1;}
@@ -159,7 +173,8 @@ int AW_ItemsWield(edict_t *a,edict_t *items[AW_ITEMS_KINDS],int item){(void)a;wi
 int (*aw_items_spares)(edict_t *actor,unsigned short *items,char paths[][AW_ITEMS_PATH],int max);   /* aw_items.c */
 int AW_ActorItemHeld(int item,char out[AW_ACTOR_HELD_PATH]){(void)item;out[0]=0;return 0;}
 int AW_ActorItemId(int item,char *out,int capacity){
-    const char *id=item==40?"iron arrow":item==41?"short bow":item==42?"longsword":item==43?"iron_shield":"";
+    const char *id=item==40?"iron arrow":item==41?"short bow":item==42?"longsword":item==43?"iron_shield":
+                   item==49?"black dart":item==50?"steel dart":"";
     if(capacity>0){strncpy(out,id,(size_t)capacity-1);out[capacity-1]=0;}
     return id[0]!=0;
 }
@@ -176,9 +191,10 @@ int AW_ActorSpellInfo(int spell,int *type,char *name,int capacity,int *cost){
     (void)spell;if(!spell_actor)return 0;spell_reads++;
     if(type)*type=AW_SPELL_TYPE_SPELL;if(cost)*cost=10;if(name && capacity>0)name[0]=0;return 1;
 }
+static int spell_touch;   /* the action loop (v0.0.74): the two spells on Touch, not on Target */
 int AW_ActorSpellEffects(int spell,aw_spell_effect_t *out,int max){
     if(!spell_actor || max<1)return 0;spell_reads++;memset(out,0,sizeof(*out));
-    out->effect=(int16_t)(spell==5?14:16);out->range=AW_RANGE_TARGET;out->magnitude_min=out->magnitude_max=10;out->duration=1;
+    out->effect=(int16_t)(spell==5?14:16);out->range=spell_touch?AW_RANGE_TOUCH:AW_RANGE_TARGET;out->magnitude_min=out->magnitude_max=10;out->duration=1;
     return 1;
 }
 float AW_PlayerEncumbrance(float *capacity){if(capacity)*capacity=250;return 40;}   /* aw_move.c: the player's load */
@@ -192,7 +208,12 @@ float AW_ActorStat(const aw_actor_t *a,int stat){(void)a;
     return stat==AWA_MAGICKA?magicka:stat>=AWA_ATTRIBUTE && stat<AWA_ATTRIBUTE+8?50:0;}
 void AW_ActorModCurrent(aw_actor_t *a,int dynamic,float value){(void)a;
     if(cast_paid && dynamic==AWA_MAGICKA){magicka+=value;if(magicka<0)magicka=0;magicka_last=value;magicka_changes++;}}
-float AW_AnimKitCast(edict_t *e,const char *variant){(void)e;(void)variant;return -1;}
+/* NPC-USE-MAGIC-ITEMS-74: every cast the kit is asked to play (its variant) and every cast look started (its effect and
+ * range) counted, then released (the release's ok) */
+static int kit_casts,looks_started,look_mgef=-1,look_range=-1,looks_released,look_ok=-2;static char kit_variant[16];
+float AW_AnimKitCast(edict_t *e,const char *variant){
+    (void)e;kit_casts++;strncpy(kit_variant,variant?variant:"",sizeof(kit_variant)-1);kit_variant[sizeof(kit_variant)-1]=0;
+    return -1;}
 /* ACTOR-ATTACK-ONE-CLOCK-69: the swing clock of the group the actor is seen to play (aw_animkit.c): none here (the
  * layout's attack group times every swing) unless table_seconds is set; every question is counted with its type */
 static float table_seconds,table_hit;static int table_asks,table_attack=-1;
@@ -225,11 +246,15 @@ static int own_attacks,own_asks;
 int AW_AnimKitOwnAttacks(edict_t *e){(void)e;own_asks++;return own_attacks;}
 static int test_noticed(struct edict_s *victim){(void)victim;noticed_asks++;return noticed_answer;}
 unsigned long AW_CastActorCasts(void){return 0;}
-int AW_CastActorRelease(edict_t *caster,edict_t *target,int row,float reach){(void)caster;(void)target;(void)row;(void)reach;return -1;}
+/* the action loop (v0.0.74): every release of a fighter's spell counted with whom it was cast at (NULL: the player) */
+static int cast_releases,cast_at_player;static edict_t *cast_at;
+int AW_CastActorRelease(edict_t *caster,edict_t *target,int row,float reach){
+    (void)caster;(void)row;(void)reach;cast_releases++;cast_at=target;if(!target)cast_at_player++;return -1;}
 int AW_CastReady(void){return 0;}
 float AW_DialwinEffectCostMult(void){return .5f;}
-int AW_MagicCastLookStart(int caster,int mgef,int range,float area){(void)caster;(void)mgef;(void)range;(void)area;return 0;}
-void AW_MagicCastLookRelease(int handle,int ok){(void)handle;(void)ok;}
+int AW_MagicCastLookStart(int caster,int mgef,int range,float area){(void)caster;(void)area;
+    looks_started++;look_mgef=mgef;look_range=range;return 7;}
+void AW_MagicCastLookRelease(int handle,int ok){assert(handle==7);looks_released++;look_ok=ok;}
 int AW_CompanionPickAim(void){return 0;}      /* aw_companion.c: the right button in pick mode */
 /* aw_hand_models.c: the image's hand clip table (FIRST-PERSON-HANDS-IN-C-54): a 0.9 s punch, as the old stamp gave */
 float AW_HandDuration(int clip,float fallback){(void)fallback;return clip==3?.9f:fallback;}
@@ -283,6 +308,7 @@ static char strings[256];static int string_at=1;
 static edict_t edicts[16];static client_t client;static dprograms_t program;static model_t model;
 static eval_t fields[16][8];
 static int walled,steps,sounds,music_on,music_off,music_death,results[2],printed;static edict_t *target;
+static int sight_wall;   /* the action loop (v0.0.74): the fighters' sight blocked (SV_Move below) */
 static char dir[64],last_sound[64];static double clock_now;
 
 static int add_string(const char *s){int at=string_at;strcpy(strings+at,s);string_at+=strlen(s)+1;return at;}
@@ -307,6 +333,8 @@ trace_t SV_Move(vec3_t a,vec3_t mi,vec3_t ma,vec3_t b,int type,edict_t *e){
     trace_t t;(void)ma;(void)e;aw_sv_move_calls++;
     memset(&t,0,sizeof(t));t.fraction=1;VectorCopy(b,t.endpos);
     if(walled){t.startsolid=1;t.fraction=0;return t;}       /* nowhere to go: no path */
+    /* the action loop (v0.0.74): a wall between the fighters' eyes (a point trace through the world only) */
+    if(sight_wall && type==MOVE_NOMONSTERS && mi==vec3_origin){t.fraction=.5f;return t;}
     /* a shot (a point trace that hits bodies) crossing the player's front, from the +x side */
     if(shot_player && type==MOVE_NORMAL && mi==vec3_origin && a[0]>shot_player->v.origin[0]+7 &&
        b[0]<=shot_player->v.origin[0]+7){t.fraction=.5f;t.ent=shot_player;return t;}
@@ -330,7 +358,16 @@ struct edict_s *AW_VanishedEdict(void);
 struct edict_s *AW_VanishedEdict(void){return vanished?&edicts[1]:NULL;}
 int AW_CombatVanishEnd(void) __attribute__((weak));
 float AW_ActorCarriedWeight(const aw_actor_t *a){(void)a;return 0;}   /* the fighters here carry nothing */
-int AW_AmbientInWater(const float p[3]){(void)p;return 0;}   /* the swimmer chase's water test (never reached here) */   /* every fighter here walks (the flyer chase: test_ambient_lut.py) */
+/* the water test (aw_ambient.c): the action loop (v0.0.74, slice g): water up to WATER_TOP when the test sets it, else
+ * none (every fighter here walks; the flyer and swimmer chase: test_ambient_lut.py); and the place, an interior when
+ * INTERIOR_MAP is set (aw_scene.c AW_Interior) */
+static float water_top=-1e9f;static int interior_map;
+int AW_AmbientInWater(const float p[3]){return p[2]<water_top;}
+int AW_Interior(void){return interior_map;}
+/* the magic effects on the actors (aw_mwhost.c effect_magnitude_of, aw_combat_effect_magnitude): FX_SIZE of effect
+ * FX_EFFECT on FX_ON, none else */
+static edict_t *fx_on;static int fx_effect;static float fx_size;
+static float test_fx(struct edict_s *e,int effect){return e==fx_on && effect==fx_effect?fx_size:0;}
 qboolean AW_ActorStep(edict_t *e,vec3_t move,double dt){(void)dt;if(walled)return false;e->v.origin[0]+=move[0];e->v.origin[1]+=move[1];aw_sv_move_calls+=3;steps++;return true;}
 edict_t *AW_NPCTargetReach(edict_t *p,vec3_t angles,float reach){(void)p;(void)angles;assert(reach>32 && reach<64);return target;}
 /* PLAYER-MELEE-MISSES-LOW-CREATURE-73: the exact mode's column (aw_scene.c AW_NPCMeleeTarget), as the test sets it: the
@@ -420,6 +457,17 @@ int AW_ActorWeaponEnchant(int row,int *item){if(item)*item=creature_armed && row
 int AW_ActorItem(int item,aw_item_t *out){
     static const unsigned char bow[6]={1,10,0,0,0,0},sword[6]={2,13,3,14,1,10};
     if(item==43){memset(out,0,sizeof(*out));out->kind=AWK_ARMOR;out->type=8;out->health=300;out->weight=9;return 1;}
+    /* NPC-DRINK-POTIONS-74: 44 a potion, 45 a misc item (no weapon, armour or clothing: the catalogue says which) */
+    if(item==44 || item==45){memset(out,0,sizeof(*out));out->kind=AWK_OTHER;out->weight=1;out->enchant=AW_ACTOR_NONE;return 1;}
+    /* NPC-USE-MAGIC-ITEMS-74: 46 and 48 enchanted amulets (clothing kind 9), 47 an enchanted scroll (a book: no weapon,
+     * armour or clothing); their enchantments are test_item_magic's (AENC rows 1, 3 and 2) */
+    if(item==46 || item==48){memset(out,0,sizeof(*out));out->kind=AWK_CLOTHING;out->type=9;out->weight=1;
+        out->enchant=(uint16_t)(item==46?1:3);return 1;}
+    if(item==47){memset(out,0,sizeof(*out));out->kind=AWK_OTHER;out->weight=1;out->enchant=2;return 1;}
+    if(item==49 || item==50){   /* MWSCRIPT-ADDITEM-NO-EQUIP-68: thrown, no condition */
+        memset(out,0,sizeof(*out));out->kind=AWK_WEAPON;out->type=11;out->damage[0]=out->damage[2]=out->damage[4]=1;
+        out->damage[1]=out->damage[3]=out->damage[5]=(unsigned char)(item==49?12:6);out->speed=1;out->reach=1;
+        out->weight=0.1f;return 1;}
     if(item<40 || item>42)return 0;
     memset(out,0,sizeof(*out));out->kind=AWK_WEAPON;
     if(item==40){out->type=12;out->damage[0]=2;out->damage[1]=6;return 1;}   /* an arrow: no condition, no speed */
@@ -551,6 +599,64 @@ int AW_CombatPlayerParalyzed(void);
 static float paralyze_magnitude;static edict_t *paralyzed_edict;static int paralyze_asks;
 static float test_paralyze(struct edict_s *actor,int effect){
     paralyze_asks++;return effect==45 && actor==paralyzed_edict?paralyze_magnitude:0;}
+/* NPC-DRINK-POTIONS-74: the item catalogue's side of a fighter's potions (aw_alchemy.c in the game): AITM row 44 a
+ * potion of Restore Health 20 points for 1 s (base cost 1), any other row no potion; every ask counted. The drink (the
+ * landing on the fighter and the Drink sound) is counted with its fighter, its time and its effects; it heals nothing
+ * here, so a fighter still hurt weighs again. Weak, so this file builds on the engine before them and fails there by
+ * its checks. */
+extern int (*aw_combat_potion_effects)(int item,aw_spell_effect_t *e,aw_mgef_t *m,int max) __attribute__((weak));
+extern int (*aw_combat_potion_drink)(struct edict_s *e,const aw_spell_effect_t *fx,const aw_mgef_t *m,int n)
+    __attribute__((weak));
+static int potion_asks,potion_drinks_seen;static edict_t *potion_drinker;static double potion_drunk_at[4];
+static int test_potion_effects(int item,aw_spell_effect_t *e,aw_mgef_t *m,int max){
+    potion_asks++;
+    if(item!=44 || max<1)return 0;
+    memset(e,0,sizeof(*e));memset(m,0,sizeof(*m));
+    e->effect=75;e->range=AW_RANGE_SELF;e->magnitude_min=e->magnitude_max=20;e->duration=1;e->skill=e->attribute=-1;
+    m->base_cost=1;
+    return 1;
+}
+static int test_potion_drink(struct edict_s *e,const aw_spell_effect_t *fx,const aw_mgef_t *m,int n){
+    assert(e && fx && m && n==1 && fx[0].effect==75 && fx[0].range==AW_RANGE_SELF && fx[0].magnitude_max==20);
+    potion_drinker=e;if(potion_drinks_seen<4)potion_drunk_at[potion_drinks_seen]=sv.time;potion_drinks_seen++;
+    return 1;
+}
+/* NPC-USE-MAGIC-ITEMS-74: the enchantment table's side of a fighter's magic items (aw_cast.c in the game): AITM 46 an
+ * amulet Cast When Used of Fire Damage 10 on the target (cast cost 10, whole charge 30), 47 a scroll Cast Once of the
+ * same, 48 an amulet Cast When Strikes (never an action); every ask counted. The charge of the one item a fighter here
+ * holds is item_charge_now (-1: never used, the whole charge), every write counted with its value. The cast (the
+ * delivery) is counted with its caster, target, effects and cost. Weak, as the potions' hooks. */
+extern int (*aw_combat_item_magic)(int item,aw_spell_effect_t *e,aw_mgef_t *m,int max,int *type,float *cost,float *full)
+    __attribute__((weak));
+extern float (*aw_combat_item_charge)(const aw_actor_t *a,int item,float full,float set) __attribute__((weak));
+extern int (*aw_combat_item_cast)(struct edict_s *caster,struct edict_s *target,const aw_spell_effect_t *e,
+                                  const aw_mgef_t *m,int n,int cost,float reach) __attribute__((weak));
+static int item_asks,item_charge_sets,item_casts_seen,item_cast_cost;static float item_charge_now=-1,item_charge_set[4];
+static edict_t *item_caster;static double item_cast_at[4];
+static int test_item_magic(int item,aw_spell_effect_t *e,aw_mgef_t *m,int max,int *type,float *cost,float *full){
+    item_asks++;
+    if((item!=46 && item!=47 && item!=48) || max<1)return 0;
+    memset(e,0,sizeof(*e));memset(m,0,sizeof(*m));
+    e->effect=14;e->range=AW_RANGE_TARGET;e->magnitude_min=e->magnitude_max=10;e->duration=1;e->skill=e->attribute=-1;
+    m->base_cost=5;m->flags=AW_MGEF_HARMFUL;
+    *type=item==47?0:item==46?2:1;*cost=10;*full=item==47?0:30;
+    return 1;
+}
+static float test_item_charge(const aw_actor_t *a,int item,float full,float set){
+    assert(a==&spell_record && item==46 && full==30);
+    if(set>=0){if(item_charge_sets<4)item_charge_set[item_charge_sets]=set;item_charge_sets++;item_charge_now=set;}
+    return item_charge_now<0?full:item_charge_now;
+}
+/* the action loop (v0.0.74): whom the last item was cast at; ITEM_AT_ACTOR set, an actor (a fight between actors), else
+ * the player (NULL) */
+static edict_t *item_target;static int item_at_actor;
+static int test_item_cast(struct edict_s *caster,struct edict_s *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,
+                          int cost,float reach){
+    assert(caster && (item_at_actor?target && target!=caster:!target) && e && m && n==1 && e[0].effect==14 &&
+           e[0].range==AW_RANGE_TARGET && reach>0);
+    item_caster=caster;item_target=target;item_cast_cost=cost;if(item_casts_seen<4)item_cast_at[item_casts_seen]=sv.time;item_casts_seen++;
+    return 1;
+}
 int main(void){
     edict_t *p=&edicts[1],*npc=&edicts[2],*resident=&edicts[3];aw_fighter_t f;const aw_fighter_t *sheet;
     float fraction,alpha;int i,before;
@@ -576,6 +682,8 @@ int main(void){
         "fFatigueBlockBase 4\nfFatigueBlockMult 0\nfWeaponFatigueBlockMult 1\nfCombatBlockLeftAngle -90\n"
         "fCombatBlockRightAngle 30\nfCombatDelayNPC 0.1\nfNPCHealthBarTime 3\nfNPCHealthBarFade 0.5\nfWeaponDamageMult 0.1\n"
         "fCombatAngleXY 60\nfCombatAngleZ 60\nfCombatInvisoMult 0.2\n"
+        /* a creature's attack delay, its own line (v0.0.74); longer than the person's here, so it shows */
+        "fCombatDelayCreature 1\n"
         "anim knockdown 2.667\nanim block 1.333 0.25\n"
         "sound health combat/health.wav\nsound miss combat/miss.wav\nsound ../bad x\n"
         /* ARMOUR-PIECE-NO-WEAR-73: the armour hit sounds by weight class (Light, Medium, Heavy Armor Hit) */
@@ -1364,10 +1472,32 @@ int main(void){
      assert(magicka_changes==2 && magicka==0);                        /* none left: no third cast */
      AW_CombatClear();spell_actor=0;cast_paid=0;
      printf("cast pays magicka ok: two casts of 10, none after\n");}
+    /* NPC-CAST-MAGICKA-NOT-PAID-66, the fight's sheet: a fight works on its sheet, and the game stores the sheet onto
+     * the record every frame (aw_mwhost.c actors_from_fights), done here after each tick. The cast's cost comes off the
+     * sheet too: 20, 10, 0 on both, two casts and no third. Charged on the record alone (the engine before), the next
+     * store gave the cost back: the sheet stayed at 20 and the caster cast on without end. */
+    {aw_fighter_t a;const aw_fighter_t *sheet;int k,after;vec3_t was;
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;VectorCopy(p->v.origin,was);
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     a.magicka=20;   /* the sheet loaded from the record (aw_combat_sheet_load in the game) */
+     spell_actor=1;cast_paid=1;magicka=20;magicka_changes=0;
+     assert(AW_CombatEngage(npc,&a,NULL) && (sheet=AW_CombatFighter(npc))!=NULL);
+     /* until the second cast, then as long again as the block above waits for a third */
+     for(k=0,after=0;k<3000 && after<2000 && magicka_changes<3;k++){
+         tick(1);if((sheet=AW_CombatFighter(npc))!=NULL)magicka=sheet->magicka;   /* the frame's store */
+         if(magicka_changes>=2)after++;
+     }
+     if(magicka_changes!=2 || !sheet || sheet->magicka!=0)
+         fprintf(stderr,"sheet pays magicka: %d casts, the sheet at %.0f, the record at %.0f\n",magicka_changes,
+                 sheet?(double)sheet->magicka:-1.0,(double)magicka);
+     assert(magicka_changes==2 && sheet && sheet->magicka==0 && magicka==0);   /* two casts, paid on the sheet */
+     AW_CombatClear();spell_actor=0;cast_paid=0;VectorCopy(was,p->v.origin);
+     printf("cast pays magicka on the sheet ok: two casts of 10, the sheet at 0, none in the %d ticks after\n",after);}
     /* ACTOR-RANGED-COMBAT-MISSING-66: an archer (a bow on its sheet, 3 arrows on its record) 200 units away keeps its
      * place and shoots: each shot takes one arrow off the record, flies (drawn as a shaft) and hits the player (a sure
      * Marksman); a shot that crosses nobody misses; out of arrows it closes in by hand */
-    {aw_fighter_t a;int k;float x0,h0;
+    {aw_fighter_t a;int k,lines0;float x0,h0;
      AW_CombatClear();p->v.health=1000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
      npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;x0=npc->v.origin[0];h0=p->v.health;
      assert(AW_CombatActorLoad("mevil molor",&a));
@@ -1375,7 +1505,11 @@ int main(void){
      a.damage[0][0]=5;a.damage[0][1]=20;a.reach=1;a.speed=1;
      ranged_actor=1;arrows=3;removed=0;shaft_points=0;shot_player=p;
      assert(AW_CombatEngage(npc,&a,NULL));
+     lines0=voices[AW_VOICE_SWING];
      for(k=0;k<3000 && removed<3;k++)tick(1);
+     /* slice f (v0.0.74; startAttackIfReady 686-695): a shot's start has the attack line as a swing's (none before) */
+     if(voices[AW_VOICE_SWING]-lines0<3)fprintf(stderr,"ranged: %d attack lines at 3 shots\n",voices[AW_VOICE_SWING]-lines0);
+     assert(voices[AW_VOICE_SWING]-lines0>=3);
      if(!(removed==3 && arrows==0 && npc->v.origin[0]==x0))
          fprintf(stderr,"ranged: %d arrows taken, %d left, the archer at %.2f %.2f (from %.2f), the player at %.2f %.2f %.2f\n",
                  removed,arrows,(double)npc->v.origin[0],(double)npc->v.origin[1],(double)x0,(double)p->v.origin[0],
@@ -1450,6 +1584,302 @@ int main(void){
      assert(removed==before+1);                                         /* and it shoots */
      printf("ranged record ok: 1 round shot, 2 taken, its fists, 3 given, the bow again (%ld left)\n",(long)inv[1].count);
      AW_CombatClear();ranged_actor=0;inv_n=0;memset(&spell_record,0,sizeof(spell_record));p->v.health=60;}
+    /* NPC-DRINK-POTIONS-74 (OpenMW 0.53 aicombataction.cpp prepareNextAction 178-189, spellpriority.cpp ratePotion,
+     * mwclass/actor.cpp consume): a fighter with a live record carrying 2 potions of Restore Health (AITM 44) and a misc
+     * item (45), its longsword in hand, 200 units from the player:
+     * a. hurt (health 20 of 94): it drinks one at its first reaction, the potion leaving its live record (the change list
+     *    the saved game keeps), the effects landing on itself; the catalogue asked once per carried item, never again
+     *    while it fights; still hurt, it drinks the second no sooner than the potion action's 0.75 s; then none is left
+     *    and it drinks no more;
+     * b. unhurt (94 of 94): Restore Health rates below 0, it never drinks;
+     * c. no potion (only the misc item): nothing drunk;
+     * d. dbg combat potions off: hurt, it never drinks (the earlier rule). */
+    {aw_fighter_t a;int k,asks;
+     if(!&aw_combat_potion_effects || !&aw_combat_potion_drink){
+         printf("FAIL: no potion hooks (fighters never drink)\n");assert(!"potion hooks missing");}
+     aw_combat_potion_effects=test_potion_effects;aw_combat_potion_drink=test_potion_drink;
+     /* a. hurt */
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;
+     assert(AW_CombatActorLoad("mevil molor",&a) && a.weapon && a.health_max>=90);
+     a.health=20;
+     memset(&spell_record,0,sizeof(spell_record));
+     ranged_actor=1;inv_n=2;inv[0].item=44;inv[0].count=2;inv[0].equipped=0;inv[1].item=45;inv[1].count=1;inv[1].equipped=0;
+     removed=0;removed_from=NULL;potion_asks=0;potion_drinks_seen=0;potion_drinker=NULL;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     assert(potion_asks==0);                                            /* nothing read before its first think */
+     for(k=0;k<100 && !potion_drinks_seen;k++)tick(1);
+     if(potion_drinks_seen!=1)fprintf(stderr,"potions: %d drinks after %d ticks, %d asks\n",potion_drinks_seen,k,potion_asks);
+     assert(potion_drinks_seen==1 && potion_drinker==npc);               /* drunk at its first reaction, on itself */
+     assert(k<30);
+     assert(inv[0].count==1 && removed==1 && removed_from==&spell_record);   /* one left its live record */
+     assert(potion_asks==2);                                            /* each carried item asked once */
+     asks=potion_asks;
+     for(k=0;k<1000 && potion_drinks_seen<2;k++)tick(1);
+     assert(potion_drinks_seen==2 && inv[0].count==0 && removed==2);    /* still hurt: the second */
+     assert(potion_drunk_at[1]-potion_drunk_at[0]>=.75-1e-6);           /* not before the potion action's cooldown */
+     tick(500);
+     assert(potion_drinks_seen==2 && inv[0].count==0 && removed==2);    /* none left: no more */
+     assert(potion_asks==asks);                                         /* nothing asked again while it fights */
+     printf("potions hurt ok: 2 drunk %.2f s apart, %d catalogue asks\n",potion_drunk_at[1]-potion_drunk_at[0],potion_asks);
+     /* b. unhurt */
+     AW_CombatClear();npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=1000;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     inv[0].count=2;inv[1].count=1;removed=0;potion_asks=0;potion_drinks_seen=0;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     tick(600);
+     assert(potion_asks==2 && potion_drinks_seen==0 && inv[0].count==2 && removed==0);
+     printf("potions unhurt ok: none drunk in 600 ticks\n");
+     /* c. no potion */
+     AW_CombatClear();npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=1000;
+     assert(AW_CombatActorLoad("mevil molor",&a));a.health=20;
+     inv_n=1;inv[0].item=45;inv[0].count=1;removed=0;potion_asks=0;potion_drinks_seen=0;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     tick(600);
+     assert(potion_asks==1 && potion_drinks_seen==0 && removed==0 && inv[0].count==1);
+     printf("potions none ok: the misc item asked once, nothing drunk\n");
+     /* d. the switch off */
+     AW_CombatClear();npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=1000;
+     assert(AW_CombatActorLoad("mevil molor",&a));a.health=20;
+     inv_n=2;inv[0].item=44;inv[0].count=2;inv[1].item=45;inv[1].count=1;removed=0;potion_asks=0;potion_drinks_seen=0;
+     run("aw_combat_cmd potions off");
+     assert(AW_CombatEngage(npc,&a,NULL));
+     tick(600);
+     assert(potion_asks==0 && potion_drinks_seen==0 && inv[0].count==2 && removed==0);
+     run("aw_combat_cmd potions on");
+     printf("potions off ok: nothing read, nothing drunk\n");
+     AW_CombatClear();ranged_actor=0;inv_n=0;memset(&spell_record,0,sizeof(spell_record));p->v.health=60;
+     aw_combat_potion_effects=NULL;aw_combat_potion_drink=NULL;}
+    /* NPC-USE-MAGIC-ITEMS-74 (OpenMW 0.53 aicombataction.cpp prepareNextAction 190-198, ActionEnchantedItem,
+     * spellpriority.cpp rateMagicItem 169-208, spellcasting.cpp CastSpell::cast(item) 248-292): a fighter with a live
+     * record, its longsword in hand, 200 units from the player (within a Target item's range), its Enchant 0 (a use of
+     * the cast cost 10 costs it 11):
+     * a. an amulet Cast When Used (46), its only amulet (worn): it casts it at the player with the spellcast group of
+     *    Target and the cast look of Fire Damage, the charge falling 30 -> 19 -> 8 at the releases; with 8 left (below
+     *    a use) it never takes it up again;
+     * b. two amulets, the When Used one not equipped: not worn, never cast; equipped (a new fight): cast;
+     * c. 2 scrolls Cast Once (47): each cast leaves its live record, then none is left;
+     * d. the charge short at the release (another hand spent it): nothing cast, the charge kept, the look released as
+     *    failed;
+     * e. an amulet Cast When Strikes (48) is never used; dbg combat items off: nothing read, nothing cast. */
+    {aw_fighter_t a;int k,looks;
+     if(!&aw_combat_item_magic || !&aw_combat_item_charge || !&aw_combat_item_cast){
+         printf("FAIL: no magic item hooks (fighters never use their enchanted items)\n");assert(!"magic item hooks missing");}
+     aw_combat_item_magic=test_item_magic;aw_combat_item_charge=test_item_charge;aw_combat_item_cast=test_item_cast;
+     /* a. When Used, worn */
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;
+     assert(AW_CombatActorLoad("mevil molor",&a) && a.weapon);
+     memset(&spell_record,0,sizeof(spell_record));
+     ranged_actor=1;inv_n=1;inv[0].item=46;inv[0].count=1;inv[0].equipped=0;
+     removed=0;item_asks=0;item_charge_sets=0;item_casts_seen=0;item_charge_now=-1;item_caster=NULL;
+     kit_casts=0;looks_started=0;looks_released=0;look_ok=-2;kit_variant[0]=0;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     assert(item_asks==0);                                              /* nothing read before its first think */
+     for(k=0;k<2000 && item_casts_seen<2;k++)tick(1);
+     if(item_casts_seen!=2)fprintf(stderr,"items: %d casts after %d ticks, %d asks, %d charge writes, %d kit casts\n",
+                                   item_casts_seen,k,item_asks,item_charge_sets,kit_casts);
+     assert(item_casts_seen==2 && item_caster==npc && item_cast_cost==11);
+     assert(item_charge_sets==2 && item_charge_set[0]==19 && item_charge_set[1]==8);   /* the charge spent per use */
+     assert(kit_casts==2 && !strcmp(kit_variant,"target"));            /* the cast gesture of a Target item */
+     assert(looks_started==2 && look_mgef==14 && look_range==AW_RANGE_TARGET && looks_released==2 && look_ok==1);
+     assert(item_asks==1 && removed==0 && inv[0].count==1);            /* read once; a When Used item stays */
+     tick(1500);
+     assert(item_casts_seen==2 && item_charge_sets==2 && item_charge_now==8 && kit_casts==2);   /* 8 is below a use */
+     printf("magic items used ok: 2 casts %.2f s apart, charge 30 -> 19 -> 8, then the sword\n",
+            item_cast_at[1]-item_cast_at[0]);
+     /* b. two amulets: the When Used one not worn, then worn */
+     AW_CombatClear();npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=1000;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     inv_n=2;inv[0].item=46;inv[0].count=1;inv[0].equipped=0;inv[1].item=48;inv[1].count=1;inv[1].equipped=0;
+     item_asks=0;item_casts_seen=0;item_charge_sets=0;item_charge_now=-1;kit_casts=0;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     tick(800);
+     assert(item_asks==2 && item_casts_seen==0 && kit_casts==0 && item_charge_sets==0);
+     AW_CombatClear();npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=1000;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     inv[0].equipped=1;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<1000 && !item_casts_seen;k++)tick(1);
+     assert(item_casts_seen==1 && item_charge_sets==1 && item_charge_set[0]==19);
+     printf("magic items worn ok: the second amulet keeps it unused until it is equipped\n");
+     /* c. scrolls */
+     AW_CombatClear();npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=1000;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     inv_n=1;inv[0].item=47;inv[0].count=2;inv[0].equipped=0;
+     removed=0;removed_from=NULL;item_asks=0;item_casts_seen=0;item_charge_sets=0;kit_casts=0;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<2000 && item_casts_seen<2;k++)tick(1);
+     assert(item_casts_seen==2 && removed==2 && inv[0].count==0 && removed_from==&spell_record && item_cast_cost==11);
+     assert(item_charge_sets==0);                                       /* a scroll has no charge */
+     tick(800);
+     assert(item_casts_seen==2 && removed==2 && kit_casts==2);          /* none left */
+     printf("magic items scrolls ok: 2 cast, each left its record\n");
+     /* d. the charge short at the release */
+     AW_CombatClear();npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=1000;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     inv_n=1;inv[0].item=46;inv[0].count=1;inv[0].equipped=0;
+     item_casts_seen=0;item_charge_sets=0;item_charge_now=12;kit_casts=0;looks_started=0;looks_released=0;look_ok=-2;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<1000 && !kit_casts;k++)tick(1);
+     assert(kit_casts==1 && looks_started==1);                          /* 12 covers a use: the cast starts */
+     item_charge_now=5;looks=looks_released;
+     for(k=0;k<200 && looks_released==looks;k++)tick(1);
+     assert(looks_released==looks+1 && look_ok==0);                     /* released as failed */
+     assert(item_casts_seen==0 && item_charge_sets==0 && item_charge_now==5);   /* nothing cast, nothing spent */
+     tick(800);
+     assert(item_casts_seen==0 && kit_casts==1);                        /* 5 is below a use: never again */
+     printf("magic items short ok: nothing cast at the release\n");
+     /* e. When Strikes; the switch off */
+     AW_CombatClear();npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=1000;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     inv_n=1;inv[0].item=48;inv[0].count=1;inv[0].equipped=1;item_asks=0;item_casts_seen=0;kit_casts=0;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     tick(800);
+     assert(item_asks==1 && item_casts_seen==0 && kit_casts==0);
+     AW_CombatClear();npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=1000;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     inv[0].item=46;inv[0].equipped=0;item_asks=0;item_casts_seen=0;item_charge_now=-1;kit_casts=0;
+     run("aw_combat_cmd items off");
+     assert(AW_CombatEngage(npc,&a,NULL));
+     tick(800);
+     assert(item_asks==0 && item_casts_seen==0 && kit_casts==0);
+     run("aw_combat_cmd items on");
+     printf("magic items off ok: a When Strikes item never used; switched off, nothing read or cast\n");
+     AW_CombatClear();ranged_actor=0;inv_n=0;memset(&spell_record,0,sizeof(spell_record));p->v.health=60;
+     aw_combat_item_magic=NULL;aw_combat_item_charge=NULL;aw_combat_item_cast=NULL;}
+    /* The action loop (v0.0.74; OpenMW 0.53 aicombat.cpp execute 149-210, attack 245-305, updateLOS
+     * 365-376, rotateActorOnAxis 500-509; aicombataction.cpp prepareNextAction 162-249; steering.cpp smoothTurn 16-37):
+     * a. one decision per reaction: a fighter that cannot move, its spells out of their range, weighs them at each
+     *    reaction, 0.15 to 0.35 s apart (the engine before: once a second), and casts nothing and swings at nothing;
+     * b. no swing without sight: within its reach of the player behind a wall it never swings; the wall gone, it does;
+     * c. a spell out of its range: with a Touch spell chosen and a long weapon's reach on the player it closes in to the
+     *    spell's range and casts, with no swing first (the engine before swung its weapon);
+     * d. a melee fighter that had to come up keeps closing to 64 units (16 here) of the player's bounds;
+     * e. it turns at its own rate: from facing away, at most a frame's turn each frame (900 degrees a second, times its
+     *    top speed over 200 above it), facing the player within half a second; never snapped round;
+     * f. its spells and its magic items against an actor it fights: cast at that actor, never at the player. */
+    {aw_fighter_t a,b;int k,swings0,most=0,lines0;unsigned long chosen0,chosen;float gap,yaw,turn,worst=0;
+     /* a. */
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=1000;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.origin[1]=0;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     spell_actor=1;cast_paid=1;magicka=100;magicka_changes=0;stationary=1;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     swings0=AW_CombatStats()->npc_swings;                              /* the fight's own count from here */
+     tick(50);
+     chosen0=AW_CombatStats()->npc_spell_choices;
+     tick(150);                                                         /* 3 s */
+     chosen=AW_CombatStats()->npc_spell_choices-chosen0;
+     if(chosen<9 || chosen>21 || magicka_changes || AW_CombatStats()->npc_swings!=swings0)
+         fprintf(stderr,"action loop a: %lu spell choices in 3 s, %d casts, %d swings, at %.0f\n",chosen,magicka_changes,
+                 AW_CombatStats()->npc_swings-swings0,(double)npc->v.origin[0]);
+     assert(chosen>=9 && chosen<=21);                                   /* at 0.25 +- 0.1 s: 9 to 21 in 3 s */
+     assert(magicka_changes==0 && AW_CombatStats()->npc_swings==swings0);   /* out of range: nothing started */
+     AW_CombatClear();stationary=0;
+     printf("action loop a ok: %lu spell weighings in 3 s, nothing cast out of range\n",chosen);
+     /* b. */
+     spell_actor=0;cast_paid=0;
+     npc->v.origin[0]=320;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=1000;
+     assert(AW_CombatActorLoad("mevil molor",&a) && a.weapon);
+     /* it stands where it is (the wall here hides the player but holds no one up, and its steps here pass through his
+      * box: two bodies within each other out of sight cannot fight, canFight 451-452, slice g below) */
+     sight_wall=1;stationary=1;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     swings0=AW_CombatStats()->npc_swings;
+     tick(150);
+     if(AW_CombatStats()->npc_swings!=swings0)fprintf(stderr,"action loop b: %d swings without sight\n",
+                                                      AW_CombatStats()->npc_swings-swings0);
+     assert(AW_CombatStats()->npc_swings==swings0);                    /* no sight: no swing */
+     sight_wall=0;
+     for(k=0;k<150 && AW_CombatStats()->npc_swings==swings0;k++)tick(1);
+     assert(AW_CombatStats()->npc_swings>swings0);                     /* in sight: it swings */
+     AW_CombatClear();stationary=0;
+     printf("action loop b ok: no swing in 3 s behind the wall, the first %d ticks after it\n",k);
+     /* c. */
+     spell_actor=1;cast_paid=1;magicka=100;magicka_changes=0;spell_touch=1;
+     npc->v.origin[0]=355;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=1000;   /* 40 between the bodies */
+     assert(AW_CombatActorLoad("mevil molor",&a) && a.weapon);
+     a.reach=1.5f;                                                      /* 48 of reach; Touch casts from 32 */
+     for(k=0;k<3;k++)a.damage[k][0]=a.damage[k][1]=1;                   /* a poor weapon: the spell rates above it */
+     assert(AW_CombatEngage(npc,&a,NULL));
+     swings0=AW_CombatStats()->npc_swings;lines0=voices[AW_VOICE_SWING];
+     for(k=0;k<500 && !magicka_changes && AW_CombatStats()->npc_swings==swings0;k++)tick(1);
+     gap=npc->v.origin[0]-p->v.origin[0]-2*7.32f;
+     if(magicka_changes!=1 || AW_CombatStats()->npc_swings!=swings0)
+         fprintf(stderr,"action loop c: %d casts, %d swings after %d ticks, %.1f between the bodies\n",magicka_changes,
+                 AW_CombatStats()->npc_swings-swings0,k,(double)gap);
+     assert(magicka_changes==1 && AW_CombatStats()->npc_swings==swings0);   /* the cast first, no swing */
+     assert(gap<=32+1e-3);                                              /* from the Touch range */
+     /* slice f (v0.0.74; startAttackIfReady 677-684): a spell whose first effect is on Touch says no attack line */
+     if(voices[AW_VOICE_SWING]!=lines0)fprintf(stderr,"action loop c: %d attack lines at the Touch cast\n",
+                                               voices[AW_VOICE_SWING]-lines0);
+     assert(voices[AW_VOICE_SWING]==lines0);
+     AW_CombatClear();spell_touch=0;spell_actor=0;cast_paid=0;
+     printf("action loop c ok: closed in to %.1f and cast, no swing first, no attack line at the Touch cast\n",(double)gap);
+     /* d. */
+     npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=100000;
+     assert(AW_CombatActorLoad("mevil molor",&a) && a.weapon);
+     assert(AW_CombatEngage(npc,&a,NULL));
+     swings0=AW_CombatStats()->npc_swings;
+     for(k=0;k<1000 && AW_CombatStats()->npc_swings==swings0;k++)tick(1);
+     assert(AW_CombatStats()->npc_swings>swings0);
+     tick(150);
+     gap=npc->v.origin[0]-p->v.origin[0]-2*7.32f;
+     if(!(gap<=16+2 && gap>=0))fprintf(stderr,"action loop d: %.1f between the bodies after its swings\n",(double)gap);
+     assert(gap<=16+2 && gap>=0);                                       /* closed to 64 units of the bounds */
+     AW_CombatClear();
+     printf("action loop d ok: %.1f between the bodies after the first swing (its reach 32)\n",(double)gap);
+     /* e. */
+     npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;p->v.health=100000;
+     npc->v.angles[1]=-90;                                              /* facing +x, the player at -x: 180 off */
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<25;k++){
+         yaw=npc->v.angles[1];tick(1);
+         turn=npc->v.angles[1]-yaw;while(turn>180)turn-=360;while(turn<-180)turn+=360;
+         if(turn<0)turn=-turn;
+         if(turn>worst)worst=turn;
+         if(turn>1)most++;
+     }
+     /* off the bearing to the player (NIF characters face local +Y: the yaw is the bearing less 90) */
+     yaw=npc->v.angles[1]-(float)(atan2(p->v.origin[1]-npc->v.origin[1],p->v.origin[0]-npc->v.origin[0])*180/M_PI-90);
+     while(yaw>180)yaw-=360;while(yaw<-180)yaw+=360;
+     if(!(worst<=40 && most>=4 && yaw<3 && yaw>-3))
+         fprintf(stderr,"action loop e: at most %.1f a frame, %d frames turning, %.1f off at 0.5 s (at %.1f %.1f)\n",
+                 (double)worst,most,(double)yaw,(double)npc->v.origin[0],(double)npc->v.origin[1]);
+     assert(worst<=40 && most>=4);                                      /* a turn over frames, never a snap */
+     assert(yaw<3 && yaw>-3);                                           /* and it faces the player */
+     AW_CombatClear();
+     printf("action loop e ok: at most %.1f degrees a frame, %d frames to face the player\n",(double)worst,most);
+     /* f. spells */
+     npc->v.origin[0]=1000;npc->v.origin[1]=0;resident->v.origin[0]=1020;resident->v.origin[1]=0;p->v.origin[0]=300;
+     npc->v.solid=resident->v.solid=SOLID_BBOX;npc->v.health=resident->v.health=0;p->v.health=1000;
+     assert(AW_CombatActorLoad("mevil molor",&a) && AW_CombatActorLoad("a guard",&b));
+     b.health=b.health_max=1000;a.health=a.health_max=1000;
+     spell_actor=1;cast_paid=1;magicka=100;magicka_changes=0;cast_releases=0;cast_at_player=0;cast_at=NULL;
+     assert(AW_CombatEngageAgainst(npc,&a,resident,&b));
+     for(k=0;k<2000 && !cast_releases;k++)tick(1);
+     if(!cast_releases || cast_at_player)fprintf(stderr,"action loop f: %d casts paid, %d released, %d at the player\n",
+                                               magicka_changes,cast_releases,cast_at_player);
+     assert(magicka_changes>=1 && cast_releases>=1 && !cast_at_player && (cast_at==npc || cast_at==resident));
+     AW_CombatClear();spell_actor=0;cast_paid=0;
+     printf("action loop f ok: spells cast at the actor it fights (%d released, none at the player)\n",cast_releases);
+     /* f. magic items */
+     aw_combat_item_magic=test_item_magic;aw_combat_item_charge=test_item_charge;aw_combat_item_cast=test_item_cast;
+     npc->v.origin[0]=1000;npc->v.origin[1]=0;resident->v.origin[0]=1020;resident->v.origin[1]=0;p->v.origin[0]=300;
+     assert(AW_CombatActorLoad("mevil molor",&a) && AW_CombatActorLoad("a guard",&b));
+     b.health=b.health_max=1000;a.health=a.health_max=1000;
+     memset(&spell_record,0,sizeof(spell_record));
+     ranged_actor=1;inv_n=1;inv[0].item=46;inv[0].count=1;inv[0].equipped=0;
+     item_asks=0;item_charge_sets=0;item_casts_seen=0;item_charge_now=-1;item_caster=NULL;item_target=NULL;item_at_actor=1;
+     assert(AW_CombatEngageAgainst(npc,&a,resident,&b));
+     for(k=0;k<2000 && !item_casts_seen;k++)tick(1);
+     if(!item_casts_seen)fprintf(stderr,"action loop f: no item cast at an actor in %d ticks (%d asks)\n",k,item_asks);
+     assert(item_casts_seen>=1 && item_target && item_target!=item_caster && (item_target==npc || item_target==resident));
+     AW_CombatClear();ranged_actor=0;inv_n=0;item_at_actor=0;memset(&spell_record,0,sizeof(spell_record));p->v.health=60;
+     aw_combat_item_magic=NULL;aw_combat_item_charge=NULL;aw_combat_item_cast=NULL;
+     printf("action loop f ok: a magic item cast at the actor it fights\n");}
     /* ... a creature archer of the playground (the daedroth's record with a short bow and 1 arrow, no melee weapon):
      * out of rounds it fights with its own attacks again (OpenMW creature.cpp hit: with no weapon the record's attack),
      * where the engine before zeroed its damage */
@@ -1468,6 +1898,25 @@ int main(void){
      assert(f && f->weapon==0 && f->damage[0][0]==15 && f->damage[0][1]==35 && f->damage[2][1]==35);   /* its attacks */
      printf("ranged creature ok: its own attacks %d-%d out of rounds\n",f->damage[0][0],f->damage[0][1]);
      AW_CombatClear();playground=0;inv_n=0;shot_player=NULL;p->v.health=60;}
+    /* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74, part b): a thrower whose sheet holds black darts while the set it wears (a
+     * person's start set, by the original's rule) holds steel darts: what it throws is the sheet's kind, the darts in
+     * its hand; the steel darts stay on its record. Before, the rounds were read from the worn marks: it threw steel
+     * darts from a hand holding a black dart. */
+    {aw_fighter_t a;int k;
+     AW_CombatClear();p->v.health=1000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=500;npc->v.origin[1]=0;p->v.origin[0]=300;
+     assert(AW_CombatActorLoad("mevil molor",&a));
+     a.weapon=12;a.weapon_skill=AW_SK_MARKSMAN;a.skills[AW_SK_MARKSMAN]=200;a.shield=0;
+     a.damage[0][0]=1;a.damage[0][1]=12;a.reach=1;a.speed=1;
+     memset(&spell_record,0,sizeof(spell_record));
+     ranged_actor=1;inv_n=2;inv[0].item=50;inv[0].count=5;inv[0].equipped=1;inv[1].item=49;inv[1].count=3;inv[1].equipped=0;
+     sheet_right=49;removed=0;wields=0;wield_last=-99;shot_player=p;
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0;k<3000 && removed==0;k++)tick(1);
+     assert(removed==1 && inv[1].count==2 && inv[0].count==5);          /* a black dart left its record */
+     printf("thrown sheet ok: a black dart thrown, its %d steel darts kept\n",inv[0].count);
+     AW_CombatClear();ranged_actor=0;inv_n=0;sheet_right=-1;memset(&spell_record,0,sizeof(spell_record));
+     shot_player=NULL;p->v.health=60;}
     /* ACTOR-SHOTS-ONLY-AT-PLAYER-69: an archer (a bow, 3 arrows on its record) that fights another actor, not the player
      * (COMBAT-ACTOR-VS-ACTOR-62), shoots at it from where it stands: each shot takes an arrow off its record, flies at
      * the actor and hurts it by a shot's rule (the hit roll, the bow's and the arrow's chop, armour, no block); the
@@ -1475,7 +1924,7 @@ int main(void){
      * the arrow (never more rounds than hits). Neither can step here. The engine before ran the melee branch against an
      * actor: the archer stood (here) or walked up and struck it with its bow, no arrow left its record; and a shot that
      * met an actor stopped there and hurt nobody (OpenMW combat.cpp projectileHit). */
-    {aw_fighter_t a,b;const aw_fighter_t *vf;int k;float x0,h0,v0;unsigned long hits_before=AW_CombatStats()->npc_hits;
+    {aw_fighter_t a,b;const aw_fighter_t *vf;int k;float x0,h0,v0;unsigned long hits_before;
      AW_CombatClear();p->v.health=1000;p->v.button0=0;p->v.origin[0]=0;p->v.origin[1]=600;
      npc->v.solid=resident->v.solid=SOLID_BBOX;npc->v.health=resident->v.health=0;
      npc->v.origin[0]=500;npc->v.origin[1]=0;resident->v.origin[0]=300;resident->v.origin[1]=0;
@@ -1486,12 +1935,18 @@ int main(void){
      b.health=b.health_max=500;                                  /* lives through every shot */
      ranged_actor=1;arrows=3;removed=0;shaft_points=0;shot_body=resident;kept_rounds=0;stationary=1;
      assert(AW_CombatEngageAgainst(npc,&a,resident,&b));
+     /* the encounter's own count starts with its first fighter (it read the last fight's before:
+      * the action loop (v0.0.74) moved the dice of the fights before this one) */
+     hits_before=(unsigned long)AW_CombatStats()->npc_hits;
      vf=AW_CombatFighter(resident);assert(vf);v0=vf->health;
      for(k=0;k<3000 && removed<3;k++)tick(1);
      assert(removed==3 && arrows==0 && npc->v.origin[0]==x0);     /* three shots from where it stood */
      tick(300);                                                   /* the last one lands */
      vf=AW_CombatFighter(resident);
      assert(vf && vf->health<v0 && shaft_points>0);              /* the actor is hurt by the shots */
+     if(!(p->v.health==h0 && AW_CombatStats()->npc_hits==hits_before))
+         fprintf(stderr,"ranged at an actor: the player %.0f (was %.0f), %d hits (was %lu)\n",(double)p->v.health,(double)h0,
+                 AW_CombatStats()->npc_hits,hits_before);
      assert(p->v.health==h0 && AW_CombatStats()->npc_hits==hits_before);   /* the player is not */
      assert(AW_CombatTargetOf(resident,NULL)==npc);              /* it fights the archer */
      assert(kept_rounds<=3);
@@ -1874,6 +2329,104 @@ int main(void){
             seen[2],swings,own_asks);
      assert(swings==30 && seen[0] && seen[1] && !seen[2] && own_asks>=30);
      AW_CombatClear();own_attacks=0;p->v.health=60;}
+    /* Slice f of the action loop (v0.0.74): after an attack a creature waits fCombatDelayCreature, a person
+     * fCombatDelayNPC, each plus 0.01 x a roll of 0..99, at most 0.9 more (OpenMW 0.53 aicombat.cpp startAttackIfReady
+     * 697-699); the settings here are 1 and 0.1. Before v0.0.74 every fighter waited the person's delay.
+     * COMBAT-ATTACK-DELAY-CUT-BY-THINK-74: the delay counts down 0.25 s (the reaction time) at each reaction that finds
+     * the fighter ready to attack, after the swing's end, and that reaction starts nothing (startAttackIfReady 662-702),
+     * so the next swing waits at least one reaction past the first one after the end: over 40 swings each, Mevil
+     * Molor's shortest wait from the end of one swing to the start of the next is at least the shortest reaction
+     * (0.15 s; 0.06 s on the engine before, whose thinks took their whole time since the last think off the delay, the
+     * swing's end included) and the daedroth's at least four (its delay of 1 to 1.9 s in steps of 0.25), longer than
+     * his. */
+    {int k,who,att,gaps;float end,least[2],gap;aw_fighter_t a;const aw_fighter_t *f;
+     for(who=0;who<2;who++){
+         AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+         npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];
+         if(who==0)assert(AW_CombatActorLoad("daedroth",&a) && a.creature==1 && !a.weapon);
+         else assert(AW_CombatActorLoad("mevil molor",&a) && !a.creature);
+         assert(AW_CombatEngage(npc,&a,NULL));
+         for(k=0,att=0,gaps=0,end=-1,least[who]=99;k<20000 && gaps<40;k++){
+             tick(1);
+             if(!(f=AW_CombatFighter(npc)))break;
+             if(att && !f->attacking)end=(float)sv.time;
+             else if(!att && f->attacking && end>=0){gap=(float)sv.time-end;if(gap<least[who])least[who]=gap;gaps++;}
+             att=f->attacking;
+         }
+         assert(gaps==40);
+     }
+     printf("attack delays: the shortest wait between swings %.2f s for the creature, %.2f s for the person\n",
+            (double)least[0],(double)least[1]);
+     if(least[1]<.15f-1e-3f)fprintf(stderr,"attack delays: the person swung %.2f s after a swing's end\n",(double)least[1]);
+     assert(least[1]>=.15f-1e-3f && least[0]>=4*.15f-1e-3f && least[1]<least[0]);
+     AW_CombatClear();p->v.health=60;}
+    /* Slice g of the action loop (v0.0.74): at each reaction a fighter asks whether it can fight
+     * its target at all (OpenMW 0.53 aicombataction.cpp canFight 378-455; aicombat.cpp attack 226-243). It cannot: a
+     * water creature whose target is not even knee deep in the water (389-393); anyone whose target is hidden by magic
+     * and not noticed (383-387); a creature that only walks against a swimming target (408-412); a bipedal or flightless
+     * one against a target levitating above its reach in an exterior (414-435); a walker whose target is straight above
+     * or below it out of reach (451-452). Then, against the player, after a hit attempt between them it flees (and stays
+     * in its fight), else its fight ends. Each case one second of frames from its start; the engine before asked none of
+     * this, and every one of these fights went on. */
+    {aw_fighter_t a;int k,state[2],fled;unsigned long swings;float was_z=p->v.origin[2];
+     extern int (*aw_combat_noticed)(struct edict_s *victim) __attribute__((weak));
+     /* a: a creature that only swims, the player on land: its fight ends at its first reaction */
+     AW_CombatClear();aw_combat_scene();p->v.health=100000;p->v.button0=0;npc->v.solid=SOLID_BBOX;npc->v.health=0;
+     npc->v.origin[0]=p->v.origin[0]-20;npc->v.origin[1]=p->v.origin[1];npc->v.origin[2]=0;
+     memset(&kinds_record,0,sizeof(kinds_record));kinds_record.kind=1;kinds_record.record_flags=AWR_SWIMS;kinds_actor=npc;
+     assert(AW_CombatActorLoad("daedroth",&a) && a.creature==1);
+     assert(AW_CombatEngage(npc,&a,NULL));tick(50);state[0]=AW_CombatActorState(npc);
+     /* the player knee deep: it fights, and swings at him; then he steps out of the water: it flees, still fighting */
+     AW_CombatClear();water_top=5;   /* his knee (a quarter of his height over his feet: 4.2) in the water */
+     assert(AW_CombatEngage(npc,&a,NULL));
+     for(k=0,swings=AW_CombatStats()->npc_swings;k<2000 && AW_CombatStats()->npc_swings==swings;k++)tick(1);
+     tick(30);water_top=-1e9f;tick(50);
+     state[1]=AW_CombatActorState(npc);fled=AW_CombatActorFleeing(npc);
+     printf("can fight, a water creature: the player on land: its fight %s; knee deep, swung at, then out: %s\n",
+            state[0]?"goes on":"ends",state[1]!=1?"its fight ended":fled?"it flees, still fighting":"it fights on");
+     assert(state[0]==0 && AW_CombatStats()->npc_swings>swings && state[1]==1 && fled);
+     /* b: the player invisible (Invisibility 1): unnoticed (the awareness check says no) its fight ends; noticed, on */
+     AW_CombatClear();kinds_actor=NULL;npc->v.origin[0]=p->v.origin[0]-100;
+     aw_combat_effect_magnitude=test_fx;fx_on=p;fx_effect=AW_EFFECT_INVISIBILITY;fx_size=1;
+     if(&aw_combat_noticed)aw_combat_noticed=test_noticed;
+     assert(AW_CombatActorLoad("mevil molor",&a) && !a.creature);
+     for(k=0;k<2;k++){
+         AW_CombatClear();noticed_answer=k;noticed_asks=0;
+         assert(AW_CombatEngage(npc,&a,NULL));tick(50);state[k]=AW_CombatActorState(npc);
+         assert(noticed_asks>=1);
+     }
+     printf("can fight, the player invisible: unnoticed its fight %s, noticed it %s\n",state[0]?"goes on":"ends",
+            state[1]==1?"fights on":"stops");
+     assert(state[0]==0 && state[1]==1);
+     if(&aw_combat_noticed)aw_combat_noticed=NULL;
+     /* c: the player levitating (Levitate 5), his feet 100 units up and 80 aside: in an exterior out of its reach (its
+      * fight ends), in an interior not (on; it stands where it is: under him it would be straight below, e) */
+     fx_effect=AW_EFFECT_LEVITATE;fx_size=5;p->v.origin[2]=was_z+100;npc->v.origin[0]=p->v.origin[0]-80;stationary=1;
+     for(k=0;k<2;k++){
+         AW_CombatClear();interior_map=k;
+         assert(AW_CombatEngage(npc,&a,NULL));tick(50);state[k]=AW_CombatActorState(npc);
+     }
+     printf("can fight, the player levitating above: in an exterior its fight %s, in an interior %s\n",
+            state[0]?"goes on":"ends",state[1]==1?"on":"ended");
+     assert(state[0]==0 && state[1]==1);
+     /* e: the player straight above him, not levitating: its fight ends (interior or not) */
+     AW_CombatClear();interior_map=1;fx_on=NULL;stationary=0;npc->v.origin[0]=p->v.origin[0];
+     assert(AW_CombatEngage(npc,&a,NULL));tick(50);
+     printf("can fight, the player straight above: its fight %s\n",AW_CombatActorState(npc)?"goes on":"ends");
+     assert(AW_CombatActorState(npc)==0);
+     interior_map=0;p->v.origin[2]=was_z;aw_combat_effect_magnitude=NULL;
+     /* d: the player swimming, 100 units off: a creature that only walks gives its fight up, a bipedal one not */
+     p->v.waterlevel=2;npc->v.origin[0]=p->v.origin[0]-100;kinds_actor=npc;
+     assert(AW_CombatActorLoad("daedroth",&a) && a.creature==1);
+     for(k=0;k<2;k++){
+         AW_CombatClear();memset(&kinds_record,0,sizeof(kinds_record));kinds_record.kind=1;
+         kinds_record.record_flags=(unsigned char)(AWR_WALKS|(k?AWR_BIPEDAL:0));
+         assert(AW_CombatEngage(npc,&a,NULL));tick(50);state[k]=AW_CombatActorState(npc);
+     }
+     printf("can fight, the player swimming: a walking creature's fight %s, a bipedal one's %s\n",
+            state[0]?"goes on":"ends",state[1]==1?"goes on":"ends");
+     assert(state[0]==0 && state[1]==1);
+     AW_CombatClear();p->v.waterlevel=0;kinds_actor=NULL;npc->v.origin[0]=p->v.origin[0]-20;p->v.health=60;}
     /* CREATURE-SHIELD-NEVER-BLOCKS-69: a creature with the weapon-and-shield flag whose row equips a longsword and an
      * iron shield (the daedroth's row here) gets the shield on its sheet: its condition 300 and the catalogue's class
      * (heavy), and it blocks the player's blow as a person does (OpenMW combat.cpp blockMeleeAttack: any blocker with an

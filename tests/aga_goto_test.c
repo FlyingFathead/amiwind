@@ -735,6 +735,80 @@ static aw_ix_seen_t seen(int screen,const char *scene,long items,int gone,int mo
     s.screen=screen;s.scene=AW_InteractHash(scene);s.items=items;s.gone=gone;s.movers=movers;s.door=door;
     return s;
 }
+/* DBG-INTERACT-NOTICE-READS-NOTHING-74: the Stone of Erlendr (Act_BM_stone_erlendr, reference 2111068, Brodir Grove
+ * on Solstheim, map sl0066): its script casts "stone_erlendr" (Fortify Attribute, Speed, 10 points, 180 s, on touch)
+ * on the player and shows "You have been granted the gift of Erlendr's speed." in a MessageBox without buttons, which
+ * the game shows as a fading notice, not a window. Before, the use read "failed: nothing happened" (the v0.0.74-dev8
+ * sweep's console: the notice up, no window, other scene, item, mover or door changed in 4 s). */
+static aw_ix_fx_t fx(int effect,int arg,int source,float magnitude,float left){
+    aw_ix_fx_t f;
+    memset(&f,0,sizeof(f));
+    f.effect=(short)effect;f.arg=(short)arg;f.source=source;f.magnitude=magnitude;f.left=left;
+    return f;
+}
+static void notice_checks(void){
+    aw_ix_seen_t b=seen(AW_IX_SCREEN_GAME,"sl0066",-1,0,0,-1),n,m;unsigned bits;int which[4];char out[200];
+    const char *gift="You have been granted the gift of Erlendr's speed.";
+    /* a notice alone: the outcome is the notice, not nothing happened; it ends no watch */
+    b.notices=7;
+    n=b;n.notices=8;bits=AW_InteractChanges(&b,&n);
+    assert(bits==AW_IX_NOTICE && AW_InteractMain(bits)==AW_IX_NOTICE && !strcmp(AW_InteractOutcome(bits),"notice"));
+    assert(strcmp(AW_InteractOutcome(AW_InteractMain(bits)),"nothing happened") && !AW_InteractFinal(bits));
+    assert(!(bits&~AW_IX_QUIET));
+    /* the stone's cast: a magic effect new on the player, told after the notice */
+    n.fx_count=1;n.fx[0]=fx(79,4,1234,10,179.8f);bits=AW_InteractChanges(&b,&n);
+    assert(bits==(AW_IX_NOTICE|AW_IX_EFFECT) && AW_InteractMain(bits)==AW_IX_NOTICE && !AW_InteractFinal(bits));
+    assert(!strcmp(AW_InteractOutcome(AW_IX_EFFECT),"magic effect on the player"));
+    assert(AW_InteractNewEffects(&b,&n,which,4)==1 && which[0]==0);
+    m=b;m.fx_count=1;m.fx[0]=n.fx[0];bits=AW_InteractChanges(&b,&m);
+    assert(bits==AW_IX_EFFECT && AW_InteractMain(bits)==AW_IX_EFFECT && !AW_InteractFinal(bits));
+    /* an effect on the player before the use, running down: no change; the same spell cast again (its whole time
+     * again): new; a constant one (a worn item's, -1) on both sides: no change; another source of the same effect:
+     * new; an effect gone: no change */
+    b.fx_count=2;b.fx[0]=fx(79,4,1234,10,50);b.fx[1]=fx(83,8,-1,5,-1);
+    n=b;n.fx[0].left=49.5f;assert(!AW_InteractChanges(&b,&n));
+    n=b;n.fx[0].left=180;assert(AW_InteractChanges(&b,&n)==AW_IX_EFFECT);
+    n=b;n.fx_count=3;n.fx[2]=fx(79,4,99,10,180);
+    assert(AW_InteractChanges(&b,&n)==AW_IX_EFFECT && AW_InteractNewEffects(&b,&n,which,4)==1 && which[0]==2);
+    n=b;n.fx[2]=fx(79,0,1234,10,180);n.fx_count=3;assert(AW_InteractNewEffects(&b,&n,NULL,0)==1);   /* Strength */
+    n=b;n.fx_count=1;assert(!AW_InteractChanges(&b,&n));
+    n=b;n.fx_count=AW_IX_FX+5;assert(AW_InteractNewEffects(&b,&n,NULL,0)==AW_IX_FX-2);            /* no reading past */
+    /* nothing while a load is on, the notice included */
+    n=b;n.notices=9;n.loading=1;assert(!AW_InteractChanges(&b,&n));
+    /* the order: every outcome told before comes first, then the notice, then the effect */
+    assert(AW_InteractMain(AW_IX_NOTICE|AW_IX_ITEM)==AW_IX_ITEM && AW_InteractMain(AW_IX_NOTICE|AW_IX_MESSAGE)==AW_IX_MESSAGE);
+    assert(AW_InteractMain(AW_IX_EFFECT|AW_IX_LEVER)==AW_IX_LEVER && AW_InteractMain(AW_IX_EFFECT|AW_IX_NOTICE)==AW_IX_NOTICE);
+    assert(AW_InteractMain(AW_IX_EFFECT|AW_IX_CLOSED)==AW_IX_CLOSED && AW_InteractMain(AW_IX_EFFECT)==AW_IX_EFFECT);
+    assert(!strcmp(AW_InteractOutcome(AW_IX_NOTICE|AW_IX_EFFECT),"nothing happened"));
+    /* an effect's words: the record's name with the attribute or skill in place of its word for it (the spell
+     * windows' way), whole points, the seconds left or constant */
+    AW_InteractEffectWords(79,"Fortify Attribute","Speed",10,179.6f,out,(int)sizeof(out));
+    assert(!strcmp(out,"Fortify Speed 10 for 180 s"));
+    AW_InteractEffectWords(83,"Fortify Skill","Athletics",5,30,out,(int)sizeof(out));
+    assert(!strcmp(out,"Fortify Athletics 5 for 30 s"));
+    AW_InteractEffectWords(0,"Water Breathing",NULL,0,60,out,(int)sizeof(out));
+    assert(!strcmp(out,"Water Breathing for 60 s"));
+    AW_InteractEffectWords(77,"Restore Fatigue","",2,-1,out,(int)sizeof(out));
+    assert(!strcmp(out,"Restore Fatigue 2, constant"));
+    AW_InteractEffectWords(12,"",NULL,5,10,out,(int)sizeof(out));
+    assert(!strcmp(out,"effect 12 5 for 10 s"));
+    AW_InteractEffectWords(79,"Fortify Attribute","Speed",10,180,out,12);
+    assert(!strcmp(out,"Fortify Spe"));                                                  /* cut, ended */
+    /* a notice's words: the text as shown, its line breaks as one space, at most AW_IX_NOTICE_TEXT characters */
+    assert(AW_InteractNoticeWords(gift,out,(int)sizeof(out))==(int)strlen(gift) && !strcmp(out,gift));
+    AW_InteractNoticeWords("\nFirst line.\n\nSecond line.\n",out,(int)sizeof(out));
+    assert(!strcmp(out,"First line. Second line."));
+    {char longer[400];int i;
+     for(i=0;i<399;i++)longer[i]=(char)('a'+i%26);
+     longer[399]=0;
+     assert(AW_InteractNoticeWords(longer,out,(int)sizeof(out))==AW_IX_NOTICE_TEXT && !strcmp(out+AW_IX_NOTICE_TEXT-3,"..."));
+     assert(!strncmp(out,longer,AW_IX_NOTICE_TEXT-3));
+     longer[AW_IX_NOTICE_TEXT]=0;           /* exactly the most: whole, no dots */
+     assert(AW_InteractNoticeWords(longer,out,(int)sizeof(out))==AW_IX_NOTICE_TEXT && !strcmp(out,longer));
+     assert(AW_InteractNoticeWords(longer,out,10)==9 && !strcmp(out+6,"..."));}
+    AW_InteractNoticeWords(NULL,out,(int)sizeof(out));
+    assert(!out[0]);
+}
 static void change_checks(void){
     aw_ix_seen_t b=seen(AW_IX_SCREEN_GAME,"seyda-chim",-1,0,0,-1),n;unsigned bits;
     /* the screen names of the remote console */
@@ -784,6 +858,7 @@ static void change_checks(void){
     assert(AW_InteractChanges(&b,&n)==(AW_IX_DIALOGUE|AW_IX_LEVER));
     assert(!AW_InteractFinal(AW_IX_ITEM|AW_IX_LEVER|AW_IX_OPENED|AW_IX_CLOSED) && !AW_InteractFinal(0));
     assert(!strcmp(AW_InteractOutcome(3),"nothing happened"));                     /* two bits: no one outcome */
+    notice_checks();
     /* INTERACT-DOOR-WINDOW-LONG-FRAME-74: the watch counts a frame at most AW_IX_FRAME_CAP. A use whose own frame
      * took 4.307 s (one script tick on a 64 MB replay) has spent 0.1 s of the watch, and the frames after it still
      * get the rest: at 50 frames a second, 195 more; the clock's rule had ended it at the first look */

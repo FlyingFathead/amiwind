@@ -3,7 +3,8 @@
  * writes it from a synthetic master (tests/test_alchemy.py), read from the folder in argv[1]: an ingredient's four
  * slots with the attribute or skill only where the effect names one, a potion's effects with duration and magnitude,
  * an apparatus' type and quality; a made potion (a made item of cast type AW_MADE_POTION) read as a potion of its own;
- * the inventory's use offered for the three kinds only; a damaged block refused. */
+ * the inventory's use offered for the three kinds only; a damaged block refused. With "apparatus" and ids after the
+ * folder: the masters' pieces of apparatus (INVENTORY-APPARATUS-ALCHEMY-WORD-74, below). */
 #include "quakedef.h"
 #include "aw_inventory.h"
 #include "aw_actorstate.h"
@@ -47,9 +48,32 @@ static aw_made_item_t made;
 static const aw_made_item_t *made_at(int i){return i==0?&made:NULL;}
 static int used;
 static int use_stub(const aw_inventory_item_t *it){(void)it;used++;return 1;}
+const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action);   /* aw_inventory.c */
+/* INVENTORY-APPARATUS-ALCHEMY-WORD-74: the catalogue made from the three masters (tests/test_alchemy.py
+ * AlchemyMastersApparatus names every piece of apparatus of their records): each is read as a piece of apparatus, a
+ * Misc row of type 0 to 3 with its quality and no effects; its inventory action is Use, named "Alchemy", offered with
+ * the alchemy glue's hook (whose use of an apparatus opens the alchemy window: aw_alchemy.c use_item) */
+static int apparatus(int n,char **ids){
+    aw_inventory_item_t it;int i;
+    assert(n>0);
+    for(i=0;i<n;i++){
+        memset(&it,0,sizeof(it));
+        assert(AW_InventoryRead(ids[i],&it));
+        assert((it.flags&AW_INV_ALCHEMY) && it.alchemy_kind==AW_ALCHEMY_APPARATUS && it.category==AW_INV_MISC);
+        assert(it.subtype>=0 && it.subtype<=3 && it.apparatus_quality>0 && it.apparatus_quality<=100 && !it.alchemy_count);
+        assert(AW_InventoryItemAction(&it,0)==AW_INV_ACT_USE);
+        assert(!strcmp(AW_InventoryItemActionWord(&it,AW_INV_ACT_USE),"Alchemy"));
+        aw_inventory_use=NULL;assert(!AW_InventoryUsable(&it));
+        aw_inventory_use=use_stub;assert(AW_InventoryUsable(&it));
+    }
+    printf("aga_alchemy_catalogue_test: %d pieces of apparatus of the masters read as apparatus, their action Alchemy\n",n);
+    return 0;
+}
 int main(int argc,char **argv){
     aw_inventory_item_t it;
-    assert(argc==2);folder=argv[1];aw_ledger_on=0;
+    assert(argc>=2);folder=argv[1];aw_ledger_on=0;
+    if(argc>2 && !strcmp(argv[2],"apparatus"))return apparatus(argc-3,argv+3);
+    assert(argc==2);
     /* the ingredient: Drain Attribute (17) Agility, Restore Fatigue (77, its stray skill dropped), slots 3-4 empty */
     assert(AW_InventoryRead("ingred_test_01",&it));
     assert(it.category==AW_INV_INGREDIENT && (it.flags&AW_INV_ALCHEMY) && it.alchemy_kind==AW_ALCHEMY_INGREDIENT);

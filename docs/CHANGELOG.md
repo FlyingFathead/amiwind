@@ -1,10 +1,11 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
+_Last updated with AmiWind v0.0.74-dev9 (16 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.74-dev9: ninth snapshot of v0.0.74, 16 December 2026](#v0074-dev9-ninth-snapshot-of-v0074-16-december-2026)
 - [v0.0.74-dev8: eighth snapshot of v0.0.74, 16 December 2026](#v0074-dev8-eighth-snapshot-of-v0074-16-december-2026)
 - [v0.0.74-dev7: seventh snapshot of v0.0.74, 15 December 2026](#v0074-dev7-seventh-snapshot-of-v0074-15-december-2026)
 - [v0.0.74-dev6: sixth snapshot of v0.0.74, 15 December 2026](#v0074-dev6-sixth-snapshot-of-v0074-15-december-2026)
@@ -277,6 +278,61 @@ _Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
 - [CHIM source candidate - 14 October 2026, v0.0.40-dev1](#chim-source-candidate---14-october-2026-v0040-dev1)
 
 <!-- contents end -->
+
+## v0.0.74-dev9: ninth snapshot of v0.0.74, 16 December 2026
+
+The ninth development snapshot of v0.0.74 ([release notes](releases/notes/RELEASE-v0.0.74-dev9.md)). Emulator presets:
+`AmiWind-v0.0.74-dev9-FS-UAE.fs-uae` and `AmiWind-v0.0.74-dev9-WinUAE.uae`, both with 32 MB of Fast RAM. Each change
+below is tested and gated; none of the game's own changes of this snapshot is seen in play yet.
+
+**New**
+
+- An actor's magicka and fatigue are lowered by the effects of a fight, where the next frame's store of its fight sheet
+  wrote the old values back, and a Damage Attribute under 15 a second acts, its parts of a point built up and applied as
+  whole points ([MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74](bugs/MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74.md),
+  [MAGIC-DAMAGE-ATTRIBUTE-SHORT-74](bugs/MAGIC-DAMAGE-ATTRIBUTE-SHORT-74.md)). The casting tracker judges by the
+  original's resistance rules. Not seen in play yet.
+- The inventory's key line says Drink, Eat or Alchemy per item, every apparatus opens the alchemy window, the potion has a
+  typed name that it keeps, and Create makes several potions through the count box
+  ([ALCHEMY.md](ALCHEMY.md)). Not
+  seen in play yet.
+- A summoned creature fights its summoner's foes, and a summoning effect cast by a person or creature calls up its
+  creature ([COMBAT-SUMMON-ALLY-62](bugs/COMBAT-SUMMON-ALLY-62.md)). Not seen in play yet.
+- A caster wears its bound items at once and its own again at the end, and a fighter back from werewolf form takes them up
+  ([MAGIC-BOUND-ITEMS-NOT-GIVEN-72](bugs/MAGIC-BOUND-ITEMS-NOT-GIVEN-72.md)). Not seen in play yet.
+- A person puts on the armour and clothing it is given and starts the game in what the original puts on it, merchants
+  included, and a fight throws the rounds of the weapon its sheet holds
+  ([MWSCRIPT-ADDITEM-NO-EQUIP-68](bugs/MWSCRIPT-ADDITEM-NO-EQUIP-68.md)). Not seen in play yet.
+- Fighters drink the potions they carry and use their enchanted items, with one combat decision per reaction as the
+  original weighs them; a character's spell cost comes off its fight sheet, a creature waits its own attack delay, the
+  attack delay counts down at the fighter's ready reactions, and a fighter asks whether it can fight its target at all
+  ([NPC-CAST-MAGICKA-NOT-PAID-66](bugs/NPC-CAST-MAGICKA-NOT-PAID-66.md),
+  [COMBAT-ATTACK-DELAY-CUT-BY-THINK-74](bugs/COMBAT-ATTACK-DELAY-CUT-BY-THINK-74.md), recorded as fixed in source in
+  v0.0.74-dev9; [COMBAT.md](COMBAT.md)). Not seen in play yet.
+- A follower carried through a load door arrives on the player's side and keeps following, and a follow starts with its
+  target near and in sight eye to eye
+  ([FOLLOWER-STANDS-AFTER-DOOR-74](bugs/FOLLOWER-STANDS-AFTER-DOOR-74.md),
+  [FOLLOW-START-SIGHT-FROM-FEET-74](bugs/FOLLOW-START-SIGHT-FROM-FEET-74.md), recorded as fixed in source in
+  v0.0.74-dev9). Not seen in play yet.
+- A scripted travel that stops just short of a target it cannot reach ends after two seconds near it, as the original
+  does, and each script package end names its reason in diagnostics
+  ([NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74](bugs/NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74.md)). Not seen in play yet.
+- The debug use command reads a notice after a use and a new magic effect on the player
+  ([DBG-INTERACT-NOTICE-READS-NOTHING-74](bugs/DBG-INTERACT-NOTICE-READS-NOTHING-74.md), recorded as fixed in source in
+  v0.0.74-dev9). Not seen in play yet.
+- The automated entries of the previous snapshot that failed are brought to their causes (god mode after the New Game
+  reset, play endings, a test aid's forced error lines, the recorder's macro names with a slash, a recorded macro run as the
+  recorder's repeat), and the macro library's check refuses three more kinds of fault; tools of the tests, not changes of
+  the game.
+- The quest runs gain save and reload probes of Mehra Milo's step and Huleeya's second talk waits out the use key's
+  4 seconds. The MWScript tracker is measured on this line against the v0.0.74-dev8 image: of 1,207 scripts, 1,066 run,
+  8 are AmiWind adaptations and 133 are inert ([MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md)).
+
+**Known**
+
+- The Known list of [v0.0.74-dev8](releases/notes/RELEASE-v0.0.74-dev8.md#known-in-this-build) stands. New: a bound armour
+  piece is not shown on the body yet, and the roads to Huleeya, Addhiranirr and Duvianus are not run in play on this
+  snapshot.
 
 ## v0.0.74-dev8: eighth snapshot of v0.0.74, 16 December 2026
 

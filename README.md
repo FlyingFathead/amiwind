@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
+_Last updated with AmiWind v0.0.74-dev9 (16 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -72,7 +72,7 @@ Pi 4B the prison ship, the docks and the towns run slower than in v0.0.72 (the r
 
 ## Current development version
 
-The development line is **v0.0.74-dev8**, the eighth snapshot of v0.0.74, made after the v0.0.73 release (the newest
+The development line is **v0.0.74-dev9**, the ninth snapshot of v0.0.74, made after the v0.0.73 release (the newest
 release stays v0.0.73). The first snapshot added the werewolf form's own sounds and a claws-readied attack, the stats
 gym's stations, `dbg autodialogue` for talking to a character by script, and the dialogue window's own colours; the
 second the werewolf's paws while sneaking, the gym's ring made to hold up in play, weapon skills trained by every blow
@@ -98,21 +98,21 @@ them out, and the main quest continued past the rank of Blades Apprentice as aut
 from a character's real health and keep every blow, names what ended each rest, gives every spell of the three masters
 its row in the spell table, makes the automated fight ask the blow's own target rule before a swing, lets the use key
 talk again at once after a conversation window, carries companions and followers through doors by the original's
-follow rules, and walks more of the Vivec informants' roads door by door. Each is made and tested; the notes say per
+follow rules, and walks more of the Vivec informants' roads door by door; the ninth lowers an actor's magicka and fatigue by the effects of a fight, names each item's use in the inventory's key line and lets a potion be named and made several times over, makes a summoned creature fight its summoner's foes, lets a caster wear its bound items at once, gives a person the armour and clothing it is given, makes fighters drink the potions they carry and use their enchanted items with one combat decision per reaction, carries a follower through a load door to the player's side with its follow still running, and ends a script's travel that stops just short of its target after two seconds near it. Each is made and tested; the notes say per
 change what is seen in play: the claws striking once readied and the
 gym's ring were seen on the first snapshot's image, the bow's and the crossbow's shots rolled with Marksman on the fourth
 snapshot's, 17 of the macro library's 20 entries passed on that image, all seven runs of the main quest passed on the
 fifth snapshot's, and the casting tracker's tries of scrolls and the main quest's rung 8 ran on that image too; the
 Paralyze holding a fighter was seen in play on the sixth snapshot's image, the main quest's third dream and its walked
 road passed in play on the seventh snapshot's image, the casting tracker's 52 batches ran on the sixth snapshot's image,
-and the other changes to the game itself of the seventh and eighth snapshots are not seen in play yet
-([release notes](docs/releases/notes/RELEASE-v0.0.74-dev8.md), [the seventh snapshot's](docs/releases/notes/RELEASE-v0.0.74-dev7.md),
+and the other changes to the game itself of the seventh, eighth and ninth snapshots are not seen in play yet
+([release notes](docs/releases/notes/RELEASE-v0.0.74-dev9.md), [the eighth snapshot's](docs/releases/notes/RELEASE-v0.0.74-dev8.md), [the seventh snapshot's](docs/releases/notes/RELEASE-v0.0.74-dev7.md),
 [the sixth snapshot's](docs/releases/notes/RELEASE-v0.0.74-dev6.md),
 [the fifth snapshot's](docs/releases/notes/RELEASE-v0.0.74-dev5.md),
 [the fourth snapshot's](docs/releases/notes/RELEASE-v0.0.74-dev4.md),
 [the third snapshot's](docs/releases/notes/RELEASE-v0.0.74-dev3.md),
 [the second snapshot's](docs/releases/notes/RELEASE-v0.0.74-dev2.md), [the first snapshot's](docs/releases/notes/RELEASE-v0.0.74-dev1.md)).
-Its emulator presets are `AmiWind-v0.0.74-dev8-FS-UAE.fs-uae` and `AmiWind-v0.0.74-dev8-WinUAE.uae`, both with 32 MB of
+Its emulator presets are `AmiWind-v0.0.74-dev9-FS-UAE.fs-uae` and `AmiWind-v0.0.74-dev9-WinUAE.uae`, both with 32 MB of
 Fast RAM.
 
 ## Earlier releases
@@ -192,7 +192,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The version being made is v0.0.74**, in development as the snapshot v0.0.74-dev8; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.74**, in development as the snapshot v0.0.74-dev9; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -240,8 +240,8 @@ finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
 The emulator presets of this version are
-[`AmiWind-v0.0.74-dev8-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.74-dev8-FS-UAE.fs-uae) and
-[`AmiWind-v0.0.74-dev8-WinUAE.uae`](resources/emulators/AmiWind-v0.0.74-dev8-WinUAE.uae); both start with 32 MB of Fast
+[`AmiWind-v0.0.74-dev9-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.74-dev9-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.74-dev9-WinUAE.uae`](resources/emulators/AmiWind-v0.0.74-dev9-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything
 else about building and playing: [Building and playing](docs/BUILDING_AND_PLAYING.md), the
 [Linux build guide](docs/LINUX_BUILD.md) and the [FS-UAE launcher](docs/FS-UAE-LAUNCHER.md).

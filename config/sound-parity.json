@@ -290,9 +290,9 @@
    "match": [{"kind": "OPENMW", "id": "Menu Click", "where": "mwinput/mousemanager\\.cpp|mwgui/mainmenu\\.cpp|mwgui/dialogue\\.cpp:(297|303|309)$"}],
    "state": "partial",
    "plays_at": [["engine/aga/src/aw_worldui.c", "inventory_sound(\"Menu Click\");inventory_action(what[row]);return;}"],
-                ["engine/aga/src/aw_worldui.c", "inventory_sound(\"Menu Click\");inventory_confirm_ok();return;}"]],
+                ["engine/aga/src/aw_worldui.c", "inventory_sound(\"Menu Click\");count_box_ok();return;}"]],
    "register": ["MENU-CLICK-SOUND-MISSING-73", "INVENTORY-ACTIONS-NO-SOUND-73"],
-   "note": "the inventory window's buttons, its confirm box and Tab (DBG-WINDOW-TARGETS-73, merged in the v0.0.73-dev3 line); the other windows, dialogue and the main menu not yet"
+   "note": "the inventory window's buttons, its count box (since v0.0.74 also over the alchemy window) and Tab (DBG-WINDOW-TARGETS-73, merged in the v0.0.73-dev3 line); the other windows, dialogue and the main menu not yet"
   },
   {
    "key": "menu-size",

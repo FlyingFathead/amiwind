@@ -67,13 +67,16 @@ class WerewolfFightWiring(unittest.TestCase):
 
     def test_no_spell_and_no_flee_rating_for_a_werewolf(self):
         combat = code('aw_combat.c')
-        choose = body(combat, 'static void choose_spell(slot_t *s,edict_t *p) {')
+        choose = body(combat, 'static void choose_spell(slot_t *s,edict_t *p,float over) {')
         self.assertLess(choose.index('if(s->were)return;'), choose.index('cache_spells(s,a);'))   # nothing read
         think = body(combat, 'static void think(slot_t *s,edict_t *p,float dt) {')
-        self.assertIn('if(flee_on && ai_ok && s->state==S_CHASE && !s->were){', think)
+        # the action loop (v0.0.74): one weighing per reaction (next_action); a werewolf weighs nothing, its claws
+        act = body(combat, 'static int next_action(slot_t *s,edict_t *p,float gap) {')
+        self.assertLess(act.index('if(!s->were){'), act.index('if(flee_on && ai_ok && act!=ACT_POTION && act!=ACT_ITEM){'))
         # the enemy in werewolf form: the player in the form or a character a script turned (vanillaRateFlee)
+        flee = body(combat, 'static int flee_weighs(slot_t *s,edict_t *p,float anti) {')
         self.assertIn('AW_CombatWerewolfFleeMod(&s->f,s->target_num?were_of(p):aw_move_werewolf,were_level,were_flee_mod)',
-                      think)
+                      flee)
         # a fleeing actor runs again when a werewolf comes within the werewolf's attack distance (aicombat.cpp 393)
         self.assertIn('reach=AW_CombatWerewolfAttackDistance(&aw_combat_settings,1,were_distance_mod)*SCALE;', think)
         load = body(combat, 'int AW_CombatSettingsLoad(void) {')

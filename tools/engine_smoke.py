@@ -204,9 +204,19 @@ hunkgap(){ grep -c 'hunk-gap safety below 2 MiB' $R/awctl/console.log 2>/dev/nul
 # Host_Error (the game ended), and the message buffer's own overflow line (SZ_GetSpace, printed with developer 1 since
 # the fix; before it, the line of the bad message). ENGERR=allow (--allow-engine-errors) only counts them, for a run
 # that shows one on purpose.
+# SMOKE-FORCED-ERROR-LINES-FAIL-RUN-74: a test aid's forced error (dbg loadfail, dbg hosterror, dbg mempurge test) prints
+# its Host_Error line as well, and the state file counts it apart (errors_forced); the AW-RECOVER rule in finish (the
+# test aids' errors never fail a run) held for the counts but not for these lines, so every session of a test aid
+# failed here. When the state file counts no error of the run's own (errors 0) and at least one forced, the Host_Error
+# lines are the test aids' and are left out; with an error of its own, or no state read, they count as before, and
+# every other line always does.
 ENGERR_RE='packet overflow|Message overflow|Frame update dropped|Illegible server message|Host_Error|SZ_GetSpace'
-engerr(){ grep -E -m 1 "$ENGERR_RE" $R/awctl/console.log 2>/dev/null | cut -c1-160; }
-engerrs(){ grep -c -E "$ENGERR_RE" $R/awctl/console.log 2>/dev/null; }
+ENGERR_AID_RE='packet overflow|Message overflow|Frame update dropped|Illegible server message|SZ_GetSpace'
+engerr_re(){ ef=$(st errors_forced); ee=$(st errors)
+  case "$ef" in ''|*[!0-9]*) ef=0;; esac; case "$ee" in ''|*[!0-9]*) ee=1;; esac
+  if [ "$ee" -eq 0 ] && [ "$ef" -gt 0 ]; then echo "$ENGERR_AID_RE"; else echo "$ENGERR_RE"; fi; }
+engerr(){ grep -E -m 1 "$(engerr_re)" $R/awctl/console.log 2>/dev/null | cut -c1-160; }
+engerrs(){ grep -c -E "$(engerr_re)" $R/awctl/console.log 2>/dev/null; }
 # netover: the first dbg netstat reading in the console (aw_netstat, NET-VIVEC-ENTITY-PACKET-OVERFLOW-66; the smoke reads
 # it at each of its stops, a script with "cmd aw_netstat") whose fullest frame since the map started wanted more bytes
 # than the game's own connection carries (the ceiling its line names), or that counts a frame update not sent; empty

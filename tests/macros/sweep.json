@@ -82,8 +82,9 @@
    "macro": "sweep/stone_erlendr_brodir",
    "place": "exterior bloodmoon cell \"Solstheim, Brodir Grove\" region \"Brodir Grove Region\" global -184065 168678 1264 ref 2111068 object Act_BM_stone_erlendr",
    "proof": [
-    "waitfor line \"interact: done: message box\" timeout 1",
-    "waitfor line \"gift of Erlendr\" timeout 5"
+    "waitfor line \"interact: done: notice: You have been granted the gift of Erlendr's speed.\" timeout 1",
+    "waitfor attribute speed = 85 timeout 10",
+    "waitfor line \"getspeed -> 85\" timeout 5"
    ]
   },
   {

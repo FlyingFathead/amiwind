@@ -66,7 +66,12 @@ class WeaponInTheHandTests(unittest.TestCase):
         held = body(self.combat, 'void AW_CombatItemsInHand(edict_t *e,int in_hand) {')
         self.assertIn('items_drawn(s,0);s->items_held=1;s->items_hold_until=(float)sv.time+items_hold_seconds;', held)
         drawn = body(self.combat, 'static void items_drawn(slot_t *s,int in_hand) {')
-        self.assertIn('s->item_model[k]=(short)i->v.modelindex;i->v.modelindex=0;', drawn)
+        # ENGINE-FLOAT-INT-STORE-CLOBBER-72: the model index converted in a register (model_index_of, never inlined),
+        # never straight into the table
+        self.assertIn('s->item_model[k]=(short)model_index_of(i);i->v.modelindex=0;', drawn)
+        self.assertIn('static MODEL_APART int model_index_of(const edict_t *e) {return (int)e->v.modelindex;}',
+                      self.combat)
+        self.assertIn('#define MODEL_APART __attribute__((noinline))', self.combat)
         put = body(self.combat, 'static void items_put_away(slot_t *s,edict_t *alive) {')
         self.assertIn('!AW_AnimKitSheathes(alive)){items_hide(s);return;}', put)
         self.assertIn('AW_ItemsMoveSet(s->item,sheathes[i].item);', put)
@@ -86,7 +91,8 @@ class WeaponInTheHandTests(unittest.TestCase):
 
     def test_no_swing_or_shot_under_the_draw(self):
         think = body(self.combat, 'static void think(slot_t *s,edict_t *p,float dt) {')
-        self.assertEqual(think.count('if(s->cooldown<=0 && !AW_AnimKitDrawing(s->e)){'), 2)
+        # the shot's and the swing's start (the action loop (v0.0.74): at a reaction, react)
+        self.assertEqual(think.count('s->cooldown<=0 && !AW_AnimKitDrawing(s->e)){'), 2)
         self.assertNotIn('if(s->cooldown<=0){', think)
 
     def test_declared_beside_their_callers(self):

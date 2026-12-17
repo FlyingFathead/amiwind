@@ -1,0 +1,49 @@
+#% macro 1
+#% what: A fighter uses the Cast When Used ring it wears: the gym's partner given a Cruel Flamebolt Ring, then fighting the player, casts it at him until its charge runs short
+#% feature: casting
+#% register: none
+#% todo: NPC-USE-MAGIC-ITEMS-74, MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, give-items, god
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# NPC-USE-MAGIC-ITEMS-74 in play (docs/MAGIC_EFFECTS.md "Characters cast too", docs/COMBAT.md). The partner is Vodunius
+# Nuccius of Seyda Neen (Morrowind.esm: no weapon, no spell and no ring of his own), spawned at the gym's ring with
+# his script off, given a Cruel Flamebolt Ring (cruel flamebolt ring: Cast When Used, Fire Damage on Target, cost 5,
+# charge 25). The character records mark no clothing worn, so the only ring he carries counts as worn. Set on the
+# player (god mode: the fire does no harm), he weighs it above his fists: the readout prints "Combat: NAME takes up ID
+# (...; it casts from D)", then "Combat: NAME casts ID" with the spellcast gesture, the cast look and the fire's cast
+# sound, and at the release "Combat: NAME's ID is cast (charge A -> B, a use costs C)" (aw_combat.c item_choose,
+# item_try, item_release). The ring stays carried. Since v0.0.74's action loop the ring is one of his actions, weighed
+# with the rest at a reaction (next_action), and cast once the player is within its range and in his sight, facing
+# him (action_turn). dbg combat ends with the counts (its "Magic items:" line, and its "Actions:" line: the weighings
+# by kind, the sight tests, the waits for the turn).
+call smoke/hors_new_game
+call gym/gym_enter fighterring 74
+dbg god on
+dbg combat readout on
+dbg gym spawn "vodunius nuccius"
+waitfor line "(vodunius nuccius, ref " timeout 30
+"vodunius nuccius"->additem "cruel flamebolt ring" 1
+waitfor line "additem cruel flamebolt ring -> 1" timeout 5
+"vodunius nuccius"->startcombat player
+waitfor line "cruel flamebolt ring (" timeout 90
+waitfor line "cruel flamebolt ring is cast (charge " timeout 30
+"vodunius nuccius"->getitemcount "cruel flamebolt ring"
+waitfor line "getitemcount cruel flamebolt ring -> 1" timeout 5
+sleep 5
+"vodunius nuccius"->stopcombat
+sleep 2
+dbg combat
+waitfor line "Magic items: " timeout 5
+waitfor line "Actions: weighed " timeout 5
+dbg combat readout off
+dbg god off
+call gym/gym_close fighterring
+assert health > 0

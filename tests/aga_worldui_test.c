@@ -73,6 +73,12 @@ int AW_WorldUIOpenMenuPanel(void (*draw)(void),int (*key)(int key,int mouse_x,in
 void AW_WorldUIClose(void);
 static void menu_panel_draw(void){}
 static int menu_panel_key(int key,int x,int y){(void)key;(void)x;(void)y;return 1;}
+/* ALCHEMY-NAME-AND-REPEAT-74: the inventory's count box over a panel (aw_statswin.h AW_WorldUICountBox) */
+int AW_WorldUICountBox(const char *question,int max,void (*ok)(int count));
+int AW_WorldUICountBoxOpen(void);
+static int panel_keys,counted=-1,counted_calls;
+static int count_panel_key(int key,int x,int y){(void)key;(void)x;(void)y;panel_keys++;return 1;}
+static void count_ok(int count){counted=count;counted_calls++;}
 int AW_ReaderActive(void){return 0;}
 int AW_CharacterActive(void){return 0;}
 int AW_GalleryActive(void){return 0;}
@@ -772,6 +778,43 @@ static int heard_topic_name(int topic,char *out,int capacity){
     snprintf(out,capacity,"%s",heard_topics[topic]);return 1;
 }
 static int heard_entry_text(int entry,char *out,int capacity){snprintf(out,capacity,"About %s.",heard_topics[entry]);return 1;}
+/* ALCHEMY-NAME-AND-REPEAT-74: the inventory's count box over a panel (the alchemy window's how many): it opens only over
+ * an open panel, with a callback, for two or more; drawn over the panel with its question, "How many? 1 to N", the
+ * number and "of N"; it holds the panel's keys (the arrows, the digits, the first replacing the 1, held at the most),
+ * the slider follows the held button, Esc is its Cancel (the panel stays), Enter and OK call the callback with the
+ * count after it closed; closing the panel closes it. On the engine before v0.0.74-dev8 there is no such box. */
+static void count_box_panel_test(void){
+    key_dest=key_game;story_restricted=0;story_menus=0;
+    assert(!AW_WorldUICountBox("Create Tonic?",3,count_ok) && !AW_WorldUICountBoxOpen());   /* no panel */
+    assert(AW_WorldUIOpenPanel(menu_panel_draw,count_panel_key,NULL) && AW_WorldUIActive());
+    assert(!AW_WorldUICountBox("Create Tonic?",1,count_ok) && !AW_WorldUICountBoxOpen());   /* one: nothing to ask */
+    assert(!AW_WorldUICountBox("Create Tonic?",3,NULL) && !AW_WorldUICountBoxOpen());
+    assert(AW_WorldUICountBox("Create Tonic?",3,count_ok) && AW_WorldUICountBoxOpen());
+    draw();
+    assert(strstr(drawn,"Create Tonic?") && strstr(drawn,"How many? 1 to 3") && strstr(drawn,"1_") && strstr(drawn,"of 3"));
+    panel_keys=0;counted=-1;counted_calls=0;
+    AW_WorldUIKey('w',1);AW_WorldUIKey(K_UPARROW,1);assert(panel_keys==0);   /* the box takes the panel's keys */
+    draw();assert(strstr(drawn,"2_"));
+    AW_WorldUIKey(K_ESCAPE,1);
+    assert(!AW_WorldUICountBoxOpen() && AW_WorldUIActive() && counted_calls==0);   /* Esc: Cancel; the window stays */
+    AW_WorldUIKey('w',1);assert(panel_keys==1);                                   /* the panel's keys again */
+    assert(AW_WorldUICountBox("Create Tonic?",3,count_ok));
+    AW_WorldUIKey('2',1);AW_WorldUIKey(K_ENTER,1);                                 /* the first digit replaces the 1 */
+    assert(!AW_WorldUICountBoxOpen() && counted==2 && counted_calls==1 && panel_keys==1 && AW_WorldUIActive());
+    assert(AW_WorldUICountBox("Create Tonic?",3,count_ok));
+    AW_WorldUIKey('9',1);draw();assert(strstr(drawn,"3_"));                         /* held at the most */
+    /* the slider: pressed at the rail's left end (1), dragged to its right end (3), then OK clicked */
+    drag_test_point(150,102);AW_WorldUIKey(K_MOUSE1,1);draw();assert(strstr(drawn,"1_"));
+    AW_WorldUIMouse(200,0);draw();assert(strstr(drawn,"3_"));AW_WorldUIKey(K_MOUSE1,0);assert(panel_keys==1);
+    drag_test_point(185,125);AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);
+    assert(!AW_WorldUICountBoxOpen() && counted==3 && counted_calls==2 && panel_keys==1);
+    /* closing the window closes its box; the next window opens without it */
+    assert(AW_WorldUICountBox("Create Tonic?",3,count_ok));
+    AW_WorldUIClose();assert(!AW_WorldUIActive() && !AW_WorldUICountBoxOpen() && counted_calls==2);
+    key_dest=key_game;
+    assert(AW_WorldUIOpenPanel(menu_panel_draw,count_panel_key,NULL) && !AW_WorldUICountBoxOpen());
+    AW_WorldUIKey(K_ESCAPE,1);assert(!AW_WorldUIActive());key_dest=key_game;
+}
 int main(int argc,char **argv){
     edict_t player;client_t client;int before;
     memset(&player,0,sizeof(player));memset(&client,0,sizeof(client));
@@ -789,6 +832,7 @@ int main(int argc,char **argv){
         if(!strcmp(argv[1],"world_first_view"))world_first_view_test();
         else if(!strcmp(argv[1],"showmap_starts"))showmap_starts_test();
         else if(!strcmp(argv[1],"map_v2"))map_v2_test();
+        else if(!strcmp(argv[1],"count_box"))count_box_panel_test();
         else assert(!"unknown part");
         return 0;
     }
@@ -971,6 +1015,7 @@ int main(int argc,char **argv){
     AW_WorldUIClose();key_dest=key_game;
     assert(!AW_WorldUIOpenPanel(menu_panel_draw,menu_panel_key,NULL));            /* any other panel: the full rule */
     story_restricted=0;story_menus=0;key_dest=key_game;
+    count_box_panel_test();
     debug_overlays=1;
     strcpy(sv.name,"balmora");memset(player.v.origin,0,sizeof player.v.origin);
     drag_test_secondary(K_MOUSE3);drag_test_secondary(K_MOUSE2);

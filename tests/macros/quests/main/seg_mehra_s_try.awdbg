@@ -1,0 +1,32 @@
+#% macro 1
+#% what: One greeting try at Mehra Milo for the resident save probes, skipped once the journal is at 20 or more; never fails
+#% feature: quest-main
+#% register: none
+#% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
+#% expect: in-play
+#% budget: 400
+#% last-pass: unrecorded
+#% args: POINT
+#% end
+# seg_mehra_backroom's try without its until: a probe must run on after a failed walk (the warm load follows in the
+# same run), so the tries are calls and none fails. Under developer 1 the window names the greeting it picked (its
+# INFO entry). A greeting that did not move the journal to 20 is closed with Goodbye; one that did leaves the window
+# open for seg_mehra_s_finish.
+if journal A1_10_MehraMilo < 20
+sleep 5
+call quests/main/seg_mehra_capture $1
+developer 1
+dbg interact ref 294923 auto path
+waitfor line "interact: done" timeout 300
+developer 0
+if journal A1_10_MehraMilo < 20
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: " timeout 120
+waitfor screen game timeout 30
+end
+end

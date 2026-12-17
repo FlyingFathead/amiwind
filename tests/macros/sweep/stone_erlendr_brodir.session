@@ -13,9 +13,14 @@
 #% last-pass: unrecorded
 #% end
 # The seen-in-play sweep (tests/macros/sweep.json, row blessing-stones). Act_BM_stone_erlendr runs
-# stoneErlendrScript: from the journal BM_BrodirGrove 90 on, its use casts stone_erlendr (Fortify Speed 10) on the
-# player and says so in a box. The quest's stage is set first (the stones wake only after the grove's quest):
-# SetJournalIndex, which needs no journal entry of that stage.
+# stoneErlendrScript: from the journal BM_BrodirGrove 90 on, its use casts stone_erlendr (Fortify Attribute, Speed,
+# 10 points for 180 s, on touch) on the player and says so with a MessageBox without buttons, which the game shows as a
+# fading notice, not a window (DBG-INTERACT-NOTICE-READS-NOTHING-74: the use read "failed: nothing happened" until
+# dbg interact counted a notice; no box opens, so no key closes one). The quest's stage is set first (the stones wake
+# only after the grove's quest): SetJournalIndex, which needs no journal entry of that stage.
+# The gift itself: the player's Speed read before and after the use, by the stats window (attribute) and by the
+# game's own console function (GetSpeed). Hors (dbg aw hors: a Nord Barbarian under The Steed) has Speed 75 before
+# it: Nord 40, the class's favoured attribute 10, The Steed's 25; the gift makes it 85.
 cmd dbg aw hors 0
 wait 5
 until loaded 180
@@ -24,18 +29,22 @@ setjournalindex BM_BrodirGrove 90
 waitfor journal BM_BrodirGrove >= 90 timeout 10
 dbg tp id Act_BM_stone_erlendr 1
 waitfor line "dbg tp id: facing" timeout 240
+assert attribute speed = 75
+player->getspeed
+waitfor line "getspeed -> 75" timeout 5
 end
 rec sweep_stone
 batch sweepstoneuse timeout 120
 dbg screen push on
 dbg interact ref 2111068
 waitfor line "interact: done" timeout 60
-waitfor line "interact: done: message box" timeout 1
-waitfor line "gift of Erlendr" timeout 5
+waitfor line "interact: done: notice: You have been granted the gift of Erlendr's speed." timeout 1
+waitfor attribute speed = 85 timeout 10
+player->getspeed
+waitfor line "getspeed -> 85" timeout 5
 end
 shot sweep_stone
-key Return
-batch sweepstoneclose timeout 60
+batch sweepstoneend timeout 60
 waitfor screen game timeout 20
 dbg screen push off
 end

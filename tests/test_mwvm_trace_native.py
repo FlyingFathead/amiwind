@@ -194,6 +194,120 @@ class AmbientTraceSourceTests(unittest.TestCase):
         # in the interpreter every line written is behind the run's own flag
         self.assertEqual(run.count('trace_add('), run.count('if(tr){trace_add('), run)
 
+    def test_every_package_end_names_its_reason(self):
+        """NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: every travel, follow and escort end goes through package_end with
+        its reason (counted, and the traced actor's "ai end" line); the walk's ends through travel_end's decision
+        (AW_AmbientTravelEnd, driven in tests/aga_ambient_test.c); a fight, a death, a greeting and a followed actor that
+        is not here are holds, told."""
+        ambient = code('aw_ambient.c')
+        self.assertNotRegex(ambient, r'travel_end\(s\)|follow_done\(s\)')
+        walk = function(ambient, 'static void walk(slot_t *s,float dt) {')
+        self.assertEqual(walk.count('travel_end(s,AW_AMBIENT_END_ARRIVED);'), 2)       # a flyer's and a walker's point
+        self.assertEqual(walk.count('travel_end(s,AW_AMBIENT_END_STUCK);'), 2)         # a blocked flyer, the stuck steps
+        # the near end (AW_AmbientTravelNear: 2 s near the target) and a travel's waits for its ground, each by its name
+        self.assertEqual(walk.count('st.travels_near++;travel_end(s,AW_AMBIENT_END_PROXIMITY);return;}'), 1)
+        self.assertEqual(walk.count('if(++s->stuck>=STUCK_STEPS){st.stuck++;travel_end(s,AW_AMBIENT_END_GROUND);}'), 1)
+        end = function(ambient, 'static void travel_end(slot_t *s,int cause) {')
+        self.assertIn('int why=AW_AmbientTravelEnd(cause,s->manual_walk,dx*dx+dy*dy,ARRIVE,s->stuck,STUCK_STEPS);', end)
+        self.assertLess(end.index('package_end(s,why,NULL);'), end.index('s->travel=2;'))
+        done = function(ambient, 'static void follow_done(slot_t *s,int reason,const char *how) {')
+        self.assertLess(done.index('package_end(s,reason,how);'), done.index('s->travel=2;'))
+        # the kind package_end counts is read from s->travel, so it runs before the ended kind is written
+        self.assertLess(done.index('package_end(s,reason,how);'), done.index('s->ended='))
+        follow = function(ambient, 'static void follow_think(slot_t *s,float dt) {')
+        for call in ('follow_done(s,AW_AMBIENT_END_DURATION,NULL);', 'follow_done(s,AW_AMBIENT_END_ARRIVED,NULL);'):
+            self.assertIn(call, follow)
+        # FOLLOW-DONE-READS-AS-TRAVEL-74: a followed actor that is not here is waited for (OpenMW aifollow.cpp), a hold
+        # told on the trace, never an end
+        absent = follow[follow.index('if(target_absent(t)){'):follow.index('VectorSubtract(t->v.origin,e->v.origin,d);')]
+        self.assertIn('atrace_note(s,"held: the followed actor is not here, its follow waits");', absent)
+        self.assertNotIn('follow_done(', absent)
+        escort = function(ambient, 'static void escort_think(slot_t *s,float dt) {')
+        for call in ('follow_done(s,AW_AMBIENT_END_DURATION,NULL);', 'follow_done(s,AW_AMBIENT_END_ARRIVED,NULL);'):
+            self.assertIn(call, escort)
+        self.assertIn('follow_done(s,AW_AMBIENT_END_INTERRUPTED,"the pursuit called off");',
+                      function(ambient, 'static int pursue(edict_t *e,int on) {'))
+        # a running package replaced, before the new one is set
+        for head, by, new in (('int AW_AmbientTravel(edict_t *e,const float to[3]) {', 'a new travel', 's->travel=1;'),
+                              ('int AW_AmbientFollow(edict_t *e,edict_t *target,float hours,const float *final) {',
+                               'a follow', 's->travel=3;'),
+                              ('int AW_AmbientPackage(edict_t *e,edict_t *target,int kind,float hours,const float *point,'
+                               'long place) {', 'an escort', 's->travel=5;'),
+                              ('int AW_AmbientWander(edict_t *e,int distance,int duration,int hour,const unsigned char '
+                               'idle[8],int repeat) {', 'a wander', 's->travel=0;')):
+            body = function(ambient, head)
+            line = 'if(s->travel==1 || s->travel>=3)package_end(s,AW_AMBIENT_END_INTERRUPTED,"replaced by %s");' % by
+            self.assertIn(line, body)
+            self.assertLess(body.index(line), body.index(new))
+        self.assertIn('if(s->travel==1 || s->travel>=3)package_end(s,AW_AMBIENT_END_INTERRUPTED,"its slot let go");',
+                      function(ambient, 'static void release(slot_t *s,int give_back) {'))
+        # counted per kind and reason; the trace line reads only an entity of the running world and writes no slot
+        pend = function(ambient, 'static void package_end(slot_t *s,int reason,const char *how){')
+        self.assertIn('st.ends[kind][reason]++;', pend)
+        self.assertLess(pend.index('slots_world!=sv.worldmodel || s->e->free)return;'), pend.index('s->e->v.origin'))
+        self.assertIsNone(re.search(r's->(?:\w+|\.|\[[^\]]*\]|->)*\s*(=(?!=)|\+\+|--|[-+*/|&]=)', pend), pend)
+        self.assertIn('Con_Printf("  script package ends: %s\\n",b);', ambient)
+        # the holds
+        think = function(ambient, 'static void think(slot_t *s,float dt) {')
+        self.assertIn('if(!s->fighting)atrace_note(s,fighting==2?"held: dead (a fight\'s body or placed dead), its package '
+                      'stays as it was":', think)
+        self.assertIn('if(!s->greeting){atrace_greeting(s,field(e,"aw_face_until",0)-(float)sv.time);', think)
+        self.assertIn('if(s->greeting){atrace_greeting(s,0);', think)
+        # the greeting holds a travel: its check comes before the walk, after the follow's and the escort's own thinks
+        self.assertLess(think.index('if(s->travel==5){escort_think(s,dt);return;}'), think.index('aw_face_until'))
+        self.assertLess(think.index('aw_face_until'), think.index('switch(s->state){'))
+
+    def test_openmws_end_rule_is_a_shadow_on_every_script_travel(self):
+        """NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: OpenMW's AiTravel end rule on our walker's path (aw_ambient.h
+        AW_AmbientShadowTick, driven in tests/aga_ambient_test.c), diagnostics only: a note from the travel's start,
+        a tick before each think, a record at its end, its replacement or the trace's end, the script and its quest
+        from the script host; nothing it computes reaches the walk."""
+        ambient = code('aw_ambient.c')
+        physics = function(ambient, 'void AW_AmbientPhysics(void) {')
+        self.assertLess(physics.index('if(s->travel==1)shadow_tick(s,dt);'), physics.index('think(s,dt);'))
+        self.assertIn('note_start(s);', function(ambient, 'int AW_AmbientTravel(edict_t *e,const float to[3]) {'))
+        tick = function(ambient, 'static void shadow_tick(slot_t *s,float dt){')
+        self.assertIn('if(!n || AW_CombatSlotState(e,NULL))return;', tick)
+        self.assertIn('field(e,"aw_face_until",0)>sv.time);', tick)
+        # the shadow writes only its note: no slot field, no walk call
+        for body in (tick, function(ambient, 'static void note_measure(slot_t *s,travel_note_t *n){')):
+            self.assertIsNone(re.search(r's->(?:\w+|\.|\[[^\]]*\]|->)*\s*(=(?!=)|\+\+|--|[-+*/|&]=)', body), body)
+            for call in ('travel_end(', 'follow_done(', 'stop_walk(', 'walk(', 'SV_LinkEdict('):
+                self.assertNotIn(call, body)
+        self.assertNotIn('shadow', function(ambient, 'static void travel_end(slot_t *s,int cause) {'))
+        self.assertNotIn('note', function(ambient, 'static void walk(slot_t *s,float dt) {'))
+        record = function(ambient, 'static int travel_record(slot_t *s,int reason,int final,char *out,int size){')
+        self.assertIn('shadow_cells[AW_AmbientShadowCell(reason,r.openmw)]++;shadow_verdicts[r.verdict]++;', record)
+        self.assertIn('r.verdict=AW_AmbientShadowVerdict(&n->w,reason,r.plane,r.half);r.left=n->w.timer;', record)
+        self.assertIn('if(AW_AmbientShadowEarly(reason,r.verdict))shadow_early++;', record)
+        self.assertIn('r.after=n->topic>=0 && r.before>=0?(long)AW_MwscriptQuestIndex(n->topic):-1;', record)
+        self.assertIn('if(kind==0 && travel_record(s,reason,1,b,sizeof(b))){',
+                      function(ambient, 'static void package_end(slot_t *s,int reason,const char *how){'))
+        finish = function(ambient, 'static void atrace_finish(void){')
+        self.assertIn('travel_record(&slots[i],AW_AMBIENT_NOT_ENDED,0,b,sizeof(b))', finish)
+        self.assertIn('atrace_finish();atrace.ref=0;', ambient)
+        self.assertIn('if(atrace.ref){atrace_same_out();atrace_finish();}', ambient)
+        self.assertIn('aw_mwscript_travel_by=travel_by;', ambient)
+        host = code('aw_mwhost.c')
+        travel = host[host.index('case AWF_AITRAVEL:{'):host.index('case AWF_AIFOLLOW:{')]
+        self.assertIn('if(aw_mwscript_travel_by)travel_origin(e,instance);', travel)
+        origin = function(host, 'static void travel_origin(edict_t *e,int instance){')
+        self.assertIn('int topic=AW_MwvmRunTopic(),known=', origin)
+        self.assertIn('known?(long)host_journal_get(topic):-1,entry>=0?dialogue:NULL,entry);', origin)
+        self.assertIn('if(!AW_DialResultOrigin(dialogue,sizeof(dialogue),&entry))entry=-1;', origin)
+        # the dialogue answer is known exactly while its result script runs, in the window and in "dbg mwscript result"
+        window = code('aw_dialwin.c')
+        self.assertEqual(window.count('result_from(answer,topic);'), 2)
+        for at in [n for n in range(len(window)) if window.startswith('result_from(answer,topic);', n)]:
+            after = window[at:at + 200]
+            self.assertLess(after.index('AW_MwscriptRunResult('), after.index('result_from(-1,-1);'), after)
+        self.assertIn('(long)conv.answer[answer].entry', function(window, 'static void result_from(int answer,int topic){'))
+        mwvm = code('aw_mwvm.c')
+        run = function(mwvm, 'static int run(int k){')
+        self.assertIn('run_topic=-1;', run)
+        self.assertIn('run_topic=U16(pc);', run)
+        self.assertIn('run_topic=topic;', run)
+
 
 if __name__ == '__main__':
     unittest.main()

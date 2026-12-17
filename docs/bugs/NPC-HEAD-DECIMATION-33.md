@@ -361,6 +361,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [FARGOTH-STANDING-NO-LAYOUT-66](FARGOTH-STANDING-NO-LAYOUT-66.md): Fargoth's and the opening Imperial guard's standing models carry no animation layout
 - [FIGHT-RELEASE-LOSES-LAST-BLOW-74](FIGHT-RELEASE-LOSES-LAST-BLOW-74.md): A blow landed in the same moment a fight ends can be lost from the character's health
 - [FIGHT-START-HEALS-HURT-RESIDENT-74](FIGHT-START-HEALS-HURT-RESIDENT-74.md): A fight started by a blow, a shot, a spell or being seen starts a hurt character at full health, so earlier damage is lost
+- [FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74](FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74.md): Someone following the player halts about 20 units too close, as the gap is taken from their feet up to the centre of the player's body
 - [FOLLOW-START-SIGHT-FROM-FEET-74](FOLLOW-START-SIGHT-FROM-FEET-74.md): The sight check that starts a follow package runs from the follower's feet, not its eyes: a low obstacle can stop the follow
 - [FOLLOWER-FIRST-BLOW-HOSTILE-74](FOLLOWER-FIRST-BLOW-HOSTILE-74.md): A follower turns hostile at the first accidental blow
 - [FP-TORCH-OUT-OF-HAND-67](FP-TORCH-OUT-OF-HAND-67.md): In first person a held torch floats away from the left hand: a regression, the torch was held in the hand before

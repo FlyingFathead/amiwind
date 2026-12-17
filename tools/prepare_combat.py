@@ -1005,6 +1005,14 @@ def prepare(data_files, id1, jobs=None, fighters=None):
     lines += movement_lines(kinds, settings)
     lines += [f'ai {name} {settings[name]:.6g}' for name in AI_SETTINGS]
     lines += [f'werewolf {name} {settings[name]:.6g}' for name in WEREWOLF_SETTINGS if name in settings]
+    # A creature's attack delay (OpenMW 0.53 aicombat.cpp startAttackIfReady 697-699: fCombatDelayCreature for a
+    # creature, fCombatDelayNPC for a person): its own line, which aw_combat.c reads apart from the counted settings.
+    # Read here, in this function, not in the module's lists, which the actor units' code keys reach (prepare_icons.py
+    # says the same of this file). A master without it: no line, and a creature waits the person's delay.
+    try:
+        lines.append(f'fCombatDelayCreature {gmst(kinds, "fCombatDelayCreature"):.6g}')
+    except (KeyError, IndexError, ValueError, struct.error):
+        pass
     # WEREWOLF-FORM-REFUSALS-VIEW-LEFT-69: the werewolf's first-person field of view and eye (tools/werewolf_view.py)
     from werewolf_view import combat_lines as werewolf_view_lines
     were_lines, were_view = werewolf_view_lines(data_files, assets)

@@ -279,6 +279,19 @@ class ActorHealthGuardTests(unittest.TestCase):
         self.assertIn('int AW_ActorIsDead(edict_t *e){', module)
         self.assertIn('if(is_player(e))return e->v.health<=0;', module)
 
+    def test_the_step_physics_row_holds(self):
+        # the reason of the sv_phys.c SV_Physics_Step row, checked (from the v0.0.74-deadquery branch's death query
+        # test, NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74): no QuakeC entity and no engine code is given MOVETYPE_STEP
+        # (Quake's 4), so Quake's step physics and its health test never move a person or a creature
+        qc = '\n'.join(blank_comments(p.read_text(encoding='latin-1'), qc=True)
+                       for p in sorted((ENGINE / 'qc').glob('*.qc')))
+        self.assertTrue(re.findall(r'\.movetype\s*=\s*\d+', qc), 'the QuakeC sets no movetype: the scan read nothing')
+        self.assertNotIn('4', re.findall(r'\.movetype\s*=\s*(\d+)', qc))
+        self.assertNotRegex(qc, r'\.movetype\s*=\s*MOVETYPE_STEP\b')
+        for path in sorted((ENGINE / 'src').glob('*.c')):
+            self.assertNotRegex(blank_comments(path.read_text(encoding='latin-1')), r'movetype\s*=\s*MOVETYPE_STEP\b',
+                                path.name)
+
 
 if __name__ == '__main__':
     unittest.main()

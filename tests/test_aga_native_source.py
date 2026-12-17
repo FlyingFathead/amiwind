@@ -778,6 +778,16 @@ class NativeSourceTests(unittest.TestCase):
             defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
             argument_sets=[('world_first_view',), ('showmap_starts',), ('map_v2',)])
 
+    def test_count_box_shared_by_the_panels(self):
+        # ALCHEMY-NAME-AND-REPEAT-74: the inventory's count box (question, slider, number field, OK and Cancel) opened
+        # over a panel (the alchemy window's Create): drawn with the panel's question, it takes every key while open,
+        # Esc cancels it and leaves the panel open, digits and the slider set the count within 1 to the most, OK calls
+        # the panel's own answer with it; none over no panel or for one at most. Alone, so it fails on its own; the
+        # full run above has it too. Before: the box belonged to the inventory alone (does not build).
+        self.compile_run('aga_worldui_test.c', [Path(SOURCE)/'src'/n for n in ('aw_worldui.c','aw_mapfog.c','aw_mapmarks.c','aw_listbox_rules.c','aw_msgbox_rules.c','aw_questbook.c','aw_jhist.c','aw_ledger.c','aw_textdef.c','aw_inventory.c','aw_state.c','aw_save_codec.c','mathlib.c')],
+            defines=['AW_INVENTORY_RULES_ONLY','AW_TEXTDEF_HOST_TEST'], cflags=['-fsanitize=undefined','-fno-sanitize-recover=all'],
+            argument_sets=[('count_box',)])
+
     def test_mouse_event_order_accumulation_modal_reset_and_signed_deltas(self):
         cases = ('same_batch_tabs', 'sequential_clamp', 'game_accumulation',
                  'signed_game', 'filter', 'modal_reset', 'ui_routes', 'bounds')

@@ -3,8 +3,8 @@
  "effects": 143,
  "counts": {
   "works": 4,
-  "engine": 63,
-  "partial": 68,
+  "engine": 84,
+  "partial": 47,
   "missing": 8
  },
  "rows": [
@@ -8099,13 +8099,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 103,
@@ -8165,13 +8167,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 104,
@@ -8231,12 +8235,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
    "state": "partial",
    "missing": [
-    "the creature follows the player but does not fight the player's foes",
     "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Summon Hrelvesuu (sp_nchurdamzsummon), batch spells-self-14 try 38 in v0.0.74-dev6 (2026-12-15): it never showed among the active effects after the cast"
    ]
   },
@@ -8298,13 +8305,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 106,
@@ -8364,13 +8373,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 107,
@@ -8430,13 +8441,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 108,
@@ -8496,13 +8509,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 109,
@@ -8562,13 +8577,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 110,
@@ -8628,13 +8645,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 111,
@@ -8694,13 +8713,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 112,
@@ -8760,13 +8781,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 113,
@@ -8826,13 +8849,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 114,
@@ -8892,13 +8917,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 115,
@@ -8958,13 +8985,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 116,
@@ -9024,13 +9053,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 117,
@@ -9317,6 +9348,26 @@
     {
      "file": "tests/test_actorstate.py",
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_bound_weapon_is_held_and_the_own_weapon_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_each_bound_armour_piece_is_worn_and_its_own_piece_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_character_with_nothing_wears_every_bound_item_then_nothing"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_saved_game_keeps_it"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_caster_holds_and_wears_its_bound_items_in_its_fight"
     }
    ],
    "play": [
@@ -9336,7 +9387,7 @@
    ],
    "state": "partial",
    "missing": [
-    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+    "a person or creature that casts it holds the bound weapon at once (its fight takes it up whatever it rates; a bound bow when it has arrows) and its own weapon again at the end, by the engine and its tests since v0.0.74; not yet seen in play"
    ]
   },
   {
@@ -9429,6 +9480,26 @@
     {
      "file": "tests/test_actorstate.py",
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_bound_weapon_is_held_and_the_own_weapon_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_each_bound_armour_piece_is_worn_and_its_own_piece_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_character_with_nothing_wears_every_bound_item_then_nothing"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_saved_game_keeps_it"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_caster_holds_and_wears_its_bound_items_in_its_fight"
     }
    ],
    "play": [
@@ -9442,7 +9513,7 @@
    ],
    "state": "partial",
    "missing": [
-    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+    "a person or creature that casts it holds the bound weapon at once (its fight takes it up whatever it rates; a bound bow when it has arrows) and its own weapon again at the end, by the engine and its tests since v0.0.74; not yet seen in play"
    ]
   },
   {
@@ -9535,6 +9606,26 @@
     {
      "file": "tests/test_actorstate.py",
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_bound_weapon_is_held_and_the_own_weapon_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_each_bound_armour_piece_is_worn_and_its_own_piece_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_character_with_nothing_wears_every_bound_item_then_nothing"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_saved_game_keeps_it"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_caster_holds_and_wears_its_bound_items_in_its_fight"
     }
    ],
    "play": [
@@ -9548,7 +9639,7 @@
    ],
    "state": "partial",
    "missing": [
-    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+    "a person or creature that casts it holds the bound weapon at once (its fight takes it up whatever it rates; a bound bow when it has arrows) and its own weapon again at the end, by the engine and its tests since v0.0.74; not yet seen in play"
    ]
   },
   {
@@ -9641,6 +9732,26 @@
     {
      "file": "tests/test_actorstate.py",
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_bound_weapon_is_held_and_the_own_weapon_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_each_bound_armour_piece_is_worn_and_its_own_piece_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_character_with_nothing_wears_every_bound_item_then_nothing"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_saved_game_keeps_it"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_caster_holds_and_wears_its_bound_items_in_its_fight"
     }
    ],
    "play": [
@@ -9654,7 +9765,7 @@
    ],
    "state": "partial",
    "missing": [
-    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+    "a person or creature that casts it holds the bound weapon at once (its fight takes it up whatever it rates; a bound bow when it has arrows) and its own weapon again at the end, by the engine and its tests since v0.0.74; not yet seen in play"
    ]
   },
   {
@@ -9747,6 +9858,26 @@
     {
      "file": "tests/test_actorstate.py",
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_bound_weapon_is_held_and_the_own_weapon_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_each_bound_armour_piece_is_worn_and_its_own_piece_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_character_with_nothing_wears_every_bound_item_then_nothing"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_saved_game_keeps_it"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_caster_holds_and_wears_its_bound_items_in_its_fight"
     }
    ],
    "play": [
@@ -9760,7 +9891,7 @@
    ],
    "state": "partial",
    "missing": [
-    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+    "a person or creature that casts it holds the bound weapon at once (its fight takes it up whatever it rates; a bound bow when it has arrows) and its own weapon again at the end, by the engine and its tests since v0.0.74; not yet seen in play"
    ]
   },
   {
@@ -9853,6 +9984,26 @@
     {
      "file": "tests/test_actorstate.py",
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_bound_weapon_is_held_and_the_own_weapon_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_each_bound_armour_piece_is_worn_and_its_own_piece_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_character_with_nothing_wears_every_bound_item_then_nothing"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_saved_game_keeps_it"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_caster_holds_and_wears_its_bound_items_in_its_fight"
     }
    ],
    "play": [
@@ -9866,7 +10017,7 @@
    ],
    "state": "partial",
    "missing": [
-    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, a weapon drawn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+    "a person or creature that casts it holds the bound weapon at once (its fight takes it up whatever it rates; a bound bow when it has arrows) and its own weapon again at the end, by the engine and its tests since v0.0.74; not yet seen in play"
    ]
   },
   {
@@ -10018,6 +10169,26 @@
     {
      "file": "tests/test_actorstate.py",
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_bound_weapon_is_held_and_the_own_weapon_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_each_bound_armour_piece_is_worn_and_its_own_piece_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_character_with_nothing_wears_every_bound_item_then_nothing"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_saved_game_keeps_it"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_caster_holds_and_wears_its_bound_items_in_its_fight"
     }
    ],
    "play": [
@@ -10031,7 +10202,7 @@
    ],
    "state": "partial",
    "missing": [
-    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before",
+    "a person or creature that casts it wears it at once on its sheet (its armour rating by the slot's weight, the hit sounds of that slot) and its own piece again at the end, by the engine and its tests since v0.0.74, but its body does not show it (a person's body is one model); not yet seen in play",
     "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Cuirass (bound cuirass), batch spells-self-3 try 29 in v0.0.74-dev6 (2026-12-15): bound_cuirass not given while the effect ran"
    ]
   },
@@ -10125,6 +10296,26 @@
     {
      "file": "tests/test_actorstate.py",
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_bound_weapon_is_held_and_the_own_weapon_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_each_bound_armour_piece_is_worn_and_its_own_piece_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_character_with_nothing_wears_every_bound_item_then_nothing"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_saved_game_keeps_it"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_caster_holds_and_wears_its_bound_items_in_its_fight"
     }
    ],
    "play": [
@@ -10138,7 +10329,8 @@
    ],
    "state": "partial",
    "missing": [
-    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn (refused for a beast race, ending the effect), taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+    "a person or creature that casts it wears it at once on its sheet (its armour rating by the slot's weight, the hit sounds of that slot) and its own piece again at the end, by the engine and its tests since v0.0.74, but its body does not show it (a person's body is one model); not yet seen in play",
+    "a beast race (Argonian, Khajiit) cannot wear it: the effect ends at once when the slot refuses the item; the engine does not know a person's race there and gives it to them too (a fight also casts it for them)"
    ]
   },
   {
@@ -10231,6 +10423,26 @@
     {
      "file": "tests/test_actorstate.py",
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_bound_weapon_is_held_and_the_own_weapon_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_each_bound_armour_piece_is_worn_and_its_own_piece_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_character_with_nothing_wears_every_bound_item_then_nothing"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_saved_game_keeps_it"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_caster_holds_and_wears_its_bound_items_in_its_fight"
     }
    ],
    "play": [
@@ -10244,7 +10456,8 @@
    ],
    "state": "partial",
    "missing": [
-    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn (refused for a beast race, ending the effect), taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before"
+    "a person or creature that casts it wears it at once on its sheet (its armour rating by the slot's weight, the hit sounds of that slot) and its own piece again at the end, by the engine and its tests since v0.0.74, but its body does not show it (a person's body is one model); not yet seen in play",
+    "a beast race (Argonian, Khajiit) cannot wear it: the effect ends at once when the slot refuses the item; the engine does not know a person's race there and gives it to them too (a fight also casts it for them)"
    ]
   },
   {
@@ -10337,6 +10550,26 @@
     {
      "file": "tests/test_actorstate.py",
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_bound_weapon_is_held_and_the_own_weapon_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_each_bound_armour_piece_is_worn_and_its_own_piece_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_character_with_nothing_wears_every_bound_item_then_nothing"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_saved_game_keeps_it"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_caster_holds_and_wears_its_bound_items_in_its_fight"
     }
    ],
    "play": [
@@ -10350,7 +10583,7 @@
    ],
    "state": "partial",
    "missing": [
-    "a person or creature that casts it carries the item but does not put it on: a bound weapon is in its hand only when its fight rates it its best weapon, a bound armour piece is carried, not worn (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries one item for each active effect of the kind while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes one (not seen in play); the player gets one item for each active effect of the kind, given, worn, taken back at the end with the earlier item worn again, and it cannot be dropped, put in a container, given to a companion or sold; the saved game keeps it and the item worn before",
+    "a person or creature that casts it wears it at once on its sheet (its armour rating by the slot's weight; a bound shield is the shield it blocks with, whole, the hit sounds of that slot) and its own piece again at the end, by the engine and its tests since v0.0.74, but its body does not show it (a person's body is one model); not yet seen in play",
     "1 cast failed it in the casting tracker (docs/magic-casting/); the newest, spell Bound Shield (bound shield), batch spells-self-4 try 6 in v0.0.74-dev6 (2026-12-15): bound_shield not given while the effect ran"
    ]
   },
@@ -10440,6 +10673,26 @@
     {
      "file": "tests/test_actorstate.py",
      "test": "test_bound_items_have_rows_and_creatures_say_whether_they_hold"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_bound_weapon_is_held_and_the_own_weapon_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_each_bound_armour_piece_is_worn_and_its_own_piece_comes_back"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_character_with_nothing_wears_every_bound_item_then_nothing"
+    },
+    {
+     "file": "tests/test_actorstate.py",
+     "test": "test_a_saved_game_keeps_it"
+    },
+    {
+     "file": "tests/test_magic_parity.py",
+     "test": "test_a_caster_holds_and_wears_its_bound_items_in_its_fight"
     }
    ],
    "play": [
@@ -10453,7 +10706,7 @@
    ],
    "state": "partial",
    "missing": [
-    "a person or creature that casts it carries the gauntlets but does not put them on (MWSCRIPT-ADDITEM-NO-EQUIP-68); it carries both for each active effect while it lives and has an inventory (a person, or a creature with the weapon and shield flag), each effect's end or its death takes them (not seen in play); the player gets both gauntlets for each active effect, worn, taken back at the end with the earlier ones worn again, and they cannot be dropped, put in a container, given to a companion or sold; the saved game keeps them and the items worn before"
+    "a person or creature that casts it wears them at once on its sheet (its armour rating by the slot's weight, the hit sounds of that slot) and its own gauntlets again at the end, by the engine and its tests since v0.0.74, but its body does not show them (a person's body is one model); not yet seen in play"
    ]
   },
   {
@@ -10682,13 +10935,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 135,
@@ -10897,13 +11152,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 138,
@@ -10963,13 +11220,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 139,
@@ -11029,13 +11288,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 140,
@@ -11095,13 +11356,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 141,
@@ -11155,13 +11418,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   },
   {
    "effect": 142,
@@ -11215,13 +11480,15 @@
     {
      "file": "tests/test_mwscript.py",
      "test": "test_summoning_effects_and_one_effect_ended"
+    },
+    {
+     "file": "tests/test_summon_fight.py",
+     "test": "test_the_foe_the_records_and_the_friendly_hits"
     }
    ],
    "play": [],
-   "state": "partial",
-   "missing": [
-    "the creature follows the player but does not fight the player's foes"
-   ]
+   "state": "engine",
+   "missing": []
   }
  ]
 }

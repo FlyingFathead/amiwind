@@ -18,6 +18,7 @@ from mwscript.gamedata import GameData  # noqa: E402
 from mwscript.compiler import compile_program, bindings  # noqa: E402
 from mwscript import awms  # noqa: E402
 from mwscript.actors import read_actor, INV_EQUIPPED, INV_LEVELLED, ACTOR_FEMALE, ACTOR_AUTOCALC, ACTOR_WALKS  # noqa: E402
+from mwscript.actors import INV_SHEET, INV_RESTOCKS, ITEM_CLOTHING  # noqa: E402
 
 
 def sub(tag, data):
@@ -135,10 +136,10 @@ def bound_bytes():
                             aidt(0, 100, 0, 0))))
 
 
-def build(extra=b''):
+def build(extra=b'', base=True):
     tmp = Path(tempfile.mkdtemp(prefix='aw-actors-'))
     try:
-        (tmp / 'Morrowind.esm').write_bytes(master_bytes() + extra)
+        (tmp / 'Morrowind.esm').write_bytes((master_bytes() if base else b'') + extra)
         data = GameData().load(tmp)
         prog, compiled = compile_program(data, handwritten=())
         raw, sizes = awms.write(prog, compiled, bindings(prog, compiled))
@@ -179,9 +180,14 @@ class ActorTableTests(unittest.TestCase):
         r = self.row('fixed_npc')
         inv = self.t.inventory[r['inv_first']:r['inv_first'] + r['inv_count']]
         named = {self.names[self.t.items[i]['id']]: (c, fl) for i, c, fl in inv}
-        self.assertEqual(named['test_sword'], (2, INV_EQUIPPED))
-        self.assertEqual(named['test_cuirass'], (1, INV_EQUIPPED))
+        # its fight sheet's pieces (INV_SHEET) and its start set by the original's autoEquip (INV_EQUIPPED, v0.0.74):
+        # here the same two; each start entry's last byte its slot + 1 (the right hand 16, the cuirass 1)
+        self.assertEqual(named['test_sword'], (2, INV_SHEET | INV_EQUIPPED))
+        self.assertEqual(named['test_cuirass'], (1, INV_SHEET | INV_EQUIPPED))
         self.assertEqual(named['test_ring'], (1, INV_LEVELLED))      # the levelled list's pick
+        self.assertEqual([self.f['AINV'][6 * (r['inv_first'] + k) + 5] for k in range(r['inv_count'])], [17, 2, 0, 0])
+        self.assertFalse(r['apart'])
+        self.assertEqual(self.t.items[0]['flags'], 0x40)              # the gold row: the table marks the sheet apart
         self.assertEqual(named['Gold_001'][0], 5)                     # gold_005 is the gold item
         self.assertEqual(self.t.items[0]['id'], self.prog.string('Gold_001'))
         self.assertEqual(inv[r['weapon']][0], self.t.item_index['test_sword'])
@@ -617,6 +623,22 @@ int main(int argc,char **argv){
      file[poke]|=128;k2=AW_ActorBase(AW_ActorFind("test_rat"),&b2);file[poke]&=127;
      P("holds %d %d %d | %d %d %d | type %d %d kind %d %d %d\n",k0,k1,k2,b0.holds,b1.holds,b2.holds,b1.type,b2.type,
        b0.kind,b1.kind,b2.kind);}
+    /* ALCHEMY-NAME-AND-REPEAT-74: made potions keep the names the player typed through a save: two names for the same
+     * effects are two records; a name of 31 characters (the most) with spaces and punctuation comes back whole */
+    {aw_made_item_t m;unsigned char blob[4096];int k,p1,p2,p3,len;
+     memset(&m,0,sizeof(m));strcpy(m.base,"p_test_s");m.charge=.75f;m.charge_max=29;m.cast_type=AW_MADE_POTION;m.effects=1;
+     m.effect[0].effect=77;m.effect[0].skill=-1;m.effect[0].attribute=-1;m.effect[0].duration=29;
+     m.effect[0].magnitude_min=m.effect[0].magnitude_max=10;
+     strcpy(m.name,"Tonic");p1=AW_MadeItemAdd(&m);
+     strcpy(m.name,"Morning Draught");p2=AW_MadeItemAdd(&m);
+     strcpy(m.name,"Ald'ruhn Bitter Tea, Steeped 3x");p3=AW_MadeItemAdd(&m);
+     len=AW_MadeExport(blob,sizeof(blob));AW_MadeReset();
+     P("potions %d %d %d export %d after-reset %d",p1,p2,p3,len,AW_MadeItemCount());
+     k=AW_MadeImport(blob,len);P(" import %d items %d",k,AW_MadeItemCount());
+     for(k=0;k<AW_MadeItemCount();k++)P(" [%s|%s|%d|%d|%u]",AW_MadeItemAt(k)->name,AW_MadeItemAt(k)->base,
+                                         AW_MadeItemAt(k)->cast_type,AW_MadeItemAt(k)->effects,
+                                         (unsigned)AW_MadeItemAt(k)->effect[0].magnitude_max);
+     P("\n");AW_MadeReset();}
     AW_ActorStateClose();free(file);return 0;
 }
 '''
@@ -759,6 +781,14 @@ class EngineTests(unittest.TestCase):
                                        'full 0 bad -1 0 many 1 old 40045 more 7077 back 40045 7077 spells 300 items 300 '
                                        'cut -1 spells 255 items 255')
 
+    def test_made_potions_keep_typed_names_through_a_save(self):
+        # ALCHEMY-NAME-AND-REPEAT-74: a potion the player named (aw_alchemy.c potion_record: a made item of cast type 4)
+        # keeps that name through a save (the AWEN block's 32-byte name): two names for the same effects are two
+        # records, a 31-character name with spaces and punctuation whole; 5 + 5 + 3 x (82 + 14) = 298 bytes
+        line = next(l for l in self.out if l.startswith('potions '))
+        self.assertEqual(line, "potions 0 1 2 export 298 after-reset 0 import 298 items 3 [Tonic|p_test_s|4|1|10] "
+                               "[Morning Draught|p_test_s|4|1|10] [Ald'ruhn Bitter Tea, Steeped 3x|p_test_s|4|1|10]")
+
     def test_soul_gems(self):
         # the rat's soul (its record's soul, 10) read through the creature row; 5 + 1 + 18 + 2 = 26 bytes
         # 300 gems: AWSG holds 255 (5,360 bytes), AWG2 the rest (951), all back (SAVE-MADE-RECORDS-64-CAP-66)
@@ -816,6 +846,940 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(self.out[42], 'big 8192 full 1 live 8192 changed 8192 records 1523724 need 1523724 counts 14 '
                                        'emptied 1 live 0 deadcount 4096 import 1 live 8192 changed 8192 health 43 '
                                        'dead 1 fight 100 ring 1 last 1 refused 0 live 0 badrecord 0 live 0 empty 1')
+
+
+BOUND_IDS = ('Bound_Dagger', 'Bound_Longsword', 'Bound_Mace', 'Bound_Battle_Axe', 'Bound_Spear', 'Bound_Longbow',
+             'Bound_Cuirass', 'Bound_Helm', 'Bound_Boots', 'Bound_Shield', 'Bound_Gauntlet_Right', 'Bound_Gauntlet_Left')
+KIT_IDS = ('kit_sword', 'kit_cuirass', 'kit_helm', 'kit_boots', 'kit_shield', 'kit_gauntlet_left', 'kit_gauntlet_right')
+
+
+def bound_kit_bytes():
+    """MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74), added to master_bytes() by BoundWearTests: a character with a full kit
+    (a long sword, a cuirass, a helm, boots, a shield and both gauntlets) that knows a spell with Bound Dagger and Bound
+    Shield and a power with Bound Longsword, a character with nothing, and the twelve bound items under Morrowind.esm's
+    ids (no game setting names others), weighing nothing as the game's do."""
+    def weap(ident, typ, weight, damage, flags=0):
+        return record('WEAP', sub('NAME', ident),
+                      sub('WPDT', struct.pack('<fihhffh6Bi', weight, 10, typ, 500, 1.0, 1.0, 0, *damage, flags)))
+
+    def armo(ident, typ, weight, rating):
+        return record('ARMO', sub('NAME', ident), sub('AODT', struct.pack('<ifiiii', typ, weight, 10, 400, 0, rating)))
+
+    def enam(effect):
+        return sub('ENAM', struct.pack('<hbbiiiii', effect, -1, -1, 0, 0, 30, 1, 1))
+
+    out = [weap('Bound_Dagger', 0, 0.0, (9, 20, 9, 20, 10, 20), 1), weap('Bound_Longsword', 1, 0.0, (2, 32, 1, 44, 4, 40), 1),
+           weap('Bound_Mace', 3, 0.0, (5, 30, 5, 30, 1, 4), 1), weap('Bound_Battle_Axe', 8, 0.0, (1, 80, 1, 60, 1, 8), 1),
+           weap('Bound_Spear', 6, 0.0, (2, 9, 2, 9, 6, 40), 1), weap('Bound_Longbow', 9, 0.0, (2, 50, 0, 0, 0, 0), 1),
+           armo('Bound_Cuirass', 1, 0.0, 80), armo('Bound_Helm', 0, 0.0, 75), armo('Bound_Boots', 5, 0.0, 80),
+           armo('Bound_Shield', 8, 0.0, 80), armo('Bound_Gauntlet_Right', 7, 0.0, 80),
+           armo('Bound_Gauntlet_Left', 6, 0.0, 80),
+           # MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): every piece rated above the character's unarmoured rating (Unarmored
+           # 27: 4.74), so the original's rule, which puts the set on again when a bound item goes, wears the whole kit
+           # (the helm, heavy at 13: 20 x 13 / 30 = 8.7; the shield, medium at 12: 8.0; at 10 each was under it)
+           weap('kit_sword', 1, 20.0, (2, 10, 3, 12, 4, 14)), armo('kit_cuirass', 1, 30.0, 20), armo('kit_helm', 0, 5.0, 20),
+           armo('kit_boots', 5, 10.0, 10), armo('kit_shield', 8, 10.0, 20), armo('kit_gauntlet_left', 6, 3.0, 5),
+           armo('kit_gauntlet_right', 7, 3.0, 5),
+           record('SPEL', sub('NAME', 'kit bound spell'), sub('SPDT', struct.pack('<3i', 0, 20, 0)), enam(120), enam(130)),
+           record('SPEL', sub('NAME', 'kit bound power'), sub('SPDT', struct.pack('<3i', 5, 0, 0)), enam(121))]
+    npdt = struct.pack('<h8B27BB3HBBbBi', 5, *range(50, 58), *range(10, 37), 0, 50, 20, 100, 40, 1, 2, 0, 30)
+    out.append(record('NPC_', sub('NAME', 'kit_npc'), sub('RNAM', 'Test Race'), sub('CNAM', 'Test Class'),
+                      sub('NPDT', npdt), sub('FLAG', struct.pack('<I', 0)), aidt(30, 90, 10, 5),
+                      *[npco(1, i) for i in KIT_IDS], npcs('kit bound spell'), npcs('kit bound power')))
+    out.append(record('NPC_', sub('NAME', 'bare_npc'), sub('RNAM', 'Test Race'), sub('CNAM', 'Test Class'),
+                      sub('NPDT', npdt), sub('FLAG', struct.pack('<I', 0)), aidt(30, 90, 10, 5), npcs('test spell')))
+    return b''.join(out)
+
+
+BOUND_HARNESS = r'''
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "aw_actorstate.h"
+static unsigned char *file;static long size;
+static int rd(void *c,uint32_t off,void *out,uint32_t n){(void)c;if(off+n>(uint32_t)size)return 1;memcpy(out,file+off,n);return 0;}
+#define P(...) printf(__VA_ARGS__)
+static int bound[12],kit[7];
+/* what A wears: its slots taken by bound items, each kit piece and bound item (AW_ActorWearsItem), then the ids the
+ * marks of AW_ActorItems call equipped */
+static void wear(const char *what,const aw_actor_t *a){
+    int i,items[64],counts[64],eq[64],n;char id[64];
+    P("%s slots %lx kit",what,AW_ActorBoundSlots(a));
+    for(i=0;i<7;i++)P(" %d",AW_ActorWearsItem(a,kit[i]));
+    P(" bound");
+    for(i=0;i<12;i++)P(" %d",AW_ActorWearsItem(a,bound[i]));
+    n=AW_ActorItems(a,items,counts,eq,64);P(" items");
+    for(i=0;i<n;i++)if(eq[i] && AW_ActorItemId(items[i],id,sizeof(id)))P(" %s",id);
+    P("\n");
+}
+int main(int argc,char **argv){
+    FILE *f=fopen(argv[1],"rb");aw_actorstate_io_t io={rd,NULL};aw_actor_t *a;int i,k,kit_row,bare_row;char what[32];
+    for(i=0;i<12;i++)bound[i]=atoi(argv[2+i]);
+    for(i=0;i<7;i++)kit[i]=atoi(argv[14+i]);
+    fseek(f,0,SEEK_END);size=ftell(f);fseek(f,0,SEEK_SET);file=malloc(size);if(fread(file,1,size,f)!=(size_t)size)return 2;fclose(f);
+    if(!AW_ActorStateOpen(file,(uint32_t)size,&io))return 3;
+    kit_row=AW_ActorFind("kit_npc");bare_row=AW_ActorFind("bare_npc");
+    /* the first slot of every weapon, armour and clothing type, and of another kind and of none */
+    {aw_item_t it;memset(&it,0,sizeof(it));
+     P("slot weapon");it.kind=AWK_WEAPON;for(k=0;k<15;k++){it.type=(unsigned char)k;P(" %d",AW_ActorItemSlot(&it));}
+     P(" armour");it.kind=AWK_ARMOR;for(k=0;k<12;k++){it.type=(unsigned char)k;P(" %d",AW_ActorItemSlot(&it));}
+     P(" clothing");it.kind=AWK_CLOTHING;for(k=0;k<11;k++){it.type=(unsigned char)k;P(" %d",AW_ActorItemSlot(&it));}
+     it.kind=AWK_OTHER;it.type=0;P(" other %d none %d\n",AW_ActorItemSlot(&it),AW_ActorItemSlot(NULL));}
+    /* before the host names the bound rows, a bound dagger is only carried */
+    a=AW_ActorGet(9000,kit_row,1);AW_ActorAddItem(a,bound[0],1);wear("unnamed",a);
+    /* the host names them (one twice, a bad row, one beyond the table): the twelve */
+    for(i=0;i<12;i++)AW_ActorBoundItem(bound[i]);
+    AW_ActorBoundItem(bound[0]);AW_ActorBoundItem(-1);AW_ActorBoundItem(100000);
+    P("named");
+    for(i=0;i<12;i++)P(" %d",AW_ActorIsBoundItem(bound[i]));
+    P(" kit %d none %d\n",AW_ActorIsBoundItem(kit[0]),AW_ActorIsBoundItem(-1));
+    wear("dagger",a);
+    /* each kind on a fresh record of the kit: given (Bound Gloves: both gauntlets), then taken at the effect's end */
+    {static const int give[7][2]={{0,-1},{5,-1},{6,-1},{7,-1},{8,-1},{9,-1},{10,11}};
+     static const char *const name[7]={"dagger","longbow","cuirass","helm","boots","shield","gloves"};
+     for(k=0;k<7;k++){
+         a=AW_ActorGet((uint32_t)(9100+k),kit_row,1);
+         for(i=0;i<2;i++)if(give[k][i]>=0)AW_ActorAddItem(a,bound[give[k][i]],1);
+         sprintf(what,"give %s",name[k]);wear(what,a);
+         for(i=0;i<2;i++)if(give[k][i]>=0)AW_ActorRemoveItem(a,bound[give[k][i]],1);
+         sprintf(what,"end %s",name[k]);wear(what,a);
+     }}
+    /* nothing before: every bound item on a bare character (the later bound weapon in the hand), then all gone */
+    a=AW_ActorGet(9200,bare_row,1);
+    for(i=0;i<12;i++)AW_ActorAddItem(a,bound[i],1);
+    wear("bare all",a);
+    for(i=0;i<12;i++)AW_ActorRemoveItem(a,bound[i],1);
+    wear("bare end",a);
+    /* two bound weapons: the later given is in the hand; the earlier one when the later goes */
+    a=AW_ActorGet(9300,kit_row,1);AW_ActorAddItem(a,bound[0],1);AW_ActorAddItem(a,bound[1],1);wear("two",a);
+    AW_ActorRemoveItem(a,bound[1],1);wear("two end",a);
+    /* its own list's entries (the sword first, in the record's order): the cuirass's and the sword's give way */
+    a=AW_ActorGet(9400,kit_row,1);P("entries");
+    for(i=0;i<7;i++)P(" %d",AW_ActorEquipped(a,i));
+    AW_ActorAddItem(a,bound[6],1);AW_ActorAddItem(a,bound[0],1);P(" |");
+    for(i=0;i<7;i++)P(" %d",AW_ActorEquipped(a,i));
+    P("\n");
+    /* a saved game keeps it: the records exported and taken back, the record still wears them */
+    {static unsigned char rec[65536];int nr=AW_ActorStateExportRecords(rec,sizeof(rec)),ok;
+     AW_ActorStateImport(NULL,0);ok=AW_ActorStateImportRecords(rec,nr);a=AW_ActorGet(9400,kit_row,0);
+     P("saved %d\n",ok);if(a)wear("loaded",a);else P("loaded none\n");}
+    /* the player's record: its equipment is the inventory's (aw_bound.c), the rule leaves it */
+    a=AW_ActorPlayer();AW_ActorAddItem(a,bound[0],1);P("player slots %lx wears %d\n",AW_ActorBoundSlots(a),AW_ActorWearsItem(a,bound[0]));
+    /* the spells: Bound Dagger and Bound Shield of its spell (bits 0 and 10), not its power's Bound Longsword; none for
+     * the bare character; the second ask reads only the spell list (the effects kept) */
+    {const aw_actorstate_stats_t *s=AW_ActorStateStats();unsigned long r0,r1,r2;int x,y,z;
+     aw_actor_t *k1=AW_ActorGet(9500,kit_row,1),*b1=AW_ActorGet(9501,bare_row,1);
+     r0=s->reads;x=AW_ActorBoundEffects(k1);r1=s->reads;y=AW_ActorBoundEffects(k1);r2=s->reads;z=AW_ActorBoundEffects(b1);
+     P("effects %x %x %x reads %lu %lu\n",x,y,z,r1-r0,r2-r1);}
+    AW_ActorStateClose();free(file);return 0;
+}
+'''
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run in the Linux Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a Linux C compiler is required')
+class BoundWearTests(unittest.TestCase):
+    """MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74; OpenMW 0.53 apps/openmw/mwmechanics/spelleffects.cpp addBoundItem
+    184-217 and removeBoundItem 219-276, mwworld/actionequip.cpp 19-111, inventorystore.cpp equip 162-195 and autoEquip;
+    read, not copied): a person or creature other than the player that carries a bound item wears or holds it in the
+    item's first slot at once, and what its own list wore there gives way; at the effect's end its own piece is worn
+    again. Before, the record carried the bound item and wore its own list (aw_actorstate.c AW_ActorWearsItem read the
+    base list only): these calls did not exist and the harness does not compile on the base."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.prog, raw, _ = build(bound_kit_bytes())
+        cls.raw = raw
+        cls.tmp = Path(tempfile.mkdtemp(prefix='aw-boundwear-'))
+        (cls.tmp / 'a.awm').write_bytes(raw)
+        (cls.tmp / 'h.c').write_text(BOUND_HARNESS, encoding='utf-8')
+        src = ROOT / 'engine/aga/src'
+        built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-Wno-unused-parameter', '-Wshadow',
+                                '-fsanitize=undefined,address', '-fno-sanitize-recover=all', '-I' + str(src),
+                                str(cls.tmp / 'h.c'), str(src / 'aw_actorstate.c'), '-o', str(cls.tmp / 'h')],
+                               capture_output=True, text=True)
+        assert built.returncode == 0, built.stdout + built.stderr
+        t = cls.prog.actors
+        cls.bound = t.report['bound_items']
+        args = [str(r) for r in cls.bound] + [str(t.item_index[k]) for k in KIT_IDS]
+        r = subprocess.run([str(cls.tmp / 'h'), str(cls.tmp / 'a.awm'), *args], capture_output=True, text=True)
+        assert r.returncode == 0, r.stdout + r.stderr
+        cls.out = {}
+        for line in r.stdout.splitlines():
+            key = line.split(' slots ')[0] if ' slots ' in line else line.split()[0]
+            cls.out[key] = line
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def wear(self, key, kit, bound, items):
+        # the line of wear(): the slots' bits, each kit piece and bound item worn, the ids AW_ActorItems marks
+        bits = sum(1 << s for s in {BOUND_SLOTS[i] for i, worn in enumerate(bound) if worn})
+        return '%s slots %x kit %s bound %s items%s' % (key, bits, ' '.join(map(str, kit)), ' '.join(map(str, bound)),
+                                                       ''.join(' ' + i.casefold() for i in items))
+
+    def test_the_fixture_has_the_bound_items_in_the_engines_order(self):
+        names = awms.strings(awms.read(self.raw))
+        self.assertEqual([names[self.prog.actors.items[r]['id']] for r in self.bound], list(BOUND_IDS))
+
+    def test_every_item_type_has_openmws_first_slot(self):
+        # weapon types 0-11 the right hand (16), arrows and bolts the ammunition (18), 14 none; armour: helmet 0,
+        # cuirass 1, pauldrons 3 4, greaves 2, boots 7, gauntlets 5 6, shield the left hand 17, bracers 5 6, 11 none;
+        # clothing: pants 9, shoes the boots 7, shirt 8, belt 15, robe 11, gloves 6 5, skirt 10, ring the left ring 12,
+        # amulet 14, 10 none; another kind none
+        self.assertEqual(self.out['slot'],
+                         'slot weapon ' + ' '.join(['16'] * 12) + ' 18 18 -1 armour 0 1 3 4 2 7 5 6 17 5 6 -1 '
+                         'clothing 9 7 8 15 11 6 5 10 12 14 -1 other -1 none -1')
+
+    def test_the_slots_are_openmws_and_the_inventorys(self):
+        # the slot numbers are OpenMW's InventoryStore order, the player's inventory's too (aw_inventory.h)
+        inv = (ROOT / 'engine/aga/src/aw_inventory.h').read_text(encoding='utf-8')
+        own = (ROOT / 'engine/aga/src/aw_actorstate.h').read_text(encoding='utf-8')
+        names = lambda text, start: [w.strip() for w in text[text.index(start):].split('}')[0].split('{')[1].split(',')]
+        theirs = names(inv, 'enum {AW_SLOT_HELMET')
+        ours = names(own, 'enum {AW_ACTOR_SLOT_HELMET')
+        self.assertEqual([w.replace('AW_SLOT_', '') for w in theirs], [w.replace('AW_ACTOR_SLOT_', '') for w in ours])
+
+    def test_named_by_the_host(self):
+        self.assertEqual(self.out['named'], 'named ' + ' '.join(['1'] * 12) + ' kit 0 none 0')
+        # before the host named the rows, the dagger was carried only, the kit worn as before
+        self.assertEqual(self.out['unnamed'], self.wear('unnamed', [1] * 7, [0] * 12, KIT_IDS))
+
+    def test_a_bound_weapon_is_held_and_the_own_weapon_comes_back(self):
+        for key, n in (('dagger', 0), ('give dagger', 0), ('give longbow', 5)):
+            bound = [0] * 12
+            bound[n] = 1
+            self.assertEqual(self.out[key], self.wear(key, [0, 1, 1, 1, 1, 1, 1], bound, KIT_IDS[1:] + (BOUND_IDS[n],)))
+        for key in ('end dagger', 'end longbow'):
+            self.assertEqual(self.out[key], self.wear(key, [1] * 7, [0] * 12, KIT_IDS))
+
+    def test_each_bound_armour_piece_is_worn_and_its_own_piece_comes_back(self):
+        # cuirass, helm, boots and shield each in place of its own piece; Bound Gloves both gauntlets
+        for name, given, kit in (('cuirass', (6,), 1), ('helm', (7,), 2), ('boots', (8,), 3), ('shield', (9,), 4),
+                                 ('gloves', (10, 11), (5, 6))):
+            kit = kit if isinstance(kit, tuple) else (kit,)
+            bound = [1 if i in given else 0 for i in range(12)]
+            worn = [0 if i in kit else 1 for i in range(7)]
+            items = tuple(k for i, k in enumerate(KIT_IDS) if i not in kit) + tuple(BOUND_IDS[i] for i in given)
+            self.assertEqual(self.out['give ' + name], self.wear('give ' + name, worn, bound, items))
+            self.assertEqual(self.out['end ' + name], self.wear('end ' + name, [1] * 7, [0] * 12, KIT_IDS))
+
+    def test_a_character_with_nothing_wears_every_bound_item_then_nothing(self):
+        # the later bound weapon (the bow) is in the hand; every armour piece worn; at the end nothing is worn
+        bound = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1]
+        self.assertEqual(self.out['bare all'],
+                         self.wear('bare all', [0] * 7, bound, tuple(BOUND_IDS[i] for i in range(12) if bound[i])))
+        self.assertEqual(self.out['bare end'], self.wear('bare end', [0] * 7, [0] * 12, ()))
+
+    def test_two_bound_weapons(self):
+        bound = [0, 1] + [0] * 10
+        self.assertEqual(self.out['two'], self.wear('two', [0, 1, 1, 1, 1, 1, 1], bound, KIT_IDS[1:] + (BOUND_IDS[1],)))
+        bound = [1] + [0] * 11
+        self.assertEqual(self.out['two end'], self.wear('two end', [0, 1, 1, 1, 1, 1, 1], bound,
+                                                        KIT_IDS[1:] + (BOUND_IDS[0],)))
+
+    def test_its_own_entries_give_way(self):
+        self.assertEqual(self.out['entries'], 'entries 1 1 1 1 1 1 1 | 0 0 1 1 1 1 1')
+
+    def test_a_saved_game_keeps_it(self):
+        self.assertEqual(self.out['saved'], 'saved 1')
+        bound = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0]
+        self.assertEqual(self.out['loaded'], self.wear('loaded', [0, 0, 1, 1, 1, 1, 1], bound,
+                                                       KIT_IDS[2:] + ('Bound_Cuirass', 'Bound_Dagger')))
+
+    def test_the_players_record_is_left_to_the_inventory(self):
+        self.assertEqual(self.out['player'], 'player slots 0 wears 0')
+
+    def test_the_spells_bound_effects_are_read_once(self):
+        # Bound Dagger (120) and Bound Shield (130) of its spell: bits 0 and 10; the power's Bound Longsword not; the
+        # second ask reads the spell list only (its base run and the record's row: 2 reads)
+        line = self.out['effects'].split()
+        self.assertEqual(line[1:4], ['401', '401', '0'])
+        self.assertGreater(int(line[5]), int(line[6]))
+        self.assertLessEqual(int(line[6]), 2)
+
+
+BOUND_SLOTS = (16, 16, 16, 16, 16, 16, 1, 0, 7, 17, 6, 5)   # the bound items' slots, in the engine's order
+
+
+# MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): the rows of Morrowind.esm, Tribunal.esm and Bloodmoon.esm these tests use, copied
+# field for field (CTDT, AODT, WPDT and the body parts' INDX; the persons' lists in their order; for a person the masters
+# autocalculate, the level, attributes and skills the builder works out for it, as a fixed record). FROZEN: the saved
+# game OLD_SAVE below was written against the table built from these bytes; a new case gets records of its own.
+WORN_ITEMS = (
+    ('CLOT', 'common_ring_04', '08000000cdcccc3d02000a00', ()),
+    ('CLOT', 'common_shirt_04', '020000000000004004001400', (3, 14, 13, 12, 11, 9, 8)),
+    ('CLOT', 'common_shoes_04', '010000000000404002000a00', (16, 15)),
+    ('CLOT', 'common_pants_04', '000000000000004004001400', (4, 17, 22, 21, 20, 19, 18)),
+    ('WEAP', 'steel broadsword of hewing', '000040414b000000010084030000a03f0000803f3200040e020e020e01000000', ()),
+    ('CLOT', 'common_pants_03', '000000000000004004001400', (4, 22, 21, 20, 19, 18, 17)),
+    ('ARMO', 'imperial right gauntlet', '070000000000a0402100000050000000c800000010000000', (6, 8)),
+    ('ARMO', 'imperial left gauntlet', '060000000000a0402100000050000000c800000010000000', (7, 9)),
+    ('ARMO', 'imperial boots', '050000000000984132000000aa0000005800000010000000', (15, 18, 17, 16)),
+    ('ARMO', 'imperial_greaves', '040000000000884162000000aa0000001900000010000000', (4, 22, 21, 20, 19)),
+    ('ARMO', 'imperial right pauldron', '030000000000204135000000a00000001400000010000000', (23, 13)),
+    ('ARMO', 'imperial left pauldron', '020000000000204135000000a00000001400000010000000', (24, 14)),
+    ('ARMO', 'silver_dukesguard_cuirass', '010000000000f0415e01000058020000a000000014000000', (3,)),
+    ('CLOT', 'common_shirt_02', '020000000000004004001400', (3, 14, 13, 12, 11)),
+    ('CLOT', 'common_shoes_03', '010000000000404002000a00', (16, 15)),
+    ('CLOT', 'common_pants_03_b', '000000000000004004001400', (4, 17, 19, 21, 18, 20, 22)),
+    ('CLOT', 'common_shirt_03_c', '020000000000004004001400', (3, 14, 13, 12, 11, 9, 8)),
+    ('CLOT', 'common_pants_05', '000000000000004004001400', (4, 17, 22, 21, 20, 19, 18)),
+    ('CLOT', 'common_skirt_02', '070000000000004004001400', (5,)),
+    ('WEAP', 'imperial broadsword', '000040413c000000010058020000a03f0000803f4600060c040c040c00000000', ()),
+    ('WEAP', 'imperial shortsword severio', '000010411e0000000000bc02000000400000803f3200040a040a060a01000000', ()),
+    ('ARMO', 'imperial shield', '08000000000060414e00000040010000f401000010000000', (10,)),
+    ('ARMO', 'imperial_chain_pauldron_right', '03000000000020411c000000c80000004600000014000000', (13,)),
+    ('ARMO', 'imperial_chain_pauldron_left', '02000000000020411c000000c80000004600000014000000', (14,)),
+    ('ARMO', 'imperial cuirass_armor', '010000000000e84196000000cc010000c800000010000000', (3,)),
+    ('ARMO', 'imperial helmet armor', '000000000000a04046000000a0000000fa00000010000000', (1,)),
+    ('CLOT', 'expensive_robe_02_a', '04000000000040400a003200', (3, 18, 17)),
+    ('CLOT', 'common_shoes_02', '010000000000404002000a00', (16, 15)),
+    ('CLOT', 'ring_keley', '08000000cdcccc3d1e000a00', ()),
+    ('ARMO', 'lords_cuirass_unique', '010000000000f04130e60200b80b00005802000064000000', (3,)),
+    ('ARMO', 'BM bear cuirass', '010000000000c84196000000450100003c0000000f000000', (3,)),
+    ('ARMO', 'BM bear greaves', '040000000000204178000000dc0000002d0000000f000000', (4, 22, 21, 20, 19)),
+    ('WEAP', 'BM huntsman war axe', '000000427d000000070020030000a03f0000803f3200011e0114010500000000', ()),
+    ('CLOT', 'exquisite_shirt_01', '020000000000004078005802', (3, 14, 13, 12, 11, 9, 8)),
+    ('CLOT', 'exquisite_skirt_01', '070000000000004078005802', (5,)),
+    ('CLOT', 'exquisite_shoes_01', '010000000000404050009001', (16, 15)),
+    ('ARMO', 'fur_colovian_helm_white', '000000000000004019000000460000004b00000007000000', (1,)),
+    ('WEAP', 'crosierstllothis', '9a999940881300000500b4000000e03f0000c03f2a00020c030c010901000000', ()),
+    ('WEAP', 'cleaverstfelms', '00004042e02e0000070060090000a03f0000803f640001250114010501000000', ()),
+    ('CLOT', 'expensive_shirt_hair', '020000000000004064004b00', (3, 14, 13, 12, 11, 9, 8)),
+)
+WORN_GIFTS = ('ring_keley', 'lords_cuirass_unique', 'BM bear cuirass', 'BM bear greaves', 'BM huntsman war axe',
+              'exquisite_shirt_01', 'exquisite_skirt_01', 'exquisite_shoes_01', 'fur_colovian_helm_white',
+              'crosierstllothis', 'cleaverstfelms', 'expensive_shirt_hair')
+NORD_SKILLS = (78, 64, 88, 32, 88, 32, 88, 32, 78, 8, 8, 8, 8, 8, 8, 8, 8, 44, 8, 8, 44, 44, 8, 44, 8, 8, 8)
+# id, race, FLAG, NPDT (level, attributes, skills; or the record's own bytes), its list
+WORN_PERSONS = (
+    ('fargoth', 'Wood Elf', 0x18, (2, (31, 41, 31, 51, 54, 41, 52, 40),
+                                   (16, 5, 5, 5, 5, 5, 5, 5, 31, 5, 5, 5, 5, 5, 5, 5, 10, 31, 22, 32, 26, 21, 22, 26, 36,
+                                    36, 36)),
+     ('common_ring_04', 'common_shirt_04', 'common_shoes_04', 'common_pants_04')),
+    ('varus vatinius', 'Imperial', 0x18, (23, (100, 58, 48, 72, 75, 100, 63, 40),
+                                          (68, 53, 68, 68, 58, 78, 53, 53, 68, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 12, 7,
+                                           37, 17, 17, 12)),
+     ('steel broadsword of hewing', 'common_pants_03', 'imperial right gauntlet', 'imperial left gauntlet',
+      'imperial boots', 'imperial_greaves', 'imperial right pauldron', 'imperial left pauldron',
+      'silver_dukesguard_cuirass')),
+    ('bryngrim', 'Nord', 0x18, (30, (100, 53, 63, 94, 100, 91, 47, 40), NORD_SKILLS),
+     ('common_shirt_02', 'common_shoes_03', 'common_pants_03_b')),
+    ('toralf', 'Nord', 0x18, (30, (100, 53, 63, 94, 100, 91, 47, 40), NORD_SKILLS),
+     ('common_shirt_03_c', 'common_shoes_03', 'common_pants_05')),
+    ('falura llervu', 'Dark Elf', 0x0b,
+     '0500322c38285a39243214140623060a06064b06100606060a1406060826260d120d1616260051005800cb003200000000000000',
+     ('common_skirt_02', 'common_shirt_02')),
+    ('severia gratius', 'Imperial', 0x19, (25, (100, 66, 59, 68, 64, 100, 72, 40),
+                                           (71, 24, 71, 71, 76, 81, 24, 24, 56, 7, 7, 7, 7, 7, 7, 7, 7, 7, 39, 7, 39, 12,
+                                            7, 7, 17, 49, 44)),
+     ('imperial broadsword', 'imperial shortsword severio', 'imperial shield', 'imperial right gauntlet',
+      'imperial left gauntlet', 'imperial boots', 'imperial_greaves', 'imperial_chain_pauldron_right',
+      'imperial_chain_pauldron_left', 'imperial cuirass_armor', 'imperial helmet armor')),
+    ('uvoo llaren', 'Dark Elf', 0x09,
+     '13004e363c5f6429332821070707210c07073507110707070c210730153e3e341f340a153e0083006c0012013212080000000000',
+     ('expensive_robe_02_a', 'common_shoes_02')),
+    # a person of a beast race (Argonian): no game person; Severia's numbers, a shirt and trousers
+    ('beast_hunter', 'Argonian', 0x18, (25, (100, 66, 59, 68, 64, 100, 72, 40),
+                                        (71, 24, 71, 71, 76, 81, 24, 24, 56, 7, 7, 7, 7, 7, 7, 7, 7, 7, 39, 7, 39, 12, 7,
+                                         7, 17, 49, 44)),
+     ('common_shirt_02', 'common_pants_03')),
+)
+
+
+def worn_bytes():
+    """The game data of the worn-set tests (WORN_ITEMS, WORN_PERSONS): their races (Argonian a beast race, RADT flags
+    2), one class, gold and the twelve bound items under Morrowind.esm's ids; built alone (build(..., base=False))."""
+    out = [record('MISC', sub('NAME', 'Gold_001'))]
+    for race, flags in (('Wood Elf', 1), ('Imperial', 1), ('Nord', 1), ('Dark Elf', 1), ('Argonian', 3)):
+        radt = bytes(56) + b''.join(struct.pack('<2i', 40, 40) for _ in range(8)) + struct.pack('<4fi', 1, 1, 1, 1, flags)
+        out.append(record('RACE', sub('NAME', race), sub('RADT', radt)))
+    cldt = struct.pack('<3i', 0, 5, 0) + b''.join(struct.pack('<2i', m, M) for m, M in ((8, 5), (9, 6), (10, 7), (11, 4), (12, 0)))
+    out.append(record('CLAS', sub('NAME', 'Worn Class'), sub('CLDT', cldt + struct.pack('<2i', 0, 0))))
+    data = {'CLOT': 'CTDT', 'ARMO': 'AODT', 'WEAP': 'WPDT'}
+    for tag, ident, hexdata, parts in WORN_ITEMS:
+        out.append(record(tag, sub('NAME', ident), sub(data[tag], bytes.fromhex(hexdata)),
+                          *[sub('INDX', bytes((p,))) + sub('BNAM', 'part') for p in parts]))
+    for ident, typ, rating in (('Bound_Cuirass', 1, 80), ('Bound_Helm', 0, 75), ('Bound_Boots', 5, 80),
+                               ('Bound_Shield', 8, 80), ('Bound_Gauntlet_Right', 7, 80), ('Bound_Gauntlet_Left', 6, 80)):
+        out.append(record('ARMO', sub('NAME', ident), sub('AODT', struct.pack('<ifiiii', typ, 0.0, 10, 400, 0, rating))))
+    for ident, typ in (('Bound_Dagger', 0), ('Bound_Longsword', 1), ('Bound_Mace', 3), ('Bound_Battle_Axe', 8),
+                       ('Bound_Spear', 6), ('Bound_Longbow', 9)):
+        out.append(record('WEAP', sub('NAME', ident),
+                          sub('WPDT', struct.pack('<fihhffh6Bi', 0.0, 10, typ, 500, 1.0, 1.0, 0, 2, 30, 2, 30, 2, 30, 1))))
+    # the gifts have item rows as the game's scripts give them (an item no list and no script names has none)
+    text = 'Begin worn_gifts\n' + ''.join('AddItem "%s" 1\n' % i for i in WORN_GIFTS) + 'End\n'
+    out.append(record('SCPT', sub('SCHD', b'worn_gifts'.ljust(32, b'\0') + bytes(20)), sub('SCTX', text.encode('cp1252'))))
+    for ident, race, flag, npdt, carried in WORN_PERSONS:
+        if isinstance(npdt, str):
+            npdt = bytes.fromhex(npdt)
+        else:
+            level, attributes, skills = npdt
+            npdt = struct.pack('<h8B27BB3HBBbBi', level, *attributes, *skills, 0, 100, 50, 200, 50, 0, 0, 0, 0)
+        out.append(record('NPC_', sub('NAME', ident), sub('RNAM', race), sub('CNAM', 'Worn Class'), sub('NPDT', npdt),
+                          sub('FLAG', struct.pack('<I', flag & ~0x10)), aidt(30, 0, 0, 0),
+                          *[npco(1, i) for i in carried]))
+    return b''.join(out)
+
+
+# A merchant (a new case, records of its own: the rows above stay as OLD_SAVE was written against them): Milie Hastien,
+# the clothier of Balmora, her Morrowind.esm record and her list's items field for field, her two levelled clothing lists
+# left out. Her trousers are stock (a restocking entry): she wears the first pair, as the original's autoEquip puts
+# clothing on from the list in its order, by value.
+MERCHANT_ITEMS = (
+    ('CLOT', 'exquisite_ring_01', '08000000cdcccc3df000b004', ()),
+    ('CLOT', 'exquisite_skirt_01', '070000000000004078005802', (5,)),
+    ('CLOT', 'exquisite_belt_01', '030000000000803f50009001', ()),
+    ('CLOT', 'extravagant_belt_02', '030000000000803f2800c800', ()),
+    ('CLOT', 'extravagant_belt_01', '030000000000803f2800c800', ()),
+    ('CLOT', 'exquisite_shirt_01', '020000000000004078005802', (3, 14, 13, 12, 11, 9, 8)),
+    ('CLOT', 'extravagant_shirt_01', '02000000000000403c002c01', (3, 14, 13, 12, 11, 9, 8)),
+    ('CLOT', 'extravagant_shirt_01_h', '02000000000000403c002c01', (3, 14, 13, 12, 11, 9, 8)),
+    ('CLOT', 'extravagant_shirt_02', '02000000000000403c002c01', (3, 14, 13, 12, 11, 9, 8)),
+    ('CLOT', 'exquisite_shoes_01', '010000000000404050009001', (16, 15)),
+    ('CLOT', 'extravagant_pants_01', '00000000000000403c002c01', (4, 17, 22, 21, 20, 19, 18)),
+    ('CLOT', 'extravagant_pants_02', '00000000000000403c002c01', (4, 17, 22, 21, 20, 19, 18)),
+)
+MERCHANT = ('milie hastien', 'Breton', 0x09,
+            '0f003b523d473c2647281d0606061d0606060606060b0b1010100b1d383838291212233829006800a400e50032000000b0040000',
+            ((1, 'exquisite_ring_01'), (1, 'exquisite_skirt_01'), (1, 'exquisite_belt_01'), (-1, 'extravagant_belt_02'),
+             (-1, 'extravagant_belt_01'), (1, 'exquisite_shirt_01'), (-1, 'extravagant_shirt_01'),
+             (-1, 'extravagant_shirt_01_h'), (-1, 'extravagant_shirt_02'), (1, 'exquisite_shoes_01'),
+             (-1, 'extravagant_pants_01'), (-1, 'extravagant_pants_02')))
+
+
+def merchant_bytes():
+    """The game data of the merchant case (MERCHANT_ITEMS, MERCHANT), built alone like worn_bytes()"""
+    out = [record('MISC', sub('NAME', 'Gold_001'))]
+    radt = bytes(56) + b''.join(struct.pack('<2i', 40, 40) for _ in range(8)) + struct.pack('<4fi', 1, 1, 1, 1, 1)
+    out.append(record('RACE', sub('NAME', MERCHANT[1]), sub('RADT', radt)))
+    cldt = struct.pack('<3i', 0, 5, 0) + b''.join(struct.pack('<2i', m, M) for m, M in ((8, 5), (9, 6), (10, 7), (11, 4), (12, 0)))
+    out.append(record('CLAS', sub('NAME', 'Worn Class'), sub('CLDT', cldt + struct.pack('<2i', 0, 0))))
+    for tag, ident, hexdata, parts in MERCHANT_ITEMS:
+        out.append(record(tag, sub('NAME', ident), sub('CTDT', bytes.fromhex(hexdata)),
+                          *[sub('INDX', bytes((p,))) + sub('BNAM', 'part') for p in parts]))
+    ident, race, flag, npdt, carried = MERCHANT
+    out.append(record('NPC_', sub('NAME', ident), sub('RNAM', race), sub('CNAM', 'Worn Class'),
+                      sub('NPDT', bytes.fromhex(npdt)), sub('FLAG', struct.pack('<I', flag)), aidt(30, 0, 0, 0),
+                      *[npco(c, i) for c, i in carried]))
+    return b''.join(out)
+
+
+WORN_HARNESS = r'''
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "aw_actorstate.h"
+static unsigned char *file;static long size;
+static int rd(void *c,uint32_t off,void *out,uint32_t n){(void)c;if(off+n>(uint32_t)size)return 1;memcpy(out,file+off,n);return 0;}
+static unsigned char rec[65536];
+/* what A carries: each item, its count, whether AW_ActorItems marks it worn, whether AW_ActorWearsItem says so */
+static void show(const char *tag,const aw_actor_t *a){
+    int items[64],counts[64],eq[64],n,i;char id[64];
+    n=AW_ActorItems(a,items,counts,eq,64);
+    printf("%s",tag);
+    for(i=0;i<n;i++)printf("|%s=%d/%d/%d",AW_ActorItemId(items[i],id,sizeof(id))?id:"?",counts[i],eq[i]>0,
+                           AW_ActorWearsItem(a,items[i]));
+    printf("\n");
+#ifdef WORN_NOW
+    /* (v0.0.74) the set it wears by slot, its armour rating, its fight sheet's change, the worn copies */
+    {int s[AW_ACTOR_SLOTS],k,r=AW_ActorWornSlots(a,s);unsigned char sk[27];aw_actor_worn_change_t w;
+     printf("%s+|record %d",tag,r);
+     for(k=0;k<AW_ACTOR_SLOTS;k++)if(s[k]>=0)printf("|%d=%s",k,AW_ActorItemId(s[k],id,sizeof(id))?id:"?");
+     for(k=0;k<27;k++)sk[k]=(unsigned char)AW_ActorStat(a,AWA_SKILL+k);
+     (void)AW_ActorWornChange(a,sk,AW_ActorUnarmoredRating(a),1,NULL,&w);
+     printf("|armor %.2f|unarmored %.4f|sheet %.2f %x %x %d %d|copies",AW_ActorArmorRating(a,s),
+            AW_ActorUnarmoredRating(a),w.armor,w.mask,w.hits,w.shield,w.shield_class);
+     for(i=0;i<n;i++)printf(" %d",eq[i]);
+     printf("\n");}
+#endif
+}
+int main(int argc,char **argv){
+    FILE *f=fopen(argv[1],"rb"),*cmd=fopen(argv[2],"r"),*io_file;aw_actorstate_io_t io={rd,NULL};aw_actor_t *a=NULL;
+    char op[16],arg[512];int x,y,n;
+    if(argc<3 || !f || !cmd)return 2;
+    fseek(f,0,SEEK_END);size=ftell(f);fseek(f,0,SEEK_SET);file=malloc(size);
+    if(fread(file,1,size,f)!=(size_t)size)return 2;
+    fclose(f);
+    if(!AW_ActorStateOpen(file,(uint32_t)size,&io))return 3;
+    while(fscanf(cmd,"%15s",op)==1){
+        if(!strcmp(op,"get")){if(fscanf(cmd,"%d %d",&x,&y)!=2 || !(a=AW_ActorGet((uint32_t)x,y,1)))return 4;}
+        else if(!strcmp(op,"add")){if(fscanf(cmd,"%d %d",&x,&y)!=2)return 5;AW_ActorAddItem(a,x,y);}
+        else if(!strcmp(op,"del")){if(fscanf(cmd,"%d %d",&x,&y)!=2)return 5;(void)AW_ActorRemoveItem(a,x,y);}
+#ifdef WORN_NOW
+        else if(!strcmp(op,"spare")){if(fscanf(cmd,"%d %d %511s",&x,&y,arg)!=3)return 5;
+                                     printf("%s %d\n",arg,AW_ActorRemoveSpare(a,x,y));}
+        else if(!strcmp(op,"auto")){   /* the set the rule chooses from what it carries now, and the sheet apart */
+            int s[AW_ACTOR_SLOTS],k;char id[64];
+            if(fscanf(cmd,"%511s",arg)!=1 || !AW_ActorAutoSlots(a,s))return 5;
+            printf("%s|apart %d",arg,AW_ActorSheetApart(a));
+            for(k=0;k<AW_ACTOR_SLOTS;k++)if(s[k]>=0)printf("|%d=%s",k,AW_ActorItemId(s[k],id,sizeof(id))?id:"?");
+            printf("\n");}
+#endif
+        else if(!strcmp(op,"bound")){if(fscanf(cmd,"%d",&x)!=1)return 5;AW_ActorBoundItem(x);}
+        else if(!strcmp(op,"show")){if(fscanf(cmd,"%511s",arg)!=1)return 5;show(arg,a);}
+        else if(!strcmp(op,"save")){
+            if(fscanf(cmd,"%511s",arg)!=1 || (n=AW_ActorStateExportRecords(rec,sizeof(rec)))<=0 || !(io_file=fopen(arg,"wb")))
+                return 7;
+            if(fwrite(rec,1,(size_t)n,io_file)!=(size_t)n)return 7;
+            fclose(io_file);printf("saved %d version %d\n",n,rec[4]);
+        }else if(!strcmp(op,"load")){
+            if(fscanf(cmd,"%511s",arg)!=1 || !(io_file=fopen(arg,"rb")))return 8;
+            n=(int)fread(rec,1,sizeof(rec),io_file);fclose(io_file);
+            AW_ActorStateImport(NULL,0);printf("loaded %d\n",AW_ActorStateImportRecords(rec,n));
+        }else return 6;
+    }
+    AW_ActorStateClose();free(file);return 0;
+}
+'''
+
+
+def worn_table():
+    """(prog, raw): the table of worn_bytes() as this tree's builder makes it"""
+    prog, raw, _ = build(worn_bytes(), base=False)
+    return prog, raw
+
+
+def worn_run(tmp, src, raw, script, now=True):
+    """Compile WORN_HARNESS against the engine's aw_actorstate.c in SRC (WORN_NOW: this tree's calls too), run SCRIPT
+    (its lines) on the table RAW in TMP; {tag: line} of its output."""
+    tmp = Path(tmp)
+    (tmp / 'w.awm').write_bytes(raw)
+    (tmp / 'w.c').write_text(WORN_HARNESS, encoding='utf-8')
+    (tmp / 'w.txt').write_text('\n'.join(script) + '\n', encoding='utf-8')
+    built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-Wno-unused-parameter', '-Wshadow',
+                            *(['-DWORN_NOW'] if now else []), '-fsanitize=undefined,address',
+                            '-fno-sanitize-recover=all', '-I' + str(src), str(tmp / 'w.c'), str(Path(src) / 'aw_actorstate.c'),
+                            '-o', str(tmp / 'w')], capture_output=True, text=True)
+    assert built.returncode == 0, built.stdout + built.stderr
+    r = subprocess.run([str(tmp / 'w'), str(tmp / 'w.awm'), str(tmp / 'w.txt')], capture_output=True, text=True)
+    assert r.returncode == 0, (r.returncode, r.stdout, r.stderr)
+    out = {}
+    for line in r.stdout.splitlines():
+        out[line.split('|')[0] if '|' in line else line.split()[0]] = line
+    return out
+
+
+def worn_script(prog, steps):
+    """Harness lines from STEPS: ('get', ref, actor id), ('add'|'del', item id, count), ('spare', item id, count, tag),
+    ('bound',) names the twelve bound items, ('show', tag), ('save'|'load', path); ids to the table's rows."""
+    t = prog.actors
+    lines = []
+    for step in steps:
+        op = step[0]
+        if op == 'get':
+            lines.append('get %d %d' % (step[1], t.index[step[2].casefold()]))
+        elif op in ('add', 'del'):
+            lines.append('%s %d %d' % (op, t.item_index[step[1].casefold()], step[2]))
+        elif op == 'spare':
+            lines.append('spare %d %d %s' % (t.item_index[step[1].casefold()], step[2], step[3]))
+        elif op == 'bound':
+            lines += ['bound %d' % r for r in t.report['bound_items']]
+        else:
+            lines.append('%s %s' % step)
+    return lines
+
+
+# MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): a saved game of the build before the worn record (a5cf480, the bound items
+# worn: part a), made once by its own code: WORN_HARNESS without WORN_NOW compiled against that commit's aw_actorstate.c,
+# OLD_SAVE_STEPS run on the table that commit's builder makes of worn_bytes() (the same rows as this tree's), the saved
+# records written out (OLD_SAVE, its "AWAR" block) and what it then showed for each person (OLD_SAVE_SHOWN).
+OLD_SAVE_STEPS = (('bound',),
+                  ('get', 1, 'fargoth'), ('add', 'ring_keley', 1), ('show', 'old.fargoth'),
+                  ('get', 2, 'varus vatinius'), ('del', 'silver_dukesguard_cuirass', 1), ('add', 'lords_cuirass_unique', 1),
+                  ('show', 'old.varus'),
+                  ('get', 3, 'toralf'), ('add', 'BM huntsman war axe', 1), ('add', 'BM bear cuirass', 1),
+                  ('add', 'BM bear greaves', 1), ('show', 'old.toralf'),
+                  ('get', 4, 'uvoo llaren'), ('add', 'crosierstllothis', 1), ('add', 'expensive_shirt_hair', 1),
+                  ('show', 'old.uvoo'),
+                  ('get', 5, 'severia gratius'), ('add', 'Bound_Helm', 1), ('show', 'old.severia'),
+                  ('get', 6, 'falura llervu'), ('add', 'exquisite_shirt_01', 1), ('show', 'old.falura'),
+                  ('get', 7, 'beast_hunter'), ('add', 'imperial boots', 1), ('show', 'old.beast'))
+OLD_SAVE = (
+    '41574152010000000000000700000001000300020002001f000000290000001f000000330000003600000029000000340000'
+    '002800000010000000050000000500000005000000050000000500000005000000050000001f000000050000000500000005'
+    '000000050000000500000005000000050000000a0000001f00000016000000200000001a00000015000000160000001a0000'
+    '00240000002400000024000042c8000042c80000424800004248000043480000434800001e00000000320100002900010000'
+    '000200070002001700640000003a00000030000000480000004b000000640000003f00000028000000440000003500000044'
+    '000000440000003a0000004e0000003500000035000000440000000700000007000000070000000700000007000000070000'
+    '000700000007000000070000000700000007000000070000000c000000070000002500000011000000110000000c000042c8'
+    '000042c80000424800004248000043480000434800001e00000000320200001cffff002a00010000000300050002001e0064'
+    '000000350000003f0000005e000000640000005b0000002f000000280000004e000000400000005800000020000000580000'
+    '002000000058000000200000004e00000008000000080000000800000008000000080000000800000008000000080000002c'
+    '00000008000000080000002c0000002c000000080000002c000000080000000800000008000042c8000042c8000042480000'
+    '4248000043480000434800001e00000000320300002d0001002b0001002c000100000004000600020013004e000000360000'
+    '003c0000005f0000006400000029000000330000002800000021000000070000000700000007000000210000000c00000007'
+    '000000070000003500000007000000110000000700000007000000070000000c000000210000000700000030000000150000'
+    '003e0000003e000000340000001f000000340000000a000000150000003e0000430300004303000042d8000042d800004389'
+    '0000438900001e000000003202000032000100340001000000050004000200190064000000420000003b0000004400000040'
+    '000000640000004800000028000000470000001800000047000000470000004c000000510000001800000018000000380000'
+    '000700000007000000070000000700000007000000070000000700000007000000070000002700000007000000270000000c'
+    '000000070000000700000011000000310000002c000042c8000042c80000424800004248000043480000434800001e000000'
+    '00320100002400010000000600020002000500320000002c00000038000000280000005a0000003900000024000000320000'
+    '0014000000140000000600000023000000060000000a00000006000000060000004b00000006000000100000000600000006'
+    '000000060000000a0000001400000006000000060000000800000026000000260000000d000000120000000d000000160000'
+    '001600000026000042a2000042a2000042b0000042b00000434b0000434b00001e00000000320100002e0001000000070000'
+    '000200190064000000420000003b000000440000004000000064000000480000002800000047000000180000004700000047'
+    '0000004c00000051000000180000001800000038000000070000000700000007000000070000000700000007000000070000'
+    '0007000000070000002700000007000000270000000c000000070000000700000011000000310000002c000042c8000042c8'
+    '0000424800004248000043480000434800001e00000000320100000f0001')
+OLD_SAVE_SHOWN = {
+    'old.fargoth':
+        'old.fargoth|common_ring_04=1/0/0|common_shirt_04=1/0/0|common_shoes_04=1/0/0|common_pants_04=1/0/0'
+        '|ring_keley=1/0/0',
+    'old.varus':
+        'old.varus|steel broadsword of hewing=1/1/1|common_pants_03=1/0/0|imperial right gauntlet=1/1/1'
+        '|imperial left gauntlet=1/1/1|imperial boots=1/1/1|imperial_greaves=1/1/1'
+        '|imperial right pauldron=1/1/1|imperial left pauldron=1/1/1|lords_cuirass_unique=1/0/0',
+    'old.toralf':
+        'old.toralf|common_shirt_03_c=1/0/0|common_shoes_03=1/0/0|common_pants_05=1/0/0'
+        '|bm huntsman war axe=1/0/0|bm bear cuirass=1/0/0|bm bear greaves=1/0/0',
+    'old.uvoo':
+        'old.uvoo|expensive_robe_02_a=1/0/0|common_shoes_02=1/0/0|crosierstllothis=1/0/0'
+        '|expensive_shirt_hair=1/0/0',
+    'old.severia':
+        'old.severia|imperial broadsword=1/1/1|imperial shortsword severio=1/0/0|imperial shield=1/1/1'
+        '|imperial right gauntlet=1/1/1|imperial left gauntlet=1/1/1|imperial boots=1/1/1'
+        '|imperial_greaves=1/1/1|imperial_chain_pauldron_right=1/1/1|imperial_chain_pauldron_left=1/1/1'
+        '|imperial cuirass_armor=1/1/1|imperial helmet armor=1/0/0|bound_helm=1/1/1',
+    'old.falura':
+        'old.falura|common_skirt_02=1/0/0|common_shirt_02=1/0/0|exquisite_shirt_01=1/0/0',
+    'old.beast':
+        'old.beast|common_shirt_02=1/0/0|common_pants_03=1/0/0|imperial boots=1/0/0',
+}
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run in the Linux Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a Linux C compiler is required')
+class WornSetTests(unittest.TestCase):
+    """MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74; OpenMW 0.53 apps/openmw/mwworld/inventorystore.cpp add 139-160, autoEquip
+    506-537 with autoEquipWeapon 233-388 and autoEquipArmor 390-504, remove 567-600; mwclass/armor.cpp, clothing.cpp and
+    weapon.cpp canBeEquipped; mwclass/npc.cpp getArmorRating 1025-1070; read, not copied), on the masters' own rows:
+    armour or clothing given to a person puts its set on again by the original's rule (a weapon given is not taken up
+    until then), a worn piece taken leaves its slot empty, and the set is kept in a saved game. Before, a person wore
+    its start set whatever it was given or lost (aw_actorstate.c AW_ActorWearsItem read the base list only): these
+    calls did not exist and the harness does not compile on the base."""
+
+    STEPS = (('bound',),
+             # Fargoth (Seyda Neen): the ring Keley's is his right ring, his own the left (clothing.cpp: a ring the
+             # left hand, then the right; the left only when the right is worth more)
+             ('get', 101, 'fargoth'), ('show', 'fargoth.start'), ('add', 'ring_keley', 1), ('show', 'fargoth.ring'),
+             # Varus Vatinius (Grand Council Chambers): the Lord's Mail over his own cuirass, then taken off again
+             ('get', 102, 'varus vatinius'), ('show', 'varus.start'), ('add', 'lords_cuirass_unique', 1),
+             ('show', 'varus.lords'), ('del', 'lords_cuirass_unique', 1), ('show', 'varus.off'),
+             # the Skaal hunters (Bloodmoon): the axe given last is not taken up; given first, it is with the armour
+             ('get', 103, 'bryngrim'), ('add', 'BM bear cuirass', 1), ('add', 'BM bear greaves', 1),
+             ('add', 'BM huntsman war axe', 1), ('show', 'bryngrim.axe'),
+             ('get', 104, 'toralf'), ('add', 'BM huntsman war axe', 1), ('show', 'toralf.axe'),
+             ('add', 'BM bear cuirass', 1), ('add', 'BM bear greaves', 1), ('show', 'toralf.armour'),
+             # Falura Llervu (Tel Aruhn): finer clothes are worn by their value; one taken leaves its slot empty, and
+             # the order of what she was given is kept
+             ('get', 105, 'falura llervu'), ('add', 'exquisite_shirt_01', 1), ('add', 'exquisite_skirt_01', 1),
+             ('add', 'exquisite_shoes_01', 1), ('show', 'falura.dressed'), ('del', 'exquisite_shirt_01', 1),
+             ('show', 'falura.shirtless'),
+             # Severia Gratius (Fort Frostmoth): a light fur helm does not beat her heavy imperial helmet
+             ('get', 106, 'severia gratius'), ('add', 'fur_colovian_helm_white', 1), ('show', 'severia.fur'),
+             # Uvoo Llaren (Ghostgate): the crosier is taken up when the shirt is given; taken away, her hand is empty
+             # and the cleaver is not taken up
+             ('get', 107, 'uvoo llaren'), ('add', 'crosierstllothis', 1), ('add', 'cleaverstfelms', 1),
+             ('show', 'uvoo.weapons'), ('add', 'expensive_shirt_hair', 1), ('show', 'uvoo.shirt'),
+             ('del', 'crosierstllothis', 1), ('show', 'uvoo.taken'),
+             # a beast race: no boots and no shoes; a helmet over the hair only is worn
+             ('get', 108, 'beast_hunter'), ('add', 'imperial boots', 1), ('add', 'common_shoes_03', 1),
+             ('add', 'imperial helmet armor', 1), ('show', 'beast.dressed'),
+             # a bound helm over Severia's own, and her own again at its end
+             ('get', 109, 'severia gratius'), ('add', 'Bound_Helm', 1), ('show', 'severia.bound'),
+             ('del', 'Bound_Helm', 1), ('show', 'severia.unbound'),
+             # a trader (the barter window offers what it does not wear): its spare copies are sold first, the worn
+             # one stays worn
+             ('get', 110, 'falura llervu'), ('add', 'exquisite_shirt_01', 3), ('show', 'trader.three'),
+             ('spare', 'exquisite_shirt_01', 2, 'trader.sold'), ('show', 'trader.one'),
+             # a companion's share: the worn shirt the player takes is replaced by what is left (a script's RemoveItem
+             # of it, above, leaves the slot empty)
+             ('get', 111, 'falura llervu'), ('add', 'exquisite_shirt_01', 1), ('show', 'share.given'),
+             ('spare', 'exquisite_shirt_01', 1, 'share.took'), ('show', 'share.taken'),
+             # a saved game keeps every set: written, emptied, read again
+             ('save', 'SAVE'), ('load', 'SAVE'),
+             ('get', 101, 'fargoth'), ('show', 'L.fargoth.ring'), ('get', 102, 'varus vatinius'), ('show', 'L.varus.off'),
+             ('get', 104, 'toralf'), ('show', 'L.toralf.armour'), ('get', 105, 'falura llervu'),
+             ('show', 'L.falura.shirtless'), ('get', 107, 'uvoo llaren'), ('show', 'L.uvoo.taken'),
+             ('get', 108, 'beast_hunter'), ('show', 'L.beast.dressed'), ('get', 109, 'severia gratius'),
+             ('show', 'L.severia.unbound'), ('get', 110, 'falura llervu'), ('show', 'L.trader.one'))
+
+    @classmethod
+    def setUpClass(cls):
+        cls.prog, cls.raw = worn_table()
+        cls.tmp = Path(tempfile.mkdtemp(prefix='aw-worn-'))
+        steps = [tuple(str(cls.tmp / 'w.save') if x == 'SAVE' else x for x in s) for s in cls.STEPS]
+        cls.out = worn_run(cls.tmp, ROOT / 'engine/aga/src', cls.raw, worn_script(cls.prog, steps))
+        cls.save = (cls.tmp / 'w.save').read_bytes()
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def items(self, tag):
+        """{id: (count, marked, worn)} of a show line (ids folded: the table keeps a script's ids so)"""
+        return {k.split('=')[0].casefold(): tuple(int(x) for x in k.split('=')[1].split('/'))
+                for k in self.out[tag].split('|')[1:]}
+
+    def slots(self, tag, out=None):
+        """({slot: id}, {field: value}) of a show line's worn set"""
+        line = (out or self.out)[tag + '+'].split('|')[1:]
+        slots = {int(k.split('=')[0]): k.split('=', 1)[1].casefold() for k in line if k[0].isdigit()}
+        fields = {k.split(' ', 1)[0]: k.split(' ', 1)[1] for k in line if not k[0].isdigit()}
+        return slots, fields
+
+    def worn(self, tag):
+        return sorted(i for i, (_c, _m, w) in self.items(tag).items() if w)
+
+    def test_the_fixture_is_the_masters_rows(self):
+        t = self.prog.actors
+        self.assertTrue(t.rows[t.index['beast_hunter']]['beast'])
+        self.assertFalse(t.rows[t.index['fargoth']]['beast'])
+        # the classes by the original's weights: the dukesguard and the Lord's Mail heavy, the bear cuirass medium,
+        # the fur helm light
+        klass = lambda ident: (t.items[t.item_index[ident.casefold()]]['flags'] >> 2) & 3
+        self.assertEqual([klass(i) for i in ('silver_dukesguard_cuirass', 'lords_cuirass_unique', 'BM bear cuirass',
+                                             'fur_colovian_helm_white', 'imperial helmet armor', 'Bound_Helm')],
+                         [3, 3, 2, 1, 3, 0])
+
+    def test_fargoths_ring(self):
+        # his start set: his clothes and his ring, put on by the original's autoEquip of his list (v0.0.74; before, the
+        # fight sheet's pieces, none)
+        self.assertEqual(self.worn('fargoth.start'), ['common_pants_04', 'common_ring_04', 'common_shirt_04',
+                                                      'common_shoes_04'])
+        slots, f = self.slots('fargoth.start')
+        self.assertEqual(slots, {7: 'common_shoes_04', 8: 'common_shirt_04', 9: 'common_pants_04', 12: 'common_ring_04'})
+        self.assertEqual(f['record'], '0')
+        slots, _ = self.slots('fargoth.ring')
+        self.assertEqual(slots, {7: 'common_shoes_04', 8: 'common_shirt_04', 9: 'common_pants_04', 12: 'common_ring_04',
+                                 13: 'ring_keley'})
+
+    def test_varus_in_the_lords_mail(self):
+        start, f0 = self.slots('varus.start')
+        lords, f1 = self.slots('varus.lords')
+        off, f2 = self.slots('varus.off')
+        self.assertEqual(start[1], 'silver_dukesguard_cuirass')
+        self.assertEqual(lords[1], 'lords_cuirass_unique')
+        self.assertEqual(lords[16], 'steel broadsword of hewing')
+        self.assertNotIn(1, off)          # taken off: the cuirass slot is empty, his own is not put on again
+        self.assertIn('silver_dukesguard_cuirass', self.items('varus.off'))
+        self.assertEqual(self.items('varus.off')['silver_dukesguard_cuirass'], (1, 0, 0))
+        # Heavy Armor 68: the Lord's Mail 100 x 68 / 30 = 226.67 against his own 20 x 68 / 30 = 45.33; his fight sheet
+        # (made with his own) gains 0.3 x the difference, and with none 0.3 x (his unarmoured rating less his own)
+        unarmored = float(f0['unarmored'])
+        self.assertAlmostEqual(unarmored, (0.1 * 7) * (0.065 * 7), places=4)
+        self.assertAlmostEqual(float(f1['armor']) - float(f0['armor']), 0.3 * (226.67 - 45.33), places=1)
+        self.assertEqual(f0['sheet'], '0.00 0 0 -2 0')
+        self.assertEqual(f1['sheet'], '54.40 3 3 -2 0')       # the cuirass's hit slot, heavy
+        self.assertEqual(f2['sheet'], '%.2f 3 0 -2 0' % (0.3 * (unarmored - 20 * 68 / 30)))
+
+    def test_the_skaal_hunters_axe(self):
+        self.assertEqual(self.items('bryngrim.axe')['bm huntsman war axe'], (1, 0, 0))
+        slots, f = self.slots('bryngrim.axe')
+        self.assertNotIn(16, slots)
+        self.assertEqual((slots[1], slots[2]), ('bm bear cuirass', 'bm bear greaves'))
+        self.assertEqual(self.items('toralf.axe')['bm huntsman war axe'], (1, 0, 0))
+        slots, f2 = self.slots('toralf.armour')
+        self.assertEqual((slots[16], slots[1], slots[2]), ('bm huntsman war axe', 'bm bear cuirass', 'bm bear greaves'))
+        # Medium Armor 88: each bear piece 15 x 88 / 30 = 44 against the unarmoured rating (Unarmored 44: 12.58), the
+        # cuirass 0.3 and the greaves 0.1 of it, both medium (their shoes are no armour: the sheet's own there)
+        for fields in (f, f2):
+            self.assertEqual(fields['sheet'], '%.2f 33 22 -2 0' % (0.4 * (44 - (0.1 * 44) * (0.065 * 44))))
+
+    def test_falura_by_value_and_what_is_taken(self):
+        slots, _ = self.slots('falura.dressed')
+        self.assertEqual((slots[8], slots[10], slots[7]), ('exquisite_shirt_01', 'exquisite_skirt_01', 'exquisite_shoes_01'))
+        self.assertEqual(self.items('falura.dressed')['common_shirt_02'], (1, 0, 0))
+        slots, _ = self.slots('falura.shirtless')
+        self.assertNotIn(8, slots)        # her own shirt is not put on again
+        # the order of what she was given kept: the skirt, then the shoes
+        given = [k.split('=')[0] for k in self.out['falura.shirtless'].split('|')[1:]]
+        self.assertEqual(given, ['common_skirt_02', 'common_shirt_02', 'exquisite_skirt_01', 'exquisite_shoes_01'])
+
+    def test_severia_keeps_her_helmet(self):
+        slots, _ = self.slots('severia.fur')
+        self.assertEqual(slots[0], 'imperial helmet armor')
+        self.assertEqual(self.items('severia.fur')['fur_colovian_helm_white'], (1, 0, 0))
+
+    def test_uvoos_crosier(self):
+        # her start set (her robe and shoes); the weapons given are carried, not taken up
+        self.assertEqual(self.worn('uvoo.weapons'), ['common_shoes_02', 'expensive_robe_02_a'])
+        self.assertEqual((self.items('uvoo.weapons')['crosierstllothis'], self.items('uvoo.weapons')['cleaverstfelms']),
+                         ((1, 0, 0), (1, 0, 0)))
+        slots, _ = self.slots('uvoo.shirt')
+        self.assertEqual((slots[16], slots[8], slots[11]), ('crosierstllothis', 'expensive_shirt_hair', 'expensive_robe_02_a'))
+        slots, _ = self.slots('uvoo.taken')
+        self.assertNotIn(16, slots)
+        self.assertEqual(self.items('uvoo.taken')['cleaverstfelms'], (1, 0, 0))
+
+    def test_a_beast_race(self):
+        slots, _ = self.slots('beast.dressed')
+        self.assertEqual(slots.get(0), 'imperial helmet armor')   # over the hair only (INDX 1), not the head (0)
+        self.assertNotIn(7, slots)
+        self.assertEqual(self.items('beast.dressed')['imperial boots'], (1, 0, 0))
+        self.assertEqual(self.items('beast.dressed')['common_shoes_03'], (1, 0, 0))
+
+    def test_a_bound_helm_and_its_end(self):
+        slots, f = self.slots('severia.bound')
+        self.assertEqual(slots[0], 'imperial helmet armor')       # the record's set; the bound helm over it
+        self.assertEqual(self.items('severia.bound')['bound_helm'], (1, 1, 1))
+        self.assertEqual(self.items('severia.bound')['imperial helmet armor'], (1, 0, 0))
+        # her sheet: the helm slot 0.1 x (the bound helm's own 75, it weighs nothing: light) less her helmet's 16 x
+        # Heavy Armor 71 / 30
+        self.assertEqual(f['sheet'], '%.2f c 4 -2 0' % (0.1 * (75 - 16 * 71 / 30)))
+        # at its end her set is put on again: her own helmet back, the set her start set (no record)
+        self.assertEqual(self.items('severia.unbound')['imperial helmet armor'], (1, 1, 1))
+        self.assertEqual(self.slots('severia.unbound')[1]['record'], '0')
+        self.assertEqual(self.slots('severia.unbound')[1]['sheet'], '0.00 0 0 -2 0')
+
+    def test_a_traders_worn_copy_stays(self):
+        _slots, f = self.slots('trader.three')
+        self.assertEqual(self.items('trader.three')['exquisite_shirt_01'], (3, 1, 1))
+        # one worn copy of three: the other two are offered (mwgui/tradeitemmodel.cpp leaves the worn one out)
+        self.assertEqual(f['copies'].split()[list(self.items('trader.three')).index('exquisite_shirt_01')], '1')
+        self.assertEqual(self.out['trader.sold'], 'trader.sold 2')
+        self.assertEqual(self.items('trader.one')['exquisite_shirt_01'], (1, 1, 1))
+
+    def test_a_worn_piece_the_player_takes_is_replaced(self):
+        # OpenMW 0.53 inventorystore.cpp remove 588-598 with equipReplacement (mwgui/inventoryitemmodel.cpp removeItem)
+        slots, _ = self.slots('share.given')
+        self.assertEqual(slots[8], 'exquisite_shirt_01')
+        self.assertEqual(self.out['share.took'], 'share.took 1')
+        slots, _ = self.slots('share.taken')
+        self.assertEqual(slots[8], 'common_shirt_02')
+        self.assertEqual(self.items('share.taken')['common_shirt_02'], (1, 1, 1))
+
+    def test_a_saved_game_keeps_every_set(self):
+        self.assertEqual(self.save[:5], b'AWAR\x03')
+        self.assertEqual(self.out['saved'].split()[2:], ['version', '3'])
+        self.assertEqual(self.out['loaded'], 'loaded 1')
+        for tag in ('fargoth.ring', 'varus.off', 'toralf.armour', 'falura.shirtless', 'uvoo.taken', 'beast.dressed',
+                    'severia.unbound', 'trader.one'):
+            for half in ('', '+'):
+                self.assertEqual(self.out['L.' + tag + half], 'L.' + self.out[tag + half], tag)
+
+    def test_a_saved_game_of_the_build_before_loads_as_it_was(self):
+        # the persons carry what they carried in that build, item for item and count for count, and wear their start
+        # set of what each still carries (no worn record), a bound item over it; the fixture names the rows of this
+        # table. Since the start set is the original's autoEquip (v0.0.74), a piece of clothing of it is worn where
+        # that build's start set (the fight sheet's pieces) left it in the pack; nothing else differs.
+        self.assertEqual(bytes.fromhex(OLD_SAVE)[:5], b'AWAR\x01')
+        t = self.prog.actors
+        person = dict((tag, step[2]) for step, tag in zip(
+            [s for s in OLD_SAVE_STEPS if s[0] == 'get'], [s[1] for s in OLD_SAVE_STEPS if s[0] == 'show']))
+        tmp = Path(tempfile.mkdtemp(prefix='aw-oldsave-'))
+        try:
+            (tmp / 'old.save').write_bytes(bytes.fromhex(OLD_SAVE))
+            script = worn_script(self.prog, [('bound',), ('load', str(tmp / 'old.save'))] +
+                                 [s for s in OLD_SAVE_STEPS if s[0] in ('get', 'show')])
+            out = worn_run(tmp, ROOT / 'engine/aga/src', self.raw, script)
+            self.assertEqual(out['loaded'], 'loaded 1')
+            for tag, line in OLD_SAVE_SHOWN.items():
+                self.assertTrue(out[tag + '+'].startswith(tag + '+|record 0'), tag)
+                row = t.rows[t.index[person[tag]]]
+                ident_of = {r: i for i, r in t.item_index.items()}
+                start = {ident_of[i] for i, _c, fl in t.inventory[row['inv_first']:row['inv_first'] + row['inv_count']]
+                         if fl & INV_EQUIPPED}
+                was = [k.split('=') for k in line.split('|')[1:]]
+                now = [k.split('=') for k in out[tag].split('|')[1:]]
+                self.assertEqual([(i, w.split('/')[0]) for i, w in was], [(i, w.split('/')[0]) for i, w in now], tag)
+                for (ident, w), (_i, n) in zip(was, now):
+                    if w != n:
+                        self.assertEqual((w[2:], n[2:]), ('0/0', '1/1'), (tag, ident))
+                        self.assertIn(ident, start, (tag, ident))
+                        self.assertEqual(t.items[t.item_index[ident]]['kind'], ITEM_CLOTHING, (tag, ident))
+            # Fargoth: his clothes and his ring, the ring Keley's in his pack as that build left it
+            slots, _ = self.slots('old.fargoth', out)
+            self.assertEqual(slots, {7: 'common_shoes_04', 8: 'common_shirt_04', 9: 'common_pants_04', 12: 'common_ring_04'})
+            # Varus: his own cuirass taken in that game stays off, the Lord's Mail in his pack
+            slots, _ = self.slots('old.varus', out)
+            self.assertNotIn(1, slots)
+            self.assertEqual(out['old.varus'].split('|')[-1], 'lords_cuirass_unique=1/0/0')
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_the_rule_and_the_builder_agree(self):
+        # every person's start set, as the builder wrote it, is the set the engine's own rule chooses from its list
+        # (AW_ActorAutoSlots; tools/mwscript/actors.py start_slots_of); and the sheet's pieces equal the start set's
+        # armour here (no person of these is apart)
+        t = self.prog.actors
+        people = [ident for ident, *_rest in WORN_PERSONS]
+        steps = []
+        for n, ident in enumerate(people):
+            steps += [('get', 300 + n, ident), ('show', 'rule%d' % n), ('auto', 'auto%d' % n)]
+        tmp = Path(tempfile.mkdtemp(prefix='aw-rule-'))
+        try:
+            out = worn_run(tmp, ROOT / 'engine/aga/src', self.raw, worn_script(self.prog, steps))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        for n, ident in enumerate(people):
+            start, _ = self.slots('rule%d' % n, out)
+            rule = out['auto%d' % n].split('|')[1:]
+            self.assertEqual(rule[0], 'apart 0', ident)
+            self.assertEqual({int(k.split('=')[0]): k.split('=', 1)[1].casefold() for k in rule[1:]}, start, ident)
+            row = t.rows[t.index[ident]]
+            ident_of = {r: i for i, r in t.item_index.items()}
+            built = t.start_set(row)
+            self.assertEqual({s: ident_of[i] for i, slots in built.items() for s in slots}, start, ident)
+
+
+@unittest.skipIf(os.name == 'nt', 'native fixtures run in the Linux Docker gate')
+@unittest.skipUnless(shutil.which('cc'), 'a Linux C compiler is required')
+class MerchantWornTests(unittest.TestCase):
+    """MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): a merchant wears its start set by the original's autoEquip (OpenMW 0.53
+    mwclass/npc.cpp 383-389), its stock included, and never offers what it wears (mwgui/tradeitemmodel.cpp update
+    197-203). Before, a person's start set was its fight sheet's pieces only, so Milie Hastien wore no clothes and offered
+    the trousers she now wears."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.prog, cls.raw, _ = build(merchant_bytes(), base=False)
+        cls.tmp = Path(tempfile.mkdtemp(prefix='aw-merchant-'))
+        cls.out = worn_run(cls.tmp, ROOT / 'engine/aga/src', cls.raw, worn_script(cls.prog, (
+            ('get', 201, 'milie hastien'), ('show', 'milie.start'), ('auto', 'milie.rule'),
+            ('spare', 'extravagant_pants_02', 1, 'milie.sold02'), ('show', 'milie.after'))))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_her_list_as_the_table_holds_it(self):
+        t = self.prog.actors
+        row = t.rows[t.index['milie hastien']]
+        ident_of = {r: i for i, r in t.item_index.items()}
+        flags = {ident_of[i]: fl for i, _c, fl in t.inventory[row['inv_first']:row['inv_first'] + row['inv_count']]}
+        self.assertEqual(flags['extravagant_pants_01'], INV_RESTOCKS | INV_EQUIPPED)
+        self.assertEqual(flags['extravagant_pants_02'], INV_RESTOCKS)
+        self.assertFalse(any(fl & INV_SHEET for fl in flags.values()))   # no weapon, no armour: an empty sheet
+
+    def test_she_wears_her_clothes_and_the_first_trousers_of_her_stock(self):
+        line = self.out['milie.start+'].split('|')[1:]
+        slots = {int(k.split('=')[0]): k.split('=', 1)[1] for k in line if k[0].isdigit()}
+        self.assertEqual(slots, {7: 'exquisite_shoes_01', 8: 'exquisite_shirt_01', 9: 'extravagant_pants_01',
+                                 10: 'exquisite_skirt_01', 12: 'exquisite_ring_01', 15: 'exquisite_belt_01'})
+        self.assertIn('record 0', line)
+        self.assertEqual(self.out['milie.rule'].split('|', 1)[1],
+                         'apart 0|7=exquisite_shoes_01|8=exquisite_shirt_01|9=extravagant_pants_01'
+                         '|10=exquisite_skirt_01|12=exquisite_ring_01|15=exquisite_belt_01')
+
+    def test_her_barter_offers_what_she_does_not_wear(self):
+        # the barter list (aw_mwhost.c AW_MwscriptStock) offers each item's count less its worn copies (the copies
+        # field): her worn trousers are not offered, the second pair is, and its sale leaves her dressed
+        items = [k.split('=')[0] for k in self.out['milie.start'].split('|')[1:]]
+        counts = dict(k.split('=') for k in self.out['milie.start'].split('|')[1:])
+        copies = dict(zip(items, self.out['milie.start+'].split('|copies ')[1].split()))
+        offered = {i: int(counts[i].split('/')[0]) - int(copies[i]) for i in items}
+        self.assertEqual((offered['extravagant_pants_01'], offered['extravagant_pants_02']), (0, 1))
+        self.assertEqual((offered['exquisite_shirt_01'], offered['extravagant_shirt_01']), (0, 1))
+        self.assertEqual(sum(1 for i in items if offered[i] == 0), 6)     # the six pieces she wears
+        self.assertEqual(self.out['milie.sold02'], 'milie.sold02 1')
+        after = dict(k.split('=') for k in self.out['milie.after'].split('|')[1:])
+        self.assertEqual(after['extravagant_pants_01'], '1/1/1')
+        self.assertNotIn('extravagant_pants_02', after)
 
 
 if __name__ == '__main__':

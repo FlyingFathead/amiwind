@@ -19,6 +19,7 @@
 #include "aw_inventory.h"
 #include "aw_harvest.h"
 const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action);   /* aw_inventory.c */
+const char *AW_InventoryItemDoneWord(const aw_inventory_item_t *it);                /* aw_inventory.c */
 const char *AW_InventoryReadySound(const aw_inventory_item_t *it,int up);   /* aw_inventory.c (PICKPROBE-HELD-MODEL-70) */
 static aw_harvest_t h;
 #include "aga_harvest_fixture.h"
@@ -26,12 +27,15 @@ typedef struct {int x,y,width,color;char value[160];} layout_text_t;
 static layout_text_t layout_text[128];   /* the window and the information box over it */
 static int layout_capture,layout_count,layout_mode,layout_noactions;
 /* INVENTORY-EQUIP-HINTS-67: one carried item of every kind the window tells apart (the catalogue rows as
- * tools/prepare_inventory.py writes them), listed by name in this order */
+ * tools/prepare_inventory.py writes them), listed by name in this order; INVENTORY-APPARATUS-ALCHEMY-WORD-74: two
+ * pieces of apparatus after them (a mortar and pestle, and a skooma pipe, which the game's records type as an alembic of
+ * quality 0.15: a Misc row, its type the subtype), carried only where a test adds them */
+#define KINDS 9
 static int kinds_mode;
-static aw_inventory_item_t kinds[7];
+static aw_inventory_item_t kinds[KINDS];
 static void kinds_fill(void){
     int i;memset(kinds,0,sizeof(kinds));
-    for(i=0;i<7;i++)strcpy(kinds[i].model,"progs/inv/fixture.mdl");
+    for(i=0;i<KINDS;i++)strcpy(kinds[i].model,"progs/inv/fixture.mdl");
     strcpy(kinds[0].id,"a_ring");strcpy(kinds[0].name,"A Ring");kinds[0].category=AW_INV_CLOTHING;
     kinds[0].slots=(1U<<AW_SLOT_LRING)|(1U<<AW_SLOT_RRING);kinds[0].flags=AW_INV_EQUIP|AW_INV_DROP|AW_INV_EQUIP_SUPPORTED;
     kinds[1]=kinds[0];strcpy(kinds[1].id,"b_ring");strcpy(kinds[1].name,"B Ring");
@@ -44,6 +48,12 @@ static void kinds_fill(void){
     strcpy(kinds[5].id,"f_rock");strcpy(kinds[5].name,"F Rock");kinds[5].category=AW_INV_MISC;kinds[5].flags=AW_INV_DROP;
     strcpy(kinds[6].id,"g_root");strcpy(kinds[6].name,"G Root");kinds[6].category=AW_INV_INGREDIENT;
     kinds[6].flags=AW_INV_ALCHEMY|AW_INV_DROP;kinds[6].alchemy_kind=AW_ALCHEMY_INGREDIENT;
+    strcpy(kinds[7].id,"h_mortar");strcpy(kinds[7].name,"H Mortar");kinds[7].category=AW_INV_MISC;
+    kinds[7].flags=AW_INV_ALCHEMY|AW_INV_DROP;kinds[7].alchemy_kind=AW_ALCHEMY_APPARATUS;kinds[7].subtype=0;
+    kinds[7].apparatus_quality=.5f;
+    strcpy(kinds[8].id,"i_pipe");strcpy(kinds[8].name,"I Skooma Pipe");kinds[8].category=AW_INV_MISC;
+    kinds[8].flags=AW_INV_ALCHEMY|AW_INV_DROP;kinds[8].alchemy_kind=AW_ALCHEMY_APPARATUS;kinds[8].subtype=1;
+    kinds[8].apparatus_quality=.15f;
 }
 #include "aw_iteminfo.h"
 /* INVENTORY-ITEM-INFO-67: a book's text as the reader's hook gives it (a fresh allocation the window frees) */
@@ -167,7 +177,7 @@ static int sorting;
 int AW_InventoryBootstrap(void){aw_state.inventory.initialized=1;return 1;}
 int AW_InventoryRead(const char *id,aw_inventory_item_t *out){
     if(kinds_mode){
-        int i;for(i=0;i<7;i++)if(!strcmp(id,kinds[i].id)){*out=kinds[i];return 1;}
+        int i;for(i=0;i<KINDS;i++)if(!strcmp(id,kinds[i].id)){*out=kinds[i];return 1;}
         return 0;
     }
     if(scroll_mode){
@@ -237,6 +247,27 @@ extern float (*aw_worldui_armor_rating)(void);
 static void click(void){AW_WorldUIKey(K_MOUSE1,1);AW_WorldUIKey(K_MOUSE1,0);}
 static int uses,use_refused;   /* use_refused: the use says no (aw_alchemy.c: an ingredient without an effect) */
 static int test_use(const aw_inventory_item_t *it){if(use_refused)return 0;uses++;return AW_ItemAdd(&aw_state,it->id,-1)?1:0;}
+/* INVENTORY-APPARATUS-ALCHEMY-WORD-74: the alchemy glue's use as aw_alchemy.c use_item answers it (a carried piece of
+ * apparatus: 2, the alchemy window opens and nothing is used up; a potion or an ingredient: one used, 1), and the
+ * opening of its window (aw_alchemy.c open_hook), counted */
+static int alchemy_opens;
+static void test_alchemy_open(void){alchemy_opens++;}
+static int test_alchemy_use(const aw_inventory_item_t *it){
+    if(it->alchemy_kind==AW_ALCHEMY_APPARATUS)return AW_StateGet(&aw_state,AW_ITEM,it->id)>0?2:0;
+    return test_use(it);
+}
+/* the labels of the buttons drawn since the last reset (the information box's OK and its action), "|"-separated: the
+ * shared button (aw_ui.c AW_UIButton; a do-nothing stand-in in tests/aga_hook_stubs.c) as the box draws it */
+static char button_labels[512];
+void AW_UIButton(int x,int y,int w,int h,const char *text,int lit,int colour){
+    size_t n=strlen(button_labels);(void)x;(void)y;(void)w;(void)h;(void)lit;(void)colour;
+    if(n+strlen(text)+2<sizeof(button_labels))snprintf(button_labels+n,sizeof(button_labels)-n,"|%s|",text);
+}
+/* a text drawn whole as VALUE (not a part of a longer one: "Eat" in a menu, not in "E/Enter eat") */
+static const layout_text_t *layout_is(const char *value){
+    int i;for(i=0;i<layout_count;i++)if(!strcmp(layout_text[i].value,value))return &layout_text[i];
+    return NULL;
+}
 int main(void){
     static client_t client;static edict_t actor;aw_state_t before;int calls;
     {   /* the world UI test whole (its main takes an optional part name since MAP-WORLD-TAB-BLANK-67: none here) */
@@ -602,10 +633,11 @@ int main(void){
      * read", none for a plain misc item) with the drop key; a worn row says "Equipped" in the highlight colour; an
      * action's result line belongs to its row for a few seconds and never hides another row's hint (after one Equip
      * every other item lost its hint on dev2); Use on a Cast Once scroll closes the window and casts it; Read stays in
-     * the right button's menu beside it */
+     * the right button's menu beside it. INVENTORY-APPARATUS-ALCHEMY-WORD-74: a potion's says "E/Enter drink" and an
+     * ingredient's "E/Enter eat" (both said "E/Enter use" before) */
     {
         const layout_text_t *t;int i,gold=AW_UIColor(223,199,144),high=AW_UIColor(150,220,120);
-        static const char *const want[7]={"E/Enter equip","E/Enter equip","E/Enter use","E/Enter use","E/Enter read",NULL,"E/Enter use"};
+        static const char *const want[7]={"E/Enter equip","E/Enter equip","E/Enter drink","E/Enter use","E/Enter read",NULL,"E/Enter eat"};
         kinds_fill();kinds_mode=1;layout_capture=1;layout_mode=sorting=scroll_mode=0;test_clock=400;
         memset(&aw_state,0,sizeof(aw_state));
         for(i=0;i<7;i++)assert(AW_ItemAdd(&aw_state,kinds[i].id,1));
@@ -632,9 +664,22 @@ int main(void){
              assert(!strcmp(AW_InventoryItemActionWord(&tool,tools[k].action),tools[k].word));
              assert(strlen("Up/Down select")+3+strlen("E/Enter ")+strlen(tools[k].word)<=45);
          }
-         for(i=0;i<7;i++)assert(AW_InventoryItemActionWord(&kinds[i],AW_InventoryItemAction(&kinds[i],0))==
-                                AW_InventoryActionWord(AW_InventoryItemAction(&kinds[i],0)));
-         assert(!AW_InventoryItemActionWord(NULL,AW_INV_ACT_NONE));}
+         /* INVENTORY-APPARATUS-ALCHEMY-WORD-74: an alchemy row's Use is named for what it does (the potion's Drink, the
+          * root's Eat, the apparatus's Alchemy); every other kind keeps the plain word */
+         for(i=0;i<KINDS;i++){
+             int act=AW_InventoryItemAction(&kinds[i],0);const char *word=AW_InventoryItemActionWord(&kinds[i],act);
+             if(!(kinds[i].flags&AW_INV_ALCHEMY)){assert(word==AW_InventoryActionWord(act));continue;}
+             assert(act==AW_INV_ACT_USE && word);
+             assert(!strcmp(word,kinds[i].alchemy_kind==AW_ALCHEMY_POTION?"Drink":
+                                 kinds[i].alchemy_kind==AW_ALCHEMY_INGREDIENT?"Eat":"Alchemy"));
+             assert(strlen("Up/Down select")+3+strlen("E/Enter ")+strlen(word)+3+strlen("D drop")<=45);   /* all three */
+         }
+         /* the word for the action alone, and no word for an alchemy row's other actions or a row's that is none */
+         assert(!AW_InventoryItemActionWord(NULL,AW_INV_ACT_NONE) && !AW_InventoryItemActionWord(&kinds[7],AW_INV_ACT_NONE));
+         assert(!strcmp(AW_InventoryItemActionWord(NULL,AW_INV_ACT_USE),"Use"));
+         /* the notice's word for what was done (the window's "Drank <name>", "Ate <name>"; any other use "Used") */
+         assert(!strcmp(AW_InventoryItemDoneWord(&kinds[2]),"Drank") && !strcmp(AW_InventoryItemDoneWord(&kinds[6]),"Ate"));
+         assert(!strcmp(AW_InventoryItemDoneWord(&kinds[7]),"Used") && !strcmp(AW_InventoryItemDoneWord(NULL),"Used"));}
         AW_InventoryOpen();
         for(i=0;i<7;i++){   /* each row in turn: its own action, the drop key, no other row's action */
             if(i)AW_WorldUIKey(K_DOWNARROW,1);
@@ -677,6 +722,64 @@ int main(void){
         AW_WorldUIKey('i',1);assert(!AW_InventoryActive());
         aw_worldui_use=NULL;aw_worldui_read=NULL;aw_worldui_cast=NULL;kinds_mode=layout_capture=0;
         puts("inventory hints: equip, unequip with Equipped, use, a scroll's cast, read, none; the equip's and the root's notice; a drop's line keeps to its row and time pass");
+    }
+    /* INVENTORY-APPARATUS-ALCHEMY-WORD-74: the inventory says what an alchemy row's Use does, from the one word table
+     * (aw_inventory.c AW_InventoryItemActionWord): a potion "Drink", an ingredient "Eat", a piece of apparatus "Alchemy",
+     * the same in the key line ("E/Enter drink", "E/Enter eat", "E/Enter alchemy"), the right button's menu and the
+     * information box's action button; and every piece of apparatus (a mortar and pestle; a skooma pipe, an alembic in
+     * the game's records) opens the alchemy window by every route: the use key E, Enter, the double-click on its row, the
+     * menu's Alchemy, the use key in the information box and the box's action button; the inventory closes first and the
+     * apparatus stays carried. Before, the key line and the box said "Use" for all three and the menu "Use" for the
+     * apparatus. */
+    {
+        static const struct {int kind;const char *key,*word;} rows[4]={{2,"E/Enter drink","Drink"},{6,"E/Enter eat","Eat"},
+            {7,"E/Enter alchemy","Alchemy"},{8,"E/Enter alchemy","Alchemy"}};   /* listed by name: rows 0 to 3 */
+        const layout_text_t *t;aw_iteminfo_t *mirror;aw_iteminfo_extra_t mx;aw_layout_t l;
+        int i,k,route,opens,x,y,w,h,box[4],visible;
+        kinds_fill();kinds_mode=1;layout_capture=1;layout_mode=sorting=scroll_mode=0;test_clock=460;
+        memset(&aw_state,0,sizeof(aw_state));
+        for(k=0;k<4;k++)assert(AW_ItemAdd(&aw_state,kinds[rows[k].kind].id,1));
+        aw_worldui_use=test_alchemy_use;aw_worldui_alchemy_open=test_alchemy_open;uses=use_refused=alchemy_opens=0;
+        for(k=0;k<4;k++){
+            /* the key line, the menu and the information box say the row's one word; never "Use" */
+            AW_InventoryOpen();for(i=0;i<k;i++)AW_WorldUIKey(K_DOWNARROW,1);
+            layout_draw();t=layout_find("Up/Down select");
+            assert(t && strstr(t->value,rows[k].key) && !strstr(t->value,"E/Enter use") && strstr(t->value,"D drop"));
+            layout_point(160,54+k*16+4);AW_WorldUIKey(K_MOUSE3,1);layout_draw();
+            assert(layout_is(rows[k].word) && !layout_is("Use") && layout_is("Drop one") && layout_is("Info"));
+            layout_point(20,100);click();                                    /* a click beside it shuts the menu */
+            layout_draw();assert(!layout_is(rows[k].word));
+            button_labels[0]=0;AW_WorldUIKey('p',1);layout_count=0;draw();
+            {char want[32];snprintf(want,sizeof(want),"|%s|",rows[k].word);assert(strstr(button_labels,want));}
+            assert(!strstr(button_labels,"|Use|"));
+            AW_WorldUIKey(K_ESCAPE,1);assert(AW_InventoryActive());
+            AW_WorldUIKey('i',1);assert(!AW_InventoryActive());
+        }
+        assert(!uses && !alchemy_opens);   /* looking used nothing */
+        /* each piece of apparatus, by each route: the window opens once, the inventory is closed, the piece kept */
+        for(k=2;k<4;k++)for(route=0;route<6;route++){
+            const char *id=kinds[rows[k].kind].id;
+            opens=alchemy_opens;test_clock+=1;
+            AW_InventoryOpen();for(i=0;i<k;i++)AW_WorldUIKey(K_DOWNARROW,1);
+            switch(route){
+            case 0:AW_WorldUIKey('e',1);break;                               /* the use key */
+            case 1:AW_WorldUIKey(K_ENTER,1);break;                           /* its other key */
+            case 2:assert(rows_rect(id,&x,&y,&w,&h));layout_point(x+w/2,y+h/2);click();click();break;   /* double-click */
+            case 3:   /* the right button's menu: Alchemy */
+                layout_point(160,54+k*16+4);AW_WorldUIKey(K_MOUSE3,1);layout_draw();
+                t=layout_is("Alchemy");assert(t);layout_point(t->x+2,t->y+2);click();break;
+            case 4:AW_WorldUIKey('p',1);AW_WorldUIKey('e',1);break;          /* the use key in the information box */
+            case 5:   /* the information box's action button, where the box lays it out for this item */
+                memset(&mx,0,sizeof(mx));mx.count=1;
+                mirror=AW_ItemInfoOpen(&kinds[rows[k].kind],&mx,"Alchemy");assert(mirror && !strcmp(mirror->action,"Alchemy"));
+                AW_ItemInfoLayout(mirror,&l,box,&visible);AW_ItemInfoClose(mirror);assert(l.buttons==2);
+                AW_WorldUIKey('p',1);layout_point(l.button[1][0]+4,l.button[1][1]+4);click();break;
+            }
+            assert(alchemy_opens==opens+1 && !AW_InventoryActive() && key_dest==key_game);
+            assert(AW_StateGet(&aw_state,AW_ITEM,id)==1 && !uses);
+        }
+        aw_worldui_use=NULL;aw_worldui_alchemy_open=NULL;kinds_mode=layout_capture=0;
+        puts("inventory alchemy words: drink, eat, alchemy in the key line, the menu and the box; a mortar and a skooma pipe open the alchemy window by E, Enter, the double-click, the menu, the box's key and its button pass");
     }
     /* INVENTORY-ITEM-INFO-67: P (the information key, named in the key line) opens the selected item's box over the
      * window; Esc, I and OK close it and keep the window; the use key in it does the item's action (Equip) and closes

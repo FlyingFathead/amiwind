@@ -45,11 +45,12 @@ NONE = 255
 ATTRIBUTE_EFFECTS = (85, 22, 17, 79, 74)
 SKILL_EFFECTS = (89, 26, 21, 83, 78)
 SETTINGS = ('fWortChanceValue', 'fPotionStrengthMult', 'iAlchemyMod', 'fPotionT1MagMult', 'fPotionT1DurMult')
-# The lines the engine shows (aw_alchemy.c): the window's words, the results of Create, eating without effect, and the
-# words of an effect that names an attribute or skill (OpenMW magiceffects.cpp getMagicEffectString).
+# The lines the engine shows (aw_alchemy.c): the window's words, the results of Create (sNotifyMessage37: Create with
+# an empty name, ALCHEMY-NAME-AND-REPEAT-74), eating without effect, and the words of an effect that names an attribute
+# or skill (OpenMW magiceffects.cpp getMagicEffectString).
 TEXTS = ('sPotionSuccess', 'sNotifyMessage8', 'sNotifyMessage6a', 'sNotifyMessage45', 'sNotifyMessage50',
-         'sCreate', 'sIngredients', 'sApparatus', 'sEffects', 'sName', 'sCancel', 'sCalcinator', 'sAlembic', 'sRetort',
-         'sAbsorb', 'sDamage', 'sDrain', 'sFortify', 'sRestore')
+         'sNotifyMessage37', 'sCreate', 'sIngredients', 'sApparatus', 'sEffects', 'sName', 'sCancel', 'sCalcinator',
+         'sAlembic', 'sRetort', 'sAbsorb', 'sDamage', 'sDrain', 'sFortify', 'sRestore')
 SOUNDS = (('drink', 'Drink'), ('swallow', 'Swallow'), ('success', 'potion success'), ('fail', 'potion fail'))
 TIERS = ('standard', 'bargain', 'cheap', 'fresh', 'exclusive', 'quality')
 

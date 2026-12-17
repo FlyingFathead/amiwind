@@ -49,6 +49,7 @@
 #include "aw_npcpath.h"
 #include "aw_ambient.h"   /* AW_AmbientLeaderOf: the fights' sides (COMBAT-ACTOR-VS-ACTOR-62) */   /* aw_path_fan: the followers' arrival spots (v0.0.62) */
 #include "aw_story.h"     /* the player's control switches (v0.0.62, MWSCRIPT-PLAYER-CONTROL-62) */
+#include "aw_activate.h"  /* AW_PERSON_HALF_X/Y, AW_PERSON_TOP: the hull a follower stands in where it arrives */
 #include "aw_weather.h"   /* GetCurrentWeather (v0.0.62, MWSCRIPT-SMALL-FUNCTIONS-62) */
 #include "aw_forced_rules.h"   /* the AWFS save block (v0.0.62, MWSCRIPT-GAP-FUNCTIONS-62) */
 #include "aw_were_rules.h"     /* the change of form (v0.0.68, WEREWOLF-BODY-63) */
@@ -80,6 +81,7 @@ extern void (*aw_cast_bound_report)(void);     /* aw_cast.c: and the other actor
 #include "aw_events.h"      /* dbg events: the journal's and the known topics' lines (DBG-GAME-EVENT-LINES-73) */
 #include "aw_spellmark.h"   /* the game's Mark and Recall as they land (MARK-RECALL-73) */
 #include "aw_intervention.h"   /* Divine and Almsivi Intervention as they land (DIVINE-ALMSIVI-INTERVENTION-74) */
+#include "aw_summon.h"      /* a summoned creature takes its summoner's foes (SUMMONED-CREATURES-62) */
 
 #define FILE_NAME "mwscript.awm"
 #define MAX_RESIDENT (1024*1024)
@@ -1242,6 +1244,8 @@ int (*aw_mwscript_wander)(struct edict_s *e,int distance,int duration,int hour,c
  * move the scripts' state generation when a package starts or ends (AW_MwvmStateChanged). */
 int (*aw_mwscript_ai_package)(struct edict_s *e,int *done);
 int (*aw_mwscript_travel)(struct edict_s *e,const float to[3]);
+void (*aw_mwscript_travel_by)(struct edict_s *e,const char *script,int topic,const char *quest,long index,
+                              const char *dialogue,long entry);
 int (*aw_mwscript_follow)(struct edict_s *e,struct edict_s *target,float hours,const float *final);
 int (*aw_mwscript_packages_export)(unsigned char *out,int capacity);
 int (*aw_mwscript_packages_import)(const unsigned char *data,int bytes);
@@ -1588,6 +1592,16 @@ static const char *effect_word(const aw_mgef_t *m,int effect,char *out,int size)
     return out;
 }
 static int is_actor(const edict_t *e);
+/* ACTOR-HEALTH-STATES-74, MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74: what a spell's effects changed on the record A of E (its
+ * magicka, its fatigue, a maximum, its health) onto the live sheet of a fight E is in, as the landing and each effect's
+ * step leave it. The frame's store (actors_from_fights) writes the sheet onto the record, so a change left on the record
+ * alone was undone the next frame: an effect that acts each second (Damage, Absorb Magicka) took nothing from a fighter,
+ * and a Drain's end never gave back what it took. A dead sheet or record is left (its death went by its fight). */
+static void record_onto_sheet(edict_t *e,const aw_actor_t *a){
+    aw_fighter_t *f=e && a?(aw_fighter_t *)AW_CombatFighter(e):NULL;   /* the live sheet, as fighter_of gives it */
+    if(f && !f->dead && !(a->flags&AWL_DEAD))AW_ActorRecordToSheet(a,f);
+}
+static void summon_hit_attempt(edict_t *attacker,edict_t *victim);   /* with the summoned creatures, below */
 int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,int range,
                         int source,int cost){
     aw_actor_t *a;int i,k=0,harmful=0,on_player=!target || target==sv_player,chances=-1;float health,chance[8];
@@ -1733,6 +1747,9 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
     if(tell)Con_Printf("Combat: %s's %s on you: %d of %d effects landed, health %.1f -> %.1f\n",caster_words,spell_words,
                        k,in_range,
                        (double)health,(double)a->dyn_cur[0]);
+    /* SUMMONED-CREATURES-62: a harmful effect is its caster's hit attempt on the one it landed on (OpenMW 0.53
+     * spelleffects.cpp 365-368, onHit; a caster this landing does not know is the player's, as below) */
+    if(harmful)summon_hit_attempt(caster?caster:sv_player,on_player?sv_player:target);
     if(on_player)player_store(a);
     else{
         fx_edict_keep(a->reference,target);
@@ -1750,8 +1767,7 @@ int AW_MwscriptLandFrom(edict_t *caster,edict_t *target,const aw_spell_effect_t 
         /* ACTOR-HEALTH-STATES-74: what the effects changed on its record (its fatigue, its magicka, a maximum) reaches
          * the sheet of a fight it is in; the sheet is stored onto the record every frame of the fight, and before it
          * held its own values over the effects' */
-        {aw_fighter_t *f=(aw_fighter_t *)AW_CombatFighter(target);   /* the live sheet, as fighter_of gives it */
-         if(f && !f->dead && !(a->flags&AWL_DEAD))AW_ActorRecordToSheet(a,f);}
+        record_onto_sheet(target,a);
         /* the death first, then its spells go: a Soultrap on it is still there when its death is reported (ENCHANTING-61,
          * OpenMW 0.53 actors.cpp 1831-1833 soulTrap before 1847 clears the spells) */
         if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){if(!(a->flags&AWL_DEAD))AW_ActorKill(a);AW_EffectsForget(a->reference);}
@@ -1814,12 +1830,29 @@ static int ai_effects_edict(edict_t *e,int mod[2]){
     if(!r || !AW_EffectsCountOn(r))return 0;
     return ai_effects_of(AW_ActorGet(r,AW_ACTOR_NONE,0),mod);
 }
+/* one step DT of the effects on actor A (reference OWNER, edict E), alive: 1 when they changed anything.
+ * MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74: the record holds the fight's live values before the step (the frame's store,
+ * actors_from_fights, has just written the sheet onto it: AW_MwscriptTick runs it right before) and the sheet takes the
+ * step's changes after it (record_onto_sheet): before, a fighter's Damage Magicka or Absorb Magicka changed only its
+ * record, which the next frame's store wrote over, and a Drain's end gave nothing back; OpenMW 0.53 spelleffects.cpp
+ * 697-722 and 777-807 act on the one stat. Its health goes by the fight's own path first (AW_CombatSpellHit: a death in
+ * the fight). */
+static int npc_effects_step(edict_t *e,aw_actor_t *a,uint32_t owner,float dt){
+    float before=a->dyn_cur[0];
+    if(!AW_EffectsTick(a,dt))return 0;
+    if(a->dyn_cur[0]!=before)AW_CombatSpellHit(e,a->dyn_cur[0],0);
+    record_onto_sheet(e,a);
+    /* the death first (a Soultrap on it fills its gem, ENCHANTING-61), then its spells go */
+    if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){if(!(a->flags&AWL_DEAD))AW_ActorKill(a);AW_EffectsForget(owner);}
+    AW_MwvmStateChanged();
+    return 1;
+}
 /* the NPCs' and creatures' effects on the game clock: only those whose record is in the pool and whose edict is in
  * the loaded world tick (OpenMW updates the actors of the active cells); their health goes to the fight */
 static void npc_effects_tick(float dt){
     uint32_t owners[16];int n=AW_EffectsOwners(owners,16),i,mod[2];
     for(i=0;i<n;i++){
-        edict_t *e=fx_edict(owners[i]);aw_actor_t *a;float before;
+        edict_t *e=fx_edict(owners[i]);aw_actor_t *a;
         if(!e || !(a=AW_ActorGet(owners[i],AW_ACTOR_NONE,0)))continue;
         /* MWSCRIPT-ABILITY-EFFECTS-NOT-APPLIED-68: a dead actor's active spells go, an always-active spell's regeneration
          * too (OpenMW 0.53 actors.cpp 1847: getActiveSpells().clear at the death), however it died */
@@ -1835,24 +1868,21 @@ static void npc_effects_tick(float dt){
                                e->v.netname?pr_strings+e->v.netname:"an actor",(int)AW_ActorStat(a,AWA_FIGHT),mod[0]);
             }
         }
-        before=a->dyn_cur[0];
-        if(!AW_EffectsTick(a,dt))continue;
-        if(a->dyn_cur[0]!=before)AW_CombatSpellHit(e,a->dyn_cur[0],0);
-        /* the death first (a Soultrap on it fills its gem, ENCHANTING-61), then its spells go */
-        if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){if(!(a->flags&AWL_DEAD))AW_ActorKill(a);AW_EffectsForget(owners[i]);}
-        AW_MwvmStateChanged();
+        npc_effects_step(e,a,owners[i],dt);
     }
 }
 /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72, aw_bound.h AW_BoundActorWant): the Bound effects on any person or creature but
  * the player (the player's: aw_cast.c bound_frame, aw_bound.c AW_BoundStep). Each live record of the pool that has an
  * active effect or carries a bound item carries one item for each active entry of its effect (Bound Gloves: both
  * gauntlets), on its record, while it lives and has an inventory store (an NPC, or a creature whose record has the
- * weapon and shield flag); at each entry's end one goes, at its death all go. When a bound weapon came or went, the actor,
- * if it fights, weighs the weapons it carries again at its next think (aw_combat.c AW_CombatWeighAgain, rerate: what its
- * record carries now): the bound weapon goes into its hand when it rates it best, and when it goes the best one left (or
- * its fists) does (OpenMW equips the bound item at once and, at its end, autoEquip; in werewolf form it keeps its claws).
- * A bound armour piece is carried, not worn: an NPC wears its record's own list (aw_actorstate.c AW_ActorWearsItem;
- * MWSCRIPT-ADDITEM-NO-EQUIP-68). How many it carries is read from its record's changes (no actor's own list names a
+ * weapon and shield flag); at each entry's end one goes, at its death all go. v0.0.74: its record wears or holds the bound
+ * item at once in the item's slot, and what its own list had there gives way until the bound item goes (aw_actorstate.h
+ * AW_ActorBoundSlots; OpenMW 0.53 spelleffects.cpp addBoundItem 184-217 equips it at once, removeBoundItem 219-276
+ * autoEquip at the end): HasItemEquipped, a body's search and its fight read that. When a bound weapon came or went,
+ * the actor, if it fights, takes up at its next think the bound weapon its record holds, whatever it rates, else its best
+ * weapon left or its fists (aw_combat.c AW_CombatWeighAgain, rerate); when a bound armour piece came or went, its sheet
+ * takes the piece's armour rating, its shield and its hit sound, or its own again (AW_CombatWornAgain, worn_bound); in
+ * werewolf form it keeps its claws. How many it carries is read from its record's changes (no actor's own list names a
  * bound item: tools/mwscript/actors.py bound_items_carried). An item's row by its id (console_item_row, the build's
  * AIDX: about 13 short reads of the disk; a build without the rows gives none) is looked up the first time an actor has
  * an active entry of its effect, and kept (the ids, from the game settings, and the rows do not change in play).
@@ -1866,9 +1896,10 @@ static void npc_effects_tick(float dt){
 const char *AW_CastBoundId(int i);   /* aw_cast.c: the bound items' ids by the player's host (its game settings) */
 static int console_item_row(const char *id);   /* below: an item's row by its id (the build's AIDX) */
 int AW_CombatWeighAgain(edict_t *e);   /* aw_combat.c (not in aw_combat.h, the CHIM world's key) */
+int AW_CombatWornAgain(edict_t *e);    /* the same (v0.0.74) */
 static int bound_rows[AW_BOUND_ITEMS],bound_weapon[AW_BOUND_ITEMS];static unsigned char bound_known[AW_BOUND_ITEMS];
 static int bound_holders;
-static unsigned long bound_actor_generation,bound_actor_given,bound_actor_taken,bound_actor_weighs;
+static unsigned long bound_actor_generation,bound_actor_given,bound_actor_taken,bound_actor_weighs,bound_actor_worn;
 static double bound_actor_next;
 static int bound_carried(const aw_actor_t *a,int row){
     int k,n=0;
@@ -1882,9 +1913,13 @@ static int bound_row(int i){
         bound_known[i]=1;
         bound_rows[i]=id?console_item_row(id):-1;
         bound_weapon[i]=bound_rows[i]>=0 && AW_ActorItem(bound_rows[i],&it) && it.kind==AWK_WEAPON;
+        if(bound_rows[i]>=0)AW_ActorBoundItem(bound_rows[i]);   /* v0.0.74: its record wears it (aw_actorstate.h) */
     }
     return bound_rows[i];
 }
+/* v0.0.74: bound item I's row for aw_combat.c (the held models an actor's spells may give it, spares_of); -1 none */
+int AW_MwscriptBoundRow(int i);
+int AW_MwscriptBoundRow(int i){return i>=0 && i<AW_BOUND_ITEMS?bound_row(i):-1;}
 static void bound_actors_tick(void){
     int s,i,slots,holders=0,changed=0,fresh=AW_EffectsGeneration()!=bound_actor_generation;
     if(!AW_MwvmScriptCount())return;   /* the compiled file not loaded yet: the rows are looked up once it is */
@@ -1892,7 +1927,7 @@ static void bound_actors_tick(void){
     bound_actor_next=realtime+.25;bound_actor_generation=AW_EffectsGeneration();
     slots=AW_ActorRecordSlots();
     for(s=0;s<slots;s++){
-        aw_actor_t *a=AW_ActorRecordAt(s);aw_actor_base_t b;int alive,holds=-1,any=0,carries=0,weapon_moved=0;
+        aw_actor_t *a=AW_ActorRecordAt(s);aw_actor_base_t b;int alive,holds=-1,any=0,carries=0,weapon_moved=0,armour_moved=0;
         if(!a || !a->reference || a->reference==AW_ACTOR_PLAYER_REF)continue;
         for(i=0;i<AW_BOUND_ITEMS && !any;i++)any=bound_known[i] && bound_rows[i]>=0 && bound_carried(a,bound_rows[i])>0;
         if(!any && !AW_EffectsCountOn(a->reference))continue;
@@ -1906,15 +1941,18 @@ static void bound_actors_tick(void){
             want=AW_BoundActorWant(entries,alive,holds);
             if(want>have && AW_ActorAddItem(a,row,want-have)){
                 bound_actor_given+=(unsigned long)(want-have);changed=1;have=want;weapon_moved|=bound_weapon[i];
+                armour_moved|=!bound_weapon[i];
             }else if(want<have && (n=AW_ActorRemoveItem(a,row,have-want))>0){
-                bound_actor_taken+=(unsigned long)n;changed=1;have-=n;weapon_moved|=bound_weapon[i];
+                /* its set is put on again when it goes (MWSCRIPT-ADDITEM-NO-EQUIP-68): its armour too */
+                bound_actor_taken+=(unsigned long)n;changed=1;have-=n;weapon_moved|=bound_weapon[i];armour_moved=1;
             }
             carries+=have>0;
         }
         holders+=carries>0;
-        if(weapon_moved){   /* its fight, if it has one, weighs its weapons again (a dead one is asked nothing) */
+        if(weapon_moved || armour_moved){   /* its fight, if it has one, takes it up (a dead one is asked nothing) */
             edict_t *e=edict_of(entity_of_reference(a->reference));
-            if(e && !e->free)bound_actor_weighs+=(unsigned long)AW_CombatWeighAgain(e);
+            if(e && !e->free && weapon_moved)bound_actor_weighs+=(unsigned long)AW_CombatWeighAgain(e);
+            if(e && !e->free && armour_moved)bound_actor_worn+=(unsigned long)AW_CombatWornAgain(e);
         }
     }
     bound_holders=holders;
@@ -1925,9 +1963,10 @@ static void bound_actors_report(void){
     int i,found=0,looked=0;
     for(i=0;i<AW_BOUND_ITEMS;i++){looked+=bound_known[i];found+=bound_known[i] && bound_rows[i]>=0;}
     if(bound_actor_given || bound_actor_taken || bound_holders)
-        Con_Printf("Bound items of other actors: %lu given, %lu taken, %d carry one now, %lu fights weighed their weapons "
-                   "again (%d of %d items looked up, %d in the build)\n",
-                   bound_actor_given,bound_actor_taken,bound_holders,bound_actor_weighs,looked,AW_BOUND_ITEMS,found);
+        Con_Printf("Bound items of other actors: %lu given, %lu taken, %d carry one now, %lu fights took up a bound weapon "
+                   "or their own again, %lu put bound armour on or off (%d of %d items looked up, %d in the build)\n",
+                   bound_actor_given,bound_actor_taken,bound_holders,bound_actor_weighs,bound_actor_worn,looked,
+                   AW_BOUND_ITEMS,found);
 }
 /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70 (v0.0.70, aw_spellstore.h): the game clock in game minutes (days x 1440 + the
  * minute of the day), for Corprus' worsenings; 0 before the clock is ready */
@@ -2564,11 +2603,17 @@ void AW_NpcBodyRecordChanged(struct edict_s *e);
 extern unsigned long (*aw_npc_body_ref)(struct edict_s *e);
 extern int (*aw_npc_body_taken)(struct edict_s *e,const char *const *ids,int n,unsigned long *gone);
 static void actor_item_changed(const aw_actor_t *a,int item){
-    int n,held;edict_t *e;
+    int n,held,dressed;edict_t *e;aw_item_t it;
     if(!a || a->reference==AW_ACTOR_PLAYER_REF || !sv.active)return;
     held=AW_ItemsHoldsRow(item);
-    if(!held && !AW_NpcBodyWatching())return;   /* one bit test for any item no actor of the level holds, one flag */
+    /* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): armour or clothing given or taken may change what a fighter wears (its set
+     * is put on again, aw_actorstate.h AW_ActorWornSlots): its sheet takes the set at its next think (aw_combat.c
+     * worn_bound). One item row read; the actor looked up only for such a thing. */
+    dressed=AW_ActorItem(item,&it) && (it.kind==AWK_ARMOR || it.kind==AWK_CLOTHING);
+    if(!held && !dressed && !AW_NpcBodyWatching())return;   /* one bit test for any item no actor holds, one flag */
     if((n=edict_of_ref(a->reference))<=0 || !(e=edict_of(n)))return;
+    if(dressed)(void)AW_CombatWornAgain(e);
+    if(!held && !AW_NpcBodyWatching())return;
     if(held)AW_ItemsRecordChanged(e,item,AW_ActorItemCount(a,item));
     AW_NpcBodyRecordChanged(e);
 }
@@ -3394,26 +3439,43 @@ static void place_spot(const vec3_t base,float yaw,float distance,int direction,
     if(actor)place_ground(out);
 }
 
-/* --- summoned creatures (v0.0.62, SUMMONED-CREATURES-62; the rules of OpenMW 0.51 apps/openmw/mwmechanics/
+/* --- summoned creatures (v0.0.62, SUMMONED-CREATURES-62; the rules of OpenMW 0.53 apps/openmw/mwmechanics/
  * summoning.cpp and actors.cpp, our own code). While a summoning effect (aw_effects.h AW_EffectSummon) is active on
- * the player, the creature its game setting names (maps/chim-summons.txt, tools/chim/actors.py summons_text) stands
- * by the player: it appears 120 game units in front of the caster (safePlaceObject, as PlaceAtPC places), follows
- * the player (AIFollow), comes back beside the player after a door or a load while the effect lasts, and goes when
- * the effect ends; when it dies its effect ends and its body goes a moment later. Its key is AW_ACTORS_SUMMONED | slot
- * (aw_actors.h); its entity is the actor table's base of the record. Appearing and going show Quake's teleport flash
- * (the original's summon start and end effects are not converted yet). Not yet: it does not fight the player's foes
- * (the fight has no actor-against-actor side: COMBAT-SUMMON-ALLY-62), and an NPC's summoning effect calls up nothing
- * (NPCs do not cast yet). Cost: a look over the 64 effect entries a frame while an effect is active; a spawn reads one
- * base from the actor table. */
+ * the player, or on a person or creature in the loaded world (an NPC conjurer's own cast, aw_cast_rules.c; v0.0.74),
+ * the creature its game setting names (maps/chim-summons.txt, tools/chim/actors.py summons_text) stands by its
+ * summoner: it appears 120 game units in front of the caster (safePlaceObject, as PlaceAtPC and PlaceAtMe place),
+ * follows it (AIFollow), comes back beside the player after a door or a load while the effect lasts, and goes when the
+ * effect ends; when it dies its effect ends and its body goes a moment later. An NPC's summon goes too when its summoner
+ * dies (its spells end with it) or is no longer in the loaded world. Its key is AW_ACTORS_SUMMONED | slot (aw_actors.h);
+ * its entity is the actor table's base of the record. Appearing and going show Quake's teleport flash (the original's
+ * summon start and end effects are not converted yet). It takes its summoner's foes by the original's rule (v0.0.74,
+ * COMBAT-SUMMON-ALLY-62; aw_summon.h has the rules and their OpenMW places): the one its summoner struck or was struck
+ * by (the hit attempt records, summon_hit_attempt) at once, one an NPC summoner fights once it sees and notices it,
+ * never its summoner (summons_fight); the player's blows and harmful spells on it while it fights no one are friendly
+ * hits until the fourth (summon_friendly_blow). Cost: a look over the 64 effect entries a frame while an effect is
+ * active; a spawn reads one base from the actor table; the foes four times a second while a summon stands (the SUMMONS
+ * slots, no edict scan); a reported hit attempt a look over the SUMMONS slots. */
 #define SUMMONS 8                /* summoned creatures at once (the original has no limit; a spell has one or two) */
 #define SUMMON_IDS 24            /* lines of maps/chim-summons.txt kept (the masters name 16, the expansions 6 more) */
 #define SUMMON_DISTANCE (120*0.25f)   /* safePlaceObject's 120 game units, in map units */
 #define SUMMON_BODY_SECONDS 3.0  /* a dead summoned creature's body stays this long (its death animation) */
-typedef struct {unsigned char used,effect;int entity;uint32_t key;double dead_at,retry_at;} summon_t;
+#define SUMMON_FOE_SECONDS 0.25  /* how often the summons look for their summoners' foes */
+typedef struct {
+    unsigned char used,effect;
+    unsigned char friendly,fought;   /* the player's friendly hits on it; it was in a fight at the last look */
+    int entity;uint32_t key;double dead_at,retry_at;
+    uint32_t owner;                  /* its summoner: AW_ACTOR_PLAYER_REF, or a person's or creature's reference */
+    unsigned long hit;int hit_num;   /* an NPC summoner's hit attempt actor (0 none) and its edict */
+} summon_t;
 static summon_t summons[SUMMONS];
 static struct {unsigned char effect;char id[32];} summon_ids[SUMMON_IDS];
 static int summon_id_count=-1;   /* -1: the file not read yet */
 static unsigned long summons_made,summons_ended,summons_died,summons_back,summons_no_creature;
+/* v0.0.74: the player's hit attempt actor (kept whether a summon stands or not, as the original keeps it) and its edict;
+ * the foes taken, the friendly hits, the NPCs' summons */
+static unsigned long summon_player_hit;static int summon_player_hit_num;
+static unsigned long summon_foes_at_once,summon_foes_on_sight,summon_friendly_hits,summon_friendly_turns,summons_npc;
+static double summon_foe_clock;
 static const char *summon_creature(int effect){
     int i;
     if(summon_id_count<0){
@@ -3475,12 +3537,19 @@ static void arrival_flash_tick(void){
     if(!arrival_flash_moved && realtime>=arrival_flash_until)arrival_flash_until=0;
 }
 /* the creature of S's effect by the player now (a new summon, or one back after a door or a load); 1 spawned */
+/* the summoner of S in the loaded world: the player, or the person's or creature's edict its effect landed on (the
+ * effects' own edict list, fx_edict: no scan); NULL when it is not here */
+static edict_t *summon_owner_edict(const summon_t *s){
+    if(s->owner==AW_ACTOR_PLAYER_REF)return sv_player;
+    return fx_edict(s->owner);
+}
 static int summon_spawn(summon_t *s){
     const char *id=summon_creature(s->effect);unsigned long n=0;char *text,*out,tail[40];vec3_t base,local;float yaw;
-    edict_t *e;int t;
+    edict_t *e,*o=summon_owner_edict(s);int t;
     s->entity=0;
-    if(!id || !sv_player || !(text=AW_ActorsBaseText(id,&n))){summons_no_creature++;return 0;}
-    VectorCopy(sv_player->v.origin,base);base[2]+=sv_player->v.mins[2];yaw=sv_player->v.v_angle[1];
+    if(!id || !o || !(text=AW_ActorsBaseText(id,&n))){summons_no_creature++;return 0;}
+    /* in front of the caster as it faces (the player's view, an actor's own facing: place_call's PlaceAtMe) */
+    VectorCopy(o->v.origin,base);base[2]+=o->v.mins[2];yaw=o==sv_player?o->v.v_angle[1]:o->v.angles[1];
     place_spot(base,yaw,SUMMON_DISTANCE,0,1,local);
     t=sprintf(tail,"\n\"aw_ref\" \"%lu\"\n}",(unsigned long)s->key);
     out=n>=2 && text[n-1]=='}'?(char *)AW_TryMalloc(n+(unsigned long)t+1):NULL;
@@ -3492,9 +3561,11 @@ static int summon_spawn(summon_t *s){
     if(!e){AW_ActorsPlacedForget(s->key);summons_no_creature++;return 0;}
     edict_refs_refresh();
     s->entity=NUM_FOR_EDICT(e);
-    if(aw_mwscript_follow)aw_mwscript_follow(e,sv_player,0,NULL);
+    if(aw_mwscript_follow)aw_mwscript_follow(e,o,0,NULL);
     summon_flash(e->v.origin);
-    Con_DPrintf("Summon: %s (effect %d) by you.\n",id,s->effect);
+    /* the one line of a summon's arrival (a play check waits for it; a door or a load brings it back the same way) */
+    Con_Printf("Summon: %s (effect %d, reference %lu) by %s.\n",id,s->effect,(unsigned long)s->key,
+               o==sv_player?"you":o->v.netname?pr_strings+o->v.netname:"an actor");
     return 1;
 }
 static void summon_end(summon_t *s,int flash){
@@ -3505,37 +3576,180 @@ static void summon_end(summon_t *s,int flash){
     s->used=0;s->entity=0;
 }
 static void summons_tick(void){
-    int i,k;aw_effect_info_t fx;
+    int i,k,used=0;aw_effect_info_t fx;
     if(!sv_player || !sv.active)return;
     for(i=0;i<SUMMONS;i++){
-        summon_t *s=&summons[i];edict_t *e;
+        summon_t *s=&summons[i];edict_t *e,*o;
         if(!s->used)continue;
         e=summon_edict(s);
         if(s->dead_at>0){if(realtime>=s->dead_at)summon_end(s,1);continue;}
-        if(!AW_EffectsHasOn(AW_ACTOR_PLAYER_REF,s->effect)){summon_end(s,1);summons_ended++;continue;}
+        if(!AW_EffectsHasOn(s->owner,s->effect)){summon_end(s,1);summons_ended++;continue;}
         if(e && AW_ActorIsDead(e)){
             /* it died: its effect ends (OpenMW Actors: a dead summon's effect is removed), the body goes soon */
-            AW_EffectsEnd(NULL,AW_ACTOR_PLAYER_REF,s->effect);
+            AW_EffectsEnd(NULL,s->owner,s->effect);
             s->dead_at=realtime+SUMMON_BODY_SECONDS;summons_died++;continue;
         }
-        if(!e && realtime>=s->retry_at){   /* gone with a door or a load: back by the player */
+        /* an NPC's summon whose summoner left the loaded world (a door, a load): it goes, unseen; its effect stays on
+         * the summoner and calls it up again when the summoner is back */
+        if(s->owner!=AW_ACTOR_PLAYER_REF && (!(o=summon_owner_edict(s)) || o->free)){summon_end(s,0);continue;}
+        if(!e && realtime>=s->retry_at){   /* gone with a door or a load: back by its summoner */
             if(summon_spawn(s))summons_back++;else s->retry_at=realtime+2;
         }
     }
+    for(i=0;i<SUMMONS;i++)used+=summons[i].used;
     for(k=0;AW_EffectsAt(k,&fx);k++){
-        int free_slot=-1;
-        if(fx.owner!=AW_ACTOR_PLAYER_REF || !AW_EffectSummon(fx.effect))continue;
+        int free_slot=-1;edict_t *o=NULL;
+        if(!AW_EffectSummon(fx.effect))continue;
+        /* an NPC's own summoning effect (v0.0.74): its summoner alive in the loaded world, and two slots kept free for
+         * the player's own summons */
+        if(fx.owner!=AW_ACTOR_PLAYER_REF &&
+           (used>=SUMMONS-2 || !(o=fx_edict(fx.owner)) || !is_actor(o) || AW_ActorIsDead(o)))continue;
         for(i=0;i<SUMMONS;i++){
-            if(summons[i].used && summons[i].effect==fx.effect)break;
+            if(summons[i].used && summons[i].effect==fx.effect && summons[i].owner==fx.owner)break;
             if(!summons[i].used && free_slot<0)free_slot=i;
         }
         if(i<SUMMONS || free_slot<0)continue;
         memset(&summons[free_slot],0,sizeof(summon_t));
         summons[free_slot].used=1;summons[free_slot].effect=(unsigned char)fx.effect;
+        summons[free_slot].owner=fx.owner;used++;
         summons[free_slot].key=AW_ACTORS_SUMMONED|(uint32_t)free_slot;
-        if(summon_spawn(&summons[free_slot]))summons_made++;
+        if(summon_spawn(&summons[free_slot])){summons_made++;if(o)summons_npc++;}
         else summons[free_slot].retry_at=realtime+2;
     }
+}
+/* aw_combat.c aw_combat_hit_attempt (not in aw_combat.h, the CHIM world's key): ATTACKER's blow, shot or harmful spell
+ * reached VICTIM, a hit or a miss (OpenMW 0.53 npc.cpp onHit 699-712, aw_summon.h AW_SummonHitNote): the player's record
+ * keeps the first such one he struck or was struck by, an NPC summoner's (in its summons' slots) the same; a blow counts
+ * when the attacker is the player or fights the victim. A look over the SUMMONS slots; no record but the player's while
+ * no summon stands. */
+extern void (*aw_combat_hit_attempt)(struct edict_s *attacker,struct edict_s *victim);
+static unsigned long summon_ref_of(edict_t *e){
+    return e==sv_player?(unsigned long)AW_ACTOR_PLAYER_REF:(unsigned long)ref_of_edict(e);
+}
+static void summon_hit_attempt(edict_t *attacker,edict_t *victim){
+    unsigned long a,v;int counts,pl=0,i;edict_t *t=NULL;
+    if(!attacker || !victim || attacker==victim || attacker->free || victim->free || !sv_player)return;
+    if(!(a=summon_ref_of(attacker)) || !(v=summon_ref_of(victim)))return;
+    if(attacker!=sv_player)t=AW_CombatTargetOf(attacker,&pl);
+    counts=attacker==sv_player || (victim==sv_player?pl:t==victim);
+    if(victim==sv_player && AW_SummonHitNote(&summon_player_hit,a,counts))summon_player_hit_num=NUM_FOR_EDICT(attacker);
+    if(attacker==sv_player && AW_SummonHitNote(&summon_player_hit,v,counts))summon_player_hit_num=NUM_FOR_EDICT(victim);
+    for(i=0;i<SUMMONS;i++){
+        summon_t *s=&summons[i];
+        if(!s->used || s->owner==AW_ACTOR_PLAYER_REF)continue;
+        if(s->owner==v && AW_SummonHitNote(&s->hit,a,counts))s->hit_num=NUM_FOR_EDICT(attacker);
+        else if(s->owner==a && AW_SummonHitNote(&s->hit,v,counts))s->hit_num=NUM_FOR_EDICT(victim);
+    }
+}
+/* the edict a hit attempt record names (NUM, its edict when noted; REF its reference): NULL when it is gone */
+static edict_t *summon_named(int num,unsigned long ref){
+    edict_t *x;
+    if(ref==AW_ACTOR_PLAYER_REF)return sv_player;
+    if(!ref || num<=0 || num>=sv.num_edicts)return NULL;
+    x=EDICT_NUM(num);
+    return !x->free && ref_of_edict(x)==ref?x:NULL;
+}
+/* actors.cpp 1553-1589: does the record OWNER (the player when sv_player) keeps on X stay (AW_SummonHitKept) */
+static int summon_hit_stays(edict_t *owner,edict_t *x){
+    float range=7168*AW_MOVE_UNIT_SCALE;vec3_t d;int other_fights,owner_fights,pl=0;const aw_fighter_t *f;
+    if(!owner || !x)return 0;
+    other_fights=x==sv_player || ((f=AW_CombatFighter(x))!=NULL && !f->dead);
+    owner_fights=owner==sv_player || ((f=AW_CombatFighter(owner))!=NULL && !f->dead &&
+                                      (AW_CombatTargetOf(owner,&pl)!=NULL || pl));
+    VectorSubtract(x->v.origin,sv_player->v.origin,d);
+    {int other_in=DotProduct(d,d)<=range*range,owner_in;
+     VectorSubtract(owner->v.origin,sv_player->v.origin,d);owner_in=DotProduct(d,d)<=range*range;
+     return AW_SummonHitKept(owner==sv_player,!AW_ActorIsDead(owner),owner_fights,   /* the player's own store too */
+                             owner_in,1,!AW_ActorIsDead(x),other_fights,other_in);}
+}
+/* the summon E joins the fight against X (the player, or an actor: one in no fight yet is engaged with its own sheet);
+ * 1 when it fights X (join_against's way, with the cause the console's engage line names) */
+static int fight_sheet(edict_t *e,aw_fighter_t *out);   /* below, with the allies' joins */
+static int detected(edict_t *observer,edict_t *actor);   /* below, with the crimes' witnesses */
+static int summon_join(edict_t *e,edict_t *x,const char *why){
+    aw_fighter_t sheet,other;aw_actor_t *a=record_of_edict(e);int ok=0;const aw_fighter_t *b=NULL;
+    if(!fight_sheet(e,&sheet))return 0;
+    if(x!=sv_player && !AW_CombatFighter(x)){if(!fight_sheet(x,&other))return 0;b=&other;}
+    AW_CombatEngageCause(why);
+    if(x==sv_player){if((ok=AW_CombatEngage(e,&sheet,NULL))!=0)order_set(a,AW_ACTOR_PLAYER_REF);}
+    else if((ok=AW_CombatEngageAgainst(e,&sheet,x,b))!=0)order_set(a,ref_of_edict(x));
+    AW_CombatEngageCause(NULL);
+    return ok;
+}
+/* the summons take their summoners' foes (aw_summon.h AW_SummonFoe; OpenMW 0.53 actors.cpp engageCombat 618-803), four
+ * times a second: the records first kept or dropped (actors.cpp 1553-1589), then each summon standing alive and in no
+ * fight takes its summoner's hit attempt actor at once, or the one an NPC summoner fights once it sees and notices it */
+static void summons_fight(double dt){
+    int i,mod[2];
+    summon_foe_clock+=dt;if(summon_foe_clock<SUMMON_FOE_SECONDS)return;summon_foe_clock=0;
+    if(!sv_player || !sv.active || !AW_MwscriptActors())return;
+    if(summon_player_hit && !summon_hit_stays(sv_player,summon_named(summon_player_hit_num,summon_player_hit)))
+        summon_player_hit=0,summon_player_hit_num=0;
+    for(i=0;i<SUMMONS;i++){
+        summon_t *s=&summons[i];edict_t *e,*o,*x=NULL;aw_summon_view_t v;unsigned long foe;int how,pl=0;
+        const aw_fighter_t *f;
+        if(!s->used || s->dead_at>0 || !(e=summon_edict(s)))continue;
+        o=summon_owner_edict(s);
+        if(s->hit && (!o || !summon_hit_stays(o,summon_named(s->hit_num,s->hit))))s->hit=0,s->hit_num=0;
+        memset(&v,0,sizeof(v));
+        v.summon=s->key;v.summoner=s->owner;
+        v.summon_alive=!AW_ActorIsDead(e);
+        v.summoner_alive=o && !o->free && !AW_ActorIsDead(o);
+        v.calm=(ai_effects_edict(e,mod)&AW_AI_FX_CALM)!=0;
+        if((f=AW_CombatFighter(e))!=NULL && !f->dead){
+            edict_t *t=AW_CombatTargetOf(e,&pl);
+            v.fights=pl?(unsigned long)AW_ACTOR_PLAYER_REF:t?summon_ref_of(t):1;   /* 1: a fight with no target yet */
+        }
+        /* its friendly hits go back to 0 once its fight has ended (aisequence.cpp 86-89, 258-262) */
+        if(!v.fights && s->fought)s->friendly=0;
+        s->fought=v.fights!=0;
+        if(s->owner==AW_ACTOR_PLAYER_REF)v.hit=summon_player_hit;
+        else{
+            edict_t *t;
+            v.hit=s->hit;
+            if(o && (t=AW_CombatTargetOf(o,&pl))!=NULL)v.target=summon_ref_of(t);
+            else if(o && pl)v.target=AW_ACTOR_PLAYER_REF;
+        }
+        how=AW_SummonFoe(&v,&foe);
+        if(how==AW_SUMMON_STAY)continue;
+        if(foe==AW_ACTOR_PLAYER_REF)x=sv_player;
+        else if(how==AW_SUMMON_AT_ONCE)x=summon_named(s->owner==AW_ACTOR_PLAYER_REF?summon_player_hit_num:s->hit_num,foe);
+        else if(o)x=AW_CombatTargetOf(o,&pl);
+        if(!x || x==e || x==o)continue;
+        if(x!=sv_player && AW_ActorIsDead(x))continue;
+        /* one the summoner fights: once it sees and notices it (getLOS and the awareness check, actors.cpp 798) */
+        if(how==AW_SUMMON_ON_SIGHT && (!AW_CrimeSight(e,x) || !detected(e,x)))continue;
+        if(!summon_join(e,x,how==AW_SUMMON_AT_ONCE?"a summoned creature takes its summoner's attacker or target":
+                                                  "a summoned creature takes the one its summoner fights"))continue;
+        if(how==AW_SUMMON_AT_ONCE)summon_foes_at_once++;else summon_foes_on_sight++;
+        if(Cvar_VariableValue("aw_combat_readout"))
+            Con_Printf("Summon: %s takes %s as its foe (%s)\n",e->v.netname?pr_strings+e->v.netname:"a summoned creature",
+                       x==sv_player?"you":x->v.netname?pr_strings+x->v.netname:"an actor",
+                       how==AW_SUMMON_AT_ONCE?"its summoner's hit attempt, at once":"its summoner fights it, on sight");
+    }
+}
+/* aw_combat.c aw_combat_friendly_blow (not in aw_combat.h): the player's melee blow or harmful spell on VICTIM, an actor in
+ * no fight: when it is one of his own summons, a friendly hit (OpenMW 0.53 combat.cpp friendlyHit 783-804,
+ * AW_SummonFriendlyHit): 1 (no fight, no assault) until the fourth; REACHED 0, a swing that did not reach it: 1, not
+ * counted (no onHit). 0 for anyone else, and at the fourth: the blow is an attack as on anyone */
+extern int (*aw_combat_friendly_blow)(struct edict_s *victim,int reached);
+static int summon_friendly_blow(edict_t *victim,int reached){
+    int i,friendly;uint32_t ref;
+    if(!victim || victim->free || !(ref=ref_of_edict(victim)))return 0;
+    for(i=0;i<SUMMONS;i++){
+        summon_t *s=&summons[i];
+        if(!s->used || s->key!=ref || s->owner!=AW_ACTOR_PLAYER_REF || s->dead_at>0)continue;
+        if(!reached)return 1;
+        friendly=AW_SummonFriendlyHit(0,&s->friendly);
+        if(friendly)summon_friendly_hits++;else summon_friendly_turns++;
+        if(Cvar_VariableValue("aw_combat_readout"))
+            Con_Printf(friendly?"Summon: your blow on %s, your own summon, is a friendly hit (%d of %d)\n":
+                       "Summon: your blow on %s, your own summon, is an attack (friendly hit %d of %d): it fights you\n",
+                       victim->v.netname?pr_strings+victim->v.netname:"a summoned creature",(int)s->friendly,
+                       AW_SUMMON_FRIENDLY_HITS-1);
+        return friendly;
+    }
+    return 0;
 }
 /* one copy of row R (number ROW) at LOCAL on this map facing YAW: 1 made; an actor's new reference in placed_last */
 static uint32_t placed_last;
@@ -3872,10 +4086,50 @@ static int ai_package(int instance,int target,int function,const aw_mwcell_t *nu
     if(aw_mwscript_package(e,t,follow?3:2,numbers[0].f,point,place))(*ok)++;else (*refused)++;
     return 1;
 }
+/* FOLLOWER-STANDS-AFTER-DOOR-74: where follower K of N that came along stands when it arrives, its feet in OUT; 0 when no
+ * spot beside the player will do (it then takes the player's own spot). OpenMW 0.51 (actionteleport.cpp teleport) moves
+ * every follower to the door's destination itself, the player's spot; here it stands 40 units out so the two hulls do
+ * not overlap: behind the player (side by side when several), else beside, else ahead, the first spot where a person
+ * stands, tested with the hull every actor walks with (world.qc aw_npc_floor: -7.32 -7.12 0 .. 7.32 7.12 33.25) on a
+ * walkable floor within a step of the player's feet, with nothing between it and the player's middle, and no other
+ * follower of this crossing there. Before, the spot was 40 units straight behind, tested as a point (the spawn's hull
+ * is set a tenth of a second later): a door's destination faces away from the door back, so the spot could lie past
+ * that door, with the door between the follower and the player (Huleeya in the Lower Waistworks: the player arrived
+ * at 1408 1024 and she was put at 1408 1064, by the console's lines, while the door back to the Black Shalk
+ * Cornerclub stands at 1392 1056 by the master; map units). Cost: at most 8 spots of two traces each, per follower. */
+static int arrival_spot(edict_t *p,int k,int n,vec3_t taken[],int ntaken,vec3_t out){
+    static const signed char turn[]={0,4,-4,8,-8,12,-12,16};   /* fan steps (11.25 degrees) from behind */
+    vec3_t mins,maxs,spot,start,end;trace_t tr;
+    float feet=p->v.origin[2]+p->v.mins[2],apart=2*AW_PERSON_HALF_X;
+    int c,j,h,behind=(int)((p->v.angles[1]+180.0f)*AW_PATH_FAN/360.0f+0.5f)+(k*2-(n-1))*2;
+    mins[0]=-AW_PERSON_HALF_X;mins[1]=-AW_PERSON_HALF_Y;mins[2]=0;
+    maxs[0]=AW_PERSON_HALF_X;maxs[1]=AW_PERSON_HALF_Y;maxs[2]=AW_PERSON_TOP;
+    for(c=0;c<(int)(sizeof(turn)/sizeof(turn[0]));c++){
+        h=(behind+turn[c])%AW_PATH_FAN;if(h<0)h+=AW_PATH_FAN;
+        spot[0]=p->v.origin[0]+aw_path_fan[h][0]*40.0f/AW_PATH_FAN_RADIUS;
+        spot[1]=p->v.origin[1]+aw_path_fan[h][1]*40.0f/AW_PATH_FAN_RADIUS;
+        for(j=0;j<ntaken;j++){
+            float dx=spot[0]-taken[j][0],dy=spot[1]-taken[j][1];
+            if(dx*dx+dy*dy<apart*apart)break;
+        }
+        if(j<ntaken)continue;
+        /* on the player's side of every wall and door */
+        VectorCopy(p->v.origin,start);VectorCopy(spot,end);end[2]=start[2];
+        tr=SV_Move(start,vec3_origin,vec3_origin,end,MOVE_NOMONSTERS,p);
+        if(tr.startsolid || tr.allsolid || tr.fraction<1)continue;
+        /* standing room on a floor within a step of the player's feet */
+        start[0]=end[0]=spot[0];start[1]=end[1]=spot[1];start[2]=feet+AW_PATH_STEP;end[2]=feet-AW_PATH_STEP;
+        tr=SV_Move(start,mins,maxs,end,MOVE_NORMAL,p);
+        if(tr.startsolid || tr.allsolid || tr.fraction>=1 || tr.plane.normal[2]<AW_WALKABLE_Z)continue;
+        VectorCopy(tr.endpos,out);out[2]+=0.25f;   /* on its floor, as AW_NPCFloor sets an actor */
+        return 1;
+    }
+    return 0;
+}
 /* aw_scene.c: LEAVE 1 the next map loads (the followers' entities and packages kept), 0 the player stands there (they
  * arrive), -1 another map loaded (none come) */
 static void followers(edict_t *p,int leave){
-    int i,n;
+    int i,n,ntaken=0;vec3_t taken[CROSSING];
     if(leave<0){
         if(crossing_count)Con_Printf("Followers: %d carried left behind: another map loaded\n",crossing_count);
         crossing_count=0;return;
@@ -3904,20 +4158,20 @@ static void followers(edict_t *p,int leave){
     }
     for(i=0;i<crossing_count;i++){
         uint32_t ref=crossing[i];unsigned long length=0;const char *text=carried_of(ref,&length);edict_t *e;vec3_t spot;
-        float yaw=p->v.angles[1];int h,no_room;unsigned long attached=attach_edicts,refused=attach_refused;eval_t *v;
+        float yaw=p->v.angles[1];int no_room;unsigned long attached=attach_edicts,refused=attach_refused;eval_t *v;
         if(!text){crossed_lost++;Con_Printf("Followers: ref %lu lost: its carried entity is gone\n",(unsigned long)ref);continue;}
-        /* behind the player, side by side when several (OpenMW puts them on the player's own spot); the heading table,
-         * no sin or cos (the 68040 lacks them in hardware) */
-        h=((int)((yaw+180.0f)*AW_PATH_FAN/360.0f+0.5f)+(i*2-(crossing_count-1))*2)%AW_PATH_FAN;if(h<0)h+=AW_PATH_FAN;
-        spot[0]=p->v.origin[0]+aw_path_fan[h][0]*40.0f/AW_PATH_FAN_RADIUS;
-        spot[1]=p->v.origin[1]+aw_path_fan[h][1]*40.0f/AW_PATH_FAN_RADIUS;spot[2]=p->v.origin[2];
+        /* beside the player where a person stands (arrival_spot), else on the player's own spot, where OpenMW puts every
+         * follower; chosen before its row is written, so the row and the entity agree (the row places it again at the
+         * room's first tick, aw_actors.c ApplyLoaded: the fallback moved the entity alone before, and the row put it
+         * back behind the player) */
+        no_room=!arrival_spot(p,i,crossing_count,taken,ntaken,spot);
+        if(no_room){VectorCopy(p->v.origin,spot);spot[2]+=p->v.mins[2]+0.25f;}
+        VectorCopy(spot,taken[ntaken]);ntaken++;
         if(!AW_ActorsArriveHere(ref,spot,yaw)){
             crossed_lost++;Con_Printf("Followers: ref %lu lost: its row could not be moved here\n",(unsigned long)ref);continue;}
         AW_MwvmStateChanged();
         if(!(e=AW_ActorsSpawnVisitor(text,length))){
             crossed_lost++;Con_Printf("Followers: ref %lu lost: it could not be spawned here\n",(unsigned long)ref);continue;}
-        no_room=SV_TestEntityPosition(e)?1:0;
-        if(no_room){VectorCopy(p->v.origin,e->v.origin);SV_LinkEdict(e,false);}   /* no room: the player's spot */
         edict_refs_refresh();
         attach_visitor(ref,NUM_FOR_EDICT(e),e);
         crossed++;
@@ -4233,6 +4487,11 @@ int AW_MwscriptWerewolfNpc(struct edict_s *e){
     uint32_t r;
     if(!were_npc_n || !e || !(r=ref_of_edict(e)) || !(were_bloom[WERE_BIT(r)>>3]&(1u<<(WERE_BIT(r)&7u))))return 0;
     return were_npc_find(r)>=0;
+}
+/* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74, aw_actorstate.h aw_actor_werewolf): a character in werewolf form puts nothing on
+ * (OpenMW 0.53 inventorystore.cpp add 139-160); its placed reference R, one bit test for one not turned */
+static int werewolf_ref(uint32_t r){
+    return were_npc_n && r && (were_bloom[WERE_BIT(r)>>3]&(1u<<(WERE_BIT(r)&7u))) && were_npc_find(r)>=0;
 }
 extern int (*aw_items_werewolf)(struct edict_s *actor);   /* aw_items.c: a turned NPC holds nothing (set below) */
 /* aw_items.c: what an actor's own record has equipped, as held model paths (set below; items_held above) */
@@ -5555,6 +5814,18 @@ static int land_spfx(int row){
     player_store(p);AW_MwvmStateChanged();
     return 1;
 }
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: the travel INSTANCE's run just ordered for E, for its record (aw_ambient.c
+ * travel_by; diagnostics only): the script that ran it, the quest that run named before (aw_mwvm.c AW_MwvmRunTopic)
+ * with that quest's index now, and the dialogue answer whose result it ran in (aw_dialwin.c AW_DialResultOrigin: its
+ * topic and its entry in the dialogue table; the INFO's own id is not in the shipped table) */
+static void travel_origin(edict_t *e,int instance){
+    char name[32],dialogue[32];long entry=-1;aw_mwvm_instance_t *in=AW_MwvmInstance(instance);
+    int topic=AW_MwvmRunTopic(),known=topic>=0 && topic<AW_MwvmTopicCount() && topic_values;
+    if(!in || !read_string(AW_MwvmScriptName(in->script),name,sizeof(name)))name[0]=0;
+    if(!AW_DialResultOrigin(dialogue,sizeof(dialogue),&entry))entry=-1;
+    aw_mwscript_travel_by(e,name,known?topic:-1,known?topic_names+topic_offsets[topic]:NULL,
+                          known?(long)host_journal_get(topic):-1,entry>=0?dialogue:NULL,entry);
+}
 static int host_call(int instance,int target,int function,const aw_mwcell_t *numbers,int count,
                      const unsigned char *strings,int nstrings,aw_mwcell_t *result){
     char own[64];const char *faction;int value=count>0?numbers[0].i:0,verb,bit;
@@ -5720,7 +5991,10 @@ static int host_call(int instance,int target,int function,const aw_mwcell_t *num
         if(!AW_SourceToWorld(sv.name,game,local)){   /* a room: a quarter scale plus its shift (as to_game_units) */
             int i;for(i=0;i<3;i++)local[i]=game[i]/4.0f+room_shift[i];
         }
-        if(aw_mwscript_travel(e,local))travels++;else travels_refused++;
+        if(aw_mwscript_travel(e,local)){
+            travels++;
+            if(aw_mwscript_travel_by)travel_origin(e,instance);   /* its record's origin (diagnostics only) */
+        }else travels_refused++;
         return 1;}
     case AWF_AIFOLLOW:{
         /* AIFollow TARGET DURATION X Y Z [reset] (OpenMW aiextensions.cpp OpAiFollow, aifollow.cpp): the actor follows
@@ -6787,6 +7061,20 @@ static int armour_class_of(const char *id){
     if(!AW_InventoryRead(id,&it) || it.category!=AW_INV_ARMOUR || it.shield_class<0 || it.shield_class>2)return -1;
     return it.shield_class;
 }
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74, aw_combat.c worn_bound): the rating of the armour piece of AITM row ITEM for
+ * a fighter with SKILLS (OpenMW 0.53 mwclass/armor.cpp getSkillAdjustedArmorRating: its armour x the skill of its class /
+ * iBaseArmorSkill, its own armour when it weighs nothing; the class and the base skill from the item catalogue, as the
+ * player's own pieces, aw_inventory.c); *CLASS its class (0 light, 1 medium, 2 heavy); -1 when the catalogue has no
+ * such armour (the hook is aw_combat.c's, not in aw_combat.h: the CHIM world's key) */
+extern float (*aw_combat_armour_value)(int item,const unsigned char *skills,int *klass);
+static float armour_value_of(int item,const unsigned char *skills,int *klass){
+    static const int class_skill[3]={AW_SK_LIGHT,AW_SK_MEDIUM,AW_SK_HEAVY};
+    aw_inventory_item_t it;char id[64];
+    if(!AW_ActorItemId(item,id,(int)sizeof(id)) || !AW_InventoryRead(id,&it) || it.category!=AW_INV_ARMOUR ||
+       it.shield_class<0 || it.shield_class>2 || it.armor_skill_base<=0)return -1;
+    if(klass)*klass=it.shield_class;
+    return it.weight>0?(float)it.armor*skills[class_skill[it.shield_class]]/(float)it.armor_skill_base:(float)it.armor;
+}
 static void join_against(edict_t *e,edict_t *x){
     aw_fighter_t sheet;aw_actor_t *a=record_of_edict(e);
     if(!fight_sheet(e,&sheet))return;
@@ -6817,6 +7105,9 @@ static void join_fights(float dt){
         if(e->free || e==sv_player || !is_actor(e) || AW_CombatFighter(e) || AW_ActorIsDead(e))continue;
         VectorSubtract(e->v.origin,sv_player->v.origin,d);
         if(DotProduct(d,d)>range*range)continue;
+        /* SUMMONED-CREATURES-62 (v0.0.74): a summoned creature takes its summoner's foes by its own rule (summons_fight:
+         * the summoner's hit attempt actor at once, never anyone who merely fights the player on sight) */
+        {uint32_t r=ref_of_edict(e);if(r>=AW_ACTORS_SUMMONED && r<AW_ACTORS_SUMMONED+AW_ACTORS_SUMMONED_SLOTS)continue;}
         /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 (actors.cpp engageCombat 646-648, 757-759): one under its own kind's Calm
          * joins no ally's fight, nor a guard a creature's */
         {int mod[2];if(ai_effects_edict(e,mod)&AW_AI_FX_CALM){calm_joins++;continue;}}
@@ -7320,9 +7611,10 @@ void AW_MwscriptTick(float dt){
     if(AW_SpellStoreCorprusCount())corprus_tick();   /* ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70: Corprus worsens with time */
     if(AW_SpellStoreRegenCount())regen_tick(dt);     /* OWN-LIST-REGEN-NOT-ACTING-70: the own lists' regenerations */
     carried_tick(player);   /* the carried items' scripts (OnPCEquip, MWSCRIPT-GAP-FUNCTIONS-62) */
-    {int sm,any=AW_EffectsCount()>0;   /* SUMMONED-CREATURES-62: nothing to look at without an effect or a summon */
-     for(sm=0;!any && sm<SUMMONS;sm++)any=summons[sm].used;
-     if(any)summons_tick();}
+    {int sm,standing=0;   /* SUMMONED-CREATURES-62: nothing to look at without an effect or a summon */
+     for(sm=0;sm<SUMMONS;sm++)standing+=summons[sm].used;
+     if(standing || AW_EffectsCount()>0)summons_tick();
+     if(standing)summons_fight(dt);}   /* v0.0.74: their summoners' foes (COMBAT-SUMMON-ALLY-62) */
     if(arrival_flash_until>0)arrival_flash_tick();   /* DIVINE-ALMSIVI-INTERVENTION-74: the look on arrival */
     pcadd_flush();   /* the items the player gained since the last frame: their scripts' OnPCAdd */
     removed_flush();   /* the items the player no longer carries: their carried scripts stop */
@@ -7498,7 +7790,12 @@ static void status_counts(void){
     {int sm,alive=0;for(sm=0;sm<SUMMONS;sm++)alive+=summons[sm].used;
      Con_Printf("Summoned creatures: %d now; %lu called up, %lu back by the player, %lu ended with their effect, %lu died, "
                 "%lu with no creature (%d summoning settings read)\n",alive,summons_made,summons_back,summons_ended,
-                summons_died,summons_no_creature,summon_id_count<0?0:summon_id_count);}
+                summons_died,summons_no_creature,summon_id_count<0?0:summon_id_count);
+     /* v0.0.74 (COMBAT-SUMMON-ALLY-62) */
+     Con_Printf("Summons' foes: %lu taken at once (their summoner's hit attempt), %lu on sight (one their summoner "
+                "fights); called up by NPCs %lu; your friendly hits %lu, turned on you %lu; your hit attempt record %s\n",
+                summon_foes_at_once,summon_foes_on_sight,summons_npc,summon_friendly_hits,summon_friendly_turns,
+                summon_player_hit?"set":"empty");}
     Con_Printf("AIFollowCell %lu (%lu not possible), AIEscort and AIEscortCell %lu (%lu not possible); followers through "
                "a door with the player %lu (%lu could not come: no entity, no row or no spawn)\n",cell_follows,
                cell_follows_refused,escorts,escorts_refused,crossed,crossed_lost);
@@ -8833,6 +9130,10 @@ void AW_MwscriptNewGameReset(void){
     memset(knocks,0,sizeof(knocks));player_diseased=-1;
     map_model=script_model=NULL;map_name[0]=0;
     arrival_flash_until=0;arrival_flash_moved=0;   /* DIVINE-ALMSIVI-INTERVENTION-74: no look of the old game's leave */
+    /* SUMMONED-CREATURES-62: no summon of the old game, no hit attempt record, no friendly hits (their edicts went with
+     * the old map; their placed rows go here) */
+    {int sm;for(sm=0;sm<SUMMONS;sm++)if(summons[sm].used)AW_ActorsPlacedForget(summons[sm].key);}
+    memset(summons,0,sizeof(summons));summon_player_hit=0;summon_player_hit_num=0;summon_foe_clock=0;
 }
 /* the scripts' state for the reset check, the same whether the file is loaded yet or not (a fresh start has not
  * loaded it): the globals that differ from their start values and the topics known. The instance count is left out:
@@ -9000,7 +9301,7 @@ void AW_MwscriptInit(void){
     aw_items_light=items_light;aw_items_light_out=items_light_out;   /* and its own light (NPC-CARRIED-LIGHTS-ONLY-GUARDS-69) */
     /* v0.0.72: while its record has them (ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69), and a body keeps what it died
      * holding (CORPSE-WEAPON-GONE-AFTER-FIGHT-69) */
-    aw_items_held_rows=items_held_rows;aw_actor_item_changed=actor_item_changed;
+    aw_items_held_rows=items_held_rows;aw_actor_item_changed=actor_item_changed;aw_actor_werewolf=werewolf_ref;
     aw_combat_died_armed=died_armed;aw_combat_lay_armed=lay_armed;
     aw_npc_body_ref=npc_body_ref;aw_npc_body_taken=npc_body_taken;   /* method 2 of the body (NPC-PARTS-RUNTIME-59) */
     aw_combat_werewolf=AW_MwscriptWerewolfNpc;  /* and fights with its claws only (NPC-WEREWOLF-FIGHTS-ARMED-68) */
@@ -9043,6 +9344,8 @@ void AW_MwscriptInit(void){
     aw_combat_calmed=orders_calmed;     /* DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68 */
     combat_cause=script_cause;          /* a StartCombat's script on the console (HEART-SWINGS-AFTER-DAGOTH-DEAD-72) */
     aw_combat_pc_hit=pc_hit;            /* OnPCHitMe (MWSCRIPT-ONPCHITME-NEVER-SET-68) */
+    /* SUMMONED-CREATURES-62: the hit attempts the summons take their summoners' foes by, the friendly hits */
+    aw_combat_hit_attempt=summon_hit_attempt;aw_combat_friendly_blow=summon_friendly_blow;
     aw_actors_fight_resume=fight_resume;   /* COMBAT-RESUMED-FIGHT-TARGETS-PLAYER-68 */
     aw_combat_attacked=attacked_hook;   /* GetAttacked (MWSCRIPT-GAPS-63) */
     aw_combat_bystander_sheet=fight_sheet;aw_combat_bystander_hurt=actor_world_hurt;   /* SHOT-STRAY-ACTOR-NO-DAMAGE-70 */
@@ -9050,6 +9353,7 @@ void AW_MwscriptInit(void){
     aw_combat_sheet_why=AW_ActorSheetWhy;   /* the stores' reasons, for dbg actorstate trace */
     aw_combat_keep_round=keep_round;          /* the player's round a struck actor keeps (PLAYER-SHOT-ROUND-NOT-KEPT-70) */
     aw_combat_armour_class=armour_class_of;   /* a creature's shield's class (CREATURE-SHIELD-NEVER-BLOCKS-69) */
+    aw_combat_armour_value=armour_value_of;   /* the bound armour on a fighter's sheet (MAGIC-BOUND-ITEMS-NOT-GIVEN-72) */
     aw_combat_noticed=combat_noticed;         /* the opening blow's awareness (COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69) */
     aw_combat_player_kill=were_kill_hook;   /* GetWerewolfKills (MWSCRIPT-GAPS-63) */
     aw_combat_weapon_hit=weapon_hit;   /* HitOnMe: the last weapon per victim (MWSCRIPT-INVENTORY-HITONME-62) */
@@ -9264,14 +9568,17 @@ static int ware_of(const char *id,aw_dial_ware_t *w){
     w->value=it.value;w->category=it.category;w->enchanted=it.enchantment[0]!=0;
     return 1;
 }
-/* the merchant's stock: what its record holds now, equipped things and gold aside (OpenMW trades neither) */
+/* the merchant's stock: what its record holds now, equipped things and gold aside (OpenMW trades neither). The copies
+ * it wears are aside, its spare copies offered (MWSCRIPT-ADDITEM-NO-EQUIP-68, v0.0.74: AW_ActorItems marks the worn
+ * copies; OpenMW 0.53 mwgui/tradeitemmodel.cpp update 197-203 leaves out the worn stack, the original parts a worn copy
+ * from the rest; before, a thing it wore one of was not offered at all) */
 int AW_MwscriptStock(const char *record,unsigned long reference,aw_dial_ware_t *out,int max){
     aw_actor_t *a=speaker_actor(record,reference);int items[64],counts[64],equipped[64],n,i,k=0;char id[40];
     if(!a)return 0;
     n=AW_ActorItems(a,items,counts,equipped,64);
     for(i=0;i<n && k<max;i++){
-        if(equipped[i] || !AW_ActorItemId(items[i],id,sizeof(id)) || !ware_of(id,&out[k]))continue;
-        out[k].count=counts[i];out[k].row=items[i];k++;
+        if(counts[i]-equipped[i]<=0 || !AW_ActorItemId(items[i],id,sizeof(id)) || !ware_of(id,&out[k]))continue;
+        out[k].count=counts[i]-equipped[i];out[k].row=items[i];k++;
     }
     for(i=0;i<AW_SoldCount() && k<max;i++){   /* what the player sold it (BARTER-SOLD-ITEM-LOST-58) */
         uint32_t ref;int count;
@@ -9296,7 +9603,7 @@ int AW_MwscriptTrade(const char *record,unsigned long reference,const aw_dial_wa
     if(buy){
         if(gold<price)return 0;
         if(w->row==-2){if(!AW_SoldAdd((uint32_t)reference,w->id,-1))return 0;}
-        else if(w->row<0 || AW_ActorRemoveItem(a,w->row,1)!=1)return 0;
+        else if(w->row<0 || AW_ActorRemoveSpare(a,w->row,1)!=1)return 0;   /* a spare one: it sells nothing it wears */
         AW_ItemAdd(&aw_state,w->id,1);AW_MwscriptPlayerGold(-price);
     }else{
         int row=w->row,items[64],counts[64],equipped[64],n,i;char id[40];

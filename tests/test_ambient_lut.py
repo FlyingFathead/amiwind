@@ -343,6 +343,22 @@ class AmbientSourceContractTests(unittest.TestCase):
     def code(self, name):
         return re.sub(r'/\*.*?\*/', '', (SRC / name).read_text(encoding='utf-8'), flags=re.S)
 
+    def test_a_travel_ends_near_its_target_or_after_its_waits(self):
+        # NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: each think of a travel asks the near end (AW_AmbientTravelNear, its
+        # native checks in aga_ambient_test.c), and a travel's wait for its ground counts toward the stuck end; a
+        # follow's straight leg still waits without counting. Each end names its reason (aw_ambient.h AW_AMBIENT_END_*:
+        # PROXIMITY the near end, GROUND the waits' stuck end; tests/test_mwvm_trace_native.py counts them all)
+        c = self.code('aw_ambient.c')
+        walk = c[c.index('static void walk(slot_t *s,float dt) {'):c.index('static void think(slot_t *s,float dt) {')]
+        self.assertIn('if(AW_AmbientTravelNear((float)sqrt(tx*tx+ty*ty),(s->e->v.maxs[2]-s->e->v.mins[2])*.5f,speed*dt,dt,', walk)
+        self.assertIn('st.travels_near++;travel_end(s,AW_AMBIENT_END_PROXIMITY);return;}', walk)
+        wait = walk[walk.index('if(mode==AW_AMBIENT_MOVE_WAIT){'):]
+        wait = wait[:wait.index('stop_walk(s);s->state=S_CHOOSE;return;')]
+        self.assertIn('if(s->travel==1){walk_frames(s,0,dt);if(++s->stuck>=STUCK_STEPS){st.stuck++;'
+                      'travel_end(s,AW_AMBIENT_END_GROUND);}return;}', wait)
+        self.assertIn('if(s->travel){walk_frames(s,0,dt);return;}', wait)
+        self.assertIn('s->travel=1;s->ended=0;s->scripted=0;s->remain=0;s->repeat=0;s->stuck=0;s->travel_near=0;', c)
+
     def test_default_on_wired_and_listed(self):
         c = self.code('aw_ambient.c')
         self.assertIn('static int ambient_on=1;', c)        # on by default since v0.0.57, no cvar or command of its own

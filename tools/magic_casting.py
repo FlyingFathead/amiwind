@@ -10,8 +10,9 @@ masters checked for its intended effect by automated runs, one sealed ledger row
   batches                     the batches, their tries and their expected run time: the scrolls on self and on the gym
                               partner (touch, target), the spells the same way, the powers
   batch NAME [--out FILE]     the harness session of one batch (tests/magic/batches/NAME.session as written)
-  write                       the batch files kept in tests/magic/batches (the scroll batches) written again; the
-                              spell and power batches are written on demand with batch NAME --out FILE
+  write                       the batch files kept in tests/magic/batches (the scroll batches and the retry batches,
+                              RETRY) written again; the spell and power batches are written on demand with batch NAME
+                              --out FILE
   verdict RUN                 each try of a run folder judged, nothing written
   try RUN --version V --commit C [--date D]
                               the run's tries sealed into tests/magic/casts.json, the pages written again
@@ -58,6 +59,11 @@ KINDS = ('scroll', 'spell', 'power')
 SCHOOLS = ('Alteration', 'Conjuration', 'Destruction', 'Illusion', 'Mysticism', 'Restoration')
 PASS, FAILED, UNMEASURED = 'PASS', 'FAILED', 'NOT MEASURABLE YET'
 NOT_REACHED = 'the run never reached this try (no step of it ran)'
+NOT_SELECTED = 'the spell was not selected (dbg give spell, dbg cast spell ID)'
+NEVER_GIVEN = 'the scroll was never given (dbg give)'
+# a try whose cast never ran: its effects are not judged (v0.0.74-dev6: "dbg give spell: no spell drain mercantile in
+# this build", and the cast that followed was the spell selected before it, whose Drain Skill is GetEffect 21 too)
+NOT_CAST = (NOT_REACHED, NOT_SELECTED, NEVER_GIVEN, 'the run never reached the cast', 'none carried before the cast')
 DEATH = 'You have died.'   # the engine's line when the player dies (aw_view.c begin_death)
 DIED_BEFORE = 'the player died before this try (console: "You have died.", before script line %d): not counted'
 DIED_DURING = ('the player died before its last read (console: "You have died.", before script line %d): the reads '
@@ -107,7 +113,28 @@ PARALYZE = 45
 HELD_MIN = 8
 SWING = re.compile(r'^Combat: (?P<who>.+?) -> you: ')
 RESIST_COUNTS = re.compile(r'^Resistance: (?P<seen>\d+) resistible effects landed on, (?P<full>\d+) resisted in full, '
-                           r'(?P<part>\d+) reduced')
+                           r'(?P<part>\d+) reduced(?:; last effect (?P<last>-?\d+) at (?P<pct>-?\d+) %)?')
+# What resists an effect cast at an actor: {effect: (its resistance, its weakness, its elemental shield)}, -1 for none
+# (OpenMW components/esm3/loadmgef.cpp:288-346 makeResistancesMap, :365-418 makeWeaknessesMap; the shields:
+# apps/openmw/mwmechanics/spellresistance.cpp:87-92; the engine's own table: aw_cast_rules.c AW_CastResistEffects)
+RESISTED_BY = dict([(i, (93, 31, -1)) for i in list(range(17, 27)) + list(range(28, 37)) + list(range(85, 90)) +
+                    [7, 44] + list(range(46, 57)) + [101]] +
+                   [(37, (42, -1, -1)), (38, (42, -1, -1)), (14, (90, 28, 4)), (15, (92, 30, 5)),
+                    (16, (91, 29, 6)), (27, (97, 35, -1)), (45, (99, -1, -1)), (132, (96, 34, -1)),
+                    (133, (94, 32, -1))])
+# the resisted effects with no magnitude: all or nothing (loadmgef.cpp:14-25 HardcodedFlags, 0x8 NoMagnitude;
+# spellresistance.cpp:58-66)
+NO_MAGNITUDE = {45, 46, 132, 133}
+# The gym partner's own resistances: Vori is a Nord (Morrowind.esm NPC_ vori, RNAM Nord), whose race's abilities are
+# "immune to frost" (Resist Frost 100) and "resist shock_50" (Resist Shock 50) (RACE Nord NPCS and their SPEL records).
+# Nothing else resists or weakens a cast on it: no birthsign, no other ability, no active effect at its spawn.
+PARTNER_RESISTS = {91: 100, 92: 50}
+# The partner's own roll: (Willpower + Luck / 10) x its fatigue term (spellresistance.cpp:45-47). A try whose effects
+# on it meet a resistance sets both to 0 first, so that x = 0 and the roll takes nothing (:61-62): the resistance is
+# its attribute alone (:71), and an effect with no magnitude lands whenever that attribute is at most 0 (:58-62).
+FIX_ROLL = ('SetWillpower', 'SetLuck')
+RESIST_SOURCE = ('OpenMW apps/openmw/mwmechanics/spellresistance.cpp:29-95 (the resistance: the partner\'s Resist, '
+                 'Weakness and shield; its Willpower and Luck add below 1 % to an effect with a magnitude, :61-68)')
 NO_DURATION = {12, 13, 57, 60, 61, 62, 63, 69, 70, 71, 72, 73}
 SUMMONS = set(range(102, 117)) | {134} | set(range(137, 143))
 # an effect that acts on the other effects or moves the player: its try is alone in its round
@@ -132,6 +159,7 @@ SOURCES = {
     'landed': 'the active effect line of dbg cast spell (aw_cast.c): it landed, with its magnitude and time left',
     'magic': 'apps/openmw/mwscript/statsextensions.cpp:1276-1303 (Get<Effect>: the magnitude of the effect on the '
              'actor, a weakness taken off its resistance), :1584-1609 (the effect each function reads)',
+    'cure': SPELLEFFECTS + ':445-448 (the diseases of its kind purged as it lands)',
     'scroll': SPELLCASTING + ':288-292 (a Cast Once item is used up by its cast, unless god mode is on)',
     'spell': 'apps/openmw/mwworld/worldimp.cpp:2846-2869 (refused when the cost is over the magicka, else the cost '
              'paid before the roll), ' + SPELLCASTING + ':349-357 (the success roll)',
@@ -143,6 +171,15 @@ SLACK = 5                                     # seconds after the longest effect
 TRY_SECONDS = 10                              # a try's give, select, cast and reads (expected, a guess until runs)
 START_SECONDS = 150                           # the new game, the gym and the first reads (expected)
 BATCH_SECONDS = 900                           # a batch is cut after about this many seconds
+# The seconds from a try's cast ('dbg cast now') to its first read of the partner, at the least (write_try): a spell's
+# 3 for its cast and 1 more once god mode is back on, a power's second cast 3 more, a scroll's 1 once it is used up (it
+# lands as it is used up). An effect cast at the partner that lasts no longer is over by then, so its absence at that
+# read tells nothing (v0.0.74-dev6: Weeping Wound's 3 s Drain Health, cast at 0 s and read at 4 s, was failed as never
+# on the partner); a try with such an effect of more than 1 s reads the partner EARLY_READ s after its cast instead, and
+# its plan keeps it (first_read; a plan without it read at FIRST_READ).
+CAST_WAIT = 3
+FIRST_READ = {'spell': CAST_WAIT + 1, 'power': CAST_WAIT * 2 + 1, 'scroll': 1}
+EARLY_READ = 1
 ROUND_TRIES = 6
 PLACE_ID = 'magiccast_place'                  # an id that names no placement: dbg goto's done line says where we stand
 
@@ -283,6 +320,7 @@ ONE_KIND = {44: ('person', '616-619'),                                          
             53: ('person', '56-66, 608-611'), 54: ('creature', '56-66, 608-611'),        # Demoralize
             55: ('person', '56-66, 612-615'), 56: ('creature', '56-66, 612-615'),        # Rally
             101: ('undead creature', '578-582'),                                         # Turn Undead
+            58: ('creature', '621-627'),                                                 # Soultrap
             118: ('creature', '537-542'), 119: ('person', '537-542')}                    # Command
 ONE_KIND_SOURCE = 'OpenMW apps/openmw/mwmechanics/spelleffects.cpp:%s drops it there'
 # the effects that take a bar of their target down each second: the elemental damage, poison and the absorbs
@@ -295,6 +333,25 @@ HEALTH_EACH_SECOND = {14, 15, 16, 23, 27, 86}
 HEALTH_ONCE = {18}
 HEALTH_SPARE = 30          # above the loss, for the Restore tries' 30 taken off and the rounding
 PARTNER_HEALTH = 40        # the partner's health assumed (Vori: 61 at the full; a guess with room)
+# A Cure Common or Blight Disease purges the diseases of its kind as it lands (spelleffects.cpp:445-448; the engine's
+# AW_SpellStoreRemoveType): its target is given one first (AddSpell) and read with GetCommonDisease or
+# GetBlightDisease before and after the cast. The diseases: Morrowind.esm's Greenspore (common) and Ash-Chancre
+# (blight), each one Drain Personality and nothing else, so that no other read moves; a cure that leaves it is followed
+# by RemoveSpell at the round's end.
+CURES = {69: ('greenspore', 'GetCommonDisease'), 70: ('ash-chancre', 'GetBlightDisease')}
+# A Restore of the partner's skill or attribute needs a lowered value: before the try the player casts at the partner,
+# in god mode (free), one spell of the masters per value with that one effect: a Damage Attribute (it stays) for an
+# attribute; for a skill a Drain Skill (no Damage Skill spell exists), the longest first so that each lasts past the
+# after read. The value is read before these casts too: what they took off is the room the Restore shows.
+HELPER_FX = {74: 22, 78: 21}
+HELPER_SECONDS = 4         # a helper's give, select, cast and the wait for its bolt (expected)
+# A spell try's magicka topped up before its cast, before any lowering of its own (ModCurrentMagicka: the current only,
+# never above the maximum; the engine's AW_ActorModCurrent, OpenMW apps/openmw/mwscript/statsextensions.cpp:304-343):
+# the other tries of its round spent theirs. No try that reads the magicka shares a round with a cast (clashes), so
+# the top-up moves no read of another try. Only where the round's casts before it and its own cost more than
+# ROUND_MAGICKA, the magicka each round starts with (dbg restorestats; 100 after dbg maxstats, read so on v0.0.74-dev6).
+TOP_UP = 'player->ModCurrentMagicka %d' % GOD_COST
+ROUND_MAGICKA = 100
 
 
 def getter(name):
@@ -336,6 +393,9 @@ def measure_of(e):
     if i in MAGIC_FX:
         p = 'player Get' + MAGIC_FX[i][0]
         return 'magic', p, {'before': [p], 'during': [p], 'after': [p]}, [], 'magic'
+    if i in CURES:
+        p = 'player ' + CURES[i][1]
+        return 'cure', p, {'before': [p], 'after': [p]}, [], 'cure'
     return 'landed', 'the active effect line', {}, [], 'landed'
 
 
@@ -355,6 +415,8 @@ def partner_measure(e):
         how, p, src = 'damage', getter(HARMFUL_BAR[i].capitalize()), 'damage bar'
     elif i in MAGIC_FX:
         how, p, src = 'magic', getter(MAGIC_FX[i][0]), 'magic'
+    elif i in CURES:
+        how, p, src = 'cure', 'partner ' + CURES[i][1], 'cure'
     else:
         return 'landed', 'whether the effect is on the partner', {'during': [land], 'after': [land]}, [], 'landed'
     if how in ('fortify', 'drain', 'absorb', 'magic'):
@@ -367,6 +429,65 @@ def partner_measure(e):
 
 def on_partner(c):
     return any(e['range'] != 'self' for e in c['effects'])
+
+
+def fixes_roll(c):
+    """A try whose effects on the partner meet a resistance sets the partner's Willpower and Luck to 0 first (FIX_ROLL),
+    unless one of them reads or changes either."""
+    fx = [e for e in c['effects'] if e['range'] != 'self']
+    return any(e['effect'] in RESISTED_BY for e in fx) and not any(e['attribute'] in (2, 7) for e in fx)
+
+
+_HELPERS = {}
+
+
+def helper_spell(effect, arg):
+    """The id of the spell the player casts at the partner to lower ARG (an attribute or skill index) before a Restore
+    (HELPER_FX[EFFECT]), and its duration: one effect, on touch or target, a spell of the masters; a Damage Attribute the
+    cheapest, a Drain Skill the longest. None when the masters hold none."""
+    if not _HELPERS:
+        for c in catalog():
+            if c['kind'] != 'spell' or len(c['effects']) != 1 or not batchable(c):
+                continue
+            e = c['effects'][0]
+            if e['range'] == 'self' or e['effect'] not in HELPER_FX.values():
+                continue
+            key = (e['effect'], max(e['skill'], e['attribute']))
+            rank_of = (c['cost'], c['id'].casefold()) if e['effect'] == 22 else (-e['duration'], c['cost'],
+                                                                                   c['id'].casefold())
+            if key not in _HELPERS or rank_of < _HELPERS[key][0]:
+                _HELPERS[key] = (rank_of, c['id'], e['duration'])
+    got = _HELPERS.get((HELPER_FX[effect], arg))
+    return (got[1], got[2]) if got else None
+
+
+def restore_helpers(c):
+    """[(the partner's probe, the helper spell id)] of the Restores of skills and attributes cast C lands on the
+    partner, in the order they are cast: the Damage Attributes first, then the Drain Skills, the longest first."""
+    out, seen = [], set()
+    for e in c['effects']:
+        if e['range'] == 'self' or e['effect'] not in HELPER_FX:
+            continue
+        arg = max(e['skill'], e['attribute'])
+        h = helper_spell(e['effect'], arg)
+        p = partner_measure(e)[1]
+        if h and p not in seen:
+            seen.add(p)
+            out.append((0 if e['effect'] == 74 else 1, -h[1], p, h[0]))
+    return [(p, hid) for _, _, p, hid in sorted(out, key=lambda x: (x[0], x[1]))]
+
+
+def diseases(c):
+    """[(who, the disease's id, its read)] a cure of cast C needs on its target first (CURES): who is 'player' on self,
+    the partner on touch or target."""
+    out = []
+    for e in c['effects']:
+        if e['effect'] in CURES:
+            who = 'player' if e['range'] == 'self' else PARTNER
+            item = (who, CURES[e['effect']][0], CURES[e['effect']][1])
+            if item not in out:
+                out.append(item)
+    return out
 
 
 def health_loss(c, player=True):
@@ -415,7 +536,7 @@ def domains(c):
         out.add(('casts',))
     for e in c['effects']:
         out.add(('fx', e['effect'], max(e['skill'], e['attribute'])))
-        if e['effect'] in SOLO:
+        if e['effect'] in SOLO or (e['effect'] in CURES and e['range'] == 'self'):   # a cure: a disease on the player
             out.add(('solo',))
         kind, what, probes, lower, _ = measure_of(e)
         for ps in probes.values():
@@ -490,19 +611,44 @@ def rank(c):
 
 
 def reads_it(e):
-    """Whether a run can judge what the effect does (not only that it landed): a Restore of fatigue is not told apart
-    from fatigue coming back by itself, and a Restore of a skill or attribute needs a damaged value first."""
-    kind = measure_of(e)[0]
-    if kind == 'landed' or (kind == 'restore' and (e['effect'] in (77, 74, 78))):
+    """Whether a run can judge what the effect does (not only that it landed): a Restore of fatigue, or a loss of the
+    partner's, is not told apart from fatigue coming back by itself, and a Restore of the player's skill or attribute
+    needs a damaged value first (the partner's is lowered by a helper cast)."""
+    kind, what = measure_of(e)[:2]
+    if kind == 'landed' or (kind == 'restore' and e['effect'] == 77):
         return False
-    if e['range'] != 'self' and kind in ('damage', 'drain', 'absorb'):   # the partner's own resist roll is not read
-        return False
+    if kind == 'restore' and e['effect'] in HELPER_FX:   # a helper cast lowers the partner's value; the player's not yet
+        return e['range'] != 'self' and bool(helper_spell(e['effect'], max(e['skill'], e['attribute'])))
+    if e['range'] != 'self' and kind in ('damage', 'drain', 'absorb'):   # fatigue comes back by itself
+        return what != getter('Fatigue')
     return True
 
 
 GROUPS = (('scrolls-self', 'scroll', False), ('scrolls-partner', 'scroll', True), ('spells-self', 'spell', False),
           ('spells-partner', 'spell', True), ('powers', 'power', None))
 COMMITTED = ('scrolls-self', 'scrolls-partner')   # the batch files kept in tests/magic/batches; the rest on demand
+# THE RETRY BATCHES (MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74, MAGIC-DAMAGE-ATTRIBUTE-SHORT-74): casts tried again together on
+# a new image, kept in tests/magic/batches beside the scroll batches. retry-dev6: the casts of the 36 effect rows the
+# v0.0.74-dev6 runs left FAILED once judged again by the tracker of 3abbc1491 (Damage Attribute 14, Drain Magicka 6,
+# Damage Magicka 4, Drain Health 3, Shock Damage 2, Absorb Magicka 2, Fire Damage, Damage Health, Poison, Paralyze and
+# Drain Attribute 1 each): a Damage Attribute that took far less than its magnitude each second, an actor's magicka
+# that a Damage, Drain or Absorb left as it was, and the effects over before their first read (FIRST_READ). Each is
+# cast at the gym partner from the place every batch reads (dbg goto): map gym, Interior, local -36 0 16, facing E 090,
+# pitch 0.
+RETRY = {'retry-dev6': (
+    ('scroll', 'sc_blackdespair'), ('scroll', 'sc_blackfate'), ('scroll', 'sc_blackmind'),
+    ('scroll', 'sc_blackscorn'), ('scroll', 'sc_blacksloth'), ('scroll', 'sc_blackstorm'),
+    ('scroll', 'sc_blackweakness'), ('scroll', 'sc_manarape'),
+    ('spell', 'absorb spell points'), ('spell', 'ash curse: spell points'), ('spell', 'curse spell points'),
+    ('spell', 'dratha_spite'), ('spell', 'drain blood'), ('spell', 'dread curse: intelligence'),
+    ('spell', 'dread curse: spell points'), ('spell', 'dread curse: strength'), ('spell', 'flay spirit'),
+    ('spell', 'gash spirit'), ('spell', 'magicka leech'), ('spell', 'prox_mine_life'), ('spell', 'shockbite'),
+    ('spell', 'sp_glyphofweakness'), ('spell', 'spell drain'), ('spell', 'spider touch'),
+    ('spell', 'trap_fire00'), ('spell', 'trap_health00'), ('spell', 'trap_shock00'), ('spell', 'viperbolt'),
+    ('spell', 'weeping wound'), ('spell', 'wild flay spirit'), ('spell', 'wild strain'),
+    ('spell', 'wounding touch'), ('spell', 'wrath of araynys'), ('spell', 'wrath of gilvoth'),
+    ('spell', 'wrath of tureynul'))}
+RETRY_PLACE = 'map gym, Interior, local -36 0 16, facing E 090, pitch 0'
 
 
 def batch_plan(casts=None, groups=None):
@@ -519,6 +665,18 @@ def batch_plan(casts=None, groups=None):
                 (partner is None or on_partner(c) == partner)]
         out.update(group_plan(prefix, todo))
     return out
+
+
+def retry_plan(casts=None):
+    """{batch name: [rounds]} of the retry batches (RETRY), and the RETRY casts that are no batchable cast of the
+    catalog: (plans, missing)."""
+    casts = catalog() if casts is None else casts
+    by = {(c['kind'], c['id'].lower()): c for c in casts if c['effects'] and batchable(c)}
+    plans, missing = {}, []
+    for prefix, keys in RETRY.items():
+        missing += ['%s %s' % k for k in keys if k not in by]
+        plans.update(group_plan(prefix, [by[k] for k in keys if k in by]))
+    return plans, missing
 
 
 def group_plan(prefix, todo):
@@ -551,13 +709,22 @@ def group_plan(prefix, todo):
     return batches
 
 
+def paid(c):
+    """The magicka try C spends: a spell's cost, unless it is cast in god mode (over GOD_COST). A try the round's
+    earlier ones leave short tops the player's magicka up first (TOP_UP), so that none is refused for the magicka they
+    spent (v0.0.74-dev6: 54 spell tries refused so, 55 effects not landed)."""
+    return c.get('cost', 0) if c['kind'] == 'spell' and c.get('cost', 0) <= GOD_COST else 0
+
+
 def round_seconds(r):
     return sum(try_seconds(c) for c in r) + max(seconds(c) for c in r) + SLACK + 2
 
 
 def try_seconds(c):
-    """A try's own steps (expected): the give, reads, select and cast; a partner's spawn; a power's second cast."""
-    return TRY_SECONDS + (5 if on_partner(c) else 0) + (5 if c['kind'] == 'power' else 0)
+    """A try's own steps (expected): the give, reads, select and cast; a partner's spawn; a power's second cast; the
+    helper casts before a Restore on the partner; a cure's disease given."""
+    return TRY_SECONDS + (5 if on_partner(c) else 0) + (5 if c['kind'] == 'power' else 0) + \
+        HELPER_SECONDS * len(restore_helpers(c) if on_partner(c) else []) + (1 if diseases(c) else 0)
 
 
 def batch_seconds(rounds):
@@ -585,13 +752,18 @@ class Script:
             self.add('# ' + part)
 
 
-def write_try(s, c, n, ri, names):
+def write_try(s, c, n, ri, names, spent=0):
     """The steps of try N (cast C, round RI) into the script S; its plan: the script line of every read, the give, the
     cast and the reports. A scroll: given, selected as a magic item, cast, used up. A spell or power: learnt,
     selected, its counts and magicka read around the cast; a power cast twice (the second refused: once a day). On
-    touch or target: a new gym partner first, god mode off for the cast only (a struck partner fights back)."""
+    touch or target: a new gym partner first, god mode off for the cast only (a struck partner fights back); its
+    Willpower and Luck at 0 when a resistance meets the cast (FIX_ROLL), its values lowered by helper casts before a
+    Restore (HELPER_FX). A cure: a disease on its target first (CURES). A spell or power with an effect on the partner
+    that is over before the first read (FIRST_READ): its reads EARLY_READ s after the cast, in its wait."""
     cid = c['id'].lower()
     partner = on_partner(c)
+    early = bool(EARLY_READ) and partner and c['kind'] != 'scroll' and any(
+        e['range'] != 'self' and EARLY_READ < e['duration'] <= FIRST_READ[c['kind']] for e in c['effects'])
     t = {'try': n, 'round': ri, 'kind': c['kind'], 'id': c['id'], 'name': c['name'],
          'effects': c['effects'], 'reads': {'before': [], 'during': [], 'after': []}, 'lower': []}
     s.comment('try %d: %s (%s): %s' % (n, c['name'], c['id'], '; '.join(effect_text(e, names)
@@ -603,6 +775,23 @@ def write_try(s, c, n, ri, names):
         loss = health_loss(c, player=False)
         if loss >= PARTNER_HEALTH:   # the partner lives through the cast, so its reads after it answer
             t['partner_health_up'] = [loss + HEALTH_SPARE, s.add('%s->ModHealth %d' % (PARTNER, loss + HEALTH_SPARE))]
+        if fixes_roll(c):   # its own roll takes nothing: the resistance is its attribute alone (FIX_ROLL)
+            t['fixed_roll'] = [s.add('%s->%s 0' % (PARTNER, f)) for f in FIX_ROLL]
+            for f in FIX_ROLL:   # read back: a set the console did not keep leaves the roll as it was
+                p = 'partner Get' + f[len('Set'):]
+                t['reads']['before'].append([p, s.add(probe_step(p))])
+        helpers = restore_helpers(c)
+        if helpers:   # each value a Restore of the try raises is lowered first (HELPER_FX), read before and after
+            t['reads']['base'] = [[p, s.add(probe_step(p))] for p, _ in helpers]
+            s.add('dbg godmode on')
+            t['helpers'] = []
+            for p, hid in helpers:
+                s.add('dbg give spell %s' % qid(hid.lower()))
+                s.add('sleep 1')
+                s.add('dbg cast spell %s' % qid(hid.lower()))
+                s.add('waitfor line "Selected " timeout 5')
+                t['helpers'].append([p, hid, s.add('dbg cast now')])
+                s.add('sleep 2')
     loss = health_loss(c)
     if loss:   # the player lives through his own cast (its health read after the raise)
         t['health_up'] = [loss + HEALTH_SPARE, s.add('player->ModHealth %d' % (loss + HEALTH_SPARE)),
@@ -613,6 +802,8 @@ def write_try(s, c, n, ri, names):
     else:
         t['give'] = s.add('dbg give spell %s' % qid(cid))
         s.add('sleep 1')
+        if spent and spent + paid(c) > ROUND_MAGICKA:   # what the round's earlier tries spent, back first (TOP_UP)
+            t['topped_up'] = s.add(TOP_UP)
     probes = {'before': [], 'during': [], 'after': []}
     for e in c['effects']:
         _, _, ps, lower, _ = measure_of(e)
@@ -621,6 +812,9 @@ def write_try(s, c, n, ri, names):
         for target, amount in lower:
             if target not in [b for b, _, _ in t['lower']]:
                 t['lower'].append([target, amount, s.add(lower_step(target, amount))])
+    if diseases(c):   # a cure's disease on its target first (CURES), read before the cast
+        t['diseases'] = [[who, d, s.add('%s->AddSpell %s' % (who, d))] for who, d, _ in diseases(c)]
+        s.add('sleep 1')
     if c['kind'] == 'scroll':
         t['reads']['before'].append(['item ' + cid, s.add('assert item %s >= 0' % cid)])
     for p in probes['before']:
@@ -641,8 +835,14 @@ def write_try(s, c, n, ri, names):
     t['cast'] = s.add('dbg cast now')
     if c['kind'] == 'scroll':
         t['used'] = s.add('waitfor item %s = 0 timeout 20' % cid)
+    elif early:   # the partner read before its short effect is over, the cast's wait kept
+        t['used'] = s.add('sleep %d' % EARLY_READ)
+        for p in probes['during']:
+            t['reads']['during'].append([p, s.add(probe_step(p))])
+        s.add('sleep %d' % (CAST_WAIT - EARLY_READ))
+        t['reads']['during'].append(['magicka', s.add('assert magicka >= 0')])
     else:
-        t['used'] = s.add('sleep 3')
+        t['used'] = s.add('sleep %d' % CAST_WAIT)
         t['reads']['during'].append(['magicka', s.add('assert magicka >= 0')])
     if costly and not partner:
         s.add('dbg godmode off')
@@ -653,8 +853,11 @@ def write_try(s, c, n, ri, names):
     if partner:
         s.add('dbg godmode on')
         s.add('sleep 1')
-    for p in probes['during']:
-        t['reads']['during'].append([p, s.add(probe_step(p))])
+    if early:
+        t['first_read'] = EARLY_READ   # else FIRST_READ by its kind (first_read)
+    else:
+        for p in probes['during']:
+            t['reads']['during'].append([p, s.add(probe_step(p))])
     t['report_during'] = s.add('dbg cast spell')
     held = max([e['duration'] for e in c['effects'] if e['effect'] == PARALYZE and e['range'] != 'self'] or [0])
     if partner and held >= HELD_MIN:   # the partner's swings while it is held are this step's lines
@@ -698,10 +901,11 @@ def batch_text(name, rounds):
         wait = max(seconds(c) for c in r) + SLACK
         s.comment('round %d: %s; %d s after the last cast' % (ri, ', '.join(c['id'] for c in r), wait))
         s.add('dbg restorestats')
-        mine = []
+        mine, spent = [], 0
         for c in r:
             n += 1
-            t = write_try(s, c, n, ri, names)
+            t = write_try(s, c, n, ri, names, spent)
+            spent += paid(c)
             mine.append(t)
         t_wait = s.add('sleep %d' % max(1, wait - sum(t.get('held', [0])[0] for t in mine)))
         for t in mine:
@@ -714,14 +918,19 @@ def batch_text(name, rounds):
         for c, t in zip(r, mine):   # an effect that outlasts the wait is taken off, so no later read sees it
             if c['kind'] != 'scroll' and any(lingers(e) for e in c['effects']):
                 t['removed'] = s.add('player->RemoveSpellEffects %s' % qid(c['id'].lower()))
+            for who, d, _ in t.get('diseases', []):   # a disease no cure took stays off the later rounds
+                if who == 'player':
+                    t.setdefault('cleared', []).append(s.add('player->RemoveSpell %s' % d))
         tries += mine
     expected = batch_seconds(rounds)
     plan = {'batch': name, 'script': script + '.awdbg', 'tries': len(tries), 'expected_s': expected, 'head': head}
     out = ['# tests/magic/batches/%s.session: the casting tracker\'s batch %s, %d tries in %d rounds, about %d min '
            '(generated by tools/magic_casting.py batch %s; do not edit: regenerate)' % (
                name, name, len(tries), len(rounds), (expected + 59) // 60, name),
-           '# Run from map seyda at 32 MB Fast, remote console on; read with tools/magic_casting.py verdict RUN.',
-           '# magiccast batch %s' % json.dumps(plan, separators=(',', ':'))]
+           '# Run from map seyda at 32 MB Fast, remote console on; read with tools/magic_casting.py verdict RUN.']
+    if any(name.startswith(prefix + '-') for prefix in RETRY):
+        out.append('# A retry batch (RETRY in tools/magic_casting.py): the casts at the gym partner from %s.' % RETRY_PLACE)
+    out += ['# magiccast batch %s' % json.dumps(plan, separators=(',', ':'))]
     out += ['# magiccast try %s' % json.dumps(t, separators=(',', ':'), ensure_ascii=False) for t in tries]
     out.append('awdbg %s %d' % (script, len(s.lines)))
     out += s.lines
@@ -734,10 +943,11 @@ def batch_text(name, rounds):
 
 
 def batch_files(casts=None):
-    """{relative path: text} of every batch file kept in the tree (the scroll batches; the spell and power batches are
-    written on demand with tools/magic_casting.py batch NAME --out FILE)."""
-    return {'%s/%s.session' % (BATCH_DIR, name): batch_text(name, rounds)[0]
-            for name, rounds in batch_plan(casts, COMMITTED).items()}
+    """{relative path: text} of every batch file kept in the tree (the scroll batches and the retry batches, RETRY; the
+    spell and power batches are written on demand with tools/magic_casting.py batch NAME --out FILE)."""
+    plans = dict(batch_plan(casts, COMMITTED))
+    plans.update(retry_plan(casts)[0])
+    return {'%s/%s.session' % (BATCH_DIR, name): batch_text(name, rounds)[0] for name, rounds in plans.items()}
 
 
 def script_problems(text):
@@ -949,7 +1159,16 @@ def judge_magic(e, t, val, mag, lo, hi, wait, done, partner=False, harmful=False
     if shared:
         return done(UNMEASURED, nums, 'another effect of the cast is read by Get%s too' % name)
     want = [mag] if mag is not None else list(range(lo, hi + 1))
-    if not any(abs(change - sign * m) < 1 for m in want):
+    r = resist_range(e, t) if partner and harmful else None
+    if isinstance(r, tuple):   # the magnitude less the resistance the original gives, read as a whole number
+        nums += '; ' + resist_words(e, t, r)
+        if r[0] >= 100:
+            return done(FAILED, nums, 'on the partner, where the original resists it in full')
+        k_lo, k_hi = 1 - r[1] / 100.0, 1 - r[0] / 100.0
+        if not lo * k_lo - 1 < sign * change <= hi * k_hi + 0.5:
+            return done(FAILED, nums, '%s by %s expected while it ran, less the resistance' % (
+                'up' if sign > 0 else 'down', span(lo * k_lo, hi * k_hi)))
+    elif not any(abs(change - sign * m) < 1 for m in want):
         if partner and harmful and 0 <= sign * change < lo:   # a magnitude cut by a resistance (a fraction reads 0)
             met = t.get('_resisted')
             if met is None:
@@ -984,7 +1203,7 @@ def judge_now(e, t, reads, during, after, names):
     i = e['effect']
     kind, what, probes, lower, source = measure_of(e)
     read = {p for xs in t['reads'].values() for p, _ in xs}
-    if kind == 'magic' and what not in read:   # a run of a batch made before this measure: what it read is judged
+    if kind in ('magic', 'cure') and what not in read:   # a run made before this measure: judged by what it read
         kind, what, probes, lower, source = 'landed', 'the active effect line', {}, [], 'landed'
         if e['range'] != 'self':
             land = 'partner GetEffect %d' % i
@@ -1015,6 +1234,8 @@ def judge_now(e, t, reads, during, after, names):
         return judge_partner(e, out, kind, what, probes, lower, val, dur, wait, names, done, t)
     if kind == 'magic':
         return judge_magic(e, t, val, mag, lo, hi, wait, done)
+    if kind == 'cure':
+        return judge_cure(e, what, val, '', done)
     if kind == 'landed':
         if e['range'] != 'self':
             return done(UNMEASURED, landed, what)
@@ -1133,7 +1354,7 @@ def judge_spell_rule(t, steps, printed, reads):
         return out, None
     sel = next((SELECTED.match(x.strip()) for x in printed.get(t['select'], []) if SELECTED.match(x.strip())), None)
     if not sel:
-        out.update(why='the spell was not selected (dbg give spell, dbg cast spell ID)')
+        out.update(why=NOT_SELECTED)
         return out, None
     cost, chance = int(sel.group('cost')), int(sel.group('chance'))
     before = counts_of(printed.get(t['report_before']))
@@ -1190,6 +1411,332 @@ RESIST_ROLL = ('the partner\'s own resist roll (its Willpower and Luck against t
                'apps/openmw/mwmechanics/spellresistance.cpp:29-60) is not read yet, so the loss is not judged')
 
 
+def resist_range(e, t):
+    """The resistance in percent the original gives effect E of try T on the gym partner, (lowest, highest)
+    (spellresistance.cpp:29-95); None when nothing resists E (:32-34); 'roll' when the partner's own roll decides an
+    effect with no magnitude (all or nothing, :58-66). The attribute: the partner's own (PARTNER_RESISTS) and, as
+    bounds, what another effect of the same cast may add or take as it lands first (a Weakness, a Resist, a shield);
+    an effect with a magnitude meets below 1 % more by the roll (:61-68: the roll / min(x, 100)), none when the try set
+    the partner's Willpower and Luck to 0 and read them back (x = 0)."""
+    i = e['effect']
+    if i not in RESISTED_BY:
+        return None
+    rs, wk, sh = RESISTED_BY[i]
+    lo = hi = PARTNER_RESISTS.get(rs, 0) + PARTNER_RESISTS.get(sh, 0) - PARTNER_RESISTS.get(wk, 0)
+    for x in t['effects']:
+        if x is e or x['range'] == 'self':
+            continue
+        top = max(x['min'], x['max'])
+        if x['effect'] in (rs, sh):
+            hi += top
+        elif x['effect'] == wk:
+            lo -= top
+    fixed = bool(t.get('_fixed'))
+    if i in NO_MAGNITUDE:
+        if lo >= 100:
+            return 100, 100
+        if fixed and hi <= 0:   # x = 0 <= the roll less the attribute: it lands, nothing taken off
+            return lo, hi
+        return 'roll'
+    return min(lo, 100), min(hi + (0 if fixed else 1), 100)
+
+
+def resist_told(e, t):
+    """What dbg cast spell's resistance counts around the cast (aw_mwhost.c AW_MwscriptResistReport, read before and
+    after it) tell of effect E of try T: {'met': a resistance was rolled for it, 'full': resisted in full, 'p': the
+    percent it met}, each None when the counts do not tell it apart from another resistible effect of the cast;
+    None when the counts were not read, or hold more landings than the cast has resistible effects (another cast)."""
+    c = t.get('_counts')
+    if c is None:
+        return None
+    res = [x for x in t['effects'] if x['effect'] in RESISTED_BY]
+    if not 0 <= c['seen'] <= max(1, sum(2 if x['area'] else 1 for x in res)):   # an area may reach the player too
+        return None
+    out = {'met': None, 'full': None, 'p': None}
+    if c['seen'] == 0:   # no resistance rolled at all: nothing of the cast reached an actor
+        out.update(met=False, full=False)
+        return out
+    if len(res) == 1 and res[0] is e and c['seen'] == 1:
+        if not c['full'] and c.get('landed') == 0:   # met and not resisted in full, yet no cast of the player landed:
+            return out                                 # the landing counted was not this cast's
+        out.update(met=True, full=c['full'] > 0)
+        if not c['full']:   # reduced: the last effect's percent (rounded); not reduced: exactly 0
+            out['p'] = float(c['pct']) if c['part'] and c.get('last') == e['effect'] and c.get('pct') is not None \
+                else (0.0 if not c['part'] else None)
+        return out
+    if not c['full'] and not c['part']:   # every effect of the cast that met a resistance met exactly 0
+        out.update(full=False, p=0.0)
+    return out
+
+
+def span(lo, hi):
+    return fmt(lo) if abs(hi - lo) < 0.05 else '%s-%s' % (fmt(lo), fmt(hi))
+
+
+def resist_words(e, t, r):
+    """The resistance the original gives E on the partner, in words, for a result's numbers."""
+    if r is None:
+        return 'nothing resists it'
+    if r == 'roll':
+        return 'all or nothing by the partner\'s roll (no magnitude)'
+    rs = RESISTED_BY[e['effect']][0]
+    own = PARTNER_RESISTS.get(rs, 0)
+    return 'the original resists %s %% (the partner\'s %s %d%s%s)' % (
+        span(*r), {93: 'Resist Magicka', 90: 'Resist Fire', 91: 'Resist Frost', 92: 'Resist Shock',
+                   97: 'Resist Poison', 99: 'Resist Paralysis', 42: 'Sanctuary', 96: 'Resist Corprus Disease',
+                   94: 'Resist Common Disease'}.get(rs, 'resistance'), own,
+        ', its race\'s' if own else '', '; its Willpower and Luck at 0' if t.get('_fixed') else '')
+
+
+def count_words(c):
+    out = 'dbg cast spell: %d resistible effect(s) landed on, %d resisted in full, %d reduced' % (
+        c['seen'], c['full'], c['part'])
+    if c.get('landed') is not None:
+        out += ', %d cast(s) landed' % c['landed']
+    return out
+
+
+MISS = 'a miss: no resistance was rolled on anyone, so the cast reached no one'
+
+
+def first_read(t):
+    """The seconds from try T's cast to its first read of the partner: its plan's (write_try), FIRST_READ for its kind
+    in a plan written before the plans kept it (v0.0.74-dev6 and earlier)."""
+    t = t or {}
+    return t['first_read'] if t.get('first_read') is not None else FIRST_READ.get(t.get('kind'))
+
+
+def ended_unread(e, t):
+    """Effect E of try T was over before T's first read of the partner: it lasts no longer than first_read (cast at
+    once; a bolt's flight only makes it later)."""
+    gap = first_read(t)
+    return gap is not None and e['duration'] <= gap
+
+
+def ended_why(e, t):
+    return ('over before the first read: it lasts %d s, and the partner was first read %d s after the cast, so what '
+            'it did while it ran is not read' % (e['duration'], first_read(t)))
+
+
+def judge_not_on(e, t, on, done):
+    """A harmful effect that lasts and is not on the partner after the cast: resisted in full, a miss or no landing,
+    told apart by the original's resistance (resist_range) and the counts around the cast (counted)."""
+    c = t.get('_counts')
+    if c is None:
+        return done(UNMEASURED, on, 'not on the partner: a miss, a full resist or no landing are not told apart yet')
+    r, seen = resist_range(e, t), resist_told(e, t) or {'met': None, 'full': None, 'p': None}
+    nums = '%s; %s; %s' % (on, resist_words(e, t, r), count_words(c))
+    if seen['met'] is False:
+        return done(UNMEASURED, nums, MISS)
+    if isinstance(r, tuple) and r[0] >= 100:
+        if seen['full']:
+            return done(PASS, nums)
+        if seen['full'] is False:
+            return done(FAILED, nums, 'not resisted in full, which the original does here, and not on the partner')
+        return done(UNMEASURED, nums, 'the counts do not tell which effect of the cast was resisted in full')
+    if seen['full']:
+        if r == 'roll':
+            return done(UNMEASURED, nums, 'resisted in full by the partner\'s roll: an effect with no magnitude is '
+                                          'all or nothing (spellresistance.cpp:58-66) while its Willpower and Luck '
+                                          'are not 0')
+        return done(FAILED, nums, 'resisted in full, where the original takes at most %s %% off' % fmt(r[1])
+                    if isinstance(r, tuple) else 'resisted in full, where nothing resists it')
+    if seen['met'] and seen['full'] is False:
+        return done(FAILED, nums, 'it met the partner and was not resisted in full, yet it is not on it')
+    return done(UNMEASURED, nums, 'not on the partner: the counts do not tell a miss from a resistance of another '
+                                  'effect of the cast')
+
+
+LOSS_KINDS = ('damage', 'drain', 'absorb')
+# the Drains of a bar may take it below 0 (spelleffects.cpp:783, 794, 804: "Unlike Absorb and Damage effects Drain
+# effects can bring stats below zero"); every other loss stops at 0: a bar's current (stat.cpp:81-85, adjustDynamicStat
+# without allowDecreaseBelowZero), an attribute's or a skill's value as read (stat.cpp:126-129, max(0, ...))
+BELOW_ZERO = {18, 19, 20}
+
+
+def loss_group(e, t, what):
+    """The effects of try T on the partner that take WHAT down, E among them: one value is read for all of them, so
+    their losses are judged together (v0.0.74-dev6: the Scroll of Hellfire's two Fire Damage effects and Firefist's
+    Damage Health and Fire Damage were each failed against the move of both)."""
+    out = []
+    for x in (t or {}).get('effects', [e]):
+        if x['range'] != 'self':
+            k, w = partner_measure(x)[:2]
+            if k in LOSS_KINDS and w == what:
+                out.append(x)
+    return out if any(x is e for x in out) else [e]
+
+
+def is_once(x):
+    """A Drain or an Absorb of a skill, an attribute, or a Drain of a bar: at once, back at its end; the rest (the
+    Damages, the elements, Poison, the bars' Absorbs) each second for the duration."""
+    return partner_measure(x)[0] in ('drain', 'absorb') and x['effect'] not in HARMFUL_BAR
+
+
+def floor_of(group, b):
+    """The most the value read B can fall by: all of it, unless a Drain of a bar may take it below 0 (BELOW_ZERO)."""
+    return None if any(x['effect'] in BELOW_ZERO for x in group) else b
+
+
+def judge_loss_group(e, t, group, what, val, wait, on, done, names=None):
+    """Several Damage, Drain or Absorb effects of one cast on the same value of the partner: its move judged against
+    their summed expectations, each effect with its own resistance (resist_range); every effect of the group gets the
+    same verdict. Drains and Absorbs of a skill or an attribute only: the move during; with a Damage of the same value
+    among them: the move after, once those are back."""
+    b, d, a = (val(p, what) for p in ('before', 'during', 'after'))
+    label = what[len('partner Get'):]
+    parts, words = [], []
+    for x in group:
+        r = resist_range(x, t)
+        if r is None:   # nothing resists it (:32-34)
+            r = (0, 0)
+        if not isinstance(r, tuple):
+            return done(UNMEASURED, on + '; ' + label + ' judged with the cast\'s other effects on it', RESIST_ROLL)
+        p_lo, p_hi = r
+        seen = resist_told(x, t) or {'p': None}
+        if seen['p'] is not None:
+            if not p_lo - 0.5 <= seen['p'] <= p_hi + 0.5:
+                return done(FAILED, on + '; the engine took %s %% off effect %d, the original %s %%' % (
+                    fmt(seen['p']), x['effect'], span(p_lo, p_hi)),
+                    'the engine\'s resistance is not the original\'s (%s)' % RESIST_SOURCE)
+            p_lo, p_hi = max(p_lo, seen['p'] - 0.5), min(p_hi, seen['p'] + 0.5)
+        k_lo, k_hi = max(0.0, 1 - p_hi / 100.0), max(0.0, 1 - p_lo / 100.0)
+        once = is_once(x)
+        n = 1 if once else max(1, x['duration'])
+        parts.append((once, x['min'] * k_lo * n, x['max'] * k_hi * n, x))
+        name = ((names or {}).get(x['effect']) or {}).get('masters', {}).get('name') or 'effect %d' % x['effect']
+        words.append('%s %s%s: %s (resisted %s %%)' % (name, span(x['min'], x['max']), '' if once else ' x %d s' % n,
+                                                      span(x['min'] * k_lo * n, x['max'] * k_hi * n),
+                                                      span(p_lo, p_hi)))
+    per = [p for p in parts if not p[0]]
+    if per:
+        if b is None or a is None:
+            return done(UNMEASURED, on + '; %s not read before and after' % label, 'a read is missing')
+        nums = '%s; %s %s before, %s after %d s (%+d)' % (on, label, fmt(b[0]), fmt(a[0]), wait, a[0] - b[0])
+    else:
+        if b is None or d is None or a is None:
+            return done(UNMEASURED, on + '; %s not read before, during and after' % label, 'a read is missing')
+        nums = '%s; %s %s before, %s during (%+d), %s after %d s' % (on, label, fmt(b[0]), fmt(d[0]), d[0] - b[0],
+                                                                    fmt(a[0]), wait)
+    nums += '; judged together, %d effects of the cast on %s: %s' % (len(group), label, ', '.join(words))
+    moved = abs(a[0] - b[0]) >= 1 or (d is not None and abs(d[0] - b[0]) >= 1)
+    if (resist_told(e, t) or {}).get('met') is False and not moved:   # no resistance rolled at all: reached no one
+        return done(UNMEASURED, nums + '; ' + count_words(t['_counts']), MISS)
+    if what == getter('Fatigue'):
+        return done(UNMEASURED, nums, 'fatigue comes back by itself each second: the loss is not told apart')
+    short = next((p[3] for p in parts if p[0] and ended_unread(p[3], t)), None)
+    if not per and short is not None:   # the during read after the end of one of them: only their end is read
+        if abs(a[0] - b[0]) >= 1:
+            return done(FAILED, nums, 'not back to %s after their end' % fmt(b[0]))
+        return done(UNMEASURED, nums, ended_why(short, t))
+    if any(p[3]['duration'] > wait for p in parts if not p[0]):
+        return done(UNMEASURED, nums, 'one of them still ran at the last read: the loss it made is not all in')
+    if per and any(p[3]['duration'] > wait for p in parts if p[0]):
+        return done(UNMEASURED, nums, 'a Drain or an Absorb of the same value still ran at the last read')
+    use = per or parts
+    want_lo, want_hi = sum(p[1] for p in use), sum(p[2] for p in use)
+    loss = b[0] - (a if per else d)[0]
+    cap = floor_of(group, b[0])
+    if cap is not None:
+        want_lo, want_hi = min(want_lo, cap), min(want_hi, cap)
+    tol = (1.5 + 0.5 * (len(use) - 1) + 0.01 * want_hi) if per else 1.0 * len(use)
+    if not want_lo - tol <= loss <= want_hi + tol:
+        return done(FAILED, nums, 'down by %s expected together%s' % (
+            span(want_lo, want_hi), (', at most the %s it had' % fmt(cap)) if cap is not None and want_hi >= cap
+            else ''))
+    if not per and any(p[3]['duration'] > wait for p in parts):
+        return done(UNMEASURED, nums, 'as expected while they ran; the end of one is not read')
+    if not per and abs(a[0] - b[0]) >= 1:
+        return done(FAILED, nums, 'not back to %s after their end' % fmt(b[0]))
+    return done(PASS, nums)
+
+
+def judge_loss(e, t, kind, what, val, dur, wait, on, ld, done, names=None):
+    """A Damage, Drain or Absorb on the partner: its value down by the magnitude less the resistance the original
+    gives (resist_range; the engine's own percent, when the counts tell it, within it); a Drain or an Absorb of a skill,
+    attribute or Drain of a bar at once and back at its end (spelleffects.cpp:829, 849, 777-807, 1193, 1200; their ends
+    :1128-1133, 1155, 1171), a Damage and the bars' Absorbs each second for its duration (:697-727, 872-907). Never
+    more than the value had (floor_of); several effects of the cast on one value together (judge_loss_group)."""
+    group = loss_group(e, t, what)
+    if len(group) > 1:
+        return judge_loss_group(e, t, group, what, val, wait, on, done, names)
+    b, d, a = (val(p, what) for p in ('before', 'during', 'after'))
+    label = what[len('partner Get'):]
+    lo, hi = e['min'], e['max']
+    once = kind in ('drain', 'absorb') and e['effect'] not in HARMFUL_BAR
+    if once:
+        nums = '%s; %s %s before, %s during (%+d), %s after %d s' % (on, label, fmt(b[0]), fmt(d[0]), d[0] - b[0],
+                                                                    fmt(a[0]), wait)
+    else:
+        nums = '%s; %s %s before, %s after %d s (%+d)' % (on, label, fmt(b[0]), fmt(a[0]), wait, a[0] - b[0])
+    r = resist_range(e, t)
+    if not isinstance(r, tuple):
+        return done(UNMEASURED, nums, RESIST_ROLL)
+    p_lo, p_hi = r
+    seen = resist_told(e, t) or {'met': None, 'full': None, 'p': None}
+    nums += '; ' + resist_words(e, t, r)
+    if seen['p'] is not None:
+        nums += '; the engine took %s %% off (dbg cast spell)' % fmt(seen['p'])
+        if not p_lo - 0.5 <= seen['p'] <= p_hi + 0.5:
+            return done(FAILED, nums, 'the engine\'s resistance is not the original\'s (%s)' % RESIST_SOURCE)
+        p_lo, p_hi = max(p_lo, seen['p'] - 0.5), min(p_hi, seen['p'] + 0.5)
+    moved = ld[0] or abs(a[0] - b[0]) >= 1 or (once and abs(d[0] - b[0]) >= 1)
+    if seen['met'] is False and not moved:   # no resistance rolled at all, nothing moved: the cast reached no one
+        return done(UNMEASURED, nums + '; ' + count_words(t['_counts']), MISS)
+    ended = once and not ld[0] and ended_unread(e, t)   # its during read came after its end
+    if p_lo >= 100:   # resisted in full by the original
+        if seen['full'] is False and seen['met']:
+            return done(FAILED, nums, 'not resisted in full (dbg cast spell\'s counts), which the original does here')
+        if moved:
+            return done(FAILED, nums, 'resisted in full by the original, yet it took %s' % fmt(b[0] - (d if once else a)[0]))
+        if ended and not seen['full']:
+            return done(UNMEASURED, nums, ended_why(e, t))
+        return done(PASS, nums)
+    if seen['full']:
+        return done(FAILED, nums, 'resisted in full (dbg cast spell\'s counts), where the original takes at most %s %% '
+                                  'off' % fmt(p_hi))
+    if ended:   # only its end is read
+        if abs(a[0] - b[0]) >= 1:
+            return done(FAILED, nums, 'not back to %s after its end' % fmt(b[0]))
+        return done(UNMEASURED, nums, ended_why(e, t))
+    if what == getter('Fatigue'):
+        return done(UNMEASURED, nums, 'fatigue comes back by itself each second: the loss is not told apart')
+    k_lo, k_hi = 1 - p_hi / 100.0, 1 - p_lo / 100.0
+    if once:
+        loss = b[0] - d[0]
+        want_lo, want_hi = lo * k_lo, hi * k_hi
+    else:
+        loss = b[0] - a[0]
+        want_lo, want_hi = lo * k_lo * dur, hi * k_hi * dur
+    cap = floor_of([e], b[0])   # never more than the value had (a Drain of a bar excepted)
+    clamped = cap is not None and want_hi > cap
+    if cap is not None:
+        want_lo, want_hi = min(want_lo, cap), min(want_hi, cap)
+    tol = 1.0 if once else 1.5 + 0.01 * want_hi
+    if not want_lo - tol <= loss <= want_hi + tol:
+        return done(FAILED, nums, 'down by %s expected%s (the magnitude %s less the resistance%s)' % (
+            span(want_lo, want_hi), '' if once else ' over its %d s' % dur, span(lo, hi),
+            ', at most the %s it had' % fmt(cap) if clamped else ''))
+    if once and abs(a[0] - b[0]) >= 1:
+        return done(FAILED, nums, 'not back to %s after its end' % fmt(b[0]))
+    return done(PASS, nums)
+
+
+def judge_cure(e, what, val, on, done):
+    """A cure: the disease given first (CURES) carried before the cast, gone after it (spelleffects.cpp:445-448)."""
+    b, a = val('before', what), val('after', what)
+    label = what.split()[1]
+    if b is None or a is None:
+        return done(UNMEASURED, (on + '; ' if on else '') + '%s not read before and after' % label,
+                    'a read is missing')
+    nums = '%s%s %s before (the disease given), %s after' % (on + '; ' if on else '', label, fmt(b[0]), fmt(a[0]))
+    if b[0] < 1:
+        return done(UNMEASURED, nums, 'the disease was not carried before the cast (AddSpell)')
+    if a[0] >= 1:
+        return done(FAILED, nums, 'the disease is still carried after the cast')
+    return done(PASS, nums)
+
+
 def judge_partner(e, out, kind, what, probes, lower, val, dur, wait, names, done, t=None):
     """An effect cast on touch or target at the gym partner: whether it is on the partner during and after
     (GetEffect), and its value read with the console's getters."""
@@ -1208,16 +1755,19 @@ def judge_partner(e, out, kind, what, probes, lower, val, dur, wait, names, done
             return done(FAILED, on, 'on the partner, a %s: %s' % (PARTNER_KIND, source))
         return done(UNMEASURED, on, 'not on the partner, a %s, as in OpenMW (%s); what it does on a %s is not read '
                                     'yet' % (PARTNER_KIND, source, only))
-    if not ld[0] and not (i in NO_DURATION or e['duration'] <= 1):
+    ended = not ld[0] and ended_unread(e, t)   # over before the first read (FIRST_READ): its absence tells nothing
+    if not ld[0] and not (i in NO_DURATION or e['duration'] <= 1 or ended):
         if harmful:
-            return done(UNMEASURED, on, 'not on the partner: a miss, a full resist or no landing are not told '
-                                        'apart yet')
+            return judge_not_on(e, t, on, done)
         return done(FAILED, on, 'never on the partner after the cast')
     if la[0]:
         return done(FAILED, on, 'still on the partner after its duration')
+    if kind == 'cure':
+        return judge_cure(e, what, val, on, done)
     if kind == 'magic':
         if not ld[0]:
-            return done(UNMEASURED, on, 'an instant effect: what it does is not read yet')
+            return done(UNMEASURED, on, ended_why(e, t) if ended and e['duration'] > 1 and i not in NO_DURATION
+                        else 'an instant effect: what it does is not read yet')
         return judge_magic(e, t, val, None, e['min'], e['max'], wait, done, partner=True, harmful=harmful, on=on)
     if kind == 'landed':
         if i in NO_DURATION or e['duration'] <= 1:
@@ -1229,15 +1779,34 @@ def judge_partner(e, out, kind, what, probes, lower, val, dur, wait, names, done
         return done(UNMEASURED, on + '; %s not read' % label, 'a read is missing')
     lo, hi = e['min'], e['max']
     if kind in ('damage', 'drain', 'absorb'):
-        nums = '%s; %s %s before, %s after %d s' % (on, label, fmt(b[0]), fmt(a[0]), wait)
-        return done(UNMEASURED, nums, RESIST_ROLL)
+        return judge_loss(e, t, kind, what, val, dur, wait, on, ld, done, names)
     if kind == 'fortify':
         nums = '%s; %s %s before, %s during, %s after' % (on, label, fmt(b[0]), fmt(d[0]), fmt(a[0]))
+        if ended:   # only its end is read
+            if abs(a[0] - b[0]) >= 1:
+                return done(FAILED, nums, 'not back to %s after its end' % fmt(b[0]))
+            return done(UNMEASURED, nums, ended_why(e, t))
         if not lo - 0.5 <= d[0] - b[0] <= hi + 0.5:
             return done(FAILED, nums, 'up by %s expected while it ran' % out['magnitude'])
         if abs(a[0] - b[0]) >= 1:
             return done(FAILED, nums, 'not back to %s after its end' % fmt(b[0]))
         return done(PASS, nums)
+    helper = next((h for h in (t or {}).get('helpers', []) if h[0] == what), None)
+    if kind == 'restore' and helper and not lower:   # lowered by a helper cast (HELPER_FX): the room is what it took
+        got = a[0] - b[0]
+        base = val('base', what)
+        if base is None:
+            return done(UNMEASURED, on + '; %s not read before the helper cast' % label, 'a read is missing')
+        room = base[0] - b[0]
+        nums = '%s; %s %s before %s was cast at it, %s before the cast (%+d), %s after %d s (%+d)' % (
+            on, label, fmt(base[0]), helper[1], fmt(b[0]), -room, fmt(a[0]), wait, got)
+        if room < 1:
+            return done(UNMEASURED, nums, 'the helper cast took nothing off: no room to show the Restore')
+        want_lo, want_hi = min(room, lo * dur), min(room, hi * dur)
+        if want_lo - 1.5 <= got <= want_hi + 1.5:
+            return done(PASS, nums)
+        return done(FAILED, nums, 'up by %s x %d s expected (up to the %s taken off)' % (out['magnitude'], dur,
+                                                                                      fmt(room)))
     if kind == 'restore' and lower:
         got = a[0] - b[0]
         room = lower[0][1]
@@ -1260,7 +1829,7 @@ def judge_rule(t, steps, reads):
         out.update(why=NOT_REACHED, numbers='no count before the cast')
         return out
     if b is None:
-        out.update(why='the scroll was never given (dbg give)', numbers='no count before the cast')
+        out.update(why=NEVER_GIVEN, numbers='no count before the cast')
         return out
     after = seen_values(used)
     if not used or after is None:
@@ -1284,7 +1853,7 @@ def last_counts(printed):
     for line in printed or []:
         m = RESIST_COUNTS.match(line.strip())
         if m:
-            out = {k: int(v) for k, v in m.groupdict().items()}
+            out = {k: int(v) for k, v in m.groupdict().items() if v is not None}
     return out
 
 
@@ -1350,6 +1919,12 @@ def verdict(run, names=None):
         now = last_counts(printed.get(t['report_during']))
         if before and now:   # the effects of this cast that met a resistance (reduced or resisted in full)
             t['_resisted'] = (now['full'] - before[-1]['full']) + (now['part'] - before[-1]['part'])
+            t['_counts'] = {k: now[k] - before[-1][k] for k in ('seen', 'full', 'part')}
+            t['_counts'].update(last=now.get('last'), pct=now.get('pct'))
+            c0 = counts_of(printed.get(t.get('report_before')))
+            c1 = counts_of(printed.get(t.get('report_first') or t['report_during']))
+            if c0 and c1:   # the casts of the player that landed on someone (dbg cast spell's "N landed")
+                t['_counts']['landed'] = c1['landed'] - c0['landed']
         if t.get('held'):
             t['_swings'] = (t['held'][0], swings(printed.get(t['held'][1])), swings(printed.get(t['wait'][1])))
         reads = {}
@@ -1359,6 +1934,8 @@ def verdict(run, names=None):
                 v = partner_value(printed.get(no), probe) if console_read(probe) else seen_values(steps.get(no))
                 if v is not None:
                     reads[phase][probe] = v
+        if t.get('fixed_roll'):   # the partner's Willpower and Luck read back at 0: its roll takes nothing
+            t['_fixed'] = all((reads['before'].get('partner Get' + f[len('Set'):]) or [None])[0] == 0 for f in FIX_ROLL)
         during = effect_lines(printed.get(t['report_during']))
         after = effect_lines(printed.get(t['report_after']))
         if t['kind'] == 'scroll':
@@ -1369,6 +1946,9 @@ def verdict(run, names=None):
         if landed is False:   # a failed or refused cast: its effects are not there to read
             for e in effects:
                 e.update(result=UNMEASURED, why='the cast did not land (%s)' % rule['why'])
+        elif rule['why'] in NOT_CAST:   # this try's cast never ran: what its reads show is another cast's, or none
+            for e in effects:
+                e.update(result=UNMEASURED, why='not cast: %s' % rule['why'])
         last = max([t['report_after']] + [no for xs in t['reads'].values() for _, no in xs])
         if died is not None and t['give'] >= died:   # nothing of this try ran while the player lived
             rule.update(result=UNMEASURED, why=DIED_BEFORE % died)
@@ -1711,6 +2291,7 @@ def check():
         elif p.read_text(encoding='utf-8') != text:
             problems.append('%s: stale or edited: run tools/magic_casting.py write' % path)
         problems += ['%s: %s' % (path, x) for x in check_steps(text)]
+    problems += ['RETRY: %s is no batchable cast of the catalog' % x for x in retry_plan(casts)[1]]
     rows, bad = ledger()
     problems += bad
     ids = {c['id'].lower() for c in casts}

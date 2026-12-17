@@ -6,11 +6,11 @@
 #% kind: debug-intervention
 #% level: A
 #% shortcuts: character-preset force-target god teleport
-#% start: map balmora
+#% start: map seyda
 #% place: map balmora exterior base
 #% place: exterior base global 57088 -54208 1400 facing 0
 #% expect: target
-#% budget: 420
+#% budget: 555
 #% last-pass: unrecorded
 #% file: tests/sessions/dialogue_background_goodbye.txt
 #% end

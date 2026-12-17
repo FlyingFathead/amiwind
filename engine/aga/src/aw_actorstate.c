@@ -21,10 +21,13 @@ typedef struct {uint32_t offset,rows,bytes;} section_t;
 typedef struct {
     aw_actorstate_io_t io;
     section_t actb,ainv,aitm,aspt,aspl,aspc,aspe,aeff,amge,strs,aenc,apcs;
+    float rule[3];             /* fUnarmoredBase1, fUnarmoredBase2, iBaseArmorSkill (AITM row 0; AW_ActorItemArmor) */
+    unsigned char sheet_bit;   /* the AINV flag of the fight sheet's pieces: AWI_INV_SHEET, AWI_INV_EQUIPPED before it */
     aw_actor_t *block[AW_ACTOR_POOL_MAX/AW_ACTOR_POOL];   /* the live records, blocks never move */
     int blocks;
     aw_actor_t player;
     uint16_t *dead;            /* per ACTB row */
+    uint16_t *bound_spells;    /* per ASPT row, AW_ActorBoundEffects (NULL until its first ask) */
     int nactors,cursor,player_row,last;
     aw_actorstate_stats_t stats;
 } state_t;
@@ -41,7 +44,18 @@ static int change_entries;           /* item and spell change capacity of all re
 #define RECORDS() (st->blocks*AW_ACTOR_POOL)
 #define KEPT_RECORD(a) (((a)->flags&(AWL_USED|AWL_CHANGED))==(AWL_USED|AWL_CHANGED))
 #define REC(i) (&st->block[(i)/AW_ACTOR_POOL][(i)%AW_ACTOR_POOL])
+/* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): the worn records, beside the live records (a record's own bytes are all
+ * taken on the Amiga), one per record that wears another set than its start set (AWL_WORN), found by the record's
+ * address (the records never move). Their memory counts against the item and spell changes' (AW_ACTOR_CHANGES_ALL):
+ * nothing until the first, freed with the last. The rest is below with the inventory. */
+#define SLOTS AW_ACTOR_SLOTS
+typedef struct {const aw_actor_t *owner;uint16_t slot[SLOTS];} worn_t;
+#define WORN_CHANGES ((int)((sizeof(worn_t)+AW_ACTOR_CHANGE_BYTES-1)/AW_ACTOR_CHANGE_BYTES))
+static worn_t *worn_list;static int worn_used,worn_room;
+static void worn_drop(aw_actor_t *a);
+static unsigned long worn_bytes(void){return (unsigned long)worn_room*sizeof(worn_t);}
 static void release(aw_actor_t *a){
+    worn_drop(a);
     change_entries-=a->items_capacity+a->spells_capacity;
     if(a->items)free(a->items);
     if(a->spells)free(a->spells);
@@ -115,9 +129,11 @@ void AW_ActorStateClose(void){
     int i;
     if(!st)return;
     pool_empty();
+    if(worn_list){free(worn_list);worn_list=NULL;change_entries-=worn_room*WORN_CHANGES;worn_used=worn_room=0;}
     for(i=0;i<st->blocks;i++)free(st->block[i]);
     AW_ActorFindForget();
     if(st->dead)free(st->dead);
+    if(st->bound_spells)free(st->bound_spells);
     free(st);st=NULL;
 }
 int AW_ActorStateReady(void){return st!=NULL;}
@@ -139,6 +155,14 @@ int AW_ActorStateOpen(const unsigned char *head,uint32_t head_bytes,const aw_act
     /* v0.0.61 (PLAYER-CASTING-59): the enchantments and the starting spells; absent in older tables */
     if(find_section(head,head_bytes,"AENC",&st->aenc) && st->aenc.bytes!=st->aenc.rows*AENC_BYTES)memset(&st->aenc,0,sizeof(st->aenc));
     if(find_section(head,head_bytes,"APCS",&st->apcs) && st->apcs.bytes!=APCS_HEAD+2*st->apcs.rows)memset(&st->apcs,0,sizeof(st->apcs));
+    /* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): the armour rule's settings on the gold row (tools/mwscript/actors.py
+     * ACTOR_BEAST); a table before them has none there: Morrowind's */
+    st->rule[0]=0.1f;st->rule[1]=0.065f;st->rule[2]=30.0f;
+    st->sheet_bit=AWI_INV_EQUIPPED;
+    {aw_item_t gold;
+     if(AW_ActorItem(GOLD_ITEM,&gold) && gold.rating>0){st->rule[0]=gold.speed;st->rule[1]=gold.reach;st->rule[2]=(float)gold.rating;}
+     /* the table marks the sheet's pieces apart (tools/mwscript/actors.py GOLD_SHEET_APART) */
+     if(AW_ActorItem(GOLD_ITEM,&gold) && (gold.flags&0x40))st->sheet_bit=AWI_INV_SHEET;}
     st->nactors=(int)actb.rows;pool_generation++;
     if(!(st->dead=(uint16_t *)AW_TryMalloc(sizeof(uint16_t)*(unsigned long)st->nactors)) || !grow()){
         AW_ActorStateClose();return 0;}
@@ -153,7 +177,7 @@ unsigned long AW_ActorStateResident(void){
     n=(unsigned long)sizeof(state_t)+sizeof(uint16_t)*(unsigned long)st->nactors+
       (unsigned long)RECORDS()*sizeof(aw_actor_t);
     for(i=0;i<RECORDS();i++)n+=4UL*(REC(i)->items_capacity+REC(i)->spells_capacity);
-    return n;
+    return n+worn_bytes();
 }
 int AW_ActorStateLive(int *changed){
     int i,n=0,c=0;
@@ -178,7 +202,10 @@ int AW_ActorBase(int row,aw_actor_base_t *o){
     o->race=(uint16_t)U16(r+62);o->clas=(uint16_t)U16(r+64);o->faction=(uint16_t)U16(r+66);o->gold=u32(r+68);
     o->inv_first=(uint16_t)U16(r+72);o->inv_count=(uint16_t)U16(r+74);
     o->spell_first=(uint16_t)U16(r+76);o->spell_count=(uint16_t)U16(r+78);
-    o->weapon=r[80];o->type=r[81]&127;   /* bit 7: the creature holds items (tools/mwscript/actors.py CREATURE_HOLDS) */
+    /* bit 7: the creature holds items (tools/mwscript/actors.py CREATURE_HOLDS); bit 6 of a person's: a beast race
+     * (ACTOR_BEAST, v0.0.74) */
+    o->weapon=r[80];o->type=r[81]&31;o->beast=(unsigned char)(o->kind==0 && (r[81]&64));
+    o->sheet_apart=(unsigned char)(o->kind==0 && (r[81]&32));
     for(i=0;i<6;i++)o->attack[i]=(unsigned short)U16(r+82+2*i);
     o->soul=(unsigned short)U16(r+94);
     o->holds=(unsigned char)(o->kind==0 || (r[81]&128));
@@ -585,40 +612,547 @@ static int item_change(aw_actor_t *a,int item,int change){
         a->items[i].item=(uint16_t)item;a->items[i].change=0;a->nitems++;
     }
     a->items[i].change=(int16_t)clampf((float)a->items[i].change+change,-32768,32767);
-    if(!a->items[i].change)a->items[i]=a->items[--a->nitems];
+    /* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): an entry back at 0 leaves the list with the others in their order (the
+     * order the things came in: what the worn set is chosen in, and which of two bound items holds a slot) */
+    if(!a->items[i].change){
+        a->nitems--;
+        memmove(&a->items[i],&a->items[i+1],(size_t)(a->nitems-i)*sizeof(a->items[0]));
+    }
     changed(a);
     if(aw_actor_item_changed)aw_actor_item_changed(a,item);   /* a held item that left the record leaves the hand */
     return 1;
 }
 /* AddItem/RemoveItem: a negative count is read as the unsigned 16-bit number it is (OpenMW), 0 does nothing. */
 static int script_count(int count){if(count<0)count=(int)(uint16_t)count;return count;}
+static int dresses(const aw_actor_t *a,int item);
+static int bound_holds(const aw_actor_t *a,int item);
+static void auto_equip(aw_actor_t *a);
+static void worn_now(const aw_actor_t *a,uint16_t *slots);
+static int worn_taken(aw_actor_t *a,int item,int count,int have,const uint16_t *before,int worn_first);
 int AW_ActorAddItem(aw_actor_t *a,int item,int count){
     if(!st || !a || item<0 || (uint32_t)item>=st->aitm.rows)return 0;
     count=script_count(count);
     if(!count)return 1;
-    return item_change(a,item,count);
+    if(!item_change(a,item,count))return 0;
+    if(dresses(a,item))auto_equip(a);   /* MWSCRIPT-ADDITEM-NO-EQUIP-68: armour or clothing given puts the set on again */
+    return 1;
 }
-int AW_ActorRemoveItem(aw_actor_t *a,int item,int count){
-    int have;
+static int remove_item(aw_actor_t *a,int item,int count,int worn_first){
+    int have,held,took=0;uint16_t before[AW_ACTOR_SLOTS];
     if(!st || !a || item<0)return 0;
     count=script_count(count);have=AW_ActorItemCount(a,item);
     if(count>have)count=have;
     if(count<=0)return 0;
-    return item_change(a,item,-count)?count:0;
+    held=AW_ActorIsBoundItem(item) && bound_holds(a,item);
+    if(a->reference!=AW_ACTOR_PLAYER_REF)worn_now(a,before);
+    if(!item_change(a,item,-count))return 0;
+    if(a->reference!=AW_ACTOR_PLAYER_REF)took=worn_taken(a,item,count,have,before,worn_first);
+    /* a worn piece of armour or clothing the player takes by choice from a living person (a companion's share) is
+     * replaced: the set is chosen again from what is left (OpenMW 0.53 inventorystore.cpp remove 588-598 with
+     * equipReplacement, which mwgui/inventoryitemmodel.cpp removeItem 67-80 passes; a script's RemoveItem passes none,
+     * and a body's search goes through the container's own remove, which has no replacement) */
+    if(took && !worn_first && !(a->flags&AWL_DEAD) && dresses(a,item))auto_equip(a);
+    /* a bound item a person held goes: the set is chosen again (OpenMW 0.53 spelleffects.cpp removeBoundItem 219-276,
+     * for a living actor other than the player that is no werewolf) */
+    if(held && count==have && !(a->flags&AWL_DEAD) && a->kind==0 && a->reference!=AW_ACTOR_PLAYER_REF &&
+       !(aw_actor_werewolf && aw_actor_werewolf(a->reference)))auto_equip(a);
+    return count;
+}
+/* a script's RemoveItem (OpenMW containerextensions.cpp OpRemoveItem: the store's remove by id, which meets the worn
+ * copies first): a worn piece taken leaves its slot empty and nothing is put on in its place */
+int AW_ActorRemoveItem(aw_actor_t *a,int item,int count){return remove_item(a,item,count,1);}
+/* a copy the player takes by choice (a merchant's ware, a companion's share): the spare copies go first, as the
+ * original offers a worn one apart from the rest (a merchant never offers what it wears); a worn one taken is replaced
+ * (above) */
+int AW_ActorRemoveSpare(aw_actor_t *a,int item,int count){return remove_item(a,item,count,0);}
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74, aw_actorstate.h AW_ActorItemSlot): an item's first equipment slot, OpenMW's
+ * (0.53 mwclass/weapon.cpp getEquipmentSlots 84-106, armor.cpp 84-109, clothing.cpp 64-99; read, not copied) */
+int AW_ActorItemSlot(const aw_item_t *it){
+    static const signed char armour[11]={AW_ACTOR_SLOT_HELMET,AW_ACTOR_SLOT_CUIRASS,AW_ACTOR_SLOT_LPAULDRON,
+        AW_ACTOR_SLOT_RPAULDRON,AW_ACTOR_SLOT_GREAVES,AW_ACTOR_SLOT_BOOTS,AW_ACTOR_SLOT_LGAUNTLET,AW_ACTOR_SLOT_RGAUNTLET,
+        AW_ACTOR_SLOT_LEFT,AW_ACTOR_SLOT_LGAUNTLET,AW_ACTOR_SLOT_RGAUNTLET};
+    static const signed char clothing[10]={AW_ACTOR_SLOT_PANTS,AW_ACTOR_SLOT_BOOTS,AW_ACTOR_SLOT_SHIRT,AW_ACTOR_SLOT_BELT,
+        AW_ACTOR_SLOT_ROBE,AW_ACTOR_SLOT_RGAUNTLET,AW_ACTOR_SLOT_LGAUNTLET,AW_ACTOR_SLOT_SKIRT,AW_ACTOR_SLOT_LRING,
+        AW_ACTOR_SLOT_AMULET};
+    if(!it)return -1;
+    if(it->kind==AWK_WEAPON)return it->type>13?-1:it->type>=12?AW_ACTOR_SLOT_AMMUNITION:AW_ACTOR_SLOT_RIGHT;
+    if(it->kind==AWK_ARMOR)return it->type<11?armour[it->type]:-1;
+    if(it->kind==AWK_CLOTHING)return it->type<10?clothing[it->type]:-1;
+    return -1;
+}
+/* The bound items' rows the host named (aw_mwhost.c bound_row, the first time an actor has an entry of the effect) and
+ * each one's slot, read once: kept for the run as the host keeps the rows (the ids come from the game settings and the
+ * rows from the build; neither changes in play), at most BOUND_ROWS */
+#define BOUND_ROWS 16
+static int bound_count;static uint16_t bound_item[BOUND_ROWS];static signed char bound_slot[BOUND_ROWS];
+void AW_ActorBoundItem(int item){
+    aw_item_t it;int i;
+    if(!st || item<0 || (uint32_t)item>=st->aitm.rows)return;
+    for(i=0;i<bound_count;i++)if(bound_item[i]==(uint16_t)item)return;
+    if(bound_count>=BOUND_ROWS || !AW_ActorItem(item,&it))return;
+    bound_item[bound_count]=(uint16_t)item;bound_slot[bound_count]=(signed char)AW_ActorItemSlot(&it);bound_count++;
+}
+static int bound_index(int item){
+    int i;
+    for(i=0;i<bound_count;i++)if(bound_item[i]==(uint16_t)item)return i;
+    return -1;
+}
+int AW_ActorIsBoundItem(int item){return item>=0 && bound_index(item)>=0;}
+/* The slots its bound items take on A (a record other than the player's: the player's own equipment is the inventory's,
+ * aw_bound.c): no read, a look at its change list (no actor's own list names a bound item: tools/mwscript/actors.py
+ * bound_items_carried) */
+unsigned long AW_ActorBoundSlots(const aw_actor_t *a){
+    unsigned long bits=0;int i,k;
+    if(!a || !bound_count || a->reference==AW_ACTOR_PLAYER_REF)return 0;
+    for(i=0;i<a->nitems;i++)
+        if(a->items[i].change>0 && (k=bound_index(a->items[i].item))>=0 && bound_slot[k]>=0)bits|=1ul<<bound_slot[k];
+    return bits;
+}
+/* 1 when the bound item ITEM holds its slot on A: carried, and no bound item later in its change list takes the same slot
+ * (two bound weapons: the later one given is in the hand, as OpenMW's ActionEquip puts the later one in the occupied
+ * slot; the change list keeps the order of the gifts, unless a removal moved its last entry into the hole) */
+static int bound_holds(const aw_actor_t *a,int item){
+    int i,k=bound_index(item),slot,j;
+    if(k<0 || (slot=bound_slot[k])<0 || !a || a->reference==AW_ACTOR_PLAYER_REF)return 0;
+    for(i=0;i<a->nitems && a->items[i].item!=(uint16_t)item;i++);
+    if(i==a->nitems || a->items[i].change<=0)return 0;
+    for(i++;i<a->nitems;i++)if(a->items[i].change>0 && (j=bound_index(a->items[i].item))>=0 && bound_slot[j]==slot)return 0;
+    return 1;
+}
+/* 1 when ITEM, worn or held from the record's own list, gave way in its slot to a bound item of BITS (one item read,
+ * only while a bound item is carried) */
+static int bound_displaces(unsigned long bits,int item){
+    aw_item_t it;int slot;
+    return bits && !AW_ActorIsBoundItem(item) && AW_ActorItem(item,&it) && (slot=AW_ActorItemSlot(&it))>=0 &&
+           (bits>>slot&1ul);
+}
+/* the equipped marks of AW_ActorItems with its bound items: a carried bound item worn, what its slot held not */
+static void bound_marks(const aw_actor_t *a,const int *items,int *equipped,int n){
+    unsigned long bits=AW_ActorBoundSlots(a);int i;
+    if(!bits)return;
+    for(i=0;i<n;i++)
+        equipped[i]=AW_ActorIsBoundItem(items[i])?bound_holds(a,items[i]):bound_displaces(bits,items[i])?0:equipped[i];
+}
+
+/* --- MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74, aw_actorstate.h AW_ActorWornSlots): what a person wears --- */
+#define NO_ITEM 0xFFFFu
+static worn_t *worn_find(const aw_actor_t *a){
+    int i;
+    for(i=0;i<worn_used;i++)if(worn_list[i].owner==a)return &worn_list[i];
+    return NULL;
+}
+static worn_t *worn_of(const aw_actor_t *a){return a && (a->flags&AWL_WORN)?worn_find(a):NULL;}
+static void worn_drop(aw_actor_t *a){
+    worn_t *w=worn_find(a);
+    a->flags&=~AWL_WORN;
+    if(w)*w=worn_list[--worn_used];
+    if(!worn_used && worn_list){
+        free(worn_list);worn_list=NULL;change_entries-=worn_room*WORN_CHANGES;worn_room=0;}
+}
+/* the base list's entries flagged BIT in their slots. An entry's own slot when the builder wrote one (the last byte:
+ * slot + 1, bit 5 the right ring too; a person's start set since v0.0.74, the original's autoEquip of its list), else
+ * its item's first slot, the first entry of a slot holding it (a ring the left ring, then the right; an entry of two
+ * rings or more both when the right one stays empty, as the original puts the second copy on); CARRIED: only what A
+ * still carries */
+static void flagged_slots(const aw_actor_t *a,uint16_t *out,int carried,unsigned bit){
+    aw_actor_base_t b;unsigned char e[AINV_BYTES];aw_item_t it;int i,k,item,left=-1,have=0;
+    for(k=0;k<SLOTS;k++)out[k]=NO_ITEM;
+    if(!st || a->base==AW_ACTOR_NONE || !AW_ActorBase(a->base,&b))return;
+    for(i=0;i<b.inv_count;i++){
+        if(!fetch(st->ainv.offset+(uint32_t)(b.inv_first+i)*AINV_BYTES,e,AINV_BYTES))break;
+        item=(int)U16(e);
+        if(!(e[4]&bit) || (carried && (have=AW_ActorItemCount(a,item))<=0))continue;
+        if(e[5] && bit==AWI_INV_EQUIPPED){
+            k=(e[5]&31)-1;
+            if(k<0 || k>=SLOTS)continue;
+            if(out[k]==NO_ITEM)out[k]=(uint16_t)item;
+            if((e[5]&32) && out[AW_ACTOR_SLOT_RRING]==NO_ITEM && (!carried || have>=2))out[AW_ACTOR_SLOT_RRING]=(uint16_t)item;
+            continue;
+        }
+        if(!AW_ActorItem(item,&it) || (k=AW_ActorItemSlot(&it))<0)continue;
+        if(k==AW_ACTOR_SLOT_LRING && out[k]!=NO_ITEM)k=AW_ACTOR_SLOT_RRING;
+        if(out[k]!=NO_ITEM)continue;
+        out[k]=(uint16_t)item;
+        if(k==AW_ACTOR_SLOT_LRING)left=(int16_t)U16(e+2);
+    }
+    if(left>=2 && out[AW_ACTOR_SLOT_RRING]==NO_ITEM && (!carried || AW_ActorItemCount(a,out[AW_ACTOR_SLOT_LRING])>=2))
+        out[AW_ACTOR_SLOT_RRING]=out[AW_ACTOR_SLOT_LRING];
+}
+/* the start set: the base list's worn entries in their slots (flagged_slots) */
+static void start_slots(const aw_actor_t *a,uint16_t *out,int carried){flagged_slots(a,out,carried,AWI_INV_EQUIPPED);}
+/* the set A wears now: its worn record, else its start set of what it still carries */
+static void worn_now(const aw_actor_t *a,uint16_t *slots){
+    const worn_t *w=worn_of(a);
+    if(w)memcpy(slots,w->slot,sizeof(w->slot));
+    else start_slots(a,slots,1);
+}
+/* A wears SLOTS from now on: kept as its worn record where it differs from its start set, the record dropped where it
+ * does not; 0 when there is no room for it (A keeps what it wore) */
+static int worn_set(aw_actor_t *a,const uint16_t *slots){
+    uint16_t start[SLOTS];worn_t *w;
+    start_slots(a,start,0);
+    if(!memcmp(start,slots,sizeof(start))){
+        if(a->flags&AWL_WORN){worn_drop(a);changed(a);}
+        return 1;
+    }
+    if(!(w=worn_find(a))){
+        if(worn_used==worn_room){
+            int want=worn_room?worn_room*2:4;worn_t *grown;
+            if(change_entries+(want-worn_room)*WORN_CHANGES>AW_ACTOR_CHANGES_ALL ||
+               !(grown=(worn_t *)AW_TryRealloc(worn_list,(unsigned long)want*sizeof(worn_t))))return 0;
+            change_entries+=(want-worn_room)*WORN_CHANGES;worn_list=grown;worn_room=want;
+        }
+        w=&worn_list[worn_used++];w->owner=a;
+    }
+    memcpy(w->slot,slots,sizeof(w->slot));
+    a->flags|=AWL_WORN;changed(a);
+    return 1;
+}
+int AW_ActorWornSlots(const aw_actor_t *a,int slots[AW_ACTOR_SLOTS]){
+    uint16_t now[SLOTS];int k;
+    for(k=0;k<SLOTS;k++)slots[k]=-1;
+    if(!st || !a)return 0;
+    worn_now(a,now);
+    for(k=0;k<SLOTS;k++)slots[k]=now[k]==NO_ITEM?-1:(int)now[k];
+    return worn_of(a)!=NULL;
+}
+/* worn copies of ITEM in SLOTS (an arrow, a bolt or a thrown weapon is worn as its whole stack: COUNT) */
+static int worn_copies(const uint16_t *slots,int item,int count){
+    aw_item_t it;int k,n=0;
+    for(k=0;k<SLOTS;k++)if(slots[k]==(uint16_t)item)n++;
+    if(n && AW_ActorItem(item,&it) && it.kind==AWK_WEAPON && it.type>=11)n=count;
+    return n<count?n:count;
+}
+/* AW_ActorItems' equipped marks as worn copies (a merchant offers the rest, OpenMW 0.53 mwgui/tradeitemmodel.cpp:
+ * what it wears is not for sale): from the worn record when A has one; a worn entry of its start set 1 or more */
+static void worn_marks(const aw_actor_t *a,const int *items,const int *counts,int *equipped,int n){
+    uint16_t now[SLOTS];int i,k,record=worn_of(a)!=NULL;
+    if(!record){for(i=0;i<n && !equipped[i];i++);if(i==n)return;}
+    worn_now(a,now);
+    for(i=0;i<n;i++){
+        k=worn_copies(now,items[i],counts[i]);
+        if(record)equipped[i]=k;
+        else if(equipped[i])equipped[i]=k>1?k:1;
+    }
+}
+/* COUNT of ITEM taken from A (HAVE before; BEFORE the set it wore): a worn copy taken leaves its slot empty, in slot
+ * order (the left ring before the right); WORN_FIRST takes worn copies before spare ones; a worn stack (rounds, a
+ * thrown weapon) leaves its slot when none is left. Nothing is put on in its place here (OpenMW 0.53
+ * InventoryStore::remove 567-600: a replacement only when asked for, which RemoveItem never does; remove_item asks for
+ * it on the player's pick). 1 when a worn copy went. */
+static int worn_taken(aw_actor_t *a,int item,int count,int have,const uint16_t *before,int worn_first){
+    uint16_t now[SLOTS];aw_item_t it;int k,copies=0,off;
+    memcpy(now,before,sizeof(now));
+    for(k=0;k<SLOTS;k++)if(now[k]==(uint16_t)item)copies++;
+    if(!copies)return 0;
+    if(AW_ActorItem(item,&it) && it.kind==AWK_WEAPON && it.type>=11)off=count>=have?copies:0;
+    else off=worn_first?count:count-(have-copies);
+    if(off<=0)return 0;
+    for(k=0;k<SLOTS && off>0;k++)if(now[k]==(uint16_t)item){now[k]=NO_ITEM;off--;}
+    (void)worn_set(a,now);
+    return 1;
+}
+
+/* The rule that puts the set on (OpenMW 0.53 inventorystore.cpp autoEquip 506-537 with autoEquipWeapon 233-388 and
+ * autoEquipArmor 390-504; mwclass/weapon.cpp, armor.cpp, clothing.cpp canBeEquipped; read, not copied) */
+static int armour_class(const aw_item_t *it){
+    /* iHelmWeight .. iShieldWeight, fLightMaxMod 0.6, fMedMaxMod 0.9 (Morrowind's) for a table before the class bits */
+    static const unsigned char weight_of[11]={5,30,10,10,15,20,5,5,15,5,5};
+    int c=(it->flags>>2)&3;float limit;
+    if(c || !(it->weight>0) || it->type>10)return c;
+    limit=(float)weight_of[it->type];
+    return it->weight<=limit*0.6f+0.0005f?1:it->weight<=limit*0.9f+0.0005f?2:3;
+}
+static const unsigned char armour_skill[4]={0,21,2,3};   /* light, medium, heavy armour */
+float AW_ActorItemArmor(const aw_actor_t *a,const aw_item_t *it){
+    int c;
+    if(!st || !a || !it || it->kind!=AWK_ARMOR)return 0;
+    if(!(c=armour_class(it)))return (float)it->rating;
+    return (float)it->rating*AW_ActorStat(a,AWA_SKILL+armour_skill[c])/st->rule[2];
+}
+float AW_ActorArmorSkills(const aw_item_t *it,const unsigned char *skills,int *klass){
+    int c;
+    if(klass)*klass=0;
+    if(!st || !it || !skills || it->kind!=AWK_ARMOR)return 0;
+    if(!(c=armour_class(it)))return (float)it->rating;   /* it weighs nothing: light (getEquipmentSkill) */
+    if(klass)*klass=c-1;
+    return (float)it->rating*(float)skills[armour_skill[c]]/st->rule[2];
+}
+int AW_ActorSheetSlots(const aw_actor_t *a,int slots[AW_ACTOR_SLOTS]){
+    uint16_t own[SLOTS];int k;
+    for(k=0;k<SLOTS;k++)slots[k]=-1;
+    if(!st || !a)return 0;
+    flagged_slots(a,own,0,st->sheet_bit);
+    for(k=0;k<SLOTS;k++)slots[k]=own[k]==NO_ITEM?-1:(int)own[k];
+    return 1;
+}
+/* the rating of the armour piece ITEM for SKILLS (RATE's, else the table's rule; *KLASS its class), -1 not armour */
+static float worn_piece(int item,const unsigned char *skills,float (*rate)(int,const unsigned char *,int *),int *klass,
+                        aw_actor_worn_change_t *out){
+    aw_item_t it;float v;
+    *klass=-1;
+    if(item<0 || !AW_ActorItem(item,&it) || it.kind!=AWK_ARMOR)return -1;
+    v=rate?rate(item,skills,klass):-1;
+    if(v<0){if(rate)out->unknown++;v=AW_ActorArmorSkills(&it,skills,klass);}
+    return v;
+}
+int AW_ActorWornChange(const aw_actor_t *a,const unsigned char *skills,float unarmored,int one_hand,
+                       float (*rate)(int item,const unsigned char *skills,int *klass),aw_actor_worn_change_t *out){
+    /* the slots' weights (OpenMW 0.53 mwclass/npc.cpp getArmorRating 1025-1070) and the hit slots' order (aw_combat.h
+     * AW_CombatArmorHitSlot) */
+    static const struct {unsigned char slot,hit;float weight;} piece[9]={{AW_ACTOR_SLOT_CUIRASS,0,.3f},
+        {AW_ACTOR_SLOT_HELMET,1,.1f},{AW_ACTOR_SLOT_GREAVES,2,.1f},{AW_ACTOR_SLOT_BOOTS,3,.1f},
+        {AW_ACTOR_SLOT_LPAULDRON,4,.1f},{AW_ACTOR_SLOT_RPAULDRON,5,.1f},{AW_ACTOR_SLOT_LGAUNTLET,6,.05f},
+        {AW_ACTOR_SLOT_RGAUNTLET,7,.05f},{AW_ACTOR_SLOT_LEFT,8,.1f}};
+    int sheet[SLOTS],now[SLOTS],i,k,slot,was,is,klass;aw_item_t it;float before,after;
+    if(!out)return 0;
+    memset(out,0,sizeof(*out));out->shield=-2;
+    if(!st || !a || !skills)return 0;
+    (void)AW_ActorSheetSlots(a,sheet);
+    (void)AW_ActorWornSlots(a,now);
+    if(AW_ActorBoundSlots(a))for(i=0;i<a->nitems;i++){   /* its bound pieces on top, the later of two in one slot */
+        int item=a->items[i].item;
+        if(a->items[i].change>0 && AW_ActorIsBoundItem(item) && AW_ActorItem(item,&it) && it.kind==AWK_ARMOR &&
+           (slot=AW_ActorItemSlot(&it))>=0)now[slot]=item;
+    }
+    for(k=0;k<9;k++){
+        slot=piece[k].slot;was=sheet[slot];is=now[slot];
+        /* a sheet whose weapon takes both hands has no shield (tools/prepare_combat.py equipment); a bound one still
+         * goes on (actionequip.cpp: the weapon gives way to it), its own shield not */
+        if(slot==AW_ACTOR_SLOT_LEFT && !one_hand){was=-1;if(!AW_ActorIsBoundItem(is))is=-1;}
+        if(was==is)continue;
+        before=worn_piece(was,skills,rate,&klass,out);
+        after=worn_piece(is,skills,rate,&klass,out);
+        if(before<0 && after<0)continue;   /* no armour either way (shoes for none): the sheet's own */
+        if(before<0)before=unarmored;
+        if(after<0){after=unarmored;klass=-1;}
+        out->armor+=piece[k].weight*(after-before);
+        out->mask|=3u<<(2*piece[k].hit);out->hits|=(unsigned int)(klass+1)<<(2*piece[k].hit);
+        if(slot==AW_ACTOR_SLOT_LEFT){out->shield=klass>=0?is:-1;out->shield_class=klass>=0?klass:0;}
+    }
+    return 1;
+}
+float AW_ActorUnarmoredRating(const aw_actor_t *a){
+    float u,r;
+    if(!st || !a)return 0;
+    u=AW_ActorStat(a,AWA_SKILL+17);
+    r=(st->rule[0]*u)*(st->rule[1]*u);
+    return r>0?r:0;
+}
+float AW_ActorArmorRating(const aw_actor_t *a,const int slots[AW_ACTOR_SLOTS]){
+    float r[SLOTS],unarmored=AW_ActorUnarmoredRating(a);aw_item_t it;int k;
+    for(k=0;k<SLOTS;k++)
+        r[k]=slots[k]>=0 && AW_ActorItem(slots[k],&it) && it.kind==AWK_ARMOR?AW_ActorItemArmor(a,&it):unarmored;
+    return r[AW_ACTOR_SLOT_CUIRASS]*0.3f+
+           (r[AW_ACTOR_SLOT_LEFT]+r[AW_ACTOR_SLOT_HELMET]+r[AW_ACTOR_SLOT_GREAVES]+r[AW_ACTOR_SLOT_BOOTS]+
+            r[AW_ACTOR_SLOT_LPAULDRON]+r[AW_ACTOR_SLOT_RPAULDRON])*0.1f+
+           (r[AW_ACTOR_SLOT_LGAUNTLET]+r[AW_ACTOR_SLOT_RGAUNTLET])*0.05f;
+}
+int (*aw_actor_werewolf)(uint32_t reference);
+/* 1 when adding ITEM to A puts A's set on again (inventorystore.cpp add 139-160): armour or clothing given to a person
+ * other than the player that is not a werewolf now; a bound item is put on by its own rule (AW_ActorBoundSlots) */
+static int dresses(const aw_actor_t *a,int item){
+    aw_item_t it;
+    return a->kind==0 && a->reference!=AW_ACTOR_PLAYER_REF && !AW_ActorIsBoundItem(item) && AW_ActorItem(item,&it) &&
+           (it.kind==AWK_ARMOR || it.kind==AWK_CLOTHING) && !(aw_actor_werewolf && aw_actor_werewolf(a->reference));
+}
+#define ITEM_HEAD 0x10
+#define ITEM_FOOT 0x20
+typedef struct {uint16_t item;short count;aw_item_t it;} candidate_t;
+static int run_count(const aw_actor_t *a,const unsigned char *e,int entries,int item,int *equipped);
+/* A's weapons, armour and clothing in the order the original's store lists them (its record's list, then what came
+ * after it; one entry per item), with their counts; up to MAX; -1 no memory */
+static int candidates(const aw_actor_t *a,candidate_t *c,int max){
+    aw_actor_base_t b;unsigned char *run=NULL;int entries=0,i,j,n=0,item,count,worn;
+    if(a->base!=AW_ACTOR_NONE && AW_ActorBase(a->base,&b) && b.inv_count>0){
+        if(!(run=(unsigned char *)AW_TryMalloc((unsigned long)b.inv_count*AINV_BYTES)))return -1;
+        if(fetch(st->ainv.offset+(uint32_t)b.inv_first*AINV_BYTES,run,(uint32_t)b.inv_count*AINV_BYTES))entries=b.inv_count;
+    }
+    for(i=0;i<entries+a->nitems && n<max;i++){
+        if(i<entries)item=(int)U16(run+i*AINV_BYTES);
+        else if(a->items[i-entries].change>0)item=a->items[i-entries].item;
+        else continue;
+        if(item==GOLD_ITEM || AW_ActorIsBoundItem(item))continue;
+        for(j=0;j<n && c[j].item!=(uint16_t)item;j++);
+        if(j<n || (count=run_count(a,run,entries,item,&worn))<=0 || !AW_ActorItem(item,&c[n].it) ||
+           (c[n].it.kind!=AWK_WEAPON && c[n].it.kind!=AWK_ARMOR && c[n].it.kind!=AWK_CLOTHING))continue;
+        c[n].item=(uint16_t)item;c[n].count=(short)(count>32767?32767:count);n++;
+    }
+    free(run);
+    return n;
+}
+/* the weapon skill of an ESM weapon type (short blade 22, long blade 5, blunt 4, spear 7, axe 6, marksman 23), -1 a
+ * round */
+static int weapon_skill(int type){
+    static const signed char skill[12]={22,5,5,4,4,4,7,6,6,23,23,23};
+    return type>=0 && type<12?skill[type]:-1;
+}
+#define AUTO_MAX 256
+/* inventorystore.cpp autoEquipWeapon: the weapon of the best weapon skill above 0 (long blade, axe, spear, short blade,
+ * marksman, blunt on a tie), the one with the highest maximum damage of any attack (the later on a tie); a bow or a
+ * crossbow only with its rounds (the arrows or bolts of the highest chop, the later on a tie), else the next skill; a
+ * weapon worn out (a condition of 0) is not taken up */
+static void auto_weapon(const aw_actor_t *a,const candidate_t *c,int n,short *slot){
+    static const unsigned char order[6]={5,6,7,22,23,4};
+    int i,j,best,w,arrow=-1,bolt=-1,arrow_max=0,bolt_max=0,type;unsigned char visited[6];float most,v;int dmax;
+    memset(visited,0,sizeof(visited));
+    for(i=0;i<n;i++){
+        if(c[i].it.kind!=AWK_WEAPON)continue;
+        if(c[i].it.type==12 && c[i].it.damage[1]>=arrow_max){arrow_max=c[i].it.damage[1];arrow=i;}
+        else if(c[i].it.type==13 && c[i].it.damage[1]>=bolt_max){bolt_max=c[i].it.damage[1];bolt=i;}
+    }
+    for(;;){
+        for(best=-1,most=0,j=0;j<6;j++)
+            if((v=AW_ActorStat(a,AWA_SKILL+order[j]))>most && !visited[j]){most=v;best=j;}
+        if(best<0)return;
+        for(w=-1,dmax=0,i=0;i<n;i++){
+            if(c[i].it.kind!=AWK_WEAPON || c[i].it.type>=12 || weapon_skill(c[i].it.type)!=order[best])continue;
+            if(c[i].it.damage[1]>=dmax){dmax=c[i].it.damage[1];w=i;}
+            if(c[i].it.damage[3]>=dmax){dmax=c[i].it.damage[3];w=i;}
+            if(c[i].it.damage[5]>=dmax){dmax=c[i].it.damage[5];w=i;}
+        }
+        if(w>=0 && (c[w].it.type>10 || c[w].it.health>0)){
+            type=c[w].it.type;
+            if(type==9 || type==10){
+                if((type==9?arrow:bolt)>=0){slot[AW_ACTOR_SLOT_AMMUNITION]=(short)(type==9?arrow:bolt);
+                    slot[AW_ACTOR_SLOT_RIGHT]=(short)w;return;}
+            }else{slot[AW_ACTOR_SLOT_RIGHT]=(short)w;slot[AW_ACTOR_SLOT_AMMUNITION]=-1;return;}
+        }
+        visited[best]=1;
+    }
+}
+/* inventorystore.cpp autoEquipArmor for a person: the armour first, then the clothing, each in the store's order; an
+ * armour piece rated at or under the unarmoured rating is left; what cannot be worn is left (a worn-out armour piece; a
+ * helm or anything for the feet on a beast race); a piece goes into its first slot that is free or that it beats:
+ * armour over clothing, over armour of the same type by its rating, over armour of a later type; clothing over
+ * clothing only, by its value (the left ring only when the right one is worth more than it). A second copy of a piece
+ * put on is the store's later entry (the original parts the stack), so two rings fill both hands. */
+#define AUTO_QUEUE (AUTO_MAX+SLOTS*2)
+typedef struct {candidate_t c[AUTO_MAX];short queue[AUTO_QUEUE],left[AUTO_QUEUE];} auto_work_t;
+static void auto_armour(const aw_actor_t *a,auto_work_t *work,int n,short *slot,int beast){
+    const candidate_t *c=work->c;short *queue=work->queue,*left=work->left;int q,used,pass,i,k,s,o,slots[2],kind;
+    float unarmored=AW_ActorUnarmoredRating(a);
+    for(pass=0;pass<2;pass++){
+        kind=pass?AWK_CLOTHING:AWK_ARMOR;
+        for(used=0,i=0;i<n;i++)if(c[i].it.kind==kind){queue[used]=(short)i;left[used]=c[i].count;used++;}
+        for(q=0;q<used;q++){
+            const aw_item_t *it=&c[i=queue[q]].it;
+            if(kind==AWK_ARMOR && (AW_ActorItemArmor(a,it)<=unarmored || it->health==0))continue;
+            if(beast && (it->flags&(ITEM_HEAD|ITEM_FOOT)))continue;
+            if((slots[0]=AW_ActorItemSlot(it))<0)continue;
+            slots[1]=slots[0]==AW_ACTOR_SLOT_LRING?AW_ACTOR_SLOT_RRING:-1;
+            for(k=0;k<2 && (s=slots[k])>=0;k++){
+                if((o=slot[s])>=0){
+                    const aw_item_t *old=&c[o].it;
+                    if(kind==AWK_CLOTHING){
+                        if(old->kind!=AWK_CLOTHING)continue;
+                        if(s==AW_ACTOR_SLOT_LRING){
+                            if(slot[AW_ACTOR_SLOT_RRING]<0 || c[slot[AW_ACTOR_SLOT_RRING]].it.speed<=old->speed)continue;
+                        }
+                        if(it->speed<=old->speed)continue;
+                    }else if(old->kind==AWK_ARMOR){
+                        if(old->type==it->type){if(AW_ActorItemArmor(a,it)<=AW_ActorItemArmor(a,old))continue;}
+                        else if(old->type<it->type)continue;
+                    }
+                }
+                if(left[q]>1 && used<AUTO_QUEUE){queue[used]=(short)i;left[used]=(short)(left[q]-1);used++;}
+                slot[s]=(short)i;
+                break;
+            }
+        }
+    }
+}
+/* the set the rule chooses from what A carries (inventorystore.cpp autoEquip: from empty slots, the weapon, then the
+ * armour and clothing) into NOW; 0 no memory. The builder starts a person with the same rule (tools/mwscript/actors.py
+ * start_slots_of, in the same single-precision steps). */
+static int auto_slots(const aw_actor_t *a,uint16_t *now){
+    auto_work_t *work;short slot[SLOTS];aw_actor_base_t b;int n,k;
+    if(!(work=(auto_work_t *)AW_TryMalloc(sizeof(auto_work_t))))return 0;
+    if((n=candidates(a,work->c,AUTO_MAX))<0){free(work);return 0;}
+    for(k=0;k<SLOTS;k++)slot[k]=-1;
+    auto_weapon(a,work->c,n,slot);
+    auto_armour(a,work,n,slot,a->base!=AW_ACTOR_NONE && AW_ActorBase(a->base,&b) && b.beast);
+    for(k=0;k<SLOTS;k++)now[k]=slot[k]<0?NO_ITEM:work->c[slot[k]].item;
+    free(work);
+    return 1;
+}
+/* A's set chosen again from what it carries, kept as its worn record (bound items keep their slots over it,
+ * AW_ActorBoundSlots) */
+static void auto_equip(aw_actor_t *a){
+    uint16_t now[SLOTS];
+    if(!st || a->kind!=0 || a->reference==AW_ACTOR_PLAYER_REF)return;
+    if(auto_slots(a,now))(void)worn_set(a,now);
+}
+int AW_ActorAutoSlots(const aw_actor_t *a,int slots[AW_ACTOR_SLOTS]){
+    uint16_t now[SLOTS];int k;
+    for(k=0;k<SLOTS;k++)slots[k]=-1;
+    if(!st || !a || !auto_slots(a,now))return 0;
+    for(k=0;k<SLOTS;k++)slots[k]=now[k]==NO_ITEM?-1:(int)now[k];
+    return 1;
+}
+int AW_ActorSheetApart(const aw_actor_t *a){
+    aw_actor_base_t b;
+    return st && a && a->base!=AW_ACTOR_NONE && AW_ActorBase(a->base,&b) && b.sheet_apart;
+}
+/* The bound effects among A's castable spells: bit k for effect AW_ACTOR_BOUND_FIRST+k. Its list is its base list
+ * (its row and its spell run: two reads) and the spells its changes added (a spell a script removed still counts:
+ * at worst a model is loaded that is not used). Each spell's effects are read once in the table's life and kept as
+ * one u16 per ASPT row (bit 15: read; the memory taken at the first ask, freed with the table): after the first actor
+ * that knows a spell, an ask costs the two reads of the list. */
+#define BOUND_SPELL_READ 0x8000u
+static int spell_type(int spell);   /* below, with the spells */
+static int base_rows(const aw_actor_t *a,int spell,int *out,int max);
+int AW_ActorBoundEffects(const aw_actor_t *a){
+    static int rows[128];aw_spell_effect_t e[AW_MADE_EFFECTS];int n,i,k,m,bits=0,max=(int)(sizeof(rows)/sizeof(*rows));
+    if(!st || !a || !st->aspt.rows)return 0;
+    if(!st->bound_spells){
+        if(!(st->bound_spells=(uint16_t *)AW_TryMalloc((unsigned long)st->aspt.rows*sizeof(uint16_t))))return 0;
+        memset(st->bound_spells,0,(size_t)st->aspt.rows*sizeof(uint16_t));
+    }
+    n=base_rows(a,-1,rows,max);
+    for(i=0;i<a->nspells && n<max;i++)if(a->spells[i].change>0)rows[n++]=a->spells[i].spell;
+    for(i=0;i<n;i++){
+        uint16_t *mark;
+        if(rows[i]<0 || (uint32_t)rows[i]>=st->aspt.rows)continue;
+        mark=&st->bound_spells[rows[i]];
+        if(!(*mark&BOUND_SPELL_READ)){
+            *mark=BOUND_SPELL_READ;
+            if(spell_type(rows[i])==0){   /* a spell (aw_cast.h AW_SPELL_TYPE_SPELL): the kind a fight casts */
+                m=AW_ActorSpellEffects(rows[i],e,AW_MADE_EFFECTS);
+                for(k=0;k<m;k++)
+                    if(e[k].effect>=AW_ACTOR_BOUND_FIRST && e[k].effect<=AW_ACTOR_BOUND_LAST)
+                        *mark|=(uint16_t)(1u<<(e[k].effect-AW_ACTOR_BOUND_FIRST));
+            }
+        }
+        bits|=(int)(*mark&~BOUND_SPELL_READ);
+    }
+    return bits;
 }
 int AW_ActorEquipped(const aw_actor_t *a,int entry){
     aw_actor_base_t b;unsigned char e[AINV_BYTES];
     if(!st || !a || a->base==AW_ACTOR_NONE || !AW_ActorBase(a->base,&b) || entry<0 || entry>=b.inv_count)return 0;
     if(!fetch(st->ainv.offset+(uint32_t)(b.inv_first+entry)*AINV_BYTES,e,AINV_BYTES))return 0;
-    /* a worn item the scripts removed is no longer worn */
-    return (e[4]&AWI_INV_EQUIPPED) && AW_ActorItemCount(a,(int)U16(e))>0;
+    /* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): a record that wears another set than its start set: that set */
+    if(worn_of(a))return AW_ActorWearsItem(a,(int)U16(e));
+    /* a worn item the scripts removed is no longer worn; nor one whose slot a bound item took (v0.0.74) */
+    return (e[4]&AWI_INV_EQUIPPED) && AW_ActorItemCount(a,(int)U16(e))>0 &&
+           !bound_displaces(AW_ActorBoundSlots(a),(int)U16(e));
 }
 int AW_ActorWearsItem(const aw_actor_t *a,int item){
-    aw_actor_base_t b;unsigned char e[AINV_BYTES];int i;
-    if(!st || !a || item<0 || a->base==AW_ACTOR_NONE || !AW_ActorBase(a->base,&b))return 0;
+    aw_actor_base_t b;unsigned char e[AINV_BYTES];int i;unsigned long bits;
+    if(!st || !a || item<0)return 0;
+    /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): a bound item it carries is worn (OpenMW spelleffects.cpp addBoundItem
+     * 184-217: equipped at once in its slot), and what that slot held from its own list is not */
+    bits=AW_ActorBoundSlots(a);
+    if(bits && AW_ActorIsBoundItem(item))return bound_holds(a,item);
+    /* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): a record that wears another set than its start set: in a slot of that set
+     * no bound item took */
+    {const worn_t *w=worn_of(a);
+     if(w){for(i=0;i<SLOTS;i++)if(w->slot[i]==(uint16_t)item && !(bits>>i&1ul))return 1;return 0;}}
+    if(a->base==AW_ACTOR_NONE || !AW_ActorBase(a->base,&b))return 0;
     for(i=0;i<b.inv_count;i++){
         if(!fetch(st->ainv.offset+(uint32_t)(b.inv_first+i)*AINV_BYTES,e,AINV_BYTES))return 0;
-        if((int)U16(e)==item && (e[4]&AWI_INV_EQUIPPED) && AW_ActorItemCount(a,item)>0)return 1;
+        if((int)U16(e)==item && (e[4]&AWI_INV_EQUIPPED) && AW_ActorItemCount(a,item)>0)return !bound_displaces(bits,item);
     }
     return 0;
 }
@@ -684,7 +1218,7 @@ static int held_scan(int row,char weapon[AW_ACTOR_HELD_PATH],char shield[AW_ACTO
     if(!st || aitm_size()<AITM_BYTES || !AW_ActorBase(row,&b))return -1;
     for(i=0;i<b.inv_count;i++){
         if(!fetch(st->ainv.offset+(uint32_t)(b.inv_first+i)*AINV_BYTES,e,AINV_BYTES))return -1;
-        if(!(e[4]&AWI_INV_EQUIPPED))continue;
+        if(!(e[4]&st->sheet_bit))continue;   /* the sheet's pieces are drawn held (v0.0.74: apart from the start set) */
         if(i==b.weapon){
             if((k=held_path((int)U16(e),AITM_KIND_WEAPON,-1,weapon))<0)return -1;
             if(k){got|=1;if(rows)rows[0]=(int)U16(e);}
@@ -943,9 +1477,22 @@ int AW_ActorSpells(const aw_actor_t *a,int *out,int max){
  * saved with the character.
  * MWSCRIPT-STARTCOMBAT-FOUR-FIGHTERS-68: a version 2 record (the AWAR block only) carries the fight order's target, a
  * u32, between the fixed part and the item changes. A version 1 record's order (its AWL_COMBAT flag) is against the
- * player: the one fight a script could start when those were written. --- */
+ * player: the one fight a script could start when those were written.
+ * MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): a version 3 record (the AWAR block only, written when a record wears another
+ * set than its start set) carries after its spell changes its worn record: u8 slots, then (u8 slot, u16 item, 0xFFFF
+ * empty) per slot where it differs from the start set (AW_ActorWornSlots); 0 slots for a record that wears its start
+ * set. A record of version 1 or 2 wears its start set. --- */
 #define RECORD_FIXED (4+2+2+2+32+108+24+4+2+2)
 #define RECORD_ORDER(version) ((version)>=2?4:0)
+#define RECORD_WORN(version) ((version)>=3?1:0)
+/* the slots where A's worn record differs from its start set into SLOT and ITEM (up to SLOTS); their count */
+static int worn_differs(const aw_actor_t *a,unsigned char *slot,uint16_t *item){
+    const worn_t *w=worn_of(a);uint16_t start[SLOTS];int k,n=0;
+    if(!w)return 0;
+    start_slots(a,start,0);
+    for(k=0;k<SLOTS;k++)if(w->slot[k]!=start[k]){slot[n]=(unsigned char)k;item[n]=w->slot[k];n++;}
+    return n;
+}
 static unsigned char *put16(unsigned char *p,unsigned v){p[0]=(unsigned char)(v>>8);p[1]=(unsigned char)v;return p+2;}
 static unsigned char *put32(unsigned char *p,uint32_t v){p[0]=(unsigned char)(v>>24);p[1]=(unsigned char)(v>>16);p[2]=(unsigned char)(v>>8);p[3]=(unsigned char)v;return p+4;}
 static unsigned char *putf(unsigned char *p,float f){uint32_t u;memcpy(&u,&f,4);return put32(p,u);}
@@ -962,24 +1509,34 @@ static unsigned char *put_record(unsigned char *p,const aw_actor_t *a,int versio
     if(version>=2)p=put32(p,(a->flags&AWL_COMBAT)?(a->fight_ref?a->fight_ref:AW_ACTOR_PLAYER_REF):0);
     for(j=0;j<a->nitems;j++){p=put16(p,a->items[j].item);p=put16(p,(unsigned)(uint16_t)a->items[j].change);}
     for(j=0;j<a->nspells;j++){p=put16(p,a->spells[j].spell);p=put16(p,(unsigned)(uint16_t)a->spells[j].change);}
+    if(version>=3){
+        unsigned char slot[SLOTS];uint16_t item[SLOTS];int n=worn_differs(a,slot,item);
+        *p++=(unsigned char)n;
+        for(j=0;j<n;j++){*p++=slot[j];p=put16(p,item[j]);}
+    }
     return p;
 }
 /* the changed records' count and bytes as records of VERSION */
 static int records_need(int *records,int version){
-    int i,n=0,need=0;
+    int i,n=0,need=0;unsigned char slot[SLOTS];uint16_t item[SLOTS];
     for(i=0;i<RECORDS();i++)
-        if(KEPT(REC(i))){n++;need+=RECORD_FIXED+RECORD_ORDER(version)+4*(REC(i)->nitems+REC(i)->nspells);}
+        if(KEPT(REC(i))){
+            n++;need+=RECORD_FIXED+RECORD_ORDER(version)+4*(REC(i)->nitems+REC(i)->nspells);
+            if(version>=3)need+=RECORD_WORN(version)+3*worn_differs(REC(i),slot,item);
+        }
     *records=n;
     return need;
 }
-/* the version the changed records need: 2 when a living record's order names another actor, else 1 */
+/* the version the changed records need: 3 when a record wears another set than its start set, 2 when a living
+ * record's order names another actor, else 1 */
 static int records_version(void){
-    int i;
+    int i,version=1;
     for(i=0;i<RECORDS();i++){
         const aw_actor_t *a=REC(i);
-        if(KEPT(a) && ORDERED(a) && a->fight_ref && a->fight_ref!=AW_ACTOR_PLAYER_REF)return 2;
+        if(KEPT(a) && worn_of(a))return 3;
+        if(KEPT(a) && ORDERED(a) && a->fight_ref && a->fight_ref!=AW_ACTOR_PLAYER_REF)version=2;
     }
-    return 1;
+    return version;
 }
 static int export_block(unsigned char *out,int capacity,int with_records){
     int i,records=0,counts=0,need=10;unsigned char *p;
@@ -1020,7 +1577,8 @@ int AW_ActorStateExportRecords(unsigned char *out,int capacity){
 static int get_record(const unsigned char *p,const unsigned char *end,aw_actor_t *a,int version){
     const unsigned char *start=p;int j;unsigned char ni,ns;uint32_t order=0;
     if(end-p<RECORD_FIXED+RECORD_ORDER(version))return 0;
-    a->reference=u32(p);a->base=(uint16_t)U16(p+4);a->flags=(uint16_t)(U16(p+6)|AWL_USED|AWL_CHANGED);p+=8;
+    /* (AWL_WORN is never saved as a flag: the worn record below sets it, v0.0.74) */
+    a->reference=u32(p);a->base=(uint16_t)U16(p+4);a->flags=(uint16_t)((U16(p+6)&~AWL_WORN)|AWL_USED|AWL_CHANGED);p+=8;
     if(a->base>=st->nactors || a->reference==AW_ACTOR_PLAYER_REF)return 0;
     a->level=(short)U16(p);p+=2;
     for(j=0;j<8;j++){a->attr_base[j]=(short)U16(p);a->attr_mod[j]=(short)U16(p+2);p+=4;}
@@ -1042,6 +1600,17 @@ static int get_record(const unsigned char *p,const unsigned char *end,aw_actor_t
            !change_room(&list,a->nspells,&a->spells_capacity))return 0;
         a->spells=(struct aw_actor_spell_s *)list;
         a->spells[a->nspells].spell=(uint16_t)spell;a->spells[a->nspells].change=(int16_t)change;a->nspells++;
+    }
+    if(version>=3){   /* its worn record: the start set with the slots that differ */
+        uint16_t slots[SLOTS];int n;
+        if(end-p<1 || (n=*p++)>SLOTS || end-p<3*n)return 0;
+        start_slots(a,slots,0);
+        for(j=0;j<n;j++,p+=3){
+            unsigned item=U16(p+1);
+            if(p[0]>=SLOTS || (item!=NO_ITEM && item>=st->aitm.rows))return 0;
+            slots[p[0]]=(uint16_t)item;
+        }
+        if(n && !worn_set(a,slots))return 0;
     }
     a->flags=(uint16_t)(a->flags|AWL_USED|AWL_CHANGED);   /* item_change marked it changed too */
     /* the order: a dead record holds none; a version 1 order, or a version 2 one without a target, is the player's */
@@ -1068,6 +1637,7 @@ static const unsigned char *skip_records(const unsigned char *p,const unsigned c
     for(i=0;i<records;i++){
         if(end-p<fixed)return NULL;
         {int extra=4*(p[RECORD_FIXED-2]+p[RECORD_FIXED-1]);if(end-p<fixed+extra)return NULL;p+=fixed+extra;}
+        if(version>=3){if(end-p<1 || end-p<1+3*p[0])return NULL;p+=1+3*p[0];}
     }
     return p;
 }
@@ -1098,7 +1668,7 @@ int AW_ActorStateImportRecords(const unsigned char *data,int bytes){
     const unsigned char *p=data,*end=data+bytes,*q;int i,records,version;
     if(!st)return 0;
     if(!data || !bytes)return 1;
-    if(bytes<12 || memcmp(p,"AWAR",4) || (p[4]!=1 && p[4]!=2) || p[5] || U16(p+6))return 0;
+    if(bytes<12 || memcmp(p,"AWAR",4) || p[4]<1 || p[4]>3 || p[5] || U16(p+6))return 0;
     version=p[4];records=(int)u32(p+8);p+=12;
     if(records<1 || records>AW_ACTOR_POOL_MAX || !(q=skip_records(p,end,records,version)) || q!=end)return 0;
     {   /* every record checked first, so a bad block adds nothing */
@@ -1152,8 +1722,12 @@ int AW_ActorItems(const aw_actor_t *a,int *items,int *counts,int *equipped,int m
      * fill; one read of each row per item and count before: about 3 x the rows squared reads, 5,000 for a merchant
      * with 40 rows) */
     if(a->base!=AW_ACTOR_NONE && AW_ActorBase(a->base,&b) && b.inv_count>0){
-        if(!(run=(unsigned char *)AW_TryMalloc((unsigned long)b.inv_count*AINV_BYTES)))
-            return items_by_row(a,&b,items,counts,equipped,max);
+        if(!(run=(unsigned char *)AW_TryMalloc((unsigned long)b.inv_count*AINV_BYTES))){
+            n=items_by_row(a,&b,items,counts,equipped,max);
+            worn_marks(a,items,counts,equipped,n);
+            bound_marks(a,items,equipped,n);   /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74) */
+            return n;
+        }
         if(fetch(st->ainv.offset+(uint32_t)b.inv_first*AINV_BYTES,run,(uint32_t)b.inv_count*AINV_BYTES))entries=b.inv_count;
     }
     for(i=0;i<entries && n<max;i++){
@@ -1171,6 +1745,9 @@ int AW_ActorItems(const aw_actor_t *a,int *items,int *counts,int *equipped,int m
         items[n]=item;counts[n]=count;equipped[n]=0;n++;
     }
     free(run);
+    worn_marks(a,items,counts,equipped,n);
+    /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): a carried bound item is worn, what its slot held is not */
+    bound_marks(a,items,equipped,n);
     return n;
 }
 /* The id of item ITEM (AITM), folded; 0 when there is none */
@@ -1335,7 +1912,7 @@ int AW_ActorShareTake(aw_actor_t *a,uint32_t reference,const char *id,int count)
     if(!st || !a || !id || count<1 || share_find(a,reference,id,&one)<0)return 0;
     if(count>one.count)count=one.count;     /* gold: never the record's barter pool (share_gold) */
     if(one.row==AW_SHARE_KEPT)return AW_SoldAdd(reference,one.id,-count)?count:0;   /* its own spelling there */
-    return AW_ActorRemoveItem(a,one.row,count);
+    return AW_ActorRemoveSpare(a,one.row,count);   /* the player's pick: a spare copy before a worn one (v0.0.74) */
 }
 /* the row of A's record that names ID (its base list, whatever it holds now, and its changes), -1 none */
 static int share_own_row(const aw_actor_t *a,const char *id){

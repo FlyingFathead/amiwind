@@ -40,6 +40,8 @@ void Con_DPrintf(char *format,...){(void)format;}
 int (*aw_mwscript_wander)(struct edict_s *e,int distance,int duration,int hour,const unsigned char idle[8],int repeat);
 int (*aw_mwscript_travel)(struct edict_s *e,const float to[3]);
 int (*aw_mwscript_ai_package)(struct edict_s *e,int *done);
+void (*aw_mwscript_travel_by)(struct edict_s *e,const char *script,int topic,const char *quest,long index,
+                              const char *dialogue,long entry);
 
 /* the ambient module's packages, as the script sees them */
 static struct {int travel,wandering,dead,record_dead;float to[3];unsigned long starts,arrivals;} walker;
@@ -91,6 +93,8 @@ static int locate(int instance,int target,vec3_t at){
 static aw_actor_t *actor_of(int instance,int target,edict_t **edict){
     (void)instance;(void)target;*edict=&entities[1];return NULL;}
 static unsigned long actor_calls,actor_misses,wanders,travels,travels_refused;
+/* a travel's record (aw_mwhost.c travel_origin, diagnostics only): this fixture's ambient keeps none */
+static void travel_origin(edict_t *e,int instance){(void)e;(void)instance;}
 #include "host_slice.c"
 static int host_call(int instance,int target,int function,const aw_mwcell_t *numbers,int count,
                      const unsigned char *strings,int nstrings,aw_mwcell_t *result){

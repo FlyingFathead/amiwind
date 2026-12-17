@@ -1,0 +1,46 @@
+#% macro 1
+#% what: From the save vivec_informants: the fresh-entry control of the resident save probes, Mehra Milo met with no save made, her walk sampled for 30 s, then the greeting tries
+#% feature: quest-main
+#% register: none
+#% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save vivec_informants from quests/main/from_blades_apprentice_to_vivec_informants
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
+#% expect: journal A1_10_MehraMilo = 50; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% end
+# NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, the resident save/reload probes (the hand-off's sections 2 and 3): the
+# same save, route, player position (local 39 122 -15, facing W 270) and timing as the fresh control
+# quests/main/probe_mehra_fresh; the start save vivec_informants holds no state for Mehra Milo (made in Caius's
+# house; her library never loaded in the run that wrote it), so a run from it meets her fresh. A session probe, not
+# a rung of the ladder; the journal 50 assert closes it so a stuck walk reads as a failed run after every capture.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_vivec_informants
+call quests/main/seg_mehra_s_library
+call quests/main/seg_mehra_capture fresh-spawned
+call quests/main/seg_mehra_capture fresh-before-greeting
+call quests/main/seg_mehra_s_greet
+call quests/main/seg_mehra_s_sample fresh-walk
+call quests/main/seg_mehra_s_sample fresh-walk
+call quests/main/seg_mehra_s_sample fresh-walk
+call quests/main/seg_mehra_s_sample fresh-walk
+call quests/main/seg_mehra_s_sample fresh-walk
+call quests/main/seg_mehra_s_sample fresh-walk
+call quests/main/seg_mehra_s_try fresh-try
+call quests/main/seg_mehra_s_try fresh-try
+call quests/main/seg_mehra_s_try fresh-try
+call quests/main/seg_mehra_s_try fresh-try
+call quests/main/seg_mehra_s_try fresh-try
+call quests/main/seg_mehra_s_try fresh-try
+call quests/main/seg_mehra_s_try fresh-try
+call quests/main/seg_mehra_s_try fresh-try
+call quests/main/seg_mehra_s_finish fresh-end
+assert journal A1_10_MehraMilo = 50
+call quests/main/seg_end

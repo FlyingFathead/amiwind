@@ -1,11 +1,19 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * NPC-NO-SPELLCASTING-65: a fighter's choice between its weapon and its spells (aw_cast.h AW_SpellAi*, rules
  * from OpenMW 0.51 aicombataction.cpp prepareNextAction, spellpriority.cpp rateSpell / rateEffect, weaponpriority.cpp
- * rateWeapon, spellutil.cpp calcEffectCost). Built with aw_cast_rules.c and aw_effects.c only. */
+ * rateWeapon, spellutil.cpp calcEffectCost); NPC-DRINK-POTIONS-74: its potions (spellpriority.cpp ratePotion);
+ * NPC-USE-MAGIC-ITEMS-74: its enchanted items (spellpriority.cpp rateMagicItem). Built with aw_cast_rules.c and
+ * aw_effects.c only. */
 #include <stdio.h>
 #include <string.h>
 #include <math.h>
 #include "../engine/aga/src/aw_cast.h"
+/* NPC-DRINK-POTIONS-74: weak, so this file builds before the rating existed and fails there by its check */
+extern float AW_SpellAiRatePotion(const aw_spell_ai_t *c,const aw_spell_effect_t *e,const aw_mgef_t *m,int n)
+    __attribute__((weak));
+/* NPC-USE-MAGIC-ITEMS-74: likewise (its type numbers are written out: aw_cast.h's names came with it) */
+extern float AW_SpellAiRateMagicItem(const aw_spell_ai_t *c,int type,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,
+                                     int self_active,int enemy_lasts,int worn,int charged) __attribute__((weak));
 
 static int failures,checks;
 #define CHECK(c) do{checks++;if(!(c)){printf("FAIL %s:%d %s\n",__FILE__,__LINE__,#c);failures++;}}while(0)
@@ -150,6 +158,60 @@ int main(void) {
     /* a bound bow out: a bound dagger only while there are arrows (OpenMW's code) */
     bound_on[5]=1;c.ammo=1;e[1].effect=120;CHECK(AW_SpellAiRateEffect(&c,&e[1],&m[1])>0);
     c.ammo=0;CHECK(AW_SpellAiRateEffect(&c,&e[1],&m[1])==0);bound_on[5]=0;c.has=has;
+
+    /* NPC-DRINK-POTIONS-74: ratePotion (spellpriority.cpp 132-139): rateEffects of the potion's effects with no enemy,
+     * each x fAIMagicSpellMult 3 (fAIRangeMagicSpellMult 5 for a target effect) */
+    if(!&AW_SpellAiRatePotion){printf("FAIL: no potion rating (AW_SpellAiRatePotion)\n");return 1;}
+    /* Restore Health 20 for 1 s, hurt to 20 of 100 (getRestoreHealthPriority as rateEffect has it: base 80 / 100 + 0.6,
+     * priority 4: 1.5 x base^8 + 4 x 20 / 100 - 0.5) x 3: above the sword */
+    effect(&e[0],&m[0],75,AW_RANGE_SELF,20,20,1,1,0);
+    c.health=20;r=AW_SpellAiRatePotion(&c,e,m,1);
+    {float b=1.4f,p8=b*b*b*b*b*b*b*b;CHECK(fabs(r-(1.5f*p8+.8f-.5f)*3)<1e-3*fabs(r) && r>weapon);}
+    /* below half its health the bigger one rates higher; above half the one that would heal past the wound is kept */
+    e[1]=e[0];m[1]=m[0];e[1].magnitude_min=e[1].magnitude_max=100;
+    CHECK(AW_SpellAiRatePotion(&c,&e[1],&m[1],1)>r);
+    c.health=70;CHECK(AW_SpellAiRatePotion(&c,e,m,1)>0 && AW_SpellAiRatePotion(&c,&e[1],&m[1],1)<0);
+    c.health=100;CHECK(AW_SpellAiRatePotion(&c,e,m,1)<0);   /* unhurt: saved for later */
+    /* its effects sum: Restore Health and Fortify Attack (never weighed: 0) rate as Restore Health alone */
+    c.health=20;effect(&e[1],&m[1],80,AW_RANGE_SELF,10,10,30,1,0);
+    CHECK(NEAR(AW_SpellAiRatePotion(&c,e,m,2),r));c.health=100;
+    /* no enemy is weighed: a fire effect aimed at a target rates 0 though the fighter has an enemy; a harmful effect on
+     * itself rates 0 as well (rateEffect: harmful with no enemy), so neither is ever drunk */
+    effect(&e[0],&m[0],14,AW_RANGE_TARGET,10,20,1,5,AW_MGEF_HARMFUL);
+    CHECK(c.enemy && AW_SpellAiRateEffect(&c,&e[0],&m[0])>0 && AW_SpellAiRatePotion(&c,e,m,1)==0);
+    e[0].range=AW_RANGE_SELF;CHECK(AW_SpellAiRatePotion(&c,e,m,1)==0);
+    /* Cure Poison while poisoned: 1001 x 3; nothing to cure: 0 */
+    effect(&e[0],&m[0],72,AW_RANGE_SELF,0,0,0,5,AW_MGEF_NO_MAGNITUDE);
+    CHECK(AW_SpellAiRatePotion(&c,e,m,1)==0);poisoned=1;CHECK(NEAR(AW_SpellAiRatePotion(&c,e,m,1),1001*3));poisoned=0;
+    /* nothing to weigh: 0 */
+    CHECK(AW_SpellAiRatePotion(&c,e,m,0)==0 && AW_SpellAiRatePotion(NULL,e,m,1)==0);
+
+    /* NPC-USE-MAGIC-ITEMS-74: rateMagicItem (spellpriority.cpp 169-208). The fire effect on the enemy rates 3.75 x
+     * fAIRangeMagicSpellMult 5 = 18.75 */
+    if(!&AW_SpellAiRateMagicItem){printf("FAIL: no magic item rating (AW_SpellAiRateMagicItem)\n");return 1;}
+    effect(&e[0],&m[0],14,AW_RANGE_TARGET,10,20,1,5,AW_MGEF_HARMFUL);
+    /* a scroll (cast once) rates as rateEffects: no chance, no charge, no wearing asked */
+    CHECK(NEAR(AW_SpellAiRateMagicItem(&c,0,e,m,1,0,0,0,0),18.75f));
+    /* a When Used item worn and charged: x 1.25 (23.44), above the same spell at any chance (15 at 80 %) */
+    r=AW_SpellAiRateMagicItem(&c,2,e,m,1,0,0,1,1);
+    CHECK(NEAR(r,18.75f*1.25f) && r>AW_SpellAiRateSpell(&c,7,AW_SPELL_TYPE_SPELL,e,m,1,100) && r>weapon);
+    /* not worn (an NPC's item in its pack), or its charge short of one use: 0 */
+    CHECK(AW_SpellAiRateMagicItem(&c,2,e,m,1,0,0,0,1)==0 && AW_SpellAiRateMagicItem(&c,2,e,m,1,0,0,1,0)==0);
+    /* Cast When Strikes and Constant Effect are never an action */
+    CHECK(AW_SpellAiRateMagicItem(&c,1,e,m,1,0,0,1,1)==0 && AW_SpellAiRateMagicItem(&c,3,e,m,1,0,0,1,1)==0);
+    /* its spell on the enemy for over 3 s more: 0 (a Touch or Target effect); its spell still on the fighter does not
+     * keep a Target item back */
+    CHECK(AW_SpellAiRateMagicItem(&c,2,e,m,1,0,1,1,1)==0 && NEAR(AW_SpellAiRateMagicItem(&c,2,e,m,1,1,0,1,1),r));
+    /* a Self item (Restore Health 20 for 1 s, hurt to 20): x fAIMagicSpellMult 3 x 1.25, as its potion x 1.25; its spell
+     * still on the fighter: 0; one on the enemy does not keep it back */
+    c.health=20;effect(&e[1],&m[1],75,AW_RANGE_SELF,20,20,1,1,0);
+    r=AW_SpellAiRatePotion(&c,&e[1],&m[1],1);
+    CHECK(r>0 && NEAR(AW_SpellAiRateMagicItem(&c,2,&e[1],&m[1],1,0,0,1,1),r*1.25f));
+    CHECK(AW_SpellAiRateMagicItem(&c,2,&e[1],&m[1],1,1,0,1,1)==0 && AW_SpellAiRateMagicItem(&c,2,&e[1],&m[1],1,0,1,1,1)>0);
+    /* both: the fire on the enemy and the healing on itself sum */
+    CHECK(NEAR(AW_SpellAiRateMagicItem(&c,0,e,m,2,0,0,0,0),18.75f+r));c.health=100;
+    /* nothing to weigh: 0 */
+    CHECK(AW_SpellAiRateMagicItem(&c,0,e,m,0,0,0,1,1)==0 && AW_SpellAiRateMagicItem(NULL,0,e,m,1,0,0,1,1)==0);
     if(failures)return 1;
     printf("spell ai: %d checks passed\n",checks);
     return 0;

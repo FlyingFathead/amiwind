@@ -453,11 +453,13 @@ int main(void){
          * UI-TEXT-FIT-ALL-BOXES-73 (the maintainer, 11 December 2026: widen, else wrap, else the console font; never
          * cut): every one of them fits in the game's font (SMALL 0); the last, longer than any the game gives (the 31
          * characters the box keeps), is too wide for the widest box in the game's font, so its row is laid out and drawn
-         * in the console glyphs, whole and inside its button (the equal shares cut it before). */
+         * in the console glyphs, whole and inside its button (the equal shares cut it before).
+         * INVENTORY-APPARATUS-ALCHEMY-WORD-74: an alchemy row's words, a potion's "Drink", an ingredient's "Eat", a piece
+         * of apparatus's "Alchemy", are measured with them. */
         {static const char *const action_words[]={"Equip","Unequip","Use","Read","Use to repair items",
-                                                   "Equip to pick locks","Equip to disarm",
+                                                   "Equip to pick locks","Equip to disarm","Drink","Eat","Alchemy",
                                                    "Use to repair armour and weapon"};
-         enum {GAME_WORDS=7};
+         enum {GAME_WORDS=10};
          aw_inventory_item_t tool;int widest_box=0,box_x=0;
          for(k=0;k<(int)(sizeof(action_words)/sizeof(action_words[0]));k++){
              const char *word=action_words[k];const aw_layout_rect_t *button=NULL,*label=NULL;

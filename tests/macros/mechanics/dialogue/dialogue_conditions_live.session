@@ -4,11 +4,11 @@
 #% register: DIALOGUE-CONDITIONS-PARTIAL-67
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: character-preset force-target god set-stats
-#% start: map balmora
+#% shortcuts: character-preset force-target god set-stats teleport
+#% start: map seyda
 #% place: map balmora exterior base
 #% expect: target
-#% budget: 300
+#% budget: 435
 #% last-pass: unrecorded
 #% file: tests/sessions/dialogue_conditions_live.txt
 #% end

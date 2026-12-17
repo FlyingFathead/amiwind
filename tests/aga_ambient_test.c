@@ -45,6 +45,146 @@ int main(int argc,char **argv) {
     /* a third argument (AMBIENT-WALK-PER-AREA-60): a per-area table, its rows only (the decisions below need the
      * synthetic room's wanderer, which only one table holds) */
     assert(argc==3 || argc==4);
+    {   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: a travel's walk ends of each kind as travel_end asks them (the arrival
+         * distance 16 map units, ten stuck steps) */
+        const float a=16.0f;
+        /* ARRIVED: at its point within the arrival distance, on routes (at the line: in) or straight; straight a hair
+         * outside it too (the walk's own length measure said it was in) */
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,15.9f*15.9f,a,0,10)==AW_AMBIENT_END_ARRIVED);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,a*a,a,0,10)==AW_AMBIENT_END_ARRIVED);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,1,16.5f*16.5f,a,0,10)==AW_AMBIENT_END_ARRIVED);
+        /* the routes' last point away from the target: no end, the last leg goes straight on */
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,16.01f*16.01f,a,0,10)==AW_AMBIENT_GO_ON);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_ARRIVED,0,400.0f*400.0f,a,9,10)==AW_AMBIENT_GO_ON);
+        /* STUCK: the stuck steps reached on routes far from the target, or straight 12 units short of it; a flyer
+         * blocked on its straight leg; a flyer blocked on its routes goes straight on */
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_STUCK,0,400.0f*400.0f,a,10,10)==AW_AMBIENT_END_STUCK);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_STUCK,1,28.0f*28.0f,a,10,10)==AW_AMBIENT_END_STUCK);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_STUCK,1,400.0f*400.0f,a,1,10)==AW_AMBIENT_END_STUCK);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_STUCK,0,400.0f*400.0f,a,1,10)==AW_AMBIENT_GO_ON);
+        /* PROXIMITY and GROUND end where the walk is, on its routes too */
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_PROXIMITY,0,30.0f*30.0f,a,0,10)==AW_AMBIENT_END_PROXIMITY);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_END_GROUND,0,400.0f*400.0f,a,10,10)==AW_AMBIENT_END_GROUND);
+        /* no reason: nothing ends */
+        assert(AW_AmbientTravelEnd(-1,1,0,a,0,10)==AW_AMBIENT_GO_ON);
+        assert(AW_AmbientTravelEnd(AW_AMBIENT_ENDS,1,0,a,0,10)==AW_AMBIENT_GO_ON);
+        /* the words the trace and the counters print */
+        assert(!strcmp(AW_AmbientEndName(AW_AMBIENT_END_ARRIVED),"ARRIVED"));
+        assert(!strcmp(AW_AmbientEndName(AW_AMBIENT_END_PROXIMITY),"PROXIMITY"));
+        assert(!strcmp(AW_AmbientEndName(AW_AMBIENT_END_STUCK),"STUCK"));
+        assert(!strcmp(AW_AmbientEndName(AW_AMBIENT_END_INTERRUPTED),"INTERRUPTED"));
+        assert(!strcmp(AW_AmbientEndName(AW_AMBIENT_END_GROUND),"GROUND"));
+        assert(!strcmp(AW_AmbientEndName(AW_AMBIENT_END_DURATION),"DURATION"));
+        assert(!strcmp(AW_AmbientEndName(AW_AMBIENT_NOT_ENDED),"NOT-ENDED"));
+        assert(!strcmp(AW_AmbientEndName(-1),"?") && !strcmp(AW_AmbientEndName(AW_AMBIENT_ENDS+1),"?"));
+        checks+=21;
+    }
+    {   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: OpenMW's AiTravel end rule (aitravel.cpp 79-123) on a walk, ticks of
+         * a quarter second, original units: a walker 30 units half high */
+        aw_ambient_shadow_t w;int i;float t=0;
+        /* far (100 less 30 is over 64): the timer stays at 2 s; then within (90 less 30): finished on the eighth tick */
+        AW_AmbientShadowStart(&w);
+        for(i=0;i<4;i++){t+=.25f;assert(!AW_AmbientShadowTick(&w,t,.25f,100,100,30,40,0,0));}
+        assert(w.timer==AW_OPENMW_TRAVEL_FINISH && w.near_best==0 && w.at<0);
+        for(i=0;i<7;i++){t+=.25f;assert(!AW_AmbientShadowTick(&w,t,.25f,90,90,30,40,0,0));}
+        t+=.25f;assert(AW_AmbientShadowTick(&w,t,.25f,90,90,30,40,0,0)==1 && w.at==t && w.near_best==2.0f);
+        /* at the line (94 less 30 = 64) is within; pushed away after a second: the timer goes back, the longest run kept */
+        AW_AmbientShadowStart(&w);t=0;
+        for(i=0;i<4;i++){t+=.25f;AW_AmbientShadowTick(&w,t,.25f,94,94,30,0,0,0);}
+        assert(w.timer==1.0f && w.near_run==1.0f);
+        t+=.25f;AW_AmbientShadowTick(&w,t,.25f,94.5f,94.5f,30,0,0,0);
+        assert(w.timer==AW_OPENMW_TRAVEL_FINISH && w.near_run==0 && w.near_best==1.0f && !w.finished);
+        /* a fast walker: its step (400 x 0.25 = 100) is the tolerance: 120 less 30 = 90 is within */
+        AW_AmbientShadowStart(&w);AW_AmbientShadowTick(&w,.25f,.25f,120,120,30,400,0,0);
+        assert(w.timer==AW_OPENMW_TRAVEL_FINISH-.25f);
+        /* pathTo done: within 32 in the plane for a walker, at once; a flyer counts the height too */
+        AW_AmbientShadowStart(&w);assert(AW_AmbientShadowTick(&w,.25f,.25f,31.9f,90,30,0,0,0)==2 && w.at==.25f);
+        AW_AmbientShadowStart(&w);assert(!AW_AmbientShadowTick(&w,.25f,.25f,20,40,0,0,1,0) && w.timer==1.75f);
+        AW_AmbientShadowStart(&w);assert(AW_AmbientShadowTick(&w,.25f,.25f,20,31,0,0,1,0));
+        /* a greeting: its time apart, the timer untouched, the near run neither grown nor broken */
+        AW_AmbientShadowStart(&w);t=0;
+        for(i=0;i<4;i++){t+=.25f;AW_AmbientShadowTick(&w,t,.25f,60,60,30,0,0,0);}
+        for(i=0;i<6;i++){t+=.25f;assert(!AW_AmbientShadowTick(&w,t,.25f,60,60,30,0,0,1));}
+        assert(w.timer==1.0f && w.greeting==1.5f && w.near_run==1.0f);
+        for(i=0;i<4;i++){t+=.25f;AW_AmbientShadowTick(&w,t,.25f,60,60,30,0,0,0);}
+        assert(w.finished && w.at==t && w.near_best==2.0f && w.greeting==1.5f);
+        assert(!AW_AmbientShadowTick(&w,t,0,60,60,30,0,0,0) || w.finished);   /* no time: nothing moves */
+        /* the four cells, by each of our ends */
+        assert(AW_AmbientShadowCell(AW_AMBIENT_END_ARRIVED,1)==AW_SHADOW_BOTH_DONE);
+        assert(AW_AmbientShadowCell(AW_AMBIENT_END_PROXIMITY,1)==AW_SHADOW_BOTH_DONE);
+        assert(AW_AmbientShadowCell(AW_AMBIENT_END_STUCK,0)==AW_SHADOW_OURS_DONE);
+        assert(AW_AmbientShadowCell(AW_AMBIENT_END_GROUND,0)==AW_SHADOW_OURS_DONE);
+        assert(AW_AmbientShadowCell(AW_AMBIENT_END_DURATION,0)==AW_SHADOW_OURS_DONE);
+        assert(AW_AmbientShadowCell(AW_AMBIENT_END_INTERRUPTED,1)==AW_SHADOW_OPENMW_DONE);
+        assert(AW_AmbientShadowCell(AW_AMBIENT_NOT_ENDED,1)==AW_SHADOW_OPENMW_DONE);
+        assert(AW_AmbientShadowCell(AW_AMBIENT_END_INTERRUPTED,0)==AW_SHADOW_BOTH_GOING);
+        assert(AW_AmbientShadowCell(AW_AMBIENT_NOT_ENDED,0)==AW_SHADOW_BOTH_GOING);
+        assert(!strcmp(AW_AmbientShadowCellName(AW_SHADOW_OPENMW_DONE),"ours going, OpenMW done"));
+        assert(!strcmp(AW_AmbientShadowCellName(AW_SHADOW_OURS_DONE),"ours done, OpenMW going"));
+        checks+=34;
+    }
+    {   /* the verdict where ours ended by itself, and the one count of "possibly early": OUTSIDE at our STUCK */
+        aw_ambient_shadow_t w;int i;
+        AW_AmbientShadowStart(&w);
+        for(i=0;i<8;i++)AW_AmbientShadowTick(&w,.25f*(float)(i+1),.25f,60,60,30,0,0,0);
+        assert(w.finished==1 && AW_AmbientShadowVerdict(&w,AW_AMBIENT_END_ARRIVED,60,30)==AW_SHADOW_QUALIFIED);
+        assert(AW_AmbientShadowVerdict(&w,AW_AMBIENT_END_STUCK,200,30)==AW_SHADOW_QUALIFIED);   /* it had finished */
+        assert(AW_AmbientShadowVerdict(&w,AW_AMBIENT_END_INTERRUPTED,60,30)==AW_SHADOW_INTERRUPTED);
+        assert(AW_AmbientShadowVerdict(&w,AW_AMBIENT_NOT_ENDED,60,30)==AW_SHADOW_INTERRUPTED);
+        /* within the tolerance, 0.5 s into its timer: NEAR_PENDING with 1.5 s left, not early */
+        AW_AmbientShadowStart(&w);
+        AW_AmbientShadowTick(&w,.25f,.25f,90,90,30,0,0,0);AW_AmbientShadowTick(&w,.5f,.25f,90,90,30,0,0,0);
+        assert(AW_AmbientShadowVerdict(&w,AW_AMBIENT_END_STUCK,94,30)==AW_SHADOW_NEAR_PENDING && w.timer==1.5f);
+        assert(!AW_AmbientShadowEarly(AW_AMBIENT_END_STUCK,AW_SHADOW_NEAR_PENDING));
+        /* outside it: OUTSIDE, early only at our STUCK */
+        assert(AW_AmbientShadowVerdict(&w,AW_AMBIENT_END_STUCK,94.5f,30)==AW_SHADOW_OUTSIDE);
+        assert(AW_AmbientShadowEarly(AW_AMBIENT_END_STUCK,AW_SHADOW_OUTSIDE));
+        assert(AW_AmbientShadowVerdict(&w,AW_AMBIENT_END_GROUND,94.5f,30)==AW_SHADOW_OUTSIDE);
+        assert(!AW_AmbientShadowEarly(AW_AMBIENT_END_GROUND,AW_SHADOW_OUTSIDE));
+        assert(AW_AmbientShadowVerdict(&w,AW_AMBIENT_END_DURATION,500,30)==AW_SHADOW_OUTSIDE);
+        assert(AW_AmbientShadowVerdict(&w,AW_AMBIENT_END_PROXIMITY,80,30)==AW_SHADOW_NEAR_PENDING);
+        assert(!AW_AmbientShadowEarly(AW_AMBIENT_END_STUCK,AW_SHADOW_QUALIFIED) &&
+               !AW_AmbientShadowEarly(AW_AMBIENT_END_INTERRUPTED,AW_SHADOW_INTERRUPTED));
+        /* the last tick's tolerance: a fast step (400 x 0.25 = 100) keeps 120 less 30 within */
+        AW_AmbientShadowStart(&w);AW_AmbientShadowTick(&w,.25f,.25f,300,300,30,400,0,0);
+        assert(w.tolerance==100.0f && AW_AmbientShadowVerdict(&w,AW_AMBIENT_END_STUCK,120,30)==AW_SHADOW_NEAR_PENDING);
+        /* a greeting tick leaves the tolerance as it was */
+        AW_AmbientShadowTick(&w,.5f,.25f,300,300,30,0,0,1);assert(w.tolerance==100.0f);
+        assert(!strcmp(AW_AmbientShadowVerdictName(AW_SHADOW_QUALIFIED),"QUALIFIED") &&
+               !strcmp(AW_AmbientShadowVerdictName(AW_SHADOW_NEAR_PENDING),"NEAR_PENDING") &&
+               !strcmp(AW_AmbientShadowVerdictName(AW_SHADOW_OUTSIDE),"OUTSIDE") &&
+               !strcmp(AW_AmbientShadowVerdictName(AW_SHADOW_INTERRUPTED),"INTERRUPTED") &&
+               !strcmp(AW_AmbientShadowVerdictName(AW_SHADOW_VERDICTS),"?"));
+        checks+=20;
+    }
+    {   /* a travel's record as one line (the trace's "ai end" line and the counters) */
+        aw_ambient_travel_record_t r;char b[720];
+        memset(&r,0,sizeof(r));
+        r.ref=294923;strcpy(r.id,"test walker");strcpy(r.script,"_dlg_17");strcpy(r.quest,"TEST_quest");
+        strcpy(r.dialogue,"latest rumors");r.entry=4321;r.verdict=AW_SHADOW_QUALIFIED;r.left=0;
+        r.target[0]=4400.5f;r.target[1]=1730.0f;r.target[2]=-64.0f;r.final[0]=4410.0f;r.final[1]=1781.0f;r.final[2]=-64.0f;
+        r.plane=51.9f;r.half=64.0f;r.near_best=3.5f;r.openmw_at=6.25f;r.greeting=2.5f;r.seconds=9.0f;
+        r.stuck=10;r.stuck_steps=10;r.reason=AW_AMBIENT_END_STUCK;r.openmw=1;r.before=10;r.after=10;
+        AW_AmbientTravelRecordLine(b,sizeof(b),&r);
+        assert(!strcmp(b,"travel STUCK: reference 294923 (test walker), ordered by the dialogue result of topic latest "
+                          "rumors, table entry 4321, script _dlg_17, journal TEST_quest 10 at the start, 10 now; target "
+                          "4400.5 1730.0 -64.0, at 4410.0 1781.0 -64.0 (original units): 51.9 left in the plane, half height "
+                          "64.0, stuck 10 of 10, near the target 3.50 s at most; OpenMW's end rule on this walk: QUALIFIED, "
+                          "would finish: yes, at 6.25 s (its timer); greeting 2.50 s; after 9.00 s: both done"));
+        r.openmw=0;r.verdict=AW_SHADOW_NEAR_PENDING;r.left=1.25f;
+        AW_AmbientTravelRecordLine(b,sizeof(b),&r);
+        assert(strstr(b,"on this walk: NEAR_PENDING, 1.25 s of its timer left, would finish: no;") &&
+               strstr(b,": ours done, OpenMW going"));
+        r.verdict=AW_SHADOW_OUTSIDE;r.openmw=2;
+        AW_AmbientTravelRecordLine(b,sizeof(b),&r);
+        assert(strstr(b,"on this walk: OUTSIDE, possibly early, would finish: yes, at 6.25 s (its path's end);"));
+        r.reason=AW_AMBIENT_NOT_ENDED;r.openmw=0;r.quest[0]=0;r.before=-1;r.script[0]=0;r.id[0]=0;r.dialogue[0]=0;r.entry=-1;
+        r.verdict=AW_SHADOW_INTERRUPTED;
+        AW_AmbientTravelRecordLine(b,sizeof(b),&r);
+        assert(strstr(b,"travel NOT-ENDED: reference 294923 (no record id), ordered by script none, journal none;") &&
+               strstr(b,"on this walk: INTERRUPTED, would finish: no;") && strstr(b,": both going"));
+        checks+=4;
+    }
     data=slurp(argv[1],&size);
     rows=AW_AmbientRowsSize(data,size);
     assert(rows>=AW_AMBIENT_HEADER);
@@ -423,8 +563,39 @@ int main(int argc,char **argv) {
             assert(AW_AmbientSameSpot(100.0f,101.0f,2.5f));
             assert(!AW_AmbientSameSpot(100.0f,100.0f,0.0f));          /* no step asked: nothing counted */
         }
+        /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74 (OpenMW aitravel.cpp 100-123): Mehra Milo, 16 units of half height, stood about
+         * 24 units short of her travel point at the back of the Library of Vivec and her travel never ended. Within
+         * 16 units in the plane, less the half height, for 2 s in a row: done (thinks of 0.25 s, exact in binary);
+         * pushed farther: the time starts over; the line itself is near, a hair past is not; a longer step widens it;
+         * a think without time counts nothing. */
+        {
+            float near_for=0;int k;
+            for(k=0;k<7;k++)assert(!AW_AmbientTravelNear(24.0f,16.0f,2.5f,0.25f,&near_for));
+            assert(near_for==1.75f && AW_AmbientTravelNear(24.0f,16.0f,2.5f,0.25f,&near_for));
+            near_for=1.5f;assert(!AW_AmbientTravelNear(40.0f,16.0f,2.5f,0.25f,&near_for) && near_for==0);
+            near_for=0;assert(!AW_AmbientTravelNear(32.0f,16.0f,2.5f,0.25f,&near_for) && near_for==0.25f);
+            near_for=0;assert(!AW_AmbientTravelNear(32.01f,16.0f,2.5f,0.25f,&near_for) && near_for==0);
+            near_for=0;assert(!AW_AmbientTravelNear(40.0f,16.0f,30.0f,0.25f,&near_for) && near_for==0.25f);
+            near_for=0;assert(!AW_AmbientTravelNear(0.0f,16.0f,2.5f,0.0f,&near_for) && near_for==0);
+            near_for=1.75f;assert(AW_AmbientTravelNear(0.0f,16.0f,2.5f,0.25f,&near_for));
+            /* just under the line counts too */
+            near_for=0;assert(!AW_AmbientTravelNear(31.99f,16.0f,2.5f,0.25f,&near_for) && near_for==0.25f);
+            /* other frame rates: 2 s of thinks of 0.1 s and of 0.05 s, never before 1.9 s and 1.95 s */
+            near_for=0;for(k=0;k<19;k++)assert(!AW_AmbientTravelNear(20.0f,16.0f,2.5f,0.1f,&near_for));
+            assert(AW_AmbientTravelNear(20.0f,16.0f,2.5f,0.1f,&near_for) || AW_AmbientTravelNear(20.0f,16.0f,2.5f,0.1f,&near_for));
+            near_for=0;for(k=0;k<39;k++)assert(!AW_AmbientTravelNear(20.0f,16.0f,1.0f,0.05f,&near_for));
+            assert(AW_AmbientTravelNear(20.0f,16.0f,1.0f,0.05f,&near_for) || AW_AmbientTravelNear(20.0f,16.0f,1.0f,0.05f,&near_for));
+            /* near for 1.5 s, pushed away, back: the full 2 s again */
+            near_for=0;for(k=0;k<6;k++)assert(!AW_AmbientTravelNear(20.0f,16.0f,2.5f,0.25f,&near_for));
+            assert(!AW_AmbientTravelNear(60.0f,16.0f,2.5f,0.25f,&near_for) && near_for==0);
+            for(k=0;k<7;k++)assert(!AW_AmbientTravelNear(20.0f,16.0f,2.5f,0.25f,&near_for));
+            assert(AW_AmbientTravelNear(20.0f,16.0f,2.5f,0.25f,&near_for));
+            /* a distant blocked actor stays undone however long it stands */
+            near_for=0;for(k=0;k<400;k++)assert(!AW_AmbientTravelNear(200.0f,16.0f,2.5f,0.25f,&near_for));
+            assert(near_for==0);
+        }
 #undef CROSSES
-        checks+=28;
+        checks+=48;
     }
     printf("aga_ambient_test: %d checks passed\n",checks);
     free(data);

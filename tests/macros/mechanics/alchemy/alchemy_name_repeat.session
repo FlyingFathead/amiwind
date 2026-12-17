@@ -1,0 +1,18 @@
+#% macro 1
+#% what: Alchemy by the windows' keys: drink, eat, the window from the mortar, a typed name, Create by the count box and again, a retort brew; the named potions through a save and load, found and drunk
+#% feature: alchemy
+#% register: none
+#% todo: ALCHEMY-NAME-AND-REPEAT-74 INVENTORY-APPARATUS-ALCHEMY-WORD-74
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset give-items set-stats
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region"
+#% expect: target
+#% budget: 900
+#% last-pass: unrecorded
+#% file: tests/sessions/alchemy_name_repeat.txt
+#% end
+# A pointer: runs tests/sessions/alchemy_name_repeat.txt as it stands (its checks decide). The budget is the file's own
+# wait limits times 1.5 plus two minutes, not a measured run time. The place is where dbg aw hors 0 leaves the
+# character (Seyda Neen's centre); the session logs the map and the position it read (state map, state local).

@@ -169,6 +169,7 @@ unsigned long AW_MwvmLoadGeneration(void);
 int AW_MwvmScriptCount(void);
 int AW_MwvmScriptFlags(int script);
 int AW_MwvmScriptName(int script);                       /* string index */
+int AW_MwvmRunTopic(void);                               /* the running run's last journal topic, -1 none */
 int AW_MwvmScriptFarTrigger(int script);                 /* game units of a far event's distance check, 0 none */
 /* 1 mapped; NEAR/FAR: hearing distances in game units */
 int AW_MwvmSound(int sound,unsigned char hash[8],int *centis,int *volume,int *near_units,int *far_units);

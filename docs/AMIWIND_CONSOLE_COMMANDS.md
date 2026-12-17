@@ -1,6 +1,6 @@
 # AmiWind console commands
 
-_Generated from `config/debug-commands.txt` with AmiWind v0.0.74-dev8._
+_Generated from `config/debug-commands.txt` with AmiWind v0.0.74-dev9._
 
 Open the console with F10 or the backquote key and type
 a command, for example `dbg headlamp on`. This page is generated from
@@ -84,7 +84,7 @@ logs).
 | `dbg census type` | - | [amiwind / legacy / original (0 / 1 / 2); no argument prints it] census office registration (default amiwind, not saved; set before the office): amiwind = the scripts with AmiWind's own (the clerk talks as you walk up and holds you, lines boxed, nothing taken before his review); legacy = old hand-written; original = scripts alone |
 | `dbg characterchange` | `dbg quickchar` | [race class birthsign review / all] reopen the pier race, gender, head and hair menu over the current scene; confirm to apply (after registration) |
 | `dbg choosecompanion` | `dbg pickcompanion` | same as companion pick |
-| `dbg combat` | - | [on/off / seed N / readout / music / dice / style amiwind/original / block hold/auto / flee / sounds / bestattack / contact / melee / spells on/off / shotpass / bodyrest / knockrest / hit [FATIGUE] / shotaim straight/raised / loadout NAME/off / resistnormal N/off / slots N / calm] alone = status; bestattack = Options>Prefs; contact off = ray only |
+| `dbg combat` | - | [on/off / seed N / readout / music / dice / style amiwind/original / block hold/auto / flee / sounds / bestattack / contact / melee / spells / potions / items / shotpass / bodyrest / knockrest / hit [FATIGUE] / shotaim straight/raised / loadout NAME/off / resistnormal N/off / slots N / calm] alone: status; bestattack: Prefs; contact off: ray only |
 | `dbg combat hit` | - | [FATIGUE] for tests: you take a blow without a fight or damage, as a damaging blow leaves you: the hit recovery plays and FATIGUE points of fatigue are taken (default a quarter of the maximum); the boot smoke's third-person stance check uses it |
 | `dbg combat melee` | - | [exact / cone] how your melee blow finds its target, saved (Options > Controls > Melee hits): exact (default) = the actor on the crosshair's vertical line, a low one too, within the original's vertical tolerance; cone = Morrowind's: the nearest actor in reach in the original's cone around your facing; dbg combat counts each |
 | `dbg combattest` | - | [opponent] same as arenapit; combattest gallery (or floor): the empty floor test, current hands, then idle/draw/lower/punch/center/help/exit |
@@ -106,7 +106,7 @@ logs).
 | `dbg halloween` | - | [dagoth / skeletons / bench [skeletons] / fps on/off / camera wide/director / stop / status] Halloween scene (docs/HALLOWEEN.md, an image with the cast): skeletons, Desele's dancers, Dagoth Ur dance on the beat; dagoth (default) or skeletons alone; bench: the standard benchmark, one result line |
 | `dbg halloweentest` | - | [same words as halloween] the Halloween scene with the FPS counter on (bottom left) |
 | `dbg hosterror` | - | [script / client / now] test aid: an error in play on purpose, in the next script step, in the next server message read or now; the place loads again (the same error within a minute: the last autosave, then the previous map) and the OK box says why (dbg loadfail N for a load) |
-| `dbg interact` | - | <record id> [N] / ref <reference>, then walk / run / tp / auto, and path, [noorbit]; stop; status: as goto, then the use key once the focus is it, round a thing (strafe, crouch) till it is; done: OUTCOME / failed: missing reference / not reached / no route / blocked / out of reach / refused / interrupted / nothing happened, the place, the route |
+| `dbg interact` | - | <record id> [N] / ref <reference>, walk / run / tp / auto, and path, [noorbit]; stop; status; the use key once it has the focus (strafe, crouch); done: OUTCOME, notice: TEXT, magic effect on the player / failed: missing reference / not reached / no route / blocked / out of reach / refused / interrupted / nothing happened, the place, the route |
 | `dbg levelup` | `dbg skill progress` | [use SKILL [N [TYPE]] / raise SKILL [N] / book ID / read REF / check / rest [HOURS] / bed REF] levelling: no argument = level, progress, multipliers, each skill's progress; use = N skill uses (TYPE 0..3); raise = N raises; book = a skill book's first read; check = the level-up box when due; rest = HOURS (default 8), then the box when due (saved) |
 | `dbg lightgallery` | - | [off] lighting switches at this spot in a strip below the view: night mode, tint, lamps, glow, headlamp, horizon veil, time preview; arrows change, Esc done |
 | `dbg lighttest` | - | [1 / center / stop / exit] the dark light test corridor (docs/ITEM_CYCLING.md): the game's scripts paused, nothing on screen but the held items' names and ids; 1 also walks 20 s forward, looking down at the hands from 10 to 15 s; Ctrl+X or exit returns |

@@ -193,7 +193,11 @@ How the run marks it for the verdict:
 - `on death`, `on arrest`, `on messagebox` and `on levelup` call `quests/main/stop_on_event EVENT`: a screen report
   into the log, then the run stops with the event named, read as the step it interrupted failing.
 - Each command whose outcome matters is followed by a `waitfor line` on its done line and a second one, `timeout 1`,
-  on the outcome wanted, so the step that fails is the one that names the outcome.
+  on the outcome wanted, so the step that fails is the one that names the outcome. The two stay in one part: the
+  executor runs a script in parts of 64 steps, and a line wait sees only the lines printed while the step before it
+  and itself ran, in its own part, so a second wait that opened the next part would never see its line. Where the cut
+  falls between them, the step waits once, on the outcome (the checker refuses a line wait that opens a part after a
+  command or a line wait).
 
 A road leg walks along the path grid within a map and teleports where the walk cannot go on (the next map, no route,
 blocked); its done line says which, so a run's kind is `teleport-assisted` until a walk can cross from one map to the
@@ -517,11 +521,16 @@ for its start, and its steps are the recorder's: `dbg recorder begin`, the stret
 one after another from frame 0 to the recording's last, `dbg recorder end`, each with its `waitfor` line, and the
 console commands between them, which may be edited. `mechanics/tooling/recorded_sample` is a format sample written by
 the recorder's own code from a test fixture (`tests/aga_macro_test.c`); it holds no save, so it runs only as
-`dbg recorder repeat mechanics/tooling/recorded_sample here`.
+`dbg recorder repeat mechanics/tooling/recorded_sample here`, and that is how `macro_library.py session` runs a
+recorded macro without a save: one pass from where the player stands, judged by the repeat's `RECORDER RESULT` line.
 
 The checker refuses a file without a valid header, a step the game would refuse (the executor's own rules, the
-parts of 64 steps and the blocks included), a console line no command, debug word or Morrowind console function of
-the tree knows, a reference to an entry, file, save or look book page that does not exist, a load of a save made
-nowhere before it, an undeclared shortcut, a level the shortcuts rule out, a name or short name twice, and two
-entries that run the same test. Every session file of `tests/sessions/` and every look book session page has its
+parts of 64 steps and the blocks included, and a line wait that opens a part after a command or a line wait), a
+console line no command, debug word or Morrowind console function of the tree knows, a dbg line with a word its
+route refuses (a character other than letters, digits, `- + . _` and, in a command's word, a space, `'`, `,` and
+`:`, beyond what that route takes of its own: `=` for `dbg autodialogue`, `/` for `dbg recorder`; the console
+answers such a line "Unknown debug command"), god mode turned on before a New Game (`dbg aw hors`, `dbg aw
+nerevarine`) and never after it (the New Game reset turns it off), a reference to an entry, file, save or look book
+page that does not exist, a load of a save made nowhere before it, an undeclared shortcut, a level the shortcuts rule
+out, a name or short name twice, and two entries that run the same test. Every session file of `tests/sessions/` and every look book session page has its
 entry. `tests/test_macro_library.py` runs the check in the gate.

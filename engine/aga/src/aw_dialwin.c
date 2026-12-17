@@ -981,6 +981,22 @@ static void result_choice(const char **texts,int ntexts,const aw_mwcell_t *numbe
 static void result_clear(void){
     if(choice_topic>=0)AW_DialHeardRemoveLast(choice_topic,speaker?pr_strings+speaker->v.netname:"");
 }
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: the answer whose result script runs now (aw_dial.h AW_DialResultOrigin) */
+static int result_topic=-1;static long result_entry=-1;
+int AW_DialResultOrigin(char *topic,int size,long *entry){
+    int length;long at;
+    if(result_entry<0 || !topic || size<1)return 0;
+    topic[0]=0;
+    if(result_topic>=0 && (at=AW_DialTopicName(&table,result_topic,&length))>=0){
+        if(length>size-1)length=size-1;
+        if(read_file(NULL,at,topic,length))topic[length]=0;else topic[0]=0;
+    }
+    if(entry)*entry=result_entry;
+    return 1;
+}
+static void result_from(int answer,int topic){
+    result_topic=topic;result_entry=answer>=0 && answer<conv.answers?(long)conv.answer[answer].entry:-1;
+}
 /* the answer's result script, run once it is shown (OpenMW DialogueManager::executeScript after the text) */
 static void run_result(int answer,int topic){
     static char script[RESULT_TEXT];long at=AW_DialScriptAt(&conv,answer);int n;   /* static: the 68k stack is small */
@@ -989,7 +1005,9 @@ static void run_result(int answer,int topic){
     if((n=(int)strlen(script))<=0)return;
     choice_count=0;choice_topic=topic;
     aw_dial_result_choice=result_choice;aw_dial_result_clear=result_clear;
+    result_from(answer,topic);
     AW_MwscriptRunResult(speaker_record,speaker_reference,script,n);
+    result_from(-1,-1);
     aw_dial_result_choice=NULL;aw_dial_result_clear=NULL;
     dispose();                       /* a result may change the disposition (ModDisposition, SetDisposition) */
 }
@@ -2404,7 +2422,9 @@ int AW_DialWindowRunResult(const char *topic_name,const char *npc,int nth){
             read_string(at,script,sizeof(script));
             if((n=(int)strlen(script))>0){
                 choice_count=0;choice_topic=topic;
+                result_from(answer,topic);
                 i=AW_MwscriptRunResult(speaker_record,speaker_reference,script,n);
+                result_from(-1,-1);
                 ran=i>0;
                 Con_Printf("dbg mwscript result: %s, %s, answer %d of %d: %s\n%s\n",npc,topic_name,answer-first+1,count,
                            i>0?"ran":i<0?"did not compile":"no compiled script",script);

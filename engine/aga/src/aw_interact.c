@@ -41,8 +41,12 @@
 #include "aw_aimpoint.h"     /* the one aim point of the automated aims (AIM-LEVEL-WALK-CENTRE-MASS-74) */
 #include "aw_pathfind.h"     /* the path grid route (DBG-PATHFIND-73) */
 #include "aw_move.h"         /* the sneak stance and its drawn eye (DBG-INTERACT-PLACE-POINT-CROUCH-74) */
+#include "aw_effects.h"      /* the player's active magic effects (DBG-INTERACT-NOTICE-READS-NOTHING-74) */
+#include "aw_statswin.h"     /* the attribute and skill names an effect's words take */
 
 int AW_SceneStarting(void);                                   /* aw_scene.c */
+/* aw_ui.c: the count of notice lines shown so far and the newest one's text (DBG-INTERACT-NOTICE-READS-NOTHING-74) */
+const char *AW_UINoticeLatest(unsigned long *count);
 float AW_ActivateDistance(void);                              /* aw_inventory.c: the activation reach of a thing */
 extern float (*aw_room_ray)(unsigned reference,const float *eye,const float *dir);   /* aw_placed.c */
 int AW_CombatSlotState(edict_t *e,float *health);             /* aw_combat.c: 2 dead */
@@ -110,6 +114,8 @@ static struct {
     aw_aimpoint_t aimed;             /* a being's aim point and its words (AIM-LEVEL-WALK-CENTRE-MASS-74) */
     long cell[2];int cell_known;
     aw_ix_seen_t before;unsigned bits;int used_frame;
+    char notice[AW_IX_NOTICE_TEXT+1];  /* the first notice's text after the use (DBG-INTERACT-NOTICE-READS-NOTHING-74) */
+    char effects[200];int fx_told;     /* the words of the magic effects new on the player since the use, how many */
     char scene[64];                  /* the scene the stage began in */
     char aim_scene[64];              /* an object's aim point is measured once a scene (its placement does not move) */
     int path,route,leg,legs,seams,points_walked,sidesteps,retries,retried,evade_side,avoiding;
@@ -472,6 +478,28 @@ static void look(aw_ix_seen_t *s){
     s->movers=AW_MoverMoved();
     s->door=ix.kind==AW_TPI_DOOR && aw_door_open && AW_HingedDoorRow((unsigned)ix.reference)>=0?
             aw_door_open((unsigned)ix.reference,-1):-1;
+    /* DBG-INTERACT-NOTICE-READS-NOTHING-74: the notice lines shown so far (a script's MessageBox without buttons is a
+     * fading notice, not a window: the Stone of Erlendr's gift) and the player's active magic effects (its cast) */
+    (void)AW_UINoticeLatest(&s->notices);
+    {aw_effect_info_t fx[AW_IX_FX];int i,n=AW_EffectsList(AW_ACTOR_PLAYER_REF,fx,AW_IX_FX);
+     s->fx_count=n<0?0:n>AW_IX_FX?AW_IX_FX:n;
+     for(i=0;i<s->fx_count;i++){
+         /* info_of gives arg -1 for none; a worn item's, a script's or an always-active spell's (kind 1, 2) never
+          * ends on the clock: -1 */
+         s->fx[i].effect=(short)fx[i].effect;s->fx[i].arg=(short)fx[i].arg;
+         s->fx[i].source=fx[i].source;s->fx[i].magnitude=fx[i].magnitude;s->fx[i].left=fx[i].kind?-1.f:fx[i].left;
+     }}
+}
+/* DBG-INTERACT-NOTICE-READS-NOTHING-74: the words of the player's magic effect FX for the done line ("Fortify Speed 10
+ * for 180 s"): the effect record's name (the actor table's AMGE row) with the attribute or skill it names, by the
+ * original's fixed flags of the effect (aw_effects.h AW_EffectFixedFlags), as the stats window names them */
+static void effect_words(const aw_ix_fx_t *fx,char *out,int size){
+    aw_mgef_t m;const char *arg=NULL;unsigned flags=AW_EffectFixedFlags(fx->effect);
+    if(!AW_ActorMagicEffect(fx->effect,&m))m.name[0]=0;
+    if(fx->arg>=0 && (flags&AW_EFFECT_FIXED_ATTRIBUTE))arg=AW_StatsAttributeName(fx->arg);
+    else if(fx->arg>=0 && (flags&AW_EFFECT_FIXED_SKILL))arg=AW_StatsSkillName(fx->arg);
+    AW_InteractEffectWords(fx->effect,m.name,arg,(flags&AW_EFFECT_FIXED_NO_MAGNITUDE)?0.f:fx->magnitude,fx->left,out,
+                           size);
 }
 
 /* ---- the stages ---- */
@@ -1134,12 +1162,39 @@ static void face_frame(edict_t *p){
         ix.orb_found[0]?ix.orb_found:ix.aim_try?AW_InteractAimTryName(ix.aim_try):"");
     Cbuf_AddText("+aw_use\n-aw_use\n");
     ix.bits=0;ix.first_change=0;ix.used_frame=host_framecount;
+    ix.notice[0]=0;ix.effects[0]=0;ix.fx_told=0;
     stage(IX_USED);
     ix.watched=0;ix.watch_last=realtime;
 }
+/* DBG-INTERACT-NOTICE-READS-NOTHING-74: the quiet changes' words: the notice's text, read in the frame a notice is first
+ * seen after the use (the newest notice line then, as aw_ui.c keeps it apart from the box), and the words of the magic
+ * effects new on the player since the use (the first three, then how many more), read again while more come */
+static void quiet_words(const aw_ix_seen_t *now){
+    int which[AW_IX_FX],n,i;size_t at;char one[64];unsigned long count;const char *text;
+    if((ix.bits&AW_IX_NOTICE) && !ix.notice[0]){
+        text=AW_UINoticeLatest(&count);
+        AW_InteractNoticeWords(text,ix.notice,(int)sizeof(ix.notice));
+    }
+    if(!(ix.bits&AW_IX_EFFECT))return;
+    n=AW_InteractNewEffects(&ix.before,now,which,AW_IX_FX);
+    if(n<=ix.fx_told)return;
+    ix.fx_told=n;ix.effects[0]=0;
+    for(i=0;i<n && i<AW_IX_FX;i++){
+        at=strlen(ix.effects);
+        if(i==3){Q_snprintf(ix.effects+at,(int)(sizeof(ix.effects)-at)," and %d more",n-3);break;}
+        effect_words(&now->fx[which[i]],one,(int)sizeof(one));
+        Q_snprintf(ix.effects+at,(int)(sizeof(ix.effects)-at),"%s%s",i?", ":"",one);
+    }
+}
+/* the words after a quiet change's outcome: the notice's text, the effects' words ("" for the others) */
+static const char *quiet_text(unsigned bit){
+    if(bit==AW_IX_NOTICE)return ix.notice;
+    if(bit==AW_IX_EFFECT)return ix.effects;
+    return "";
+}
 /* USED: what the use changed, read each frame until it is told */
 static void used_frame(edict_t *p){
-    aw_ix_seen_t now;unsigned main,rest;char detail[256];int k,done;size_t n;
+    aw_ix_seen_t now;unsigned main,rest;char detail[512],outcome[256];const char *words;int k,done;size_t n;
     (void)p;
     /* INTERACT-DOOR-WINDOW-LONG-FRAME-74: each frame's time counted at most AW_IX_FRAME_CAP, the use's own frame
      * included however long its scripts ran; before, the clock's 4 s were spent by one 4.3 s frame and the door
@@ -1150,7 +1205,10 @@ static void used_frame(edict_t *p){
     /* a door's load: the watch starts again once it is in play */
     if(now.loading){ix.stage_at=realtime;ix.watched=0;ix.frames=0;return;}
     ix.bits|=AW_InteractChanges(&ix.before,&now);
-    if(ix.bits && !ix.first_change)ix.first_change=realtime;
+    quiet_words(&now);
+    /* DBG-INTERACT-NOTICE-READS-NOTHING-74: a notice or a magic effect alone starts no settling (AW_IX_QUIET): the watch
+     * goes on its whole time, so a window, a load or an item that comes after it is still the outcome */
+    if((ix.bits&~AW_IX_QUIET) && !ix.first_change)ix.first_change=realtime;
     /* a window or another scene ends it at once (the new scene once it has settled a moment), other changes once
      * they have settled, none after the watch's time */
     done=(AW_InteractFinal(ix.bits) && !(ix.bits&AW_IX_DOOR_USED)) ||
@@ -1158,12 +1216,22 @@ static void used_frame(edict_t *p){
          (!ix.first_change && ix.watched>=AW_IX_WATCH_SECONDS);
     if(!done)return;
     main=AW_InteractMain(ix.bits);
+    /* a locked door that stayed shut is refused, a notice or an effect with it told after "also" */
+    if(ix.locked && !(ix.bits&~AW_IX_QUIET))main=0;
     if(!main){
+        detail[0]=0;
+        for(k=0;k<AW_IX_OUTCOMES;k++){
+            if(!(ix.bits&AW_IX_QUIET&(1u<<k)))continue;
+            n=strlen(detail);words=quiet_text(1u<<k);
+            Q_snprintf(detail+n,(int)(sizeof(detail)-n),"%s%s%s%s",n?", ":"; also ",AW_InteractOutcome(1u<<k),
+                       *words?": ":"",words);
+        }
         if(ix.locked)fail("refused","is locked (level %d) and stayed shut; nothing else changed in %ld s (the game's "
-                          "time: %d frames, each at most %.1f s of it; %.1f s by the clock)",ix.lock_level,
-                          (long)AW_IX_WATCH_SECONDS,ix.frames,AW_IX_FRAME_CAP,realtime-ix.stage_at);
-        else fail("nothing happened","no window, other scene, item, mover or door changed in %ld s after the use "
-                  "(the game's time: %d frames, each at most %.1f s of it; %.1f s by the clock)",
+                          "time: %d frames, each at most %.1f s of it; %.1f s by the clock)%s",ix.lock_level,
+                          (long)AW_IX_WATCH_SECONDS,ix.frames,AW_IX_FRAME_CAP,realtime-ix.stage_at,detail);
+        else fail("nothing happened","no window, other scene, item, mover, door, notice or magic effect on the player "
+                  "changed in %ld s after the use (the game's time: %d frames, each at most %.1f s of it; %.1f s by the "
+                  "clock)",
                   (long)AW_IX_WATCH_SECONDS,ix.frames,AW_IX_FRAME_CAP,realtime-ix.stage_at);
         return;
     }
@@ -1180,16 +1248,23 @@ static void used_frame(edict_t *p){
     else if(main==AW_IX_LEVER)
         Q_snprintf(detail,sizeof(detail),"(scripted movers away from their start: %d, were %d)",now.movers,ix.before.movers);
     else Q_snprintf(detail,sizeof(detail),"(reference %lu)",ix.reference);
-    /* the other changes seen with it */
+    /* the other changes seen with it; a notice with its text, a magic effect with its words */
     rest=ix.bits&~main;
     for(k=0;k<AW_IX_OUTCOMES;k++){
         if(!(rest&(1u<<k)))continue;
         n=strlen(detail);
         if(n+24>=sizeof(detail))break;
-        Q_snprintf(detail+n,(int)(sizeof(detail)-n),"%s%s",rest==(ix.bits&~main)?"; also ":", ",AW_InteractOutcome(1u<<k));
+        words=quiet_text(1u<<k);
+        Q_snprintf(detail+n,(int)(sizeof(detail)-n),"%s%s%s%s",rest==(ix.bits&~main)?"; also ":", ",
+                   AW_InteractOutcome(1u<<k),*words?": ":"",words);
         rest&=~(1u<<k);
     }
-    finish(AW_InteractOutcome(main),detail);
+    /* DBG-INTERACT-NOTICE-READS-NOTHING-74: a notice told is "notice: TEXT", a magic effect "magic effect on the player:
+     * WORDS" ("interact: done: notice: You have been granted the gift of Erlendr's speed.: ..."); every other outcome
+     * by its words alone, as before */
+    words=quiet_text(main);
+    Q_snprintf(outcome,sizeof(outcome),"%s%s%s",AW_InteractOutcome(main),*words?": ":"",words);
+    finish(outcome,detail);
 }
 /* DBG-TP-DOOR-REACH-MISMATCH-74: the player down (player_down) while the run walks, faces or goes round: the stage holds,
  * nothing judged and no aim point tried from the eye near the floor, until he is up (IX_DOWN_WAIT at most); then the

@@ -227,22 +227,49 @@ int AW_InteractViewWords(float yaw,float pitch,char *out,int size);
 enum {AW_IX_SCREEN_GAME,AW_IX_SCREEN_DIALOGUE,AW_IX_SCREEN_CONTAINER,AW_IX_SCREEN_BOOK,AW_IX_SCREEN_MESSAGEBOX,
       AW_IX_SCREEN_OTHER};
 int AW_InteractScreen(const char *name);
+/* DBG-INTERACT-NOTICE-READS-NOTHING-74: one of the player's active magic effects as the watch sees it (aw_effects.h
+ * aw_effect_info_t): its number 0..142, the attribute or skill it names (-1 none), its source (the spell's row, an
+ * item's), its magnitude and the seconds it has left (below 0: constant) */
+#define AW_IX_FX 32           /* the player's effects at most (aw_effects.h AW_EFFECTS_PLAYER) */
+typedef struct {short effect,arg;int source;float magnitude,left;} aw_ix_fx_t;
 /* one look at the game: the screen, the scene (AW_InteractHash of its name), whether a load is on, the carried count
  * of the target's id (-1: not an item), the target taken or disabled, the movers away from their start, a hinged
- * door's pose (1 open, 0 closed, -1 not one) */
-typedef struct {int screen;unsigned long scene;int loading;long items;int gone,movers,door;} aw_ix_seen_t;
+ * door's pose (1 open, 0 closed, -1 not one), the count of notice lines shown so far (a line with no speaker in the
+ * notice box: a script's MessageBox without buttons, which the original shows as a fading notice, not a window; aw_ui.c
+ * AW_UINoticeLatest), and the player's active magic effects (FX_COUNT of them in FX) */
+typedef struct {int screen;unsigned long scene;int loading;long items;int gone,movers,door;
+                unsigned long notices;int fx_count;aw_ix_fx_t fx[AW_IX_FX];} aw_ix_seen_t;
 unsigned long AW_InteractHash(const char *text);
 /* The changes from BEFORE to NOW as bits, in the order they are told (AW_InteractMain): the scene, a window, the
- * item, a mover, a hinged door, a message box. Nothing while NOW is loading. */
+ * item, a mover, a hinged door, a message box, a notice, a magic effect on the player. Nothing while NOW is loading. */
 enum {AW_IX_DOOR_USED=1,AW_IX_DIALOGUE=2,AW_IX_CONTAINER=4,AW_IX_BOOK=8,AW_IX_ITEM=16,AW_IX_LEVER=32,AW_IX_OPENED=64,
-      AW_IX_CLOSED=128,AW_IX_MESSAGE=256,AW_IX_OUTCOMES=9};
+      AW_IX_CLOSED=128,AW_IX_MESSAGE=256,AW_IX_NOTICE=512,AW_IX_EFFECT=1024,AW_IX_OUTCOMES=11};
+/* DBG-INTERACT-NOTICE-READS-NOTHING-74: the quiet changes, a notice and a magic effect on the player: told as the
+ * outcome only when nothing else changed by the watch's end, never ending the watch nor starting its settling time, so a
+ * window, a door's load or an item that comes after them is still the outcome; with another outcome they follow it
+ * after "also", the notice with its text and the effect with its name */
+#define AW_IX_QUIET (AW_IX_NOTICE|AW_IX_EFFECT)
 unsigned AW_InteractChanges(const aw_ix_seen_t *before,const aw_ix_seen_t *now);
-/* the first of BITS in that order (0 none) and its words ("dialogue opened", "door used", "lever moved", ...) */
+/* the first of BITS in that order (0 none) and its words ("dialogue opened", "door used", "lever moved", "notice",
+ * "magic effect on the player", ...) */
 unsigned AW_InteractMain(unsigned bits);
 const char *AW_InteractOutcome(unsigned bit);
 /* 1 when BITS hold a change that ends the watch (a window over the game: at once; another scene: once it has settled
  * AW_IX_SETTLE_SECONDS, aw_interact.c used_frame) */
 int AW_InteractFinal(unsigned bits);
+/* The effects of NOW that are new since BEFORE: no entry of BEFORE with the same effect, attribute or skill and source
+ * whose seconds left are at least NOW's (the same spell cast again has its whole time again: new). Their indexes in
+ * NOW->fx into WHICH (MAX at most; WHICH may be NULL); how many. */
+int AW_InteractNewEffects(const aw_ix_seen_t *before,const aw_ix_seen_t *now,int *which,int max);
+/* An effect's words for the done line: the record's NAME with the attribute or skill ARG it names in place of the
+ * record's word for it, as the original's spell windows write it ("Fortify Attribute" and Speed: "Fortify Speed";
+ * aw_spelllist_rules.c effect_name), "effect N" without a name; its magnitude in whole points when it has one, and
+ * "for N s" (the seconds it has left) or "constant": "Fortify Speed 10 for 180 s". The length written. */
+int AW_InteractEffectWords(int effect,const char *name,const char *arg,float magnitude,float left,char *out,int size);
+/* A notice's text for the done line: at most AW_IX_NOTICE_TEXT characters of TEXT, its line breaks as spaces, cut
+ * with "..." when longer. The length written. */
+#define AW_IX_NOTICE_TEXT 160
+int AW_InteractNoticeWords(const char *text,char *out,int size);
 /* the watch: how long after the use a first change is waited for, and how long the other changes after it */
 #define AW_IX_WATCH_SECONDS 4.0
 #define AW_IX_SETTLE_SECONDS 0.75

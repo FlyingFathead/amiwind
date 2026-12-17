@@ -1590,9 +1590,13 @@ class Engine(unittest.TestCase):
         # after the knockdown, the hit recovery, the block and the side step (the game's own), before every choice
         for own in ('if(s->state==S_KNOCK){', 'if(s->state==S_HIT){', 'if(s->state==S_DODGE){', 'AW_Vanished(p)'):
             self.assertLess(think.index(own), hook, own)
-        for choice in ('if(s->state==S_FLEE){', 'AW_CombatFleeDecisionVs(', 'choose_spell(s,p);', 'AW_CombatShootNow(',
+        # the action loop (v0.0.74): the sight test and the one weighing per reaction (action_turn: the potions, items,
+        # weapon, spells and the flight) come after it too
+        for choice in ('sight_update(s,p);', 'if(s->state==S_FLEE){', 'action_turn(s,p,gap,dz)', 'start_cast(s,p)',
                        'melee_swing(s);', 'AW_PathThink(&s->path'):
             self.assertLess(hook, think.index(choice), choice)
+        for elsewhere in ('AW_CombatFleeDecisionVs(', 'choose_spell(', 'AW_CombatShootNow('):
+            self.assertNotIn(elsewhere, think)
         self.assertIn('!(aw_combat_ring && aw_combat_ring(s->e))', think[think.index('if(s->state==S_DODGE){'):hook])
         ring = self.body(combat, 'static void ring_think(')
         self.assertIn('if(ring!=RING_STRIKE)return;', ring)                   # holding: never a blow of its own

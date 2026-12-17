@@ -32,6 +32,7 @@
 
 Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wrong tree or depends on the host is not a check; skips fail loudly. See [families](README.md#families).
 
+- [ALCHEMY-WINDOW-TEST-LINK-AFTER-NPC-POTIONS-74](ALCHEMY-WINDOW-TEST-LINK-AFTER-NPC-POTIONS-74.md): The alchemy window's native test does not link once the fighters' potion drinking is merged: the test's sources lack the parts that code calls
 - [ARRIVAL-CHECK-EMPTY-65](ARRIVAL-CHECK-EMPTY-65.md): The image's arrival check passes while it checks no door arrival
 - [AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74](AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74.md): A scripted conversation step stops with topic not found when the topic is offered but sorted below the rows the topic list shows
 - [AW-RESULT-RECIPE-SAVED-36](AW-RESULT-RECIPE-SAVED-36.md): The master builder's result of a failed build from a requested recipe does not validate (recipe.saved left in)
@@ -63,6 +64,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - CI-01 (no report page): Windows short aliases mismatch resolved discovery paths in tests
 - CI-ACTIONS-CACHE-NODE20-54 (no report page): The GitHub workflow pinned actions/cache v4.2.3, which runs on Node 20, a runtime GitHub retires
 - [CI-BOOTSTRAP-NUMPY-32](CI-BOOTSTRAP-NUMPY-32.md): The public CI tool bootstrap fails: tools/build.py imports numpy before the tools exist
+- [CI-DOCKER-BUILDER-FAILED-DEV8-74](CI-DOCKER-BUILDER-FAILED-DEV8-74.md): The hosted CI's container builder check failed on the v0.0.74-dev8 snapshot after 49 seconds, before its image was built
 - [CI-DRYRUN-CANCELLED-DEV3-67](CI-DRYRUN-CANCELLED-DEV3-67.md): The public CI's dry-run build of the v0.0.67-dev3 snapshot ran past its 20-minute limit and was cancelled; it took about two minutes before
 - [CI-ERICW-SKIP-31](CI-ERICW-SKIP-31.md): Torch test room test never runs in hosted CI or the builder image
 - [CI-HOSTDEPS-30](CI-HOSTDEPS-30.md): Host CI job fails: scenery export needs the NIF reader for non-NIF test data
@@ -79,11 +81,13 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [CI-TEST-SHARDS-UNBALANCED-73](CI-TEST-SHARDS-UNBALANCED-73.md): The six parallel test suite parts are unbalanced: one part takes three times its earlier time and the slowest runs three times as long as the fastest
 - [CLIP-CAPTION-WALKING-WHILE-IDLE-73](CLIP-CAPTION-WALKING-WHILE-IDLE-73.md): A 10-second test clip captioned as a resident walking shows him standing; he walked in 10 of 65 sampled seconds
 - [COMPLETE-GAME-CHECK-MISSES-PRIVATE-IDS-70](COMPLETE-GAME-CHECK-MISSES-PRIVATE-IDS-70.md): The roadmap data's check passed a feature line that named an internal work item; only the gate's test caught it
+- [COMPLETE-GAME-SYNC-ERRNO22-74](COMPLETE-GAME-SYNC-ERRNO22-74.md): The feature table's refresh after a register change can fail with an invalid-argument error when two changes are filed at the same time
 - [COMPLETENESS-PLAN-TOWN-CELLS-MISSING-68](COMPLETENESS-PLAN-TOWN-CELLS-MISSING-68.md): The plan-time completeness report counts the 61 cells inside the towns' frames and their 556 load doors as missing, which would refuse a release candidate
 - [CONTAINER-COUNT-LOOSE-ROOM-PATH-68](CONTAINER-COUNT-LOOSE-ROOM-PATH-68.md): The build's container count report stops on a room it looks for as a loose file, while the image keeps its rooms in the room store
 - [CONTAINER-READ-ENOMEM-66](CONTAINER-READ-ENOMEM-66.md): In the development container, reads of the repository files sometimes fail with "Cannot allocate memory"; a retry works, so a check that hits it can report an unrelated failure
 - [DELIVERY-LEAVES-LINE-UNCLEAN-66](DELIVERY-LEAVES-LINE-UNCLEAN-66.md): A snapshot delivery wrote the cell tracker page into the release line's working copy, so the line's next gate was not clean and could not be published
 - [DELIVERY-RERUN-STOPS-ON-OWN-OUTPUT-66](DELIVERY-RERUN-STOPS-ON-OWN-OUTPUT-66.md): A second delivery of a snapshot stopped on what the first one left: its source package folder, then its Pi image, reported as a failed upload although the upload had gone through
+- [DEV-LINE-HEAD-UNGATED-AFTER-MERGES-74](DEV-LINE-HEAD-UNGATED-AFTER-MERGES-74.md): Two changes that each passed the gate were merged into the development line, and together they left a native test that no longer linked
 - [DIALOGUE-OPENMW-AB-MISSING-67](DIALOGUE-OPENMW-AB-MISSING-67.md): Missing: the A/B of the dialogue against headless OpenMW 0.51 (the same speakers, topics and states give the same answers)
 - [DOCS-NEXT-SNAPSHOT-LABEL-72](DOCS-NEXT-SNAPSHOT-LABEL-72.md): Pages and comments of the effect kinds named the next development snapshot (v0.0.72-dev6) as their version while the change ships in v0.0.72-dev5
 - [DOCS-PUBLIC-CHAT-QUOTES-56](DOCS-PUBLIC-CHAT-QUOTES-56.md): Public bug pages and code comments carried the maintainer's chat words and swearing
@@ -119,6 +123,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [GATE-SUITE-WRITABLE-32](GATE-SUITE-WRITABLE-32.md): The test suite needs a writable source copy and an executable /tmp; the documented command does not say so
 - [GYM-HELP-READ-AS-FIXED-KEY-74](GYM-HELP-READ-AS-FIXED-KEY-74.md): The stats gym's help line for the seed read as a fixed key hint to the test that keeps fixed key letters out of the game's texts
 - [GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74](GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74.md): The stats gym's combined lock and trap workout logs a pick try with no chance as a failure instead of impossible, except on a fresh pick
+- [GYM-TOUR-LOG-NOT-KEPT-74](GYM-TOUR-LOG-NOT-KEPT-74.md): The gym tours' runs lose the gym log the reference check reads, and pass on their script steps alone
 - [HARNESS-NEWGAME-BOX-STALL-54](HARNESS-NEWGAME-BOX-STALL-54.md): An FS-UAE session stalled at the Start a new game box before any map load: the probe sent its key on a fixed delay
 - HORS-AFTER-HALLOWEEN-STAYS-ARENA-58 (no report page): dbg aw hors after the Halloween scene no longer crashes on the v0.0.58-dev5 image but leaves the player in the Arena Pit instead of Seyda Neen
 - [JOURNEY-AIM-RETRY-YAW-66](JOURNEY-AIM-RETRY-YAW-66.md): The gameplay journey aimed at a door from an eye position that had changed: its thirteen retries ran round the wrong direction
@@ -138,6 +143,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - LINUX-VALID-02 (no report page): Linux test fixtures failed to link (missing stubs)
 - [LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68](LOOKBOOK-JOURNEY-PAGE-NEVER-JUDGED-68.md): The look book's journey page is not judged on the delivered development images, and the result still reads as a full pass
 - [LOOKBOOK-NO-COLOUR-CHECK-68](LOOKBOOK-NO-COLOUR-CHECK-68.md): The look book checks only numbers on its pages, so a palette change that alters the colours of every confirmed look cannot fail any page
+- [MACRO-NPCATTACK-LIMIT-BELOW-FLOOR-74](MACRO-NPCATTACK-LIMIT-BELOW-FLOOR-74.md): Several actor-health test macros fail on their own steps: a fight length the engine refuses, a target out of sight, a fight too long to win
 - [MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74](MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74.md): The in-play smoke macro waits for a console line that is printed with an extra space, so it always times out
 - [MWAD-NAME-CLASH-66](MWAD-NAME-CLASH-66.md): tools/mwad.py has the name of the src/mwad package and hides it for any process with tools before src
 - [MWAD-TEXT-WRITER-LF-35](MWAD-TEXT-WRITER-LF-35.md): Some JSON and text writers do not pin LF and UTF-8
@@ -145,6 +151,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [NOTES-MOURNHOLD-WAY-STALE-67](NOTES-MOURNHOLD-WAY-STALE-67.md): The development notes of v0.0.67 said the way to Mournhold was not in the build, while the trip to Mournhold and back already worked
 - [OPENING-SWEEP-BEFORE-STAMP-69](OPENING-SWEEP-BEFORE-STAMP-69.md): The image step's opening item check read the prison ship's room maps before their room numbers were written and stopped the build on 79 items the game can take
 - [OPS-GATE-UNLISTED-TESTS-36](OPS-GATE-UNLISTED-TESTS-36.md): The gate runs only the tests listed in the public file list, and nothing checked that every test file is listed
+- [PI-STICK-PUSH-HUNG-NO-DEADLINE-74](PI-STICK-PUSH-HUNG-NO-DEADLINE-74.md): A stalled copy of the playtest image to the Pi test machine ran for two hours with no time limit
 - [PLAYTEST-SHIPPED-WITHOUT-SMOKE-36](PLAYTEST-SHIPPED-WITHOUT-SMOKE-36.md): The v0.0.36-dev3 private playtest package was published with an engine that dies on every map load: no ship step or gate booted it
 - [PREGATE-C-CHECK-PARTIAL-73](PREGATE-C-CHECK-PARTIAL-73.md): The quick check before a full test run skips engine files past the first forty and never compiles the native test programs
 - PREGATE-GLOBAL-SHADOW-58 (no report page): Pregate C check misses global shadowing; the engine build fails on it
@@ -155,6 +162,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [PUBLIC-PROGRESS-SNAPSHOT-STALE-68](PUBLIC-PROGRESS-SNAPSHOT-STALE-68.md): The public progress tracker still counts Solstheim's land as not in the game, while the build's own tracker counts all of it as built
 - [QUEST-LADDER-MAP-IDS-NOT-SHIPPED-74](QUEST-LADDER-MAP-IDS-NOT-SHIPPED-74.md): The main quest's scripted playthrough checks six Vivec rooms by map names the image does not ship
 - [README-REST-LEVELUP-CONDITIONS-68](README-REST-LEVELUP-CONDITIONS-68.md): The front page states the level-up on resting and the attacks on a rest as if they always happen, without their conditions
+- [RECORDED-SAMPLE-RUN-BY-ITS-STEPS-74](RECORDED-SAMPLE-RUN-BY-ITS-STEPS-74.md): The macro library runs a recorded macro whose recording holds no save by its own steps, which the recorder refuses without a save
 - [REGISTER-FIXED-STEP-STALE-PAGES-68](REGISTER-FIXED-STEP-STALE-PAGES-68.md): Recording a fix in both trackers wrote the work list but refused the bug register while another job was writing the register at the same moment
 - [REGISTER-WRITE-EINVAL-67](REGISTER-WRITE-EINVAL-67.md): The register tool stops now and then with "Invalid argument" while it writes docs/BUGS.md, after it has already saved the entry
 - [REGRESSION-GUARD-MISSING-67](REGRESSION-GUARD-MISSING-67.md): Things the maintainer had confirmed working in play come back broken in later builds: no check kept them proven after their fix
@@ -189,6 +197,7 @@ Family: Gates, CI and tests (`tests-ci`). A check that is skipped, tests the wro
 - [SESSION-WAYPOINT-SAVE-LOST-NO-SAVES-OUT-74](SESSION-WAYPOINT-SAVE-LOST-NO-SAVES-OUT-74.md): A scripted emulator session that writes a waypoint save can end without keeping it
 - [SMOKE-DELIVERY-OLD-COPY-58](SMOKE-DELIVERY-OLD-COPY-58.md): The playtest delivery ran an old copy of the boot smoke: the v0.0.58 release smoke failed four times on a working image
 - [SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64](SMOKE-END-CONSOLE-TOGGLE-OUTSIDE-PLAY-64.md): A scripted session whose last step closes the console is judged as ended outside play while the game is in play
+- [SMOKE-FORCED-ERROR-LINES-FAIL-RUN-74](SMOKE-FORCED-ERROR-LINES-FAIL-RUN-74.md): A session that forces an error with a test aid (dbg loadfail, dbg hosterror, dbg mempurge test) fails on that error's own console line, though the forced error is counted apart and the game recovered
 - [SMOKE-IDE-TRACE-LOG-63](SMOKE-IDE-TRACE-LOG-63.md): The gate smoke runs the emulator with its IDE trace log on, about 41 MB per two-minute run
 - [SMOKE-INPLAY-UNSAMPLED-63](SMOKE-INPLAY-UNSAMPLED-63.md): The boot smoke never examines a stop where the game does not get into play after a load
 - SMOKE-KEY-DURING-LOGO-52 (no report page): The engine smoke can type its console command while the logo is still up: the m of map is the logo s not-now key for the extra Fast RAM, so the start runs without the CHIM cache and the 32 MB zone check fails falsely

@@ -564,6 +564,74 @@ class DispelTests(unittest.TestCase):
                       'type==AW_SPELL_TYPE_SPELL;}', host)
 
 
+DAMAGE_STEP_HARNESS = r'''
+#include <stdio.h>
+#include <string.h>
+#include "aw_effects.h"
+static aw_actor_t a;
+/* SECONDS of frames at FPS a second on the record, as the game clock steps it */
+static void frames(float seconds,float fps){int i,n=(int)(seconds*fps+0.5f);for(i=0;i<n;i++)AW_EffectsTick(&a,1.0f/fps);}
+static int attr(int i){int v=a.attr_base[i]+a.attr_mod[i];return v<0?0:v;}     /* as AW_ActorStat reads it */
+static int skill(int i){int v=a.skill_base[i]+a.skill_mod[i];return v<0?0:v;}
+int main(void){
+    memset(&a,0,sizeof(a));a.reference=7;
+    a.attr_base[0]=150;a.attr_base[2]=43;a.attr_base[7]=40;a.skill_base[10]=30;a.dyn_base[0]=a.dyn_cur[0]=61;
+    AW_EffectsReset();
+    AW_EffectsLand(&a,22,2,3,5,AW_EFFECT_NO_SOURCE);   /* Damage Willpower 3 for 5 s */
+    frames(2.1f,30);printf("willpower %d",attr(2));frames(3.9f,30);printf(" %d\n",attr(2));
+    AW_EffectsLand(&a,22,0,10,10,AW_EFFECT_NO_SOURCE);   /* Damage Strength 10 for 10 s: a third a frame, 300 frames */
+    frames(10.5f,30);printf("strength %d\n",attr(0));
+    AW_EffectsLand(&a,26,10,2,4,AW_EFFECT_NO_SOURCE);   /* Damage Skill 2 for 4 s, at 50 frames a second and at 12 */
+    frames(4.5f,50);printf("skill %d",skill(10));
+    a.skill_mod[10]=0;AW_EffectsLand(&a,26,10,2,4,AW_EFFECT_NO_SOURCE);frames(4.5f,12);printf(" %d\n",skill(10));
+    AW_EffectsLand(&a,22,7,10,10,AW_EFFECT_NO_SOURCE);   /* Damage Luck 10 for 10 s on its 40 */
+    frames(10.5f,30);printf("luck %d mod %d",attr(7),a.attr_mod[7]);
+    AW_EffectsLand(&a,74,7,10,0,AW_EFFECT_NO_SOURCE);   /* Restore Attribute 10 at once */
+    printf(" restored %d",attr(7));
+    AW_EffectsLand(&a,74,7,2,5,AW_EFFECT_NO_SOURCE);   /* Restore Attribute 2 for 5 s */
+    frames(5.5f,30);printf(" then %d\n",attr(7));
+    AW_EffectsLand(&a,23,AW_EFFECT_NO_ARG,5,2,AW_EFFECT_NO_SOURCE);   /* control: Damage Health 5 for 2 s */
+    frames(2.5f,30);printf("health %.1f left %d\n",(double)a.dyn_cur[0],AW_EffectsCount());
+    return 0;
+}
+'''
+
+
+class DamageStepTests(unittest.TestCase):
+    """MAGIC-DAMAGE-ATTRIBUTE-SHORT-74: an effect that acts each second takes its magnitude x the frame's seconds every
+    frame (OpenMW 0.53 spelleffects.cpp 1359-1371); on an attribute or a skill, a whole number on the record, the parts
+    of a point build up on the effect and its whole points act (before, each frame's part was rounded on its own, so a
+    Damage Attribute under 15 a second at 30 frames a second took nothing: the v0.0.74-dev6 partner kept most of its
+    Willpower, Luck and Intelligence under the Black scrolls). A Damage Attribute or Skill takes at most what the value
+    has (damageAttribute 87-96, damageSkill 116-123), so a Restore after it raises the value at once.
+    AMIWIND_RUNTIME_SOURCE selects another engine tree: against the engine before the change every line but the health
+    fails."""
+
+    @unittest.skipUnless(NATIVE, 'the harness needs a Linux C compiler (the project containers)')
+    def test_every_point_of_a_damage_attribute_is_taken_whatever_the_frame_rate(self):
+        src = Path(os.environ.get('AMIWIND_RUNTIME_SOURCE', str(ROOT / 'engine/aga'))) / 'src'
+        tmp = Path(tempfile.mkdtemp(prefix='aw-magic-parity-damage-'))
+        try:
+            (tmp / 'h.c').write_text(DAMAGE_STEP_HARNESS, encoding='utf-8')
+            built = subprocess.run(['cc', '-std=gnu89', '-Wall', '-Werror', '-Wshadow', '-fsanitize=undefined,address',
+                                    '-fno-sanitize-recover=all', '-I' + str(src), str(tmp / 'h.c'),
+                                    str(src / 'aw_effects.c'), '-o', str(tmp / 'h')], capture_output=True, text=True)
+            self.assertEqual(built.returncode, 0, built.stdout + built.stderr)
+            out = subprocess.run([str(tmp / 'h')], capture_output=True, text=True, check=True).stdout.splitlines()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        # Willpower 43 under 3 a second for 5 s: 6 taken after 2.1 s, 15 after its end
+        self.assertEqual(out[0], 'willpower 37 28')
+        # Strength 150 under 10 a second for 10 s: all 100 (300 frames of a third, the last part rounded)
+        self.assertEqual(out[1], 'strength 50')
+        # a skill of 30 under 2 a second for 4 s: 8 at 50 frames a second and at 12
+        self.assertEqual(out[2], 'skill 22 22')
+        # Luck 40 under 10 a second for 10 s: 0, and only its 40 taken; 10 back at once, then 2 a second for 5 s
+        self.assertEqual(out[3], 'luck 0 mod -40 restored 10 then 20')
+        # a health takes its fraction every frame, as before
+        self.assertEqual(out[4], 'health 51.0 left 0')
+
+
 class ElementalShieldTests(unittest.TestCase):
     """COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69: OpenMW 0.53 combat.cpp applyElementalShields 352-413, called by npc.cpp
     and creature.cpp hit on every blow past the hit chance (before the block) and by projectileHit 295-297 on a shot that
@@ -1135,8 +1203,10 @@ class BoundItemTests(unittest.TestCase):
                      'else if(want<have && (n=AW_ActorRemoveItem(a,row,have-want))>0)',
                      'if(changed)AW_MwvmStateChanged();',
                      'weapon_moved|=bound_weapon[i];',
+                     'armour_moved|=!bound_weapon[i];',
                      'edict_t *e=edict_of(entity_of_reference(a->reference));',
-                     'if(e && !e->free)bound_actor_weighs+=(unsigned long)AW_CombatWeighAgain(e);'):
+                     'if(e && !e->free && weapon_moved)bound_actor_weighs+=(unsigned long)AW_CombatWeighAgain(e);',
+                     'if(e && !e->free && armour_moved)bound_actor_worn+=(unsigned long)AW_CombatWornAgain(e);'):
             self.assertIn(part, body)
         # the ids by the player's host, the rows by the build's id index (bound_row: once in the run, below)
         row = c_body(host, 'static int bound_row(')
@@ -1161,7 +1231,10 @@ class BoundItemTests(unittest.TestCase):
         self.assertIn('if(aw_cast_bound_report)aw_cast_bound_report();', cast)
         # an NPC holds items; a creature only with the weapon and shield flag (bit 7 of its row's type byte)
         base = c_body((src / 'aw_actorstate.c').read_text(encoding='utf-8'), 'int AW_ActorBase(')
-        self.assertIn('o->type=r[81]&127;', base)
+        # (v0.0.74, MWSCRIPT-ADDITEM-NO-EQUIP-68: bit 6 of a person's, a beast race; bit 5, its start set's armour apart
+        # from its sheet's)
+        self.assertIn('o->type=r[81]&31;o->beast=(unsigned char)(o->kind==0 && (r[81]&64));', base)
+        self.assertIn('o->sheet_apart=(unsigned char)(o->kind==0 && (r[81]&32));', base)
         self.assertIn('o->holds=(unsigned char)(o->kind==0 || (r[81]&128));', base)
         self.assertIn('return alive && holds && entries>0?(entries>255?255:entries):0;',
                       (src / 'aw_bound.c').read_text(encoding='utf-8'))
@@ -1192,7 +1265,92 @@ class BoundItemTests(unittest.TestCase):
         row = c_body(host, 'static int bound_row(')
         self.assertTrue(row.split('{', 1)[1].lstrip().startswith('if(!bound_known[i]){'), row)
         self.assertLess(row.index('bound_known[i]=1;'), row.index('console_item_row(id)'))
-        self.assertEqual(host.count('bound_row(i)'), 1)
+        # the pass asks it once an item; v0.0.74: the one other caller is a caster's spawn (aw_combat.c spares_of, the
+        # models its bound weapon spells may give it), through the same once-in-the-run lookup
+        self.assertEqual(tick.count('bound_row(i)'), 1)
+        self.assertEqual(host.count('bound_row(i)'), 2)
+        self.assertIn('return i>=0 && i<AW_BOUND_ITEMS?bound_row(i):-1;', c_body(host, 'int AW_MwscriptBoundRow('))
+
+    def test_a_caster_holds_and_wears_its_bound_items_in_its_fight(self):
+        # MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74; OpenMW 0.53 spelleffects.cpp addBoundItem 184-217: the bound item
+        # equipped at once; removeBoundItem 219-276: autoEquip at the end; npc.cpp getArmorRating, armor.cpp
+        # getSkillAdjustedArmorRating, combat.cpp blockMeleeAttack; read, not copied). The record's rule is native-tested
+        # (tests/test_actorstate.py BoundWearTests); here its fight takes it up. Before: a bound weapon reached the hand
+        # only when it rated best and was drawn without a model (not a spare of the caster), a bound armour piece changed
+        # nothing on the sheet, and the own weapon after a bound one was drawn empty (its row was looked for among the
+        # spares only). None of these lines existed.
+        src = ROOT / 'engine/aga/src'
+        host = (src / 'aw_mwhost.c').read_text(encoding='utf-8')
+        combat = (src / 'aw_combat.c').read_text(encoding='utf-8')
+        items = (src / 'aw_items.c').read_text(encoding='utf-8')
+        # the host names each bound row to the record rule at its one lookup
+        self.assertIn('if(bound_rows[i]>=0)AW_ActorBoundItem(bound_rows[i]);', c_body(host, 'static int bound_row('))
+        # the weapon: a bound weapon the record holds goes into the hand whatever it rates; a bound bow only with arrows;
+        # the rating of the rest only when there is none
+        rerate = c_body(combat, 'static void rerate(slot_t *s,edict_t *p) {')
+        held = ('if(equipped[i] && counts[i]>0 && AW_ActorIsBoundItem(items[i]) && AW_ActorItem(items[i],&it) && '
+                'it.kind==AWK_WEAPON &&')
+        self.assertIn(held, rerate)
+        self.assertIn('it.type<=11 && (it.type!=9 || arrow_i>=0) && (it.type!=10 || bolt_i>=0)){bound=best=i;chosen=it;', rerate)
+        self.assertLess(rerate.index(held), rerate.index('for(i=0;i<n && bound<0;i++){'))
+        self.assertLess(rerate.index('if(it.type==12 && r>arrow){arrow=r;arrow_i=i;}'), rerate.index(held))
+        # a bound bow is not the ranged weapon it goes back to (that one is drawn as its own model); the line says it
+        self.assertIn('if(chosen.type<11 && bound<0)s->ranged_item=(short)items[best];', rerate)
+        self.assertIn('Combat: %s holds the bound weapon its spell gave it: %s', rerate)
+        # the gym's ring holds a fighter's choices, not its bound items (its think returns before the main one's)
+        ring = c_body(combat, 'static void ring_think(slot_t *s,edict_t *p,int ring,float dt) {')
+        self.assertIn('if(s->worn_again && !s->were){s->worn_again=0;worn_bound(s);}', ring)
+        self.assertIn('if(s->weigh_again){s->weigh_again=0;if(!s->were)rerate(s,p);}', ring)
+        # its model: the bound weapons a caster's spells give are its first spares, loaded at its spawn
+        spares = c_body(combat, 'static int spares_of(edict_t *e,unsigned short *out,char paths[][AW_ITEMS_PATH],int max) {')
+        for part in ('effects=AW_ActorBoundEffects(&own);',
+                     'if(!(effects>>i&1) || (item=AW_MwscriptBoundRow(i))<0 || AW_ActorItemHeld(item,path)<=0)continue;',
+                     'out+=bound;paths+=bound;max-=bound;got=0;', 'return bound+got;'):
+            self.assertIn(part, spares)
+        self.assertIn('#define SPARES_EACH 4', items)
+        # its own weapon after the bound one: its own model again
+        wield = c_body(items, 'int AW_ItemsWield(edict_t *actor,edict_t *items[AW_ITEMS_KINDS],int item) {')
+        self.assertIn('if(item>=0 && own && own_state[own].row[0]==item)item=-2;', wield)
+        self.assertLess(wield.index('own=own_of(actor);'), wield.index('own_state[own].row[0]==item'))
+        # the armour: asked when a bound piece came or went, taken at the next think (not in werewolf form), and at the
+        # start of a fight whose record wears one
+        self.assertIn('s->worn_again=1;return 1;', c_body(combat, 'int AW_CombatWornAgain('))
+        self.assertIn('if(s->worn_again && !s->were){s->worn_again=0;worn_bound(s);}', combat)
+        self.assertIn('if(bound && AW_ActorBoundSlots(bound))s->weigh_again=s->worn_again=1;', combat)
+        # back from werewolf form (no bound item taken up in it): what came or went meanwhile is taken up then
+        were = c_body(combat, 'static void fighter_were(slot_t *s) {')
+        self.assertIn('AW_ActorIsBoundItem(s->wield_item) || s->bound_armor!=0 ||', were)
+        self.assertIn('s->weigh_again=s->worn_again=1;', were.split('}else{', 1)[1])
+        self.assertNotIn('AW_CombatWornAgain', (src / 'aw_combat.h').read_text(encoding='utf-8'))
+        worn = c_body(combat, 'static void worn_bound(slot_t *s) {')
+        # (MWSCRIPT-ADDITEM-NO-EQUIP-68, v0.0.74: every slot of the set its record wears, worked out by the record,
+        # aw_actorstate.c AW_ActorWornChange, the catalogue's rating first; tests/test_actorstate.py WornSetTests)
+        change = c_body((src / 'aw_actorstate.c').read_text(encoding='utf-8'), 'int AW_ActorWornChange(')
+        # OpenMW's slot weights and the hit slots' order (aw_inventory.c AW_InventoryHitSlot)
+        for part in ('{AW_ACTOR_SLOT_CUIRASS,0,.3f}', '{AW_ACTOR_SLOT_HELMET,1,.1f}', '{AW_ACTOR_SLOT_BOOTS,3,.1f}',
+                     '{AW_ACTOR_SLOT_LGAUNTLET,6,.05f}', '{AW_ACTOR_SLOT_RGAUNTLET,7,.05f}', '{AW_ACTOR_SLOT_LEFT,8,.1f}',
+                     # what the slot gave: the piece its sheet was made with there, else the unarmoured rating; what
+                     # it gives now: its record's worn set, its bound pieces on top
+                     '(void)AW_ActorSheetSlots(a,sheet);', '(void)AW_ActorWornSlots(a,now);',
+                     'if(before<0)before=unarmored;',
+                     'out->armor+=piece[k].weight*(after-before);'):
+            self.assertIn(part, change)
+        for part in ('AW_ActorWornChange(a,s->f.skills,AW_CombatUnarmoredRating(&aw_combat_settings,&s->f),one_hand,',
+                     # applied as a change of the sheet's own rating, taken back whole when the pieces go
+                     's->f.armor+=w.armor-s->bound_armor;s->bound_armor=w.armor;',
+                     's->f.hit_classes=(s->f.hit_classes&~leaving)|(s->bound_hits_own&leaving);',
+                     # a bound shield (or another worn one) blocks, whole when it came; its own shield back at the end
+                     's->f.shield_health=s->f.shield_health_max=(float)it.health;s->shield_item=(short)w.shield;',
+                     's->f.shield=s->own_shield;s->f.shield_class=s->own_shield_class;'):
+            self.assertIn(part, worn)
+        # a piece's rating by the catalogue: its armour x its class's skill / iBaseArmorSkill, its own when weightless
+        value = c_body(host, 'static float armour_value_of(')
+        self.assertIn('return it.weight>0?(float)it.armor*skills[class_skill[it.shield_class]]/(float)it.armor_skill_base:'
+                      '(float)it.armor;', value)
+        self.assertIn('aw_combat_armour_value=armour_value_of;', host)
+        # the console counts them (dbg cast spell list, dbg combat)
+        self.assertIn('%lu put bound armour on or off', c_body(host, 'static void bound_actors_report('))
+        self.assertIn('Bound items: a bound weapon taken up %lu times;', combat)
 
     def test_the_engine_gives_them_each_frame_and_refuses_their_drop(self):
         src = ROOT / 'engine/aga/src'

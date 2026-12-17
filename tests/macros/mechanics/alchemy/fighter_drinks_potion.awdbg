@@ -1,0 +1,51 @@
+#% macro 1
+#% what: A hurt fighter drinks the Restore Health potion it carries: the gym's partner given one, hurt by a script, then fighting the player
+#% feature: alchemy
+#% register: none
+#% todo: NPC-DRINK-POTIONS-74, MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, give-items, set-stats, god
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# NPC-DRINK-POTIONS-74 in play (docs/COMBAT.md, docs/ALCHEMY.md). The partner is Vodunius Nuccius of Seyda Neen
+# (Morrowind.esm: no weapon, no spell, no potion and no enchanted item of his own), spawned at the gym's ring with his
+# script off. He is given one Standard Restore Health potion (p_restore_health_s), a script takes 25 of his health,
+# and he is set on the player, who is in god mode. The combat readout prints his choice: "Combat: NAME drinks ID
+# (rating R, its best other action O; health H/M; ...)" (aw_combat.c next_action, potion_drink); the potion is then gone
+# from his record. Since v0.0.74's action loop his next action after the potion's 0.75 s is weighed again with the rest
+# at a reaction, and with no potion left it is his fists: "Combat: NAME's next action is its fists (rating R; from D,
+# now G away)" (aw_combat.c action_said), and he closes in to 64 units of the player's bounds facing him at his own
+# turning rate. dbg combat ends with the counts (its "Potions:" line: weighed, drunk; its "Actions:" line: the
+# weighings at the reactions by kind, the sight tests, the waits for the turn, the closing steps).
+call smoke/hors_new_game
+call gym/gym_enter fighterpotion 74
+dbg god on
+dbg combat readout on
+dbg gym spawn "vodunius nuccius"
+waitfor line "(vodunius nuccius, ref " timeout 30
+"vodunius nuccius"->additem "p_restore_health_s" 1
+waitfor line "additem p_restore_health_s -> 1" timeout 5
+"vodunius nuccius"->gethealth
+"vodunius nuccius"->modcurrenthealth -25
+"vodunius nuccius"->gethealth
+"vodunius nuccius"->startcombat player
+waitfor line " drinks p_restore_health_s (rating " timeout 90
+waitfor line "'s next action is its fists (rating " timeout 30
+"vodunius nuccius"->getitemcount "p_restore_health_s"
+waitfor line "getitemcount p_restore_health_s -> 0" timeout 5
+"vodunius nuccius"->gethealth
+"vodunius nuccius"->stopcombat
+sleep 2
+dbg combat
+waitfor line "Potions: " timeout 5
+waitfor line "Actions: weighed " timeout 5
+dbg combat readout off
+dbg god off
+call gym/gym_close fighterpotion
+assert health > 0

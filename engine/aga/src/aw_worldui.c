@@ -103,12 +103,12 @@ typedef struct {
      * made outside the window (the console, a script, a trade, a pick-up) redraws it at the next frame */
     char seen_worn[AW_INVENTORY_SLOTS][64];
     uint32_t seen_kinds,seen_kinds_sum;
-    /* INVENTORY-DOUBLECLICK-62: the last click on a row (for the double-click), the count box of a potion or an
-     * ingredient (its item copied when it opens, the count 1..confirm_max, fresh until the first digit, the slider
-     * held), and the short notice box until notice_until: what an item's action did, "Drank <name>", "Equipped <name>"
+    /* INVENTORY-DOUBLECLICK-62: the last click on a row (for the double-click), the item of the count box's potion or
+     * ingredient (copied when the box opens; the box itself is count_box below, ALCHEMY-NAME-AND-REPEAT-74), and the
+     * short notice box until notice_until: what an item's action did, "Drank <name>", "Equipped <name>"
      * (INVENTORY-USE-NO-RESULT-NOTICE-72; room for "Unequipped " and the longest name) */
     int click_row;double click_time;
-    int confirm,confirm_count,confirm_max,confirm_fresh,confirm_drag;aw_inventory_item_t confirm_item;
+    aw_inventory_item_t confirm_item;
     char notice[128];double notice_until;
     /* INVENTORY-EQUIP-HINTS-67: MESSAGE (an action's result) is shown for the row it was said for (message_row; -1 any
      * row) until message_until; then the row's own hint is back. Before, the message stayed for every row until the
@@ -132,6 +132,13 @@ typedef struct {
 #define INV_CONFIRM_BUTTON_W 52
 #define INV_CONFIRM_OK_X (INV_CONFIRM_X+20)
 #define INV_CONFIRM_CANCEL_X (INV_CONFIRM_X+INV_CONFIRM_W-20-INV_CONFIRM_BUTTON_W)
+/* THE COUNT BOX (INVENTORY-DOUBLECLICK-62, INVENTORY-USE-NO-RESULT-NOTICE-72): how many, 1 to MAX: its question, "How
+ * many? 1 to MAX", the number (typed, fresh until the first digit), the slider (held: DRAG), OK and Cancel; while OPEN
+ * it holds its window's keys and clicks. ONE box for every window (ALCHEMY-NAME-AND-REPEAT-74): the inventory's
+ * "Drink..." / "Eat..." and, over a panel, the alchemy window's potions (AW_WorldUICountBox). OK closes it, then calls
+ * OK with the count. Closed with its window (close_panel). */
+typedef struct {int open,count,max,fresh,drag;char question[96];void (*ok)(int count);} count_box_t;
+static count_box_t count_box;
 #define INV_NOTICE_SECONDS 3.0
 /* INVENTORY-EQUIPPED-LABEL-67: the "Equipped" mark at the end of a worn item's row (8 glyphs and a gap), in the
  * highlight colour */
@@ -264,6 +271,7 @@ int aw_worldui_panel_holds_escape;   /* set by the panel's opener after AW_World
 void (*aw_worldui_panel_drag)(int mouse_x,int mouse_y);   /* set by the opener; called while the left button is held */
 static void close_panel(void){
     aw_worldui_panel_holds_escape=0;aw_worldui_panel_drag=NULL;
+    memset(&count_box,0,sizeof(count_box));   /* the count box goes with its window */
     if(modal==4 && panel_closed)panel_closed();
     panel_draw=NULL;panel_key=NULL;panel_closed=NULL;
     if(inventory && inventory->preview_frames)
@@ -534,8 +542,11 @@ int (*aw_worldui_cast)(const aw_inventory_item_t *it);
 static int inventory_act(const aw_inventory_item_t *item){
     return item?AW_InventoryItemAction(item,AW_InventoryEquipped(&aw_state,item->id)>0):AW_INV_ACT_NONE;
 }
-/* GEAR-DURABILITY-REPAIR-PLAY-73 (aw_inventory.c): the action's words for this item ("Use to repair items") */
+/* GEAR-DURABILITY-REPAIR-PLAY-73 (aw_inventory.c): the action's words for this item ("Use to repair items");
+ * INVENTORY-APPARATUS-ALCHEMY-WORD-74: an alchemy row's ("Drink", "Eat", "Alchemy") and the word of what its use did
+ * ("Drank", "Ate"), the window's one word table */
 const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action);
+const char *AW_InventoryItemDoneWord(const aw_inventory_item_t *it);
 static int inventory_castable(const aw_inventory_item_t *item){
     return aw_worldui_cast && inventory_act(item)==AW_INV_ACT_CAST;
 }
@@ -648,19 +659,35 @@ static void inventory_did(const char *verb,int count,const char *name){
     else Q_snprintf(line,sizeof(line),"%s %s",verb,name);
     inventory_result(line);
 }
-/* the count box's question ("Drink", "Eat") and the result's word ("Drank", "Ate") */
+/* the count box's question ("Drink", "Eat") and the result's word ("Drank", "Ate"), from the window's one word table
+ * (aw_inventory.c AW_InventoryItemActionWord, AW_InventoryItemDoneWord; INVENTORY-APPARATUS-ALCHEMY-WORD-74: this
+ * function had a table of its own) */
 static const char *inventory_use_verb(const aw_inventory_item_t *it,int past){
-    if(it->alchemy_kind==AW_ALCHEMY_POTION)return past?"Drank":"Drink";
-    if(it->alchemy_kind==AW_ALCHEMY_INGREDIENT)return past?"Ate":"Eat";
-    return past?"Used":"Use";
+    return past?AW_InventoryItemDoneWord(it):AW_InventoryItemActionWord(it,AW_INV_ACT_USE);
 }
-static void inventory_confirm_close(void){inventory->confirm=inventory->confirm_drag=0;}
+static void count_box_close(void){count_box.open=count_box.drag=0;}
+static void count_box_open(const char *question,int max,void (*ok)(int count)){
+    memset(&count_box,0,sizeof(count_box));
+    Q_strcpy_bounded(count_box.question,question,sizeof(count_box.question));
+    count_box.open=1;count_box.max=max<1?1:max;count_box.count=1;count_box.fresh=1;count_box.ok=ok;
+}
+static void inventory_confirm_ok(int count);
 static void inventory_confirm_open(const aw_inventory_item_t *item){
-    int have=AW_StateGet(&aw_state,AW_ITEM,item->id);
+    int have=AW_StateGet(&aw_state,AW_ITEM,item->id);char question[96];
     if(have<1)return;
-    inventory->confirm_item=*item;inventory->confirm=1;inventory->confirm_max=have;inventory->confirm_count=1;
-    inventory->confirm_fresh=1;inventory->confirm_drag=0;inventory->context=0;inventory->notice_until=0;
+    inventory->confirm_item=*item;
+    Q_snprintf(question,sizeof(question),"%s %s?",inventory_use_verb(item,0),item->name[0]?item->name:item->id);
+    count_box_open(question,have,inventory_confirm_ok);
+    inventory->context=0;inventory->notice_until=0;
 }
+/* ALCHEMY-NAME-AND-REPEAT-74 (aw_statswin.h): the count box over the open panel: QUESTION, 1 to MAX; OK calls OK with
+ * the count. 0 (nothing opens) without a panel, a callback or a choice to make (MAX below 2). */
+int AW_WorldUICountBox(const char *question,int max,void (*ok)(int count)){
+    if(modal!=4 || !panel_draw || !ok || max<2 || !question)return 0;
+    count_box_open(question,max,ok);
+    return 1;
+}
+int AW_WorldUICountBoxOpen(void){return count_box.open;}
 const char *AW_InventoryBoundLine(const char *id);   /* aw_inventory.c: a bound item's refusal line, NULL else */
 static void inventory_action(int action){
     aw_inventory_item_t *item=inventory_selected();int ok=0;const char *bound;
@@ -764,10 +791,10 @@ static void inventory_use_selected(void){
 }
 /* OK: the count, one use after the other (OpenMW drinks a dragged stack one potion per use), stopping at the first
  * refusal; the notice says how many ("Drank 3 <name>", "Drank <name>" for one); the list and the picture follow */
-static void inventory_confirm_ok(void){
-    aw_inventory_item_t item=inventory->confirm_item;int n=inventory->confirm_count<1?1:inventory->confirm_count,used=0;
-    char name[sizeof(item.name)];
-    inventory_confirm_close();
+static void inventory_confirm_ok(int count){
+    aw_inventory_item_t item;int n=count<1?1:count,used=0;char name[sizeof(item.name)];
+    if(!inventory)return;
+    item=inventory->confirm_item;
     inventory->preview_state=0;inventory->armor_state=0;
     Q_strcpy_bounded(name,item.name[0]?item.name:item.id,sizeof(name));
     while(used<n && AW_StateGet(&aw_state,AW_ITEM,item.id)>0 && aw_worldui_use && aw_worldui_use(&item)==1)used++;
@@ -775,21 +802,27 @@ static void inventory_confirm_ok(void){
     else inventory_did(inventory_use_verb(&item,1),used,name);
     inventory_refresh();inventory_said();
 }
-static void inventory_confirm_key(int key){
-    int max=inventory->confirm_max,count=inventory->confirm_count,stack=max>1;
-    if(key==K_ENTER){inventory_confirm_ok();return;}
+/* the count box's OK: closed first, then its window's call with the count */
+static void count_box_ok(void){
+    void (*ok)(int count)=count_box.ok;int n=count_box.count<1?1:count_box.count;
+    count_box_close();
+    if(ok)ok(n);
+}
+static void count_box_key(int key){
+    int max=count_box.max,count=count_box.count,stack=max>1;
+    if(key==K_ENTER){count_box_ok();return;}
     if(key==K_MOUSE1){
         /* OK and Cancel are buttons: Menu Click on the press (OpenMW 0.51 mwinput/mousemanager.cpp 178-185) */
         if(mouse_y>=INV_CONFIRM_BUTTON_Y && mouse_y<INV_CONFIRM_BUTTON_Y+12){
             if(mouse_x>=INV_CONFIRM_OK_X && mouse_x<INV_CONFIRM_OK_X+INV_CONFIRM_BUTTON_W){
-                inventory_sound("Menu Click");inventory_confirm_ok();return;}
+                inventory_sound("Menu Click");count_box_ok();return;}
             if(mouse_x>=INV_CONFIRM_CANCEL_X && mouse_x<INV_CONFIRM_CANCEL_X+INV_CONFIRM_BUTTON_W){
-                inventory_sound("Menu Click");inventory_confirm_close();return;}
+                inventory_sound("Menu Click");count_box_close();return;}
         }
         if(stack && mouse_y>=INV_CONFIRM_RAIL_Y-4 && mouse_y<INV_CONFIRM_RAIL_Y+8 &&
            mouse_x>=INV_CONFIRM_RAIL_X-2 && mouse_x<INV_CONFIRM_RAIL_X+INV_CONFIRM_RAIL_W+2){
-            inventory->confirm_count=AW_InventorySliderCount(mouse_x,INV_CONFIRM_RAIL_X,INV_CONFIRM_RAIL_W,max);
-            inventory->confirm_fresh=0;inventory->confirm_drag=1;drag=K_MOUSE1;
+            count_box.count=AW_InventorySliderCount(mouse_x,INV_CONFIRM_RAIL_X,INV_CONFIRM_RAIL_W,max);
+            count_box.fresh=0;count_box.drag=1;drag=K_MOUSE1;
         }
         return;                                   /* the box holds the window until OK or Cancel */
     }
@@ -801,10 +834,10 @@ static void inventory_confirm_key(int key){
     else if(key==K_HOME)count=1;
     else if(key==K_END)count=max;
     else if((key>='0' && key<='9') || key==K_BACKSPACE){
-        inventory->confirm_count=AW_InventoryCountType(count,inventory->confirm_fresh,key==K_BACKSPACE?'\b':key,max);
-        inventory->confirm_fresh=0;return;
+        count_box.count=AW_InventoryCountType(count,count_box.fresh,key==K_BACKSPACE?'\b':key,max);
+        count_box.fresh=0;return;
     }else return;
-    inventory->confirm_count=minmax(count,1,max);inventory->confirm_fresh=0;
+    count_box.count=minmax(count,1,max);count_box.fresh=0;
 }
 /* INVENTORY-DOUBLECLICK-62 (aw_inventory.h): a double-click on a row does what dropping the item on the character
  * picture does in the original and OpenMW 0.51 (inventorywindow.cpp onAvatarClicked, useItem). Since
@@ -817,36 +850,38 @@ static void inventory_double(int row){
     inventory_use_selected();
 }
 /* The right button's menu (INVENTORY-EQUIP-HINTS-67), one list for its drawing and its clicks: the item's action (a
- * potion's Drink, an ingredient's Eat), for a stack of potions or ingredients "Drink..." / "Eat..." (the count box,
+ * potion's Drink, an ingredient's Eat, a piece of apparatus's Alchemy: the window's one word table,
+ * INVENTORY-APPARATUS-ALCHEMY-WORD-74), for a stack of potions or ingredients "Drink..." / "Eat..." (the count box,
  * INVENTORY-USE-NO-RESULT-NOTICE-72), Read for any book or scroll (the original's ActionRead, kept beside a scroll's
- * cast), Drop one, Info. WHAT: the inventory_action codes, WORDS: the labels; the number of entries. */
+ * cast), Drop one, Info. WHAT: the inventory_action codes, WORDS: the labels (the count entry's in a buffer of its own,
+ * good until the next call); the number of entries. */
 #define INV_MENU 5
 static int inventory_menu(const aw_inventory_item_t *item,int what[INV_MENU],const char *words[INV_MENU]){
+    static char count_word[32];
     int n=0,act=inventory_act(item),primary=inventory_primary(item);
-    if(primary==3){what[n]=3;words[n++]=item->alchemy_kind==AW_ALCHEMY_POTION?"Drink":
-                                       item->alchemy_kind==AW_ALCHEMY_INGREDIENT?"Eat":AW_InventoryItemActionWord(item,act);
+    if(primary==3){what[n]=3;words[n++]=AW_InventoryItemActionWord(item,act);
                    if(inventory_consumable(item) && AW_StateGet(&aw_state,AW_ITEM,item->id)>1){
-                       what[n]=7;words[n++]=item->alchemy_kind==AW_ALCHEMY_POTION?"Drink...":"Eat...";}}
+                       Q_snprintf(count_word,sizeof(count_word),"%s...",AW_InventoryItemActionWord(item,act));
+                       what[n]=7;words[n++]=count_word;}}
     else if(primary==1 || primary==5){what[n]=primary;words[n++]=AW_InventoryItemActionWord(item,act);}
     if(inventory_readable(item)){what[n]=4;words[n++]="Read";}
     if(inventory_droppable(item)){what[n]=2;words[n++]="Drop one";}
     what[n]=6;words[n++]="Info";   /* INVENTORY-ITEM-INFO-67: the item information box (the original's sInfo) */
     return n;
 }
-static void inventory_confirm_draw(int gold,int muted){
-    char line[128];const aw_inventory_item_t *it=&inventory->confirm_item;int max=inventory->confirm_max,x,y=INV_CONFIRM_Y;
+static void count_box_draw(int gold,int muted){
+    char line[128];int max=count_box.max,x,y=INV_CONFIRM_Y;
     AW_UIFill(INV_CONFIRM_X,y,INV_CONFIRM_W,INV_CONFIRM_H,AW_UIColor(10,9,7));AW_UIBox(INV_CONFIRM_X,y,INV_CONFIRM_W,INV_CONFIRM_H);
-    Q_snprintf(line,sizeof(line),"%s %s?",inventory_use_verb(it,0),it->name[0]?it->name:it->id);
-    inventory_text(INV_CONFIRM_X+6,y+6,INV_CONFIRM_W-12,8,line,gold);
+    inventory_text(INV_CONFIRM_X+6,y+6,INV_CONFIRM_W-12,8,count_box.question,gold);
     if(max>1){
         Q_snprintf(line,sizeof(line),"How many? 1 to %d",max);
         inventory_text(INV_CONFIRM_X+6,y+16,INV_CONFIRM_W-12,8,line,muted);
         AW_UIFill(INV_CONFIRM_X+6,y+26,48,10,AW_UIColor(29,23,17));
-        if(inventory->confirm_count>0)Q_snprintf(line,sizeof(line),"%d_",inventory->confirm_count);else strcpy(line,"_");
+        if(count_box.count>0)Q_snprintf(line,sizeof(line),"%d_",count_box.count);else strcpy(line,"_");
         inventory_text(INV_CONFIRM_X+8,y+26,44,10,line,gold);
         Q_snprintf(line,sizeof(line),"of %d",max);inventory_text(INV_CONFIRM_X+58,y+26,60,10,line,muted);
         AW_UIFill(INV_CONFIRM_RAIL_X,INV_CONFIRM_RAIL_Y+1,INV_CONFIRM_RAIL_W,2,muted);
-        x=AW_InventorySliderX(inventory->confirm_count<1?1:inventory->confirm_count,INV_CONFIRM_RAIL_X,INV_CONFIRM_RAIL_W,max);
+        x=AW_InventorySliderX(count_box.count<1?1:count_box.count,INV_CONFIRM_RAIL_X,INV_CONFIRM_RAIL_W,max);
         AW_UIFill(x-1,INV_CONFIRM_RAIL_Y-2,3,8,gold);
     }else inventory_text(INV_CONFIRM_X+6,y+20,INV_CONFIRM_W-12,8,"The last one.",muted);
     AW_UIFill(INV_CONFIRM_OK_X,INV_CONFIRM_BUTTON_Y,INV_CONFIRM_BUTTON_W,12,AW_UIColor(44,36,20));
@@ -856,7 +891,7 @@ static void inventory_confirm_draw(int gold,int muted){
 }
 static void inventory_notice_draw(int gold){
     int w;
-    if(inventory->confirm || !inventory->notice[0] || Sys_FloatTime()>=inventory->notice_until)return;
+    if(count_box.open || !inventory->notice[0] || Sys_FloatTime()>=inventory->notice_until)return;
     w=(int)strlen(inventory->notice)*4+12;if(w>164)w=164;if(w<60)w=60;
     AW_UIFill(224-w/2,94,w,16,AW_UIColor(10,9,7));AW_UIBox(224-w/2,94,w,16);
     inventory_text(224-w/2+6,94,w-12,16,inventory->notice,gold);
@@ -873,7 +908,7 @@ static int inventory_list_right(void){
 static int inventory_hover(const char **why){
     const char *none=NULL;int row=-1;
     if(modal!=3 || !inventory)none="no inventory open";
-    else if(inventory->confirm)none="count box open";
+    else if(count_box.open)none="count box open";
     else if(inventory->info)none="information box open";
     else if(inventory->context)none="menu open";
     else if(mouse_x<128 || mouse_x>=inventory_list_right() || mouse_y<INV_LIST_Y || mouse_y>=INV_LIST_Y+INV_VISIBLE*INV_ROW_H)
@@ -941,7 +976,7 @@ static void inventory_key(int key){
     int i,x,y,row,top;aw_inventory_item_t *item=inventory_selected();
     if(!inventory)return;
     drag=0;
-    if(inventory->confirm){inventory_confirm_key(key);return;}   /* INVENTORY-DOUBLECLICK-62: the box answers first */
+    if(count_box.open){count_box_key(key);return;}   /* INVENTORY-DOUBLECLICK-62: the box answers first */
     if(inventory->info){   /* INVENTORY-ITEM-INFO-67: the information box answers first; its action is the window's */
         int r=AW_ItemInfoKey(inventory->info,key,mouse_x,mouse_y,win_key(aw_key_inv_use.string,key),
                              win_key(aw_key_inv_info.string,key));
@@ -1036,13 +1071,25 @@ static void inventory_key(int key){
 int (*aw_inventory_row_icon)(int slot,const char *id,int equipped,int x,int y);
 /* the id whose picture a row shows (aw_alchemy.c: a made item's base; NULL in the fixtures: the row's own) */
 const char *(*aw_worldui_icon_id)(const char *id);
+/* A list row's picture from the picture table (aw_icons.c, its row slot SLOT; 16 x 16 at X, Y), on the equipped
+ * backdrop when EQUIPPED; 0 when the table has none. MADE-ITEM-NO-PICTURE-62: a made item (aw_made_N: a made potion,
+ * an enchanted item) shows its base item's picture. The inventory's rows and, ALCHEMY-NAME-AND-REPEAT-74, the alchemy
+ * window's ingredient list (AW_WorldUIRowPicture) draw through it. */
+static int row_picture(int slot,const char *id,int equipped,int x,int y){
+    return aw_inventory_row_icon && aw_inventory_row_icon(slot,aw_worldui_icon_id?aw_worldui_icon_id(id):id,equipped,x,y);
+}
+/* aw_statswin.h: a list row's picture for another window (the inventory is shut then, so it shares the row slots):
+ * the table's picture, else the inventory's empty frame; 1 when a picture was drawn */
+int AW_WorldUIRowPicture(int slot,const char *id,int x,int y){
+    if(id && row_picture(slot,id,0,x,y))return 1;
+    AW_UIBox(x,y,16,16);
+    return 0;
+}
 /* INDEX: the list row */
 static void inventory_icon(int slot,int index,int x,int y){
     FILE *f=NULL;int size,xx,yy;byte raw[1028];const aw_inventory_item_t *it=inventory_item(index,NULL);
     if(!it)return;
-    /* MADE-ITEM-NO-PICTURE-62: a made item (aw_made_N: a made potion, an enchanted item) shows its base item's picture */
-    if(aw_inventory_row_icon && aw_inventory_row_icon(slot,aw_worldui_icon_id?aw_worldui_icon_id(it->id):it->id,
-                                                      AW_InventoryEquipped(&aw_state,it->id)>0,x,y))return;
+    if(row_picture(slot,it->id,AW_InventoryEquipped(&aw_state,it->id)>0,x,y))return;
     if(inventory->icon_row[slot]!=index){
         inventory->icon_row[slot]=index;inventory->icon_ok[slot]=0;
         if(it->icon[0]){
@@ -1186,7 +1233,8 @@ static void inventory_armor(void){
 }
 /* INVENTORY-EQUIP-HINTS-67: the key line's second row: the list keys, then the selected item's action with the use key
  * as it is bound now ("E/Enter equip", "E/Enter unequip", "E/Enter use", "E/Enter read"; the maintainer, 18 November
- * 2026: the action in the key line when there is one) and the drop key. The live preview's turning goes on the first
+ * 2026: the action in the key line when there is one; INVENTORY-APPARATUS-ALCHEMY-WORD-74: "E/Enter drink", "E/Enter
+ * eat", "E/Enter alchemy" for a potion, an ingredient, a piece of apparatus) and the drop key. The live preview's turning goes on the first
  * row after the category key. A token that would not fit its row is left out, never cut. */
 #define INV_KEYLINE_CHARS 45
 static void keyline_add(char *row,int size,const char *token){
@@ -1288,7 +1336,7 @@ static void inventory_draw(void){
     inventory_keyline(item,gold);
     /* INVENTORY-DOUBLECLICK-62: the count box over the list, else the short notice of what an action did
      * (INVENTORY-USE-NO-RESULT-NOTICE-72) */
-    if(inventory->confirm)inventory_confirm_draw(gold,muted);else inventory_notice_draw(gold);
+    if(count_box.open)count_box_draw(gold,muted);else inventory_notice_draw(gold);
     if(inventory->info)AW_ItemInfoDraw(inventory->info,mouse_x,mouse_y);   /* INVENTORY-ITEM-INFO-67: over it all */
 }
 static void map_fit(void){
@@ -2472,12 +2520,13 @@ void AW_WorldUIMouse(int dx,int dy){
         }else{map_x-=dx*map_step;map_y-=dy*map_step;}
     }
     mouse_x=minmax(mouse_x+dx,0,319);mouse_y=minmax(mouse_y+dy,0,199);
-    if(modal==4 && drag==K_MOUSE1 && aw_worldui_panel_drag)aw_worldui_panel_drag(mouse_x,mouse_y);   /* a scroll bar */
-    if(modal==3 && inventory && inventory->info){      /* INVENTORY-ITEM-INFO-67: the box's scroll bar held */
+    /* INVENTORY-DOUBLECLICK-62: the count slider held (the inventory's box or, ALCHEMY-NAME-AND-REPEAT-74, a panel's) */
+    if((modal==3 || modal==4) && count_box.open){
+        if(drag==K_MOUSE1 && count_box.drag)
+            count_box.count=AW_InventorySliderCount(mouse_x,INV_CONFIRM_RAIL_X,INV_CONFIRM_RAIL_W,count_box.max);
+    }else if(modal==4 && drag==K_MOUSE1 && aw_worldui_panel_drag)aw_worldui_panel_drag(mouse_x,mouse_y);   /* a scroll bar */
+    else if(modal==3 && inventory && inventory->info){      /* INVENTORY-ITEM-INFO-67: the box's scroll bar held */
         if(drag==K_MOUSE1)AW_ItemInfoDrag(inventory->info,mouse_y);
-    }else if(modal==3 && inventory && inventory->confirm){   /* INVENTORY-DOUBLECLICK-62: the count slider held */
-        if(drag==K_MOUSE1 && inventory->confirm_drag)
-            inventory->confirm_count=AW_InventorySliderCount(mouse_x,INV_CONFIRM_RAIL_X,INV_CONFIRM_RAIL_W,inventory->confirm_max);
     }else if(modal==3 && inventory && drag==K_MOUSE1){
         top=AW_UIScrollHit(INV_SCROLL_X+2,minmax(mouse_y,INV_LIST_Y+10,INV_LIST_Y+INV_SCROLL_H-11),
             INV_SCROLL_X,INV_LIST_Y,INV_SCROLL_H,inventory->count,INV_VISIBLE,inventory->top);
@@ -2512,10 +2561,12 @@ int AW_WorldUIKey(int key,int down){
     }
     if(key==K_F10 || key=='`'){close_panel();return 0;}
     if(modal==1 && mm_key(key))return 1;   /* a marker's box, the Yes/No box or the Markers menu takes every key */
+    /* ALCHEMY-NAME-AND-REPEAT-74: the count box over a panel holds its keys: Esc is its Cancel, the window stays */
+    if(modal==4 && count_box.open){if(key==K_ESCAPE)count_box_close();else count_box_key(key);return 1;}
     /* a panel that must be finished (the level-up box, LEVEL-UP-58: the original's box has no cancel) takes Esc itself */
     if(key==K_ESCAPE && modal==4 && aw_worldui_panel_holds_escape){if(!panel_key(key,mouse_x,mouse_y))close_panel();return 1;}
     /* INVENTORY-DOUBLECLICK-62: Esc (or I) in the consumable's box is its Cancel, the window stays */
-    if(modal==3 && inventory && inventory->confirm && (key==K_ESCAPE || key=='i' || key=='I')){inventory_confirm_close();return 1;}
+    if(modal==3 && inventory && count_box.open && (key==K_ESCAPE || key=='i' || key=='I')){count_box_close();return 1;}
     /* INVENTORY-ITEM-INFO-67: Esc (or I) in the information box is its OK: back to the window */
     if(modal==3 && inventory && inventory->info && (key==K_ESCAPE || key=='i' || key=='I')){inventory_info_close();return 1;}
     if(key==K_ESCAPE || (modal==1 && (key=='m' || key=='M' || map_own_key(key))) || (modal==2 && (key=='j' || key=='J')) || (modal==3 && (key=='i' || key=='I'))){close_panel();return 1;}
@@ -3219,7 +3270,13 @@ int AW_WorldUIDraw(void){
         if(map_y<-map_h)map_y=-map_h;
         if(map_y>2*map_h)map_y=2*map_h;
         map_draw();
-    }else if(modal==3)inventory_draw();else if(modal==4)panel_draw();else journal_draw();cursor();scr_copyeverything=1;return 1;
+    }else if(modal==3)inventory_draw();
+    else if(modal==4){
+        panel_draw();
+        /* ALCHEMY-NAME-AND-REPEAT-74: the count box over the panel, the inventory's own */
+        if(count_box.open)count_box_draw(AW_UIColor(223,199,144),AW_UIColor(150,135,104));
+    }else journal_draw();
+    cursor();scr_copyeverything=1;return 1;
 }
 /* DBG-SCREEN-REPORT-73 (aw_screen.h, docs/DEBUG_SCREEN_REPORT.md): the inventory window in the screen report, kept apart
  * from the window's own code (it reads it, never changes it): the window, its pointer, and its targets with the
@@ -3237,14 +3294,14 @@ void AW_InventoryScreen(const aw_screen_sink_t *k){
     if(modal!=3 || !inventory || k->window(k->report,"inventory",inventory_title(),1,frame)<0)return;
     k->pointer(k->report,"inventory",mouse_x,mouse_y,0);
     if(inventory->info)return;
-    if(inventory->confirm){
+    if(count_box.open){
         inv_screen_rect(r,INV_CONFIRM_OK_X,INV_CONFIRM_BUTTON_Y,INV_CONFIRM_BUTTON_W,12);
         k->target(k->report,"inventory","button","button","ok",r,"OK",NULL,1,inv_screen_on(r),0,"Enter");
         inv_screen_rect(r,INV_CONFIRM_CANCEL_X,INV_CONFIRM_BUTTON_Y,INV_CONFIRM_BUTTON_W,12);
         k->target(k->report,"inventory","button","button","cancel",r,"Cancel",NULL,1,inv_screen_on(r),0,NULL);
-        if(inventory->confirm_max>1){
+        if(count_box.max>1){
             inv_screen_rect(r,INV_CONFIRM_RAIL_X-2,INV_CONFIRM_RAIL_Y-4,INV_CONFIRM_RAIL_W+4,12);
-            Q_snprintf(count,sizeof(count),"%d",inventory->confirm_count);
+            Q_snprintf(count,sizeof(count),"%d",count_box.count);
             k->target(k->report,"inventory","slider","slider","count",r,count,NULL,1,inv_screen_on(r),0,NULL);
         }
         return;
@@ -3285,8 +3342,8 @@ unsigned long AW_InventoryScreenMark(void){
     if(modal!=3 || !inventory)return 0;
     v[0]=(int)inv_filters;v[1]=inventory->count;v[2]=inventory->top;v[3]=inventory->category;v[4]=inventory->sort;
     v[5]=inventory->selected;v[6]=inventory->context;v[7]=inventory->context_x;v[8]=inventory->context_y;
-    v[9]=inventory->confirm;v[10]=inventory->confirm_count;v[11]=inventory->info!=NULL;
-    v[12]=!inventory->confirm && inventory->notice[0] && Sys_FloatTime()<inventory->notice_until;
+    v[9]=count_box.open;v[10]=count_box.count;v[11]=inventory->info!=NULL;
+    v[12]=!count_box.open && inventory->notice[0] && Sys_FloatTime()<inventory->notice_until;
     for(i=0;i<13;i++)m=(m^(unsigned long)v[i])*16777619UL;
     for(s=inventory_message();s && *s;s++)m=(m^(unsigned char)*s)*16777619UL;
     if(v[12])for(s=inventory->notice;*s;s++)m=(m^(unsigned char)*s)*16777619UL;

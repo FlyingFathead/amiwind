@@ -11,11 +11,15 @@ Built once from the game data by the mwscript stage, written as sections of id1/
           u16 first inventory entry, u16 entries  u16 first spell entry, u16 entries
           u8 weapon (its inventory entry, 0xFF none)  u8 creature type (bits 0-6; bit 7, v0.0.72: a creature whose
           FLAG has "weapon and shield", which has an inventory store as an NPC does: OpenMW creature.cpp
-          hasInventoryStore)  u16 attack min/max x3 (creatures)  u16 soul
-  AINV  6 bytes an inventory entry: u16 item (AITM row)  i16 count  u8 flags (INV_*)  u8 0
+          hasInventoryStore; bit 6 of a person's row, v0.0.74: its race is a beast race, ACTOR_BEAST)
+          u16 attack min/max x3 (creatures)  u16 soul
+  AINV  6 bytes an inventory entry: u16 item (AITM row)  i16 count  u8 flags (INV_*)  u8 its start slot (v0.0.74:
+        a person's worn entry, the slot + 1, bit 5 the right ring too; 0 none, and every entry of a creature)
   AITM  32 bytes an item, shared by every actor that carries it and every script that names it:
           u16 id  u8 kind (ITEM_*)  u8 type (weapon or armour type)  u16 condition  u16 armour rating
           u8 damage[6] (chop, slash, thrust: min, max)  u16 flags (1 two-handed)  f32 weight  f32 speed  f32 reach
+          (v0.0.74, ACTOR_BEAST: an armour row's skill class and an armour or clothing row's head and foot parts in
+          the flags, a clothing row's value in the speed; row 0, the gold, the armour rule's three settings)
           u16 enchantment (AENC row, 0xFFFF none; v0.0.61, the engine also reads the 28-byte rows before it)
           u16 held model (string: the model an actor holding the item is drawn with, held_model; 0xFFFF none; a
               weapon's and a shield's; written 0 and read by nothing before v0.0.69)
@@ -58,12 +62,52 @@ import struct
 ACTOR_FEMALE, ACTOR_ESSENTIAL, ACTOR_RESPAWN, ACTOR_AUTOCALC = 1, 2, 4, 8
 ACTOR_WALKS, ACTOR_SWIMS, ACTOR_FLIES, ACTOR_BIPEDAL = 16, 32, 64, 128
 INV_EQUIPPED, INV_LEVELLED, INV_RESTOCKS = 1, 2, 4
+# MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): INV_EQUIPPED marks what an actor starts wearing and holding; for a person that
+# is the original's autoEquip of its list (start_set below; OpenMW 0.53 mwclass/npc.cpp 383-389), and its entry's last
+# byte names the slot. INV_SHEET marks the pieces its fight sheet was made with (tools/prepare_combat.py equipment: the
+# best weapon, the first armour piece of each slot), which the engine draws held and weighs a fight's armour change
+# against. A creature's two sets are the same entries, as before. The gold row's flags carry SHEET_APART: the table marks
+# the two sets apart (a table before it has only INV_EQUIPPED, both sets in one). A person's type byte, bit 5: its start
+# set's armour differs from its sheet's (ACTOR_SHEET_APART), so a fight weighs the change from its start.
+INV_SHEET = 8
+WORN_SLOT_MASK, WORN_RIGHT_RING_TOO = 31, 32
+GOLD_SHEET_APART = 0x40
+ACTOR_SHEET_APART = 0x20
 ITEM_UNKNOWN, ITEM_WEAPON, ITEM_ARMOR, ITEM_CLOTHING, ITEM_OTHER, ITEM_LEVELLED = 0, 1, 2, 3, 4, 5
 OTHER_ITEMS = ('ALCH', 'APPA', 'BOOK', 'INGR', 'LIGH', 'LOCK', 'MISC', 'PROB', 'REPA')
 ACTB_BYTES, AINV_BYTES, AITM_BYTES, ASPT_BYTES, AENC_BYTES = 96, 6, 32, 4, 16
 SPELL_PC_START = 2
 ENCH_TYPES = 4                  # ENDT 0 cast once, 1 when strikes, 2 when used, 3 constant effect
 CREATURE_HOLDS = 0x80           # ACTB creature type byte: the creature has an inventory store (FLAG 0x4, v0.0.72)
+# MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): what the engine needs to put clothes and armour on a person by the original's
+# rule (engine/aga/src/aw_actorstate.c auto_equip; OpenMW 0.53 apps/openmw/mwworld/inventorystore.cpp autoEquip 506-537,
+# mwclass/armor.cpp getEquipmentSkill 114-184, getSkillAdjustedArmorRating 314-345 and canBeEquipped 347-398,
+# mwclass/clothing.cpp canBeEquipped 199-229; read, not copied). The type byte of a person's row: bit 6 its race is a
+# beast race (RADT flags 2), which wears nothing with a head or foot part. An armour row's flags: bits 2-3 the skill it
+# is worn with (1 light, 2 medium, 3 heavy; 0 a piece that weighs nothing, whose rating is its own armour); a clothing
+# row's speed field: its value (what the rule compares); an armour and a clothing row's flags: bit 4 a head part, bit 5
+# a foot part. Row 0, the gold, carries the rule's settings: fUnarmoredBase1 in its speed, fUnarmoredBase2 in its reach,
+# iBaseArmorSkill in its armour rating.
+ACTOR_BEAST = 0x40
+ITEM_CLASS_SHIFT, ITEM_HEAD, ITEM_FOOT = 2, 0x10, 0x20
+PART_HEAD, PART_FEET = 0, (15, 16)       # ESM::PRT_Head, PRT_RFoot, PRT_LFoot (components/esm3/loadarmo.hpp)
+ARMOUR_WEIGHT = {0: 'iHelmWeight', 1: 'iCuirassWeight', 2: 'iPauldronWeight', 3: 'iPauldronWeight', 4: 'iGreavesWeight',
+                 5: 'iBootsWeight', 6: 'iGauntletWeight', 7: 'iGauntletWeight', 8: 'iShieldWeight',
+                 9: 'iGauntletWeight', 10: 'iGauntletWeight'}
+# the rule's settings when a data set has none of its own (Morrowind.esm's values; the synthetic test data)
+RULE_SETTINGS = {'fUnarmoredBase1': 0.1, 'fUnarmoredBase2': 0.065, 'iBaseArmorSkill': 30, 'fLightMaxMod': 0.6,
+                 'fMedMaxMod': 0.9, 'iHelmWeight': 5, 'iCuirassWeight': 30, 'iPauldronWeight': 10,
+                 'iGreavesWeight': 15, 'iBootsWeight': 20, 'iGauntletWeight': 5, 'iShieldWeight': 15}
+
+
+def worn_parts(fields):
+    """ITEM_HEAD and ITEM_FOOT of an armour or clothing record (its subrecords FIELDS): a body part on the head or a
+    foot among its parts (INDX), which a beast race cannot wear"""
+    bits = 0
+    for tag, d in fields:
+        if tag == 'INDX' and d:
+            bits |= ITEM_HEAD if d[0] == PART_HEAD else ITEM_FOOT if d[0] in PART_FEET else 0
+    return bits
 # MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72): the game settings that name the twelve bound items and their values in
 # Morrowind.esm, in the engine's order (engine/aga/src/aw_bound.c kinds)
 BOUND_ITEMS = (('sMagicBoundDaggerID', 'Bound_Dagger'), ('sMagicBoundLongswordID', 'Bound_Longsword'),
@@ -249,6 +293,10 @@ class ActorTables:
         # AITM row 0 is the gold item: an actor's gold (its record's gold value) counts as it (OpenMW: gold_005,
         # gold_010, gold_025 and gold_100 are gold_001 for the scripts' item calls, containerextensions.cpp)
         self.item(GOLD)
+        # MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): and the settings of the rule that puts armour on (ACTOR_BEAST above)
+        self.items[0].update(speed=_f32(self.setting('fUnarmoredBase1')), reach=_f32(self.setting('fUnarmoredBase2')),
+                             rating=min(0xFFFF, max(0, int(self.setting('iBaseArmorSkill')))), flags=GOLD_SHEET_APART)
+        self.worn_codes = {}       # AINV row -> its start slot code (INV_SHEET above)
         self._build()
         # MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72): the twelve bound items get their AITM rows after every actor's own
         # items (those rows keep their numbers; the scripts' items follow), so the engine can give one to any person or
@@ -319,6 +367,55 @@ class ActorTables:
                                   'effects': spell_effects(fields)})
         self.report['enchantments'] = len(self.enchants)
 
+    def setting(self, name):
+        """A game setting of the armour rule (RULE_SETTINGS): the data's own, else Morrowind.esm's value."""
+        return self.settings.get(name, RULE_SETTINGS[name])
+
+    def armour_class(self, typ, weight):
+        """The skill an armour piece of TYPE and WEIGHT is worn with: 1 light, 2 medium, 3 heavy (OpenMW 0.53
+        mwclass/armor.cpp getEquipmentSkill 114-184: its weight against floor(its type's weight setting) x fLightMaxMod,
+        else x fMedMaxMod, each + 0.0005, in single precision); 0 for a piece that weighs nothing (its rating is its own
+        armour, getSkillAdjustedArmorRating) or a type without a weight setting."""
+        name = ARMOUR_WEIGHT.get(typ)
+        if not weight or name is None:
+            return 0
+        limit = _f32(float(int(self.setting(name))))
+        for klass, mod in ((1, 'fLightMaxMod'), (2, 'fMedMaxMod')):
+            if _f32(weight) <= _f32(_f32(limit * _f32(self.setting(mod))) + _f32(0.0005)):
+                return klass
+        return 3
+
+    def beast(self, race):
+        """1 when the race RACE (an id) is a beast race (RADT flags 2, OpenMW ESM::Race::Beast)."""
+        radt = _first(self.records['RACE'].get(race.casefold(), []), 'RADT')
+        return len(radt) >= 140 and bool(struct.unpack_from('<i', radt, 136)[0] & 2)
+
+    def start_set(self, row):
+        """{AITM row: [slot, ...]} a person (ROW, its skills already clamped) starts wearing and holding: the original's
+        autoEquip of its list (OpenMW 0.53 mwclass/npc.cpp 383-389, mwworld/inventorystore.cpp autoEquip 506-537 with
+        autoEquipWeapon 233-388 and autoEquipArmor 390-504; read, not copied). The same rule as the engine's
+        (engine/aga/src/aw_actorstate.c auto_slots), in the same single-precision steps; tests/test_actorstate.py keeps
+        the two equal on the masters' own rows."""
+        return start_slots_of(self.items, self.item_rows_of(row), row['skills'], bool(row.get('beast')),
+                              self.items[0]['speed'], self.items[0]['reach'], float(self.items[0]['rating']))
+
+    def item_rows_of(self, row):
+        """[(AITM row, count)] of a row's carried list, one per item in its first entry's place, the counts summed (the
+        store's stacks), gold and the bound items left out"""
+        out, at = [], {}
+        bound = {default.casefold() for _name, default in BOUND_ITEMS}
+        for name, count, _flags in row['carried']:
+            ident = item_id(name)
+            r = self.item(ident)        # every row made in the list's order, as the entries below make them
+            if r == 0 or ident.casefold() in bound:
+                continue
+            if r in at:
+                out[at[r]][1] += _clamp(count, 1, 32767, 'count', {})
+            else:
+                at[r] = len(out)
+                out.append([r, _clamp(count, 1, 32767, 'count', {})])
+        return [(r, min(32767, c)) for r, c in out]
+
     def enchant(self, ident):
         """AENC row of an enchantment id, NONE when the masters have no such record."""
         return self.enchant_index.get((ident or '').casefold(), NONE)
@@ -349,13 +446,16 @@ class ActorTables:
             if len(a) >= 24:
                 typ, weight, _value, health, _enchant, rating = struct.unpack_from('<ifiiii', a, 0)
                 row.update(kind=ITEM_ARMOR, type=typ & 255, health=min(0xFFFF, max(0, health)),
-                           rating=min(0xFFFF, max(0, rating)), weight=weight)
+                           rating=min(0xFFFF, max(0, rating)), weight=weight,
+                           flags=(self.armour_class(typ, weight) << ITEM_CLASS_SHIFT) | worn_parts(r['ARMO'][key]))
                 if typ == SHIELD_TYPE:
                     row['held'] = held_model(_text(_first(r['ARMO'][key], 'MODL')))
         elif key in r['CLOT']:
             c = _first(r['CLOT'][key], 'CTDT')
             row.update(kind=ITEM_CLOTHING, type=(struct.unpack_from('<i', c)[0] & 255) if len(c) >= 4 else 0,
-                       weight=struct.unpack_from('<f', c, 4)[0] if len(c) >= 8 else 0.0)
+                       weight=struct.unpack_from('<f', c, 4)[0] if len(c) >= 8 else 0.0,
+                       speed=float(struct.unpack_from('<H', c, 8)[0]) if len(c) >= 10 else 0.0,
+                       flags=worn_parts(r['CLOT'][key]))
         elif key in r['LEVI']:
             row['kind'] = ITEM_LEVELLED
         elif any(key in r[t] for t in OTHER_ITEMS):
@@ -442,7 +542,8 @@ class ActorTables:
                    ai=ai, disposition=disposition, reputation=reputation, rank=rank,
                    dynamic=(int(health), int(magicka), int(fatigue)), race=race,
                    clas=_text(_first(fields, 'CNAM')), faction=_text(_first(fields, 'ANAM')), gold=gold,
-                   carried=self._carried(fields, level), spells=spells, attack=(0,) * 6, soul=0, ctype=0)
+                   carried=self._carried(fields, level), spells=spells, attack=(0,) * 6, soul=0, ctype=0,
+                   beast=self.beast(race))
         weapon, armor = self.pc.equipment(self.records, fields, level, ranged=True)
         row['equipped'] = {weapon[1]} if weapon else set()
         row['equipped'] |= {a for a, _ in armor.values()}
@@ -505,12 +606,27 @@ class ActorTables:
             row['attack'] = [_clamp(x, 0, 0xFFFF, 'attack', r) for x in row['attack']]
             row['inv_first'] = len(self.inventory)
             weapon = 0xFF
+            sheet = {e.casefold() for e in row['equipped']}
+            # MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): a person's start set (INV_SHEET above), each item's code on its
+            # first entry; a creature's start set is its sheet's, as before
+            start = self.start_set(row) if row['kind'] == 0 else None
+            coded = set()
             for name_, count, flags in row['carried']:
-                if name_.casefold() in {e.casefold() for e in row['equipped']}:
-                    flags |= INV_EQUIPPED
+                item = self.item(item_id(name_))
+                if name_.casefold() in sheet:
+                    flags |= INV_SHEET if start is not None else INV_SHEET | INV_EQUIPPED
                     if row['weapon'] and name_.casefold() == row['weapon'].casefold() and weapon == 0xFF:
                         weapon = len(self.inventory) - row['inv_first']
-                self.inventory.append((self.item(item_id(name_)),_clamp(count, 1, 32767, 'count', r), flags))
+                if start is not None and item in start and item not in coded:
+                    coded.add(item)
+                    flags |= INV_EQUIPPED
+                    slots = start[item]
+                    self.worn_codes[len(self.inventory)] = (slots[0] + 1) | (WORN_RIGHT_RING_TOO if len(slots) > 1 else 0)
+                self.inventory.append((item, _clamp(count, 1, 32767, 'count', r), flags))
+            if start is not None:
+                row['apart'] = sheet_apart(self.items, start, [self.inventory[i][0] for i in range(
+                    row['inv_first'], len(self.inventory)) if self.inventory[i][2] & INV_SHEET])
+                r['persons_sheet_apart'] = r.get('persons_sheet_apart', 0) + (1 if row['apart'] else 0)
             row['inv_count'] = len(self.inventory) - row['inv_first']
             row['weapon_entry'] = weapon if weapon < 255 else 0xFF
             row['spell_first'] = len(self.spell_list)
@@ -567,9 +683,11 @@ class ActorTables:
                                 s(row['clas']) if row['clas'] else NONE, s(row['faction']) if row['faction'] else NONE,
                                 max(0, min(0xFFFFFFFF, row['gold'])), row['inv_first'], row['inv_count'],
                                 row['spell_first'], row['spell_count'], row['weapon_entry'],
-                                (row['ctype'] & 127) | (CREATURE_HOLDS if row.get('holds') else 0),
+                                (row['ctype'] & 31) | (CREATURE_HOLDS if row.get('holds') else 0) |
+                                (ACTOR_BEAST if row.get('beast') else 0) | (ACTOR_SHEET_APART if row.get('apart') else 0),
                                 *row['attack'], max(0, min(0xFFFF, row['soul'])))
-        ainv = b''.join(struct.pack('>HhBB', i, c, f, 0) for i, c, f in self.inventory)
+        ainv = b''.join(struct.pack('>HhBB', i, c, f, self.worn_codes.get(k, 0))
+                        for k, (i, c, f) in enumerate(self.inventory))
         # the held models' paths are interned here, after every string the tables and the scripts named before
         held = [s(r['held']) if r['held'] else NONE for r in self.items]
         self.report['held_models'] = len({r['held'] for r in self.items if r['held']})
@@ -649,6 +767,154 @@ class ActorTables:
                 'OACT': (oact, len(objects))}
 
 
+# The equipment slots (OpenMW's order, the engine's AW_ACTOR_SLOT_*) and what goes where (mwclass/weapon.cpp,
+# armor.cpp, clothing.cpp getEquipmentSlots)
+(SLOT_HELMET, SLOT_CUIRASS, SLOT_GREAVES, SLOT_LPAULDRON, SLOT_RPAULDRON, SLOT_LGAUNTLET, SLOT_RGAUNTLET, SLOT_BOOTS,
+ SLOT_SHIRT, SLOT_PANTS, SLOT_SKIRT, SLOT_ROBE, SLOT_LRING, SLOT_RRING, SLOT_AMULET, SLOT_BELT, SLOT_RIGHT, SLOT_LEFT,
+ SLOT_AMMUNITION) = range(19)
+ARMOUR_SLOTS = (SLOT_HELMET, SLOT_CUIRASS, SLOT_LPAULDRON, SLOT_RPAULDRON, SLOT_GREAVES, SLOT_BOOTS, SLOT_LGAUNTLET,
+                SLOT_RGAUNTLET, SLOT_LEFT, SLOT_LGAUNTLET, SLOT_RGAUNTLET)
+CLOTHING_SLOTS = (SLOT_PANTS, SLOT_BOOTS, SLOT_SHIRT, SLOT_BELT, SLOT_ROBE, SLOT_RGAUNTLET, SLOT_LGAUNTLET, SLOT_SKIRT,
+                  SLOT_LRING, SLOT_AMULET)
+WEAPON_SKILLS = (22, 5, 5, 4, 4, 4, 7, 6, 6, 23, 23, 23)     # per weapon type 0..11 (getEquipmentSkill)
+AUTO_WEAPON_SKILLS = (5, 6, 7, 22, 23, 4)                    # autoEquipWeapon's order: long blade .. blunt
+ARMOUR_SKILLS = (0, 21, 2, 3)                                # an armour row's class: light, medium, heavy
+UNARMORED = 17
+SHEET_PIECES = (SLOT_CUIRASS, SLOT_HELMET, SLOT_GREAVES, SLOT_BOOTS, SLOT_LPAULDRON, SLOT_RPAULDRON, SLOT_LGAUNTLET,
+                SLOT_RGAUNTLET, SLOT_LEFT)                   # the slots a fight's armour rating weighs (npc.cpp)
+AUTO_QUEUE = 256 + 2 * 19
+
+
+def item_slot(it):
+    """An item row's first slot, None for none (the engine's AW_ActorItemSlot)."""
+    if it['kind'] == ITEM_WEAPON:
+        return None if it['type'] > 13 else SLOT_AMMUNITION if it['type'] >= 12 else SLOT_RIGHT
+    if it['kind'] == ITEM_ARMOR:
+        return ARMOUR_SLOTS[it['type']] if it['type'] < 11 else None
+    if it['kind'] == ITEM_CLOTHING:
+        return CLOTHING_SLOTS[it['type']] if it['type'] < 10 else None
+    return None
+
+
+def armour_rating(it, skills, base_skill):
+    """An armour row's rating for a wearer of SKILLS (armor.cpp getSkillAdjustedArmorRating; the engine's
+    AW_ActorItemArmor, in its single-precision steps): its armour x the skill of its class / iBaseArmorSkill, a piece
+    that weighs nothing its armour."""
+    klass = (it['flags'] >> ITEM_CLASS_SHIFT) & 3
+    if not klass:
+        return float(it['rating'])
+    return _f32(_f32(float(it['rating']) * float(skills[ARMOUR_SKILLS[klass]])) / _f32(base_skill))
+
+
+def start_slots_of(items, carried, skills, beast, base1, base2, base_skill):
+    """{AITM row: [slot, ...]} of the original's autoEquip (ActorTables.start_set): from empty slots, the weapon of the
+    best weapon skill above 0 (on a tie the earlier of long blade, axe, spear, short blade, marksman, blunt), its
+    highest maximum damage of any attack (the later on a tie), not worn out, a bow or crossbow only with its rounds (the
+    highest chop, the later on a tie), else the next skill; then the armour, then the clothing, each in the store's
+    order: armour rated at or under the unarmoured rating, a worn-out piece, a head or foot part on a beast race left;
+    a piece goes into its first slot that is free or that it beats (armour over clothing, over armour of its type by
+    its rating, over armour of a later type; clothing over clothing by its value, the left ring only when the right one
+    is worth more than it); a stack put on leaves its other copies to be visited after the rest. CARRIED: [(AITM row,
+    count)] in the store's order."""
+    slot = {}
+    weapons = [(i, items[r]) for i, (r, _c) in enumerate(carried) if items[r]['kind'] == ITEM_WEAPON]
+    arrow = bolt = None
+    arrow_max = bolt_max = 0
+    for i, it in weapons:
+        if it['type'] == 12 and it['damage'][1] >= arrow_max:
+            arrow_max, arrow = it['damage'][1], i
+        elif it['type'] == 13 and it['damage'][1] >= bolt_max:
+            bolt_max, bolt = it['damage'][1], i
+    visited = [False] * 6
+    while True:
+        best, most = -1, 0
+        for j, skill in enumerate(AUTO_WEAPON_SKILLS):
+            if skills[skill] > most and not visited[j]:
+                best, most = j, skills[skill]
+        if best < 0:
+            break
+        w, dmax = None, 0
+        for i, it in weapons:
+            if it['type'] >= 12 or WEAPON_SKILLS[it['type']] != AUTO_WEAPON_SKILLS[best]:
+                continue
+            for k in (1, 3, 5):
+                if it['damage'][k] >= dmax:
+                    dmax, w = it['damage'][k], i
+        if w is not None and (items[carried[w][0]]['type'] > 10 or items[carried[w][0]]['health'] > 0):
+            typ = items[carried[w][0]]['type']
+            if typ in (9, 10):
+                ammo = arrow if typ == 9 else bolt
+                if ammo is not None:
+                    slot[SLOT_AMMUNITION], slot[SLOT_RIGHT] = ammo, w
+                    break
+            else:
+                slot[SLOT_RIGHT] = w
+                slot.pop(SLOT_AMMUNITION, None)
+                break
+        visited[best] = True
+    unarmored = _f32(_f32(_f32(base1) * float(skills[UNARMORED])) * _f32(_f32(base2) * float(skills[UNARMORED])))
+    unarmored = max(unarmored, 0.0)
+    for kind in (ITEM_ARMOR, ITEM_CLOTHING):
+        queue = [(i, c) for i, (r, c) in enumerate(carried) if items[r]['kind'] == kind]
+        q = 0
+        while q < len(queue):
+            i, left = queue[q]
+            q += 1
+            it = items[carried[i][0]]
+            if kind == ITEM_ARMOR and (armour_rating(it, skills, base_skill) <= unarmored or it['health'] == 0):
+                continue
+            if beast and it['flags'] & (ITEM_HEAD | ITEM_FOOT):
+                continue
+            first = item_slot(it)
+            if first is None:
+                continue
+            for s in ((first, SLOT_RRING) if first == SLOT_LRING else (first,)):
+                o = slot.get(s)
+                if o is not None:
+                    old = items[carried[o][0]]
+                    if kind == ITEM_CLOTHING:
+                        if old['kind'] != ITEM_CLOTHING:
+                            continue
+                        if s == SLOT_LRING:
+                            right = slot.get(SLOT_RRING)
+                            if right is None or items[carried[right][0]]['speed'] <= old['speed']:
+                                continue
+                        if it['speed'] <= old['speed']:
+                            continue
+                    elif old['kind'] == ITEM_ARMOR:
+                        if old['type'] == it['type']:
+                            if armour_rating(it, skills, base_skill) <= armour_rating(old, skills, base_skill):
+                                continue
+                        elif old['type'] < it['type']:
+                            continue
+                if left > 1 and len(queue) < AUTO_QUEUE:
+                    queue.append((i, left - 1))
+                slot[s] = i
+                break
+    out = {}
+    for s in sorted(slot):
+        out.setdefault(carried[slot[s]][0], []).append(s)
+    return out
+
+
+def sheet_apart(items, start, sheet_rows):
+    """Whether a person's start set (START, {AITM row: [slot, ...]}) puts other armour in a slot a fight weighs than its
+    sheet's pieces (SHEET_ROWS: the INV_SHEET entries' rows in order; the first piece of a slot, as the engine reads
+    them)."""
+    sheet = {}
+    for r in sheet_rows:
+        s = item_slot(items[r])
+        if s is not None and s not in sheet:
+            sheet[s] = r
+    worn = {s: r for r, slots in start.items() for s in slots}
+    for s in SHEET_PIECES:
+        a, b = sheet.get(s), worn.get(s)
+        if a != b and ((a is not None and items[a]['kind'] == ITEM_ARMOR) or
+                       (b is not None and items[b]['kind'] == ITEM_ARMOR)):
+            return True
+    return False
+
+
 def read_actor(raw, index):
     """One ACTB row as a dict (tests, the measurement)."""
     v = struct.unpack_from('>HBBH8H27B4BBBbHHHHHHIHHHHBB6HH', raw, ACTB_BYTES * index)
@@ -656,5 +922,7 @@ def read_actor(raw, index):
             'skills': list(v[12:39]), 'hello': v[39], 'fight': v[40], 'flee': v[41], 'alarm': v[42],
             'disposition': v[43], 'reputation': v[44], 'rank': v[45], 'health': v[46], 'magicka': v[47],
             'fatigue': v[48], 'race': v[49], 'class': v[50], 'faction': v[51], 'gold': v[52], 'inv_first': v[53],
-            'inv_count': v[54], 'spell_first': v[55], 'spell_count': v[56], 'weapon': v[57], 'type': v[58] & 127,
-            'holds': bool(v[58] & CREATURE_HOLDS), 'attack': list(v[59:65]), 'soul': v[65]}
+            'inv_count': v[54], 'spell_first': v[55], 'spell_count': v[56], 'weapon': v[57], 'type': v[58] & 31,
+            'holds': bool(v[58] & CREATURE_HOLDS), 'beast': bool(v[1] == 0 and v[58] & ACTOR_BEAST),
+            'apart': bool(v[1] == 0 and v[58] & ACTOR_SHEET_APART),
+            'attack': list(v[59:65]), 'soul': v[65]}

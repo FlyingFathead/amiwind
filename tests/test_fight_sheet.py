@@ -19,7 +19,14 @@ dbg actorstate (aw_actorhealth_dbg.c) runs on the same fixture: its readout of a
 the record and the sheet directly and changes neither (D1); its trace gives a line for every fight sheet load and
 store with its reason (engage, frame, release, death, all), a frame's store only when it changed the record or is
 the first after a load; off, the default, nothing is traced. The engine before it has no such command: the checks
-D1-D3 are not run there."""
+D1-D3 are not run there.
+
+A spell's effects on a fighter reach its sheet (MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74, E1-E8): the script host's step of
+one actor's effects (npc_effects_step, with record_onto_sheet, cut from aw_mwhost.c into the same slice) after each
+frame's store. Before it the step changed the record alone, which the next frame's store wrote over: a fighter's Damage
+or Absorb of its magicka or fatigue took nothing, and a Drain's end gave nothing back (in v0.0.74-dev6 the gym partner's
+magicka read 16 before, during and after every such cast). Against that engine the fixture runs the old loop's own body
+for the step and fails at E2-E6 and E8."""
 import os
 import re
 import shutil
@@ -51,15 +58,22 @@ def code(name):
 
 SYNC_FROM = 'static int compare_edicts(const void *a,const void *b){'
 SYNC = 'static void actors_from_fights(void){'
+ONTO = 'static void record_onto_sheet(edict_t *e,const aw_actor_t *a){'
+STEP = 'static int npc_effects_step(edict_t *e,aw_actor_t *a,uint32_t owner,float dt){'
 
 
 def sync_slice(text):
     """from_fighter, and everything from compare_edicts to the end of actors_from_fights (the frame's sync and, on an
-    engine before v0.0.74, its gate fights_dead_unread), cut unchanged."""
+    engine before v0.0.74, its gate fights_dead_unread), cut unchanged; then, where the engine has them, record_onto_sheet
+    and npc_effects_step (one actor's effects' step, MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74), with AW_NPC_EFFECTS_STEP
+    defined so the fixture does not give its own."""
     end = text.index('\n}\n', text.index(SYNC)) + 3
+    step = ''
+    if STEP in text:
+        step = '#define AW_NPC_EFFECTS_STEP 1\n' + function(text, ONTO) + function(text, STEP)
     return ('/* cut from aw_mwhost.c by tests/test_fight_sheet.py */\n'
             + function(text, 'static void from_fighter(aw_actor_t *a,const aw_fighter_t *f){')
-            + text[text.index(SYNC_FROM):end])
+            + text[text.index(SYNC_FROM):end] + step)
 
 
 def compile_and_run(test):
@@ -116,6 +130,14 @@ CHECKS = (
     'PASS  D1 the readout in a fight leaves the record and the sheet as they were',
     'PASS  D2 trace on sets the trace',
     'PASS  D3 trace off clears it (the default)',
+    'PASS  E1 control: out of a fight, Damage Magicka 5 for 3 s takes 15 from the record (40 to 25)',
+    'PASS  E2 a fighter\'s Damage Magicka 5 for 3 s takes 15 (40 to 25), on its sheet and its record',
+    'PASS  E3 a fighter\'s Absorb Magicka 4 for 2 s takes 8 (40 to 32)',
+    'PASS  E4 a fighter\'s Damage Magicka stops at 0, never below',
+    'PASS  E5 a fighter\'s Drain Magicka 10 for 2 s: 30 while it runs, back to 40 at its end',
+    'PASS  E6 a fighter\'s Drain Magicka 50 for 2 s: -10 while it runs, back to 40 at its end',
+    'PASS  E7 control: a fighter\'s Damage Health 5 for 2 s takes 10 (63 to 53)',
+    'PASS  E8 a fighter\'s Damage Fatigue 10 for 2 s takes 20 (150 to 130)',
 )
 NUMBER = r'[\d.]+'
 DBG_LINES = (
@@ -161,7 +183,7 @@ class FightSheetNativeTests(unittest.TestCase):
             with self.subTest(check=line[6:9].strip()):
                 self.assertIn(line, run.stdout, run.stdout + run.stderr)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertIn('VERDICT: 23 passed, 0 failed', run.stdout)
+        self.assertIn('VERDICT: 31 passed, 0 failed', run.stdout)
 
     def test_dbg_actorstate_reads_directly_and_traces_every_load_and_store(self):
         run = fixture_run(self)
@@ -212,6 +234,21 @@ class FightSheetWiringTests(unittest.TestCase):
         self.assertNotIn('AW_CombatHostiles()', sync)
         self.assertNotIn('fights_dead_unread', code('aw_mwhost.c'))
         self.assertIn('AW_ActorSheetStore(e,f);', sync)
+
+    def test_every_effect_step_on_a_fighter_reaches_its_sheet(self):
+        """MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74: the fixture runs npc_effects_step after the frame's store; the engine runs
+        them in that order every frame, the step is the one place the actors' effects tick, and the landing and the step
+        both end with record_onto_sheet."""
+        host = code('aw_mwhost.c')
+        tick = function(host, 'static void npc_effects_tick(float dt){')
+        self.assertIn('npc_effects_step(e,a,owners[i],dt);', tick)
+        self.assertNotIn('AW_EffectsTick(', tick)
+        step = function(host, STEP)
+        self.assertLess(step.index('AW_EffectsTick(a,dt)'), step.index('AW_CombatSpellHit('))
+        self.assertLess(step.index('AW_CombatSpellHit('), step.index('record_onto_sheet(e,a);'))
+        self.assertIn('record_onto_sheet(target,a);', function(host, 'int AW_MwscriptLandFrom('))
+        frame = host[host.index('    actors_from_fights();\n    if(AW_EffectsCount()){'):]
+        self.assertLess(frame.index('actors_from_fights();'), frame.index('npc_effects_tick(dt);'))
 
     def test_the_hooks_are_declared_by_their_users(self):
         header = (SRC / 'aw_combat.h').read_text(encoding='utf-8')

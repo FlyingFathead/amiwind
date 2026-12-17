@@ -1,6 +1,6 @@
 # The actor record
 
-_Last updated with AmiWind v0.0.74-dev7 (16 December 2026)._
+_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -9,6 +9,7 @@ _Last updated with AmiWind v0.0.74-dev7 (16 December 2026)._
 - [The file](#the-file)
 - [In memory](#in-memory)
 - [The calls](#the-calls)
+- [What a person wears](#what-a-person-wears)
 - [Health, magicka, fatigue and death: one authority](#health-magicka-fatigue-and-death-one-authority)
 - [The fight sheet](#the-fight-sheet)
 - [The scripts' actor functions](#the-scripts-actor-functions)
@@ -49,9 +50,10 @@ and writes one row per actor:
   the skill's specialization (rule from OpenMW mwclass/creature.cpp).
 - Inventory: every carried entry, a levelled list resolved as the combat sheets do it (the highest entry at or below
   the actor's level), each entry an index into one shared item table (weapons with their damage, reach, speed,
-  weight and condition, armour with its rating, clothing, other items), never a copy. The worn weapon and armour are
-  the combat sheets' choice (the best melee weapon, the first armour piece of each slot, no shield with a two-handed
-  weapon). The scripts' gold coins (gold_005, gold_010, gold_025, gold_100) are one item, as in OpenMW, and the
+  weight and condition, armour with its rating, clothing, other items), never a copy. The fight sheet's weapon and
+  armour are the combat sheets' choice (the best melee weapon, the first armour piece of each slot, no shield with a
+  two-handed weapon), drawn in the actor's hands. The set a person starts wearing is the original's own choice of its
+  list (v0.0.74, [What a person wears](#what-a-person-wears)); a creature's is its sheet's. The scripts' gold coins (gold_005, gold_010, gold_025, gold_100) are one item, as in OpenMW, and the
   record's gold counts as it.
 - Spells: the record's own, plus the race's powers and abilities for NPCs (as OpenMW adds them).
 - The behaviour ratings Hello, Fight, Flee and Alarm (AIDT). The behaviour packages (wander, travel, follow, escort, activate)
@@ -70,9 +72,9 @@ after the script sections. Big-endian; the layout is in `tools/mwscript/actors.p
 | Section | Row | Holds | Stays |
 | --- | ---: | --- | --- |
 | OACT | 2 | the actor each script object names (the scripts' targets) | in memory with the scripts |
-| ACTB | 96 | one actor: id, kind, flags, level, attributes, skills, behaviour ratings, disposition, reputation, rank, health, magicka, fatigue, race, class, faction, gold, its inventory and spell lists, its weapon, creature type, attacks, soul | on disk |
-| AINV | 6 | an inventory entry: item, count, flags (worn, from a levelled list, restocks) | on disk |
-| AITM | 32 | a shared item: id, kind, type, condition, armour rating, damage, flags, weight, speed, reach, its enchantment (v0.0.61; 28 bytes before, still read), and the model an actor holding it is drawn with (v0.0.69: a weapon's and a shield's, the item model of its mesh, the one the player holds; none for every other item) | on disk |
+| ACTB | 96 | one actor: id, kind, flags, level, attributes, skills, behaviour ratings, disposition, reputation, rank, health, magicka, fatigue, race, class, faction, gold, its inventory and spell lists, its weapon, creature type, attacks, soul (v0.0.74: bit 6 of the type byte marks a person of a beast race, bit 5 a person whose start set puts other armour on than its fight sheet) | on disk |
+| AINV | 6 | an inventory entry: item, count, flags (worn at the start, from a levelled list, restocks, on the fight sheet), and since v0.0.74 the slot a person's worn entry starts in (both ring slots for a pair) | on disk |
+| AITM | 32 | a shared item: id, kind, type, condition, armour rating, damage, flags, weight, speed, reach, its enchantment (v0.0.61; 28 bytes before, still read), and the model an actor holding it is drawn with (v0.0.69: a weapon's and a shield's, the item model of its mesh, the one the player holds; none for every other item); since v0.0.74 an armour piece's weight class and a head or foot part in its flags, a piece of clothing's value in its speed field and its head or foot part in its flags, and row 0 (the gold) the three game settings of the unarmoured rating (fUnarmoredBase1, fUnarmoredBase2, iBaseArmorSkill) in its speed, reach and rating fields, and in its flags that the table marks the fight sheet's pieces apart from the start set | on disk |
 | ASPT | 4 | a shared spell: id, type, its flags (autocalculated, a starting spell, always succeeds; v0.0.61); every spell of the masters has one (v0.0.74, below) | on disk |
 | ASPL | 2 | a spell entry | on disk |
 | ASPC | 4 | a spell's name and price cost (per ASPT row; the dialogue's Spells service) | on disk |
@@ -119,6 +121,7 @@ live record then holds what play changes. Resident while the game runs:
 | --- | ---: |
 | The live records (a pool of 128, 268 bytes each, measured on the host build) and the player's | 34,572 |
 | The dead counts (2 bytes an actor) | 6,874 |
+| The worn records (v0.0.74: 42 bytes each on the Amiga, only for the records that wear another set than their start set; none until the first, room for 4, doubled when full; counted against the item and spell changes, 11 changes each) | 0 to 168 usually |
 | OACT | 1,302 |
 | The saved-game buffers (one for a save, one for a loaded save; `aw_save.c`) | 65,536 |
 
@@ -148,7 +151,22 @@ int AW_ActorDeadCount(int row);
 int AW_ActorItemCount(const aw_actor_t *a,int item);
 int AW_ActorAddItem(aw_actor_t *a,int item,int count);
 int AW_ActorRemoveItem(aw_actor_t *a,int item,int count);
+int AW_ActorRemoveSpare(aw_actor_t *a,int item,int count);   /* a copy the player takes: spare ones first (v0.0.74) */
 int AW_ActorEquipped(const aw_actor_t *a,int entry);
+int AW_ActorWearsItem(const aw_actor_t *a,int item);
+int AW_ActorWornSlots(const aw_actor_t *a,int slots[AW_ACTOR_SLOTS]);   /* what it wears now (v0.0.74, below) */
+float AW_ActorItemArmor(const aw_actor_t *a,const aw_item_t *it);       /* one piece's rating for A */
+float AW_ActorUnarmoredRating(const aw_actor_t *a);
+float AW_ActorArmorRating(const aw_actor_t *a,const int slots[AW_ACTOR_SLOTS]);
+float AW_ActorArmorSkills(const aw_item_t *it,const unsigned char *skills,int *klass);
+int AW_ActorSheetSlots(const aw_actor_t *a,int slots[AW_ACTOR_SLOTS]);  /* the set its fight sheet was made with */
+int AW_ActorWornChange(const aw_actor_t *a,const unsigned char *skills,float unarmored,int one_hand,
+                       float (*rate)(int item,const unsigned char *skills,int *klass),aw_actor_worn_change_t *out);
+int AW_ActorItemSlot(const aw_item_t *it);             /* an item's first slot, -1 none (v0.0.74) */
+void AW_ActorBoundItem(int item);                      /* a bound item's row, named by the host */
+int AW_ActorIsBoundItem(int item);
+unsigned long AW_ActorBoundSlots(const aw_actor_t *a); /* the slots its bound items hold, a bit each */
+int AW_ActorBoundEffects(const aw_actor_t *a);         /* the Bound effects of its castable spells, a bit each */
 int AW_ActorHasSpell(const aw_actor_t *a,int spell);
 int AW_ActorAddSpell(aw_actor_t *a,int spell);
 int AW_ActorRemoveSpell(aw_actor_t *a,int spell);
@@ -179,14 +197,73 @@ containerextensions.cpp; apps/openmw/mwmechanics/stat.cpp), written independentl
 - The ratio is current over base (1 when the base is 0).
 - OnDeath reads 1 once after the actor died. The dead count of an actor id counts every death of it.
 - Item counts are the row's entries plus play's changes; AddItem and RemoveItem with a negative count read it as
-  the unsigned 16-bit number it is, and 0 does nothing; RemoveItem takes at most what the actor has. A worn item
-  that was removed is no longer worn.
+  the unsigned 16-bit number it is, and 0 does nothing; RemoveItem takes at most what the actor has. A removal takes
+  worn copies first, and the slot a removed piece held stays empty (v0.0.74, [What a person wears](#what-a-person-wears)).
+- A bound item a Bound spell gave an NPC or creature is worn while it carries it, in the first slot of its kind (since
+  v0.0.74; OpenMW 0.53 spelleffects.cpp `addBoundItem` 184-217, actionequip.cpp, inventorystore.cpp `equip`), and
+  the item its own list wore in that slot is not; when the bound item goes, its own item is worn again
+  (`removeBoundItem` 219-276, `autoEquip`). Two bound items of one slot: the later one in its change list holds it.
+  The player's record is left to the inventory, which keeps the player's own. The bound rows are named by the host at
+  their one lookup (`AW_ActorBoundItem`); `AW_ActorItemSlot` gives an item's first slot (OpenMW's slot order, the
+  inventory's `AW_SLOT_*`), `AW_ActorBoundSlots` the slots an actor's bound items hold, and `AW_ActorBoundEffects` the
+  Bound effects among its castable spells (each spell's effects read once a session, two bytes a spell row).
 - AddSpell and RemoveSpell change the actor's own list; a spell added and removed again leaves no change behind.
 
 Not yet: a script's explicit call on an actor placed more than once changing the record of every copy (OpenMW
 does that for RemoveItem and the behaviour ratings), the derived disposition (Get reads the base), autocalculated NPCs'
 spells by the original spell autocalculation, the abilities' effects on the stats (Fortify Maximum Magicka and the
 like come with the magic work).
+
+## What a person wears
+
+Since v0.0.74 a person (an NPC other than the player) wears and holds what the original's rules give it, kept on its
+record ([MWSCRIPT-ADDITEM-NO-EQUIP-68](bugs/MWSCRIPT-ADDITEM-NO-EQUIP-68.md); the rules read in OpenMW 0.53
+apps/openmw/mwworld/inventorystore.cpp, nothing copied). Up to v0.0.74-dev8 a person always wore its list's worn
+entries, so armour or clothing given to it by a script or a conversation stayed in its pack.
+
+- The start set: what the rule below puts on from empty slots, as the original does when a person is made
+  (mwclass/npc.cpp 383-389), chosen by the builder from its list (stock it sells included) and written per entry with
+  its slot; worn while it still carries it. The engine's own rule chooses the same set from the same list: 3,041 of the
+  masters' 3,041 persons agree. A creature starts with its fight sheet's pieces.
+- Put on (`add` and `autoEquip`): when armour or clothing is added to a person, by a script's or a conversation's
+  AddItem, the console's or a companion's share, the whole set is chosen again from what it carries. First the weapon
+  of its best weapon skill among Long Blade, Axe, Spear, Short Blade, Marksman and Blunt Weapon (of that skill the one
+  with the highest damage; a bow or a crossbow only with its rounds, else the next skill; nothing broken). Then each
+  armour piece rated above the person's unarmoured rating and better than its slot's piece (armour of the same kind
+  replaces by its rating; a gauntlet replaces a bracer, never the other way round), then clothing, which replaces only
+  clothing, by its value. A person of a beast race wears nothing with a head or a foot part; a stack of two rings or
+  more fills both hands. A creature, the player and a werewolf are not dressed this way, as in the original, and a
+  bound item keeps its slot over the rest ([MAGIC_EFFECTS.md](MAGIC_EFFECTS.md)).
+- Taken off (`remove`): a script's RemoveItem takes worn copies first, and the slot a removed piece held stays empty:
+  nothing is put on in its place. A worn piece the player takes from a companion's share is replaced, as the original's
+  inventory window asks for: the set is chosen again from what is left. A merchant never offers what it wears: its
+  barter list and a sale count only its spare copies. When a bound item a person held goes, the set is chosen again.
+- A piece's rating: its armour times the skill of its weight class over iBaseArmorSkill (a piece that weighs nothing:
+  its armour); an empty slot, or one with clothing, the unarmoured rating, fUnarmoredBase1 x Unarmored x
+  fUnarmoredBase2 x Unarmored (the table's settings, Morrowind's values when it has none). Item condition does not
+  lower it yet.
+- Kept: the record holds the set only where it differs from the start set, its worn record (42 bytes on the Amiga,
+  counted against the item and spell changes); a person that wears its start set costs nothing. Saved with the record
+  ([Saved games](#saved-games)).
+- HasItemEquipped reads the set. The fight sheet follows it: the sheet is made by the builder with the first armour
+  piece of each slot, and 214 of the masters' persons start in other armour (a piece rated at or under the unarmoured
+  rating is left off, a better one of two is put on); at a fight's start, and whenever a fighter's armour or clothing
+  changes, each armour slot whose piece differs
+  adds its weight times the change of its rating (`getArmorRating`: the cuirass 0.3; the shield, the helmet, the
+  greaves, the boots and each pauldron 0.1; each gauntlet or bracer 0.05), the struck slot's weight class follows the
+  piece, and the shield in the left hand is the one worn now (with a two-handed weapon the sheet keeps no shield, a
+  bound one aside).
+  Varus Vatinius given the Lord's Mail: its rating for him 226.7 against his Dukesguard cuirass's 45.3, so his sheet
+  gains 0.3 x 181.4 = 54.4. The weapon a fight holds is its sheet's, or the one the fight took up since, and so are
+  its rounds: a thrower whose start set holds another kind of dart than its sheet throws the sheet's.
+
+Kept by tests/test_actorstate.py on the masters' own rows (Fargoth's ring, Varus Vatinius, the Skaal hunters Bryngrim
+and Toralf, Falura Llervu, Severia Gratius, Uvoo Llaren, a beast race, a bound helm, a trader, a companion's share, a
+saved game and a save of the build before, the builder's start sets against the engine's rule, and the clothier Milie
+Hastien, who wears the first trousers of her stock and offers only the second pair), and in play by the macro
+`mechanics/mwscript-functions/additem_worn_fargoth_varus` ([MACROS.md](MACROS.md)). Not yet: a fight's own weapon
+choice is the sheet's and is not written into the set, and the weapon and shield drawn in a person's hands are the
+sheet's; a creature's start set is its sheet's, not the original's choice; Disintegrate Armor and Weapon.
 
 ## Health, magicka, fatigue and death: one authority
 
@@ -337,6 +414,14 @@ Since v0.0.72 a record's flags also keep whether the actor died in a fight holdi
 holds them again when its place is loaded, until they are taken: [COMBAT.md](COMBAT.md) "What a body holds"); a
 record saved before has the flag clear. Every change of a record's items is told to the engine at once, so a held
 item taken from an actor leaves its hands.
+
+Since v0.0.74 a record that wears another set than its start set ([What a person wears](#what-a-person-wears))
+carries its worn record: a block with such a record is written as version 3, and each of its records then ends with
+one byte, the count of the slots that differ from its start set, and three bytes per such slot (the slot, then the
+item row, 0xFFFF for an empty slot). A block without one is written as before (version 1, or 2 with a fight order
+against another actor), so a save that changes no one's set is the same bytes. A record saved before wears its start
+set, as it did: tests/test_actorstate.py loads a save written by the engine's writer before this change and finds every
+person's set unchanged.
 
 ## Next
 

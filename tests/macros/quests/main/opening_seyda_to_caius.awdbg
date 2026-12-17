@@ -167,8 +167,9 @@ waitfor line "Autodialogue: done: OK" timeout 1
 waitfor journal A1_1_FindSpymaster = 14 timeout 10
 echo ladder orders: the first orders, 200 gold and a cover identity
 dbg autodialogue guided topic:orders
-waitfor line "Autodialogue: done" timeout 120
-waitfor line "Autodialogue: done: OK" timeout 1
+# one wait here, on the outcome: the executor's part of 64 steps ends at it, and a line wait that opened the next part
+# would see no line printed in this one (tools/macro_library.py part_start_line_waits)
+waitfor line "Autodialogue: done: OK" timeout 120
 waitfor journal A1_1_FindSpymaster = 18 timeout 10
 waitfor item gold_001 >= 200 timeout 10
 echo ladder hasphat: the orders to see Hasphat Antabolis at the Fighters Guild

@@ -365,9 +365,12 @@ static unsigned long stick_armed;       /* models without a tag given the stick 
  * AW_ItemsWield puts one into its hand in the fight, as the original's inventory equips the weapon it rated best
  * (OpenMW apps/openmw/mwmechanics/aicombataction.cpp ActionWeapon::prepare; read, not copied). One shared list of
  * SPARES rows (6 bytes each, emptied with the level), SPARES_EACH an actor; an edict's rows go when it is prepared
- * again; a full list takes the rows of edicts that are gone, else the spare is not loaded (counted: spares_full). */
+ * again; a full list takes the rows of edicts that are gone, else the spare is not loaded (counted: spares_full).
+ * MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): the bound weapons an actor's spells can give it come first in its rows (the
+ * one it casts is in its hand at once), so an actor has up to 4 (two bound weapons and two melee weapons of a ranged
+ * fighter; 2 before); a bound weapon's model is one model of the level whoever holds it (precache finds it). */
 #define SPARES 64
-#define SPARES_EACH 2
+#define SPARES_EACH 4
 int (*aw_items_spares)(edict_t *actor,unsigned short *items,char paths[][AW_ITEMS_PATH],int max);
 static struct {short edict,model;unsigned short item;} spares[SPARES];
 static int spare_count,spares_full;
@@ -1351,6 +1354,9 @@ int AW_ItemsWield(edict_t *actor,edict_t *items[AW_ITEMS_KINDS],int item) {
     name=item_classname();      /* one string a level, as every item edict (HELD-ITEM-NAME-HUNK-GROWS-68) */
     if(item!=-1 && actor && !actor->free && !turned(actor) && frames_match(model_of(actor),t=entry_of(model_of(actor)))){
         own=own_of(actor);
+        /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): its record's own weapon by its row is its own model again (a bound
+         * weapon went and rerate took its own one up; before, that row was looked for among the spares only) */
+        if(item>=0 && own && own_state[own].row[0]==item)item=-2;
         if(item==-2){i=own?own_item[own][0]:table[t].item[0];if(!own && i>0 && !held_item_ok(actor,t,0,i))i=0;
                      if(own && !AW_ItemsOwnShows(&own_state[own],0))i=0;}   /* v0.0.72: taken from it: an empty hand */
         else for(k=0;k<spare_count;k++)

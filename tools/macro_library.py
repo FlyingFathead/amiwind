@@ -888,6 +888,7 @@ class Library:
                 continue
             self.entries[key] = e
         self._features = self._register = self._pages = self._names = self._stages = self._parents = None
+        self._routes = self._extras = None
 
     def get(self, name):
         return self.entries.get(str(name).lower())
@@ -992,6 +993,26 @@ class Library:
     def console_tables_read(self):
         engine, rows, mw = self.console_names()
         return bool(engine and rows and mw)
+
+    def route_rows(self):
+        """[(words, handler)] of this tree's dbg catalogue (config/debug-commands.txt), words lower case."""
+        if self._routes is None:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            try:
+                import console_commands_doc
+                self._routes = [(tuple(w.lower().split()), h) for _, w, h, _ in console_commands_doc.entries(
+                    (self.root / 'config/debug-commands.txt').read_text(encoding='utf-8'))]
+            except (OSError, ValueError, KeyError, TypeError):
+                self._routes = []      # no row is known: the console tables' own refusal says so
+            finally:
+                sys.path.pop(0)
+        return self._routes
+
+    def route_extras(self):
+        """route_extra_chars of this tree (None when its source cannot be read: the console tables' refusal says so)."""
+        if self._extras is None:
+            self._extras = (route_extra_chars(self.root),)
+        return self._extras[0]
 
     def command_known(self, text):
         engine, rows, mw = self.console_names()
@@ -1351,7 +1372,9 @@ class Library:
                     errors.append('%s: an args row but no $1..$9 in its steps' % p)
                 if not h.get('args'):
                     steps = self.expand(e, errors)
-                    self.parts(e, steps, errors)
+                    cut = []
+                    self.parts(e, steps, errors, cut)
+                    errors += part_start_line_waits(p, cut)
                     uses = self.used_shortcuts(e, steps)
                     expanded = steps
                     key = ('awdbg', tuple(r_['text'] for r_, _ in steps), tuple(sorted(h['register'])))
@@ -1365,6 +1388,8 @@ class Library:
                         if s['kind'] == 'command' and not s.get('template') and not self.command_known(s['text']):
                             errors.append('%s line %d: %r is no console command, dbg word or Morrowind console '
                                           'function of this tree' % (p, s['line'], s['text'].split()[0]))
+                errors += echo_token_problems(p, e['steps'])
+                errors += npcattack_limit_problems(p, e['steps'], npcattack_limit_range(self.root))
                 if h.get('file') or h.get('page'):
                     errors.append('%s: file and page rows belong to a session pointer' % p)
                 if h['expect'] == 'target':
@@ -1464,10 +1489,14 @@ class Library:
                     errors.append('%s: its stacks run each other in a circle' % p)
             # the aim: a strike only at a target the view is on (GYM-RING-AIM-CENTRE-MASS-74)
             if not (e['format'] == 'awdbg' and h.get('args')):
-                for line in strikes_without_aim(self.console_lines(e, expanded)):
+                lines = self.console_lines(e, expanded)
+                for line in strikes_without_aim(lines):
                     errors.append('%s: it strikes (%s) with no aim at the target first: aim for the centre of mass by '
                                   'default, pan and tilt (dbg aim follow NAME or aw_aim follow NAME before it, or the '
                                   'automated fight: dbg fight, dbg fightallhostiles)' % (p, line))
+                # a dbg word its route refuses; god mode turned on before a New Game that turns it off
+                errors += dbg_route_problems(p, lines, self.route_rows(), self.route_extras())
+                errors += god_reset_problems(p, lines)
             # the shortcuts, the kind and the level
             declared = set(h['shortcuts'])
             if uses - declared:
@@ -1688,12 +1717,28 @@ class Library:
                     rec.pop()
                 out.append('awrec %s %d' % (m['name'], len(rec)))
                 out += rec
-        out += ['until loaded 180'] + load + ['script %s timeout %d' % (e['name'], h['budget'])]
+        if h.get('kind') == 'recorded' and not load and not self.recording_saved(e):
+            # RECORDED-SAMPLE-RUN-BY-ITS-STEPS-74: a recording without a save (the format sample) is refused by its own
+            # begin step run alone (aw_recorder.c run_begin: it runs only with a repeat here), so it runs as the
+            # recorder's repeat from where the player stands, one pass, judged by the repeat's result line
+            out += ['until loaded 180', 'mark', 'cmd dbg recorder repeat %s here' % e['name'],
+                    'saw %d RECORDER RESULT repeat %s: 1 of 1 passes match' % (h['budget'], e['name'])]
+        else:
+            out += ['until loaded 180'] + load + ['script %s timeout %d' % (e['name'], h['budget'])]
         if isinstance(h['expect'], list):
             out.append('batch macroexpect timeout 60')
             out += ['assert ' + cond_text(c) for c in h['expect']]
             out.append('end')
         return '\n'.join(out) + '\n', start
+
+    def recording_saved(self, e):
+        """True when the recorded macro E's recording holds a save (its head's save bytes), so its begin step loads it;
+        False for one without (the format sample) or one that cannot be read (its check says why)."""
+        try:
+            raw = Path(e['abs']).with_name(e['header']['recording']).read_bytes()
+            return recording_head(recording_bytes(raw))['save'] > 0
+        except (OSError, KeyError, MacroError):
+            return False
 
     def plan(self, name):
         """The runs of NAME: a list of {entry, runner, start, budget, file, page, steps, commands}, in order. Each
@@ -1848,6 +1893,68 @@ def batch_lines(text):
     return out
 
 
+# the console's parser (engine/aga/src/common.c COM_Parse, as Quake's) takes each of these as a token of its own, and the
+# echo command prints its tokens joined by spaces: 'echo a: b' prints 'a : b'
+ECHO_SPLIT = '{}()\':'
+
+
+def echo_token_problems(path, steps):
+    """The refusals of an .awdbg entry PATH that waits for (or asserts) a line of its own echo whose text holds a
+    character the console's parser takes as a token of its own ({ } ( ) ' :): the echo prints it with spaces around it,
+    so the wait as written never matches (MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74: the smoke macro waited for 'macro smoke: in
+    play' and the console printed 'macro smoke : in play'). An echo nobody waits for (a label in the log) passes."""
+    echoes, out = [], []
+    for s in steps:
+        text = (s.get('text') or '').strip()
+        if s.get('kind') == 'command' and re.match(r'^echo\s', text):
+            echoes.append(text[4:].strip())
+            continue
+        c = s.get('condition') or {}
+        arg = (c.get('arg') or '').strip().strip('"')
+        if c.get('cond') != 'line' or not arg:
+            continue
+        bad = sorted(set(ch for ch in arg if ch in ECHO_SPLIT))
+        if bad and any(arg in e for e in echoes):
+            out.append('%s line %d: it waits for its own echo text %r, which holds %s: the console prints that as a '
+                       'token of its own (with spaces around it), so the wait never matches; write the echo and its wait '
+                       'without it' % (path, s.get('line', 0), arg, ' '.join(repr(ch) for ch in bad)))
+    return out
+
+
+def npcattack_limit_range(root):
+    """(lowest, highest) seconds the engine's dbg npcattack takes for its limit, read from ROOT's
+    engine/aga/src/aw_fight_rules.c (its refusal 'limit takes A to B seconds'); None when the tree has no such line."""
+    try:
+        text = (Path(root) / 'engine/aga/src/aw_fight_rules.c').read_text(encoding='utf-8', errors='replace')
+    except OSError:
+        return None
+    m = re.search(r'limit takes (\d+) to (\d+) seconds', text)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def npcattack_limit_problems(path, steps, limits):
+    """The refusals of an .awdbg entry PATH whose dbg npcattack (or aw_npcattack) asks for a limit outside LIMITS, the
+    engine's own range (npcattack_limit_range): the engine refuses the command, prints its usage and never writes the
+    'dbg npcattack: at map' line its wait looks for (MACRO-NPCATTACK-LIMIT-BELOW-FLOOR-74: four entries asked for 2 to
+    4 seconds against the engine's 5, and each timed out on its wait in the v0.0.74-dev8 wave)."""
+    out = []
+    if not limits:
+        return out
+    for s in steps:
+        text = (s.get('text') or '').strip().lower()
+        if s.get('kind') != 'command' or not re.match(r'^(dbg npcattack|aw_npcattack)\b', text):
+            continue
+        m = re.search(r'\blimit\s+(\S+)', text)
+        if not m:
+            continue
+        value = m.group(1)
+        if not value.isdigit() or not limits[0] <= int(value) <= limits[1]:
+            out.append('%s line %d: dbg npcattack limit %s: the engine takes %d to %d seconds (engine/aga/src/'
+                       'aw_fight_rules.c), refuses the command and never prints its "at map" line'
+                       % (path, s.get('line', 0), value, limits[0], limits[1]))
+    return out
+
+
 def blind_line_waits(text):
     """The "waitfor line" steps of a harness session TEXT that can never see what they wait for: in a batch that comes
     right after the harness's own key press ("key", "xdo"), a waitfor line before the batch's first console command.
@@ -1878,6 +1985,125 @@ def blind_line_waits(text):
             out.append(line)
         elif w not in ('sleep', 'waitfor', 'assert', 'else', 'retry'):
             command = True
+    return out
+
+
+# the characters the engine's dbg route passes in a word (engine/aga/src/aw_console.c route_format): letters, digits,
+# - + . _, and in a command's word a space, an apostrophe, a comma and a colon; a route may take one character more of
+# its own (its flag "NAME=!strcmp(r->command,"HANDLER");" and "(NAME && token[k]=='C')"), read from the tree
+ROUTE_WORD = frozenset('abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-+._' " ',:")
+
+
+def route_extra_chars(root):
+    """{handler: the characters its dbg route takes beyond ROUTE_WORD}, read from ROOT's engine/aga/src/aw_console.c
+    route_format; None when the tree has no such file (nothing is judged from it)."""
+    try:
+        text = (Path(root) / 'engine/aga/src/aw_console.c').read_text(encoding='utf-8', errors='replace')
+    except OSError:
+        return None
+    flags = dict(re.findall(r'\b(\w+)=!strcmp\(r->command,"([^"]+)"\);', text))
+    out = {}
+    for flag, ch in re.findall(r"\((\w+) && token\[k\]=='(.)'\)", text):
+        if flag in flags:
+            out.setdefault(flags[flag], set()).add(ch)
+    return out
+
+
+def console_words(text):
+    """TEXT's words as the console's parser takes them: a double-quoted run is one word, its quotes left off."""
+    return [a if q else b for q, a, b in re.findall(r'(")([^"]*)"|(?:)(\S+)', text)]
+
+
+def dbg_route_problems(path, lines, rows, extras):
+    """The refusals of an entry PATH whose console LINES hold a dbg line with a word its route refuses: a character
+    outside ROUTE_WORD and outside what that row's route takes (EXTRAS, route_extra_chars). The engine answers such a
+    line "Unknown debug command" and runs nothing, though its first word is a row of the catalogue, so the check of
+    the first word alone (Library.command_known) passed it (RECORDER-MACRO-NAME-SLASH-REFUSED-74: the recorder's own
+    steps name a macro TYPE/NAME, and the '/' failed mechanics/tooling/recorded_sample at its first step in the
+    v0.0.74-dev8 wave). ROWS: [(words, handler)] of config/debug-commands.txt. dbg script goes to the script command as
+    typed, never through a route."""
+    out = []
+    if extras is None:
+        return out
+    for line in lines:
+        words = console_words(line)
+        if len(words) < 2 or words[0].lower() not in ('dbg', 'debug') or words[1].lower() == 'script':
+            continue
+        low = tuple(w.lower() for w in words[1:])
+        best, handler = 0, None
+        for ws, h in rows:
+            if len(ws) > best and low[:len(ws)] == ws:
+                best, handler = len(ws), h
+        if handler is None:
+            continue
+        allowed = ROUTE_WORD | extras.get(handler, set())
+        for w in words[1 + best:]:
+            bad = sorted(set(c for c in w if c not in allowed))
+            if bad:
+                out.append('%s: %s: the word %r holds %s, which the dbg route of %s refuses (engine/aga/src/aw_console.c '
+                           'route_format): the console answers "Unknown debug command" and runs nothing'
+                           % (path, line, w, ' '.join(repr(c) for c in bad), handler))
+                break
+    return out
+
+
+# god mode on and off as the console takes it (dbg god / godmode, aw_godmode, Quake's god, the Morrowind console's
+# tgm), and the commands that start a New Game (engine/aga/src/aw_scene.c hors_command and nerevarine_command:
+# aw_game_reset(1))
+GOD_ON = re.compile(r'^(?:(?:dbg|debug)\s+god(?:mode)?(?:\s+(?:on|1|true|yes))?|aw_godmode(?:\s+(?:on|1|true|yes))?|'
+                    r'god|tgm|togglegodmode)\s*$', re.I)
+GOD_OFF = re.compile(r'^(?:(?:dbg|debug)\s+god(?:mode)?|aw_godmode)\s+(?:off|0|false|no)\s*$', re.I)
+NEW_GAME = re.compile(r'^(?:(?:dbg|debug)\s+aw\s+(?:hors|nerevarine)|aw_debug_(?:hors|nerevarine))\b', re.I)
+
+
+def god_reset_problems(path, lines):
+    """The refusals of an entry PATH whose console LINES turn god mode on before a New Game (dbg aw hors, dbg aw
+    nerevarine) and never again after it: the New Game reset turns god mode off (engine/aga/src/aw_debug.c
+    godmode_reset, a state of the reset; OpenMW's World::startNewGame sets its god mode off the same way,
+    apps/openmw/mwworld/worldimp.cpp), so every step after it runs without god mode. In the v0.0.74-dev8 wave
+    mechanics/containers/container_strip_both_opens turned it on first, took from an owned basket in view, and the
+    player died to the five residents the theft set on him."""
+    out, on, lost = [], None, None
+    for line in lines:
+        t = line.strip()
+        if GOD_ON.match(t):
+            on, lost = t, None
+        elif GOD_OFF.match(t):
+            on = None
+        elif NEW_GAME.match(t):
+            if on:
+                lost = (on, t)
+            on = None
+    if lost:
+        out.append('%s: god mode is turned on (%s) before %s, whose New Game reset turns it off again '
+                   '(engine/aga/src/aw_debug.c godmode_reset), and never after it: turn it on after the reset'
+                   % (path, lost[0], lost[1]))
+    return out
+
+
+def part_start_line_waits(path, cut):
+    """The refusals of an .awdbg entry PATH a line wait of which is the first step of a part after the first, right
+    after a console command or a line wait in the part before (CUT: each part's step texts, Library.parts). The
+    executor cuts a script into parts of 64 steps (aw_script.c fill_part) and runs each as a batch of its own; a line
+    condition sees the lines printed while the step before it and itself ran, in its own batch (aw_exec.c lines_watch),
+    so a line the step before it printed in the part before is never seen. The ladder's pair (a waitfor line on a
+    command's done line, then one with timeout 1 on the outcome) fails so when the cut falls between them
+    (quests/main/opening_seyda_to_caius in the v0.0.74-dev8 wave: its "Autodialogue: done: OK" wait opened part 3
+    after the line had printed in part 2). A part's own first wait after a sleep or a state wait is not judged."""
+    out = []
+    for prev, part in zip(cut, cut[1:]):
+        if not prev or not part:
+            continue
+        first, before = part[0].strip(), prev[-1].strip()
+        m = re.match(r'^(waitfor|assert)\s+line\b', first)
+        if not m:
+            continue
+        b = before.split(' ', 1)[0]
+        if re.match(r'^(waitfor|assert)\s+line\b', before) or b not in ('sleep', 'waitfor', 'assert', 'if', 'until',
+                                                                         'else', 'end', 'retry'):
+            out.append('%s: %s opens a part of its own (the executor\'s parts of 64 steps, aw_script.c fill_part) after '
+                       '%s in the part before: it never sees a line printed there; keep the two in one part (wait '
+                       'once, on the outcome, or move the cut)' % (path, first, before))
     return out
 
 

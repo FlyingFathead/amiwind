@@ -1,0 +1,49 @@
+#% macro 1
+#% what: From the save vivec_informants: save S2 made after Mehra Milo's walk is done while the journal is still at 10, before she is spoken to again, the run continued without a load
+#% feature: quest-main
+#% register: none
+#% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save vivec_informants from quests/main/from_blades_apprentice_to_vivec_informants
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
+#% expect: journal A1_10_MehraMilo = 50; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: mehra_s2
+#% end
+# NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, the resident save/reload probes (the hand-off's sections 2 and 3): the
+# same save, route, player position (local 39 122 -15, facing W 270) and timing as the fresh control
+# quests/main/probe_mehra_fresh; the start save vivec_informants holds no state for Mehra Milo (made in Caius's
+# house; her library never loaded in the run that wrote it), so a run from it meets her fresh. A session probe, not
+# a rung of the ladder; the journal 50 assert closes it so a stuck walk reads as a failed run after every capture.
+# S2: the quicksave 30 s after her greeting (on v0.0.74-dev6 her slot read TRAVEL-DONE by the third 5 s sample);
+# its captures say whether the walk was done when it was made.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_vivec_informants
+call quests/main/seg_mehra_s_library
+call quests/main/seg_mehra_capture s2-spawned
+call quests/main/seg_mehra_s_greet
+call quests/main/seg_mehra_s_sample s2-walk
+call quests/main/seg_mehra_s_sample s2-walk
+call quests/main/seg_mehra_s_sample s2-walk
+call quests/main/seg_mehra_s_sample s2-walk
+call quests/main/seg_mehra_s_sample s2-walk
+call quests/main/seg_mehra_s_sample s2-walk
+call quests/main/seg_mehra_s_save s2
+call quests/main/seg_mehra_s_try s2-continue-try
+call quests/main/seg_mehra_s_try s2-continue-try
+call quests/main/seg_mehra_s_try s2-continue-try
+call quests/main/seg_mehra_s_try s2-continue-try
+call quests/main/seg_mehra_s_try s2-continue-try
+call quests/main/seg_mehra_s_try s2-continue-try
+call quests/main/seg_mehra_s_try s2-continue-try
+call quests/main/seg_mehra_s_try s2-continue-try
+call quests/main/seg_mehra_s_finish s2-continue-end
+assert journal A1_10_MehraMilo = 50
+call quests/main/seg_end

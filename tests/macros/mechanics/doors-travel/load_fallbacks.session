@@ -5,11 +5,11 @@
 #% todo: SCENE-LOAD-FAIL-FALLBACK-67 DBG-TP-NOT-FOUND-BOX-67
 #% kind: debug-intervention
 #% level: A
-#% shortcuts: fault-inject teleport
+#% shortcuts: character-preset fault-inject teleport
 #% start: in-play
 #% place: exterior base global -20536 -13960 346 facing 0
 #% expect: target
-#% budget: 1140
+#% budget: 1320
 #% last-pass: unrecorded
 #% file: tests/sessions/load_fallbacks.txt
 #% end

@@ -10,9 +10,10 @@ wait 8
 cmd developer 1
 cmd dbg all on
 cmd dbg headlamp off
-cmd dbg god on
 cmd dbg aw hors
 wait 60
+# god mode after the census: the New Game reset of dbg aw hors turns it off again (aw_debug.c godmode_reset)
+cmd dbg god on
 cmd dbg scene tradehouse
 wait 60
 state map

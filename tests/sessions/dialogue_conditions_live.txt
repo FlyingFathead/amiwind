@@ -1,6 +1,6 @@
 # The dialogue conditions that read the live game since v0.0.67-dev3 (DIALOGUE-CONDITIONS-PARTIAL-67): a sick player
-# is greeted as the original greets one. A FULL image, FS-UAE at 32 MB Fast, warp off, started with --map balmora; on
-# an image older than the fix, the engine (--engine) of the fixed commit. A character after the census (dbg aw hors).
+# is greeted as the original greets one. A FULL image, FS-UAE at 32 MB Fast, warp off, started with --map seyda; on
+# an image older than the fix, the engine (--engine) of the fixed commit. A character after the census (dbg aw hors), then Balmora (dbg tp balmora).
 # Expected, on the pictures and in the console log (the lines the answer choice check gives, tools/dialogue_pick_check.py):
 # - Hul greets as met first: "Hello, <name>. I'm Hul, and this is Balmora. I don't believe we've met. ...";
 # - with the common disease Ataxia among the player's spells: "I'm sorry you're not feeling well, but you need to get
@@ -16,9 +16,14 @@
 wait 8
 cmd dbg all on
 cmd dbg headlamp off
-cmd dbg god on
 cmd dbg aw hors
 wait 60
+# dbg aw hors ends at the census office's exit in Seyda Neen (DBG-HORS-AFTER-CENSUS-67), whatever map was
+# loaded: to Balmora, where its speakers stand. God mode after the census: the New Game reset of dbg aw
+# hors turns it off again (aw_debug.c godmode_reset)
+cmd dbg god on
+cmd dbg tp balmora
+until loaded 90
 state map
 cmd dbg npcs talk hul
 wait 4

@@ -370,6 +370,76 @@ class OneLineEachEnd(unittest.TestCase):
         self.assertNotRegex(glue.replace(say, ''), r'\bCon_Printf\(')
 
 
+class NoticeAndEffect(unittest.TestCase):
+    """DBG-INTERACT-NOTICE-READS-NOTHING-74: the Stone of Erlendr's script casts its gift on the player and shows a
+    MessageBox without buttons, which the game shows as a fading notice, not a window; the use read "failed: nothing
+    happened". A notice shown after the use is now its result ("interact: done: notice: TEXT"), a magic effect new on
+    the player one more detail with its name; neither ends the watch, so every other outcome comes first as before."""
+
+    def test_a_buttonless_message_box_is_a_counted_notice(self):
+        msgbox = uncommented(code('aw_msgbox.c'))
+        self.assertIn('AW_UIPickupNotice(text,AW_MsgBoxSeconds(text));', msgbox)
+        ui = uncommented(code('aw_ui.c'))
+        note = function(ui, 'static void notice_note(const char *name,const char *text) {')
+        self.assertIn('if((name && *name) || !text || !*text)return;', note)
+        self.assertIn('notice_count++;', note)
+        self.assertIn('static char notice_latest[256];', ui)
+        # counted when asked for, before a held notice can make it wait, and for a held notice itself
+        subtitle = function(ui, 'void AW_UISubtitle(const char *name,const char *text,double duration) {')
+        self.assertTrue(subtitle.split('\n')[1].strip() == 'notice_note(name,text);', subtitle[:200])
+        self.assertIn('notice_note("",text);',
+                      function(ui, 'void AW_UIHeldNotice(const char *text,double duration,double hold) {'))
+        self.assertEqual(ui.count('notice_note('), 3)
+        self.assertIn('const char *AW_UINoticeLatest(unsigned long *count) {if(count)*count=notice_count;'
+                      'return notice_latest;}', ui)
+
+    def test_the_look_reads_the_notices_and_the_players_effects(self):
+        glue = uncommented(code('aw_interact.c'))
+        look = function(glue, 'static void look(aw_ix_seen_t *s){')
+        self.assertIn('(void)AW_UINoticeLatest(&s->notices);', look)
+        self.assertIn('n=AW_EffectsList(AW_ACTOR_PLAYER_REF,fx,AW_IX_FX);', look)
+        self.assertIn('s->fx[i].left=fx[i].kind?-1.f:fx[i].left;', look)
+        self.assertIn('#define AW_IX_FX 32 ', code('aw_interact.h'))
+        self.assertIn('#define AW_EFFECTS_PLAYER 32 ', code('aw_effects.h'))
+
+    def test_quiet_changes_never_end_or_shorten_the_watch(self):
+        glue = uncommented(code('aw_interact.c'))
+        used = function(glue, 'static void used_frame(edict_t *p){')
+        self.assertIn('if((ix.bits&~AW_IX_QUIET) && !ix.first_change)ix.first_change=realtime;', used)
+        self.assertNotIn('if(ix.bits && !ix.first_change)', used)
+        self.assertIn('#define AW_IX_QUIET (AW_IX_NOTICE|AW_IX_EFFECT)', code('aw_interact.h'))
+        rules = uncommented(code('aw_interact_rules.c'))
+        self.assertIn('return (bits&(AW_IX_DOOR_USED|AW_IX_DIALOGUE|AW_IX_CONTAINER|AW_IX_BOOK|AW_IX_MESSAGE))!=0;',
+                      rules)
+        # told last, in this order, after every outcome told before
+        self.assertIn('"item taken","lever moved","door opened","door closed","message box","notice",'
+                      '"magic effect on the player"};', rules)
+        # a locked door that stayed shut stays refused, the notice with it told after "also"
+        self.assertIn('if(ix.locked && !(ix.bits&~AW_IX_QUIET))main=0;', used)
+
+    def test_the_done_line_carries_the_notice_and_the_effects_words(self):
+        glue = uncommented(code('aw_interact.c'))
+        used = function(glue, 'static void used_frame(edict_t *p){')
+        self.assertLess(used.index('ix.bits|=AW_InteractChanges(&ix.before,&now);'), used.index('quiet_words(&now);'))
+        self.assertIn('Q_snprintf(outcome,sizeof(outcome),"%s%s%s",AW_InteractOutcome(main),*words?": ":"",words);\n'
+                      '    finish(outcome,detail);', used)
+        words = function(glue, 'static void quiet_words(const aw_ix_seen_t *now){')
+        self.assertIn('text=AW_UINoticeLatest(&count);', words)
+        self.assertIn('n=AW_InteractNewEffects(&ix.before,now,which,AW_IX_FX);', words)
+        effect = function(glue, 'static void effect_words(const aw_ix_fx_t *fx,char *out,int size){')
+        for part in ('AW_ActorMagicEffect(fx->effect,&m)', 'AW_StatsAttributeName(fx->arg)', 'AW_StatsSkillName(fx->arg)',
+                     '(flags&AW_EFFECT_FIXED_NO_MAGNITUDE)?0.f:fx->magnitude'):
+            self.assertIn(part, effect, part)
+        # cleared at each use
+        face = function(glue, 'static void face_frame(edict_t *p){')
+        self.assertLess(face.index('ix.notice[0]=0;ix.effects[0]=0;ix.fx_told=0;'), face.index('stage(IX_USED);'))
+        # the words without float formatting in the rules (whole points and seconds)
+        rules = function(uncommented(code('aw_interact_rules.c')),
+                         'int AW_InteractEffectWords(int effect,const char *name,const char *arg,float magnitude,float '
+                         'left,char *out,int size){')
+        self.assertNotRegex(rules, r'%[0-9.]*[fge]')
+
+
 class HookAndReset(unittest.TestCase):
     def test_one_pointer_test_a_frame_while_nothing_runs(self):
         debug = uncommented(code('aw_debug.c'))
@@ -414,6 +484,9 @@ class ListedAndDocumented(unittest.TestCase):
         interact = [l for l in catalogue.splitlines() if '|interact|aw_goto_use|' in l][0]
         for reason in REASONS:
             self.assertIn(reason, interact, reason)
+        # DBG-INTERACT-NOTICE-READS-NOTHING-74: the notice outcome and the effect's detail
+        for part in ('notice: TEXT', 'magic effect on the player'):
+            self.assertIn(part, interact, part)
 
     def test_automation_docs(self):
         doc = (ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8')
@@ -425,6 +498,10 @@ class ListedAndDocumented(unittest.TestCase):
             self.assertIn(words, section, words)
         for reason in REASONS:
             self.assertIn('`%s`' % reason, section, reason)
+        # DBG-INTERACT-NOTICE-READS-NOTHING-74
+        for words in ('`notice: TEXT`', '`magic effect on the player`',
+                      'interact: done: notice: You have been granted the gift of Erlendr\'s speed.'):
+            self.assertIn(words, section, words)
 
 
 if __name__ == '__main__':

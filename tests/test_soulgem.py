@@ -332,10 +332,13 @@ class SoulGemSourceTests(unittest.TestCase):
         # the spells went first, so a Soultrap was gone when the death was reported)
         self.assertIn('if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){if(!(a->flags&AWL_DEAD))AW_ActorKill(a);'
                       'AW_EffectsForget(a->reference);}', host)
+        # the effects' clock steps each actor in npc_effects_step (MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74)
+        step = body(host, 'static int npc_effects_step(edict_t *e,aw_actor_t *a,uint32_t owner,float dt){')
         self.assertIn('if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){if(!(a->flags&AWL_DEAD))AW_ActorKill(a);'
-                      'AW_EffectsForget(owners[i]);}', host)
+                      'AW_EffectsForget(owner);}', step)
         self.assertNotIn('{AW_EffectsForget(a->reference);if(!(a->flags&AWL_DEAD))AW_ActorKill(a);}', host)
         self.assertNotIn('{AW_EffectsForget(owners[i]);if(!(a->flags&AWL_DEAD))AW_ActorKill(a);}', host)
+        self.assertNotIn('{AW_EffectsForget(owner);if(!(a->flags&AWL_DEAD))AW_ActorKill(a);}', host)
 
     def test_a_fight_death_with_no_hostile_left_reaches_the_record(self):
         """Seen in play 2026-12-11 (session s3): a mudcrab under the player's Soultrap, killed by a guard 30 s into the

@@ -715,6 +715,21 @@ int main(int count,char **values){
    talk[6]="ring=\"x\"";assert(AW_DebugTranslate(7,talk,output,sizeof output)==0);
    assert(AW_DebugTranslate(3,other,output,sizeof output)==0);
  }
+ { /* RECORDER-MACRO-NAME-SLASH-REFUSED-74: a recorded macro's TYPE/NAME passes the recorder's route as typed: the begin,
+    * frames and end steps the recorder writes into its .awdbg and dbg recorder repeat; '/' stays refused everywhere
+    * else, and a separator after it is refused there too */
+   char *begin[]={"dbg","recorder","begin","mechanics/tooling/recorded_sample"},
+        *frames[]={"dbg","recorder","frames","mechanics/tooling/recorded_sample","0","3"},
+        *repeat[]={"dbg","recorder","repeat","mechanics/tooling/recorded_sample","here"},*other[]={"dbg","spawn","a/b"};
+   assert(AW_DebugTranslate(4,begin,output,sizeof output)==1 &&
+          !strcmp(output,"aw_recorder begin mechanics/tooling/recorded_sample\n"));
+   assert(AW_DebugTranslate(6,frames,output,sizeof output)==1 &&
+          !strcmp(output,"aw_recorder frames mechanics/tooling/recorded_sample 0 3\n"));
+   assert(AW_DebugTranslate(5,repeat,output,sizeof output)==1 &&
+          !strcmp(output,"aw_recorder repeat mechanics/tooling/recorded_sample here\n"));
+   begin[3]="mechanics/tooling/x;quit";assert(AW_DebugTranslate(4,begin,output,sizeof output)==0);
+   assert(AW_DebugTranslate(3,other,output,sizeof output)==0);
+ }
  { /* AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74: Quake's parser makes ':' a word of its own, so the words a guided step
     * reaches the router as are these; with the line as typed (Cmd_Args) the route keeps each step whole, quoted for the
     * command. tests/aga_autodial_console_test.c runs the same through the real tokenizer, buffer and command. */

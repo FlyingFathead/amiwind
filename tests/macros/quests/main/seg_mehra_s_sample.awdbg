@@ -1,0 +1,18 @@
+#% macro 1
+#% what: One 5 s sample of Mehra Milo's walk for the resident save probes, the player standing still
+#% feature: quest-main
+#% register: none
+#% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
+#% expect: in-play
+#% budget: 60
+#% last-pass: unrecorded
+#% args: POINT
+#% end
+# A sleep of 5 s and a capture point (seg_mehra_capture POINT). Nothing walks, talks or opens a menu.
+sleep 5
+call quests/main/seg_mehra_capture $1

@@ -41,7 +41,9 @@ class ShotsAtActorsTests(unittest.TestCase):
         think = body(self.combat, 'static void think(slot_t *s,edict_t *p,float dt) {')
         self.assertIn('if(AW_COMBAT_RANGED(s->f.weapon) && (s->target_num || !you.dead)){', think)
         self.assertNotIn('if(AW_COMBAT_RANGED(s->f.weapon) && !s->target_num && !you.dead){', think)   # BEFORE
-        self.assertIn('if(s->target_num)shot_aim_point(p,to);', think)
+        # the sight to an actor is the point the shot flies at (the action loop (v0.0.74): sight_update, every 0.5 s)
+        self.assertIn('if(s->target_num)shot_aim_point(p,to);', body(self.combat, 'static void sight_update('))
+        self.assertIn('sight_update(s,p);', think)
         # the actor target's think gets its edict (the caller), alive
         self.assertIn('{slot_t *v=s->target_num?actor_target(s):NULL;if(!s->target_num || v)think(s,v?v->e:p,dt);}',
                       self.combat)

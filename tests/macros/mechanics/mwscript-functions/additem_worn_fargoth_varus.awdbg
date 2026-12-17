@@ -1,0 +1,52 @@
+#% macro 1
+#% what: A person given clothing or armour by script puts it on by the original's rule: Fargoth his ring, Varus Vatinius the Lord's Mail; taken away, the slot stays empty
+#% feature: mwscript-functions
+#% register: MWSCRIPT-ADDITEM-NO-EQUIP-68
+#% todo: MWSCRIPT-ADDITEM-NO-EQUIP-68
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, give-items
+#% start: map seyda
+#% place: exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10510.8 -71218.2 196.3 object fargoth
+#% place: interior base cell "Ebonheart, Grand Council Chambers" local -361.1 -254.9 392.6 object "varus vatinius"
+#% expect: in-play
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# MWSCRIPT-ADDITEM-NO-EQUIP-68 (docs/ACTOR_STATE.md "What a person wears"). Both gifts are the game's own: the answer
+# that ends Fargoth's ring quest runs AddItem "ring_keley" 1 on him, and the Imperial Legion's answer for the Lord's
+# Mail runs AddItem "lords_cuirass_unique" 1 on Varus Vatinius (Morrowind.esm dialogue results), so the build has a row
+# for each and the console's AddItem on the person runs the same call. The original (OpenMW 0.53 inventorystore.cpp
+# add and autoEquip) puts armour or clothing given to a person on when it is better: the ring goes on his right hand,
+# his own ring stays on the left; the Lord's Mail (100 armour, heavy) replaces his Dukesguard cuirass (20). A worn piece
+# taken away by RemoveItem leaves its slot empty: the Dukesguard cuirass is not put on again. Each answer is the
+# original's HasItemEquipped on the person.
+call smoke/hors_new_game
+dbg tp id fargoth 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+fargoth->HasItemEquipped ring_keley
+waitfor line "hasitemequipped ring_keley -> 0" timeout 10
+fargoth->AddItem ring_keley 1
+waitfor line "additem ring_keley -> " timeout 10
+fargoth->HasItemEquipped ring_keley
+waitfor line "hasitemequipped ring_keley -> 1" timeout 10
+fargoth->HasItemEquipped common_ring_04
+waitfor line "hasitemequipped common_ring_04 -> 1" timeout 10
+dbg tp id "varus vatinius" 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+"varus vatinius"->HasItemEquipped silver_dukesguard_cuirass
+waitfor line "hasitemequipped silver_dukesguard_cuirass -> 1" timeout 10
+"varus vatinius"->AddItem lords_cuirass_unique 1
+waitfor line "additem lords_cuirass_unique -> " timeout 10
+"varus vatinius"->HasItemEquipped lords_cuirass_unique
+waitfor line "hasitemequipped lords_cuirass_unique -> 1" timeout 10
+"varus vatinius"->HasItemEquipped silver_dukesguard_cuirass
+waitfor line "hasitemequipped silver_dukesguard_cuirass -> 0" timeout 10
+"varus vatinius"->RemoveItem lords_cuirass_unique 1
+waitfor line "removeitem lords_cuirass_unique -> " timeout 10
+"varus vatinius"->HasItemEquipped lords_cuirass_unique
+waitfor line "hasitemequipped lords_cuirass_unique -> 0" timeout 10
+"varus vatinius"->HasItemEquipped silver_dukesguard_cuirass
+waitfor line "hasitemequipped silver_dukesguard_cuirass -> 0" timeout 10

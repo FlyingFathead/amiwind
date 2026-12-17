@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 16 December 2026, in v0.0.74-dev8 |
 | Last checked | 16 December 2026, in v0.0.74-dev8, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev8. |
+| Status reason | The fix shipped in v0.0.74-dev9 (d80b1a4cd, build 2026_12_16_v0.0.74-dev9_full-v0.0.74-dev9_d80b1a4), 17 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 16 December 2026 at 15:28 UTC, in v0.0.74-dev8 |
 | Closed | Not closed |
 | Where | the follow package's start, for every follower (the engine's ambient actor step) |
@@ -25,6 +25,25 @@
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.74-dev9 (be055059, after v0.0.74-dev8) | 2026-12-16 | gate 18082 | A follow starts with its target near and in sight from eye level to eye level, so a low obstacle no longer stops it (2cb2cc77b, merged at be055059f) |
+| shipped | the v0.0.74-dev9 snapshot build | v0.0.74-dev9 (d80b1a4cd, build 2026_12_16_v0.0.74-dev9_full-v0.0.74-dev9_d80b1a4) | 2026-12-17 00:53 +0200 | the delivered build's commit d80b1a4cd holds the fix commit be055059 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-16: reported in v0.0.74-dev8
+- 2026-12-16: fixed in source: a gated commit, v0.0.74-dev9 (be055059, after v0.0.74-dev8); gate 18082: A follow starts with its target near and in sight from eye level to eye level, so a low obstacle no longer stops it (2cb2cc77b, merged at be055059f)
+- 2026-12-17 00:53 +0200: shipped: the v0.0.74-dev9 snapshot build, v0.0.74-dev9 (d80b1a4cd, build 2026_12_16_v0.0.74-dev9_full-v0.0.74-dev9_d80b1a4); the delivered build's commit d80b1a4cd holds the fix commit be055059 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -173,6 +192,7 @@ Family: Actors and NPCs (`actors-npc`). Actor placement, models and behaviour; t
 - [FARGOTH-STANDING-NO-LAYOUT-66](FARGOTH-STANDING-NO-LAYOUT-66.md): Fargoth's and the opening Imperial guard's standing models carry no animation layout
 - [FIGHT-RELEASE-LOSES-LAST-BLOW-74](FIGHT-RELEASE-LOSES-LAST-BLOW-74.md): A blow landed in the same moment a fight ends can be lost from the character's health
 - [FIGHT-START-HEALS-HURT-RESIDENT-74](FIGHT-START-HEALS-HURT-RESIDENT-74.md): A fight started by a blow, a shot, a spell or being seen starts a hurt character at full health, so earlier damage is lost
+- [FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74](FOLLOW-DISTANCE-FROM-PLAYER-MIDDLE-74.md): Someone following the player halts about 20 units too close, as the gap is taken from their feet up to the centre of the player's body
 - [FOLLOWER-FIRST-BLOW-HOSTILE-74](FOLLOWER-FIRST-BLOW-HOSTILE-74.md): A follower turns hostile at the first accidental blow
 - [FP-TORCH-OUT-OF-HAND-67](FP-TORCH-OUT-OF-HAND-67.md): In first person a held torch floats away from the left hand: a regression, the torch was held in the hand before
 - [GAENOR-ATTACKS-AT-START-67](GAENOR-ATTACKS-AT-START-67.md): Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard

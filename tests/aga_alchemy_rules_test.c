@@ -141,8 +141,51 @@ static void tools(void){
     AW_AlchemyBestTools(type,quality,4,q,best);
     assert(best[0]==1 && q[0]==1.5f && best[1]==-1 && q[1]==0 && best[2]==3 && best[3]==2 && q[3]==1);
 }
+/* ALCHEMY-NAME-AND-REPEAT-74: the name's check in OpenMW's order (alchemy.cpp getReadyStatus 528-543), the most potions
+ * the slots make (countPotionsToBrew 361-378), the name box kept against a suggestion that did not change
+ * (alchemywindow.cpp update 412-419), typing over it, the line after Create (createPotions 144-151) */
+static void name_and_count(void){
+    aw_alchemy_slot_t s[4];float q[4]={0,0,0,0};int carried[4]={0,0,0,0},fresh=1,i;
+    char name[AW_ALCHEMY_NAME],last[AW_ALCHEMY_NAME],line[96];
+    memset(s,0,sizeof(s));
+    slot(&s[0],.5f,77,-1,NO,NO,NO);
+    assert(AW_AlchemyReadyNamed(s,q,"")==AW_ALCHEMY_NO_MORTAR);            /* the mortar first */
+    q[0]=.5f;
+    assert(AW_AlchemyReadyNamed(s,q,"")==AW_ALCHEMY_TOO_FEW);              /* then two ingredients */
+    slot(&s[1],1,1,-1,NO,NO,NO);
+    assert(AW_AlchemyReadyNamed(s,q,"")==AW_ALCHEMY_NO_NAME);              /* then the name, before the effects */
+    assert(AW_AlchemyReadyNamed(s,q,NULL)==AW_ALCHEMY_NO_NAME);
+    assert(AW_AlchemyReadyNamed(s,q,"Tonic")==AW_ALCHEMY_NO_EFFECTS);
+    slot(&s[1],1,77,-1,NO,NO,NO);
+    assert(AW_AlchemyReadyNamed(s,q,"Tonic")==AW_ALCHEMY_OK && AW_AlchemyReadyNamed(s,q," ")==AW_ALCHEMY_OK);
+    /* the most: the fewest carried among the used slots */
+    assert(AW_AlchemyMost(s,carried)==0);
+    carried[0]=3;carried[1]=5;carried[2]=1;               /* slot 3 is not used: its count does not count */
+    assert(AW_AlchemyMost(s,carried)==3);
+    carried[1]=1;assert(AW_AlchemyMost(s,carried)==1);
+    s[0].used=s[1].used=0;assert(AW_AlchemyMost(s,carried)==0);
+    /* the suggestion fills the box, a typed name stays while the suggestion is the same, a new one replaces it */
+    name[0]=last[0]=0;
+    assert(AW_AlchemyNameSuggest(name,last,"Restore Fatigue") && !strcmp(name,"Restore Fatigue"));
+    assert(AW_AlchemyNameType(name,&fresh,'T',0) && !strcmp(name,"T") && !fresh);   /* typed over */
+    for(i=0;"onic"[i];i++)assert(AW_AlchemyNameType(name,&fresh,"onic"[i],0));
+    assert(!strcmp(name,"Tonic"));
+    assert(!AW_AlchemyNameSuggest(name,last,"Restore Fatigue") && !strcmp(name,"Tonic"));
+    assert(AW_AlchemyNameType(name,&fresh,0,1) && !strcmp(name,"Toni"));
+    assert(!AW_AlchemyNameType(name,&fresh,'\n',0) && !AW_AlchemyNameType(name,&fresh,127,0) && !strcmp(name,"Toni"));
+    assert(AW_AlchemyNameSuggest(name,last,"Swift Swim") && !strcmp(name,"Swift Swim"));
+    assert(AW_AlchemyNameSuggest(name,last,"") && !name[0]);             /* no effect: no name */
+    fresh=0;
+    for(i=0;i<40;i++)AW_AlchemyNameType(name,&fresh,'a'+i%26,0);         /* the name holds 31 characters */
+    assert((int)strlen(name)==AW_ALCHEMY_NAME-1);
+    while(AW_AlchemyNameType(name,&fresh,0,1));
+    assert(!name[0] && !AW_AlchemyNameType(name,&fresh,0,1));
+    /* the line: the game's alone for one potion, with the name and the count for more */
+    AW_AlchemyMadeLine(line,sizeof(line),"You created a potion","Tonic",1);assert(!strcmp(line,"You created a potion"));
+    AW_AlchemyMadeLine(line,sizeof(line),"You created a potion","Tonic",3);assert(!strcmp(line,"You created a potion Tonic (3)"));
+}
 int main(void){
-    settings();visibility();shared_effects();brew();checks();eat();tools();
+    settings();visibility();shared_effects();brew();checks();eat();tools();name_and_count();
     puts("alchemy rules: ok");
     return 0;
 }

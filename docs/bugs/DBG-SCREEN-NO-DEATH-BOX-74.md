@@ -60,6 +60,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-QUOTED-ID-REFUSED-62](DBG-QUOTED-ID-REFUSED-62.md): A debug command with a quoted record ID holding a space is refused as an unknown debug command (dbg npcs talk "agronian guy")
 - [DBG-SETTING-WORD-SILENT-70](DBG-SETTING-WORD-SILENT-70.md): dbg atmos status printed nothing and turned the falling weather and the smoke off on an image whose debug command list had no atmos status entry: the word reached the setting aw_atmos and was read as 0
 - [DBG-SPAWN-CELL-ZERO-67](DBG-SPAWN-CELL-ZERO-67.md): An actor placed by the debug spawn command is booked in cell 0,0 instead of the player's cell: the focus names it under the crosshair, but nothing is drawn there
+- [DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74](DBG-SPAWN-ROOM-RESIDENTS-NOT-FOUND-74.md): The debug spawn command cannot find people who live only in a room and reports that they have no model
 - [DBG-TOGGLE-WORDS-31](DBG-TOGGLE-WORDS-31.md): dbg on/off words turned settings off
 - [DBG-TP-BEING-RESIDENT-NOT-FOUND-69](DBG-TP-BEING-RESIDENT-NOT-FOUND-69.md): A teleport to Vivec by name lands at his spot instead of beside him: the engine does not find him as a being in the loaded room
 - [DBG-TP-BEINGS-66](DBG-TP-BEINGS-66.md): Requested: the dbg tp list chooses All, Exteriors, Interiors or Beings and reaches any person or creature by name
@@ -96,8 +97,10 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [GODMODE-LOST-ON-MAP-CHANGE-64](GODMODE-LOST-ON-MAP-CHANGE-64.md): God mode switched on before a teleport, a door or a load is off again after the map change
 - [GYM-PICK-COPY-SWITCH-UNCHECKED-74](GYM-PICK-COPY-SWITCH-UNCHECKED-74.md): In the stats gym's lock workout, the pick try after a probe turn or a broken pick uses a different copy that is already partly used, so the reference check cannot confirm one use spent per try
 - [GYM-RING-AIM-CENTRE-MASS-74](GYM-RING-AIM-CENTRE-MASS-74.md): The stats gym's ring leaves the view level instead of aiming at the partner, so a small creature below the view is not under the crosshair
+- [GYM-RING-DEAD-PARTNER-74](GYM-RING-DEAD-PARTNER-74.md): The stats gym's next station does not start when the station before ended on its count with a kill
 - [GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74](GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74.md): The stats gym's strike ring ends at the first kill when one blow kills the partner, so the count of blows is never reached
 - [GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74](GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74.md): The stats gym's strike ring lands no blow while the inspect HUD is on: each press of the attack button is taken as a pin
+- [GYM-SEED-NOT-COMBAT-DICE-74](GYM-SEED-NOT-COMBAT-DICE-74.md): The stats gym's seed command does not fix the combat dice, so a seeded gym run does not repeat its fights
 - [GYM-SHOOT-LINE-END-EXTRA-SHOT-74](GYM-SHOOT-LINE-END-EXTRA-SHOT-74.md): When the gym's shooting line ends, one more shot is released with no draw and is not counted
 - [GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74](GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74.md): After the shooting line's partner dies and the gym brings a new one, the next three shots stop short of it and the line ends after one shot
 - [GYM-SHOOT-RANGED-WEAPON-UNSEEN-74](GYM-SHOOT-RANGED-WEAPON-UNSEEN-74.md): dbg gym shoot refuses every bow, crossbow and thrown weapon: the station reads a weapon sheet that holds melee weapons only
@@ -120,6 +123,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [NPC-GROUND-AUDIT-ALL-REVIEW-72](NPC-GROUND-AUDIT-ALL-REVIEW-72.md): The ground audit of the people in an area counts nearly all of them as needing review and keeps its rows where a test session cannot read them
 - [NPCGALLERY-TURN-FRAMING-70](NPCGALLERY-TURN-FRAMING-70.md): The model gallery's 360 turn does not keep the whole model in frame: a cliff racer's raised wing leaves the top of the picture
 - [NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70](NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70.md): The model gallery's turntable (T) stands still while the HUD is hidden or photo mode is on
+- [RECORDER-MACRO-NAME-SLASH-REFUSED-74](RECORDER-MACRO-NAME-SLASH-REFUSED-74.md): Every recorder command that names a recorded macro (type/name) is answered as an unknown debug command, so a recorded macro fails at its first step and the documented repeat and macro commands cannot be typed
 - [REMOTE-CONSOLE-APPEND-31](REMOTE-CONSOLE-APPEND-31.md): Remote console log keeps only the last message
 - [REMOTE-CONSOLE-LOG-COST-32](REMOTE-CONSOLE-LOG-COST-32.md): With the remote console on, every console line costs about 7-18 ms in FS-UAE
 - [REMOTE-STATE-WIDTH-31](REMOTE-STATE-WIDTH-31.md): Remote state file printed 51.*ld for fractional fields

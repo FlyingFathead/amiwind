@@ -1,0 +1,30 @@
+#% macro 1
+#% what: The way to Mehra Milo in the Library of Vivec for the resident save probes, stopped before her first greeting: she has spawned, the journal is at 0
+#% feature: quest-main
+#% register: none
+#% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport
+#% start: in-play
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
+#% expect: map vpi011; journal A1_10_MehraMilo = 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# seg_mehra_milo's stage library as it stands (one leg, the teleport fallback, declared), without her greeting: the
+# player stands where the leg leaves it, beside her start (map vpi011, Interior, cell "Vivec, Library of Vivec", local
+# 39 122 -15, facing W 270, tilt 11 after the aim), and she has spawned with the library.
+echo ladder library: leg 1 of 1, Mehra Milo in the Library of Vivec, reference 294923
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 294923 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+waitfor alive "mehra milo" timeout 30
+assert map vpi011
+assert journal A1_10_MehraMilo = 0

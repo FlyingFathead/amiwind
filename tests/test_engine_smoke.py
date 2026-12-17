@@ -730,6 +730,49 @@ class EngineSmokeTests(unittest.TestCase):
         self.assertIn("'--allow-engine-errors'", Path(engine_smoke.__file__).read_text(encoding='utf-8'))
 
     @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
+    def test_a_test_aids_forced_error_lines_never_fail_a_pass(self):
+        """SMOKE-FORCED-ERROR-LINES-FAIL-RUN-74: a test aid (dbg loadfail, dbg hosterror, dbg mempurge test) prints a
+        Host_Error line for each error it forces, and the state file counts those apart (errors_forced). A run whose
+        state counts no error of its own leaves those lines out, as the AW-RECOVER rule does for the counts; an error of
+        its own, no state read, or any other engine line still fails it (mechanics/performance/memory_purge failed on its
+        own forced shortage in the v0.0.74-dev8 wave, its state file errors 0, errors_forced 2)."""
+        text = engine_smoke.PROBE
+        start = text.index('zonefull(){')
+        body = text[start:text.index('exit 0; }', start) + len('exit 0; }')]
+
+        def verdict(lines, errors, forced):
+            with tempfile.TemporaryDirectory() as tmp:
+                awctl = Path(tmp, 'awctl')
+                awctl.mkdir()
+                (awctl / 'console.log').write_text('Scene ready: seyda, 1089 ms\n' + ''.join(l + '\n' for l in lines),
+                                                   encoding='utf-8', newline='\n')
+                stubs = ('st(){ case "$1" in efrags_bad) echo 0;; screen) echo game;; errors) echo %s;; '
+                         'errors_forced) echo %s;; esac; }\n'
+                         'alive(){ return 1; }\nsleep(){ :; }\nlog(){ echo "$*"; }\nFP=999999\nXP=999999\n'
+                         % (errors, forced))
+                script = Path(tmp, 'finish.sh')
+                script.write_text('R=%s\nFASTMB=32\nENGERR=fail\n%s%s\nfinish "PASS boot"\n'
+                                  % (Path(tmp).as_posix(), stubs, body), encoding='utf-8', newline='\n')
+                done = subprocess.run(['sh', str(script)], capture_output=True, text=True, timeout=60)
+                return done.stdout.strip().splitlines()[-1]
+        purge = ['Host_Error: Not enough memory for the load: fast dbg mempurge test needs 2380896 bytes, 2315360 free',
+                 'Memory: seyda loaded on the retry after the emergency purge.',
+                 'Host_Error: forced error in a script step (dbg hosterror script)']
+        self.assertEqual(verdict(purge, 0, 2), 'smoke RESULT PASS boot')
+        # no forced error counted, or no state read: the lines are the run's own
+        for errors, forced in ((0, 0), ('', ''), ('', 2)):
+            got = verdict(purge, errors, forced)
+            self.assertTrue(got.startswith('smoke RESULT FAIL 2 engine error lines in the console '
+                                           '(ENGINE-REGRESSION-GUARDS-67), the first: Host_Error: Not enough memory'),
+                            (errors, forced, got))
+        # an error of the run's own fails it by its count first
+        self.assertTrue(verdict(purge, 1, 2).startswith('smoke RESULT FAIL an error in play was recovered 1 times'))
+        # every other engine line still fails a run with forced errors
+        got = verdict(purge + ['Message overflow caught (3 so far): the entity updates, 1490 bytes; not sent'], 0, 2)
+        self.assertTrue(got.startswith('smoke RESULT FAIL 1 engine error lines in the console '
+                                       '(ENGINE-REGRESSION-GUARDS-67), the first: Message overflow caught'), got)
+
+    @unittest.skipUnless(shutil.which('sh'), 'a POSIX shell is required')
     def test_a_netstat_reading_over_the_ceiling_or_with_updates_not_sent_fails_a_pass(self):
         """ENGINE-REGRESSION-GUARDS-67 (NET-VIVEC-ENTITY-PACKET-OVERFLOW-66): a dbg netstat reading in the console whose
         fullest frame since the map started wanted more than the game's own connection carries, or that counts a frame

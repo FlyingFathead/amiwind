@@ -66,13 +66,43 @@ def master():
     return raw
 
 
-def build(tmp):
+def window_master():
+    """The synthetic master with a mortar and the empty-name line in words of its own, so a test can tell the image's
+    line from the engine's built-in one (ALCHEMY-NAME-AND-REPEAT-74)."""
+    return (master() + record('APPA', [('NAME', text('apparatus_test_mortar')), ('FNAM', text('Test Mortar')),
+                                       ('AADT', struct.pack('<iffi', 0, 1.0, 2., 20))])
+            + gmst('sNotifyMessage37', 'Name the potion first.') + gmst('sNotifyMessage8', 'Your potion failed.'))
+
+
+def build(tmp, raw=None):
+    """The item catalogue and alchemy/settings.txt in TMP/id1 from RAW (one master's bytes; the synthetic master)."""
     import prepare_inventory as inv
     base = Path(tmp)
-    (base / 'Morrowind.esm').write_bytes(master())
-    with patch.object(inv, 'resolve_data_files', return_value=base):
+    (base / 'Morrowind.esm').write_bytes(master() if raw is None else raw)
+    with patch.object(inv, 'resolve_data_files', return_value=base), patch.dict(os.environ, {'AMIWIND_MASTERS': ''}):
         report = inv.prepare(base, base / 'id1', palette=b'\0' * 768, models=False)
     return base / 'id1', report
+
+
+def catalogue_rows(id1):
+    """{id: the 512-byte row} of TMP/id1/inventory/items.awi"""
+    items = (id1 / 'inventory/items.awi').read_bytes()
+    count = struct.unpack_from('<I', items, 4)[0]
+    return {items[8 + i * 512:8 + i * 512 + 64].split(b'\0')[0].decode('cp1252'): items[8 + i * 512:8 + (i + 1) * 512]
+            for i in range(count)}
+
+
+MASTERS = ('Morrowind.esm', 'Tribunal.esm', 'Bloodmoon.esm')
+
+
+def data_folder():
+    """The folder with the player's three masters (AMIWIND_DATA_FILES, else /owned where the build containers mount
+    them), None when there is none: the tests over the masters skip."""
+    from mwad.paths import child_ci
+    for value in (os.environ.get('AMIWIND_DATA_FILES'), '/owned'):
+        if value and Path(value).is_dir() and all(child_ci(Path(value), n, required=False) for n in MASTERS):
+            return Path(value)
+    return None
 
 
 @unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
@@ -88,6 +118,24 @@ class AlchemyNativeTests(unittest.TestCase):
             native.NativeSourceTests().compile_run('aga_alchemy_catalogue_test.c', [SRC / n for n in
                 ('aw_inventory.c', 'aw_state.c', 'aw_ledger.c', 'aw_ledger_drops.c', 'mathlib.c')],
                 arguments=[str(id1)], cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
+
+    def test_window_name_box_count_box_pictures_and_named_potions(self):
+        # ALCHEMY-NAME-AND-REPEAT-74 (tests/aga_alchemy_window_test.c): the window by its own keys over the catalogue
+        # and settings built from the synthetic master: the name box (the suggestion, typed over, kept), an empty name
+        # refused with the image's sNotifyMessage37, the count box for more than one potion, each potion its own roll,
+        # one line and sound, two names two kinds, the typed name on the made potion's inventory row, the ingredient
+        # list's pictures. The engine before it: no name box, one potion a Create, no pictures (does not build).
+        with tempfile.TemporaryDirectory() as tmp:
+            id1, _ = build(tmp, window_master())
+            settings = id1 / 'alchemy/settings.txt'
+            lines = settings.read_text(encoding='cp1252')
+            self.assertIn('text sNotifyMessage37 Name the potion first.\n', lines)
+            # the sounds come from the game's archive in a build; the synthetic master has none, so two lines name them
+            settings.write_text(lines + 'sound success alchemy/success.wav\nsound fail alchemy/fail.wav\n',
+                                encoding='cp1252')
+            native.NativeSourceTests().compile_run('aga_alchemy_window_test.c', [SRC / n for n in
+                ('aw_alchemy.c', 'aw_alchemy_rules.c', 'aw_inventory.c', 'aw_state.c', 'aw_ledger.c', 'aw_ledger_drops.c',
+                 'mathlib.c')], arguments=[str(id1)], cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
 
 
 class AlchemyBuilderTests(unittest.TestCase):
@@ -151,6 +199,74 @@ class AlchemyBuilderTests(unittest.TestCase):
         self.assertEqual(out, 'AWAL1\nsound drink alchemy/drink.wav\n')
 
 
+@unittest.skipUnless(data_folder(), "requires the player's own three masters (AMIWIND_DATA_FILES, or /owned)")
+class AlchemyMastersApparatus(unittest.TestCase):
+    """INVENTORY-APPARATUS-ALCHEMY-WORD-74: every piece of apparatus of the three masters (each master's own APPA
+    records, read one by one, a later master's record of the same id replacing the earlier one, as the game loads them)
+    is a row of the item catalogue built from the masters merged (tools/prepare_inventory.py, the build's own step),
+    with flag 64 and an alchemy block of kind 3, its type and quality the record's, as the engine's reader takes it
+    (aw_inventory.c inv_parse_row: a Misc row, type 0 to 3, no effects, a quality above 0 and at most 100); and the
+    engine reads each as a piece of apparatus whose inventory action is Use, named "Alchemy", which opens the alchemy
+    window (tests/aga_alchemy_catalogue_test.c). The skooma pipes are alembics of quality 0.15 in the records and open the
+    window as any alembic does."""
+
+    @classmethod
+    def setUpClass(cls):
+        from mwad.esm import first, is_deleted, records, string, subrecords
+        from mwad.masters import master_bytes
+        from mwad.paths import child_ci
+        data = data_folder()
+        cls.records = {}
+        for name in MASTERS:
+            for kind, flags, raw in records(child_ci(data, name).read_bytes()):
+                if kind != 'APPA':
+                    continue
+                fields = list(subrecords(raw))
+                identifier = string(first(fields, 'NAME')).casefold()
+                if is_deleted(flags, fields):
+                    cls.records.pop(identifier, None)
+                    continue
+                cls.records[identifier] = struct.unpack('<iffi', first(fields, 'AADT'))[:2]
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.id1, _ = build(cls.tmp.name, master_bytes(data, MASTERS))
+        cls.rows = catalogue_rows(cls.id1)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_every_apparatus_record_is_an_apparatus_row(self):
+        import prepare_alchemy as alc
+        self.assertTrue(self.records)
+        self.assertEqual({kind for kind, _ in self.records.values()}, {0, 1, 2, 3})   # the four kinds
+        for identifier, (kind, quality) in sorted(self.records.items()):
+            with self.subTest(identifier):
+                row = self.rows.get(identifier)
+                self.assertIsNotNone(row, 'not in the catalogue')
+                category, subtype = struct.unpack_from('<ii', row, 160)
+                flags = struct.unpack_from('<I', row, 180)[0]
+                block, count, _, stored = struct.unpack_from('<BBHf', row, 440)
+                self.assertEqual((category, subtype), (7, kind))                     # a Misc row, its type
+                self.assertTrue(flags & alc.FLAG_ALCHEMY)
+                self.assertEqual((block, count), (alc.KIND_APPARATUS, 0))
+                self.assertAlmostEqual(stored, quality, places=5)
+                self.assertTrue(0 < stored <= 100)
+        # the skooma pipes: alembics of quality 0.15 (UESP Morrowind:Alchemy Apparatus; the records' AADT)
+        pipes = {i: v for i, v in self.records.items() if 'spipe' in i}
+        self.assertEqual(sorted(pipes), ['apparatus_a_spipe_01', 'apparatus_a_spipe_tsiya'])
+        for kind, quality in pipes.values():
+            self.assertEqual(kind, 1)
+            self.assertAlmostEqual(quality, .15, places=5)
+
+    @unittest.skipIf(os.name == 'nt', 'native fixtures run on Linux, including the Docker gate')
+    @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
+    def test_the_engine_reads_each_as_apparatus_named_alchemy(self):
+        native.NativeSourceTests().compile_run('aga_alchemy_catalogue_test.c', [SRC / n for n in
+            ('aw_inventory.c', 'aw_state.c', 'aw_ledger.c', 'aw_ledger_drops.c', 'mathlib.c')],
+            arguments=[str(self.id1), 'apparatus', *sorted(self.records)],
+            cflags=['-fsanitize=address,undefined', '-fno-sanitize-recover=all'])
+
+
 class AlchemySourceContracts(unittest.TestCase):
     def test_engine_files_are_built_and_initialised(self):
         make = (ROOT / 'engine/aga/Makefile').read_text(encoding='utf-8')
@@ -165,8 +281,10 @@ class AlchemySourceContracts(unittest.TestCase):
         # apparatus' is Use through this hook (the table of every kind: tests/test_inventory_actions.py)
         self.assertIn('case AW_INV_ACT_USE:return inventory_usable(item)?3:0;', ui)
         self.assertIn('if(AW_INV_USABLE_KIND(it))return AW_INV_ACT_USE;', code('aw_inventory.c'))
-        # MADE-ITEM-NO-PICTURE-62: a made item's row shows its base item's picture
-        self.assertIn('aw_worldui_icon_id?aw_worldui_icon_id(it->id):it->id', ui)
+        # MADE-ITEM-NO-PICTURE-62: a made item's row shows its base item's picture (one row-picture function since
+        # ALCHEMY-NAME-AND-REPEAT-74, the inventory's rows and the alchemy window's ingredient list)
+        self.assertIn('aw_worldui_icon_id?aw_worldui_icon_id(id):id', ui)
+        self.assertIn('if(row_picture(slot,it->id,AW_InventoryEquipped(&aw_state,it->id)>0,x,y))return;', ui)
         self.assertIn('aw_worldui_icon_id=icon_id;', code('aw_alchemy.c'))
         inv = code('aw_inventory.c')
         self.assertIn('if(aw_inventory_command && aw_inventory_command())return;', inv)

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * Alchemy's rules, pure (aw_alchemy.h). No engine headers; native tests: tests/test_alchemy.py. */
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 #include "aw_alchemy.h"
 
@@ -105,6 +106,43 @@ int AW_AlchemyReady(const aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS],const float qual
     if(AW_AlchemyCount(s)<2)return AW_ALCHEMY_TOO_FEW;
     if(!AW_AlchemyListEffects(s,keys))return AW_ALCHEMY_NO_EFFECTS;
     return AW_ALCHEMY_OK;
+}
+int AW_AlchemyReadyNamed(const aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS],const float quality[AW_APPARATUS_TYPES],const char *name){
+    int r=AW_AlchemyReady(s,quality);
+    if(r==AW_ALCHEMY_NO_MORTAR || r==AW_ALCHEMY_TOO_FEW)return r;
+    if(!name || !name[0])return AW_ALCHEMY_NO_NAME;   /* OpenMW: mPotionName.empty(), before the effects */
+    return r;
+}
+int AW_AlchemyMost(const aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS],const int carried[AW_ALCHEMY_SLOTS]){
+    int i,most=-1;
+    for(i=0;i<AW_ALCHEMY_SLOTS;i++){
+        if(!s[i].used)continue;
+        if(carried[i]<1)return 0;
+        if(most<0 || carried[i]<most)most=carried[i];
+    }
+    return most<0?0:most;
+}
+int AW_AlchemyNameSuggest(char name[AW_ALCHEMY_NAME],char last[AW_ALCHEMY_NAME],const char *suggested){
+    if(!suggested)suggested="";
+    if(!strcmp(last,suggested))return 0;
+    strncpy(last,suggested,AW_ALCHEMY_NAME-1);last[AW_ALCHEMY_NAME-1]=0;
+    strcpy(name,last);
+    return 1;
+}
+int AW_AlchemyNameType(char name[AW_ALCHEMY_NAME],int *fresh,int c,int erase){
+    int n=(int)strlen(name),was=fresh && *fresh;
+    if(fresh)*fresh=0;
+    if(erase){if(!n)return 0;name[n-1]=0;return 1;}
+    if(c<32 || c>126)return 0;
+    if(was){name[0]=0;n=0;}
+    if(n>=AW_ALCHEMY_NAME-1)return was;
+    name[n]=(char)c;name[n+1]=0;
+    return 1;
+}
+void AW_AlchemyMadeLine(char *out,int size,const char *success,const char *name,int made){
+    if(!out || size<1)return;
+    if(made==1)snprintf(out,(size_t)size,"%s",success?success:"");
+    else snprintf(out,(size_t)size,"%s %s (%d)",success?success:"",name?name:"",made);
 }
 int AW_AlchemySucceeds(float factor,int roll,int effects){return effects>0 && !(factor<(float)roll);}
 float AW_AlchemyWeight(const aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS]){

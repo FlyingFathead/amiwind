@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.74-dev5 (15 December 2026)._
+_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -541,6 +541,7 @@ interact: orbit stand 2 of ring 1 (30 degrees to the left of where the ring star
 interact: use on ID: the focus is it (KIND), D from the eye, found by the orbit at stand 2 of ring 1, standing, strafing round it; the use key's command
 interact: done: item taken: ID (ID carried 1, was 0); at PLACE; full gameplay; route straight, orbit: the focus at stand 2 of ring 1, standing, strafing round it after 9 crosshair positions
 interact: done: dialogue opened: ID (with NAME, reference R, disposition N, was N); at PLACE; full gameplay; route straight
+interact: done: notice: You have been granted the gift of Erlendr's speed.: Act_BM_stone_erlendr (reference 2111068); also magic effect on the player: Fortify Speed 10 for 180 s; at PLACE; teleport-assisted; route teleport
 interact: done: failed: REASON: ID DETAIL; at PLACE; teleport-assisted; route teleport fallback (WHY)
 ```
 
@@ -553,8 +554,26 @@ route), `teleport`, or `teleport fallback` with why the walk gave way. A person'
 disposition is named when the game holds one.
 
 The outcomes of a use: `dialogue opened`, `door used` (another scene), `container opened`, `book opened`, `item
-taken`, `lever moved` (one of the map's scripted objects left its place or came back), `door opened`, `door closed`
-and `message box`; when several came, the first in this order is the outcome and the others follow it after `also`.
+taken`, `lever moved` (one of the map's scripted objects left its place or came back), `door opened`, `door closed`,
+`message box`, `notice: TEXT` and `magic effect on the player`; when several came, the first in this order is the
+outcome and the others follow it after `also`. Since v0.0.74 a notice counts: a line without a speaker shown after the
+use (a script's message box without buttons, which the game shows as a fading notice rather than a window, a pick-up,
+a key used on a lock) is told with its text, cut to 160 characters, and a magic effect new on the player (one cast on
+him, or the same spell cast again with its whole time) with its name as the spell windows write it, its magnitude and
+the seconds it has left. Neither ends the watch: a use whose only result is a notice or an effect is told when the 4
+seconds are over, and a window, another scene, an item or a door that comes within them is still the outcome, with the
+notice and the effect after `also`. A locked door that stayed shut is still `refused`, any notice with it after
+`also`. The Stone of Erlendr on Solstheim, for one, gives its gift this way:
+
+```
+dbg interact ref 2111068
+waitfor line "interact: done" timeout 60
+waitfor line "interact: done: notice: You have been granted the gift of Erlendr's speed." timeout 1
+```
+
+The sweep's entry for the stone (`tests/macros/sweep/stone_erlendr_brodir.session`) also reads the player's Speed
+before and after the use and checks that it rose by the gift's 10 points.
+
 The reasons a run fails: `not found` (no such id, placement or reference in the table), `missing reference`, `not
 reached` (another scene for a walk, a walk that took too long, a teleport that did not end in its scene), `no route`
 (a `path` run where the player's or the target's cell or room has no path grid, the target is more than 4 cells

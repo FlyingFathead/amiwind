@@ -59,7 +59,8 @@ class RoundsTests(unittest.TestCase):
     def test_out_of_rounds_the_weapons_are_weighed_again(self):
         think = body(self.combat, 'static void think(slot_t *s,edict_t *p,float dt) {')
         self.assertIn('if(s->ammo_left<=0)rerate(s,p);', think)
-        self.assertIn('if(AW_COMBAT_RANGED(s->f.weapon) && s->ammo_left>0){', think)
+        # the shot as the chosen action (the action loop (v0.0.74): ready = in range and in sight, action_ready)
+        self.assertIn('if(s->ready && s->act==ACT_WEAPON && AW_COMBAT_RANGED(s->f.weapon) && s->ammo_left>0){', think)
         self.assertIn('if(a && record_sig(a)!=s->inv_sig)rerate(s,p);', think)   # rounds back: weighed again
         self.assertIn('if(a && record_sig(a)!=s->inv_sig)s->ammo_known=0;', think)   # rounds taken: counted again
         self.assertNotIn('ammo_out', self.combat)
@@ -121,7 +122,10 @@ class HandAndStanceTests(unittest.TestCase):
             self.assertIn('spare_count=spares_full=0;', body(self.items, reset))
         self.assertIn('aw_items_spares=spares_of;', body(self.combat, 'void AW_CombatInit(void) {'))
         of = body(self.combat, 'static int spares_of(edict_t *e,unsigned short *out,char paths[][AW_ITEMS_PATH],int max) {')
-        self.assertIn('if(type<9 || type>11 ||', of)     # only an actor whose record holds a ranged weapon
+        # only an actor whose record holds a ranged weapon; v0.0.74 (MAGIC-BOUND-ITEMS-NOT-GIVEN-72): after the bound
+        # weapons its spells can give it, which come first
+        self.assertIn('if(max<=0 || type<9 || type>11 ||', of)
+        self.assertLess(of.index('effects=AW_ActorBoundEffects(&own);'), of.index('type=AW_ActorWeaponType(row);'))
         self.assertIn('AW_ActorItemHeld(items[i],path)<=0', of)
         held = body(code('aw_actorstate.c'), 'int AW_ActorItemHeld(int item,char out[AW_ACTOR_HELD_PATH]){')
         self.assertIn('return held_path(item,AITM_KIND_WEAPON,-1,out);', held)

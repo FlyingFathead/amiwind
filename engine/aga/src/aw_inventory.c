@@ -690,7 +690,16 @@ const char *AW_InventoryActionWord(int action){
  * the original names no action (an item is dropped on the character picture, OpenMW inventorywindow.cpp
  * onAvatarClicked). Each fits the key line after its keys "E/Enter " (20 characters at most: "Equip to disarm traps"
  * would not, and the key line leaves out a token that does not fit). Declared here and by its callers (aw_worldui.c),
- * not in aw_inventory.h. */
+ * not in aw_inventory.h.
+ * INVENTORY-APPARATUS-ALCHEMY-WORD-74 (the maintainer's direction of 16 December 2026: the inventory says what the item
+ * does, and every item that opens the alchemy window is tied to that action there): an alchemy row's Use says what it
+ * does, "Drink" for a potion, "Eat" for an ingredient (the right button's menu had its own table for these two; the
+ * key line and the information box said "Use") and "Alchemy" for a piece of apparatus, whose use opens the alchemy
+ * window (OpenMW mwclass/apparatus.cpp use: ActionAlchemy; "Alchemy" is the game's own name of the skill,
+ * sSkillAlchemy). This is the one word table of the window: the key line ("E/Enter drink", "E/Enter
+ * eat", "E/Enter alchemy"), the right button's menu, the count box's question and the information box's button all
+ * take it, and AW_InventoryItemDoneWord below is its past. Every word is measured in the box's button
+ * (tests/aga_ui_layout_test.c action_words). */
 const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action);
 const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action){
     if(it && (it->flags&AW_INV_TOOL)){
@@ -698,7 +707,24 @@ const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action)
         if(action==AW_INV_ACT_EQUIP && it->tool_kind==AW_TOOL_PICK)return "Equip to pick locks";
         if(action==AW_INV_ACT_EQUIP && it->tool_kind==AW_TOOL_PROBE)return "Equip to disarm";
     }
+    if(it && (it->flags&AW_INV_ALCHEMY) && action==AW_INV_ACT_USE){
+        if(it->alchemy_kind==AW_ALCHEMY_POTION)return "Drink";
+        if(it->alchemy_kind==AW_ALCHEMY_INGREDIENT)return "Eat";
+        if(it->alchemy_kind==AW_ALCHEMY_APPARATUS)return "Alchemy";
+    }
     return AW_InventoryActionWord(action);
+}
+/* INVENTORY-APPARATUS-ALCHEMY-WORD-74: the word of what IT's Use did, for the notice box over the list
+ * (INVENTORY-USE-NO-RESULT-NOTICE-72: "Drank <name>", "Ate <name>", "Drank 3 <name>"): a potion's "Drank", an
+ * ingredient's "Ate", any other use "Used" (an apparatus and a repair tool open their windows and say nothing).
+ * Declared here and by its callers (aw_worldui.c), as the word above. */
+const char *AW_InventoryItemDoneWord(const aw_inventory_item_t *it);
+const char *AW_InventoryItemDoneWord(const aw_inventory_item_t *it){
+    if(it && (it->flags&AW_INV_ALCHEMY)){
+        if(it->alchemy_kind==AW_ALCHEMY_POTION)return "Drank";
+        if(it->alchemy_kind==AW_ALCHEMY_INGREDIENT)return "Ate";
+    }
+    return "Used";
 }
 
 #ifndef AW_INVENTORY_RULES_ONLY

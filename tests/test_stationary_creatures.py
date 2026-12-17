@@ -68,7 +68,8 @@ class StationaryCreatureTests(unittest.TestCase):
         walk = amb.split('static void walk(slot_t *s,float dt) {')[1]
         self.assertLess(walk.index('AW_ActorStationary(s->e)'), walk.index('if(s->manual_walk)'))
         com = (SRC / 'aw_combat.c').read_text(encoding='utf-8')
-        self.assertEqual(com.count('AW_ActorStationary(s->e)'), 3)   # chase, flee, dodge
+        # the chase, the melee closing (v0.0.74), the flight, the dodge, the potions and items
+        self.assertEqual(com.count('AW_ActorStationary(s->e)'), 5)
         self.assertLess(com.index('if(AW_ActorStationary(s->e)){'), com.index('A flying fighter (COMBAT-FLYER-FLEES-57)'))
 
 

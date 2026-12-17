@@ -54,8 +54,9 @@ class LayoutSourceTests(unittest.TestCase):
 
     def test_every_action_label_of_the_item_box_is_measured(self):
         # ITEM-INFO-ACTION-LABEL-CUT-73: the native fixture measures each label the item information box's action button
-        # can show; its table is every word aw_inventory.c gives the box (AW_InventoryActionWord and the tools' words of
-        # AW_InventoryItemActionWord), so a new word is measured before it ships, and one longer label than any of them
+        # can show; its table is every word aw_inventory.c gives the box (AW_InventoryActionWord and the tools' and the
+        # alchemy rows' words of AW_InventoryItemActionWord: INVENTORY-APPARATUS-ALCHEMY-WORD-74 added Drink, Eat and
+        # Alchemy), so a new word is measured before it ships, and one longer label than any of them
         # (UI-TEXT-FIT-ALL-BOXES-73: too wide for the widest box in the game's font, drawn in the console glyphs)
         inventory = (SRC / 'aw_inventory.c').read_text(encoding='utf-8')
         words = set()

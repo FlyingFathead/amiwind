@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.74-dev5 (15 December 2026)._
+_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -391,14 +391,33 @@ your own master file when the image is built.
   With the combat readout on (the default) its line says where it gave up: its place and yours, the
   gap between the two bodies and how high your feet are over its own, so a flight in the open can
   be told from a player out of reach on a rock.
+- A fighter that cannot fight its target at all gives up (v0.0.74, OpenMW 0.53 `aicombataction.cpp` canFight,
+  `aicombat.cpp` attack). It asks at each reaction, fleeing or not, in the original's order: a target hidden by
+  magic (Invisibility, or Chameleon 75 or more) that it does not notice; for a creature that only swims, a target
+  not even knee deep in the water; a target within its attack distance and in sight can always be fought; for a
+  creature that only walks, a target walking on the water; for a creature that only walks or only flies, a
+  swimming target; for a bipedal or flightless one, in an exterior, a target levitating higher than its attack
+  distance over it and over the ground; a fighter that flies or swims, one levitating and one swimming can still
+  fight; otherwise a target straight above or below it cannot be fought. When it cannot fight you after a blow,
+  shot or harmful spell between the two of you (a hit or a miss), it flees, asking again at each reaction; else its
+  fight ends. None starts a fight on sight against a player hidden by magic or one it cannot fight. Its awareness
+  of a hidden player uses the roll kept for five seconds, where the original rolls anew. `dbg combat` counts the
+  reasons on its "Can fight" line. Before v0.0.74 nothing asked this: a water creature went after a player on land,
+  anyone after an invisible player, until its route gave up.
 - A creature whose Fight cannot reach 100 at any distance never attacks on sight, as in the original
   (Fight plus 20 near you, less with distance): a scrib (Fight 50) goes on with its wandering when
   you come near, as it does in the original.
 - Every swing costs fatigue: fFatigueAttackBase + load x fFatigueAttackMult +
   weapon weight x swing x fWeaponFatigueMult (the load counts since v0.0.66;
-  the original masters set both load factors to 0, a mod may not). NPCs wait
-  fCombatDelayNPC plus up to 0.9 s between swings. Reference: `combat.cpp`
+  the original masters set both load factors to 0, a mod may not). Reference: `combat.cpp`
   applyFatigueLoss.
+- After a swing, a shot or a cast a character waits fCombatDelayNPC and a creature fCombatDelayCreature, each plus
+  up to 0.9 s (OpenMW 0.53 `aicombat.cpp` startAttackIfReady). Since v0.0.74; before, creatures waited the
+  characters' delay. The original masters set both to 0.1 s, a mod may not. `dbg combat` counts the delays by kind.
+  The delay counts down by 0.25 s (the reaction time) at each reaction that finds the fighter ready to attack with
+  its weapon out, and such a reaction starts no attack, so the next attack waits at least one reaction after the
+  swing ends; a fight starts with no delay. Since v0.0.74; before, the delay ran down with the time since the
+  fighter's last think, part of the swing included, and the next swing could follow almost at once.
 - A fighter starts its swing once the gap between the two bodies is within its
   whole reach (fCombatDistance x the weapon's reach, x fHandToHandReach with
   the fists), as in the original; before v0.0.70-dev6 it stepped in to 80 % of
@@ -552,7 +571,10 @@ use the same table.
 
 Voices: the layer calls one voice hook per event (the fight starts, the NPC swings, takes a hit, flees, dies);
 the character animation kit plays the original combat lines through it (the "hit" voice when an NPC loses
-health, OpenMW `npc.cpp` onHit).
+health, OpenMW `npc.cpp` onHit). The attack line (iVoiceAttackOdds, one attack in ten) comes at the start of a swing,
+of a shot and of an enchanted item's use, and at a spell's cast only when the spell's first effect is on Target, as in
+OpenMW 0.53 (`aicombat.cpp` startAttackIfReady). Since v0.0.74; before, a Self or Touch spell had the line too and a
+shot had none.
 
 Sound events: every voice and sound moment has one named engine hook (`aw_glut.c` AW_SoundEvent), which plays the
 sound the voice table maps for it: the speaker's line of a Voice topic (picked by the original's filter), a named
@@ -659,9 +681,48 @@ message text the image carries.
   take. Guards who pursue to arrest, pickpocketing, trespass, assault and murder are not in yet. Several witnesses
   that start fights in the same frame hold that frame for about 0.6 s, because each fight start reads its sheet from
   disk ([COMBAT-START-SHEET-READS-61](bugs/COMBAT-START-SHEET-READS-61.md)).
-- From v0.0.66 the fighters cast the spells they know: about once a second each one weighs its spells against its
-  weapon and casts the best from that spell's range, with its spellcast animation
+- From v0.0.66 the fighters cast the spells they know, from the spell's range and with their spellcast animation
   ([MAGIC_EFFECTS.md](MAGIC_EFFECTS.md), "Characters cast too"). `dbg combat spells off` keeps them to their weapons.
+- From v0.0.74 the fighters drink the potions they carry: a hurt fighter with Restore Health drinks it, an unhurt one
+  keeps it. One potion leaves its inventory, its effects land on the drinker, the drinking sound plays there, and for
+  0.75 s it neither attacks nor flees ([ALCHEMY.md](ALCHEMY.md), "Characters drink too"). `dbg combat potions off`
+  stops it; `dbg combat` counts the weighings and drinks.
+- From v0.0.74 the fighters also use their enchanted items against their enemy: a Cast When Used item they wear with
+  charge left for a use, or a scroll, cast from its range like a spell (the spellcast group and the effect's look, no
+  magicka, no roll); the use spends the item's charge or the scroll
+  ([MAGIC_EFFECTS.md](MAGIC_EFFECTS.md#characters-cast-too-v0066)). `dbg combat items off` stops it.
+- **One decision per reaction (since v0.0.74).** As in OpenMW 0.53 (`aicombat.cpp`, `aicombataction.cpp`, read and
+  written independently), each fighter reacts about four times a second (every 0.15 to 0.35 s). At a reaction, once
+  its last action's cooldown has run out (a potion's or an item's 0.75 s, a flight's 3 s; none for a weapon or a
+  spell), it weighs everything at once against its enemy, the player or the character or creature it fights: its
+  potions and enchanted items first, then the weapon in its hand, then its spells, each taking over only by rating
+  above everything before it, and last whether to flee (never right after choosing a potion or an item). A potion is
+  drunk there; the weapon, a spell or an item is its action until the next decision. Before, the spells were weighed
+  once a second against the player only, the potions and items on a clock of their own, and the flight at every think;
+  fights between characters used weapons only.
+- **In range and in sight.** The chosen action starts at a reaction that finds the enemy within that action's range
+  (the weapon's reach, a bow's flight, a spell's or an item's range by its effects) and in sight; the sight is tested
+  every half second. A fighter behind a wall does not swing at you, even within its reach. A spell or item chosen out
+  of its range is not replaced by a swing of the weapon: the fighter closes in to that range first. A fighter in melee
+  that had to come up keeps closing to 64 units of its enemy's body.
+- **Turning.** A fighter turns toward its enemy at its own rate, 900 degrees a second (more for a creature whose top
+  speed is above 200), every frame, and starts its blow or cast only once it faces its enemy (within 3 degrees, half a
+  degree for a ranged action). Before, it was snapped round at each think.
+- `dbg combat readout on` names each new action as it is chosen (`Combat: NAME's next action is its spell ID (rating
+  R, its weapon W; it casts from D, now G away: it closes in)`); `dbg combat` ends with an `Actions:` line: the
+  weighings by kind, the choices out of range, the sight tests and how many found a wall, the thinks a due reaction
+  waited for the turn, the frames turning at the full rate and the closing steps.
+- Cost: each fighter slot holds 4 bytes more than before (the three action clocks and the action's state); a fighter's
+  spells are now rated at each reaction (about 4 times a second, once a second before), the flight once per reaction
+  (it was at every think, up to 10 times a second); a sight test is one line trace every half second per fighter
+  (before: one at every think while a spell, an item or a bow was ready); the turn is one arctangent per fighter and
+  frame. Nothing new is drawn. Not measured on the Pi yet.
+- Not yet as in the original: the weapon in hand is weighed at each decision, but a fighter does not yet pick another
+  of its carried weapons there (it changes weapons when its rounds run out or a bound weapon comes or goes).
+- Both can be checked in the stats gym with two run-by-name macros ([tests/macros](../tests/macros/README.md)): the ring's
+  partner given a Restore Health potion, hurt and set on the player (`mechanics/alchemy/fighter_drinks_potion`), and
+  given a Cast When Used ring (`mechanics/casting/fighter_casts_ring`); `dbg combat readout on` prints each choice,
+  and both end with the `Actions:` line of `dbg combat`.
 
 ## The werewolf's claws (v0.0.68)
 

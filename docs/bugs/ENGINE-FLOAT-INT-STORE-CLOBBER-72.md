@@ -1,24 +1,36 @@
 # ENGINE-FLOAT-INT-STORE-CLOBBER-72: The engine stored some numbers converted from decimals in the wrong place: every magic look read effect 0, so a spell showed the first look of its school
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.72-dev7 at 2026-12-08 01:10 +0200: The engine check found a third place in the -O2 engine build: the debug level labels over actors stored their screen height through the conversion's own register. The place is now returned by a small function; every engine file passes the check at both optimisation levels.
+- Reported with v0.0.74-dev9 at 2026-12-16 22:25 +0200: A new instance came with a script travel's record merged for v0.0.74-dev9: the actor's reference, kept as a decimal, was converted straight into the record table. The engine build's check refused it before any image was built; the reference is now converted in a function of its own and the check passes.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 7 December 2026 23:10 UTC, in v0.0.72-dev7, a report |
-| Status reason | The fix shipped in v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799), 8 December 2026; not confirmed in play yet. |
+| Status | Open, since 16 December 2026, in v0.0.74-dev9 |
+| Last checked | 16 December 2026 20:25 UTC, in v0.0.74-dev9, a report |
+| Status reason | Came back (reopened 1 time; last between v0.0.72-dev8 and v0.0.74-dev9). |
 | Filed | By a worker, on 7 December 2026 at 22:37 UTC, in v0.0.72-dev7 |
 | Closed | Not closed |
+| Reopened | &bull; 16 December 2026, 20:25 UTC, version v0.0.74-dev9 |
 | Where | the engine as compiled for the 68040: the magic look table (gfx/magic.awm) as loaded, and the SetAtStart script function's kept places; seen with Spark in Seyda Neen |
 | Map | `seyda` (exterior, the base game) |
 | Coordinates | global -11222 -71524 240; local 10 38 60; facing NW 315, tilt P:0; cell -2,-9 Seyda Neen; Bitter Coast Region; from a picture's debug HUD |
 | First noticed | 7 December 2026, in v0.0.72-dev7 |
 | Reproduction | always |
 | Duplicate of | no |
-| Persists in | v0.0.72-dev7 (last seen) |
-| Severity | high: every spell whose effect has a look of its own shows and sounds like another one of its school (Spark as Fire), and SetAtStart cannot put scripted objects back; a whole class of compiled code was unchecked |
+| Persists in | v0.0.74-dev9 (last seen) |
+| Severity | critical: Regressed in v0.0.74-dev9 (was high): every spell whose effect has a look of its own shows and sounds like another one of its school (Spark as Fire), and Set... |
 | Family | FPU and CPU behaviour (68040/68060) (`fpu-cpu`) |
 | Feature | Emulators, real Amigas and the Raspberry Pi (`platform`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.72-dev8 (6f3bab8) and v0.0.74-dev9 (de65b0f) |
 | Playtest version | v0.0.72-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -31,13 +43,6 @@
 
 ## Timeline
 
-Closure steps (how this bug was closed, [the schema](README.md#closure)):
-
-| Stage | Who | Where | When | How | Why |
-| --- | --- | --- | --- | --- | --- |
-| fixed in source | a gated commit | v0.0.72-dev8 (6f3bab8f6 and 2e9b54957) | 2026-12-08 | tools/check_fpcr_store_clobber.py in the engine build (tools/build_aga.py check_engine_fpu) passed in gate 17007's engine step; tests/test_check_fpcr_store_clobber.py, tests/aga_magic_rules_test.c; every engine file at -O1 and -O2 scanned clean | no float-to-integer store through the conversion's own FPCR register is left in the engine (the magic look table, SetAtStart, the level labels), and the engine build refuses any new one; the look's effect numbers not yet seen in play |
-| shipped | the v0.0.72-dev8 snapshot build | v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) | 2026-12-08 05:39 +0200 | the delivered build's commit 8a34799a8 holds the fix commits 6f3bab8f6, 2e9b54957 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
-
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
 | When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
@@ -45,13 +50,24 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-07 | v0.0.72-dev7 | noticed | v0.0.72-dev7 | `seyda` (exterior, the base game) | global -11222 -71524 240; local 10 38 60; facing NW 315, tilt P:0; cell -2,-9 Seyda Neen; Bitter Coast Region; from a picture's debug HUD | - | test | - |
 | 2026-12-07T22:37Z | v0.0.72-dev7 | filed | - | - | - | - | a worker | - |
 | 2026-12-08 01:10 +0200 | v0.0.72-dev7 | seen again | gate 17006 engine step | - | - | - | gate | The engine check found a third place in the -O2 engine build: the debug level labels over actors stored their screen height through the conversion's own register. |
+| 2026-12-16 22:25 +0200 | v0.0.74-dev9 | seen again | - | - | - | - | - | A new instance came with a script travel's record merged for v0.0.74-dev9: the actor's reference, kept as a decimal, was converted straight into the record table. |
+| 2026-12-16T20:25Z | v0.0.74-dev9 | came back | de65b0fd3 | - | - | - | a build check | Came back between v0.0.72-dev8 (6f3bab8) and v0.0.74-dev9 (de65b0f). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 16 December 2026, 20:25 UTC | v0.0.74-dev9 | Came back between v0.0.72-dev8 (6f3bab8) and v0.0.74-dev9 (de65b0f) | not recorded | A new instance came with a script travel's record merged for v0.0.74-dev9: the actor's reference, kept as a decimal, was converted straight into the record table. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-07: reported in v0.0.72-dev7
-- 2026-12-08: fixed in source: a gated commit, v0.0.72-dev8 (6f3bab8f6 and 2e9b54957); tools/check_fpcr_store_clobber.py in the engine build (tools/build_aga.py check_engine_fpu) passed in gate 17007's engine step; tests/test_check_fpcr_store_clobber.py, tests/aga_magic_rules_test.c; every engine file at -O1 and -O2 scanned clean: no float-to-integer store through the conversion's own FPCR register is left in the engine (the magic look table, SetAtStart, the level labels), and the engine build refuses any new one; the look's effect numbers not yet seen in play
+- 2026-12-08: Before the regression: fixed in source, v0.0.72-dev8 (6f3bab8f6 and 2e9b54957) (a gated commit; tools/check_fpcr_store_clobber.py in the engine build (tools/build_aga.py check_engine_fpu) passed in gate 17007's engine step ...
 - 2026-12-08 01:10 +0200: seen again in v0.0.72-dev7: The engine check found a third place in the -O2 engine build: the debug level labels over actors stored their screen height through the conversion's own register.
-- 2026-12-08 05:39 +0200: shipped: the v0.0.72-dev8 snapshot build, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799); the delivered build's commit 8a34799a8 holds the fix commits 6f3bab8f6, 2e9b54957 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-08 05:39 +0200: Before the regression: shipped, v0.0.72-dev8 (8a34799a8, build 2026_12_08_v0.0.72-dev8_full-v0.0.72-dev8_8a34799) (the v0.0.72-dev8 snapshot build; the delivered build's commit 8a34799a8 holds the fix commits 6f3bab8f6, 2e9b54957 (in its ...
+- 2026-12-16 22:25 +0200: seen again in v0.0.74-dev9: A new instance came with a script travel's record merged for v0.0.74-dev9: the actor's reference, kept as a decimal, was converted straight into the record table.
+- 2026-12-16 22:25 +0200: v0.0.74-dev9: Came back in v0.0.74-dev9 after its fix (v0.0.72-dev8, closed internally) did not hold: A new instance came with a script travel's record merged for v0.0.74-dev9: the actor's reference, kept as a decimal, was converted straight into the ...
+- 2026-12-16T20:25Z: came back in v0.0.74-dev9 (closed internally in v0.0.72-dev8 before): A new instance came with a script travel's record merged for v0.0.74-dev9: the actor's reference, kept as a decimal, was converted straight into the record table.
 
 <!-- END GENERATED TIMELINE -->
 

@@ -406,10 +406,75 @@ unsigned AW_InteractChanges(const aw_ix_seen_t *b,const aw_ix_seen_t *n){
     if((b->items>=0 && n->items>b->items) || (n->gone && !b->gone))bits|=AW_IX_ITEM;
     if(n->movers!=b->movers)bits|=AW_IX_LEVER;
     if(b->door>=0 && n->door>=0 && n->door!=b->door)bits|=n->door?AW_IX_OPENED:AW_IX_CLOSED;
+    /* DBG-INTERACT-NOTICE-READS-NOTHING-74: a notice line shown since, a magic effect new on the player */
+    if(n->notices!=b->notices)bits|=AW_IX_NOTICE;
+    if(AW_InteractNewEffects(b,n,NULL,0))bits|=AW_IX_EFFECT;
     return bits;
 }
+int AW_InteractNewEffects(const aw_ix_seen_t *b,const aw_ix_seen_t *n,int *which,int max){
+    int i,j,found=0,nb,nn;
+    if(!b || !n)return 0;
+    nb=b->fx_count<0?0:b->fx_count>AW_IX_FX?AW_IX_FX:b->fx_count;
+    nn=n->fx_count<0?0:n->fx_count>AW_IX_FX?AW_IX_FX:n->fx_count;
+    for(i=0;i<nn;i++){
+        const aw_ix_fx_t *e=&n->fx[i];
+        for(j=0;j<nb;j++){
+            const aw_ix_fx_t *o=&b->fx[j];
+            if(o->effect==e->effect && o->arg==e->arg && o->source==e->source &&
+               ((o->left<0 && e->left<0) || (o->left>=0 && e->left>=0 && o->left>=e->left)))break;
+        }
+        if(j<nb)continue;
+        if(which && found<max)which[found]=i;
+        found++;
+    }
+    return found;
+}
+int AW_InteractEffectWords(int effect,const char *name,const char *arg,float magnitude,float left,char *out,int size){
+    char base[40];int n,cut;long whole=(long)(magnitude+.5f),seconds=left>0?(long)(left+.5f):0;
+    if(!out || size<1)return 0;
+    if(name && *name){
+        snprintf(base,sizeof(base),"%s",name);
+        n=(int)strlen(base);cut=n;
+        /* the record's word for what it names gives way to the name itself (aw_spelllist_rules.c effect_name) */
+        if(arg && *arg){
+            if(n>10 && !strcmp(base+n-10," Attribute"))cut=n-10;
+            else if(n>6 && !strcmp(base+n-6," Skill"))cut=n-6;
+            base[cut]=0;
+        }
+    }else snprintf(base,sizeof(base),"effect %d",effect);
+    /* its magnitude in whole points (none below one: Water Breathing, a cure), then its time: no float formatting
+     * (the engine's FPU-safe rule, ENGINE-FPU-UNIMPL-31) */
+    if(whole>=1){
+        if(left<0)snprintf(out,(size_t)size,"%s%s%s %ld, constant",base,arg && *arg?" ":"",arg && *arg?arg:"",whole);
+        else snprintf(out,(size_t)size,"%s%s%s %ld for %ld s",base,arg && *arg?" ":"",arg && *arg?arg:"",whole,seconds);
+    }else if(left<0)snprintf(out,(size_t)size,"%s%s%s, constant",base,arg && *arg?" ":"",arg && *arg?arg:"");
+    else snprintf(out,(size_t)size,"%s%s%s for %ld s",base,arg && *arg?" ":"",arg && *arg?arg:"",seconds);
+    return (int)strlen(out);
+}
+int AW_InteractNoticeWords(const char *text,char *out,int size){
+    int i=0,k=0,limit;
+    if(!out || size<1)return 0;
+    limit=size-1<AW_IX_NOTICE_TEXT?size-1:AW_IX_NOTICE_TEXT;
+    if(!text)text="";
+    while(text[i]==' ' || text[i]=='\n' || text[i]=='\r')i++;
+    for(;text[i] && k<limit;i++){
+        char c=text[i];
+        if(c=='\n' || c=='\r' || c=='\t')c=' ';
+        if(c==' ' && k>0 && out[k-1]==' ')continue;   /* "\n\n" between paragraphs: one space */
+        out[k++]=c;
+    }
+    while(k>0 && out[k-1]==' ')k--;
+    while(text[i]==' ' || text[i]=='\n' || text[i]=='\r' || text[i]=='\t')i++;
+    if(text[i] && limit>=3){   /* longer: cut, the last three places "..." */
+        k=limit-3<k?limit-3:k;
+        while(k>0 && out[k-1]==' ')k--;
+        out[k++]='.';out[k++]='.';out[k++]='.';
+    }
+    out[k]=0;
+    return k;
+}
 static const char *const outcomes[AW_IX_OUTCOMES]={"door used","dialogue opened","container opened","book opened",
-    "item taken","lever moved","door opened","door closed","message box"};
+    "item taken","lever moved","door opened","door closed","message box","notice","magic effect on the player"};
 unsigned AW_InteractMain(unsigned bits){
     int k;
     for(k=0;k<AW_IX_OUTCOMES;k++)if(bits&(1u<<k))return 1u<<k;

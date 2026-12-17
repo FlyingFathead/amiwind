@@ -1,0 +1,30 @@
+#% macro 1
+#% what: The end of a resident save probe phase: with her greeting at 20, Progress of Truth (30) and the Nerevarine cult (50), then a capture; skipped when the journal stayed below 20
+#% feature: quest-main
+#% register: none
+#% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73
+#% kind: forced-target
+#% level: A
+#% shortcuts: force-target
+#% start: in-play
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
+#% expect: in-play
+#% budget: 400
+#% last-pass: unrecorded
+#% args: POINT
+#% end
+# seg_mehra_backroom's stages truth and milocult, run only when the tries reached 20 (the window is open on that
+# greeting); then the capture point POINT either way.
+if journal A1_10_MehraMilo = 20
+waitfor screen dialogue timeout 10
+dbg autodialogue guided topic:progress_of_truth
+waitfor line "Autodialogue: done" timeout 120
+waitfor journal A1_10_MehraMilo = 30 timeout 10
+dbg autodialogue guided topic:nerevarine_cult
+waitfor line "Autodialogue: done" timeout 120
+waitfor journal A1_10_MehraMilo = 50 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor screen game timeout 30
+end
+call quests/main/seg_mehra_capture $1

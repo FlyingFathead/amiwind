@@ -186,7 +186,7 @@ class EngineReaderTests(unittest.TestCase):
         row = actors.read_actor(awms.read((self.tmp / 'new.awm').read_bytes())['ACTB'], t.actor('held_npc'))
         inv = t.inventory[row['inv_first']:row['inv_first'] + row['inv_count']]
         weapon = t.items[inv[row['weapon']][0]]
-        shield_worn = any(fl & actors.INV_EQUIPPED and t.items[i]['held'] == actors.held_model(SHIELD_MESH)
+        shield_worn = any(fl & actors.INV_SHEET and t.items[i]['held'] == actors.held_model(SHIELD_MESH)
                           for i, _c, fl in inv)
         want = '%d [%s] [%s]' % (1 | (2 if shield_worn else 0), weapon['held'],
                                  actors.held_model(SHIELD_MESH) if shield_worn else '')

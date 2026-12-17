@@ -1,0 +1,75 @@
+#% macro 1
+#% what: From the save vivec_informants: S0 saved in the library, Mehra Milo spawned, before her greeting; the run goes on without a load, then loads S0 again (warm) and replays it
+#% feature: quest-main
+#% register: none
+#% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save vivec_informants from quests/main/from_blades_apprentice_to_vivec_informants
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
+#% expect: journal A1_10_MehraMilo = 50; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: mehra_s0
+#% end
+# NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, the resident save/reload probes (the hand-off's sections 2 and 3): the
+# same save, route, player position (local 39 122 -15, facing W 270) and timing as the fresh control
+# quests/main/probe_mehra_fresh; the start save vivec_informants holds no state for Mehra Milo (made in Caius's
+# house; her library never loaded in the run that wrote it), so a run from it meets her fresh. A session probe, not
+# a rung of the ladder; the journal 50 assert closes it so a stuck walk reads as a failed run after every capture.
+# S0: the quicksave in the library after she spawned, before her first greeting (seg_mehra_s_save). Phase
+# continue: the greeting and walk as the fresh control runs them. Phase warm: aw_quickload (slot 0: S0) in the same
+# run, then the same greeting and walk. The saves folder it leaves holds S0 (nothing quicksaves after it).
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_vivec_informants
+call quests/main/seg_mehra_s_library
+call quests/main/seg_mehra_capture s0-spawned
+call quests/main/seg_mehra_s_save s0
+call quests/main/seg_mehra_s_greet
+call quests/main/seg_mehra_s_sample s0-continue-walk
+call quests/main/seg_mehra_s_sample s0-continue-walk
+call quests/main/seg_mehra_s_sample s0-continue-walk
+call quests/main/seg_mehra_s_sample s0-continue-walk
+call quests/main/seg_mehra_s_sample s0-continue-walk
+call quests/main/seg_mehra_s_sample s0-continue-walk
+call quests/main/seg_mehra_s_try s0-continue-try
+call quests/main/seg_mehra_s_try s0-continue-try
+call quests/main/seg_mehra_s_try s0-continue-try
+call quests/main/seg_mehra_s_try s0-continue-try
+call quests/main/seg_mehra_s_try s0-continue-try
+call quests/main/seg_mehra_s_try s0-continue-try
+call quests/main/seg_mehra_s_try s0-continue-try
+call quests/main/seg_mehra_s_try s0-continue-try
+call quests/main/seg_mehra_s_finish s0-continue-end
+echo ladder warm: S0 loaded again in the same run
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map vpi011
+assert journal A1_10_MehraMilo = 0
+waitfor alive "mehra milo" timeout 30
+call quests/main/seg_mehra_capture s0-warm-after-load
+call quests/main/seg_mehra_capture s0-warm-before-greeting
+call quests/main/seg_mehra_s_greet
+call quests/main/seg_mehra_s_sample s0-warm-walk
+call quests/main/seg_mehra_s_sample s0-warm-walk
+call quests/main/seg_mehra_s_sample s0-warm-walk
+call quests/main/seg_mehra_s_sample s0-warm-walk
+call quests/main/seg_mehra_s_sample s0-warm-walk
+call quests/main/seg_mehra_s_sample s0-warm-walk
+call quests/main/seg_mehra_s_try s0-warm-try
+call quests/main/seg_mehra_s_try s0-warm-try
+call quests/main/seg_mehra_s_try s0-warm-try
+call quests/main/seg_mehra_s_try s0-warm-try
+call quests/main/seg_mehra_s_try s0-warm-try
+call quests/main/seg_mehra_s_try s0-warm-try
+call quests/main/seg_mehra_s_try s0-warm-try
+call quests/main/seg_mehra_s_try s0-warm-try
+call quests/main/seg_mehra_s_finish s0-warm-end
+assert journal A1_10_MehraMilo = 50
+call quests/main/seg_end

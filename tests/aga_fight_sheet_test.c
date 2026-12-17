@@ -20,6 +20,11 @@
  *
  * D  dbg actorstate (aw_actorhealth_dbg.c) reads the record and the sheet directly and writes neither; its trace shows
     every load and store with its reason.
+ * E  a spell's effects on a fighter reach its sheet (MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74): each frame as the script host
+ *    runs it (the frame's store, then each actor's effects' step, npc_effects_step cut from aw_mwhost.c with
+ *    record_onto_sheet), a Damage or an Absorb of its magicka or fatigue takes its magnitude every second and a Drain's
+ *    end gives back what it took (OpenMW 0.53 spelleffects.cpp 697-722, 777-807, 1359-1371). Against the engine before
+ *    the change the step is the old loop's own body (below) and E2-E6 and E8 fail.
  *
  * The calls new with the change are weak here, so this file also builds against the engine before it
  * (AMIWIND_RUNTIME_SOURCE) and fails there by its checks, not by its link. */
@@ -30,6 +35,7 @@
 #undef Con_Printf
 #undef main
 #include "aw_actorstate.h"
+#include "aw_effects.h"
 #if defined(__has_include)
 #if __has_include("aw_actorhealth.h")
 #include "aw_actorhealth.h"      /* the engine before v0.0.74 has none */
@@ -43,6 +49,7 @@ extern int (*aw_combat_sheet_store)(struct edict_s *e,const aw_fighter_t *sheet)
 void AW_CombatSheetsStore(void) __attribute__((weak));
 int AW_ActorSheetLoad(struct edict_s *e,aw_fighter_t *sheet) __attribute__((weak));
 int AW_ActorSheetStore(struct edict_s *e,const aw_fighter_t *sheet) __attribute__((weak));
+void AW_ActorRecordToSheet(const aw_actor_t *a,aw_fighter_t *f) __attribute__((weak));
 /* dbg actorstate and its trace (aw_actorhealth_dbg.c, aw_actorhealth.c, aw_combat.c since v0.0.74): weak, absent before */
 void AW_ActorHealthDbgInit(void) __attribute__((weak));
 void AW_ActorSheetWhy(const char *why) __attribute__((weak));
@@ -90,6 +97,18 @@ void AW_MwvmStateChanged(void){state_changes++;}
 static uint32_t ref_of_edict(edict_t *e){eval_t *v=e?field_ref(e):NULL;return v && v->_float>0?(uint32_t)v->_float:0;}
 static int row_of_edict(edict_t *e){return e && ref_of_edict(e)?11:AW_ACTOR_NONE;}
 #include "fight_sync_slice.c"
+#ifndef AW_NPC_EFFECTS_STEP
+/* the engine before MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74 has no step of its own: npc_effects_tick's body for one actor
+ * (aw_mwhost.c), as it was */
+static int npc_effects_step(edict_t *e,aw_actor_t *a,uint32_t owner,float dt){
+    float before=a->dyn_cur[0];
+    if(!AW_EffectsTick(a,dt))return 0;
+    if(a->dyn_cur[0]!=before)AW_CombatSpellHit(e,a->dyn_cur[0],0);
+    if(AW_ACTOR_HEALTH_DEAD(a->dyn_cur[0])){if(!(a->flags&AWL_DEAD))AW_ActorKill(a);AW_EffectsForget(owner);}
+    AW_MwvmStateChanged();
+    return 1;
+}
+#endif
 
 /* --- the checks --- */
 static int failures,passes;
@@ -127,6 +146,16 @@ static int from_record(int k){
 static void clear(void){AW_CombatClear();target=NULL;shot_body=NULL;}
 /* the table's sheet, as a blow, a shot, sight or a resumed fight reads it (aw_combat.c AW_CombatActorLoad) */
 static aw_fighter_t table(void){aw_fighter_t f;assert(AW_CombatActorLoad("mevil molor",&f));return f;}
+/* E: SECONDS of frames at 30 a second on actor K as AW_MwscriptTick runs them (the frame's store, then its effects'
+ * step), and the next frame's store: what a script reads after them */
+static void effect_frames(int k,float seconds){
+    int i,n=(int)(seconds*30+0.5f);
+    for(i=0;i<n;i++){actors_from_fights();npc_effects_step(&edicts[k],rec(k),rec(k)->reference,1.0f/30);}
+    actors_from_fights();
+}
+static int about(float v,float want){return v>want-0.05f && v<want+0.05f;}
+/* the landing's last step (aw_mwhost.c AW_MwscriptLandFrom): what its effects changed on the record onto the live sheet */
+static void landed(int k){aw_fighter_t *f=(aw_fighter_t *)sheet_of(k);if(f && AW_ActorRecordToSheet)AW_ActorRecordToSheet(rec(k),f);}
 
 int main(void){
     edict_t *p=&edicts[1],*npc=&edicts[2];int k,i;aw_fighter_t f;
@@ -305,6 +334,61 @@ int main(void){
         CHECK(!aw_actorhealth_trace,"D3 trace off clears it (the default)");
         clear();place(6,280,0);AW_CombatTestEngage(&edicts[6],0);   /* not traced */
         con_echo=0;
+    }
+
+    printf("=== E: a spell's effects on a fighter reach its sheet ===\n");
+    {   aw_actor_t *a;const aw_fighter_t *s;
+        /* E1 out of a fight: the record alone, no sheet to write over it */
+        clear();AW_EffectsReset();place(3,200,0);a=rec(3);
+        AW_EffectsLand(a,24,AW_EFFECT_NO_ARG,5,3,AW_EFFECT_NO_SOURCE);effect_frames(3,3.5f);
+        show("E1 Damage Magicka 5 for 3 s, no fight",3);
+        CHECK(!sheet_of(3) && about(a->dyn_cur[1],25),
+              "E1 control: out of a fight, Damage Magicka 5 for 3 s takes 15 from the record (40 to 25)");
+        /* E2 Damage Magicka 5 for 3 s on a fighter (a resumed fight: its sheet from the record) */
+        clear();AW_EffectsReset();place(4,200,0);a=rec(4);AW_CombatTestEngage(&edicts[4],0);
+        AW_EffectsLand(a,24,AW_EFFECT_NO_ARG,5,3,AW_EFFECT_NO_SOURCE);landed(4);effect_frames(4,3.5f);
+        show("E2 Damage Magicka 5 for 3 s in a fight",4);s=sheet_of(4);
+        CHECK(s && about(s->magicka,25) && about(a->dyn_cur[1],25),
+              "E2 a fighter's Damage Magicka 5 for 3 s takes 15 (40 to 25), on its sheet and its record");
+        /* E3 Absorb Magicka 4 for 2 s (no caster to gain it) */
+        clear();AW_EffectsReset();place(5,200,0);a=rec(5);AW_CombatTestEngage(&edicts[5],0);
+        AW_EffectsLand(a,87,AW_EFFECT_NO_ARG,4,2,AW_EFFECT_NO_SOURCE);landed(5);effect_frames(5,2.5f);
+        show("E3 Absorb Magicka 4 for 2 s in a fight",5);s=sheet_of(5);
+        CHECK(s && about(s->magicka,32) && about(a->dyn_cur[1],32),"E3 a fighter's Absorb Magicka 4 for 2 s takes 8 (40 to 32)");
+        /* E4 Damage Magicka 30 for 3 s: it stops at 0 (spelleffects.cpp 697-722) */
+        clear();AW_EffectsReset();place(6,200,0);a=rec(6);AW_CombatTestEngage(&edicts[6],0);
+        AW_EffectsLand(a,24,AW_EFFECT_NO_ARG,30,3,AW_EFFECT_NO_SOURCE);landed(6);effect_frames(6,3.5f);
+        show("E4 Damage Magicka 30 for 3 s in a fight",6);s=sheet_of(6);
+        CHECK(s && about(s->magicka,0) && about(a->dyn_cur[1],0),"E4 a fighter's Damage Magicka stops at 0, never below");
+        /* E5 Drain Magicka 10 for 2 s: down at its landing, back at its end */
+        clear();AW_EffectsReset();place(7,200,0);a=rec(7);AW_CombatTestEngage(&edicts[7],0);
+        AW_EffectsLand(a,19,AW_EFFECT_NO_ARG,10,2,AW_EFFECT_NO_SOURCE);landed(7);effect_frames(7,1);
+        {   float during=sheet_of(7)?sheet_of(7)->magicka:-1;
+            effect_frames(7,1.5f);show("E5 Drain Magicka 10 for 2 s in a fight, after its end",7);s=sheet_of(7);
+            printf("  E5 during %.1f\n",(double)during);
+            CHECK(about(during,30) && s && about(s->magicka,40) && about(a->dyn_cur[1],40),
+                  "E5 a fighter's Drain Magicka 10 for 2 s: 30 while it runs, back to 40 at its end");
+        }
+        /* E6 Drain Magicka 50 for 2 s: below 0 while it runs (spelleffects.cpp 777-807), back at its end */
+        clear();AW_EffectsReset();place(8,200,0);a=rec(8);AW_CombatTestEngage(&edicts[8],0);
+        AW_EffectsLand(a,19,AW_EFFECT_NO_ARG,50,2,AW_EFFECT_NO_SOURCE);landed(8);effect_frames(8,1);
+        {   float during=sheet_of(8)?sheet_of(8)->magicka:-1;
+            effect_frames(8,1.5f);show("E6 Drain Magicka 50 for 2 s in a fight, after its end",8);s=sheet_of(8);
+            printf("  E6 during %.1f\n",(double)during);
+            CHECK(about(during,-10) && s && about(s->magicka,40) && about(a->dyn_cur[1],40),
+                  "E6 a fighter's Drain Magicka 50 for 2 s: -10 while it runs, back to 40 at its end");
+        }
+        /* E7 control: Damage Health 5 for 2 s on a fighter (its health went by its fight's own path before too) */
+        clear();AW_EffectsReset();place(9,200,0);a=rec(9);AW_CombatTestEngage(&edicts[9],0);
+        AW_EffectsLand(a,23,AW_EFFECT_NO_ARG,5,2,AW_EFFECT_NO_SOURCE);landed(9);effect_frames(9,2.5f);
+        show("E7 Damage Health 5 for 2 s in a fight",9);s=sheet_of(9);
+        CHECK(s && about(s->health,53) && about(a->dyn_cur[0],53),"E7 control: a fighter's Damage Health 5 for 2 s takes 10 (63 to 53)");
+        /* E8 Damage Fatigue 10 for 2 s on a fighter (no swing here: its fatigue comes back only by its fight's think) */
+        clear();AW_EffectsReset();place(10,200,0);a=rec(10);AW_CombatTestEngage(&edicts[10],0);
+        AW_EffectsLand(a,25,AW_EFFECT_NO_ARG,10,2,AW_EFFECT_NO_SOURCE);landed(10);effect_frames(10,2.5f);
+        show("E8 Damage Fatigue 10 for 2 s in a fight",10);s=sheet_of(10);
+        CHECK(s && about(s->fatigue,130) && about(a->dyn_cur[2],130),"E8 a fighter's Damage Fatigue 10 for 2 s takes 20 (150 to 130)");
+        AW_EffectsReset();
     }
     clear();
     for(k=3;k<=10;k++)edicts[k].free=1;

@@ -75,10 +75,18 @@ enum {AWV_GET=0,AWV_SET=1,AWV_MOD=2,AWV_MODCURRENT=3,AWV_RATIO=4};
  * state is Weapon, and character.cpp 922-943 shows it again for an actor that is set up dead; read, not copied). Saved
  * with the record; a record saved before it has the bit clear (its body holds nothing, as before). */
 #define AWL_DIED_ARMED 64
+/* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): the record wears another set than its base list's worn entries (its worn
+ * record, AW_ActorWornSlots). Not saved as a flag: a saved record carries the worn record itself (AWAR version 3). */
+#define AWL_WORN 128
 /* Inventory entry flags (AINV). */
 #define AWI_INV_EQUIPPED 1
 #define AWI_INV_LEVELLED 2
 #define AWI_INV_RESTOCKS 4
+/* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): AWI_INV_EQUIPPED marks what the actor starts wearing and holding (a person's:
+ * the original's autoEquip of its list, the slot in the entry's last byte); AWI_INV_SHEET the pieces its fight sheet
+ * was made with (tools/prepare_combat.py equipment), drawn held. A table before it marks one set with AWI_INV_EQUIPPED
+ * (tools/mwscript/actors.py INV_SHEET). */
+#define AWI_INV_SHEET 8
 /* Item kinds (AITM). */
 enum {AWK_UNKNOWN,AWK_WEAPON,AWK_ARMOR,AWK_CLOTHING,AWK_OTHER,AWK_LEVELLED};
 
@@ -99,6 +107,12 @@ typedef struct {
      * NPC, or a creature whose record has the weapon and shield flag (bit 7 of the row's creature type byte; 0 in a
      * table written before it) */
     unsigned char holds;
+    /* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): 1 for a person of a beast race (bit 6 of its row's type byte; 0 in a table
+     * written before it), which wears nothing with a head or a foot part */
+    unsigned char beast;
+    /* (v0.0.74) 1 for a person whose start set puts other armour on than its fight sheet's pieces (bit 5 of its row's
+     * type byte, tools/mwscript/actors.py ACTOR_SHEET_APART): a fight weighs the change from its start */
+    unsigned char sheet_apart;
 } aw_actor_base_t;
 /* A shared item (AITM). */
 typedef struct {
@@ -215,9 +229,97 @@ int AW_ActorOrdersEnd(void);
 int AW_ActorItemCount(const aw_actor_t *a,int item);
 int AW_ActorAddItem(aw_actor_t *a,int item,int count);            /* 0 when the change list is full */
 int AW_ActorRemoveItem(aw_actor_t *a,int item,int count);         /* removes up to what it has; returns how many */
+/* The same for a copy the player takes by choice (a merchant's ware, a companion's share): spare copies before worn
+ * ones (MWSCRIPT-ADDITEM-NO-EQUIP-68, below at AW_ActorWearsItem) */
+int AW_ActorRemoveSpare(aw_actor_t *a,int item,int count);
 int AW_ActorEquipped(const aw_actor_t *a,int entry);              /* 1: base entry ENTRY is worn or held */
-/* 1 when a worn or held entry of A's base list is the AITM row ITEM, still carried (HasItemEquipped, v0.0.63) */
+/* 1 when a worn or held entry of A's base list is the AITM row ITEM, still carried (HasItemEquipped, v0.0.63); and
+ * (v0.0.74) a bound item A carries, which then holds its slot instead of its own entry there (AW_ActorBoundSlots) */
 int AW_ActorWearsItem(const aw_actor_t *a,int item);
+/* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): what a person wears and holds, by the original's rule (OpenMW 0.53
+ * apps/openmw/mwworld/inventorystore.cpp; read, not copied).
+ * THE START SET: its base list's worn entries (AWI_INV_EQUIPPED), each in its slot, while still carried. The builder
+ * chooses them by the same rule as PUT ON below, from empty slots (mwclass/npc.cpp 383-389: the store's autoEquip when a
+ * person is made), and writes each one's slot (tools/mwscript/actors.py start_slots_of); a table before it marks the
+ * fight sheet's pieces as the start set.
+ * PUT ON (inventorystore.cpp add 139-160, autoEquip 506-537): when armour or clothing is added to a person other than the
+ * player (and not one a werewolf now, aw_actor_werewolf), the whole set is chosen again from what it carries: the
+ * weapon of its best weapon skill (autoEquipWeapon 233-388; a bow or crossbow only with its rounds), then each armour
+ * piece rated above its unarmoured rating and better than the slot's piece, then clothing by value
+ * (autoEquipArmor 390-504). A bound item keeps its slot over it (AW_ActorBoundSlots).
+ * TAKEN OFF (InventoryStore::remove 567-600, a script's RemoveItem): a removal takes worn copies first; the slot a
+ * removed piece held stays empty, nothing is put on in its place. When a bound item a person held goes, the set is
+ * chosen again (spelleffects.cpp removeBoundItem).
+ * The record keeps the set only where it differs from the start set (AWL_WORN; AWAR version 3 in a saved game; a record
+ * saved before it wears its start set, as it did). WornSlots: the set (an AITM row per AW_ACTOR_SLOT_*, -1 empty;
+ * bound items not in it), 1 when A wears another set than its start set. ItemArmor: one armour piece's rating for A
+ * (armor.cpp getSkillAdjustedArmorRating 314-345: its armour x the skill it is worn with / iBaseArmorSkill, a piece
+ * that weighs nothing its armour; 0 for anything else); UnarmoredRating: A's rating of an empty slot
+ * ((fUnarmoredBase1 x Unarmored) x (fUnarmoredBase2 x Unarmored)); ArmorRating: npc.cpp getArmorRating 1025-1070 over
+ * the slots of SLOTS at full condition (cuirass 0.3; shield, helmet, greaves, boots and each pauldron 0.1; each gauntlet
+ * 0.05; an empty slot or one without armour its unarmoured rating). The rule's settings come from the table (row 0 of
+ * AITM; Morrowind's values when it has none). The prototypes follow the slots below. */
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): what a bound item puts on. The equipment slots, OpenMW's order
+ * (apps/openmw/mwworld/inventorystore.hpp Slot_Helmet .. Slot_Ammunition; aw_inventory.h AW_SLOT_* are the same
+ * numbers, tests/test_actorstate.py keeps them equal). ItemSlot: an item's first slot (OpenMW getEquipmentSlots: an
+ * arrow or a bolt the ammunition, any other weapon the right hand; each armour and clothing type its slot, a shield
+ * the left hand, a bracer or a glove a gauntlet's, shoes the boots', a ring the left ring), -1 none.
+ * A person or creature other than the player that carries a bound item wears or holds it in its slot (OpenMW 0.53
+ * spelleffects.cpp addBoundItem 184-217: added, then equipped at once with ActionEquip, actionequip.cpp 19-111, which
+ * for a non-player refuses only what canBeEquipped refuses), and what its own list wore or held there gives way; when
+ * the bound item goes, its own piece is worn again (removeBoundItem 219-276: autoEquip, which for such an actor puts on
+ * what its own list's choice is; the builder made that choice by the same rule, tools/prepare_combat.py equipment).
+ * BoundItem: the host names a bound item's row (aw_mwhost.c bound_row, kept for the run, at most 16);
+ * IsBoundItem: 1 for such a row; BoundSlots: the slots (bit per AW_ACTOR_SLOT_*) the bound items A carries take, 0 for
+ * the player's record (its equipment is the inventory's, aw_bound.c) and with nothing bound, without a read. Two bound
+ * items of one slot (two bound weapons): the later one in its change list holds it. The equipped marks of
+ * AW_ActorItems, AW_ActorEquipped and AW_ActorWearsItem follow it.
+ * BoundEffects: bit k when a castable spell of A's list has the effect AW_ACTOR_BOUND_FIRST+k (120 Bound Dagger ..
+ * 131 Bound Gloves), each spell's effects read once in the table's life (one u16 per spell row). */
+enum {AW_ACTOR_SLOT_HELMET,AW_ACTOR_SLOT_CUIRASS,AW_ACTOR_SLOT_GREAVES,AW_ACTOR_SLOT_LPAULDRON,AW_ACTOR_SLOT_RPAULDRON,
+      AW_ACTOR_SLOT_LGAUNTLET,AW_ACTOR_SLOT_RGAUNTLET,AW_ACTOR_SLOT_BOOTS,AW_ACTOR_SLOT_SHIRT,AW_ACTOR_SLOT_PANTS,
+      AW_ACTOR_SLOT_SKIRT,AW_ACTOR_SLOT_ROBE,AW_ACTOR_SLOT_LRING,AW_ACTOR_SLOT_RRING,AW_ACTOR_SLOT_AMULET,
+      AW_ACTOR_SLOT_BELT,AW_ACTOR_SLOT_RIGHT,AW_ACTOR_SLOT_LEFT,AW_ACTOR_SLOT_AMMUNITION};
+#define AW_ACTOR_BOUND_FIRST 120
+#define AW_ACTOR_BOUND_LAST 131
+#define AW_ACTOR_SLOTS 19
+int AW_ActorItemSlot(const aw_item_t *it);
+void AW_ActorBoundItem(int item);
+int AW_ActorIsBoundItem(int item);
+unsigned long AW_ActorBoundSlots(const aw_actor_t *a);
+int AW_ActorBoundEffects(const aw_actor_t *a);
+/* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74, above at AW_ActorWearsItem) */
+extern int (*aw_actor_werewolf)(uint32_t reference);
+int AW_ActorWornSlots(const aw_actor_t *a,int slots[AW_ACTOR_SLOTS]);
+float AW_ActorItemArmor(const aw_actor_t *a,const aw_item_t *it);
+float AW_ActorUnarmoredRating(const aw_actor_t *a);
+float AW_ActorArmorRating(const aw_actor_t *a,const int slots[AW_ACTOR_SLOTS]);
+/* For a fight sheet: ArmorSkills, one armour piece's rating for a fighter's 27 SKILLS (the same rule; *KLASS 0 light,
+ * 1 medium, 2 heavy, a piece that weighs nothing light); SheetSlots, the pieces A's sheet was made with (the base list's
+ * worn entries in their slots, carried or not: tools/prepare_combat.py equipment). */
+float AW_ActorArmorSkills(const aw_item_t *it,const unsigned char *skills,int *klass);
+int AW_ActorSheetSlots(const aw_actor_t *a,int slots[AW_ACTOR_SLOTS]);
+/* SheetApart: 1 when A's sheet and its start set differ in armour (aw_actor_base_t sheet_apart), so a fight weighs it
+ * from its start; AutoSlots: the set the original's rule puts on A from what it carries now (a person's rule, the one
+ * the builder starts it with and AddItem puts on), nothing changed; 0 when there is no table, record or memory. */
+int AW_ActorSheetApart(const aw_actor_t *a);
+int AW_ActorAutoSlots(const aw_actor_t *a,int slots[AW_ACTOR_SLOTS]);
+/* WornChange: what A's fight sheet (made with AW_ActorSheetSlots) gains from the set A wears now, its bound pieces on
+ * top, for the sheet's 27 SKILLS and UNARMORED rating: per armour slot whose piece differs (the shield's only while the
+ * sheet's weapon takes ONE_HAND, a bound shield always), the slot's weight x (now less before), a piece's rating by
+ * RATE (NULL or -1: the table's rule, ArmorSkills; such a piece counted UNKNOWN when RATE was given), an empty or
+ * clothed slot the unarmoured rating. 0 when there is no table or record (OUT all none). Reads its base list and one
+ * item row per changed slot: once per change, at the fighter's next think (aw_combat.c worn_bound). */
+typedef struct {
+    float armor;             /* the change of the sheet's armour rating */
+    unsigned int mask,hits;  /* 2 bits per hit slot (aw_combat.h AW_CombatArmorHitSlot): the slots that changed, and
+                              * their class now (0 none, 1 light, 2 medium, 3 heavy) */
+    int shield;              /* the left hand: -2 as the sheet has it, -1 empty, else the row of the shield worn now */
+    int shield_class;        /* that shield's class (0 light, 1 medium, 2 heavy) */
+    int unknown;             /* pieces RATE did not know */
+} aw_actor_worn_change_t;
+int AW_ActorWornChange(const aw_actor_t *a,const unsigned char *skills,float unarmored,int one_hand,
+                       float (*rate)(int item,const unsigned char *skills,int *klass),aw_actor_worn_change_t *out);
 /* The type of the weapon the record of ROW holds (its weapon entry: the WPDT type, OpenMW's weapon type 0..13), -1
  * none (the animation's stance, aw_animkit.c). */
 int AW_ActorWeaponType(int row);

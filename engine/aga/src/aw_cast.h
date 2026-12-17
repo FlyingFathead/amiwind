@@ -134,6 +134,22 @@ float AW_SpellAiRateWeapon(const unsigned char damage[3][2],float strength_facto
 /* suggestCombatRange: the distance (game units) from which the caster casts a spell of RANGES (AW_CastRanges bits):
  * fCombatDistance for a Touch spell, else 4 x fCombatDistance x max(2, fHandToHandReach) */
 float AW_SpellAiCombatRange(int ranges,float combat_distance,float h2h_reach);
+/* NPC-DRINK-POTIONS-74: ratePotion (OpenMW 0.53 spellpriority.cpp 132-139): a potion's N effects rated as rateEffects
+ * does with no enemy (every effect aimed at an enemy, harmful or not Self, rates 0), each times fAIRangeMagicSpellMult on
+ * Target, fAIMagicSpellMult otherwise (rateEffects 712-737, useSpellMult), summed; no chance (a potion always works).
+ * prepareNextAction (aicombataction.cpp 178-189) takes the best potion over 0 before the magic items, the weapons and the
+ * spells, which must rate above it. */
+float AW_SpellAiRatePotion(const aw_spell_ai_t *c,const aw_spell_effect_t *e,const aw_mgef_t *m,int n);
+/* NPC-USE-MAGIC-ITEMS-74: rateMagicItem (OpenMW 0.53 spellpriority.cpp 169-208) of an item whose enchantment is TYPE
+ * (AENC: 0 cast once, 1 when strikes, 2 when used, 3 constant) with N effects: 0 when it has a Self effect and
+ * SELF_ACTIVE (its spell still on the fighter), or a Touch or Target effect and ENEMY_LASTS (its spell on the enemy for
+ * over 3 s more); a scroll (cast once) rates as rateEffects against the enemy; a When Used item only WORN (an NPC's
+ * equipped item; a creature's any) and CHARGED (its charge covers one cast at the fighter's cost,
+ * getEffectiveEnchantmentCastCost), rateEffects x 1.25; the other types 0. No chance (an item always casts).
+ * prepareNextAction (aicombataction.cpp 190-198) weighs the items with the potions, before the weapons and spells. */
+enum {AW_SPELL_AI_CAST_ONCE=0,AW_SPELL_AI_WHEN_STRIKES=1,AW_SPELL_AI_WHEN_USED=2,AW_SPELL_AI_CONSTANT=3};
+float AW_SpellAiRateMagicItem(const aw_spell_ai_t *c,int type,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,
+                              int self_active,int enemy_lasts,int worn,int charged);
 
 /* ---- engine glue (aw_cast.c; the landing in aw_mwhost.c) ---- */
 struct edict_s;

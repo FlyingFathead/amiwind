@@ -59,6 +59,9 @@ enum {G_IDLE,G_RUN,G_ATTACK,G_HIT,G_KNOCK,G_DEATH,G_BLOCK,G_DODGEL,G_DODGER,G_CA
  * (40 original) over 0.3 s, a real move through collision. */
 #define DODGE_UNITS 10.0f
 #define DODGE_SECONDS .3f
+/* the action loop (v0.0.74): the kinds of a fighter's next action (OpenMW 0.53 aicombataction.hpp: ActionWeapon,
+ * ActionSpell, ActionEnchantedItem, ActionPotion, ActionFlee) */
+enum {ACT_WEAPON,ACT_SPELL,ACT_ITEM,ACT_POTION,ACT_FLEE,ACT_KINDS};
 
 typedef struct {
     edict_t *e;
@@ -77,7 +80,14 @@ typedef struct {
      * a person's hit recovery runs under its own swing, shot or cast (hit_recovery; ends with the attack, set_state) */
     float hit_time;unsigned char hit_clock,hit_under;
     unsigned char rising;       /* ACTOR-KNOCKOUT-NO-GET-UP-69: getting up from a knockout (knockout_ends) */
-    float decide_at;            /* unreachable player: flee, re-decide at this time */
+    /* the action loop (v0.0.74, action_turn): its next reaction, the end of its chosen action's cooldown
+     * (a flight's 3 s, a potion's or an item's 0.75 s), its next sight test, the chosen action (ACT_*), ACT_FAR 1 when
+     * the chosen spell or item is a ranged one (a Target or Self effect), SIGHT its target seen at the last test, READY
+     * in range and in sight for it, APPROACH 1 after a reaction that found it out of range or out of sight, TURN_ON 1
+     * while it turns to its target each frame (turn_frame) and SHOWN the action the readout last named. 20 bytes; the
+     * four clocks they replace (the spells', the potions' twice, the flight's) were 16. */
+    float react_at,act_until,sight_at;
+    unsigned char act,act_far,sight,ready,approach,turn_on;short shown;
     signed char dodge_dir;      /* +1 right, -1 left */
     unsigned char has_block,has_dodge;
     float dodged;               /* units stepped of this dodge */
@@ -92,9 +102,9 @@ typedef struct {
     signed char sound_group,sound_frame;   /* the group frame whose sound keys last played (CREATURE-ANIM-SOUND-54) */
     short target_num;           /* COMBAT-ACTOR-VS-ACTOR-62: the actor it fights (edict number), 0 = the player */
     /* NPC-NO-SPELLCASTING-65: the spell it chose (ASPT row, -1 its weapon), that spell's ranges, chance and range (map
-     * units), when it decides again, and the cast under way: its release (seconds into S_CAST), end and the look */
+     * units), and the cast under way: its release (seconds into S_CAST), end and the look */
     short spell;unsigned char spell_ranges,cast_left;
-    float spell_chance,spell_range,spell_at,cast_release,cast_end;
+    float spell_chance,spell_range,cast_release,cast_end;
     int cast_look;
     /* its spells read once when the fight starts (the cheaper version: no disk read in the think after that): the
      * castable spells (ASPT row, cost, always-succeeds, their effects in sp_e/sp_m from FIRST, N of them) */
@@ -102,6 +112,25 @@ typedef struct {
     struct {short row;unsigned short cost;unsigned char first,n,always;} sp[32];
     aw_spell_effect_t sp_e[48];
     struct {uint32_t flags;float base_cost;int school;} sp_m[48];
+    /* NPC-DRINK-POTIONS-74: its potions, read when it first weighs them (and again when a script or the console changes
+     * what its record carries): each kind's AITM row, how many it carries, its effects in pot_e/pot_m from FIRST, N of
+     * them; its record's change list as read; SPELL_RATING the rating of the spell choose_spell chose. About 280 bytes a
+     * slot, 4.5 KB for the 16. */
+    unsigned char potions_cached,npotions,npot_effects;
+    struct {short item,count;unsigned char first,n;} pot[8];
+    aw_spell_effect_t pot_e[10];
+    struct {uint32_t flags;float base_cost;} pot_m[10];
+    float spell_rating;unsigned long potion_sig;
+    /* NPC-USE-MAGIC-ITEMS-74: its Cast When Used and Cast Once items, read with its potions: each one's AITM row, its
+     * effects in mi_e/mi_m from FIRST, N of them, its enchantment's TYPE (0 cast once, 2 when used), WORN (an NPC's When
+     * Used item counts only worn), its enchantment's cast cost and full charge; MITEM the one chosen as its next action
+     * (its index + 1, 0 none: a cleared slot has none) and MITEM_RANGE the gap it casts from; CASTING_ITEM 1 while that
+     * cast is under way. About 300 bytes. */
+    unsigned char nmitems,nmi_effects,casting_item,mitem;
+    struct {short item;unsigned char first,n,type,worn;float cost,full;} mi[4];
+    aw_spell_effect_t mi_e[10];
+    struct {uint32_t flags;float base_cost;} mi_m[10];
+    float mitem_range;
     /* ACTOR-RANGED-COMBAT-MISSING-66: a bow, crossbow or thrown weapon on its sheet: the ammunition read once from its
      * live record (AITM row, rounds left, its chop), and 1 while the swing under way is a shot */
     unsigned char shooting,ammo_known,ammo_chop[2];
@@ -119,8 +148,15 @@ typedef struct {
      * its best weapon again at its next action; about 48 bytes) */
     unsigned char were;
     /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72): 1 when its record gained or lost a bound weapon (AW_CombatWeighAgain):
-     * its weapons are weighed again at its next think */
-    unsigned char weigh_again;
+     * its weapons are weighed again at its next think. v0.0.74: WORN_AGAIN 1 when it gained or lost a bound armour
+     * piece (AW_CombatWornAgain): its sheet takes it at its next think (worn_bound), with what that changed: the armour
+     * rating added (BOUND_ARMOR), the hit-sound bits of the slots bound pieces took (BOUND_HITS_MASK) and their own
+     * bits before (BOUND_HITS_OWN), and its own shield while a bound shield is the one it blocks with. About 24 bytes. */
+    unsigned char weigh_again,worn_again,bound_shield,own_shield,own_shield_class;
+    float bound_armor,own_shield_health,own_shield_health_max;unsigned int bound_hits_mask,bound_hits_own;
+    /* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74, part b): the same for every slot its record's worn set changed, not the
+     * bound pieces' alone (worn_bound), and SHIELD_ITEM the shield it blocks with in place of its own (-1 none). */
+    short shield_item;
     struct {unsigned char weapon,weapon_skill,shield,shield_class,damage[3][2];unsigned int hit_classes;
             float reach,speed,weight,armor,weapon_health,weapon_health_max,shield_health,shield_health_max;} worn;
     /* CORPSE-SINKS-INTO-GROUND-70: where it fell (its origin at the death, set_state), the rest's state (0 none, 1 while
@@ -136,6 +172,9 @@ typedef struct {
     unsigned char passive;
     /* MAGIC-PARALYZE-DOES-NOT-HOLD-72: 1 while a Paralyze holds the fighter (paralysis_holds), asked again at held_at */
     unsigned char held;float held_at;
+    /* the action loop (v0.0.74, slice g): its hit attempt actor (hit_attempt: an edict number, 0 none), the ways
+     * it moves as its record says (move_kinds: MOVES_*, 0 not read yet) and 1 once it gives its fight up (fight_check) */
+    short tried_with;unsigned char kinds,give_up;
 } slot_t;
 /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72 (dbg combat): passive engages, the combat states refused to them, the fights on
  * sight refused to an actor that cannot fight, and the fight frames a passive slot stood through */
@@ -160,6 +199,13 @@ static float were_fight_mod=AW_WERE_FIGHT_MOD_DEFAULT;
 int (*aw_combat_known_werewolf)(void);
 static unsigned long were_aggro_starts;
 static int settings_ok,ai_ok,settings_tried;   /* settings_tried: read this load already (COMBAT-SETTINGS-REREAD-63) */
+/* The attack delay of a creature (GMST fCombatDelayCreature, its own line of combat/settings.txt; OpenMW 0.53
+ * aicombat.cpp startAttackIfReady 697-699: a person waits fCombatDelayNPC after an attack, a creature
+ * fCombatDelayCreature). Held here, not in aw_combat.h's settings (the CHIM world stage keys that header); -1: the
+ * image has no such line (built before v0.0.74), and a creature waits the person's delay as it did. */
+static float delay_creature=-1;
+/* dbg combat: the attack delays set, by kind; the casts that said no attack line (a first effect not on Target) */
+static unsigned long delays_creature,delays_npc,spell_lines_kept;
 static char sound_path[AW_SND_COUNT][32];
 static const char *const sound_key[AW_SND_COUNT]={"health","miss","punch","light","medium","heavy","swish","critical","fall","punch2"};
 enum {SND_HEALTH=AW_SND_HEALTH,SND_MISS=AW_SND_MISS,SND_PUNCH=AW_SND_PUNCH,SND_LIGHT=AW_SND_LIGHT,SND_MEDIUM=AW_SND_MEDIUM,
@@ -170,6 +216,9 @@ static aw_fighter_t you;        /* the player's sheet while anything is hostile 
 static int you_valid,battle,dead_music;
 static aw_combat_rng_t rng;
 static unsigned long seed_used,encounters;
+/* the action loop (v0.0.74): the reactions' own deviation (reaction_time), seeded with the encounter; a generator of its
+ * own, so the fight's dice fall as they did */
+static unsigned long react_seed=1;
 static float punch_started=-1;static int punch_struck;
 /* PLAYER-ANIM-GROUPS-NOT-PLAYED-66: the last damaging blow on the player (-1 none) and its random hit group; when the
  * player went down (knocked, the state AW_CombatPlayerReaction last saw); cleared with the fight (AW_CombatClear) */
@@ -372,7 +421,7 @@ int AW_CombatSettingsLoad(void) {
     if(settings_tried)return 0;
     settings_tried=1;
     memset(&aw_combat_settings,0,sizeof(aw_combat_settings));memset(sound_path,0,sizeof(sound_path));
-    memset(&aw_combat_ai,0,sizeof(aw_combat_ai));ai_ok=0;were_level=were_flee_mod=0;
+    memset(&aw_combat_ai,0,sizeof(aw_combat_ai));ai_ok=0;were_level=were_flee_mod=0;delay_creature=-1;
     were_distance_mod=AW_WERE_DISTANCE_MOD_DEFAULT;were_fight_mod=AW_WERE_FIGHT_MOD_DEFAULT;
     if(COM_FOpenFile("combat/settings.txt",&f)<0 || !f)return 0;
     if(!read_line(f,line,sizeof(line)) || strcmp(line,"AWCS1")){fclose(f);return 0;}
@@ -397,6 +446,8 @@ int AW_CombatSettingsLoad(void) {
         if(!strncmp(line,"text sMagicTargetResistsWeapons ",32)){
             strncpy(resist_text,line+32,sizeof(resist_text)-1);resist_text[sizeof(resist_text)-1]=0;continue;
         }
+        /* "fCombatDelayCreature VALUE": a creature's attack delay (delay_creature; not one of the settings counted) */
+        if(Q_sscanf(line,"fCombatDelayCreature %f",&value)==1){if(value>=0 && value<10)delay_creature=value;continue;}
         if(Q_sscanf(line,"sound %63s %63s",name,path)==2){
             for(i=0;i<AW_SND_COUNT;i++)if(!strcmp(name,sound_key[i]) && strlen(path)<sizeof(sound_path[i]) && !strstr(path,".."))strcpy(sound_path[i],path);
             continue;
@@ -466,7 +517,11 @@ extern int AW_MwscriptActors(void);
  * no armour rating (a creature's rating is its Shield effect alone, combat local.lua). Before, the sheet took the weapon
  * alone and such a creature never blocked. */
 int (*aw_combat_armour_class)(const char *id);
-#define CREATURE_ARMOR_SHIELD 8          /* the armour type of a shield (AITM type, the ESM armour type) */
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74, worn_bound): an armour piece's rating for a fighter's skills and its class,
+ * by the item catalogue (aw_mwhost.c armour_value_of); -1 unknown; NULL (the tools' fixtures): its row's armour, light.
+ * Declared where it is set (aw_mwhost.c), not in aw_combat.h (the CHIM world's key). */
+float (*aw_combat_armour_value)(int item,const unsigned char *skills,int *klass);
+#define CREATURE_ARMOR_SHIELD 8         /* the armour type of a shield (AITM type, the ESM armour type) */
 static unsigned long creature_shields;
 static void creature_shield(int row,aw_fighter_t *o) {
     aw_actor_t own;int items[24],counts[24],equipped[24],n,i,c;aw_item_t it;char id[64];
@@ -1220,12 +1275,22 @@ static const float items_hold_seconds=3,sheathe_seconds=2;
 static struct {edict_t *e,*item[AW_ITEMS_KINDS];float until;} sheathes[FIGHTS];
 static unsigned long items_held_count,sheathes_kept,sheathes_timed_out;   /* dbg combat */
 void AW_ItemsMoveSet(edict_t *from[AW_ITEMS_KINDS],edict_t *to[AW_ITEMS_KINDS]);   /* aw_items.c, declared there */
+/* ENGINE-FLOAT-INT-STORE-CLOBBER-72: a held item's model index as an integer, returned in a register, never converted
+ * straight into the slot's table: in the -O2 engine the 68040 float-to-integer conversion stored into
+ * s->item_model[k] used its own FPCR scratch register as the element's index, so the model kept for the draw went to
+ * the wrong place (the gate's engine step, tools/check_fpcr_store_clobber.py, refuses that code) */
+#if defined(__GNUC__)
+#define MODEL_APART __attribute__((noinline))
+#else
+#define MODEL_APART
+#endif
+static MODEL_APART int model_index_of(const edict_t *e) {return (int)e->v.modelindex;}
 static void items_drawn(slot_t *s,int in_hand) {
     int k;
     for(k=0;k<AW_ITEMS_KINDS;k++){
         edict_t *i=s->item[k];
         if(!i || i->free)continue;
-        if(!in_hand && i->v.modelindex>0){s->item_model[k]=(short)i->v.modelindex;i->v.modelindex=0;}
+        if(!in_hand && i->v.modelindex>0){s->item_model[k]=(short)model_index_of(i);i->v.modelindex=0;}
         else if(in_hand && s->item_model[k]>0 && i->v.modelindex==0)i->v.modelindex=s->item_model[k];
     }
     if(in_hand)memset(s->item_model,0,sizeof(s->item_model));
@@ -1321,8 +1386,36 @@ static void sheathes_update(int now) {
         AW_ItemsUpdate(e,sheathes[i].item);
     }
 }
+/* the action loop (v0.0.74, slice g): the hit attempt actors (OpenMW 0.53 npc.cpp onHit 699-712, creature.cpp
+ * onHit 374-387; read, not copied): when a blow, a shot or a harmful spell of A reaches V, a hit or a miss, V keeps A and
+ * A keeps V as its hit attempt actor, each only when it has none yet and A fights V or is the player. The player's is
+ * PLAYER_TRIED (an edict number, 0 none), a fighter's its slot's tried_with. They go with the fight (actors.cpp
+ * 1578-1589: the actor dead or no longer fighting; tried_check, release) and with the map. fight_check asks them: a
+ * fighter that cannot fight the player flees after such an attempt between them, else its fight ends (aicombat.cpp
+ * 233-242). A fighter's spell reaching the player is not counted yet: its landing is the host's, which does not say who
+ * cast it. */
+static short player_tried;
+static unsigned long hit_attempts;
+static void tried_check(void) {
+    slot_t *t;
+    if(player_tried>0 && player_tried<sv.num_edicts && (t=slot_of(EDICT_NUM(player_tried)))!=NULL && !t->f.dead &&
+       t->state!=S_DEAD)return;
+    player_tried=0;
+}
+static void hit_attempt(edict_t *a,edict_t *v) {
+    edict_t *p=player();slot_t *sa,*sb;
+    if(!a || !v || a==v)return;
+    sa=a==p?NULL:slot_of(a);sb=v==p?NULL:slot_of(v);
+    if(a!=p && (!sa || (sa->target_num?EDICT_NUM(sa->target_num)!=v:v!=p)))return;   /* A fights V, or is the player */
+    tried_check();hit_attempts++;
+    if(v==p){if(!player_tried)player_tried=(short)NUM_FOR_EDICT(a);}
+    else if(sb && !sb->tried_with)sb->tried_with=(short)NUM_FOR_EDICT(a);
+    if(a==p){if(!player_tried)player_tried=(short)NUM_FOR_EDICT(v);}
+    else if(!sa->tried_with)sa->tried_with=(short)NUM_FOR_EDICT(v);
+}
 static void release(slot_t *s) {
     edict_t *alive=s->e && !s->e->free && s->state!=S_DEAD?s->e:NULL;
+    if(s->e && player_tried==NUM_FOR_EDICT(s->e))player_tried=0;   /* the action loop (v0.0.74): it goes with the fight */
     sheet_store(s,"release");   /* ACTOR-HEALTH-STATES-74 H1, H2: the fight's last values onto the record */
     /* ACTOR-KNOCKOUT-DRAWN-AWAY-71: let go while down, it stands where its body lay (the last walk's place; nothing is
      * traced here) */
@@ -1413,6 +1506,7 @@ static void begin_encounter(void) {
     /* 24 bits: exact in the float cvar, so a printed seed replays (aw_combat_seed). */
     if(!seed){seed=(0x41c64e6dUL^((boot_seed*2246822519UL)&0xffffffffUL)^((encounters+1)*2654435761UL))&0xffffffUL;if(!seed)seed=1;}
     AW_CombatSeed(&rng,seed);seed_used=seed;encounters++;
+    react_seed=seed;   /* the action loop (v0.0.74): the reactions' times from the same seed, so a seed replays them */
     memset(&totals,0,sizeof(totals));totals.seed=seed;totals.started=sv.time;
     memset(&cost,0,sizeof(cost));      /* the thinks per second of dbg combat are this encounter's */
     memset(&frame_worst,0,sizeof(frame_worst));memset(&think_worst,0,sizeof(think_worst));   /* and its worst frame and think */
@@ -1539,6 +1633,7 @@ static void fighter_were(slot_t *s) {
             s->f.attacking=0;set_state(s,S_CHASE,G_IDLE);
         }
         s->spell=-1;s->shooting=0;s->ammo_known=0;   /* no spell, no shot: the claws (prepareNextAction 170-174) */
+        s->mitem=0;s->act=ACT_WEAPON;                /* the action loop (v0.0.74): nor a magic item */
         items_hide(s);                               /* nothing held (aw_items.c draws nothing for it either) */
         were_turns++;
     }else{
@@ -1547,7 +1642,13 @@ static void fighter_were(slot_t *s) {
         s->f.hit_classes=s->worn.hit_classes;s->f.reach=s->worn.reach;s->f.speed=s->worn.speed;s->f.weight=s->worn.weight;
         s->f.armor=s->worn.armor;s->f.weapon_health=s->worn.weapon_health;s->f.weapon_health_max=s->worn.weapon_health_max;
         s->f.shield_health=s->worn.shield_health;s->f.shield_health_max=s->worn.shield_health_max;
-        fighter_load(s);s->spell_at=(float)sv.time;  /* its load again; its next action weighed at once */
+        fighter_load(s);s->act_until=(float)sv.time;  /* its load again; its next action weighed at its next reaction */
+        /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): a bound item that came or went in that form is taken up now */
+        if(AW_ActorBoundSlots(AW_MwscriptActorOf(s->e,NULL)) || AW_ActorIsBoundItem(s->wield_item) || s->bound_armor!=0 ||
+           s->bound_hits_mask || s->bound_shield)
+            s->weigh_again=s->worn_again=1;
+        {const aw_actor_t *w=AW_MwscriptActorOf(s->e,NULL);
+         if(w && ((w->flags&AWL_WORN) || w->nitems || AW_ActorSheetApart(w)))s->worn_again=1;}
         if(!s->f.dead && items_spare()){
             AW_ItemsShow(s->e,s->item);
             /* ARENA-RANGED-NO-AMMO-69: the weapon it took up when its rounds ran out, not its record's ranged one */
@@ -1615,10 +1716,21 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
     }
     if(!layout || !layout_parse(s,layout))layout_default(s);
     AW_PathReset(&s->path,(int)floor(e->v.origin[0]),(int)floor(e->v.origin[1]));
-    s->next_think=s->last_think=(float)sv.time;s->cooldown=.5f;
-    s->spell=-1;s->spell_at=(float)sv.time;   /* the first decision at its first think */
+    /* COMBAT-ATTACK-DELAY-CUT-BY-THINK-74: no attack delay at the fight's start (OpenMW 0.53 aicombat.cpp 523,
+     * mAttackCooldown 0): the first attack waits for the draw and a reaction in range and in sight; the 0.5 s here before
+     * was counted down by the think's time, during the draw too (delay_step) */
+    s->next_think=s->last_think=(float)sv.time;s->cooldown=0;
+    s->spell=-1;   /* the action loop (v0.0.74): its first reaction, decision and sight test at its first think */
+    s->react_at=s->act_until=s->sight_at=(float)sv.time;s->shown=-1;
     fighter_load(s);
     fighter_were(s);                           /* NPC-WEREWOLF-FIGHTS-ARMED-68: a turned character fights with its claws */
+    /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): a fight that starts while its record wears bound items takes them up at
+     * its first think (its bound weapon in the hand, its bound armour on its sheet) */
+    {aw_actor_t *bound=AW_MwscriptActorOf(e,NULL);if(bound && AW_ActorBoundSlots(bound))s->weigh_again=s->worn_again=1;
+     /* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74, part b): and a record that wears another set than its start set, or whose
+      * items changed (a worn piece taken away in a game saved before), or whose start set's armour is not its sheet's
+      * (the original's autoEquip against the sheet's first piece of each slot), the set it wears */
+     if(bound && ((bound->flags&AWL_WORN) || bound->nitems || AW_ActorSheetApart(bound)))s->worn_again=1;}
     set_state(s,S_CHASE,G_IDLE);
     if(retry.valid && retry.npc[s-slots].e!=e){
         retry.npc[s-slots].e=e;VectorCopy(e->v.origin,retry.npc[s-slots].origin);VectorCopy(e->v.angles,retry.npc[s-slots].angles);
@@ -1646,7 +1758,7 @@ int AW_CombatEngage(edict_t *e,const aw_fighter_t *fighter,const char *layout) {
 }
 static void shots_clear(void);
 void AW_CombatClear(void) {
-    int i;for(i=0;i<FIGHTS;i++)if(slots[i].e)release(&slots[i]);enemy=NULL;you_valid=0;retry.valid=0;
+    int i;for(i=0;i<FIGHTS;i++)if(slots[i].e)release(&slots[i]);enemy=NULL;you_valid=0;retry.valid=0;player_tried=0;
     you_hit_at=-1;you_down_seen=0;shots_clear();
     sheathes_update(0);         /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: a clear puts every set away at once */
     bodies_drop(NULL);          /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: and the bodies' (laid again with their place) */
@@ -1823,6 +1935,16 @@ static unsigned long disease_contacts;
  * use, with the attacker's and the victim's sheets after it. Not in aw_combat.h (the CHIM world's key). */
 void (*aw_combat_blow_seen)(struct edict_s *attacker,struct edict_s *victim,int attack,const aw_swing_t *out,
                             const aw_fighter_t *a,const aw_fighter_t *v);
+/* SUMMONED-CREATURES-62 (COMBAT-SUMMON-ALLY-62): a blow, a shot or a harmful spell that reached its victim (an actor or the
+ * player), a hit or a miss, reported for the hit attempt records a summoned creature takes its summoner's foes by
+ * (OpenMW 0.53 apps/openmw/mwclass/npc.cpp onHit 699-712; aw_summon.h, aw_mwhost.c summon_hit_attempt; the spells are
+ * reported there). AW_FRIENDLY_BLOW: the player's melee blow (MELEE 1) or harmful spell (0) on an actor in no fight that
+ * is his own summon: 1 when it is a friendly hit, which starts no fight and is no assault (combat.cpp friendlyHit
+ * 783-804, aw_mwhost.c summon_friendly_blow; a shot is never one). NULL, as without summons: nothing. Not in aw_combat.h
+ * (the CHIM world's key). */
+void (*aw_combat_hit_attempt)(struct edict_s *attacker,struct edict_s *victim);
+int (*aw_combat_friendly_blow)(struct edict_s *victim,int melee);
+static unsigned long friendly_blows;
 /* The NPC struck at its hit key: resolve against the player. */
 static void npc_strike(slot_t *s,edict_t *p) {
     aw_swing_t out;float dz,gap=gap_to(s->e,p,&dz),reach=AW_CombatReach(&aw_combat_settings,&s->f)*SCALE;int mapped;
@@ -1834,6 +1956,8 @@ static void npc_strike(slot_t *s,edict_t *p) {
         if(readout.value)Con_Printf("Combat: %s swings, out of reach\n",s->f.name);
         return;
     }
+    hit_attempt(s->e,p);   /* the action loop (v0.0.74): its blow reached the player, a hit or a miss */
+    if(aw_combat_hit_attempt)aw_combat_hit_attempt(s->e,p);   /* SUMMONED-CREATURES-62: its blow reached the player */
     you.staggered=0;
     you.block_off=(unsigned char)(block_cvar.value && !AW_CombatGuarding());
     /* RESIST-NORMAL-WEAPONS-61: the player's own resistance against an NPC's weapon (the NPC sheets carry no weapon
@@ -1941,6 +2065,8 @@ static void npc_strike_actor(slot_t *s,slot_t *v) {
         s->f.fatigue-=aw_combat_settings.fFatigueAttackBase+(s->f.weapon?s->f.weight*s->strength*aw_combat_settings.fWeaponFatigueMult:0);
         return;
     }
+    hit_attempt(s->e,v->e);   /* the action loop (v0.0.74): its blow reached the actor it fights */
+    if(aw_combat_hit_attempt)aw_combat_hit_attempt(s->e,v->e);   /* SUMMONED-CREATURES-62: its blow reached V */
     s->f.weapon_normal=(unsigned char)(s->f.weapon!=0);
     v->f.resist_normal=s->f.weapon_normal?normal_resistance(v->e,0):0;
     hit_effects(s->e,&s->f);hit_effects(v->e,&v->f);
@@ -2422,7 +2548,10 @@ static void player_strike(edict_t *p) {
     if(t && !(s=slot_of(t)) && !placed_dead(t)){
         /* Any resident: hitting it starts a fight (OpenMW actorAttacked). */
         eval_t *v=GetEdictFieldValue(t,"aw_source_id");
-        if(!v || !v->string || !*(pr_strings+v->string)){t=NULL;}
+        /* SUMMONED-CREATURES-62: the player's own summon in no fight: a blow that reaches it is a friendly hit until the
+         * fourth (combat.cpp friendlyHit 783-804), one out of reach reaches no one; neither starts a fight or an assault */
+        if(aw_combat_friendly_blow && aw_combat_friendly_blow(t,gap<=reach)){if(gap<=reach)friendly_blows++;t=NULL;}
+        else if(!v || !v->string || !*(pr_strings+v->string)){t=NULL;}
         else{
             unsigned char aware;
             strncpy(id,pr_strings+v->string,sizeof(id)-1);id[sizeof(id)-1]=0;
@@ -2459,6 +2588,8 @@ static void player_strike(edict_t *p) {
     /* MWSCRIPT-ONPCHITME-NEVER-SET-68: the player's blow at an actor in reach, a hit or a miss (OpenMW 0.51 mwclass/
      * npc.cpp and creature.cpp onHit set the script's OnPCHitMe before the blow's outcome is looked at) */
     if(aw_combat_pc_hit)aw_combat_pc_hit(t);
+    hit_attempt(p,t);   /* the action loop (v0.0.74): the hit attempt actors, as OnPCHitMe */
+    if(aw_combat_hit_attempt)aw_combat_hit_attempt(p,t);   /* SUMMONED-CREATURES-62: the same moment (npc.cpp onHit) */
     /* The attack type: by the movement at the swing's start, or the best attack
      * (character.cpp); the strength: how long the attack button was held. */
     attack=best_cvar.value?AW_CombatBestAttackPlayer(&you):AW_CombatMovementAttack(pv.move_fwd,pv.move_side);
@@ -2575,8 +2706,7 @@ static void watch_punch(edict_t *p) {
 }
 
 /* ---- NPC-NO-SPELLCASTING-65: the fighter's spells (aw_cast.h AW_SpellAi*, OpenMW aicombataction.cpp) ---- */
-#define SPELL_DECIDE 1.0f           /* seconds between two choices of the next action (OpenMW: when an action ends) */
-#define SPELL_LIST 32               /* the spells of one fighter weighed */
+#define SPELL_LIST 32              /* the spells of one fighter weighed */
 #define CAST_FALLBACK .5f           /* the release of a fighter without a spellcast group (seconds) */
 #define CAST_TAIL .4f               /* the group's rest after the release, before the next action */
 typedef struct {aw_actor_t *self;uint32_t enemy_ref;} spell_ctx_t;
@@ -2610,6 +2740,27 @@ static int ai_dispel(void *ctx,int who,int effect,int negative) {
     return k;
 }
 static unsigned long spell_ratings;
+/* The action loop (v0.0.74; OpenMW 0.53 prepareNextAction 162-249 weighs every action against the actor's
+ * own enemy, whoever it is): the enemy P of S as the rules see it: the player (its sheet, its spell stance, its load,
+ * its active effects by AW_ACTOR_PLAYER_REF), or the actor S fights (its fight sheet, a spell chosen or under way as its
+ * stance, else its weapon; a character's load from its sheet; its live record's active effects, none without one) */
+static void enemy_view(slot_t *s,edict_t *p,aw_spell_ai_t *c,spell_ctx_t *ctx) {
+    slot_t *v=s->target_num?actor_target(s):NULL;const aw_fighter_t *f=v?&v->f:&you;aw_actor_t *r;int i;
+    r=v?AW_MwscriptActorOf(v->e,NULL):NULL;
+    ctx->enemy_ref=v?(r?r->reference:0):AW_ACTOR_PLAYER_REF;
+    c->enemy=1;c->enemy_npc=v?!v->f.creature:1;c->enemy_down=f->knocked!=0;c->enemy_underwater=AW_AmbientInWater(p->v.origin);
+    if(v)c->enemy_ready=v->state==S_CAST || v->spell>=0?2:1;
+    else c->enemy_ready=AW_CastReady()?2:field(p,"aw_hand_goal",0)!=0?1:0;
+    c->enemy_armor=f->armor>0;c->enemy_weapon=f->weapon!=0;
+    for(i=0;i<8;i++)c->enemy_attributes[i]=f->attributes[i];
+    for(i=0;i<27;i++)c->enemy_skills[i]=f->skills[i];
+    c->enemy_magicka=f->magicka;c->resist=ai_resist;
+    if(!v){c->enemy_inventory=1;c->enemy_encumbrance=AW_PlayerEncumbrance(&c->enemy_capacity);}
+    else if(!v->f.creature){
+        c->enemy_inventory=1;c->enemy_capacity=(float)f->attributes[AW_STR]*5;   /* fEncumbranceStrMult 5 */
+        c->enemy_encumbrance=f->encumbrance*c->enemy_capacity;
+    }
+}
 /* The fighter's castable spells, read from the actor table once per fight (at its first choice): the list, each
  * spell's row, cost and flags, its effects and their MGEF values (about 1 + 3n reads for n spells, then none). A spell
  * whose effects no longer fit the slot's effect store is left out. Powers and abilities are never cast here. */
@@ -2649,9 +2800,11 @@ static int cached_effects(const slot_t *s,int i,aw_spell_effect_t *e,aw_mgef_t *
     return ne;
 }
 static int cached_index(const slot_t *s,int row) {int i;for(i=0;i<s->nspells;i++)if(s->sp[i].row==row)return i;return -1;}
-/* The next action of S against the player P: the best spell when it rates above the weapon (OpenMW prepareNextAction:
- * hand to hand and a creature's own attacks rate 0, so any useful spell wins there); S->spell -1 = the weapon. */
-static void choose_spell(slot_t *s,edict_t *p) {
+/* The spell S weighs for its next action against its enemy P (the player or, since v0.0.74's action loop, the actor
+ * it fights: enemy_view): the best spell that rates above OVER, the best of its potions, magic items and the weapon in its
+ * hand in the same weighing (OpenMW prepareNextAction 231-240: hand to hand and a creature's own attacks rate 0, so any
+ * useful spell wins there); S->spell -1 = none above it. */
+static void choose_spell(slot_t *s,edict_t *p,float over) {
     aw_actor_t *a=AW_MwscriptActorOf(s->e,NULL);aw_spell_ai_t c;spell_ctx_t ctx;
     int n,i,best=-1;float best_rating,cost_mult=AW_DialwinEffectCostMult();
     s->spell=-1;
@@ -2662,24 +2815,18 @@ static void choose_spell(slot_t *s,edict_t *p) {
     n=s->nspells;
     if(n<=0)return;
     if(!(cost_mult>0))cost_mult=.5f;   /* the masters' fEffectCostMult */
-    memset(&c,0,sizeof(c));ctx.self=a;ctx.enemy_ref=AW_ACTOR_PLAYER_REF;
+    memset(&c,0,sizeof(c));ctx.self=a;
     c.npc=!s->f.creature;c.beast=0;   /* the beast races' helm and boots rule: the race is not on the sheet yet */
     c.health=s->f.health;c.health_max=s->f.health_max;c.fatigue=s->f.fatigue;c.fatigue_max=s->f.fatigue_max;
     for(i=0;i<27;i++)c.skills[i]=AW_ActorStat(a,AWA_SKILL+i);
     c.underwater=AW_AmbientInWater(s->e->v.origin);
-    c.enemy=1;c.enemy_npc=1;c.enemy_down=you.knocked!=0;c.enemy_underwater=AW_AmbientInWater(p->v.origin);
-    c.enemy_ready=AW_CastReady()?2:field(p,"aw_hand_goal",0)!=0?1:0;
-    c.enemy_armor=you.armor>0;c.enemy_weapon=you.weapon!=0;
-    for(i=0;i<8;i++)c.enemy_attributes[i]=you.attributes[i];
-    for(i=0;i<27;i++)c.enemy_skills[i]=you.skills[i];
-    c.enemy_magicka=you.magicka;
-    c.has=ai_has;c.resist=ai_resist;c.active=ai_active;c.dispel=ai_dispel;c.ctx=&ctx;
+    enemy_view(s,p,&c,&ctx);
+    c.has=ai_has;c.active=ai_active;c.dispel=ai_dispel;c.ctx=&ctx;
     /* Restore and Absorb Magicka: the need (getRestoreMagickaPriority) from the kept spells' costs */
     c.magicka=AW_ActorStat(a,AWA_MAGICKA);c.magicka_max=a->dyn_base[1];
     for(i=0;i<n;i++)if((float)s->sp[i].cost>c.magicka && (float)s->sp[i].cost<c.magicka_max){c.magicka_need=2;break;}
-    /* Burden on the player by the player's load (AW_PlayerEncumbrance); Feather on itself by the Burden and Feather on
-     * it (a character's carried weight is not summed in a fight: 0); no fighter carries arrows here (the bound bow) */
-    if(!s->target_num){c.enemy_inventory=1;c.enemy_encumbrance=AW_PlayerEncumbrance(&c.enemy_capacity);}
+    /* Burden on the enemy by its load (enemy_view); Feather on itself by the Burden and Feather on it (a character's
+     * carried weight is not summed in a fight: 0); no fighter carries arrows here (the bound bow) */
     c.inventory=c.npc;
     c.encumbrance=ai_has(&ctx,0,AW_EFFECT_BURDEN)-ai_has(&ctx,0,AW_EFFECT_FEATHER);if(c.encumbrance<0)c.encumbrance=0;
     c.capacity=AW_ActorStat(a,AWA_ATTRIBUTE+0)*5;   /* Strength x fEncumbranceStrMult (5 in the masters) */
@@ -2687,15 +2834,9 @@ static void choose_spell(slot_t *s,edict_t *p) {
     /* the masters' values (Morrowind.esm): fAIMagicSpellMult 3, fAIRangeMagicSpellMult 5, fCombatInvisoMult 0.2 */
     c.spell_mult=3;c.range_spell_mult=5;c.effect_cost_mult=cost_mult;
     c.inviso_mult=aw_combat_settings.fCombatInvisoMult>0?aw_combat_settings.fCombatInvisoMult:.2f;
-    /* the weapon's rating (rateWeapon): an NPC's melee weapon; hand to hand and a creature's attacks rate 0 */
-    best_rating=0;
-    if(s->f.weapon && s->f.creature!=1){
-        float strength=aw_combat_settings.fDamageStrengthBase+aw_combat_settings.fDamageStrengthMult*s->f.attributes[AW_STR]*.1f;
-        float condition=s->f.weapon_health_max>0?s->f.weapon_health/s->f.weapon_health_max:1;
-        best_rating=AW_SpellAiRateWeapon(s->f.damage,strength,condition,(float)AW_CombatHitChance(&aw_combat_settings,&s->f,&you),
-                                         s->f.speed>0?s->f.speed:1,s->f.skills[s->f.weapon_skill<27?s->f.weapon_skill:AW_SK_H2H],
-                                         aw_combat_ai.fAIMeleeWeaponMult>0?aw_combat_ai.fAIMeleeWeaponMult:2);
-    }
+    /* above the best of the same weighing so far: its potions, its magic items and the weapon in its hand (weapon_rating:
+     * rateWeapon; hand to hand and a creature's attacks rate 0) */
+    best_rating=over;
     for(i=0;i<n;i++){
         aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];int type=AW_SPELL_TYPE_SPELL,mcost=s->sp[i].cost,school,ne,row=s->sp[i].row;
         float chance,base,r;
@@ -2713,6 +2854,7 @@ static void choose_spell(slot_t *s,edict_t *p) {
     }
     if(best<0)return;
     s->spell=(short)best;totals.npc_spell_choices++;
+    s->spell_rating=best_rating;   /* NPC-DRINK-POTIONS-74: the readout's rating of the chosen spell */
     /* the range it casts from (suggestCombatRange), in map units */
     s->spell_range=AW_SpellAiCombatRange(s->spell_ranges,aw_combat_settings.fCombatDistance,
                                          aw_combat_settings.fHandToHandReach)*SCALE;
@@ -2728,13 +2870,20 @@ static int start_cast(slot_t *s,edict_t *p) {
     mcost=s->sp[ci].cost;
     if(AW_ActorStat(a,AWA_MAGICKA)<(float)mcost)return 0;
     AW_ActorModCurrent(a,AWA_MAGICKA,-(float)mcost);   /* NPC-CAST-MAGICKA-NOT-PAID-66: stat 1 was Intelligence, which ModCurrent ignores */
+    /* NPC-CAST-MAGICKA-NOT-PAID-66: the fight's sheet pays too. The sheet holds the fight's own values and every frame
+     * of the fight stores it onto the record (aw_mwhost.c actors_from_fights, AW_ActorSheetStore): paid on the record
+     * alone, the cost was written back over the next frame and the caster never ran out. Never below 0 (GetMagicka). */
+    s->f.magicka-=(float)mcost;if(s->f.magicka<0)s->f.magicka=0;
     range=e[0].range<=AW_RANGE_TARGET?(int)e[0].range:AW_RANGE_TARGET;
     r=AW_AnimKitCast(s->e,variant[range]);
     s->cast_release=r>=0 && r<3?r:CAST_FALLBACK;s->cast_end=s->cast_release+CAST_TAIL;s->cast_left=0;
     /* the look (hand glow, cast sound, the orb or egg) starts with the animation and leaves on the release */
     s->cast_look=AW_MagicCastLookStart(NUM_FOR_EDICT(s->e),e[0].effect,range,0);
     set_state(s,S_CAST,r>=0?G_IDLE:G_CAST);s->f.attacking=1;   /* no kit cast (a skeletal creature): its own cast group */
-    voice(s->e,AW_VOICE_SWING);
+    /* the attack line only for a spell whose first effect is on Target (startAttackIfReady 677-684, canShout); before
+     * v0.0.74 a Self or Touch spell had it too */
+    if(e[0].range==AW_RANGE_TARGET)voice(s->e,AW_VOICE_SWING);
+    else spell_lines_kept++;
     if(readout.value){
         char name[32];   /* the readout's name only: one read while the readout is on */
         if(!AW_ActorSpellInfo(s->spell,NULL,name,sizeof(name),NULL))name[0]=0;
@@ -2742,11 +2891,14 @@ static int start_cast(slot_t *s,edict_t *p) {
     }
     return 1;
 }
+/* the action loop (v0.0.74): whom S's cast or item lands on: the actor it fights, NULL for the player (aw_cast.c) */
+static edict_t *cast_target(slot_t *s) {slot_t *v=s->target_num?actor_target(s):NULL;return v?v->e:NULL;}
 /* the release of a cast under way: the roll (CastSpell::cast), then the delivery as the player's */
 static void cast_release(slot_t *s) {
     int roll=AW_CombatRoll100(&rng),ok=roll<(int)s->spell_chance || s->spell_chance>=100,sent=-1;
     s->cast_left=1;
-    if(ok && (sent=AW_CastActorRelease(s->e,NULL,s->spell,AW_CombatReach(&aw_combat_settings,&s->f)*SCALE))>=0)
+    if(s->target_num && !cast_target(s))ok=0;   /* its actor is gone: never the player instead */
+    if(ok && (sent=AW_CastActorRelease(s->e,cast_target(s),s->spell,AW_CombatReach(&aw_combat_settings,&s->f)*SCALE))>=0)
         totals.npc_casts++;
     else totals.npc_cast_fails++;
     /* FIGHTALL-ALLY-IN-LINE-STALL-74: what came of the cast, said (before, only its start was: a fight lost to an
@@ -2861,7 +3013,7 @@ float AW_CombatRateWeapon(const aw_combat_settings_t *s,const aw_fighter_t *acto
                           int beyond,int wet,float condition,float resist);   /* aw_combat_rules.c, declared there */
 int AW_ItemsWield(edict_t *actor,edict_t *items[AW_ITEMS_KINDS],int item);   /* aw_items.c, declared there */
 int AW_CombatWieldType(edict_t *e);                                           /* aw_animkit.c drive's stance */
-static unsigned long rerates,rerate_melee,rerate_fists,rerate_ranged,wield_unseen;
+static unsigned long rerates,rerate_melee,rerate_fists,rerate_ranged,wield_unseen,rerate_bound;
 /* the change list of a live record as one number: an AddItem or RemoveItem by anyone changes it (NULL: 0) */
 static unsigned long record_sig(const aw_actor_t *a) {
     unsigned long h=2166136261UL;int i;
@@ -2892,19 +3044,34 @@ static void spent_add(slot_t *s,int item) {
     for(k=0;k<4;k++)if(s->spent[k].count && s->spent[k].item==item){s->spent[k].count++;return;}
     for(k=0;k<4;k++)if(!s->spent[k].count){s->spent[k].item=(short)item;s->spent[k].count=1;return;}
 }
+/* the weapon row S's sheet was made with (AW_ActorSheetSlots' right hand; LIVE its record, else its record's own list),
+ * -1 when none is known */
+static int sheet_weapon(const slot_t *s,const aw_actor_t *live) {
+    aw_actor_t own;int sheet[AW_ACTOR_SLOTS],row;
+    if(!live){
+        if(!s->f.id[0] || (row=AW_ActorFind(s->f.id))==AW_ACTOR_NONE || row<0)return -1;
+        memset(&own,0,sizeof(own));own.base=(uint16_t)row;live=&own;
+    }
+    return AW_ActorSheetSlots(live,sheet)?sheet[AW_ACTOR_SLOT_RIGHT]:-1;
+}
 /* the ammunition of S's ranged weapon now: the best round of the needed type it carries (a thrown weapon: the held
- * weapon itself, its stack), and the ranged weapon's own row (the one rerate takes up again) */
+ * weapon itself, its stack), and the ranged weapon's own row (the one rerate takes up again). The weapon held is the
+ * one in its hand, else its sheet's (MWSCRIPT-ADDITEM-NO-EQUIP-68, v0.0.74: a person's worn marks are the set the
+ * original puts on it, which need not hold the weapon its sheet was made with); the worn marks only when neither is
+ * known. */
 static void ammo_read(slot_t *s) {
     aw_actor_t *live;int items[CARRIED],counts[CARRIED],equipped[CARRIED],n,i,need=AW_CombatAmmoType(s->f.weapon),best=-1;
-    aw_item_t it;
+    int held,mark;aw_item_t it;
     s->ammo_known=1;s->ammo_item=-1;s->ammo_left=0;s->ammo_chop[0]=s->ammo_chop[1]=0;
     if(need<0)return;
     n=carried(s,&live,items,counts,equipped,CARRIED);
     s->inv_sig=record_sig(live);
+    held=s->wield_item>=0?s->wield_item:sheet_weapon(s,live);
     for(i=0;i<n;i++){
         if(!AW_ActorItem(items[i],&it) || it.kind!=AWK_WEAPON || counts[i]<=0)continue;
-        if(it.type+1==s->f.weapon && (s->ranged_item<0 || equipped[i]))s->ranged_item=(short)items[i];
-        if(need?it.type+1==need:(it.type==11 && equipped[i])){
+        mark=held>=0?items[i]==held:equipped[i]>0;
+        if(it.type+1==s->f.weapon && (s->ranged_item<0 || mark))s->ranged_item=(short)items[i];
+        if(need?it.type+1==need:(it.type==11 && mark)){
             if(best<0 || it.damage[0]+it.damage[1]>best){
                 best=it.damage[0]+it.damage[1];s->ammo_item=(short)items[i];s->ammo_left=counts[i];
                 s->ammo_chop[0]=it.damage[0];s->ammo_chop[1]=it.damage[1];
@@ -2942,7 +3109,7 @@ static void shot_aim_point(edict_t *t,vec3_t out);   /* below, with the shot */
 /* S weighs its weapons against P (prepareNextAction's weapon part): the best rounds of each type, then every weapon it
  * carries; the best above 0 goes on its sheet and into its hand, none = hand to hand */
 static void rerate(slot_t *s,edict_t *p) {
-    int items[CARRIED],counts[CARRIED],n,i,best=-1,arrow_i=-1,bolt_i=-1,beyond,wet;int equipped[CARRIED];
+    int items[CARRIED],counts[CARRIED],n,i,best=-1,arrow_i=-1,bolt_i=-1,beyond,wet,bound=-1;int equipped[CARRIED];
     float arrow=0,bolt=0,r,top=0,dz,melee=ai_ok && aw_combat_ai.fAIMeleeWeaponMult>0?aw_combat_ai.fAIMeleeWeaponMult:2;
     aw_actor_t *live;aw_item_t it,chosen;vec3_t at;
     const char *what;
@@ -2965,7 +3132,13 @@ static void rerate(slot_t *s,edict_t *p) {
         if(it.type==12 && r>arrow){arrow=r;arrow_i=i;}
         if(it.type==13 && r>bolt){bolt=r;bolt_i=i;}
     }
-    for(i=0;i<n;i++){
+    /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): a bound weapon its record holds goes into the hand, whatever it rates
+     * (OpenMW 0.53 spelleffects.cpp addBoundItem 184-217: equipped at once; aw_actorstate.h AW_ActorBoundSlots); a
+     * bound bow only with arrows to shoot (OpenMW's fight never casts it without: spellpriority.cpp rateEffect) */
+    for(i=0;i<n && bound<0;i++)
+        if(equipped[i] && counts[i]>0 && AW_ActorIsBoundItem(items[i]) && AW_ActorItem(items[i],&it) && it.kind==AWK_WEAPON &&
+           it.type<=11 && (it.type!=9 || arrow_i>=0) && (it.type!=10 || bolt_i>=0)){bound=best=i;chosen=it;rerate_bound++;}
+    for(i=0;i<n && bound<0;i++){
         float condition=1;
         if(counts[i]<=0 || !AW_ActorItem(items[i],&it) || it.kind!=AWK_WEAPON || it.type>11)continue;
         if(items[i]==s->wield_item && s->f.weapon && s->f.weapon_health_max>0)condition=s->f.weapon_health/s->f.weapon_health_max;
@@ -2982,39 +3155,108 @@ static void rerate(slot_t *s,edict_t *p) {
         float health=items[best]==s->wield_item?s->f.weapon_health:-1;
         (void)AW_CombatCreatureWeapon(&s->f,&chosen);
         if(health>=0)s->f.weapon_health=health;          /* the weapon in the hand keeps its wear */
-        if(chosen.type<=8){rerate_melee++;what="it takes up its";}
+        if(chosen.type<=8){rerate_melee+=bound<0;what="it takes up its";}
         else{
             int k=chosen.type==9?arrow_i:chosen.type==10?bolt_i:best;
             aw_item_t rnd;
-            rerate_ranged++;what=NULL;
+            rerate_ranged+=bound<0;what=NULL;
             if(k>=0 && AW_ActorItem(items[k],&rnd)){
                 s->ammo_item=(short)items[k];s->ammo_left=counts[k];s->ammo_chop[0]=rnd.damage[0];s->ammo_chop[1]=rnd.damage[1];
             }
             if(chosen.type==11){s->ammo_chop[0]=s->f.damage[0][0];s->ammo_chop[1]=s->f.damage[0][1];}
-            if(chosen.type<11)s->ranged_item=(short)items[best];
+            /* a bound bow is not the ranged weapon it goes back to (its own model is drawn for that one) */
+            if(chosen.type<11 && bound<0)s->ranged_item=(short)items[best];
         }
         wield_set(s,items[best]);
     }
     if(readout.value){
         char id[32];
         if(best<0 || !AW_ActorItemId(items[best],id,sizeof(id)))id[0]=0;
-        if(what)Con_Printf("Combat: %s is out of ammunition: %s%s%s\n",s->f.name,what,id[0] && best>=0?" ":"",best>=0?id:"");
+        if(bound>=0)Con_Printf("Combat: %s holds the bound weapon its spell gave it: %s\n",s->f.name,id[0]?id:"?");
+        else if(what)Con_Printf("Combat: %s is out of ammunition: %s%s%s\n",s->f.name,what,id[0] && best>=0?" ":"",best>=0?id:"");
         else Con_Printf("Combat: %s takes up its %s (%d rounds)\n",s->f.name,id[0]?id:"ranged weapon",s->ammo_left);
+    }
+}
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): the bound armour S's record wears now, on its sheet. Its record wears a bound
+ * piece it carries in the piece's slot (aw_actorstate.h AW_ActorBoundSlots; OpenMW 0.53 spelleffects.cpp addBoundItem
+ * 184-217 equips it at once), so its armour rating changes by each such slot's weight x (the bound piece's rating less
+ * what the slot gave before: the piece of its own list there, else the unarmoured rating). The rule is OpenMW's
+ * (mwclass/npc.cpp getArmorRating: cuirass 0.3; shield, helmet, greaves, boots, each pauldron 0.1; each gauntlet 0.05;
+ * a piece's rating its armour by its class's skill / iBaseArmorSkill, its own armour when it weighs nothing, armor.cpp
+ * getSkillAdjustedArmorRating, x its condition: a bound piece is whole; read, not copied), the one the sheet's own
+ * rating was baked with (tools/prepare_combat.py armor_rating). A bound shield is the shield it blocks with
+ * (combat.cpp blockMeleeAttack: the armour in the left hand), at its own condition and class; each slot's class is the
+ * hit sound of a blow landing there. When the bound pieces go (removeBoundItem 219-276, autoEquip: its own list's
+ * pieces again), its sheet is its own again. Reads at a change only: its record's own list and each bound piece's row.
+ * MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74, part b): every slot, not the bound pieces' alone. Its record wears its set by
+ * the original's rule (aw_actorstate.h AW_ActorWornSlots: armour given is put on, a piece taken off leaves its slot
+ * empty), so each slot whose piece differs from the one its sheet was made with (AW_ActorSheetSlots) changes the rating
+ * by the slot's weight x (now less before: a piece's rating, else the unarmoured rating), takes the piece's hit sound
+ * and, in the left hand, the shield it blocks with. The shield counts while the weapon in its sheet takes one hand (a
+ * two-handed weapon, a bow or a crossbow none: the sheet's own rule, tools/prepare_combat.py equipment). The record
+ * works out the change (aw_actorstate.c AW_ActorWornChange, the item catalogue's rating first); the sheet takes it
+ * here, whole, in place of the one it took before. */
+static unsigned long worn_bound_sheets,worn_bound_unknown;
+static void worn_bound(slot_t *s) {
+    aw_actor_t *a=AW_MwscriptActorOf(s->e,NULL);aw_actor_worn_change_t w;aw_item_t it;unsigned int leaving,coming;
+    int one_hand=!AW_TWO_HANDED(s->f.weapon) || !s->f.weapon;   /* fists hold no weapon: the left hand is free */
+    worn_bound_sheets++;
+    if(!a || !AW_ActorWornChange(a,s->f.skills,AW_CombatUnarmoredRating(&aw_combat_settings,&s->f),one_hand,
+                                 aw_combat_armour_value,&w)){memset(&w,0,sizeof(w));w.shield=-2;}
+    worn_bound_unknown+=(unsigned long)w.unknown;
+    s->f.armor+=w.armor-s->bound_armor;s->bound_armor=w.armor;
+    /* the hit sounds: a slot a piece left has its own class back, a slot it took keeps its own class aside */
+    leaving=s->bound_hits_mask&~w.mask;coming=w.mask&~s->bound_hits_mask;
+    s->f.hit_classes=(s->f.hit_classes&~leaving)|(s->bound_hits_own&leaving);
+    s->bound_hits_own=(s->bound_hits_own&w.mask&s->bound_hits_mask)|(s->f.hit_classes&coming);
+    s->f.hit_classes=(s->f.hit_classes&~w.mask)|w.hits;s->bound_hits_mask=w.mask;
+    if(w.shield!=-2){   /* another shield than its sheet's, or none: its own shield (or none) aside */
+        if(!s->bound_shield){
+            s->own_shield=s->f.shield;s->own_shield_class=s->f.shield_class;
+            s->own_shield_health=s->f.shield_health;s->own_shield_health_max=s->f.shield_health_max;
+            s->bound_shield=1;s->shield_item=-1;
+        }
+        if(w.shield>=0 && AW_ActorItem(w.shield,&it)){   /* the one it wears now, whole when it came now */
+            if(s->shield_item!=w.shield){s->f.shield_health=s->f.shield_health_max=(float)it.health;s->shield_item=(short)w.shield;}
+            s->f.shield=1;s->f.shield_class=(unsigned char)w.shield_class;
+        }else{s->f.shield=0;s->shield_item=-1;}   /* taken off: nothing to block with */
+    }else if(s->bound_shield){   /* its sheet's shield again */
+        s->f.shield=s->own_shield;s->f.shield_class=s->own_shield_class;
+        s->f.shield_health=s->own_shield_health;s->f.shield_health_max=s->own_shield_health_max;s->bound_shield=0;
+        s->shield_item=-1;
     }
 }
 /* ARENA-RANGED-NO-AMMO-69 (aw_items.c AW_ItemsPrep: an item model is loaded only while an actor spawns): the melee
  * weapons an actor whose record holds a bow, crossbow or thrown weapon may take up when its rounds run out, its best
  * first by the same rating with no enemy (the builder's opening rule, tools/prepare_combat.py combat_rating), at most
- * MAX: their AITM rows into ITEMS, their held models into PATHS; how many (0 for anyone else: no read but its row). */
+ * MAX: their AITM rows into ITEMS, their held models into PATHS; how many (0 for anyone else: no read but its row and,
+ * v0.0.74, its spell list). Before them, the bound weapons its spells can give it (below). */
 extern int (*aw_items_spares)(edict_t *actor,unsigned short *items,char paths[][AW_ITEMS_PATH],int max);
 int AW_ActorItemHeld(int item,char out[AW_ACTOR_HELD_PATH]);   /* aw_actorstate.c, declared there */
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): bound item I's row (aw_mwhost.c bound_row, looked up once in the run; -1
+ * none in the build); declared where it is used, not in a header the CHIM world's key reads */
+int AW_MwscriptBoundRow(int i);
+static unsigned long spares_bound;
 static int spares_of(edict_t *e,unsigned short *out,char paths[][AW_ITEMS_PATH],int max) {
     eval_t *v=e?GetEdictFieldValue(e,"aw_source_id"):NULL;aw_actor_t own;aw_actor_base_t b;aw_fighter_t f,none;aw_item_t it;
-    int items[CARRIED],counts[CARRIED],equipped[CARRIED],n,i,k,row,type,got=0;float rating[8],r;char path[AW_ITEMS_PATH];
+    int items[CARRIED],counts[CARRIED],equipped[CARRIED],n,i,k,row,type,got=0,bound=0,effects;float rating[8],r;
+    char path[AW_ITEMS_PATH];
     if(max>8)max=8;
     if(max<=0 || !v || !v->string || !AW_MwscriptActors() || (row=AW_ActorFind(pr_strings+v->string))==AW_ACTOR_NONE || row<0)return 0;
+    /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): first the bound weapons its record's spells give (Bound Dagger ..
+     * Bound Longbow, effects 120-125; aw_bound.c's order 0-5), so the one it casts is drawn in its hand (rerate takes it
+     * up at once); its spells' effects read once in the table's life (AW_ActorBoundEffects), a row looked up once in the
+     * run (about 13 reads of the id index, the first time) */
+    memset(&own,0,sizeof(own));own.base=(uint16_t)row;
+    effects=AW_ActorBoundEffects(&own);
+    for(i=0;i<6 && bound<max;i++){
+        int item;
+        if(!(effects>>i&1) || (item=AW_MwscriptBoundRow(i))<0 || AW_ActorItemHeld(item,path)<=0)continue;
+        out[bound]=(unsigned short)item;strcpy(paths[bound],path);bound++;spares_bound++;
+    }
+    out+=bound;paths+=bound;max-=bound;got=0;
     type=AW_ActorWeaponType(row);
-    if(type<9 || type>11 || !AW_ActorBase(row,&b) || !AW_CombatSettingsLoad())return 0;
+    if(max<=0 || type<9 || type>11 || !AW_ActorBase(row,&b) || !AW_CombatSettingsLoad())return bound;
     memset(&f,0,sizeof(f));memset(&none,0,sizeof(none));    /* NONE: no evasion (not aware) */
     for(i=0;i<8;i++)f.attributes[i]=(unsigned char)(b.attributes[i]>255?255:b.attributes[i]);
     for(i=0;i<27;i++)f.skills[i]=b.skills[i];
@@ -3029,7 +3271,7 @@ static int spares_of(edict_t *e,unsigned short *out,char paths[][AW_ITEMS_PATH],
         rating[k]=r;out[k]=(unsigned short)items[i];strcpy(paths[k],path);
         if(got<max)got++;
     }
-    return got;
+    return bound+got;
 }
 /* ACTOR-SHOTS-ONLY-AT-PLAYER-69: the point a shot at T is aimed at, and the sight test looks at: the player's as
  * before (toward its eyes); an actor's body middle, the centre of its box (the original aims a ranged attack at the
@@ -3143,6 +3385,8 @@ static void shot_hit(slot_t *s,edict_t *p,float strength,const unsigned char cho
     aw_swing_t out;aw_fighter_t before;
     you.health=p->v.health;
     if(you.dead)return;
+    hit_attempt(s->e,p);   /* the action loop (v0.0.74): its shot reached the player */
+    if(aw_combat_hit_attempt)aw_combat_hit_attempt(s->e,p);   /* SUMMONED-CREATURES-62: its shot reached the player */
     shot_swing(&s->f,chop,s->e,1,&you,p,strength,&before,&out);
     if(AW_VanishFlags(p)&FL_GODMODE){AW_CombatGodVictim(&you,&before,&out);god_blows++;}   /* vanish as god (DBG-VANISH-72) */
     if(out.outcome==AW_HIT_MISS || out.outcome==AW_HIT_BLOCKED){totals.npc_misses++;shots_missed++;}
@@ -3180,6 +3424,8 @@ static void shot_hit(slot_t *s,edict_t *p,float strength,const unsigned char cho
 static void shot_hit_actor(slot_t *s,slot_t *v,float strength,const unsigned char chop[2]) {
     aw_swing_t out;aw_fighter_t before;edict_t *p=player();aw_item_t rnd;aw_actor_t *a;int fights_it,charm_dead=0;
     if(v->f.dead)return;
+    hit_attempt(s->e,v->e);   /* the action loop (v0.0.74): its shot reached the actor */
+    if(aw_combat_hit_attempt)aw_combat_hit_attempt(s->e,v->e);   /* SUMMONED-CREATURES-62: its shot reached V */
     shot_swing(&s->f,chop,s->e,1,&v->f,v->e,strength,&before,&out);
     v->f.aware=1;
     if(p && original_distance(s->e,p)<1024)swing_sounds(&out,&v->f,0,0);
@@ -3335,6 +3581,8 @@ static void player_shot_hit(edict_t *p,edict_t *t,float strength,const unsigned 
     if(!s || s->f.dead || s->state==S_DEAD){shot_stray(p,t,strength);return;}
     enemy=t;enemy_until=(float)sv.time+aw_combat_settings.fNPCHealthBarTime;
     if(aw_combat_pc_hit)aw_combat_pc_hit(t);         /* OnPCHitMe */
+    hit_attempt(p,t);                                 /* the action loop (v0.0.74): the hit attempt actors */
+    if(aw_combat_hit_attempt)aw_combat_hit_attempt(p,t);   /* SUMMONED-CREATURES-62: the player's shot reached T */
     you.weapon_normal=(unsigned char)(you.weapon && (!aw_combat_player_weapon_normal || aw_combat_player_weapon_normal()));
     you_before=you;
     shot_swing(&you,chop,p,you.weapon_normal,&s->f,t,strength,&victim_before,&out);
@@ -3454,6 +3702,31 @@ static void shots_clear(void) {memset(shots,0,sizeof(shots));}
  * plays, and its blow's type follows it (attack1 chop, attack2 slash, attack3 thrust: OpenMW 0.53 character.cpp 894-907,
  * 1083-1146); the picture rolled its own before, so a creature with two attack groups still dealt its third attack's
  * damage. The chase's swing and the ring's (ring_think) alike. */
+/* The attack delay after S's swing, shot or cast (OpenMW 0.53 aicombat.cpp startAttackIfReady 697-699): the person's
+ * fCombatDelayNPC, a creature's fCombatDelayCreature (isNpc: a creature of any kind, a bipedal one too), plus 0.01 x a
+ * roll of 0..99, at most 0.9 more. Before v0.0.74 every fighter waited the person's delay. It is counted down in
+ * reaction steps (delay_step). */
+static float attack_delay(slot_t *s) {
+    float base=s->f.creature && delay_creature>=0?delay_creature:aw_combat_settings.fCombatDelayNPC;
+    float d=base+.01f*AW_CombatRoll100(&rng);
+    if(s->f.creature)delays_creature++;else delays_npc++;
+    return d>base+.9f?base+.9f:d;
+}
+/* COMBAT-ATTACK-DELAY-CUT-BY-THINK-74 (v0.0.74): S's attack delay counts down only at a reaction that finds it ready to
+ * attack (its action in range and in sight) and able to start an attack, by the reaction time (AI_REACTION_TIME,
+ * aitimer.hpp 9) at each such reaction, which then starts nothing (OpenMW 0.53 aicombat.cpp startAttackIfReady 662-702:
+ * mReadyToAttack and readyToStartAttack, character.cpp 3034-3040: no hit recovery, a block allowed, the weapon out; the
+ * hit recovery, the knockdown, the swing and the cast end the think before this). So the next attack waits at least one
+ * reaction after the swing's end and the delay goes in reaction steps. Before, every think took its whole time since the
+ * last think off it, the end of the swing included, and the next attack could follow at once. 1: no attack starts at
+ * this reaction (the delay counted down, or still to run while the weapon is drawn or put away). */
+static unsigned long delay_steps;
+static int delay_step(slot_t *s) {
+    if(s->cooldown<=0)return 0;
+    if(AW_AnimKitDrawing(s->e) || s->stowing)return 1;   /* readyToStartAttack: the weapon not out yet */
+    s->cooldown-=THINK_REACTION;delay_steps++;
+    return 1;
+}
 static void melee_swing(slot_t *s) {
     int own=s->f.creature?AW_AnimKitOwnAttacks(s->e):0;
     if(own>0){s->attack=(unsigned char)(AW_CombatRoll100(&rng)%own);own_attack_swings++;}
@@ -3480,6 +3753,9 @@ static void ring_think(slot_t *s,edict_t *p,int ring,float dt) {
     AW_PathIdle(&s->path,(int)s->e->v.origin[0],(int)s->e->v.origin[1]);
     face_player(s->e,p);
     if(s->state==S_SWING || s->state==S_CAST)return;     /* its blow and its end: per frame */
+    /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): its bound items as outside the ring (the think below): equipped at once */
+    if(s->worn_again && !s->were){s->worn_again=0;worn_bound(s);}
+    if(s->weigh_again){s->weigh_again=0;if(!s->were)rerate(s,p);}
     if(s->state==S_FLEE || (s->state!=S_BLOCK && s->group!=G_IDLE))set_state(s,S_CHASE,G_IDLE);   /* a flee ends */
     if(ring!=RING_STRIKE)return;
     if(s->cooldown>0)s->cooldown-=dt;
@@ -3507,9 +3783,647 @@ static int paralysis_holds(slot_t *s) {
     }
     return s->held;
 }
+/* ---- NPC-DRINK-POTIONS-74: a fighter drinks its potions. OpenMW 0.53 (read, not copied): aicombataction.cpp
+ * prepareNextAction 162-249 (the potions weighed first, 178-189; a weapon or a spell takes over only by rating above,
+ * 212-240; the potion's antiFlee rating the largest float, 187, so no flight that turn), ActionPotion 87-97 (no
+ * animation; prepare consumes it) and aicombataction.hpp 66-81 (its cooldown 0.75 s, no attack); spellpriority.cpp
+ * ratePotion 132-139; mwclass/actor.cpp consume 79-92 (one taken from the container, then cast on itself);
+ * aicombat.cpp execute 205-210 (the next action prepared at the fighter's reaction, aitimer.hpp AI_REACTION_TIME 0.25 s, once
+ * the action's cooldown ran out) and attack 249-258; execute 140-147 (no action for an actor that cannot move,
+ * paralysed or knocked down); prepareNextAction 170-174 (a werewolf weighs nothing). ----
+ * At each of its decisions (next_action, v0.0.74's action loop: a reaction once the last action's cooldown ran out,
+ * no swing, shot, cast, hit, knock-down or flight under way; a paralysed fighter does not think), a fighter with a live
+ * record that can move and is no werewolf weighs every potion it carries by ratePotion (aw_cast.h AW_SpellAiRatePotion:
+ * its own state, no enemy); the best one over 0 is drunk unless the weapon in its hand against its enemy (weapon_rating)
+ * or one of its spells rates above it in the same weighing. The drink: one leaves its record (AW_ActorRemoveItem: the
+ * change list, which the saved game keeps), then the effects land on it as the player's drink lands them (aw_alchemy.c
+ * through aw_combat_potion_drink: AW_MwscriptLand on Self, the effects' hit looks, the Drink sound at its place). For the
+ * potion's cooldown it neither attacks nor casts nor decides to flee; then it weighs its next action again. The potions
+ * are read once a fight (its record's list; each carried item that is no weapon, armour or clothing asked of the item
+ * catalogue through aw_combat_potion_effects), again only when another hand changes its record's change list. No hook
+ * (the native fixtures): nothing is read and nobody drinks. dbg combat potions off: the earlier rule (no drinking). The
+ * hooks are aw_alchemy.c's (AW_AlchemyInit), declared here and there: aw_combat.h is keyed by the CHIM world stage. */
+int (*aw_combat_potion_effects)(int item,aw_spell_effect_t *e,aw_mgef_t *m,int max);
+int (*aw_combat_potion_drink)(struct edict_s *e,const aw_spell_effect_t *fx,const aw_mgef_t *m,int n);
+#define POTION_COOLDOWN .75f    /* ActionPotion::getActionCooldown (aicombataction.hpp 80) */
+#define POTION_RANGE 600.0f     /* ActionPotion::getCombatRange (aicombataction.cpp 87-92), original units */
+static int potions_on=1;         /* dbg combat potions on/off (not saved) */
+static unsigned long potion_weighs,potion_drinks,potion_reads,potion_kinds,potion_left_out;
+/* ---- NPC-USE-MAGIC-ITEMS-74: a fighter uses its enchanted items. OpenMW 0.53 (read, not copied): prepareNextAction
+ * 190-198 (an item with an enchantment rated by rateMagicItem in the same loop as the potions, antiFlee the largest
+ * float), spellpriority.cpp rateMagicItem 169-208, ActionEnchantedItem aicombataction.cpp 70-85 (selected, the spell
+ * stance; its combat range suggestCombatRange 26-48 by the effects' ranges) and aicombataction.hpp 50-64 (cooldown
+ * 0.75 s; an attack action: it closes to that range and casts with the spellcast group); spellcasting.cpp
+ * CastSpell::cast(item) 221-313 (When Used: the charge less the caster's cost, nothing cast when short, 248-281; Cast
+ * Once: one taken, 288-292; then Self on the caster, Touch on the target, Target as a bolt). ----
+ * With its potions (next_action) a fighter weighs each Cast When Used and Cast Once item it carries against its enemy,
+ * the player or, since v0.0.74's action loop, the actor it fights (aw_cast.h AW_SpellAiRateMagicItem: the enemy as
+ * enemy_view gives it). The best item or potion is its next action unless its weapon or a spell rates above it; an item
+ * is kept for its cooldown (0.75 s), the fighter closes to the item's range without swinging and casts it as it casts a
+ * spell once it is in range and in sight (item_try: the spellcast group of the first effect's range, the hand glow and
+ * cast sound, no magicka, no failure roll); at the release (item_release) the charge
+ * is spent (or nothing is cast when it is short), a scroll leaves its record, and the effects are delivered as an
+ * actor's spell (aw_cast.c through aw_combat_item_cast: Self on itself, Touch within reach, Target as a bolt). An NPC's
+ * When Used item counts only worn: the record's equipped flag, and since the actor table marks no clothing equipped,
+ * a clothing item it carries alone of its kind (rings: up to two) counts as worn (our rule where the table cannot
+ * say; OpenMW equips clothing by value). Its Self effect still on it, or its Touch or Target effect on its enemy for
+ * over 3 s more, keeps it unused (the active effects keep no item's identity: an item's effect of the same id counts).
+ * The hooks are aw_cast.c's (AW_CastFrame), declared here and there; NULL in the fixtures but their own. dbg combat
+ * items off: the earlier rule (no item used). */
+int (*aw_combat_item_magic)(int item,aw_spell_effect_t *e,aw_mgef_t *m,int max,int *type,float *cost,float *full);
+float (*aw_combat_item_charge)(const aw_actor_t *a,int item,float full,float set);   /* SET -1: read only */
+int (*aw_combat_item_cast)(struct edict_s *caster,struct edict_s *target,const aw_spell_effect_t *e,const aw_mgef_t *m,
+                           int n,int cost,float reach);
+#define ITEM_COOLDOWN .75f      /* ActionEnchantedItem::getActionCooldown (aicombataction.hpp 63) */
+#define ENCHANT_SKILL_INDEX 9   /* the Enchant skill (getEffectiveEnchantmentCastCost) */
+static int items_on=1;           /* dbg combat items on/off (not saved) */
+static unsigned long item_reads,item_kinds,item_left_out,item_picks,item_casts,item_spent,item_scrolls;
+/* item ROW (its catalogue row IT, EQUIPPED by the record; CLOTHING the count S carries of each clothing kind) into S */
+static void item_read(slot_t *s,int row,const aw_item_t *it,int equipped,const int *clothing) {
+    aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];int ne,type=-1,k;float ench_cost=0,full=0;
+    item_reads++;
+    if((ne=aw_combat_item_magic(row,e,m,AW_MADE_EFFECTS,&type,&ench_cost,&full))<=0)return;
+    if(type!=AW_SPELL_AI_CAST_ONCE && type!=AW_SPELL_AI_WHEN_USED)return;   /* strikes and constant: never an action */
+    if(s->nmitems>=(int)(sizeof(s->mi)/sizeof(*s->mi)) || s->nmi_effects+ne>(int)(sizeof(s->mi_e)/sizeof(*s->mi_e))){
+        item_left_out++;return;}
+    s->mi[s->nmitems].item=(short)row;s->mi[s->nmitems].first=s->nmi_effects;s->mi[s->nmitems].n=(unsigned char)ne;
+    s->mi[s->nmitems].type=(unsigned char)type;s->mi[s->nmitems].cost=ench_cost;s->mi[s->nmitems].full=full;
+    s->mi[s->nmitems].worn=(unsigned char)(s->f.creature!=0 || equipped ||
+        (it->kind==AWK_CLOTHING && it->type<10 && clothing[it->type]<=(it->type==8?2:1)));
+    for(k=0;k<ne;k++){
+        s->mi_e[s->nmi_effects]=e[k];
+        s->mi_m[s->nmi_effects].flags=m[k].flags|(AW_EffectHarmful(e[k].effect)?AW_MGEF_HARMFUL:0);
+        s->mi_m[s->nmi_effects].base_cost=m[k].base_cost;
+        s->nmi_effects++;
+    }
+    s->nmitems++;item_kinds++;
+}
+/* S's potions and magic items: what its record carries now; an enchanted item asked of the actor table's enchantments
+ * (item_read), each other item that is no weapon, armour or clothing asked of the item catalogue */
+static void potions_read(slot_t *s) {
+    int items[CARRIED],counts[CARRIED],equipped[CARRIED],n,i,k,ne,clothing[10];aw_actor_t *live;aw_item_t it;
+    aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];
+    s->potions_cached=1;s->npotions=s->npot_effects=0;s->nmitems=s->nmi_effects=0;s->mitem=0;
+    n=carried(s,&live,items,counts,equipped,CARRIED);
+    s->potion_sig=record_sig(live);
+    memset(clothing,0,sizeof(clothing));
+    if(aw_combat_item_magic)
+        for(i=0;i<n;i++)if(counts[i]>0 && AW_ActorItem(items[i],&it) && it.kind==AWK_CLOTHING && it.type<10)clothing[it.type]+=counts[i];
+    for(i=0;i<n;i++){
+        if(counts[i]<=0 || !AW_ActorItem(items[i],&it))continue;
+        if(it.enchant!=AW_ACTOR_NONE && aw_combat_item_magic){   /* NPC-USE-MAGIC-ITEMS-74: no potion has an enchantment */
+            if(it.kind>=AWK_WEAPON && it.kind<=AWK_OTHER)item_read(s,items[i],&it,equipped[i],clothing);
+            continue;
+        }
+        if(it.kind!=AWK_OTHER || !aw_combat_potion_effects)continue;
+        potion_reads++;
+        if((ne=aw_combat_potion_effects(items[i],e,m,AW_MADE_EFFECTS))<=0)continue;
+        if(s->npotions>=(int)(sizeof(s->pot)/sizeof(*s->pot)) ||
+           s->npot_effects+ne>(int)(sizeof(s->pot_e)/sizeof(*s->pot_e))){potion_left_out++;continue;}
+        s->pot[s->npotions].item=(short)items[i];s->pot[s->npotions].count=(short)(counts[i]<32767?counts[i]:32767);
+        s->pot[s->npotions].first=s->npot_effects;s->pot[s->npotions].n=(unsigned char)ne;
+        for(k=0;k<ne;k++){
+            s->pot_e[s->npot_effects]=e[k];
+            /* the hardcoded harmful flag the data lacks, as cache_spells */
+            s->pot_m[s->npot_effects].flags=m[k].flags|(AW_EffectHarmful(e[k].effect)?AW_MGEF_HARMFUL:0);
+            s->pot_m[s->npot_effects].base_cost=m[k].base_cost;
+            s->npot_effects++;
+        }
+        s->npotions++;potion_kinds++;
+    }
+}
+/* the cached effects of potion K of S as the rules and the landing take them */
+static int potion_effects(const slot_t *s,int k,aw_spell_effect_t *e,aw_mgef_t *m) {
+    int i,ne=s->pot[k].n;
+    for(i=0;i<ne;i++){
+        e[i]=s->pot_e[s->pot[k].first+i];memset(&m[i],0,sizeof(m[i]));
+        m[i].flags=s->pot_m[s->pot[k].first+i].flags;m[i].base_cost=s->pot_m[s->pot[k].first+i].base_cost;
+    }
+    return ne;
+}
+/* ratePotion's view of S (rateEffect with no enemy): its health, fatigue and magicka, its need for magicka (a spell it
+ * knows costs more than it has, less than its full magicka: getRestoreMagickaPriority), its load against its capacity,
+ * the effects on it; the masters' fAIMagicSpellMult 3, fAIRangeMagicSpellMult 5, fCombatInvisoMult */
+static void potion_rater(slot_t *s,aw_actor_t *a,aw_spell_ai_t *c,spell_ctx_t *ctx) {
+    int i;float cost_mult=AW_DialwinEffectCostMult();
+    memset(c,0,sizeof(*c));ctx->self=a;ctx->enemy_ref=AW_ACTOR_PLAYER_REF;   /* no enemy is asked about */
+    c->npc=!s->f.creature;
+    c->health=s->f.health;c->health_max=s->f.health_max;c->fatigue=s->f.fatigue;c->fatigue_max=s->f.fatigue_max;
+    for(i=0;i<27;i++)c->skills[i]=AW_ActorStat(a,AWA_SKILL+i);
+    c->underwater=AW_AmbientInWater(s->e->v.origin);
+    c->has=ai_has;c->active=ai_active;c->dispel=ai_dispel;c->ctx=ctx;   /* no resistance: no enemy */
+    c->magicka=AW_ActorStat(a,AWA_MAGICKA);c->magicka_max=a->dyn_base[1];
+    if(!s->spells_cached)cache_spells(s,a);
+    for(i=0;i<s->nspells;i++)if((float)s->sp[i].cost>c->magicka && (float)s->sp[i].cost<c->magicka_max){c->magicka_need=2;break;}
+    c->inventory=c->npc;
+    c->encumbrance=ai_has(ctx,0,AW_EFFECT_BURDEN)-ai_has(ctx,0,AW_EFFECT_FEATHER);if(c->encumbrance<0)c->encumbrance=0;
+    c->capacity=AW_ActorStat(a,AWA_ATTRIBUTE+0)*5;   /* Strength x fEncumbranceStrMult (5 in the masters) */
+    c->spell_mult=3;c->range_spell_mult=5;c->effect_cost_mult=cost_mult>0?cost_mult:.5f;
+    c->inviso_mult=aw_combat_settings.fCombatInvisoMult>0?aw_combat_settings.fCombatInvisoMult:.2f;
+}
+/* the weapon in S's hand against FOE (rateWeapon; hand to hand and a creature's own attacks 0) */
+static float weapon_rating(const slot_t *s,const aw_fighter_t *foe) {
+    float strength,condition;
+    if(!s->f.weapon || s->f.creature==1)return 0;
+    strength=aw_combat_settings.fDamageStrengthBase+aw_combat_settings.fDamageStrengthMult*s->f.attributes[AW_STR]*.1f;
+    condition=s->f.weapon_health_max>0?s->f.weapon_health/s->f.weapon_health_max:1;
+    return AW_SpellAiRateWeapon(s->f.damage,strength,condition,(float)AW_CombatHitChance(&aw_combat_settings,&s->f,foe),
+                                s->f.speed>0?s->f.speed:1,s->f.skills[s->f.weapon_skill<27?s->f.weapon_skill:AW_SK_H2H],
+                                aw_combat_ai.fAIMeleeWeaponMult>0?aw_combat_ai.fAIMeleeWeaponMult:2);
+}
+/* NPC-USE-MAGIC-ITEMS-74: the cached effects of magic item K of S as the rules and the delivery take them */
+static int item_effects(const slot_t *s,int k,aw_spell_effect_t *e,aw_mgef_t *m) {
+    int i,ne=s->mi[k].n;
+    for(i=0;i<ne;i++){
+        e[i]=s->mi_e[s->mi[k].first+i];memset(&m[i],0,sizeof(m[i]));
+        m[i].flags=s->mi_m[s->mi[k].first+i].flags;m[i].base_cost=s->mi_m[s->mi[k].first+i].base_cost;
+    }
+    return ne;
+}
+/* the charge of S's When Used item K now (its record's, kept by the actor's reference and the item's row; its whole
+ * charge without a hook) and what one use costs it (getEffectiveEnchantmentCastCost by its Enchant skill) */
+static float item_charge(const slot_t *s,aw_actor_t *a,int k,int *use) {
+    *use=AW_CastItemCost(s->mi[k].cost,AW_ActorStat(a,AWA_SKILL+ENCHANT_SKILL_INDEX));
+    return aw_combat_item_charge?aw_combat_item_charge(a,s->mi[k].item,s->mi[k].full,-1):s->mi[k].full;
+}
+/* 1 when one of FX's N active effects is EFFECT from a used or striking item (no worn item's constant one) lasting over
+ * OVER seconds more (isSpellActive and getSpellDuration by the item's id: the effects keep no item's identity) */
+static int item_effect_on(const aw_effect_info_t *fx,int n,int effect,float over) {
+    int i;
+    for(i=0;i<n;i++)
+        if(fx[i].effect==effect && fx[i].source>=AW_EFFECT_SOURCE_ITEM && fx[i].source<AW_EFFECT_SOURCE_CONSTANT &&
+           fx[i].left>over)return 1;
+    return 0;
+}
+/* the best of S's magic items against its enemy P that rates above TOP (raised to its rating), -1 none: rateMagicItem's
+ * view is ratePotion's view of S (SELF) with the enemy as enemy_view gives it (since v0.0.74's action loop the player or
+ * the actor it fights; before, the player only) */
+static int item_weigh(slot_t *s,aw_actor_t *a,edict_t *p,const aw_spell_ai_t *self,float *top) {
+    aw_spell_ai_t c=*self;aw_effect_info_t mine[32],theirs[32];aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];
+    int k,i,ne,best=-1,nm,nt,use;float r;spell_ctx_t *ctx=(spell_ctx_t *)c.ctx;
+    enemy_view(s,p,&c,ctx);
+    nm=AW_EffectsList(a->reference,mine,32);nt=ctx->enemy_ref?AW_EffectsList(ctx->enemy_ref,theirs,32):0;
+    for(k=0;k<s->nmitems;k++){
+        int self_active=0,enemy_lasts=0,charged=1;
+        ne=item_effects(s,k,e,m);
+        for(i=0;i<ne;i++){
+            if(e[i].range==AW_RANGE_SELF){if(item_effect_on(mine,nm,e[i].effect,0))self_active=1;}
+            else if(item_effect_on(theirs,nt,e[i].effect,3))enemy_lasts=1;
+        }
+        if(s->mi[k].type==AW_SPELL_AI_WHEN_USED)charged=item_charge(s,a,k,&use)>=(float)use;
+        r=AW_SpellAiRateMagicItem(&c,s->mi[k].type,e,m,ne,self_active,enemy_lasts,s->mi[k].worn,charged);
+        if(r>*top){*top=r;best=k;}
+    }
+    return best;
+}
+/* S's next action is its magic item K (rating TOP over OTHER): kept for the action's cooldown (next_action), cast from
+ * its range (ActionEnchantedItem::getCombatRange, suggestCombatRange) */
+static void item_choose(slot_t *s,int k,float top,float other) {
+    aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];int ne=item_effects(s,k,e,m);
+    s->mitem=(unsigned char)(k+1);item_picks++;
+    s->mitem_range=AW_SpellAiCombatRange(AW_CastRanges(e,ne),aw_combat_settings.fCombatDistance,
+                                         aw_combat_settings.fHandToHandReach)*SCALE;
+    if(readout.value){
+        char id[32];
+        if(!AW_ActorItemId(s->mi[k].item,id,sizeof(id)))id[0]=0;
+        Con_Printf("Combat: %s takes up %s (%s, rating %.1f, its best other action %.1f; it casts from %.0f)\n",s->f.name,
+                   id[0]?id:"a magic item",s->mi[k].type==AW_SPELL_AI_CAST_ONCE?"cast once":"when used",(double)top,
+                   (double)other,(double)(s->mitem_range/SCALE));
+    }
+}
+/* the cast of S's chosen item at its enemy, at a reaction that found the enemy within the item's range and in sight
+ * (action_turn; as a spell's: the spellcast group of the first effect's range, the hand glow and cast sound; no
+ * magicka, no roll). 1 when it started. */
+static int item_try(slot_t *s) {
+    static const char *const variant[3]={"self","touch","target"};
+    int k=s->mitem-1,range;float r;const aw_spell_effect_t *e0;
+    if(!items_on || k<0 || k>=s->nmitems || s->cooldown>0)return 0;
+    AW_PathIdle(&s->path,(int)s->e->v.origin[0],(int)s->e->v.origin[1]);
+    e0=&s->mi_e[s->mi[k].first];
+    range=e0->range<=AW_RANGE_TARGET?(int)e0->range:AW_RANGE_TARGET;
+    r=AW_AnimKitCast(s->e,variant[range]);
+    s->cast_release=r>=0 && r<3?r:CAST_FALLBACK;s->cast_end=s->cast_release+CAST_TAIL;s->cast_left=0;
+    s->cast_look=AW_MagicCastLookStart(NUM_FOR_EDICT(s->e),e0->effect,range,0);
+    set_state(s,S_CAST,r>=0?G_IDLE:G_CAST);s->f.attacking=1;s->casting_item=1;
+    voice(s->e,AW_VOICE_SWING);
+    if(readout.value){
+        char id[32];
+        if(!AW_ActorItemId(s->mi[k].item,id,sizeof(id)))id[0]=0;
+        Con_Printf("Combat: %s casts %s\n",s->f.name,id[0]?id:"a magic item");
+    }
+    return 1;
+}
+/* the release of S's item cast (CastSpell::cast(item)): a When Used item's charge less its cost, nothing cast when it
+ * is short; a scroll leaves its record; then the effects as an actor's spell (aw_combat_item_cast) */
+static void item_release(slot_t *s) {
+    aw_actor_t *a=AW_MwscriptActorOf(s->e,NULL);aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];
+    int k=s->mitem-1,ne=0,use=0,sent=-1;float now=0,left=0;const char *why=NULL;
+    s->cast_left=1;s->casting_item=0;s->mitem=0;
+    if(!a || k<0 || k>=s->nmitems)why="its item is gone";
+    else if(s->target_num && !cast_target(s))why="has no target left";   /* never the player instead */
+    else{
+        ne=item_effects(s,k,e,m);
+        if(s->mi[k].type==AW_SPELL_AI_WHEN_USED){
+            now=item_charge(s,a,k,&use);
+            if((left=AW_CastItemCharge(now,use))<0){item_spent++;why="has too little charge";}
+            else if(aw_combat_item_charge)aw_combat_item_charge(a,s->mi[k].item,s->mi[k].full,left);
+        }else{
+            use=AW_CastItemCost(s->mi[k].cost,AW_ActorStat(a,AWA_SKILL+ENCHANT_SKILL_INDEX));
+            if(AW_ActorRemoveItem(a,s->mi[k].item,1)<1){s->potions_cached=0;why="is no longer carried";}
+            else{item_scrolls++;s->potions_cached=0;}   /* a scroll is gone: what it carries is read again */
+        }
+        if(!why){
+            sent=aw_combat_item_cast?aw_combat_item_cast(s->e,cast_target(s),e,m,ne,use,
+                                                         AW_CombatReach(&aw_combat_settings,&s->f)*SCALE):-1;
+            item_casts++;
+        }
+    }
+    if(readout.value){
+        char id[32];
+        if(k<0 || k>=s->nmitems || !AW_ActorItemId(s->mi[k].item,id,sizeof(id)))id[0]=0;
+        if(why)Con_Printf("Combat: %s's %s %s: nothing is cast\n",s->f.name,id[0]?id:"magic item",why);
+        else if(s->mi[k].type==AW_SPELL_AI_WHEN_USED)
+            Con_Printf("Combat: %s's %s is cast (charge %.1f -> %.1f, a use costs %d)\n",s->f.name,id[0]?id:"magic item",
+                       (double)now,(double)left,use);
+        else Con_Printf("Combat: %s's %s is cast and used up\n",s->f.name,id[0]?id:"scroll");
+    }
+    if(s->cast_look){AW_MagicCastLookRelease(s->cast_look,sent>=0);s->cast_look=0;}
+}
+/* S drinks its potion BEST (ActionPotion::prepare, mwclass/actor.cpp consume: one leaves its record first, then it
+ * lands), its rating TOP over OTHER (the weapon in its hand); 1 when drunk, 0 when it is no longer carried */
+static int potion_drink(slot_t *s,aw_actor_t *a,int best,float top,float other) {
+    aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];int ne,landed;
+    if(AW_ActorRemoveItem(a,s->pot[best].item,1)<1){s->potions_cached=0;return 0;}   /* gone: read again next time */
+    s->pot[best].count--;s->potion_sig=record_sig(a);
+    ne=potion_effects(s,best,e,m);
+    landed=aw_combat_potion_drink?aw_combat_potion_drink(s->e,e,m,ne):-1;
+    potion_drinks++;
+    if(readout.value){
+        char id[32];   /* the readout's name only: one read while the readout is on */
+        if(!AW_ActorItemId(s->pot[best].item,id,sizeof(id)))id[0]=0;
+        Con_Printf("Combat: %s drinks %s (rating %.1f, its best other action %.1f; health %ld/%ld; %d of %d effects "
+                   "landed; %d left)\n",s->f.name,id[0]?id:"a potion",(double)top,(double)other,(long)s->f.health,
+                   (long)s->f.health_max,landed,ne,(int)s->pot[best].count);
+    }
+    return 1;
+}
+/* ---- The action loop (v0.0.74). OpenMW 0.53 (read, not copied): aicombat.cpp execute 149-210
+ * (the sight through updateLOS 365-376, a test every 0.5 s; the move to the action's range, pathTo with the range as
+ * its tolerance while in sight, else to the target itself, 153-165; a fighter in melee that had to come up keeps
+ * closing to 64 units of the target's bounds, 167-180; ready, it turns to its target first and nothing more happens
+ * until it faces it, 185-197, rotateActorOnAxis 500-509: within 3 degrees, 0.5 for a ranged action; the action's
+ * cooldown runs down, 205; the reaction, 207-208, aitimer.hpp AI_REACTION_TIME 0.25 s and AiReactionTimer's 0.1 s
+ * deviation, components/misc/timer.hpp), attack 245-305 (no new action while the last one's cooldown runs, 251-252;
+ * ready to prepare, the next action is weighed and its cooldown set, 254-258; a flight starts with its voice, 269-275;
+ * ready = an attacking action, the bounds within its range and in sight, 292-294; ready, its attack starts, 296-300,
+ * else it must approach, 302-305); aicombataction.cpp prepareNextAction 162-249 (the potions and magic items, the
+ * weapons, then the spells, each taking over only by rating above all before it; the flight weighed last against the
+ * winner's antiFlee rating), the ranges 26-153 and aicombataction.hpp 24-100 (the cooldowns: a flight 3 s, an item or
+ * a potion 0.75 s, a weapon or a spell none; a potion and a flight are no attack); steering.cpp smoothTurn 16-37 and
+ * steering.hpp getAngularVelocity 17-24 (15 degrees a frame at 60 frames, 900 a second, times the actor's top speed
+ * over 200 above it; settings-default.cfg "smooth movement = false" leaves the limit whole). ----
+ * One decision per reaction: at a reaction (every 0.15 to 0.35 s) a fighter ready for its next action (S_CHASE or
+ * S_BLOCK) whose last action's cooldown ran out weighs everything at once against its enemy, the player or the actor it
+ * fights (enemy_view): its potions and magic items, the weapon in its hand, its spells, the flight. A potion is drunk
+ * there; an item, a spell or the weapon is its action until the next decision: it starts at a reaction that finds the
+ * enemy within the action's range and in sight (its swing, shot or cast; never a swing for a spell or item out of range:
+ * it closes in to that range), a fighter in melee that had to close in keeps on to 64 units of the bounds, and a ready
+ * fighter faces its enemy before its next reaction. Between the decisions it turns at its own rate every frame
+ * (turn_frame), no longer snapped round at each think. Before, the spells were weighed once a second against the player
+ * only, the potions and items each reaction on their own clock, the flight at every think; the melee swing had no sight
+ * test and the cast and shot traced at every think. */
+#define REACTION_DEVIATION .1f     /* AiReactionTimer::sDeviation (aitimer.hpp 14) */
+#define SIGHT_EVERY .5f            /* AiCombat::updateLOS losUpdateDuration (aicombat.cpp 368) */
+#define FLEE_COOLDOWN 3.0f         /* ActionFlee::getActionCooldown (aicombataction.hpp 30) */
+#define CLOSE_GAP 64.0f            /* execute 170: the melee closing, original units between the bounds */
+#define TURN_RATE 900.0f           /* getAngularVelocity: degrees a second at a top speed up to 200 */
+static unsigned long act_weighs,act_kinds[ACT_KINDS],sight_tests,sight_blocked,turn_waits,turn_limited,closing_steps,
+                     out_of_range;
+/* the time to the next reaction: THINK_REACTION (the reaction time of aitimer.hpp) +- REACTION_DEVIATION, uniform
+ * (Misc::Rng::deviate) */
+static float reaction_time(void) {
+    react_seed=(react_seed*1103515245UL+12345UL)&0x7fffffffUL;
+    return THINK_REACTION+((float)(react_seed>>16)/32767.0f*2-1)*REACTION_DEVIATION;
+}
+/* updateLOS: S sees its target P (a line through the world from 3/4 of its height to the player's eyes or the actor's
+ * middle, as the shots and the casts traced it), tested every SIGHT_EVERY seconds and kept between */
+static void sight_update(slot_t *s,edict_t *p) {
+    trace_t tr;vec3_t from,to;
+    if(sv.time<s->sight_at)return;
+    s->sight_at=(float)sv.time+SIGHT_EVERY;
+    VectorCopy(s->e->v.origin,from);from[2]+=s->e->v.mins[2]+(s->e->v.maxs[2]-s->e->v.mins[2])*.75f;
+    if(s->target_num)shot_aim_point(p,to);   /* an actor: the point the shot flies at (its body's middle) */
+    else{VectorCopy(p->v.origin,to);to[2]+=p->v.view_ofs[2]>1?p->v.view_ofs[2]:22;}
+    tr=SV_Move(from,vec3_origin,vec3_origin,to,MOVE_NOMONSTERS,s->e);
+    s->sight=(unsigned char)(tr.fraction>=1 && !tr.startsolid);
+    sight_tests++;if(!s->sight)sight_blocked++;
+}
+/* getCombatRange's isRanged: a bow, crossbow or thrown weapon; a spell or item with a Target or Self effect */
+static int action_ranged(const slot_t *s) {
+    if(s->act==ACT_SPELL || s->act==ACT_ITEM)return s->act_far;
+    return s->act==ACT_WEAPON && AW_COMBAT_RANGED(s->f.weapon);
+}
+/* the chosen action's combat range in map units (getCombatRange): the weapon's reach (fCombatDistance x its reach,
+ * fHandToHandReach without one) or fProjectileMaxSpeed for a shot; a spell's or item's by its effects' ranges
+ * (suggestCombatRange); a potion's 600 */
+static float action_range(const slot_t *s) {
+    if(s->act==ACT_SPELL)return s->spell_range;
+    if(s->act==ACT_ITEM)return s->mitem_range;
+    if(s->act==ACT_POTION)return POTION_RANGE*SCALE;
+    if(s->act==ACT_FLEE)return 0;
+    return AW_COMBAT_RANGED(s->f.weapon)?AW_PROJECTILE_MAX_SPEED*SCALE:AW_CombatReach(&aw_combat_settings,&s->f)*SCALE;
+}
+/* attack 292-294: S is ready for its action against its target GAP away (the bounds) and DZ above its feet: an
+ * attacking action (no potion, no flight), within its range, in sight; a melee blow also within its reach in height (a
+ * flyer's 64 more: it strikes from above the player's eyes), a shot with a round left (AW_CombatShootNow) */
+static int action_ready(const slot_t *s,float gap,float dz) {
+    float up;
+    if(!s->sight || s->act==ACT_POTION || s->act==ACT_FLEE || gap>action_range(s))return 0;
+    if(s->act!=ACT_WEAPON)return 1;
+    if(AW_COMBAT_RANGED(s->f.weapon))return AW_CombatShootNow(&s->f,s->ammo_left,gap/SCALE,1);
+    up=AW_CombatReach(&aw_combat_settings,&s->f)*SCALE+((AW_AmbientFlags(s->e)&AW_AMBIENT_FLYER)?64:0);
+    return dz<up && dz>-up;
+}
+/* the yaw (angles[1]) that faces E to T: NIF characters face local +Y (bearing: facing = angles[1] + 90) */
+static float yaw_to(const edict_t *e,const edict_t *t) {
+    return (float)(Q_atan2(t->v.origin[1]-e->v.origin[1],t->v.origin[0]-e->v.origin[0])*180/M_PI)-90;
+}
+/* WANT less HAVE in degrees, within -180..180 */
+static float yaw_off(float want,float have) {
+    float d=want-have;
+    return d-360.0f*(float)floor((d+180)/360);
+}
+/* rotateActorOnAxis: S faces its target T within 3 degrees, 0.5 for a ranged action */
+static int facing(const slot_t *s,const edict_t *t) {
+    float d=yaw_off(yaw_to(s->e,t),s->e->v.angles[1]);
+    return (d<0?-d:d)<(action_ranged(s)?.5f:3.0f);
+}
+/* smoothTurn: S turns toward its target T this frame of DT seconds, at most TURN_RATE degrees a second times its top
+ * speed over 200 when above it */
+static void turn_frame(slot_t *s,const edict_t *t,float dt) {
+    float d=yaw_off(yaw_to(s->e,t),s->e->v.angles[1]),v=fighter_speed(s)/SCALE/200,limit=TURN_RATE*(v>1?v:1)*dt;
+    if(d>limit){d=limit;turn_limited++;}
+    else if(d<-limit){d=-limit;turn_limited++;}
+    s->e->v.angles[1]=yaw_off(s->e->v.angles[1]+d,0);
+    s->e->v.angles[0]=s->e->v.angles[2]=0;
+}
+/* makeFleeDecision (prepareNextAction 242-243) for S against P with the winner's antiFlee rating ANTI: 1 to flee, said */
+static int flee_weighs(slot_t *s,edict_t *p,float anti) {
+    float d=original_distance(s->e,p);
+    /* ACTOR-MECHANICS-USE-STATS-66 row 16: the werewolf case, and a spell that is the best action rates against
+     * fleeing by its own success chance (prepareNextAction: the masters' fAIMagicSpellMult 3, fAIRangeMagicSpellMult 5);
+     * NPC-WEREWOLF-FIGHTS-ARMED-68: the enemy a werewolf is the player in that form or a character a script turned
+     * (vanillaRateFlee 475-482: any NPC enemy in werewolf form) */
+    float were=AW_CombatWerewolfFleeMod(&s->f,s->target_num?were_of(p):aw_move_werewolf,were_level,were_flee_mod);
+    /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 (vanillaRateFlee reads the modified Flee): the sheet's Flee with the
+     * Demoralize, Rally and Turn Undead on the fighter now, at least 0 */
+    aw_fighter_t flee_sheet;const aw_fighter_t *fl=&s->f;int mod[2];
+    if(aw_combat_ai_effects && aw_combat_ai_effects(s->e,mod) && mod[1]){
+        int v=AW_CombatAiSetting(s->f.flee,mod[1],1);
+        flee_sheet=s->f;flee_sheet.flee=(unsigned char)(v>255?255:v);fl=&flee_sheet;ai_flee_reads++;
+    }
+    if(!AW_CombatFleeDecisionVs(&aw_combat_ai,fl,d,were,anti))return 0;
+    totals.npc_flees++;
+    if(readout.value)Con_Printf("Combat: %s flees (health %ld/%ld, Flee %ld, rating %ld over %ld)\n",s->f.name,
+        (long)s->f.health,(long)s->f.health_max,(long)fl->flee,(long)AW_CombatFleeRatingVs(&aw_combat_ai,fl,d,were),
+        (long)anti);
+    return 1;
+}
+/* the readout names S's new action when it differs from its last one (a spell by its row): the weapon or a spell, its
+ * rating over WEAPON, its range and the gap GAP now (out of range it closes in without swinging); a potion, an item and
+ * a flight say themselves */
+static void action_said(slot_t *s,float top,float weapon,float gap) {
+    short key=(short)(s->act==ACT_SPELL?-2-s->spell:s->act);
+    if(key==s->shown)return;
+    s->shown=key;
+    if(!readout.value || (s->act!=ACT_WEAPON && s->act!=ACT_SPELL))return;
+    if(s->act==ACT_WEAPON){
+        Con_Printf("Combat: %s's next action is its %s (rating %.1f; from %.0f, now %.0f away)\n",s->f.name,
+                   s->f.weapon?"weapon":s->f.creature?"own attack":"fists",(double)weapon,
+                   (double)(action_range(s)/SCALE),(double)(gap/SCALE));
+    }else{
+        char name[32];
+        if(!AW_ActorSpellInfo(s->spell,NULL,name,sizeof(name),NULL))name[0]=0;
+        Con_Printf("Combat: %s's next action is its spell %s (rating %.1f, its weapon %.1f; it casts from %.0f, now %.0f "
+                   "away%s)\n",s->f.name,name[0]?name:"a spell",(double)top,(double)weapon,(double)(action_range(s)/SCALE),
+                   (double)(gap/SCALE),gap>action_range(s)?": it closes in":"");
+    }
+}
+/* prepareNextAction for S against its enemy P (the player or the actor it fights), GAP away: one weighing of its
+ * potions and magic items (178-200), the weapon in its hand (202-229), its spells (231-240) and the flight (242-243),
+ * each taking over only by rating above all before it; a werewolf weighs nothing (its claws, 170-174). The winner is
+ * prepared (a potion drunk now, a flight started) and its cooldown set (attack 254-258); its kind returned. */
+static int next_action(slot_t *s,edict_t *p,float gap) {
+    aw_actor_t *a=NULL;aw_spell_ai_t c;spell_ctx_t ctx;aw_spell_effect_t e[AW_MADE_EFFECTS];aw_mgef_t m[AW_MADE_EFFECTS];
+    int k,potion=-1,item=-1,ne,drink,use_items,act=ACT_WEAPON;float r,top=0,item_top,weapon=0,anti;slot_t *foe_slot;
+    s->spell=-1;s->mitem=0;act_weighs++;
+    foe_slot=s->target_num?actor_target(s):NULL;
+    if(!s->were){
+        /* its potions and magic items: a live record that can move (no record, the playground's fighters: none) */
+        drink=potions_on && aw_combat_potion_effects!=NULL;
+        use_items=items_on && aw_combat_item_magic!=NULL;
+        if((drink || use_items) && !AW_ActorStationary(s->e) && (a=AW_MwscriptActorOf(s->e,NULL))!=NULL){
+            if(!s->potions_cached || record_sig(a)!=s->potion_sig)potions_read(s);
+            if((drink && s->npotions>0) || (use_items && s->nmitems>0)){
+                potion_weighs++;
+                potion_rater(s,a,&c,&ctx);
+                for(k=0;drink && k<s->npotions;k++){
+                    if(s->pot[k].count<=0)continue;
+                    ne=potion_effects(s,k,e,m);
+                    r=AW_SpellAiRatePotion(&c,e,m,ne);
+                    if(r>top){top=r;potion=k;}
+                }
+                item_top=top;
+                if(use_items && s->nmitems>0 && (item=item_weigh(s,a,p,&c,&item_top))>=0){top=item_top;potion=-1;}
+            }
+        }
+        if(potion>=0)act=ACT_POTION;
+        else if(item>=0)act=ACT_ITEM;
+        /* the weapon in its hand, against the same enemy */
+        weapon=weapon_rating(s,foe_slot?&foe_slot->f:&you);
+        if(weapon>top){top=weapon;act=ACT_WEAPON;}
+        /* its spells, above all that */
+        if(spells_on){choose_spell(s,p,top);if(s->spell>=0){top=s->spell_rating;act=ACT_SPELL;}}
+        /* the flight, against the winner's antiFlee rating: a potion's and an item's are the largest float (none) */
+        if(flee_on && ai_ok && act!=ACT_POTION && act!=ACT_ITEM){
+            anti=act==ACT_SPELL?AW_CombatSpellAntiFlee(s->spell_chance,s->spell_ranges,3,5,AW_AmbientInWater(p->v.origin)):
+                 weapon_anti_flee(s);
+            if(flee_weighs(s,p,anti))act=ACT_FLEE;
+        }
+    }
+    s->act=(unsigned char)act;s->act_far=0;s->act_until=(float)sv.time;act_kinds[act]++;
+    if(act==ACT_POTION){
+        s->act_until=(float)sv.time+POTION_COOLDOWN;
+        if(!potion_drink(s,a,potion,top,weapon)){s->act=ACT_WEAPON;s->act_until=(float)sv.time;}
+    }else if(act==ACT_ITEM){
+        item_choose(s,item,top,weapon);
+        ne=item_effects(s,item,e,m);
+        s->act_far=(unsigned char)((AW_CastRanges(e,ne)&((1<<AW_RANGE_TARGET)|(1<<AW_RANGE_SELF)))!=0);
+        s->act_until=(float)sv.time+ITEM_COOLDOWN;
+    }else if(act==ACT_SPELL){
+        s->act_far=(unsigned char)((s->spell_ranges&((1<<AW_RANGE_TARGET)|(1<<AW_RANGE_SELF)))!=0);
+    }else if(act==ACT_FLEE){
+        s->act_until=(float)sv.time+FLEE_COOLDOWN;
+        voice(s->e,AW_VOICE_FLEE);
+        set_state(s,S_FLEE,G_RUN);s->turn_on=0;
+    }
+    if((act==ACT_SPELL || act==ACT_ITEM) && gap>action_range(s))out_of_range++;
+    action_said(s,top,weapon,gap);
+    return act;
+}
+static int fight_check(slot_t *s,edict_t *p);   /* the action loop (v0.0.74, slice g): canFight, below action_turn */
+/* the next reaction (aitimer.hpp AiReactionTimer: 0.25 s, deviating by 0.1) */
+static void react_next(slot_t *s) {
+    float t=reaction_time();
+    s->react_at=s->react_at+t>(float)sv.time?s->react_at+t:(float)sv.time+t;
+}
+/* S's reaction against its target P (GAP away, DZ above its feet) at its think: READY kept up to date; ready but not
+ * yet facing its target, no reaction (execute 185-196); at a reaction it may not be able to fight its target at all
+ * (fight_check), else once its action's cooldown ran out its next action is weighed (next_action) and the readiness
+ * taken again. -1: the think ends (a flight began, or the fight ends); 1: this reaction may start the ready action (its
+ * swing, shot or cast); 0: nothing starts now. */
+static int action_turn(slot_t *s,edict_t *p,float gap,float dz) {
+    s->ready=(unsigned char)action_ready(s,gap,dz);
+    if(s->ready && !facing(s,p)){if(sv.time>=s->react_at)turn_waits++;return 0;}   /* a due reaction held */
+    if(sv.time<s->react_at)return 0;
+    react_next(s);
+    if(fight_check(s,p)<1)return -1;   /* the action loop (v0.0.74, slice g) */
+    if(sv.time<s->act_until)return 0;
+    if(next_action(s,p,gap)==ACT_FLEE)return -1;
+    s->ready=(unsigned char)action_ready(s,gap,dz);
+    if(!s->ready){s->approach=1;return 0;}
+    return 1;
+}
+/* the action loop (v0.0.74, slice g): can a fighter fight its target at all? OpenMW 0.53 aicombataction.cpp
+ * canFight 378-455, asked at each reaction, fleeing or not (aicombat.cpp execute 203-210, attack 226-243), and before a
+ * fight on sight starts (actors.cpp engageCombat 709-714); read, not copied. Before v0.0.74 nothing asked it: a fighter
+ * went on after a target it could not fight (a water creature after a player on land, anyone after an invisible player)
+ * until its path gave up. How it moves (class.cpp, npc.cpp 1271-1279 and 1330-1333: a person walks, swims and is
+ * bipedal; creature.cpp 657-675: by its record, Swims or Bipedal swims, Walks or Bipedal walks, Flies flies); an actor
+ * with no record moves as a person. */
+#define MOVES_WALK 1
+#define MOVES_SWIM 2
+#define MOVES_FLY 4
+#define MOVES_BIPED 8
+#define MOVES_READ 16
+#define MOVES_ALL (MOVES_WALK|MOVES_SWIM|MOVES_FLY|MOVES_BIPED)
+static int kinds_of(edict_t *e) {
+    aw_actor_t *a=AW_MwscriptActorOf(e,NULL);int f;
+    if(!a || a->kind!=1)return MOVES_WALK|MOVES_SWIM|MOVES_BIPED;
+    f=a->record_flags;
+    return ((f&(AWR_WALKS|AWR_BIPEDAL))?MOVES_WALK:0)|((f&(AWR_SWIMS|AWR_BIPEDAL))?MOVES_SWIM:0)|((f&AWR_FLIES)?MOVES_FLY:0)|
+           ((f&AWR_BIPEDAL)?MOVES_BIPED:0);
+}
+static int move_kinds(slot_t *s) {   /* its record read once a fight */
+    if(!s->kinds)s->kinds=(unsigned char)(kinds_of(s->e)|MOVES_READ);
+    return s->kinds&MOVES_ALL;
+}
+/* class.cpp isPureWaterCreature, isPureFlyingCreature, isPureLandCreature 441-454: that way of moving and no other */
+#define PURE(k,way) (((k)&MOVES_ALL)==(way))
+#define WADE_HEIGHT .25f   /* worldimp.cpp isWading 2122-2126: knee deep, a quarter of the height over the feet */
+#define SWIM_HEIGHT .9f    /* isSwimming 2117-2120: fSwimHeightScale (Morrowind.esm; aw_drown.h AW_DROWN_SWIM_HEIGHT_SCALE) */
+/* worldimp.cpp isUnderwater 2128-2139: the point SHARE of E's height over its feet is in the water */
+static int under_water(edict_t *e,float share) {
+    vec3_t q;
+    VectorCopy(e->v.origin,q);q[2]+=e->v.mins[2]+share*(e->v.maxs[2]-e->v.mins[2]);
+    return AW_AmbientInWater(q);
+}
+/* isSwimming: the player by the walk's own water path (aw_walk.c: SV_CheckWater, his middle in the water), any other
+ * actor by the original's point (an actor has no swim of its own here) */
+static int swims(edict_t *e) {return e==player()?e->v.waterlevel>=2:under_water(e,SWIM_HEIGHT);}
+static float magnitude(edict_t *e,int effect) {return aw_combat_effect_magnitude?aw_combat_effect_magnitude(e,effect):0;}
+/* isWalkingOnWater: Water Walking on it, and its feet on the surface (aw_walk.c water_walk puts them there) */
+static int on_water(edict_t *e) {
+    vec3_t q;
+    if(!(magnitude(e,AW_EFFECT_WATER_WALKING)>0))return 0;
+    VectorCopy(e->v.origin,q);q[2]+=e->v.mins[2]+1;
+    if(AW_AmbientInWater(q))return 0;
+    q[2]-=3;return AW_AmbientInWater(q);
+}
+/* actorutil.cpp isTargetMagicallyHidden 38-43: Invisibility, or Chameleon of 75 or more */
+static int target_hidden(edict_t *t) {return magnitude(t,AW_EFFECT_INVISIBILITY)>0 || magnitude(t,AW_EFFECT_CHAMELEON)>=75;}
+/* getMaxAttackDistance 265-376, in original units: a spell or magic item readied (ACT the chosen action), the speed of
+ * its first Target effect (the effect records' speeds are not in this engine's tables: 1) x max(1000,
+ * fTargetSpellMaxSpeed); a bow, crossbow or thrown weapon fProjectileMaxSpeed (x its round's speed: 1 here); a melee
+ * weapon its reach when over 1, else 1; under fCombatDistance multiplied by it (x 1 + fCombatDistanceWerewolfMod for a
+ * werewolf). Not here: the first branch, no weapon with both a spell and a magic item selected (fHandToHandReach). */
+static float attack_distance(int act,const aw_fighter_t *f,int were) {
+    float d=1,combat=were?AW_CombatWerewolfAttackDistance(&aw_combat_settings,1,were_distance_mod):
+                         aw_combat_settings.fCombatDistance;
+    if(act==ACT_SPELL || act==ACT_ITEM)d=1000;
+    else if(f->weapon && AW_COMBAT_RANGED(f->weapon))d=AW_PROJECTILE_MAX_SPEED;
+    else if(f->weapon && f->reach>1)d=f->reach;
+    return d<combat?d*combat:d;
+}
+enum {CF_YES,CF_HIDDEN,CF_DRY,CF_ON_WATER,CF_SWIMS,CF_ABOVE,CF_OVER,CF_KINDS};
+static const char *const cannot_why[CF_KINDS]={"","hidden by magic and not noticed","out of the water",
+    "walking on the water","swimming","levitating above its reach","straight above or below it"};
+static unsigned long fight_checks,cannot[CF_KINDS],cannot_flights,cannot_ends,hidden_aggro,cannot_aggro;   /* dbg combat */
+/* canFight: CF_YES, or why E (moving by KINDS, its attack distance REACH in original units, its target in sight at its
+ * last test: SIGHT) cannot fight T. A target hidden by magic is asked for the player only (T_PLAYER), by the host's
+ * awareness check of the player on E's record with E's kept roll (aw_combat_noticed; canFight rolls anew, 384: useCache
+ * false); a hidden actor target is not asked (the host has no awareness check of one actor by another). */
+static int can_fight(edict_t *e,int kinds,float reach,int sight,edict_t *t,int t_player) {
+    vec3_t a,b;float d,dz,halves;
+    /* 383-387 */
+    if(t_player && aw_combat_noticed && target_hidden(t) && !aw_combat_noticed(e))return CF_HIDDEN;
+    /* 389-393 */
+    if(PURE(kinds,MOVES_SWIM) && !under_water(t,WADE_HEIGHT))return CF_DRY;
+    /* the positions are the feet; getDistanceMinusHalfExtents 251-263 takes half the depth of each off (half_depth) */
+    VectorCopy(e->v.origin,a);a[2]+=e->v.mins[2];VectorCopy(t->v.origin,b);b[2]+=t->v.mins[2];
+    d=(float)sqrt((a[0]-b[0])*(a[0]-b[0])+(a[1]-b[1])*(a[1]-b[1])+(a[2]-b[2])*(a[2]-b[2]));
+    dz=(float)fabs(a[2]-b[2]);halves=half_depth(e)+half_depth(t);
+    /* 395-400: within its attack distance, in height too, and in sight */
+    if(reach*SCALE>d-halves && reach*SCALE>dz && sight)return CF_YES;
+    /* 402-406 */
+    if(PURE(kinds,MOVES_WALK) && on_water(t))return CF_ON_WATER;
+    /* 408-412 */
+    if((PURE(kinds,MOVES_FLY) || PURE(kinds,MOVES_WALK)) && swims(t))return CF_SWIMS;
+    /* 414-435: bipedal or flightless, its target levitating higher than its attack distance over its feet and, in an
+     * exterior, higher than that over the ground under it (the world straight down: the land, or what stands on it) */
+    if(((kinds&MOVES_BIPED) || !(kinds&MOVES_FLY)) && b[2]-a[2]>reach*SCALE && magnitude(t,AW_EFFECT_LEVITATE)>0 &&
+       !AW_Interior()){
+        vec3_t down;trace_t tr;
+        VectorCopy(b,down);down[2]-=8192*SCALE;
+        tr=SV_Move(b,vec3_origin,vec3_origin,down,MOVE_NOMONSTERS,t);
+        if(b[2]-tr.endpos[2]>reach*SCALE)return CF_ABOVE;
+    }
+    /* 437-449: one that neither walks nor is bipedal (a flyer, a swimmer), one levitating, one swimming */
+    if(!(kinds&(MOVES_WALK|MOVES_BIPED)) || magnitude(e,AW_EFFECT_LEVITATE)>0 || swims(e))return CF_YES;
+    /* 451-452: its target straight above or below it, past its attack distance */
+    return d-dz-halves<=0?CF_OVER:CF_YES;
+}
+/* aicombat.cpp attack 226-243 at a reaction: 1 S can fight its target P. Else the attack under way stops (none here: a
+ * swing or a cast ends before the think's reaction) and its action's cooldown is 0; against the player, after a hit
+ * attempt between them (one's hit attempt actor the other, hitAttemptMatchesTarget 37-41), a flight whose 3 s are set
+ * again at each reaction that finds it still unable (0); else its fight ends (-1: give_up, released after the think). A
+ * fight between two actors ends; a target on the player's side, against which the original flees too, is not told apart
+ * here. */
+static int fight_check(slot_t *s,edict_t *p) {
+    int why=can_fight(s->e,move_kinds(s),attack_distance(s->act,&s->f,s->were),s->sight,p,!s->target_num);
+    fight_checks++;
+    if(why==CF_YES)return 1;
+    cannot[why]++;s->act_until=(float)sv.time;
+    if(!s->target_num){
+        tried_check();
+        if(s->tried_with==NUM_FOR_EDICT(p) || player_tried==NUM_FOR_EDICT(s->e)){
+            if(s->state!=S_FLEE){
+                cannot_flights++;voice(s->e,AW_VOICE_FLEE);set_state(s,S_FLEE,G_RUN);s->turn_on=0;s->shown=-1;
+                if(readout.value)Con_Printf("Combat: %s cannot fight you (%s) and flees\n",s->f.name,cannot_why[why]);
+            }
+            s->act=ACT_FLEE;s->act_until=(float)sv.time+FLEE_COOLDOWN;
+            return 0;
+        }
+    }
+    cannot_ends++;s->give_up=1;
+    if(readout.value)Con_Printf("Combat: %s cannot fight %s (%s): its fight ends\n",s->f.name,s->target_num?"its target":
+                                "you",cannot_why[why]);
+    return -1;
+}
 static void think(slot_t *s,edict_t *p,float dt) {
-    int self[3],goal[3],heading,moved=0,step,ring;float dz,gap,reach;aw_path_io_t io;unsigned long before;
+    int self[3],goal[3],heading,moved=0,step,ring,react;float dz,gap,reach,keep;aw_path_io_t io;unsigned long before;
     s->f.moving=0;s->f.attacking=s->state==S_SWING;
+    s->turn_on=0;   /* the action loop (v0.0.74): it turns to its target (turn_frame) only past the checks below */
     /* fatigue back after a knockout: the get-up plays (ACTOR-KNOCKOUT-NO-GET-UP-69); it stood up at once before */
     if(AW_CombatRecover(&aw_combat_settings,&s->f,dt)){if(s->state==S_KNOCK)knockout_ends(s);else set_state(s,S_CHASE,G_IDLE);}
     if(s->state==S_DEAD)return;
@@ -3564,7 +4478,11 @@ static void think(slot_t *s,edict_t *p,float dt) {
      * 3.0 s, so it fights again as soon as the player is reachable. */
     /* STATS-GYM-73: a fighter the ring holds makes none of its own choices below, a flee included (ring_think) */
     if(aw_combat_ring && (ring=aw_combat_ring(s->e))!=0){ring_think(s,p,ring,dt);return;}
+    sight_update(s,p);   /* the action loop (v0.0.74): updateLOS, fleeing or not (execute 156, updateFleeing 383) */
     if(s->state==S_FLEE){
+        /* the action loop (v0.0.74, slice g): its reactions go on in a flight, and each asks whether it can fight its
+         * target at all (execute 203-210: attack() at every reaction, fleeing or not; fight_check) */
+        if(sv.time>=s->react_at){react_next(s);if(fight_check(s,p)<0)return;}
         if(s->state_time<1.0f && !AW_ActorStationary(s->e)){
             vec3_t away;float len;int fled;
             away[0]=s->e->v.origin[0]-p->v.origin[0];away[1]=s->e->v.origin[1]-p->v.origin[1];away[2]=0;
@@ -3584,13 +4502,16 @@ static void think(slot_t *s,edict_t *p,float dt) {
              * target, aicombat.cpp 393: fCombatDistance x (1 + fCombatDistanceWerewolfMod)) */
             if(s->target_num?were_of(p):aw_move_werewolf)
                 reach=AW_CombatWerewolfAttackDistance(&aw_combat_settings,1,were_distance_mod)*SCALE;
-            if(gap<=reach && sv.time<s->decide_at){s->state_time=0;return;}
+            if(gap<=reach && sv.time<s->act_until){s->state_time=0;return;}
         }
-        if(sv.time<s->decide_at)return;
+        /* the action loop (v0.0.74): the flight's cooldown (ActionFlee 3 s); then its next reaction weighs again */
+        if(sv.time<s->act_until)return;
         AW_PathReset(&s->path,(int)floor(s->e->v.origin[0]),(int)floor(s->e->v.origin[1]));
-        set_state(s,S_CHASE,G_IDLE);
+        set_state(s,S_CHASE,G_IDLE);s->act=ACT_WEAPON;
     }
-    face_player(s->e,p);
+    /* the action loop (v0.0.74): it turns to its target at its own rate every frame (turn_frame,
+     * smoothTurn), its swings and casts included; it was snapped round here (face_player) */
+    s->turn_on=1;
     if(s->state==S_CAST)return;                         /* the cast and its release: per frame */
     /* A flyer near the player holds its striking place in the air (COMBAT-FLYER-FLEES-57 reopened: it fought from
      * inside the player, drawn at the player's feet): in front of the player, at 70 % of its striking gap from the
@@ -3617,62 +4538,16 @@ static void think(slot_t *s,edict_t *p,float dt) {
     }    if(s->state==S_SWING)return;                         /* strike and end: per frame */
     reach=AW_CombatReach(&aw_combat_settings,&s->f)*SCALE;
     gap=gap_to(s->e,p,&dz);
-    /* the flee rule on: the flee decision of every next action (aicombat.cpp: prepareNextAction whenever the actor is
-     * ready; a melee action has no cooldown, ActionFlee 3 s) */
-    /* NPC-WEREWOLF-FIGHTS-ARMED-68: a werewolf never weighs fleeing (prepareNextAction 170-174 returns its claws before
-     * makeFleeDecision); it still flees a place it cannot reach (below) */
-    if(flee_on && ai_ok && s->state==S_CHASE && !s->were){
-        float d=original_distance(s->e,p);
-        /* ACTOR-MECHANICS-USE-STATS-66 row 16: the werewolf case, and a spell that is the best action rates against
-         * fleeing by its own success chance (prepareNextAction: the masters' fAIMagicSpellMult 3, fAIRangeMagicSpellMult 5);
-         * NPC-WEREWOLF-FIGHTS-ARMED-68: the enemy a werewolf is the player in that form or a character a script turned
-         * (vanillaRateFlee 475-482: any NPC enemy in werewolf form) */
-        float were=AW_CombatWerewolfFleeMod(&s->f,s->target_num?were_of(p):aw_move_werewolf,were_level,were_flee_mod);
-        float anti=spells_on && s->spell>=0?AW_CombatSpellAntiFlee(s->spell_chance,s->spell_ranges,3,5,AW_AmbientInWater(p->v.origin)):
-                   weapon_anti_flee(s);
-        /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 (vanillaRateFlee reads the modified Flee): the sheet's Flee with the
-         * Demoralize, Rally and Turn Undead on the fighter now, at least 0 */
-        aw_fighter_t flee_sheet;const aw_fighter_t *fl=&s->f;int mod[2];
-        if(aw_combat_ai_effects && aw_combat_ai_effects(s->e,mod) && mod[1]){
-            int v=AW_CombatAiSetting(s->f.flee,mod[1],1);
-            flee_sheet=s->f;flee_sheet.flee=(unsigned char)(v>255?255:v);fl=&flee_sheet;ai_flee_reads++;
-        }
-        if(AW_CombatFleeDecisionVs(&aw_combat_ai,fl,d,were,anti)){
-            totals.npc_flees++;
-            if(readout.value)Con_Printf("Combat: %s flees (health %ld/%ld, Flee %ld, rating %ld over %ld)\n",s->f.name,
-                (long)s->f.health,(long)s->f.health_max,(long)fl->flee,(long)AW_CombatFleeRatingVs(&aw_combat_ai,fl,d,were),
-                (long)anti);
-            voice(s->e,AW_VOICE_FLEE);
-            set_state(s,S_FLEE,G_RUN);s->decide_at=(float)sv.time+3.0f;return;
-        }
-    }
-    if(s->cooldown>0)s->cooldown-=dt;
-    /* NPC-NO-SPELLCASTING-65: the next action, weighed each SPELL_DECIDE seconds against the player: a spell that rates
-     * above the weapon is cast once the player is within its range and in sight (OpenMW AiCombat: the action's combat
-     * range, then the attack); otherwise the chase and the swing below */
-    if(spells_on && !s->target_num && s->cooldown<=0 && sv.time>=s->spell_at && !you.dead){
-        s->spell_at=(float)sv.time+SPELL_DECIDE;
-        choose_spell(s,p);
-    }
-    if(spells_on && s->spell>=0 && !s->target_num && s->cooldown<=0 && gap<=s->spell_range && !you.dead){
-        trace_t tr;vec3_t from,to;
-        VectorCopy(s->e->v.origin,from);from[2]+=s->e->v.mins[2]+(s->e->v.maxs[2]-s->e->v.mins[2])*.75f;
-        VectorCopy(p->v.origin,to);to[2]+=p->v.view_ofs[2]>1?p->v.view_ofs[2]:22;
-        tr=SV_Move(from,vec3_origin,vec3_origin,to,MOVE_NOMONSTERS,s->e);
-        if(tr.fraction>=1 && !tr.startsolid){
-            AW_PathIdle(&s->path,(int)s->e->v.origin[0],(int)s->e->v.origin[1]);
-            if(start_cast(s,p))return;
-            s->spell=-1;   /* not enough magicka now: the weapon until the next choice */
-        }
-    }
-    /* ACTOR-RANGED-COMBAT-MISSING-66: a bow, crossbow or thrown weapon against the player: the actor keeps its place
-     * and shoots while the player is within the weapon's combat range (fProjectileMaxSpeed) and in sight; otherwise
-     * it closes in as below (OpenMW aicombat.cpp: a ranged action does not chase once in range and in view) */
+    s->casting_item=0;   /* NPC-USE-MAGIC-ITEMS-74: no cast is under way here (S_CAST returned above) */
+    /* COMBAT-ATTACK-DELAY-CUT-BY-THINK-74: the attack delay is no longer taken off by the think's time (delay_step) */
     /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.72): a bound weapon given or taken (aw_mwhost.c bound_actors_tick through
-     * AW_CombatWeighAgain): the fighter weighs what it carries now, so it takes the bound weapon up when it rates it best
-     * and its best weapon left (or its fists) when the bound one goes (OpenMW 0.53 spelleffects.cpp: the bound item
-     * equipped at the start 184-217; at the end autoEquip for a living actor with an inventory store that is not a
-     * werewolf, 249-262); in werewolf form it keeps its claws */
+     * AW_CombatWeighAgain): the fighter weighs what it carries now, so it takes the bound weapon up (since v0.0.74 at
+     * once, whatever it rates: rerate) and its best weapon left (or its fists) when the bound one goes (OpenMW 0.53
+     * spelleffects.cpp: the bound item equipped at the start 184-217; at the end autoEquip for a living actor with an
+     * inventory store that is not a werewolf, 249-262); in werewolf form it keeps its claws */
+    /* v0.0.74: a bound armour piece put on or taken off (AW_CombatWornAgain): its sheet takes what its record wears now;
+     * in werewolf form when it is back in its own (its own sheet aside meanwhile, fighter_were) */
+    if(s->worn_again && !s->were){s->worn_again=0;worn_bound(s);}
     if(s->weigh_again){s->weigh_again=0;if(!s->were && (s->target_num || !you.dead))rerate(s,p);}
     /* ARENA-RANGED-NO-AMMO-69: a fighter whose rounds ran out weighs its weapons again when its record's inventory
      * changes (an AddItem of rounds: the bow is taken up again when it rates above what it holds); one compare of the
@@ -3690,45 +4565,68 @@ static void think(slot_t *s,edict_t *p,float dt) {
         }
         if(!s->ammo_known)ammo_read(s);
         if(s->ammo_left<=0)rerate(s,p);   /* out of rounds: the bow rates 0, the best weapon left or the fists */
-        if(AW_COMBAT_RANGED(s->f.weapon) && s->ammo_left>0){
-            trace_t tr;vec3_t from,to;
-            VectorCopy(s->e->v.origin,from);from[2]+=s->e->v.mins[2]+(s->e->v.maxs[2]-s->e->v.mins[2])*.75f;
-            if(s->target_num)shot_aim_point(p,to);   /* an actor: the point the shot flies at (its body's middle) */
-            else{VectorCopy(p->v.origin,to);to[2]+=p->v.view_ofs[2]>1?p->v.view_ofs[2]:22;}
-            tr=SV_Move(from,vec3_origin,vec3_origin,to,MOVE_NOMONSTERS,s->e);
-            if(AW_CombatShootNow(&s->f,s->ammo_left,gap/SCALE,tr.fraction>=1 && !tr.startsolid)){
-                if(s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);   /* a thrower's block plays on */
-                AW_PathIdle(&s->path,(int)s->e->v.origin[0],(int)s->e->v.origin[1]);
-                if(s->cooldown<=0 && !AW_AnimKitDrawing(s->e)){   /* never under the weapon's draw (BEFORE-DRAW-69) */
-                    /* the draw: the actor's attack strength in OpenMW, min(1, 0.1 + a roll) */
-                    float x=.1f+AW_CombatRoll01(&rng);
-                    s->attack=0;s->strength=x>1?1:x;s->struck=0;s->shooting=1;
-                    shot_sound(s->e,s->f.weapon,0);   /* the draw: bowPull / crossbowPull (PLAYER-RANGED-SHOT-MISSING-70) */
-                    swing_clock(s,s->f.speed>0?s->f.speed:1);   /* the release at the shoot group's own key */
-                    set_state(s,S_SWING,G_ATTACK);s->f.attacking=1;
-                }
-                return;
+    }
+    /* the action loop (v0.0.74): the reaction: its next action weighed once its last one's cooldown ran out, the
+     * readiness for it (in its range and in sight, action_ready) taken; a flight begun ends the think */
+    if((react=action_turn(s,p,gap,dz))<0)return;
+    if(s->ready){
+        /* in range and in sight: the action starts at this reaction (attack 296-300), once the attack delay of the last
+         * swing, shot or cast ran out (startAttackIfReady 659-704), a swing or shot never under the weapon's draw; a
+         * reaction that counts the delay down starts nothing (delay_step) */
+        if(react && delay_step(s))react=0;
+        if(react && s->act==ACT_SPELL && s->cooldown<=0){   /* startAttackIfReady: after the attack delay */
+            AW_PathIdle(&s->path,(int)s->e->v.origin[0],(int)s->e->v.origin[1]);
+            if(start_cast(s,p))return;
+            /* not enough magicka now: the weapon until the next decision */
+            s->spell=-1;s->act=ACT_WEAPON;s->ready=(unsigned char)action_ready(s,gap,dz);
+        }
+        if(react && s->act==ACT_ITEM && item_try(s))return;   /* NPC-USE-MAGIC-ITEMS-74: its magic item */
+        /* ACTOR-RANGED-COMBAT-MISSING-66: a bow, crossbow or thrown weapon keeps its place and shoots while its enemy is
+         * within the weapon's combat range (fProjectileMaxSpeed) and in sight (action_ready: AW_CombatShootNow) */
+        if(s->ready && s->act==ACT_WEAPON && AW_COMBAT_RANGED(s->f.weapon) && s->ammo_left>0){
+            if(s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);   /* a thrower's block plays on */
+            AW_PathIdle(&s->path,(int)s->e->v.origin[0],(int)s->e->v.origin[1]);
+            if(react && s->cooldown<=0 && !AW_AnimKitDrawing(s->e)){   /* never under the weapon's draw (BEFORE-DRAW-69) */
+                /* the draw: the actor's attack strength in OpenMW, min(1, 0.1 + a roll) */
+                float x=.1f+AW_CombatRoll01(&rng);
+                s->attack=0;s->strength=x>1?1:x;s->struck=0;s->shooting=1;
+                shot_sound(s->e,s->f.weapon,0);   /* the draw: bowPull / crossbowPull (PLAYER-RANGED-SHOT-MISSING-70) */
+                swing_clock(s,s->f.speed>0?s->f.speed:1);   /* the release at the shoot group's own key */
+                /* the attack line as at a swing (startAttackIfReady 686-695: any attack that is no spell's; v0.0.74) */
+                voice(s->e,AW_VOICE_SWING);
+                set_state(s,S_SWING,G_ATTACK);s->f.attacking=1;
             }
+            return;
         }
-    }
-    /* a flyer strikes from its place above the player's eyes, so its height gap may be larger by that much */
-    /* ACTOR-SWING-FROM-80-PERCENT-REACH-69: the swing starts once the gap between the bodies is within the whole reach
-     * (OpenMW 0.53 apps/openmw/mwmechanics/aicombat.cpp attack 282-300: ready to attack when getDistanceToBounds, the
-     * distance less both half extents as gap_to, is at most the action's combat range, aicombataction.cpp
-     * ActionWeapon::getCombatRange 120-153: fCombatDistance x the weapon's reach, x fHandToHandReach without one; read,
-     * not copied); it was 80 % of it, so a long weapon's fighter stepped in closer than the original's before it swung */
-    if(gap<=reach && dz<reach+((AW_AmbientFlags(s->e)&AW_AMBIENT_FLYER)?64:0) &&
-       dz>-reach-((AW_AmbientFlags(s->e)&AW_AMBIENT_FLYER)?64:0)){
-        if(s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);   /* its block plays on until it swings */
-        AW_PathIdle(&s->path,(int)s->e->v.origin[0],(int)s->e->v.origin[1]);
-        if(s->cooldown<=0 && !AW_AnimKitDrawing(s->e)){   /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: not under the draw */
-            /* AiCombat: best attack, swing strength, then a cooldown (melee_swing) */
+        /* ACTOR-SWING-FROM-80-PERCENT-REACH-69: the swing starts once the gap between the bodies is within the whole
+         * reach (attack 282-300: getDistanceToBounds, the distance less both half extents as gap_to, at most
+         * ActionWeapon::getCombatRange, fCombatDistance x the weapon's reach, x fHandToHandReach without one; a flyer
+         * strikes from its place above the player's eyes, so its height gap may be larger by 64: action_ready) */
+        if(s->ready && s->act==ACT_WEAPON && !AW_COMBAT_RANGED(s->f.weapon) && react &&
+           s->cooldown<=0 && !AW_AnimKitDrawing(s->e)){
+            /* ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69: not under the draw. AiCombat: best attack, swing strength, then a
+             * cooldown (melee_swing) */
+            if(s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);
             melee_swing(s);
+            return;
         }
-        return;
+        /* execute 167-180: a melee action that had to come up keeps closing to 64 units of the bounds; a ranged one, or
+         * one already that close, stands where it is (its block plays on) */
+        if(!s->ready || action_ranged(s) || !s->approach || gap<=CLOSE_GAP*SCALE || AW_ActorStationary(s->e)){
+            s->approach=0;
+            if(s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);
+            AW_PathIdle(&s->path,(int)s->e->v.origin[0],(int)s->e->v.origin[1]);
+            return;
+        }
+        keep=CLOSE_GAP*SCALE;closing_steps++;
+    }else{
+        /* HEART-OF-LORKHAN-FOLLOWS-DAGOTH-65: a creature that can move by no means strikes only within its reach */
+        if(AW_ActorStationary(s->e)){if(s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);return;}
+        /* execute 153-165: out of range or out of sight it moves to the action's range (pathTo's tolerance) while it
+         * sees its enemy, else to the enemy itself; never nearer than 60 % of its reach (the chase's step limit) */
+        keep=reach*.6f;
+        if(s->sight && s->act!=ACT_FLEE && action_range(s)*.9f>keep)keep=action_range(s)*.9f;
     }
-    /* HEART-OF-LORKHAN-FOLLOWS-DAGOTH-65: a creature that can move by no means strikes only within its reach */
-    if(AW_ActorStationary(s->e)){if(s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);return;}
     /* A flying fighter (COMBAT-FLYER-FLEES-57): OpenMW 0.51 aipackage.cpp pathTo lets an actor that can move by the
      * Z axis shortcut straight to its target while it is in line of sight (shortcutPath, UpdateFlag_CanMoveByZ),
      * never the walkers' ground route. Here: the standing hull swept straight toward the player's height in three
@@ -3736,7 +4634,7 @@ static void think(slot_t *s,edict_t *p,float dt) {
      * through the air). Walkers keep the ground chase below. Our own code. */
     if(AW_AmbientFlags(s->e)&(AW_AMBIENT_FLYER|AW_AMBIENT_SWIMMER)){
         vec3_t d,end;trace_t tr;float len;edict_t *fe=s->e;
-        step=fighter_step(s,dt);if(step>(int)(gap-reach*.6f))step=(int)(gap-reach*.6f);if(step<1)step=1;
+        step=fighter_step(s,dt);if(step>(int)(gap-keep))step=(int)(gap-keep);if(step<1)step=1;
         /* the goal is not the player's centre (it flew into the player and fought from inside, drawn out of sight:
          * COMBAT-FLYER-FLEES-57 reopened) but a point in front of the player at striking distance, a flyer at the
          * player's eye height (a swimmer at the player's own height); the player stays solid to the sweep */
@@ -3767,12 +4665,12 @@ static void think(slot_t *s,edict_t *p,float dt) {
         s->f.moving=(unsigned char)moved;
         if(moved && s->group!=G_RUN)set_state(s,S_CHASE,G_RUN);
         else if(!moved && s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);
-        face_player(s->e,p);
         return;
     }
     self[0]=(int)floor(s->e->v.origin[0]);self[1]=(int)floor(s->e->v.origin[1]);self[2]=(int)floor(s->e->v.origin[2]+s->e->v.mins[2]);
     goal[0]=(int)floor(p->v.origin[0]);goal[1]=(int)floor(p->v.origin[1]);goal[2]=(int)floor(p->v.origin[2]+p->v.mins[2]);
-    step=fighter_step(s,dt);if(step>(int)(gap-reach*.6f))step=(int)(gap-reach*.6f);if(step<1)step=1;
+    /* the action loop (v0.0.74): the step stops at KEEP from the bounds (the action's range, or 64 units when closing) */
+    step=fighter_step(s,dt);if(step>(int)(gap-keep))step=(int)(gap-keep);if(step<1)step=1;
     io.context=s->e;io.sweep=sweep;io.cell=cell;
     pass_player(1);
     if(AW_PathThink(&s->path,&io,self,goal,step,&heading)){
@@ -3806,11 +4704,12 @@ static void think(slot_t *s,edict_t *p,float dt) {
             "your feet %+ld)\n",s->f.name,(long)s->e->v.origin[0],(long)s->e->v.origin[1],(long)s->e->v.origin[2],
             (long)p->v.origin[0],(long)p->v.origin[1],(long)p->v.origin[2],(long)gap,(long)dz);
         voice(s->e,AW_VOICE_FLEE);
-        set_state(s,S_FLEE,G_RUN);s->decide_at=(float)sv.time+3.0f;return;
+        /* the action loop (v0.0.74): as a chosen flight (attack 307-360): its 3 s, then weighed again */
+        set_state(s,S_FLEE,G_RUN);s->act=ACT_FLEE;s->act_until=(float)sv.time+FLEE_COOLDOWN;s->turn_on=0;s->shown=-1;
+        return;
     }
     if(moved && s->group!=G_RUN)set_state(s,S_CHASE,G_RUN);
     else if(!moved && s->state!=S_BLOCK && s->group!=G_IDLE)set_state(s,S_CHASE,G_IDLE);
-    face_player(s->e,p);
 }
 /* SV_Physics, after the entities and the companion. */
 void AW_CombatPhysics(void) {
@@ -3868,20 +4767,20 @@ void AW_CombatPhysics(void) {
             if(s->state_time>=s->swing_time){
                 /* a hit recovery under the swing ends with it (ACTOR-HIT-CANCELS-OWN-ATTACK-69, set_state) */
                 s->f.attacking=0;s->shooting=0;set_state(s,S_CHASE,G_IDLE);s->f.staggered=0;
-                s->cooldown=aw_combat_settings.fCombatDelayNPC+.01f*AW_CombatRoll100(&rng);
-                if(s->cooldown>aw_combat_settings.fCombatDelayNPC+.9f)s->cooldown=aw_combat_settings.fCombatDelayNPC+.9f;
+                s->cooldown=attack_delay(s);   /* a person's or a creature's (v0.0.74) */
             }
         }
         /* NPC-NO-SPELLCASTING-65: a cast leaves on its release key, then the group's rest, then the next action */
         if(s->state==S_CAST){
             if(!s->cast_left && s->state_time>=s->cast_release){
-                if(!you.dead){b0=Sys_FloatTime();cast_release(s);frame_now.part[FP_CAST]+=Sys_FloatTime()-b0;}
+                /* NPC-USE-MAGIC-ITEMS-74: a magic item's cast has its own release (no roll, its charge);
+                 * the action loop (v0.0.74): at the actor it fights too, whatever became of the player */
+                if(s->target_num || !you.dead){b0=Sys_FloatTime();if(s->casting_item)item_release(s);else cast_release(s);frame_now.part[FP_CAST]+=Sys_FloatTime()-b0;}
                 else s->cast_left=1;
             }
             if(s->state_time>=s->cast_end){
-                s->f.attacking=0;set_state(s,S_CHASE,G_IDLE);s->f.staggered=0;s->spell_at=(float)sv.time;
-                s->cooldown=aw_combat_settings.fCombatDelayNPC+.01f*AW_CombatRoll100(&rng);
-                if(s->cooldown>aw_combat_settings.fCombatDelayNPC+.9f)s->cooldown=aw_combat_settings.fCombatDelayNPC+.9f;
+                s->f.attacking=0;set_state(s,S_CHASE,G_IDLE);s->f.staggered=0;
+                s->cooldown=attack_delay(s);   /* a person's or a creature's (v0.0.74) */
             }
         }else if(s->cast_look){AW_MagicCastLookRelease(s->cast_look,-1);s->cast_look=0;}   /* interrupted (a hit) */
         /* HEART-SWINGS-AFTER-DAGOTH-DEAD-72: an actor that cannot fight has no think of the fight (no target, no attack
@@ -3904,6 +4803,14 @@ void AW_CombatPhysics(void) {
                 strncpy(think_worst.name,s->f.name,sizeof(think_worst.name)-1);think_worst.name[sizeof(think_worst.name)-1]=0;
             }
             dt=(float)host_frametime;
+            /* the action loop (v0.0.74, slice g): it cannot fight its target: its fight ends (fight_check) */
+            if(s->give_up){if(enemy==s->e)enemy=NULL;release(s);continue;}
+        }
+        /* the action loop (v0.0.74): it turns to its target at its own rate every frame (smoothTurn) while it
+         * chases, blocks, swings or casts; its think says when (turn_on) */
+        if(s->turn_on && !s->passive && (s->state==S_CHASE || s->state==S_BLOCK || s->state==S_SWING || s->state==S_CAST)){
+            slot_t *v=s->target_num?actor_target(s):NULL;
+            if(v || !s->target_num)turn_frame(s,v?v->e:p,(float)host_frametime);
         }
         if(s->state==S_SWING)s->group=G_ATTACK;
         animate(s);
@@ -4012,6 +4919,10 @@ int AW_CombatAggro(edict_t *e,const aw_fighter_t *sheet,const char *layout,int d
     VectorCopy(p->v.origin,to);to[2]+=p->v.view_ofs[2];
     tr=SV_Move(from,vec3_origin,vec3_origin,to,MOVE_NOMONSTERS,e);
     if(tr.fraction<1 || tr.startsolid || tr.allsolid)return 0;
+    /* the action loop (v0.0.74, slice g; actors.cpp engageCombat 709-714): none on a player hidden by magic (no
+     * awareness roll there), nor on one it cannot fight (can_fight; in sight here) */
+    if(target_hidden(p)){hidden_aggro++;return 0;}
+    if(can_fight(e,kinds_of(e),attack_distance(ACT_WEAPON,sheet,0),1,p,0)!=CF_YES){cannot_aggro++;return 0;}
     f=*sheet;f.aware=1;
     {char why[128];   /* a caller's own word first (its conversation, AW_MwscriptSpeakerAggro), else on sight */
      sprintf(why,"%.48s (Fight %d, rating %d at %d units)",engage_cause[0]?engage_cause:"on sight",(int)f.fight,r,(int)d);
@@ -4046,6 +4957,7 @@ void AW_CombatServerReset(void) {
     int i;
     for(i=0;i<FIGHTS;i++)if(slots[i].e){stale_dropped++;memset(&slots[i],0,sizeof(slots[i]));}
     enemy=NULL;memset(&retry,0,sizeof(retry));shots_clear();server_resets++;
+    player_tried=0;   /* the action loop (v0.0.74): the player's hit attempt actor named an edict of the old server */
     memset(sheathes,0,sizeof(sheathes));   /* the old edicts are gone with the server (never freed again here) */
     memset(bodies,0,sizeof(bodies));       /* CORPSE-WEAPON-GONE-AFTER-FIGHT-69: the bodies' sets too */
 }
@@ -4089,6 +5001,9 @@ static void report(void) {
     /* COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69 */
     Con_Printf("Your first blows or shots on an actor in no fight %lu, unaware of you (a critical strike) %lu; awareness "
         "check %s\n",opening_blows,opening_unaware,aw_combat_noticed?"connected":"not connected (always noticed)");
+    /* SUMMONED-CREATURES-62 */
+    Con_Printf("Your blows and harmful spells on your own summon in no fight that started no fight (friendly) %lu; hit "
+        "attempts reported %s\n",friendly_blows,aw_combat_hit_attempt?"connected":"not connected");
     Con_Printf("Flee by rating: %s; aggro and flee settings %s; flees %ld\n",flee_on?"on":"off",
         ai_ok?"loaded":"missing (rebuild the image)",(long)totals.npc_flees);
     /* MAGIC-FIGHT-FLEE-EFFECTS-NONE-72 */
@@ -4115,6 +5030,38 @@ static void report(void) {
         totals.npc_spell_choices,totals.npc_casts,totals.npc_cast_fails,spell_ratings,AW_CastActorCasts(),totals.npc_spell_reads);
     Con_Printf("Spell damage on you: %lu steps of damage effects took %.1f health, taken as the blows' is\n",hurt_steps,
         hurt_total);
+    /* NPC-DRINK-POTIONS-74 */
+    Con_Printf("Potions: %s; weighed %lu times, drunk %lu; carried items asked %lu, potion kinds read %lu (%lu past the "
+        "slot's list)%s\n",potions_on?"fighters drink the potions they carry (dbg combat potions off: never)":"never drunk",
+        potion_weighs,potion_drinks,potion_reads,potion_kinds,potion_left_out,
+        aw_combat_potion_effects?"":"; no item catalogue connected");
+    /* NPC-USE-MAGIC-ITEMS-74 */
+    Con_Printf("Magic items: %s; taken up %lu times, cast %lu (scrolls used up %lu, too little charge %lu); enchanted "
+        "items asked %lu, kept %lu (%lu past the slot's list)%s\n",
+        items_on?"fighters use their Cast When Used and Cast Once items against their enemy (dbg combat items off: never)":
+        "never used",item_picks,item_casts,item_scrolls,item_spent,item_reads,item_kinds,item_left_out,
+        aw_combat_item_magic?"":"; no enchantment table connected");
+    /* the action loop (v0.0.74) */
+    Con_Printf("Actions: weighed %lu times at the reactions (weapon %lu, spell %lu, magic item %lu, potion %lu, flight %lu; "
+        "a spell or item chosen out of its range %lu); sight tested %lu times, blocked %lu; thinks a due reaction waited "
+        "for the turn %lu, frames turning at the full rate %lu; closing steps %lu\n",act_weighs,act_kinds[ACT_WEAPON],
+        act_kinds[ACT_SPELL],act_kinds[ACT_ITEM],act_kinds[ACT_POTION],act_kinds[ACT_FLEE],out_of_range,sight_tests,
+        sight_blocked,turn_waits,turn_limited,closing_steps);
+    /* v0.0.74: the attack delays by kind (startAttackIfReady 697-699) and the casts with no attack line (677-684) */
+    if(delay_creature>=0)
+        Con_Printf("Attack delays: %lu after a person's attack (fCombatDelayNPC %.2f), %lu after a creature's "
+            "(fCombatDelayCreature %.2f), counted down at %lu reactions; casts with no attack line (first effect not on "
+            "Target) %lu\n",delays_npc,(double)aw_combat_settings.fCombatDelayNPC,delays_creature,(double)delay_creature,
+            delay_steps,spell_lines_kept);
+    else Con_Printf("Attack delays: %lu after a person's attack, %lu after a creature's, all fCombatDelayNPC %.2f (the "
+            "image has no fCombatDelayCreature: rebuild it), counted down at %lu reactions; casts with no attack line "
+            "%lu\n",delays_npc,delays_creature,(double)aw_combat_settings.fCombatDelayNPC,delay_steps,spell_lines_kept);
+    /* the action loop (v0.0.74, slice g): canFight at the reactions and before a fight on sight */
+    Con_Printf("Can fight: asked %lu times at the reactions; cannot, the target %lu hidden, %lu out of the water, %lu "
+        "walking on the water, %lu swimming, %lu levitating above, %lu straight above or below; %lu flights, %lu fights "
+        "ended; on sight, none on a hidden player %lu, none it cannot fight %lu; hit attempts %lu\n",fight_checks,
+        cannot[CF_HIDDEN],cannot[CF_DRY],cannot[CF_ON_WATER],cannot[CF_SWIMS],cannot[CF_ABOVE],cannot[CF_OVER],
+        cannot_flights,cannot_ends,hidden_aggro,cannot_aggro,hit_attempts);
     /* NPC-WEREWOLF-FIGHTS-ARMED-68: the werewolves in the fights, their claws' multiplier and attack distance */
     {int n=0;for(i=0;i<FIGHTS;i++)n+=slots[i].e!=NULL && slots[i].were;
      Con_Printf("Werewolves: %d fighting with their claws%s; turned in a fight %lu, back %lu (spells put away %lu); claw "
@@ -4219,6 +5166,10 @@ static void report(void) {
     /* ARENA-RANGED-NO-AMMO-69: the ranged fighters' weighings when their rounds ran out or came back */
     Con_Printf("Out of rounds: weighed %lu times: a melee weapon %lu, the fists %lu, a ranged weapon %lu; drawn without "
                "a model of the weapon %lu\n",rerates,rerate_melee,rerate_fists,rerate_ranged,wield_unseen);
+    /* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74) */
+    Con_Printf("Bound items: a bound weapon taken up %lu times; bound armour put on a sheet %lu times (%lu pieces rated "
+               "without the item catalogue); bound weapon models loaded with their casters %lu\n",rerate_bound,
+               worn_bound_sheets,worn_bound_unknown,spares_bound);
     if(god_blows)Con_Printf("god mode turned away %lu blows (no damage, no knockdown)\n",god_blows);
     /* COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69 */
     Con_Printf("Elemental shields returned %lu times on the attacker, %.1f health in all, %lu attackers died of it\n",
@@ -4327,6 +5278,15 @@ static void command(void) {
     }
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"spells") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){AW_CombatRule(AW_RULE_SPELLS,on);
         Con_Printf("Fighters' spells: %s.\n",on?"each fighter weighs its spells against its weapon and casts the best (OpenMW prepareNextAction)":"weapons and fists only (the earlier rule)");return;}
+    /* dbg combat potions on/off (NPC-DRINK-POTIONS-74, not saved) */
+    if(Cmd_Argc()==3 && !Q_strcasecmp(a,"potions") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){potions_on=on;
+        Con_Printf("Fighters' potions: %s.\n",on?"each fighter weighs the potions it carries first and drinks the best "
+                   "when it rates as high as its weapon and its spell (OpenMW prepareNextAction)":"never drunk (the earlier "
+                   "rule)");return;}
+    /* dbg combat items on/off (NPC-USE-MAGIC-ITEMS-74, not saved) */
+    if(Cmd_Argc()==3 && !Q_strcasecmp(a,"items") && (on=AW_CompanionToggleWord(Cmd_Argv(2)))>=0){items_on=on;
+        Con_Printf("Fighters' magic items: %s.\n",on?"each fighter weighs its Cast When Used and Cast Once items with its "
+                   "potions and uses the best against you (OpenMW prepareNextAction)":"never used (the earlier rule)");return;}
     /* dbg combat shotaim straight/raised (ACTOR-SHOT-FLIGHT-NUMBERS-69, not saved) */
     if(Cmd_Argc()==3 && !Q_strcasecmp(a,"shotaim")){
         if(!Q_strcasecmp(Cmd_Argv(2),"straight"))on=0;else if(!Q_strcasecmp(Cmd_Argv(2),"raised"))on=1;else on=-1;
@@ -4377,7 +5337,7 @@ static void command(void) {
      * script host's, through aw_combat_calmed), so nobody stays marked hostile and no order starts the fight again */
     if(!Q_strcasecmp(a,"calm") && Cmd_Argc()==2){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();if(battle){battle=0;AW_MusicCombat(0);}Con_Printf("Combat: everyone calms down.\n");return;}
     if((on=AW_CompanionToggleWord(a))>=0 && Cmd_Argc()==2){Cvar_SetValue(combat_on.name,(float)on);if(!on){AW_CombatClear();if(aw_combat_calmed)aw_combat_calmed();}return;}
-    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music on/off | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | melee exact/cone | spells on/off | shotpass on/off | bodyrest on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
+    Con_Printf("Usage: dbg combat [on/off | seed N | readout on/off | music on/off | dice on/off | style amiwind/original | block hold/auto | flee on/off | sounds on/off | bestattack on/off | contact on/off | melee exact/cone | spells on/off | potions on/off | items on/off | shotpass on/off | bodyrest on/off | knockrest on/off | shotaim straight/raised | loadout NAME/off | slots N | calm | hit [FATIGUE]]\n");
 }
 void AW_CombatInit(void) {
     Cvar_RegisterVariable(&combat_on);Cvar_RegisterVariable(&readout);Cvar_RegisterVariable(&music);
@@ -4414,6 +5374,14 @@ int AW_CombatWeighAgain(edict_t *e) {
     slot_t *s=slot_of(e);
     if(!s || s->f.dead)return 0;
     s->weigh_again=1;return 1;
+}
+/* v0.0.74 (the same, declared in aw_mwhost.c): E's record gained or lost a bound armour piece; if E fights, alive, its
+ * sheet takes what its record wears at its next think (worn_bound). 1 when it was asked. */
+int AW_CombatWornAgain(edict_t *e);
+int AW_CombatWornAgain(edict_t *e) {
+    slot_t *s=slot_of(e);
+    if(!s || s->f.dead)return 0;
+    s->worn_again=1;return 1;
 }
 int AW_CombatSlotState(edict_t *e,float *health) {
     slot_t *s=slot_of(e);
@@ -4499,6 +5467,9 @@ int AW_CombatSpellHit(edict_t *e,float health,int harmful) {
     if(!s){
         eval_t *v=GetEdictFieldValue(e,"aw_source_id");aw_fighter_t sheet;
         if(!harmful || !v || !v->string || !*(pr_strings+v->string))return 0;
+        /* SUMMONED-CREATURES-62: on the player's own summon in no fight, a friendly hit until the fourth (combat.cpp
+         * friendlyHit; its effects have landed on the record all the same); a spell that kills it goes on below */
+        if(!dead && aw_combat_friendly_blow && aw_combat_friendly_blow(e,1)){friendly_blows++;return 0;}
         if(aw_combat_assault)aw_combat_assault(e);   /* CRIME-59: the player's harmful spell is an attack too */
         if(aw_combat_attacked)aw_combat_attacked(e);  /* GetAttacked (MWSCRIPT-GAPS-63) */
         if(!(s=slot_of(e))){
@@ -4509,6 +5480,7 @@ int AW_CombatSpellHit(edict_t *e,float health,int harmful) {
     }
     if(s->f.dead)return 1;
     if(harmful && aw_combat_pc_hit)aw_combat_pc_hit(e);   /* OnPCHitMe: the player's harmful spell is a hit too (OpenMW) */
+    if(harmful)hit_attempt(player(),e);   /* the action loop (v0.0.74): and a hit attempt (spelleffects.cpp 366-368) */
     if(harmful){enemy=e;enemy_until=(float)sv.time+aw_combat_settings.fNPCHealthBarTime;}
     s->f.health=!dead && health>0?health:0;
     if(dead){

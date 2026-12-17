@@ -10,15 +10,25 @@
  * - an apparatus: the alchemy window opens (OpenMW ActionAlchemy), the inventory window closing first.
  * The window: the best carried apparatus of each type (the highest quality), four ingredient slots, the carried
  * ingredients with the effects the Alchemy skill reveals (one slot per fWortChanceValue points), the potion those
- * slots would make (the effects shown as the skill reveals them), its name (its first effect, OpenMW
- * suggestPotionName), Create and Cancel. Create follows OpenMW Alchemy::create with one potion: the checks, the roll,
- * one of each ingredient used up either way, the potion added (a made item, aw_actorstate.h AW_MADE_POTION; an
- * identical one made before is reused, as OpenMW getRecord), an Alchemy skill use, the game's line and sound.
+ * slots would make (the effects shown as the skill reveals them), the name box, Create and Cancel. The ingredient list
+ * shows each ingredient's picture as the inventory's rows do (AW_WorldUIRowPicture: the inventory's own row slots, which
+ * the shut inventory leaves free). The name box (ALCHEMY-NAME-AND-REPEAT-74; OpenMW AlchemyWindow::update) is filled
+ * with the suggested name (the potion's first effect, OpenMW suggestPotionName) whenever that suggestion changes, and
+ * the player types over it (Tab or a click on it; the first key replaces it whole); the name goes onto the made potion,
+ * its inventory row, its information box and the save. Create follows OpenMW Alchemy::create: the checks (an empty name
+ * refused with the game's sNotifyMessage37); with no shared effect one of each ingredient is used up and the potion
+ * fails; when the ingredients make more than one potion the inventory's count box asks how many (1 to the fewest
+ * carried of the chosen ingredients, OpenMW countPotionsToBrew); then that many, one after the other (OpenMW
+ * createSingle), each with its own roll, one of each ingredient used up for each either way, a made potion added (a
+ * made item, aw_actorstate.h AW_MADE_POTION; one made before with the same name and effects is reused, as OpenMW
+ * getRecord, so two names make two kinds) and an Alchemy skill use for each success; one line and one sound for them
+ * all ("You created a potion", with the name and the count when more than one: OpenMW createPotions).
  *
  * Cost: nothing resident but this file's few statics; the window's state (the carried ingredients, about 60 bytes
- * each, and the game's lines, about 1.6 KB) is allocated when it opens and freed when it closes; a drink or a meal
+ * each, and the game's lines, about 1.7 KB) is allocated when it opens and freed when it closes; a drink or a meal
  * reads alchemy/settings.txt (about 1 KB) once and frees it. The item's alchemy numbers come in its own catalogue row.
- * "aw_inventory alchemy ..." (the test words, aw_inventory's own command): add "ID", remove N, create, status, close. */
+ * "aw_inventory alchemy ..." (the test words, aw_inventory's own command): add "ID", remove N, name "TEXT", create,
+ * create N, status, close. */
 #include <stdlib.h>
 #include <string.h>
 #include "quakedef.h"
@@ -41,15 +51,15 @@
 #define USE_INGREDIENT 1          /* Alchemy_UseIngredient */
 #define TIERS 6
 enum {T_SUCCESS,T_FAILED,T_TOO_FEW,T_NO_MORTAR,T_NO_EFFECT,T_ONE_EACH,T_CREATE,T_INGREDIENTS,T_APPARATUS,T_EFFECTS,
-      T_NAME,T_CANCEL,T_ABSORB,T_DAMAGE,T_DRAIN,T_FORTIFY,T_RESTORE,T_COUNT};
+      T_NAME,T_CANCEL,T_ABSORB,T_DAMAGE,T_DRAIN,T_FORTIFY,T_RESTORE,T_NO_NAME,T_COUNT};
 static const char *const text_keys[T_COUNT]={"sPotionSuccess","sNotifyMessage8","sNotifyMessage6a","sNotifyMessage45",
     "sNotifyMessage50","sNotifyMessage6","sCreate","sIngredients","sApparatus","sEffects","sName","sCancel","sAbsorb",
-    "sDamage","sDrain","sFortify","sRestore"};
+    "sDamage","sDrain","sFortify","sRestore","sNotifyMessage37"};
 /* the words when an image has no line of its own (an older image): the masters' */
 static const char *const text_fallback[T_COUNT]={"You created a potion","Your potion failed.",
     "At least two ingredients are needed to make a potion.","You need a Mortar and Pestle to use","%s has no effect on you.",
     "Only one of each ingredient can be used to make a potion.","Create","Ingredients","Apparatus","Effects","Name",
-    "Cancel","Absorb","Damage","Drain","Fortify","Restore"};
+    "Cancel","Absorb","Damage","Drain","Fortify","Restore","You need to type in your name."};
 enum {S_DRINK,S_SWALLOW,S_SUCCESS,S_FAIL,S_COUNT};
 static const char *const sound_keys[S_COUNT]={"drink","swallow","success","fail"};
 typedef struct {
@@ -226,20 +236,29 @@ typedef struct {
     int tool_type[16];float tool_quality[16];char tool_name[16][40];int tools;
     aw_alchemy_effect_t keys[AW_ALCHEMY_OUT],fx[AW_ALCHEMY_OUT];int nkeys,nfx,value;
     float skill,intelligence,luck;
-    char name[32],message[96];
+    /* the name box (ALCHEMY-NAME-AND-REPEAT-74): the name, the suggestion it was last filled with, FOCUS (the keys type
+     * into it), FRESH (as suggested: the first key replaces it) */
+    char name[AW_ALCHEMY_NAME],suggested[AW_ALCHEMY_NAME],message[96];int focus,fresh;
     unsigned long reads;double open_ms;
 } window_t;
 static window_t *win;
 #define W_LIST_X 164
 #define W_LIST_Y 30
-#define W_ROW 8
-#define W_VISIBLE 11
+#define W_ROW 16          /* a row as high as its picture (the inventory's INV_ROW_H) */
+#define W_VISIBLE 6
+#define W_PICTURE 16
 #define W_SCROLL_X 306
 #define W_SLOT_Y 70
+#define W_NAME_X 36       /* the name box */
+#define W_NAME_Y 174
+#define W_NAME_W 168
 #define W_BUTTON_Y 183
 #define W_CREATE_X 210
 #define W_CANCEL_X 264
 #define W_BUTTON_W 48
+/* the hint line, by where the keys go */
+#define W_HINT_LIST "Enter add  1-4 out  C create  Tab name  Esc close"
+#define W_HINT_NAME "Type the name  Enter create  Tab list  Esc close"
 
 int AW_AlchemyActive(void){return win!=NULL;}
 static void collect(void *ctx,int row,const aw_inventory_item_t *it,int file_row){
@@ -278,17 +297,19 @@ static void slots_of(aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS]){
         s[i].used=1;memcpy(s[i].e,g->e,sizeof(s[i].e));s[i].weight=g->weight;
     }
 }
-/* the potion the slots make now (OpenMW updateEffects) and its suggested name */
+/* the potion the slots make now (OpenMW updateEffects) and its suggested name: the name box takes it only when it
+ * changed, so a typed name stays while the potion's first effect does (OpenMW AlchemyWindow::update) */
 static void update(void){
-    aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS];
+    aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS];char suggested[AW_ALCHEMY_NAME];
     player_stats(&win->skill,&win->intelligence,&win->luck);
     slots_of(s);
     win->nkeys=AW_AlchemyListEffects(s,win->keys);
     win->nfx=AW_AlchemyBrew(&win->d->set,s,win->quality,AW_AlchemyFactor(win->skill,win->intelligence,win->luck),
                             mgef_of,NULL,win->fx,&win->value);
     if(win->nfx<0)win->nfx=0;
-    if(win->nkeys)effect_name(win->d,&win->keys[0],win->name,sizeof(win->name));
-    else win->name[0]=0;
+    if(win->nkeys)effect_name(win->d,&win->keys[0],suggested,sizeof(suggested));
+    else suggested[0]=0;
+    if(AW_AlchemyNameSuggest(win->name,win->suggested,suggested))win->fresh=1;
 }
 /* the carried ingredients and apparatus, read again (opening, and after Create) */
 static void refresh(void){
@@ -321,13 +342,14 @@ static int take_out(int slot){
     if(!win || slot<0 || slot>=AW_ALCHEMY_SLOTS || win->slot[slot]<0)return 0;
     win->slot[slot]=-1;win->message[0]=0;update();return 1;
 }
-/* the made potion's row in the made items: one made before with the same name, weight, value and effects (OpenMW
- * Alchemy::getRecord), else a new one in a random bottle (OpenMW addPotion: one of six looks); -1 no room */
-static int potion_record(float weight){
+/* the made potion's row in the made items: one made before with the same NAME, weight, value and effects (OpenMW
+ * Alchemy::getRecord), else a new one in a random bottle (OpenMW addPotion: one of six looks); -1 no room. Two names
+ * for the same effects are two kinds, each keeping its own name. */
+static int potion_record(const char *name,float weight){
     aw_made_item_t m;int i,k,n=AW_MadeItemCount(),tier;
     for(i=0;i<n;i++){
         const aw_made_item_t *o=AW_MadeItemAt(i);
-        if(!o || o->cast_type!=AW_MADE_POTION || strcmp(o->name,win->name) || o->charge!=weight ||
+        if(!o || o->cast_type!=AW_MADE_POTION || strcmp(o->name,name) || o->charge!=weight ||
            o->charge_max!=(float)win->value || o->effects!=win->nfx)continue;
         for(k=0;k<win->nfx;k++){
             aw_spell_effect_t e;spell_effect(&win->fx[k],&e);
@@ -338,7 +360,7 @@ static int potion_record(float weight){
     if(!win->d->tiers)return -1;
     memset(&m,0,sizeof(m));
     tier=AW_Roll(win->d->tiers);
-    Q_strcpy_bounded(m.base,win->d->tier[tier],sizeof(m.base));Q_strcpy_bounded(m.name,win->name,sizeof(m.name));
+    Q_strcpy_bounded(m.base,win->d->tier[tier],sizeof(m.base));Q_strcpy_bounded(m.name,name,sizeof(m.name));
     m.charge=weight;m.charge_max=(float)win->value;m.cast_type=AW_MADE_POTION;m.effects=win->nfx;
     for(k=0;k<win->nfx;k++)spell_effect(&win->fx[k],&m.effect[k]);
     return AW_MadeItemAdd(&m);
@@ -354,41 +376,91 @@ static void use_up(void){
         if(AW_ITEM_ROW(&aw_state,win->slot[i])->value<1)win->slot[i]=-1;
     }
 }
-/* Create (OpenMW Alchemy::create with a count of one and createSingle) */
-static int create_once(void);
-static int create(void){
-    double t0=Sys_FloatTime();int r=create_once();
-    last_create_ms=(Sys_FloatTime()-t0)*1000;
-    return r;
+/* COUNT potions, one after the other (OpenMW Alchemy::create's loop of createSingle): the potion worked out again
+ * before each (a skill use may have raised the skill), its own roll; a failed one uses up its ingredients too (OpenMW
+ * createSingle); no shared effect: one set used up, failed (OpenMW create). One line and one sound for them all (OpenMW
+ * createPotions): the game's success line, with the name and the count when more than one was made; else its failure
+ * line. The name is the one Create was pressed with. How many were made. */
+static int brew(int count){
+    aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS];float factor=0,weight=0;int ready,roll=0,record,i,made=0,failed=0,stop=0;
+    char id[32],name[AW_ALCHEMY_NAME],line[96];
+    if(!win)return 0;
+    Q_strcpy_bounded(name,win->name,sizeof(name));
+    id[0]=0;
+    for(i=0;i<count && !stop;i++){
+        update();slots_of(s);
+        ready=AW_AlchemyReady(s,win->quality);
+        if(ready!=AW_ALCHEMY_OK && ready!=AW_ALCHEMY_NO_EFFECTS)break;   /* the ingredients ran out */
+        factor=AW_AlchemyFactor(win->skill,win->intelligence,win->luck);
+        roll=AW_Roll(100);weight=AW_AlchemyWeight(s);
+        if(ready==AW_ALCHEMY_NO_EFFECTS || !AW_AlchemySucceeds(factor,roll,win->nfx)){
+            use_up();brews_failed++;failed++;
+            Con_Printf("Alchemy: potion failed (roll %d, factor %.1f, %d effects).\n",roll,factor,win->nfx);
+            if(ready==AW_ALCHEMY_NO_EFFECTS)stop=1;
+            continue;
+        }
+        record=potion_record(name,weight);
+        if(record<0){message("No room for another kind of made potion.");Con_Printf("Alchemy: made items full.\n");break;}
+        Q_snprintf(id,sizeof(id),AW_MADE_ITEM_PREFIX "%d",record);
+        if(!AW_ItemAdd(&aw_state,id,1)){message("The potion cannot be carried.");break;}
+        use_up();brews++;made++;
+        AW_LevelupUse(SKILL_ALCHEMY,USE_CREATE_POTION,1);
+    }
+    if(made){
+        int k;
+        AW_AlchemyMadeLine(line,sizeof(line),win->d->text[T_SUCCESS],name,made);
+        message(line);notice(win->message);sound(win->d,S_SUCCESS);
+        Con_Printf("Alchemy: created %d of %d %s (%s), %d failed: value %d, weight %.2f, last roll %d, factor %.1f;",made,
+                   count,name,id,failed,win->value,weight,roll,factor);
+        for(k=0;k<win->nfx;k++)Con_Printf(" effect %d arg %d magnitude %d duration %d;",win->fx[k].effect,
+                                          win->fx[k].arg==0xFF?-1:win->fx[k].arg,win->fx[k].magnitude,win->fx[k].duration);
+        Con_Printf("\n");
+    }else if(failed){message(win->d->text[T_FAILED]);notice(win->message);sound(win->d,S_FAIL);}
+    refresh();
+    return made;
 }
-static int create_once(void){
-    aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS];float factor,weight;int ready,roll,record;char id[32];
+/* the count box's OK (aw_worldui.c AW_WorldUICountBox) */
+static void brew_count(int count){
+    double t0=Sys_FloatTime();
+    brew(count);
+    last_create_ms=(Sys_FloatTime()-t0)*1000;
+}
+/* Create (OpenMW AlchemyWindow::onCreateButtonClicked, Alchemy::create): the checks in OpenMW's order (the mortar, two
+ * ingredients, the name, a shared effect); then how many: more than one possible opens the count box, 1 to the fewest
+ * carried of the chosen ingredients (OpenMW countPotionsToBrew), its OK brews them; one is brewed at once. WANT (the
+ * test words' "create N"): that many without the box, at most the fewest carried. 1 made, 2 the box opened, 0 nothing
+ * made (the window says why). */
+/* how many potions the slots make at most now (OpenMW countPotionsToBrew) */
+static int most_now(void){
+    aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS];int carried[AW_ALCHEMY_SLOTS],i;
+    if(!win)return 0;
+    slots_of(s);
+    for(i=0;i<AW_ALCHEMY_SLOTS;i++)
+        carried[i]=win->slot[i]>=0 && win->slot[i]<AW_ItemCount(&aw_state)?(int)AW_ITEM_ROW(&aw_state,win->slot[i])->value:0;
+    return AW_AlchemyMost(s,carried);
+}
+static int create_want(int want){
+    aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS];int ready,most;char question[96];
     if(!win)return 0;
     update();slots_of(s);
-    ready=AW_AlchemyReady(s,win->quality);
+    ready=AW_AlchemyReadyNamed(s,win->quality,win->name);
     if(ready==AW_ALCHEMY_NO_MORTAR){message(win->d->text[T_NO_MORTAR]);notice(win->message);return 0;}
     if(ready==AW_ALCHEMY_TOO_FEW){message(win->d->text[T_TOO_FEW]);notice(win->message);return 0;}
+    if(ready==AW_ALCHEMY_NO_NAME){message(win->d->text[T_NO_NAME]);notice(win->message);win->focus=1;return 0;}
     if(win->d->set.loaded!=AW_ALCHEMY_SETTINGS_ALL){message("Alchemy settings missing from this image.");return 0;}
-    factor=AW_AlchemyFactor(win->skill,win->intelligence,win->luck);
-    roll=AW_Roll(100);weight=AW_AlchemyWeight(s);
-    if(ready==AW_ALCHEMY_NO_EFFECTS || !AW_AlchemySucceeds(factor,roll,win->nfx)){
-        use_up();brews_failed++;
-        message(win->d->text[T_FAILED]);notice(win->message);sound(win->d,S_FAIL);
-        Con_Printf("Alchemy: potion failed (roll %d, factor %.1f, %d effects).\n",roll,factor,win->nfx);
-        refresh();return 0;
+    if(ready==AW_ALCHEMY_NO_EFFECTS)return brew(1)>0;
+    most=most_now();
+    if(want>0)return brew(want<most?want:most)>0;
+    if(most>1){
+        Q_snprintf(question,sizeof(question),"%s %s?",win->d->text[T_CREATE],win->name);
+        if(AW_WorldUICountBox(question,most,brew_count)){win->message[0]=0;return 2;}
     }
-    record=potion_record(weight);
-    if(record<0){message("No room for another kind of made potion.");Con_Printf("Alchemy: made items full.\n");return 0;}
-    Q_snprintf(id,sizeof(id),AW_MADE_ITEM_PREFIX "%d",record);
-    if(!AW_ItemAdd(&aw_state,id,1)){message("The potion cannot be carried.");return 0;}
-    use_up();brews++;
-    AW_LevelupUse(SKILL_ALCHEMY,USE_CREATE_POTION,1);
-    message(win->d->text[T_SUCCESS]);notice(win->message);sound(win->d,S_SUCCESS);
-    {int k;Con_Printf("Alchemy: created %s (%s): value %d, weight %.2f, roll %d, factor %.1f;",win->name,id,win->value,weight,roll,factor);
-     for(k=0;k<win->nfx;k++)Con_Printf(" effect %d arg %d magnitude %d duration %d;",win->fx[k].effect,
-                                       win->fx[k].arg==0xFF?-1:win->fx[k].arg,win->fx[k].magnitude,win->fx[k].duration);
-     Con_Printf("\n");}
-    refresh();return 1;
+    return brew(1)>0;
+}
+static int create(int want){
+    double t0=Sys_FloatTime();int r=create_want(want);
+    last_create_ms=(Sys_FloatTime()-t0)*1000;
+    return r;
 }
 
 static void small(int x,int y,int width,const char *value,int color){
@@ -433,15 +505,16 @@ static void draw(void){
         small(12,y,144,line,gold);y+=8;
     }
     if(!win->nfx && win->nkeys)small(12,116,144,"(too weak to keep an effect)",muted);
-    /* the carried ingredients */
+    /* the carried ingredients, each with its picture as the inventory's rows draw theirs (ALCHEMY-NAME-AND-REPEAT-74) */
     small(W_LIST_X,22,140,win->d->text[T_INGREDIENTS],muted);
     if(!win->n)small(W_LIST_X+4,W_LIST_Y,136,"None carried.",muted);
     for(i=0;i<W_VISIBLE && win->top+i<win->n;i++){
-        int r=win->top+i,used=0,k;
+        int r=win->top+i,used=0,k,y0=W_LIST_Y+i*W_ROW;
         for(k=0;k<AW_ALCHEMY_SLOTS;k++)used|=win->slot[k]==win->list[r].row;
-        if(r==win->sel)AW_UIFill(W_LIST_X-2,W_LIST_Y+i*W_ROW-1,W_SCROLL_X-W_LIST_X,W_ROW,AW_UIColor(44,36,20));
+        if(r==win->sel)AW_UIFill(W_LIST_X-2,y0,W_SCROLL_X-W_LIST_X,W_ROW,AW_UIColor(44,36,20));
+        AW_WorldUIRowPicture(i,AW_ITEM_ID(&aw_state,win->list[r].row),W_LIST_X,y0);
         Q_snprintf(line,sizeof(line),"%s%s (%ld)",used?"* ":"",win->list[r].name,(long)AW_ITEM_ROW(&aw_state,win->list[r].row)->value);
-        small(W_LIST_X,W_LIST_Y+i*W_ROW,W_SCROLL_X-W_LIST_X-2,line,r==win->sel?bright:gold);
+        small(W_LIST_X+W_PICTURE+2,y0+5,W_SCROLL_X-W_LIST_X-W_PICTURE-4,line,r==win->sel?bright:gold);
     }
     if(win->n>W_VISIBLE)AW_UIScrollbar(W_SCROLL_X,W_LIST_Y,W_VISIBLE*W_ROW,win->n,W_VISIBLE,win->top);
     /* the selected ingredient's effects: a slot the skill does not reveal is "?" */
@@ -455,29 +528,55 @@ static void draw(void){
             small(W_LIST_X+4,W_LIST_Y+W_VISIBLE*W_ROW+4+i*8,136,name,muted);
         }
     }
-    Q_snprintf(line,sizeof(line),"%s: %s",win->d->text[T_NAME],win->name[0]?win->name:"-");
-    small(8,174,196,line,gold);
-    small(8,W_BUTTON_Y,196,win->message[0]?win->message:"Enter add  1-4 out  C create  Esc close",muted);
+    /* the name box: the field lit while the keys type into it, the name as suggested marked (the first key replaces
+     * it), the caret at its end */
+    Q_snprintf(line,sizeof(line),"%s:",win->d->text[T_NAME]);
+    small(8,W_NAME_Y,W_NAME_X-10,line,muted);
+    AW_UIFill(W_NAME_X-2,W_NAME_Y-2,W_NAME_W,9,win->focus?AW_UIColor(48,39,22):AW_UIColor(29,23,17));
+    if(win->focus && win->fresh && win->name[0])AW_UIFill(W_NAME_X-1,W_NAME_Y-1,(int)strlen(win->name)*4+1,7,AW_UIColor(92,74,40));
+    Q_snprintf(line,sizeof(line),"%s%s",win->name,win->focus?"_":"");
+    small(W_NAME_X,W_NAME_Y,W_NAME_W-4,line,win->focus?bright:gold);
+    small(8,W_BUTTON_Y,196,win->message[0]?win->message:win->focus?W_HINT_NAME:W_HINT_LIST,muted);
     /* the buttons: a filled field with the game's word (the ornate box frame left no room for the text) */
     AW_UIFill(W_CREATE_X,W_BUTTON_Y-2,W_BUTTON_W,9,AW_UIColor(48,39,22));small(W_CREATE_X+4,W_BUTTON_Y,W_BUTTON_W-6,win->d->text[T_CREATE],gold);
     AW_UIFill(W_CANCEL_X,W_BUTTON_Y-2,W_BUTTON_W,9,AW_UIColor(48,39,22));small(W_CANCEL_X+4,W_BUTTON_Y,W_BUTTON_W-6,win->d->text[T_CANCEL],gold);
 }
+/* a typed key as the keyboard gives it with Shift held (keys.c's shift table, as the console's) */
+extern int shift_down,keyshift[256];
+static int typed(int k){return shift_down && k>=0 && k<256?keyshift[k]:k;}
+/* the name box's keys (its focus): a character typed (the first replaces the name as suggested), Backspace or Del
+ * erases, Enter is Create (OpenMW: the name field's Enter accepts); the list's arrows give the keys back to the list.
+ * 1 when the key was the box's. */
+static int name_key(int k){
+    if(k==K_ENTER){create(0);return 1;}
+    if(k==K_BACKSPACE || k==K_DEL){AW_AlchemyNameType(win->name,&win->fresh,0,1);return 1;}
+    if(k==K_UPARROW || k==K_DOWNARROW || k==K_PGUP || k==K_PGDN || k==K_MWHEELUP || k==K_MWHEELDOWN){win->focus=0;return 0;}
+    if(k>=32 && k<127){AW_AlchemyNameType(win->name,&win->fresh,typed(k),0);return 1;}
+    return k!=K_MOUSE1;
+}
 static int key(int k,int mouse_x,int mouse_y){
     int top;
     if(!win)return 0;
-    if(k==K_UPARROW || k=='w' || k==K_MWHEELUP)win->sel--;
-    if(k==K_DOWNARROW || k=='s' || k==K_MWHEELDOWN)win->sel++;
-    if(k==K_PGUP)win->sel-=W_VISIBLE;
-    if(k==K_PGDN)win->sel+=W_VISIBLE;
-    if(k==K_ENTER || k=='e')add(win->sel);
-    if(k>='1' && k<='4')take_out(k-'1');
-    if(k==K_BACKSPACE || k==K_DEL){int i;for(i=AW_ALCHEMY_SLOTS-1;i>=0 && win->slot[i]<0;i--);take_out(i);}
-    if(k=='c')create();
+    if(k==K_TAB){win->focus=!win->focus;return 1;}
+    if(win->focus && name_key(k))return 1;
+    if(!win->focus){
+        if(k==K_UPARROW || k=='w' || k==K_MWHEELUP)win->sel--;
+        if(k==K_DOWNARROW || k=='s' || k==K_MWHEELDOWN)win->sel++;
+        if(k==K_PGUP)win->sel-=W_VISIBLE;
+        if(k==K_PGDN)win->sel+=W_VISIBLE;
+        if(k==K_ENTER || k=='e')add(win->sel);
+        if(k>='1' && k<='4')take_out(k-'1');
+        if(k==K_BACKSPACE || k==K_DEL){int i;for(i=AW_ALCHEMY_SLOTS-1;i>=0 && win->slot[i]<0;i--);take_out(i);}
+        if(k=='c')create(0);
+    }
     if(k==K_MOUSE1){
         if(mouse_y>=W_BUTTON_Y-2 && mouse_y<W_BUTTON_Y+8){
-            if(mouse_x>=W_CREATE_X && mouse_x<W_CREATE_X+W_BUTTON_W){create();return 1;}
+            if(mouse_x>=W_CREATE_X && mouse_x<W_CREATE_X+W_BUTTON_W){create(0);return 1;}
             if(mouse_x>=W_CANCEL_X && mouse_x<W_CANCEL_X+W_BUTTON_W)return 0;
         }
+        /* the name box takes the keys when clicked; a click anywhere else gives them back to the list */
+        if(mouse_x>=W_NAME_X-2 && mouse_x<W_NAME_X-2+W_NAME_W && mouse_y>=W_NAME_Y-2 && mouse_y<W_NAME_Y+7){win->focus=1;return 1;}
+        win->focus=0;
         top=AW_UIScrollHit(mouse_x,mouse_y,W_SCROLL_X,W_LIST_Y,W_VISIBLE*W_ROW,win->n,W_VISIBLE,win->top);
         if(top>=0){win->top=top;return 1;}
         if(mouse_x>=W_LIST_X && mouse_x<W_SCROLL_X && mouse_y>=W_LIST_Y && mouse_y<W_LIST_Y+W_VISIBLE*W_ROW){
@@ -486,6 +585,7 @@ static int key(int k,int mouse_x,int mouse_y){
         }
         if(mouse_x>=8 && mouse_x<156 && mouse_y>=W_SLOT_Y && mouse_y<W_SLOT_Y+AW_ALCHEMY_SLOTS*8)take_out((mouse_y-W_SLOT_Y)/8);
     }
+    if(win->focus)return 1;
     if(win->sel>=win->n)win->sel=win->n-1;
     if(win->sel<0)win->sel=0;
     if(win->sel<win->top)win->top=win->sel;
@@ -508,7 +608,9 @@ static void open_window(void){
         Con_Printf("Alchemy: the window cannot open now (close the console or other window first).\n");closed();return;
     }
     win->open_ms=(Sys_FloatTime()-t0)*1000;
-    Con_Printf("Alchemy window: %d ingredients, %d apparatus carried; %lu bytes while open; opened in %.0f ms.\n",
+    /* the pictures cost nothing more: they are drawn from the inventory's own row slots (aw_icons.c, resident) */
+    Con_Printf("Alchemy window: %d ingredients, %d apparatus carried; %lu bytes while open (the pictures in the "
+               "inventory's row slots); opened in %.0f ms.\n",
                win->n,win->tools,(unsigned long)(sizeof(*win)+sizeof(*win->d)+(unsigned long)win->capacity*sizeof(*win->list)),
                win->open_ms);
 }
@@ -555,6 +657,8 @@ static int command(void){
                        AW_AlchemyPotionVisible(win->skill,win->d->set.wort,i)?"":" (not revealed)");
         }
         Con_Printf("  name %s, value %d\n",win->name[0]?win->name:"-",win->value);
+        Con_Printf("  name box: %s, %s; most %d\n",win->focus?"typing":"not typing",win->fresh?"as suggested":"typed",
+                   most_now());
         return 1;
     }
     if(!win){Con_Printf("Alchemy: the window is not open (aw_inventory use an apparatus first).\n");return 1;}
@@ -566,9 +670,27 @@ static int command(void){
         return 1;
     }
     if(Cmd_Argc()==4 && !Q_strcasecmp(Cmd_Argv(2),"remove")){take_out(Q_atoi(Cmd_Argv(3))-1);return 1;}
-    if(Cmd_Argc()==3 && !Q_strcasecmp(Cmd_Argv(2),"create")){Con_Printf("DIAGNOSTIC alchemy create: %s.\n",create()?"made":win->message);return 1;}
+    /* the name box's text as if typed (ALCHEMY-NAME-AND-REPEAT-74): kept until the suggestion changes */
+    if(Cmd_Argc()==4 && !Q_strcasecmp(Cmd_Argv(2),"name")){
+        const char *p=Cmd_Argv(3);int fresh=1;
+        win->name[0]=0;
+        for(;*p;p++)AW_AlchemyNameType(win->name,&fresh,(unsigned char)*p,0);
+        win->fresh=0;
+        Con_Printf("DIAGNOSTIC alchemy name: %s.\n",win->name[0]?win->name:"(empty)");
+        return 1;
+    }
+    /* Create as its button (the count box when more than one can be made), or N at once (at most the fewest carried) */
+    if((Cmd_Argc()==3 || Cmd_Argc()==4) && !Q_strcasecmp(Cmd_Argv(2),"create")){
+        int want=Cmd_Argc()==4?Q_atoi(Cmd_Argv(3)):0,r;unsigned long before=brews;
+        if(Cmd_Argc()==4 && want<1){Con_Printf("aw_inventory alchemy create needs a count of 1 or more.\n");return 1;}
+        r=create(want);
+        if(r==2)Con_Printf("DIAGNOSTIC alchemy create: count box open, 1 to %d.\n",most_now());
+        else Con_Printf("DIAGNOSTIC alchemy create: %s.\n",r?"made":win->message[0]?win->message:"refused");
+        if(r==1)Con_Printf("DIAGNOSTIC alchemy made %lu.\n",brews-before);
+        return 1;
+    }
     if(Cmd_Argc()==3 && !Q_strcasecmp(Cmd_Argv(2),"close")){AW_WorldUIClose();return 1;}
-    Con_Printf("aw_inventory alchemy add \"ID\" | remove N | create | status | close\n");
+    Con_Printf("aw_inventory alchemy add \"ID\" | remove N | name \"TEXT\" | create [N] | status | close\n");
     return 1;
 }
 static void open_hook(void){open_window();}
@@ -612,7 +734,40 @@ static const char *icon_id(const char *id){
     if(!id || strncmp(id,AW_MADE_ITEM_PREFIX,n) || !(m=AW_MadeItemAt(atoi(id+n))) || !m->base[0])return id;
     return m->base;
 }
+/* ---- NPC-DRINK-POTIONS-74: a fighter's potions (aw_combat.c weighs and drinks them; its hooks, declared there and
+ * here, not in aw_combat.h, which the CHIM world stage keys). OpenMW 0.53 (read, not copied): mwclass/actor.cpp consume
+ * 79-92 and spellcasting.cpp cast(Potion) 315-328 (every effect on the drinker), the same path as the player's drink
+ * above; the Drink sound (mwclass/potion.cpp 127-129, the potion's use) at the drinker's place. ---- */
+extern int (*aw_combat_potion_effects)(int item,aw_spell_effect_t *e,aw_mgef_t *m,int max);
+extern int (*aw_combat_potion_drink)(struct edict_s *e,const aw_spell_effect_t *fx,const aw_mgef_t *m,int n);
+static char drink_sound[40];static int drink_sound_read;   /* the Drink sound's file, read from the settings once */
+/* the effects of the item of AITM row ITEM when its catalogue row is a potion, as the player's drink takes them
+ * (spell_effect: Self, magnitude min = max) with their records' flags and base costs; how many (at most MAX), 0 none */
+static int npc_potion_effects(int item,aw_spell_effect_t *e,aw_mgef_t *m,int max){
+    char id[64];aw_inventory_item_t it;int i,n;
+    if(max<1 || !AW_ActorItemId(item,id,sizeof(id)) || !AW_InventoryRead(id,&it) || it.alchemy_kind!=AW_ALCHEMY_POTION)
+        return 0;
+    n=it.alchemy_count<AW_INV_ALCHEMY_EFFECTS?it.alchemy_count:AW_INV_ALCHEMY_EFFECTS;
+    if(n>max)n=max;
+    for(i=0;i<n;i++){spell_effect(&it.alchemy[i],&e[i]);if(!AW_ActorMagicEffect(e[i].effect,&m[i]))memset(&m[i],0,sizeof(m[i]));}
+    return n;
+}
+/* the N effects land on the fighter E (Self, an item's source) as the player's drink lands them; the Drink sound at its
+ * place (the auto channel: no other sound of it is cut); how many landed, -1 none could */
+static int npc_potion_drink(edict_t *e,const aw_spell_effect_t *fx,const aw_mgef_t *m,int n){
+    int landed;sfx_t *sfx;
+    if(!e || e->free || !fx || !m || n<1)return -1;
+    landed=AW_MwscriptLand(e,fx,m,n,AW_RANGE_SELF,AW_EFFECT_SOURCE_ITEM);
+    if(!drink_sound_read){
+        data_t *d=data_load();drink_sound_read=1;
+        if(d)Q_strcpy_bounded(drink_sound,d->sound[S_DRINK],sizeof(drink_sound));
+        free(d);
+    }
+    if(drink_sound[0] && (sfx=S_PrecacheSound(drink_sound))!=NULL)S_StartSound(NUM_FOR_EDICT(e),0,sfx,e->v.origin,1,1);
+    return landed;
+}
 void AW_AlchemyInit(void){
+    aw_combat_potion_effects=npc_potion_effects;aw_combat_potion_drink=npc_potion_drink;   /* NPC-DRINK-POTIONS-74 */
     aw_inventory_use=use_item;aw_inventory_command=command;
     aw_worldui_use=use_item;aw_worldui_alchemy_open=open_hook;aw_worldui_icon_id=icon_id;
     aw_worldui_alchemy_lines=alchemy_lines;   /* INVENTORY-ITEM-INFO-67 */

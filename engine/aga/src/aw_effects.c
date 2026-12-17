@@ -11,7 +11,9 @@
 #define FL_CASTER 32     /* an Absorb's: CASTER gains what the owner loses (MAGIC-ABSORB-CASTER-GAINS-NOTHING-72) */
 #define FL_TRAP 64       /* a Soultrap another cast: CASTER kept, whose soul gem the owner's soul fills (ENCHANTING-61) */
 #define SAVED_CONSTANT 1e7f   /* the seconds left a constant effect is saved with (its source says it is one) */
-typedef struct {uint32_t owner,caster;unsigned char used,effect,arg,flags;uint16_t source;float magnitude,left;} effect_t;
+/* CARRY (MAGIC-DAMAGE-ATTRIBUTE-SHORT-74): a per-second entry on an attribute or a skill: the part of a point it has
+ * built up and not yet acted (act_share); not saved (a load loses less than a point) */
+typedef struct {uint32_t owner,caster;unsigned char used,effect,arg,flags;uint16_t source;float magnitude,left,carry;} effect_t;
 static effect_t fx[AW_EFFECTS_MAX];
 static unsigned long refused;
 static unsigned long generation=1;   /* moves with every reset and load: the worn items' effects are set again */
@@ -101,9 +103,13 @@ static short *mod_of(aw_actor_t *a,int stat){
     return NULL;
 }
 static short clamp_short(float v){return (short)(v>32767?32767:v<-32768?-32768:(v<0?v-0.5f:v+0.5f));}
+/* the base of attribute or skill STAT on A, whose modifier mod_of gave */
+static float base_value(const aw_actor_t *a,int stat){
+    return stat>=AWA_ATTRIBUTE && stat<AWA_ATTRIBUTE+8?(float)a->attr_base[stat-AWA_ATTRIBUTE]:(float)a->skill_base[stat-AWA_SKILL];
+}
 /* one step of an effect's action: SIGN +1 applies MAGNITUDE, -1 undoes it (Fortify and Drain at their end) */
 static void act(aw_actor_t *a,int kind,int stat,float m,int sign){
-    int d=dynamic(stat);short *mod=mod_of(a,stat);
+    int d=dynamic(stat);short *mod=mod_of(a,stat);float has;
     if(d>=0){
         float *base=&a->dyn_base[d],*cur=&a->dyn_cur[d];
         switch(kind){
@@ -119,7 +125,10 @@ static void act(aw_actor_t *a,int kind,int stat,float m,int sign){
     switch(kind){
     case AW_FX_FORTIFY:*mod=clamp_short(*mod+sign*m);break;      /* FortifyAttribute / FortifySkill: the modifier */
     case AW_FX_DRAIN:*mod=clamp_short(*mod-sign*m);break;        /* DrainAttribute / DrainSkill: back at the end */
-    case AW_FX_DAMAGE:*mod=clamp_short(*mod-m);break;            /* DamageAttribute: lasting until restored */
+    case AW_FX_DAMAGE:                                           /* DamageAttribute / DamageSkill: lasting until restored, */
+        has=base_value(a,stat)+*mod;                             /* never more than the value has (OpenMW 0.53 */
+        if(m>has)m=has>0?has:0;                                  /* spelleffects.cpp 87-96, 116-123: so a Restore */
+        *mod=clamp_short(*mod-m);break;                          /* after it raises the value at once) */
     case AW_FX_RESTORE:if(*mod<0){*mod=clamp_short(*mod+m);if(*mod>0)*mod=0;}break;   /* RestoreAttribute: the damage back */
     }
 }
@@ -455,6 +464,22 @@ int AW_EffectsAdd(aw_actor_t *a,int kind,int stat,float m,float seconds){
     else return 0;
     return AW_EffectsLand(a,base[kind]+group,arg,m,seconds,AW_EFFECT_NO_SOURCE);
 }
+/* MAGIC-DAMAGE-ATTRIBUTE-SHORT-74: one step's SHARE of per-second entry E on A (its magnitude x the step's seconds, OpenMW
+ * 0.53 spelleffects.cpp 1359-1371). A health, magicka or fatigue (a fraction on the record) takes it whole. An attribute
+ * or a skill is a whole number on the record (attr_mod, skill_mod): the share builds up on the entry (CARRY) and its whole
+ * points act, the rest kept for the next step. Before, each step's share was rounded on its own and a step under half a
+ * point was lost: a Damage Attribute of 10 at 30 frames a second is 0.33 a frame, so it took nothing, and a point only on
+ * a frame of 0.05 s or longer (OpenMW keeps an attribute's damage as a fraction: stat.cpp AttributeValue::damage).
+ * Damage Skill and Restore Attribute / Skill alike. -1 as act_entry. */
+static int act_share(aw_actor_t *a,effect_t *e,float share){
+    int stat=entry_stat(e);float whole;
+    if(stat<0 || dynamic(stat)>=0)return act_entry(a,e,share,1);
+    e->carry+=share;
+    whole=(float)(int)e->carry;   /* the whole points built up (toward 0) */
+    if(whole==0)return 0;
+    e->carry-=whole;
+    return act_entry(a,e,whole,1);
+}
 int AW_EffectsTick(aw_actor_t *a,float dt){
     int i,changed=0;
     if(!a || dt<=0)return 0;
@@ -464,7 +489,7 @@ int AW_EffectsTick(aw_actor_t *a,float dt){
         /* a Sun Damage lands by the sun's share (ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70): nothing indoors or at night */
         m=landing(e->effect,a->reference,e->magnitude);
         if(e->flags&FL_CONSTANT){   /* never ends on the clock; a per-second one acts each second it is worn */
-            if((e->flags&FL_PER_SECOND) && (e->flags&FL_STAT) && m>0){act_entry(a,e,m*dt,1);changed=1;}
+            if((e->flags&FL_PER_SECOND) && (e->flags&FL_STAT) && m>0){act_share(a,e,m*dt);changed=1;}
             continue;
         }
         step=dt<e->left?dt:e->left;
@@ -478,12 +503,13 @@ int AW_EffectsTick(aw_actor_t *a,float dt){
         if(e->flags&FL_PER_SECOND){
             if((e->flags&FL_STAT) && m>0){
                 changed=1;
-                if(act_entry(a,e,m*step,1)<0){e->used=0;caster_ends++;continue;}
+                if(act_share(a,e,m*step)<0){e->used=0;caster_ends++;continue;}
             }
         }
         e->left-=dt;
         if(e->left<=0){
             if(!(e->flags&FL_PER_SECOND) && (e->flags&FL_STAT))act_entry(a,e,e->magnitude,-1);
+            else if((e->flags&FL_STAT) && e->carry>=0.5f)act_entry(a,e,1,1);   /* the last part of a point, rounded */
             e->used=0;changed=1;
         }
     }

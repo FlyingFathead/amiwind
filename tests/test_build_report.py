@@ -456,6 +456,13 @@ class EnvironmentTests(unittest.TestCase):
         for name in (build_report.RUNTIME_ENV, build_report.RUNTIME_IMAGE_ENV):
             self.assertIsNone(build_cache.ENV_NAME.search(name), name)
         lines = build_docker.DOCKERFILE.splitlines()
+        # CI-DOCKER-BUILDER-FAILED-DEV8-74: a package mirror in mid-sync failed the image's single apt-get update twice;
+        # the index read is tried again (five tries, 30 s apart) and the install runs only after one succeeded
+        apt = next(line for line in lines if 'apt-get' in line and 'update' in line)
+        self.assertIn('for try in 1 2 3 4 5', apt)
+        self.assertIn('Acquire::Retries=', apt)
+        self.assertIn('[ "$ok" = 1 ] && apt-get', apt)
+        self.assertNotIn('RUN apt-get update && ', build_docker.DOCKERFILE)
         install = next(at for at, line in enumerate(lines) if '--install-dependencies' in line)
         mark = next(at for at, line in enumerate(lines) if line.startswith('ENV AW_RUNTIME=docker-builder '))
         self.assertGreater(mark, install)              # after the install layer: the layers before it stay cached

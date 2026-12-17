@@ -367,3 +367,36 @@ float AW_SpellAiCombatRange(int ranges,float combat_distance,float h2h_reach){
     if(ranges&(1<<AW_RANGE_TOUCH))return combat_distance;
     return combat_distance*(h2h_reach>2?h2h_reach:2)*4;
 }
+
+/* ---- NPC-DRINK-POTIONS-74: a fighter's potions (aw_cast.h AW_SpellAiRatePotion) ---- */
+/* rateEffects (spellpriority.cpp 712-737, useSpellMult): each effect's rating times fAIRangeMagicSpellMult on Target,
+ * fAIMagicSpellMult otherwise, summed */
+static float rate_effects(const aw_spell_ai_t *c,const aw_spell_effect_t *e,const aw_mgef_t *m,int n){
+    float rating=0;int i;
+    for(i=0;i<n;i++){
+        float r=AW_SpellAiRateEffect(c,&e[i],&m[i]);
+        rating+=r*(e[i].range==AW_RANGE_TARGET?c->range_spell_mult:c->spell_mult);
+    }
+    return rating;
+}
+float AW_SpellAiRatePotion(const aw_spell_ai_t *c,const aw_spell_effect_t *e,const aw_mgef_t *m,int n){
+    aw_spell_ai_t self;
+    if(!c || !e || !m || n<=0)return 0;
+    self=*c;self.enemy=0;   /* ratePotion: rateEffects(effects, actor, no enemy) */
+    return rate_effects(&self,e,m,n);
+}
+/* ---- NPC-USE-MAGIC-ITEMS-74: a fighter's enchanted items (aw_cast.h AW_SpellAiRateMagicItem) ---- */
+float AW_SpellAiRateMagicItem(const aw_spell_ai_t *c,int type,const aw_spell_effect_t *e,const aw_mgef_t *m,int n,
+                              int self_active,int enemy_lasts,int worn,int charged){
+    int ranges;
+    if(!c || !e || !m || n<=0)return 0;
+    ranges=AW_CastRanges(e,n);
+    if((ranges&(1<<AW_RANGE_SELF)) && self_active)return 0;   /* 177-181: spells do not stack */
+    if((ranges&((1<<AW_RANGE_TOUCH)|(1<<AW_RANGE_TARGET))) && enemy_lasts)return 0;   /* 183-184 */
+    if(type==AW_SPELL_AI_CAST_ONCE)return rate_effects(c,e,m,n);   /* 186-189: a scroll */
+    if(type==AW_SPELL_AI_WHEN_USED){   /* 190-205 */
+        if(!worn || !charged)return 0;
+        return rate_effects(c,e,m,n)*1.25f;   /* rechargeable items before spells */
+    }
+    return 0;   /* Cast When Strikes, Constant Effect: never used as an action */
+}

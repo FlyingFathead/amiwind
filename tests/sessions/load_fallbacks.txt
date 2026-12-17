@@ -1,6 +1,7 @@
 # Load fallbacks (SCENE-LOAD-FAIL-FALLBACK-67, DBG-TP-NOT-FOUND-BOX-67; docs/LOAD_ERRORS.md): every refusal and every
 # load-failure kind shows its own OK box, the player stays or is put back where he was, and the game runs on. Run as a
-# scripted session from a place in play (a full image's start map, or a save; the loads go to Seyda Neen and back),
+# scripted session from a place in play (a full image's start map, no character made: the last step needs a game
+# with no autosave; the loads go to Seyda Neen and back),
 # 32 MB Fast, warp off, the position overlay on: each box is pictured before OK (Enter), and the map is read before and
 # after. The doors and the travel services reach the same catcher (tests/aga_scene_test.c covers a door's failed load
 # and a ride refused before its fare). The "emu" line runs the emulator's folder drives on its own thread
@@ -66,9 +67,20 @@ cmd dbg tp seydaneen
 wait 90
 state map
 shot lf-real-load-seyda-after-the-failures
-# the way back fails as well (dbg loadfail 2): the main menu and the load menu name the error
+# the way back fails as well (dbg loadfail 2): with no autosave and no other map to go back to, the load menu, its
+# notice naming the error (docs/LOAD_ERRORS.md: the fourth step, only when every other fails)
 cmd dbg loadfail 2
 cmd dbg tp balmora
 wait 150
 state map
+state screen
 shot lf9-way-back-failed-load-menu-notice
+# the game runs on from the load menu: a new game (dbg aw hors 0, from a menu: a quick start, then Hors at Seyda
+# Neen's centre), in play again
+cmd dbg loadfail 0
+cmd dbg aw hors 0
+until loaded 120
+boxes
+state map
+state screen
+shot lf-new-game-after-the-load-menu

@@ -149,7 +149,7 @@ static int typed_words(const char *args,char *buf,int size,char **word,int max) 
     }
 }
 static int route_format(route_t *r,int argc,char **argv,int j,const char *args,char *out,int capacity) {
-    int used,n,k,setting,quoted,spaced,equals;char *token;const char *flip;cvar_t *var;
+    int used,n,k,setting,quoted,spaced,equals,slash;char *token;const char *flip;cvar_t *var;
     char typed_buf[DEBUG_LINE],*typed[DEBUG_TYPED_WORDS];
     /* AUTODIAL-STEP-COLON-SPLIT-BY-CONSOLE-74: the autodialogue route takes its words as typed (typed_words above), so
      * a guided step (topic:NAME, link:NAME, choice:N, topic:NAME=INFO) is one word; it holds a ':' and is quoted below,
@@ -405,6 +405,11 @@ static int route_format(route_t *r,int argc,char **argv,int j,const char *args,c
      * help and docs give); '=' is no separator in Quake's parser, so it passes for the autodialogue route only. Before,
      * dbg autodialogue ... ring=22579 was refused as an unknown debug command */
     equals=!strcmp(r->command,"aw_autodialogue");
+    /* RECORDER-MACRO-NAME-SLASH-REFUSED-74: a recorded macro is named TYPE/NAME (dbg recorder macro, repeat, and the
+     * begin, frames and end steps the recorder itself writes into its .awdbg, aw_macro_rules.c); '/' passes for the
+     * recorder's route only (its own name check, AW_MacroName, still applies). Before, every such line was refused as an
+     * unknown debug command, and a recorded macro failed at its first step */
+    slash=!strcmp(r->command,"aw_recorder");
     for(;j<argc;j++){
         token=argv[j];
         /* A route straight onto a setting gets 1/0 for the toggle words the
@@ -426,6 +431,7 @@ static int route_format(route_t *r,int argc,char **argv,int j,const char *args,c
         for(k=0;k<n;k++)if(!((token[k]>='a'&&token[k]<='z') ||
             (token[k]>='A'&&token[k]<='Z') || (token[k]>='0'&&token[k]<='9') ||
             token[k]=='-' || token[k]=='+' || token[k]=='.' || token[k]=='_' || (equals && token[k]=='=') ||
+            (slash && token[k]=='/') ||
             (spaced && (token[k]==' ' || token[k]=='\'' || token[k]==',' || token[k]==':'))))return 0;
         out[used++]=' ';if(quoted)out[used++]='"';
         memcpy(out+used,token,n);used+=n;if(quoted)out[used++]='"';

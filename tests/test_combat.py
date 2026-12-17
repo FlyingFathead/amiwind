@@ -104,6 +104,172 @@ class CombatSourceContractTests(unittest.TestCase):
                 self.assertIsNone(re.search(r'\b(malloc|calloc|realloc|Hunk_\w+|Z_Malloc|Cache_Alloc)\s*\(', text))
                 self.assertIsNone(re.search(r'\b(rand|srand|random)\s*\(', text))
 
+    def test_one_decision_per_reaction_in_range_and_in_sight(self):
+        """The action loop (v0.0.74; OpenMW 0.53 aicombat.cpp execute and attack, aicombataction.cpp prepareNextAction,
+        steering.cpp smoothTurn): the behaviour is the combat fixture's (aga_combat_test.c "action loop" a to f, each
+        failing on the engine before); here the wiring."""
+        combat = code('aw_combat.c')
+
+        def body(head):
+            at = combat.index(head)
+            return combat[at:combat.index('\n}\n', at) + 3]
+        # the separate clocks are gone: the spells' once a second, the potions' and items' own, the flight's every think
+        for gone in ('decide_at', 'spell_at', 'potion_at', 'potion_hold', 'potion_turn', 'SPELL_DECIDE', 'POTION_REACTION'):
+            self.assertNotIn(gone, combat)
+        # the reaction (aitimer.hpp: 0.25 s +- 0.1) from its own generator seeded with the encounter; the cooldowns
+        # (aicombataction.hpp: a flight 3 s, a potion and an item 0.75 s); the sight every 0.5 s; 64 units; 900 a second
+        for define in (r'#define THINK_REACTION \.25f', r'#define REACTION_DEVIATION \.1f', r'#define FLEE_COOLDOWN 3\.0f',
+                       r'#define POTION_COOLDOWN \.75f', r'#define ITEM_COOLDOWN \.75f', r'#define SIGHT_EVERY \.5f',
+                       r'#define CLOSE_GAP 64\.0f', r'#define TURN_RATE 900\.0f'):
+            self.assertRegex(combat, define)
+        self.assertIn('react_seed=seed;', body('static void begin_encounter(void) {'))
+        # the reaction: no new decision while the ready fighter turns, then none before the cooldown ran out
+        turn = body('static int action_turn(slot_t *s,edict_t *p,float gap,float dz) {')
+        self.assertLess(turn.index('if(s->ready && !facing(s,p))'), turn.index('if(sv.time<s->react_at)return 0;'))
+        self.assertLess(turn.index('if(sv.time<s->react_at)return 0;'), turn.index('if(sv.time<s->act_until)return 0;'))
+        self.assertLess(turn.index('if(sv.time<s->act_until)return 0;'), turn.index('next_action(s,p,gap)'))
+        # one weighing: potions and items, the weapon, the spells over all before them, then the flight
+        act = body('static int next_action(slot_t *s,edict_t *p,float gap) {')
+        order = [act.index(part) for part in ('r=AW_SpellAiRatePotion(&c,e,m,ne);', 'item=item_weigh(s,a,p,&c,&item_top)',
+                                              'weapon=weapon_rating(s,foe_slot?&foe_slot->f:&you);',
+                                              'choose_spell(s,p,top);', 'flee_weighs(s,p,anti)')]
+        self.assertEqual(order, sorted(order))
+        # ready: an attacking action within its range and in sight, melee too
+        ready = body('static int action_ready(const slot_t *s,float gap,float dz) {')
+        self.assertIn('if(!s->sight || s->act==ACT_POTION || s->act==ACT_FLEE || gap>action_range(s))return 0;', ready)
+        think = body('static void think(slot_t *s,edict_t *p,float dt) {')
+        self.assertLess(think.index('sight_update(s,p);'), think.index('if((react=action_turn(s,p,gap,dz))<0)return;'))
+        start = think.index('if((react=action_turn(s,p,gap,dz))<0)return;')
+        for action in ('start_cast(s,p)', 'item_try(s)', 'melee_swing(s);'):
+            self.assertLess(start, think.index(action), action)
+        self.assertIn('if(s->ready && s->act==ACT_WEAPON && !AW_COMBAT_RANGED(s->f.weapon) && react &&', think)
+        # out of range it closes in to the action's range; a melee fighter that came up keeps closing to 64 units
+        self.assertIn('keep=CLOSE_GAP*SCALE;closing_steps++;', think)
+        self.assertIn('if(s->sight && s->act!=ACT_FLEE && action_range(s)*.9f>keep)keep=action_range(s)*.9f;', think)
+        # turned at its own rate each frame, never snapped in the chase (the flight's watch keeps its face)
+        self.assertEqual(think.count('face_player('), 1)
+        self.assertIn('turn_frame(s,v?v->e:p,(float)host_frametime);', body('void AW_CombatPhysics(void) {'))
+        # against any enemy: its spells' and items' releases at the actor it fights, whatever became of the player
+        self.assertIn('if(s->target_num || !you.dead){b0=Sys_FloatTime();', body('void AW_CombatPhysics(void) {'))
+        # the count of dbg combat
+        self.assertIn('"Actions: weighed %lu times at the reactions', combat)
+
+    def test_attack_delay_by_kind_and_the_attack_line(self):
+        """Slice f of the action loop (v0.0.74; OpenMW 0.53 aicombat.cpp startAttackIfReady 677-699): a creature waits
+        fCombatDelayCreature after an attack, a person fCombatDelayNPC; the attack line at a cast only for a spell whose
+        first effect is on Target, at a shot as at a swing. The behaviour is the combat fixture's (aga_combat_test.c
+        "attack delays", "action loop c", "ranged"), each failing on the engine before; here the wiring."""
+        import prepare_combat
+        combat = code('aw_combat.c')
+
+        def body(head):
+            at = combat.index(head)
+            return combat[at:combat.index('\n}\n', at) + 3]
+        # the creature's delay: its own line of combat/settings.txt, read apart from the counted settings (aw_combat.h,
+        # which the CHIM world stage keys, is not touched), cleared with them, the person's delay when the image has none
+        self.assertNotIn('fCombatDelayCreature', (SRC / 'aw_combat.h').read_text())
+        self.assertNotIn('fCombatDelayCreature', code('aw_combat_rules.c'))
+        load = body('int AW_CombatSettingsLoad(void) {')
+        self.assertIn('delay_creature=-1;', load)
+        self.assertLess(load.index('if(Q_sscanf(line,"fCombatDelayCreature %f",&value)==1)'),
+                        load.index('if(Q_sscanf(line,"%63s %f",name,&value)==2 && AW_CombatSettingSet('))
+        delay = body('static float attack_delay(slot_t *s) {')
+        self.assertIn('float base=s->f.creature && delay_creature>=0?delay_creature:aw_combat_settings.fCombatDelayNPC;',
+                      delay)
+        self.assertIn('return d>base+.9f?base+.9f:d;', delay)
+        # both ends of an attack set it (the swing's or shot's, the cast's); no other delay is set from the person's
+        self.assertEqual(combat.count('s->cooldown=attack_delay(s);'), 2)
+        self.assertNotIn('s->cooldown=aw_combat_settings.fCombatDelayNPC', combat)
+        # the line: a cast's only on Target, a shot's at its draw
+        cast = body('static int start_cast(slot_t *s,edict_t *p) {')
+        self.assertIn('if(e[0].range==AW_RANGE_TARGET)voice(s->e,AW_VOICE_SWING);', cast)
+        think = body('static void think(slot_t *s,edict_t *p,float dt) {')
+        self.assertLess(think.index('shot_sound(s->e,s->f.weapon,0);'), think.index('voice(s->e,AW_VOICE_SWING);'))
+        self.assertIn('"Attack delays: %lu after a person', combat)
+        # the builder writes the line from the game setting, inside prepare (not the module's lists, which the actor
+        # units' code keys reach), and none when the masters lack it
+        self.assertNotIn('fCombatDelayCreature', prepare_combat.SETTINGS + prepare_combat.WEREWOLF_SETTINGS)
+        prepare = (ROOT / 'tools' / 'prepare_combat.py').read_text()
+        prepare = prepare[prepare.index('\ndef prepare(data_files, id1'):]
+        self.assertIn("lines.append(f'fCombatDelayCreature {gmst(kinds, \"fCombatDelayCreature\"):.6g}')", prepare)
+        kinds = {'GMST': {'fcombatdelaycreature': [('NAME', b'fCombatDelayCreature\0'), ('FLTV', struct.pack('<f', .1))]}}
+        self.assertAlmostEqual(prepare_combat.gmst(kinds, 'fCombatDelayCreature'), .1, places=6)
+        with self.assertRaises(ValueError):
+            prepare_combat.gmst({'GMST': {}}, 'fCombatDelayCreature')
+
+    def test_attack_delay_counts_down_at_ready_reactions(self):
+        """COMBAT-ATTACK-DELAY-CUT-BY-THINK-74 (v0.0.74; OpenMW 0.53 aicombat.cpp 523, startAttackIfReady 662-702,
+        character.cpp 3034-3040): the attack delay counts down by the reaction time at a reaction that finds the fighter
+        ready to attack with its weapon out, and that reaction starts nothing; no think takes its time off it; a fight
+        starts with none. The behaviour is the combat fixture's ("attack delays": the person's shortest wait between
+        swings at least the shortest reaction, 0.06 s on the engine before); here the wiring."""
+        combat = code('aw_combat.c')
+
+        def body(head):
+            at = combat.index(head)
+            return combat[at:combat.index('\n}\n', at) + 3]
+        step = body('static int delay_step(slot_t *s) {')
+        self.assertIn('if(s->cooldown<=0)return 0;', step)
+        self.assertIn('if(AW_AnimKitDrawing(s->e) || s->stowing)return 1;', step)
+        self.assertIn('s->cooldown-=THINK_REACTION;delay_steps++;', step)
+        think = body('static void think(slot_t *s,edict_t *p,float dt) {')
+        self.assertNotIn('cooldown-=dt', think)
+        self.assertLess(think.index('if((react=action_turn(s,p,gap,dz))<0)return;'),
+                        think.index('if(react && delay_step(s))react=0;'))
+        self.assertLess(think.index('if(react && delay_step(s))react=0;'), think.index('start_cast(s,p)'))
+        # the strike ring of the stats gym keeps its own clock (no reactions there)
+        self.assertEqual(combat.count('cooldown-=dt'), 1)
+        self.assertIn('if(s->cooldown>0)s->cooldown-=dt;', body('static void ring_think(slot_t *s,edict_t *p,int ring,float dt) {'))
+        self.assertIn('s->next_think=s->last_think=(float)sv.time;s->cooldown=0;', combat)
+        self.assertIn('counted down at %lu reactions', combat)
+
+    def test_can_fight_at_each_reaction(self):
+        """Slice g of the action loop (v0.0.74; OpenMW 0.53 aicombataction.cpp canFight 378-455,
+        aicombat.cpp attack 226-243, actors.cpp engageCombat 709-714, npc.cpp and creature.cpp onHit): at each reaction,
+        fleeing or not, a fighter asks whether it can fight its target at all, in the original's order; when it cannot it
+        flees from the player after a hit attempt between them, else its fight ends; and none starts on sight against a
+        player hidden by magic or one it cannot fight. The behaviour is the combat fixture's ("can fight", every case of
+        which goes on on the engine before); here the wiring."""
+        combat = code('aw_combat.c')
+
+        def body(head):
+            at = combat.index(head)
+            return combat[at:combat.index('\n}\n', at) + 3]
+        can = body('static int can_fight(edict_t *e,int kinds,float reach,int sight,edict_t *t,int t_player) {')
+        order = ['return CF_HIDDEN;', 'return CF_DRY;', 'if(reach*SCALE>d-halves && reach*SCALE>dz && sight)return CF_YES;',
+                 'return CF_ON_WATER;', 'return CF_SWIMS;', 'return CF_ABOVE;',
+                 "if(!(kinds&(MOVES_WALK|MOVES_BIPED)) || magnitude(e,AW_EFFECT_LEVITATE)>0 || swims(e))return CF_YES;",
+                 'return d-dz-halves<=0?CF_OVER:CF_YES;']
+        at = [can.index(line) for line in order]
+        self.assertEqual(at, sorted(at))
+        self.assertIn('PURE(kinds,MOVES_SWIM) && !under_water(t,WADE_HEIGHT)', can)
+        self.assertIn('!AW_Interior()', can)
+        check = body('static int fight_check(slot_t *s,edict_t *p) {')
+        self.assertIn('s->tried_with==NUM_FOR_EDICT(p) || player_tried==NUM_FOR_EDICT(s->e)', check)
+        self.assertIn('s->act=ACT_FLEE;s->act_until=(float)sv.time+FLEE_COOLDOWN;', check)
+        self.assertIn('cannot_ends++;s->give_up=1;', check)
+        turn = body('static int action_turn(slot_t *s,edict_t *p,float gap,float dz) {')
+        self.assertLess(turn.index('react_next(s);'), turn.index('if(fight_check(s,p)<1)return -1;'))
+        self.assertLess(turn.index('if(fight_check(s,p)<1)return -1;'), turn.index('if(sv.time<s->act_until)return 0;'))
+        think = body('static void think(slot_t *s,edict_t *p,float dt) {')
+        self.assertIn('if(sv.time>=s->react_at){react_next(s);if(fight_check(s,p)<0)return;}', think)
+        self.assertIn('if(s->give_up){if(enemy==s->e)enemy=NULL;release(s);continue;}', combat)
+        # the hit attempts: the player's blow, shot and harmful spell, a fighter's blow and shot at the player or an actor;
+        # the bare call only: SUMMONED-CREATURES-62's hook aw_combat_hit_attempt is called at the same six places
+        def calls(text):
+            return len(re.findall(r'(?<![\w])hit_attempt\(%s\);' % re.escape(text), combat))
+        self.assertEqual(calls('p,t'), 2)
+        self.assertIn('if(harmful)hit_attempt(player(),e);', combat)
+        self.assertEqual(calls('s->e,p'), 2)
+        self.assertEqual(calls('s->e,v->e'), 2)
+        self.assertEqual(combat.count('if(aw_combat_hit_attempt)aw_combat_hit_attempt('), 6)
+        self.assertIn('if(s->e && player_tried==NUM_FOR_EDICT(s->e))player_tried=0;', body('static void release(slot_t *s) {'))
+        aggro = combat[combat.index('int AW_CombatAggro('):]
+        self.assertIn('if(target_hidden(p)){hidden_aggro++;return 0;}', aggro)
+        self.assertIn('if(can_fight(e,kinds_of(e),attack_distance(ACT_WEAPON,sheet,0),1,p,0)!=CF_YES){cannot_aggro++;return 0;}',
+                      aggro)
+        self.assertIn('Can fight: asked %lu times at the reactions', combat)
+
     def test_incomplete_settings_are_read_once_per_load(self):
         """COMBAT-SETTINGS-REREAD-63: an incomplete combat/settings.txt was opened again on every actor spawn (16 opens in
         one frame after an arrival); it is read once per load, the scene spawn clears the mark for the next map."""

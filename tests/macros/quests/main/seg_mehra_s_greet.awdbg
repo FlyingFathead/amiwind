@@ -1,0 +1,29 @@
+#% macro 1
+#% what: Mehra Milo's first greeting for the resident save probes: Journal 10, her AiTravel to the back of the library, the bounded trace on, the talk closed
+#% feature: quest-main
+#% register: none
+#% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
+#% expect: journal A1_10_MehraMilo = 10
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# seg_mehra_milo's stage milo as it stands: INFO 252108991767214832 (AiTravel -6 1734 -114, Journal 10, Goodbye).
+# The bounded trace of her package and her script (chim actors ambient trace) is a v0.0.74-dev7 command: an image
+# without it prints its usage and changes nothing.
+echo ladder milo: Mehra Milo's greeting, she asks the player to follow her to the back of the library
+waitfor alive "mehra milo" timeout 30
+assert map vpi011
+dbg interact ref 294923 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+waitfor journal A1_10_MehraMilo = 10 timeout 10
+chim actors ambient trace 294923 2000 64
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30

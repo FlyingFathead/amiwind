@@ -1,8 +1,8 @@
 # The dialogue's text variables and Goodbye while a Choice waits (DIALOGUE-TEXT-VARIABLES-67,
 # DIALOGUE-BACKGROUND-EMPTY-RANK-67, DIALOGUE-RANK-WITHOUT-FACTION-67, DIALOGUE-GOODBYE-BLOCKED-HINT-67).
-# A FULL image, FS-UAE at 32 MB Fast, warp off, started with --map balmora; on an image older than the fix, the
+# A FULL image, FS-UAE at 32 MB Fast, warp off, started with --map seyda; on an image older than the fix, the
 # engine (--engine) and the dialogue table (--id1-file dialogue.lut) of the fixed commit. A character after the census
-# (dbg aw hors). Expected, on the pictures and in the console log:
+# (dbg aw hors), then Balmora (dbg tp balmora). Expected, on the pictures and in the console log:
 # - Hul and Heddvild (no faction) answer Background with a line for anyone, never "I am NAME, CLASS and  of the  .";
 # - Dranas Dradas (the Camonna Tong, outside the Council Club; dbg npcs talk takes one word, so aw_npcs with the id in
 #   quotes) answers with the members' line, its rank and faction filled, at a disposition of 30 or more;
@@ -16,9 +16,14 @@
 wait 8
 cmd dbg all on
 cmd dbg headlamp off
-cmd dbg god on
 cmd dbg aw hors
 wait 60
+# dbg aw hors ends at the census office's exit in Seyda Neen (DBG-HORS-AFTER-CENSUS-67), whatever map was
+# loaded: to Balmora, where its speakers stand. God mode after the census: the New Game reset of dbg aw
+# hors turns it off again (aw_debug.c godmode_reset)
+cmd dbg god on
+cmd dbg tp balmora
+until loaded 90
 state map
 cmd dbg npcs talk hul
 wait 4

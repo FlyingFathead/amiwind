@@ -14,5 +14,5 @@
 # The shortest entry: a check of the run path itself (dbgscript, the harness's script word, the result file).
 waitfor loaded timeout 180
 assert health > 0
-echo macro smoke: in play
-waitfor line macro smoke: in play timeout 10
+echo macro smoke in play
+waitfor line macro smoke in play timeout 10

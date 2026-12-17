@@ -127,6 +127,98 @@ class RefusalTests(unittest.TestCase):
     def test_no_header(self):
         self.assertRefused(Fixture(self).add('smoke/bare.awdbg', ['echo hello']).check(), 'line 1 must be "#% macro 1"')
 
+    def test_an_echo_text_the_console_splits(self):
+        """MACRO-SMOKE-IN-PLAY-COLON-SPLIT-74: the console prints 'echo a: b' as 'a : b', so a waitfor line of the text
+        as written never matches; the library refuses such an echo text and passes the text without it."""
+        bad = Fixture(self).add('smoke/colon.awdbg', head() + ['echo macro smoke: in play',
+                                                                'waitfor line macro smoke: in play timeout 10']).check()
+        self.assertRefused(bad, "it waits for its own echo text 'macro smoke: in play', which holds ':'")
+        for c in '{}()\'':
+            self.assertRefused(Fixture(self).add('smoke/tok.awdbg', head() + [
+                'echo a %s b' % c, 'waitfor line "a %s b" timeout 5' % c]).check(), 'which holds %r' % c)
+        self.assertEqual(Fixture(self).add('smoke/plain.awdbg', head() + [
+            'echo macro smoke in play', 'waitfor line macro smoke in play timeout 10']).check(), [])
+        # an echo nobody waits for is a label; a wait for an engine line with a colon is not an echo's
+        self.assertEqual(Fixture(self).add('smoke/label.awdbg', head() + ['echo ladder gift: a label']).check(), [])
+        self.assertEqual(ml.echo_token_problems('x', [
+            {'kind': 'command', 'text': 'echo hi', 'line': 1},
+            {'kind': 'waitfor', 'condition': {'cond': 'line', 'arg': '"interact: done"'}, 'line': 2}]), [])
+
+    def test_a_fight_limit_the_engine_refuses(self):
+        """MACRO-NPCATTACK-LIMIT-BELOW-FLOOR-74: dbg npcattack takes a limit of 5 to 3600 seconds (aw_fight_rules.c);
+        a limit outside it is refused by the engine, whose usage line never matches the macro's wait for 'at map'."""
+        self.assertEqual(ml.npcattack_limit_range(ROOT), (5, 3600))
+        for value in ('2', '4', '3601', 'x'):
+            self.assertRefused(Fixture(self).add('smoke/fight.awdbg', head() + [
+                'dbg npcattack 129177 noloot limit %s' % value, 'waitfor line "dbg npcattack: at map" timeout 120']).check(),
+                'dbg npcattack limit %s: the engine takes 5 to 3600 seconds' % value)
+        for value in ('5', '300', '3600'):
+            self.assertEqual(ml.npcattack_limit_problems('x', [
+                {'kind': 'command', 'text': 'dbg npcattack 129177 noloot limit %s' % value, 'line': 1}], (5, 3600)), [])
+        self.assertEqual(ml.npcattack_limit_problems('x', [
+            {'kind': 'command', 'text': 'dbg npcattack fargoth', 'line': 1}], (5, 3600)), [])   # no limit: its default
+
+    def test_a_dbg_word_its_route_refuses(self):
+        """RECORDER-MACRO-NAME-SLASH-REFUSED-74: the dbg route passes letters, digits, - + . _ (and, in a command's word,
+        a space, an apostrophe, a comma and a colon) plus what a route takes of its own (engine/aga/src/aw_console.c
+        route_format); a word with another character is answered "Unknown debug command" though its first word is a
+        row. The recorder's steps name a macro TYPE/NAME: refused until the recorder's route took '/' (the
+        v0.0.74-dev8 wave: recorded_sample failed at its first step, and the check of the first word passed it)."""
+        self.assertEqual(ml.route_extra_chars(ROOT), {'aw_autodialogue': {'='}, 'aw_recorder': {'/'}})
+        self.assertRefused(Fixture(self).add('smoke/slash.awdbg', head() + ['dbg spawn a/b']).check(),
+                           "the word 'a/b' holds '/', which the dbg route of chim refuses")
+        self.assertRefused(Fixture(self).add('smoke/semi.session', head() + ['cmd dbg tp seyda+neen=1']).check(),
+                           "holds '='")
+        rows, sample = ml.Library(ROOT).route_rows(), ['dbg recorder begin mechanics/tooling/recorded_sample']
+        for line in ('dbg recorder repeat mechanics/tooling/recorded_sample here', 'dbg autodialogue guided ring=22579',
+                     'dbg tp "Mournhold, Royal Palace: Reception Area"', 'dbg npcs talk "agronian guy"',
+                     'dbg script run gym/ring_partner', 'dbg hud on'):
+            self.assertEqual(ml.dbg_route_problems('x', [line], rows, ml.route_extra_chars(ROOT)), [], line)
+        # the base engine's route: '=' for the autodialogue only; the recorder's own steps refused
+        self.assertRefused(ml.dbg_route_problems('x', sample, rows, {'aw_autodialogue': {'='}}),
+                           "holds '/', which the dbg route of aw_recorder refuses")
+        self.assertEqual(ml.dbg_route_problems('x', sample, rows, ml.route_extra_chars(ROOT)), [])
+        self.assertEqual(ml.dbg_route_problems('x', sample, rows, None), [])   # an unread engine judges nothing
+        self.assertEqual(ml.console_words('dbg tp "a b: c" x/y'), ['dbg', 'tp', 'a b: c', 'x/y'])
+
+    def test_god_mode_before_a_new_game(self):
+        """The New Game reset of dbg aw hors turns god mode off (engine/aga/src/aw_debug.c godmode_reset): god mode
+        turned on before it and never after is refused (the v0.0.74-dev8 wave: container_strip_both_opens's player died
+        to the residents its theft set on him); on after the reset, off before it, or on again later passes."""
+        h = head(kind='debug-intervention', shortcuts='character-preset god')
+        self.assertRefused(Fixture(self).add('smoke/lost.session', h + ['cmd dbg god on', 'cmd dbg aw hors',
+                                                                         'wait 60']).check(),
+                           'god mode is turned on (dbg god on) before dbg aw hors')
+        self.assertRefused(Fixture(self).add('smoke/lost.awdbg', h + ['dbg god on', 'dbg aw hors 0',
+                                                                       'waitfor loaded timeout 60']).check(),
+                           'before dbg aw hors 0, whose New Game reset turns it off')
+        self.assertEqual(Fixture(self).add('smoke/kept.session', h + ['cmd dbg aw hors', 'wait 60',
+                                                                      'cmd dbg god on']).check(), [])
+        for lines in (['dbg god on', 'dbg aw hors', 'dbg god on'], ['god', 'aw_debug_hors', 'tgm'],
+                      ['dbg god on', 'dbg god off', 'dbg aw hors'], ['dbg aw hors', 'dbg god']):
+            self.assertEqual(ml.god_reset_problems('x', lines), [], lines)
+        for lines in (['dbg godmode on', 'dbg aw nerevarine'], ['tgm', 'aw_debug_hors'],
+                      ['dbg god on', 'dbg aw hors', 'dbg god on', 'dbg aw hors 0']):
+            self.assertTrue(ml.god_reset_problems('x', lines), lines)
+
+    def test_a_line_wait_never_opens_a_part_after_its_line(self):
+        """The executor cuts a script into parts of 64 steps and a line wait sees only the lines printed while the step
+        before it and itself ran, in its own part: a line wait opening a part right after a command or a line wait of
+        the part before never sees the line printed there (the v0.0.74-dev8 wave: quests/main/opening_seyda_to_caius's
+        "Autodialogue: done: OK" wait opened part 3 after its line had printed in part 2)."""
+        pad = ['echo %d' % i for i in range(62)]
+        self.assertRefused(Fixture(self).add('smoke/cut.awdbg', head() + pad + [
+            'echo ready', 'waitfor line "ready" timeout 5', 'waitfor line "ready" timeout 1']).check(),
+            'waitfor line "ready" timeout 1 opens a part of its own', 'after waitfor line "ready" timeout 5')
+        self.assertRefused(Fixture(self).add('smoke/cut.awdbg', head() + pad + [
+            'echo a', 'echo ready', 'waitfor line "ready" timeout 5']).check(), 'after echo ready in the part before')
+        # one wait on the outcome before the cut, or a state wait or a sleep opening the part: passes
+        for tail in (['echo ready', 'waitfor line "ready" timeout 5', 'waitfor loaded timeout 1'],
+                     ['echo ready', 'sleep 1', 'waitfor line "later" timeout 5'],
+                     ['echo ready', 'waitfor line "ready" timeout 5']):
+            self.assertEqual(Fixture(self).add('smoke/cut.awdbg', head() + pad + tail).check(), [], tail)
+        self.assertEqual(ml.part_start_line_waits('x', [['echo a'], ['waitfor loaded timeout 5']]), [])
+
     def test_an_unclosed_header(self):
         self.assertRefused(Fixture(self).add('smoke/open.awdbg', head()[:-1] + ['echo hello']).check(),
                            'a header line is')
@@ -614,7 +706,21 @@ class RunPathTests(unittest.TestCase):
             SAMPLE.read_text(encoding='utf-8').splitlines())))
         body = lines[at + 1:at + 1 + int(lines[at].split()[2])]
         self.assertEqual('\n'.join(body) + '\n', SAMPLE_AWR.read_text(encoding='ascii'))
+        # RECORDED-SAMPLE-RUN-BY-ITS-STEPS-74: the sample's recording holds no save, so its own begin step, run alone,
+        # is refused (aw_recorder.c run_begin); it runs as the recorder's repeat from where the player stands, judged by
+        # the repeat's result line (the v0.0.74-dev8 wave ran it by its steps)
+        self.assertNotIn('script mechanics/tooling/recorded_sample timeout 121', lines)
+        at = lines.index('cmd dbg recorder repeat mechanics/tooling/recorded_sample here')
+        self.assertEqual(lines[at - 1], 'mark')
+        self.assertEqual(lines[at + 1], 'saw 121 RECORDER RESULT repeat mechanics/tooling/recorded_sample: 1 of 1 '
+                                        'passes match')
+        # a recording that holds its save runs by its steps, its begin loading the save
+        from unittest import mock
+        with mock.patch.object(ml.Library, 'recording_saved', return_value=True):
+            lines = self.lib.session_text('mechanics/tooling/recorded_sample')[0].split('\n')
         self.assertIn('script mechanics/tooling/recorded_sample timeout 121', lines)
+        self.assertNotIn('cmd dbg recorder repeat mechanics/tooling/recorded_sample here', lines)
+        self.assertFalse(self.lib.recording_saved(self.lib.get('mechanics/tooling/recorded_sample')))
 
     def test_the_verdict_of_some_steps_of_a_journey(self):
         judge = 'PASS step 1 (the opening): a\nFAIL step 2 (the hall): b\nPASS step 9 (a door): c\nJOURNEY RESULT FAIL'

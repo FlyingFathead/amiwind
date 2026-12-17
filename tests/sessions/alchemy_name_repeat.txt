@@ -1,0 +1,270 @@
+# ALCHEMY-NAME-AND-REPEAT-74 and INVENTORY-APPARATUS-ALCHEMY-WORD-74 (v0.0.74; docs/ALCHEMY.md): the alchemy check of
+# v0.0.74-dev7 played by the windows' own keys, with the name box and the count box. A full image or a seyda MiniWind,
+# FS-UAE at 32 MB Fast, started on seyda (a journey, tools/journey_smoke.py: part B is a fresh emulator session that
+# loads the quicksave part A wrote). Part A: a character after the census at Seyda Neen's centre (dbg aw hors 0), its
+# Alchemy set to 100 so that every effect shows and no brew fails, the items given; the inventory's use key drinks a
+# potion (Potions) and eats bread (Ingredients); the use key on the mortar (Misc) opens the Alchemy window; two
+# ingredients added by the list's keys; the name box emptied (Create refused with the game's line) and a name typed;
+# Create opens the count box (1 to 3), 2 made, then Create again makes the last one under the same name; a retort given
+# and a second potion made under its suggested name, 2 through the count box; the game's own quicksave. Part B: the
+# quicksave loaded from the pause menu; the named potions in the Potions list with their names, counts and pictures
+# (the still), the information box, and the named potion drunk with its effect. The ingredients are Morrowind.esm's:
+# Marshmerrow and Wickwheat share Restore Health (their first effect), Saltrice and Bread share Restore Fatigue. The
+# rows sort by name, so the first row of each list is known: the character carries no potion or ingredient of its own
+# and the mortar's name comes before the retort's.
+part A
+wait 8
+cmd dbg all on
+cmd dbg headlamp off
+cmd dbg aw hors 0
+wait 30
+until loaded 90
+boxes
+state map
+state local
+
+step 1 the items: a potion, bread, two ingredients three of each, the mortar; Alchemy 100
+cmd player->setalchemy 100
+cmd aw_inventory give p_restore_fatigue_s 1
+cmd aw_inventory give ingred_bread_01 1
+cmd aw_inventory give ingred_marshmerrow_01 3
+cmd aw_inventory give ingred_wickwheat_01 3
+cmd aw_inventory give apparatus_a_mortar_01 1
+wait 2
+probe marsh_given player->getitemcount ingred_marshmerrow_01
+probe mortar_given player->getitemcount apparatus_a_mortar_01
+expect marsh_given == 3
+expect mortar_given == 1
+
+step 2 drink: the potion drunk by the use key in the inventory's Potions list
+key i
+wait 2
+key Tab
+key Tab
+key Tab
+key Tab
+wait 2
+shot a1-potions
+mark
+key e
+saw 10 Alchemy: drank Standard Restore Fatigue (p_restore_fatigue_s)
+wait 2
+probe potion_left player->getitemcount p_restore_fatigue_s
+expect potion_left == 0
+
+step 3 eat: the bread eaten by the use key in the Ingredients list
+key Tab
+wait 2
+mark
+key e
+saw 10 Alchemy: ate Bread (ingred_bread_01)
+wait 2
+probe bread_left player->getitemcount ingred_bread_01
+expect bread_left == 0
+
+step 4 the Alchemy window from the mortar: the use key on it in Misc
+key Tab
+key Tab
+wait 2
+shot a2-misc
+mark
+key e
+saw 10 Alchemy window: 2 ingredients, 1 apparatus carried
+wait 2
+shot a3-window
+
+step 5 two ingredients added by the list's keys: the potion and its suggested name; the count most 3
+key e
+key Down
+key e
+wait 2
+probe chosen aw_inventory alchemy status
+expect has chosen slot 1: Marshmerrow
+expect has chosen slot 2: Wickwheat
+expect has chosen name Restore Health
+expect has chosen name box: not typing, as suggested; most 3
+shot a4-chosen
+
+step 6 the name box: emptied by Backspace, Create refused with the game's line; then a name typed
+key Tab
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key BackSpace
+key Return
+wait 2
+probe refused dbg screen
+expect has refused You need to type in your name.
+probe empty_name aw_inventory alchemy status
+expect has empty_name name -,
+expect has empty_name eaten
+expect lacks empty_name 1 potions made
+shot a5-no-name
+key shift+a
+key m
+key b
+key e
+key r
+key space
+key shift+t
+key o
+key n
+key i
+key c
+wait 2
+probe typed aw_inventory alchemy status
+expect has typed name Amber Tonic,
+expect has typed name box: typing, typed; most 3
+shot a6-named
+
+step 7 Create: the count box from 1 to 3; 2 made, each with its own roll, under the typed name
+mark
+key Return
+wait 2
+probe box dbg screen
+expect has box Create Amber Tonic?
+shot a7-count-box
+key 2
+key Return
+saw 10 Alchemy: created 2 of 2 Amber Tonic (aw_made_0), 0 failed
+wait 2
+probe tonic_two player->getitemcount aw_made_0
+expect tonic_two == 2
+shot a8-made-two
+
+step 8 Create again while the ingredients last: the last one at once (one possible, no box), the same name and kind
+mark
+key Return
+saw 10 Alchemy: created 1 of 1 Amber Tonic (aw_made_0), 0 failed
+wait 2
+probe tonic_three player->getitemcount aw_made_0
+probe marsh_used player->getitemcount ingred_marshmerrow_01
+probe wick_used player->getitemcount ingred_wickwheat_01
+expect tonic_three == 3
+expect marsh_used == 0
+expect wick_used == 0
+shot a9-made-three
+key Escape
+wait 2
+
+step 9 a retort brew: the retort carried, two more ingredients, the suggested name kept, 2 through the count box
+cmd aw_inventory give apparatus_a_retort_01 1
+cmd aw_inventory give ingred_saltrice_01 2
+cmd aw_inventory give ingred_bread_01 2
+wait 2
+key i
+wait 2
+key Tab
+key Tab
+key Tab
+key Tab
+key Tab
+key Tab
+key Tab
+wait 2
+mark
+key e
+saw 10 Alchemy window: 2 ingredients, 2 apparatus carried
+wait 2
+key e
+key Down
+key e
+wait 2
+probe retort aw_inventory alchemy status
+expect has retort Apprentice's Retort
+expect has retort name Restore Fatigue,
+expect has retort most 2
+mark
+key c
+wait 2
+key 2
+key Return
+saw 10 Alchemy: created 2 of 2 Restore Fatigue (aw_made_1), 0 failed
+wait 2
+probe fatigue_made player->getitemcount aw_made_1
+expect fatigue_made == 2
+shot a10-retort
+key Escape
+wait 2
+
+step 10 the game's own quicksave
+mark
+cmd aw_quicksave
+saw 30 bytes, generation
+wait 4
+
+part B
+wait 8
+cmd dbg all on
+cmd dbg headlamp off
+# Load game: the pause menu (its Load game row is three up from Return to game, past Main menu and Options), then the
+# newest character's quicksave (the only one: the session carries part A's saves)
+key Escape
+waitfor screen 10 menu
+key Up
+key Up
+key Up
+key Return
+waitfor screen 10 save
+key Return
+wait 2
+key Return
+wait 20
+waitfor screen 60 game
+boxes
+
+step 11 loaded in a new session: both named kinds carried with their counts, listed in Potions by their names
+state map
+state local
+probe tonic_loaded player->getitemcount aw_made_0
+probe fatigue_loaded player->getitemcount aw_made_1
+expect tonic_loaded == 3
+expect fatigue_loaded == 2
+key i
+wait 2
+key Tab
+key Tab
+key Tab
+key Tab
+wait 2
+probe potions dbg screen
+expect has potions "label":"Amber Tonic","rec":"aw_made_0"
+expect has potions "label":"Restore Fatigue","rec":"aw_made_1"
+shot b1-potions-named
+
+step 12 the information box of the named potion: its name
+key p
+wait 2
+probe info dbg screen
+expect has info Amber Tonic
+shot b2-info
+key Return
+wait 2
+
+step 13 the named potion drunk by the use key: one fewer, its effect on, health up
+cmd player->modcurrenthealth -20
+wait 2
+probe hurt player->gethealth
+mark
+key e
+saw 10 Alchemy: drank Amber Tonic (aw_made_0)
+key Escape
+wait 1
+probe effects aw_effects_status
+expect has effects Restore Health
+wait 4
+probe healed player->gethealth
+probe tonic_drunk player->getitemcount aw_made_0
+expect healed > hurt
+expect tonic_drunk == 2
+shot b3-drunk

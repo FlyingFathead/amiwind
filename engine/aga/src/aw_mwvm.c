@@ -326,6 +326,10 @@ int AW_MwvmScriptFlags(int s){return ON && s>=0 && s<vm.nscrp?(int)U16(vm.scrp+1
 /* SCRIPTED-EVENT-PAST-DRAW-DISTANCE-62: the script's far-event trigger (game units, 0 none; awms.py SCRP) */
 int AW_MwvmScriptFarTrigger(int s){return ON && s>=0 && s<vm.nscrp?(int)U16(vm.scrp+16*s+6):0;}
 int AW_MwvmScriptName(int s){return ON && s>=0 && s<vm.nscrp?(int)U16(vm.scrp+16*s):-1;}
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: the journal topic the running run last read or wrote, -1 none (a travel's
+ * record names the quest the script that ordered it asked; aw_ambient.c) */
+static int run_topic=-1;
+int AW_MwvmRunTopic(void){return run_topic;}
 int AW_MwvmSound(int k,unsigned char hash[8],int *centis,int *volume,int *near_units,int *far_units){
     const unsigned char *r;if(!ON || k<0 || k>=vm.nsnds)return 0;
     r=vm.snds+18*k;memcpy(hash,r,8);*centis=(int)U16(r+8);*volume=r[10];
@@ -1018,6 +1022,7 @@ static int run(int k){
     int cell_changed=(in->flags&AWI_CELLCHANGED)!=0;
     int tr=trace.ref && in->reference==trace.ref;   /* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: its runs traced */
     float elapsed=vm.now-in->last_run;
+    run_topic=-1;
     if(elapsed<=0)elapsed=vm.dt;     /* the first run after attaching: this frame's time */
     for(;;){
         unsigned op=*pc++;
@@ -1060,10 +1065,10 @@ static int run(int k){
             aw_mwcell_t *c=member(U16(pc),pc[2],1);int32_t v=op==AWM_SETMS?short16(sp[-1].i):sp[-1].i;--sp;pc+=3;
             if(c && c->i!=v){c->i=v;changed=1;vm.generation++;}
             break;}
-        case AWM_GETJ:sp->i=h && h->journal_get?h->journal_get(U16(pc)):0;
+        case AWM_GETJ:sp->i=h && h->journal_get?h->journal_get(U16(pc)):0;run_topic=U16(pc);
             if(tr){trace_add(" journal%u=%ld",(unsigned)U16(pc),(long)sp->i);}sp++;pc+=2;break;
         case AWM_SETJ:case AWM_JOURNAL:{
-            int topic=U16(pc);int32_t before=h && h->journal_get?h->journal_get(topic):0;--sp;pc+=2;
+            int topic=U16(pc);int32_t before=h && h->journal_get?h->journal_get(topic):0;--sp;pc+=2;run_topic=topic;
             if(h && h->journal_set)h->journal_set(topic,sp->i,op==AWM_JOURNAL);
             acted=1;
             if(!h || !h->journal_get || h->journal_get(topic)!=before){changed=1;vm.generation++;}

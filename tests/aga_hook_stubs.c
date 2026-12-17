@@ -392,6 +392,9 @@ WEAK const char *AW_InventoryActionWord(int action){(void)action;return NULL;}
 /* GEAR-DURABILITY-REPAIR-PLAY-73: an item's action words (aw_inventory.c), the plain words in fixtures without it */
 const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action);
 WEAK const char *AW_InventoryItemActionWord(const aw_inventory_item_t *it,int action){(void)it;return AW_InventoryActionWord(action);}
+/* INVENTORY-APPARATUS-ALCHEMY-WORD-74: the word of what a use did (aw_inventory.c), the plain one in fixtures without it */
+const char *AW_InventoryItemDoneWord(const aw_inventory_item_t *it);
+WEAK const char *AW_InventoryItemDoneWord(const aw_inventory_item_t *it){(void)it;return "Used";}
 WEAK int (*aw_worldui_cast)(const aw_inventory_item_t *it);
 WEAK void (*aw_inventory_give_spell)(int first);   /* DBG-GIVE-SPELL-67 */
 #include "aw_iteminfo.h"
@@ -545,3 +548,31 @@ WEAK int AW_ActorVitals(edict_t *e,aw_vitals_t *out){
 }
 WEAK float AW_ActorHealth(edict_t *e){aw_vitals_t v;AW_ActorVitals(e,&v);return v.current[AW_VITAL_HEALTH];}
 WEAK int AW_ActorHurt(edict_t *e){(void)e;return 0;}
+/* MAGIC-BOUND-ITEMS-NOT-GIVEN-72 (v0.0.74): the record's bound items (aw_actorstate.c) and their rows (aw_mwhost.c) in
+ * fixtures that link neither, as a game answers before any bound item was named: none (tests/test_actorstate.py
+ * BoundWearTests tests the real ones) */
+#include "aw_actorstate.h"
+WEAK unsigned long AW_ActorBoundSlots(const aw_actor_t *a){(void)a;return 0;}
+WEAK int AW_ActorIsBoundItem(int item){(void)item;return 0;}
+WEAK int AW_ActorItemSlot(const aw_item_t *it){(void)it;return -1;}
+WEAK int AW_ActorBoundEffects(const aw_actor_t *a){(void)a;return 0;}
+/* MWSCRIPT-ADDITEM-NO-EQUIP-68 (v0.0.74): the set a record wears against its fight sheet's (aw_actorstate.c), in
+ * fixtures that do not link it: no record, the sheet as it was made (tests/test_actorstate.py WornSetTests tests it) */
+WEAK int AW_ActorWornChange(const aw_actor_t *a,const unsigned char *skills,float unarmored,int one_hand,
+                            float (*rate)(int item,const unsigned char *skills,int *klass),aw_actor_worn_change_t *out){
+    (void)a;(void)skills;(void)unarmored;(void)one_hand;(void)rate;
+    if(out){memset(out,0,sizeof(*out));out->shield=-2;}
+    return 0;
+}
+WEAK int AW_ActorSheetApart(const aw_actor_t *a){(void)a;return 0;}
+/* the fight sheet's pieces (aw_actorstate.c), in fixtures that do not link it: none known (the worn marks stand) */
+WEAK int AW_ActorSheetSlots(const aw_actor_t *a,int slots[AW_ACTOR_SLOTS]){
+    int k;(void)a;for(k=0;k<AW_ACTOR_SLOTS;k++)slots[k]=-1;return 0;}
+int AW_MwscriptBoundRow(int i);
+WEAK int AW_MwscriptBoundRow(int i){(void)i;return -1;}
+/* aw_mwvm.c: the running run's last journal topic (a travel's record, aw_mwhost.c AITravel): none in fixtures without
+ * the interpreter */
+WEAK int AW_MwvmRunTopic(void){return -1;}
+/* aw_dialwin.c: the answer whose result script runs now (a travel's record): none in fixtures without the window */
+int AW_DialResultOrigin(char *topic,int size,long *entry);
+WEAK int AW_DialResultOrigin(char *topic,int size,long *entry){(void)topic;(void)size;(void)entry;return 0;}

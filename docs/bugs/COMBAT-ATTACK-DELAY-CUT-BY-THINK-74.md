@@ -6,7 +6,7 @@
 | --- | --- |
 | Status | Open, since 16 December 2026, in v0.0.74-dev8 |
 | Last checked | 16 December 2026, in v0.0.74-dev8, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev8. |
+| Status reason | The fix shipped in v0.0.74-dev9 (d80b1a4cd, build 2026_12_16_v0.0.74-dev9_full-v0.0.74-dev9_d80b1a4), 17 December 2026; not confirmed in play yet. |
 | Filed | By a worker, on 16 December 2026 at 15:11 UTC, in v0.0.74-dev8 |
 | Closed | Not closed |
 | Where | Every fight, melee, ranged and spells: the wait between one attack's end and the next attack's start; found by the engine's native combat check, no HUD in the picture (no picture: an engine check) |
@@ -26,6 +26,25 @@
 | Platform or emulator | all platforms |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| fixed in source | a gated commit | v0.0.74-dev9 (be055059, after v0.0.74-dev8) | 2026-12-16 | gate 18082 | A fighter's attack delay counts down only at its reactions that find it ready to attack, so the next swing waits the whole delay (ed535c470, merged at 4e2573ae0) |
+| shipped | the v0.0.74-dev9 snapshot build | v0.0.74-dev9 (d80b1a4cd, build 2026_12_16_v0.0.74-dev9_full-v0.0.74-dev9_d80b1a4) | 2026-12-17 00:53 +0200 | the delivered build's commit d80b1a4cd holds the fix commit be055059 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-16: reported in v0.0.74-dev8
+- 2026-12-16: fixed in source: a gated commit, v0.0.74-dev9 (be055059, after v0.0.74-dev8); gate 18082: A fighter's attack delay counts down only at its reactions that find it ready to attack, so the next swing waits the whole delay (ed535c470, merged at 4e2573ae0)
+- 2026-12-17 00:53 +0200: shipped: the v0.0.74-dev9 snapshot build, v0.0.74-dev9 (d80b1a4cd, build 2026_12_16_v0.0.74-dev9_full-v0.0.74-dev9_d80b1a4); the delivered build's commit d80b1a4cd holds the fix commit be055059 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

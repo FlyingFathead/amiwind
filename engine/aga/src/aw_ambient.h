@@ -233,6 +233,94 @@ int AW_AmbientFollowerChoice (int running, int combat, int fights_player, int st
  * a town's map or one of its region maps (aw_town.h); 0 a room, and Mournhold's district maps (mhNNNN): their cells
  * are interior cells that behave like an exterior (cell flag 0x80, tools/actor_library.py DISTRICT_FLAG). */
 int AW_AmbientMapExterior (const char *map);
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, the end of a travel near its target (OpenMW 0.51 apps/openmw/mwmechanics/aitravel.cpp
+ * execute, "give up like Morrowind"; our own code):
+ *   AW_AmbientTravelNear  1 when a travel is done because its actor stood near the target long enough: DIST_XY, its
+ *                         distance to the target in the plane (engine units), less HALF_HEIGHT (its box's half
+ *                         height: OpenMW subtracts the half extent), within AW_AMBIENT_TRAVEL_TOLERANCE (64 original
+ *                         units) or STEP (the step of this think) if longer, for AW_AMBIENT_TRAVEL_FINISH seconds in a
+ *                         row. *NEAR_FOR keeps the seconds so far (0 when the travel starts) and goes back to 0 when
+ *                         the actor is farther (pushed away). A target the walk cannot reach exactly (a shelf, a
+ *                         table or a wall at the point) ends there, as in the original; before, such a travel ran
+ *                         for ever and its script waited for GetAIPackageDone. */
+#define AW_AMBIENT_TRAVEL_TOLERANCE 16.0f
+#define AW_AMBIENT_TRAVEL_FINISH 2.0f
+int AW_AmbientTravelNear (float dist_xy, float half_height, float step, float dt, float *near_for);
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: how a travel, a follow or an escort ended (the trace's "ai end" line and the
+ * counters of "chim actors ambient"):
+ *   ARRIVED      within the arrival distance at its last point; a follow's or an escort's final point reached
+ *   PROXIMITY    a travel near its target long enough (AW_AmbientTravelNear above: 2 s within the end tolerance)
+ *   STUCK        the stuck steps reached (countBeforeReset), or a flyer blocked on its straight leg
+ *   INTERRUPTED  replaced by a new package, its slot let go (its entity freed or its reference changed, a new map, the
+ *                residents reset or the module switched off), a pursuit called off
+ *   GROUND       a travel's stuck steps reached by its waits for unsupported ground (each wait counts as a step that
+ *                did not move)
+ *   DURATION     a follow's or an escort's game hours ran out
+ * A fight, a script's Disable, a death and a followed or escorted actor that is not here end nothing: they hold the
+ * package where it is (FOLLOW-DONE-READS-AS-TRAVEL-74: the follow waits for its target, as OpenMW's aifollow.cpp).
+ *   AW_AmbientTravelEnd  a travel's walk asks at its point (CAUSE ARRIVED), stopped (STUCK), near long enough
+ *                        (PROXIMITY) or out of waits for its ground (GROUND): AW_AMBIENT_GO_ON when it walked its routes
+ *                        (STRAIGHT 0) to their last point away from the target (DIST2 the squared distance in the plane,
+ *                        ARRIVE the arrival distance) before its stuck steps (STUCK of STUCK_STEPS) ran out: its last
+ *                        leg goes straight on to the target; else how it ended, CAUSE.
+ *   AW_AmbientEndName    the reason's word as the trace and the counters print it, "?" for any other number. */
+enum {AW_AMBIENT_END_ARRIVED, AW_AMBIENT_END_PROXIMITY, AW_AMBIENT_END_STUCK, AW_AMBIENT_END_INTERRUPTED,
+      AW_AMBIENT_END_GROUND, AW_AMBIENT_END_DURATION, AW_AMBIENT_ENDS};
+#define AW_AMBIENT_GO_ON (-1)
+int AW_AmbientTravelEnd (int cause, int straight, float dist2, float arrive, int stuck, int stuck_steps);
+const char *AW_AmbientEndName (int reason);
+#define AW_AMBIENT_NOT_ENDED AW_AMBIENT_ENDS   /* a travel without an end yet (its record at the trace's end, a running one) */
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: OpenMW 0.51's end of an AiTravel (aitravel.cpp 79-123) applied to OUR walker's
+ * own path, a shadow that decides nothing here: OpenMW's ending rule on our trajectory, not OpenMW's navigation (its
+ * paths, its steps and its obstacle evasion are not ours). Original units. Each tick of DT seconds, SINCE seconds after
+ * the travel started:
+ *   - a greeting in progress (79-82) runs nothing: its time is counted apart (GREETING), the timer is left as it is;
+ *   - pathTo done (94): the path's last point within DEFAULT_TOLERANCE 32 (pathfinding.hpp; PathFinder::update: in the
+ *     plane, in 3D for an actor that moves by Z, THREE_D). That point is taken as the target itself: OpenMW's navmesh
+ *     path can end up to 100 units short of a target it cannot reach (aipackage.cpp pathTo 172), which is not modelled;
+ *   - else the distance in the plane less the half height (106-107) against max(64, SPEED x DT) (108): farther, the
+ *     timer goes back to 2 s (112-115); within it, the timer goes down by DT and the travel finishes at 0 (118-123).
+ * NEAR_RUN and NEAR_BEST: the current and the longest continuous time within that tolerance; TOLERANCE the last
+ * tick's. AT: SINCE at the tick it would have finished first (-1 not yet); FINISHED from then on (what
+ * AW_AmbientShadowTick returns): 1 its 2 s timer ran out, 2 its path's end was reached. */
+#define AW_OPENMW_TRAVEL_FINISH 2.0f    /* aitravel.cpp TRAVEL_FINISH_TIME */
+#define AW_OPENMW_END_TOLERANCE 64.0f   /* aitravel.cpp: endTolerance at least 64 */
+#define AW_OPENMW_PATH_TOLERANCE 32.0f  /* pathfinding.hpp DEFAULT_TOLERANCE: the path's last point reached */
+typedef struct {float timer, greeting, near_run, near_best, at, tolerance; int finished;} aw_ambient_shadow_t;
+void AW_AmbientShadowStart (aw_ambient_shadow_t *w);
+int AW_AmbientShadowTick (aw_ambient_shadow_t *w, float since, float dt, float plane, float dist3, float half,
+                          float speed, int three_d, int greeting);
+/* the comparison at a travel's record: OURS its end reason (AW_AMBIENT_NOT_ENDED: none yet), OPENMW the shadow's
+ * FINISHED. Ours is done once its end told its script so (GetAIPackageDone): ARRIVED, PROXIMITY, STUCK, GROUND,
+ * DURATION; INTERRUPTED and NOT-ENDED are going. */
+enum {AW_SHADOW_BOTH_DONE, AW_SHADOW_OURS_DONE, AW_SHADOW_OPENMW_DONE, AW_SHADOW_BOTH_GOING, AW_SHADOW_CELLS};
+int AW_AmbientShadowCell (int ours, int openmw);
+const char *AW_AmbientShadowCellName (int cell);
+/* the shadow's verdict where our travel ended by itself (OURS one of the done reasons above): QUALIFIED its end rule had
+ * finished the travel (the timer or the path's end); NEAR_PENDING within its tolerance (PLANE less HALF against the
+ * last tick's) with its timer still running (the seconds left are W's timer); OUTSIDE farther. INTERRUPTED: the
+ * observation ended for another reason (ours INTERRUPTED or NOT-ENDED; whether OpenMW's rule had finished it is the
+ * record's own field). Only OUTSIDE with our STUCK is counted as possibly early (AW_AmbientShadowEarly); NEAR_PENDING
+ * is counted apart, never as early. */
+enum {AW_SHADOW_QUALIFIED, AW_SHADOW_NEAR_PENDING, AW_SHADOW_OUTSIDE, AW_SHADOW_INTERRUPTED, AW_SHADOW_VERDICTS};
+int AW_AmbientShadowVerdict (const aw_ambient_shadow_t *w, int ours, float plane, float half);
+const char *AW_AmbientShadowVerdictName (int verdict);
+int AW_AmbientShadowEarly (int ours, int verdict);
+/* one travel's record (its end, its replacement, the trace's end while it runs): every value read from the engine */
+typedef struct {
+    unsigned long ref;                  /* the actor's reference */
+    char id[24], script[24], quest[24]; /* its record id, the script that ordered it, the quest that script's run named */
+    char dialogue[32];                  /* a dialogue result that ordered it: its topic ("" none) */
+    long entry;                         /* that answer's entry in the dialogue table (-1 none) */
+    int verdict;                        /* AW_AmbientShadowVerdict */
+    float left;                         /* the shadow's timer at the record (NEAR_PENDING: the seconds it still needed) */
+    float target[3], final[3];          /* the target and where the actor stands, original (game) units */
+    float plane, half;                  /* the distance left in the plane and the half height, original units */
+    float near_best, openmw_at, greeting, seconds;   /* the shadow's numbers; the travel's own time */
+    int stuck, stuck_steps, reason, openmw;
+    long before, after;                 /* the quest's journal index at the travel's start and at the record; -1 none */
+} aw_ambient_travel_record_t;
+int AW_AmbientTravelRecordLine (char *out, int size, const aw_ambient_travel_record_t *r);
 
 #ifndef AW_AMBIENT_HOST_TEST
 struct edict_s;

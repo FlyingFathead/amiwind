@@ -1,0 +1,64 @@
+#% macro 1
+#% what: From the save vivec_informants: Mehra Milo greeted, the library left for Caius's house mid-walk and entered again without a load, her walk sampled and the greeting tries run
+#% feature: quest-main
+#% register: none
+#% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save vivec_informants from quests/main/from_blades_apprentice_to_vivec_informants
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
+#% expect: journal A1_10_MehraMilo = 50; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% end
+# NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, the resident save/reload probes (the hand-off's sections 2 and 3): the
+# same save, route, player position (local 39 122 -15, facing W 270) and timing as the fresh control
+# quests/main/probe_mehra_fresh; the start save vivec_informants holds no state for Mehra Milo (made in Caius's
+# house; her library never loaded in the run that wrote it), so a run from it meets her fresh. A session probe, not
+# a rung of the ladder; the journal 50 assert closes it so a stuck walk reads as a failed run after every capture.
+# The cell return: 3 s after her greeting the player leaves for Caius Cosades's house (the teleport fallback, as
+# the library leg), waits 5 s there, and comes back the same way; no save is made or loaded.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_vivec_informants
+call quests/main/seg_mehra_s_library
+call quests/main/seg_mehra_capture cell-spawned
+call quests/main/seg_mehra_s_greet
+sleep 3
+call quests/main/seg_mehra_capture cell-before-leaving
+echo ladder cellout: the library left for Caius's house, no save
+dbg goto ref 67647 auto path
+waitfor line "goto: done" timeout 600
+waitfor loaded timeout 300
+assert map bmcaius
+aw_placed ledger
+sleep 5
+# the executor's parts are 64 steps (aw_script.c fill_part): this echo keeps the goto below and its wait in one part
+echo ladder cellback: 5 s in Caius's house are over
+echo ladder cellback: back to the library, no load
+dbg goto ref 294923 auto path
+waitfor line "goto: done" timeout 600
+waitfor loaded timeout 300
+assert map vpi011
+waitfor alive "mehra milo" timeout 30
+call quests/main/seg_mehra_capture cell-after-return
+call quests/main/seg_mehra_s_sample cell-walk
+call quests/main/seg_mehra_s_sample cell-walk
+call quests/main/seg_mehra_s_sample cell-walk
+call quests/main/seg_mehra_s_sample cell-walk
+call quests/main/seg_mehra_s_sample cell-walk
+call quests/main/seg_mehra_s_try cell-try
+call quests/main/seg_mehra_s_try cell-try
+call quests/main/seg_mehra_s_try cell-try
+call quests/main/seg_mehra_s_try cell-try
+call quests/main/seg_mehra_s_try cell-try
+call quests/main/seg_mehra_s_try cell-try
+call quests/main/seg_mehra_s_try cell-try
+call quests/main/seg_mehra_s_try cell-try
+call quests/main/seg_mehra_s_finish cell-end
+assert journal A1_10_MehraMilo = 50
+call quests/main/seg_end

@@ -78,16 +78,27 @@ def counts(name, cost, chance, cast_n=0, failed=0, refused=0):
         name, cost, chance, cast_n, failed, refused, cast_n)
 
 
+def resist_line(seen, full, part, last=None, pct=None):
+    """dbg cast spell's resistance counts (aw_mwhost.c AW_MwscriptResistReport): the effects landed on that a
+    resistance was rolled for, resisted in full, reduced; the last one reduced and its percent."""
+    out = 'Resistance: %d resistible effects landed on, %d resisted in full, %d reduced' % (seen, full, part)
+    return out + ('; last effect %d at %d %%' % (last, pct) if last is not None else '')
+
+
 def spell_run(folder, cid, values, cast_n=1, failed=0, refused=0, chance=100, magicka=(100, 70), second=None,
-              extra=None):
+              extra=None, resist=None, base=None, selected=True):
     """A run of one spell or power try: VALUES {probe: (before, during, after)} for the player's reads (a skill or
-    attribute) and the partner's (partner GetHealth ...), the counts after the cast (CAST_N, FAILED, REFUSED), the
-    magicka before and after; a power's second cast's counts SECOND (cast, refused)."""
+    attribute, or a console read: player GetCommonDisease) and the partner's (partner GetHealth ...), the counts after
+    the cast (CAST_N, FAILED, REFUSED), the magicka before and after; a power's second cast's counts SECOND (cast,
+    refused); dbg cast spell's resistance counts RESIST (before, after), each (seen, full, part[, last, percent]); the
+    partner's reads before its helper casts BASE {probe: value}; SELECTED false: the select step printed nothing (the
+    spell was not in the build, so the cast that followed was the one selected before)."""
     c = cast(cid)
     text, plan, tries = mc.batch_text('test-' + cid.replace(' ', '-'), [[c]])
     t = tries[0]
     details, printed = {}, {plan['head']['place']: PLACE}
-    printed[t['select']] = ['Selected %s: cost %d, chance %d %%.' % (c['name'], c['cost'], chance)]
+    if selected:
+        printed[t['select']] = ['Selected %s: cost %d, chance %d %%.' % (c['name'], c['cost'], chance)]
     printed[t['report_before']] = [counts(c['name'], c['cost'], chance)]
     first = counts(c['name'], c['cost'], chance, cast_n, failed, refused)
     if c['kind'] == 'power':
@@ -96,16 +107,25 @@ def spell_run(folder, cid, values, cast_n=1, failed=0, refused=0, chance=100, ma
         printed[t['report_during']] = [counts(c['name'], c['cost'], chance, cast_n + s[0], failed, refused + s[1])]
     else:
         printed[t['report_during']] = [first]
+    if resist:
+        printed[t['report_before']].append(resist_line(*resist[0]))
+        printed[t['report_during']].append(resist_line(*resist[1]))
+
+    def answer(probe, v):
+        w = probe.split()
+        return ['%s%s -> %s' % (w[1].lower(), (' ' + w[2]) if len(w) > 2 else '', v)]
+    for probe, no in t['reads'].get('base', []):
+        if (base or {}).get(probe) is not None:
+            printed[no] = answer(probe, base[probe])
     for phase, at in (('before', 0), ('during', 1), ('after', 2)):
         for probe, no in t['reads'][phase]:
             if probe == 'magicka':
                 v = magicka[0 if phase == 'before' else 1]
                 details[no] = 'magicka %d of 100' % v
-            elif probe.startswith('partner '):
+            elif probe.startswith(('partner ', 'player ')):
                 v = (extra or {}).get(probe, values.get(probe))
                 if v is not None and v[at] is not None:
-                    w = probe.split()
-                    printed[no] = ['%s%s -> %s' % (w[1].lower(), (' ' + w[2]) if len(w) > 2 else '', v[at])]
+                    printed[no] = answer(probe, v[at])
             elif probe in values:
                 details[no] = '%s %d' % (probe.split()[1].capitalize(), values[probe][at])
     return fake_run(folder, text, plan, tries, details, printed), text, t
@@ -142,6 +162,18 @@ class BatchTests(unittest.TestCase):
         files = mc.batch_files()
         for path, text in files.items():
             self.assertEqual((mc.ROOT / path).read_text(encoding='utf-8'), text, path)
+
+    def test_the_retry_batches_hold_every_retried_cast_once(self):
+        """The casts of the effect rows v0.0.74-dev6 left FAILED, tried again from the gym's place."""
+        plans, missing = mc.retry_plan()
+        self.assertEqual(missing, [])
+        got = sorted((c['kind'], c['id'].lower()) for rounds in plans.values() for r in rounds for c in r)
+        self.assertEqual(got, sorted(mc.RETRY['retry-dev6']))
+        self.assertEqual(len(got), 35)
+        files = mc.batch_files()
+        for name in plans:
+            self.assertIn('from map gym, Interior, local -36 0 16, facing E 090, pitch 0.',
+                          files['tests/magic/batches/%s.session' % name])
 
     def test_batches_are_listed_source_files(self):
         """Every batch is a listed source file of the release, and the release's file check takes it as plain text
@@ -625,6 +657,437 @@ class SpellVerdictTests(unittest.TestCase):
         j = self.judged('luck_of_the_emperor', values, magicka=(100, 100), second=(1, 0))
         self.assertEqual(j['rule']['result'], mc.FAILED)
         self.assertIn('not refused', j['rule']['why'])
+
+
+FIXED = {'partner GetWillpower': (0, None, None), 'partner GetLuck': (0, None, None)}
+
+
+class ResistTests(unittest.TestCase):
+    """A Damage, Drain or Absorb on the gym partner judged by the resistance the original gives (OpenMW
+    apps/openmw/mwmechanics/spellresistance.cpp:29-95: the partner's own Resist, Weakness and shield; its Willpower and
+    Luck add below 1 % to an effect with a magnitude, nothing once set to 0) and by dbg cast spell's resistance counts
+    around the cast. On v0.0.74-dev6, 350 such rows were not judged for the partner's roll, and 91 not on the partner
+    had a miss, a full resist and no landing not told apart."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def judged(self, cid, values, fixed=True, **kw):
+        values = dict(values, **(FIXED if fixed else {}))
+        run, text, t = spell_run(tempfile.mkdtemp(dir=self.dir) + '/run', cid, values, **kw)
+        return mc.verdict(run)[1][0]['effects'][0]
+
+    def test_the_resistance_by_the_original(self):
+        def r(cid, fixed):
+            c = cast(cid)
+            return mc.resist_range(c['effects'][0], {'effects': c['effects'], '_fixed': fixed})
+        self.assertEqual(r('frostbite', False), (100, 100))   # the Nord's Resist Frost 100 (its race's ability)
+        self.assertEqual(r('dire shockball', False), (50, 51))   # Resist Shock 50, its roll below 1 % more
+        self.assertEqual(r('dire shockball', True), (50, 50))
+        self.assertEqual(r('drain restoration', False), (0, 1))   # Resist Magicka 0
+        self.assertEqual(r('drain restoration', True), (0, 0))
+        self.assertEqual(r('paralysis', False), 'roll')   # no magnitude: all or nothing by its roll (:58-66)
+        self.assertEqual(r('paralysis', True), (0, 0))
+        self.assertIsNone(r('heal companion', False))   # nothing resists Restore Health
+
+    def drain(self, during, resist=((5, 1, 2), (6, 1, 2)), **kw):
+        """Drain Restoration 5-20 for 60 s on target (v0.0.74-dev6, spells-partner-10)."""
+        return self.judged('drain restoration', {'partner GetRestoration': (40, during, 40),
+                                                 'partner GetEffect 21': (None, int(during != 40), 0)},
+                           resist=resist, magicka=(100, 44), **kw)
+
+    def test_a_drain_within_its_magnitude_passes(self):
+        e = self.drain(28)
+        self.assertEqual(e['result'], mc.PASS, e)
+        self.assertIn('Restoration 40 before, 28 during (-12), 40 after', e['numbers'])
+        self.assertIn('the original resists 0 %', e['numbers'])
+        self.assertIn('its Willpower and Luck at 0', e['numbers'])
+
+    def test_a_drain_too_deep_fails(self):
+        e = self.drain(15)
+        self.assertEqual(e['result'], mc.FAILED, e)
+        self.assertIn('down by 5-20 expected', e['why'])
+
+    def test_a_resistance_not_the_originals_fails(self):
+        e = self.drain(34, resist=((5, 1, 2), (6, 1, 3, 21, 40)))
+        self.assertEqual(e['result'], mc.FAILED, e)
+        self.assertIn('the engine took 40 % off', e['numbers'])
+
+    def test_a_run_made_before_the_fixed_roll_is_judged_by_its_counts(self):
+        """A batch written as on v0.0.74-dev6, the partner's Willpower and Luck left as they were: its roll adds
+        below 1 % to a Drain, so the same reads that were not judged then pass now."""
+        with unittest.mock.patch.object(mc, 'fixes_roll', lambda c: False, create=True):
+            e = self.drain(28, fixed=False)
+        self.assertEqual(e['result'], mc.PASS, e)
+        self.assertIn('the original resists 0-1 %', e['numbers'])
+        self.assertNotIn('Willpower and Luck at 0', e['numbers'])
+
+    def test_a_miss_is_told_apart(self):
+        e = self.drain(40, resist=((5, 1, 2), (5, 1, 2)))
+        self.assertEqual(e['result'], mc.UNMEASURED, e)
+        self.assertIn('a miss: no resistance was rolled on anyone', e['why'])
+
+    def test_met_and_not_on_the_partner_fails(self):
+        e = self.drain(40, resist=((5, 1, 2), (6, 1, 2)))
+        self.assertEqual(e['result'], mc.FAILED, e)
+        self.assertIn('met the partner and was not resisted in full', e['why'])
+
+    def test_a_landing_of_another_cast_tells_nothing(self):
+        """One resistance rolled and not resisted in full while no cast of the player landed: the landing counted
+        was another caster's (a partner that fights back), so the counts tell nothing of this cast."""
+        c = cast('drain restoration')
+        e = c['effects'][0]
+
+        def told(landed):
+            return mc.resist_told(e, {'effects': c['effects'], '_counts': {'seen': 1, 'full': 0, 'part': 0,
+                                                                           'last': None, 'pct': None,
+                                                                           'landed': landed}})
+        self.assertEqual(told(0), {'met': None, 'full': None, 'p': None})
+        self.assertEqual(told(1), {'met': True, 'full': False, 'p': 0.0})
+
+    def test_resisted_in_full_where_the_original_does_not_fails(self):
+        e = self.drain(40, resist=((5, 1, 2), (6, 2, 2)))
+        self.assertEqual(e['result'], mc.FAILED, e)
+        self.assertIn('resisted in full, where the original takes at most 0 % off', e['why'])
+
+    def frost(self, cid, after, resist):
+        return self.judged(cid, {'partner GetHealth': (100, None, after), 'partner GetEffect 16': (None, 0, 0)},
+                           resist=resist, magicka=(100, 100 - cast(cid)['cost']))
+
+    def test_frost_on_the_nord_resisted_in_full_passes(self):
+        e = self.frost('frostbite', 100, ((5, 1, 2), (6, 2, 2)))
+        self.assertEqual(e['result'], mc.PASS, e)
+        self.assertIn('the original resists 100 % (the partner\'s Resist Frost 100, its race\'s', e['numbers'])
+
+    def test_frost_that_took_health_from_the_nord_fails(self):
+        e = self.frost('frostbite', 80, ((5, 1, 2), (6, 1, 3, 16, 0)))
+        self.assertEqual(e['result'], mc.FAILED, e)
+
+    def test_a_lasting_frost_not_on_the_nord_passes(self):
+        e = self.frost('frostbloom', 100, ((5, 1, 2), (6, 2, 2)))
+        self.assertEqual(e['result'], mc.PASS, e)
+
+    def paralysis(self, fixed):
+        return self.judged('paralysis', {'partner GetParalysis': (0, 0, 0), 'partner GetEffect 45': (None, 0, 0)},
+                           fixed=fixed, resist=((5, 1, 2), (6, 2, 2)), magicka=(100, 90))
+
+    def test_a_paralysis_resisted_by_the_roll_is_not_measured(self):
+        e = self.paralysis(False)
+        self.assertEqual(e['result'], mc.UNMEASURED, e)
+        self.assertIn('resisted in full by the partner\'s roll', e['why'])
+
+    def test_a_paralysis_resisted_with_no_roll_fails(self):
+        self.assertEqual(self.paralysis(True)['result'], mc.FAILED)
+
+    def test_the_session_sets_the_partners_roll_to_nothing(self):
+        text, plan, tries = mc.batch_text('test-roll', [[cast('frostbite')]])
+        t = tries[0]
+        self.assertTrue(t['partner'][1] < t['fixed_roll'][0] < t['fixed_roll'][1] < t['give'])
+        self.assertIn('\nvori->SetWillpower 0\nvori->SetLuck 0\nvori->GetWillpower\nvori->GetLuck\n', text)
+        self.assertEqual(mc.check_steps(text), [])
+        for cid in ('curse willpower', 'restore fighter'):   # it reads the Willpower itself; nothing resists it
+            self.assertNotIn('fixed_roll', mc.batch_text('test-free', [[cast(cid)]])[2][0])
+
+    def soul_trap(self, on):
+        return self.judged('soul trap', {'partner GetEffect 58': (None, on, 0)}, fixed=False, magicka=(100, 94))
+
+    def test_soul_trap_on_a_person_fails(self):
+        e = self.soul_trap(1)
+        self.assertEqual(e['result'], mc.FAILED, e)
+        self.assertIn('spelleffects.cpp:621-627', e['why'])
+
+    def test_soul_trap_not_on_a_person_is_no_failure(self):
+        e = self.soul_trap(0)
+        self.assertEqual(e['result'], mc.UNMEASURED, e)
+        self.assertIn('spelleffects.cpp:621-627', e['why'])
+
+
+class LossTests(unittest.TestCase):
+    """What a Damage, Drain or Absorb on the partner may take: several effects of one cast on the same value judged
+    against their summed expectation; never more than the value had, a Drain of a bar excepted (OpenMW
+    apps/openmw/mwmechanics/spelleffects.cpp:697-727 and 783-805, stat.cpp:81-85 and 126-129); a try whose spell was
+    never selected not judged at all. On v0.0.74-dev6 the re-judged rows failed: Firefist's Damage Health and Fire
+    Damage each against the move of both, an Absorb Magicka against 75-375 where the partner had 16, and the Drain Skill
+    of spells not in the build against the drain of the spell selected before them."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def judged(self, cid, values, **kw):
+        values = dict(values, **FIXED)
+        run, text, t = spell_run(tempfile.mkdtemp(dir=self.dir) + '/run', cid, values, **kw)
+        return mc.verdict(run)[1][0]
+
+    def firefist(self, after, resist=((5, 1, 2), (7, 1, 2))):
+        """Damage Health 10-24 and Fire Damage 10-24 on touch (v0.0.74-dev6, spells-partner-25: Health 139 -> 101)."""
+        return self.judged('firefist', {'partner GetHealth': (139, None, after), 'partner GetEffect 23': (None, 0, 0),
+                                        'partner GetEffect 14': (None, 0, 0)},
+                           resist=resist, magicka=(100, 89))['effects']
+
+    def test_a_cast_that_reached_no_one_is_a_miss(self):
+        """No resistance rolled on anyone and nothing moved (v0.0.74-dev6: Wrath of Uthol and Wrath of Vivec, their
+        casts counted and their landings not)."""
+        for e in self.firefist(139, resist=((5, 1, 2), (5, 1, 2))):
+            self.assertEqual(e['result'], mc.UNMEASURED, e)
+            self.assertIn('a miss', e['why'])
+        e = self.judged('dire shockball', {'partner GetHealth': (100, None, 100), 'partner GetEffect 15': (None, 0, 0)},
+                        resist=((5, 1, 2), (5, 1, 2)), magicka=(100, 100 - cast('dire shockball')['cost']))['effects'][0]
+        self.assertEqual(e['result'], mc.UNMEASURED, e)
+        self.assertIn('a miss', e['why'])
+
+    def test_two_effects_on_health_are_judged_together(self):
+        for e in self.firefist(101):
+            self.assertEqual(e['result'], mc.PASS, e)
+            self.assertIn('Health 139 before, 101 after', e['numbers'])
+            self.assertIn('judged together, 2 effects of the cast on Health', e['numbers'])
+
+    def test_two_effects_short_of_their_sum_fail_together(self):
+        for e in self.firefist(130):
+            self.assertEqual(e['result'], mc.FAILED, e)
+            self.assertIn('down by 20-48 expected together', e['why'])
+
+    def absorb(self, during, after):
+        """Absorb Magicka 5-20 for 30 s on touch at a partner with 16 magicka (v0.0.74-dev6, spells-partner-14)."""
+        return self.judged('absorb spell points', {'partner GetMagicka': (16, during, after),
+                                                   'partner GetEffect 87': (None, 1, 0)},
+                           resist=((5, 1, 2), (6, 1, 2)), magicka=(200, 50))['effects'][0]
+
+    def test_an_absorb_never_expects_more_than_the_value_had(self):
+        e = self.absorb(16, 16)
+        self.assertEqual(e['result'], mc.FAILED, e)
+        self.assertIn('down by 16 expected over its 30 s', e['why'])
+        self.assertIn('at most the 16 it had', e['why'])
+
+    def test_an_absorb_that_took_all_there_was_passes(self):
+        self.assertEqual(self.absorb(4, 0)['result'], mc.PASS)
+
+    def test_a_drain_of_a_skill_stops_at_0(self):
+        e = self.judged('drain restoration', {'partner GetRestoration': (3, 0, 3), 'partner GetEffect 21': (None, 1, 0)},
+                        resist=((5, 1, 2), (6, 1, 2)), magicka=(100, 44))['effects'][0]
+        self.assertEqual(e['result'], mc.PASS, e)
+        e = self.judged('drain restoration', {'partner GetRestoration': (3, 2, 3), 'partner GetEffect 21': (None, 1, 0)},
+                        resist=((5, 1, 2), (6, 1, 2)), magicka=(100, 44))['effects'][0]
+        self.assertEqual(e['result'], mc.FAILED, e)
+        self.assertIn('down by 3 expected', e['why'])
+
+    def blood(self, health):
+        """Drain Health 5 and Drain Magicka 5 for 30 s on touch: a Drain of a bar may take it below 0 (:783-805)."""
+        return self.judged('drain blood', {'partner GetHealth': (3, health, 3), 'partner GetMagicka': (16, 11, 16),
+                                           'partner GetEffect 18': (None, 1, 0), 'partner GetEffect 19': (None, 1, 0)},
+                           resist=((5, 1, 2), (7, 1, 2)), magicka=(100, 40))['effects']
+
+    def test_a_drain_of_health_goes_below_0(self):
+        for e in self.blood(-2):
+            self.assertEqual(e['result'], mc.PASS, e)
+        e = self.blood(0)[0]
+        self.assertEqual(e['result'], mc.FAILED, e)
+        self.assertIn('down by 5 expected', e['why'])
+
+    def test_a_spell_never_selected_is_not_judged(self):
+        j = self.judged('drain restoration', {'partner GetRestoration': (7, 7, 7), 'partner GetEffect 21': (None, 1, 0)},
+                        resist=((5, 1, 2), (6, 1, 2)), magicka=(100, 44), selected=False)
+        self.assertIn('not selected', j['rule']['why'])
+        e = j['effects'][0]
+        self.assertEqual(e['result'], mc.UNMEASURED, e)
+        self.assertIn('not cast: the spell was not selected', e['why'])
+        self.assertEqual(j['result'], mc.UNMEASURED)
+
+
+class FirstReadTests(unittest.TestCase):
+    """An effect cast at the partner that is over before the first read of it (FIRST_READ: a spell's 4 s after its
+    cast) says nothing by its absence there. On v0.0.74-dev6, Weeping Wound and Wounding Touch (Drain Health 3 s),
+    Wild Strain (Drain Agility 3 s), the traps (Fire, Shock and Damage Health 3 s), Shockbite, Viperbolt (2 s) and Spider
+    Touch (Paralyze 3 s) landed (dbg cast spell: met, not resisted in full) and were failed as never on the partner;
+    the console log shows the cast at 0 s and the read at 4 s. A Damage is judged by its value before and after; a Drain,
+    an Absorb or a Fortify read once only by its end; a batch now reads such a try's partner 1 s after its cast."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def judged(self, cid, values, early=True):
+        c = cast(cid)
+        with unittest.mock.patch.object(mc, 'EARLY_READ', mc.EARLY_READ if early else 0):
+            run, text, t = spell_run(tempfile.mkdtemp(dir=self.dir) + '/run', cid, dict(values, **FIXED),
+                                     resist=((5, 1, 2), (6, 1, 2)), magicka=(100, 100 - c['cost']))
+        return mc.verdict(run)[1][0]['effects'][0], t
+
+    def test_a_short_effect_is_read_one_second_after_its_cast(self):
+        text, plan, tries = mc.batch_text('test-early', [[cast('wounding touch')]])
+        t = tries[0]
+        self.assertEqual(mc.check_steps(text), [])
+        self.assertEqual(t['first_read'], mc.EARLY_READ)
+        lines = text.split('\n')
+        lines = lines[next(k for k, x in enumerate(lines) if x.startswith('awdbg ')) + 1:]   # line N: lines[N - 1]
+        self.assertEqual([lines[t['cast'] - 1], lines[t['used'] - 1]], ['dbg cast now', 'sleep 1'])
+        partner = [no for p, no in t['reads']['during'] if p.startswith('partner ')]
+        magicka = dict(t['reads']['during'])['magicka']
+        self.assertTrue(partner)
+        self.assertTrue(t['cast'] < t['used'] < min(partner) and max(partner) < magicka)
+        self.assertIn('sleep 2', lines[max(partner):magicka - 1])
+        self.assertNotIn('vori->GetHealth', lines[magicka:t['report_during'] - 1])
+        # an effect of 1 s or one longer than the first read: read as before, 4 s after the cast
+        for cid in ('heal companion', 'drain blood'):
+            self.assertEqual(mc.first_read(mc.batch_text('test-late', [[cast(cid)]])[2][0]), mc.FIRST_READ['spell'])
+
+    def test_a_plan_without_its_first_read_takes_its_kinds(self):
+        self.assertEqual(mc.first_read({'kind': 'spell'}), 4)
+        self.assertEqual(mc.first_read({'kind': 'power'}), 7)
+        self.assertEqual(mc.first_read({'kind': 'spell', 'first_read': 1}), 1)
+
+    def test_a_drain_over_before_the_read_is_not_failed(self):
+        e, t = self.judged('wounding touch', {'partner GetHealth': (61, 61, 61), 'partner GetEffect 18': (None, 0, 0)},
+                           early=False)
+        self.assertNotIn('first_read', t)   # as a v0.0.74-dev6 plan: read at 4 s
+        self.assertEqual(mc.first_read(t), 4)
+        self.assertEqual(e['result'], mc.UNMEASURED, e)
+        self.assertIn('over before the first read: it lasts 3 s, and the partner was first read 4 s after the cast',
+                      e['why'])
+        e = self.judged('wounding touch', {'partner GetHealth': (61, 61, 55), 'partner GetEffect 18': (None, 0, 0)},
+                        early=False)[0]
+        self.assertEqual(e['result'], mc.FAILED, e)
+        self.assertIn('not back to 61 after its end', e['why'])
+
+    def test_a_drain_read_early_is_judged(self):
+        e = self.judged('wounding touch', {'partner GetHealth': (61, 55, 61), 'partner GetEffect 18': (None, 1, 0)})[0]
+        self.assertEqual(e['result'], mc.PASS, e)
+        e = self.judged('wounding touch', {'partner GetHealth': (61, 61, 61), 'partner GetEffect 18': (None, 0, 0)})[0]
+        self.assertEqual(e['result'], mc.FAILED, e)
+        self.assertIn('yet it is not on it', e['why'])
+
+    def test_a_damage_over_before_the_read_is_judged_by_before_and_after(self):
+        # Lifeforce Trap, Damage Health 2-20 for 3 s on touch (v0.0.74-dev6, spells-partner-24: 151 -> 100)
+        e = self.judged('trap_health00', {'partner GetHealth': (151, 151, 100), 'partner GetEffect 23': (None, 0, 0)},
+                        early=False)[0]
+        self.assertEqual(e['result'], mc.PASS, e)
+        e = self.judged('trap_health00', {'partner GetHealth': (151, 151, 151), 'partner GetEffect 23': (None, 0, 0)},
+                        early=False)[0]
+        self.assertEqual(e['result'], mc.FAILED, e)
+        self.assertIn('down by', e['why'])
+
+    def test_a_paralyze_over_before_the_read_is_not_failed(self):
+        e = self.judged('spider touch', {'partner GetEffect 45': (None, 0, 0)}, early=False)[0]
+        self.assertEqual(e['result'], mc.UNMEASURED, e)
+        self.assertIn('over before the first read', e['why'])
+
+
+RESTORE_FIGHTER =['Block', 'Armorer', 'MediumArmor', 'HeavyArmor', 'BluntWeapon', 'LongBlade', 'Axe', 'Spear']
+
+
+class HelperTests(unittest.TestCase):
+    """A Restore on the gym partner: its values lowered first by helper casts (a Damage Attribute, a Drain Skill), so
+    that the Restore has something to raise (v0.0.74-dev6: 76 Restore rows on the partner not set up)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def judged(self, base, before, after):
+        values = {'partner Get' + s: (before, None, after) for s in RESTORE_FIGHTER}
+        values['partner GetEffect 78'] = (None, 0, 0)
+        run, text, t = spell_run(tempfile.mkdtemp(dir=self.dir) + '/run', 'restore fighter', values,
+                                 base={'partner Get' + s: base for s in RESTORE_FIGHTER})
+        return mc.verdict(run)[1][0]['effects']
+
+    def test_the_session_casts_the_helpers_first(self):
+        text, plan, tries = mc.batch_text('test-helpers', [[cast('restore fighter')]])
+        t = tries[0]
+        self.assertEqual([p for p, _, _ in t['helpers']], ['partner Get' + s for s in RESTORE_FIGHTER])
+        self.assertEqual(t['helpers'][0][1], 'drain block')
+        self.assertTrue(max(no for _, no in t['reads']['base']) < t['helpers'][0][2] < t['helpers'][-1][2] <
+                        min(no for _, no in t['reads']['before']) < t['select'])
+        self.assertEqual(mc.check_steps(text), [])
+        self.assertEqual(mc.try_seconds(cast('restore fighter')), mc.try_seconds(cast('heal companion')) +
+                         8 * mc.HELPER_SECONDS)
+
+    def test_a_restore_after_the_helpers_passes(self):
+        effects = self.judged(30, 20, 30)
+        self.assertEqual([e['result'] for e in effects], [mc.PASS] * 8, effects)
+        self.assertIn('Block 30 before drain block was cast at it, 20 before the cast (-10), 30 after',
+                      effects[0]['numbers'])
+
+    def test_a_restore_that_raised_nothing_fails(self):
+        self.assertEqual({e['result'] for e in self.judged(30, 20, 20)}, {mc.FAILED})
+
+    def test_a_helper_that_took_nothing_is_not_measured(self):
+        effects = self.judged(30, 30, 30)
+        self.assertEqual({e['result'] for e in effects}, {mc.UNMEASURED})
+        self.assertIn('the helper cast took nothing off', effects[0]['why'])
+
+
+class CureTests(unittest.TestCase):
+    """A cure: its disease given to its target first (AddSpell), read before and after the cast (GetCommonDisease,
+    GetBlightDisease; OpenMW spelleffects.cpp:445-448). On v0.0.74-dev6, 24 cure rows were instant effects not read."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def judged(self, cid, values, magicka=(100, 85)):
+        run, text, t = spell_run(tempfile.mkdtemp(dir=self.dir) + '/run', cid, values, magicka=magicka)
+        return mc.verdict(run)[1][0]['effects'][0]
+
+    def test_the_session_gives_the_disease_and_takes_it_back(self):
+        text, plan, tries = mc.batch_text('test-cure', [[cast('cure common disease')]])
+        t = tries[0]
+        read = dict(t['reads']['before'])['player GetCommonDisease']
+        self.assertEqual(t['diseases'][0][:2], ['player', 'greenspore'])
+        self.assertLess(t['diseases'][0][2], read)
+        self.assertIn('\nplayer->AddSpell greenspore\n', text)
+        self.assertLess(dict(t['reads']['after'])['player GetCommonDisease'], t['cleared'][0])
+        self.assertIn('\nplayer->RemoveSpell greenspore\n', text)
+        self.assertEqual(mc.check_steps(text), [])
+        self.assertIn(('solo',), mc.domains(cast('cure common disease')))
+
+    def test_a_cure_that_took_the_disease_passes(self):
+        e = self.judged('cure common disease', {'player GetCommonDisease': (1, None, 0)})
+        self.assertEqual(e['result'], mc.PASS, e)
+        self.assertIn('GetCommonDisease 1 before (the disease given), 0 after', e['numbers'])
+
+    def test_a_cure_that_left_the_disease_fails(self):
+        self.assertEqual(self.judged('cure common disease', {'player GetCommonDisease': (1, None, 1)})['result'],
+                         mc.FAILED)
+
+    def test_no_disease_to_cure_is_not_measured(self):
+        e = self.judged('cure common disease', {'player GetCommonDisease': (0, None, 0)})
+        self.assertEqual(e['result'], mc.UNMEASURED, e)
+        self.assertIn('not carried before the cast', e['why'])
+
+    def test_a_cure_on_the_partner_passes(self):
+        e = self.judged('cure common disease other', {'partner GetCommonDisease': (1, None, 0),
+                                                      'partner GetEffect 69': (None, 0, 0)})
+        self.assertEqual(e['result'], mc.PASS, e)
+
+
+class MagickaTests(unittest.TestCase):
+    """A round's spells cast one after the other: a try the earlier ones leave short of magicka has it topped up
+    first (v0.0.74-dev6: 54 spell tries refused for the magicka an earlier try of their round spent)."""
+
+    def test_a_round_short_of_magicka_tops_up(self):
+        ids = ['assured denial', 'assured hewing', 'assured fleetness', 'assured glib speech']   # 30 each, on self
+        text, plan, tries = mc.batch_text('test-magicka', [[cast(x) for x in ids]])
+        self.assertEqual(['topped_up' in t for t in tries], [False, False, False, True])
+        t = tries[3]
+        self.assertTrue(t['give'] < t['topped_up'] < dict(t['reads']['before'])['magicka'])
+        self.assertEqual(text.count('\nplayer->ModCurrentMagicka 100\n'), 1)
+        self.assertEqual(mc.check_steps(text), [])
 
 
 class LedgerTests(unittest.TestCase):

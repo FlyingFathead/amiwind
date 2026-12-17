@@ -1,6 +1,17 @@
 # The casting tracker
 
-_Last updated with AmiWind v0.0.74-dev7 (16 December 2026)._
+_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
+
+<!-- contents start -->
+## Contents
+
+- [The results](#the-results)
+- [What a try reads](#what-a-try-reads)
+- [The batches](#the-batches)
+- [The ledger](#the-ledger)
+- [Commands](#commands)
+
+<!-- contents end -->
 
 The casting tracker checks every spell, power and scroll of the three masters (924 spells, 20 powers and 134
 scrolls) against what its effects should do. It is checked in automated runs of the game in the
@@ -43,6 +54,11 @@ The measures follow the original's rules as OpenMW carries them out (`apps/openm
 | Fortify Health, Magicka, Fatigue | the bar's current value and maximum | the maximum rises by the magnitude (the current value too) and is back after its end |
 | Fortify Maximum Magicka | the magicka maximum and Intelligence | the maximum rises by a tenth of the magnitude times Intelligence, and is back after |
 | Restore Health, Magicka | the bar, lowered by 30 first | it rises by the magnitude for each second, up to the maximum |
+| Restore Attribute, Restore Skill on the partner | the value before and after a helper cast that lowers it (a Damage Attribute, a Drain Skill of the game's own spells), then after the Restore | it rises by the magnitude for each second, up to what the helper took off |
+| Cure Common Disease, Cure Blight Disease | the disease, given to the target first (`AddSpell`), read before and after (`GetCommonDisease`, `GetBlightDisease`) | the disease is gone after the cast; a disease that was not given leaves it not measurable |
+| Damage, Drain, Absorb on the partner | the value before, during and after, and the resistance counts of `dbg cast spell` around the cast | it moves by the magnitude less the resistance the original gives the partner (its own Resist, Weakness and shield, a Nord's Resist Frost 100 and Resist Shock 50 among them); resisted in full where the original resists it in full. Never by more than the value had: only a Drain of Health, Magicka or Fatigue can take it below 0. Several effects of one cast on the same value are judged together, against the sum of what each takes after its own resistance, and share the verdict. A cast that rolled no resistance on anyone and moved nothing is a miss, not measurable |
+| A harmful effect not on the partner | the resistance counts of `dbg cast spell` around the cast | resisted in full where the original resists it in full; it fails when it met the partner without being resisted in full, or was resisted in full where the original takes less; a cast that met no one is a miss, not measurable |
+| Soultrap on the partner, a person | whether it is on the partner (`vori->GetEffect 58`) | never a pass: OpenMW drops it at once on a person |
 | Bound items | the item count | the item is given while the effect runs and taken back at its end |
 | The effects the script functions read (the resistances and weaknesses, Chameleon, Invisibility, Water Breathing, Water Walking, Swift Swim, Jump, Levitate, Shield, Silence, Blind, Paralyze, Fortify Attack, Sanctuary) | the function's answer before, during and after (`player->GetChameleon`, `GetResistFire` and so on) | never on this read alone: the function reads the magnitude on the actor, not what it does. The try fails when the answer does not rise by the magnitude that landed (a weakness lowers the resistance) or is not back after the end |
 | Paralyze on the partner, for 8 seconds or more | the partner's swings at the player while it is held, in a wait of its own, and after it | no swing while it holds, and swings after it (a partner that never swings is not measurable) |
@@ -50,20 +66,24 @@ The measures follow the original's rules as OpenMW carries them out (`apps/openm
 | Any other effect on self | the active effect list (`dbg cast spell`) | not judged yet: whether it landed and ended is written down |
 | On touch or target | the gym partner's values (`vori->GetHealth`, `vori->GetChameleon`, `vori->GetEffect N`) | Fortify, Restore and the script functions' effects: as above; whether the effect is on the partner during and after |
 
+A try whose spell was never selected (the spell is not in the build) or whose scroll was never given is not judged:
+what its reads show belongs to the cast before it, or to none.
+
 What is not read yet, and stays NOT MEASURABLE YET:
 
 - Restore Fatigue: fatigue comes back by itself each second.
-- The effects with no value to read (the cures, Light, Night Eye, the detections, the summons and others). Their
-  landing and their end are written down.
+- The effects with no value to read (Cure Poison, Cure Paralyzation, Dispel, Lock and Open, Light, Night Eye, the
+  detections, the summons and others). Their landing and their end are written down.
+- A Restore Attribute on self: no attribute is lowered before it yet.
 - The elemental shields. OpenMW and the engine add them to `GetResistFire`, `GetResistFrost` and `GetResistShock`;
   their landing is written down, and a cast that carries a shield and a resistance of the same element leaves that
   resistance not measurable.
 - Sound. Its `GetCastPenalty` is minus its magnitude in OpenMW and plus it in the engine; until that is settled,
   its landing is written down.
-- A harmful effect on the partner. Its own resist roll is not read, so a loss is not judged, and "not on the
-  partner" may be a full resist. When a script function reads less than the magnitude, the resistance counts of
-  `dbg cast spell` before and after the cast decide. If an effect of the cast met a resistance, the try is not
-  measurable. If none did, it fails.
+- A harmful effect on the partner whose resistance the partner's own roll decides: an effect with no magnitude
+  (Paralyze, Silence) is resisted all or nothing by that roll, so a full resist of it is not measurable unless the
+  partner's Willpower and Luck were set to 0 and read back. Fatigue comes back by itself, so a loss of it is not
+  judged. When several resistible effects of one cast met the partner, the counts do not tell which one was resisted.
 - The end of an effect that lasts longer than 240 seconds. A round does not wait for it, and the effect is taken
   off after the read (`RemoveSpellEffects`).
 
@@ -85,14 +105,30 @@ Icarian Flight comes first: Acrobatics +1000 for 7 seconds, and back.
 | `scrolls-partner-N` | the scrolls with an effect on touch or target | yes |
 | `spells-self-N`, `spells-partner-N` | the spells | written on demand |
 | `powers-N` | the powers | written on demand |
+| `retry-dev6-N` | the casts whose effect rows the v0.0.74-dev6 runs left failed once judged again, cast again on a new image | yes |
 
 - **A spell or power try.** The spell is learnt (`dbg give spell`) and selected. Every spell of the masters is in
   the game's spell table, so each one can be given, cast and saved (since v0.0.74; before, the 286 of the 1,065
   that no character, script, trap, birthsign or starting rule names were missing). Its counts of casts, failures and
   refusals, and the magicka, are read around the cast. Every skill and attribute is at 100 first (`dbg maxstats`).
-  A spell that costs more than 100 is cast in god mode, so its effects are read; its magicka and roll are not.
+  A spell that costs more than 100 is cast in god mode, so its effects are read; its magicka and roll are not. A
+  try that the round's earlier casts leave short of magicka has it topped up first (`ModCurrentMagicka`).
 - **A try on touch or target.** A new gym partner is spawned first (`dbg gym spawn vori`: a peaceful person with no
-  script). God mode is off for the cast only.
+  script). God mode is off for the cast only. When the original would resist an effect of the cast, the partner's
+  Willpower and Luck are set to 0 and read back first, so that its roll adds nothing and the resistance is its own
+  Resist, Weakness and shield (OpenMW `apps/openmw/mwmechanics/spellresistance.cpp`). Before a Restore, helper casts
+  lower each value it raises.
+- **The first read of the partner.** A spell's partner is first read 4 seconds after its cast (3 for the cast, 1 once
+  god mode is back on), a power's 7 (its second cast) and a scroll's 1 after it is used up. An effect that lasts no
+  longer is over by then, so its absence at that read says nothing. A spell or power with such an effect of 2
+  seconds or more reads the partner 1 second after its cast instead, and its plan records it. The verdict then judges
+  a Damage by the value before and after, and a Drain, an Absorb or a Fortify that acts once only by its end: back
+  where it was, or not measurable yet when its run read it after its end (the v0.0.74-dev6 runs: the traps, Weeping
+  Wound, Wounding Touch, Wild Strain, Shockbite, Viperbolt and Spider Touch were failed as never on the partner).
+- **The retry batches.** `retry-dev6-N` casts the 35 spells and scrolls whose effect rows failed in the
+  v0.0.74-dev6 runs once judged again: Damage Attribute, the Damage, Drain and Absorb of an actor's magicka, and the
+  effects over before their first read. The tries start, like every batch, from the gym's standing place, map gym,
+  Interior, local -36 0 16, facing east (090), pitch 0.
 
 Each session runs from the Seyda Neen map at 32 MB Fast RAM with the remote console on. A script line is never over
 255 characters, comments included: the generator refuses to write a batch the engine would refuse.

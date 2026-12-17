@@ -1,6 +1,6 @@
 # NPC pathfinding: how NPCs find their way
 
-_Last updated with AmiWind v0.0.74-dev7 (16 December 2026)._
+_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -434,7 +434,7 @@ idle walk to a random other destination), walk the route at the original walk sp
 units, choose again. Decisions every 0.25 s (OpenMW's reaction time), steps every think (0.1 s; `chim actors ambient think S`), one
 step trace set per walking actor per think, nothing for idle or far actors. A greeting pauses the walk; combat
 owns a fighting actor and the package resumes after; ten failed steps in a row end a walk; an idle actor far from
-all its destinations walks back. `chim actors ambient` prints the counters and cost, `chim actors ambient list` the actors
+all its destinations walks back. `chim actors ambient` prints the counters and cost (with how the script packages ended: each travel, follow and escort by its reason, as the trace names it below), `chim actors ambient list` the actors
 (a travelling one with a second line: its target, the distance in the plane and less its half height, the stuck steps,
 straight or on routes, the ground here and at the target, and how its next step moves), `chim actors ambient steplog on` one line per failed step (where, which way,
 what the standing hull met, and a walker that starts its step inside solid) (no console command or
@@ -442,7 +442,28 @@ variable of its own: the resident registry budget). `chim actors ambient trace R
 `off` stops it) follows one actor: a line before and after each of its thinks while its travel runs within RADIUS map
 units of the target (64 by default) and at every change of its walk, with its place in map units and in the
 original's, the distance in the plane less its half height, the arrival distance, its speed and step, the ground and
-how its next step moves, the greeting's pause and the player's distance; why a frame passed it by; and its script's
+how its next step moves, the greeting's pause and the player's distance; why a frame passed it by, and what held
+its package (a fight, a death, a greeting, a followed actor that is not here); how its travel, follow or escort
+ended, on an `ai end` line with its distance in the plane to the target and the target point: ARRIVED (within the
+arrival distance at its last point, or a follow's or an escort's final point), PROXIMITY (a travel near its target
+for two seconds, `AW_AmbientTravelNear` below), STUCK (its stuck steps ran out, or a flyer was blocked on its
+straight leg), INTERRUPTED (a new package, its slot let go, a pursuit called off), GROUND (a travel's stuck steps ran
+out waiting for ground under its next step) or DURATION (a follow's or an escort's hours ran out); a fight, a
+script's Disable, a death and a followed or escorted actor that is not here end nothing, they hold the package (a
+follow waits for its target, as in OpenMW). `chim actors ambient` counts the ends by kind and reason, beside the
+travels done near their target. Beside each script travel the module also runs OpenMW's own ending rule
+for an AiTravel as a shadow on our walker's path (OpenMW's rule on our trajectory, not OpenMW's navigation; it
+decides nothing): within 64 original units of the target in the plane less the half height (or the frame's step if
+that is longer) for 2 seconds, or the path's end, taken as the target itself, within 32; a greeting's time counted
+apart. Each travel's record at its end, its replacement or the trace's end names the actor, its record id, the script
+that ordered it, the dialogue answer whose result ran it (its topic and its entry in the dialogue table) and the quest
+that run named (its journal index at the start and now), the target and where it stands in original units, the
+distance left, its half height, the stuck steps, its longest time near the target, our reason, whether and when
+OpenMW's rule would have finished it, and the greeting's seconds. Where ours ended by itself the record gives the
+shadow's verdict: QUALIFIED (its rule had finished the travel), NEAR_PENDING (within its tolerance with the seconds
+its timer still needed), OUTSIDE (farther); INTERRUPTED when the observation ended otherwise. Only OUTSIDE at our
+stuck end counts as possibly early. `chim actors ambient` keeps the last eight records and counts the verdicts and
+both done, ours done while OpenMW's goes on, ours going while OpenMW's is done, and both going; and its script's
 runs (what MenuMode, GetCurrentAIPackage, GetAIPackageDone, GetPos and GetJournalIndex returned to it and the locals
 it set, `aw_mwvm.c` `AW_MwvmTrace`). A line equal to the last is counted, not printed, and LINES (2000 by default)
 bounds each part. A readout only: kept by `tests/test_mwvm_trace_native.py`.
@@ -662,17 +683,28 @@ destination nearest the target, then straight to the target; it never crosses a 
 one room's); it has arrived within the walk's arrival distance (64 original units), and a walk stuck for the usual
 number of steps also ends the package. The scripts' `GetCurrentAIPackage` then reads 1 (Travel) and
 `GetAIPackageDone` reads 1 once it arrived; a fight pauses it and the actor goes on straight to the target after.
-An actor without compiled routes walks straight there. Not yet: OpenMW's two seconds of waiting near the end before
-it calls the travel done, and travel into another cell. Kept by `tests/aga_ambient_test.c` (the route ends and the
-range).
+An actor without compiled routes walks straight there. Since v0.0.74-dev7 a travel is also done once its actor has
+stood near the target for two seconds, as in OpenMW (its distance in the plane, less its half height, within 64
+original units or the frame's step): a target the walk cannot reach exactly, against a shelf or a wall, ends there
+instead of keeping the package running and the script waiting (`AW_AmbientTravelNear`). A travel's wait for ground
+under its next step counts toward the stuck end too. Not yet: travel into another cell. Kept by `tests/aga_ambient_test.c` (the route ends, the range and the end near the target).
 
 **AIFollow** (v0.0.57, the same module, `AW_AmbientFollow`; rules from OpenMW 0.51 `aifollow.cpp`, our own code): the
 follow distance is 64 original units plus the target's half width plus twice the actor's; the package becomes active
 only once the target is within that distance plus 384 units and in sight (checked every half second); then the actor
 walks toward the target while it is farther than the distance (30 units of hysteresis between moving and
-stopping) and stands facing it when near. A duration in game hours ends it, and so does reaching the final point
-when one is given; `GetCurrentAIPackage` reads 3. Not yet: crossing doors with the target (OpenMW moves a follower
-only at a teleport door within 800 units, out of view), running when far behind, and the order of several followers.
+stopping) and stands facing it when near. In sight means a line from the actor's eye level to the target's meets no
+wall, floor or door (other actors do not block it), as OpenMW's line of sight between two actors (`mtphysics.cpp`
+`hasLineOfSight`): the eye level is the middle of the actor's collision box plus 0.9 of its half height, 126 original
+units over the feet of a person and of the player (v0.0.74; before, the line ran from the follower's feet to the
+middle of the target, so a counter or a low step between them kept the follow from starting).
+`chim actors ambient` counts the follows started and the checks that found the target near but out of sight. A duration in game hours ends it, and so does reaching the final point
+when one is given; `GetCurrentAIPackage` reads 3. A follower of the player goes through a load door, a travel or a
+region map's load with the player (since v0.0.62, by OpenMW's rules: within 800 original units) and arrives beside
+the player on the player's side of the door; a follow that had started stays started there and after a saved game
+is loaded, as OpenMW keeps the package whole (v0.0.74; the rules and the console lines:
+[MWScript compiled by the builder](MWSCRIPT_BYTECODE.md)). Not yet: running when far behind, and the order of
+several followers.
 The console's `aw_mwscript_status call aifollow` makes the actor under the crosshair follow the player.
 
 ## The player's route for test runs (v0.0.73)

@@ -1113,7 +1113,21 @@ static char pending_text[sizeof(subtitle)],pending_speaker[sizeof(speaker)];
 static double pending_duration;
 static int pending_voice,pending_pickup,pending,subtitle_held;
 static void subtitle_set(const char *name,const char *text,double duration);
+/* DBG-INTERACT-NOTICE-READS-NOTHING-74: every notice line asked for (no speaker: a script's MessageBox without buttons,
+ * a pick-up, a key used, a skill raised), counted, and the newest one's text kept apart from the box, so a line that
+ * waits for a held notice, or a spoken line after it, does not hide it; dbg interact reads both after a use
+ * (aw_interact.c look). A count and 256 bytes; nothing else reads them. */
+static unsigned long notice_count;
+static char notice_latest[256];
+static void notice_note(const char *name,const char *text) {
+    if((name && *name) || !text || !*text)return;
+    notice_count++;
+    strncpy(notice_latest,text,sizeof(notice_latest)-1);notice_latest[sizeof(notice_latest)-1]=0;
+}
+const char *AW_UINoticeLatest(unsigned long *count);
+const char *AW_UINoticeLatest(unsigned long *count) {if(count)*count=notice_count;return notice_latest;}
 void AW_UISubtitle(const char *name,const char *text,double duration) {
+    notice_note(name,text);
     if(realtime<subtitle_hold_until){
         strncpy(pending_speaker,name,sizeof(pending_speaker)-1);pending_speaker[sizeof(pending_speaker)-1]=0;
         strncpy(pending_text,text,sizeof(pending_text)-1);pending_text[sizeof(pending_text)-1]=0;
@@ -1122,6 +1136,7 @@ void AW_UISubtitle(const char *name,const char *text,double duration) {
     pending=0;subtitle_set(name,text,duration);
 }
 void AW_UIHeldNotice(const char *text,double duration,double hold) {
+    notice_note("",text);
     subtitle_hold_until=0;pending=0;
     subtitle_set("",text,duration);subtitle_held=1;
     subtitle_hold_until=realtime+(hold<duration?hold:duration);

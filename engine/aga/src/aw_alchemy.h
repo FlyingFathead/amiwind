@@ -25,8 +25,11 @@ enum {AW_APPARATUS_MORTAR=0,AW_APPARATUS_ALEMBIC=1,AW_APPARATUS_CALCINATOR=2,AW_
 #define AW_ALCHEMY_MGEF_NO_DURATION 0x4
 #define AW_ALCHEMY_MGEF_NO_MAGNITUDE 0x8
 #define AW_ALCHEMY_MGEF_HARMFUL 0x10
-/* Create's results (OpenMW Alchemy::Result, in its order of checks) */
-enum {AW_ALCHEMY_OK=0,AW_ALCHEMY_NO_MORTAR,AW_ALCHEMY_TOO_FEW,AW_ALCHEMY_NO_EFFECTS,AW_ALCHEMY_FAILED};
+/* Create's results (OpenMW Alchemy::Result, in its order of checks; AW_ALCHEMY_NO_NAME, ALCHEMY-NAME-AND-REPEAT-74, comes
+ * after TOO_FEW and before NO_EFFECTS there: AW_AlchemyReadyNamed) */
+enum {AW_ALCHEMY_OK=0,AW_ALCHEMY_NO_MORTAR,AW_ALCHEMY_TOO_FEW,AW_ALCHEMY_NO_EFFECTS,AW_ALCHEMY_FAILED,AW_ALCHEMY_NO_NAME};
+/* a potion's name with its end: the made item's name (aw_actorstate.h aw_made_item_t name[32]), kept in the save */
+#define AW_ALCHEMY_NAME 32
 
 typedef struct {
     float wort;            /* fWortChanceValue */
@@ -68,7 +71,8 @@ int AW_AlchemyTools(uint32_t flags,int harmful,const float quality[AW_APPARATUS_
 int AW_AlchemyBrew(const aw_alchemy_settings_t *set,const aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS],
                    const float quality[AW_APPARATUS_TYPES],float factor,aw_alchemy_mgef_t mgef,void *ctx,
                    aw_alchemy_effect_t out[AW_ALCHEMY_OUT],int *value);
-/* Create's checks before the roll (OpenMW getReadyStatus; the name is the suggested one, never empty): AW_ALCHEMY_*. */
+/* Create's checks before the roll without the name (OpenMW getReadyStatus; the window asks AW_AlchemyReadyNamed, which
+ * checks the name too): AW_ALCHEMY_*. */
 int AW_AlchemyReady(const aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS],const float quality[AW_APPARATUS_TYPES]);
 /* The roll (OpenMW createSingle): a potion when it has effects and FACTOR >= ROLL (0..99). */
 int AW_AlchemySucceeds(float factor,int roll,int effects);
@@ -85,6 +89,25 @@ int AW_AlchemyEat(float alchemy,float intelligence,float luck,float fatigue_term
 void AW_AlchemyBestTools(const int *type,const float *quality,int n,float quality_out[AW_APPARATUS_TYPES],int best[AW_APPARATUS_TYPES]);
 /* One "set NAME VALUE" line of alchemy/settings.txt into SET; 1 when NAME is one of the five settings. */
 int AW_AlchemySetting(aw_alchemy_settings_t *set,const char *name,float value);
+
+/* ---- the potion's name and how many at once (ALCHEMY-NAME-AND-REPEAT-74) ---- */
+/* Create's checks with the potion's NAME (OpenMW Alchemy::getReadyStatus: no mortar, fewer than two ingredients, an
+ * empty name, no shared effect): AW_ALCHEMY_*. */
+int AW_AlchemyReadyNamed(const aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS],const float quality[AW_APPARATUS_TYPES],const char *name);
+/* How many potions the slots can make at most (OpenMW Alchemy::countPotionsToBrew): the fewest carried, CARRIED[i], of
+ * the ingredients in the used slots; 0 when no slot is used or one holds none. */
+int AW_AlchemyMost(const aw_alchemy_slot_t s[AW_ALCHEMY_SLOTS],const int carried[AW_ALCHEMY_SLOTS]);
+/* The name box (OpenMW AlchemyWindow::update): SUGGESTED (the potion's first effect, "" for none) replaces NAME only when
+ * it differs from the one suggested before, LAST, so a name the player typed stays while the ingredients keep their
+ * effects; LAST then holds SUGGESTED. 1 when NAME was replaced. */
+int AW_AlchemyNameSuggest(char name[AW_ALCHEMY_NAME],char last[AW_ALCHEMY_NAME],const char *suggested);
+/* A key typed in the name box: C a printable character (32 to 126) added at the end while there is room, ERASE the last
+ * one taken away. *FRESH (the name as suggested, not typed in yet) makes the first character replace the whole name, as
+ * the count box's first digit does; any key clears it. 1 when NAME changed. */
+int AW_AlchemyNameType(char name[AW_ALCHEMY_NAME],int *fresh,int c,int erase);
+/* The line after Create (OpenMW AlchemyWindow::createPotions): SUCCESS alone when one potion was made, "SUCCESS NAME
+ * (MADE)" when more. */
+void AW_AlchemyMadeLine(char *out,int size,const char *success,const char *name,int made);
 
 /* ---- engine glue (aw_alchemy.c) ---- */
 void AW_AlchemyInit(void);

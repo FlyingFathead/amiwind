@@ -390,6 +390,10 @@ int AW_MwscriptKnownEffects(aw_spell_effect_t *out,int max);
  * Choice and Goodbye arrive through aw_dial_result_choice while it runs. 1 ran, 0 none compiled for it, -1 it did not
  * compile (said in the log) */
 int AW_MwscriptRunResult(const char *record,unsigned long reference,const char *text,int length);
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: while an answer's result script runs (aw_dialwin.c run_result and "dbg
+ * mwscript result"): its topic's name into TOPIC and its entry in the dialogue table (the file's entry index, the same
+ * INFO for every speaker) into *ENTRY, 1; else 0. For a travel's record (aw_ambient.c); diagnostics only. */
+int AW_DialResultOrigin(char *topic,int size,long *entry);
 /* a talk opens: the result scripts' DRSC index read once (MWSCRIPT-RESULT-LONG-FRAME-62) */
 void AW_MwscriptResultsPrepare(void);
 extern void (*aw_dial_result_choice)(const char **texts,int ntexts,const aw_mwcell_t *numbers,int count);

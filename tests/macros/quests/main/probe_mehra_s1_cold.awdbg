@@ -1,0 +1,48 @@
+#% macro 1
+#% what: From the save mehra_s1: Mehra Milo mid-walk at Journal 10, loaded cold in a new run, her walk sampled and the greeting tries run
+#% feature: quest-main
+#% register: none
+#% todo: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, DBG-PLAYTHROUGH-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save mehra_s1 from quests/main/probe_mehra_s1_continue
+#% place: map vpi011 interior base cell "Vivec, Library of Vivec" local 39 122 -15 facing 270 tilt 11 ref 294923 object "mehra milo"
+#% expect: journal A1_10_MehraMilo = 50; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% end
+# NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, the resident save/reload probes (the hand-off's sections 2 and 3): the
+# same save, route, player position (local 39 122 -15, facing W 270) and timing as the fresh control
+# quests/main/probe_mehra_fresh; the start save vivec_informants holds no state for Mehra Milo (made in Caius's
+# house; her library never loaded in the run that wrote it), so a run from it meets her fresh. A session probe, not
+# a rung of the ladder; the journal 50 assert closes it so a stuck walk reads as a failed run after every capture.
+# The harness loads S1 before the script runs; the trace is turned on again (a new run).
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+waitfor loaded timeout 300
+assert map vpi011
+assert journal A1_10_MehraMilo = 10
+waitfor alive "mehra milo" timeout 30
+dbg events on journal quest topic item faction death
+dbg autoheal 50 any
+chim actors ambient trace 294923 2000 64
+call quests/main/seg_mehra_capture s1-cold-after-load
+call quests/main/seg_mehra_s_sample s1-cold-walk
+call quests/main/seg_mehra_s_sample s1-cold-walk
+call quests/main/seg_mehra_s_sample s1-cold-walk
+call quests/main/seg_mehra_s_sample s1-cold-walk
+call quests/main/seg_mehra_s_sample s1-cold-walk
+call quests/main/seg_mehra_s_try s1-cold-try
+call quests/main/seg_mehra_s_try s1-cold-try
+call quests/main/seg_mehra_s_try s1-cold-try
+call quests/main/seg_mehra_s_try s1-cold-try
+call quests/main/seg_mehra_s_try s1-cold-try
+call quests/main/seg_mehra_s_try s1-cold-try
+call quests/main/seg_mehra_s_try s1-cold-try
+call quests/main/seg_mehra_s_try s1-cold-try
+call quests/main/seg_mehra_s_finish s1-cold-end
+assert journal A1_10_MehraMilo = 50
+call quests/main/seg_end

@@ -499,7 +499,7 @@ def read_build(run):
     """The build's actor data: {'actors': {folded id: held dict}, 'scripts': {folded name: locals}, 'wander': set of
     id hashes, 'vocab': {id hash: fields}, 'files': {name: path or None}}."""
     from mwscript import awms
-    from mwscript.actors import read_actor, INV_EQUIPPED
+    from mwscript.actors import read_actor, INV_EQUIPPED, INV_SHEET
     from actor_stats import read_vocabulary, name_hash
     run = Path(run)
     awm = next((p for p in (run / 'image/boot/id1/mwscript.awm', run / 'mwscript/id1/mwscript.awm') if p.is_file()),
@@ -534,7 +534,8 @@ def read_build(run):
                     'attacks': r['attack'], 'soul': r['soul'], 'flags': r['flags'],
                     'spells': {spells[aspl[r['spell_first'] + j]] for j in range(r['spell_count'])},
                     'inventory': inv, 'weapon': weapon,
-                    'armour': {n for n, _c, fl, kind, _t in inv if fl & INV_EQUIPPED and kind == 2}}
+                    # worn at the start or on the fight sheet (INV_SHEET, v0.0.74: a person's start set apart)
+                    'armour': {n for n, _c, fl, kind, _t in inv if fl & (INV_EQUIPPED | INV_SHEET) and kind == 2}}
             out['actors'][names[r['id']].casefold()] = held
         for row in awms.scripts(f):
             out['scripts'][names[row['name']].casefold()] = row['locals']
@@ -553,7 +554,7 @@ def fresh_actor_table(data_files, build):
     """BUILD with its actor rows replaced by the actor table this source tree's builder writes now (tools/mwscript/
     actors.py on the masters, no build): the check of a builder fix before any build runs."""
     from mwscript.gamedata import GameData
-    from mwscript.actors import ActorTables, INV_EQUIPPED
+    from mwscript.actors import ActorTables, INV_EQUIPPED, INV_SHEET
     names, index = [], {}
 
     def string(s):
@@ -572,7 +573,7 @@ def fresh_actor_table(data_files, build):
         weapon = inv[row['weapon_entry']][0] if row['weapon_entry'] != 0xFF else None
         held = build['actors'].setdefault(names[row['id']].casefold(), {})
         held.update(inventory=inv, weapon=weapon,
-                    armour={n for n, _c, fl, kind, _t in inv if fl & INV_EQUIPPED and kind == 2})
+                    armour={n for n, _c, fl, kind, _t in inv if fl & (INV_EQUIPPED | INV_SHEET) and kind == 2})
     return build
 
 

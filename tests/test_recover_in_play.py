@@ -83,7 +83,12 @@ class Wiring(unittest.TestCase):
         import engine_smoke
         self.assertIn('e=$(st errors); [ -n "$e" ] && [ "$e" != 0 ] && set -- "FAIL', engine_smoke.PROBE)
         self.assertIn('d=$(st net_dropped); [ -n "$d" ] && [ "$d" != 0 ] && set -- "FAIL', engine_smoke.PROBE)
-        self.assertNotIn('st errors_forced', engine_smoke.PROBE)    # the test aids' errors never fail a run
+        # the test aids' errors never fail a run: errors_forced is read once, to leave the test aids' own Host_Error
+        # lines out of the engine error lines (SMOKE-FORCED-ERROR-LINES-FAIL-RUN-74), never for a verdict
+        uses = [l for l in engine_smoke.PROBE.splitlines() if 'errors_forced' in l and not l.lstrip().startswith('#')]
+        self.assertEqual(len(uses), 1, uses)
+        self.assertTrue(uses[0].startswith('engerr_re(){ ef=$(st errors_forced); '), uses)
+        self.assertNotIn('FAIL', uses[0])
 
     def test_the_documentation(self):
         page = (ROOT / 'docs' / 'LOAD_ERRORS.md').read_text(encoding='utf-8')

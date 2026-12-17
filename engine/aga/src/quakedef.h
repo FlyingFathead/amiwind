@@ -510,6 +510,11 @@ struct edict_s;
 extern int (*aw_mwscript_combat_end)(struct edict_s *e);
 extern int (*aw_mwscript_wander)(struct edict_s *e,int distance,int duration,int hour,const unsigned char idle[8],int repeat);
 extern int (*aw_mwscript_travel)(struct edict_s *e,const float to[3]);
+/* NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74: the travel just ordered, its script, the quest that script's run named
+ * (topic and journal index; -1 none) and the dialogue result it ran in (its topic and table entry; NULL and -1 none),
+ * for its record (aw_ambient.c travel_by; diagnostics only) */
+extern void (*aw_mwscript_travel_by)(struct edict_s *e,const char *script,int topic,const char *quest,long index,
+                                     const char *dialogue,long entry);
 extern int (*aw_mwscript_follow)(struct edict_s *e,struct edict_s *target,float hours,const float *final);
 /* AIFollowCell (KIND 3) and AIEscort / AIEscortCell (KIND 2) on the ambient tables (aw_ambient.c AW_AmbientPackage,
  * v0.0.62): POINT the final point or the destination in the map's units; PLACE the room's stable number it holds in, 0

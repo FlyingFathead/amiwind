@@ -10,8 +10,13 @@
  *     (aw_ref) and record id (aw_source_id), no health of its own (world.qc sets none on a resident), thinking;
  *   - the game code's extra fields made on demand (ED_FindField / GetEdictFieldValue), the files read from one folder
  *     (COM_FOpenFile), the console printed, the cvars registered with their defaults;
- *   - flat open ground: a step goes where it is aimed (AW_ActorStep), every trace is clear (SV_Move), every point is in
- *     the open (SV_PointContents); an actor's animation has its walk (AW_AnimOf), so it can walk;
+ *   - flat open ground: a step goes where it is aimed (AW_ActorStep) and every trace is clear (SV_Move), but for the
+ *     walls and the floor a scenario sets; every point is in the open (SV_PointContents); an actor's animation has its
+ *     walk (AW_AnimOf), so it can walk;
+ *   - a load door (FOLLOWER-STANDS-AFTER-DOOR-74): the player's followers leave with their entity blocks and packages
+ *     (aw_mwhost.c followers, as aw_scene.c calls it), the old map's edicts go and the modules' map state is reset (as
+ *     sv_main.c SV_SpawnServer does), and they arrive beside the player in the new map (the world change list's row and
+ *     the spawn of a visitor, aw_actors.c AW_ActorsArriveHere and AW_ActorsSpawnVisitor, modelled here);
  *   - a fight's body state (AW_CombatSlotState): 2 for an actor the scenario marks dead, 0 otherwise.
  * Everything else an engine module calls and no module here defines is a generated stub (tests/routine_bench.py: it
  * returns 0 and counts its calls; the counts are printed at the end, the paths this bench does not model).
@@ -49,8 +54,25 @@
  *   pkgsave                       the packages' saved block (AWPK), printed in hex
  *   pkgload [HEX]                 a saved game's load: the slots stale, the block (the last saved one, or HEX) read
  *   moveplayer X Y Z SECONDS      the player walks there (game units) over SECONDS from the next frame
+ *   wall x|y AT [FROM TO [TOP]]   a wall along the plane x = AT or y = AT (game units), endless or from FROM to TO along
+ *                                 the other axis (FROM >= TO: endless), endless in height or up to the height TOP (game
+ *                                 units, a low wall: FOLLOW-START-SIGHT-FROM-FEET-74): a trace (a point or a box) that
+ *                                 crosses it below its top stops there, one that starts across it is in the solid, an
+ *                                 actor's step does not cross it; a trace wholly above its top passes
+ *   bodies                        from here on the player and the actors stand in the engine's own boxes instead of the
+ *                                 bench's small ones (FOLLOW-START-SIGHT-FROM-FEET-74): an actor's origin at its soles,
+ *                                 its box 0 to 33.25 map units high and 7.32 by 7.12 wide, no view offset (world.qc
+ *                                 aw_npc_floor; a creature too); the player's origin in the middle of the same box
+ *                                 (-16.625 to 16.625), its eye 13.3 over the origin (world.qc PutClientInServer). The
+ *                                 player now and every actor spawned after this line
+ *   floor                         a floor at the player's feet as it stands now: a trace going down onto it stops there
+ *                                 (one that starts below it is not stopped, so the actors' own steps are as before)
+ *   door X Y Z YAW                the player through a load door into another map of the same kind, at X Y Z (game
+ *                                 units) facing YAW (degrees): its followers go along and arrive (the walls and the
+ *                                 floor stay)
  *   frames N DT                   N frames of DT seconds
- * Output (stdout), one line an event: call, pkg, moved, local, run, journal, con, span, spanout, stub, end. */
+ * Output (stdout), one line an event: call, pkg, moved, near, local, run, journal, con, span, spanout, door, arrive,
+ * stub, end. */
 #include "quakedef.h"
 #include "aw_mwvm.h"
 #include "aw_anim.h"
@@ -58,6 +80,7 @@
 #include "aw_clock.h"
 #include "aw_actorstate.h"
 #include "aw_questdbg.h"
+#include "aw_actors.h"
 #include <stdarg.h>
 #include <ctype.h>
 
@@ -78,7 +101,7 @@ static globalvars_t globals_block;
 static dprograms_t progs_block;
 static client_t client;
 static model_t world;
-static char entities_text[512];
+static char entities_text[16384];
 static char data_dir[512];
 static double clock_now;
 static int frame;
@@ -187,15 +210,60 @@ int AW_WorldContains(const char *name,const float *local){
     return in_window(s);
 }
 static unsigned long steps,traces;
+/* the scenario's walls (planes of one axis, map units; LOW: up to the height TOP only) and its floor (map units), none
+ * by default */
+#define WALLS 8
+static struct {int axis,low;float at,from,to,top;} walls[WALLS];static int nwalls,floor_on;static float floor_z;
+/* the box MINS..MAXS at P against the wall W's length (along its other horizontal axis; from >= to: endless) and its
+ * height (a low wall: the box's bottom under its top) */
+static int on_wall(int w,const float *p,const float *mins,const float *maxs){
+    int b=1-walls[w].axis;
+    if(walls[w].low && p[2]+mins[2]>=walls[w].top)return 0;   /* wholly above a low wall */
+    return walls[w].from>=walls[w].to || (p[b]+maxs[b]>walls[w].from && p[b]+mins[b]<walls[w].to);
+}
+/* the walls against the box MINS..MAXS moved from START to END: T's fraction, plane and solid flags */
+static void walls_trace(const float *start,const float *mins,const float *maxs,const float *end,trace_t *t){
+    int i,k;
+    for(i=0;i<nwalls;i++){
+        /* the box's span along the wall's axis, at the start and at the end */
+        int a=walls[i].axis;float at=walls[i].at,lo=start[a]+mins[a],hi=start[a]+maxs[a],move=end[a]-start[a],f,p[3];
+        if(lo<at && hi>at){
+            if(on_wall(i,start,mins,maxs)){t->startsolid=t->allsolid=true;t->fraction=0;return;}
+            continue;
+        }
+        if(move>0 && hi<=at && end[a]+maxs[a]>at)f=(at-hi)/move;
+        else if(move<0 && lo>=at && end[a]+mins[a]<at)f=(lo-at)/-move;
+        else continue;
+        for(k=0;k<3;k++)p[k]=start[k]+(end[k]-start[k])*f;
+        if(!on_wall(i,p,mins,maxs))continue;   /* it passes the wall's end */
+        if(f<t->fraction){
+            t->fraction=f;t->plane.normal[0]=t->plane.normal[1]=t->plane.normal[2]=0;t->plane.normal[a]=move>0?-1:1;}
+    }
+}
 trace_t SV_Move(vec3_t start,vec3_t mins,vec3_t maxs,vec3_t end,int type,edict_t *passedict){
-    trace_t t;(void)start;(void)mins;(void)maxs;(void)type;(void)passedict;
-    memset(&t,0,sizeof(t));t.fraction=1;VectorCopy(end,t.endpos);traces++;
+    trace_t t;int i;(void)type;(void)passedict;
+    memset(&t,0,sizeof(t));t.fraction=1;traces++;
+    walls_trace(start,mins,maxs,end,&t);
+    if(!t.startsolid && floor_on && end[2]<start[2] && start[2]+mins[2]>=floor_z && end[2]+mins[2]<floor_z){
+        float f=(start[2]+mins[2]-floor_z)/(start[2]-end[2]);
+        if(f<t.fraction){t.fraction=f;t.plane.normal[0]=t.plane.normal[1]=0;t.plane.normal[2]=1;}
+    }
+    for(i=0;i<3;i++)t.endpos[i]=t.fraction>=1?end[i]:start[i]+(end[i]-start[i])*t.fraction;
     return t;
 }
 int SV_PointContents(vec3_t p){(void)p;return CONTENTS_EMPTY;}
 void SV_LinkEdict(edict_t *ent,qboolean touch_triggers){(void)ent;(void)touch_triggers;}
 void SV_UnlinkEdict(edict_t *ent){(void)ent;}
-qboolean AW_ActorStep(edict_t *e,vec3_t move,double dt){(void)dt;VectorAdd(e->v.origin,move,e->v.origin);steps++;return true;}
+qboolean AW_ActorStep(edict_t *e,vec3_t move,double dt){
+    /* a step that would cross a wall is not taken (the walls only: no wall, every step goes where it is aimed) */
+    if(nwalls){
+        trace_t t;vec3_t to;
+        memset(&t,0,sizeof(t));t.fraction=1;VectorAdd(e->v.origin,move,to);
+        walls_trace(e->v.origin,e->v.mins,e->v.maxs,to,&t);
+        if(t.fraction<1)return false;
+    }
+    (void)dt;VectorAdd(e->v.origin,move,e->v.origin);steps++;return true;
+}
 qboolean AW_ActorSettle(edict_t *e){(void)e;return false;}
 static aw_anim_t walker_anim;
 const aw_anim_t *AW_AnimOf(struct edict_s *e){(void)e;return &walker_anim;}
@@ -226,15 +294,70 @@ int AW_CombatSlotState(edict_t *e,float *health){
 }
 /* a record id on a command line: '|' stands for its spaces ('_' is a character of many ids) */
 static void underscores(char *s){for(;*s;s++)if(*s=='|')*s=' ';}
-static edict_t *spawn(uint32_t ref,const char *id,int creature,const float game[3]){
-    edict_t *e=ED_Alloc();int i;
+/* `bodies` (FOLLOW-START-SIGHT-FROM-FEET-74): the engine's own boxes (world.qc) from here on, 0 the bench's small ones */
+static int bodies_on;
+static edict_t *spawn_at(uint32_t ref,const char *id,int creature,const float origin[3]){
+    edict_t *e=ED_Alloc();
     e->v.classname=string_of(creature?"aw_creature":"aw_npc");
-    for(i=0;i<3;i++)e->v.origin[i]=outdoors?game[i]*0.25f:game[i]*0.25f+shift[i];
-    e->v.mins[0]=e->v.mins[1]=-7;e->v.mins[2]=-24;e->v.maxs[0]=e->v.maxs[1]=7;e->v.maxs[2]=8;e->v.view_ofs[2]=6;
+    VectorCopy(origin,e->v.origin);
+    if(bodies_on){   /* world.qc aw_npc_floor: the origin at the soles, no view offset */
+        e->v.mins[0]=-7.32f;e->v.mins[1]=-7.12f;e->v.mins[2]=0;e->v.maxs[0]=7.32f;e->v.maxs[1]=7.12f;e->v.maxs[2]=33.25f;
+        e->v.view_ofs[2]=0;
+    }else{e->v.mins[0]=e->v.mins[1]=-7;e->v.mins[2]=-24;e->v.maxs[0]=e->v.maxs[1]=7;e->v.maxs[2]=8;e->v.view_ofs[2]=6;}
     e->v.solid=SOLID_SLIDEBOX;e->v.movetype=MOVETYPE_STEP;e->v.flags=FL_MONSTER|FL_ONGROUND;
     e->v.nextthink=1;e->v.health=0;   /* a resident: thinking, no health of its own (world.qc aw_npc) */
     GetEdictFieldValue(e,"aw_ref")->_float=(float)ref;
     GetEdictFieldValue(e,"aw_source_id")->string=string_of(id);
+    return e;
+}
+static edict_t *spawn(uint32_t ref,const char *id,int creature,const float game[3]){
+    float o[3];int i;
+    for(i=0;i<3;i++)o[i]=outdoors?game[i]*0.25f:game[i]*0.25f+shift[i];
+    return spawn_at(ref,id,creature,o);
+}
+
+/* ---------------------------------------------------------------- a load door: the followers' arrival */
+void (*aw_scene_followers)(struct edict_s *player,int leave);   /* aw_scene.c's in the engine; aw_mwhost.c sets it */
+#define ARRIVALS 8
+static struct {unsigned ref;float origin[3],yaw;} arrivals[ARRIVALS];static int narrivals;
+/* aw_actors.c: REFERENCE's row of the world change list puts it in this map at ORIGIN; here the place its spawn takes */
+int AW_ActorsArriveHere(unsigned reference,const float origin[3],float yaw){
+    if(narrivals>=ARRIVALS)return 0;
+    arrivals[narrivals].ref=reference;VectorCopy(origin,arrivals[narrivals].origin);arrivals[narrivals].yaw=yaw;
+    narrivals++;
+    printf("arrive %d %u at %.1f %.1f %.1f\n",frame,reference,origin[0],origin[1],origin[2]);
+    return 1;
+}
+/* the value of KEY in an entity block, as the map's entity text writes it ("key" "value") */
+static int block_value(const char *text,unsigned long length,const char *key,char *out,int size){
+    unsigned long i,n=strlen(key);int k=0;
+    for(i=0;i+n+2<length;i++){
+        if(text[i]!='"' || strncmp(text+i+1,key,n) || text[i+1+n]!='"')continue;
+        for(i+=n+2;i<length && (text[i]==' ' || text[i]=='\t');i++);
+        if(i>=length || text[i]!='"')return 0;
+        for(i++;i<length && text[i]!='"' && k<size-1;i++)out[k++]=text[i];
+        out[k]=0;
+        return 1;
+    }
+    return 0;
+}
+/* aw_actors.c: an actor of another place spawned from its entity block at its row's place. Only an arrival through a
+ * door is modelled (another visitor, a placed or moved actor, is not: NULL, as the counted stub gave before); the
+ * scenario's actor of that reference is its new edict from here on. */
+edict_t *AW_ActorsSpawnVisitor(const char *text,unsigned long length){
+    char value[64],kind[32],id[64];unsigned ref;int i,k;edict_t *e;
+    if(!block_value(text,length,"aw_ref",value,sizeof(value)))return NULL;
+    ref=(unsigned)strtoul(value,NULL,10);
+    for(k=0;k<narrivals && arrivals[k].ref!=ref;k++);
+    if(k==narrivals || !block_value(text,length,"classname",kind,sizeof(kind)) ||
+       !block_value(text,length,"aw_source_id",id,sizeof(id)))return NULL;
+    e=spawn_at(ref,id,!strcmp(kind,"aw_creature"),arrivals[k].origin);e->v.angles[1]=arrivals[k].yaw;
+    arrivals[k]=arrivals[--narrivals];
+    for(i=0;i<nactors;i++)if(actors[i].ref==ref){
+        actors[i].e=e;VectorCopy(e->v.origin,actors[i].start);VectorCopy(e->v.origin,actors[i].spawn);
+        actors[i].moved=actors[i].near=0;
+        if(actors[i].target!=sv_player)actors[i].target=NULL;   /* another actor's edict of the old map is gone */
+    }
     return e;
 }
 
@@ -345,6 +468,7 @@ static void observe(void){
 /* ---------------------------------------------------------------- the frame */
 void AW_MwscriptInit(void);
 void AW_MwscriptTick(float dt);
+void AW_MwscriptServerReset(void);
 void AW_AmbientInit(void);
 void AW_AmbientPhysics(void);
 int AW_MwscriptQuestCount(void);
@@ -577,6 +701,51 @@ int main(int argc,char **argv){
             VectorCopy(sv_player->v.origin,player_from);
             for(i=0;i<3;i++)player_to[i]=outdoors?g[i]*0.25f:g[i]*0.25f+shift[i];
             player_seconds=player_left=t;continue;
+        }
+        if(!strcmp(word,"wall") && sscanf(line,"%*s %159s %f",a,&x)==2 && (a[0]=='x' || a[0]=='y') && !a[1] &&
+           nwalls<WALLS){
+            int axis=a[0]=='x'?0:1;
+            walls[nwalls].axis=axis;walls[nwalls].at=outdoors?x*0.25f:x*0.25f+shift[axis];
+            walls[nwalls].from=walls[nwalls].to=0;   /* endless */
+            walls[nwalls].low=0;walls[nwalls].top=0;  /* endless in height */
+            n=sscanf(line,"%*s %*s %*f %f %f %f",&y,&z,&t);
+            if(n>=2 && y<z){
+                walls[nwalls].from=outdoors?y*0.25f:y*0.25f+shift[1-axis];walls[nwalls].to=outdoors?z*0.25f:z*0.25f+shift[1-axis];}
+            if(n==3){walls[nwalls].low=1;walls[nwalls].top=outdoors?t*0.25f:t*0.25f+shift[2];}   /* a low wall */
+            nwalls++;continue;
+        }
+        if(!strcmp(word,"bodies")){
+            /* the engine's own boxes (world.qc PutClientInServer and aw_npc_floor): the player now, the actors from
+             * their spawn on */
+            bodies_on=1;
+            sv_player->v.mins[0]=-7.32f;sv_player->v.mins[1]=-7.12f;sv_player->v.mins[2]=-16.625f;
+            sv_player->v.maxs[0]=7.32f;sv_player->v.maxs[1]=7.12f;sv_player->v.maxs[2]=16.625f;
+            sv_player->v.view_ofs[2]=13.3f;
+            continue;
+        }
+        if(!strcmp(word,"floor")){floor_on=1;floor_z=sv_player->v.origin[2]+sv_player->v.mins[2];continue;}
+        if(!strcmp(word,"door") && sscanf(line,"%*s %f %f %f %f",&x,&y,&z,&t)==4){
+            /* the old map's entity text holds its actors' blocks; the followers leave with theirs and their packages
+             * (aw_scene.c load_scene); the next map's spawn takes every edict of the old one and resets the ambient
+             * and script modules' map state (sv_main.c SV_SpawnServer); once the player stands there, they arrive
+             * (aw_scene.c AW_SceneSpawn) */
+            static int doors;int i,len=(int)strlen(entities_text);float g[3];char *cut;
+            for(i=0;i<nactors;i++)if(!actors[i].e->free && len<(int)sizeof(entities_text)-256)
+                len+=snprintf(entities_text+len,sizeof(entities_text)-(size_t)len,
+                              "{\n\"classname\" \"%s\"\n\"aw_ref\" \"%lu\"\n\"aw_source_id\" \"%s\"\n}\n",
+                              pr_strings+actors[i].e->v.classname,(unsigned long)actors[i].ref,actors[i].id);
+            if(aw_scene_followers)aw_scene_followers(sv_player,1);
+            for(i=0;i<nactors;i++)if(!actors[i].e->free)ED_Free(actors[i].e);
+            if((cut=strstr(entities_text,"}\n"))!=NULL)cut[2]=0;   /* the next map's text: its worldspawn */
+            snprintf(sv.name,sizeof(sv.name),"%s_door%d",outdoors?"bench_ext":"bench_room",++doors);
+            AW_AmbientServerReset();AW_MwscriptServerReset();
+            g[0]=x;g[1]=y;g[2]=z;
+            for(i=0;i<3;i++)sv_player->v.origin[i]=outdoors?g[i]*0.25f:g[i]*0.25f+shift[i];
+            sv_player->v.angles[1]=t;player_left=0;
+            printf("door %d to %s at %.1f %.1f %.1f yaw %.0f\n",frame,sv.name,sv_player->v.origin[0],
+                   sv_player->v.origin[1],sv_player->v.origin[2],t);
+            if(aw_scene_followers)aw_scene_followers(sv_player,0);
+            continue;
         }
         if(!strcmp(word,"frames") && sscanf(line,"%*s %lu %f",&r,&t)==2){
             unsigned long i;for(i=0;i<r;i++)tick(t);continue;}

@@ -118,7 +118,7 @@ class RecordNativeTests(unittest.TestCase):
         row = actors.read_actor(awms.read(raw)['ACTB'], t.actor('held_npc'))
         inv = t.inventory[row['inv_first']:row['inv_first'] + row['inv_count']]
         cls.weapon = inv[row['weapon']][0]
-        shields = [i for i, _c, fl in inv if fl & actors.INV_EQUIPPED and
+        shields = [i for i, _c, fl in inv if fl & actors.INV_SHEET and   # the sheet's pieces are drawn (v0.0.74)
                    t.items[i]['held'] == actors.held_model(held.SHIELD_MESH)]
         cls.shield = shields[0] if shields else -1
 
@@ -178,9 +178,12 @@ class WiringTests(unittest.TestCase):
         self.assertIn('AW_ActorGet(ref,row,0)', held_rows)        # no record is made for asking
         changed = body(self.host, 'static void actor_item_changed(const aw_actor_t *a,int item){')
         # one bit test for any item no actor of the level holds (and, since step S3 of NPC-PARTS-RUNTIME-59, one flag:
-        # no body is drawn by method 2), before any edict is looked for
+        # no body is drawn by method 2), before any edict is looked for; since v0.0.74 (MWSCRIPT-ADDITEM-NO-EQUIP-68) one
+        # item row read too: armour or clothing given or taken asks a fighter's sheet to take its worn set again
         self.assertLess(changed.index('held=AW_ItemsHoldsRow(item);'), changed.index('edict_of_ref(a->reference)'))
-        self.assertLess(changed.index('if(!held && !AW_NpcBodyWatching())return;'), changed.index('edict_of_ref(a->reference)'))
+        self.assertLess(changed.index('if(!held && !dressed && !AW_NpcBodyWatching())return;'),
+                        changed.index('edict_of_ref(a->reference)'))
+        self.assertLess(changed.index('edict_of_ref(a->reference)'), changed.index('if(dressed)(void)AW_CombatWornAgain(e);'))
         self.assertIn('if(held)AW_ItemsRecordChanged(e,item,AW_ActorItemCount(a,item));', changed)
         self.assertIn('a->reference==AW_ACTOR_PLAYER_REF', changed)
         for line in ('aw_items_held_rows=items_held_rows;aw_actor_item_changed=actor_item_changed;',
