@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * aw_travel_rules.c alone (TRAVEL-SERVICES-CHIM-51): the table's rows of one provider, the OpenMW price and hours.
  * Rules from OpenMW file apps/openmw/mwgui/travelwindow.cpp (outdoors: 3D distance / fTravelMult, at least 1, 2D
- * distance / fTravelTimeMult hours; indoors: fMagesGuildTravel, no time). */
+ * distance / fTravelTimeMult hours; indoors: fMagesGuildTravel, no time). And dbg travel ride's row (AW_TravelPick,
+ * DBG-TRAVEL-SERVICE-75): its number, or its destination by letters and digits; Cancel and missing rows refused. */
 #include <stdio.h>
 #include <string.h>
 #include "aw_travel.h"
@@ -61,6 +62,28 @@ int main(void){
     /* malformed rows are skipped, never half read */
     CHECK(AW_TravelParse(table,"broken",&t)==0);
     CHECK(AW_TravelParse(table,"nobody",&t)==0);
+    /* DBG-TRAVEL-SERVICE-75: dbg travel ride's row, by its number or its destination as the console splits it */
+    {
+        static const char *const labels[]={"Azura's Coast Region","Vivec, Foreign Quarter","Ebonheart"};
+        char why[160];
+        CHECK(AW_TravelPick("1",labels,3,why,sizeof why)==0 && !why[0]);
+        CHECK(AW_TravelPick(" 3 ",labels,3,why,sizeof why)==2);
+        CHECK(AW_TravelPick("Azura ' s_Coast_Region",labels,3,why,sizeof why)==0);   /* cut at the quote by the console */
+        CHECK(AW_TravelPick("azura's coast region",labels,3,why,sizeof why)==0);
+        CHECK(AW_TravelPick("VIVEC , FOREIGN QUARTER",labels,3,why,sizeof why)==1);
+        CHECK(AW_TravelPick("ebonheart",labels,3,why,sizeof why)==2);
+        /* refused, each with its reason: Cancel is no destination, a row past the menu, a name it lacks, nothing */
+        CHECK(AW_TravelPick("4",labels,3,why,sizeof why)==-1 && strstr(why,"row 4 is Cancel, not a destination"));
+        CHECK(AW_TravelPick("cancel",labels,3,why,sizeof why)==-1 && strstr(why,"Cancel is not a destination"));
+        CHECK(AW_TravelPick("5",labels,3,why,sizeof why)==-1 && strstr(why,"no row 5: the menu has 3 destinations"));
+        CHECK(AW_TravelPick("0",labels,3,why,sizeof why)==-1 && strstr(why,"no row 0"));
+        CHECK(AW_TravelPick("Holamayan",labels,3,why,sizeof why)==-1 && strstr(why,"no destination \"Holamayan\" among the menu's 3"));
+        CHECK(AW_TravelPick("Vivec",labels,3,why,sizeof why)==-1);   /* the whole label, never a part of it */
+        CHECK(AW_TravelPick("",labels,3,why,sizeof why)==-1 && strstr(why,"expected the row's number or its destination"));
+        CHECK(AW_TravelPick(NULL,labels,1,why,sizeof why)==-1);
+        CHECK(AW_TravelPick("1",labels,1,why,sizeof why)==0 && AW_TravelPick("2",labels,1,why,sizeof why)==-1);
+        CHECK(strstr(why,"row 2 is Cancel"));
+    }
     if(failures)return 1;
     printf("travel rules: ok\n");return 0;
 }

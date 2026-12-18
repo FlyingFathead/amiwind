@@ -1,0 +1,44 @@
+#% macro 1
+#% what: The Mehra Milo journal over a quicksave and its load in Holamayan Monastery: every stage so far, the three copies Gilvas Barelo gave carried, A2_4_MiloGone read at 50; the waypoint save prophecies
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 1099.4 396.7 -610.1 ref 472806 object "gilvas barelo"
+#% expect: map ri2b39324e8f; journal A2_4_MiloGone = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: prophecies
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 31, rung 9 of the ladder: the journal and the copies over a quicksave and
+# its load. A2_4_MiloGone stays at 50 after the entry 49 (the journal never lowers a stage), and nothing in the master
+# finishes the quest at 50: Nibani Maesa reads it there (her lost prophecies, A2_4_MiloGone 50 or more). The quicksave
+# written here is the waypoint save prophecies.
+echo ladder prophkept: the journal over a quicksave and its load in Holamayan Monastery, the waypoint save prophecies
+dbg logtofile r31-prophkept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri2b39324e8f
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+dbg quest A2_4_MiloGone
+waitfor line "stage 50 now, active" timeout 10
+assert health > 0

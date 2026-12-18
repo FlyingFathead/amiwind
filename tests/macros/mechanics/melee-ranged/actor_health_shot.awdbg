@@ -10,7 +10,7 @@
 #% place: map finemouth interior base cell "Seyda Neen, Fine-Mouth's Shack" ref 129178 object fine_mouth
 #% expect: loaded; map finemouth; health > 0
 #% budget: 1200
-#% last-pass: unrecorded
+#% last-pass: v0.0.74 b4c5ce192 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
 #% end
 # ACTOR-HEALTH-STATES-74, ledger rows C2, C10 and D1 in play: Fine-Mouth (reference 129178) in his shack in Seyda Neen
 # (map finemouth, Interior). A script first takes 10 health, 20 fatigue and 5 magicka from him outside any fight. The

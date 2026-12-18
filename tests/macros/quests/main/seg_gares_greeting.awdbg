@@ -1,0 +1,51 @@
+#% macro 1
+#% what: Dagoth Gares in Ilunibi, Soul's Rattle walked to on foot until his script greets the player, the room's foes fought on the way, then his answer under Dagoth Ur (A2_2_6thHouse 40)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 4159.3 4786.9 12223.9 ref 470765 object "dagoth gares"
+#% expect: screen dialogue; journal A2_2_6thHouse = 40
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the gares stage. Dagoth Gares (Morrowind.esm CREA dagoth gares, level 14, Fight 90, script
+# CorprusOnPC), placed in Ilunibi, Soul's Rattle at local 4159 4787 12224 (reference 470765), about 6200 units of the
+# room's path grid from the way back up where the save souls_rattle stands. His script greets the player once, the
+# first frame the player is within 1000 units (GetDistance Player < 1000: ForceGreeting, doOnce), so the player walks
+# to him on foot over the path grid (never a teleport) and the walk ends when his window opens (the goto's walk is
+# stopped by a window: engine/aga/src/aw_interact.c). Whoever fights the player on the way is fought first: the room's
+# sleepers (dreamer, references 380664 and 380665) and its levelled points (409996, 409997, 409998), and Dagoth Gares
+# himself when he comes at the player first (Fight 90 against the distance rule, aggro from about 2000 units in
+# sight). When his window opens during such a fight, the fight holds for the game's keys and after 60 s ends without
+# them, with its summary line (engine/aga/src/aw_fight.c, KEYS_WAIT), which the waiting step reads; a handler that
+# stopped it would not do, since the lines a handler prints are not the waiting step's (aw_exec.c handler_end). The
+# walk is taken up again only while the game is in play. His greeting (Greeting 1, TalkedToPc 0: INFO
+# 7515207672663932667) names Dagoth Ur, Ilunibi Shrine, Sixth House servants and Lord's friendship; his answer under
+# Dagoth Ur (INFO 14148643117627102) sets A2_2_6thHouse 40.
+echo ladder gares: Dagoth Gares in Soul's Rattle, reference 470765, walked to on foot until his script greets the player, the room's foes fought on the way, then his answer under Dagoth Ur
+dbg logtofile r22-gares
+assert map ria8bd10187b
+waitfor alive "dagoth gares" timeout 30
+dbg goto ref 470765 walk path
+until screen dialogue tries 99
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+if screen game
+dbg goto ref 470765 walk path
+end
+end
+sleep 2
+end
+waitfor screen dialogue timeout 10
+dbg screenshot talk-opened
+dbg autodialogue guided topic:dagoth_ur
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_2_6thHouse = 40 timeout 10
+dbg screenshot journal-40

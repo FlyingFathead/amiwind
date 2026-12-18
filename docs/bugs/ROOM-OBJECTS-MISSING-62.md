@@ -213,4 +213,8 @@ Family: Content silently missing from a build (`build-content-missing`). Every o
 - [VIVEC-HOVER-VERIFY-48](VIVEC-HOVER-VERIFY-48.md): Vivec (the god) floats in meditation: verify whether it is his animation over a grounded collision origin or an active effect
 - [WORLD-SURVEY-EXPANSION-ATLAS-66](WORLD-SURVEY-EXPANSION-ATLAS-66.md): With both expansions selected the build stops in its world survey: a terrain subdivision outside the island's atlas
 
+Related bugs in other categories:
+
+- [ROOM-CONTAINER-AXIS-BOX-TAKES-AIM-75](ROOM-CONTAINER-AXIS-BOX-TAKES-AIM-75.md): In a room, a turned container stacked on another takes the use key and the overlay while the crosshair is on the side of the container below it
+
 <!-- END GENERATED CATEGORY -->

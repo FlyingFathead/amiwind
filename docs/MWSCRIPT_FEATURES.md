@@ -1,6 +1,6 @@
 # MWScript features
 
-_Last updated with AmiWind v0.0.74 (17 December 2026)._
+_Last updated with AmiWind v0.0.75-dev2 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -68,9 +68,9 @@ Dialogue answers that start or change a fight (StartCombat, SetFight, ModFight):
 | the speaker attacks (StartCombat): found by the answer's reference | 124 |
 | a fight between two actors: both are set against each other (since v0.0.63) | 5 |
 
-Measured on 17 December 2026 from the three masters (Morrowind, Tribunal, Bloodmoon) with the builder's own compiler (tools/mwscript), 11,171 placed scripted references, 11,542 bindings in the compiled file, 4 start scripts. The states are worked out again from the interpreter's function table (tools/mwscript/functions.py) whenever the page is rendered, so a function carried out later moves its scripts without a new measurement.
+Measured on 18 December 2026 from the three masters (Morrowind, Tribunal, Bloodmoon) with the builder's own compiler (tools/mwscript), 11,171 placed scripted references, 11,542 bindings in the compiled file, 4 start scripts. The states are worked out again from the interpreter's function table (tools/mwscript/functions.py) whenever the page is rendered, so a function carried out later moves its scripts without a new measurement.
 
-The image measured: build v0.0.74-dev9. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
+The image measured: build v0.0.75-dev1. Its scripts stage bound the own placements of Tribunal, Bloodmoon; the image carries 5 outdoor districts, 1,321 rooms of the interior store and 593 add-on exterior cells, and 2,447 of the 2,447 add-on bindings in the file sit in those cells (Tribunal 1,227, Bloodmoon 1,220). A script placed only in add-on cells outside them is "only in an add-on world".
 
 ## Why the others do not run
 
@@ -518,13 +518,13 @@ Every function the game's scripts call. Scripts: the script records that call it
 
 ### Effect in play
 
-Carried out says that a call is executed; Effect in play says whether what the engine then does is what the original game does. Of the 259 functions the game's scripts call, 167 have the original's effect in full, 88 in part and 4 have none yet (the call is accepted and nothing of its effect happens). How each class is known: 242 read from the source against the original's rules, 14 kept by a test, 3 checked in play. A class read from the source is not yet proven in play. Seen in play: what of a function's effect a play session has shown, with its build and date; 7 functions have such a note, and a note covers only what it says, not the whole function. The rows were last checked against the source and the register for AmiWind v0.0.70-dev4 (29 November 2026).
+Carried out says that a call is executed; Effect in play says whether what the engine then does is what the original game does. Of the 259 functions the game's scripts call, 167 have the original's effect in full, 88 in part and 4 have none yet (the call is accepted and nothing of its effect happens). How each class is known: 242 read from the source against the original's rules, 14 kept by a test, 3 checked in play. A class read from the source is not yet proven in play. Seen in play: what of a function's effect a play session has shown, with its build and date; 8 functions have such a note, and a note covers only what it says, not the whole function. The rows were last checked against the source and the register for AmiWind v0.0.70-dev4 (29 November 2026).
 
 | Function | Effect | Scripts | Dialogue | What is missing | Known from | Seen in play | Register |
 | --- | --- | ---: | ---: | --- | --- | --- | --- |
 | cellchanged | in part | 201 | 0 | A global script sees it only when another map loads, and an object's script when its object is attached or comes into range; walking from one outdoor cell into the next within the same map does not set it. | source | not yet | MWSCRIPT-CELLCHANGED-OUTDOOR-STEP-68, MWSCRIPT-CELLCHANGED-VOLATILE-54 |
 | additem | in part | 77 | 1135 | A person given an item does not put it on when it is better than what it wears, as people do in the original; the count itself is right for the player, people, creatures and containers. | source | not yet | MWSCRIPT-ADDITEM-NO-EQUIP-68 |
-| aiwander | in part | 73 | 101 | A wander a script gives is not kept in a saved game: after loading, the actor goes back to the wander of its game data. The wander's area is taken around where the actor was placed, not around where it stands when the call comes, and an actor that is not loaded when the call comes takes no wander. | source | not yet | MWSCRIPT-AIWANDER-NOT-SAVED-68 |
+| aiwander | in part | 73 | 101 | A wander a script gives is not kept in a saved game: after loading, the actor goes back to the wander of its game data. An actor that is not loaded when the call comes takes no wander. | source | a wander a script gives is centred where the actor stands when the call comes, not where it was placed (the macro mechanics/npc-ai/wander_centred_here on the release build) (v0.0.74, 18 December 2026) | MWSCRIPT-AIWANDER-NOT-SAVED-68, AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74 |
 | positioncell | in part | 57 | 14 | An NPC or creature sent outdoors appears at its new place only while its own home area is loaded. An object that is no person or creature moves only within the place the player is in, not to another place, and one drawn without its own entity does not move at all. A player move into a room the image lacks does nothing. | source | not yet | MWSCRIPT-POSITIONCELL-OUTDOOR-62, MWSCRIPT-ROTATE-NO-ENTITY-59, MWSCRIPT-POSITIONCELL-NPC-62 |
 | cast | in part | 53 | 5 | An actor that casts lands the spell at once, where in the original it first turns to its target and the spell goes out at the end of its cast. | test | not yet | MWSCRIPT-CAST-PARTIAL-68 |
 | getcurrentaipackage | in part | 48 | 0 | After a travel, a follow or an escort has ended, the actor goes on reading 1 (travel) and its package stays done; the original goes on to the package under it (its own wander reads 0), or reads -1 when none is left. | source | not yet | MWSCRIPT-AIWANDER-NOT-SAVED-68 |

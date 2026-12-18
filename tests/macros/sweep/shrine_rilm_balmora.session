@@ -10,7 +10,7 @@
 #% place: map bmtemple cell "Balmora, Temple" interior base local 1271 935 3686 ref 243391 object Furn_shrine_Rilm_cure_01
 #% expect: in-play
 #% budget: 600
-#% last-pass: unrecorded
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
 #% end
 # The seen-in-play sweep (tests/macros/sweep.json, row shrines-temple). Furn_shrine_Rilm_cure_01 runs shrineRilm: a
 # player outside the Temple pays 35 gold; its first box asks for the donation (Yes is the first button, key 1), the

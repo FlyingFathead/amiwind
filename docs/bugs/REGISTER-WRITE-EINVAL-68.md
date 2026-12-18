@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 24 November 2026, in v0.0.68, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.68 (6 releases); the last look: first noticed, 24 November 2026. |
+| Status | Open, since 24 November 2026, in v0.0.68 |
+| Last checked | 18 December 2026 06:15 UTC, in v0.0.75-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev2. |
 | Filed | By the developer, on 24 November 2026, time not recorded, in v0.0.68 |
 | Closed | Not closed |
 | Where | the bug tracker's tools |
@@ -24,6 +24,25 @@
 | CHIM engine version | none: legacy engine |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-24 | v0.0.68 | filed | - | - | - | - | the developer | - |
+| 2026-11-24 | v0.0.68 | noticed | source | - | - | - | developer | - |
+| 2026-12-18 08:15 +0200 | v0.0.75-dev2 | seen again | the v0.0.75-dev2 line's page renders in the shell container | - | - | - | - | A generated page's write from the build container failed once with an invalid-argument error and succeeded on the next try (the CHIM feature page, during a snapshot's page renders). |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-24: reported in v0.0.68
+- 2026-12-18 08:15 +0200: seen again in v0.0.75-dev2: A generated page's write from the build container failed once with an invalid-argument error and succeeded on the next try (the CHIM feature page, during a snapshot's page renders).
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

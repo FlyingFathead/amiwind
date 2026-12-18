@@ -1,0 +1,45 @@
+#% macro 1
+#% what: Alvela Saram at the Ministry of Truth's top entrance: told the player is here to visit someone, Mehra Milo's friend gives the key to the entrance and her warning (A2_4_MiloGone 15)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
+#% expect: journal A2_4_MiloGone = 15; item key_ministry_ext = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 28 (Morrowind.esm, quest A2_4_MiloGone). Stage alvela: with A2_4_MiloGone
+# at 10 her greeting is Greeting 5 INFO 15415106972730116864 (no pilgrims in the Ministry, unless the player is here to
+# visit someone), which names "visit anyone"; asked by its link: INFO 143728122798129799 (Mehra Milo's friend; the key
+# opens the three outer doors, the upper back door is best, the inner keys lie in desks, Milo is in the Prison Keep's
+# rightmost cell; Choice Continue 1), then the Continue: INFO 26889233861670824623 (no Ordinator's blood shed:
+# Player->AddItem Key_Ministry_Ext 1, Journal A2_4_MiloGone 15). A Temple member is answered by the two entries before
+# them (3009666792526426372, 2435555341558612371), with the same key and index.
+echo ladder alvela: Alvela Saram's key to the Ministry of Truth's entrance, and her warning
+dbg logtofile r28-alvela
+waitfor alive "alvela saram" timeout 30
+assert map vivec_city
+assert journal A2_4_MiloGone = 10
+assert item key_ministry_ext = 0
+dbg interact ref 295994 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:visit_anyone
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_4_MiloGone = 15 timeout 10
+dbg screenshot journal-milogone-15
+assert item key_ministry_ext = 1
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

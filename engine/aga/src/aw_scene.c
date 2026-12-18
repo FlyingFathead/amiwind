@@ -1753,6 +1753,98 @@ int AW_TravelDraw(void) {
     AW_UITextBox(26,170,268,14,"Esc: cancel",-1);
     AW_UISmallEnd();return 1;
 }
+/* DBG-TRAVEL-SERVICE-75 (docs/FS-UAE-DEVELOPMENT.md "Travelling by script"): dbg travel [status / ride ROW / close] for
+ * a debug script, which presses no key. status lists the open menu's rows as AW_TravelDraw draws them, with each
+ * destination's map, price and hours; ride and close press the menu's own keys through Key_Event, as the keyboard gives
+ * them (the Down arrow to the row, then Enter; Escape), so a ride is the menu's own: its row, its price paid, the clock,
+ * the game's fade and the arrival (travel_ride, load_scene). Never a teleport, never a row set directly. Each prints
+ * one done: or FAILED: line a script waits for. */
+static const char *travel_label(int i) {
+    const aw_town_t *town=AW_Town(travel_town),*home;
+    if(i>=travel_count-1)return "Cancel";
+    if(travel_services)return travel_rows.rows[i].label;
+    if(!travel_return)return travel_names[i];
+    home=town?AW_Town(AW_TownFind(town->travel_target)):NULL;
+    return home?home->title:"?";
+}
+static void travel_press(int key) {Key_Event(key,true);Key_Event(key,false);}
+static void travel_command(void) {
+    char *word=Cmd_Argc()>1?Cmd_Argv(1):"status";const char *who;
+    const aw_town_t *town=AW_Town(travel_town);int i;
+    who=travel_services?(travel_rows_for?pr_strings+travel_rows_for->v.netname:""):town?town->travel_npc:"";
+    if(!Q_strcasecmp(word,"status")){
+        if(!travel_open){
+            Con_Printf("travel: closed%s\n",travel_pending?" (the conversation's Travel opens it at the next frame)":"");
+            return;
+        }
+        Con_Printf("travel: open: %s %s, %d destination%s, gold %ld, row %d selected%s\n",
+                   travel_services?"Travel:":"Silt Strider:",who,travel_count-1,travel_count==2?"":"s",
+                   (long)AW_StateGet(&aw_state,AW_ITEM,"gold_001"),travel_choice+1,
+                   key_dest==key_menu?"":"; the console or a window is over it");
+        for(i=0;i<travel_count;i++){
+            if(i==travel_count-1)Con_Printf("travel: row %d: Cancel\n",i+1);
+            else if(travel_services)
+                Con_Printf("travel: row %d: \"%s\" (map %s), %d gold, %d hour%s\n",i+1,travel_rows.rows[i].label,
+                           travel_rows.rows[i].map,travel_price[i],travel_hours[i],travel_hours[i]==1?"":"s");
+            else Con_Printf("travel: row %d: \"%s\" (silt strider)\n",i+1,travel_label(i));
+        }
+        return;
+    }
+    if(Q_strcasecmp(word,"ride") && Q_strcasecmp(word,"close")){
+        Con_Printf("travel: usage: dbg travel [status / ride ROW / close] (ROW: its number or its destination)\n");return;
+    }
+    if(!travel_open){
+        Con_Printf("travel: %s: FAILED: the travel menu is not open%s\n",word,
+                   travel_pending?" yet (it opens at the next frame)":"");
+        return;
+    }
+    if(key_dest!=key_menu){
+        Con_Printf("travel: %s: FAILED: the console or a window is over the travel menu (it takes no key)\n",word);return;
+    }
+    if(!Q_strcasecmp(word,"close")){
+        travel_press(K_ESCAPE);
+        if(travel_open)Con_Printf("travel: close: FAILED: the menu stayed open after Escape\n");
+        else Con_Printf("travel: close: done\n");
+        return;
+    }
+    {
+        char words[160],why[160],label[AW_TRAVEL_LABEL],map[AW_TRAVEL_MAP];const char *labels[AW_TRAVEL_ROWS+4];
+        int want,presses,before,price=0,hours=0;long gold;
+        words[0]=0;
+        for(i=2;i<Cmd_Argc() && strlen(words)+strlen(Cmd_Argv(i))+2<sizeof(words);i++){
+            if(words[0])strcat(words," ");
+            strcat(words,Cmd_Argv(i));
+        }
+        for(i=0;i<travel_count-1 && i<AW_TRAVEL_ROWS+4;i++)labels[i]=travel_label(i);
+        if((want=AW_TravelPick(words,labels,i,why,sizeof(why)))<0){Con_Printf("travel: ride: FAILED: %s\n",why);return;}
+        Q_snprintf(label,sizeof(label),"%s",labels[want]);
+        Q_snprintf(map,sizeof(map),"%s",travel_services?travel_rows.rows[want].map:"");
+        if(travel_services){price=travel_price[want];hours=travel_hours[want];}
+        /* the Down arrow to the row, as the menu wraps (AW_TravelKey), each press checked */
+        presses=(want-travel_choice+travel_count)%travel_count;
+        for(i=0;i<presses;i++){
+            before=travel_choice;travel_press(K_DOWNARROW);
+            if(!travel_open || travel_choice!=(before+1)%travel_count){
+                Con_Printf("travel: ride: FAILED: the Down arrow did not move the menu's row (row %d of %d, the menu %s)\n",
+                           travel_choice+1,travel_count,travel_open?"open":"closed");
+                return;
+            }
+        }
+        gold=AW_StateGet(&aw_state,AW_ITEM,"gold_001");
+        travel_press(K_ENTER);
+        if(travel_open){
+            Con_Printf("travel: ride: FAILED: \"%s\": %s\n",label,travel_message?travel_message:"the menu stayed open after Enter");
+            return;
+        }
+        if(!travel_services){Con_Printf("travel: ride: done: \"%s\" (silt strider): the arrival loads\n",label);return;}
+        if(gold-AW_StateGet(&aw_state,AW_ITEM,"gold_001")!=price){
+            Con_Printf("travel: ride: FAILED: \"%s\" (map %s): refused before the fare was paid (the box says why)\n",label,map);
+            return;
+        }
+        Con_Printf("travel: ride: done: \"%s\" (map %s), %d gold paid, %d hour%s: the arrival loads\n",label,map,price,hours,
+                   hours==1?"":"s");
+    }
+}
 /* aw_debug_torch.c: the player leaves the census office (the opening hands over control). */
 void (*aw_scene_census_exit)(void);
 /* Object state (v0.0.51, aw_mwhost.c sets it; NULL without the scripts): 1 when a script that reads OnActivate
@@ -3360,6 +3452,7 @@ void AW_SceneInit(void) {
     Cvar_RegisterVariable(&target_names);Cmd_AddCommand("aw_target_names_set",target_names_command);
     Cvar_RegisterVariable(&name_labels);Cmd_AddCommand("aw_name_labels_set",name_labels_command);
     Cmd_AddCommand("aw_door_status",door_status);
+    Cmd_AddCommand("aw_travel",travel_command);   /* dbg travel: the travel menu's own keys for a script (DBG-TRAVEL-SERVICE-75) */
     Cvar_RegisterVariable(&early_game_demo_start_1);
     Cmd_AddCommand("aw_scene",scene_entry);
     Cmd_AddCommand("aw_teleport",teleport_entry);

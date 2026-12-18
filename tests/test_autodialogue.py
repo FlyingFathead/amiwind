@@ -135,6 +135,25 @@ class Wiring(unittest.TestCase):
         self.assertIn('Con_DPrintf("Dial greeting: topic %d, answer %d, INFO entry %ld: %s\\n"', function(dial, 'greet'))
         self.assertIn('#include "aw_autodial.h"', code('aw_dialwin.c'))
 
+    def test_the_window_records_the_services_chosen(self):
+        # DBG-TRAVEL-SERVICE-75: every row above the topics (kind "service" in the report) records its choice, after the
+        # speaker's Service Refusal is asked and with its label read before the refusal's answer redraws the list
+        dial = uncommented(code('aw_dialwin.c'))
+        ask = function(dial, 'ask')
+        self.assertIn('if(list[r]==CODE_PERSUASION){served(label(NULL,r),0);mode=1;refresh();return;}', ask)
+        self.assertIn('if(list[r]==CODE_COMPANION){served(label(NULL,r),0);share_after=1;return;}', ask)
+        travel = ask[ask.index('if(list[r]==CODE_TRAVEL){'):ask.index('if(list[r]==CODE_COMPANION)')]
+        self.assertLess(travel.index('label(NULL,r)'), travel.index('no=service_refused();served(name,no);'))
+        self.assertLess(travel.index('served(name,no);'), travel.index('if(!no)travel_after=1;'))
+        services = ask[ask.index('if(list[r]<=CODE_SERVICE(0) && list[r]>CODE_SERVICE(SERVICES)){'):]
+        self.assertLess(services.index('if(service_refused()){served(name,1);return;}'), services.index('served(name,0);'))
+        self.assertLess(services.index('served(name,0);'), services.index('training_open();'))
+        self.assertIn('refusal_entry=answer<conv.answers?(long)conv.answer[answer].entry:-1L;', function(dial, 'service_refused'))
+        self.assertIn('return served_count;', function(dial, 'AW_DialServed'))
+        glue = uncommented(code('aw_autodial.c'))
+        self.assertIn('s.served=AW_DialServed(s.served_name,sizeof(s.served_name),&s.served_refused,&s.served_entry);',
+                      function(glue, 'frame'))
+
 
 class Catalogue(unittest.TestCase):
     def test_built_shipped_and_written_down(self):
@@ -150,7 +169,8 @@ class Catalogue(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertTrue(rows[0].startswith('PLAYTESTING|autodialogue|aw_autodialogue|'))
         self.assertLessEqual(len(rows[0].encode('utf-8')), 382)
-        for word in ('guided', 'explore', 'branch', 'TARGET NOT FOUND', 'HOVER FAILED', 'WRONG SELECTION', 'WRONG OUTCOME'):
+        for word in ('guided', 'explore', 'branch', 'service:NAME', 'TARGET NOT FOUND', 'HOVER FAILED', 'WRONG SELECTION',
+                     'WRONG OUTCOME'):
             self.assertIn(word, rows[0])
         engine = ''.join(uncommented(f.read_text(encoding='latin-1')) for f in sorted(SRC.glob('*.c')))
         self.assertEqual(engine.count('Cmd_AddCommand("aw_autodialogue"'), 1)
@@ -163,7 +183,8 @@ class Catalogue(unittest.TestCase):
         for text in ('dbg autodialogue id fargoth walk', 'waitfor line "Autodialogue: done" timeout 120',
                      '`TARGET NOT FOUND`', '`HOVER FAILED`', '`WRONG SELECTION`', '`WRONG OUTCOME`',
                      'Autodialogue: done: OK (1 step, Fargoth)', '(`bar:list` in the report)',
-                     'not in the whole topic list (scrolled down to its end and up to its start, 18 clicks on bar:list)'):
+                     'not in the whole topic list (scrolled down to its end and up to its start, 18 clicks on bar:list)',
+                     '`service:NAME` (a row above the topics', 'refused by the speaker\'s Service Refusal'):
             self.assertIn(text, dev)
         # the lines the page shows are the lines the rules write (the native test asserts the same ones)
         fixture = (ROOT / 'tests/aga_autodial_test.c').read_text(encoding='utf-8')

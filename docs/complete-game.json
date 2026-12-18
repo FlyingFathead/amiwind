@@ -79,7 +79,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/terrain"
    },
-   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.73 (7accb287) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,390 of 1,390 outdoor cells of land and sea in the game on CHIM in v0.0.74 (b4c5ce19) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "1 open fault found in play (BALMORA-LF5-CACHE-32MB-73).",
    "bugs": [
     "BALMORA-LF5-CACHE-32MB-73"
@@ -108,7 +108,7 @@
     "tracker": "progress",
     "ref": "vvardenfell/rooms"
    },
-   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.73 (7accb287) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "1,131 of 1,131 rooms in the game on CHIM in v0.0.74 (b4c5ce19) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "1 open fault found in play (ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72).",
    "bugs": [
     "ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72"
@@ -137,7 +137,7 @@
     "tracker": "progress",
     "ref": "mournhold/terrain"
    },
-   "evidence": "11 of 11 districts in the game on CHIM in v0.0.73 (7accb287) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "11 of 11 districts in the game on CHIM in v0.0.74 (b4c5ce19) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -164,7 +164,7 @@
     "tracker": "progress",
     "ref": "mournhold/rooms"
    },
-   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.73 (7accb287) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "91 of 91 rooms in the game on CHIM in v0.0.74 (b4c5ce19) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -191,7 +191,7 @@
     "tracker": "progress",
     "ref": "solstheim/terrain"
    },
-   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.73 (7accb287) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "150 of 150 outdoor cells of land and sea in the game on CHIM in v0.0.74 (b4c5ce19) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -218,7 +218,7 @@
     "tracker": "progress",
     "ref": "solstheim/rooms"
    },
-   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.73 (7accb287) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
+   "evidence": "101 of 101 rooms in the game on CHIM in v0.0.74 (b4c5ce19) (the progress tracker, docs/chim/PROGRESS_TRACKER.md)",
    "missing": "",
    "bugs": [],
    "measured": {
@@ -502,6 +502,7 @@
    "evidence": "tests/aga_travel_test.c, tests/test_travel.py.",
    "missing": "The destination list takes no pointer and shows no hover highlight, and the status bars stay drawn under the list.",
    "bugs": [
+    "BALMORA-STRIDER-TOWN-TABLE-ONLY-75",
     "TRAVEL-MENU-NO-MOUSE-HUD-BEHIND-73"
    ],
    "measured": {},
@@ -1296,6 +1297,7 @@
     "SAVE-EQUIPMENT-29",
     "SAVE-EXPORT-FAILURE-ACCEPTED-65",
     "SAVE-LAVA-DEATH-LOOP-38",
+    "SAVE-REFUSED-VALUE-RANGE-NIBANI-75",
     "SAVE-SCRIPT-ROW-HINT-ONLY-65",
     "SAVE-STATE-FIXED-CAPS-66",
     "SAVE-TELEPORT-CHECKPOINT-38",
@@ -1403,7 +1405,6 @@
     "NPC-WEAPON-MESH-33",
     "PLAYER-FIRST-BLOW-STRUCK-TWICE-74",
     "PLAYER-HITS-WEAK-AT-MAX-72",
-    "PLAYER-MELEE-MISSES-LOW-CREATURE-73",
     "PLAYER-SHOT-ROUND-ORDINARY-NOT-READ-74",
     "PUNCH-AUDIO-COVERAGE-29",
     "RESIST-NORMAL-WEAPONS-61",
@@ -1538,7 +1539,7 @@
     "ref": "spell-effects"
    },
    "evidence": "[docs/MAGIC_EFFECTS.md \"Every effect\"](MAGIC_EFFECTS.md#every-effect): one row per magic effect of the three masters with its state, computed from the masters, the engine's code, the tests and the sightings in play (tools/magic_parity.py, tests/test_magic_parity.py); tests/aga_magic_rules_test.c, tests/test_magic_effects.py, docs/HUD_ACTIVE_EFFECTS.md.",
-   "missing": "Per effect in docs/MAGIC_EFFECTS.md \"Every effect\". Not in the engine yet: Reflect and the interventions, Command, Telekinesis, the disintegrations, Cure Corprus Disease and Vampirism (Mark and Recall since v0.0.73, seen in play; Soultrap since v0.0.73, on the player's gems). Partial: another person or creature carries its bound weapon or armour but does not put the armour on; summoned creatures do not fight; Paralyze does not hold another person or creature; an ended Fortify Attribute on the player leaves its drop counted as damage, and Fortify Maximum Magicka from an item, a potion or a scroll does not raise the most magicka; attribute and skill effects on another character do not count in its blows; the spell absorption look does not show; Detect Animal, Detect Key and Detect Enchantment mark what they detect with plain coloured squares, not the game's own icons, and Detect Key and Detect Enchantment do not look among the levelled items a person or creature carries.",
+   "missing": "Per effect in docs/MAGIC_EFFECTS.md \"Every effect\". Not in the engine yet: Reflect, Command, the disintegrations, Cure Corprus Disease and Vampirism (Mark and Recall since v0.0.73, seen in play; Soultrap since v0.0.73, on the player's gems; Divine and Almsivi Intervention and Telekinesis since v0.0.74, made and tested, not seen in play yet; Paralyze holds a fighter since v0.0.74, seen in play on the v0.0.74-dev6 image). Partial: another person or creature carries its bound weapon or armour but does not put the armour on; summoned creatures do not fight; an ended Fortify Attribute on the player leaves its drop counted as damage, and Fortify Maximum Magicka from an item, a potion or a scroll does not raise the most magicka; attribute and skill effects on another character do not count in its blows; the spell absorption look does not show; Detect Animal, Detect Key and Detect Enchantment mark what they detect with plain coloured squares, not the game's own icons, and Detect Key and Detect Enchantment do not look among the levelled items a person or creature carries.",
    "bugs": [
     "ALWAYS-ACTIVE-SPELLS-PARTS-LEFT-70",
     "ATRONACH-FLAME-MESH-62",
@@ -1546,6 +1547,7 @@
     "DETECT-ANIMAL-DEAD-STILL-MARKED-72",
     "DROPPED-LIGHT-NO-EFFECTS-61",
     "EFFECT-FLAGS-NOT-BUILT-74",
+    "INVISIBILITY-NEVER-BROKEN-75",
     "ITEM-SPELL-CASTING-NO-DROP-72",
     "MAGIC-ABSORB-CASTER-GAINS-NOTHING-72",
     "MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74",
@@ -1568,6 +1570,7 @@
     "SPELL-ABSORPTION-NOT-IN-ENGINE-72",
     "SPELL-DAMAGE-NO-DEATH-FIGHTS-OFF-72",
     "SPELL-HIT-CHECKERBOARD-73",
+    "TELEKINESIS-COURTYARD-BARREL-NO-RANGE-74",
     "TELEKINESIS-OUTDOOR-PLANTS-NO-RANGE-74"
    ],
    "measured": {},
@@ -1798,6 +1801,7 @@
     "CONTAINER-WRITE-EINVAL-69",
     "JOURNEY-CONTAINERS-SHIP-REFS-WRONG-69",
     "OUTDOOR-CONTAINER-AIM-66",
+    "ROOM-CONTAINER-AXIS-BOX-TAKES-AIM-75",
     "SEYDA-CONTAINERS-NOT-DRAWN-67"
    ],
    "measured": {},
@@ -2527,7 +2531,7 @@
     "tracker": "mwscript",
     "ref": "effects"
    },
-   "evidence": "167 of the 259 functions the scripts call have the original's whole effect, 88 a part of it, 4 none yet; 7 seen in play (docs/MWSCRIPT_FEATURES.md, Effect in play)",
+   "evidence": "167 of the 259 functions the scripts call have the original's whole effect, 88 a part of it, 4 none yet; 8 seen in play (docs/MWSCRIPT_FEATURES.md, Effect in play)",
    "missing": "88 functions with a part of their effect and 4 with none; most are read from the source, not yet seen in play.",
    "bugs": [],
    "measured": {
@@ -2535,7 +2539,7 @@
     "part": 88,
     "none": 4,
     "functions": 259,
-    "in_play": 7
+    "in_play": 8
    },
    "todo": {
     "P0": 1,

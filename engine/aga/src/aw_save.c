@@ -539,6 +539,19 @@ static byte *refused(int bumped,const char *part)
     refused_part=NULL;
     return NULL;
 }
+/* SAVE-REFUSED-VALUE-RANGE-NIBANI-75: an encode refused by one of its checks: one line with the field, its value and its
+ * range (aw_save_codec.c AW_SaveRefusedField), e.g. "Save refused: the character's level 0 is out of its range
+ * 1..2147483647; previous saves retained." */
+static byte *refused_field(int bumped)
+{
+    const char *field=AW_SaveRefusedField();
+    if(!field[0])return refused(bumped,"the game state (a check without a name)");
+    save_undo(bumped);
+    Con_Printf("Save refused: %s; previous saves retained.\n",field);
+    snprintf(last_save,sizeof(last_save),"refused: %s",field);
+    refused_part=NULL;
+    return NULL;
+}
 /* The game as it is now, encoded (AW_SaveWrite's and the recorder's part, GAME-RECORDER-61): the bytes (the caller
  * frees them) and their count in *SIZE; NULL when it cannot be (said why). BUMP: the next generation (a save file);
  * 0 keeps the sequence (the recorder's starting save is no generation of the character's).
@@ -628,6 +641,11 @@ static byte *encode_world(const char *label,int bump,int *size)
     if(save_changes.actor_bytes>AW_SAVE_ACTOR_BYTES)capacity+=save_changes.actor_bytes-AW_SAVE_ACTOR_BYTES;
     if(aw_save_explored_encode)capacity+=aw_save_explored_encode(NULL,0)+8;   /* the explored map (feature 4096) */
     capacity+=AW_SaveActorRowsBytes(&world);                                   /* the actor rows (feature 8192) */
+    /* SAVE-REFUSED-VALUE-RANGE-NIBANI-75: the open tables' own bytes too, so their growth never meets the fixed part's
+     * room: each item kind (64-byte ID, count, a condition and a charge, two mark bits), each item instance (24 bytes)
+     * and each change entry (AW_CHANGE_ENTRY_BYTES) */
+    capacity+=world.state.items.count*76+8*((world.state.items.count+31)/32)+world.state.items.inst_count*24+
+              save_changes.count*AW_CHANGE_ENTRY_BYTES;
     if(aw_ledger.refused!=ledger_refused)return refused(bump,"a row of the world change list");
     raw=capacity<=AW_SAVE_MAX_BYTES?(byte *)AW_TryMalloc((unsigned long)capacity):NULL;
     if(!raw){
@@ -642,10 +660,11 @@ static byte *encode_world(const char *label,int bump,int *size)
     entries=save_changes.count;
     n=AW_SaveEncodeChanges(raw,capacity,&world,&save_changes);
     /* world shared the game's item table for the write only (aw_state.h OWNERSHIP); the actor records' copy and the
-     * block's buffer were for this write only (slice 6) */
+     * block's buffer were for this write only (slice 6); a refusal's line names the check that refused, its field,
+     * value and range (SAVE-REFUSED-VALUE-RANGE-NIBANI-75) */
     save_undo(0);
-    if(!n){free(raw);return refused(bump,AW_SaveEncodeShort()?"the change entries (not enough free memory to sort them)":
-                                    "the game state (a value out of its range)");}
+    if(!n){free(raw);if(AW_SaveEncodeShort())return refused(bump,"the change entries (not enough free memory to sort them)");
+           return refused_field(bump);}
     last_entries=entries;
     *size=n;return raw;
 }
@@ -721,6 +740,7 @@ static void decode_refused(void)
 {
     if(AW_SaveDecodeShort())Con_Printf("Load refused: not enough free memory for the save's %d bytes of actors and map; "
                                       "current game retained.\n",AW_SaveDecodeShort());
+    else if(AW_SaveRefusedField()[0])Con_Printf("No valid compatible save generation (%s); current game retained.\n",AW_SaveRefusedField());
     else Con_Printf("No valid compatible save generation; current game retained.\n");
 }
 /* the end of a load (AW_SaveRead, AW_SaveLoadBytes): the decoded CANDIDATE (its item table owned; given back on a

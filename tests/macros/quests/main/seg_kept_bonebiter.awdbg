@@ -1,0 +1,36 @@
+#% macro 1
+#% what: The Bonebiter Bow's rung over a quicksave and its load in Urshilaku, Juno Burial: every journal stage so far, the bow carried, the wraith still dead; the waypoint save bonebiter
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 4351.7 7189.8 12492.6 ref 372238 object "wraith_sul_senipul"
+#% expect: loaded; map ri784f882d6d; item bonebiter_bow_unique = 1
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the state kept over a quicksave and its load, after the wraith of Sul-Senipul: every
+# journal stage set so far, the bow carried, the wraith read dead after the load (a dead actor stays dead in a save),
+# and A2_1_MeetSulMatuul 42 read back active by dbg quest. The quicksave is the waypoint save bonebiter (slot 0 of the
+# run's character): the bow taken back to Sul-Matuul next.
+echo ladder bowkept: the state over a quicksave and its load after the wraith, the waypoint save bonebiter
+dbg logtofile r16-bowkept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri784f882d6d
+assert journal A1_11_ZainsubaniInformant = 50
+assert journal A2_1_MeetSulMatuul = 42
+assert item bk_a1_1_packagedecoded = 1
+assert item bonebiter_bow_unique = 1
+waitfor dead "wraith_sul_senipul" timeout 30
+dbg screenshot dead
+dbg quest A2_1_MeetSulMatuul
+waitfor line "stage 42 now, active" timeout 10
+assert health > 0

@@ -1,0 +1,46 @@
+#% macro 1
+#% what: Rests at the head of the path by the rest window's own rules, an hour at a time, until the hour before dawn; then the clock to dawn, when the shield over Holamayan's portal turns open
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" local 3456.0 3136.0 1984.0 global 159104.0 -29632.0 1984.0 ref 185885 object ex_holamayan_cover_01
+#% expect: map vf2420; journal A2_4_MiloGone = 22; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 30 (Morrowind.esm). Stage twilight: Vevrana Aryon's words, to wait or rest
+# at the head of the path. The shield over the portal (ex_holamayan_cover_01, reference 185885) runs HolamayanCover: out
+# of the menus, while GameHour is over 6 and under 8 (dawn) or over 18 and under 20 (dusk), it plays its sound and turns
+# 4 degrees a second for 5 seconds, 20 degrees, open; outside those hours it turns back. The rests are the rest window's
+# own (dbg rest 1, the window's code with its clicks skipped; the island is wild land, where the window offers Rest): an
+# hour each, which the wilderness roll never cuts short (aw_rest_rules.c AW_RestInterruptAt: a cut needs the whole part
+# of the rest rules' sleep_rest share of the hours to be 1 or more, and for one hour it is 0), so the minutes the boat
+# left on the clock stay, and the loop ends at the hour before dawn (its after line names 6 a.m.). The clock then runs on to 07:00 as the game plays (the script only turns the shield out of the menus),
+# the shield's 5 seconds pass, and dbg time reads the hour. A level-up the rests open is played by the run's levelup
+# handler (quests/main/seg_levelup_due); someone who attacks the resting player is fought before the next rest.
+echo ladder twilight: rests at the head of the path by the rest window's own rules until the hour before dawn, then the clock to dawn, when the portal's shield turns open
+dbg logtofile r30-twilight
+assert map vf2420
+assert journal A2_4_MiloGone = 22
+dbg time
+until line ") 6 a.m.; " tries 24
+sleep 1
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg rest 1
+waitfor line "dbg rest: " timeout 120
+end
+sleep 1
+dbg time
+waitfor clock 07:00 timeout 150
+sleep 8
+dbg time
+dbg screenshot portal-open
+assert journal A2_4_MiloGone = 22
+assert health > 0

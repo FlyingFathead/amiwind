@@ -9,7 +9,7 @@
 | Status reason | The fix shipped in v0.0.73-dev5 (492b54042, build 2026_12_11_v0.0.73-dev5_full-v0.0.73-dev5_492b540), 11 December 2026; not confirmed in play yet. |
 | Filed | By the developer, on 11 December 2026 at 14:27 UTC, in v0.0.73-dev4 |
 | Closed | Not closed |
-| Where | Imperial Prison Ship (the opening), the upper deck, right after the stairs |
+| Where | Imperial Prison Ship (the opening), the upper deck, right after the stairs; reproduced by the automated run of the macro mechanics/interiors/prison_ship_upper_deck_whole (tests/lookbook/prison_ship_upper_deck_whole.txt, the step at line 13; page docs/MACROS.md) |
 | Map | `prison` (interior, the base game; map file `maps/prison.bsp`) |
 | Coordinates | local -39 310 43; facing S 159, tilt P:4; cell Imperial Prison Ship (interior 471); unavailable; from a picture's debug HUD |
 | Clicked on | `unavailable`, an unnamed func_wall, reference 391417; entity entity 31 / collision pick; model `*29`; position 2.5 110.9 58.0; pinned lines: `PINNED: entity 31 / collision pick`<br>`class/name: func_wall / unnamed`<br>`source id: unavailable`<br>`source ref: 391417`<br>`model: *29`<br>`server runtime: frame 0 / skin 0 / health 0.0`<br>`scene: prison / hit -21.7 263.1 54.1`<br>`server local XYZ: 2.5 110.9 58.0`<br>`global XYZ: unavailable` |

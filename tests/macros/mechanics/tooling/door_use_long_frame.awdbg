@@ -1,0 +1,40 @@
+#% macro 1
+#% what: A door use whose load takes a long frame is reported as used: the Black Shalk Cornerclub's door to Vivec's Foreign Quarter Lower Waistworks, walked to and used, reads door used and the player arrives
+#% feature: tooling
+#% register: INTERACT-DOOR-WINDOW-LONG-FRAME-74
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint, force-target
+#% start: map seyda
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" local 0 -128 -64 ref 217865 object in_velothismall_ndoor_01
+#% place: map vqi007 interior base cell "Vivec, Foreign Quarter Lower Waistworks" local 5632 4096 13536
+#% expect: loaded; map vqi007; health > 0
+#% budget: 600
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% end
+# INTERACT-DOOR-WINDOW-LONG-FRAME-74 (engine/aga/src/aw_interact.h, the watch for a first change after a use): the
+# watch counts the game's time, each frame's share capped, not the clock's. Before v0.0.74 one long frame in the use's
+# own frame (4.3 s in the run that found it) spent the 4 s watch before the door's load began, so the use was
+# reported as failed ("nothing happened") while the door took the player through; the main quest's ladder then used
+# the door again from the other side. The run that found it used this door: the Black Shalk Cornerclub's door
+# (reference 217865, in_velothismall_ndoor_01 at local 0 -128 -64 in the original's units) to the Foreign Quarter Lower
+# Waistworks (map vqi007), the load of one of Vivec's large interiors.
+# 1. The player is put in the club (map vqi005) and the door is walked to over the club's path grid and used with the
+#    use key (dbg interact ... walk path).
+# 2. The use's done line reads "door used" (on the old code, a long frame here read "failed: nothing happened"), and
+#    the player arrives in the Lower Waistworks.
+echo door use long frame: the Black Shalk Cornerclub's door to the Foreign Quarter Lower Waistworks
+call smoke/hors_new_game
+dbg tp "Vivec, Black Shalk Cornerclub"
+waitfor loaded timeout 300
+assert map vqi005
+dbg screenshot club_arrived
+echo door use long frame step 2: the door walked to and used
+dbg interact ref 217865 walk path
+waitfor line "interact: done: door used" timeout 300
+dbg screenshot club_door_used
+waitfor loaded timeout 300
+waitfor map vqi007 timeout 120
+dbg screenshot waistworks_arrived
+assert health > 0

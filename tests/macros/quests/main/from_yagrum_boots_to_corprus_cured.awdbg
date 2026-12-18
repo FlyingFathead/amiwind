@@ -1,0 +1,39 @@
+#% macro 1
+#% what: From the waypoint save yagrum_boots: back up through the Corprusarium to Divayth Fyr, the boots given and his potion drunk before his eyes, the corprus cured, kept over corprus_cured
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save yagrum_boots from quests/main/from_divayth_fyr_to_yagrum_boots
+#% place: map ri058151e676 interior base cell "Corprusarium Bowels" local 5310.0 2294.0 12186.0 ref 234571 object "door_cavern_doors10"
+#% place: map ri725a8367a0 interior base cell "Corprusarium" local 22.0 -1352.0 202.0 ref 103071 object "ex_t_door_02"
+#% place: map rie868f5df61 interior base cell "Tower of Tel Fyr, Onyx Hall" local -102.0 -868.0 296.0 ref 370835 object "ex_t_door_02"
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 4133.9 4895.7 14842.7 ref 370589 object "divayth fyr"
+#% expect: map ri7f818982ea; journal A2_3_CorprusCure = 50; health > 0
+#% budget: 3000
+#% last-pass: unrecorded
+#% saves: corprus_cured
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 26 (Morrowind.esm, quest A2_3_CorprusCure 50, the
+# quest's end). It starts from the save yagrum_boots that quests/main/from_divayth_fyr_to_yagrum_boots leaves, beside
+# Yagrum Bagarn in the Corprusarium Bowels with the boots (the harness loads it first: tests/macros/README.md, "Running
+# one"). The stages: start (seg_from_yagrum_boots); climb, three legs through load doors, walked, nothing fought
+# (seg_spared_door_leg): the Bowels' door up to the Corprusarium (door 234571), the Corprusarium's door up to the Onyx
+# Hall (door 103071), the Onyx Hall's door up to the Hall of Fyr (door 370835); upstairs (seg_divayth_potion: Divayth
+# Fyr on his upper floor, reached by the teleport fallback, declared: levitation's place, as rung 25's first door);
+# potion (the boots given, his potion taken before his eyes, two Continues: 50, the corprus's signs gone and the
+# immunities given); curedkept (seg_kept_corprus_cured: the journal over a quicksave and its load, the waypoint save corprus_cured).
+# tools/quest_ladder.py has it in QUESTS (the road's spared actors).
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_yagrum_boots
+call quests/main/seg_spared_door_leg climb 1 3 234571 ri725a8367a0 "the door up to the Corprusarium, reference 234571" r26-climb-leg1
+call quests/main/seg_spared_door_leg climb 2 3 103071 rie868f5df61 "the door up to the Onyx Hall, reference 103071" r26-climb-leg2
+call quests/main/seg_spared_door_leg climb 3 3 370835 ri7f818982ea "the door up to the Hall of Fyr, reference 370835" r26-climb-leg3
+call quests/main/seg_divayth_potion
+call quests/main/seg_kept_corprus_cured
+call quests/main/seg_end

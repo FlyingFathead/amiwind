@@ -1,0 +1,31 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save yagrum_boots: the events on, the place, the journal and the boots the save holds checked after its load, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri058151e676 interior base cell "Corprusarium Bowels" local 1226.7 5332.7 11990.1 ref 234438 object "yagrum bagarn"
+#% expect: loaded; map ri058151e676; journal A2_3_CorprusCure = 40
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save yagrum_boots (left by
+# quests/main/from_divayth_fyr_to_yagrum_boots: its quicksave beside Yagrum Bagarn in the Corprusarium Bowels). The
+# harness loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks, after the
+# load, the state the save must hold (Corprus Cure at 40, the boots carried, no inmate's killing noted), and the level.
+echo ladder start: from the waypoint save yagrum_boots beside Yagrum Bagarn in the Corprusarium Bowels
+dbg logtofile r26-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ri058151e676
+assert journal A2_3_CorprusCure = 40
+assert journal A2_3_CorprusKiller = 0
+assert item dwemer_boots of flying = 1
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

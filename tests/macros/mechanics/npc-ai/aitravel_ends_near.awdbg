@@ -1,0 +1,45 @@
+#% macro 1
+#% what: A script's travel to a point the walker cannot reach exactly ends once it has stood near it for two seconds: Fargoth sent to the middle of a house door in its wall reports the package done
+#% feature: npc-ai
+#% register: NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport
+#% start: map seyda
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10510.8 -71218.2 196.3 object fargoth
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10582 -70725 357 ref 113888 object ex_nord_door_01
+#% expect: in-play
+#% budget: 600
+#% last-pass: v0.0.74 b4c5ce192 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% end
+# NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74 (docs/NPC_PATHFINDING.md, the script packages; OpenMW 0.53
+# apps/openmw/mwmechanics/aitravel.cpp: the arrival in the plane less the half height, and the end of a travel whose
+# walker stands near its target). Before v0.0.74 a travel to a point no walker reaches exactly never ended, and a quest
+# script that waited for GetAIPackageDone stopped there.
+# 1. Fargoth gets the original's script call AITravel to the middle of Vodunius Nuccius' house door (reference
+#    113888, its placement -10582 -70725 357 in the original's units): a point inside the house's wall, 498 units from
+#    him, which he can come near but never stand on.
+# 2. The script function GetAIPackageDone is asked every 2 s; the travel ends near the door and it reads 1. On the old
+#    code it read 0 for ever and the loop fails after its last try.
+# 3. The ambient tables' status counts the travels that ended after 2 s near their target.
+echo aitravel ends near: Fargoth sent to a point in a house wall
+call smoke/hors_new_game
+dbg tp id fargoth 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+fargoth->AITravel -10582 -70725 357
+sleep 2
+fargoth->GetAIPackageDone
+waitfor line "getaipackagedone -> 0" timeout 10
+dbg screenshot aitravel_walking
+echo aitravel ends near step 2: asked every 2 s until the travel is done
+until line "getaipackagedone -> 1" tries 45
+sleep 2
+fargoth->GetAIPackageDone
+end
+dbg screenshot aitravel_ended_near
+chim actors ambient
+waitfor line "of them after 2 s near the target" timeout 10
+dbg screenshot aitravel_ended_counted
+assert health > 0

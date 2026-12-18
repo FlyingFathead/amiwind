@@ -12,7 +12,13 @@ never stages, even with the player standing in the right room. The names come fr
   rule: a room a town lists is never built under it;
 - an exterior frame ships under its town's map name (the town registry, config/towns.json, and the fixed towns), a
   scene's (tools/area_config.py SCENES), or as a region frame named after its cell (tools/chim_inclusion.py
-  region_name: -1,-7 is rcm1_m7);
+  region_name: -1,-7 is rcm1_m7), or as an open-world frame named after its row of the image's world directory
+  (world/regions.awr: tools/prepare_world_regions.py plan, the frozen survey's regions in cell order and then the
+  refinements of config/world-region-refinements.json; a CHIM region frame is installed under its row's name too,
+  tools/chim/frame_map.py region_map_names), vf and four digits below 4096 by the engine's own rule (aw_maps.h
+  AW_TerrainId, tools/door_audit.py terrain_id). Which row is a cell's comes from the survey, a build output, so the
+  test holds such a name to that rule only; the image's own travel table and directory name the row, and the run's
+  map step reads it back;
 - the test rooms every image holds (tools/build_aga.py: gym, torchtest, lighttest).
 
 A place row that names its cell is held to that cell's own name; a step that names only a map is held to the names
@@ -31,6 +37,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 from mwscript.rooms import room_table  # noqa: E402
 import area_config  # noqa: E402
 import chim_inclusion  # noqa: E402
+import door_audit  # noqa: E402
 import town_config  # noqa: E402
 
 QUESTS = ROOT / 'tests' / 'macros' / 'quests'
@@ -54,6 +61,11 @@ def exterior_frames():
 def region_frame(cell):
     m = CELL.match(cell or '')
     return chim_inclusion.region_name(cell) if m else None
+
+
+def world_frame(name):
+    """True for an open-world frame of Vvardenfell by the engine's rule: vf and four digits below 4096."""
+    return (name or '').startswith('vf') and door_audit.terrain_id(name) >= 0
 
 
 def macro_lines():
@@ -95,6 +107,10 @@ class QuestMacroMapsTest(unittest.TestCase):
         self.assertNotIn('rif10106a691', self.shipped, 'a town-listed room\'s batch name is not a shipped map')
         self.assertTrue({'seyda', 'balmora', 'vivec_city'} <= self.frames)
         self.assertEqual(region_frame('-1,-7'), 'rcm1_m7')
+        # the open world's frames by the engine's rule (the dev9 image's travel table names vf2419 for the dock of
+        # Holamayan's island, cell 19,-5); never a Solstheim or Mournhold frame name, nor one past the directory
+        self.assertTrue(world_frame('vf2419') and world_frame('vf0000') and world_frame('vf4095'))
+        self.assertFalse(world_frame('vf4096') or world_frame('sl0075') or world_frame('vf24') or world_frame('rcp19_m5'))
 
     def test_every_place_row_names_a_shipped_map(self):
         bad = []
@@ -110,9 +126,9 @@ class QuestMacroMapsTest(unittest.TestCase):
                 if name != want:
                     bad.append('%s:%d: map %s, but the room "%s" ships as %s' % (where, no, name, cell, want))
             elif row.get('type') == 'exterior' and region_frame(cell):
-                if name not in self.frames and name != region_frame(cell):
-                    bad.append('%s:%d: map %s is neither a town or scene frame nor the region frame %s of cell %s'
-                               % (where, no, name, region_frame(cell), cell))
+                if name not in self.frames and name != region_frame(cell) and not world_frame(name):
+                    bad.append('%s:%d: map %s is neither a town or scene frame nor the region frame %s of cell %s nor an '
+                               'open-world frame' % (where, no, name, region_frame(cell), cell))
             elif name not in self.shipped:
                 bad.append('%s:%d: map %s is not a map the build ships' % (where, no, name))
         self.assertEqual(bad, [], '\n'.join(bad))
@@ -150,7 +166,7 @@ class QuestMacroMapsTest(unittest.TestCase):
         bad = []
         names, args = self.map_steps()
         for where, no, name in names:
-            if name not in self.shipped and not re.match(r'^rc[mp]\d+_[mp]\d+$', name):
+            if name not in self.shipped and not re.match(r'^rc[mp]\d+_[mp]\d+$', name) and not world_frame(name):
                 bad.append('%s:%d: map %s is not a map the build ships' % (where, no, name))
         self.assertEqual(bad, [], '\n'.join(bad))
 
@@ -172,15 +188,20 @@ class QuestMacroMapsTest(unittest.TestCase):
                                                 {('quests/main/seg_made', 1)}))
 
     def test_the_verdict_takes_its_maps_from_the_rule(self):
+        # a stage's map is a room's map by the rule, or an exterior frame's where the stage stands outdoors (Alvela
+        # Saram at the Ministry of Truth's entrance, in Vivec's frame); never a name the build does not ship
         import quest_ladder as ql
-        rooms, bad = set(self.rooms.values()), []
+        rooms, bad = set(self.rooms.values()) | self.frames, []
         for quest, spec in ql.QUESTS.items():
             for stage in spec['stages']:
                 for key in ('map', 'from_map'):
-                    if key in stage and stage[key] not in rooms:
-                        bad.append('%s stage %s %s %s is not a shipped room map' % (quest, stage['id'], key,
-                                                                                  stage[key]))
+                    if key in stage and stage[key] not in rooms and not world_frame(stage[key]):
+                        bad.append('%s stage %s %s %s is not a shipped room or frame map' % (
+                            quest, stage['id'], key, stage[key]))
         self.assertEqual(bad, [], '\n'.join(bad))
+        alvela = [s for s in ql.QUESTS['quests/main/from_caius_recalled_to_ministry_key']['stages']
+                  if s['id'] == 'alvela']
+        self.assertEqual([s['map'] for s in alvela], ['vivec_city'])
         self.assertEqual(ql.room_map('Vivec, Library of Vivec'), 'vpi011')
         with self.assertRaises(KeyError):
             ql.room_map('No Such Room Anywhere')

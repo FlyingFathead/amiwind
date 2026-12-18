@@ -1,0 +1,32 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save milo_freed: at the Imperial cult's marker in Ebonheart after Mehra Milo's rescue, A2_4_MiloGone 20, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save milo_freed from quests/main/from_ministry_key_to_milo_freed
+#% place: map vivec_city exterior base cell "1,-13" local 511.1 5894.0 1383.6 global 8703.1 -100602.0 1383.6 ref 270726 object divinemarker
+#% expect: map vivec_city; journal A2_4_MiloGone = 20; item key_ministry_ext = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save milo_freed (left by
+# quests/main/from_ministry_key_to_milo_freed: its quicksave at the Imperial cult's marker in Ebonheart, cell 1,-13 of
+# Vivec's exterior frame, where the player's Divine Intervention scroll landed). The harness loads that save before the
+# script runs (tests/macros/README.md, "Running one"); this rung checks, after the load, the state the save must hold
+# (A2_4_MiloGone 20: Mehra Milo has her scroll and sent the player to Blatta Hateria; the key to the Ministry's outer
+# doors still carried), and the level with its progress (a level-up due shows here before the rests of the rung).
+echo ladder start: from the waypoint save milo_freed at the Imperial cult's marker in Ebonheart
+dbg logtofile r30-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map vivec_city
+assert journal A2_4_MiloGone = 20
+assert item key_ministry_ext = 1
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

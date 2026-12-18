@@ -33,6 +33,11 @@ void AW_TravelCost(const aw_travel_t *t,int row,const float *player,int *price,i
  * (apps/openmw/mwgui/travelwindow.cpp: logged, not offered). SKIPPED (may be NULL) gets the first such map. Returns
  * how many rows were left out. */
 int AW_TravelKeepBuilt(aw_travel_t *t,int (*built)(const char *map,void *ctx),void *ctx,char *skipped,int size);
+/* DBG-TRAVEL-SERVICE-75 (dbg travel ride ROW, aw_scene.c): the destination row WORDS names among the COUNT LABELS of the
+ * open menu (Cancel not counted): its number from 1, or its label compared by letters and digits alone, without case
+ * (the console's word splitting cuts a label at its spaces, quotes and colons). Returns the row's index, or -1 with
+ * the reason in WHY (no such row; Cancel, which is not a destination). */
+int AW_TravelPick(const char *words,const char *const *labels,int count,char *why,int size);
 /* the dialogue window's Travel (aw_scene.c): this speaker offers travel; the menu opened once the window has closed */
 struct edict_s;
 int AW_SceneTravelOffers(struct edict_s *e);

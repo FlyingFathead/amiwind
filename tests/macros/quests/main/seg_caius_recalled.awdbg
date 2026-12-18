@@ -1,0 +1,63 @@
+#% macro 1
+#% what: Back to Caius Cosades after the cure: recalled to the Imperial City, he makes the player Operative, gives gold, his clothes and ring, and his last orders: Mehra Milo and the lost prophecies
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A2_4_MiloGone = 1; journal A2_4_MiloCaiusGone = 5; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 27 (Morrowind.esm, quests A2_4_MiloCaiusGone and A2_4_MiloGone). Stage
+# caiusback: one leg from the Hall of Fyr at Tel Fyr to Caius Cosades (reference 67647) in Balmora, another map: the
+# teleport fallback, declared (the boat and the silt strider are the played way once travel can be ridden by a script).
+# Stage operative: with A2_3_CorprusCure at 50 his greeting is Greeting 5 INFO 22194207702261424617 (recalled to the
+# Imperial City; it names the promotion to Operative and his final orders), so the promotion is asked by its link:
+# INFO 2114127706259639893 (A2_3_CorprusCure 50 or more: Player->AddItem Gold_001 750, Caius_pants, caius_shirt and
+# caius_ring 1 each, Journal A2_4_MiloCaiusGone 5; the entry before it needs that journal at 5). Stage recalled: orders
+# from the topic list: INFO 256041812384511341 (A2_3_CorprusCure 50 or more: Journal A2_4_MiloGone 1, PCRaiseRank to
+# Operative, rank 5 of the Blades, bk_notetoamaya enabled, Mehra Milo's disposition up 20 and she is moved to the
+# Ministry of Truth's holding cells).
+echo ladder caiusback: leg 1 of 1, Caius Cosades in his house in Balmora, reference 67647
+dbg logtofile r27-caiusback
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 67647 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+dbg screenshot arrived
+echo ladder operative: Caius recalled to the Imperial City, the promotion to Operative, his gold, clothes and ring
+dbg logtofile r27-operative
+waitfor alive "caius cosades" timeout 30
+assert map bmcaius
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloGone = 0
+dbg interact ref 67647 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:promoted_to_operative
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_4_MiloCaiusGone = 5 timeout 10
+dbg screenshot journal-caiusgone-5
+assert item caius_ring = 1
+echo ladder recalled: Caius's last orders, Mehra Milo and the lost prophecies
+dbg autodialogue guided topic:orders
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_4_MiloGone = 1 timeout 10
+dbg screenshot journal-milogone-1
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

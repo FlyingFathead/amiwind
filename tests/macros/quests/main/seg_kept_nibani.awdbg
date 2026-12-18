@@ -1,0 +1,42 @@
+#% macro 1
+#% what: Meet Sul-Matuul's journal over a quicksave and its load in the wise woman's yurt: every stage so far, the bow and her two prophecies carried, the quest's status; the waypoint save nibani_test
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% expect: loaded; map rieaf921f000; journal A2_1_MeetSulMatuul = 60
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, after Nibani Maesa's test. Every journal
+# stage set so far is read back by an assert, the bow and her copies of the two prophecies too, and the quests' status
+# by dbg quest: A2_1_MeetSulMatuul 60 finished (Tribunal.esm and Bloodmoon.esm, which the image's journal is built from
+# after Morrowind.esm, mark it so: tools/prepare_world_ui.py journal_assets). The quicksave is the waypoint save
+# nibani_test (slot 0 of the run's character): the report to Caius next.
+echo ladder nibanikept: the journal over a quicksave and its load after Nibani Maesa's test, the waypoint save nibani_test
+dbg logtofile r17-nibanikept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map rieaf921f000
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 55
+assert journal A1_V_VivecInformants = 50
+assert journal A1_11_ZainsubaniInformant = 50
+assert journal A2_1_MeetSulMatuul = 60
+assert item bk_a1_1_packagedecoded = 1
+assert item bonebiter_bow_unique = 1
+assert item bk_a2_1_sevenvisions = 1
+assert item bk_a2_1_thestranger = 1
+dbg quest A2_1_MeetSulMatuul
+waitfor line "stage 60 now, finished" timeout 10
+waitfor alive "nibani maesa" timeout 30
+assert health > 0

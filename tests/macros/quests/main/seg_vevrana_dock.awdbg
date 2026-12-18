@@ -1,0 +1,35 @@
+#% macro 1
+#% what: Vevrana Aryon, a monk of Holamayan, at the island's dock: her greeting tells the way up and that the monastery's portal opens only at dusk and dawn (A2_4_MiloGone 22)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 4675.5 4994.5 99.3 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
+#% expect: map vf2419; journal A2_4_MiloGone = 22; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 30 (Morrowind.esm, quest A2_4_MiloGone). Stage vevrana: she stands on the
+# dock the boat lands at (reference 295992, cell 19,-5). Her greeting is Greeting 5 INFO 21850285342544813140
+# (A2_4_MiloGone 20 or more: the monastery is on this island, the stone pathway north from the docks and the path
+# uphill, the entrance hidden by a magical shield, to wait or rest at the head of the path for the portal, which opens
+# at dusk and dawn only; Journal A2_4_MiloGone 22), set as her window opens; no topic is asked, then goodbye.
+echo ladder vevrana: Vevrana Aryon at Holamayan's dock: the way up, and the portal that opens only at dusk and dawn
+dbg logtofile r30-vevrana
+waitfor alive "vevrana aryon" timeout 30
+assert map vf2419
+assert journal A2_4_MiloGone = 20
+dbg interact ref 295992 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+waitfor journal A2_4_MiloGone = 22 timeout 10
+dbg screenshot journal-milogone-22
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

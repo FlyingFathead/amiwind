@@ -333,8 +333,8 @@ class TryTests(unittest.TestCase):
         ml.record_try(lab.lib(), SIDE, lab.explore_run(), 'v0.0.74-dev5', 'de10711')
         lib = lab.lib()
         pages = ml.render_pages(lib, 'v0.0.74-dev6')
-        self.assertEqual(sorted(pages), [ml.INDEX, 'docs/macros/README.md', 'docs/macros/quest-main.md',
-                                         'docs/macros/quest-side-vvardenfell.md'])
+        self.assertEqual(sorted(pages), [ml.INDEX, 'docs/macros/README.md', ml.FEATURES_PAGE,
+                                         'docs/macros/quest-main.md', 'docs/macros/quest-side-vvardenfell.md'])
         side = pages['docs/macros/quest-side-vvardenfell.md']
         self.assertIn('_Generated from `tests/macros/tries.json` with AmiWind v0.0.74-dev6._', side)
         self.assertIn('1 tries of 1 entries: 1 passed, 0 failed. Branches: 3 tried and passed, 0 tried and failed, 1 '

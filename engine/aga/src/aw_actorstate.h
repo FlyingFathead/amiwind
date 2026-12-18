@@ -220,11 +220,15 @@ int AW_ActorDeadCount(int row);                                   /* GetDeadCoun
 /* The fight orders (AWL_COMBAT above). Order: A is to fight TARGET (a placed reference, AW_ACTOR_PLAYER_REF the
  * player); the record counts as changed, so it is kept and saved. TARGET 0: the order ends. Orders: the living records
  * that hold an order, from record *CURSOR on, up to MAX (their references and targets); *CURSOR is where the next call
- * goes on, 0 once the last record was passed. OrderCount: all of them. OrdersEnd: every order ends (how many). */
+ * goes on, 0 once the last record was passed. OrderCount: all of them. OrdersEnd: every order ends (how many).
+ * OrdersAgainst (DBG-SPAWN-SLOT-REUSE-KEEPS-HEALTH-74): every order against TARGET ends, its reference gone for good (a
+ * script-made key that comes free: the next actor given the key is not the one they were told to fight; OpenMW's
+ * AiCombat ends when its target is no longer there); never the player; how many. */
 void AW_ActorOrder(aw_actor_t *a,uint32_t target);
 int AW_ActorOrders(int *cursor,uint32_t *refs,uint32_t *targets,int max);
 int AW_ActorOrderCount(void);
 int AW_ActorOrdersEnd(void);
+int AW_ActorOrdersAgainst(uint32_t target);
 /* Inventory: the base list plus the changes; ITEM an AITM row. */
 int AW_ActorItemCount(const aw_actor_t *a,int item);
 int AW_ActorAddItem(aw_actor_t *a,int item,int count);            /* 0 when the change list is full */
@@ -518,6 +522,8 @@ int AW_SoldCount(void);
 int AW_SoldMax(void);
 int AW_SoldAt(int i,uint32_t *reference,char *id,int capacity,int *count);
 int AW_SoldAdd(uint32_t reference,const char *id,int delta);
+/* DBG-SPAWN-SLOT-REUSE-KEEPS-HEALTH-74: what was sold to REFERENCE goes (a script-made key that comes free); how many */
+int AW_SoldForget(uint32_t reference);
 int AW_SoldExport(unsigned char *out,int capacity);
 int AW_SoldImport(const unsigned char *p,int bytes);
 /* DIALOGUE-COMPANION-SHARE-MISSING-68 (v0.0.70): the Companion Share window's view of a companion (OpenMW 0.53

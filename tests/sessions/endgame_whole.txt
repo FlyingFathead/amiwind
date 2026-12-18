@@ -1,0 +1,1010 @@
+# The whole end of the main quest in one played run, from the debug start at the door of Dagoth Ur's first chamber to
+# the Ring of Azura, with a look at each open fault of the ending on the way (ENDGAME-HEART-SESSION-66; docs/GAME_RECORDER.md
+# "Gameplay journeys", docs/SCRIPTED_ACTORS.md). A FULL image, FS-UAE at 32 MB Fast, started with --map seyda; one part,
+# one session.
+#
+# Its steps are those of tests/sessions/endgame_start.txt (steps 1-6: `dbg aw nerevarine`, the Lower Facility door used
+# on foot, the walk towards Dagoth Ur) followed by tests/sessions/endgame_full.txt (its step 2's reads without the
+# teleport, then its steps 3-12 as 8-17: the first kill, the Heart Ring, the chamber, the Heart, the end script and the
+# collapse, the way out through the drum, Azura and her ring, the cell door on foot), with a few probe names of the first
+# part given an n_ prefix where both use the same one. Their comments say what the original asks at each step; a
+# change to either file is made here too. The game's state decides every check, never a picture.
+#
+# The looks added for the ending's open faults are stills and clips with the coordinates overlay of `dbg all on` in
+# each (map, local XYZ, facing, tilt), each place also read with `state local`. The debug inspector (`dbg hud on`) stays
+# off: while it is on the attack button picks a target instead of striking.
+# - FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72: the sparkles' place (262018, local 1123 970 3585) before the first kill from
+#   the walk's end (s1) and after it from 60 units west at its height (s2, in the clip f-first-kill).
+# - HEART-CHAMBER-COLOURS-TURN-BROWN-72: with no light of the player's, the arrival ledge far and floor (c1), the floor
+#   round the Heart before the first strike (c2) and after its death (c2b), the ledge again after the end script (c3),
+#   then the headlamp on (c4) and off again (c5); `dbg palette set` read at each place.
+# - HEART-EFFECT-SHELLS-OPAQUE-64: the living Heart from beside it at its height (h1, clip h-heart-alive-side).
+# - HEART-DEATH-LIGHT-BURST-MISSING-72: the Heart's death from the same place, flown there at once after the fifth blow
+#   (hd1-hd3, in the clip f-heart-strikes); what stands at its place afterwards (h2, the aim report and the pick).
+# - DRUM-WAIT-UNSTUCK-REPEATED-72: a still inside the drum while it turns back (f10-in-the-drum); the console's
+#   "Unstuck." lines of that wait are counted from the run's console log.
+# - AZURA-SPIRIT-NO-FADE-72: her appearance in the clip f-azura, and the view held on her place for the nine seconds
+#   after the video (f11-azura-2s/7s/11s-after-video, in the same clip).
+# - AKULAKHAN-CHAMBER-32MB-STALL-53, DAGOTH-CHAMBER-JIT-FAULT-53, CHIM-ROOM-HEART-CHAMBER-LOAD-50,
+#   CREATURE-DAGOTH-UR-ABSENT-52: the chamber's load at 32 MB Fast with the JIT on (step 10: the map, `dbg memcensus`,
+#   the console's "Scene ready" line, the Heart and Dagoth Ur listed alive). Since v0.0.75 the room keeps a share of
+#   the Hunk for its play (chim_world.c Chim_RoomGrow): `chim` read at the arrival and after the Heart's death says what
+#   the room took and how much of its zone is free, and the heap audit's lines (the run's console) say whether the gap
+#   stayed at 2 MiB through the fight.
+# Each leg keeps its own console log in the game folder (`dbg logtofile end-...`, logs/NAME.log, opened and closed with
+# a line of its place and game time) and each look point its own picture with its place in the console line
+# (`dbg screenshot NAME`, shots/LEG/NAME.pcx), beside the harness's stills.
+# The looks of the v0.0.74 run (run1c) that could not decide, done again:
+# - HEART-DEATH-LIGHT-BURST-MISSING-72 and HEART-EFFECT-SHELLS-OPAQUE-64: Dagoth Ur's second form stood between the south
+#   view and the Heart; the Heart alive and its death are seen from the west instead (local -90 968 -55, facing east,
+#   tilt 3), the view where the v0.0.72-dev7 look showed it in the open.
+# - HEART-CHAMBER-COLOURS-TURN-BROWN-72: while Dagoth Ur fights, the whole room is lighter and less red than at the same
+#   view after the end; the spell effects drawn on the player (`dbg magicfx`, default 1) are the first suspect, so the
+#   ledge's far view and the Heart's floor are taken with them on and off at once, the fight going on.
+# - AZURA-SPIRIT-NO-FADE-72: her place is looked at from the arrival before the walk and pictured every 2 s during it,
+#   so her appearance (in the original Idle2's fade in over 2.7 s) is in the pictures and the clip.
+part A
+emu deterministic=1
+wait 8
+cmd developer 1
+cmd dbg all on
+cmd dbg headlamp off
+cmd dbg logtofile end-start
+mark
+cmd dbg aw nerevarine
+saw 60 dbg aw nerevarine: Hors, level 30
+# Dagoth Gilvoth (the Lower Facility's ash vampire, Fight 90) attacks on sight, as in the original, and on the
+# v0.0.72-dev6 image his spells cost him nothing (NPC-CAST-MAGICKA-NOT-PAID-66: 22 Wrath of Gilvoth in a minute) and
+# killed the player before step 5; the start is checked here, not that fight, so god mode keeps the player whole.
+# Wraithguard's protection is read in the first chamber with god mode off (step 5)
+cmd dbg god on
+waitfor map 150 ri504cc05f5e
+boxes
+waitfor screen 60 game
+boxes
+cmd dbg god on
+saw 60 of 11 worn, as the inventory window puts them on
+wait 4
+boxes
+
+step 1 the place: the Lower Facility at the first chamber's door, facing it
+probe start_map state map
+probe start_x player->getpos x
+probe start_y player->getpos y
+expect has start_map ri504cc05f5e
+# GetPos in game units (the original's): the arrival 131 -3364, within 64 (the arrival's stand search), the chamber's
+# door 124 units further south
+expect start_x > 67
+expect start_x < 195
+expect start_y > -3428
+expect start_y < -3300
+shot n1-at-the-door
+
+step 2 the character: level 30, every attribute and skill 100 (Strength and Endurance 120 with Sunder in hand), health, magicka and fatigue full, menus and controls on
+probe level player->getlevel
+probe strength player->getstrength
+probe endurance player->getendurance
+probe blunt player->getbluntweapon
+probe medium player->getmediumarmor
+probe health player->gethealth
+probe magicka player->getmagicka
+probe fatigue player->getfatigue
+probe controls_off aw_mwscript_status call getplayercontrolsdisabled
+probe fight_off aw_mwscript_status call getplayerfightingdisabled
+probe chargen aw_mwscript_status call getglobal CharGenState
+expect level == 30
+# GetStrength and GetEndurance read the current values: Sunder, now in the right hand (step 4), carries the original's
+# constant effect Fortify Strength 20 and Fortify Endurance 20 (with Fortify Attack 30, Fortify Luck 20 and Drain
+# Fatigue 1; the record sunder, its enchantment; the console prints "Worn Sunder: 5 constant effects"), so a sheet of
+# 100 reads 120 there. On the v0.0.72-dev6 image Sunder stayed in the pack and these read 100.
+expect strength == 120
+expect endurance == 120
+expect blunt == 100
+expect medium == 100
+expect health == 390
+expect magicka == 100
+# Sunder's constant effect also drains fatigue by 1 (Drain Fatigue 1), and the drained point comes back over a few
+# seconds: the v0.0.72-dev7 runs read 400 (start1) and 399.8 (start2) here
+expect fatigue >= 399
+expect controls_off == 0
+expect fight_off == 0
+expect chargen == -1
+
+step 3 the main quest up to its last step: the Incarnate, the tribes, the Houses, Vivec; the ending still open
+probe j_incarnate getjournalindex A2_6_Incarnate
+probe j_nerevarine getjournalindex B8_All_Nerevarine
+probe j_hortator getjournalindex B8_All_Hortator
+probe j_redoran getjournalindex B5_RedoranHort
+probe j_vivec getjournalindex B8_MeetVivec
+probe j_end getjournalindex C3_DestroyDagoth
+probe heart_global aw_mwscript_status call getglobal HeartDestroyed
+probe blight_global aw_mwscript_status call getglobal DestroyBlight
+probe nerevarine_rank getpcrank nerevarine
+probe standing aw_mwscript_status call getpccrimelevel
+pick reputation standing after reputation
+expect j_incarnate == 50
+expect j_nerevarine == 50
+expect j_hortator == 50
+# Athyn Sarethi's result writes B5_RedoranHort 70, then 50, then 60: a Journal at or below the kept index only dates
+# its entry (OpenMW 0.53 mwdialogue/quest.cpp Quest::addEntry; aw_jhist.c, JOURNAL-LOWER-INDEX-ENTRY-64), so 70 stays
+expect j_redoran == 70
+expect j_vivec == 55
+expect j_end == 0
+expect heart_global == 0
+expect blight_global == 0
+expect nerevarine_rank == 0
+# 5 (the ring) + 2 + 1 + 1 + 1 (the tribes) + 4 + 4 + 4 (the Houses) + 5 (Vivec)
+expect reputation == 27
+
+step 4 the gear: Wraithguard worn (its protection read in step 5), Sunder in the right hand, the shield, the armour; Keening, the ring, the potions carried
+probe worn aw_inventory worn
+probe wraith_global aw_mwscript_status call getglobal wraithguardEquipped
+probe tools_journal getjournalindex C0_Act_C
+probe sunder_count player->getitemcount sunder
+probe keening_count player->getitemcount keening
+probe ring_count player->getitemcount moon_and_star
+probe health_potions player->getitemcount p_restore_health_e
+probe levitation player->getitemcount p_levitation_e
+# The tools' scripts: ouch_keening and ouch_sunder write C0_Act_C 10 and 15 (a lower index is not taken), so the
+# journal shows Sunder's; Sunder is worn, so its script runs as the worn item's own instance. The script host's counts
+# (carried runs started, gains past the OnPCAdd queue, SCRIPT-GAINS-PAST-QUEUE-LOST-72) are read for the record only:
+# on the v0.0.72-dev7 image (start2) they read 1 started and 0 gains past the queue, so that run never filled the
+# queue (why not was not checked) and they say nothing fixed about it.
+probe carried aw_mwscript_status
+expect has worn right hand: sunder
+expect has worn left hand: orcish_towershield
+expect has worn wraithguard
+expect has worn orcish_cuirass
+expect wraith_global == 1
+expect tools_journal >= 15
+expect sunder_count == 1
+expect known CONSOLE-GETITEMCOUNT-UNNAMED-ITEM-66 keening_count == 1
+expect ring_count == 1
+expect health_potions == 10
+expect levitation == 5
+shot n2-equipped
+
+step 5 into the first chamber: the door ahead is used, the Facility Cavern loads, Dagoth Ur's first form stands in it
+walkto 32 -856 20
+face 32 -872 90
+# The door is a load door: the use key takes it through the frame's focus ("focus the load door", the game's own
+# answer, as endgame_full.txt step 12 reads it), not through the placed row (257763's row point is the door's origin at
+# 16 -872 72, about 22 off the view line at this stand) nor the crosshair's inspect pick (on the v0.0.72-dev7 image it
+# named Dagoth Gilvoth standing behind the player, the eye inside his frame box, while the screen showed the door's
+# "Enter: E"). So the check is the focus line; a stand where the focus is not the door fails here, before E.
+probe n_door_aim aw_placed aim
+expect has n_door_aim focus the load door
+rec n-entry
+key e
+waitfor map 90 ri71c3339d8b
+waitfor screen 60 game
+wait 6
+recstop
+boxes
+probe cavern_map state map
+probe n_list_cavern chim actors list
+probe dagoth_far dagoth_ur_1->getdistance player
+expect has cavern_map ri71c3339d8b
+expect alive 258093 in n_list_cavern
+shot n3-in-the-chamber
+# Sunder in hand without Wraithguard's protection would cost 50 to 125 health every second (ouch_sunder): four seconds
+# without god mode, here, where no one fights the player yet (Dagoth Ur's first form waits at the far end, Fight 40)
+probe health_armed player->gethealth
+cmd dbg god off
+wait 4
+probe health_later player->gethealth
+cmd dbg god on
+boxes
+expect health_later == health_armed
+
+step 6 towards him: within 800 game units, where his script greets a player carrying the three tools
+rec n-approach
+walkto 990 1100 40
+face 966.45 987.92 3556
+wait 4
+boxes
+recstop
+probe dagoth_near dagoth_ur_1->getdistance player
+probe n_list_near chim actors list
+expect dagoth_near < 800
+expect alive 258093 in n_list_near
+shot n4-before-dagoth-ur
+step 7 Dagoth Ur, Facility Cavern, after the walk in from the door: his first form alive and greeting the player with the line for the three tools carried, the spherical doors at their placed angles, Azura and her ring hidden below stage 20; the standing before the end script
+# a new console log for the cavern and the first kill (the start's log was kept open through the cavern's load)
+cmd dbg logtofile end-firstkill
+probe standing_start aw_mwscript_status call getpccrimelevel
+pick rep_start standing_start after reputation
+boxes
+probe list_cavern chim actors list
+probe dagoth_hidden_before dagoth_ur_1->getdisabled
+probe dagoth_dead_before getdeadcount dagoth_ur_1
+probe dagoth_greeted aw_mwscript_status call getlocal 258093
+probe door_a_before "akula door a"->getangle z
+probe door_b_before "akula door b"->getangle z
+probe spirit_hidden "azura spirit"->getdisabled
+probe ring_hidden "ring of azura"->getdisabled
+probe heartring_start player->getitemcount "heart ring"
+probe status_before aw_mwscript_status
+pick turns_before status_before after ; Rotate
+pick plays_before status_before after ; PlayGroup
+pick misses_before status_before before with no skeletal actor or group
+pick says_before status_before after Say:
+pick say_seconds status_before before s Say from an object
+expect alive 258093 in list_cavern
+expect dagoth_hidden_before == 0
+expect dagoth_dead_before == 0
+# the greeting: state 10 (getlocal reads local 0); HaveStuff 1 is the line it chose: "Welcome B" (4.65 s, the three
+# tools carried), not "Welcome A" (9.04 s); the arrival is about 550 game units from him
+expect has dagoth_greeted local 0 = 10 (
+expect says_before >= 1
+expect say_seconds > 4
+expect say_seconds < 6
+expect spirit_hidden == 1
+expect ring_hidden == 1
+expect heartring_start == 0
+shot f2-cavern-arrival
+# FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72: the place of the death sparkles (dagoth ur death sparkles, 262018, model
+# i\active_dag_port10.NIF: two particle sprays, deep red and white-grey, rising) at local 1123 970 3585 by the spherical
+# doors, while his first form still lives; the same place after his death below (s2)
+face 1123 970 3585
+wait 2
+probe here_sparkles_before state local
+shot s1-sparkles-place-before
+cmd dbg screenshot s1-sparkles-place-before
+
+step 8 the first kill: Sunder blows on Dagoth Ur's first form until he dies; his death runs his script's end: the sparkles, his body gone after half a second, both spherical doors turned 45 degrees over 4.5 s
+# up to him (the walk stops at his body), the weapon drawn, the view kept on his chest, then the blows
+cmd aw_view walk 975 985
+wait 4
+cmd aw_view walk off
+cmd impulse 202
+wait 3
+cmd dbg aim follow dagoth_ur_1
+wait 1
+probe dagoth_reach dagoth_ur_1->getdistance player
+probe here_strike state local
+cmd dbg combat readout on
+rec f-first-kill
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+cmd +attack
+wait 1
+cmd -attack
+wait 1
+probe dagoth_after_blows dagoth_ur_1->gethealth
+# if the blows did not kill him, the fight's own death (as dbg kill), so his death's script end is still seen; when the
+# blows killed him this answers "no living actor of reference 258093 here"
+probe dagoth_fallback chim actors kill 258093
+cmd dbg aim follow off
+# the view stays on his body through its half second; then the spherical doors from closer and above, looking down
+# into them while they turn (4.5 s from his death); the weapon lowered again (step 7 readies it)
+cmd noclip
+cmd aw_view 1120 969 3575 0 40
+wait 6
+# the death sparkles' place after his death, from 60 units west of it at its height, looking east at it (the clip
+# goes on; the original's sprays loop for as long as the activator is enabled)
+cmd aw_view 1063 970 3585 0 0
+wait 3
+probe here_sparkles_after state local
+shot s2-sparkles-place-after
+cmd dbg screenshot s2-sparkles-place-after
+wait 3
+# back where the session has always left the noclip view here
+cmd aw_view 1120 969 3575 0 40
+wait 1
+cmd impulse 202
+cmd noclip
+wait 2
+boxes
+recstop
+probe map_after state map
+probe dagoth_health dagoth_ur_1->gethealth
+probe dagoth_off dagoth_ur_1->getdisabled
+probe dagoth_dead getdeadcount dagoth_ur_1
+probe dagoth_locals aw_mwscript_status call getlocal 258093
+probe list_after chim actors list
+probe door_a_after "akula door a"->getangle z
+probe door_b_after "akula door b"->getangle z
+probe status_after aw_mwscript_status
+pick turns_after status_after after ; Rotate
+pick plays_after status_after after ; PlayGroup
+pick misses_after status_after before with no skeletal actor or group
+expect has map_after ri71c3339d8b
+expect has dagoth_fallback no living actor of reference 258093
+expect dagoth_health < 1
+expect dagoth_dead == 1
+expect dagoth_off == 1
+expect door_a_after >= door_a_before+40
+expect door_a_after <= door_a_before+50
+expect door_b_after <= door_b_before-40
+expect door_b_after >= door_b_before-50
+# both doors turned through their placements every frame (aw_mwscript_status: "Rotate N (M with no entity)"; the M
+# counts the hidden Ring of Azura's own Rotate as well, which has no entity to turn)
+expect turns_after >= turns_before+2
+# the sparkles' PlayGroup Death1 is called once and, as in the original, plays nothing: their model has no such group
+expect misses_after == misses_before+1
+expect plays_after == plays_before
+shot f3-doors-turned
+
+step 9 the Heart Ring inside the turned doors: the player walks in through the opening, looks down at the ring and takes it, and walks on through the doors toward the chamber's cell doors
+cmd noclip
+cmd aw_view 1140 969 3560 0 30
+wait 1
+probe ring_stand dbg unstuck
+wait 2
+probe x_outside player->getpos x
+rec f-heart-ring
+probe walk_in aw_view walk 1172 969
+wait 8
+cmd aw_view walk off
+probe x_inside player->getpos x
+face 1175 969 3533
+wait 2
+probe ring_aim aw_placed aim
+key e
+wait 2
+boxes
+probe heartring_count player->getitemcount "heart ring"
+probe walk_on aw_view walk 1205 968
+wait 8
+cmd aw_view walk off
+probe x_through player->getpos x
+face 1208 944 3538
+wait 2
+recstop
+expect has walk_in Walk to: reached
+expect x_inside >= x_outside+60
+expect lacks ring_aim aimed row -1
+expect heartring_count == 1
+expect has walk_on Walk to: reached
+expect x_through >= x_inside+100
+shot f4-heart-ring
+# the turned doors from here, the player out of the picture, the debug camera turning once round
+mark
+cmd dbg vanish on
+saw 10 vanish ON
+rec f-doors-pan
+cmd dbg cam pan 360 3
+saw 60 Camera pan ended
+recstop
+cmd dbg vanish off
+wait 1
+
+step 10 Akulakhan's Chamber: it loads at 32 MB Fast with the Heart, Dagoth Ur's second form and the dreamer workers
+# the chamber's load is long at 32 MB Fast (v0.0.72-dev5: 71 s in run1, 167 s in run2, 158 s of it on the disk; the
+# console's "Scene ready: rifa4ef181ed, N ms" line says how long): the wait outlasts it, so a slow load is read from
+# that line and never taken for a teleport that did not happen
+# the chamber's own console log from before its load, for its memory lines (the room's growth, the heap audit)
+cmd dbg logtofile end-chamber
+cmd dbg tp heartchamber
+waitfor map 300 rifa4ef181ed
+waitfor screen 120 game
+wait 8
+boxes
+probe chamber_map state map
+probe chamber_memory dbg memcensus
+# what the room took for its models and what its zone has free (AKULAKHAN-CHAMBER-32MB-STALL-53: since v0.0.75 the
+# Hunk keeps a share for the play; the first two growth steps take the room's models, a third only when they fall short)
+probe chamber_chim chim
+cmd dbg screenshot chamber-arrival
+probe list_arrival chim actors list
+probe status_arrival aw_mwscript_status
+pick moved_arrival status_arrival after PositionCell:
+expect has chamber_map rifa4ef181ed
+expect alive 197602 in list_arrival
+expect alive 262014 in list_arrival
+expect alive 234367 in list_arrival
+expect alive 234368 in list_arrival
+expect alive 234371 in list_arrival
+shot f5-chamber-arrival
+# HEART-CHAMBER-COLOURS-TURN-BROWN-72: the chamber's colours with no light of the player's (headlamp off, no torch): the
+# palette set this place shows (expected 2, the chamber's own light tables, flags 1: the red tint floor), the far view
+# to Akulakhan and the floor below the arrival ledge. The same views again after the end script (step 14), and the
+# floor round the Heart before the first strike and after its death (steps 11 and 13)
+probe pal_arrival dbg palette set
+face 2.5 1151 687
+wait 2
+probe here_colours_arrival state local
+shot c1-ledge-far
+cmd dbg screenshot c1-ledge-far
+# the same view with the spell effects drawn on the player off, at once, Dagoth Ur's spells still on him (the run1c
+# console: Damage Health on the player through the fight), then on again
+probe magicfx_arrival dbg magicfx
+cmd dbg magicfx 0
+wait 2
+shot c1-ledge-far-magicfx-off
+cmd dbg screenshot c1-ledge-far-magicfx-off
+cmd dbg magicfx 1
+wait 2
+cmd aw_aim 90 45
+wait 2
+shot c1-ledge-floor
+cmd dbg screenshot c1-ledge-floor
+cmd dbg magicfx 0
+wait 2
+shot c1-ledge-floor-magicfx-off
+cmd dbg screenshot c1-ledge-floor-magicfx-off
+cmd dbg magicfx 1
+wait 1
+
+step 11 in front of the Heart: its script moves Dagoth Ur to his place and sets him on the player; his script holds his health and his first shield
+cmd dbg logtofile end-heart
+cmd noclip
+cmd aw_view 0 946 -38 90 30
+wait 1
+probe stand dbg unstuck
+wait 2
+probe heart_distance heart_akulakhan->getdistance player
+probe heart_fight chim actors fight
+wait 4
+probe list_near chim actors list
+# the stand found a clear spot near the asked one (v0.0.72-dev5: 0 946 -44; dev6: 0 962 -17, 16 nearer the Heart and
+# 27 higher); how near the Heart is read from the Heart's own distance below
+expect has stand Unstuck: 0 9
+expect heart_distance < 500
+expect has heart_fight ref 197602
+expect fighting 262014 in list_near
+cmd dagoth_ur_2->modcurrenthealth -400
+wait 3
+probe dagoth_held dagoth_ur_2->gethealth
+probe shield_first dagoth_ur_2->getspell dagoth_ur_shield_01
+probe status_near aw_mwscript_status
+pick plays_near status_near after ; PlayGroup
+pick misses_near status_near before with no skeletal actor or group
+pick matched_near status_near before matched
+pick moved_near status_near after PositionCell:
+expect moved_near == moved_arrival+1
+expect dagoth_held >= 1000
+expect shield_first == 1
+expect has status_near off now: teleporting
+face 0.7 967.5 -46
+shot f6-at-the-heart
+# the floor round the Heart before the first strike, no light of the player's (HEART-CHAMBER-COLOURS-TURN-BROWN-72; the
+# maintainer's brown pictures of 2026-12-04 are of this floor)
+probe pal_heart dbg palette set
+cmd aw_aim 90 40
+wait 2
+shot c2-heart-floor-north
+cmd dbg screenshot c2-heart-floor-north
+cmd dbg magicfx 0
+wait 2
+shot c2-heart-floor-north-magicfx-off
+cmd dbg screenshot c2-floor-north-mfx-off
+cmd dbg magicfx 1
+wait 1
+cmd aw_aim 270 40
+wait 2
+shot c2-heart-floor-south
+cmd dbg screenshot c2-heart-floor-south
+# the living Heart from beside it at its own height, 87 units south (HEART-EFFECT-SHELLS-OPAQUE-64: the original shows
+# it inside a large translucent glowing orb), flown there, then from the west (Dagoth Ur's second form stood between
+# the south view and the Heart in the v0.0.74 run), then back to the stand by the same route as above
+cmd noclip
+cmd aw_view -3 880 -45 90 5
+wait 3
+probe here_heart_side state local
+shot h1-heart-alive-side
+cmd dbg screenshot h1-heart-alive-side
+rec h-heart-alive-side
+wait 6
+cmd aw_view -90 968 -55 0 3
+wait 3
+probe here_heart_west state local
+shot h1w-heart-alive-west
+cmd dbg screenshot h1w-heart-alive-west
+wait 3
+recstop
+cmd aw_view 0 946 -38 90 30
+wait 1
+probe restand dbg unstuck
+wait 2
+expect has restand Unstuck: 0 9
+
+step 12 the Heart struck: Sunder once, then five blows with Keening, each taken by its script and played on it, Dagoth Ur's shield following the count, the fifth destroys it
+probe heart_before aw_mwscript_status call getlocal 197602
+rec f-heart-strikes
+cmd impulse 202
+wait 3
+face 0.7 967.5 -46
+probe aim_sunder aw_inspect
+cmd +attack
+wait 1
+cmd -attack
+wait 3
+probe heart_sunder aw_mwscript_status call getlocal 197602
+expect has heart_before local 0 = 0 (
+expect has aim_sunder source ref: 197602
+expect has heart_sunder local 0 = 1 (
+cmd impulse 202
+wait 2
+cmd aw_inventory equip keening
+wait 2
+cmd impulse 202
+wait 3
+face 0.7 967.5 -46
+cmd +attack
+wait 1
+cmd -attack
+wait 3
+probe status_k1 aw_mwscript_status
+pick matched_k1 status_k1 before matched
+pick plays_k1 status_k1 after ; PlayGroup
+probe shield_k1 dagoth_ur_2->getspell dagoth_ur_shield_02
+expect matched_k1 == matched_near+2
+expect plays_k1 == plays_near+1
+expect shield_k1 == 1
+face 0.7 967.5 -46
+cmd +attack
+wait 1
+cmd -attack
+wait 3
+probe status_k2 aw_mwscript_status
+pick matched_k2 status_k2 before matched
+pick plays_k2 status_k2 after ; PlayGroup
+expect matched_k2 == matched_near+3
+expect plays_k2 == plays_near+2
+face 0.7 967.5 -46
+cmd +attack
+wait 1
+cmd -attack
+wait 3
+probe status_k3 aw_mwscript_status
+pick matched_k3 status_k3 before matched
+pick plays_k3 status_k3 after ; PlayGroup
+expect matched_k3 == matched_near+4
+expect plays_k3 == plays_near+3
+face 0.7 967.5 -46
+cmd +attack
+wait 1
+cmd -attack
+wait 3
+probe status_k4 aw_mwscript_status
+pick matched_k4 status_k4 before matched
+pick plays_k4 status_k4 after ; PlayGroup
+probe shield_k4 dagoth_ur_2->getspell dagoth_ur_shield_04
+expect matched_k4 == matched_near+5
+expect plays_k4 == plays_near+4
+expect shield_k4 == 0
+face 0.7 967.5 -46
+cmd +attack
+wait 1
+cmd -attack
+# HEART-DEATH-LIGHT-BURST-MISSING-72: the Heart's death (Death1, about 4.4 s: its spin, the shrink to nothing at its
+# end, and in the original the light burst of its flares and particles) seen from the west at its own height (local
+# -90 968 -55, facing east, tilt 3: in the v0.0.74 run the south view had Dagoth Ur's second form before the Heart),
+# flown there at once after the fifth blow; the clip goes on, the stills at about 1, 3 and 9 s
+cmd noclip
+cmd aw_view -90 968 -55 0 3
+wait 1
+shot hd1-heart-death-1s
+cmd dbg screenshot hd1-heart-death-west-1s
+wait 2
+shot hd2-heart-death-3s
+cmd dbg screenshot hd2-heart-death-west-3s
+wait 6
+shot hd3-heart-death-9s
+cmd dbg screenshot hd3-heart-death-west-9s
+probe heart_gone aw_mwscript_status call getglobal HeartDestroyed
+probe status_k5 aw_mwscript_status
+pick matched_k5 status_k5 before matched
+pick plays_k5 status_k5 after ; PlayGroup
+pick misses_k5 status_k5 before with no skeletal actor or group
+expect heart_gone == 1
+expect matched_k5 == matched_near+6
+expect plays_k5 == plays_near+5
+expect misses_k5 == misses_near
+# back to the stand by the same route as step 11
+cmd aw_view 0 946 -38 90 30
+wait 1
+probe restand_after dbg unstuck
+wait 2
+face 0.7 967.5 -46
+wait 1
+recstop
+shot f7-heart-struck
+
+step 13 the Heart destroyed: Dagoth Ur can die now (his health capped at 200), the dreamer workers die
+wait 3
+probe dagoth_capped dagoth_ur_2->gethealth
+probe list_destroyed chim actors list
+probe status_struck aw_mwscript_status
+pick plays_struck status_struck after ; PlayGroup
+pick misses_struck status_struck before with no skeletal actor or group
+pick placed_struck status_struck after PlayGroup on placed objects:
+pick tracks_struck status_struck after PlayGroup on animated objects:
+pick track_objects status_struck after this room:
+pick track_booms_struck status_struck after parts;
+pick weather_struck status_struck after region weather by scripts:
+expect dagoth_capped == 200
+expect alive 262014 in list_destroyed
+expect dead 234367 in list_destroyed
+expect dead 234368 in list_destroyed
+expect dead 234371 in list_destroyed
+# what stands at the Heart's place after its death: the aim report and the crosshair's pick there (the maintainer's
+# picture of 2026-12-04, v0.0.72-dev1, showed a search window titled Heart of Lorkhan, empty, over its body); read for
+# the record. Then the floor round it again, no light of the player's (HEART-CHAMBER-COLOURS-TURN-BROWN-72)
+face 0.7 967.5 -46
+wait 2
+probe heart_left_aim aw_placed aim
+probe heart_left_pick aw_inspect
+shot h2-heart-place-after-death
+cmd dbg screenshot h2-heart-place-after-death
+# the room's memory after the Heart's strikes and death (the fight's file reads: the play's share of the Hunk)
+probe chamber_chim_fight chim
+probe chamber_memory_fight dbg memcensus
+cmd aw_aim 90 40
+wait 2
+shot c2b-heart-floor-north-after
+cmd dbg screenshot c2b-floor-north-after
+cmd aw_aim 270 40
+wait 2
+shot c2b-heart-floor-south-after
+cmd dbg screenshot c2b-floor-south-after
+# the end is still checked when a strike did not register (the global set after the checks above; when the fifth
+# strike set it, this changes nothing)
+cmd aw_mwscript_status call setglobal HeartDestroyed 1
+wait 2
+
+step 14 back by the entrance, within reach of the detector: the end script advances the quest, kills Dagoth Ur, ends the blight, allows teleporting, rewards the player, and Akulakhan and the bridge collapse
+# the player stands by the entrance, within reach of the detector there, and the end script starts (Dagoth Ur's death
+# line). The chamber's draw distance (300 map units, the large-room fog; the chamber has no cap of its own) hides the
+# bridge (445 units below the entrance) and Akulakhan from there, so the clip then follows the collapse in noclip from
+# places within that distance: above the bridge looking down at it, then over the Heart's place looking north, then from
+# the west looking east, where a part of Akulakhan moves into view about 20 s after the start (a probe on the
+# v0.0.72-dev6 image, 2026-12-06), then over the Heart's place again for the end. The trigger itself is walked, not
+# flown: noclip only after the death line.
+cmd dbg logtofile end-collapse
+mark
+rec f-collapse
+cmd noclip
+cmd aw_view -24 320 480 90 35
+wait 1
+cmd dbg unstuck
+saw 20 dagoth_ur_2 is dead
+cmd noclip
+cmd aw_view -1 420 60 270 25
+# Akulakhan's Death1 runs 26.6 s and the bridge's 4 s (docs/chim/INTERIOR_STORE.md "Animated objects"): the clip
+# holds the whole collapse
+wait 5
+shot f9-bridge-at-5s
+cmd aw_view 0 750 -50 90 0
+wait 4
+shot f9-heart-place-at-10s
+cmd aw_view -250 950 -100 0 -10
+wait 14
+shot f9-west-at-25s
+wait 4
+cmd aw_view 0 750 -50 90 0
+wait 4
+shot f9-heart-place-after
+boxes
+recstop
+# back by the entrance on foot for the reads below and the pan
+cmd aw_view -24 320 480 90 35
+wait 1
+cmd dbg unstuck
+wait 1
+probe blight_end aw_mwscript_status call getglobal DestroyBlight
+probe quest_end getjournalindex C3_DestroyDagoth
+probe dagoth_end dagoth_ur_2->gethealth
+probe dagoth_dead_end getdeadcount dagoth_ur_2
+probe list_end chim actors list
+probe standing_end aw_mwscript_status call getpccrimelevel
+pick rep_end standing_end after reputation
+probe status_end aw_mwscript_status
+pick misses_end status_end before with no skeletal actor or group
+pick placed_end status_end after PlayGroup on placed objects:
+pick tracks_end status_end after PlayGroup on animated objects:
+pick track_booms_end status_end after parts;
+# the dead bodies (DEAD-BODY-FALLS-72): how many fell; read for the record (whether Dagoth Ur's body stands on the
+# bridge when it turns is not read from the data)
+pick bodies_fell status_end after tracked,
+pick weather_end status_end after region weather by scripts:
+# Wraithguard is still worn: its script's global, read three times two seconds apart, stays 1, so Sunder's and
+# Keening's scripts never hurt the player (ITEM-SCRIPT-RUNS-TWICE-72: on the v0.0.72-dev7 image a second instance of
+# the worn item's script, without its worn state, ran beside its own after the area changes and the item's gain, the
+# global read 0 after the end script, and the still f9-after-the-end-script showed Keening's message box). Known gap
+# until an image carries the fix.
+probe wraith_end1 aw_mwscript_status call getglobal wraithguardEquipped
+probe wraith_end2 aw_mwscript_status call getglobal wraithguardEquipped
+probe wraith_end3 aw_mwscript_status call getglobal wraithguardEquipped
+expect known ITEM-SCRIPT-RUNS-TWICE-72 wraith_end1 == 1
+expect known ITEM-SCRIPT-RUNS-TWICE-72 wraith_end2 == 1
+expect known ITEM-SCRIPT-RUNS-TWICE-72 wraith_end3 == 1
+expect blight_end == -1
+expect quest_end == 20
+expect dagoth_end < 1
+expect dagoth_dead_end == 1
+expect dead 262014 in list_end
+expect rep_end == rep_start+10
+expect weather_end == weather_struck+2
+expect lacks status_end off now: teleporting
+# the collapse: the end script's Death1 on Akulakhan and the bridge, both played as the room's animated objects (the
+# room's track file, aw_trackplay.c; v0.0.72-dev6): the chamber holds two of them, both Death1 calls are theirs (none
+# missed), and their sound keys sound (endboom1 to endboom4 on Akulakhan, ropebridge on the bridge). Known gap until
+# the collapse is seen in play (the clip f-collapse.mp4 is the evidence; the counts say the plays started)
+expect track_objects == 2
+expect known ENDGAME-CHAMBER-COLLAPSE-63 misses_end == misses_struck
+expect known ENDGAME-CHAMBER-COLLAPSE-63 tracks_end == tracks_struck+2
+expect known ENDGAME-CHAMBER-COLLAPSE-63 track_booms_end >= track_booms_struck+5
+shot f9-after-the-end-script
+# HEART-CHAMBER-COLOURS-TURN-BROWN-72 after the end: the same views as at the arrival (c1), no light of the player's;
+# then the headlamp on and off again: a light near the player going out, as the maintainer's torch did on 2026-12-04
+# (his floor turned brown the moment he put the torch out); the view after it must match the view before it
+probe pal_end dbg palette set
+face 2.5 1151 687
+wait 2
+probe here_colours_end state local
+shot c3-ledge-far-after-end
+cmd dbg screenshot c3-ledge-far-after-end
+cmd aw_aim 90 45
+wait 2
+shot c3-ledge-floor-after-end
+cmd dbg screenshot c3-ledge-floor-after-end
+cmd dbg headlamp on
+wait 3
+shot c4-ledge-floor-headlamp-on
+cmd dbg headlamp off
+wait 3
+shot c5-ledge-floor-headlamp-off
+face 2.5 1151 687
+wait 2
+shot c5-ledge-far-headlamp-off
+cmd dbg screenshot c5-ledge-far-headlamp-off
+mark
+cmd dbg vanish on
+saw 10 vanish ON
+rec f-chamber-pan
+cmd dbg cam pan 360 3
+saw 60 Camera pan ended
+recstop
+cmd dbg vanish off
+wait 1
+
+step 15 the way out: the crank opens the inner doors, the player walks through them, and the chamber's door leads back to the Facility Cavern
+cmd dbg logtofile end-drum
+cmd aw_view walk -80 495
+wait 6
+cmd aw_view walk off
+probe here_crank state local
+face -94.5 502.3 462
+probe crank_aim aw_placed aim
+probe inner_a_before akula_door00->getangle z
+probe inner_b_before akula_door01->getangle z
+probe status_crank_before aw_mwscript_status
+pick turns_crank_before status_crank_before after ; Rotate
+pick used_crank_before status_crank_before after uses taken by OnActivate
+# the inner doors are a revolving drum round local -21.75 256.5 (Akula_innerdoors): closed it covers the north half,
+# the crank turns it for 9 s (open from 9 s to 20 s: it covers the south half), then it turns back until 29 s. The way
+# out, as in the original: into the drum's middle while it stands open, stay there while it turns back, then south to
+# the chamber's door. North of the drum first while it turns (its sphere reaches about 30 units round its centre); the
+# open angle is read at 9 s and the walk in starts at once (v0.0.72-dev6 run1 read four answers first and started the
+# walk 23 s after the crank, into the closing doors: "player is stuck."; the converted Dwemer entrance round the drum
+# closed its middle until FIRST-KILL-SPHERES-STILL-BLOCK-72, config/collision-room-plates.json)
+probe y_crank player->getpos y
+rec f-crank
+key e
+probe walk_north aw_view walk -24 300
+wait 5
+cmd aw_view walk off
+wait 4
+probe inner_a_open akula_door00->getangle z
+probe walk_drum aw_view walk -22 256
+wait 3
+cmd aw_view walk off
+probe y_mid player->getpos y
+probe here_mid state local
+# in the middle while the drum turns back round it (20 s to 29 s after the crank); a still while it turns back
+# (DRUM-WAIT-UNSTUCK-REPEATED-72: on the v0.0.72-dev7 image the console printed "Unstuck." 12 times in this wait)
+wait 8
+shot f10-in-the-drum
+cmd dbg screenshot f10-in-the-drum
+wait 8
+probe inner_a_back akula_door00->getangle z
+probe walk_out aw_view walk -24 236
+wait 5
+cmd aw_view walk off
+probe y_out player->getpos y
+probe here_exit state local
+probe status_crank aw_mwscript_status
+pick turns_crank status_crank after ; Rotate
+pick used_crank status_crank after uses taken by OnActivate
+probe inner_b_open akula_door01->getangle z
+# the crank is used once (its script reads OnActivate), turns itself and both inner doors every frame for 9 s (the
+# first 90 degrees round, Rotate Z -10 a second; the second the other way)
+expect used_crank == used_crank_before+1
+expect turns_crank >= turns_crank_before+3
+expect inner_a_open <= inner_a_before-80
+expect inner_a_open >= inner_a_before-100
+# and turns back to where it stood (the second 9 s of its script)
+expect inner_a_back >= inner_a_before-10
+expect inner_a_back <= inner_a_before+10
+face -45.75 224 450
+wait 1
+recstop
+# through the drum: the walk ends past it, at the chamber's door to the cavern
+expect has walk_out Walk to: reached
+expect y_out <= y_crank-960
+# the chamber's door to the cavern: from within the use key's reach in front of it when the walk did not get there
+cmd noclip
+cmd aw_view -45.75 238 457 270 20
+wait 1
+probe exit_stand dbg unstuck
+wait 2
+face -45.75 224 458
+probe exit_aim aw_placed aim
+key e
+wait 4
+until loaded 150
+boxes
+probe exit_map state map
+expect has exit_map ri71c3339d8b
+shot f10-way-out
+
+step 16 Dagoth Ur, Facility Cavern: Azura's spirit appears, takes the controls, plays the ending video, then ends the quest with the Ring of Azura
+probe status_before_end aw_mwscript_status
+pick binks_before status_before_end after PlayBink
+pick placed_before_end status_before_end after PlayGroup on placed objects:
+# the run goes on from the cavern whether the chamber's door brought it there or not (the step above says which)
+cmd dbg logtofile end-azura
+cmd dbg tp ri71c3339d8b
+waitfor map 150 ri71c3339d8b
+waitfor screen 60 game
+wait 6
+boxes
+probe spirit_shown "azura spirit"->getdisabled
+probe azura_locals aw_mwscript_status call getlocal 425529
+probe ring_entered "ring of azura"->getdisabled
+expect spirit_shown == 0
+expect ring_entered == 1
+# toward her (425529 at 1009 1325.5 3552): within 800 game units she appears, within 250 she takes the controls; the
+# video plays 3 s later and the game runs no console line while it plays, so the walk is ended by her and the run waits
+# for the video's own end line. AZURA-SPIRIT-NO-FADE-72: her place from the arrival first (the v0.0.74 run arrived
+# at local 1103 975 3547, about 1,450 game units from her), then a picture a second for the walk's first 5 s, while
+# she appears (800 game units) and before she takes the controls (250); none after it, so no command meets the video
+face 1009 1325.5 3560
+wait 1
+probe here_azura_before state local
+probe azura_before aw_mwscript_status call getlocal 425529
+shot f11-azura-place-before
+cmd dbg screenshot azura-place-before
+mark
+rec f-azura
+cmd aw_view walk 1009 1290
+wait 1
+cmd dbg screenshot azura-walk-1s
+wait 1
+cmd dbg screenshot azura-walk-2s
+wait 1
+cmd dbg screenshot azura-walk-3s
+wait 1
+cmd dbg screenshot azura-walk-4s
+wait 1
+cmd dbg screenshot azura-walk-5s
+wait 10
+cmd aw_view walk off
+probe here_azura state local
+cmd noclip
+cmd aw_view 1009 1290 3575 90 0
+wait 1
+cmd dbg unstuck
+saw 60 Video:
+saw 150 Debug video ended
+# AZURA-SPIRIT-NO-FADE-72: in the original her PlayGroup Idle after the video leaves her invisible at once (its alpha
+# keys are 0 throughout), and Idle2 faded her in over 2.7 s when she appeared (the walk above, in this clip); on the
+# v0.0.72-dev8 image she stood solid for the nine seconds after the video and then vanished at the Disable. The view
+# holds on her place (35 units ahead, north) through those nine seconds
+wait 2
+shot f11-azura-2s-after-video
+cmd dbg screenshot azura-2s-after-video
+wait 5
+shot f11-azura-7s-after-video
+cmd dbg screenshot azura-7s-after-video
+wait 4
+shot f11-azura-11s-after-video
+cmd dbg screenshot azura-11s-after-video
+boxes
+recstop
+probe quest_final getjournalindex C3_DestroyDagoth
+probe sleepers_final getjournalindex A1_SleepersAwake
+probe ring_final "ring of azura"->getdisabled
+probe controls_final aw_mwscript_status call getplayercontrolsdisabled
+probe status_final aw_mwscript_status
+pick binks_final status_final after PlayBink
+pick placed_final status_final after PlayGroup on placed objects:
+expect quest_final == 50
+expect sleepers_final == 50
+expect ring_final == 0
+expect controls_final == 0
+expect binks_final == binks_before+1
+# Idle2 when she appears, Idle when she goes (an animated activator: the placed objects' pose table)
+expect placed_final == placed_before_end+2
+shot f11-azura
+wait 10
+probe spirit_gone "azura spirit"->getdisabled
+expect spirit_gone == 1
+# the ring, turning in the air before her place: from 25 units, looking down at it, taken
+cmd noclip
+cmd aw_view 1010 1295 3560 90 35
+wait 1
+probe azring_stand dbg unstuck
+wait 2
+rec f-ring-of-azura
+face 1010 1320.5 3570
+wait 3
+probe azring_aim aw_placed aim
+key e
+wait 3
+boxes
+recstop
+probe azring_count player->getitemcount "ring of azura"
+probe azring_taken "ring of azura"->getdisabled
+expect lacks azring_aim aimed row -1
+expect azring_count == 1
+shot f11-ring
+
+step 17 the cell door from the Facility Cavern into Akulakhan's Chamber is usable on foot: walked in as far as the turned spheres let the player, used from there (last: a wrong aim stops the run here)
+# a load door takes the focus only while the player walks (aw_scene.c door_along): v0.0.72-dev6 run1 stood him in
+# noclip at 1196 944 and E did nothing. From where the spheres stop the walk (x 1155) the doors are within the load
+# doors' reach looking east (probe1, v0.0.72-dev6: "Akulakhan's Chamber" and its use key shown there)
+cmd dbg logtofile end-door
+cmd noclip
+cmd aw_view 1140 969 3560 0 0
+wait 1
+probe door_stand dbg unstuck
+wait 2
+probe door_walk aw_view walk 1196 969
+wait 6
+cmd aw_view walk off
+probe here_door state local
+cmd aw_aim 0.0 0.0
+wait 2
+probe door_aim aw_placed aim
+expect has door_aim focus the load door
+key e
+# the chamber's load is long at 32 MB Fast (step 5)
+waitfor map 300 rifa4ef181ed
+waitfor screen 120 game
+wait 4
+boxes
+probe door_map state map
+expect has door_map rifa4ef181ed
+shot f12-chamber-by-the-door
+cmd dbg screenshot f12-chamber-by-the-door
+# the room's memory on its second load (the v0.0.74 run warned four times here)
+probe chamber_chim_again chim
+cmd dbg logtofile off

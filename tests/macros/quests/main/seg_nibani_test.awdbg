@@ -1,0 +1,75 @@
+#% macro 1
+#% what: Nibani Maesa's prophecies recited (the Stranger, the Seven Visions), the lost prophecies, and her test: not the Nerevarine, but one who may become it, with her copies of both prophecies
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% expect: journal A2_1_MeetSulMatuul = 60; item bk_a2_1_sevenvisions = 1; item bk_a2_1_thestranger = 1; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 17, the conversation with Nibani Maesa going on (Morrowind.esm, quest
+# A2_1_MeetSulMatuul). Stage stranger: the Stranger INFO 495020993237137091 (Choice "Continue" 1), INFO
+# 28402318451627019758 (the verses, Choice "Continue" 2), INFO 1297126814324225932 (Journal 54). Stage visions: the
+# Seven Visions INFO 325139792593719098 (Continue 1), then 9673301729418425, 11593132302554313065,
+# 15906308612994716580 and 1582122572274135496 (the seven trials' verses, Continue 2 to 5), then INFO
+# 2296923122880928794 (Journal 55). Each Continue is the window's only button, its first. Stage lost: lost prophecies
+# INFO 2619330914230387314 (Journal 56: the Dissident Priests keep the lost prophecies; the entries before it need
+# A2_6_Incarnate 1 or A2_4_MiloGone 50). Stage test: pass the test INFO 309174525291904929 (Journal 60,
+# Player->AddItem bk_A2_1_SevenVisions 1 and bk_A2_1_TheStranger 1, moddisposition 10).
+echo ladder stranger: the prophecy of the Stranger recited by Nibani Maesa
+dbg autodialogue guided topic:the_stranger
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_1_MeetSulMatuul = 54 timeout 10
+dbg screenshot journal-54
+echo ladder visions: the Seven Visions of Seven Trials of the Incarnate recited by Nibani Maesa
+dbg autodialogue guided topic:the_seven_visions
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_1_MeetSulMatuul = 55 timeout 10
+dbg screenshot journal-55
+echo ladder lost: the lost prophecies asked of Nibani Maesa
+dbg autodialogue guided topic:lost_prophecies
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_1_MeetSulMatuul = 56 timeout 10
+dbg screenshot journal-56
+echo ladder test: Nibani Maesa's test of the Nerevarine prophecies, her copies of the Stranger and the Seven Visions
+dbg autodialogue guided topic:pass_the_test
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_1_MeetSulMatuul = 60 timeout 10
+dbg screenshot journal-60
+waitfor item bk_a2_1_sevenvisions = 1 timeout 10
+waitfor item bk_a2_1_thestranger = 1 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

@@ -126,6 +126,49 @@ def model(fade=True):
     return s.getvalue()
 
 
+def spirit(apart=False):
+    """A model that fades as one, as Azura's spirit at the end of the main quest (r\\Azura.NIF, AZURA-SPIRIT-NO-FADE-72):
+    two shapes whose material alpha (0 as placed) is keyed 0 at 0 and 1, 1 at 2 and 3, 0 at 5; text keys Idle 0-1 (no
+    alpha all through), Idle2 1-5 (faded in by 2, held to 3, faded out by 5). APART: the second shape's keys a second
+    later (the shapes do not fade together)."""
+    from prepare_scenery import nif_reader
+    N = nif_reader()
+    d = N.Data(version=0x04000002)
+    nodes = []
+    for k, name in enumerate((b'Head', b'Robe')):
+        shape = _box(N, b'Tri ' + name, 10 * k)
+        material = N.NiMaterialProperty()
+        material.alpha = 0.0
+        alpha = N.NiAlphaController()
+        shift = 1.0 if apart and k else 0.0
+        alpha.flags, alpha.frequency, alpha.start_time, alpha.stop_time = 12, 1.0, 0.0, 5.0 + shift
+        adata = N.NiFloatData()
+        keys = [(0.0, 0.0), (1.0 + shift, 0.0), (2.0 + shift, 1.0), (3.0 + shift, 1.0), (5.0 + shift, 0.0)]
+        adata.data.num_keys = len(keys)
+        adata.data.interpolation = 1
+        adata.data.keys.update_size()
+        for key, (t, v) in zip(adata.data.keys, keys):
+            key.time, key.value = t, v
+        alpha.data = adata
+        _chain(material, [alpha], 'controller')
+        shape.num_properties = 1
+        shape.properties.update_size()
+        shape.properties[0] = material
+        nodes.append(_node(N, name, [shape]))
+    root = _node(N, b'Root', nodes)
+    text = N.NiTextKeyExtraData()
+    keys = [(0.0, 'Idle: Start'), (1.0, 'Idle: Stop\r\nIdle2: Start'), (5.0, 'Idle2: Stop')]
+    text.num_text_keys = len(keys)
+    text.text_keys.update_size()
+    for k, (t, v) in zip(text.text_keys, keys):
+        k.time, k.value = t, v.encode('ascii')
+    _chain(root, [text], 'extra_data')
+    d.roots = [root]
+    s = io.BytesIO()
+    d.write(s)
+    return s.getvalue()
+
+
 def record(tag, subs):
     payload = b''.join(t.encode('ascii') + struct.pack('<I', len(v)) + v for t, v in subs)
     return tag.encode('ascii') + struct.pack('<III', len(payload), 0, 0) + payload
@@ -349,6 +392,87 @@ class FitDropTests(unittest.TestCase):
         records = [b'\x05' * 56]
         data = room_record(((0, 0, 0), (1, 1, 1)), [0, 1, 7, 9], records)
         self.assertEqual(read_room_record(record_models(data, drop={7}, mapping={9: 8}))['models'], [0, 1, 8])
+
+
+class FadeTests(unittest.TestCase):
+    """AZURA-SPIRIT-NO-FADE-72: a model that fades as one (Azura's spirit) is drawn as placed from half its fade-in to
+    half its fade-out, and drawn nothing before any group (the build before: solid from her Enable, no rest row, no
+    window)."""
+
+    def setUp(self):
+        from prepare_scenery import nif_reader
+        self.N = nif_reader()
+
+    def test_the_spirit_is_drawn_from_half_its_fade_in_to_half_its_fade_out(self):
+        from chim.anim_poses import converted, fade_window, group_times, posed_nif, read_nif
+        data = read_nif(spirit(), self.N)
+        times = group_times(data, self.N)
+        found = fade_window(data, self.N, times, 'idle2')
+        self.assertEqual((found['window'], found['rest_hidden']), ((0.5, 3.0), True))
+        self.assertEqual(found['reason'], 'drawn from 0.5000 to 3.0000 s into the group (half its alpha)')
+        idle = fade_window(data, self.N, times, 'idle')
+        self.assertEqual((idle['window'], idle['reason']), (None, 'drawn nothing all through the group'))
+        for group in ('idle', 'idle2'):                 # both end drawn nothing: rows of kind H
+            posed, _ = posed_nif(spirit(), self.N, group)
+            self.assertIsNone(converted(posed, self.N)[0], group)
+
+    def test_no_window_unless_the_model_fades_as_one(self):
+        from chim.anim_poses import fade_window, group_times, read_nif
+        data = read_nif(model(), self.N)                # one shape of three fades
+        found = fade_window(data, self.N, group_times(data, self.N), 'idle2')
+        self.assertEqual((found['window'], found['rest_hidden'], found['reason']),
+                         (None, False, 'not a model that fades as one'))
+        data = read_nif(spirit(apart=True), self.N)
+        found = fade_window(data, self.N, group_times(data, self.N), 'idle2')
+        self.assertEqual((found['window'], found['reason']), (None, 'its shapes do not fade together'))
+
+    def test_the_table_carries_the_fade_and_refuses_a_bad_one(self):
+        from chim.anim_poses import read_pose_table, write_pose_table
+        box = ((1002, 1314, 3549), (1017, 1333, 3590))
+        rows = [('ri71c3339d8b', 425529, '@rest', 'H', 9001, 0.0, 0.0, box),
+                ('ri71c3339d8b', 425529, 'idle', 'H', -1, 2.6667, 2.6667, box),
+                ('ri71c3339d8b', 425529, 'idle2', 'H', 9001, 10.0, 2.6667, box, (1.3333, 7.6667))]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'poses.txt'
+            write_pose_table(path, rows)
+            self.assertIn('R ri71c3339d8b 425529 idle2 H 9001 10.0000 2.6667 1002 1314 3549 1017 1333 3590 1.3333 '
+                          '7.6667\n', path.read_text())
+            self.assertEqual(read_pose_table(path), rows)
+            for bad in (('ri71c3339d8b', 7, 'idle2', 'M', 5, 1.0, 1.0, box, (0.5, 0.7)),
+                        ('ri71c3339d8b', 8, 'idle2', 'H', -1, 1.0, 1.0, box, (0.5, 0.7)),
+                        ('ri71c3339d8b', 9, 'idle2', 'H', 5, 1.0, 1.0, box, (0.7, 0.5))):
+                with self.assertRaises(ValueError):
+                    write_pose_table(path, [bad])
+
+    def test_the_store_step_writes_the_fade_and_the_rest_row(self):
+        from chim.anim_poses import read_pose_table, store_poses
+        from chim.interior import STORE
+
+        class FakeStore:
+            model_records, packs = [], []
+
+            def close_pack(self):
+                pass
+        box = ((1002, 1314, 3549), (1017, 1333, 3590))
+        parts = {'ri71c3339d8b': (((0, 0, 0), (9, 9, 9)), [9001], [b'\x01' * 56],
+                                  {425529: (9001, (1009.0, 1325.5, 3552.0), (0.0, 0.0, 0.0), box),
+                                   99: (12, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), ((0, 0, 0), (1, 1, 1)))})}
+        room = {'poses': [{'ref': 425529, 'group': 'idle2', 'kind': 'hide', 'seconds': 10.0, 'loop': 2.6667,
+                           'window': (1.3333, 7.6667), 'rest_hidden': True, 'id': 'azura spirit'},
+                          {'ref': 425529, 'group': 'idle', 'kind': 'hide', 'seconds': 2.6667, 'loop': 2.6667,
+                           'window': None, 'rest_hidden': True, 'id': 'azura spirit'},
+                          # drawn as placed at rest: no rest row, and a hide without a window as before
+                          {'ref': 99, 'group': 'idle2', 'kind': 'hide', 'seconds': 0.9, 'loop': 0.9}]}
+        rows = {'ri71c3339d8b': {'room': 'ri71c3339d8b', 'models': 1}}
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / STORE / 'rooms').mkdir(parents=True)
+            out = store_poses(FakeStore(), tmp, [('ri71c3339d8b', room)], rows, parts)
+            table = read_pose_table(Path(tmp) / STORE / 'poses.txt')
+        self.assertEqual(table, [('ri71c3339d8b', 99, 'idle2', 'H', -1, 0.9, 0.9, ((0, 0, 0), (1, 1, 1))),
+                                 ('ri71c3339d8b', 425529, '@rest', 'H', 9001, 0.0, 0.0, box),
+                                 ('ri71c3339d8b', 425529, 'idle', 'H', -1, 2.6667, 2.6667, box),
+                                 ('ri71c3339d8b', 425529, 'idle2', 'H', 9001, 10.0, 2.6667, box, (1.3333, 7.6667))])
+        self.assertEqual((out['rows'], rows['ri71c3339d8b']['poses']), (4, 4))
 
 
 if __name__ == '__main__':

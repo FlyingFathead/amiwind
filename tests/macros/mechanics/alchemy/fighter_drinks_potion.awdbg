@@ -11,7 +11,7 @@
 #% place: map gym interior local -60 80 17 facing 90 tilt 0
 #% expect: loaded; map seyda; health > 0
 #% budget: 1500
-#% last-pass: unrecorded
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
 #% end
 # NPC-DRINK-POTIONS-74 in play (docs/COMBAT.md, docs/ALCHEMY.md). The partner is Vodunius Nuccius of Seyda Neen
 # (Morrowind.esm: no weapon, no spell, no potion and no enchanted item of his own), spawned at the gym's ring with his
@@ -26,7 +26,8 @@
 # from his record. Since v0.0.74's action loop his next action after the potion's 0.75 s is weighed again with the rest
 # at a reaction, and with no potion left it is his fists: "Combat: NAME's next action is its fists (rating R; from D,
 # now G away)" (aw_combat.c action_said), and he closes in to 64 units of the player's bounds facing him at his own
-# turning rate. dbg combat ends with the counts (its "Potions:" line: weighed, drunk; its "Actions:" line: the
+# turning rate. dbg combat (asked once for each count line: a wait sees only the lines of the step before it
+# and its own) ends with the counts (its "Potions:" line: weighed, drunk; its "Actions:" line: the
 # weighings at the reactions by kind, the sight tests, the waits for the turn, the closing steps).
 call smoke/hors_new_game
 call gym/gym_enter fighterpotion 74
@@ -51,6 +52,7 @@ waitfor line "getitemcount p_restore_health_s -> 0" timeout 5
 sleep 2
 dbg combat
 waitfor line "Potions: " timeout 5
+dbg combat
 waitfor line "Actions: weighed " timeout 5
 dbg combat readout off
 dbg god off

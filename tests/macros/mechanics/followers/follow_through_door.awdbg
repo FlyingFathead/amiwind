@@ -1,0 +1,86 @@
+#% macro 1
+#% what: A follower within reach goes through a load door with the player and keeps following at once on the other side, both ways; a follower far from the door stays behind
+#% feature: followers
+#% register: FOLLOW-CROSSING-ANY-FIGHT-SKIPPED-74, PURSUER-GOES-THROUGH-DOOR-74, FOLLOWER-STANDS-AFTER-DOOR-74, FOLLOW-START-SIGHT-FROM-FEET-74
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: character-preset, teleport, waypoint, force-target
+#% start: map seyda
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10510.8 -71218.2 196.3 object fargoth
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -12296 -70033 444 ref 113973 object ex_common_door_01
+#% place: interior base cell "Seyda Neen, Arrille's Tradehouse" local -272 110 240 ref 331479 object ex_nord_door_01
+#% expect: in-play
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# The followers through load doors (docs/MWSCRIPT_BYTECODE.md, the follow packages; OpenMW 0.53
+# apps/openmw/mwworld/actionteleport.cpp teleport and getFollowers, apps/openmw/mwmechanics/aifollow.cpp). Fargoth is
+# given the original's script call AIFollow on the player (duration 0: for good), with the player in reach and in
+# sight, so his follow starts at once (eye to eye, FOLLOW-START-SIGHT-FROM-FEET-74; GetCurrentAIPackage reads 3).
+# 1. The player is put at Arrille's Tradehouse door (reference 113973, about 2,100 original units from Fargoth) and
+#    uses it at once: Fargoth is "left behind, farther than 200" (800 original units; a coordinate teleport takes no
+#    follower).
+# 2. Back out through the shop's own door (reference 331479); Fargoth, still following, comes over to the player
+#    outside (40 s for about 540 of the map's units).
+# 3. The player walks to Arrille's door and uses it, Fargoth following: at the leave the crossing's line names him
+#    "comes along" (within 200 of the map's units and not fighting the player); on the other side his kept follow
+#    "started again (started before: it follows at once)", then he arrives behind the player
+#    (FOLLOWER-STANDS-AFTER-DOOR-74: before v0.0.74 a kept follow had to start again and a follower that did not see
+#    the player from where it arrived stood there).
+# 4. The same back out through the shop's door.
+# The crossing's fight rule (FOLLOW-CROSSING-ANY-FIGHT-SKIPPED-74) and the pursuer's door (PURSUER-GOES-THROUGH-DOOR-74)
+# are named by the same line: no fight runs here, so the line must say "comes along" with no fight left behind, and the
+# follow (not a pursuit) goes through. Arrille's is a shop, open by day; the first version of this entry used Vodunius
+# Nuccius' house, whose door is locked (level 30) and refused the use.
+# THE WAITS: each crossing prints its leave line before the load and its two arrival lines together after it; the
+# first wait sees the leave line, the second the follow's start, the third the arrival printed with it (a line
+# condition sees the lines of the step before it and its own; the condition survives a load since v0.0.74,
+# DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74).
+echo follow through door: Fargoth left behind, then through Arrille's door with the player and back out
+call smoke/hors_new_game
+dbg tp id fargoth 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+fargoth->AIFollow player 0 0 0 0
+sleep 3
+fargoth->GetCurrentAIPackage
+waitfor line "getcurrentaipackage -> 3" timeout 10
+dbg screenshot follow_started
+echo follow through door step 1: a far door used at once, Fargoth stays behind
+dbg interact ref 113973 tp
+waitfor line "units away: left behind, farther than 200" timeout 120
+dbg screenshot follow_left_behind
+waitfor loaded timeout 120
+echo follow through door step 2: back out, Fargoth comes over
+dbg interact ref 331479 walk path
+waitfor line "interact: done: door used" timeout 120
+waitfor loaded timeout 120
+sleep 40
+fargoth->GetCurrentAIPackage
+waitfor line "getcurrentaipackage -> 3" timeout 10
+dbg screenshot follow_rejoined
+echo follow through door step 3: in through Arrille's door, Fargoth within reach
+dbg interact ref 113973 walk path
+waitfor line "units away: comes along" timeout 300
+dbg screenshot follow_comes_along_in
+waitfor line "started again (started before: it follows at once)" timeout 180
+waitfor line ") arrived at " timeout 60
+dbg screenshot follow_arrived_inside
+waitfor loaded timeout 120
+sleep 4
+dbg screenshot follow_door_inside
+fargoth->GetCurrentAIPackage
+waitfor line "getcurrentaipackage -> 3" timeout 10
+dbg screenshot follow_still_following
+echo follow through door step 4: back out, Fargoth within reach
+dbg interact ref 331479 walk path
+waitfor line "units away: comes along" timeout 300
+dbg screenshot follow_comes_along_out
+waitfor line "started again (started before: it follows at once)" timeout 180
+waitfor line ") arrived at " timeout 60
+dbg screenshot follow_arrived_outside
+waitfor loaded timeout 120
+sleep 4
+dbg screenshot follow_door_outside
+assert health > 0

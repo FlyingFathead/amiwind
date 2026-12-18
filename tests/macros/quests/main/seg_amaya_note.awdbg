@@ -1,0 +1,49 @@
+#% macro 1
+#% what: In Mehra Milo's quarters: her note to Amaya read where it lies on the dresser (A2_4_MiloGone 10) and taken with the reader's own Take, then the two Levitation potions she left beside it
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBGSCRIPT-READER-CLOSE-TAKE-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map vpi012 interior base cell "Vivec, Milo's Quarters" local -13.6 258.3 -28.9 ref 470785 object bk_notetoamaya
+#% expect: journal A2_4_MiloGone = 10; item bk_notetoamaya = 1; item p_levitation_q >= 2; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 28 (Morrowind.esm, quest A2_4_MiloGone). Stage note: the note
+# (bk_NoteToAmaya, reference 470785, on the dresser; no owner) is used with the player's use key; its script AmayaJournal
+# answers OnActivate with Journal A2_4_MiloGone 10, then Activate, which opens it in the reader (the done line says the
+# book opened). A script presses no key, so the reader's own Take is pressed by dbg reader take (its Take button, as E
+# is: DBGSCRIPT-READER-CLOSE-TAKE-75); no save is allowed while it is open. The journal is read after the take, so the
+# rungs come in their order (the item's effects, then the index). Stage potions: the two Levitation potions she left
+# for the player (P_Levitation_Q, references 470814 and 470815, beside the note; no owner), taken one by one; the
+# Ministry of Truth floats over the Temple canton and only levitation reaches it.
+echo ladder note: Mehra Milo's note to Amaya read where it lies on her dresser, then taken with the reader's Take
+dbg logtofile r28-note
+assert map vpi012
+assert journal A2_4_MiloGone = 1
+assert item bk_notetoamaya = 0
+dbg interact ref 470785 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: book opened" timeout 1
+dbg screenshot note-open
+dbg reader status
+dbg reader take
+waitfor line "reader: take: done" timeout 10
+waitfor item bk_notetoamaya = 1 timeout 10
+waitfor journal A2_4_MiloGone = 10 timeout 10
+dbg screenshot journal-milogone-10
+echo ladder potions: the two Levitation potions Mehra Milo left beside her note taken
+dbg logtofile r28-potions
+assert map vpi012
+dbg interact ref 470814 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: item taken" timeout 1
+dbg interact ref 470815 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: item taken" timeout 1
+waitfor item p_levitation_q >= 2 timeout 10
+dbg screenshot potions-taken
+assert health > 0

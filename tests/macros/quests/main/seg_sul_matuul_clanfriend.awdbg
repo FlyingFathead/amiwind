@@ -1,0 +1,53 @@
+#% macro 1
+#% what: Back to Sul-Matuul with the Bonebiter Bow: the initiation rite completed, the player named Clanfriend of the Ashlanders and sent to the wise woman
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
+#% expect: journal A2_1_MeetSulMatuul = 45; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 17 (Morrowind.esm, quest A2_1_MeetSulMatuul). Stage ashkhanback: one leg
+# from Juno Burial to Sul-Matuul (reference 146607) in the Ashkhan's yurt, another map: the teleport fallback,
+# declared. Stage clanfriend: his greeting at 40 or more is INFO 2849015945193005033 ("Have you completed the initiation
+# rite?"), so the topic is asked by its link there; initiation rite at 40 or more with bonebiter_bow_unique carried is
+# INFO 326995002383219361 (Journal A2_1_MeetSulMatuul 45, PCJoinFaction Ashlanders, moddisposition 10; he lets the
+# player keep the bow). Without the bow carried the answer is INFO 9722245681613512088, no index.
+echo ladder ashkhanback: leg 1 of 1, Sul-Matuul in the Ashkhan's yurt of the Urshilaku camp, reference 146607
+dbg logtofile r17-ashkhanback
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 146607 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+dbg screenshot arrived
+echo ladder clanfriend: the Bonebiter Bow shown to Sul-Matuul, the initiation rite completed, Clanfriend of the Ashlanders
+dbg logtofile r17-clanfriend
+waitfor alive "sul-matuul" timeout 30
+assert map ridb50846d67
+assert journal A2_1_MeetSulMatuul = 42
+assert item bonebiter_bow_unique = 1
+dbg interact ref 146607 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:initiation_rite
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_1_MeetSulMatuul = 45 timeout 10
+dbg screenshot journal-45
+assert item bonebiter_bow_unique = 1
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

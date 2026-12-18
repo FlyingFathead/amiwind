@@ -4,7 +4,7 @@
 
 # AmiWind
 
-_Last updated with AmiWind v0.0.74 (17 December 2026)._
+_Last updated with AmiWind v0.0.75-dev2 (18 December 2026)._
 
 An unofficial, experimental RPG engine and enthusiast project bringing Morrowind
 to the Commodore Amiga, featuring CHIM: an AmiQuake-based engine and an asset
@@ -64,6 +64,17 @@ two potions made and a stronger one made with a retort), Paralyze holding a figh
 readied, the stats gym's sparring ring, the bow and the crossbow, the macro library (17 of 20 entries), and the main
 quest's road to the rank of Blades Apprentice. The other changes are made and tested but not yet seen in play. On a
 Raspberry Pi 4B the prison ship, the docks and the towns run slower than in v0.0.72 (the release notes' Known list).
+
+## Current development version
+
+The development line is **v0.0.75-dev2**, the second snapshot of v0.0.75, made after the v0.0.74 release
+([its notes](docs/releases/notes/RELEASE-v0.0.75-dev2.md); the first snapshot is
+[v0.0.75-dev1](docs/releases/notes/RELEASE-v0.0.75-dev1.md)). It mends a save refused after a drained value came back
+and Azura's spirit drawn before she appears, and adds debug commands for a script to read a book and to ride a ferry or
+a caravan, and the automated playthroughs of the main quest on to rung 29. Seen in play on the v0.0.74 release image, in
+automated runs: main quest rungs 9 to 16, alchemy, the player's blows at a low creature and a sweep of changes of that
+release; the changes of the snapshot itself are made and tested, not yet seen in play. Its emulator presets are
+`AmiWind-v0.0.75-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev2-WinUAE.uae`, both with 32 MB of Fast RAM.
 
 ## Earlier releases
 
@@ -144,7 +155,7 @@ The next work, feature by feature, as the roadmap keeps it:
 - **The base game's last parts:** the end of the main quest in the Heart Chamber, pickpocketing, making your own enchantments, schedules by the time of day, and smoother shores.
 
 <!-- BEGIN GENERATED README-VERSION: tools/complete_game.py render from docs/complete-game.json; do not edit by hand -->
-**The newest version is v0.0.74**; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
+**The version being made is v0.0.75**, in development as the snapshot v0.0.75-dev2; what it carries and the order of the rest are the [next versions](docs/ROADMAP.md#the-next-versions) of the roadmap, which is also the order of record; no dates are promised. Every system with its state: [game features](docs/GAME_FEATURES.md). Known problems: [the bug tracker](docs/BUGS.md).
 <!-- END GENERATED README-VERSION -->
 
 ## Build it from your own Morrowind
@@ -191,7 +202,9 @@ never started over:** do not delete the build folder, run the same command again
 finished work is taken back; the build's last lines say what to change first
 ([the build stopped or ran out of memory: what now?](docs/LINUX_BUILD.md#the-build-stopped-or-ran-out-of-memory-what-now)).
 
-The emulator presets of this version are
+The emulator presets of the current development version, v0.0.75-dev2, are
+[`AmiWind-v0.0.75-dev2-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.75-dev2-FS-UAE.fs-uae) and
+[`AmiWind-v0.0.75-dev2-WinUAE.uae`](resources/emulators/AmiWind-v0.0.75-dev2-WinUAE.uae); those of the newest release are
 [`AmiWind-v0.0.74-FS-UAE.fs-uae`](resources/emulators/AmiWind-v0.0.74-FS-UAE.fs-uae) and
 [`AmiWind-v0.0.74-WinUAE.uae`](resources/emulators/AmiWind-v0.0.74-WinUAE.uae); both start with 32 MB of Fast
 RAM, the requirement. The presets of earlier versions are beside them in [resources/emulators](resources/emulators/). Everything

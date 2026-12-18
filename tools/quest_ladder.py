@@ -41,11 +41,24 @@ stage (a follower's script moves the quest when the player comes through a door 
 to: the script runs on the follower's entity, which is there only when it came along), a journal index and a notice,
 and last a window (the one the script's ForceGreeting opens). A talk stage may be a greeting's (spec 'greeting': the game
 picks the greeting as the window opens and runs its result, no topic is asked): its rung 3 is the window the use
-opened, rung 4 has no topic, and rung 5 is the journal index the greeting set while that window opened. A take stage
-may also declare a fallback (a declared intervention inside the ladder, such as the puzzle box used by a console
+opened, rung 4 has no topic, and rung 5 is the journal index the greeting set while that window opened. A talk stage
+may also be one the speaker opens itself (spec 'approach' 'greeted': its script's ForceGreeting when the player comes
+near): rung 2 is the walk to it on foot (never a teleport), rung 3 the window its script opened, by the "Dialogue
+opened (by a script's ForceGreeting from ...)" line of dbg events dialogue. A slay stage (a foe whose death's script
+moves the quest, fought to its death with the player's keys by dbg npcattack) has the rungs of a place, an approach
+(the fight that killed it), a script (its death read and the script's Event lines), a journal index and a notice. A
+take stage may also declare a fallback (a declared intervention inside the ladder, such as the puzzle box used by a console
 activate when the use key cannot focus it): only after the use ends as the fallback names and its step completed, the
 rungs it stands in for (the approach and the use) are INTERVENED, never yes, and a run without a failure ends QUEST
-RESULT INTERVENED, never PASS.
+RESULT INTERVENED, never PASS. A travel stage (a ride by a speaker's Travel service: the conversation's Travel row,
+then the travel menu's own row, fare, hours and arrival) is outside the ladder like a cast stage, and played, never
+an intervention or a teleport: its evidence is the service chosen and not refused, the menu's row, the ride's done
+line with its fare paid, and the arrival's map after it; a pass names it ("services used: ..."). An hours stage (time
+passed by the rest window's own rules to the hour a quest waits for, such as Holamayan's portal at dawn) is outside
+the ladder too, and played: its evidence is every rest the window's own (or every wait, where the window offers only
+Wait), the last ending at the hour named, the clock reaching the time after it and read there, and the journal
+unmoved; a pass names it ("hours passed by rests: ..." or "by waits"), with a level-up the rests opened, played by the
+run's handler, among the level-ups.
 
 Exit 0: PASS; 1: FAIL (the rung named); 2: no run of a known quest macro in the log; 3: INTERVENED (every rung has
 its evidence, some only through a declared intervention: not a played pass).
@@ -90,6 +103,26 @@ ROOMS = {
     'underworks': 'Vivec, St. Olms Underworks',
     'olms waistworks': 'Vivec, St. Olms Waistworks',
     'ald skar': 'Ald-ruhn, Ald Skar Inn',
+    'zabamund': "Urshilaku Camp, Zabamund's Yurt",
+    'ashkhan': "Urshilaku Camp, Ashkhan's Yurt",
+    'wise woman': "Urshilaku Camp, Wise Woman's Yurt",
+    'juno': 'Urshilaku, Juno Burial',
+    'buckmoth': 'Buckmoth Legion Fort, Interior',
+    'druegh': "Gnaar Mok, Druegh-jigger's Rest",
+    'carcass': 'Ilunibi, Carcass of the Saint',
+    'spine': "Ilunibi, Marowak's Spine",
+    'heart': 'Ilunibi, Blackened Heart',
+    'rattle': "Ilunibi, Soul's Rattle",
+    'telfyr': 'Tower of Tel Fyr, Hall of Fyr',
+    'onyx': 'Tower of Tel Fyr, Onyx Hall',
+    'corprusarium': 'Corprusarium',
+    'bowels': 'Corprusarium Bowels',
+    'wisdom': 'Vivec, Hall of Wisdom',
+    'miloquarters': "Vivec, Milo's Quarters",
+    'processing': 'Ministry of Truth, Hall of Processing',
+    'prisonkeep': 'Ministry of Truth, Prison Keep',
+    'holding': 'Ministry of Truth, Holding Cells',
+    'holamayan': 'Holamayan Monastery',
 }
 _ROOM_TABLES = {}
 
@@ -832,6 +865,838 @@ QUESTS['quests/main/from_zainsubani_to_urshilaku_orders'] = {
                     'A1_11_ZainsubaniInformant read back finished at 50'))},
         _HASPHAT[-1]),
 }
+# Rung 15, Meet Sul-Matuul in the Urshilaku camp (A2_1_MeetSulMatuul 35, 40, 42): from the save urshilaku_orders, the
+# road to Zabamund (the teleport fallback, declared), the tribute of 200 gold for his permission (35), the road to
+# Sul-Matuul walked through the camp's yurt doors (out of Zabamund's yurt, across the camp's exterior, into the
+# Ashkhan's yurt), the Nerevarine prophecies and his initiation rite (40), the way to the burial caverns (42), and the
+# journal kept over the waypoint save bonebiter_orders.
+QUESTS['quests/main/from_urshilaku_orders_to_bonebiter_orders'] = {
+    'title': 'the main quest from the waypoint save urshilaku_orders: Zabamund\'s permission bought with a tribute, '
+             'Sul-Matuul\'s initiation rite and the way to the Urshilaku Burial Caverns (A2_1_MeetSulMatuul 35, 40 '
+             'and 42)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['caius']), 'the save\'s place, Caius\'s house'),
+                   (r'^assert journal A2_1_MeetSulMatuul = 1$', 'the journal A2_1_MeetSulMatuul at 1'),
+                   (r'^assert item bk_a1_1_packagedecoded = 1$', 'the decoded package carried'),
+                   (r'^assert item gold_001 >= 200$', 'the 200 gold of the tribute carried'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save urshilaku_orders of quests/main/from_zainsubani_to_urshilaku_orders: '
+                   'A2_1_MeetSulMatuul 1, bk_A1_1_PackageDecoded carried, level 3'},
+        {'id': 'zabamund', 'kind': 'road', 'legs': 1},
+        {'id': 'tribute', 'kind': 'talk', 'speaker': 'zabamund', 'map': MAPS['zabamund'], 'approach': True,
+         'steps': (('topic:nerevarine_prophecies', 'nerevarine prophecies'), ('choice:4', 'nerevarine prophecies')),
+         'effects': ((r'^Event: Item removed \(id: gold_001, count 200\b',
+                      'the tribute taken: player->removeitem gold_001 200'),),
+         'journal': ('A2_1_MeetSulMatuul', 35),
+         'master': 'DIAL "Nerevarine prophecies", speaker zabamund, A2_1_MeetSulMatuul 1 or more: INFO '
+                   '7361308292213827751 (Choice 1 a duel, 2 worthy deeds, 3 humble words, 4 the tribute of 200 gold), '
+                   'INFO 7144368928378775 (Choice 4, Gold_001 200 or more: player->removeitem gold_001 200, Journal '
+                   'A2_1_MeetSulMatuul 35, "sul-matuul"->setdisposition 50, setfight 30, stopcombat); with less gold '
+                   'INFO 2691598611640011840, no journal change'},
+        {'id': 'ashkhan', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        {'id': 'rite', 'kind': 'talk', 'speaker': 'sul-matuul', 'map': MAPS['ashkhan'], 'approach': True,
+         'steps': (('link:nerevarine_prophecies', 'nerevarine prophecies'), ('link:initiation_rite', 'initiation rite')),
+         'effects': (),
+         'journal': ('A2_1_MeetSulMatuul', 40),
+         'master': 'Greeting 5, speaker sul-matuul, A2_1_MeetSulMatuul 35 or more, TalkedToPc 0: INFO '
+                   '320763559347430317 (names the Nerevarine prophecies); DIAL "Nerevarine prophecies", 30 or more: '
+                   'INFO 26046267772728426298 (names the initiation rite, no journal change); DIAL "initiation rite", '
+                   '30 or more: INFO 798277064645198 (Journal A2_1_MeetSulMatuul 40)'},
+        {'id': 'caverns', 'kind': 'talk', 'speaker': 'sul-matuul',
+         'steps': (('link:urshilaku_burial_caverns', 'urshilaku burial caverns'),),
+         'effects': (),
+         'journal': ('A2_1_MeetSulMatuul', 42),
+         'master': 'DIAL "Urshilaku burial caverns", speaker sul-matuul: INFO 109157293168932349 (Journal '
+                   'A2_1_MeetSulMatuul 42); from 45 INFO 197151752525826986, no journal change'},
+        {'id': 'ritekept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save bonebiter_orders)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_1_MeetSulMatuul\): stage 42 now, active;', 'A2_1_MeetSulMatuul read back active at 42'),
+                   (r'(?i)\(A1_11_ZainsubaniInformant\): stage 50 now, finished;',
+                    'A1_11_ZainsubaniInformant read back finished at 50'))},
+        _HASPHAT[-1]),
+}
+# Rung 16, the Bonebiter Bow (A2_1_MeetSulMatuul at 42; taking the bow sets no index): from the save bonebiter_orders,
+# a silver war axe and ten Restore Health potions given (declared: the wraith resists normal weapons), the road into
+# Urshilaku, Juno Burial (the teleport fallback, declared), the wraith of Sul-Senipul fought and its body searched for
+# the bow, and the state kept over the waypoint save bonebiter.
+_WRAITH = {372238: 'wraith_sul_senipul'}
+QUESTS['quests/main/from_bonebiter_orders_to_bonebiter'] = {
+    'title': 'the main quest from the waypoint save bonebiter_orders: the wraith of Sul-Senipul fought in the Urshilaku '
+             'burial caverns and the Bonebiter Bow taken from its body (A2_1_MeetSulMatuul at 42)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['ashkhan']), 'the save\'s place, the Ashkhan\'s yurt'),
+                   (r'^assert journal A2_1_MeetSulMatuul = 42$', 'the journal A2_1_MeetSulMatuul at 42'),
+                   (r'^assert item bonebiter_bow_unique = 0$', 'the bow not yet carried'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save bonebiter_orders of quests/main/from_urshilaku_orders_to_bonebiter_orders: '
+                   'A2_1_MeetSulMatuul 42, level 3'},
+        {'id': 'bowkit', 'kind': 'prep',
+         'what': 'a silver war axe and ten Restore Health potions given (give-items), the axe equipped (console-equip): '
+                 'the wraith resists normal weapons (its spell immune to normal weapons) and the iron battle axe '
+                 'carried is one; buying both is the played path once a barter has a console word'},
+        {'id': 'juno', 'kind': 'road', 'legs': 1},
+        {'id': 'wraith', 'kind': 'fight', 'foes': _WRAITH,
+         'lines': ((r'^dbg npcloot: OK: .*\(reference 372238\) looted ', 'its body searched (dbg npcloot)'),
+                   (r'^Event: Item added \(id: bonebiter_bow_unique, count 1\b', 'the Bonebiter Bow taken')),
+         'what': 'the wraith of Sul-Senipul, which carries the bow and attacks on sight',
+         'master': 'CREA wraith_sul_senipul (level 10, 200 health, Fight 90; its inventory: bonebiter_bow_unique 1), '
+                   'placed in Urshilaku, Juno Burial, reference 372238; WEAP bonebiter_bow_unique is placed nowhere '
+                   'else'},
+        {'id': 'bowkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save bonebiter)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_1_MeetSulMatuul\): stage 42 now, active;', 'A2_1_MeetSulMatuul read back active at 42'))},
+        _HASPHAT[-1]),
+}
+
+
+def _nibani(sid, steps, index, master):
+    """A talk stage of Nibani Maesa's (no approach: the conversation goes on) setting A2_1_MeetSulMatuul INDEX."""
+    return {'id': sid, 'kind': 'talk', 'speaker': 'nibani maesa', 'steps': steps, 'effects': (),
+            'journal': ('A2_1_MeetSulMatuul', index), 'master': master}
+
+
+# Rung 17, the end of Meet Sul-Matuul (A2_1_MeetSulMatuul 45 to 60): from the save bonebiter, the road to Sul-Matuul
+# (the teleport fallback, declared), the bow shown under initiation rite (45, Clanfriend of the Ashlanders), the road
+# to Nibani Maesa walked through the camp's yurt doors (out of the Ashkhan's yurt, across the camp's exterior, into the
+# Wise Woman's yurt), her prophecies' parts asked one by one (51 to 56) before her test
+# (60, her copies of the Stranger and the Seven Visions), and the journal kept over the waypoint save nibani_test.
+QUESTS['quests/main/from_bonebiter_to_nibani_test'] = {
+    'title': 'the main quest from the waypoint save bonebiter: the Bonebiter Bow brought to Sul-Matuul (Clanfriend of '
+             'the Ashlanders) and Nibani Maesa\'s prophecies and test (A2_1_MeetSulMatuul 45, 51 to 56 and 60)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['juno']), 'the save\'s place, Juno Burial'),
+                   (r'^assert journal A2_1_MeetSulMatuul = 42$', 'the journal A2_1_MeetSulMatuul at 42'),
+                   (r'^assert item bonebiter_bow_unique = 1$', 'the Bonebiter Bow carried'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save bonebiter of quests/main/from_bonebiter_orders_to_bonebiter: A2_1_MeetSulMatuul '
+                   '42, bonebiter_bow_unique carried, level 3'},
+        {'id': 'ashkhanback', 'kind': 'road', 'legs': 1},
+        {'id': 'clanfriend', 'kind': 'talk', 'speaker': 'sul-matuul', 'map': MAPS['ashkhan'], 'approach': True,
+         'steps': (('link:initiation_rite', 'initiation rite'),),
+         'effects': ((r'^Event: Faction rank changed \(id: ashlanders, rank 0\b',
+                      'Clanfriend of the Ashlanders: PCJoinFaction Ashlanders'),),
+         'journal': ('A2_1_MeetSulMatuul', 45),
+         'master': 'Greeting 5, speaker sul-matuul, A2_1_MeetSulMatuul 40 or more: INFO 2849015945193005033 (names the '
+                   'initiation rite); DIAL "initiation rite", 40 or more, bonebiter_bow_unique carried: INFO '
+                   '326995002383219361 (Journal A2_1_MeetSulMatuul 45, PCJoinFaction Ashlanders, moddisposition 10); '
+                   'without the bow INFO 9722245681613512088, no journal change'},
+        {'id': 'wisewoman', 'kind': 'road', 'legs': 3, 'walk_from': 1},
+        dict(_nibani('aspect', (('link:nerevarine_prophecies', 'nerevarine prophecies'),
+                                ('choice:1', 'nerevarine prophecies'),
+                                ('topic:aspect_and_uncertain_parents', 'aspect and uncertain parents')), 51,
+                     'Greeting 5, speaker nibani maesa, A2_1_MeetSulMatuul 45 or more, TalkedToPc 0: INFO '
+                     '1365821533309003650 (names the Nerevarine prophecies); DIAL "Nerevarine prophecies", 45 or more: '
+                     'INFO 308574348295993367 (the prophecies\' parts, Choice "Continue" 1), INFO 75526499859125128 '
+                     '(Choice 1: names pass the test); DIAL "aspect and uncertain parents": INFO 1426926134384111555 '
+                     '(Journal A2_1_MeetSulMatuul 51)'),
+             map=MAPS['wise woman'], approach=True),
+        _nibani('moonstar', (('topic:the_moon-and-star', 'the moon-and-star'),), 52,
+                'DIAL "the moon-and-star", speaker nibani maesa, 45 or more: INFO 902225787121725962 (Journal 52)'),
+        _nibani('sleepers', (('topic:sleepers', 'sleepers'),), 53,
+                'DIAL "Sleepers", speaker nibani maesa, 45 or more: INFO 2043527440320024575 (Journal 53); INFO '
+                '1800316828321866805 before it once A1_SleepersAwake is at 3, the same index'),
+        _nibani('stranger', (('topic:the_stranger', 'the stranger'), ('choice:1', 'the stranger'),
+                             ('choice:1', 'the stranger')), 54,
+                'DIAL "the Stranger", speaker nibani maesa, 45 or more: INFO 495020993237137091 (Choice "Continue" '
+                '1), INFO 28402318451627019758 (Choice 1: the verses, Choice "Continue" 2), INFO 1297126814324225932 '
+                '(Choice 2: Journal 54)'),
+        _nibani('visions', (('topic:the_seven_visions', 'the seven visions'),) +
+                (('choice:1', 'the seven visions'),) * 5, 55,
+                'DIAL "the Seven Visions", speaker nibani maesa, 45 or more: INFO 325139792593719098 (Choice '
+                '"Continue" 1), INFO 9673301729418425, 11593132302554313065, 15906308612994716580 and '
+                '1582122572274135496 (Choice 1 to 4: the trials\' verses, Continue 2 to 5), INFO 2296923122880928794 '
+                '(Choice 5: Journal 55)'),
+        _nibani('lost', (('topic:lost_prophecies', 'lost prophecies'),), 56,
+                'DIAL "lost prophecies", speaker nibani maesa, 45 or more: INFO 2619330914230387314 (Journal 56); '
+                'the entries before it need A2_6_Incarnate 1 or A2_4_MiloGone 50'),
+        dict(_nibani('test', (('topic:pass_the_test', 'pass the test'),), 60,
+                     'DIAL "pass the test", speaker nibani maesa, 45 or more: INFO 309174525291904929 (Journal 60, '
+                     'Player->AddItem "bk_A2_1_SevenVisions" 1, Player->AddItem "bk_A2_1_TheStranger" 1, '
+                     'moddisposition 10)'),
+             effects=((r'^Event: Item added \(id: bk_a2_1_sevenvisions, count 1\b',
+                       'her copy of the Seven Visions: Player->AddItem "bk_A2_1_SevenVisions" 1'),
+                      (r'^Event: Item added \(id: bk_a2_1_thestranger, count 1\b',
+                       'her copy of the Stranger: Player->AddItem "bk_A2_1_TheStranger" 1'))),
+        {'id': 'nibanikept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save nibani_test)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_1_MeetSulMatuul\): stage 60 now, finished;',
+                    'A2_1_MeetSulMatuul read back finished at 60'))},
+        _HASPHAT[-1]),
+}
+
+
+def _caius_orders(sid, steps, index, master, effects=()):
+    """A talk stage of Caius Cosades's that opens the conversation again (orders asked by its link in his greeting)
+    and sets A2_2_6thHouse INDEX."""
+    return {'id': sid, 'kind': 'talk', 'speaker': 'caius cosades', 'map': MAPS['caius'], 'approach': True,
+            'steps': steps, 'effects': effects, 'journal': ('A2_2_6thHouse', index), 'master': master}
+
+
+# Rung 18, the start of the Sixth House Base (A2_2_6thHouse 1, 2, 5 and 7): from the save nibani_test, the road to
+# Caius in Balmora (the teleport fallback, declared), his very tough assignment answered willing but cautious (1, 400
+# gold), asked again and still cautious (2), asked a third time and ready for anything (5, 400 gold), the Sixth House
+# base asked (7), and the journal kept over the waypoint save sixth_house_orders.
+QUESTS['quests/main/from_nibani_test_to_sixth_house_orders'] = {
+    'title': 'the main quest from the waypoint save nibani_test: Caius Cosades\'s very tough assignment answered '
+             'cautiously twice, then the Sixth House base near Gnaar Mok and what Fort Buckmoth reported of it '
+             '(A2_2_6thHouse 1, 2, 5 and 7)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['wise woman']), 'the save\'s place, the wise woman\'s yurt'),
+                   (r'^assert journal A2_1_MeetSulMatuul = 60$', 'the journal A2_1_MeetSulMatuul at 60'),
+                   (r'^assert journal A2_2_6thHouse = 0$', 'A2_2_6thHouse not started'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$',
+                    'the character at level 3 (the cautious answers need a level under 6)')),
+         'master': 'the waypoint save nibani_test of quests/main/from_bonebiter_to_nibani_test: A2_1_MeetSulMatuul 60, '
+                   'bk_A2_1_SevenVisions and bk_A2_1_TheStranger carried, level 3'},
+        {'id': 'caiussixth', 'kind': 'road', 'legs': 1},
+        _caius_orders('cautious', (('link:orders', 'orders'), ('choice:2', 'orders')), 1,
+                      'Greeting 5, speaker caius cosades, A1_1_FindSpymaster 14 or more: INFO 2618730816270503334 '
+                      '(names orders); DIAL "Orders", A2_1_MeetSulMatuul 60 or more: INFO 4770290302917730510 (Choice '
+                      '1 ready for anything, 2 willing but cautious); Choice 2, PcLevel under 6: INFO '
+                      '324762905050632661 (Journal A2_2_6thHouse 1, Player->AddItem Gold_001 400); level 6 or more: '
+                      'INFO 2259272482394510942 (Choice "Continue" 3)',
+                      effects=((r'^Event: Item added \(id: gold_001, count 400\b',
+                                '400 gold: Player->AddItem Gold_001 400'),)),
+        _caius_orders('freelance', (('link:orders', 'orders'), ('choice:2', 'orders')), 2,
+                      'DIAL "Orders", speaker caius cosades, A2_2_6thHouse at 1: INFO 20963322832865117216 (Choice 4 '
+                      'ready, 5 willing but cautious); Choice 5, PcLevel under 6: INFO 148482385536758819 (Journal '
+                      'A2_2_6thHouse 2, no gold); level 6 or more: INFO 44223006522931235 (Choice "Continue" 3)'),
+        _caius_orders('sixthhouse', (('link:orders', 'orders'), ('choice:1', 'orders'), ('choice:1', 'orders')), 5,
+                      'DIAL "Orders", speaker caius cosades, A2_2_6thHouse at 2: INFO 4770290302917730510 again (the '
+                      'entry for 1 needs exactly 1); Choice 1: INFO 5309111512283917301 (Choice "Continue" 3); Choice '
+                      '3: INFO 1457411711895630236 (Journal A2_2_6thHouse 5, Player->AddItem Gold_001 400, "dagoth '
+                      'gares"->enable)',
+                      effects=((r'^Event: Item added \(id: gold_001, count 400\b',
+                                '400 gold: Player->AddItem Gold_001 400'),)),
+        {'id': 'basetold', 'kind': 'talk', 'speaker': 'caius cosades',
+         'steps': (('link:sixth_house_base', 'sixth house base'),),
+         'effects': (),
+         'journal': ('A2_2_6thHouse', 7),
+         'master': 'DIAL "Sixth House base", speaker caius cosades, A2_1_MeetSulMatuul 60 or more and A2_2_6thHouse '
+                   'under 50: INFO 883622486114287813 (Journal A2_2_6thHouse 7)'},
+        {'id': 'sixthkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save sixth_house_orders)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_2_6thHouse\): stage 7 now, active;', 'A2_2_6thHouse read back active at 7'),
+                   (r'(?i)\(A2_1_MeetSulMatuul\): stage 60 now, finished;',
+                    'A2_1_MeetSulMatuul read back finished at 60'))},
+        _HASPHAT[-1]),
+}
+# Rung 19, Raesa Pullia's report (A2_2_6thHouse 10): from the save sixth_house_orders, the road to Buckmoth Legion Fort
+# (the teleport fallback, declared), the Sixth House base asked by the link in her first greeting and its Continue, and
+# the journal kept over the waypoint save raesa_report.
+QUESTS['quests/main/from_sixth_house_orders_to_raesa_report'] = {
+    'title': 'the main quest from the waypoint save sixth_house_orders: Raesa Pullia at Fort Buckmoth on the patrol\'s '
+             'one survivor, the cave the locals call Ilunibi near Gnaar Mok and Dagoth Gares (A2_2_6thHouse 10)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['caius']), 'the save\'s place, Caius\'s house'),
+                   (r'^assert journal A2_2_6thHouse = 7$', 'the journal A2_2_6thHouse at 7'),
+                   (r'^assert item gold_001 >= 800$', 'the 800 gold of the orders carried'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save sixth_house_orders of quests/main/from_nibani_test_to_sixth_house_orders: '
+                   'A2_2_6thHouse 7, level 3'},
+        {'id': 'buckmoth', 'kind': 'road', 'legs': 1},
+        {'id': 'raesa', 'kind': 'talk', 'speaker': 'raesa pullia', 'map': MAPS['buckmoth'], 'approach': True,
+         'steps': (('link:sixth_house_base', 'sixth house base'), ('choice:1', 'sixth house base')),
+         'effects': (),
+         'journal': ('A2_2_6thHouse', 10),
+         'master': 'Greeting 5, speaker raesa pullia, A2_2_6thHouse 5 or more, TalkedToPc 0: INFO 175341960303625714 '
+                   '(names the Sixth House base); DIAL "Sixth House base", 5 or more: INFO 14693212602900226839 '
+                   '(Choice "Continue" 1), INFO 9240151851750911432 (Choice 1: Journal A2_2_6thHouse 10)'},
+        {'id': 'raesakept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save raesa_report)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_2_6thHouse\): stage 10 now, active;', 'A2_2_6thHouse read back active at 10'))},
+        _HASPHAT[-1]),
+}
+# Rung 20, the way to Ilunibi (A2_2_6thHouse holds at 10): from the save raesa_report, the road to the scout Balan in
+# Gnaar Mok (the teleport fallback, declared), the topic Ilunibi (an answer that only marks Khartag Point on the map:
+# index 20 of the quest is set by no entry or script of the three masters), the cave's door on Khartag Point (a
+# teleport, declared) and through it, and the journal kept over the waypoint save ilunibi_mouth.
+QUESTS['quests/main/from_raesa_report_to_ilunibi_mouth'] = {
+    'title': 'the main quest from the waypoint save raesa_report: the scout of Gnaar Mok asked about Ilunibi and the '
+             'cave entered on Khartag Point (A2_2_6thHouse holds at 10)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['buckmoth']), 'the save\'s place, Buckmoth Legion Fort'),
+                   (r'^assert journal A2_2_6thHouse = 10$', 'the journal A2_2_6thHouse at 10'),
+                   (r'^assert item gold_001 >= 800$', 'the 800 gold of the orders carried'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save raesa_report of quests/main/from_sixth_house_orders_to_raesa_report: '
+                   'A2_2_6thHouse 10, level 3'},
+        {'id': 'gnaarmok', 'kind': 'road', 'legs': 1},
+        {'id': 'scout', 'kind': 'talk', 'speaker': 'balan', 'map': MAPS['druegh'], 'approach': True,
+         'steps': (('topic:ilunibi', 'ilunibi'),),
+         'effects': (),
+         'journal': None, 'holds': ('A2_2_6thHouse', 10),
+         'master': 'DIAL "Ilunibi" in a Gnaar Mok cell: INFO 224505250272879331 (PcSneak 30 or more, disposition 30), '
+                   'INFO 54083088479877367 (disposition 50), INFO 20013219441605812658 (class Scout, disposition '
+                   '30); each ShowMap "Khartag Point", no Journal (index 20 has no setter in the three masters)'},
+        {'id': 'ilunibi', 'kind': 'road', 'legs': 2},
+        {'id': 'mouthkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save ilunibi_mouth)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_2_6thHouse\): stage 10 now, active;', 'A2_2_6thHouse read back active at 10'))},
+        _HASPHAT[-1]),
+}
+# Rung 21, the caves of Ilunibi walked (A2_2_6thHouse holds at 10): from the save ilunibi_mouth, three load doors down
+# (Carcass of the Saint to Marowak's Spine, reference 380133; to Blackened Heart, 380366; to Soul's Rattle, 379836),
+# each walked over the room's path grid and fought on the way, never a teleport; the journal kept over the waypoint save
+# souls_rattle. The foes are the rooms' own actors on the way (Morrowind.esm): the sleepers (dreamer, Sixth House,
+# Fight 90) and the levelled points, whose creature keeps the list reference's id (engine/aga/src/aw_actors.c), so
+# dbg fightallhostiles names the placed reference. At level 3 the lists give their lowest entries: ash_slave (the ash
+# lists), corprus_stalker or ash_slave (the Sixth House lists), scamp (the Daedra lists), ancestor_ghost (the tomb
+# lists).
+ILUNIBI_FOES = {380121: 'dreamer', 409987: 'in_6th_ash_lev+2', 409988: 'in_6th_ash_lev+2',
+                380360: 'dreamer', 380361: 'dreamer', 380362: 'dreamer', 409990: 'in_6th_all_lev+2',
+                409991: 'in_dae_all_lev+2', 409992: 'in_6th_all_lev+2', 409993: 'in_tomb_all_lev+2',
+                409981: 'in_dae_all_lev+2', 409982: 'in_tomb_all_lev+2', 409983: 'in_6th_all_lev+2',
+                409984: 'in_6th_ash_lev+2', 409985: 'in_6th_ash_lev+2'}
+QUESTS['quests/main/from_ilunibi_mouth_to_souls_rattle'] = {
+    'title': 'the main quest from the waypoint save ilunibi_mouth: the caves of Ilunibi walked down to Soul\'s Rattle, '
+             'their sleepers and creatures fought on the way (A2_2_6thHouse holds at 10)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['carcass']), 'the save\'s place, Ilunibi, Carcass of the '
+                    'Saint'),
+                   (r'^assert journal A2_2_6thHouse = 10$', 'the journal A2_2_6thHouse at 10'),
+                   (r'^assert item gold_001 >= 800$', 'the 800 gold of the orders carried'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save ilunibi_mouth of quests/main/from_raesa_report_to_ilunibi_mouth: '
+                   'A2_2_6thHouse 10, level 3'},
+        {'id': 'caves', 'kind': 'road', 'legs': 3, 'walk_from': 1, 'foes': ILUNIBI_FOES},
+        {'id': 'rattlekept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save souls_rattle)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_2_6thHouse\): stage 10 now, active;', 'A2_2_6thHouse read back active at 10'))},
+        _HASPHAT[-1]),
+}
+# Rung 22, Dagoth Gares (A2_2_6thHouse 10 to 50, the quest's end): from the save souls_rattle, the walk on foot to him
+# in Soul's Rattle until his script greets the player (CorprusOnPC: ForceGreeting within 1000 units), the room's own
+# actors fought on the way; his answers under Dagoth Ur (40), Sixth House (42), Sixth House servants (44), our enemy
+# (46), Ilunibi shrine (48) and Lord's friendship with its Continue (49); the player's fight to his death, whose script
+# gives corprus, shows its box and sets 50; kept over the waypoint save dagoth_gares.
+GARES_REF = 470765
+RATTLE_FOES = {380664: 'dreamer', 380665: 'dreamer_05', 409996: 'in_dae_all_lev+2', 409997: 'in_6th_all_lev+2',
+               409998: 'in_6th_ash_lev+2', GARES_REF: 'dagoth gares'}
+
+
+def _gares(sid, steps, index, info):
+    """A stage of Dagoth Gares's conversation after the first: the window his greeting opened, one answer (STEPS)
+    that sets A2_2_6thHouse INDEX (the master's INFO)."""
+    return {'id': sid, 'kind': 'talk', 'speaker': 'dagoth gares', 'steps': steps, 'effects': (),
+            'journal': ('A2_2_6thHouse', index),
+            'master': '%s, speaker dagoth gares, no other condition: Journal A2_2_6thHouse %d' % (info, index)}
+
+
+QUESTS['quests/main/from_souls_rattle_to_dagoth_gares'] = {
+    'title': 'the main quest from the waypoint save souls_rattle: Dagoth Gares walked to until his script greets the '
+             'player, his answers heard and his death fought (A2_2_6thHouse 40 to 50)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['rattle']), 'the save\'s place, Ilunibi, Soul\'s Rattle'),
+                   (r'^assert journal A2_2_6thHouse = 10$', 'the journal A2_2_6thHouse at 10'),
+                   (r'^assert item gold_001 >= 800$', 'the 800 gold of the orders carried'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save souls_rattle of quests/main/from_ilunibi_mouth_to_souls_rattle: '
+                   'A2_2_6thHouse 10, level 3'},
+        {'id': 'gares', 'kind': 'talk', 'speaker': 'dagoth gares', 'map': MAPS['rattle'], 'approach': 'greeted',
+         'ref': GARES_REF, 'script': 'CorprusOnPC', 'foes': RATTLE_FOES,
+         'steps': (('topic:dagoth_ur', 'dagoth ur'),),
+         'effects': (),
+         'journal': ('A2_2_6thHouse', 40),
+         'master': 'CREA dagoth gares (level 14, Fight 90), script CorprusOnPC: if GetDistance Player < 1000, '
+                   'ForceGreeting once; Greeting 1, TalkedToPc 0: INFO 7515207672663932667; DIAL "Dagoth Ur": INFO '
+                   '14148643117627102 (Journal A2_2_6thHouse 40)'},
+        _gares('house', (('topic:sixth_house', 'sixth house'),), 42, 'DIAL "Sixth House": INFO 103431475510462377'),
+        _gares('servants', (('topic:sixth_house_servants', 'sixth house servants'),), 44,
+               'DIAL "Sixth House servants": INFO 1849614430326495910 (its text links our enemy)'),
+        _gares('enemy', (('link:our_enemy', 'our enemy'),), 46, 'DIAL "our enemy": INFO 346031212707530374'),
+        _gares('shrine', (('topic:ilunibi_shrine', 'ilunibi shrine'),), 48,
+               'DIAL "Ilunibi shrine": INFO 2496610693542231715'),
+        _gares('friendship', (('topic:lord\'s_friendship', 'lord\'s friendship'), ('choice:1', 'lord\'s friendship')),
+               49, 'DIAL "Lord\'s friendship": INFO 22751258583106521732 (Choice "Continue" 1), INFO '
+                   '108707789268526921 under Choice 1'),
+        {'id': 'slay', 'kind': 'slay', 'foe': (GARES_REF, 'dagoth gares'), 'map': MAPS['rattle'],
+         'effects': ((r'^Event: Spell added \(id: corprus, actor: player\)', 'corprus given: player->AddSpell Corprus'),
+                     (r'^Event: Message box \(by script corprusonpc on reference %d; buttons 1: \[Ok\];' % GARES_REF,
+                      'his dying words in a box with one button, Ok')),
+         'journal': ('A2_2_6thHouse', 50),
+         'master': 'CREA dagoth gares, script CorprusOnPC: if OnDeath, player->AddSpell "Corprus", MessageBox with '
+                   'the button "Ok", Journal A2_2_6thHouse 50 (the finished flag in Tribunal.esm and Bloodmoon.esm)'},
+        {'id': 'garekept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save dagoth_gares)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_2_6thHouse\): stage 50 now, finished;', 'A2_2_6thHouse read back finished at 50'))},
+        _HASPHAT[-1]),
+}
+# Rung 23, the corprus cure orders (A2_3_CorprusCure 1 and 5): from the save dagoth_gares, the road to Caius in Balmora
+# (the teleport fallback, declared), his orders with A2_2_6thHouse at 50 (two Continues: the promotion to Traveller,
+# the Dwemer artifact, 1000 gold and three Levitation potions, 1), Tel Fyr asked by its link (5), and the journal kept
+# over the waypoint save corprus_orders.
+QUESTS['quests/main/from_dagoth_gares_to_corprus_orders'] = {
+    'title': 'the main quest from the waypoint save dagoth_gares: Caius Cosades\'s report on Dagoth Gares, the promotion '
+             'to Traveller and the corprus cure orders, Tel Fyr marked (A2_3_CorprusCure 1 and 5)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['rattle']), 'the save\'s place, Ilunibi, Soul\'s Rattle'),
+                   (r'^assert journal A2_2_6thHouse = 50$', 'the journal A2_2_6thHouse at 50'),
+                   (r'^assert item gold_001 >= 800$', 'the 800 gold of the orders carried'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save dagoth_gares of quests/main/from_souls_rattle_to_dagoth_gares: A2_2_6thHouse 50, '
+                   'corprus given, level 3'},
+        {'id': 'caiuscure', 'kind': 'road', 'legs': 1},
+        {'id': 'traveler', 'kind': 'talk', 'speaker': 'caius cosades', 'map': MAPS['caius'], 'approach': True,
+         'steps': (('link:orders', 'orders'), ('choice:1', 'orders'), ('choice:1', 'orders')),
+         'effects': ((r'^Event: Item added \(id: misc_dwrv_artifact50, count 1\b',
+                      'the Dwemer artifact: Player->AddItem misc_dwrv_artifact50 1'),
+                     (r'^Event: Item added \(id: gold_001, count 1000\b', '1000 gold: Player->AddItem Gold_001 1000'),
+                     (r'^Event: Item added \(id: p_levitation_q, count 3\b',
+                      'three Levitation potions: Player->AddItem P_Levitation_Q 3'),
+                     (r'^Event: Faction rank changed \(id: blades, rank 4\b', 'the promotion to Traveller: PCRaiseRank')),
+         'journal': ('A2_3_CorprusCure', 1),
+         'master': 'Greeting 5, speaker caius cosades, A1_1_FindSpymaster 14 or more: INFO 2618730816270503334 (names '
+                   'orders); DIAL "Orders", A2_2_6thHouse 50 or more: INFO 2620214463062927750 (Choice "Continue" 1), '
+                   'INFO 1302330988311795704 (Choice "Continue" 2), INFO 1774027995387524122 (Journal A2_3_CorprusCure '
+                   '1, PCRaiseRank, Player->AddItem misc_dwrv_artifact50 1, Gold_001 1000, P_Levitation_Q 3)'},
+        {'id': 'telfyr', 'kind': 'talk', 'speaker': 'caius cosades',
+         'steps': (('link:tel_fyr', 'tel fyr'),),
+         'effects': (),
+         'journal': ('A2_3_CorprusCure', 5),
+         'master': 'DIAL "Tel Fyr", speaker caius cosades, A2_2_6thHouse 50 or more and A2_3_CorprusCure under 50: INFO '
+                   '21305261013183016692 (Journal A2_3_CorprusCure 5, ShowMap "Tel Fyr", ShowMap "Sadrith Mora")'},
+        {'id': 'curekept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save corprus_orders)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_2_6thHouse\): stage 50 now, finished;', 'A2_2_6thHouse read back finished at 50'),
+                   (r'(?i)\(A2_3_CorprusCure\): stage 5 now, active;', 'A2_3_CorprusCure read back active at 5'))},
+        _HASPHAT[-1]),
+}
+# Rung 24, Divayth Fyr (A2_3_CorprusCure 15, 20 and 25): from the save corprus_orders, the road to the Hall of Fyr at
+# Tel Fyr (the teleport fallback, declared), the Dwemer artifact given when his greeting asks about it (15), corprus
+# disease asked (20), the Nerevarine prophecies explained and its Continue (25: the potion offered for Yagrum Bagarn's
+# boots), and the journal kept over the waypoint save divayth_fyr.
+QUESTS['quests/main/from_corprus_orders_to_divayth_fyr'] = {
+    'title': 'the main quest from the waypoint save corprus_orders: Divayth Fyr at Tel Fyr given the Dwemer artifact, '
+             'his talk of corprus and the Nerevarine, and the cure he offers for Yagrum Bagarn\'s boots '
+             '(A2_3_CorprusCure 15, 20 and 25)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['caius']), 'the save\'s place, Caius\'s house'),
+                   (r'^assert journal A2_3_CorprusCure = 5$', 'the journal A2_3_CorprusCure at 5'),
+                   (r'^assert item misc_dwrv_artifact50 = 1$', 'the Dwemer artifact carried'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save corprus_orders of quests/main/from_dagoth_gares_to_corprus_orders: '
+                   'A2_3_CorprusCure 5, misc_dwrv_artifact50 carried, level 3'},
+        {'id': 'fyrroad', 'kind': 'road', 'legs': 1},
+        {'id': 'gift', 'kind': 'talk', 'speaker': 'divayth fyr', 'map': MAPS['telfyr'], 'approach': True,
+         'steps': (('choice:1', 'greeting 1'),),
+         'effects': ((r'^Event: Item removed \(id: misc_dwrv_artifact50, count 1\b',
+                      'the artifact given: Player->RemoveItem misc_dwrv_artifact50 1'),),
+         'journal': ('A2_3_CorprusCure', 15),
+         'master': 'Greeting 1, speaker divayth fyr, misc_dwrv_artifact50 carried: INFO 12986238521349227591 (Choice 1 '
+                   'offer it as a gift, 2 show it); Choice 1: INFO 159141733123312338 of the same greeting '
+                   '(Player->RemoveItem misc_dwrv_artifact50 1, Journal A2_3_CorprusCure 15, SetDisposition 80)'},
+        {'id': 'corprus', 'kind': 'talk', 'speaker': 'divayth fyr',
+         'steps': (('topic:corprus_disease', 'corprus disease'),),
+         'effects': (),
+         'journal': ('A2_3_CorprusCure', 20),
+         'master': 'DIAL "corprus disease", speaker divayth fyr, disposition 50 or more, A2_2_6thHouse 50 or more: INFO '
+                   '23639108742988324234 (Journal A2_3_CorprusCure 20, Choice 1 the prophecies explained, 2 not known)'},
+        {'id': 'offer', 'kind': 'talk', 'speaker': 'divayth fyr',
+         'steps': (('choice:1', 'corprus disease'), ('choice:1', 'corprus disease')),
+         'effects': (),
+         'journal': ('A2_3_CorprusCure', 25),
+         'master': 'DIAL "corprus disease", speaker divayth fyr: Choice 1, INFO 22065221482166914792 (Choice "Continue" '
+                   '3); Choice 3, INFO 2243271898244639 (Journal A2_3_CorprusCure 25)'},
+        {'id': 'fyrkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save divayth_fyr)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_2_6thHouse\): stage 50 now, finished;', 'A2_2_6thHouse read back finished at 50'),
+                   (r'(?i)\(A2_3_CorprusCure\): stage 25 now, active;', 'A2_3_CorprusCure read back active at 25'))},
+        _HASPHAT[-1]),
+}
+# Rung 25, Yagrum Bagarn's boots (A2_3_CorprusCure 40, A2_3_Corprus_Vistha 1): from the save divayth_fyr, down from
+# the Hall of Fyr through the Onyx Hall to the Corprusarium (the first door reached by the teleport fallback from Divayth
+# Fyr's upper floor, which the path grid does not join to the floor of the door: levitation's place; the second walked),
+# Vistha-Kai's warning (her greeting), the Corprusarium walked down to its Bowels and to Yagrum Bagarn, his boots asked
+# for by the link in his greeting, the journal kept over the waypoint save yagrum_boots. No inmate is fought (spared:
+# Divayth Fyr's greetings for a dead inmate lower his disposition below what his potion needs).
+CORPRUSARIUM_SPARED = {386678: 'corprus_lame_fyr01', 386679: 'corprus_lame_fyr02', 386680: 'corprus_stalker_fyr02',
+                       386681: 'corprus_stalker_fyr01', 103177: 'vistha_kai', 234433: 'corprus_lame_fyr03',
+                       234436: 'corprus_stalker_fyr03', 386682: 'corprus_lame_fyr04', 234438: 'yagrum bagarn',
+                       234439: 'uupse fyr'}
+QUESTS['quests/main/from_divayth_fyr_to_yagrum_boots'] = {
+    'title': 'the main quest from the waypoint save divayth_fyr: down to the Corprusarium, Vistha-Kai\'s warning, and '
+             'Yagrum Bagarn\'s boots in its Bowels, no inmate harmed (A2_3_CorprusCure 40, A2_3_Corprus_Vistha 1)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['telfyr']), 'the save\'s place, the Hall of Fyr'),
+                   (r'^assert journal A2_3_CorprusCure = 25$', 'the journal A2_3_CorprusCure at 25'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save divayth_fyr of quests/main/from_corprus_orders_to_divayth_fyr: '
+                   'A2_3_CorprusCure 25, level 3'},
+        {'id': 'tower', 'kind': 'road', 'legs': 2, 'walk_from': 2, 'spared': CORPRUSARIUM_SPARED},
+        {'id': 'vistha', 'kind': 'talk', 'speaker': 'vistha_kai', 'map': MAPS['corprusarium'], 'approach': True,
+         'greeting': True, 'steps': (), 'effects': (),
+         'journal': ('A2_3_Corprus_Vistha', 1),
+         'master': 'Greeting 1, speaker vistha_kai, TalkedToPc 0 and A2_3_CorprusCure 1 or more: INFO '
+                   '838272682464818781 (Journal A2_3_Corprus_Vistha 1)'},
+        {'id': 'bowels', 'kind': 'road', 'legs': 2, 'walk_from': 1, 'spared': CORPRUSARIUM_SPARED},
+        {'id': 'yagrum', 'kind': 'talk', 'speaker': 'yagrum bagarn', 'map': MAPS['bowels'], 'approach': True,
+         'steps': (('link:dwemer_boots', 'dwemer boots'),),
+         'effects': ((r'^Event: Item added \(id: dwemer_boots of flying, count 1\b',
+                      'the boots: Player->AddItem "Dwemer_Boots of Flying" 1'),),
+         'journal': ('A2_3_CorprusCure', 40),
+         'master': 'Greeting 1, speaker yagrum bagarn (a creature), TalkedToPc 0 and A2_3_CorprusCure 25 or more: INFO '
+                   '1173513103130394974 (names the Dwemer boots); DIAL "Dwemer boots", A2_3_CorprusCure 25 or more: '
+                   'INFO 11310263561489620560 (Player->AddItem "Dwemer_Boots of Flying" 1, Journal A2_3_CorprusCure '
+                   '40)'},
+        {'id': 'bootskept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save yagrum_boots)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_3_CorprusCure\): stage 40 now, active;', 'A2_3_CorprusCure read back active at 40'))},
+        _HASPHAT[-1]),
+}
+# Rung 26, the corprus cured (A2_3_CorprusCure 50, the quest's end): from the save yagrum_boots, back up through the
+# Corprusarium's three doors, walked, no inmate fought (spared), Divayth Fyr reached on his upper floor by the teleport
+# fallback (levitation's place, declared), the boots given and his potion taken there, two Continues, the journal kept
+# over the waypoint save corprus_cured where the quest reads finished.
+QUESTS['quests/main/from_yagrum_boots_to_corprus_cured'] = {
+    'title': 'the main quest from the waypoint save yagrum_boots: back up to Divayth Fyr, the boots given and his potion '
+             'taken before his eyes, the corprus cured (A2_3_CorprusCure 50)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['bowels']), 'the save\'s place, the Corprusarium Bowels'),
+                   (r'^assert journal A2_3_CorprusCure = 40$', 'the journal A2_3_CorprusCure at 40'),
+                   (r'^assert item dwemer_boots of flying = 1$', 'the boots carried'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save yagrum_boots of quests/main/from_divayth_fyr_to_yagrum_boots: '
+                   'A2_3_CorprusCure 40, the boots, level 3'},
+        {'id': 'climb', 'kind': 'road', 'legs': 3, 'walk_from': 1, 'spared': CORPRUSARIUM_SPARED},
+        {'id': 'upstairs', 'kind': 'road', 'legs': 1},
+        {'id': 'potion', 'kind': 'talk', 'speaker': 'divayth fyr', 'map': MAPS['telfyr'], 'approach': True,
+         'steps': (('topic:potion', 'potion'), ('choice:1', 'potion'), ('choice:1', 'potion'), ('choice:1', 'potion')),
+         'effects': ((r'^Event: Item removed \(id: dwemer_boots of flying, count 1\b',
+                      'the boots given: Player->RemoveItem "Dwemer_Boots of Flying" 1'),
+                     (r'^Event: Spell added \(id: corprus immunity, actor: player\)',
+                      'the immunity: player->addspell "corprus immunity"'),
+                     (r'^Event: Spell removed \(id: corprus, actor: player\)',
+                      'the disease\'s signs gone: player->removespell corprus')),
+         'journal': ('A2_3_CorprusCure', 50),
+         'master': 'DIAL "potion", speaker divayth fyr, disposition 50 or more, A2_3_CorprusCure 25 or more: INFO '
+                   '15308224362369325059 (the boots carried: Player->RemoveItem, Choice 1/2/3); Choice 1: INFO '
+                   '15529239743264811941 (Choice "Continue" 4); Choice 4: INFO 636330165231253963 (Choice "Continue" '
+                   '5); Choice 5: INFO 15488233542752612417 (Journal A2_3_CorprusCure 50, the three immunities, the '
+                   'cures cast, player->removespell corprus)'},
+        {'id': 'curedkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save corprus_cured)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_3_CorprusCure\): stage 50 now, finished;', 'A2_3_CorprusCure read back finished at 50'))},
+        _HASPHAT[-1]),
+}
+# Rung 27, Caius Cosades recalled (A2_4_MiloCaiusGone 5, A2_4_MiloGone 1): from the save corprus_cured, the road back to
+# Caius in Balmora (the teleport fallback, declared), the promotion to Operative asked by its link in his greeting (his
+# gold, clothes and ring), his last orders (Mehra Milo and the lost prophecies, the rank raised), and the journal kept
+# over the waypoint save caius_recalled.
+QUESTS['quests/main/from_corprus_cured_to_caius_recalled'] = {
+    'title': 'the main quest from the waypoint save corprus_cured: Caius Cosades recalled to the Imperial City, the '
+             'promotion to Operative with his gold, clothes and ring, and his last orders (A2_4_MiloCaiusGone 5, '
+             'A2_4_MiloGone 1)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['telfyr']), 'the save\'s place, the Hall of Fyr'),
+                   (r'^assert journal A2_3_CorprusCure = 50$', 'the journal A2_3_CorprusCure at 50'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save corprus_cured of quests/main/from_yagrum_boots_to_corprus_cured: '
+                   'A2_3_CorprusCure 50, level 3'},
+        {'id': 'caiusback', 'kind': 'road', 'legs': 1},
+        {'id': 'operative', 'kind': 'talk', 'speaker': 'caius cosades', 'map': MAPS['caius'], 'approach': True,
+         'steps': (('link:promoted_to_operative', 'promoted to operative'),),
+         'effects': ((r'^Event: Item added \(id: gold_001, count 750\b', '750 gold: Player->AddItem Gold_001 750'),
+                     (r'^Event: Item added \(id: caius_pants, count 1\b', 'his trousers: Player->AddItem Caius_pants 1'),
+                     (r'^Event: Item added \(id: caius_shirt, count 1\b', 'his shirt: Player->AddItem caius_shirt 1'),
+                     (r'^Event: Item added \(id: caius_ring, count 1\b', 'his ring: Player->AddItem caius_ring 1')),
+         'journal': ('A2_4_MiloCaiusGone', 5),
+         'master': 'Greeting 5, speaker caius cosades, A2_3_CorprusCure 50 or more: INFO 22194207702261424617 (names '
+                   'the promotion to Operative); DIAL "promoted to Operative", A2_3_CorprusCure 50 or more: INFO '
+                   '2114127706259639893 (Player->AddItem Gold_001 750, Caius_pants, caius_shirt, caius_ring, Journal '
+                   'A2_4_MiloCaiusGone 5)'},
+        {'id': 'recalled', 'kind': 'talk', 'speaker': 'caius cosades',
+         'steps': (('topic:orders', 'orders'),),
+         'effects': ((r'^Event: Faction rank changed \(id: blades, rank 5\b', 'the promotion to Operative: PCRaiseRank'),),
+         'journal': ('A2_4_MiloGone', 1),
+         'master': 'DIAL "Orders", speaker caius cosades, A2_3_CorprusCure 50 or more: INFO 256041812384511341 (Journal '
+                   'A2_4_MiloGone 1, PCRaiseRank, "bk_notetoamaya"->enable, "Mehra Milo"->PositionCell to the Ministry '
+                   'of Truth, Holding Cells)'},
+        {'id': 'recalledkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save caius_recalled)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_3_CorprusCure\): stage 50 now, finished;', 'A2_3_CorprusCure read back finished at 50'),
+                   (r'(?i)\(A2_4_MiloGone\): stage 1 now, active;', 'A2_4_MiloGone read back active at 1'))},
+        _HASPHAT[-1]),
+}
+# Rung 28, Mehra Milo's note and the Ministry's key (A2_4_MiloGone 10 and 15): from the save caius_recalled, the road to
+# Vivec's Hall of Wisdom (the teleport fallback, declared), the key to her quarters taken from behind the drape beside
+# her door, her quarters by that door (walked, the key opens its lock), her note to Amaya read where it lies (10) and
+# taken with the reader's own Take, her two Levitation potions, out of the Hall into the Temple canton (walked), up to
+# the Ministry of Truth's top entrance (a potion drunk; the flight the teleport fallback, declared: the Ministry floats
+# and no walk reaches it), Alvela Saram's key (15), and the journal kept over the waypoint save ministry_key.
+QUESTS['quests/main/from_caius_recalled_to_ministry_key'] = {
+    'title': 'the main quest from the waypoint save caius_recalled: Mehra Milo\'s note to Amaya in her quarters in the '
+             'Hall of Wisdom (A2_4_MiloGone 10), her Levitation potions, and Alvela Saram\'s key to the Ministry of '
+             'Truth (A2_4_MiloGone 15)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % re.escape(MAPS['caius']), 'the save\'s place, Caius Cosades\' house'),
+                   (r'^assert journal A2_4_MiloGone = 1$', 'the journal A2_4_MiloGone at 1'),
+                   (r'^assert item caius_ring = 1$', 'his ring carried'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save caius_recalled of quests/main/from_corprus_cured_to_caius_recalled: '
+                   'A2_4_MiloGone 1, A2_4_MiloCaiusGone 5, level 3'},
+        {'id': 'wisdomroad', 'kind': 'road', 'legs': 1},
+        {'id': 'milokey', 'kind': 'take', 'item': 'key_private quarters', 'map': MAPS['wisdom'],
+         'effects': ((r'^Event: Item added \(id: key_private quarters, count 1\b', 'the key carried'),),
+         'journal': None,
+         'master': 'KEY key_Private Quarters (reference 482632, Vivec, Hall of Wisdom, behind a drape beside the door '
+                   'to Milo\'s Quarters), no script, no owner: taken as any item; that door (reference 482765, lock '
+                   '20) names it as its key'},
+        {'id': 'quarters', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'note', 'kind': 'take', 'item': 'bk_notetoamaya', 'map': MAPS['miloquarters'], 'outcome': 'book opened',
+         'effects': ((r'^reader: take: done: "[^"]*" \(bk_notetoamaya, reference 470785\) taken$',
+                      'the note taken with the reader\'s Take (dbg reader take)'),
+                     (r'^Event: Item added \(id: bk_notetoamaya, count 1\b', 'the note carried')),
+         'journal': ('A2_4_MiloGone', 10),
+         'master': 'BOOK bk_NoteToAmaya (reference 470785, Vivec, Milo\'s Quarters, on the dresser), no owner, script '
+                   'AmayaJournal: OnActivate: Journal A2_4_MiloGone 10, Activate (the note opens in the reader); '
+                   'Caius\'s orders enabled it (rung 27)'},
+        {'id': 'potions', 'kind': 'take', 'item': 'p_levitation_q', 'map': MAPS['miloquarters'],
+         'effects': ((r'^Event: Item added \(id: p_levitation_q, count 1, now 2\)', 'both potions carried'),),
+         'journal': None,
+         'master': 'ALCH P_Levitation_Q (references 470814 and 470815, Vivec, Milo\'s Quarters, beside the note), no '
+                   'owner, no script: taken as any item; the Ministry of Truth is reached by levitation'},
+        {'id': 'hallout', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'ascent', 'kind': 'road', 'legs': 1},
+        {'id': 'alvela', 'kind': 'talk', 'speaker': 'alvela saram', 'map': 'vivec_city', 'approach': True,
+         'steps': (('link:visit_anyone', 'visit anyone'), ('choice:1', 'visit anyone')),
+         'effects': ((r'^Event: Item added \(id: key_ministry_ext, count 1\b',
+                      'the key to the Ministry\'s entrance: Player->AddItem Key_Ministry_Ext 1'),),
+         'journal': ('A2_4_MiloGone', 15),
+         'master': 'Greeting 5, speaker alvela saram, A2_4_MiloGone 10 or more: INFO 15415106972730116864 (names the '
+                   'visit); DIAL "visit anyone", the player not of the Temple: INFO 143728122798129799 (Choice '
+                   '"Continue" 1); Choice 1: INFO 26889233861670824623 (Player->RemoveItem and AddItem Key_Ministry_Ext '
+                   '1, Journal A2_4_MiloGone 15); a Temple member: INFO 3009666792526426372 and 2435555341558612371, '
+                   'the same key and index'},
+        {'id': 'keykept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save ministry_key)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_4_MiloGone\): stage 15 now, active;', 'A2_4_MiloGone read back active at 15'))},
+        _HASPHAT[-1]),
+}
+# Rung 29: the Ministry of Truth's people (Morrowind.esm, the rooms' CELL references), spared on every leg: the guards
+# with fight 90 attack on sight (Miara Viake, Trevyn Fedos, Andalin Hardil in the Hall of Processing; Fadren Dalis,
+# Ervas Aradil and Favas Nilem in the Prison Keep), and Alvela Saram's warning asks that no Ordinator's blood be shed
+MINISTRY_HALL = {383359: 'grand inquisitor', 383360: 'brelo athelvis', 383361: 'andalin hardil', 383362: 'tamira vian',
+                 383363: 'ilet tistar', 383364: 'miara viake', 383365: 'trevyn fedos'}
+MINISTRY_KEEP = {383597: 'vobend dulfass', 383598: "hyna dorn'ke", 383599: 'daglin selarar', 383600: 'fadren dalis',
+                 383601: 'duldrar saren', 383602: 'favas nilem', 383603: 'ervas aradil'}
+_UNLOCKED = (r'^Event: Message box notice \(by [^;]*; no buttons, a timed notice; at .*; text: Your spell has unlocked '
+             r'its target\.\)$')
+QUESTS['quests/main/from_ministry_key_to_milo_freed'] = {
+    'title': 'the main quest from the waypoint save ministry_key: into the Ministry of Truth by its upper back door, its '
+             'two locks opened by scrolls with its guards passed unseen and never fought, Mehra Milo given a Divine '
+             'Intervention scroll for her escape (A2_4_MiloGone 20), and out by another to Ebonheart',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map vivec_city$', 'the save\'s place, the Ministry of Truth\'s top entrance'),
+                   (r'^assert journal A2_4_MiloGone = 15$', 'the journal A2_4_MiloGone at 15'),
+                   (r'^assert item key_ministry_ext = 1$', 'Alvela Saram\'s key carried'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save ministry_key of quests/main/from_caius_recalled_to_ministry_key: A2_4_MiloGone '
+                   '15, Key_Ministry_Ext carried, level 3'},
+        {'id': 'kit', 'kind': 'prep',
+         'what': 'two Scrolls of Ondusi\'s Unhinging (Touch Open 40 to 60), two Exclusive Invisibility potions and a '
+                 'second Scroll of Divine Intervention given (give-items): the Prison Keep\'s door and Mehra Milo\'s '
+                 'cell door are locked (10 and 15; the second door\'s key lies in a desk its guard owns), the guards '
+                 'with fight 90 attack on sight, and she takes one Divine Intervention scroll for her escape'},
+        {'id': 'backdoor', 'kind': 'road', 'legs': 2, 'walk_from': 1},
+        {'id': 'hall', 'kind': 'road', 'legs': 1, 'walk_from': 1, 'spared': MINISTRY_HALL},
+        {'id': 'hallopen', 'kind': 'cast', 'item': 'sc_ondusisunhinging', 'name': 'Scroll of Ondusi\'s Unhinging',
+         'map': MAPS['processing'],
+         'lines': ((_UNLOCKED, 'the Prison Keep\'s door unlocked, the game\'s notice (GMST sMagicOpenSuccess)'),),
+         'master': 'DOOR door_cavern_doors10 (reference 383366, Ministry of Truth, Hall of Processing, to the Prison '
+                   'Keep), lock 10, key key_ministry_sectors (in the Grand Inquisitor\'s desk); BOOK '
+                   'sc_ondusisunhinging, Cast Once, Touch Open 40 to 60'},
+        {'id': 'keepdoor', 'kind': 'road', 'legs': 1, 'walk_from': 1, 'spared': MINISTRY_HALL},
+        {'id': 'keep', 'kind': 'road', 'legs': 1, 'walk_from': 1, 'spared': MINISTRY_KEEP},
+        {'id': 'keepopen', 'kind': 'cast', 'item': 'sc_ondusisunhinging', 'name': 'Scroll of Ondusi\'s Unhinging',
+         'map': MAPS['prisonkeep'],
+         'lines': ((_UNLOCKED, 'Mehra Milo\'s cell door unlocked, the game\'s notice (GMST sMagicOpenSuccess)'),),
+         'master': 'DOOR ex_velothicave_door_03 (reference 383610, Ministry of Truth, Prison Keep, to the Holding '
+                   'Cells\' first cave), lock 15, key key_ministry_cells (in Ervas Aradil\'s desk, his); BOOK '
+                   'sc_ondusisunhinging, Cast Once, Touch Open 40 to 60'},
+        {'id': 'cells', 'kind': 'road', 'legs': 1, 'walk_from': 1, 'spared': MINISTRY_KEEP},
+        {'id': 'mehra', 'kind': 'talk', 'speaker': 'mehra milo', 'map': MAPS['holding'], 'approach': True,
+         'steps': (('link:divine_intervention_scrolls', 'divine intervention scrolls'),
+                   ('choice:1', 'divine intervention scrolls')),
+         'effects': ((r'^Event: Item removed \(id: sc_divineintervention, count 1\b',
+                      'a Divine Intervention scroll given to her: Player->RemoveItem sc_divineintervention 1'),),
+         'journal': ('A2_4_MiloGone', 20),
+         'master': 'Greeting 5, speaker mehra milo, A2_4_MiloGone 1 or more: INFO 22473318671543024450 (names the '
+                   'scrolls); DIAL "Divine Intervention scrolls", a scroll carried: INFO 1345913876324724030 (Choice '
+                   '"Continue" 1; without one INFO 15942158561727328187); Choice 1: INFO 133612291843529903 (Journal '
+                   'A2_4_MiloGone 20, moddisposition 40, Player->RemoveItem sc_divineintervention 1, ShowMap '
+                   'Holamayan, StartScript MoveMehra)'},
+        {'id': 'divine', 'kind': 'cast', 'item': 'sc_divineintervention', 'name': 'Scroll of Divine Intervention',
+         'map': MAPS['holding'], 'to': 'vivec_city',
+         'lines': ((r'^Divine Intervention from .*\(marker 270726, ',
+                    'where it leads from the cells, read before the cast (dbg mark spell): Ebonheart\'s marker, '
+                    'reference 270726'),),
+         'master': 'BOOK sc_divineintervention, Cast Once, Self Divine Intervention; from Ministry of Truth, Holding '
+                   'Cells the nearest DivineMarker is Ebonheart\'s (reference 270726, cell 1,-13; '
+                   'tools/intervention_markers.py show)'},
+        {'id': 'freedkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save milo_freed)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_4_MiloGone\): stage 20 now, active;', 'A2_4_MiloGone read back active at 20'))},
+        _HASPHAT[-1]),
+}
+# Rung 30 (Morrowind.esm): Blatta Hateria on the East Docks of Ebonheart, her words with Mehra Milo's friend who wants to
+# go fishing (A2_4_Milo_hola_go 1, which lifts her Service Refusal), her boat to Holamayan by her Travel service (a
+# service step: the menu's own row, fare, hours and arrival), Vevrana Aryon's greeting at the island's dock
+# (A2_4_MiloGone 22), the way up to the portal (the teleport fallback, declared: no path grid on the island), the rests
+# by the rest window's own rules until the hour before dawn and the clock to dawn, when the portal's shield turns open
+# (HolamayanCover), and the portal's door used while it stands open.
+QUESTS['quests/main/from_milo_freed_to_holamayan'] = {
+    'title': 'the main quest from the waypoint save milo_freed: Blatta Hateria asked to go fishing (A2_4_Milo_hola_go '
+             '1), her boat to Holamayan by her Travel service, Vevrana Aryon\'s greeting at its dock (A2_4_MiloGone 22), '
+             'the rests until dawn at the head of the path, and into Holamayan Monastery as its portal opens',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map vivec_city$', 'the save\'s place, the Imperial cult\'s marker at Ebonheart'),
+                   (r'^assert journal A2_4_MiloGone = 20$', 'the journal A2_4_MiloGone at 20'),
+                   (r'^assert item key_ministry_ext = 1$', 'the key to the Ministry\'s outer doors carried'),
+                   (r'^waitfor line "Level 3, level progress " timeout [0-9.]+$', 'the character at level 3')),
+         'master': 'the waypoint save milo_freed of quests/main/from_ministry_key_to_milo_freed: A2_4_MiloGone 20, '
+                   'Mehra Milo gone to Holamayan by her own scroll (StartScript MoveMehra), level 3'},
+        {'id': 'docks', 'kind': 'road', 'legs': 1},
+        {'id': 'blatta', 'kind': 'talk', 'speaker': 'blatta hateria', 'map': 'vivec_city', 'approach': True,
+         'steps': (('link:know_you', 'know you'), ('link:go_fishing', 'go fishing'), ('choice:1', 'go fishing')),
+         'effects': (),
+         'journal': ('A2_4_Milo_hola_go', 1),
+         'master': 'Greeting 5, speaker Blatta Hateria, A2_4_MiloGone 20 or more and never talked to: INFO '
+                   '2389420942070422981 (names "know you"); DIAL "know you", A2_4_MiloGone 20 or more: INFO '
+                   '1729619450435728325 (names "go fishing"); DIAL "go fishing": INFO 2403323401419630561 (Choice "Yes" 1 '
+                   '"Not Yet" 2), then Choice 1 with A2_4_MiloGone 20 or more: INFO 2819428756258831443 (Journal '
+                   'A2_4_Milo_hola_go 1); her Service Refusal INFO 12930289901453217560 holds while that index is under 1'},
+        {'id': 'boat', 'kind': 'travel', 'speaker': 'blatta hateria',
+         'row': 'Azura\'s Coast Region', 'map': 'vf2419', 'hours': 9,
+         'master': 'NPC Blatta Hateria (reference 294907, cell 2,-13), AI travel record DODT 160255 -36135 168: the dock '
+                   'of Holamayan\'s island, cell 19,-5 of Azura\'s Coast Region; the image\'s travel table: map vf2419, '
+                   '38 gold before the barter, 9 hours'},
+        {'id': 'vevrana', 'kind': 'talk', 'speaker': 'vevrana aryon', 'map': 'vf2419', 'approach': True,
+         'greeting': True, 'steps': (), 'effects': (),
+         'journal': ('A2_4_MiloGone', 22),
+         'master': 'DIAL "Greeting 5", speaker vevrana aryon, A2_4_MiloGone 20 or more (the entries before it need 25): '
+                   'INFO 21850285342544813140 (the stone pathway north from the docks, the portal that opens at dusk and '
+                   'dawn only; Journal A2_4_MiloGone 22)'},
+        {'id': 'path', 'kind': 'road', 'legs': 1},
+        {'id': 'twilight', 'kind': 'hours', 'map': 'vf2420', 'until': '6 a.m.', 'clock': '07:00',
+         'holds': ('A2_4_MiloGone', 22),
+         'place': 'the head of the path at the portal, cell 19,-4 \'Holamayan\'',
+         'master': 'ACTI ex_holamayan_cover_01 (reference 185885, cell 19,-4), script HolamayanCover: out of the menus, '
+                   'GameHour over 6 and under 8 or over 18 and under 20 turns it open (PlaySound "Door Stone Open", '
+                   'Rotate x 4 a second for 5 seconds), otherwise back; Vevrana Aryon\'s greeting: wait or rest at the '
+                   'head of the path'},
+        {'id': 'portal', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'holakept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save holamayan)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_4_MiloGone\): stage 22 now, active;', 'A2_4_MiloGone read back active at 22'))},
+        _HASPHAT[-1]),
+}
+# Rung 31 (Morrowind.esm): Gilvas Barelo, the abbot of Holamayan, asked about the lost prophecies from the topic list
+# (his greeting names no topic), and its Continue: A2_4_MiloGone 50, then 49 (an entry the journal dates without
+# lowering the stage), and the three copies. The quest stays active at 50, where Nibani Maesa reads it.
+_COPIES = (('bk_thelostprophecy', 'bk_TheLostProphecy', 'The Lost Prophecy'),
+           ('bk_thesevencurses', 'bk_TheSevenCurses', 'The Seven Curses'),
+           ("bk_kagrenac'stools", "bk_Kagrenac'sTools", 'Kagrenac\'s Tools'))
+QUESTS['quests/main/from_holamayan_to_prophecies'] = {
+    'title': 'the main quest from the waypoint save holamayan: Gilvas Barelo, the abbot of Holamayan, asked about the '
+             'lost prophecies, and their copies given: The Lost Prophecy, The Seven Curses and Kagrenac\'s Tools '
+             '(A2_4_MiloGone 50)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % MAPS['holamayan'], 'the save\'s place, inside Holamayan Monastery by its portal'),
+                   (r'^assert journal A2_4_MiloGone = 22$', 'the journal A2_4_MiloGone at 22'),
+                   (r'^assert journal A2_4_Milo_hola_go = 1$', 'Blatta Hateria\'s boat taken'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save holamayan of quests/main/from_milo_freed_to_holamayan: A2_4_MiloGone 22, inside '
+                   'the monastery by its portal'},
+        {'id': 'gilvas', 'kind': 'talk', 'speaker': 'gilvas barelo', 'map': MAPS['holamayan'], 'approach': True,
+         'steps': (('topic:lost_prophecies', 'lost prophecies'), ('choice:1', 'lost prophecies')),
+         'effects': tuple((r'^Event: Item added \(id: %s, count 1\b' % re.escape(low),
+                           '%s given: Player->AddItem %s 1' % (name, oid)) for low, oid, name in _COPIES),
+         'journal': ('A2_4_MiloGone', 50),
+         'master': 'Greeting 5, speaker gilvas barelo, A2_4_MiloGone 20 or more: INFO 604128052237064099 (names no '
+                   'topic); DIAL "lost prophecies", A2_4_MiloGone 20 or more: INFO 2503712409524725855 (Choice '
+                   '"Continue" 1); Choice 1: INFO 1989213207236428662 (Journal A2_4_MiloGone 50, Journal A2_4_MiloGone '
+                   '49, Player->AddItem bk_TheLostProphecy 1, bk_TheSevenCurses 1, bk_Kagrenac\'sTools 1)'},
+        {'id': 'prophkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save prophecies)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_4_MiloGone\): stage 50 now, active;', 'A2_4_MiloGone read back active at 50, not '
+                                                                     'lowered by the entry 49'))},
+        _HASPHAT[-1]),
+}
+# Rung 32 (Morrowind.esm): out of Holamayan at dusk (the monks' words; the monastery forbids sleep, so the hours pass by
+# the rest window's own Wait), down to Vevrana Aryon on the dock (the teleport fallback, declared: no path grid on the
+# island), her return to Vivec answered Yes, and her boat to Ebonheart by her Travel service.
+QUESTS['quests/main/from_prophecies_to_ebonheart_back'] = {
+    'title': 'the main quest from the waypoint save prophecies: waits in Holamayan Monastery until dusk, out by its '
+             'door, Vevrana Aryon\'s return to Vivec answered Yes and her boat to Ebonheart by her Travel service, the '
+             'copies of the lost prophecies carried (A2_4_MiloGone 50)',
+    'stages': (
+        {'id': 'start', 'kind': 'start', 'lines': (),
+         'state': (('^assert map %s$' % MAPS['holamayan'], 'the save\'s place, in Holamayan Monastery by Gilvas Barelo'),
+                   (r'^assert journal A2_4_MiloGone = 50$', 'the journal A2_4_MiloGone at 50'),
+                   (r'^assert item bk_thelostprophecy = 1$', 'The Lost Prophecy carried'),
+                   (r'^waitfor line ", level progress " timeout [0-9.]+$', 'the character\'s level read')),
+         'master': 'the waypoint save prophecies of quests/main/from_holamayan_to_prophecies: A2_4_MiloGone 50, the '
+                   'three copies Gilvas Barelo gave carried'},
+        {'id': 'dusk', 'kind': 'hours', 'by': 'wait', 'map': MAPS['holamayan'], 'until': '6 p.m.', 'clock': '19:00',
+         'holds': ('A2_4_MiloGone', 50),
+         'place': 'Holamayan Monastery, whose cell forbids sleep (CELL DATA flags 0x5): the window offers only Wait',
+         'master': 'INFO 202972562615025726 (any speaker in Holamayan Monastery): in or out only at dusk and dawn; ACTI '
+                   'ex_holamayan_cover_01 (reference 185885, cell 19,-4), script HolamayanCover: GameHour over 18 and '
+                   'under 20 turns it open'},
+        {'id': 'exit', 'kind': 'road', 'legs': 1, 'walk_from': 1},
+        {'id': 'dock', 'kind': 'road', 'legs': 1},
+        {'id': 'vevrana', 'kind': 'talk', 'speaker': 'vevrana aryon', 'map': 'vf2419', 'approach': True,
+         'steps': (('link:return_to_vivec', 'return to vivec'), ('choice:1', 'return to vivec')),
+         'effects': (), 'holds': ('A2_4_MiloGone', 50),
+         'master': 'Greeting 5, speaker vevrana aryon, A2_4_MiloGone 25 or more: INFO 59291551081310749 (names "return '
+                   'to Vivec"); DIAL "return to Vivec", A2_4_MiloGone 20 or more: INFO 4809240791970322821 (Choice "Yes" '
+                   '1 "Not Yet" 2), then Choice 1: INFO 2799136892859529576 (no journal index)'},
+        {'id': 'boat', 'kind': 'travel', 'speaker': 'vevrana aryon', 'row': 'Ebonheart', 'map': 'vivec_city',
+         'hours': 9,
+         'master': 'NPC vevrana aryon (reference 295992, cell 19,-5), AI travel record DODT 20426 -101409 163: Ebonheart, '
+                   'cell 2,-13 of the Ascadian Isles Region; the image\'s travel table: map vivec_city, 38 gold before '
+                   'the barter, 9 hours'},
+        {'id': 'backkept', 'kind': 'kept',
+         'lines': ((r'^Saved Quicksave ', 'the quicksave written (the waypoint save ebonheart_back)'),
+                   (r'^Game restored: ', 'the quicksave loaded'),
+                   (r'(?i)\(A2_4_MiloGone\): stage 50 now, active;', 'A2_4_MiloGone read back active at 50'))},
+        _HASPHAT[-1]),
+}
 
 # THE CHART (DBG-PLAYTHROUGH-73, SLEEPERS-AWAKE-IN-PLAY-74): every quest of the main quest's chart as a row, so
 # that what the ladder covers is measured, never remembered. A row holds the journals the master writes for that
@@ -901,14 +1766,15 @@ CHART = (
          ('A2_1_Supplies', (5,)),
          ('A2_1_Supplies2', (5,)),
      ),
-     'rungs': (),
+     'rungs': ('quests/main/from_bonebiter_orders_to_bonebiter',),
      },
     {'id': 'sixthhouse', 'part': 'caius', 'title': 'Sixth House Base',
      'reference': ('Morrowind:Sixth House Base', 3544915), 'order': '7 of 9',
      'journals': (
          ('A2_2_6thHouse', (1, 2, 5, 7, 10, 20, 40, 42, 44, 46, 48, 49, 50)),
      ),
-     'rungs': (),
+     'rungs': ('quests/main/from_raesa_report_to_ilunibi_mouth', 'quests/main/from_ilunibi_mouth_to_souls_rattle',
+               'quests/main/from_souls_rattle_to_dagoth_gares'),
      },
     {'id': 'corprus', 'part': 'caius', 'title': 'Corprus Cure',
      'reference': ('Morrowind:Corprus Cure', 3557160), 'order': '8 of 9',
@@ -929,7 +1795,7 @@ CHART = (
          ('A2_4_MiloGone_books', (1,)),
          ('A2_4_MiloPrisonSafe', (100,)),
      ),
-     'rungs': (),
+     'rungs': ('quests/main/from_prophecies_to_ebonheart_back',),
      },
     {'id': 'incarnate', 'part': 'trials', 'title': 'The Path of the Incarnate',
      'reference': ('Morrowind:The Path of the Incarnate', 3556843),
@@ -1221,8 +2087,18 @@ JOURNAL = re.compile(r'^Event: Journal (?:updated|index set) \(id: (?P<quest>[^,
 NOTICE = re.compile(r'^Event: Journal notice \(text: (?P<text>.*), (?P<shown>shown|not shown yet[^)]*)\)$')
 # an enemy dbg fightallhostiles takes on (engine/aga/src/aw_fight.c): its name, reference and kind
 ENEMY = re.compile(r'^dbg fightallhostiles: enemy \d+: (?P<name>.+?) \(reference (?P<ref>\d+), (?P<kind>[^)]*)\), ')
+# dbg events death (aw_events.c on_death): an actor's death, by its record id and placed reference
+DIED = re.compile(r'^Event: Death \(id: (?P<id>.+?), reference (?P<ref>\d+)\)')
+# the end of the player's own fight with one (engine/aga/src/aw_fight_rules.c AW_FightResultLine): OK or FAILED, who,
+# its reference and how it ended (killed, looted, stopped at the limit, ...)
+SLAIN = re.compile(r'^dbg npcattack: (?P<ok>OK|FAILED): (?P<name>.*?) \(reference (?P<ref>\d+)\) (?P<end>.+?) after '
+                   r'[0-9.]+ s: ')
+# a magic item the player used (engine/aga/src/aw_cast.c use_item): its name, Cast Once or When Used, its effects and
+# the copies left (a scroll read with aw_magic select and dbg cast now)
+CAST_USE = re.compile(r'^Used (?P<name>.+) \((?P<kind>cast once|when used)\): (?P<n>\d+) effects, (?P<left>-?\d+) '
+                      r'left\.$')
 # a dbg rest a script woke (engine/aga/src/aw_wait.c rest_finish, debug_report): no level-up from it
-WOKEN = re.compile(r'^dbg rest: after: .*; woken after \d+ of \d+ hours ')
+WOKEN =re.compile(r'^dbg rest: after: .*; woken after \d+ of \d+ hours ')
 # Tribunal's dbattackScript placed its assassin during a dbg rest (engine/aga/src/aw_mwhost.c, the sleep scripts' lines)
 ASSASSIN = re.compile(r'^sleep scripts: dbAttackScript rolled .*: the assassin comes$')
 # PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74: what happened on the way, in the game's own lines. Every rest's one end line
@@ -1248,10 +2124,32 @@ REST_CAUSES = (('the wilderness roll ', 'the wilderness roll'),
 REST_AFTER = re.compile(r'^dbg rest: after: .*?; (?P<end>(?P<done>\d+) of (?P<of>\d+) hours passed|woken after [^;]*|'
                         r'interrupted after [^;]*|stopped after [^;]*); now [^;]*; (?P<frames>\d+) frames?, '
                         r'(?P<asleep>\d+) of them asleep \(GetPCSleep 1\)')
+# the same report and last line of dbg wait (the window's Wait, where it offers only Wait: a no-sleep cell), or of either
+HOURS_AFTER = re.compile(REST_AFTER.pattern.replace('^dbg rest: ', '^dbg (?P<verb>rest|wait): '))
 # the scripts' WakeUpPC and placements during a dbg rest's hours (engine/aga/src/aw_mwhost.c sleep_report)
 SLEEP_WAKES = re.compile(r'^sleep scripts: WakeUpPC (?P<wakes>\d+), placements (?P<places>\d+) during the hours$')
 # dbg rest's last line: it ran, or the rest window's refusal (engine/aga/src/aw_wait.c debug_start, debug_report)
 REST_END = re.compile(r'^dbg rest: (?P<result>OK|REFUSED)\b:? ?(?P<why>.*)$')
+HOURS_END = re.compile(REST_END.pattern.replace('^dbg rest: ', '^dbg (?P<verb>rest|wait): '))
+# the date a dbg rest's after line names (aw_questbook.c AW_DateText, the rest window's form: "18 Last Seed (Day 3) 6
+# a.m.")
+REST_NOW = re.compile(r'; now (?P<date>[^;]*?\((?:Day|day) \d+\) (?P<hour>\d+) (?P<half>[ap])\.m\.); \d+ frames?, ')
+# dbg time (engine/aga/src/aw_wait.c report_time): the clock read
+TIME_READ = re.compile(r'^Time (?P<h>\d\d):(?P<m>\d\d), ')
+# the level-up box's OK taken (engine/aga/src/aw_levelup.c box_ok)
+LEVEL_UP = re.compile(r'^Level up: level (?P<level>\d+), health ')
+# a speaker's service chosen by dbg autodialogue guided service:NAME (engine/aga/src/aw_autodial_rules.c): the row's
+# name as the window draws it, and the conversation after it (Travel ends it)
+SERVICE_OK = re.compile(r'^Autodialogue step \d+/\d+ (?P<step>service:\S+): OK: service "(?P<service>[^"]*)" chosen, '
+                        r'the conversation (?P<after>closed|still open), generation \d+$')
+# dbg travel (engine/aga/src/aw_scene.c travel_command): the open menu, a row of it, the ride's end, a refusal
+TRAVEL_OPEN = re.compile(r'^travel: open: (?P<kind>Travel|Silt Strider): (?P<who>.*), (?P<n>\d+) destinations?, gold '
+                         r'(?P<gold>-?\d+), row (?P<row>\d+) selected')
+TRAVEL_ROW = re.compile(r'^travel: row (?P<row>\d+): "(?P<label>[^"]*)" \(map (?P<map>[^)]*)\), (?P<price>\d+) gold, '
+                        r'(?P<hours>\d+) hours?$')
+TRAVEL_DONE = re.compile(r'^travel: ride: done: "(?P<label>[^"]*)" \(map (?P<map>[^)]*)\), (?P<paid>\d+) gold paid, '
+                         r'(?P<hours>\d+) hours?: the arrival loads$')
+TRAVEL_FAILED = re.compile(r'^travel: \S+: FAILED: ')
 
 
 def step_id(word):
@@ -1473,6 +2371,9 @@ class Verdict:
         self.preps = []        # the debug interventions the run went through (prep stages)
         self.levelups = []     # (stage, level, rests woken first): the level-ups played (levelup stages)
         self.fights = []       # (stage, foes fought, foes): the fights played (fight stages)
+        self.casts = []        # (stage, item): the magic items the player used (cast stages)
+        self.rides = []        # (stage, destination, gold paid): the rides by a speaker's Travel service (travel stages)
+        self.hours = []        # (stage, rests or waits, rest or wait, the hour the last ended at, the clock reached)
         self.intervened = []   # (stage, rung, shortcut, fault): rungs held only by a declared intervention
 
     def no(self, rung, stage, detail):
@@ -1591,13 +2492,29 @@ class Verdict:
         if spec.get('foes') and not met:
             return self.no(2, st.id, 'none of the place\'s %d foes fought on the walked legs (%s)' % (
                 len(spec['foes']), ', '.join('%s %d' % (i, r) for r, i in sorted(spec['foes'].items()))))
+        # the place's actors the road leaves unharmed (spared: reference -> id, from the master; the Corprusarium's
+        # inmates, whose death lowers Divayth Fyr's disposition below what his cure needs): no fight started on the
+        # stage's legs, and none of them dead in its lines (dbg events death)
+        spared = spec.get('spared') or {}
+        if spared:
+            fought = [s for _, _, _, steps in st.legs for s in steps
+                      if s.text.startswith(('dbg fightallhostiles', 'dbg npcattack')) and s.state != 'skipped']
+            if fought:
+                return self.no(2, st.id, 'a fight started where the place\'s %d actors are spared: %s' % (
+                    len(spared), fought[0].shown()))
+            killed = [m for _, _, lines, _ in st.legs for m in (DIED.match(t) for _, t in lines)
+                      if m and int(m.group('ref')) in spared]
+            if killed:
+                return self.no(2, st.id, 'killed on the road where they are spared: %s' % ', '.join(
+                    '%s (reference %s)' % (m.group('id'), m.group('ref')) for m in killed))
         kinds = {}
         for lg in mine:
             kinds[lg['kind']] = kinds.get(lg['kind'], 0) + 1
         seen = [lg for lg in mine if lg['scene']]
-        self.yes(2, st.id, '%d legs: %s%s%s' % (len(mine), ', '.join(
+        self.yes(2, st.id, '%d legs: %s%s%s%s' % (len(mine), ', '.join(
             '%d %s' % (v, k) for k, v in sorted(kinds.items())), '; fought on the walk: %s' % ', '.join(
-            '%s (reference %s)' % (nm, r) for r, nm in met) if met else '', ''.join(
+            '%s (reference %s)' % (nm, r) for r, nm in met) if met else '',
+            '; no fight, none of the place\'s %d spared actors dead' % len(spared) if spared else '', ''.join(
             '; leg %d: the door used, seen by the scene after its use said nothing happened (%s)' % (
                 lg['leg'], lg['scene']) for lg in seen)))
 
@@ -1606,7 +2523,11 @@ class Verdict:
         failed, it decides the rung, after the rungs before it; a stage the run went through shows them all."""
         lines = texts(st)
         rung, why = self.classify(spec, st, failed) if failed is not None else (None, '')
-        if spec.get('approach'):
+        greeted = spec.get('approach') == 'greeted'
+        if greeted:
+            if self.greeted_rungs(spec, st, rung, why):
+                return
+        elif spec.get('approach'):
             if rung is None or rung > 1:
                 alive = completed(st, 'waitfor alive')
                 where = completed(st, 'assert map ' + spec['map'])
@@ -1628,7 +2549,7 @@ class Verdict:
                 return self.greeting_rungs(spec, st, rung, why, done[-1][6] if done else '')
         oks =[m for m in (AD_OK.match(t) for t in lines) if m and m.group('topic') is not None]
         opened = [t for t in lines if AD_OPEN.match(t)]
-        if rung is None or rung > 3:
+        if (rung is None or rung > 3) and not greeted:     # a greeted window's rung 3 is its script's (greeted_rungs)
             if not opened:
                 return self.no(3, st.id, 'no "Autodialogue: conversation open" line')
             self.yes(3, st.id, opened[0])
@@ -1657,11 +2578,100 @@ class Verdict:
                 if not any(re.search(rx, t, re.I) for t in lines):
                     return self.no(6, st.id, 'no Event line for %s' % what)
             self.yes(6, st.id, '; '.join(what for _, what in spec['effects']) or
-                     'no effect beyond the journal that prints an Event line')
-        if self.journal_rungs(spec, st, rung):
+                     ('no effect beyond the journal that prints an Event line' if spec.get('journal') else
+                      'no effect that prints an Event line'))
+        if spec.get('journal'):
+            if self.journal_rungs(spec, st, rung):
+                return
+        elif spec.get('holds') and self.holds_rung(spec, st, rung):
             return
         if rung is not None:
             self.no(rung, st.id, why)
+
+    def greeted_rungs(self, spec, st, rung, why):
+        """Rungs 1 to 3 of a conversation the speaker opens by its own script's ForceGreeting when the player comes
+        near (spec 'approach' 'greeted', its reference 'ref' and script 'script'): 1 the speaker alive in its room (a
+        completed waitfor alive and assert map); 2 the walk to it on foot (a goto start line for its reference, none
+        of the stage's goto runs teleport-assisted; who fought the player on the way is named by the ENEMY lines, the
+        place's own foes in spec 'foes'); 3 the window its script opened: dbg events dialogue's line 'Dialogue opened
+        (by a script's ForceGreeting from script SCRIPT on reference REF; speaker: ..., reference REF; ...)', and a
+        completed waitfor screen dialogue after it. True when one lacks its evidence or the failing step's rung is
+        among them (recorded)."""
+        lines = texts(st)
+        ref = spec['ref']
+        if rung is not None and rung <= 1:
+            self.no(rung, st.id, why)
+            return True
+        alive = completed(st, 'waitfor alive "%s"' % spec['speaker'])
+        where = completed(st, 'assert map ' + spec['map'])
+        if not alive or not where:
+            self.no(1, st.id, 'no completed %s' % ' and '.join(
+                w for w, ok in (('waitfor alive "%s"' % spec['speaker'], alive),
+                                ('assert map %s' % spec['map'], where)) if not ok))
+            return True
+        self.yes(1, st.id, '%s; %s' % (alive[-1].shown(), where[-1].shown()))
+        if rung == 2:
+            self.no(2, st.id, why)
+            return True
+        started = [t for t in lines if t.startswith('goto: start: ') and ', reference %d, ' % ref in t]
+        done = ix_lines(lines, 'goto')
+        flown = [d for d in done if d[4] == 'teleport-assisted']
+        if not started:
+            self.no(2, st.id, 'no goto start line for reference %d (the walk to %s)' % (ref, spec['speaker']))
+            return True
+        if flown:
+            self.no(2, st.id, 'a goto run teleported where the walk is played: %s' % flown[0][6])
+            return True
+        fought = []
+        for t in lines:
+            m = ENEMY.match(t)
+            if m and (m.group('name'), int(m.group('ref'))) not in fought:
+                fought.append((m.group('name'), int(m.group('ref'))))
+        self.yes(2, st.id, '%s%s' % (done[-1][6] if done else started[-1], '; fought on the walk: %s' % ', '.join(
+            '%s (reference %d%s)' % (n, r, '' if r in spec.get('foes', {}) else ', not one of the place\'s own')
+            for n, r in fought) if fought else '; no one fought the player on the walk'))
+        if rung == 3:
+            self.no(3, st.id, why)
+            return True
+        greet = re.compile(r'^Event: Dialogue opened \(by a script\'s ForceGreeting from script %s on reference %d; '
+                           r'speaker: [^;]*, reference %d; ' % (re.escape(spec['script']), ref, ref), re.I)
+        said = [(no, t) for no, t in st.lines if greet.match(t)]
+        if not said:
+            other = [t for t in lines if t.startswith('Event: Dialogue opened ')]
+            self.no(3, st.id, 'no Event line "Dialogue opened (by a script\'s ForceGreeting from script %s on '
+                              'reference %d ..."%s' % (spec['script'], ref, '; seen: %s' % other[0] if other else
+                                                         '; no window opened by anyone'))
+            return True
+        window = [s for s in completed(st, 'waitfor screen dialogue') if s.no > said[0][0]]
+        if not window:
+            self.no(3, st.id, 'no completed waitfor screen dialogue after %s' % said[0][1])
+            return True
+        self.yes(3, st.id, '%s; %s (the window %s\'s script opened; the game picks the greeting; the master: %s)' % (
+            said[0][1], window[-1].shown(), spec['speaker'], spec['master']))
+        return False
+
+    def holds_rung(self, spec, st, rung):
+        """Rung 7 of a talk whose answer sets no journal index (spec 'holds': the quest and the index it stays at, such
+        as a local's directions that only mark a place on the map): no journal line of that quest in the stage, and a
+        completed assert journal of the index after the last answer's OK line. True when it lacks its evidence
+        (recorded); rung 8 (the notice) has no place in it."""
+        if rung is not None and rung <= 7:
+            return False
+        quest, index = spec['holds']
+        moved = [t for t in texts(st) if JOURNAL.match(t) and JOURNAL.match(t).group('quest').casefold() ==
+                 quest.casefold()]
+        if moved:
+            self.no(7, st.id, 'the answer moved the journal: %s' % moved[0])
+            return True
+        answered = [no for no, t in st.lines if AD_OK.match(t)]
+        read = [s for s in completed(st, 'assert journal %s = %d' % (quest, index))
+                if answered and s.no > answered[-1]]
+        if not read:
+            self.no(7, st.id, 'no completed assert journal %s = %d after the answer' % (quest, index))
+            return True
+        self.yes(7, st.id, '%s: the answer sets no index, the journal holds (the master: %s)' % (
+            read[-1].shown(), spec['master']))
+        return False
 
     def greeting_rungs(self, spec, st, rung, why, opened):
         """Rungs 3 to 8 of a greeting's stage (spec 'greeting': the journal index is set by the greeting the game picks
@@ -1746,8 +2756,11 @@ class Verdict:
         to 5 have no place in it, and rungs 7 and 8 none in the stage of an item without a script (journal None: the
         quest asks for it, a later conversation takes it). Where a step failed, it decides the rung, after the rungs
         before it. A declared fallback (spec 'fallback') counts only after the use ended as it names ('when') and its
-        step completed after that done line: rungs 2 and 6 are then INTERVENED (the use's effects still checked)."""
+        step completed after that done line: rungs 2 and 6 are then INTERVENED (the use's effects still checked).
+        Spec 'outcome' is the use's done outcome where it is not 'item taken': a note read where it lies ('book
+        opened'), then taken with the reader's own Take (dbg reader take, an effect of its own)."""
         lines = texts(st)
+        outcome = spec.get('outcome', 'item taken')
         rung, why = self.classify_take(st, failed) if failed is not None else (None, '')
         done = ix_lines(lines, 'interact')
         # the stage's declared intervention, when its use ended as the fallback names and its step completed after it
@@ -1772,8 +2785,8 @@ class Verdict:
             else:
                 self.yes(2, st.id, done[-1][6])
         if rung is None or rung > 6:
-            if not used and done[-1][1] != 'item taken':
-                return self.no(6, st.id, '%s (expected: item taken, %s)' % (done[-1][6], spec['item']))
+            if not used and done[-1][1] != outcome:
+                return self.no(6, st.id, '%s (expected: %s, %s)' % (done[-1][6], outcome, spec['item']))
             for rx, what in spec['effects']:
                 if not any(re.search(rx, t, re.I) for t in lines):
                     return self.no(6, st.id, 'no Event line for %s' % what)
@@ -1808,12 +2821,70 @@ class Verdict:
             if done[-1][1] in ('failed: not found', 'failed: missing reference'):
                 return 1, why + '; ' + done[-1][6]
             return (2 if done[-1][1].startswith('failed') and done[-1][1] not in USED else 6), why + '; ' + done[-1][6]
-        if t.startswith(('waitfor item', 'assert item')):
-            return 6, why
+        if t.startswith(('waitfor item', 'assert item', 'dbg reader', 'waitfor line "reader: ')):
+            # the item carried, or the note read where it lies taken with the reader's Take (its line says why not)
+            said = [x for x in before if x.startswith('reader: ')]
+            return 6, why + ('; ' + said[-1] if said and t.startswith(('dbg reader', 'waitfor line "reader: ')) else '')
         if t.startswith(('waitfor journal', 'assert journal')):
             seen = [x for x in before if JOURNAL.match(x)]
             return 7, why + ('; the last journal line: %s' % seen[-1] if seen else '; no journal line')
         return 2, why     # a fight on the way to the item (dbg fightallhostiles), an event while it waited
+
+    def stage_slay(self, spec, st, failed):
+        """A foe whose death's script moves the quest (spec 'foe': its reference and id), fought to its death with the
+        player's own keys (dbg npcattack): rung 1 the foe alive in its room (a completed waitfor alive and assert map),
+        2 the fight that reached and killed it (its dbg npcattack result line, by reference: OK, killed), 6 its death's
+        script run (a completed waitfor dead, and the Event lines spec 'effects' names, what the script does before the
+        journal), 7 the journal index and 8 its notice. The conversation's rungs 3 to 5 have no place in it. Where a
+        step failed, it decides the rung, after the rungs before it."""
+        lines = texts(st)
+        rung, why = self.classify_slay(spec, st, failed) if failed is not None else (None, '')
+        ref, ident = spec['foe']
+        if rung is None or rung > 1:
+            alive = completed(st, 'waitfor alive "%s"' % ident)
+            where = completed(st, 'assert map ' + spec['map'])
+            if not alive or not where:
+                return self.no(1, st.id, 'no completed %s' % ' and '.join(
+                    w for w, ok in (('waitfor alive "%s"' % ident, alive), ('assert map %s' % spec['map'], where))
+                    if not ok))
+            self.yes(1, st.id, '%s; %s' % (alive[-1].shown(), where[-1].shown()))
+        if rung is None or rung > 2:
+            ends = [m for m in (SLAIN.match(t) for t in lines) if m and int(m.group('ref')) == ref]
+            if not ends:
+                return self.no(2, st.id, 'no dbg npcattack result line for reference %d' % ref)
+            if ends[-1].group('ok') != 'OK' or ends[-1].group('end') != 'killed':
+                return self.no(2, st.id, ends[-1].group(0))
+            self.yes(2, st.id, ends[-1].group(0))
+        if rung is None or rung > 6:
+            dead = completed(st, 'waitfor dead "%s"' % ident)
+            if not dead:
+                return self.no(6, st.id, 'no completed waitfor dead "%s"' % ident)
+            for rx, what in spec['effects']:
+                if not any(re.search(rx, t, re.I) for t in lines):
+                    return self.no(6, st.id, 'no Event line for %s' % what)
+            self.yes(6, st.id, '%s; %s (the master: %s)' % (
+                dead[-1].shown(), '; '.join(what for _, what in spec['effects']), spec['master']))
+        if self.journal_rungs(spec, st, rung):
+            return
+        if rung is not None:
+            self.no(rung, st.id, why)
+
+    def classify_slay(self, spec, st, failed):
+        """The rung of a slay stage's failing step, and why."""
+        why = 'step failed: %s%s' % (failed.shown(), self.interrupted(failed))
+        t = failed.text
+        before = [x for no, x in st.lines if no <= failed.no]
+        if t.startswith(('waitfor alive', 'assert map')):
+            return 1, why
+        if t.startswith(('dbg npcattack', 'waitfor line "dbg npcattack')):
+            ends = [x for x in before if SLAIN.match(x)]
+            return 2, why + ('; ' + ends[-1] if ends else '; no dbg npcattack result line')
+        if t.startswith('waitfor dead'):
+            return 6, why
+        if t.startswith(('waitfor journal', 'assert journal')):
+            seen = [x for x in before if JOURNAL.match(x)]
+            return 7, why + ('; the last journal line: %s' % seen[-1] if seen else '; no journal line')
+        return 2, why     # a fight with another after it, an event while it waited
 
     def classify(self, spec, st, failed):
         """The rung of a talk stage's failing step, and why: its own kind and the lines it waited for."""
@@ -1822,8 +2893,20 @@ class Verdict:
         before = [x for no, x in st.lines if no <= failed.no]
         if t.startswith(('waitfor alive', 'assert map')):
             return 1, why
-        if t.startswith(('assert journal', 'assert item', 'assert health')) and not ix_lines(before, 'interact'):
+        if t.startswith(('assert journal', 'assert item', 'assert health')) and not ix_lines(before, 'interact') \
+                and spec.get('approach') != 'greeted':
             return 0, why     # the state the stage begins with
+        if spec.get('approach') == 'greeted' and not any(x.startswith('Event: Dialogue opened ') for x in before):
+            # before the speaker's own window: the walk to it ran out without one (the loop until screen dialogue,
+            # or the wait for the window after it), or the walk's fights failed
+            walk = ix_lines(before, 'goto')
+            short = walk and walk[-1][1].startswith('failed') and walk[-1][1] != 'failed: interrupted'
+            if not short and ((t == 'end' and failed.detail.startswith('until screen dialogue')) or
+                              t.startswith('waitfor screen')):
+                return 3, why + '; no window from %s\'s script (its ForceGreeting)%s' % (
+                    spec['speaker'], '; the last walk: %s' % walk[-1][6] if walk else '; no walk ended')
+            return 2, why + ('; the last walk, short of him: %s' % walk[-1][6] if short else
+                             '; the last walk: %s' % walk[-1][6] if walk else '')
         if t.startswith(('waitfor line "interact: done', 'dbg interact')):
             done = ix_lines(before, 'interact')
             if not done:
@@ -1917,7 +3000,8 @@ class Verdict:
         """A fight played between the rungs (a declared stage: the foes a conversation's answer set on the player,
         fought by dbg fightallhostiles): outside the ladder like a levelup stage, played, never an intervention. Its
         evidence: at least one of the foes (spec 'foes', reference -> id, from the master) engaged by the fight, by
-        reference, and every foe read dead after it (a completed waitfor dead step each)."""
+        reference, every foe read dead after it (a completed waitfor dead step each), and the lines spec 'lines' names
+        (a foe's body searched and what it carried taken, such as the Bonebiter Bow of the wraith of Sul-Senipul)."""
         if failed is not None:
             return self.no(None, st.id, 'step failed: %s%s' % (failed.shown(), self.interrupted(failed)))
         met = []
@@ -1932,9 +3016,187 @@ class Verdict:
         if alive:
             return self.no(None, st.id, 'not read dead after the fight: %s' % ', '.join(
                 '%s %d' % (spec['foes'][r], r) for r in alive))
+        # what the fight must leave besides the dead (spec 'lines', each a pattern and its words: a body searched, the
+        # item it carried taken), each a line of the stage
+        missing = [what for rx, what in spec.get('lines', ()) if not any(re.search(rx, t) for t in texts(st))]
+        if missing:
+            return self.no(None, st.id, 'after the fight, no line for %s' % ', '.join(missing))
         self.fights.append((st.id, len(met), len(spec['foes'])))
-        self.yes(None, st.id, 'a fight played, outside the ladder: fought %s; all %d read dead (the master: %s)' % (
-            ', '.join('%s (reference %d)' % (spec['foes'][r], r) for r in met), len(spec['foes']), spec['master']))
+        self.yes(None, st.id, 'a fight played, outside the ladder: fought %s; all %d read dead%s (the master: %s)' % (
+            ', '.join('%s (reference %d)' % (spec['foes'][r], r) for r in met), len(spec['foes']),
+            ''.join('; %s' % what for _, what in spec.get('lines', ())), spec['master']))
+
+    def stage_cast(self, spec, st, failed):
+        """A magic item the player uses between the rungs (a scroll read as the original reads it: selected as the
+        Magic window's Magic Items select it, aw_magic select, then cast as the cast button casts it with magic ready,
+        dbg cast now, the console's press of it, declared as the force-cast shortcut; the spell's own effect, never a
+        debug one): outside the ladder like a fight stage (the item itself may come from a declared prep stage), named
+        in the result line. Its evidence: the place it was cast in (a completed assert map spec
+        'map'), the item's own use line (engine/aga/src/aw_cast.c use_item: 'Used NAME (cast once): N effects, K
+        left.', NAME spec 'name'), the lines spec 'lines' names (what the spell did: a lock opened and the game's
+        notice; where it leads), and with spec 'to' the map it took the player to (a completed waitfor map after the
+        use line: Divine Intervention). A failing step fails the run as it stands."""
+        if failed is not None:
+            return self.no(None, st.id, 'step failed: %s%s' % (failed.shown(), self.interrupted(failed)))
+        where = completed(st, 'assert map ' + spec['map'])
+        if not where:
+            return self.no(None, st.id, 'no completed assert map %s (the place of the cast)' % spec['map'])
+        used = [(no, m) for no, m in ((no, CAST_USE.match(t)) for no, t in st.lines)
+                if m and m.group('name') == spec['name']]
+        if not used:
+            return self.no(None, st.id, 'no use line for %s ("Used %s (cast once): ...")' % (spec['item'], spec['name']))
+        said = texts(st)
+        missing = [what for rx, what in spec.get('lines', ()) if not any(re.search(rx, t) for t in said)]
+        if missing:
+            return self.no(None, st.id, 'after the cast, no line for %s' % ', '.join(missing))
+        there = ''
+        if spec.get('to'):
+            arrived = [s for s in completed(st, 'waitfor map ' + spec['to']) if s.no > used[-1][0]]
+            if not arrived:
+                return self.no(None, st.id, 'no completed waitfor map %s after "%s"' % (spec['to'],
+                                                                                      used[-1][1].group(0)))
+            there = '; %s' % arrived[-1].shown()
+        self.casts.append((st.id, spec['item']))
+        self.yes(None, st.id, 'a magic item cast, outside the ladder: %s; %s%s%s (the master: %s)' % (
+            used[-1][1].group(0), where[-1].shown(), ''.join('; %s' % what for _, what in spec.get('lines', ())),
+            there, spec['master']))
+
+    def stage_travel(self, spec, st, failed):
+        """A ride by a speaker's Travel service between the rungs (DBG-TRAVEL-SERVICE-75): a service step, the game's own
+        travel, never a teleport and never a debug intervention. The conversation's Travel row is clicked as the player
+        clicks it (dbg autodialogue guided service:travel), then the travel menu's own Down arrow and Enter are pressed
+        as the keyboard gives them (dbg travel ride); the fare, the clock, the fade and the arrival are the menu's own
+        code (engine/aga/src/aw_scene.c). Outside the ladder like a cast stage, named in the result line. Its evidence:
+        the speaker's window still open from the talk before it (a completed assert screen dialogue; the talk stage
+        asserted the speaker's place, and an assert map needs the game in play), the Travel service chosen in the
+        window of spec 'speaker' and the conversation closed by it (its OK line: chosen, not refused by the speaker's
+        Service Refusal), the menu open with the row spec 'row' to map spec 'map' taking spec 'hours' (dbg travel
+        status), the ride's done line for that row with the row's fare paid, and the arrival: a completed waitfor map
+        spec 'map' after it."""
+        lines = texts(st)
+        if failed is not None:
+            seen = [t for t in lines if TRAVEL_FAILED.match(t) or AD_FAIL_STEP.match(t) or AD_FAIL.match(t)]
+            return self.no(None, st.id, 'step failed: %s%s%s' % (failed.shown(), self.interrupted(failed),
+                                                                 '; %s' % seen[-1] if seen else ''))
+        where = completed(st, 'assert screen dialogue')
+        if not where:
+            return self.no(None, st.id, 'no completed assert screen dialogue (%s\'s window, where the ride is asked '
+                                        'for)' % spec['speaker'])
+        chosen = [m for m in (SERVICE_OK.match(t) for t in lines) if m and m.group('service').casefold() == 'travel']
+        if not chosen or chosen[-1].group('after') != 'closed':
+            return self.no(None, st.id, 'no OK line for the Travel service chosen in %s\'s window, the conversation '
+                                        'closed by it%s' % (spec['speaker'], '; seen: %s' % chosen[-1].group(0)
+                                                             if chosen else ''))
+        opened = [m for m in (TRAVEL_OPEN.match(t) for t in lines) if m and m.group('kind') == 'Travel']
+        if not opened:
+            return self.no(None, st.id, 'no dbg travel line of the open travel menu ("travel: open: Travel: ...")')
+        rows = [m for m in (TRAVEL_ROW.match(t) for t in lines) if m]
+        row = [m for m in rows if m.group('label') == spec['row'] and m.group('map') == spec['map']]
+        if not row:
+            return self.no(None, st.id, 'no row "%s" (map %s) in the travel menu%s' % (
+                spec['row'], spec['map'], '; its rows: %s' % ', '.join(
+                    '"%s" (map %s)' % (m.group('label'), m.group('map')) for m in rows) if rows else ''))
+        if int(row[-1].group('hours')) != spec['hours']:
+            return self.no(None, st.id, 'the row takes %s hours, not %d: %s' % (row[-1].group('hours'), spec['hours'],
+                                                                                 row[-1].group(0)))
+        rode = [(no, m) for no, m in ((no, TRAVEL_DONE.match(t)) for no, t in st.lines) if m]
+        if not rode:
+            refused = [t for t in lines if TRAVEL_FAILED.match(t)]
+            return self.no(None, st.id, 'no ride done line ("travel: ride: done: ...")%s' % (
+                '; ' + refused[-1] if refused else ''))
+        no, m = rode[-1]
+        if m.group('label') != spec['row'] or m.group('map') != spec['map'] or int(m.group('hours')) != spec['hours']:
+            return self.no(None, st.id, 'the ride was not the row "%s" (map %s, %d hours): %s' % (
+                spec['row'], spec['map'], spec['hours'], m.group(0)))
+        if m.group('paid') != row[-1].group('price'):
+            return self.no(None, st.id, 'the fare paid is not the row\'s price (%s gold): %s' % (
+                row[-1].group('price'), m.group(0)))
+        arrived = [s for s in completed(st, 'waitfor map ' + spec['map']) if s.no > no]
+        if not arrived:
+            return self.no(None, st.id, 'no completed waitfor map %s after "%s"' % (spec['map'], m.group(0)))
+        self.rides.append((st.id, spec['row'], int(m.group('paid'))))
+        self.yes(None, st.id, 'a ride by %s\'s Travel service, outside the ladder: %s; %s; %s; %s; %s (the master: %s)'
+                 % (spec['speaker'], where[-1].shown(), chosen[-1].group(0), row[-1].group(0), m.group(0),
+                    arrived[-1].shown(), spec['master']))
+
+    def stage_hours(self, spec, st, failed):
+        """Hours passed between the rungs by the rest window's own rules, to the hour a quest waits for (Holamayan's
+        portal: its shield's script HolamayanCover turns it open while GameHour is over 6 and under 8, or over 18 and
+        under 20). Outside the ladder like a cast stage, played, never an intervention: dbg rest where the window offers
+        Rest is the window's own code with its clicks skipped, and a level-up a rest opened is played by the run's
+        levelup handler (counted among the level-ups played). Its evidence: the place (a completed assert map spec
+        'map'), every rest the window's own (an after line for each, every OK line full gameplay, no refusal), the last
+        rest ending at the hour spec 'until' (its after line's date), the clock reaching spec 'clock' after it (a
+        completed waitfor clock), dbg time read in that hour after it, and the journal held (spec 'holds': no line for
+        the quest in the stage, a completed assert of its index after the clock). Spec 'by' 'wait' (default 'rest'):
+        the hours passed by dbg wait where the window offers only Wait (a cell where sleeping is illegal), each wait the
+        window's own, full gameplay; a dbg rest or a dbg wait other than the stage's kind fails it."""
+        lines = texts(st)
+        verb = spec.get('by', 'rest')
+        afters = [(no, t) for no, t in st.lines if HOURS_AFTER.match(t)]
+        if failed is not None:
+            return self.no(None, st.id, 'step failed: %s%s%s' % (failed.shown(), self.interrupted(failed),
+                                                                 self.hours_seen(st)))
+        where = completed(st, 'assert map ' + spec['map'])
+        if not where:
+            return self.no(None, st.id, 'no completed assert map %s (the place of the %ss: %s)' % (
+                spec['map'], verb, spec['place']))
+        ends = [m for m in (HOURS_END.match(t) for t in lines) if m]
+        refused = [m.group(0) for m in ends if m.group('result') == 'REFUSED']
+        if refused:
+            return self.no(None, st.id, 'a %s refused: %s' % (verb, refused[0]))
+        stray = [m.group(0) for m in ends if m.group('verb') != verb]
+        if stray:
+            return self.no(None, st.id, 'a dbg %s in a stage whose hours pass by dbg %s: %s' % (
+                'wait' if verb == 'rest' else 'rest', verb, stray[0]))
+        if not afters or len(ends) < len(afters):
+            return self.no(None, st.id, 'no dbg %s report (its after and OK lines)' % verb)
+        other = [m.group(0) for m in ends if not m.group('why').startswith('(kind: full gameplay')]
+        if other:
+            return self.no(None, st.id, 'a %s not by the rest window\'s own code: %s' % (verb, other[0]))
+        now = REST_NOW.search(afters[-1][1])
+        if not now or '%s %s.m.' % (now.group('hour'), now.group('half')) != spec['until']:
+            return self.no(None, st.id, 'the last %s did not end at %s: %s' % (verb, spec['until'], afters[-1][1]))
+        reached = [s for s in completed(st, 'waitfor clock ' + spec['clock']) if s.no > afters[-1][0]]
+        if not reached:
+            return self.no(None, st.id, 'no completed waitfor clock %s after the last %s' % (spec['clock'], verb))
+        read = [m for no, m in ((no, TIME_READ.match(t)) for no, t in st.lines) if m and no > reached[-1].no]
+        if not read or read[-1].group('h') != spec['clock'].split(':')[0]:
+            return self.no(None, st.id, 'no dbg time read in the hour of %s after the clock reached it%s' % (
+                spec['clock'], '; read: %s' % read[-1].group(0) if read else ''))
+        quest, index = spec['holds']
+        moved = [t for t in lines if JOURNAL.match(t) and JOURNAL.match(t).group('quest').casefold() == quest.casefold()]
+        if moved:
+            return self.no(None, st.id, 'the hours moved the journal: %s' % moved[0])
+        held = [s for s in completed(st, 'assert journal %s = %d' % (quest, index)) if s.no > reached[-1].no]
+        if not held:
+            return self.no(None, st.id, 'no completed assert journal %s = %d after the clock' % (quest, index))
+        played = [int(m.group('level')) for m in (LEVEL_UP.match(t) for t in lines) if m]
+        for level in played:
+            self.levelups.append((st.id, level, 0))
+        woken = sum(1 for _, t in afters if WOKEN.match(t))
+        self.hours.append((st.id, len(afters), verb, spec['until'], spec['clock']))
+        self.yes(None, st.id, 'hours passed by %ss, outside the ladder: %d %s%s by the rest window\'s own code%s%s, '
+                              'the last ending %s; %s; %s; %s (%s; the master: %s)' % (
+                                  verb, len(afters), verb, '' if len(afters) == 1 else 's',
+                                  ', %d woken by a script' % woken if woken else '',
+                                  '; the level-up box played: level %s' % ', '.join(map(str, played)) if played else '',
+                                  now.group('date'), reached[-1].shown(), read[-1].group(0).rstrip(', '),
+                                  held[-1].shown(), spec['place'], spec['master']))
+
+    @staticmethod
+    def hours_seen(st):
+        """The rests of an hours stage that failed: how many, the date the last ended at, the last refusal."""
+        lines = texts(st)
+        afters = [t for t in lines if HOURS_AFTER.match(t)]
+        refused = [t for t in lines if HOURS_END.match(t) and HOURS_END.match(t).group('result') == 'REFUSED']
+        if not afters and not refused:
+            return ''
+        verb = HOURS_AFTER.match(afters[-1]).group('verb') if afters else HOURS_END.match(refused[-1]).group('verb')
+        now = REST_NOW.search(afters[-1]) if afters else None
+        return '; %d %s%s, the last ending %s%s' % (len(afters), verb, '' if len(afters) == 1 else 's',
+                                                    now.group('date') if now else 'nowhere',
+                                                    '; refused: %s' % refused[-1] if refused else '')
 
     def stage_arrive(self, spec, st, failed):
         """An arrival's stage (a follower's script moves the quest when the player arrives with it through a door):
@@ -2157,13 +3419,19 @@ class Verdict:
                 return 'QUEST RESULT FAIL (stage %s, outside the ladder): %s' % (stage, detail)
             return 'QUEST RESULT FAIL rung %d %s (stage %s): %s' % (rung, RUNGS[rung], stage, detail)
         walked = sum(1 for lg in self.legs if lg['kind'] != 'teleport-assisted')
-        road = 'the road %d legs, %d without a teleport%s%s%s' % (
+        road = 'the road %d legs, %d without a teleport%s%s%s%s' % (
             len(self.legs), walked, '; debug interventions: %s' % ', '.join(self.preps) if self.preps else '',
             '; level-ups played: %s' % ', '.join('%s (level %d%s)' % (
                 stage, level, ', %d woken first' % woken if woken else '') for stage, level, woken in self.levelups)
             if self.levelups else '',
             '; fights played: %s' % ', '.join('%s (%d of %d foes fought)' % f for f in self.fights)
-            if self.fights else '')
+            if self.fights else '',
+            '; magic items cast: %s' % ', '.join('%s (%s)' % c for c in self.casts) if self.casts else '') + (
+            '; services used: %s' % ', '.join('%s (Travel to %s, %d gold)' % r for r in self.rides)
+            if self.rides else '') + (
+            '; hours passed by %s: %s' % (' and '.join(sorted({v + 's' for _, _, v, _, _ in self.hours}, reverse=True)),
+                                          ', '.join('%s (%d %ss to %s, the clock to %s)' % h for h in self.hours))
+            if self.hours else '')
         if self.intervened:
             held = {}
             for stage, rung, shortcut, fault in self.intervened:
@@ -2212,7 +3480,10 @@ class Verdict:
                 'interventions': [{'stage': s, 'rung': r, 'shortcut': sc, 'fault': f}
                                   for s, r, sc, f in self.intervened],
                 'levelups': [{'stage': s, 'level': lv, 'woken': w} for s, lv, w in self.levelups],
-                'fights': [{'stage': s, 'fought': n, 'foes': of} for s, n, of in self.fights]}
+                'fights': [{'stage': s, 'fought': n, 'foes': of} for s, n, of in self.fights],
+                'casts': [{'stage': s, 'item': i} for s, i in self.casts],
+                'rides': [{'stage': s, 'destination': d, 'paid': p} for s, d, p in self.rides],
+                'hours': [{'stage': s, 'by': v, 'count': n, 'until': u, 'clock': c} for s, n, v, u, c in self.hours]}
 
 
 def verdict(lines, quest=None):

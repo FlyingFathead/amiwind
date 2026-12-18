@@ -81,11 +81,12 @@ typedef struct {
     float off_target;               /* seconds of real time the line to the target has been blocked (aw_fight_line_t,
                                        AW_FightLineStep below): the crosshair's pick (the inspect HUD's, aw_inspect.c
                                        AW_InspectTarget) or the blow's rule held something else; 0 the line clear */
-    int line_way;                   /* while it is blocked, the way its sidestep goes: -1 left, 1 right (0: right) */
+    int line_way;                   /* while it is blocked, the way the walk round the target goes (aw_fight_line_t,
+                                       AW_FightArcStep): -1 left, 1 right (0: right) */
 } aw_fight_view_t;
 enum {AW_FIGHT_PHASE_READY,AW_FIGHT_PHASE_TURN,AW_FIGHT_PHASE_APPROACH,AW_FIGHT_PHASE_UNSTICK,AW_FIGHT_PHASE_BACK,
       AW_FIGHT_PHASE_BLOCK,AW_FIGHT_PHASE_STRIKE,AW_FIGHT_PHASE_SWING,AW_FIGHT_PHASE_WAIT,AW_FIGHT_PHASE_AIM,
-      AW_FIGHT_PHASES};
+      AW_FIGHT_PHASE_ROUND,AW_FIGHT_PHASES};
 typedef struct {
     signed char forward,side;       /* -1, 0, 1: +back / +forward, +moveleft / +moveright */
     unsigned char attack,block,ready,phase;   /* the attack and Block buttons held; READY: press Hands (impulse 202) */
@@ -96,8 +97,11 @@ typedef struct {
 #define AW_FIGHT_IN_REACH .85f      /* the share of the reach inside which a swing starts */
 #define AW_FIGHT_STALL 2.0f         /* seconds without closing in before the walk sidesteps */
 #define AW_FIGHT_STEP_BACK .5f      /* seconds stepped back out of reach after every third swing */
-#define AW_FIGHT_CLOSE_PAST .5f     /* the share of the reach beyond which the sidestep for a clear line walks in too,
-                                       past what is in the way (FIGHTALL-ALLY-IN-LINE-STALL-74) */
+/* FIGHTALL-ALLY-IN-LINE-STALL-74: the walk round the target while the line to it stays blocked keeps the gap between
+ * these shares of the reach: it walks in beyond AW_FIGHT_ROUND_FAR (the line is read only within AW_FIGHT_IN_REACH)
+ * and steps back under AW_FIGHT_ROUND_NEAR (room to walk round it; pressed against it, a step aside meets its body) */
+#define AW_FIGHT_ROUND_NEAR .35f
+#define AW_FIGHT_ROUND_FAR .7f
 void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m);
 const char *AW_FightPhaseWord(int phase);
 /* The movement a swing starts with, so the three attacks of the original's player rule (OpenMW character.cpp
@@ -124,21 +128,26 @@ float AW_FightAimHeight(int creature,float feet,float top,int body_known,float b
 #define AW_FIGHT_NO_SWING_PRESSES 3
 #define AW_FIGHT_NO_SWING_TIME 2.0f
 int AW_FightNoSwing(int presses,float seconds);
-/* The line to the target blocked this long, in seconds of real time: from AW_FIGHT_STALL a sidestep one way, the
- * line's (walking in too beyond AW_FIGHT_CLOSE_PAST of the reach), until it clears; at AW_FIGHT_OFF_TARGET the run ends
- * (something stays in the way) */
-#define AW_FIGHT_OFF_TARGET 10.0f
+/* The line to the target blocked: from AW_FIGHT_STALL seconds of real time the fight walks round the target
+ * (AW_FightArcStep below) until the line clears; the run ends (something stays in the way) when that walk has used its
+ * tries, or at AW_FIGHT_OFF_TARGET seconds of real time in all, however long the frames take */
+#define AW_FIGHT_OFF_TARGET 60.0f
 /* FIGHTALL-ALLY-IN-LINE-STALL-74: the line to the target, kept across frames. Its clock runs in real time (the host's
  * realtime; the frame time, which the host caps at 0.1 s a frame, made a count of 10 s last 35 to 90 s at frames of
  * 0.35 to 0.9 s). It starts at the first frame the line is read blocked and runs until the line is read clear. A frame
- * in which it is not read (the fight's own sidestep or walk in took the view off the aim point or the target out of
- * the strike's share of the reach) neither stops nor restarts it, and the sidestep keeps the way chosen first: away
- * from what is in the way. It starts again only when the target itself has moved more than the reach from where it
- * stood when the clock began. */
+ * in which it is not read (the walk round took the view off the aim point or the target out of the strike's share of
+ * the reach) neither stops nor restarts it. It starts again only when the target itself has moved more than the reach
+ * from where it stood when the clock began. Its WAY is first the one away from what is in the way; the walk round the
+ * target turns it back (AW_FightArcStep). */
 typedef struct {
-    int on,way;                     /* blocked; the sidestep's way, -1 left, 1 right */
+    int on,way;                     /* blocked; the walk round's way, -1 left, 1 right */
     double since;                   /* the real time of the first blocked read */
     float spot[2];                  /* where the target stood then (x, y) */
+    /* the walk round the target (AW_FightArcStep): going; the times it turned back; the fighter's bearing from the
+     * target at the last step (degrees); the degrees walked round this way and the most of them so far; the seconds of
+     * play this way without getting further round, and walking round in all */
+    int round,turns;
+    float bearing,walked,best,still,played;
 } aw_fight_line_t;
 /* One frame at NOW (seconds of real time). READ: the crosshair's pick and the blow's rule were read this frame (within
  * the strike's share of the reach, turned to the aim point); BLOCKED: one of them held something other than the target;
@@ -148,6 +157,25 @@ float AW_FightLineStep(aw_fight_line_t *l,double now,int read,int blocked,int aw
 /* The way that steps from what is in the way: FROM the fighter's x, y, TO the target's, IN_WAY what holds the line
  * (NULL not known: 0): -1 left when it stands to the right of the line from FROM to TO, else 1 right */
 int AW_FightLineAway(const float *from,const float *to,const float *in_way);
+/* FIGHTALL-ALLY-IN-LINE-STALL-74 (come back in v0.0.75-dev1: one step aside does not clear the line of a follower that
+ * moves with the player, and a way that is closed left the fighter pressing into it for 10 s). While the line stays
+ * blocked the fight walks round the TARGET at its striking reach, as a player walks round a companion who stands in
+ * front: the view on the target and a step to one side (the circle a player walks when he strafes with the view held on
+ * someone), the gap kept between AW_FIGHT_ROUND_NEAR and AW_FIGHT_ROUND_FAR of the reach, the line read every frame and
+ * a strike the moment it is clear. One way first (L->way, away from what is in the way); the walk turns back when a
+ * way gets no further round for AW_FIGHT_ROUND_STUCK seconds of play (a wall, a table, the companion's own body) or has
+ * gone AW_FIGHT_ROUND_SPAN degrees round with the line still blocked (a follower that keeps walking into the line);
+ * after AW_FIGHT_ROUND_TURNS turns or AW_FIGHT_ROUND_TIME seconds of play walking round, it has used its tries.
+ * One step a frame while the line has been blocked AW_FIGHT_STALL: FIGHTER and TARGET their x, y; DT the frame's time
+ * of play (the movement's own time: a long frame moves no further than 0.1 s); WALKING the fighter held a step to the
+ * side through the frame (a frame spent swinging, turning or stepping back is not judged). Returns the way to walk now
+ * (-1 left, 1 right; L->way), 0 when its tries are used (the run ends). Nothing of the follower is moved or asked. */
+#define AW_FIGHT_ROUND_STUCK .6f
+#define AW_FIGHT_ROUND_SPAN 150.0f
+#define AW_FIGHT_ROUND_GAIN 3.0f    /* degrees further round that count as getting on */
+#define AW_FIGHT_ROUND_TURNS 3
+#define AW_FIGHT_ROUND_TIME 15.0f
+int AW_FightArcStep(aw_fight_line_t *l,const float *fighter,const float *target,float dt,int walking);
 
 /* One trace line a second while a fight runs (DBG-NPCATTACK-NO-SWINGS-73), on the console while the combat readout is
  * on (aw_combat_readout, on by default): the phase, the gap and the reach, the target's live position and the aim

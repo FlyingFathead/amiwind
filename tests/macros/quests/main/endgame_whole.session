@@ -1,0 +1,23 @@
+#% macro 1
+#% what: The whole end of the main quest in one run, from the debug start at the first chamber's door to the Ring of Azura, with a look at each open fault of the ending
+#% feature: quest-main-ending
+#% register: AKULAKHAN-CHAMBER-32MB-STALL-53 AZURA-SPIRIT-NO-FADE-72 CHIM-ROOM-HEART-CHAMBER-LOAD-50 CREATURE-DAGOTH-UR-ABSENT-52 DAGOTH-CHAMBER-JIT-FAULT-53
+#% register: DEAD-BODY-FALLS-72 DRUM-WAIT-UNSTUCK-REPEATED-72 ENDGAME-CHAMBER-COLLAPSE-63 FIRST-KILL-DEATH-SPARKLES-NOT-PLAYED-72 FIRST-KILL-SPHERES-STILL-BLOCK-72
+#% register: HEART-CHAMBER-COLOURS-TURN-BROWN-72 HEART-DEATH-LIGHT-BURST-MISSING-72 HEART-EFFECT-SHELLS-OPAQUE-64 ITEM-SCRIPT-RUNS-TWICE-72 ROOM-SHIFT-ACTOR-ANCHOR-72
+#% todo: ENDGAME-HEART-SESSION-66 DBG-AW-ENDGAME-START-72 HEART-OF-LORKHAN-LOOK-62 HEART-CHAMBER-COLOURS-TURN-BROWN-72
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset console-equip force-target god noclip set-stats teleport vanish waypoint
+#% start: map seyda
+#% place: map ri504cc05f5e cell "Dagoth Ur, Lower Facility" interior base
+#% place: map ri71c3339d8b cell "Dagoth Ur, Facility Cavern" interior base ref 258093 object dagoth_ur_1
+#% place: map rifa4ef181ed cell "Akulakhan's Chamber" interior base local -24 320 472.875 facing 90
+#% place: map rifa4ef181ed cell "Akulakhan's Chamber" interior base ref 197602 object heart_akulakhan
+#% expect: target
+#% budget: 2760
+#% last-pass: unrecorded
+#% file: tests/sessions/endgame_whole.txt
+#% end
+# A pointer: runs tests/sessions/endgame_whole.txt as it stands (its checks decide). The budget is the budgets of the two
+# sessions it joins (540 and 2040 s) plus its looks' waits and pictures, not a measured run time (the same steps without
+# the looks took 1,300 s of host time on the v0.0.72-dev8 image).

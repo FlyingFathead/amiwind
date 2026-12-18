@@ -945,8 +945,10 @@ def room_zone_limits(before, after, heap_mb=None, source=None):
     memory = EL.chim_memory(src, heap_mb=heap_mb)
     safe = EL.fast_ram_memory(EL.MIN_FAST_RAM_MIB, src)
     safe_memory = EL.chim_memory(src, heap_mb=safe['heap_mb'])
-    # Chim_RoomGrow step 2 keeps the larger of CHIM_ROOM_REST_KIB and the map's statement for what loads after the zone
-    rest = max(int(after), EL.define('chim/chim_zone.h', 'CHIM_ROOM_REST_KIB', src) * 1024)
+    # Chim_RoomGrow step 2 keeps the larger of CHIM_ROOM_REST_KIB and the map's statement for what loads after the zone,
+    # and CHIM_ROOM_PLAY_KIB for the temporary blocks of play (AKULAKHAN-CHAMBER-32MB-STALL-53)
+    rest = (max(int(after), EL.define('chim/chim_zone.h', 'CHIM_ROOM_REST_KIB', src) * 1024)
+            + EL.define('chim/chim_zone.h', 'CHIM_ROOM_PLAY_KIB', src) * 1024)
     zone = min(memory['zone_kib'] * 1024, EL.whole_map_zone(before, after, memory))
     safe_zone = min(safe_memory['zone_kib'] * 1024, EL.whole_map_zone(before, after, safe_memory))
     hunk16 = EL.room_hunk_rest(before, rest, memory, src)

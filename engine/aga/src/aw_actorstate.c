@@ -567,6 +567,15 @@ int AW_ActorOrdersEnd(void){
     for(i=0;i<RECORDS();i++)if(REC(i)->flags&AWL_COMBAT){REC(i)->flags&=~AWL_COMBAT;REC(i)->fight_ref=0;n++;}
     return n;
 }
+int AW_ActorOrdersAgainst(uint32_t target){
+    int i,n=0;
+    if(!st || !target || target==AW_ACTOR_PLAYER_REF)return 0;
+    for(i=0;i<RECORDS();i++){
+        aw_actor_t *a=REC(i);
+        if((a->flags&AWL_COMBAT) && a->fight_ref==target){a->flags&=~AWL_COMBAT;a->fight_ref=0;n++;}
+    }
+    return n;
+}
 
 /* --- inventory --- */
 static int base_count(const aw_actor_t *a,int item,int *equipped){
@@ -1826,6 +1835,11 @@ int AW_SoldAdd(uint32_t reference,const char *id,int delta){
     sold[i].count=(int16_t)(sold[i].count+delta);
     if(!sold[i].count)sold_remove(i);
     return 1;
+}
+int AW_SoldForget(uint32_t reference){
+    int i=0,n=0;
+    while(i<sold_count){if(sold[i].reference==reference){sold_remove(i);n++;}else i++;}
+    return n;
 }
 /* "AWSL" u16 rows, then per row: u32 reference, u8 id length, the id, i16 count. The bytes written, -1 no room. */
 int AW_SoldExport(unsigned char *out,int capacity){

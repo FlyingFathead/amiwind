@@ -1,0 +1,35 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save souls_rattle: the events on, the place, the journal and the gold the save holds checked after its load, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local -3.0 2982.0 12504.0 ref 380679 object "door_cavern_doors10"
+#% expect: loaded; map ria8bd10187b; journal A2_2_6thHouse = 10; item gold_001 >= 800
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save souls_rattle (left by
+# quests/main/from_ilunibi_mouth_to_souls_rattle: its quicksave in Ilunibi, Soul's Rattle, by the way back up,
+# reference 380679). The harness loads that save before the script runs (tests/macros/README.md, "Running one"); this
+# rung checks, after the load, the state the save must hold, and the level (3). The events add spell (Dagoth Gares's
+# death gives the player corprus: an AddSpell on the player). The automatic healing (a Restore Health potion of the
+# bow rung's kit at half health) stays on for the fights.
+echo ladder start: from the waypoint save souls_rattle in Ilunibi, Soul's Rattle, by the way back up
+dbg logtofile r22-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ria8bd10187b
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 10
+assert item bonebiter_bow_unique = 1
+assert item gold_001 >= 800
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

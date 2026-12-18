@@ -1,0 +1,33 @@
+#% macro 1
+#% what: Vistha-Kai, Warden of the Corprusarium, met at its entrance: her greeting warns the player not to harm the inmates
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map ri725a8367a0 interior base cell "Corprusarium" local 4.0 -130.0 138.6 ref 103177 object "vistha_kai"
+#% expect: journal A2_3_Corprus_Vistha = 1; health > 0
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 25 (Morrowind.esm, quest A2_3_Corprus_Vistha). Stage vistha: Vistha-Kai
+# (reference 103177) stands inside the Corprusarium's door from the Onyx Hall. Met for the first time, after
+# A2_3_CorprusCure 1, her greeting is Greeting 1 INFO 838272682464818781 (Journal A2_3_Corprus_Vistha 1: the warning),
+# picked as the window opens, no topic asked.
+echo ladder vistha: Vistha-Kai, Warden of the Corprusarium, warns the player not to harm the inmates
+dbg logtofile r25-vistha
+waitfor alive "vistha_kai" timeout 30
+assert map ri725a8367a0
+dbg interact ref 103177 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+waitfor journal A2_3_Corprus_Vistha = 1 timeout 10
+dbg screenshot journal-1
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

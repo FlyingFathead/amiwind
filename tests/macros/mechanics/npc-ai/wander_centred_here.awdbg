@@ -1,0 +1,54 @@
+#% macro 1
+#% what: A wander given by a script is centred where the actor stands: Fargoth sent by AITravel near a neighbour's door, then told to wander 128 units, stays there instead of walking back to his placement
+#% feature: npc-ai
+#% register: AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport
+#% start: map seyda
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10510.8 -71218.2 196.3 ref 128964 object fargoth
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10582 -70725 357 ref 113888 object ex_nord_door_01
+#% expect: in-play
+#% budget: 600
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% end
+# AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74 (engine/aga/src/aw_ambient.c AW_AmbientWander and wander_centre; OpenMW 0.53
+# apps/openmw/mwmechanics/aiwander.cpp: the wander's centre is the actor's position when the package first runs,
+# mInitialActorPosition). Before v0.0.74 a script's AIWander was centred at the actor's placement, so a character told
+# to wander after a walk (Mehra Milo in the Library of Vivec, the main quest) walked back to where it first stood.
+# 1. Fargoth (placed at global -10511 -71218) gets the original's AITravel to Vodunius Nuccius' door (-10582 -70725
+#    357); it ends near the door (NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74, as mechanics/npc-ai/aitravel_ends_near).
+#    His Y there reads -70xxx; at his placement it reads -71xxx.
+# 2. AIWander 128 is given there. After 40 s of wandering his Y still reads -70xxx, within the wander's 128 units of
+#    the door: on the old code he walked back toward -71218 (about 490 units, a few seconds' walk). GetCurrentAIPackage
+#    reads 0, the wander.
+# GetPos is asked once per wait (the wait rule: a report command's line is seen by the first wait after it only).
+echo wander centred here: Fargoth sent near a door, then told to wander there
+call smoke/hors_new_game
+dbg tp id fargoth 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+fargoth->AITravel -10582 -70725 357
+echo wander centred here step 1: asked every 2 s until the travel is done
+until line "getaipackagedone -> 1" tries 60
+sleep 2
+fargoth->GetAIPackageDone
+end
+fargoth->GetPos Y
+waitfor line "getpos Y -> -70" timeout 10
+dbg screenshot wander_travel_ended
+echo wander centred here step 2: AIWander 128 where he stands, 40 s
+fargoth->AIWander 128 0 0
+sleep 2
+fargoth->GetCurrentAIPackage
+waitfor line "getcurrentaipackage -> 0" timeout 10
+sleep 40
+fargoth->GetPos Y
+waitfor line "getpos Y -> -70" timeout 10
+dbg screenshot wander_stays_here
+sleep 20
+fargoth->GetPos Y
+waitfor line "getpos Y -> -70" timeout 10
+dbg screenshot wander_still_here
+assert health > 0

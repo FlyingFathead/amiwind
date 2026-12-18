@@ -1,0 +1,31 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save bonebiter_orders: the events on, the place, the journal the save holds checked after its load, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
+#% expect: loaded; map ridb50846d67; journal A2_1_MeetSulMatuul = 42
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save bonebiter_orders (left by
+# quests/main/from_urshilaku_orders_to_bonebiter_orders: its quicksave in the Ashkhan's yurt of the Urshilaku camp,
+# after Sul-Matuul's initiation rite). The harness loads that save before the script runs (tests/macros/README.md,
+# "Running one"); this rung checks, after the load, the state the save must hold, and the level (3).
+echo ladder start: from the waypoint save bonebiter_orders in the Ashkhan's yurt, sent for the Bonebiter Bow
+dbg logtofile r16-start
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ridb50846d67
+assert journal A2_1_MeetSulMatuul = 42
+assert item bk_a1_1_packagedecoded = 1
+assert item bonebiter_bow_unique = 0
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

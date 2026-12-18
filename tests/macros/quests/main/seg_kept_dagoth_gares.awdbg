@@ -1,0 +1,41 @@
+#% macro 1
+#% what: The Sixth House Base journal over a quicksave and its load in Soul's Rattle after Dagoth Gares's death: every stage so far, the gold, the quest read finished; the waypoint save dagoth_gares
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 4159.3 4786.9 12223.9 ref 470765 object "dagoth gares"
+#% expect: loaded; map ria8bd10187b; journal A2_2_6thHouse = 50
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load where Dagoth Gares fell in Ilunibi, Soul's
+# Rattle. Anyone fighting the player is fought first, so the save holds no fight. Every journal stage set so far is
+# read back by an assert, the bow and the gold too, and the quest's status by dbg quest: A2_2_6thHouse 50 finished
+# (its entry 50 carries the finished flag in Tribunal.esm and Bloodmoon.esm, which the image ships selected; the
+# Morrowind.esm entry has none). The quicksave is the waypoint save dagoth_gares (slot 0 of the run's character): the
+# report to Caius Cosades in Balmora next.
+echo ladder garekept: the journal over a quicksave and its load where Dagoth Gares fell, the waypoint save dagoth_gares
+dbg logtofile r22-garekept
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ria8bd10187b
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert item bonebiter_bow_unique = 1
+assert item gold_001 >= 800
+dbg quest A2_2_6thHouse
+waitfor line "stage 50 now, finished" timeout 10
+assert health > 0

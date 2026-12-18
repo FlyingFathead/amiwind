@@ -1,0 +1,55 @@
+#% macro 1
+#% what: To Zabamund in his yurt in the Urshilaku camp, and his permission to speak to Sul-Matuul bought with the tribute of 200 gold
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map ri46df5625c0 interior base cell "Urshilaku Camp, Zabamund's Yurt" local 43.5 601.4 -231.2 ref 130268 object "zabamund"
+#% expect: journal A2_1_MeetSulMatuul = 35; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 15 (Morrowind.esm, quest A2_1_MeetSulMatuul). Stage zabamund: one leg
+# from Balmora to Zabamund (reference 130268, his yurt in the Urshilaku camp, exterior cell -4,18), the teleport
+# fallback (declared: the silt strider's travel menu cannot be chosen from a script yet, DBG-TRAVEL-RIDE-SCRIPTED-74;
+# the camp is north of Maar Gan, where the strider from Ald'ruhn goes). Stage tribute: his first matching answer to
+# Nerevarine prophecies at A2_1_MeetSulMatuul 1 is INFO 7361308292213827751 (four Choice rows: a duel, which needs
+# level 6; worthy deeds, which needs reputation 20 or Speechcraft 30; humble words, Speechcraft 30; the tribute of
+# 200 gold, its fourth row); choice 4 with 200 gold or more carried gives INFO 7144368928378775 (player->removeitem
+# gold_001 200, Journal A2_1_MeetSulMatuul 35, Sul-Matuul's disposition set to 50 and his Fight to 30). The player
+# knows the topic since rung 9 (its run's "Topic added" line on the v0.0.74 release image); no greeting of
+# Zabamund's names it, so it is asked from the topic list. An Ashlander of the camp with a disposition of 60 would send the player to Zabamund first (index 20,
+# INFO 173883071789174229); his own answer needs no index above 1, so the run goes to him at once.
+echo ladder zabamund: leg 1 of 1, Zabamund in his yurt in the Urshilaku camp, reference 130268
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 130268 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+echo ladder tribute: the tribute of 200 gold offered to Zabamund for the right to speak to Sul-Matuul
+waitfor alive zabamund timeout 30
+assert map ri46df5625c0
+assert journal A2_1_MeetSulMatuul = 1
+assert item gold_001 >= 200
+dbg interact ref 130268 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided topic:nerevarine_prophecies
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:4
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_1_MeetSulMatuul = 35 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

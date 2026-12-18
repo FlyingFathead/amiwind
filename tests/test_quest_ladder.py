@@ -470,18 +470,19 @@ class MadeRun:
         stop_on_event): the macro played as a batch of its own, then the waiting step resumes with the lines it had
         seen before (engine/aga/src/aw_exec.c handler_start, handler_end); a handler step that does not complete fails
         the waiting step, naming it."""
-        if self.game.get('screen') != 'messagebox' or 'messagebox' not in self.handlers or self.bid != 'q1':
+        event = self.game.get('screen')   # a message box, or the level-up box a rest opened
+        if event not in ('messagebox', 'levelup') or event not in self.handlers or self.bid != 'q1':
             return    # (one handler at a time: an event while one runs is ignored, never queued)
-        name, words = self.handlers['messagebox']
+        name, words = self.handlers[event]
         if name.endswith('stop_on_event'):
             return
         hsteps = script_lines(ROOT / 'tests' / 'macros' / (name + '.awdbg'))
         self.answers += 1
         held = (self.bid, self.of, self.k, self.origin, self.prev, self.failed)
-        self.lines.append('batch q1 event messagebox: handler %s.awdbg' % name)
-        self.bid, self.of, self.k, self.origin = 'q1.on-messagebox-%d' % self.answers, len(hsteps), 0, name + '.awdbg'
-        self.lines.append('batch %s accepted: %d steps, the handler of messagebox for step %d/64 of q1, within 3000 s'
-                          % (self.bid, len(hsteps), held[2] % 64 + 1))
+        self.lines.append('batch q1 event %s: handler %s.awdbg' % (event, name))
+        self.bid, self.of, self.k, self.origin = 'q1.on-%s-%d' % (event, self.answers), len(hsteps), 0, name + '.awdbg'
+        self.lines.append('batch %s accepted: %d steps, the handler of %s for step %d/64 of q1, within 3000 s'
+                          % (self.bid, len(hsteps), event, held[2] % 64 + 1))
         try:
             self.play(blocks(hsteps)[0])
             why = None
@@ -2697,7 +2698,8 @@ class HuleeyaTests(unittest.TestCase):
                                                       'waitfor loaded timeout 300'], path.name)
                 self.assertEqual(steps[end + 1:end + 3], ['waitfor loaded timeout 300',
                                                           'waitfor map %s timeout 300' % x.split()[2]], path.name)
-        self.assertEqual(legs, 6)   # five until legs (seg_door_leg's among them) and the shop door
+        self.assertEqual(legs, 10)  # nine until legs (seg_door_leg's, Ilunibi's door, seg_walked_door_leg,
+        #                             seg_spared_door_leg and seg_unseen_door_leg among them) and the shop door
 
     def test_the_travel_answer_without_its_journal_fails_rung_7(self):
         # the answer picked, but not the one that sets 18 (the thugs talked round would give INFO 11390266152058014181)
@@ -3289,7 +3291,8 @@ class LinkStepTests(unittest.TestCase):
              ('seg_huleeya_cornerclub', 'link:travel_together'), ('seg_huleeya_jobasha', 'link:nerevarine_cult'),
              ('seg_addhiranirr_duvianus', 'link:census_and_excise_agent'),
              ('seg_addhiranirr_thanks', 'link:sixth_house_cult'), ('seg_zainsubani_customs', 'link:thoughtful_gift'),
-             ('seg_zainsubani_notes', 'link:thoughtful_gift'))
+             ('seg_zainsubani_notes', 'link:thoughtful_gift'), ('seg_caius_cautious', 'link:orders'),
+             ('seg_caius_sixth_house', 'link:orders'), ('seg_caius_sixth_house', 'link:sixth_house_base'))
 
     def test_late_topics_are_asked_by_their_links(self):
         for seg, step in self.LINKS:
@@ -3362,6 +3365,2566 @@ class UrshilakuTests(unittest.TestCase):
         # the third Continue not taken: no promotion, no journal
         talks = URSHILAKU_TALKS[:3] + (('orders', 4603, []),) + URSHILAKU_TALKS[4:]
         self.assertFails(self.run_ursh(talks=talks), 6, 'urshilaku', 'no Event line for 200 gold')
+
+
+RITE = 'quests/main/from_urshilaku_orders_to_bonebiter_orders'
+RITE_STEPS = 136       # tools/macro_library.py expands it to that many steps (each until's body once)
+ZABAMUND_REF, SUL_MATUUL_REF = 130268, 146607
+PLACES[ZABAMUND_REF] = ('person', 'zabamund', 'ri46df5625c0', None, None, '43 601 -231', None)
+PLACES[SUL_MATUUL_REF] = ('person', 'sul-matuul', 'ridb50846d67', None, None, '47 446 -191', None)
+# the Urshilaku camp's yurt doors (Morrowind.esm): the doors out, inside a yurt (-> where they set the player down in
+# the camp's exterior cell -4,18), and the doors in, in the camp (-> the yurt behind them); the camp's map as the release
+# build's world manifest names it
+CAMP_MAP = 'rcm4_p18'
+CAMP_EXITS = {130229: '-27541 149584 788', 130270: '-27305 149540 791'}
+CAMP_DOORS = {124311: ('ex_ashl_door_02', '-27202 149237 795', 'ridb50846d67'),
+              129902: ('ex_ashl_door_01', '-26992 151768 834', 'rieaf921f000')}
+for _ref, (_oid, _at, _behind) in CAMP_DOORS.items():
+    PLACES[_ref] = ('door', _oid, CAMP_MAP, '-4,18', 'Ashlands Region', _at, _at)
+
+
+class CampRun(ZainsubaniRun):
+    """ZainsubaniRun through the Urshilaku camp's yurt doors: a yurt's door out (dbg interact ... auto path) sets the
+    player down in the camp's exterior cell, its arrival line naming it; the walk across the camp to a yurt's door (dbg
+    goto ... walk path) reaches it (dbg goto status then says nothing runs), and its use loads the yurt behind it; the
+    doors in FLOWN by the teleport fallback; CAMP the camp's map as the game spells it."""
+
+    def __init__(self, flown=(), camp=CAMP_MAP, **kw):
+        super().__init__(**kw)
+        self.flown, self.camp = set(flown), camp
+
+    def how(self, ref):
+        return 'teleport-assisted; route teleport fallback (the walk stopped 30 from it, in the way: the map (a wall or ' \
+               'a fixed shape))' if ref in self.flown else \
+            'full gameplay; route grid, 3 of 3 points walked, 0 seams, 0 side steps, 0 times round'
+
+    def command(self, text, n):
+        g = self.game
+        if text == 'dbg goto status':
+            return ['goto: nothing runs']
+        m = re.match(r'^dbg interact ref (\d+) auto path$', text)
+        if m and int(m.group(1)) in CAMP_EXITS:
+            ref = int(m.group(1))
+            at = CAMP_EXITS[ref]
+            g['map'] = self.camp
+            return ['interact: start: door in_ashl_door_02, reference %d, base; by auto, over the path grid' % ref,
+                    'interact: done: door used: in_ashl_door_02 (reference %d); at map %s, Exterior, cell -4,18 '
+                    '(Ashlands Region), local %s, global %s, facing N 000 P:10; %s' % (ref, self.camp, at, at,
+                                                                                      self.how(ref))]
+        if m and int(m.group(1)) in CAMP_DOORS:
+            ref = int(m.group(1))
+            oid, at, behind = CAMP_DOORS[ref]
+            g['map'] = behind
+            return ['interact: start: door %s, reference %d, base; by auto, over the path grid' % (oid, ref),
+                    'interact: done: door used: %s (reference %d); at map %s, Interior, cell "%s", local 0 0 0, facing '
+                    'S; %s' % (oid, ref, behind, ROOMS[behind], self.how(ref))]
+        return super().command(text, n)
+ROOMS['ri46df5625c0'] = "Urshilaku Camp, Zabamund's Yurt"
+ROOMS['ridb50846d67'] = "Urshilaku Camp, Ashkhan's Yurt"
+
+
+def a2_1(index, text):
+    return ['Event: Journal notice (text: Your journal has been updated., shown)',
+            'Event: Journal updated (id: A2_1_MeetSulMatuul, index %d)' % index,
+            'Event: Journal entry (id: A2_1_MeetSulMatuul, index %d, text: %s)' % (index, text)]
+
+
+# the waypoint run from urshilaku_orders: Zabamund's Nerevarine prophecies and the tribute's choice, goodbye; Sul-Matuul's
+# Nerevarine prophecies and initiation rite (links), the burial caverns (link), goodbye
+RITE_TALKS = (
+    ('Nerevarine prophecies', 4701, []),
+    ('Nerevarine prophecies', 4702, ['Event: Item removed (id: gold_001, count 200, now 787)'] +
+     a2_1(35, 'Zabamund took the tribute.')),
+    (None, -1, []),
+    ('Nerevarine prophecies', 4710, ['Event: Topic added (id: initiation rite)']),
+    ('initiation rite', 4711, ['Event: Topic added (id: Urshilaku burial caverns)'] +
+     a2_1(40, 'Sul-Matuul sent me for the Bonebiter Bow.')),
+    ('Urshilaku burial caverns', 4712, a2_1(42, 'The caverns lie south-southeast of the camp.')),
+    (None, -1, []),
+)
+
+
+class RiteTests(unittest.TestCase):
+    """Rung 15 as a waypoint entry (quests/main/from_urshilaku_orders_to_bonebiter_orders): from the save
+    urshilaku_orders, Zabamund's tribute (35), Sul-Matuul's initiation rite (40) and the burial caverns (42), kept over
+    bonebiter_orders."""
+
+    SAVED = {'map': 'bmcaius', 'journal': dict(UrshilakuTests.SAVED['journal'], A2_1_MeetSulMatuul=1),
+             'items': dict(UrshilakuTests.SAVED['items'], bk_a1_1_packagedecoded=1, gold_001=987)}
+
+    def run_rite(self, **kw):
+        kw.setdefault('talks', RITE_TALKS)
+        return CampRun(quest=RITE, total=RITE_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_urshilaku_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(RITE)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'urshilaku_orders', 'from': URSHILAKU})
+        self.assertEqual(e['header']['saves'], ['bonebiter_orders'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (RITE + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[RITE]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), RITE_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_urshilaku.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_urshilaku_orders.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item')) and 'gold_001' not in t]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        # the tribute's gold is checked before Zabamund is asked, and the fourth Choice row is the tribute
+        texts = [t for _, t in steps]
+        self.assertLess(texts.index('assert item gold_001 >= 200'),
+                        texts.index('dbg autodialogue guided topic:nerevarine_prophecies'))
+        self.assertIn('dbg autodialogue guided choice:4', texts)
+
+    def test_the_rung_passes(self):
+        v, line = judge(self.run_rite())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 4 legs, 3 without a teleport',
+                         '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for stage in ('tribute', 'rite'):
+            for rung in range(1, 9):
+                self.assertIn((stage, rung), rungs)
+        for rung in range(3, 9):
+            self.assertIn(('caverns', rung), rungs)
+        self.assertIn(('ritekept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'topic:nerevarine prophecies: topic "Nerevarine prophecies", INFO entry 4701',
+            'choice:4: topic "Nerevarine prophecies", INFO entry 4702',
+            'link:nerevarine prophecies: topic "Nerevarine prophecies", INFO entry 4710',
+            'link:initiation rite: topic "initiation rite", INFO entry 4711',
+            'link:urshilaku burial caverns: topic "Urshilaku burial caverns", INFO entry 4712'])
+
+    def test_the_camp_walked_by_its_yurt_doors(self):
+        steps = [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (RITE + '.awdbg'))]
+        legs = [re.match(r'^echo ladder ashkhan: leg (\d) of 3', t) for t in steps]
+        self.assertEqual([int(m.group(1)) for m in legs if m], [1, 2, 3])
+        for text in ('dbg interact ref 130229 auto path', 'dbg goto ref 124311 walk path',
+                     'dbg interact ref 124311 auto path', 'dbg goto ref %d walk path' % SUL_MATUUL_REF,
+                     'until line "Exterior, cell -4,18 (" tries 4', 'waitfor map %s timeout 30' % CAMP_MAP):
+            self.assertIn(text, steps)
+        self.assertNotIn('dbg goto ref %d auto path' % SUL_MATUUL_REF, steps)
+
+    def test_a_yurt_door_reached_by_the_teleport_fails_the_road(self):
+        self.assertFails(self.run_rite(flown=(124311,)), 2, 'ashkhan',
+                         'leg 2 teleported where the walk is played (legs 1 to 3)')
+
+    def test_the_tribute_refused_for_want_of_gold_fails_rung_6(self):
+        # INFO 2691598611640011840 (less than 200 gold): no gold taken, no journal change
+        talks = RITE_TALKS[:1] + (('Nerevarine prophecies', 4703, []),) + RITE_TALKS[2:]
+        self.assertFails(self.run_rite(talks=talks), 6, 'tribute', 'no Event line for the tribute taken')
+
+    def test_the_rite_not_given_fails_rung_7(self):
+        # Sul-Matuul's answer to a stranger (INFO 2240222414862428342: Goodbye, no index)
+        talks = RITE_TALKS[:4] + (('initiation rite', 4713, []),) + RITE_TALKS[5:]
+        self.assertFails(self.run_rite(talks=talks), 7, 'rite', 'waitfor journal A2_1_MeetSulMatuul = 40')
+
+    def test_the_rite_not_read_active_after_the_load_fails_rung_9(self):
+        lines = self.run_rite(change={('dbg quest A2_1_MeetSulMatuul', 1): {'out': [
+            'Meet Sul-Matuul (A2_1_MeetSulMatuul): stage 1 now, active; 16 stages']}})
+        self.assertFails(lines, 9, 'ritekept', 'waitfor line "stage 42 now, active"')
+
+
+BOW = 'quests/main/from_bonebiter_orders_to_bonebiter'
+BOW_STEPS = 79         # tools/macro_library.py expands it to that many steps (each until's and if's body once)
+WRAITH_REF = 372238
+PLACES[WRAITH_REF] = ('creature', 'wraith_sul_senipul', 'ri784f882d6d', None, None, '4351 7189 12492', None)
+ROOMS['ri784f882d6d'] = 'Urshilaku, Juno Burial'
+
+
+class BowRun(ZainsubaniRun):
+    """MadeRun from the Ashkhan's yurt into Juno Burial: the kit, the road, the wraith fought (FOUGHT: it is engaged by
+    dbg fightallhostiles; DIES: read dead after it), its body searched (LOOTS: the bow taken)."""
+
+    def __init__(self, fought=True, dies=True, loots=True, **kw):
+        super().__init__(**kw)
+        self.fought, self.dies, self.loots, self.dead = fought, dies, loots, False
+
+    def command(self, text, n):
+        g = self.game
+        if text == 'dbg ready weapon':
+            return ['dbg ready: weapon: OK in 0.6 s (1 step): readied: weapon Silver War Axe (silver war axe)']
+        if text == 'player->equip "silver war axe"':
+            return []
+        if text.startswith('dbg goto ref %d ' % WRAITH_REF):
+            out = super().command(text, n)
+            g['hostile'] = True       # the wraith attacks on sight (Fight 90)
+            return out
+        if text.startswith('dbg fightallhostiles'):
+            g['hostile'] = False
+            self.dead = self.dies
+            enemy = ['dbg fightallhostiles: enemy 1: Wraith of Sul-Senipul (reference %d, creature), 90 units away'
+                     % WRAITH_REF] if self.fought else []
+            return enemy + ['dbg fightallhostiles: OK: all enemies down after 64.0 s: 1 enemy, 1 killed, 0 failed: '
+                            '41 swings, 30 hits, 11 misses, 204 health dealt, 96 taken, 2 blocked, 2 heals; once']
+        if text == 'dbg pos':
+            return ['dbg pos: map ri784f882d6d, Interior, local 4300 7190 12490, facing E 090 P:0']
+        if text == 'dbg npcloot %d bonebiter_bow_unique' % WRAITH_REF:
+            # aw_fight.c: its first line (who, how far, the limit), then the search, its result line and the last,
+            # at map (the run on v0.0.74, 2026-12-18)
+            first = 'dbg npcloot: Wraith of Sul-Senipul (reference %d, wraith_sul_senipul), 33 units away; the limit ' \
+                    '60 s' % WRAITH_REF
+            at = 'dbg npcloot: at map ri784f882d6d, Interior, cell "Urshilaku, Juno Burial", local 1117 1791 3126, ' \
+                 'global not known here, facing W 282 P:37; Wraith of Sul-Senipul at 1087 1797 3109'
+            if not self.loots:
+                return [first, 'dbg npcloot: FAILED: Wraith of Sul-Senipul (reference %d) its body did not open after '
+                        '10.0 s: 0 swings, 0 hits, 0 misses, 0 health dealt, 0 taken, 0 blocked, 0 heals; normal play'
+                        % WRAITH_REF, at]
+            return [first, 'dbg npcloot: Wraith of Sul-Senipul\'s body is open: 2 items (2 kinds)',
+                    'Event: Item added (id: bonebiter_bow_unique, count 1, now 1)',
+                    'dbg npcloot: Wraith of Sul-Senipul\'s body keeps 1 items',
+                    'dbg npcloot: OK: Wraith of Sul-Senipul (reference %d) looted after 6.2 s: 0 swings, 0 hits, 0 '
+                    'misses, 0 health dealt, 0 taken, 0 blocked, 0 heals; looted 1 item (1 kind); normal play'
+                    % WRAITH_REF, at]
+        return super().command(text, n)
+
+    def condition(self, cond, out):
+        c = re.sub(r' timeout [0-9.]+$', '', cond)
+        if c.startswith('dead '):
+            return self.dead, '%s: %s' % (c[5:].strip('"'), 'dead (dead count 1)' if self.dead else
+                                           'alive (dead count 0)')
+        return super().condition(cond, out)
+
+
+class BowTests(unittest.TestCase):
+    """Rung 16 as a waypoint entry (quests/main/from_bonebiter_orders_to_bonebiter): from the save bonebiter_orders,
+    the kit (declared), the road into Juno Burial, the wraith of Sul-Senipul fought and its body searched for the
+    Bonebiter Bow, kept over bonebiter."""
+
+    SAVED = {'map': 'ridb50846d67', 'journal': dict(RiteTests.SAVED['journal'], A2_1_MeetSulMatuul=42),
+             'items': dict(RiteTests.SAVED['items'], gold_001=787)}
+
+    def run_bow(self, **kw):
+        kw.setdefault('talks', ((None, -1, []),))
+        return BowRun(quest=BOW, total=BOW_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_rite_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(BOW)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'bonebiter_orders', 'from': RITE})
+        self.assertEqual(e['header']['saves'], ['bonebiter'])
+        for shortcut in ('give-items', 'console-equip', 'teleport'):
+            self.assertIn(shortcut, e['header']['shortcuts'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (BOW + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[BOW]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), BOW_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_rite.awdbg')
+                if t.startswith(('assert map', 'assert journal A2_1', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_bonebiter_orders.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item')) and 'bonebiter_bow' not in t]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        # the axe the wraith does not resist is readied before the road, and the bow is waited for after the search
+        texts = [t for _, t in steps]
+        self.assertLess(texts.index('player->equip "silver war axe"'), texts.index('dbg goto ref 372238 auto path'))
+        self.assertLess(texts.index('dbg npcloot 372238 bonebiter_bow_unique'),
+                        texts.index('waitfor item bonebiter_bow_unique = 1 timeout 10'))
+
+    def test_the_rung_passes_with_the_kit_named_and_the_fight_played(self):
+        v, line = judge(self.run_bow())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 1 legs, 0 without a teleport; debug '
+                               'interventions: bowkit; fights played: wraith (1 of 1 foes fought)',
+                         '\n'.join(v.lines()))
+        fight = [d for s, r, ok, d in v.report if s == 'wraith' and ok]
+        self.assertTrue(fight and 'the Bonebiter Bow taken' in fight[0], fight)
+        self.assertIn(('bowkept', 9), {(s, r) for s, r, ok, _ in v.report if ok})
+
+    def test_the_wraith_not_fought_fails_the_fight(self):
+        v, line = judge(self.run_bow(fought=False))
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage wraith, outside the ladder): none of the 1 foes '
+                                        'fought'), line)
+
+    def test_the_body_not_searched_fails_the_fight(self):
+        v, line = judge(self.run_bow(loots=False))
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage wraith, outside the ladder): step failed: waitfor '
+                                        'line "dbg npcloot: OK"'), line)
+
+    def test_a_search_without_the_bow_fails_the_fight(self):
+        # the window opened and searched, but no bow came out of it: the line the stage names is missing
+        lines = self.run_bow(change={('dbg npcloot 372238 bonebiter_bow_unique', 1): {'out': [
+            'dbg npcloot: OK: Wraith of Sul-Senipul (reference 372238) looted after 6.2 s: 0 swings, 0 hits, 0 misses, '
+            '0 health dealt, 0 taken, 0 blocked, 0 heals; looted 1 item (1 kind); normal play',
+            'dbg npcloot: at map ri784f882d6d, Interior, cell "Urshilaku, Juno Burial", local 1117 1791 3126, global '
+            'not known here, facing W 282 P:37; Wraith of Sul-Senipul at 1087 1797 3109'],
+            'game': {'items': {'bonebiter_bow_unique': 1}}}})
+        v, line = judge(lines)
+        self.assertTrue(line.startswith('QUEST RESULT FAIL (stage wraith, outside the ladder): after the fight, no '
+                                        'line for the Bonebiter Bow taken'), line)
+
+
+NIBANI = 'quests/main/from_bonebiter_to_nibani_test'
+NIBANI_STEPS = 204     # tools/macro_library.py expands it to that many steps (each until's body once)
+NIBANI_REF = 130071
+PLACES[NIBANI_REF] = ('person', 'nibani maesa', 'rieaf921f000', None, None, '92 242 -154', None)
+ROOMS['rieaf921f000'] = "Urshilaku Camp, Wise Woman's Yurt"
+FINISHED.add(('A2_1_MeetSulMatuul', 60))
+# the waypoint run from bonebiter: Sul-Matuul's initiation rite (link), goodbye; Nibani Maesa's Nerevarine prophecies
+# (link) and its Continue, her prophecies' parts one by one, the two recited with their Continue buttons, the lost
+# prophecies, her test, goodbye
+NIBANI_TALKS = (
+    ('initiation rite', 4801, ['Event: Faction rank changed (id: Ashlanders, rank 0, was -1)'] +
+     a2_1(45, 'Sul-Matuul named me Clanfriend.')),
+    (None, -1, []),
+    ('Nerevarine prophecies', 4810, []),
+    ('Nerevarine prophecies', 4811, ['Event: Topic added (id: pass the test)']),
+    ('aspect and uncertain parents', 4812, a2_1(51, 'My aspect fits the prophecies.')),
+    ('the moon-and-star', 4813, a2_1(52, 'The Nerevarine should bear the moon-and-star.')),
+    ('Sleepers', 4814, a2_1(53, 'The sleepers and the prophecies are connected.')),
+    ('the Stranger', 4815, []),
+    ('the Stranger', 4816, []),
+    ('the Stranger', 4817, a2_1(54, 'Nibani Maesa recited the Stranger.')),
+    ('the Seven Visions', 4820, []),
+    ('the Seven Visions', 4821, []),
+    ('the Seven Visions', 4822, []),
+    ('the Seven Visions', 4823, []),
+    ('the Seven Visions', 4824, []),
+    ('the Seven Visions', 4825, a2_1(55, 'Nibani Maesa recited the Seven Visions.')),
+    ('lost prophecies', 4826, a2_1(56, 'The Dissident Priests may have the lost prophecies.')),
+    ('pass the test', 4827, a2_1(60, 'I may become the Nerevarine.') + [
+        'Event: Item added (id: bk_a2_1_sevenvisions, count 1, now 1)',
+        'Event: Item added (id: bk_a2_1_thestranger, count 1, now 1)']),
+    (None, -1, []),
+)
+
+
+class NibaniTests(unittest.TestCase):
+    """Rung 17 as a waypoint entry (quests/main/from_bonebiter_to_nibani_test): from the save bonebiter, the bow shown
+    to Sul-Matuul (45, Clanfriend), Nibani Maesa's prophecies (51 to 56) and test (60), kept over nibani_test."""
+
+    SAVED = {'map': 'ri784f882d6d', 'journal': dict(BowTests.SAVED['journal']),
+             'items': dict(BowTests.SAVED['items'], bonebiter_bow_unique=1)}
+
+    def run_nibani(self, **kw):
+        kw.setdefault('talks', NIBANI_TALKS)
+        return CampRun(quest=NIBANI, total=NIBANI_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_bow_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(NIBANI)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'bonebiter', 'from': BOW})
+        self.assertEqual(e['header']['saves'], ['nibani_test'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (NIBANI + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[NIBANI]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), NIBANI_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_bonebiter.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_bonebiter.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        # the parts of the prophecies (51 to 56) are asked before the test (60): a lower index after it is another
+        # question (JOURNAL-LOWER-INDEX-ENTRY-64)
+        texts = [t for _, t in steps]
+        test = texts.index('dbg autodialogue guided topic:pass_the_test')
+        for n in (51, 52, 53, 54, 55, 56):
+            self.assertLess(texts.index('waitfor journal A2_1_MeetSulMatuul = %d timeout 10' % n), test)
+
+    def test_the_rung_passes(self):
+        v, line = judge(self.run_nibani())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 4 legs, 3 without a teleport',
+                         '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for stage in ('clanfriend', 'aspect'):
+            for rung in range(1, 9):
+                self.assertIn((stage, rung), rungs)
+        for stage in ('moonstar', 'sleepers', 'stranger', 'visions', 'lost', 'test'):
+            for rung in range(3, 9):
+                self.assertIn((stage, rung), rungs)
+        self.assertIn(('nibanikept', 9), rungs)
+
+    def test_the_camp_walked_by_its_yurt_doors(self):
+        steps = [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (NIBANI + '.awdbg'))]
+        legs = [re.match(r'^echo ladder wisewoman: leg (\d) of 3', t) for t in steps]
+        self.assertEqual([int(m.group(1)) for m in legs if m], [1, 2, 3])
+        for text in ('dbg interact ref 130270 auto path', 'dbg goto ref 129902 walk path',
+                     'dbg interact ref 129902 auto path', 'dbg goto ref %d walk path' % NIBANI_REF,
+                     'until line "Exterior, cell -4,18 (" tries 4', 'waitfor map %s timeout 30' % CAMP_MAP):
+            self.assertIn(text, steps)
+        self.assertNotIn('dbg goto ref %d auto path' % NIBANI_REF, steps)
+
+    def test_the_camp_exit_spelled_otherwise_fails_on_its_own_step(self):
+        # the door's arrival line names the camp's cell, so the walk ends; the map's own step then fails on its name
+        self.assertFails(self.run_nibani(camp='rcm4p18'), 2, 'wisewoman', 'waitfor map %s timeout 30' % CAMP_MAP)
+
+    def test_a_yurt_door_reached_by_the_teleport_fails_the_road(self):
+        self.assertFails(self.run_nibani(flown=(129902,)), 2, 'wisewoman',
+                         'leg 2 teleported where the walk is played (legs 1 to 3)')
+
+    def test_the_bow_not_carried_fails_rung_6_of_the_rite(self):
+        # INFO 9722245681613512088: "Until you bring me the Bonebiter Bow ...", no index, no faction
+        talks = (('initiation rite', 4802, []),) + NIBANI_TALKS[1:]
+        self.assertFails(self.run_nibani(talks=talks), 6, 'clanfriend', 'no Event line for Clanfriend')
+
+    def test_a_recital_cut_short_fails_rung_7(self):
+        # the fifth Continue of the Seven Visions not taken: the verses go on, no index
+        talks = NIBANI_TALKS[:15] + (('the Seven Visions', 4824, []),) + NIBANI_TALKS[16:]
+        self.assertFails(self.run_nibani(talks=talks), 7, 'visions', 'waitfor journal A2_1_MeetSulMatuul = 55')
+
+    def test_the_test_without_her_books_fails_rung_6(self):
+        talks = NIBANI_TALKS[:17] + (('pass the test', 4827, a2_1(60, 'I may become the Nerevarine.')),) + \
+            NIBANI_TALKS[18:]
+        self.assertFails(self.run_nibani(talks=talks), 6, 'test', 'waitfor item bk_a2_1_sevenvisions = 1')
+
+    def test_the_quest_not_read_finished_after_the_load_fails_rung_9(self):
+        lines = self.run_nibani(change={('dbg quest A2_1_MeetSulMatuul', 1): {'out': [
+            'Meet Sul-Matuul (A2_1_MeetSulMatuul): stage 60 now, active; 16 stages']}})
+        self.assertFails(lines, 9, 'nibanikept', 'waitfor line "stage 60 now, finished"')
+
+
+SIXTH = 'quests/main/from_nibani_test_to_sixth_house_orders'
+SIXTH_STEPS = 129      # tools/macro_library.py expands it to that many steps (each until's body once)
+TITLES['A2_2_6thHouse'] = 'Sixth House Base'
+
+
+def a2_2(index, text):
+    return ['Event: Journal notice (text: Your journal has been updated., shown)',
+            'Event: Journal updated (id: A2_2_6thHouse, index %d)' % index,
+            'Event: Journal entry (id: A2_2_6thHouse, index %d, text: %s)' % (index, text)]
+
+
+# the waypoint run from nibani_test: Caius's orders (link) answered willing but cautious, goodbye; orders again (link),
+# still cautious, goodbye; orders a third time (link), ready for anything and its Continue, the Sixth House base
+# (link), goodbye
+SIXTH_TALKS = (
+    ('orders', 4901, []),
+    ('orders', 4902, ['Event: Item added (id: gold_001, count 400, now 1187)'] +
+     a2_2(1, 'Caius gave me 400 gold to train with first.')),
+    (None, -1, []),
+    ('orders', 4903, []),
+    ('orders', 4904, a2_2(2, 'Caius suggests more freelance work.')),
+    (None, -1, []),
+    ('orders', 4905, []),
+    ('orders', 4906, []),
+    ('orders', 4907, ['Event: Item added (id: gold_001, count 400, now 1587)'] +
+     a2_2(5, 'Caius sent me to a Sixth House base near Gnaar Mok.')),
+    ('Sixth House base', 4908, a2_2(7, 'Raesa Pullia at Fort Buckmoth has the details.')),
+    (None, -1, []),
+)
+
+
+class SixthOrdersTests(unittest.TestCase):
+    """Rung 18 as a waypoint entry (quests/main/from_nibani_test_to_sixth_house_orders): from the save nibani_test,
+    Caius's orders answered cautiously (1), again (2), then ready (5), the Sixth House base (7), kept over
+    sixth_house_orders."""
+
+    SAVED = {'map': 'rieaf921f000', 'journal': dict(NibaniTests.SAVED['journal'], A2_1_MeetSulMatuul=60),
+             'items': dict(NibaniTests.SAVED['items'], bk_a2_1_sevenvisions=1, bk_a2_1_thestranger=1, gold_001=787)}
+
+    def run_sixth(self, **kw):
+        kw.setdefault('talks', SIXTH_TALKS)
+        return ZainsubaniRun(quest=SIXTH, total=SIXTH_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_nibani_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(SIXTH)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'nibani_test', 'from': NIBANI})
+        self.assertEqual(e['header']['saves'], ['sixth_house_orders'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (SIXTH + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[SIXTH]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), SIXTH_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_nibani.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_nibani_test.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item')) and 'A2_2' not in t]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        # the cautious answers (1, then 2) come before the ready one (5): each is its own conversation, orders asked
+        # by its link in the greeting
+        texts = [t for _, t in steps]
+        at = [texts.index('waitfor journal A2_2_6thHouse = %d timeout 10' % n) for n in (1, 2, 5, 7)]
+        self.assertEqual(at, sorted(at))
+        self.assertEqual(texts.count('dbg autodialogue guided link:orders'), 3)
+        self.assertEqual(texts.count('dbg interact ref 67647 auto path'), 3)
+
+    def test_the_rung_passes(self):
+        v, line = judge(self.run_sixth())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 1 legs, 0 without a teleport',
+                         '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for stage in ('cautious', 'freelance', 'sixthhouse'):
+            for rung in range(1, 9):
+                self.assertIn((stage, rung), rungs)
+        for rung in range(3, 9):
+            self.assertIn(('basetold', rung), rungs)
+        self.assertIn(('sixthkept', 9), rungs)
+
+    def test_level_six_or_more_fails_rung_6_of_the_cautious_answer(self):
+        # INFO 2259272482394510942 (PcLevel 6 or more): Choice "Continue" 3 instead, no index, no gold
+        talks = SIXTH_TALKS[:1] + (('orders', 4909, []),) + SIXTH_TALKS[2:]
+        self.assertFails(self.run_sixth(talks=talks), 6, 'cautious', 'no Event line for 400 gold')
+
+    def test_freelance_without_its_index_fails_rung_7(self):
+        # INFO 44223006522931235 (PcLevel 6 or more): Choice "Continue" 3 instead of Journal 2
+        talks = SIXTH_TALKS[:4] + (('orders', 4910, []),) + SIXTH_TALKS[5:]
+        self.assertFails(self.run_sixth(talks=talks), 7, 'freelance', 'waitfor journal A2_2_6thHouse = 2')
+
+    def test_the_quest_not_read_active_after_the_load_fails_rung_9(self):
+        lines = self.run_sixth(change={('dbg quest A2_2_6thHouse', 1): {'out': [
+            'Sixth House Base (A2_2_6thHouse): stage 7 now, finished; 13 stages']}})
+        self.assertFails(lines, 9, 'sixthkept', 'waitfor line "stage 7 now, active"')
+
+
+RAESA = 'quests/main/from_sixth_house_orders_to_raesa_report'
+RAESA_STEPS = 69       # tools/macro_library.py expands it to that many steps (each until's body once)
+RAESA_REF = 352879
+PLACES[RAESA_REF] = ('person', 'raesa pullia', 'rib1fd0c30b5', None, None, '1 503 -121', None)
+ROOMS['rib1fd0c30b5'] = 'Buckmoth Legion Fort, Interior'
+# the waypoint run from sixth_house_orders: Raesa Pullia's Sixth House base (link) and its Continue, goodbye
+RAESA_TALKS = (
+    ('Sixth House base', 5001, ['Event: Topic added (id: Ilunibi)', 'Event: Topic added (id: Gnaar Mok)']),
+    ('Sixth House base', 5002, a2_2(10, 'Raesa Pullia told me of the patrol and Ilunibi.')),
+    (None, -1, []),
+)
+
+
+class RaesaTests(unittest.TestCase):
+    """Rung 19 as a waypoint entry (quests/main/from_sixth_house_orders_to_raesa_report): from the save
+    sixth_house_orders, Raesa Pullia's report (10), kept over raesa_report."""
+
+    SAVED = {'map': 'bmcaius', 'journal': dict(SixthOrdersTests.SAVED['journal'], A2_2_6thHouse=7),
+             'items': dict(SixthOrdersTests.SAVED['items'], gold_001=1587)}
+
+    def run_raesa(self, **kw):
+        kw.setdefault('talks', RAESA_TALKS)
+        return ZainsubaniRun(quest=RAESA, total=RAESA_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_orders_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(RAESA)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'sixth_house_orders', 'from': SIXTH})
+        self.assertEqual(e['header']['saves'], ['raesa_report'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (RAESA + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[RAESA]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), RAESA_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_sixth_house.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_sixth_house_orders.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+
+    def test_the_rung_passes(self):
+        v, line = judge(self.run_raesa())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 1 legs, 0 without a teleport',
+                         '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 9):
+            self.assertIn(('raesa', rung), rungs)
+        self.assertIn(('raesakept', 9), rungs)
+
+    def test_the_continue_not_taken_fails_rung_7(self):
+        # INFO 14693212602900226839 alone: the trooper's story, its Continue not taken, no index
+        talks = RAESA_TALKS[:1] + (('Sixth House base', 5001, []),) + RAESA_TALKS[2:]
+        self.assertFails(self.run_raesa(talks=talks), 7, 'raesa', 'waitfor journal A2_2_6thHouse = 10')
+
+
+MOUTH = 'quests/main/from_raesa_report_to_ilunibi_mouth'
+MOUTH_STEPS = 93       # tools/macro_library.py expands it to that many steps (each until's body once)
+BALAN_REF, ILUNIBI_DOOR = 113180, 83166
+PLACES[BALAN_REF] = ('person', 'balan', 'ri1a7d76a4ea', None, None, '4052 4242 14487', None)
+PLACES[ILUNIBI_DOOR] = ('door', 'door_cavern_doors10', 'rcm9_p4', '-9,4', 'Bitter Coast Region', 'unknown',
+                        '-68330 34736 321')
+ROOMS['ri1a7d76a4ea'] = "Gnaar Mok, Druegh-jigger's Rest"
+ROOMS['rie27652d0e2'] = 'Ilunibi, Carcass of the Saint'
+# the waypoint run from raesa_report: the scout's Ilunibi (ShowMap only, no journal line), goodbye
+MOUTH_TALKS = (
+    ('Ilunibi', 20013219441605812658, []),
+    (None, -1, []),
+)
+
+
+class MouthRun(ZainsubaniRun):
+    """ZainsubaniRun with the door of Ilunibi on Khartag Point used as the player uses it (dbg interact ... auto, no
+    path: a straight walk, the form of quests/main/seg_tomb_entrance): it loads Ilunibi, Carcass of the Saint. SHUT: the
+    use said nothing happened and no load followed (the door never used)."""
+
+    def __init__(self, shut=False, **kw):
+        super().__init__(**kw)
+        self.shut = shut
+
+    def command(self, text, n):
+        if text == 'dbg interact ref %d auto' % ILUNIBI_DOOR:
+            start = 'interact: start: door door_cavern_doors10, reference %d, base; by auto' % ILUNIBI_DOOR
+            if self.shut:
+                return [start, 'interact: done: failed: nothing happened: door_cavern_doors10 (reference %d); at %s; '
+                        'full gameplay; route straight (in reach where the player stands: no walk)' % (
+                            ILUNIBI_DOOR, self.place(ILUNIBI_DOOR))]
+            self.game['map'] = 'rie27652d0e2'
+            return [start, 'interact: done: door used: door_cavern_doors10 (reference %d); at map rie27652d0e2, '
+                    'Interior, cell "Ilunibi, Carcass of the Saint", local 3968 6048 1600, facing S; full gameplay; '
+                    'route straight (in reach where the player stands: no walk)' % ILUNIBI_DOOR]
+        return super().command(text, n)
+
+
+class MouthTests(unittest.TestCase):
+    """Rung 20 as a waypoint entry (quests/main/from_raesa_report_to_ilunibi_mouth): from the save raesa_report, the
+    scout of Gnaar Mok asked about Ilunibi (the journal holds at 10), the cave's door used, kept over ilunibi_mouth."""
+
+    SAVED = {'map': 'rib1fd0c30b5', 'journal': dict(RaesaTests.SAVED['journal'], A2_2_6thHouse=10),
+             'items': dict(RaesaTests.SAVED['items'])}
+
+    def run_mouth(self, **kw):
+        kw.setdefault('talks', MOUTH_TALKS)
+        return MouthRun(quest=MOUTH, total=MOUTH_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_raesa_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(MOUTH)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'raesa_report', 'from': RAESA})
+        self.assertEqual(e['header']['saves'], ['ilunibi_mouth'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (MOUTH + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[MOUTH]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), MOUTH_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_raesa.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_raesa_report.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        # the door is used as the player uses it, from where the teleport leaves the player (no path walk)
+        self.assertIn('dbg interact ref %d auto' % ILUNIBI_DOOR, [t for _, t in steps])
+
+    def test_the_rung_passes(self):
+        v, line = judge(self.run_mouth())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 3 legs, 1 without a teleport',
+                         '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 8):
+            self.assertIn(('scout', rung), rungs)
+        self.assertNotIn(('scout', 8), rungs)
+        self.assertIn(('mouthkept', 9), rungs)
+
+    def test_an_answer_that_moves_the_journal_fails_rung_7(self):
+        talks = (('Ilunibi', 20013219441605812658, a2_2(20, 'A scout told me of the cave.')),) + MOUTH_TALKS[1:]
+        self.assertFails(self.run_mouth(talks=talks), 7, 'scout', 'assert journal A2_2_6thHouse = 10')
+
+    def test_the_refusal_answer_fails_rung_5(self):
+        talks = (('Info Refusal', 4010, []),) + MOUTH_TALKS[1:]
+        self.assertFails(self.run_mouth(talks=talks), 5, 'scout', 'Info Refusal')
+
+    def test_a_door_that_never_opens_fails_the_road(self):
+        self.assertFails(self.run_mouth(shut=True), 2, 'ilunibi', 'leg 2 of 2')
+
+
+CAVES = 'quests/main/from_ilunibi_mouth_to_souls_rattle'
+CAVES_STEPS = 119      # tools/macro_library.py expands it to that many steps (each until's and if's body once)
+# the caves' load doors (Morrowind.esm, door_cavern_doors10): the door's room, its placement, the room behind it
+CAVE_DOORS = {380133: ('rie27652d0e2', '-68 -842 828', 'rif29f92c26d'),
+              380366: ('rif29f92c26d', '2146 2235 320', 'rief86434024'),
+              379836: ('rief86434024', '5002 -1252 15322', 'ria8bd10187b')}
+for _ref, (_room, _at, _behind) in CAVE_DOORS.items():
+    PLACES[_ref] = ('door', 'door_cavern_doors10', _room, None, None, _at, None)
+ROOMS['rif29f92c26d'] = "Ilunibi, Marowak's Spine"
+ROOMS['rief86434024'] = 'Ilunibi, Blackened Heart'
+ROOMS['ria8bd10187b'] = "Ilunibi, Soul's Rattle"
+
+
+class CavesRun(MouthRun):
+    """MouthRun inside the caves of Ilunibi. A walk on the grid to a door (dbg goto ... walk path) that someone attacks
+    on the way runs until stopped (ATTACKED, by the door's reference: dbg goto status says it walks, and the loop's if
+    hostile stops it and fights); any other walk reaches the door. The door's use (dbg interact ... auto path) loads the
+    room behind it, by a walk (full gameplay) or, for the doors in FLOWN, by the teleport fallback. SHUT_AT: the doors
+    whose use says nothing happened. FOES: the enemies dbg fightallhostiles takes on, one a fight (aw_fight.c's enemy
+    line names the placed reference, a levelled point's own: engine/aga/src/aw_actors.c)."""
+
+    FOES = [(409988, 'Ash Slave'), (409992, 'Corprus Stalker'), (409981, 'Scamp'), (380360, 'Dreamer')]
+
+    def __init__(self, attacked=(), flown=(), shut_at=(), foes=None, **kw):
+        super().__init__(**kw)
+        self.attacked, self.flown, self.shut_at = set(attacked), set(flown), set(shut_at)
+        self.foes = list(self.FOES if foes is None else foes)
+        self.walking = None
+
+    def command(self, text, n):
+        g = self.game
+        m = re.match(r'^dbg goto ref (\d+) walk path$', text)
+        if m and int(m.group(1)) in self.attacked:   # aw_interact.c: the start line, the walk going on
+            ref = int(m.group(1))
+            self.attacked.discard(ref)
+            self.walking, g['hostile'] = ref, True
+            return ['goto: start: door door_cavern_doors10, reference %d, base, map %s (Interior) at %s; by walk, over '
+                    'the path grid' % (ref, CAVE_DOORS[ref][0], CAVE_DOORS[ref][1])]
+        if text == 'dbg goto status':
+            if self.walking:
+                return ['goto: walking the path grid route, door_cavern_doors10 (door, reference %d), 4 s since it '
+                        'started (walk, path)' % self.walking, 'goto: route point 6 of 21, 0 side steps, 0 times round']
+            return ['goto: nothing runs']
+        if text == 'dbg goto stop':
+            if not self.walking:
+                return ['goto: nothing runs']
+            ref, self.walking = self.walking, None
+            return ['goto: done: failed: interrupted: door_cavern_doors10 stopped by dbg goto stop; at %s; '
+                    'waypoint-assisted; route grid, 6 of 21 points walked, 0 seams, 0 side steps, 0 times round'
+                    % self.place(ref)]
+        m = re.match(r'^dbg interact ref (\d+) auto path$', text)
+        if m and int(m.group(1)) in CAVE_DOORS:
+            ref = int(m.group(1))
+            start = 'interact: start: door door_cavern_doors10, reference %d, base; by auto, over the path grid' % ref
+            if ref in self.shut_at:
+                return [start, 'interact: done: failed: nothing happened: door_cavern_doors10 (reference %d); at %s; '
+                        'full gameplay; route straight (in reach where the player stands: no walk)' % (
+                            ref, self.place(ref))]
+            g['map'] = CAVE_DOORS[ref][2]
+            how = 'teleport-assisted; route teleport fallback (the walk stopped 30 from it, in the way: the map (a ' \
+                  'wall or a fixed shape))' if ref in self.flown else \
+                'full gameplay; route straight (in reach where the player stands: no walk)'
+            return [start, 'interact: done: door used: door_cavern_doors10 (reference %d); at map %s, Interior, cell '
+                    '"%s", local 0 0 0, facing S; %s' % (ref, g['map'], ROOMS[g['map']], how)]
+        if text.startswith('dbg fightallhostiles') and self.foes:
+            g['hostile'] = False
+            ref, name = self.foes.pop(0)
+            return ['dbg fightallhostiles: enemy 1: %s (reference %d, creature), 410 units away' % (name, ref),
+                    'dbg fightallhostiles: OK: all enemies down after 21.0 s: 1 enemy, 1 killed, 0 failed: 14 swings, '
+                    '8 hits, 6 misses, 60 health dealt, 22 taken, 2 blocked, 1 heals; once']
+        return super().command(text, n)
+
+
+class CavesTests(unittest.TestCase):
+    """Rung 21 as a waypoint entry (quests/main/from_ilunibi_mouth_to_souls_rattle): from the save ilunibi_mouth, the
+    caves of Ilunibi walked down through three load doors to Soul's Rattle, their own sleepers and creatures fought on
+    the way (A2_2_6thHouse holds at 10), kept over souls_rattle."""
+
+    SAVED = {'map': 'rie27652d0e2', 'journal': dict(MouthTests.SAVED['journal']),
+             'items': dict(MouthTests.SAVED['items'])}
+    ATTACKED = (380133, 380366)    # walks attacked on the way
+    HOSTILE = (379836,)            # someone fights the player at the door, on the use's first try
+
+    def run_caves(self, **kw):
+        kw.setdefault('attacked', self.ATTACKED)
+        kw.setdefault('hostile', self.HOSTILE)
+        return CavesRun(quest=CAVES, total=CAVES_STEPS, saved=self.SAVED, talks=((None, -1, []),), **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_mouth_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(CAVES)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'ilunibi_mouth', 'from': MOUTH})
+        self.assertEqual(e['header']['saves'], ['souls_rattle'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (CAVES + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[CAVES]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), CAVES_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_ilunibi_mouth.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_ilunibi_mouth.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        texts = [t for _, t in steps]
+        legs = [int(re.search(r'leg (\d+) of 3', t).group(1)) for t in texts if t.startswith('echo ladder caves:')]
+        self.assertEqual(legs, [1, 2, 3])
+        # each leg walks on foot and fights back while it goes (stopped, the attackers fought, walked on), then uses
+        # its door; the walk is never the auto way (which teleports where it cannot go on)
+        for ref, (room, at, behind) in CAVE_DOORS.items():
+            at = [i for i, t in enumerate(texts) if t == 'dbg goto ref %d walk path' % ref]
+            self.assertEqual(len(at), 2, ref)
+            self.assertEqual(texts[at[0] + 1:at[1] + 1],
+                             ['until line ": nothing runs" tries 99', 'sleep 3', 'if hostile', 'dbg goto stop',
+                              'dbg fightallhostiles once', 'waitfor line "killed, " timeout 300',
+                              'dbg goto ref %d walk path' % ref])
+            self.assertIn('until map %s tries 4' % behind, texts[at[1]:])
+            self.assertNotIn('dbg goto ref %d auto path' % ref, texts)
+        # the save is made with no one fighting the player
+        kept_at = texts.index([t for t in texts if t.startswith('echo ladder rattlekept:')][0])
+        self.assertLess(texts.index('if hostile', kept_at), texts.index('aw_quicksave'))
+
+    def test_the_rung_passes_with_the_caves_walked_and_fought(self):
+        v, line = judge(self.run_caves())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 3 legs, 3 without a teleport',
+                         '\n'.join(v.lines()))
+        road = [d for s, r, ok, d in v.report if s == 'caves' and ok]
+        self.assertTrue(road and road[0].endswith('fought on the walk: Ash Slave (reference 409988), Corprus Stalker '
+                                                  '(reference 409992), Scamp (reference 409981)'), road)
+        self.assertEqual([lg['outcome'] for lg in v.legs], ['door used'] * 3)
+        self.assertEqual([lg['fights'] for lg in v.legs], [1, 1, 1])
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        self.assertIn(('rattlekept', 9), rungs)
+
+    def test_a_door_reached_by_the_teleport_fails_the_walk(self):
+        self.assertFails(self.run_caves(flown=(380366,)), 2, 'caves',
+                         'leg 2 teleported where the walk is played (legs 1 to 3)')
+
+    def test_the_road_fails_when_none_of_the_caves_own_foes_is_fought(self):
+        self.assertFails(self.run_caves(attacked=(), hostile=()), 2, 'caves', 'none of the place\'s 15 foes fought')
+        # a creature of another place does not count
+        self.assertFails(self.run_caves(foes=[(9001, 'Cliff Racer')] * 3), 2, 'caves', 'none of the place')
+
+    def test_a_walk_that_never_ends_fails_its_leg(self):
+        busy = {'out': ['goto: walking the path grid route, door_cavern_doors10 (door, reference 380133), 4 s since it '
+                        'started (walk, path)']}
+        self.assertFails(self.run_caves(change={('dbg goto status', k): busy for k in range(1, 100)}), 2, 'caves',
+                         'leg 1 of 3', 'until line ": nothing runs" tries 99')
+
+    def test_a_door_that_never_opens_fails_its_leg(self):
+        self.assertFails(self.run_caves(shut_at=(380366,)), 2, 'caves', 'leg 2 of 3')
+
+
+GARES = 'quests/main/from_souls_rattle_to_dagoth_gares'
+GARES_STEPS = 116      # tools/macro_library.py expands it to that many steps (each until's and if's body once)
+GARES_REF = 470765
+PLACES[GARES_REF] = ('creature', 'dagoth gares', 'ria8bd10187b', None, None, '4159 4787 12224', None)
+FINISHED.add(('A2_2_6thHouse', 50))
+RATTLE_PLACE = 'map ria8bd10187b, Interior, cell "Ilunibi, Soul\'s Rattle", local 4120 4010 12230, facing N'
+GARES_FORCED = "a script's ForceGreeting from script CorprusOnPC on reference %d" % GARES_REF
+# the waypoint run from souls_rattle: Dagoth Gares's answers in the window his greeting opened, in the order of their
+# indexes: Dagoth Ur, Sixth House, Sixth House servants (its answer links our enemy), our enemy, Ilunibi shrine, Lord's
+# friendship and its Continue, goodbye
+GARES_TALKS = (
+    ('Dagoth Ur', 5101, a2_2(40, 'Dagoth Gares spoke of his lord.')),
+    ('Sixth House', 5102, a2_2(42, 'He spoke of the Sixth House.')),
+    ('Sixth House servants', 5103, ['Event: Topic added (id: our enemy)'] + a2_2(44, 'He spoke of its servants.')),
+    ('our enemy', 5104, a2_2(46, 'They treat me as an enemy.')),
+    ('Ilunibi shrine', 5105, a2_2(48, 'He spoke of the shrine.')),
+    ("Lord's friendship", 5106, []),
+    ("Lord's friendship", 5107, a2_2(49, 'His lord offers friendship.')),
+    (None, -1, []),
+)
+# his death's script (CorprusOnPC, OnDeath): corprus on the player, a box with one button, the journal's last entry
+GARES_DEATH = ['Event: Death (id: dagoth gares, reference %d)' % GARES_REF,
+               'Event: Spell added (id: corprus, actor: player)',
+               'Event: Message box (by script CorprusOnPC on reference %d; buttons 1: [Ok]; at %s; text: his dying '
+               'words.)' % (GARES_REF, RATTLE_PLACE)] + a2_2(50, 'Dagoth Gares died.') + [
+                   'Event: Quest finished (id: A2_2_6thHouse, index 50)']
+
+
+class GaresRun(LevelRun):
+    """LevelRun (the level read, a box answered with the pointer and the screen report) in Soul's Rattle with Dagoth
+    Gares: the walk to him (dbg goto ... walk path) meets AMBUSH first (a foe, by reference and name, that fights the
+    player on the first walk: the loop's if hostile stops the walk and fights it), then his script greets the player
+    (GREETS: the window opens and stops the walk, with dbg events dialogue's line naming BY as its opener; else the walk
+    reaches him and nothing opens); his fight (dbg npcattack: SLAIN killed, else stopped at the limit) and his death's
+    script (DEATH: its Event lines, the box over the game)."""
+
+    def __init__(self, ambush=(380664, 'Dreamer'), greets=True, by=GARES_FORCED, slain=True, death=None, **kw):
+        super().__init__(**kw)
+        self.ambush, self.greets, self.by, self.slain = ambush, greets, by, slain
+        self.death = GARES_DEATH if death is None else death
+        self.walks, self.walking, self.dead = 0, False, False
+        self.game.update(level=3, progress=1)
+
+    def command(self, text, n):
+        g = self.game
+        start = 'goto: start: creature dagoth gares, reference %d, base, map ria8bd10187b (Interior) at 4159 4787 ' \
+                '12224; by walk over the path grid' % GARES_REF
+        if text == 'dbg goto ref %d walk path' % GARES_REF:
+            self.walks += 1
+            if self.ambush and self.walks == 1:     # aw_interact.c: the start line, the walk going on
+                self.walking, g['hostile'] = True, True
+                return [start]
+            if self.greets:   # the window stops the walk (aw_interact.c: a window or the console opened)
+                g.update(screen='dialogue', speaker='Dagoth Gares')
+                return [start, 'Event: Dialogue opened (by %s; speaker: Dagoth Gares, reference %d; greeting: INFO '
+                        'entry 5100, topic Greeting 1; at %s)' % (self.by, GARES_REF, RATTLE_PLACE),
+                        'goto: done: failed: interrupted: dagoth gares the walk was stopped: a window or the console '
+                        'opened; at %s; waypoint-assisted; route grid, 11 of 19 points walked, 0 seams, 0 side steps, 0 '
+                        'times round' % RATTLE_PLACE]
+            return [start, 'goto: done: reached: dagoth gares faced, 40 from the eye (use reach 48); at %s; '
+                    'waypoint-assisted; route grid, 19 of 19 points walked, 0 seams, 0 side steps, 0 times round'
+                    % RATTLE_PLACE]
+        if text == 'dbg goto stop':
+            if not self.walking:
+                return ['goto: nothing runs']
+            self.walking = False
+            return ['goto: done: failed: interrupted: dagoth gares stopped by dbg goto stop; at %s; waypoint-assisted; '
+                    'route grid, 6 of 19 points walked, 0 seams, 0 side steps, 0 times round' % RATTLE_PLACE]
+        if text == 'dbg fightallhostiles once' and self.ambush:
+            g['hostile'] = False
+            ref, name = self.ambush
+            return ['dbg fightallhostiles: enemy 1: %s (reference %d, npc), 380 units away' % (name, ref),
+                    'dbg fightallhostiles: OK: all enemies down after 19.0 s: 1 enemy, 1 killed, 0 failed: 12 swings, '
+                    '7 hits, 5 misses, 45 health dealt, 14 taken, 1 blocked, 0 heals; once']
+        if text == 'dbg fightallhostiles off':
+            return ['dbg fightallhostiles: off (no fight running)']
+        if text == 'dbg npcattack %d noloot limit 600' % GARES_REF:
+            first = 'dbg npcattack: Dagoth Gares (reference %d, dagoth gares), 120 units away; the limit 600 s' \
+                    % GARES_REF
+            at = 'dbg npcattack: at %s, global not known here; Dagoth Gares at 4159 4787 12224' % RATTLE_PLACE
+            if not self.slain:
+                return [first, 'dbg npcattack: FAILED: Dagoth Gares (reference %d) stopped at the limit after 600.0 s: '
+                        '300 swings, 150 hits, 150 misses, 180 health dealt, 90 taken, 9 blocked, 6 heals; normal '
+                        'play' % GARES_REF, at]
+            self.dead = True
+            g['screen'] = 'messagebox'
+            return [first] + list(self.death) + [
+                'dbg npcattack: OK: Dagoth Gares (reference %d) killed after 88.0 s: 52 swings, 31 hits, 21 misses, '
+                '230 health dealt, 61 taken, 3 blocked, 2 heals; normal play' % GARES_REF, at]
+        return super().command(text, n)
+
+    def condition(self, cond, out):
+        c = re.sub(r' timeout [0-9.]+$', '', cond)
+        if c in ('dead "dagoth gares"', 'alive "dagoth gares"'):
+            ok = self.dead if c.startswith('dead') else not self.dead
+            return ok, 'dagoth gares: %s' % ('dead (dead count 1)' if self.dead else 'alive (dead count 0)')
+        return super().condition(cond, out)
+
+
+class GaresTests(unittest.TestCase):
+    """Rung 22 as a waypoint entry (quests/main/from_souls_rattle_to_dagoth_gares): from the save souls_rattle, the walk
+    on foot to Dagoth Gares until his script greets the player (a foe of the room fought on the way), his answers (40
+    to 49), his death fought (his script: corprus, its box, 50), kept over dagoth_gares."""
+
+    SAVED = {'map': 'ria8bd10187b', 'journal': dict(CavesTests.SAVED['journal']),
+             'items': dict(CavesTests.SAVED['items'])}
+
+    def run_gares(self, **kw):
+        kw.setdefault('talks', GARES_TALKS)
+        return GaresRun(quest=GARES, total=GARES_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_caves_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(GARES)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'souls_rattle', 'from': CAVES})
+        self.assertEqual(e['header']['saves'], ['dagoth_gares'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (GARES + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[GARES]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), GARES_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_souls_rattle.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_souls_rattle.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        texts = [t for _, t in steps]
+        # the walk is on foot, never the auto way (which teleports where it cannot go on); it fights back and is
+        # taken up again only while the game is in play, and ends when his window opens
+        walk = 'dbg goto ref %d walk path' % GARES_REF
+        at = [i for i, t in enumerate(texts) if t == walk]
+        self.assertEqual(len(at), 2)
+        self.assertEqual(texts[at[0] + 1:at[1] + 4],
+                         ['until screen dialogue tries 99', 'if hostile', 'dbg goto stop', 'dbg fightallhostiles once',
+                          'waitfor line "killed, " timeout 300', 'if screen game', walk, 'end', 'end', 'sleep 2'])
+        self.assertFalse([t for t in texts if re.match(r'^dbg (goto|interact)\b.*\s(tp|auto)\b', t)])
+        # his window is the run's next step, no handler's (a fight it opens over holds for the keys and ends with its
+        # summary line, which the waiting step reads: a handler's lines are not its); his death's box is answered
+        handlers = {t.split()[1]: t.split()[3] for _, t in steps if t.startswith('on ')}
+        self.assertNotIn('dialogue', handlers)
+        self.assertEqual(handlers['messagebox'], 'quests/main/seg_box_ok')
+        # the topics in the order of their indexes, our enemy by its link in the answer before it
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['topic:dagoth_ur', 'topic:sixth_house', 'topic:sixth_house_servants',
+                                 'link:our_enemy', 'topic:ilunibi_shrine', "topic:lord's_friendship", 'choice:1',
+                                 'goodbye'])
+        # the save is made with no one fighting the player
+        kept_at = texts.index([t for t in texts if t.startswith('echo ladder garekept:')][0])
+        self.assertLess(texts.index('if hostile', kept_at), texts.index('aw_quicksave'))
+
+    def test_the_rung_passes_with_his_greeting_his_answers_and_his_death(self):
+        v, line = judge(self.run_gares())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 0 legs, 0 without a teleport',
+                         '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 9):
+            self.assertIn(('gares', rung), rungs)
+        for stage in ('house', 'servants', 'enemy', 'shrine', 'friendship'):
+            for rung in range(3, 9):
+                self.assertIn((stage, rung), rungs)
+        for rung in (1, 2, 6, 7, 8):
+            self.assertIn(('slay', rung), rungs)
+        self.assertNotIn(('slay', 3), rungs)
+        self.assertIn(('garekept', 9), rungs)
+        said = {(s, r): d for s, r, ok, d in v.report if ok}
+        self.assertIn('fought on the walk: Dreamer (reference 380664)', said[('gares', 2)])
+        self.assertIn("ForceGreeting from script CorprusOnPC on reference 470765", said[('gares', 3)])
+        self.assertIn('killed after 88.0 s', said[('slay', 2)])
+        self.assertIn('corprus given', said[('slay', 6)])
+
+    def test_a_walk_with_no_one_in_the_way_passes_too(self):
+        v, line = judge(self.run_gares(ambush=None))
+        self.assertTrue(line.startswith('QUEST RESULT PASS: '), line)
+        self.assertIn('no one fought the player on the walk', {(s, r): d for s, r, ok, d in v.report if ok}[
+            ('gares', 2)])
+
+    def test_no_window_from_his_script_fails_rung_3(self):
+        self.assertFails(self.run_gares(greets=False), 3, 'gares', 'until screen dialogue tries 99',
+                         "no window from dagoth gares's script")
+
+    def test_a_walk_that_ended_short_of_him_fails_rung_2(self):
+        out = ['goto: start: creature dagoth gares, reference %d, base, map ria8bd10187b (Interior) at 4159 4787 '
+               '12224; by walk over the path grid' % GARES_REF,
+               'goto: done: failed: no route: dagoth gares no path grid route from here; at %s; waypoint-assisted; '
+               'route none' % RATTLE_PLACE]
+        lines = self.run_gares(greets=False, change={('dbg goto ref %d walk path' % GARES_REF, 2): {'out': out}})
+        self.assertFails(lines, 2, 'gares', 'until screen dialogue tries 99', 'the last walk, short of him')
+
+    def test_a_window_someone_else_opened_fails_rung_3(self):
+        self.assertFails(self.run_gares(by="the player's activation"), 3, 'gares',
+                         'no Event line "Dialogue opened (by a script\'s ForceGreeting from script CorprusOnPC')
+
+    def test_a_walk_that_teleported_fails_rung_2(self):
+        out = ['goto: start: creature dagoth gares, reference %d, base, map ria8bd10187b (Interior) at 4159 4787 '
+               '12224; by walk over the path grid' % GARES_REF,
+               'Event: Dialogue opened (by %s; speaker: Dagoth Gares, reference %d; greeting: INFO entry 5100, topic '
+               'Greeting 1; at %s)' % (GARES_FORCED, GARES_REF, RATTLE_PLACE),
+               'goto: done: reached: dagoth gares faced, 40 from the eye (use reach 48); at %s; teleport-assisted; '
+               'route teleport fallback (the walk stopped 30 from it)' % RATTLE_PLACE]
+        lines = self.run_gares(change={('dbg goto ref %d walk path' % GARES_REF, 2): {'out': out}})
+        self.assertFails(lines, 2, 'gares', 'teleported where the walk is played')
+
+    def test_an_answer_that_sets_nothing_fails_rung_7(self):
+        talks = GARES_TALKS[:4] + (('Ilunibi shrine', 5105, []),) + GARES_TALKS[5:]
+        self.assertFails(self.run_gares(talks=talks), 7, 'shrine', 'waitfor journal A2_2_6thHouse = 48')
+
+    def test_a_fight_that_does_not_kill_him_fails_rung_2_of_the_slay(self):
+        self.assertFails(self.run_gares(slain=False), 2, 'slay', 'stopped at the limit')
+
+    def test_his_death_without_corprus_fails_rung_6(self):
+        death = [t for t in GARES_DEATH if not t.startswith('Event: Spell added')]
+        self.assertFails(self.run_gares(death=death), 6, 'slay', 'no Event line for corprus given')
+
+    def test_the_quest_not_read_finished_after_the_load_fails_rung_9(self):
+        lines = self.run_gares(change={('dbg quest A2_2_6thHouse', 1): {'out': [
+            'Sixth House Base (A2_2_6thHouse): stage 50 now, active; 6 stages']}})
+        self.assertFails(lines, 9, 'garekept', 'waitfor line "stage 50 now, finished"')
+
+
+CURE = 'quests/main/from_dagoth_gares_to_corprus_orders'
+CURE_STEPS = 83        # tools/macro_library.py expands it to that many steps (each until's body once)
+TITLES['A2_3_CorprusCure'] = 'Corprus Cure'
+
+
+def a2_3(index, text):
+    return ['Event: Journal notice (text: Your journal has been updated., shown)',
+            'Event: Journal updated (id: A2_3_CorprusCure, index %d)' % index,
+            'Event: Journal entry (id: A2_3_CorprusCure, index %d, text: %s)' % (index, text)]
+
+
+# the waypoint run from dagoth_gares: Caius's orders (link) and its two Continues, Tel Fyr (link), goodbye
+CURE_TALKS = (
+    ('orders', 5201, []),
+    ('orders', 5202, []),
+    ('orders', 5203, ['Event: Faction rank changed (id: Blades, rank 4, was 3)',
+                      'Event: Item added (id: misc_dwrv_artifact50, count 1, now 1)',
+                      'Event: Item added (id: gold_001, count 1000, now 2587)',
+                      'Event: Item added (id: p_levitation_q, count 3, now 3)'] +
+     a2_3(1, 'Caius sent me to Divayth Fyr at Tel Fyr to be cured.')),
+    ('Tel Fyr', 5204, a2_3(5, 'Caius marked Tel Fyr on my map.')),
+    (None, -1, []),
+)
+
+
+class CorprusOrdersTests(unittest.TestCase):
+    """Rung 23 as a waypoint entry (quests/main/from_dagoth_gares_to_corprus_orders): from the save dagoth_gares, the
+    road to Caius (declared), his orders and two Continues (1: the promotion, the artifact, the gold, the potions),
+    Tel Fyr (5), kept over corprus_orders."""
+
+    SAVED = {'map': 'ria8bd10187b', 'journal': dict(GaresTests.SAVED['journal'], A2_2_6thHouse=50),
+             'items': dict(GaresTests.SAVED['items'], gold_001=1587)}
+
+    def run_cure(self, **kw):
+        kw.setdefault('talks', CURE_TALKS)
+        return ZainsubaniRun(quest=CURE, total=CURE_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_gares_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(CURE)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'dagoth_gares', 'from': GARES})
+        self.assertEqual(e['header']['saves'], ['corprus_orders'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (CURE + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[CURE]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), CURE_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_dagoth_gares.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_dagoth_gares.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        # orders by the link in his greeting and its two Continues (each the window's one button), then Tel Fyr by
+        # its link in that answer, in the one conversation
+        texts = [t for _, t in steps]
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['link:orders', 'choice:1', 'choice:1', 'link:tel_fyr', 'goodbye'])
+        self.assertEqual(texts.count('dbg interact ref 67647 auto path'), 1)
+
+    def test_the_rung_passes(self):
+        v, line = judge(self.run_cure())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 1 legs, 0 without a teleport',
+                         '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 9):
+            self.assertIn(('traveler', rung), rungs)
+        for rung in range(3, 9):
+            self.assertIn(('telfyr', rung), rungs)
+        self.assertIn(('curekept', 9), rungs)
+        said = {(s, r): d for s, r, ok, d in v.report if ok}
+        self.assertIn('the promotion to Traveller', said[('traveler', 6)])
+
+    def test_orders_without_the_artifact_fails_rung_6(self):
+        talks = CURE_TALKS[:2] + (('orders', 5203, [t for t in CURE_TALKS[2][2] if 'misc_dwrv_artifact50' not in t]),) \
+            + CURE_TALKS[3:]
+        self.assertFails(self.run_cure(talks=talks), 6, 'traveler', 'no Event line for the Dwemer artifact')
+
+    def test_tel_fyr_without_its_index_fails_rung_7(self):
+        # INFO 684126774112120405 (A2_3_CorprusCure 5 or more): the directions again, ShowMap only
+        talks = CURE_TALKS[:3] + (('Tel Fyr', 5205, []),) + CURE_TALKS[4:]
+        self.assertFails(self.run_cure(talks=talks), 7, 'telfyr', 'waitfor journal A2_3_CorprusCure = 5')
+
+    def test_the_quest_not_read_active_after_the_load_fails_rung_9(self):
+        lines = self.run_cure(change={('dbg quest A2_3_CorprusCure', 1): {'out': [
+            'Corprus Cure (A2_3_CorprusCure): stage 5 now, finished; 16 stages']}})
+        self.assertFails(lines, 9, 'curekept', 'waitfor line "stage 5 now, active"')
+
+
+FYR = 'quests/main/from_corprus_orders_to_divayth_fyr'
+FYR_STEPS = 86         # tools/macro_library.py expands it to that many steps (each until's body once)
+FYR_REF = 370589
+PLACES[FYR_REF] = ('person', 'divayth fyr', 'ri7f818982ea', None, None, '4134 4896 14843', None)
+ROOMS['ri7f818982ea'] = 'Tower of Tel Fyr, Hall of Fyr'
+# the waypoint run from corprus_orders: his greeting's offer answered with the gift (the greeting again, Choice 1),
+# corprus disease from the topic list, the prophecies explained and its Continue, goodbye
+FYR_TALKS = (
+    ('Greeting 1', 5301, ['Event: Item removed (id: misc_dwrv_artifact50, count 1, now 0)'] +
+     a2_3(15, 'I gave Divayth Fyr the Dwemer artifact.')),
+    ('corprus disease', 5302, a2_3(20, 'Divayth Fyr spoke of corprus and the Nerevarine.')),
+    ('corprus disease', 5303, []),
+    ('corprus disease', 5304, a2_3(25, 'Divayth Fyr offered a potion for Yagrum Bagarn\'s boots.')),
+    (None, -1, []),
+)
+
+
+class DivaythFyrTests(unittest.TestCase):
+    """Rung 24 as a waypoint entry (quests/main/from_corprus_orders_to_divayth_fyr): from the save corprus_orders, the
+    road to the Hall of Fyr (declared), the artifact given (15), corprus disease (20), the potion offered (25), kept
+    over divayth_fyr."""
+
+    SAVED = {'map': 'bmcaius', 'journal': dict(CorprusOrdersTests.SAVED['journal'], A2_3_CorprusCure=5),
+             'items': dict(CorprusOrdersTests.SAVED['items'], gold_001=2587, misc_dwrv_artifact50=1,
+                           p_levitation_q=3)}
+
+    def run_fyr(self, **kw):
+        kw.setdefault('talks', FYR_TALKS)
+        return ZainsubaniRun(quest=FYR, total=FYR_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_orders_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(FYR)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'corprus_orders', 'from': CURE})
+        self.assertEqual(e['header']['saves'], ['divayth_fyr'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (FYR + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[FYR]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), FYR_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_corprus_orders.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_corprus_orders.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        # the greeting's offer is answered first (no topic before it), then corprus disease from the list, then the
+        # prophecies explained and its Continue; the Corprusarium's inmates are never fought here (no fight step
+        # after the arrival)
+        texts = [t for _, t in steps]
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['choice:1', 'topic:corprus_disease', 'choice:1', 'choice:1', 'goodbye'])
+        arrived = texts.index('dbg screenshot arrived')
+        self.assertFalse([t for t in texts[arrived:] if t.startswith('dbg fight')])
+
+    def test_the_rung_passes(self):
+        v, line = judge(self.run_fyr())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 1 legs, 0 without a teleport',
+                         '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 9):
+            self.assertIn(('gift', rung), rungs)
+        for stage in ('corprus', 'offer'):
+            for rung in range(3, 9):
+                self.assertIn((stage, rung), rungs)
+        self.assertIn(('fyrkept', 9), rungs)
+
+    def test_the_artifact_only_shown_fails_rung_6_of_the_gift(self):
+        # Choice 2 answered by mistake: INFO 1713964751441821381 (Journal 10, the artifact kept)
+        talks = (('Greeting 1', 5305, a2_3(10, 'I showed Divayth Fyr the artifact.')),) + FYR_TALKS[1:]
+        self.assertFails(self.run_fyr(talks=talks), 6, 'gift', 'no Event line for the artifact given')
+
+    def test_the_continue_not_answered_fails_rung_7_of_the_offer(self):
+        talks = FYR_TALKS[:3] + (('corprus disease', 5304, []),) + FYR_TALKS[4:]
+        self.assertFails(self.run_fyr(talks=talks), 7, 'offer', 'waitfor journal A2_3_CorprusCure = 25')
+
+    def test_the_quest_not_read_active_after_the_load_fails_rung_9(self):
+        lines = self.run_fyr(change={('dbg quest A2_3_CorprusCure', 1): {'out': [
+            'Corprus Cure (A2_3_CorprusCure): stage 25 now, finished; 16 stages']}})
+        self.assertFails(lines, 9, 'fyrkept', 'waitfor line "stage 25 now, active"')
+
+
+YAGRUM = 'quests/main/from_divayth_fyr_to_yagrum_boots'
+YAGRUM_STEPS = 116     # tools/macro_library.py expands it to that many steps (each until's body once)
+YAGRUM_REF, VISTHA_REF = 234438, 103177
+PLACES[YAGRUM_REF] = ('creature', 'yagrum bagarn', 'ri058151e676', None, None, '1227 5333 11990', None)
+PLACES[VISTHA_REF] = ('person', 'vistha_kai', 'ri725a8367a0', None, None, '4 -130 139', None)
+ROOMS['rie868f5df61'] = 'Tower of Tel Fyr, Onyx Hall'
+ROOMS['ri725a8367a0'] = 'Corprusarium'
+ROOMS['ri058151e676'] = 'Corprusarium Bowels'
+# the load doors down from the Hall of Fyr (Morrowind.esm): the door's room, its placement, the room behind it
+TEL_DOORS = {370712: ('ex_t_door_02', 'ri7f818982ea', '3846 3920 14392', 'rie868f5df61'),
+             370825: ('ex_t_door_02', 'rie868f5df61', '96 -24 -336', 'ri725a8367a0'),
+             160501: ('door_cavern_doors10', 'ri725a8367a0', '0 1892 250', 'ri058151e676')}
+for _ref, (_oid, _room, _at, _behind) in TEL_DOORS.items():
+    PLACES[_ref] = ('door', _oid, _room, None, None, _at, None)
+VISTHA_WARNING = ['Event: Journal notice (text: Your journal has been updated., shown)',
+                  'Event: Journal updated (id: A2_3_Corprus_Vistha, index 1)',
+                  'Event: Journal entry (id: A2_3_Corprus_Vistha, index 1, text: Vistha-Kai warned me.)']
+# the waypoint run from divayth_fyr: goodbye after Vistha-Kai's greeting; Yagrum Bagarn's Dwemer boots (link), goodbye
+YAGRUM_TALKS = (
+    (None, -1, []),
+    ('Dwemer boots', 5401, ['Event: Item added (id: dwemer_boots of flying, count 1, now 1)'] +
+     a2_3(40, 'Yagrum Bagarn gave me the boots.')),
+    (None, -1, []),
+)
+
+
+class YagrumRun(ZainsubaniRun):
+    """ZainsubaniRun down from the Hall of Fyr: each load door's use (dbg interact ... auto path) loads the room behind
+    it, by a walk or, for the doors in FLOWN, by the teleport fallback (the first, from Divayth Fyr's upper floor), with
+    the lines in DIED_AT (a door's reference -> Event lines) printed on its way; Vistha-Kai's use prints her greeting's
+    journal lines before its done line (the greeting runs as the window opens)."""
+
+    def __init__(self, flown=(370712,), died_at=None, **kw):
+        super().__init__(**kw)
+        self.flown, self.died_at = set(flown), dict(died_at or {})
+
+    def command(self, text, n):
+        g = self.game
+        m = re.match(r'^dbg interact ref (\d+) auto path$', text)
+        if m and int(m.group(1)) in TEL_DOORS:
+            ref = int(m.group(1))
+            oid, room, at, behind = TEL_DOORS[ref]
+            g['map'] = behind
+            how = 'teleport-assisted; route teleport fallback (no route on the path grid: the target\'s part of it is ' \
+                  'not joined to the player\'s)' if ref in self.flown else \
+                'full gameplay; route grid, 9 of 9 points walked, 0 seams, 0 side steps, 0 times round'
+            return ['interact: start: door %s, reference %d, base; by auto, over the path grid' % (oid, ref)] + \
+                self.died_at.get(ref, []) + [
+                'interact: done: door used: %s (reference %d); at map %s, Interior, cell "%s", local 0 0 0, facing S; '
+                '%s' % (oid, ref, behind, ROOMS[behind], how)]
+        if text == 'dbg interact ref %d auto path' % VISTHA_REF:
+            out = super().command(text, n)
+            return out[:1] + VISTHA_WARNING + out[1:]
+        return super().command(text, n)
+
+
+class YagrumTests(unittest.TestCase):
+    """Rung 25 as a waypoint entry (quests/main/from_divayth_fyr_to_yagrum_boots): from the save divayth_fyr, down to
+    the Corprusarium (the first door by the declared teleport), Vistha-Kai's warning (A2_3_Corprus_Vistha 1), the
+    Bowels and Yagrum Bagarn's boots (40), no inmate fought, kept over yagrum_boots."""
+
+    SAVED = {'map': 'ri7f818982ea', 'journal': dict(DivaythFyrTests.SAVED['journal'], A2_3_CorprusCure=25),
+             'items': dict(DivaythFyrTests.SAVED['items'], misc_dwrv_artifact50=0)}
+
+    def run_yagrum(self, **kw):
+        kw.setdefault('talks', YAGRUM_TALKS)
+        return YagrumRun(quest=YAGRUM, total=YAGRUM_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_divayth_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(YAGRUM)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'divayth_fyr', 'from': FYR})
+        self.assertEqual(e['header']['saves'], ['yagrum_boots'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (YAGRUM + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[YAGRUM]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), YAGRUM_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_divayth_fyr.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_divayth_fyr.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        # nothing is fought anywhere in the run (the inmates are spared), and the walk to Yagrum Bagarn never takes
+        # the teleport
+        texts = [t for _, t in steps]
+        self.assertFalse([t for t in texts if t.startswith(('dbg fight', 'dbg npcattack', 'if hostile'))])
+        self.assertIn('dbg goto ref %d walk path' % YAGRUM_REF, texts)
+        self.assertNotIn('dbg goto ref %d auto path' % YAGRUM_REF, texts)
+        legs = [re.match(r'^echo ladder (tower|bowels): leg (\d) of 2', t) for t in texts]
+        self.assertEqual([(m.group(1), int(m.group(2))) for m in legs if m],
+                         [('tower', 1), ('tower', 2), ('bowels', 1), ('bowels', 2)])
+
+    def test_the_rung_passes_with_the_first_door_declared(self):
+        v, line = judge(self.run_yagrum())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 4 legs, 3 without a teleport',
+                         '\n'.join(v.lines()))
+        road = [d for s, r, ok, d in v.report if s in ('tower', 'bowels') and r == 2 and ok]
+        self.assertEqual(len(road), 2)
+        for d in road:
+            self.assertIn('no fight, none of the place\'s 10 spared actors dead', d)
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(3, 9):
+            self.assertIn(('vistha', rung), rungs)
+        for rung in range(1, 9):
+            self.assertIn(('yagrum', rung), rungs)
+        self.assertIn(('bootskept', 9), rungs)
+
+    def test_an_inmate_dead_on_the_way_fails_the_road(self):
+        died = {160501: ['Event: Death (id: corprus_stalker_fyr01, reference 386681)']}
+        self.assertFails(self.run_yagrum(died_at=died), 2, 'bowels',
+                         'killed on the road where they are spared: corprus_stalker_fyr01 (reference 386681)')
+
+    def test_a_walked_door_reached_by_the_teleport_fails_the_road(self):
+        self.assertFails(self.run_yagrum(flown=(370712, 370825)), 2, 'tower',
+                         'leg 2 teleported where the walk is played (legs 2 to 2)')
+
+    def test_the_boots_not_given_fails_rung_6(self):
+        talks = YAGRUM_TALKS[:1] + (('Dwemer boots', 5401, a2_3(40, 'Yagrum Bagarn spoke of the boots.')),) + \
+            YAGRUM_TALKS[2:]
+        self.assertFails(self.run_yagrum(talks=talks), 6, 'yagrum', 'assert item dwemer_boots of flying = 1')
+
+
+CURED = 'quests/main/from_yagrum_boots_to_corprus_cured'
+CURED_STEPS = 109      # tools/macro_library.py expands it to that many steps (each until's body once)
+FINISHED.add(('A2_3_CorprusCure', 50))
+# the load doors back up from the Corprusarium Bowels (Morrowind.esm)
+TEL_DOORS.update({234571: ('door_cavern_doors10', 'ri058151e676', '5310 2294 12186', 'ri725a8367a0'),
+                  103071: ('ex_t_door_02', 'ri725a8367a0', '22 -1352 202', 'rie868f5df61'),
+                  370835: ('ex_t_door_02', 'rie868f5df61', '-102 -868 296', 'ri7f818982ea')})
+for _ref in (234571, 103071, 370835):
+    _oid, _room, _at, _behind = TEL_DOORS[_ref]
+    PLACES[_ref] = ('door', _oid, _room, None, None, _at, None)
+CURED_SPELLS = ['Event: Spell added (id: common disease immunity, actor: player)',
+                'Event: Spell added (id: blight disease immunity, actor: player)',
+                'Event: Spell added (id: corprus immunity, actor: player)',
+                'Event: Spell removed (id: corprus, actor: player)']
+# the waypoint run from yagrum_boots: Divayth Fyr's potion (topic), take it here (choice 1), two Continues, goodbye
+CURED_TALKS = (
+    ('potion', 5501, ['Event: Item removed (id: dwemer_boots of flying, count 1, now 0)']),
+    ('potion', 5502, []),
+    ('potion', 5503, []),
+    ('potion', 5504, a2_3(50, 'Divayth Fyr gave me the potion.') +
+     ['Event: Quest finished (id: A2_3_CorprusCure, index 50)'] + CURED_SPELLS),
+    (None, -1, []),
+)
+
+
+class CuredRun(YagrumRun):
+    """YagrumRun back up from the Bowels (no door flown), with the goto to Divayth Fyr on the Hall of Fyr's upper floor
+    taken by the teleport fallback from the floor of the door (the hall's path grid in two parts)."""
+
+    def __init__(self, **kw):
+        kw.setdefault('flown', ())
+        super().__init__(**kw)
+
+    def command(self, text, n):
+        if text == 'dbg goto ref %d auto path' % FYR_REF:
+            kind, oid, mp, cell, region, local, glob = PLACES[FYR_REF]
+            self.game['map'] = mp
+            return ['goto: start: %s %s, reference %d, base, map %s (Interior) at %s; by auto, over the path grid' % (
+                kind, oid, FYR_REF, mp, local),
+                'goto: done: reached: %s faced, 40 from the eye (use reach 48); at %s; teleport-assisted; route '
+                'teleport fallback (no route on the path grid: the target\'s part of it is not joined to the '
+                'player\'s)' % (oid, self.place(FYR_REF))]
+        return super().command(text, n)
+
+
+class CorprusCuredTests(unittest.TestCase):
+    """Rung 26 as a waypoint entry (quests/main/from_yagrum_boots_to_corprus_cured): from the save yagrum_boots, back
+    up through the Corprusarium's three doors, walked, no inmate fought, Divayth Fyr reached on his upper floor by the
+    declared teleport, the boots given and his potion taken (A2_3_CorprusCure 50), kept over corprus_cured."""
+
+    SAVED = {'map': 'ri058151e676',
+             'journal': dict(YagrumTests.SAVED['journal'], A2_3_CorprusCure=40, A2_3_Corprus_Vistha=1),
+             'items': dict(YagrumTests.SAVED['items'], **{'dwemer_boots of flying': 1})}
+
+    def run_cured(self, **kw):
+        kw.setdefault('talks', CURED_TALKS)
+        return CuredRun(quest=CURED, total=CURED_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_yagrum_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(CURED)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'yagrum_boots', 'from': YAGRUM})
+        self.assertEqual(e['header']['saves'], ['corprus_cured'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (CURED + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[CURED]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), CURED_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_yagrum_boots.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_yagrum_boots.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        texts = [t for _, t in steps]
+        self.assertFalse([t for t in texts if t.startswith(('dbg fight', 'dbg npcattack', 'if hostile'))])
+        legs = [re.match(r'^echo ladder (climb|upstairs): leg (\d) of (\d)', t) for t in texts]
+        self.assertEqual([(m.group(1), int(m.group(2)), int(m.group(3))) for m in legs if m],
+                         [('climb', 1, 3), ('climb', 2, 3), ('climb', 3, 3), ('upstairs', 1, 1)])
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['topic:potion', 'choice:1', 'choice:1', 'choice:1', 'goodbye'])
+
+    def test_the_rung_passes_with_the_upper_floor_declared(self):
+        v, line = judge(self.run_cured())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 4 legs, 3 without a teleport',
+                         '\n'.join(v.lines()))
+        climb = [d for s, r, ok, d in v.report if s == 'climb' and r == 2 and ok]
+        self.assertEqual(len(climb), 1)
+        self.assertIn('no fight, none of the place\'s 10 spared actors dead', climb[0])
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 9):
+            self.assertIn(('potion', rung), rungs)
+        self.assertIn(('curedkept', 9), rungs)
+
+    def test_a_climb_door_reached_by_the_teleport_fails_the_road(self):
+        self.assertFails(self.run_cured(flown=(103071,)), 2, 'climb',
+                         'leg 2 teleported where the walk is played (legs 1 to 3)')
+
+    def test_an_inmate_dead_on_the_climb_fails_the_road(self):
+        died = {234571: ['Event: Death (id: corprus_lame_fyr04, reference 386682)']}
+        self.assertFails(self.run_cured(died_at=died), 2, 'climb',
+                         'killed on the road where they are spared: corprus_lame_fyr04 (reference 386682)')
+
+    def test_the_cure_without_its_spells_fails_rung_6(self):
+        talks = CURED_TALKS[:3] + (('potion', 5504, a2_3(50, 'Divayth Fyr gave me the potion.')),) + CURED_TALKS[4:]
+        self.assertFails(self.run_cured(talks=talks), 6, 'potion', 'corprus immunity')
+
+    def test_the_quest_not_finished_after_the_load_fails_rung_9(self):
+        lines = self.run_cured(change={('dbg quest A2_3_CorprusCure', 1): {'out': [
+            'Corprus Cure (A2_3_CorprusCure): stage 50 now, active; 16 stages']}})
+        self.assertFails(lines, 9, 'curedkept', 'waitfor line "stage 50 now, finished"')
+
+
+RECALLED = 'quests/main/from_corprus_cured_to_caius_recalled'
+RECALLED_STEPS = 78    # tools/macro_library.py expands it to that many steps (each until's body once)
+TITLES.setdefault('A2_4_MiloGone', 'Mehra Milo and the Lost Prophecies')
+TITLES.setdefault('A2_4_MiloCaiusGone', 'Mehra Milo and the Lost Prophecies')
+
+
+def a2_4(quest, index, text):
+    return ['Event: Journal notice (text: Your journal has been updated., shown)',
+            'Event: Journal updated (id: %s, index %d)' % (quest, index),
+            'Event: Journal entry (id: %s, index %d, text: %s)' % (quest, index, text)]
+
+
+RECALLED_GIFTS = ['Event: Item added (id: gold_001, count 750, now 2550)',
+                  'Event: Item added (id: caius_pants, count 1, now 1)',
+                  'Event: Item added (id: caius_shirt, count 1, now 1)',
+                  'Event: Item added (id: caius_ring, count 1, now 1)']
+# the waypoint run from corprus_cured: the promotion to Operative (link), orders (topic), goodbye
+RECALLED_TALKS = (
+    ('promoted to Operative', 5601,
+     RECALLED_GIFTS + a2_4('A2_4_MiloCaiusGone', 5, 'Caius gave me gold and his things.')),
+    ('Orders', 5602, ['Event: Faction rank changed (id: Blades, rank 5, was 4)'] +
+     a2_4('A2_4_MiloGone', 1, 'Caius was recalled to the Imperial City.')),
+    (None, -1, []),
+)
+
+
+class CaiusRecalledTests(unittest.TestCase):
+    """Rung 27 as a waypoint entry (quests/main/from_corprus_cured_to_caius_recalled): from the save corprus_cured,
+    back to Caius in Balmora (the declared teleport), the promotion to Operative and his gifts (A2_4_MiloCaiusGone 5),
+    his last orders (A2_4_MiloGone 1, the rank raised), kept over caius_recalled."""
+
+    SAVED = {'map': 'ri7f818982ea',
+             'journal': dict(CorprusCuredTests.SAVED['journal'], A2_3_CorprusCure=50),
+             'items': dict(CorprusCuredTests.SAVED['items'], **{'dwemer_boots of flying': 0, 'gold_001': 1800})}
+
+    def run_recalled(self, **kw):
+        kw.setdefault('talks', RECALLED_TALKS)
+        return ZainsubaniRun(quest=RECALLED, total=RECALLED_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_cure_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(RECALLED)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'corprus_cured', 'from': CURED})
+        self.assertEqual(e['header']['saves'], ['caius_recalled'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (RECALLED + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[RECALLED]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), RECALLED_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_corprus_cured.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_corprus_cured.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        asked = [t.split(' ', 3)[3] for _, t in steps if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['link:promoted_to_operative', 'topic:orders', 'goodbye'])
+
+    def test_the_rung_passes(self):
+        v, line = judge(self.run_recalled())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 1 legs, 0 without a teleport',
+                         '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 9):
+            self.assertIn(('operative', rung), rungs)
+        for rung in range(3, 9):
+            self.assertIn(('recalled', rung), rungs)
+        self.assertIn(('recalledkept', 9), rungs)
+
+    def test_the_ring_not_given_fails_rung_6(self):
+        gifts = [t for t in RECALLED_GIFTS if 'caius_ring' not in t]
+        talks = (('promoted to Operative', 5601, gifts + a2_4('A2_4_MiloCaiusGone', 5, 'Caius gave me gold.')),) + \
+            RECALLED_TALKS[1:]
+        self.assertFails(self.run_recalled(talks=talks), 6, 'operative', 'assert item caius_ring = 1')
+
+    def test_the_orders_without_the_promotion_fail_rung_6(self):
+        talks = RECALLED_TALKS[:1] + (('Orders', 5602, a2_4('A2_4_MiloGone', 1, 'Caius was recalled.')),) + \
+            RECALLED_TALKS[2:]
+        self.assertFails(self.run_recalled(talks=talks), 6, 'recalled', 'no Event line for the promotion to Operative')
+
+    def test_the_lost_prophecies_not_active_after_the_load_fail_rung_9(self):
+        lines = self.run_recalled(change={('dbg quest A2_4_MiloGone', 1): {'out': [
+            'Mehra Milo and the Lost Prophecies (A2_4_MiloGone): stage 1 now, finished; 14 stages']}})
+        self.assertFails(lines, 9, 'recalledkept', 'waitfor line "stage 1 now, active"')
+
+
+MINISTRY = 'quests/main/from_caius_recalled_to_ministry_key'
+MINISTRY_STEPS = 161   # tools/macro_library.py expands it to that many steps (each until's body once)
+# Vivec's Hall of Wisdom and Mehra Milo's quarters as the build ships them (tools/quest_ladder.py room_map: Vivec's
+# rooms keep the town list's map names), and the Temple canton's exterior, Vivec's own frame
+ROOMS['vpi008'] = 'Vivec, Hall of Wisdom'
+ROOMS['vpi012'] = "Vivec, Milo's Quarters"
+CANTON_MAP = 'vivec_city'
+MILO_KEY_REF, AMAYA_NOTE_REF, ALVELA_REF = 482632, 470785, 295994
+PLACES[MILO_KEY_REF] = ('item', 'key_private quarters', 'vpi008', None, None, '5145 2980 13026', None)
+PLACES[AMAYA_NOTE_REF] = ('book', 'bk_notetoamaya', 'vpi012', None, None, '-14 258 -29', None)
+PLACES[470814] = ('item', 'p_levitation_q', 'vpi012', None, None, '-40 262 -29', None)
+PLACES[470815] = ('item', 'p_levitation_q', 'vpi012', None, None, '-28 262 -29', None)
+PLACES[ALVELA_REF] = ('person', 'alvela saram', CANTON_MAP, '3,-13', 'Ascadian Isles Region', '7188 5147 3323',
+                      '31764 -101349 3323')
+USES.update({MILO_KEY_REF: ['Event: Item added (id: key_private quarters, count 1, now 1)'],
+             470814: ['Event: Item added (id: p_levitation_q, count 1, now 1)'],
+             470815: ['Event: Item added (id: p_levitation_q, count 1, now 2)']})
+# the Hall of Wisdom's load doors walked (Morrowind.esm): the door's room, its placement, the room behind it; and the
+# Hall's south door out to the canton (-> where it sets the player down in cell 4,-13: local, global)
+MILO_DOORS = {482765: ('door_milo_quarters', 'vpi008', '5254 2860 13034', 'vpi012'),
+              470787: ('door_hall_of_wisdom', 'vpi012', '0 -120 -28', 'vpi008')}
+for _ref, (_oid, _room, _at, _behind) in MILO_DOORS.items():
+    PLACES[_ref] = ('door', _oid, _room, None, None, _at, None)
+CANTON_DOOR = 482638
+CANTON_AT = ('1105 3358 672', '33873 -103138 672')
+NOTE_OPEN = 'reader: open: "Note to Amaya" (bk_notetoamaya, reference 470785), page 1 of 1; Take or Close'
+NOTE_TAKEN = ['Event: Item added (id: bk_notetoamaya, count 1, now 1)',
+              'reader: take: done: "Note to Amaya" (bk_notetoamaya, reference 470785) taken']
+# the waypoint run from caius_recalled: Alvela Saram's visit (link) and its Continue (Choice 1), goodbye
+MINISTRY_TALKS = (
+    ('visit anyone', 143728122798129799, []),
+    ('visit anyone', 26889233861670824623, ['Event: Item added (id: key_ministry_ext, count 1, now 1)'] +
+     a2_4('A2_4_MiloGone', 15, 'Alvela Saram gave me the key to the Ministry of Truth.')),
+    (None, -1, []),
+)
+
+
+class MinistryRun(CampRun):
+    """CampRun through Vivec's Hall of Wisdom: her quarters' door and its way back (walked: dbg goto ... walk path,
+    then the use), the Hall's south door out to the Temple canton (its arrival line names the exterior and cell 4,-13;
+    CANTON the canton's map as the game spells it), her note read where it lies (its script's journal line, the reader
+    open) and taken with dbg reader take, the potion drunk (aw_inventory use), and the flight to Alvela Saram by the
+    teleport fallback (no route over the path grid up to the Ministry)."""
+
+    def __init__(self, canton=CANTON_MAP, **kw):
+        super().__init__(**kw)
+        self.canton = canton
+
+    def command(self, text, n):
+        g = self.game
+        m = re.match(r'^dbg interact ref (\d+) auto path$', text)
+        if m and int(m.group(1)) in MILO_DOORS:
+            ref = int(m.group(1))
+            oid, room, at, behind = MILO_DOORS[ref]
+            g['map'] = behind
+            return ['interact: start: door %s, reference %d, base; by auto, over the path grid' % (oid, ref),
+                    'interact: done: door used: %s (reference %d); at map %s, Interior, cell "%s", local 0 0 0, facing '
+                    'S; %s' % (oid, ref, behind, ROOMS[behind], self.how(ref))]
+        if m and int(m.group(1)) == CANTON_DOOR:
+            g['map'] = self.canton
+            return ['interact: start: door ex_vivec_door, reference %d, base; by auto, over the path grid' % CANTON_DOOR,
+                    'interact: done: door used: ex_vivec_door (reference %d); at map %s, Exterior, cell 4,-13 (Ascadian '
+                    'Isles Region), local %s, global %s, facing S 180 P:0; %s' % (
+                        CANTON_DOOR, self.canton, CANTON_AT[0], CANTON_AT[1], self.how(CANTON_DOOR))]
+        if m and int(m.group(1)) == AMAYA_NOTE_REF:
+            g['screen'] = 'book'
+            return ['interact: start: book bk_notetoamaya, reference %d, base; by auto, over the path grid' %
+                    AMAYA_NOTE_REF] + a2_4('A2_4_MiloGone', 10, 'I found her note to Amaya.') + [
+                'interact: done: book opened: bk_notetoamaya (reference %d); at %s; full gameplay; route straight' % (
+                    AMAYA_NOTE_REF, self.place(AMAYA_NOTE_REF))]
+        if text == 'dbg reader status':
+            return [NOTE_OPEN if g['screen'] == 'book' else 'reader: closed']
+        if text == 'dbg reader take':
+            if g['screen'] != 'book':
+                return ['reader: take: FAILED: no book or scroll is open']
+            g['screen'] = 'game'
+            return list(NOTE_TAKEN)
+        if text == 'aw_inventory use "p_levitation_q"':
+            have = g['items'].get('p_levitation_q', 0)
+            if have < 1:
+                return ['Diagnostic use refused: not carried.']
+            return ['DIAGNOSTIC use p_levitation_q: done.',
+                    'Event: Item removed (id: p_levitation_q, count 1, now %d)' % (have - 1)]
+        if text == 'dbg goto ref %d auto path' % ALVELA_REF:
+            kind, oid, mp, cell, region, local, glob = PLACES[ALVELA_REF]
+            g['map'] = self.canton
+            return ['goto: start: %s %s, reference %d, base, Exterior cell %s at global %s; by auto, over the path '
+                    'grid' % (kind, oid, ALVELA_REF, cell, glob),
+                    'goto: done: reached: %s faced, 40 from the eye (use reach 48); at %s; teleport-assisted; route '
+                    'teleport fallback (no route on the path grid: the target\'s part of it is not joined to the '
+                    'player\'s)' % (oid, self.place(ALVELA_REF))]
+        return super().command(text, n)
+
+
+class MinistryKeyTests(unittest.TestCase):
+    """Rung 28 as a waypoint entry (quests/main/from_caius_recalled_to_ministry_key): from the save caius_recalled, to
+    the Hall of Wisdom (the declared teleport), the key to Mehra Milo's quarters, her door walked to and opened with it,
+    her note read where it lies (A2_4_MiloGone 10) and taken with the reader's Take, her potions, out to the Temple
+    canton (walked), up to the Ministry of Truth (a potion drunk, the declared teleport), Alvela Saram's key (15), kept
+    over ministry_key."""
+
+    SAVED = {'map': 'bmcaius',
+             'journal': dict(CaiusRecalledTests.SAVED['journal'], A2_4_MiloCaiusGone=5, A2_4_MiloGone=1),
+             'items': dict(CaiusRecalledTests.SAVED['items'], gold_001=2550, caius_pants=1, caius_shirt=1, caius_ring=1,
+                           sc_divineintervention=1)}
+
+    def run_ministry(self, **kw):
+        kw.setdefault('talks', MINISTRY_TALKS)
+        return MinistryRun(quest=MINISTRY, total=MINISTRY_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_recalled_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(MINISTRY)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'caius_recalled', 'from': RECALLED})
+        self.assertEqual(e['header']['saves'], ['ministry_key'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (MINISTRY + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[MINISTRY]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), MINISTRY_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_caius_recalled.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_caius_recalled.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        texts = [t for _, t in steps]
+        # nothing is fought anywhere in the run (the Temple's Ordinators and the Hall's people are never harmed)
+        self.assertFalse([t for t in texts if t.startswith(('dbg fight', 'dbg npcattack', 'if hostile'))])
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['link:visit_anyone', 'choice:1', 'goodbye'])
+        # the walked legs: her door, back through it, and out of the Hall by its south door
+        legs = [re.match(r'^echo ladder (quarters|hallout): leg (\d) of (\d)', t) for t in texts]
+        self.assertEqual([(m.group(1), int(m.group(2)), int(m.group(3))) for m in legs if m],
+                         [('quarters', 1, 1), ('hallout', 1, 2), ('hallout', 2, 2)])
+        for ref in list(MILO_DOORS) + [CANTON_DOOR]:
+            self.assertIn('dbg interact ref %d auto path' % ref, texts)
+        # the note: read where it lies, then the reader's own Take, before its index is waited for; the potion drunk
+        # before the flight up to the Ministry
+        self.assertLess(texts.index('dbg interact ref %d auto path' % AMAYA_NOTE_REF), texts.index('dbg reader take'))
+        self.assertLess(texts.index('dbg reader take'), texts.index('waitfor journal A2_4_MiloGone = 10 timeout 10'))
+        self.assertLess(texts.index('aw_inventory use "p_levitation_q"'),
+                        texts.index('dbg goto ref %d auto path' % ALVELA_REF))
+        # the canton checked on its own step after the arrival line, as the camp's exit is
+        i = texts.index('until line "Exterior, cell 4,-13 (" tries 4')
+        self.assertEqual(texts[i + 1], 'dbg interact ref %d auto path' % CANTON_DOOR)
+        self.assertIn('waitfor map %s timeout 30' % CANTON_MAP, texts[i:])
+
+    def test_the_rung_passes_with_the_hall_and_the_ministry_declared(self):
+        v, line = judge(self.run_ministry())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 5 legs, 3 without a teleport',
+                         '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for stage in ('milokey', 'note', 'potions'):
+            for rung in (1, 2, 6):
+                self.assertIn((stage, rung), rungs)
+        for rung in (7, 8):
+            self.assertIn(('note', rung), rungs)
+        for rung in range(1, 9):
+            self.assertIn(('alvela', rung), rungs)
+        self.assertIn(('keykept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'link:visit anyone: topic "visit anyone", INFO entry 143728122798129799',
+            'choice:1: topic "visit anyone", INFO entry 26889233861670824623'])
+
+    def test_the_note_not_taken_by_the_reader_fails_rung_6(self):
+        lines = self.run_ministry(change={('dbg reader take', 1): {'out': [
+            'reader: take: FAILED: "Note to Amaya" (bk_notetoamaya, reference 470785) was not taken']}})
+        self.assertFails(lines, 6, 'note', 'was not taken')
+
+    def test_the_note_used_as_an_item_fails_rung_6(self):
+        # a use that took the note at once (no reader) is not how the master's script answers it
+        taken = ['interact: start: book bk_notetoamaya, reference 470785, base; by auto, over the path grid',
+                 'interact: done: item taken: bk_notetoamaya (bk_notetoamaya carried 1, was 0); at map vpi012, '
+                 'Interior, cell "Vivec, Milo\'s Quarters", local -14 258 -29, facing E; full gameplay; route straight']
+        lines = self.run_ministry(change={('dbg interact ref %d auto path' % AMAYA_NOTE_REF, 1): {
+            'out': taken, 'game': {'screen': 'game'}}})
+        self.assertFails(lines, 6, 'note', 'waitfor line "interact: done: book opened"')
+
+    def test_her_door_reached_by_the_teleport_fails_the_road(self):
+        self.assertFails(self.run_ministry(flown=(482765,)), 2, 'quarters',
+                         'leg 1 teleported where the walk is played (legs 1 to 1)')
+
+    def test_the_canton_spelled_otherwise_fails_on_its_own_step(self):
+        self.assertFails(self.run_ministry(canton='vivec'), 2, 'hallout',
+                         'waitfor map %s timeout 30' % CANTON_MAP)
+
+    def test_the_visit_without_its_key_fails_rung_6(self):
+        talks = MINISTRY_TALKS[:1] + (('visit anyone', 26889233861670824623,
+                                       a2_4('A2_4_MiloGone', 15, 'Alvela Saram spoke of the Ministry.')),) + \
+            MINISTRY_TALKS[2:]
+        self.assertFails(self.run_ministry(talks=talks), 6, 'alvela', 'assert item key_ministry_ext = 1')
+
+    def test_the_lost_prophecies_not_at_15_after_the_load_fail_rung_9(self):
+        lines = self.run_ministry(change={('dbg quest A2_4_MiloGone', 1): {'out': [
+            'Mehra Milo and the Lost Prophecies (A2_4_MiloGone): stage 10 now, active; 14 stages']}})
+        self.assertFails(lines, 9, 'keykept', 'waitfor line "stage 15 now, active"')
+
+
+FREED = 'quests/main/from_ministry_key_to_milo_freed'
+FREED_STEPS = 185      # tools/macro_library.py expands it to that many steps (each until's body once)
+# the Ministry of Truth's rooms as the build ships them (tools/quest_ladder.py room_map), and its doors walked
+# (Morrowind.esm): the door's object, the map it stands in, its place there, the map behind it and the arrival there
+ROOMS['vpi000'] = 'Ministry of Truth, Hall of Processing'
+ROOMS['vpi001'] = 'Ministry of Truth, Holding Cells'
+ROOMS['vpi002'] = 'Ministry of Truth, Prison Keep'
+MEHRA_REF, BACK_DOOR, KEEP_DOOR, CELL_DOOR = 294923, 117273, 383366, 383610
+FREED_DOORS = {BACK_DOOR: ('ex_velothi_loaddoor_02', CANTON_MAP, '5935 6918 3633', 'vpi000', '4 -3480 89'),
+               KEEP_DOOR: ('door_cavern_doors10', 'vpi000', '-62 -3232 608', 'vpi002', '-2 -68 90'),
+               CELL_DOOR: ('ex_velothicave_door_03', 'vpi002', '-536 -2140 -366', 'vpi001', '-1157 -606 182')}
+LOCKED = {KEEP_DOOR: 10, CELL_DOOR: 15}     # the inner doors' lock levels (their keys are never carried)
+# Mehra Milo in her cell (Caius's orders moved her there, rung 27: PLACES keeps her first place, the Library of Vivec)
+MEHRA_CELL = ('person', 'mehra milo', 'vpi001', None, None, '-680 -363 88', None)
+SCROLLS = {'sc_ondusisunhinging': "Scroll of Ondusi's Unhinging",
+           'sc_divineintervention': 'Scroll of Divine Intervention'}
+# the waypoint run from ministry_key: Mehra Milo's topic by its link (a scroll carried) and its Continue (Choice 1),
+# goodbye
+FREED_TALKS = (
+    ('Divine Intervention scrolls', 1345913876324724030, []),
+    ('Divine Intervention scrolls', 133612291843529903,
+     ['Event: Item removed (id: sc_divineintervention, count 1, now 1)'] +
+     a2_4('A2_4_MiloGone', 20, 'Mehra Milo took a Divine Intervention scroll for her escape.')),
+    (None, -1, []),
+)
+
+
+class FreedRun(MinistryRun):
+    """MinistryRun through the Ministry of Truth: a door walked to (dbg goto ... auto path) is reached with the focus on
+    it; a locked one refuses its use (dbg interact) until an Open scroll was cast at it (aw_magic select, then dbg cast
+    now: the game's notice, then the scroll's use line); an Invisibility potion drunk (aw_inventory use); the Divine
+    Intervention scroll takes the player to Ebonheart (CANTON's map), after dbg mark spell said where. SHUT: the doors
+    an Open scroll leaves locked (no notice); FLOWN the doors the walk reaches by the teleport fallback."""
+
+    def __init__(self, shut=(), **kw):
+        super().__init__(**kw)
+        self.shut, self.focus, self.selected, self.unlocked = set(shut), None, None, set()
+
+    def door_at(self, ref):
+        oid, mp, at, behind, arrive = FREED_DOORS[ref]
+        if mp == CANTON_MAP:
+            return 'map %s, Exterior, cell 3,-13 (Ascadian Isles Region), local %s, facing W' % (self.canton, at)
+        return 'map %s, Interior, cell "%s", local %s, facing S' % (mp, ROOMS[mp], at)
+
+    def command(self, text, n):
+        g = self.game
+        m = re.match(r'^dbg (goto|interact) ref (\d+) auto path$', text)
+        if m and int(m.group(2)) in FREED_DOORS:
+            verb, ref = m.group(1), int(m.group(2))
+            oid, mp, at, behind, arrive = FREED_DOORS[ref]
+            start = '%s: start: door %s, reference %d, base; by auto, over the path grid' % (verb, oid, ref)
+            if verb == 'goto':
+                self.focus = ref
+                return [start, 'goto: done: reached: %s faced, 40 from the eye (use reach 48); at %s; %s' % (
+                    oid, self.door_at(ref), self.how(ref))]
+            if ref in LOCKED and ref not in self.unlocked:
+                return [start, 'interact: done: failed: refused: %s is locked (level %d) and stayed shut; at %s; full '
+                        'gameplay; route straight' % (oid, LOCKED[ref], self.door_at(ref))]
+            g['map'], self.focus = behind, None
+            return [start, 'interact: done: door used: %s (reference %d); at map %s, Interior, cell "%s", local %s, '
+                    'facing S; %s' % (oid, ref, behind, ROOMS[behind], arrive, self.how(ref))]
+        if text == 'aw_inventory use "p_invisibility_e"':   # engine/aga/src/aw_alchemy.c: the diagnostic use's line
+            have = g['items'].get('p_invisibility_e', 0)
+            if have < 1:
+                return ['Diagnostic use refused: not carried.']
+            return ['DIAGNOSTIC use p_invisibility_e: done.',
+                    'Event: Item removed (id: p_invisibility_e, count 1, now %d)' % (have - 1)]
+        m = re.match(r'^aw_magic select (\S+)$', text)
+        if m:   # engine/aga/src/aw_icons.c AW_MagicCommand
+            if m.group(1) not in SCROLLS or g['items'].get(m.group(1), 0) < 1:
+                return ['Cannot select that: not an owned Cast Once / Cast When Used item.']
+            self.selected = m.group(1)
+            return ['Selected magic item: %s.' % SCROLLS[self.selected]]
+        if text == 'dbg cast now':   # engine/aga/src/aw_cast.c use_item: the effects land, then its line
+            oid = self.selected
+            if not oid or g['items'].get(oid, 0) < 1:
+                return []
+            g['items'][oid] -= 1
+            out = []
+            if oid == 'sc_ondusisunhinging' and self.focus in LOCKED and self.focus not in self.shut:
+                self.unlocked.add(self.focus)
+                out.append('Event: Message box notice (by the engine; no buttons, a timed notice; at %s; text: Your '
+                           'spell has unlocked its target.)' % self.door_at(self.focus))
+            if oid == 'sc_divineintervention':
+                g['map'] = self.canton
+            return out + ['Used %s (cast once): 1 effects, %d left.' % (SCROLLS[oid], g['items'][oid])]
+        if text == 'dbg interact ref %d auto path' % MEHRA_REF:   # her cell, for this call only
+            held, PLACES[MEHRA_REF] = PLACES[MEHRA_REF], MEHRA_CELL
+            try:
+                return super().command(text, n)
+            finally:
+                PLACES[MEHRA_REF] = held
+        if text == 'dbg mark spell':   # engine/aga/src/aw_spellmark.c AW_SpellInterventionReport
+            return ['The game\'s mark (the Mark spell): none.',
+                    'Divine Intervention from INT 2077 ministry of truth, holding cells by the room\'s doors: to '
+                    'Ebonheart (marker 270726, map global 8703.1 -100602.0 1383.6, facing 90.0).',
+                    'Almsivi Intervention from INT 2077 ministry of truth, holding cells by the room\'s doors: to '
+                    'Vivec, Temple (marker 270725, map global 32878.6 -99093.0 1167.6, facing 0.0).']
+        return super().command(text, n)
+
+
+class MiloFreedTests(unittest.TestCase):
+    """Rung 29 as a waypoint entry (quests/main/from_ministry_key_to_milo_freed): from the save ministry_key, the
+    scrolls and potions given (declared), the Ministry of Truth's upper back door walked to and used unseen, the Hall of
+    Processing walked to the Prison Keep's door, its lock opened by a scroll and the door used unseen, the Prison Keep
+    walked to Mehra Milo's cell door, its lock opened by the second scroll and the door used, her scroll given
+    (A2_4_MiloGone 20), out by Divine Intervention to Ebonheart, kept over milo_freed."""
+
+    SAVED = {'map': CANTON_MAP,
+             'journal': dict(MinistryKeyTests.SAVED['journal'], A2_4_MiloGone=15),
+             'items': dict(MinistryKeyTests.SAVED['items'], bk_notetoamaya=1, p_levitation_q=1, key_ministry_ext=1,
+                           **{'key_private quarters': 1})}
+
+    def run_freed(self, **kw):
+        kw.setdefault('talks', FREED_TALKS)
+        return FreedRun(quest=FREED, total=FREED_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def assertFailsOutside(self, lines, stage, *words):
+        v, line = judge(lines)
+        prefix = 'QUEST RESULT FAIL (stage %s, outside the ladder): ' % stage
+        self.assertTrue(line.startswith(prefix), '%s\nexpected: %s' % ('\n'.join(v.lines()), prefix))
+        for w in words:
+            self.assertIn(w, line)
+
+    def test_the_waypoint_starts_where_the_key_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(FREED)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'ministry_key', 'from': MINISTRY})
+        self.assertEqual(e['header']['saves'], ['milo_freed'])
+        self.assertIn('give-items', e['header']['shortcuts'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (FREED + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[FREED]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), FREED_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_ministry_key.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_ministry_key.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        texts = [t for _, t in steps]
+        # nothing is fought anywhere in the run (the Ministry's guards and Mehra Milo are never harmed)
+        self.assertFalse([t for t in texts if t.startswith(('dbg fight', 'dbg npcattack', 'if hostile'))])
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['link:divine_intervention_scrolls', 'choice:1', 'goodbye'])
+        legs = [re.match(r'^echo ladder (backdoor|hall|keepdoor|keep|cells): leg (\d) of (\d)', t) for t in texts]
+        self.assertEqual([(m.group(1), int(m.group(2)), int(m.group(3))) for m in legs if m],
+                         [('backdoor', 1, 2), ('backdoor', 2, 2), ('hall', 1, 1), ('keepdoor', 1, 1), ('keep', 1, 1),
+                          ('cells', 1, 1)])
+        # each locked door: walked to, then one Open scroll selected and cast at it, then used
+        for ref in (KEEP_DOOR, CELL_DOOR):
+            walk, use = texts.index('dbg goto ref %d auto path' % ref), texts.index('dbg interact ref %d auto path' % ref)
+            casts = [i for i, t in enumerate(texts) if t == 'dbg cast now' and walk < i < use]
+            self.assertEqual(len(casts), 1, ref)
+            chosen = [t for t in texts[walk:casts[0]] if t.startswith('aw_magic select ')]
+            self.assertEqual(chosen, ['aw_magic select sc_ondusisunhinging'], ref)
+        # a potion drunk at the back door before its use and at the Prison Keep's door after its scroll, before its use;
+        # none on arrival (a guard would see the player before it)
+        drinks = [i for i, t in enumerate(texts) if t == 'aw_inventory use "p_invisibility_e"']
+        self.assertEqual(len(drinks), 2)
+        self.assertTrue(texts.index('dbg goto ref %d auto path' % BACK_DOOR) < drinks[0] <
+                        texts.index('dbg interact ref %d auto path' % BACK_DOOR))
+        hall_cast = [i for i, t in enumerate(texts) if t == 'dbg cast now'][0]
+        self.assertTrue(hall_cast < drinks[1] < texts.index('dbg interact ref %d auto path' % KEEP_DOOR))
+        # out by her rescue's scroll only after her journal, where it leads read first
+        self.assertLess(texts.index('waitfor journal A2_4_MiloGone = 20 timeout 10'), texts.index('dbg mark spell'))
+        self.assertLess(texts.index('dbg mark spell'), texts.index('aw_magic select sc_divineintervention'))
+
+    def test_the_rung_passes_unseen_and_out_by_divine_intervention(self):
+        v, line = judge(self.run_freed())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 6 legs, 6 without a teleport; debug '
+                               'interventions: kit; magic items cast: hallopen (sc_ondusisunhinging), keepopen '
+                               '(sc_ondusisunhinging), divine (sc_divineintervention)', '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 9):
+            self.assertIn(('mehra', rung), rungs)
+        for stage in ('backdoor', 'hall', 'keepdoor', 'keep', 'cells'):
+            self.assertIn((stage, 2), rungs)
+        self.assertIn(('freedkept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'link:divine intervention scrolls: topic "Divine Intervention scrolls", INFO entry 1345913876324724030',
+            'choice:1: topic "Divine Intervention scrolls", INFO entry 133612291843529903'])
+
+    def test_a_scroll_that_opened_no_lock_fails_its_cast_stage(self):
+        self.assertFailsOutside(self.run_freed(shut=(KEEP_DOOR,)), 'hallopen', 'step failed: ',
+                                'unlocked its target.)')
+
+    def test_her_cell_door_reached_by_the_teleport_fails_the_road(self):
+        self.assertFails(self.run_freed(flown=(CELL_DOOR,)), 2, 'keep',
+                         'leg 1 teleported where the walk is played (legs 1 to 1)')
+
+    def test_a_guard_killed_on_the_way_fails_the_road(self):
+        oid = FREED_DOORS[CELL_DOOR][0]
+        walk = ['goto: start: door %s, reference %d, base; by auto, over the path grid' % (oid, CELL_DOOR),
+                'Event: Death (id: favas nilem, reference 383602)',
+                'goto: done: reached: %s faced, 40 from the eye (use reach 48); at map vpi002, Interior, cell "Ministry '
+                'of Truth, Prison Keep", local -536 -2140 -366, facing S; full gameplay; route grid, 3 of 3 points '
+                'walked, 0 seams, 0 side steps, 0 times round' % oid]
+        lines = self.run_freed(change={('dbg goto ref %d auto path' % CELL_DOOR, 1): {'out': walk}})
+        self.assertFails(lines, 2, 'keep', 'killed on the road where they are spared: favas nilem (reference 383602)')
+
+    def test_her_answer_without_her_scroll_fails_rung_6(self):
+        talks = FREED_TALKS[:1] + (('Divine Intervention scrolls', 133612291843529903,
+                                    a2_4('A2_4_MiloGone', 20, 'Mehra Milo spoke of her plan.')),) + FREED_TALKS[2:]
+        self.assertFails(self.run_freed(talks=talks), 6, 'mehra',
+                         'no Event line for a Divine Intervention scroll given to her')
+
+    def test_an_intervention_that_left_the_player_in_the_cells_fails_its_stage(self):
+        lines = self.run_freed(change={('dbg cast now', 3): {
+            'out': ['Used Scroll of Divine Intervention (cast once): 1 effects, 0 left.'], 'game': {'map': 'vpi001'}}})
+        self.assertFailsOutside(lines, 'divine', 'step failed: ', 'waitfor map vivec_city')
+
+    def test_the_lost_prophecies_not_at_20_after_the_load_fail_rung_9(self):
+        lines = self.run_freed(change={('dbg quest A2_4_MiloGone', 1): {'out': [
+            'Mehra Milo and the Lost Prophecies (A2_4_MiloGone): stage 15 now, active; 14 stages']}})
+        self.assertFails(lines, 9, 'freedkept', 'waitfor line "stage 20 now, active"')
+
+
+HOLAMAYAN = 'quests/main/from_milo_freed_to_holamayan'
+HOLAMAYAN_STEPS = 153     # tools/macro_library.py expands it to that many steps (each until's body once)
+# Holamayan Monastery as the build ships it (tools/quest_ladder.py room_map), and the rung's places (Morrowind.esm):
+# Blatta Hateria on the East Docks of Ebonheart, Vevrana Aryon on the island's dock, the portal's door behind its shield
+ROOMS['ri2b39324e8f'] = 'Holamayan Monastery'
+BLATTA_REF, VEVRANA_REF, PORTAL_REF = 294907, 295992, 185886
+PLACES[BLATTA_REF] = ('person', 'blatta hateria', CANTON_MAP, '2,-13', 'Ascadian Isles Region', '4186 5181 86',
+                      '20570 -101315 86')
+PLACES[VEVRANA_REF] = ('person', 'vevrana aryon', 'vf2419', '19,-5', "Azura's Coast Region", '4676 4995 99',
+                       '160324 -35966 99')
+PLACES[PORTAL_REF] = ('door', 'ex_velothi_loaddoor_01', 'vf2420', '19,-4', "Azura's Coast Region", '3458 2470 2077',
+                      '159106 -30298 2077')
+# the travel menu her Travel row opens (engine/aga/src/aw_scene.c travel_command), and its ride
+BOAT_ROW = 'travel: row 1: "Azura\'s Coast Region" (map vf2419), 38 gold, 9 hours'
+BOAT_RIDE = 'travel: ride: done: "Azura\'s Coast Region" (map vf2419), 38 gold paid, 9 hours: the arrival loads'
+# the waypoint run from milo_freed: Blatta Hateria's "know you" and "go fishing" (links), its Yes (Choice 1); her Travel
+# row is a service step, not a topic; Vevrana Aryon's goodbye
+HOLA_TALKS = (
+    ('know you', 1729619450435728325, []),
+    ('go fishing', 2403323401419630561, []),
+    ('go fishing', 2819428756258831443, a2_4('A2_4_Milo_hola_go', 1, 'Blatta Hateria will take me to Holamayan.')),
+    (None, -1, []),
+)
+
+
+class HolamayanRun(FreedRun):
+    """FreedRun on the way to Holamayan: Blatta Hateria's Travel row (dbg autodialogue guided service:travel) is chosen
+    and closes her conversation, or her Service Refusal refuses it while A2_4_Milo_hola_go is under 1; the travel menu it
+    opens is listed and ridden by dbg travel (the fare off the gold, the clock on by the hours, the dock's map); the
+    walks to her and up to the portal take the teleport fallback; Vevrana Aryon's greeting sets A2_4_MiloGone 22 as her
+    window opens; dbg rest 1 is the window's own rest of an hour, and dbg time reads the clock; waitfor clock holds once
+    the clock has run to the time (the game plays on 30 minutes of the clock a minute; HELD: the clock held, as dbg
+    daynight off holds it); the portal's door takes the player into the monastery while its shield stands open (over 6
+    and under 8, or over 18 and under 20), otherwise it is out of reach. CLOCK: the clock at the save, in minutes from
+    the first day's midnight; DUE: the rest after which the level-up box opens (its coins and OK placed with the
+    pointer, as the run's levelup handler places them)."""
+
+    BOAT = ('Blatta Hateria', BOAT_ROW, BOAT_RIDE, 'vf2419')   # the travel menu's owner, its row, its ride, the map
+
+    def __init__(self, clock=(2 * 24 + 14) * 60 + 20, due=None, held=False, **kw):
+        super().__init__(**kw)
+        self.clock, self.due, self.held, self.rests, self.level, self.pointer = clock, due, held, 0, 3, None
+
+    def date(self):   # aw_questbook.c AW_DateText, the rest window's form
+        day, minute = divmod(self.clock, 1440)
+        hour = minute // 60
+        return '%d Last Seed (Day %d) %d %s' % (15 + day, day + 1, hour % 12 or 12, 'p.m.' if hour >= 12 else 'a.m.')
+
+    def open(self):   # HolamayanCover: BeOpen over 6 and under 8, or over 18 and under 20
+        hour = self.clock % 1440 / 60.0
+        return 6 < hour < 8 or 18 < hour < 20
+
+    def command(self, text, n):
+        g = self.game
+        if text == 'dbg autodialogue guided service:travel':
+            out = ['Autodialogue: guided, 1 step: service:travel',
+                   'Autodialogue: conversation open (%s), generation 2' % g['speaker']]
+            if g['journal'].get('A2_4_Milo_hola_go', 0) < 1:
+                return out + ['Autodialogue: done: FAILED step 1/1 service:travel: WRONG OUTCOME: refused by the '
+                              'speaker\'s Service Refusal, INFO entry 12930289901453217560']
+            g['screen'] = 'menu'
+            return out + ['Autodialogue step 1/1 service:travel: OK: service "Travel" chosen, the conversation closed, '
+                          'generation 3', 'Autodialogue: done: OK (1 step, %s)' % g['speaker']]
+        owner, row, ride, arrive = self.BOAT
+        if text == 'dbg travel status':
+            if g['screen'] != 'menu':
+                return ['travel: closed']
+            return ['travel: open: Travel: %s, 1 destination, gold %d, row 1 selected'
+                    % (owner, g['items'].get('gold_001', 0)), row, 'travel: row 2: Cancel']
+        if text == 'dbg travel ride 1':
+            if g['screen'] != 'menu':
+                return ['travel: ride: FAILED: the travel menu is not open']
+            gold = g['items'].get('gold_001', 0)
+            if gold < 38:
+                return ['travel: ride: FAILED: "%s": You do not have enough gold.' % row.split('"')[1]]
+            g['items']['gold_001'] = gold - 38
+            g.update(screen='game', map=arrive)
+            self.clock += 9 * 60
+            return [ride]
+        if text == 'dbg interact ref %d auto path' % VEVRANA_REF:
+            g.update(screen='dialogue', speaker='Vevrana Aryon')
+            return ['interact: start: person vevrana aryon, reference %d, base, Exterior cell 19,-5 at global 160324 '
+                    '-35966 99; by auto, over the path grid' % VEVRANA_REF] + \
+                a2_4('A2_4_MiloGone', 22, 'The portal of Holamayan opens only at dusk and dawn.') + \
+                ['interact: done: dialogue opened: vevrana aryon (Vevrana Aryon, disposition 50); at %s; full gameplay; '
+                 'route straight' % self.place(VEVRANA_REF)]
+        if text == 'dbg interact ref %d auto path' % PORTAL_REF:
+            start = 'interact: start: door ex_velothi_loaddoor_01, reference %d, base; by auto, over the path grid' % \
+                PORTAL_REF
+            if not self.open():
+                return [start, 'interact: done: failed: out of reach: ex_velothi_loaddoor_01 behind its shield; at %s; '
+                               'full gameplay; route straight' % self.place(PORTAL_REF)]
+            g['map'] = 'ri2b39324e8f'
+            return [start, 'interact: done: door used: ex_velothi_loaddoor_01 (reference %d); at map ri2b39324e8f, '
+                           'Interior, cell "Holamayan Monastery", local 21 -605 -423, facing N; %s' % (
+                               PORTAL_REF, self.how(PORTAL_REF))]
+        if text == 'dbg time':   # aw_wait.c report_time
+            day, minute = divmod(self.clock, 1440)
+            return ['Time %02d:%02d, %d Last Seed, 3E 427 (%02d/08/427, day/month/year)' % (
+                minute // 60, minute % 60, 15 + day, 15 + day)]
+        if text == 'dbg rest 1':   # aw_wait.c debug_start, rest_end_line, debug_report
+            out = ['dbg rest 1: resting 1 hour from %s; before: health 80/80, magicka 40/40, fatigue 150/200'
+                   % self.date()]
+            self.clock += 60
+            self.rests += 1
+            due = self.due == self.rests
+            if due:
+                g['screen'] = 'levelup'
+            return out + ['rest: ended: %s; at %s' % (
+                'the level-up box after a full rest of 1 hour' if due else 'a full rest of 1 hour, no level-up box',
+                self.place(PORTAL_REF)),
+                'dbg rest: after: health 80/80, magicka 40/40, fatigue 160/200; 1 of 1 hours passed; now %s; 30 frames, '
+                '30 of them asleep (GetPCSleep 1)%s' % (self.date(), '; the level-up box opened' if due else ''),
+                'sleep scripts: WakeUpPC 0, placements 0 during the hours',
+                'dbg rest: OK (kind: full gameplay: the rest window\'s own code, its clicks skipped)']
+        m = re.match(r'^dbg pointer (to (\d+) (\d+)|down|up)$', text)
+        if m and g['screen'] == 'levelup':   # aw_levelup.c: three coins, then the OK at 258 185
+            if m.group(2):
+                self.pointer = (int(m.group(2)), int(m.group(3)))
+                return ['Pointer injected move 0 0', 'Pointer at %d %d (window open, key_dest 2)' % self.pointer]
+            if m.group(1) == 'down' and self.pointer == (258, 185):
+                self.level += 1
+                g['screen'] = 'game'
+                return ['Pointer injected press', 'Level up: level %d, health 65/65.' % self.level]
+            return ['Pointer injected %s' % ('press' if m.group(1) == 'down' else 'release')]
+        if text == 'dbg levelup':
+            return ['Level %d, level progress %d/10' % (self.level, 6 if self.level == 3 else 0)]
+        return super().command(text, n)
+
+    def condition(self, cond, out):
+        c = re.sub(r' timeout [0-9.]+$', '', cond)
+        if c.startswith('clock '):   # aw_exec.c: the clock run to the time within the wait (2 s a minute)
+            h, mi = map(int, c.split()[1].split(':'))
+            wait = float(re.search(r' timeout ([0-9.]+)$', cond).group(1)) / 2
+            ahead = (h * 60 + mi - self.clock) % 1440
+            if not self.held and ahead <= wait:
+                self.clock += ahead
+                return True, 'the game\'s clock %02d:%02d' % (h, mi)
+            if not self.held:
+                self.clock += int(wait)
+            return False, 'the game\'s clock %02d:%02d' % (self.clock % 1440 // 60, self.clock % 60)
+        return super().condition(cond, out)
+
+
+class HolamayanTests(unittest.TestCase):
+    """Rung 30 as a waypoint entry (quests/main/from_milo_freed_to_holamayan): from the save milo_freed, to Blatta
+    Hateria on the East Docks (the declared teleport), her words with the player who wants to go fishing
+    (A2_4_Milo_hola_go 1), her boat by her Travel service (the menu's own row, fare and arrival), Vevrana Aryon's
+    greeting at the dock (A2_4_MiloGone 22), up to the portal (the declared teleport), the rests until the hour before
+    dawn and the clock to dawn, the portal's door used while its shield stands open, kept over holamayan."""
+
+    SAVED = {'map': CANTON_MAP,
+             'journal': dict(MiloFreedTests.SAVED['journal'], A2_4_MiloGone=20),
+             'items': dict(MiloFreedTests.SAVED['items'], sc_ondusisunhinging=0, p_invisibility_e=0)}
+
+    def run_hola(self, **kw):
+        kw.setdefault('talks', HOLA_TALKS)
+        return HolamayanRun(quest=HOLAMAYAN, total=HOLAMAYAN_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+    assertFailsOutside = MiloFreedTests.assertFailsOutside
+
+    def test_the_waypoint_starts_where_the_freed_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(HOLAMAYAN)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'milo_freed', 'from': FREED})
+        self.assertEqual(e['header']['saves'], ['holamayan'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (HOLAMAYAN + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[HOLAMAYAN]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), HOLAMAYAN_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_milo_freed.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_milo_freed.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        texts = [t for _, t in steps]
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['link:know_you', 'link:go_fishing', 'choice:1', 'service:travel', 'goodbye'])
+        # the ride: her Travel row, the menu listed, its row ridden, the arrival's map; never a teleport to the island
+        ride = [t for t in texts if t.startswith(('dbg autodialogue guided service:', 'dbg travel', 'waitfor map vf'))]
+        self.assertEqual(ride, ['dbg autodialogue guided service:travel', 'dbg travel status', 'dbg travel ride 1',
+                                'waitfor map vf2419 timeout 300'])
+        self.assertFalse([t for t in texts if t.startswith(('dbg tp', 'dbg time ', 'dbg wait', 'coc ', 'coe '))])
+        # the rests: an hour each by the rest window, until the hour before dawn; then the clock to dawn, before the
+        # portal's door is used; a level-up the rests open is played, not stopped on
+        self.assertIn('on levelup call quests/main/seg_levelup_due', texts)
+        rest = texts.index('dbg rest 1')
+        self.assertTrue(texts[rest - 6].startswith('until line ") 6 a.m.; " tries '))
+        self.assertLess(rest, texts.index('waitfor clock 07:00 timeout 150'))
+        self.assertLess(texts.index('waitfor clock 07:00 timeout 150'),
+                        texts.index('dbg interact ref %d auto path' % PORTAL_REF))
+
+    def test_the_rung_passes_by_boat_and_at_dawn(self):
+        v, line = judge(self.run_hola())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 3 legs, 2 without a teleport; services '
+                               'used: boat (Travel to Azura\'s Coast Region, 38 gold); hours passed by rests: twilight '
+                               '(7 rests to 6 a.m., the clock to 07:00)', '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 9):
+            self.assertIn(('blatta', rung), rungs)
+            self.assertIn(('vevrana', rung), rungs)
+        self.assertIn(('holakept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'link:know you: topic "know you", INFO entry 1729619450435728325',
+            'link:go fishing: topic "go fishing", INFO entry 2403323401419630561',
+            'choice:1: topic "go fishing", INFO entry 2819428756258831443'])
+        js = v.as_json()
+        self.assertEqual(js['rides'], [{'stage': 'boat', 'destination': 'Azura\'s Coast Region', 'paid': 38}])
+        self.assertEqual(js['hours'], [{'stage': 'twilight', 'by': 'rest', 'count': 7, 'until': '6 a.m.',
+                                        'clock': '07:00'}])
+
+    def test_a_level_up_the_rests_open_is_played(self):
+        v, line = judge(self.run_hola(due=3))
+        self.assertIn('level-ups played: twilight (level 4)', line, '\n'.join(v.lines()))
+        self.assertTrue(line.startswith('QUEST RESULT PASS: '), line)
+        self.assertIn('event levelup in stage twilight: handler quests/main/seg_levelup_due.awdbg', v.lines())
+
+    def test_her_travel_refused_fails_the_boat(self):
+        refused = ['Autodialogue: guided, 1 step: service:travel',
+                   'Autodialogue: conversation open (Blatta Hateria), generation 2',
+                   'Autodialogue: done: FAILED step 1/1 service:travel: WRONG OUTCOME: refused by the speaker\'s '
+                   'Service Refusal, INFO entry 12930289901453217560']
+        lines = self.run_hola(change={('dbg autodialogue guided service:travel', 1): {'out': refused}})
+        self.assertFailsOutside(lines, 'boat', 'step failed: waitfor line "Autodialogue: done: OK"',
+                                'WRONG OUTCOME: refused by the speaker\'s Service Refusal')
+
+    def test_a_ride_without_its_fare_fails_the_boat(self):
+        free = [BOAT_RIDE.replace('38 gold paid', '0 gold paid')]
+        lines = self.run_hola(change={('dbg travel ride 1', 1): {'out': free}})
+        self.assertFailsOutside(lines, 'boat', 'the fare paid is not the row\'s price (38 gold)')
+
+    def test_her_greeting_without_its_index_fails_rung_5(self):
+        said = ['interact: start: person vevrana aryon, reference %d, base, Exterior cell 19,-5 at global 160324 '
+                '-35966 99; by auto, over the path grid' % VEVRANA_REF,
+                'interact: done: dialogue opened: vevrana aryon (Vevrana Aryon, disposition 50); at map vf2419, '
+                'Exterior, cell 19,-5 (Azura\'s Coast Region), local 4676 4995 99, global 160324 -35966 99, facing N; '
+                'full gameplay; route straight']
+        lines = self.run_hola(change={('dbg interact ref %d auto path' % VEVRANA_REF, 1): {
+            'out': said, 'game': {'journal': {'A2_4_MiloGone': 20}}}})
+        self.assertFails(lines, 5, 'vevrana', 'no A2_4_MiloGone index 22 set by the greeting')
+
+    def test_a_rest_the_window_refuses_fails_the_hours(self):
+        # the head of the path where the window would offer only Wait (aw_wait.c debug_start): the script goes on,
+        # the verdict does not
+        refused = ['dbg rest: REFUSED: you may not rest here (the window offers only Wait here: dbg wait waits)']
+        lines = self.run_hola(change={('dbg rest 1', 3): {'out': refused}})
+        self.assertFailsOutside(lines, 'twilight', 'a rest refused: dbg rest: REFUSED: you may not rest here')
+
+    def test_rests_that_never_reach_the_hour_fail_the_hours(self):
+        stuck = ['dbg rest: after: health 80/80, magicka 40/40, fatigue 160/200; stopped after 0 of 1 hours; now 18 '
+                 'Last Seed (Day 4) 3 a.m.; 1 frame, 0 of them asleep (GetPCSleep 1)',
+                 'dbg rest: OK (kind: full gameplay: the rest window\'s own code, its clicks skipped)']
+        lines = self.run_hola(change={('dbg rest 1', k): {'out': stuck} for k in range(1, 25)})
+        self.assertFailsOutside(lines, 'twilight', 'step failed: end', 'tries 24: not true after 24 tries',
+                                '24 rests, the last ending 18 Last Seed (Day 4) 3 a.m.')
+
+    def test_a_clock_that_never_reaches_dawn_fails_the_hours(self):
+        self.assertFailsOutside(self.run_hola(held=True), 'twilight', 'step failed: waitfor clock 07:00 timeout 150',
+                                '7 rests, the last ending')
+
+    def test_the_portal_reached_by_the_teleport_fails_its_leg(self):
+        self.assertFails(self.run_hola(flown=(PORTAL_REF,)), 2, 'portal',
+                         'leg 1 teleported where the walk is played (legs 1 to 1)')
+
+    def test_the_lost_prophecies_not_at_22_after_the_load_fail_rung_9(self):
+        lines = self.run_hola(change={('dbg quest A2_4_MiloGone', 1): {'out': [
+            'Mehra Milo and the Lost Prophecies (A2_4_MiloGone): stage 20 now, active; 14 stages']}})
+        self.assertFails(lines, 9, 'holakept', 'waitfor line "stage 22 now, active"')
+
+
+PROPHECIES = 'quests/main/from_holamayan_to_prophecies'
+PROPHECIES_STEPS = 66     # tools/macro_library.py expands it to that many steps
+GILVAS_REF = 472806
+PLACES[GILVAS_REF] = ('person', 'gilvas barelo', 'ri2b39324e8f', None, None, '1099 397 -610', None)
+COPIES = ['Event: Item added (id: bk_thelostprophecy, count 1, now 1)',
+          'Event: Item added (id: bk_thesevencurses, count 1, now 1)',
+          "Event: Item added (id: bk_kagrenac'stools, count 1, now 1)"]
+# the waypoint run from holamayan: Gilvas Barelo's lost prophecies (a topic: his greeting names none) and its Continue
+# (Choice 1: the entries 50 and 49, then the three copies, as its result script runs them), goodbye
+PROPHECY_TALKS = (
+    ('lost prophecies', 2503712409524725855, []),
+    ('lost prophecies', 1989213207236428662,
+     a2_4('A2_4_MiloGone', 50, 'Gilvas Barelo gave me the two prophecies.') +
+     a2_4('A2_4_MiloGone', 49, 'Gilvas Barelo gave me a document on the tools.') + COPIES),
+    (None, -1, []),
+)
+
+
+class ProphecyRun(HolamayanRun):
+    """HolamayanRun inside the monastery, where the journal keeps its highest index: an entry below it is dated and
+    noticed but never lowers the stage (engine/aga/src/aw_mwhost.c host_journal_set, aw_jhist.c)."""
+
+    def events(self, out):
+        for x in out:
+            m = re.match(r'^Event: Journal updated \(id: (\S+), index (\d+)\)', x)
+            if m:
+                q = m.group(1)
+                self.game['journal'][q] = max(int(m.group(2)), self.game['journal'].get(q, 0))
+        super().events([x for x in out if not x.startswith('Event: Journal updated ')])
+
+
+class ProphecyTests(unittest.TestCase):
+    """Rung 31 as a waypoint entry (quests/main/from_holamayan_to_prophecies): from the save holamayan inside the
+    monastery, Gilvas Barelo walked to and asked about the lost prophecies, its Continue (A2_4_MiloGone 50, then the
+    entry 49, and the three copies), kept over prophecies."""
+
+    SAVED = {'map': 'ri2b39324e8f',
+             'journal': dict(HolamayanTests.SAVED['journal'], A2_4_MiloGone=22, A2_4_Milo_hola_go=1),
+             'items': dict(HolamayanTests.SAVED['items'])}
+
+    def run_prophecies(self, **kw):
+        kw.setdefault('talks', PROPHECY_TALKS)
+        return ProphecyRun(quest=PROPHECIES, total=PROPHECIES_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+
+    def test_the_waypoint_starts_where_the_holamayan_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(PROPHECIES)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'holamayan', 'from': HOLAMAYAN})
+        self.assertEqual(e['header']['saves'], ['prophecies'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (PROPHECIES + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[PROPHECIES]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), PROPHECIES_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_holamayan.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_holamayan.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        # everything the holamayan save kept is kept again, with the stage moved to 50 and the copies carried
+        again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_prophecies.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        self.assertEqual(again - kept, {'assert journal A2_4_MiloGone = 50', 'assert item bk_thelostprophecy = 1',
+                                        'assert item bk_thesevencurses = 1', "assert item bk_kagrenac'stools = 1"})
+        self.assertEqual(kept - again, {'assert journal A2_4_MiloGone = 22'})
+        texts = [t for _, t in steps]
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['topic:lost_prophecies', 'choice:1', 'goodbye'])
+        self.assertFalse([t for t in texts if t.startswith(('dbg tp', 'dbg fight', 'coc ', 'coe ', 'journal ',
+                                                            'player->additem', 'dbg quest A2_4_MiloGone '))])
+
+    def test_the_rung_passes_with_the_copies_given(self):
+        v, line = judge(self.run_prophecies())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 0 legs, 0 without a teleport',
+                         '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 9):
+            self.assertIn(('gilvas', rung), rungs)
+        self.assertIn(('prophkept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'topic:lost prophecies: topic "lost prophecies", INFO entry 2503712409524725855',
+            'choice:1: topic "lost prophecies", INFO entry 1989213207236428662'])
+
+    def test_his_answer_without_a_copy_fails_rung_6(self):
+        talks = PROPHECY_TALKS[:1] + (('lost prophecies', 1989213207236428662,
+                                       a2_4('A2_4_MiloGone', 50, 'Gilvas Barelo spoke.') + COPIES[:2]),) + \
+            PROPHECY_TALKS[2:]
+        # the segment's own count of the copy stops the run there: the script's step, on the answer's rung
+        self.assertFails(self.run_prophecies(talks=talks), 6, 'gilvas',
+                         "step failed: assert item bk_kagrenac'stools = 1 (assert failed: bk_kagrenac'stools: 0 carried)")
+
+    def test_his_answer_without_the_stage_fails_rung_7(self):
+        talks = PROPHECY_TALKS[:1] + (('lost prophecies', 1989213207236428662,
+                                       a2_4('A2_4_MiloGone', 49, 'Gilvas Barelo gave me a document.') + COPIES),) + \
+            PROPHECY_TALKS[2:]
+        self.assertFails(self.run_prophecies(talks=talks), 7, 'gilvas',
+                         'step failed: waitfor journal A2_4_MiloGone = 50 timeout 10')
+
+    def test_the_stage_lowered_to_49_after_the_load_fails_rung_9(self):
+        lines = self.run_prophecies(change={('dbg quest A2_4_MiloGone', 1): {'out': [
+            'Mehra Milo and the Lost Prophecies (A2_4_MiloGone): stage 49 now, active; 14 stages']}})
+        self.assertFails(lines, 9, 'prophkept', 'waitfor line "stage 50 now, active"')
+
+
+BACK = 'quests/main/from_prophecies_to_ebonheart_back'
+BACK_STEPS = 126     # tools/macro_library.py expands it to that many steps (each until's body once)
+EXIT_REF = 472810    # the monastery's door out, and where it sets the player down (Morrowind.esm DODT)
+EXIT_AT = 'map vf2420, Exterior, cell 19,-4 (Azura\'s Coast Region), local 3452 2247 2073, global 159100 -30521 2073'
+# Vevrana Aryon's travel menu (engine/aga/src/aw_scene.c travel_command), and its ride
+BACK_ROW = 'travel: row 1: "Ebonheart" (map vivec_city), 38 gold, 9 hours'
+BACK_RIDE = 'travel: ride: done: "Ebonheart" (map vivec_city), 38 gold paid, 9 hours: the arrival loads'
+# the waypoint run from prophecies: Vevrana Aryon's return to Vivec (a link of her greeting) and its Yes (Choice 1); her
+# Travel row is a service step, not a topic
+BACK_TALKS = (
+    ('return to Vivec', 4809240791970322821, []),
+    ('return to Vivec', 2799136892859529576, []),
+)
+
+
+class BackRun(ProphecyRun):
+    """ProphecyRun on the way back: dbg wait 1 in the monastery is the window's own Wait (its cell forbids sleep, so dbg
+    rest is refused there); the monastery's door sets the player down outside at the head of the path; the walk down to
+    Vevrana Aryon takes the teleport fallback; her greeting sets no index; her travel menu holds Ebonheart. The clock
+    at the save: the morning after the portal (CLOCK, in minutes from the first day's midnight)."""
+
+    BOAT = ('Vevrana Aryon', BACK_ROW, BACK_RIDE, CANTON_MAP)
+
+    def __init__(self, clock=(2 * 24 + 8) * 60 + 10, **kw):
+        super().__init__(clock=clock, **kw)
+
+    def command(self, text, n):
+        g = self.game
+        monastery = g['map'] == 'ri2b39324e8f'
+        if text in ('dbg rest 1', 'dbg wait 1') and monastery:   # aw_wait.c debug_start, debug_report
+            if text == 'dbg rest 1':
+                return ['dbg rest: REFUSED: You are not allowed to sleep here. (the window offers only Wait here: dbg '
+                        'wait waits)']
+            out = ['dbg wait 1: waiting 1 hour from %s; before: health 80/80, magicka 40/40, fatigue 150/200'
+                   % self.date()]
+            self.clock += 60
+            return out + ['rest: ended: a full wait of 1 hour; at map ri2b39324e8f, Interior, cell "Holamayan '
+                          'Monastery", local 1099 397 -610, facing E',
+                          'dbg wait: after: health 80/80, magicka 40/40, fatigue 160/200; 1 of 1 hours passed; now %s; '
+                          '30 frames, 0 of them asleep (GetPCSleep 1)' % self.date(),
+                          'sleep scripts: WakeUpPC 0, placements 0 during the hours',
+                          'dbg wait: OK (kind: full gameplay: the rest window\'s own code, its clicks skipped)']
+        if text == 'dbg interact ref %d auto path' % EXIT_REF:
+            g['map'] = 'vf2420'
+            return ['interact: start: door in_velothismall_ndoor_01, reference %d, base; by auto, over the path grid'
+                    % EXIT_REF,
+                    'interact: done: door used: in_velothismall_ndoor_01 (reference %d); at %s, facing S; %s' % (
+                        EXIT_REF, EXIT_AT, self.how(EXIT_REF))]
+        if text == 'dbg interact ref %d auto path' % VEVRANA_REF:
+            g.update(screen='dialogue', speaker='Vevrana Aryon')
+            return ['interact: start: person vevrana aryon, reference %d, base, Exterior cell 19,-5 at global 160324 '
+                    '-35966 99; by auto, over the path grid' % VEVRANA_REF,
+                    'interact: done: dialogue opened: vevrana aryon (Vevrana Aryon, disposition 50); at %s; full '
+                    'gameplay; route straight' % self.place(VEVRANA_REF)]
+        return super().command(text, n)
+
+
+class BackTests(unittest.TestCase):
+    """Rung 32 as a waypoint entry (quests/main/from_prophecies_to_ebonheart_back): from the save prophecies, the
+    waits in the monastery until dusk, out by its door, down to Vevrana Aryon (the declared teleport), her return to
+    Vivec answered Yes, her boat to Ebonheart by her Travel service, kept over ebonheart_back."""
+
+    SAVED = {'map': 'ri2b39324e8f',
+             'journal': dict(ProphecyTests.SAVED['journal'], A2_4_MiloGone=50),
+             'items': dict(ProphecyTests.SAVED['items'], bk_thelostprophecy=1, bk_thesevencurses=1,
+                           **{"bk_kagrenac'stools": 1})}
+
+    def run_back(self, **kw):
+        kw.setdefault('talks', BACK_TALKS)
+        return BackRun(quest=BACK, total=BACK_STEPS, saved=self.SAVED, **kw).log()
+
+    assertFails = LadderTests.assertFails
+    assertFailsOutside = MiloFreedTests.assertFailsOutside
+
+    def test_the_waypoint_starts_where_the_prophecies_rung_leaves_it(self):
+        sys.path.insert(0, str(ROOT / 'tools'))
+        import macro_library as ml
+        e = ml.Library(ROOT).get(BACK)
+        self.assertEqual(e['header']['start'], {'kind': 'save', 'save': 'prophecies', 'from': PROPHECIES})
+        self.assertEqual(e['header']['saves'], ['ebonheart_back'])
+        steps = chain_lines(ROOT / 'tests' / 'macros' / (BACK + '.awdbg'))
+        marks = [re.match(r'^echo ladder ([a-z]+):', t).group(1) for _, t in steps if t.startswith('echo ladder ')]
+        order = [m for i, m in enumerate(marks) if not i or marks[i - 1] != m]
+        self.assertEqual(order, [s['id'] for s in ql.QUESTS[BACK]['stages']])
+        self.assertEqual(sum(1 for _, t in steps if not t.startswith('on ')), BACK_STEPS)
+        kept = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_prophecies.awdbg')
+                if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        start = [t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_from_prophecies.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item')) and 'gold_001' not in t]
+        self.assertTrue(start and set(start) <= kept, set(start) - kept)
+        again = {t for _, t in script_lines(ROOT / 'tests/macros/quests/main/seg_kept_ebonheart_back.awdbg')
+                 if t.startswith(('assert map', 'assert journal', 'assert item'))}
+        self.assertEqual(again ^ kept, {'assert map vivec_city', 'assert map ri2b39324e8f'})
+        texts = [t for _, t in steps]
+        asked = [t.split(' ', 3)[3] for t in texts if t.startswith('dbg autodialogue guided ')]
+        self.assertEqual(asked, ['link:return_to_vivec', 'choice:1', 'service:travel'])
+        # the hours by the window's own Wait (the monastery forbids sleep), out only after the clock reached dusk; the
+        # ride by the menu's own row; never a teleport to Ebonheart
+        self.assertFalse([t for t in texts if t.startswith(('dbg rest', 'dbg tp', 'dbg time ', 'coc ', 'coe '))])
+        self.assertLess(texts.index('waitfor clock 19:00 timeout 150'),
+                        texts.index('dbg interact ref %d auto path' % EXIT_REF))
+        ride = [t for t in texts if t.startswith(('dbg autodialogue guided service:', 'dbg travel', 'waitfor map viv'))]
+        self.assertEqual(ride, ['dbg autodialogue guided service:travel', 'dbg travel status', 'dbg travel ride 1',
+                                'waitfor map vivec_city timeout 300'])
+
+    def test_the_rung_passes_out_at_dusk_and_by_boat(self):
+        v, line = judge(self.run_back())
+        self.assertEqual(line, 'QUEST RESULT PASS: rungs 0 to 9 held; the road 2 legs, 1 without a teleport; services '
+                               'used: boat (Travel to Ebonheart, 38 gold); hours passed by waits: dusk (10 waits to 6 '
+                               'p.m., the clock to 19:00)', '\n'.join(v.lines()))
+        rungs = {(s, r) for s, r, ok, _ in v.report if ok}
+        for rung in range(1, 8):
+            self.assertIn(('vevrana', rung), rungs)
+        self.assertIn(('backkept', 9), rungs)
+        self.assertEqual([i['picked'] for i in v.infos], [
+            'link:return to vivec: topic "return to Vivec", INFO entry 4809240791970322821',
+            'choice:1: topic "return to Vivec", INFO entry 2799136892859529576'])
+        js = v.as_json()
+        self.assertEqual(js['rides'], [{'stage': 'boat', 'destination': 'Ebonheart', 'paid': 38}])
+        self.assertEqual(js['hours'], [{'stage': 'dusk', 'by': 'wait', 'count': 10, 'until': '6 p.m.',
+                                        'clock': '19:00'}])
+
+    def test_a_rest_in_the_monastery_fails_the_hours(self):
+        rested = ['dbg rest 1: resting 1 hour from 17 Last Seed (Day 3) 8 a.m.; before: health 80/80, magicka 40/40, '
+                  'fatigue 150/200',
+                  'dbg rest: after: health 80/80, magicka 40/40, fatigue 160/200; 1 of 1 hours passed; now 17 Last '
+                  'Seed (Day 3) 9 a.m.; 30 frames, 30 of them asleep (GetPCSleep 1)',
+                  'dbg rest: OK (kind: full gameplay: the rest window\'s own code, its clicks skipped)',
+                  # (the wait's own lines after it, so the loop goes on to the hour)
+                  'dbg wait: after: health 80/80, magicka 40/40, fatigue 160/200; 1 of 1 hours passed; now 17 Last '
+                  'Seed (Day 3) 9 a.m.; 30 frames, 0 of them asleep (GetPCSleep 1)',
+                  'dbg wait: OK (kind: full gameplay: the rest window\'s own code, its clicks skipped)']
+        lines = self.run_back(change={('dbg wait 1', 1): {'out': rested}})
+        self.assertFailsOutside(lines, 'dusk', 'a dbg rest in a stage whose hours pass by dbg wait')
+
+    def test_a_wait_the_window_refuses_fails_the_hours(self):
+        refused = ['dbg wait: REFUSED: You cannot rest with enemies nearby.']
+        lines = self.run_back(change={('dbg wait 1', 2): {'out': refused}})
+        self.assertFailsOutside(lines, 'dusk', 'a wait refused: dbg wait: REFUSED: You cannot rest with enemies')
+
+    def test_a_clock_that_never_reaches_dusk_fails_the_hours(self):
+        self.assertFailsOutside(self.run_back(held=True), 'dusk', 'step failed: waitfor clock 19:00 timeout 150',
+                                '10 waits, the last ending')
+
+    def test_the_door_out_reached_by_the_teleport_fails_its_leg(self):
+        self.assertFails(self.run_back(flown=(EXIT_REF,)), 2, 'exit',
+                         'leg 1 teleported where the walk is played (legs 1 to 1)')
+
+    def test_a_ride_to_somewhere_else_fails_the_boat(self):
+        lines = self.run_back(change={('dbg travel ride 1', 1): {'out': [BOAT_RIDE]}})
+        self.assertFailsOutside(lines, 'boat', 'the ride was not the row "Ebonheart"')
+
+    def test_the_lost_prophecies_not_at_50_after_the_load_fail_rung_9(self):
+        lines = self.run_back(change={('dbg quest A2_4_MiloGone', 1): {'out': [
+            'Mehra Milo and the Lost Prophecies (A2_4_MiloGone): stage 22 now, active; 14 stages']}})
+        self.assertFails(lines, 9, 'backkept', 'waitfor line "stage 50 now, active"')
+
+
+class RungRecordTests(unittest.TestCase):
+    """The rungs from 16 on keep their own record in the game folder (docs/FS-UAE-DEVELOPMENT.md, "Shots and console
+    logs"): a console log a segment (dbg logtofile rNN-STAGE at each road leg, start, kit, fight, conversation and kept
+    stage) and a named still at each look point (dbg screenshot after the arrival, the window opened, each journal
+    index waited for and the reload). A name the engine refuses (other than letters, digits, - and _, or over 26) would
+    lose the record without failing the run, so the names are held here."""
+
+    ENTRIES = {16: BOW, 17: NIBANI, 18: SIXTH, 19: RAESA, 20: MOUTH, 21: CAVES, 22: GARES, 23: CURE, 24: FYR, 25: YAGRUM, 26: CURED, 27: RECALLED,
+               28: MINISTRY, 29: FREED, 30: HOLAMAYAN, 31: PROPHECIES, 32: BACK}
+    NAME = re.compile(r'^[A-Za-z0-9_-]{1,26}$')
+
+    def steps(self, entry):
+        return [t for _, t in chain_lines(ROOT / 'tests' / 'macros' / (entry + '.awdbg'))]
+
+    def test_every_log_and_still_name_is_one_the_engine_takes(self):
+        for rung, entry in self.ENTRIES.items():
+            for t in self.steps(entry):
+                if t.startswith(('dbg logtofile ', 'dbg screenshot ')):
+                    name = t.split()[2]
+                    self.assertRegex(name, self.NAME, '%s: %s' % (entry, t))
+                    if t.startswith('dbg logtofile '):
+                        self.assertTrue(name.startswith('r%d-' % rung), '%s: %s' % (entry, t))
+
+    def test_each_leg_and_conversation_has_its_log_and_each_look_point_its_still(self):
+        for rung, entry in self.ENTRIES.items():
+            steps = self.steps(entry)
+            logs = [t for t in steps if t.startswith('dbg logtofile ')]
+            self.assertEqual(len(logs), len(set(logs)), entry)
+            for i, t in enumerate(steps):
+                if re.match(r'^echo ladder [a-z]+: leg \d+ of \d+', t) or t.startswith('echo ladder start:'):
+                    self.assertTrue(steps[i + 1].startswith('dbg logtofile r%d-' % rung), '%s: %s' % (entry, t))
+                if t.startswith(('waitfor line "interact: done: dialogue opened"', 'waitfor journal ')) or \
+                        t.startswith('waitfor line "Game restored"'):
+                    nxt = steps[i + 2] if t.startswith('waitfor line "Game restored"') else steps[i + 1]
+                    self.assertTrue(nxt.startswith('dbg screenshot '), '%s: %s' % (entry, t))
+
+    def test_a_fight_or_a_search_is_waited_for_by_its_last_line(self):
+        # dbg npcattack and dbg npcloot print a first line of their own as the step runs (engine/aga/src/aw_fight.c:
+        # "dbg WORD: NAME (reference R, ID), N units away; the limit S s"), and a wait sees the step before's lines:
+        # a wait for the bare prefix ends at once (rung 16 on v0.0.74, 2026-12-18: 'waitfor line "dbg npcloot: "'
+        # ended before the body opened, and the OK line came 2.4 s after its one second). The wait is for the last
+        # line, at map, and the result line is read in the step after it.
+        first = ('dbg npcloot: Wraith of Sul-Senipul (reference 372238, wraith_sul_senipul), 33 units away; the '
+                 'limit 60 s')
+        for rung, entry in self.ENTRIES.items():
+            steps = self.steps(entry)
+            for i, t in enumerate(steps):
+                m = re.match(r'^dbg (npcattack|npcloot) ', t)
+                if not m:
+                    continue
+                wait = re.match(r'^waitfor line "([^"]*)" timeout [0-9.]+$', steps[i + 1])
+                self.assertTrue(wait, '%s: %s' % (entry, steps[i + 1]))
+                self.assertEqual(wait.group(1), 'dbg %s: at map' % m.group(1), '%s: %s' % (entry, steps[i + 1]))
+                self.assertNotIn(wait.group(1), first.replace('npcloot', m.group(1)))
+                self.assertRegex(steps[i + 2], r'^waitfor line "dbg %s: OK" timeout 1$' % m.group(1), entry)
 
 
 class _ChartLib:

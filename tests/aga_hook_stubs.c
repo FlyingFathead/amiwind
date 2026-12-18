@@ -43,6 +43,10 @@ WEAK float AW_CreatureContactHeight(const edict_t *e){return e->v.maxs[2]-e->v.m
 WEAK edict_t *AW_NPCMeleeTarget(edict_t *p,float drop,float limit,float reach,float angle_z,int (*dead)(edict_t *e),
                                 float *near_hit){
     (void)p;(void)drop;(void)limit;(void)reach;(void)angle_z;(void)dead;if(near_hit)*near_hit=-1;return NULL;}
+/* DBG-TRAVEL-SERVICE-75: the key handler (keys.c), which dbg travel (aw_scene.c travel_press) presses the travel menu's
+ * keys through: a fixture with the scene and without keys.c presses nothing (tests/aga_scene_test.c gives the menu the
+ * key, as keys.c does) */
+WEAK void Key_Event(int key,qboolean down){(void)key;(void)down;}
 /* HUD-TEXTS-OVERLAP-67: the frame's one focus (aw_scene.c): a fixture without the scene has none */
 #include "aw_activate.h"
 WEAK aw_focus_aim_t aw_focus_last={-1,-1,-1,-1,-1};

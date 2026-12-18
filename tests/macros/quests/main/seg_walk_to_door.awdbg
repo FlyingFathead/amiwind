@@ -1,0 +1,29 @@
+#% macro 1
+#% what: One leg walked to a door that is not used yet (stage, leg, count, the door's reference, words, log name): the walk over the path grid until the door has the focus
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: anywhere
+#% expect: loaded; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% args: STAGE N OF REF WHAT LOG
+#% end
+# DBG-PLAYTHROUGH-73: call quests/main/seg_walk_to_door STAGE N OF REF "WHAT" LOG, a leg of a played road that ends at a
+# door, before it is used (quests/main/from_ministry_key_to_milo_freed: to the Ministry of Truth's upper back door, where
+# a potion is drunk before its use; to a locked door, where an Open scroll is read first). The door (REF) is walked to
+# over the path grid (dbg goto ... auto path) until it has the focus, as the use key would take it; the teleport only
+# where the walk cannot go on, which the leg's verdict then refuses (the stage's walk_from). LOG names the leg's own
+# console log (dbg logtofile), and a still is taken at the door.
+echo ladder $1: leg $2 of $3, $5
+dbg logtofile $6
+until line "goto: done: reached" tries 4
+dbg goto ref $4 auto path
+waitfor line "goto: done" timeout 600
+end
+dbg screenshot at-door
+assert health > 0

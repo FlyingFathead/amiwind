@@ -1,0 +1,39 @@
+#% macro 1
+#% what: Out of the Ministry of Truth by the player's own Scroll of Divine Intervention, read as the cast button reads it: to the Imperial cult's marker at Ebonheart, where Mehra Milo sent the player
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: force-cast
+#% start: in-play
+#% place: map vivec_city exterior base cell "1,-13" local 511.1 5894.0 1383.6 global 8703.1 -100602.0 1383.6 ref 270726 object divinemarker
+#% expect: map vivec_city; journal A2_4_MiloGone = 20; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 29 (Morrowind.esm, quest A2_4_MiloGone). Stage divine: her own words make
+# the scroll the faster and safer way out. Where it leads from here is read first (dbg mark spell: from the Holding Cells
+# by the rooms' doors, the nearest DivineMarker is Ebonheart's, reference 270726, cell 1,-13;
+# tools/intervention_markers.py show gives the same), then the scroll (sc_divineintervention, Cast Once, Self Divine
+# Intervention) is selected (aw_magic select) and cast (dbg cast now, the console's press of the cast button with magic
+# ready, the library's force-cast shortcut, a second of the game's time after it; dbg mark spell only reads): the
+# player lands at the marker (engine/aga/src/aw_spellmark.c, DIVINE-ALMSIVI-INTERVENTION-74), Ebonheart, in Vivec's
+# exterior frame, whose map is waited for. Her script MoveMehra moves her to Holamayan once the player has left her cell.
+echo ladder divine: out of the Ministry by Divine Intervention, to the Imperial cult's marker at Ebonheart
+dbg logtofile r29-divine
+assert map vpi001
+assert journal A2_4_MiloGone = 20
+assert item sc_divineintervention >= 1
+dbg mark spell
+waitfor line "Divine Intervention from " timeout 10
+aw_magic select sc_divineintervention
+waitfor line "Selected magic item: Scroll of Divine Intervention." timeout 10
+sleep 1
+dbg cast now
+waitfor line "(cast once): " timeout 30
+waitfor line "Used Scroll of Divine Intervention" timeout 1
+waitfor loaded timeout 300
+waitfor map vivec_city timeout 300
+dbg screenshot ebonheart
+assert health > 0

@@ -171,9 +171,10 @@ int AW_FightSwingMove(int swings,signed char *forward,signed char *side){
 }
 static const char *const phase_words[AW_FIGHT_PHASES]={"readying the weapon","turning to it","approaching",
     "sidestepping","stepping back","blocking","striking","swinging","letting go of the button",
-    "aiming (the crosshair is not on it)"};
+    "aiming (the crosshair is not on it)","walking round it (something is in the line)"};
 const char *AW_FightPhaseWord(int phase){return phase>=0 && phase<AW_FIGHT_PHASES?phase_words[phase]:"unknown";}
-/* the sidestep for a clear line: one way, the line's (FIGHTALL-ALLY-IN-LINE-STALL-74) */
+/* the walk round the target for a clear line: the line's way, which the walk turns back (AW_FightArcStep,
+ * FIGHTALL-ALLY-IN-LINE-STALL-74) */
 static signed char line_side(const aw_fight_view_t *v){return (signed char)(v->line_way<0?-1:1);}
 void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m){
     float yaw=v->yaw_error<0?-v->yaw_error:v->yaw_error,pitch=v->pitch_error<0?-v->pitch_error:v->pitch_error;
@@ -198,8 +199,8 @@ void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m){
     }
     if(v->gap>v->reach*AW_FIGHT_IN_REACH){
         m->forward=1;
-        /* FIGHTALL-ALLY-IN-LINE-STALL-74: the line to it still blocked (the sidestep for it took the target out of the
-         * strike's share of the reach): the walk in goes on the line's way, past what is in the way */
+        /* FIGHTALL-ALLY-IN-LINE-STALL-74: the line to it still blocked (the walk round it took the target out of the
+         * strike's share of the reach): the walk in goes on round it, the same way */
         if(v->off_target>=AW_FIGHT_STALL)m->side=line_side(v);
         else if(v->stalled>=AW_FIGHT_STALL)m->side=(signed char)(((int)(v->stalled/AW_FIGHT_STALL))%2?1:-1);
         if(m->phase==AW_FIGHT_PHASE_WAIT)m->phase=m->side?AW_FIGHT_PHASE_UNSTICK:AW_FIGHT_PHASE_APPROACH;
@@ -211,18 +212,21 @@ void AW_FightDecide(const aw_fight_view_t *v,aw_fight_move_t *m){
     if(v->enemy_winding && v->shield){m->block=1;m->phase=AW_FIGHT_PHASE_BLOCK;return;}
     if(yaw>AW_FIGHT_FACE_STRIKE || pitch>2*AW_FIGHT_FACE_STRIKE){
         m->phase=AW_FIGHT_PHASE_TURN;
-        if(v->off_target>=AW_FIGHT_STALL)m->side=line_side(v);   /* the sidestep for a clear line goes on as it turns */
+        if(v->off_target>=AW_FIGHT_STALL)m->side=line_side(v);   /* the walk round it goes on as it turns */
         return;
     }
     /* turned to it, but the line holds something else (a post, another actor: the crosshair's pick or the blow's rule):
-     * no swing into it; once it lasts, a sidestep one way, the line's, until it clears, walking in past what is in the
-     * way while the target is beyond AW_FIGHT_CLOSE_PAST of the reach (FIGHTALL-ALLY-IN-LINE-STALL-74: right and left
-     * in turn, each AW_FIGHT_STALL, came back into the same blocked line) */
+     * no swing into it; once it lasts, the walk round the target (FIGHTALL-ALLY-IN-LINE-STALL-74): a step to the line's
+     * way with the view held on it, the gap kept between AW_FIGHT_ROUND_NEAR and AW_FIGHT_ROUND_FAR of the reach, until
+     * the line clears (the way turned back by AW_FightArcStep). Before v0.0.75 it stepped aside one way only and walked
+     * in to half the reach: a follower moving with the player and a closed way both kept the line blocked. */
     if(v->off_target>0){
         m->phase=AW_FIGHT_PHASE_AIM;
         if(v->off_target>=AW_FIGHT_STALL){
+            m->phase=AW_FIGHT_PHASE_ROUND;
             m->side=line_side(v);
-            if(v->gap>v->reach*AW_FIGHT_CLOSE_PAST)m->forward=1;
+            if(v->gap>v->reach*AW_FIGHT_ROUND_FAR)m->forward=1;
+            else if(v->gap<v->reach*AW_FIGHT_ROUND_NEAR)m->forward=-1;
         }
         return;
     }
@@ -248,6 +252,32 @@ int AW_FightLineAway(const float *from,const float *to,const float *in_way){
     fx=to[0]-from[0];fy=to[1]-from[1];dx=in_way[0]-from[0];dy=in_way[1]-from[1];
     /* the right of the line from FROM to TO is (fy, -fx): Quake's AngleVectors, right = (sin yaw, -cos yaw) */
     return dx*fy-dy*fx>0?-1:1;
+}
+/* FIGHTALL-ALLY-IN-LINE-STALL-74: the walk round the target (aw_fight.h). A step to the right with the view on the
+ * target moves the fighter anticlockwise round it (the right of the view, (sin yaw, -cos yaw), is a quarter turn
+ * anticlockwise from the target's bearing to him), so his bearing from the target grows: the way times the change of
+ * the bearing is the walk round, frame by frame, however far round it goes. */
+int AW_FightArcStep(aw_fight_line_t *l,const float *fighter,const float *target,float dt,int walking){
+    float bearing,step;
+    if(!l->on)return 0;
+    bearing=(float)(atan2((double)(fighter[1]-target[1]),(double)(fighter[0]-target[0]))*57.29577951308232);
+    if(l->way!=-1)l->way=1;
+    if(!l->round){                                   /* the walk starts here */
+        l->round=1;l->turns=0;l->bearing=bearing;l->walked=l->best=l->still=l->played=0;
+        return l->way;
+    }
+    step=AW_FightAngleError(bearing,l->bearing)*(float)l->way;
+    l->bearing=bearing;
+    if(!walking || !(dt>0))return l->way;           /* a frame not walking round (a swing, a turn) is not judged */
+    l->walked+=step;l->played+=dt;
+    if(l->walked>l->best+AW_FIGHT_ROUND_GAIN){l->best=l->walked;l->still=0;}
+    else l->still+=dt;
+    if(l->played>=AW_FIGHT_ROUND_TIME)return 0;
+    if(l->still>=AW_FIGHT_ROUND_STUCK || l->walked>=AW_FIGHT_ROUND_SPAN){
+        if(l->turns>=AW_FIGHT_ROUND_TURNS)return 0;
+        l->way=-l->way;l->turns++;l->walked=l->best=l->still=0;   /* the other way, from here */
+    }
+    return l->way;
 }
 /* the one aim rule (aw_aimpoint_rules.c, AIM-LEVEL-WALK-CENTRE-MASS-74) with what a box tells */
 float AW_FightAimHeight(int creature,float feet,float top,int body_known,float body_middle){

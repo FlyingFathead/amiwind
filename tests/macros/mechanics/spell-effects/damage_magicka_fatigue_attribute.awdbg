@@ -1,0 +1,118 @@
+#% macro 1
+#% what: Drain and Damage Magicka, Damage Fatigue and a Damage Attribute under 15 a second cast on another character lower its magicka, fatigue and attribute: four casts at the gym's partner, each read twice
+#% feature: spell-effects
+#% register: MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74, MAGIC-DAMAGE-ATTRIBUTE-SHORT-74
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, give-items, set-stats, waypoint, force-cast
+#% start: map seyda
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 900
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% end
+# MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74 (Damage, Drain and Absorb Magicka cast on another character left its magicka as
+# it was) and MAGIC-DAMAGE-ATTRIBUTE-SHORT-74 (a Damage Attribute on another character lowered it far less than its
+# magnitude over its duration; under 15 a second it took no point), both found by the casting tracker's partner
+# batches (tools/magic_casting.py, docs/MAGIC_CASTING.md). The casts follow those batches' own steps: the stats gym's
+# casting place (dbg goto magiccast_place), the player's stats at their maximum (dbg maxstats: every cast succeeds),
+# the partner Vori (Morrowind.esm, a Nord) spawned in front of the player with her Willpower and Luck set to 0 (no
+# resistance roll can stop an effect), each cast in a round of its own with a new partner.
+# The values are set first so each reading decides (SetMagicka, SetFatigue, SetAgility set the base and the current):
+# 1. Drain Blood (Morrowind.esm: Drain Health 5 and Drain Magicka 5 for 30 s, on touch): magicka 72 reads 67 while
+#    it lasts. On the old code it stayed 72.
+# 2. Dread Curse: Spell Points (Damage Magicka 5 to 12 for 1 s, on touch): magicka 72 reads 60 to 67 after it (the
+#    wait reads "getmagicka -> 6"). On the old code it stayed 72.
+# 3. Aryon's Rest (Damage Fatigue 10 a second for 10 s and Burden 10, on target): fatigue 300 reads in the 200s
+#    after it, whatever comes back by itself in those 12 s (on the old code 300).
+# 4. Dread Curse: Agility (Damage Agility 5 to 12 for 1 s, on target, under 15 a second): Agility 72 reads 60 to 67
+#    after it. On the old code it lost far less than its magnitude and read in the 70s.
+# Each reading is a report command with one wait after it (the wait rule).
+call smoke/hors_new_game
+call gym/gym_enter damagestats 74
+dbg goto magiccast_place
+waitfor line "goto: done: " timeout 10
+dbg maxstats
+echo damage stats round 1: Drain Blood, Drain Magicka 5 on touch
+dbg despawn all
+dbg gym spawn vori
+waitfor line "(vori, ref " timeout 30
+sleep 3
+vori->SetWillpower 0
+vori->SetLuck 0
+vori->SetMagicka 72
+vori->GetMagicka
+waitfor line "getmagicka -> 72" timeout 5
+dbg give spell "drain blood"
+sleep 1
+dbg cast spell "drain blood"
+waitfor line "Selected " timeout 5
+dbg cast now
+sleep 3
+vori->GetMagicka
+waitfor line "getmagicka -> 67" timeout 5
+dbg screenshot drain_magicka_lowered
+echo damage stats round 2: Dread Curse: Spell Points, Damage Magicka 5 to 12 on touch
+dbg restorestats
+dbg despawn all
+dbg gym spawn vori
+waitfor line "(vori, ref " timeout 30
+sleep 3
+vori->SetWillpower 0
+vori->SetLuck 0
+vori->SetMagicka 72
+vori->GetMagicka
+waitfor line "getmagicka -> 72" timeout 5
+dbg give spell "dread curse: spell points"
+sleep 1
+dbg cast spell "dread curse: spell points"
+waitfor line "Selected " timeout 5
+dbg cast now
+sleep 4
+vori->GetMagicka
+waitfor line "getmagicka -> 6" timeout 5
+dbg screenshot damage_magicka_lowered
+echo damage stats round 3: Aryon's Rest, Damage Fatigue 10 a second for 10 s on target
+dbg restorestats
+dbg despawn all
+dbg gym spawn vori
+waitfor line "(vori, ref " timeout 30
+sleep 3
+vori->SetWillpower 0
+vori->SetLuck 0
+vori->SetFatigue 300
+vori->GetFatigue
+waitfor line "getfatigue -> 300" timeout 5
+dbg give spell aryon_rest
+sleep 1
+dbg cast spell aryon_rest
+waitfor line "Selected " timeout 5
+dbg cast now
+sleep 12
+vori->GetFatigue
+waitfor line "getfatigue -> 2" timeout 5
+dbg screenshot damage_fatigue_lowered
+echo damage stats round 4: Dread Curse: Agility, Damage Agility 5 to 12 on target
+dbg restorestats
+dbg despawn all
+dbg gym spawn vori
+waitfor line "(vori, ref " timeout 30
+sleep 3
+vori->SetWillpower 0
+vori->SetLuck 0
+vori->SetAgility 72
+vori->GetAgility
+waitfor line "getagility -> 72" timeout 5
+dbg give spell "dread curse: agility"
+sleep 1
+dbg cast spell "dread curse: agility"
+waitfor line "Selected " timeout 5
+dbg cast now
+sleep 4
+vori->GetAgility
+waitfor line "getagility -> 6" timeout 5
+dbg screenshot damage_agility_lowered
+dbg despawn all
+call gym/gym_close damagestats
+assert health > 0

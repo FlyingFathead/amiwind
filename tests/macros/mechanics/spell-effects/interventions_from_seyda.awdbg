@@ -1,0 +1,52 @@
+#% macro 1
+#% what: Divine Intervention and then Almsivi Intervention, each read from a scroll with the cast button: the player is taken to the marker the game's report names, two interventions counted, none refused
+#% feature: spell-effects
+#% register: none
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, give-items, force-cast, mark-recall
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: in-play
+#% budget: 600
+#% last-pass: v0.0.74 b4c5ce192 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% end
+# The v0.0.74 notes: Divine and Almsivi Intervention take the player to the marker the original's rule picks (OpenMW
+# teleportToClosestMarker: the nearest Imperial Cult or Temple marker). dbg mark spell reports, before each cast, the
+# marker the spell would take the player to from where he stands, and counts the interventions since the start
+# (aw_spellmark.c). Each scroll is given by script and read with the cast button, as the player casts a held scroll;
+# the stills are taken on arrival. dbg cast now is the cast button (force-cast); dbg mark spell only reads the
+# game's mark and the markers (declared as mark-recall, the shortcut its word stands for). Two interventions, none refused, none to a place the image does not hold.
+echo interventions: Divine Intervention from Seyda Neen, then Almsivi Intervention from there
+call smoke/hors_new_game
+dbg mark spell
+waitfor line "Divine Intervention from " timeout 10
+dbg screenshot divine_from_seyda
+player->AddItem sc_divineintervention 1
+waitfor item sc_divineintervention = 1 timeout 10
+aw_magic select sc_divineintervention
+sleep 1
+dbg cast now
+waitfor item sc_divineintervention = 0 timeout 20
+sleep 3
+waitfor loaded timeout 300
+sleep 2
+dbg screenshot divine_arrival
+dbg mark spell
+waitfor line "Since the start: 1 interventions, 0 refused," timeout 10
+dbg screenshot divine_counted
+player->AddItem sc_almsiviintervention 1
+waitfor item sc_almsiviintervention = 1 timeout 10
+aw_magic select sc_almsiviintervention
+sleep 1
+dbg cast now
+waitfor item sc_almsiviintervention = 0 timeout 20
+sleep 3
+waitfor loaded timeout 300
+sleep 2
+dbg screenshot almsivi_arrival
+dbg mark spell
+waitfor line "Since the start: 2 interventions, 0 refused," timeout 10
+dbg screenshot almsivi_counted
+assert health > 0

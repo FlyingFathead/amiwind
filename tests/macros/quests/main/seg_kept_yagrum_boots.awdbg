@@ -1,0 +1,41 @@
+#% macro 1
+#% what: The Corprus Cure journal over a quicksave and its load in the Corprusarium Bowels: every stage so far, the boots, the warning, no inmate's killing noted; the waypoint save yagrum_boots
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri058151e676 interior base cell "Corprusarium Bowels" local 1226.7 5332.7 11990.1 ref 234438 object "yagrum bagarn"
+#% expect: loaded; map ri058151e676; journal A2_3_CorprusCure = 40
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load beside Yagrum Bagarn in the Corprusarium
+# Bowels. Every journal stage set so far is read back by an assert, the boots and the potions carried, the warden's
+# warning kept and no inmate's killing in the journal (A2_3_CorprusKiller at 0), and the quest's status by dbg quest:
+# A2_3_CorprusCure active at 40. The save is taken with no fight (the inmates are spared: an attack going on is saved
+# with it). The quicksave is the waypoint save yagrum_boots (slot 0 of the run's character): back up to Divayth Fyr and
+# his potion next.
+echo ladder bootskept: the journal over a quicksave and its load in the Corprusarium Bowels, the waypoint save yagrum_boots
+dbg logtofile r25-bootskept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri058151e676
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 40
+assert journal A2_3_Corprus_Vistha = 1
+assert journal A2_3_CorprusKiller = 0
+assert item dwemer_boots of flying = 1
+assert item p_levitation_q >= 3
+assert item gold_001 >= 1800
+dbg quest A2_3_CorprusCure
+waitfor line "stage 40 now, active" timeout 10
+assert health > 0

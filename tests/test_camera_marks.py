@@ -376,7 +376,12 @@ class Orbit(unittest.TestCase):
         self.assertIn('if(!Q_strcasecmp(sub,"orbit")){orbit_command(n);return;}', cam)
         self.assertIn('orbit [photo] [speed DEG] [ref N / mark NAME]', doc.CATALOGUE.read_text(encoding='utf-8'))
         inspect = (SRC / 'aw_inspect.c').read_text(encoding='utf-8')
-        self.assertIn('r=pick(&best,&st,&slot,&bounds,eye,dir,&limit);', inspect)   # dbg ent and the orbit share the pick
+        # dbg ent and the orbit share the pick; neither passes anyone (the automated fight's bodies are passed only
+        # through AW_InspectTargetPast, FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74)
+        self.assertIn('r=pick(&best,&st,&slot,&bounds,eye,dir,&limit,NULL);', inspect)
+        self.assertIn('r=pick(&best,&st,&slot,&bounds,eye,dir,&limit,pass);', inspect)
+        self.assertIn('int AW_InspectTarget(int *edict,float *focal) {return AW_InspectTargetPast(edict,focal,NULL);}',
+                      inspect)
 
 
 class Shots(unittest.TestCase):

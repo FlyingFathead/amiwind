@@ -1,6 +1,6 @@
 # Building and playing
 
-_Last updated with AmiWind v0.0.69 (28 November 2026)._
+_Last updated with AmiWind v0.0.75-dev1 (18 December 2026)._
 
 How to build AmiWind from your own Morrowind copy and run it in an emulator. The short version is in the [README](../README.md#build-it-from-your-own-morrowind).
 
@@ -231,8 +231,8 @@ using this hardware profile; see the [test scope](history/validation/VALIDATION-
 The public [dry-run build](CI_DRY_RUN.md) contains no game assets or ROMs
 and boots to a test notice; it is not the playable demo.
 
-The presets of the newest release are
-`AmiWind-v0.0.69-FS-UAE.fs-uae` and `AmiWind-v0.0.69-WinUAE.uae`.
+The presets of a release are named after it, `AmiWind-vX.Y.Z-FS-UAE.fs-uae` and `AmiWind-vX.Y.Z-WinUAE.uae`; the
+newest release's notes name them.
 
 **Model seam checks.** Right after each stage that makes actor models (the actor library, the room batches, the towns), the builder checks them against their originals with the outer-hull check: a model whose file differs from its row in `config/outer-hull-baseline.json` is measured, and one that fails the check and is worse than its row (a new gap, a thinner limb, less of the original's surface) stops the build, every such model listed. `--actor-hull-stop` sets the mode: `ratchet` (the default), `fail` (every model measured, every failing one stops; hours for a full build) or `warn` (printed only). The bake's own seam check of the named NPC bakes follows `--mesh-seam-stop` (default `warn`, against `config/mesh-seam-baseline.json`). The build receipt records both. Details: [How AmiWind reduces a model](MODEL_REDUCTION.md), section 7.
 

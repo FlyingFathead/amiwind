@@ -100,7 +100,9 @@ class ActorStateWiringTests(unittest.TestCase):
         # the actor records' copy is for the write only: given back by save_undo after the encode (and on every refusal)
         self.assertIn('AW_LedgerRecordsSet(&aw_ledger,NULL,0);\n    free(save_changes.actors);', body(save, 'static void save_undo(int bumped)'))
         self.assertIn('n=AW_SaveEncodeChanges(raw,capacity,&world,&save_changes);\n    /* world shared', save)
-        self.assertIn('save_undo(0);\n    if(!n){free(raw);return refused(bump,', save)
+        # a refusal names its field (SAVE-REFUSED-VALUE-RANGE-NIBANI-75)
+        self.assertIn('save_undo(0);\n    if(!n){free(raw);if(AW_SaveEncodeShort())return refused(bump,', save)
+        self.assertIn('return refused_field(bump);}', save)
         host = code('aw_mwhost.c')
         self.assertIn('if(!actor_records_export(l)){AW_SaveRefusePart("the changed actor records");return 0;}',
                       body(host, 'static int script_export(aw_ledger_t *l)'))
@@ -303,7 +305,9 @@ class LedgerWiringTests(unittest.TestCase):
         # REJECTED-60), 512: any number of kinds (INVENTORY-ORIGINAL-LIMITS-61), 1024: the skill books read
         # (SKILL-BOOKS-MISSING-62), 2048: the map markers (MAP-MULTI-MARKERS-66), 4096: the explored map
         # (MAP-EXPLORED-SAVE-BLOCK-66), 8192: the packed actor rows (SAVE-ACTOR-ROWS-256-66)
-        self.assertIn('if(features>0x7fff)error=1;', codec)   # bits up to 16384 (the item instances)
+        # bits up to 16384 (the item instances); a refusal names its field (SAVE-REFUSED-VALUE-RANGE-NIBANI-75)
+        self.assertIn('if(!error && features>0x7fff)refuse_int("the save\'s feature bits",-1,NULL,(long)features,0,0x7fff);',
+                      codec)
 
     def test_objects_take_and_hide_through_the_list(self):
         host = code('aw_mwhost.c')

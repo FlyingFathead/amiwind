@@ -1,0 +1,46 @@
+#% macro 1
+#% what: Mehra Milo in her cell in the Ministry of Truth's Holding Cells: asked about the Divine Intervention scrolls, given one for her escape and told where to meet her (A2_4_MiloGone 20)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map vpi001 interior base cell "Ministry of Truth, Holding Cells" local -680.0 -363.0 88.0 ref 294923 object "mehra milo"
+#% expect: journal A2_4_MiloGone = 20; item sc_divineintervention >= 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 29 (Morrowind.esm, quest A2_4_MiloGone). Stage mehra: Caius's orders put her
+# in the first of the Holding Cells' three caves (PositionCell, rung 27), behind the Prison Keep's door 383610. Her
+# greeting is Greeting 5 INFO 22473318671543024450 (A2_4_MiloGone 1 or more: she asks for the Divine Intervention
+# scrolls), which names the topic; asked by its link: INFO 1345913876324724030 (a scroll carried: her plan, Choice
+# Continue 1; without one INFO 15942158561727328187, nothing given), then the Continue: INFO 133612291843529903 (Blatta
+# Hateria on the East Docks of Ebonheart, the words go fishing: Journal A2_4_MiloGone 20, moddisposition 40,
+# Player->RemoveItem sc_divineintervention 1, ShowMap Holamayan, StartScript MoveMehra, which moves her to Holamayan
+# once the player has left the cell). She is spared: nothing is fought.
+echo ladder mehra: Mehra Milo in her cell given a Divine Intervention scroll for her escape
+dbg logtofile r29-mehra
+waitfor alive "mehra milo" timeout 30
+assert map vpi001
+assert journal A2_4_MiloGone = 15
+assert item sc_divineintervention >= 2
+dbg interact ref 294923 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:divine_intervention_scrolls
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_4_MiloGone = 20 timeout 10
+dbg screenshot journal-milogone-20
+assert item sc_divineintervention >= 1
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

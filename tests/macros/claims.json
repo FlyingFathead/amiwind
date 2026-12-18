@@ -1,0 +1,3401 @@
+{
+ "schema": "claims 1",
+ "about": "The changes not yet seen in play, each with the library entry that shows it: the v0.0.74 release notes' \"made and tested, not seen in play\" changes, by hand, then the in-game register entries fixed in source and not yet confirmed in play (the proof queue), with the entry that names each one. Checked by tools/macro_library.py check (tests/macros/claims.schema.json); each feature row's checks are counted from it by tools/macro_library.py index (docs/macros/features.md).",
+ "claims": [
+  {
+   "id": "follow-through-doors",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#company",
+   "what": "A companion within reach goes through a load door with the player and keeps following at once on the other side; a follower far from the door stays; no fight blocks the crossing here and the follow, not a pursuit, goes through",
+   "row": "followers",
+   "register": [
+    "FOLLOW-CROSSING-ANY-FIGHT-SKIPPED-74",
+    "PURSUER-GOES-THROUGH-DOOR-74",
+    "FOLLOWER-STANDS-AFTER-DOOR-74",
+    "FOLLOW-START-SIGHT-FROM-FEET-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/followers/follow_through_door",
+   "proof": [
+    "waitfor line \"getcurrentaipackage -> 3\" timeout 10",
+    "waitfor line \"units away: comes along\" timeout 300",
+    "waitfor line \"started again (started before: it follows at once)\" timeout 180",
+    "waitfor line \") arrived at \" timeout 60",
+    "waitfor line \"units away: left behind, farther than 200\" timeout 120"
+   ]
+  },
+  {
+   "id": "follow-end-reads-as-follow",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#company",
+   "what": "A follow that ended reads as a follow to the script that waits for it, so the Huleeya informant step of the main quest goes on",
+   "row": "npc-ai",
+   "register": [
+    "FOLLOW-DONE-READS-AS-TRAVEL-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/npc-ai/follow_end_reads_follow",
+   "proof": [
+    "waitfor line \"getaipackagedone -> 0\" timeout 10",
+    "waitfor line \"getcurrentaipackage -> 3\" timeout 10"
+   ]
+  },
+  {
+   "id": "summon-fights-summoners-foe",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#company",
+   "what": "The player's summoned creature takes as its foe the creature that attacks him, at once, and never turns on him",
+   "row": "spell-effects",
+   "register": [
+    "COMBAT-SUMMON-ALLY-62",
+    "CREATURE-SUMMONED-62"
+   ],
+   "todo": [
+    "SUMMONED-CREATURES-62"
+   ],
+   "macro": "mechanics/spell-effects/summon_takes_attacker",
+   "proof": [
+    "waitfor line \"Scamp takes Mudcrab as its foe (its summoner's hit attempt, at once)\" timeout 60",
+    "waitfor line \"Summoned creatures: 1 now; 1 called up\" timeout 10",
+    "waitfor line \"Summons' foes: 1 taken at once (their summoner's hit attempt)\" timeout 10"
+   ]
+  },
+  {
+   "id": "fighter-drinks-potion",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#company",
+   "what": "A hurt fighter drinks the Restore Health potion it carries, and weighs one combat decision per reaction",
+   "row": "alchemy",
+   "register": [
+    "COMBAT-ATTACK-DELAY-CUT-BY-THINK-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/alchemy/fighter_drinks_potion",
+   "proof": [
+    "waitfor line \" drinks p_restore_health_s (rating \" timeout 90",
+    "waitfor line \"getitemcount p_restore_health_s -> 0\" timeout 5",
+    "waitfor line \"Potions: \" timeout 5"
+   ]
+  },
+  {
+   "id": "fighter-uses-enchanted-ring",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#company",
+   "what": "A fighter that wears a Cast When Used ring casts it at the player until its charge runs low",
+   "row": "casting",
+   "register": [
+    "COMBAT-ATTACK-DELAY-CUT-BY-THINK-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/casting/fighter_casts_ring",
+   "proof": [
+    "waitfor line \"dire flamebolt ring is cast (charge \" timeout 30",
+    "waitfor line \"Magic items: \" timeout 5"
+   ]
+  },
+  {
+   "id": "fighter-spell-pays-magicka",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#company",
+   "what": "A fighter that casts a spell pays its magicka: its magicka falls by the spell's cost",
+   "row": "casting",
+   "register": [
+    "NPC-CAST-MAGICKA-NOT-PAID-66"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/casting/fighter_spell_pays_magicka",
+   "proof": [
+    "waitfor line \"getmagicka -> 8\" timeout 5",
+    "waitfor line \"Vodunius Nuccius casts Fireball (chance \" timeout 90",
+    "waitfor line \"getmagicka -> 3\" timeout 5"
+   ]
+  },
+  {
+   "id": "given-clothing-worn",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#company",
+   "what": "A person given armour or clothing by script puts it on by the original's rule, and a piece taken away leaves its slot empty",
+   "row": "mwscript-functions",
+   "register": [
+    "MWSCRIPT-ADDITEM-NO-EQUIP-68"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/mwscript-functions/additem_worn_fargoth_varus",
+   "proof": [
+    "waitfor line \"hasitemequipped ring_keley -> 1\" timeout 10",
+    "waitfor line \"hasitemequipped lords_cuirass_unique -> 1\" timeout 10",
+    "waitfor line \"hasitemequipped silver_dukesguard_cuirass -> 0\" timeout 10"
+   ]
+  },
+  {
+   "id": "dressed-as-the-original",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#company",
+   "what": "A person whose sheet names other armour starts dressed as the original dresses it",
+   "row": "npc-placement",
+   "register": [
+    "MWSCRIPT-ADDITEM-NO-EQUIP-68"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/npc-placement/dressed_as_the_original",
+   "proof": [
+    "waitfor line \"hasitemequipped imperial shield -> 1\" timeout 10",
+    "waitfor line \"hasitemequipped long bow -> 0\" timeout 10",
+    "waitfor line \"hasitemequipped bonemold_greaves -> 0\" timeout 10",
+    "waitfor line \"hasitemequipped common_pants_03_c -> 1\" timeout 10"
+   ]
+  },
+  {
+   "id": "merchant-clothes-not-for-sale",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#company",
+   "what": "A merchant's own clothes are not offered for sale",
+   "row": "barter",
+   "register": [
+    "MWSCRIPT-ADDITEM-NO-EQUIP-68"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": null,
+   "proof": [],
+   "why": "no entry can show it yet: the barter window's list opens only by a click on the conversation's Barter row, which no console word gives (mechanics/barter/service_offered stops at the row)"
+  },
+  {
+   "id": "caster-wears-bound-items",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#company",
+   "what": "A character that casts a Bound spell on itself holds the bound weapon and wears the bound armour at once, and its own again when the spell ends",
+   "row": "spell-effects",
+   "register": [
+    "MAGIC-BOUND-ITEMS-NOT-GIVEN-72"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "gym/tour_bound",
+   "proof": [
+    "waitfor line \"hasitemequipped bound_helm -> 1\" timeout 10",
+    "waitfor line \"Bound items of other actors: 2 given, 2 taken, 0 carry\" timeout 10",
+    "waitfor line \"Bound items: a bound weapon taken up \" timeout 10"
+   ]
+  },
+  {
+   "id": "script-travel-ends-near",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#company",
+   "what": "A scripted walk to a point it cannot reach exactly ends once the walker has stood near it for two seconds",
+   "row": "npc-ai",
+   "register": [
+    "NPC-AITRAVEL-NEVER-ENDS-BLOCKS-QUEST-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/npc-ai/aitravel_ends_near",
+   "proof": [
+    "waitfor line \"getaipackagedone -> 0\" timeout 10",
+    "waitfor line \"of them after 2 s near the target\" timeout 10"
+   ]
+  },
+  {
+   "id": "alchemy-key-line-and-count",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#alchemy",
+   "what": "The inventory's key line names each item's use, a potion can be named, and Create with several ingredients asks how many to make",
+   "row": "alchemy",
+   "register": [
+    "ALCHEMY-MISSING-61"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/alchemy/alchemy_name_repeat",
+   "proof": [
+    "shot a1-potions"
+   ]
+  },
+  {
+   "id": "fight-start-real-health",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "A fight starts from a hurt resident's real health, the hurt is kept after the fight ends, and the next start takes it",
+   "row": "melee-ranged",
+   "register": [
+    "FIGHT-START-HEALS-HURT-RESIDENT-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/melee-ranged/actor_health_part1",
+   "proof": [
+    "waitfor line \"actorstate trace 129176\" timeout 10",
+    "waitfor line \"dbg npcattack: at map\" timeout 120",
+    "waitfor line \"Saved Quicksave\" timeout 120"
+   ]
+  },
+  {
+   "id": "resident-saved-real-health",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "A hurt resident is saved with his real health and read so after the load, away and back",
+   "row": "saves",
+   "register": [
+    "EVERY-RESIDENT-SAVED-AS-HURT-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/saves/actor_health_part2",
+   "proof": [
+    "waitfor line \"Game restored\" timeout 300",
+    "waitfor line \"actorstate trace 129176\" timeout 10"
+   ]
+  },
+  {
+   "id": "blow-between-characters-kept",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "A fight started by the player's blow on a hurt resident takes his record's values, and a blow between two characters is kept",
+   "row": "melee-ranged",
+   "register": [
+    "ACTOR-VS-ACTOR-DAMAGE-LOST-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/melee-ranged/actor_health_blow",
+   "proof": [
+    "waitfor line \"dbg npcattack: at map\" timeout 120"
+   ]
+  },
+  {
+   "id": "dead-body-reads-dead",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "A resident killed in a fight is dead on her record at once, her body reads dead with no fight slot, the last blow of a released fight is kept, and she is still dead over a save and its load",
+   "row": "death-corpses",
+   "register": [
+    "DEAD-BODY-NO-SLOT-READS-ALIVE-74",
+    "FIGHT-RELEASE-LOSES-LAST-BLOW-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/death-corpses/actor_health_kill",
+   "proof": [
+    "waitfor line \"dbg npcattack: at map\" timeout 400",
+    "waitfor line \"Game restored\" timeout 300"
+   ]
+  },
+  {
+   "id": "fight-start-shot-sight-crime",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "A fight started by a shot, on sight or by a guard for a crime takes the hurt actor's record values",
+   "row": "melee-ranged",
+   "register": [
+    "FIGHT-START-HEALS-HURT-RESIDENT-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/melee-ranged/actor_health_shot",
+   "proof": [
+    "waitfor line \"dbg npcattack: at map\" timeout 120"
+   ]
+  },
+  {
+   "id": "damage-magicka-fatigue-attribute",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "Damage Magicka and Damage Fatigue cast on a fighting character lower its magicka and fatigue, and a Damage Attribute of under 15 a second takes points",
+   "row": "spell-effects",
+   "register": [
+    "MAGIC-ACTOR-MAGICKA-NOT-LOWERED-74",
+    "MAGIC-DAMAGE-ATTRIBUTE-SHORT-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/spell-effects/damage_magicka_fatigue_attribute",
+   "proof": [
+    "waitfor line \"getmagicka -> 67\" timeout 5",
+    "waitfor line \"getmagicka -> 6\" timeout 5",
+    "waitfor line \"getfatigue -> 2\" timeout 5",
+    "waitfor line \"getagility -> 6\" timeout 5"
+   ]
+  },
+  {
+   "id": "interventions-and-telekinesis",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "Divine and Almsivi Intervention, each cast from a scroll, take the player to the marker the game's report names for the original's rule",
+   "row": "spell-effects",
+   "register": [],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/spell-effects/interventions_from_seyda",
+   "proof": [
+    "waitfor line \"Divine Intervention from \" timeout 10",
+    "waitfor line \"Since the start: 1 interventions, 0 refused,\" timeout 10",
+    "waitfor line \"Since the start: 2 interventions, 0 refused,\" timeout 10"
+   ]
+  },
+  {
+   "id": "telekinesis-reach",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "Telekinesis lets the use key reach as far as the effect's magnitude",
+   "row": "spell-effects",
+   "register": [],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/spell-effects/telekinesis_reach",
+   "proof": [
+    "waitfor line \"aw_placed aim: reach 48, \" timeout 2",
+    "waitfor line \" effect 59 arg -1 magnitude 25 \" timeout 5",
+    "waitfor line \"aw_placed aim: focus the item or plant; \" timeout 2",
+    "waitfor screen container timeout 3"
+   ]
+  },
+  {
+   "id": "spell-table-every-spell",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "The 286 spell rows the build left out are in the spell table: one of them granted and cast in play",
+   "row": "casting",
+   "register": [
+    "SPELLS-NOT-NAMED-LEFT-OUT-OF-BUILD-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/casting/left_out_spell_cast",
+   "proof": [
+    "waitfor line \"Learnt \" timeout 5",
+    "waitfor line \" effect 83 arg 17 magnitude 5 \" timeout 5",
+    "waitfor line \"getunarmored -> 20\" timeout 5"
+   ]
+  },
+  {
+   "id": "rest-wait-end-lines",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "A wait and a rest each end with the line that names what ended them",
+   "row": "rest-wait",
+   "register": [],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/rest-wait/rest_wait_end_lines",
+   "proof": [
+    "waitfor line \"rest: ended: a full wait of 1 hour\" timeout 120",
+    "waitfor line \"rest: ended: a full rest of 3 hours, no level-up box\" timeout 180"
+   ]
+  },
+  {
+   "id": "rest-woken-by-script",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "A rest in a bed names the script that woke the player and what it placed, with the event lines of the boxes, the dialogue and the attacks",
+   "row": "beds",
+   "register": [],
+   "todo": [
+    "PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74"
+   ],
+   "macro": "mechanics/beds/rest_caius_bed_events",
+   "proof": [
+    "waitfor line \"rest: ended: \" timeout 300",
+    "waitfor line \"Events: on: \" timeout 10"
+   ]
+  },
+  {
+   "id": "player-thrown-weapon",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "The player's thrown weapon is rolled with Marksman and scores the weapon's damage, every shot of the line leaving",
+   "row": "stats-skills",
+   "register": [
+    "PLAYER-RANGED-SHOT-MISSING-70"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "gym/tour_shoot",
+   "proof": [
+    "waitfor line \"Gym: shoot, $1 of $1 shots, \" timeout 1"
+   ]
+  },
+  {
+   "id": "blocked-blow-trains-weapon",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "A blocked blow that passed the hit chance still trains the weapon skill",
+   "row": "melee-ranged",
+   "register": [
+    "MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/melee-ranged/blocked_blow_trains_weapon",
+   "proof": [
+    "waitfor line \"Gym: the ring, strike 20, partner \" timeout 10",
+    "waitfor line \", 0 missed, 20 skill uses, 0 partner resets\" timeout 900"
+   ]
+  },
+  {
+   "id": "first-blow-struck-once",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "The first blow or shot of a fight is struck once: the shooting line, a partner put back included, leaves exactly the shots asked",
+   "row": "melee-ranged",
+   "register": [
+    "PLAYER-FIRST-BLOW-STRUCK-TWICE-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "gym/tour_shoot",
+   "proof": [
+    "waitfor line \"Gym: shoot, $1 of $1 shots, \" timeout 1"
+   ]
+  },
+  {
+   "id": "low-creature-melee",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#fights-magic-and-rest",
+   "what": "The player's melee reaches a low creature by the Melee hits setting",
+   "row": "melee-ranged",
+   "register": [
+    "PLAYER-MELEE-MISSES-LOW-CREATURE-73"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": null,
+   "proof": [],
+   "why": "its entries gym/low_creature_standing_mudcrab and gym/low_creature_standing_kwama are written and passed in play on the main quest player job's branch; the claim names them once both branches meet"
+  },
+  {
+   "id": "werewolf-first-person",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#the-werewolf",
+   "what": "In werewolf form in first person: the werewolf's field of view, the red overlay, the lower eye, dark grey claws, the paws while sneaking, and the draw list of the death camera's first frame",
+   "row": "player-body",
+   "register": [
+    "WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74",
+    "WEREWOLF-FP-CLAWS-NOT-GREY-74",
+    "WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/player-body/werewolf_first_person",
+   "proof": [
+    "waitfor line \"overlay: on; aw_werewolf_overlay\" timeout 10",
+    "waitfor line \"above the feet, in the form \" timeout 10",
+    "waitfor line \"the death camera's first frame\" timeout 60"
+   ]
+  },
+  {
+   "id": "gym-ring-fixes",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#playing-by-script",
+   "what": "The gym's ring strikes every blow asked with the inspect overlay on and goes on past the first kill",
+   "row": "stats-skills",
+   "register": [
+    "GYM-RING-STRIKE-PINNED-BY-INSPECT-HUD-74",
+    "GYM-RING-STRIKE-ENDS-AT-FIRST-KILL-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "gym/tour_ring",
+   "proof": [
+    "waitfor line \"Gym: $1, $2 of $2 blows, \" timeout 1"
+   ]
+  },
+  {
+   "id": "gym-shoot-partner-back",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#playing-by-script",
+   "what": "The shooting line strikes the partner put back after a kill, a dead partner is put back before the next station, and no extra shot leaves at its end",
+   "row": "stats-skills",
+   "register": [
+    "GYM-SHOOT-PARTNER-RESET-SHOTS-STOP-SHORT-74",
+    "GYM-RING-DEAD-PARTNER-74",
+    "GYM-SHOOT-LINE-END-EXTRA-SHOT-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "gym/tour_shoot",
+   "proof": [
+    "waitfor line \"Gym: the ring, shoot $1, partner \" timeout 10",
+    "waitfor line \"Gym: shoot, $1 of $1 shots, \" timeout 1"
+   ]
+  },
+  {
+   "id": "gym-other-stations",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#playing-by-script",
+   "what": "The gym's run lane, jump spot and fall shaft train their skills",
+   "row": "stats-skills",
+   "register": [],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "gym/tour_movement",
+   "proof": [
+    "waitfor line Gym: log closed timeout 10",
+    "waitfor line Gym: back in timeout 240",
+    "waitfor loaded timeout 120"
+   ]
+  },
+  {
+   "id": "gym-security-near-zero",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#made-and-tested-not-seen-in-play-yet",
+   "what": "The chances of picking a lock and disarming a trap near 0 are worked out in single precision: the gym's Security station ends its tries done",
+   "row": "stats-skills",
+   "register": [
+    "GYM-SECURITY-BOTH-IMPOSSIBLE-LOGGED-FAIL-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "gym/tour_security",
+   "proof": [
+    "waitfor line \"Gym: workout ended: done; $2 tries:\" timeout 1"
+   ]
+  },
+  {
+   "id": "gym-seed-repeats-fights",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#made-and-tested-not-seen-in-play-yet",
+   "what": "A seeded gym run repeats its fights: the same seed gives the same rolls in the ring",
+   "row": "tooling",
+   "register": [
+    "GYM-SEED-NOT-COMBAT-DICE-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/tooling/gym_seed_repeats_ring",
+   "proof": [
+    "waitfor line \"Gym: strike, 20 of 20 blows,\" timeout 900",
+    "waitfor line \"7 hits, 13 blocked, 0 missed, 20 skill uses, 0 partner resets\" timeout 1"
+   ]
+  },
+  {
+   "id": "autodialogue-step-equals",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#playing-by-script",
+   "what": "An automated dialogue step with an equals sign or a colon reaches the command whole",
+   "row": "dialogue-scripts",
+   "register": [
+    "AUTODIALOGUE-STEP-EQUALS-REFUSED-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "sweep/fargoth_ring_answer",
+   "proof": [
+    "waitfor line \"Autodialogue: done: OK\" timeout 1",
+    "waitfor journal MS_FargothRing >= 100 timeout 10",
+    "waitfor item ring_keley = 0 timeout 10"
+   ]
+  },
+  {
+   "id": "console-subword-route",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#made-and-tested-not-seen-in-play-yet",
+   "what": "A console command's sub-word route is not dropped",
+   "row": "tooling",
+   "register": [
+    "DBG-SUBWORD-ROUTE-DROPPED-62"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/spell-effects/damage_magicka_fatigue_attribute",
+   "proof": [
+    "waitfor line \"(vori, ref \" timeout 30",
+    "waitfor line \"Selected \" timeout 5"
+   ],
+   "why": "shown for the gym and cast routes (dbg gym spawn reaches the gym as its spawn word and dbg cast spell as its spell word, each answered by its own line); the camera, cam, combat and help routes have no entry of their own yet"
+  },
+  {
+   "id": "waitfor-survives-load",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#made-and-tested-not-seen-in-play-yet",
+   "what": "A debug script's line condition and an awaited reply survive a load: the waits across the door loads",
+   "row": "tooling",
+   "register": [
+    "DBGSCRIPT-WAITFOR-LINE-LOST-IN-LOAD-74",
+    "EXEC-WAITFOR-REPLY-LOST-IN-LOAD-73"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/followers/follow_through_door",
+   "proof": [
+    "waitfor line \"started again (started before: it follows at once)\" timeout 180"
+   ]
+  },
+  {
+   "id": "talk-again-at-once",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#made-and-tested-not-seen-in-play-yet",
+   "what": "The use key talks again at once after a conversation window: Goodbye, then the use key opens it again",
+   "row": "dialogue",
+   "register": [
+    "TALK-USE-LOCKOUT-4S-SILENT-74",
+    "TALK-IGNORED-4S-AFTER-WINDOW-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/dialogue/talk_again_at_once",
+   "proof": [
+    "waitfor line \"interact: done: dialogue opened\" timeout 30",
+    "waitfor line \"Autodialogue: done: OK\" timeout 60"
+   ]
+  },
+  {
+   "id": "door-use-long-frame",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#made-and-tested-not-seen-in-play-yet",
+   "what": "A door's use by dbg interact is still read as used when the load's long frame falls inside its window",
+   "row": "tooling",
+   "register": [
+    "INTERACT-DOOR-WINDOW-LONG-FRAME-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/tooling/door_use_long_frame",
+   "proof": [
+    "waitfor line \"interact: done: door used\" timeout 300",
+    "waitfor map vqi007 timeout 120"
+   ]
+  },
+  {
+   "id": "fightall-ally",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#made-and-tested-not-seen-in-play-yet",
+   "what": "An automated fight asks the blow's own target rule before a swing and does not swing through an ally",
+   "row": "tooling",
+   "register": [
+    "FIGHTALL-SWINGS-THROUGH-ALLY-74",
+    "FIGHTALL-ALLY-IN-LINE-STALL-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/tooling/fightall_ally_in_line",
+   "proof": [
+    "waitfor line \"getcurrentaipackage -> 3\" timeout 10",
+    "waitfor line \" killed, 0 failed: \" timeout 1",
+    "waitfor alive \"huleeya\" timeout 10"
+   ]
+  },
+  {
+   "id": "wander-centred-here",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#made-and-tested-not-seen-in-play-yet",
+   "what": "A wander given by script is centred where the actor stands, not where it was placed",
+   "row": "npc-ai",
+   "register": [
+    "AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/npc-ai/wander_centred_here",
+   "proof": [
+    "waitfor line \"getcurrentaipackage -> 0\" timeout 10",
+    "waitfor line \"getpos Y -> -70\" timeout 10"
+   ]
+  },
+  {
+   "id": "recorder-name-and-sample",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#made-and-tested-not-seen-in-play-yet",
+   "what": "The recorder accepts a macro name with a slash, and a recorded sample runs by its own steps",
+   "row": "tooling",
+   "register": [
+    "RECORDER-MACRO-NAME-SLASH-REFUSED-74",
+    "RECORDED-SAMPLE-RUN-BY-ITS-STEPS-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/tooling/recorded_sample",
+   "proof": [
+    "waitfor line Recorder: mechanics/tooling/recorded_sample begins timeout 300",
+    "waitfor line Recorder: mechanics/tooling/recorded_sample end: match timeout 60"
+   ]
+  },
+  {
+   "id": "forced-error-lines",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#made-and-tested-not-seen-in-play-yet",
+   "what": "A forced load failure shows its box and puts the player back, and its error lines do not fail the run",
+   "row": "doors-travel",
+   "register": [
+    "SMOKE-FORCED-ERROR-LINES-FAIL-RUN-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "mechanics/doors-travel/load_fallbacks",
+   "proof": [
+    "shot lf9-forced-failure-way-back-box"
+   ]
+  },
+  {
+   "id": "tp-id-stands-where-use-focuses",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#playing-by-script",
+   "what": "dbg tp id stands where the use key focuses the object, and the use works from there",
+   "row": "skill-books",
+   "register": [
+    "DBG-TP-ID-STANDS-WHERE-USE-LINE-BLOCKED-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "sweep/skill_book_lighthouse",
+   "proof": [
+    "waitfor line \"interact: done: book opened\" timeout 1",
+    "waitfor skill unarmored >= 16 timeout 10"
+   ]
+  },
+  {
+   "id": "interact-stops-beside-low-target",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#playing-by-script",
+   "what": "dbg interact stops beside a low target instead of walking onto it, and uses it",
+   "row": "blessing-stones",
+   "register": [
+    "INTERACT-ROUTE-WALKS-ONTO-LOW-TARGET-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "sweep/stone_erlendr_brodir",
+   "proof": [
+    "waitfor line \"interact: done: notice: You have been granted the gift of Erlendr's speed.\" timeout 1",
+    "waitfor attribute speed = 85 timeout 10",
+    "waitfor line \"getspeed -> 85\" timeout 5"
+   ]
+  },
+  {
+   "id": "interact-reads-notice",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#playing-by-script",
+   "what": "dbg interact reads the notice a use raises and the effect it adds",
+   "row": "scripted-containers",
+   "register": [
+    "DBG-INTERACT-NOTICE-READS-NOTHING-74"
+   ],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": "sweep/treestump_seyda_neen",
+   "proof": [
+    "waitfor line \"interact: done: container opened\" timeout 1",
+    "waitfor screen container timeout 5"
+   ]
+  },
+  {
+   "id": "toolkit-live-feed",
+   "source": "docs/releases/notes/RELEASE-v0.0.74.md#playing-by-script",
+   "what": "The Toolkit's Live Feed page shows the running game's lines",
+   "row": "tooling",
+   "register": [],
+   "todo": [
+    "SEEN-IN-PLAY-SWEEP-73"
+   ],
+   "macro": null,
+   "proof": [],
+   "why": "a page of the Toolkit, outside the game: no macro of the game shows it, its own tests do"
+  },
+  {
+   "id": "animkit-item-tag-frames-35",
+   "source": "docs/bugs/ANIMKIT-ITEM-TAG-FRAMES-35.md",
+   "what": "Its fix seen in play: With the animation kit on, residents fought without their weapon and shield: the item tag tables had one row per kit sample, not per model frame, and the mover model had none",
+   "row": "melee-ranged",
+   "register": [
+    "ANIMKIT-ITEM-TAG-FRAMES-35"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "chim-crossing-sluggish-43",
+   "source": "docs/bugs/CHIM-CROSSING-SLUGGISH-43.md",
+   "what": "Its fix seen in play: Crossing between CHIM cells is sluggish, worst at cell corners",
+   "row": "performance",
+   "register": [
+    "CHIM-CROSSING-SLUGGISH-43"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "dialogue-window-layout-57",
+   "source": "docs/bugs/DIALOGUE-WINDOW-LAYOUT-57.md",
+   "what": "Its fix seen in play: Requested: the dialogue window has no disposition bar, no Persuasion and no service entries, as the original has",
+   "row": "dialogue",
+   "register": [
+    "DIALOGUE-WINDOW-LAYOUT-57"
+   ],
+   "todo": [],
+   "macro": "mechanics/dialogue/talk_window_right_column",
+   "proof": [
+    "waitfor screen 10 dialogue",
+    "waitfor screen 10 dialogue",
+    "waitfor screen 10 dialogue"
+   ]
+  },
+  {
+   "id": "door-traps-not-sprung-55",
+   "source": "docs/bugs/DOOR-TRAPS-NOT-SPRUNG-55.md",
+   "what": "Its fix seen in play: Trapped doors and containers open without their trap",
+   "row": "doors-travel",
+   "register": [
+    "DOOR-TRAPS-NOT-SPRUNG-55"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "equip-action-regression-62",
+   "source": "docs/bugs/EQUIP-ACTION-REGRESSION-62.md",
+   "what": "Its fix seen in play: Some weapons, armour and clothing show no Equip action in the inventory (the census office dagger reads \"Actions unavailable for this item\")",
+   "row": "inventory",
+   "register": [
+    "EQUIP-ACTION-REGRESSION-62"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "equip-shardaxe-refused-61",
+   "source": "docs/bugs/EQUIP-SHARDAXE-REFUSED-61.md",
+   "what": "Its fix seen in play: Equipping the iron shardaxe is refused while the iron longsword can be equipped",
+   "row": "inventory",
+   "register": [
+    "EQUIP-SHARDAXE-REFUSED-61"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "focus-reach-item-origin-58",
+   "source": "docs/bugs/FOCUS-REACH-ITEM-ORIGIN-58.md",
+   "what": "Its fix seen in play: The focus box measures the reach to an item's origin, not to its nearer surface as the original does",
+   "row": "hud",
+   "register": [
+    "FOCUS-REACH-ITEM-ORIGIN-58"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "harvest-seyda-tree-sprite-blocks-pick-47",
+   "source": "docs/bugs/HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47.md",
+   "what": "Its fix seen in play: Some mushrooms in the Seyda Neen region cannot be picked: a tree sprite blocks the pick",
+   "row": "organic-containers",
+   "register": [
+    "HARVEST-SEYDA-TREE-SPRITE-BLOCKS-PICK-47"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "held-weapon-wrong-model-62",
+   "source": "docs/bugs/HELD-WEAPON-WRONG-MODEL-62.md",
+   "what": "Its fix seen in play: An actor's held weapon is drawn with another actor's model after the opening is skipped",
+   "row": "melee-ranged",
+   "register": [
+    "HELD-WEAPON-WRONG-MODEL-62"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "interior-sunlight-unbaked-51",
+   "source": "docs/bugs/INTERIOR-SUNLIGHT-UNBAKED-51.md",
+   "what": "Its fix seen in play: Interiors are baked without their cell sunlight: Akulakhan's Chamber is nearly black where the original is lit red",
+   "row": "interiors",
+   "register": [
+    "INTERIOR-SUNLIGHT-UNBAKED-51"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "inventory-arrows-scroll-62",
+   "source": "docs/bugs/INVENTORY-ARROWS-SCROLL-62.md",
+   "what": "Its fix seen in play: The arrow keys do not move through any list window: dialogue topics, bartering, the inventory, containers and spells",
+   "row": "inventory",
+   "register": [
+    "INVENTORY-ARROWS-SCROLL-62"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "inventory-preview-stale-61",
+   "source": "docs/bugs/INVENTORY-PREVIEW-STALE-61.md",
+   "what": "Its fix seen in play: The inventory character preview does not change when equipment is put on or taken off in the window",
+   "row": "inventory",
+   "register": [
+    "INVENTORY-PREVIEW-STALE-61"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "made-item-no-picture-62",
+   "source": "docs/bugs/MADE-ITEM-NO-PICTURE-62.md",
+   "what": "Its fix seen in play: A made potion or a made enchanted item shows an empty picture in the inventory list",
+   "row": "alchemy",
+   "register": [
+    "MADE-ITEM-NO-PICTURE-62"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "marks-summon-carriers-not-live-63",
+   "source": "docs/bugs/MARKS-SUMMON-CARRIERS-NOT-LIVE-63.md",
+   "what": "Its fix seen in play: The guarded items whose taking summons a guardian are not live references, so the summon never comes",
+   "row": "summon-on-pickup",
+   "register": [
+    "MARKS-SUMMON-CARRIERS-NOT-LIVE-63"
+   ],
+   "todo": [],
+   "macro": "sweep/cursed_dagger_ramimilk",
+   "proof": [
+    "waitfor line \"interact: done\" timeout 60",
+    "waitfor line \"interact: done: item taken\" timeout 1",
+    "waitfor alive Dremora_lord timeout 20"
+   ]
+  },
+  {
+   "id": "newgame-state-reset-62",
+   "source": "docs/bugs/NEWGAME-STATE-RESET-62.md",
+   "what": "Its fix seen in play: A New Game started from the menu after playing leaves the fireplace of the Census and Excise Office unlit",
+   "row": "chargen",
+   "register": [
+    "NEWGAME-STATE-RESET-62"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "npc-greeting-pick-33",
+   "source": "docs/bugs/NPC-GREETING-PICK-33.md",
+   "what": "Its fix seen in play: Greetings take the highest disposition threshold at a fixed 50, OpenMW takes the first line that matches",
+   "row": "dialogue",
+   "register": [
+    "NPC-GREETING-PICK-33"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "npc-story-disabled-at-start-42",
+   "source": "docs/bugs/NPC-STORY-DISABLED-AT-START-42.md",
+   "what": "Its fix seen in play: Story NPCs the original disables at the start (the twelve town Dreamers, the Dreamer Prophet) stand in the world from the first minute",
+   "row": "npc-placement",
+   "register": [
+    "NPC-STORY-DISABLED-AT-START-42"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "player-ready-movement-39",
+   "source": "docs/bugs/PLAYER-READY-MOVEMENT-39.md",
+   "what": "Its fix seen in play: Third-person player cannot move with fists drawn",
+   "row": "movement",
+   "register": [
+    "PLAYER-READY-MOVEMENT-39"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "room-decal-alpha-62",
+   "source": "docs/bugs/ROOM-DECAL-ALPHA-62.md",
+   "what": "Its fix seen in play: A cobweb compiled into a room is drawn as a solid dark sheet instead of see-through",
+   "row": "interiors",
+   "register": [
+    "ROOM-DECAL-ALPHA-62"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "room-objects-missing-62",
+   "source": "docs/bugs/ROOM-OBJECTS-MISSING-62.md",
+   "what": "Its fix seen in play: In the Andrano Ancestral Tomb only the doors can be used: no containers, items or creatures",
+   "row": "loose-items",
+   "register": [
+    "ROOM-OBJECTS-MISSING-62"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "scripted-event-falling-mage-61",
+   "source": "docs/bugs/SCRIPTED-EVENT-FALLING-MAGE-61.md",
+   "what": "Its fix seen in play: The falling mage north of Seyda Neen does not fall: he is in the world from the start and his scripted fall does not run",
+   "row": "approach-events",
+   "register": [
+    "SCRIPTED-EVENT-FALLING-MAGE-61"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "seyda-lanterns-missing-31",
+   "source": "docs/bugs/SEYDA-LANTERNS-MISSING-31.md",
+   "what": "Its fix seen in play: Seyda Neen lanterns light the night but are not in its maps",
+   "row": "world-objects",
+   "register": [
+    "SEYDA-LANTERNS-MISSING-31"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "skill-books-missing-62",
+   "source": "docs/bugs/SKILL-BOOKS-MISSING-62.md",
+   "what": "Its fix seen in play: Reading a skill book does not raise its skill: the original raises it by one on the first read",
+   "row": "stats-skills",
+   "register": [
+    "SKILL-BOOKS-MISSING-62"
+   ],
+   "todo": [],
+   "macro": "sweep/skill_book_lighthouse",
+   "proof": [
+    "waitfor line \"interact: done: book opened\" timeout 1",
+    "waitfor skill unarmored >= 16 timeout 10",
+    "waitfor screen game timeout 20"
+   ]
+  },
+  {
+   "id": "skill-raise-not-seen-62",
+   "source": "docs/bugs/SKILL-RAISE-NOT-SEEN-62.md",
+   "what": "Its fix seen in play: In a playtest of v0.0.61 no skill was ever seen to rise: no skill-increased line and no sound in normal play",
+   "row": "stats-skills",
+   "register": [
+    "SKILL-RAISE-NOT-SEEN-62"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "tomb-no-creatures-60",
+   "source": "docs/bugs/TOMB-NO-CREATURES-60.md",
+   "what": "Its fix seen in play: Samarys Ancestral Tomb has no ghosts, skeletons or other creatures",
+   "row": "creatures",
+   "register": [
+    "TOMB-NO-CREATURES-60"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "werewolf-run-speed-63",
+   "source": "docs/bugs/WEREWOLF-RUN-SPEED-63.md",
+   "what": "Its fix seen in play: A player in werewolf form runs at his normal run speed: the werewolf run multiplier is not applied",
+   "row": "expansions",
+   "register": [
+    "WEREWOLF-RUN-SPEED-63"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "ui-text-box-clearance-64",
+   "source": "docs/bugs/UI-TEXT-BOX-CLEARANCE-64.md",
+   "what": "Its fix seen in play: Text boxes leave too little room above and below their text (the opening hint: the last line touches the bottom edge)",
+   "row": "hud",
+   "register": [
+    "UI-TEXT-BOX-CLEARANCE-64"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "map-menu-blocked-courtyard-65",
+   "source": "docs/bugs/MAP-MENU-BLOCKED-COURTYARD-65.md",
+   "what": "Its fix seen in play: In the opening the courtyard announces the map, but the map key stays blocked until the opening ends",
+   "row": "menus-options",
+   "register": [
+    "MAP-MENU-BLOCKED-COURTYARD-65"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "chargen-ability-descriptions-65",
+   "source": "docs/bugs/CHARGEN-ABILITY-DESCRIPTIONS-65.md",
+   "what": "Its fix seen in play: The birthsign and race menus do not show what an ability or a special power does",
+   "row": "chargen",
+   "register": [
+    "CHARGEN-ABILITY-DESCRIPTIONS-65"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "dagoth-ur-no-animations-65",
+   "source": "docs/bugs/DAGOTH-UR-NO-ANIMATIONS-65.md",
+   "what": "Its fix seen in play: Dagoth Ur in Akulakhan's Chamber has no running and no attack animations",
+   "row": "quest-main-ending-chamber-fight",
+   "register": [
+    "DAGOTH-UR-NO-ANIMATIONS-65"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "npc-no-spellcasting-65",
+   "source": "docs/bugs/NPC-NO-SPELLCASTING-65.md",
+   "what": "Its fix seen in play: Hostile characters never cast spells in a fight",
+   "row": "npc-ai",
+   "register": [
+    "NPC-NO-SPELLCASTING-65"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "heart-of-lorkhan-follows-dagoth-65",
+   "source": "docs/bugs/HEART-OF-LORKHAN-FOLLOWS-DAGOTH-65.md",
+   "what": "Its fix seen in play: In Akulakhan's Chamber the Heart of Lorkhan leaves its place and follows Dagoth Ur to attack the player",
+   "row": "quest-main-ending-heart",
+   "register": [
+    "HEART-OF-LORKHAN-FOLLOWS-DAGOTH-65"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "save-export-failure-accepted-65",
+   "source": "docs/bugs/SAVE-EXPORT-FAILURE-ACCEPTED-65.md",
+   "what": "Its fix seen in play: A save is written as good although the changed actors or script values failed to go into it",
+   "row": "saves",
+   "register": [
+    "SAVE-EXPORT-FAILURE-ACCEPTED-65"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "save-script-row-hint-only-65",
+   "source": "docs/bugs/SAVE-SCRIPT-ROW-HINT-ONLY-65.md",
+   "what": "Its fix seen in play: A saved script's values are matched to the compiled script only by its row: a rebuild in another order drops them",
+   "row": "saves",
+   "register": [
+    "SAVE-SCRIPT-ROW-HINT-ONLY-65"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "named-activator-focus-66",
+   "source": "docs/bugs/NAMED-ACTIVATOR-FOCUS-66.md",
+   "what": "Its fix seen in play: Named objects such as beds and shrines show no name when looked at",
+   "row": "named-objects",
+   "register": [
+    "NAMED-ACTIVATOR-FOCUS-66"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "outdoor-creatures-regression-66",
+   "source": "docs/bugs/OUTDOOR-CREATURES-REGRESSION-66.md",
+   "what": "Its fix seen in play: Regression: no outdoor creatures spawn, no mudcrabs or slaughterfish, though earlier versions had them",
+   "row": "creatures",
+   "register": [
+    "OUTDOOR-CREATURES-REGRESSION-66"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "room-npc-deferred-vivec-66",
+   "source": "docs/bugs/ROOM-NPC-DEFERRED-VIVEC-66.md",
+   "what": "Its fix seen in play: Two interior NPCs of Vivec are not placed: one in the Telvanni Mage room, one in The Lizard's Head",
+   "row": "interiors",
+   "register": [
+    "ROOM-NPC-DEFERRED-VIVEC-66"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "mwvm-instances-256-66",
+   "source": "docs/bugs/MWVM-INSTANCES-256-66.md",
+   "what": "Its fix seen in play: At most 256 scripted objects run per loaded map: a map with more leaves the rest without their scripts",
+   "row": "spawning",
+   "register": [
+    "MWVM-INSTANCES-256-66"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "mwvm-parking-store-small-66",
+   "source": "docs/bugs/MWVM-PARKING-STORE-SMALL-66.md",
+   "what": "Its fix seen in play: The store that keeps script values of unloaded maps holds 2,304 objects and 8,192 values: with the expansions the game has about 3,278 scripted objects with about 11,000 values",
+   "row": "inventory",
+   "register": [
+    "MWVM-PARKING-STORE-SMALL-66"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "journal-expansion-overrides-66",
+   "source": "docs/bugs/JOURNAL-EXPANSION-OVERRIDES-66.md",
+   "what": "Its fix seen in play: With the expansions selected, the world UI stage stopped on a journal stage both the base game and an expansion hold",
+   "row": "journal-quests",
+   "register": [
+    "JOURNAL-EXPANSION-OVERRIDES-66"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "image-room-heap-one-core-66",
+   "source": "docs/bugs/IMAGE-ROOM-HEAP-ONE-CORE-66.md",
+   "what": "Its fix seen in play: The image step's room heap check measures every room on one core",
+   "row": "performance",
+   "register": [
+    "IMAGE-ROOM-HEAP-ONE-CORE-66"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "courtyard-arrival-stuck-66",
+   "source": "docs/bugs/COURTYARD-ARRIVAL-STUCK-66.md",
+   "what": "Its fix seen in play: Arriving in the census courtyard from the back room, the player was once stuck in solid: twenty \"player is stuck\" lines and two moves out",
+   "row": "doors-travel",
+   "register": [
+    "COURTYARD-ARRIVAL-STUCK-66"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "door-arrival-inside-actor-66",
+   "source": "docs/bugs/DOOR-ARRIVAL-INSIDE-ACTOR-66.md",
+   "what": "Its fix seen in play: Coming back out of the census office onto the Seyda Neen street after a kill, the player arrives inside the guard who has walked to the door and stays stuck",
+   "row": "doors-travel",
+   "register": [
+    "DOOR-ARRIVAL-INSIDE-ACTOR-66"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "npc-conversation-facing-23",
+   "source": "docs/bugs/NPC-CONVERSATION-FACING-23.md",
+   "what": "Its fix seen in play: NPCs do not turn to face the player in conversation",
+   "row": "npc-ai",
+   "register": [
+    "NPC-CONVERSATION-FACING-23"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "collision-iceberg-clipnode-budget-67",
+   "source": "docs/bugs/COLLISION-ICEBERG-CLIPNODE-BUDGET-67.md",
+   "what": "Its fix seen in play: The two icebergs of the Mortrag Glacier cannot be converted: their collision is over the clipnode budget",
+   "row": "movement",
+   "register": [
+    "COLLISION-ICEBERG-CLIPNODE-BUDGET-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "pickup-name-only-box-67",
+   "source": "docs/bugs/PICKUP-NAME-ONLY-BOX-67.md",
+   "what": "Its fix seen in play: Picking up an item shows only the item name in a box",
+   "row": "hud",
+   "register": [
+    "PICKUP-NAME-ONLY-BOX-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "prison-ship-table-dark-triangle-67",
+   "source": "docs/bugs/PRISON-SHIP-TABLE-DARK-TRIANGLE-67.md",
+   "what": "Its fix seen in play: A large dark triangle lies across the table in the prison ship hold",
+   "row": "chargen",
+   "register": [
+    "PRISON-SHIP-TABLE-DARK-TRIANGLE-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "ui-ok-button-thin-frame-67",
+   "source": "docs/bugs/UI-OK-BUTTON-THIN-FRAME-67.md",
+   "what": "Its fix seen in play: The OK button in the menus has a thin outline instead of the regular button frame that View Stats has",
+   "row": "menus-options",
+   "register": [
+    "UI-OK-BUTTON-THIN-FRAME-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "ui-race-stats-return-spacing-67",
+   "source": "docs/bugs/UI-RACE-STATS-RETURN-SPACING-67.md",
+   "what": "Its fix seen in play: Requested: the race stats screen gets a Return button under the attributes and space under the Attributes heading",
+   "row": "stats-skills",
+   "register": [
+    "UI-RACE-STATS-RETURN-SPACING-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "ui-chargen-class-font-67",
+   "source": "docs/bugs/UI-CHARGEN-CLASS-FONT-67.md",
+   "what": "Its fix seen in play: Requested: the Make your own class window uses the console font for the attribute and skill rows (as the race stats screen does), keeps the heading in the game font, and gives its hint row and Cancel and OK buttons the regular frame",
+   "row": "chargen",
+   "register": [
+    "UI-CHARGEN-CLASS-FONT-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "ui-no-shared-layout-67",
+   "source": "docs/bugs/UI-NO-SHARED-LAYOUT-67.md",
+   "what": "Its fix seen in play: Menus place their boxes and buttons at fixed pixel positions of their own, so margins differ from screen to screen and buttons sit against the bottom edge of the box",
+   "row": "menus-options",
+   "register": [
+    "UI-NO-SHARED-LAYOUT-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "hud-texts-overlap-67",
+   "source": "docs/bugs/HUD-TEXTS-OVERLAP-67.md",
+   "what": "Its fix seen in play: Two texts are drawn on top of each other in the HUD: the name of the aimed character and the place name",
+   "row": "hud",
+   "register": [
+    "HUD-TEXTS-OVERLAP-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "save-autosave-not-written-67",
+   "source": "docs/bugs/SAVE-AUTOSAVE-NOT-WRITTEN-67.md",
+   "what": "Its fix seen in play: Autosaves are not written at all in a played game of the v0.0.66 release",
+   "row": "saves",
+   "register": [
+    "SAVE-AUTOSAVE-NOT-WRITTEN-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-table-same-map-reload-67",
+   "source": "docs/bugs/ACTOR-TABLE-SAME-MAP-RELOAD-67.md",
+   "what": "Its fix seen in play: A reload of the map in play joins none of its actor table cells: no creatures until the next map change",
+   "row": "npc-placement",
+   "register": [
+    "ACTOR-TABLE-SAME-MAP-RELOAD-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "inventory-equipped-label-67",
+   "source": "docs/bugs/INVENTORY-EQUIPPED-LABEL-67.md",
+   "what": "Its fix seen in play: An item the player already wears or holds still shows \"E/Enter equip\" in the inventory, and nothing marks it as equipped",
+   "row": "inventory",
+   "register": [
+    "INVENTORY-EQUIPPED-LABEL-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "dialogue-background-empty-rank-67",
+   "source": "docs/bugs/DIALOGUE-BACKGROUND-EMPTY-RANK-67.md",
+   "what": "Its fix seen in play: Hul in Balmora answers Background with \"I am Hul, Pauper and  of the  .\" : the rank and faction words are empty",
+   "row": "dialogue",
+   "register": [
+    "DIALOGUE-BACKGROUND-EMPTY-RANK-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "dialogue-goodbye-blocked-hint-67",
+   "source": "docs/bugs/DIALOGUE-GOODBYE-BLOCKED-HINT-67.md",
+   "what": "Its fix seen in play: While an answer waits for Continue, Goodbye does nothing and nothing shows why; requested: Goodbye and the topics greyed out, and a box \"Continue the conversation first.\" when Goodbye is chosen",
+   "row": "dialogue",
+   "register": [
+    "DIALOGUE-GOODBYE-BLOCKED-HINT-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "player-vanity-walk-stuck-67",
+   "source": "docs/bugs/PLAYER-VANITY-WALK-STUCK-67.md",
+   "what": "Its fix seen in play: After the idle vanity camera starts, the player's walk and run animations stop in third person until the next map load",
+   "row": "levers",
+   "register": [
+    "PLAYER-VANITY-WALK-STUCK-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "inventory-equip-kinds-not-yet-67",
+   "source": "docs/bugs/INVENTORY-EQUIP-KINDS-NOT-YET-67.md",
+   "what": "Its fix seen in play: Arrows and bolts, lockpicks and probes cannot be equipped from the inventory, and repair tools cannot be used",
+   "row": "inventory",
+   "register": [
+    "INVENTORY-EQUIP-KINDS-NOT-YET-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "container-owned-prompt-wording-67",
+   "source": "docs/bugs/CONTAINER-OWNED-PROMPT-WORDING-67.md",
+   "what": "Its fix seen in play: An owned container's aim hint reads \"E: Steal\" instead of \"E: Open\" in red, and the container window's \"E: Steal\" is not red",
+   "row": "containers",
+   "register": [
+    "CONTAINER-OWNED-PROMPT-WORDING-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "dialogue-rank-without-faction-67",
+   "source": "docs/bugs/DIALOGUE-RANK-WITHOUT-FACTION-67.md",
+   "what": "Its fix seen in play: An answer that asks for a faction rank without naming a faction is given to people without a faction: every one of them answers Background with the faction members' line",
+   "row": "dialogue",
+   "register": [
+    "DIALOGUE-RANK-WITHOUT-FACTION-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "ui-console-font-special-letters-67",
+   "source": "docs/bugs/UI-CONSOLE-FONT-SPECIAL-LETTERS-67.md",
+   "what": "Its fix seen in play: Accented letters and curly quotes in game texts drawn in the console font show as other characters: an acute u as z, an acute e as i, a right single quote as a coloured digit",
+   "row": "mwscript-functions",
+   "register": [
+    "UI-CONSOLE-FONT-SPECIAL-LETTERS-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "inspect-actor-health-zero-67",
+   "source": "docs/bugs/INSPECT-ACTOR-HEALTH-ZERO-67.md",
+   "what": "Its fix seen in play: The inspect line shows health 0.0 for every living actor: it printed the engine's own health field, which holds the player's health only",
+   "row": "creatures",
+   "register": [
+    "INSPECT-ACTOR-HEALTH-ZERO-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "view-vanity-undoes-set-view-67",
+   "source": "docs/bugs/VIEW-VANITY-UNDOES-SET-VIEW-67.md",
+   "what": "Its fix seen in play: A turn of the view the game makes while the idle camera orbits is undone: the view goes back to where it faced when the orbit began",
+   "row": "player-body",
+   "register": [
+    "VIEW-VANITY-UNDOES-SET-VIEW-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "container-window-survives-place-change-67",
+   "source": "docs/bugs/CONTAINER-WINDOW-SURVIVES-PLACE-CHANGE-67.md",
+   "what": "Its fix seen in play: The container window stays open when the player is moved to another place: it still shows the first container, and a take from it changes that container",
+   "row": "containers",
+   "register": [
+    "CONTAINER-WINDOW-SURVIVES-PLACE-CHANGE-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "fp-hands-per-race-67",
+   "source": "docs/bugs/FP-HANDS-PER-RACE-67.md",
+   "what": "Its fix seen in play: In first person the Nord man, the Imperial woman and the Dark Elf and Redguard men show another race's or sex's hand, as the game's records name it, and the skin steps at the wrist",
+   "row": "player-body",
+   "register": [
+    "FP-HANDS-PER-RACE-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "district-placed-things-no-row-67",
+   "source": "docs/bugs/DISTRICT-PLACED-THINGS-NO-ROW-67.md",
+   "what": "Its fix seen in play: In Mournhold's districts no container, item, activator or door sign can be aimed at: their rows are keyed as a room's, and the game outdoors asks for the cells around the player",
+   "row": "creatures",
+   "register": [
+    "DISTRICT-PLACED-THINGS-NO-ROW-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "census-district-containers-as-rooms-67",
+   "source": "docs/bugs/CENSUS-DISTRICT-CONTAINERS-AS-ROOMS-67.md",
+   "what": "Its fix seen in play: The container count still reads a Mournhold district as a room: its 171 containers would be counted as having no row once their rows are keyed outdoors",
+   "row": "containers",
+   "register": [
+    "CENSUS-DISTRICT-CONTAINERS-AS-ROOMS-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "plaza-fabricants-live-at-start-67",
+   "source": "docs/bugs/PLAZA-FABRICANTS-LIVE-AT-START-67.md",
+   "what": "Its fix seen in play: Plaza Brindisi Dorom holds the fabricants of a later quest from the start of a new game, one ready to attack on sight",
+   "row": "expansions",
+   "register": [
+    "PLAZA-FABRICANTS-LIVE-AT-START-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "gaenor-attacks-at-start-67",
+   "source": "docs/bugs/GAENOR-ATTACKS-AT-START-67.md",
+   "what": "Its fix seen in play: Two Gaenors, one of them at level 50, attack a new player in the Temple Courtyard",
+   "row": "expansions",
+   "register": [
+    "GAENOR-ATTACKS-AT-START-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "rest-cut-no-creature-67",
+   "source": "docs/bugs/REST-CUT-NO-CREATURE-67.md",
+   "what": "Its fix seen in play: A wilderness rest that is cut short brings no creature and no message",
+   "row": "rest-wait",
+   "register": [
+    "REST-CUT-NO-CREATURE-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "combat-fight-carried-to-new-map-67",
+   "source": "docs/bugs/COMBAT-FIGHT-CARRIED-TO-NEW-MAP-67.md",
+   "what": "Its fix seen in play: After a map change, the actors of the new place who take the places of the last place's fighters in memory attack the player at once",
+   "row": "melee-ranged",
+   "register": [
+    "COMBAT-FIGHT-CARRIED-TO-NEW-MAP-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "trackers-count-mournhold-out-67",
+   "source": "docs/bugs/TRACKERS-COUNT-MOURNHOLD-OUT-67.md",
+   "what": "Its fix seen in play: The script tracker and the CHIM progress tracker still count Mournhold as not in the game: 187 Tribunal scripts are listed as add-on only and Mournhold's exterior shows 0",
+   "row": "expansions",
+   "register": [
+    "TRACKERS-COUNT-MOURNHOLD-OUT-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "rest-cut-too-often-67",
+   "source": "docs/bugs/REST-CUT-TOO-OFTEN-67.md",
+   "what": "Its fix seen in play: Wilderness rests are cut short by a creature far more often than the original's one in four",
+   "row": "rest-wait",
+   "register": [
+    "REST-CUT-TOO-OFTEN-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "random-streams-same-every-boot-67",
+   "source": "docs/bugs/RANDOM-STREAMS-SAME-EVERY-BOOT-67.md",
+   "what": "Its fix seen in play: Every session rolls the same fight dice and script random numbers, because the game's random streams start from fixed values at each start of the game",
+   "row": "platform",
+   "register": [
+    "RANDOM-STREAMS-SAME-EVERY-BOOT-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "rooms-set-aside-not-built-67",
+   "source": "docs/bugs/ROOMS-SET-ASIDE-NOT-BUILT-67.md",
+   "what": "Its fix seen in play: Rooms that no door leads to are set aside and not built, although a script, a teleport or travel can lead there",
+   "row": "interiors",
+   "register": [
+    "ROOMS-SET-ASIDE-NOT-BUILT-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "door-graph-cell-test-as-teleport-67",
+   "source": "docs/bugs/DOOR-GRAPH-CELL-TEST-AS-TELEPORT-67.md",
+   "what": "Its fix seen in play: The door graph marks two Tribunal cells as reached by script because a script tests the player's cell name, although nothing moves the player there",
+   "row": "doors-travel",
+   "register": [
+    "DOOR-GRAPH-CELL-TEST-AS-TELEPORT-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "room-first-load-slow-67",
+   "source": "docs/bugs/ROOM-FIRST-LOAD-SLOW-67.md",
+   "what": "Its fix seen in play: The first load of a large room takes about ten seconds on the loading screen",
+   "row": "performance",
+   "register": [
+    "ROOM-FIRST-LOAD-SLOW-67"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "werewolf-transform-rules-partial-68",
+   "source": "docs/bugs/WEREWOLF-TRANSFORM-RULES-PARTIAL-68.md",
+   "what": "Its fix seen in play: Turning into a werewolf changes only the stats and takes the gear off: health, the readied spell, temporary effects, the closed windows and the witnesses of the change are not carried",
+   "row": "expansions",
+   "register": [
+    "WEREWOLF-TRANSFORM-RULES-PARTIAL-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "geteffect-table-84-of-143-68",
+   "source": "docs/bugs/GETEFFECT-TABLE-84-OF-143-68.md",
+   "what": "Its fix seen in play: GetEffect knew 84 of the game's 143 magic effects, three of them by another name than their game setting id",
+   "row": "mwscript-functions",
+   "register": [
+    "GETEFFECT-TABLE-84-OF-143-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "chim-gone-list-64-cap-68",
+   "source": "docs/bugs/CHIM-GONE-LIST-64-CAP-68.md",
+   "what": "Its fix seen in play: Outdoors, after 64 placement pieces have been taken or switched off, the next ones stay drawn and solid: the engine's list of hidden placements is full",
+   "row": "interiors",
+   "register": [
+    "CHIM-GONE-LIST-64-CAP-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "outdoor-disable-not-hidden-68",
+   "source": "docs/bugs/OUTDOOR-DISABLE-NOT-HIDDEN-68.md",
+   "what": "Its fix seen in play: Outdoors, a placement a script switches off stays drawn and solid unless it is a carriable light",
+   "row": "exterior-world",
+   "register": [
+    "OUTDOOR-DISABLE-NOT-HIDDEN-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "door-load-disabled-still-used-68",
+   "source": "docs/bugs/DOOR-LOAD-DISABLED-STILL-USED-68.md",
+   "what": "Its fix seen in play: A load door switched off by its script still shows its prompt and can be used",
+   "row": "doors-travel",
+   "register": [
+    "DOOR-LOAD-DISABLED-STILL-USED-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "room-aim-rows-outdoors-after-courtyard-68",
+   "source": "docs/bugs/ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68.md",
+   "what": "Its fix seen in play: After a visit to the courtyard, the Census and Excise Office's back room answers the use key with the town's outdoor rows, so its items have no focus row",
+   "row": "interiors",
+   "register": [
+    "ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68"
+   ],
+   "todo": [],
+   "macro": "routes/journey_room_return",
+   "proof": [
+    "waitfor screen 8 book",
+    "waitfor map 45 sncourt",
+    "waitfor map 45 census"
+   ]
+  },
+  {
+   "id": "journey-crab-walk-point-at-table-edge-68",
+   "source": "docs/bugs/JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68.md",
+   "what": "Its fix seen in play: In the opening journey, the walk to the crab meat in the census office's back room can stop against the table just outside the walk's reach, so the journey stops in its second step",
+   "row": "interiors",
+   "register": [
+    "JOURNEY-CRAB-WALK-POINT-AT-TABLE-EDGE-68"
+   ],
+   "todo": [],
+   "macro": "routes/journey_opening",
+   "proof": [
+    "waitfor screen 10 save",
+    "waitfor screen 60 game",
+    "waitfor map 45 census"
+   ]
+  },
+  {
+   "id": "menu-title-after-console-start-68",
+   "source": "docs/bugs/MENU-TITLE-AFTER-CONSOLE-START-68.md",
+   "what": "Its fix seen in play: After a game is started from the main menu by a console command (dbg aw hors, a typed map), Escape in play opens the title main menu over the running game, and Escape does not close it",
+   "row": "menus-options",
+   "register": [
+    "MENU-TITLE-AFTER-CONSOLE-START-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "menu-palette-red-cast-68",
+   "source": "docs/bugs/MENU-PALETTE-RED-CAST-68.md",
+   "what": "Its fix seen in play: The map screen, the inventory and the item icons have a red cast since the scene palette change for ice and snow",
+   "row": "menus-options",
+   "register": [
+    "MENU-PALETTE-RED-CAST-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "cfg-over-command-buffer-68",
+   "source": "docs/bugs/CFG-OVER-COMMAND-BUFFER-68.md",
+   "what": "Its fix seen in play: The game's default settings file outgrew the engine's command buffer and was dropped whole, so none of the defaults ran and no outdoor creatures appeared",
+   "row": "creatures",
+   "register": [
+    "CFG-OVER-COMMAND-BUFFER-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "swim-player-does-not-stay-at-depth-68",
+   "source": "docs/bugs/SWIM-PLAYER-DOES-NOT-STAY-AT-DEPTH-68.md",
+   "what": "Its fix seen in play: A player placed deep in the water does not stay at that depth: moments later the player is near the surface or above the water",
+   "row": "water-lava",
+   "register": [
+    "SWIM-PLAYER-DOES-NOT-STAY-AT-DEPTH-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "expansion-store-disable-not-hidden-68",
+   "source": "docs/bugs/EXPANSION-STORE-DISABLE-NOT-HIDDEN-68.md",
+   "what": "Its fix seen in play: In the expansions' outdoor areas a placement a script switches off stays drawn and solid: the ice covers in front of the underwater entrances to Stahlman's Gorge and the Caves of Fjalding stay in place after their quest stage",
+   "row": "expansions",
+   "register": [
+    "EXPANSION-STORE-DISABLE-NOT-HIDDEN-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "focus-eye-inside-actor-box-68",
+   "source": "docs/bugs/FOCUS-EYE-INSIDE-ACTOR-BOX-68.md",
+   "what": "Its fix seen in play: The use key goes to a creature instead of the door under the crosshair when the player stands inside the creature's use box: the Unmarked Shipwreck's trapdoor cannot be used while a dreugh is near",
+   "row": "npc-ai",
+   "register": [
+    "FOCUS-EYE-INSIDE-ACTOR-BOX-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "room-scripted-activator-no-use-68",
+   "source": "docs/bugs/ROOM-SCRIPTED-ACTIVATOR-NO-USE-68.md",
+   "what": "Its fix seen in play: Inside a room a scripted activator drawn as a room placement shows its name but takes no use: the Halls of Penumbra's ice wall cannot be used with the Flaming Eye, so The Ritual of the Sun cannot go on",
+   "row": "usable-objects",
+   "register": [
+    "ROOM-SCRIPTED-ACTIVATOR-NO-USE-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "werewolf-set-kept-with-torch-68",
+   "source": "docs/bugs/WEREWOLF-SET-KEPT-WITH-TORCH-68.md",
+   "what": "Its fix seen in play: With a torch carried, taking the werewolf robe off by hand kept the werewolf's body and arms in memory until the torch was put away",
+   "row": "carried-lights",
+   "register": [
+    "WEREWOLF-SET-KEPT-WITH-TORCH-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "npc-werewolf-fights-armed-68",
+   "source": "docs/bugs/NPC-WEREWOLF-FIGHTS-ARMED-68.md",
+   "what": "Its fix seen in play: A character turned into a werewolf by a script is drawn holding nothing but still uses its own weapon and spells in a fight",
+   "row": "npc-placement",
+   "register": [
+    "NPC-WEREWOLF-FIGHTS-ARMED-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "werewolf-race-scale-68",
+   "source": "docs/bugs/WEREWOLF-RACE-SCALE-68.md",
+   "what": "Its fix seen in play: A werewolf is drawn at one size whatever the race of the player or the character turned",
+   "row": "expansions",
+   "register": [
+    "WEREWOLF-RACE-SCALE-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "blizzard-not-a-storm-68",
+   "source": "docs/bugs/BLIZZARD-NOT-A-STORM-68.md",
+   "what": "Its fix seen in play: A blizzard was not treated as a storm: no eye-shielding pose and a fixed drift for its snow",
+   "row": "weather",
+   "register": [
+    "BLIZZARD-NOT-A-STORM-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "weather-fog-clouds-one-look-68",
+   "source": "docs/bugs/WEATHER-FOG-CLOUDS-ONE-LOOK-68.md",
+   "what": "Its fix seen in play: Every weather drew the clear weather's fog distance and cloud speed: a blizzard looked as far and as calm as a clear day apart from its colour",
+   "row": "weather",
+   "register": [
+    "WEATHER-FOG-CLOUDS-ONE-LOOK-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "storm-walk-not-slowed-68",
+   "source": "docs/bugs/STORM-WALK-NOT-SLOWED-68.md",
+   "what": "Its fix seen in play: Walking into an ash storm, blight storm or blizzard is not slowed, the weathers have no sounds, and guards put their torches away in ash storms",
+   "row": "weather",
+   "register": [
+    "STORM-WALK-NOT-SLOWED-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "dialogue-companion-share-missing-68",
+   "source": "docs/bugs/DIALOGUE-COMPANION-SHARE-MISSING-68.md",
+   "what": "Its fix seen in play: Missing: the talk window has no Companion Share entry for a companion, and there is no share window",
+   "row": "dialogue",
+   "register": [
+    "DIALOGUE-COMPANION-SHARE-MISSING-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "mwscript-playbink-skip-flag-68",
+   "source": "docs/bugs/MWSCRIPT-PLAYBINK-SKIP-FLAG-68.md",
+   "what": "Its fix seen in play: A video started by a script can always be skipped, also the ones the original plays to the end without a skip",
+   "row": "mwscript-functions",
+   "register": [
+    "MWSCRIPT-PLAYBINK-SKIP-FLAG-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "room-no-fit-load-error-not-memory-68",
+   "source": "docs/bugs/ROOM-NO-FIT-LOAD-ERROR-NOT-MEMORY-68.md",
+   "what": "Its fix seen in play: A room whose models do not fit is reported as a general load error, without the memory it needs and has",
+   "row": "performance",
+   "register": [
+    "ROOM-NO-FIT-LOAD-ERROR-NOT-MEMORY-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "lf5-box-destination-map-name-68",
+   "source": "docs/bugs/LF5-BOX-DESTINATION-MAP-NAME-68.md",
+   "what": "Its fix seen in play: When a load runs out of memory, the box writes the target as an internal file label instead of its in-game place",
+   "row": "performance",
+   "register": [
+    "LF5-BOX-DESTINATION-MAP-NAME-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "sol-sea-invisible-blocker-68",
+   "source": "docs/bugs/SOL-SEA-INVISIBLE-BLOCKER-68.md",
+   "what": "Its fix seen in play: An object in Solstheim's eastern waters is not drawn but still stops a player walking on the water",
+   "row": "world-objects",
+   "register": [
+    "SOL-SEA-INVISIBLE-BLOCKER-68"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "video-p96-modeid-lookup-fails-69",
+   "source": "docs/bugs/VIDEO-P96-MODEID-LOOKUP-FAILS-69.md",
+   "what": "Its fix seen in play: On some Picasso96 setups, such as one on PiStorm, the game cannot find its screen mode at start",
+   "row": "platform",
+   "register": [
+    "VIDEO-P96-MODEID-LOOKUP-FAILS-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "item-aim-under-others-69",
+   "source": "docs/bugs/ITEM-AIM-UNDER-OTHERS-69.md",
+   "what": "Its fix seen in play: The Iron Dagger on the Census and Excise Office table is hard to aim at: the items around and over it take the aim",
+   "row": "inventory",
+   "register": [
+    "ITEM-AIM-UNDER-OTHERS-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "prison-ship-dressing-left-out-69",
+   "source": "docs/bugs/PRISON-SHIP-DRESSING-LEFT-OUT-69.md",
+   "what": "Its fix seen in play: The Imperial Prison Ship leaves out 80 of the original's small decorations (ropes, hooks, hanging baskets, bones)",
+   "row": "chargen",
+   "register": [
+    "PRISON-SHIP-DRESSING-LEFT-OUT-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "npc-talk-poses-only-opening-69",
+   "source": "docs/bugs/NPC-TALK-POSES-ONLY-OPENING-69.md",
+   "what": "Its fix seen in play: Only the eight hand-built characters of the opening move their mouths when they speak; every other voiced character, built on the shared body model, has no mouth shapes",
+   "row": "animation",
+   "register": [
+    "NPC-TALK-POSES-ONLY-OPENING-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-step-steep-contact-refused-69",
+   "source": "docs/bugs/ACTOR-STEP-STEEP-CONTACT-REFUSED-69.md",
+   "what": "Its fix seen in play: A walking resident stops where its box touches a too-steep face (the foot of a rock or wall, the top edge of a crate), although the player walks on there",
+   "row": "npc-placement",
+   "register": [
+    "ACTOR-STEP-STEEP-CONTACT-REFUSED-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "mwscript-tracker-effect-rows-stale-69",
+   "source": "docs/bugs/MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69.md",
+   "what": "Its fix seen in play: The script tracker's effect table still describes a function as it was before its fix",
+   "row": "mwscript-functions",
+   "register": [
+    "MWSCRIPT-TRACKER-EFFECT-ROWS-STALE-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "held-item-table-full-69",
+   "source": "docs/bugs/HELD-ITEM-TABLE-FULL-69.md",
+   "what": "Its fix seen in play: After a session has met 64 different armed actor models, the actors met after them draw no weapon, shield or carried torch",
+   "row": "melee-ranged",
+   "register": [
+    "HELD-ITEM-TABLE-FULL-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-attack-one-clock-69",
+   "source": "docs/bugs/ACTOR-ATTACK-ONE-CLOCK-69.md",
+   "what": "Its fix seen in play: Every weapon swing, shot and hit reaction of a person is timed by one hand-to-hand clip, so the blow lands off the moment the shown weapon strikes",
+   "row": "melee-ranged",
+   "register": [
+    "ACTOR-ATTACK-ONE-CLOCK-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-swing-strength-not-shown-69",
+   "source": "docs/bugs/ACTOR-SWING-STRENGTH-NOT-SHOWN-69.md",
+   "what": "Its fix seen in play: An actor's swing shows no wind-up by strength: the whole clip plays every time and always ends in the large follow-through",
+   "row": "melee-ranged",
+   "register": [
+    "ACTOR-SWING-STRENGTH-NOT-SHOWN-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-hit-cancels-own-attack-69",
+   "source": "docs/bugs/ACTOR-HIT-CANCELS-OWN-ATTACK-69.md",
+   "what": "Its fix seen in play: A blow taken in the middle of an actor's own swing or spell cast cancels it",
+   "row": "melee-ranged",
+   "register": [
+    "ACTOR-HIT-CANCELS-OWN-ATTACK-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-clip-above-drawn-body-69",
+   "source": "docs/bugs/ACTOR-CLIP-ABOVE-DRAWN-BODY-69.md",
+   "what": "Its fix seen in play: Every creature collides in a person-sized box, so a creature lower than a person has collision over its back where nothing is drawn, and a swimming creature's box stands above the water surface",
+   "row": "npc-placement",
+   "register": [
+    "ACTOR-CLIP-ABOVE-DRAWN-BODY-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "combat-knockdown-after-armour-69",
+   "source": "docs/bugs/COMBAT-KNOCKDOWN-AFTER-ARMOUR-69.md",
+   "what": "Its fix seen in play: A knockdown is decided on the damage left after armour instead of the damage before it",
+   "row": "melee-ranged",
+   "register": [
+    "COMBAT-KNOCKDOWN-AFTER-ARMOUR-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "creature-hit-chance-stealth-value-69",
+   "source": "docs/bugs/CREATURE-HIT-CHANCE-STEALTH-VALUE-69.md",
+   "what": "Its fix seen in play: A creature's chance to hit is worked out from its Stealth value where the original uses its Combat value",
+   "row": "creatures",
+   "register": [
+    "CREATURE-HIT-CHANCE-STEALTH-VALUE-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "combat-opening-blow-always-critical-69",
+   "source": "docs/bugs/COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69.md",
+   "what": "Its fix seen in play: The player's first blow on any calm actor counts as a strike on an unaware target: critical damage and no evasion, without sneaking",
+   "row": "melee-ranged",
+   "register": [
+    "COMBAT-OPENING-BLOW-ALWAYS-CRITICAL-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-weapon-shown-before-draw-69",
+   "source": "docs/bugs/ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69.md",
+   "what": "Its fix seen in play: A drawn weapon appears in the hand on the first frame of the draw and vanishes before the put-away plays, and a first swing can start under the draw pose",
+   "row": "melee-ranged",
+   "register": [
+    "ACTOR-WEAPON-SHOWN-BEFORE-DRAW-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-knockout-no-get-up-69",
+   "source": "docs/bugs/ACTOR-KNOCKOUT-NO-GET-UP-69.md",
+   "what": "Its fix seen in play: A knocked-out actor snaps back to standing: the end of the knockout clip is not played",
+   "row": "npc-placement",
+   "register": [
+    "ACTOR-KNOCKOUT-NO-GET-UP-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "combat-elemental-shield-no-return-damage-69",
+   "source": "docs/bugs/COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69.md",
+   "what": "Its fix seen in play: A fire, frost or lightning shield does not hurt the attacker who strikes its bearer",
+   "row": "melee-ranged",
+   "register": [
+    "COMBAT-ELEMENTAL-SHIELD-NO-RETURN-DAMAGE-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "mwscript-main-random100-not-rolled-69",
+   "source": "docs/bugs/MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69.md",
+   "what": "Its fix seen in play: The global Random100 is never rolled: the game's main script sets it to a new number from 0 to 100 every frame, and a script that reads it always reads 0",
+   "row": "mwscript-functions",
+   "register": [
+    "MWSCRIPT-MAIN-RANDOM100-NOT-ROLLED-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "mwscript-tracker-addon-no-function-not-in-image-69",
+   "source": "docs/bugs/MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69.md",
+   "what": "Its fix seen in play: The script tracker lists two add-on scripts as placed only in cells the image does not carry, although their cells are in the image: scripts with no function have no binding, and only bindings were counted",
+   "row": "mwscript-functions",
+   "register": [
+    "MWSCRIPT-TRACKER-ADDON-NO-FUNCTION-NOT-IN-IMAGE-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-draw-stops-legs-69",
+   "source": "docs/bugs/ACTOR-DRAW-STOPS-LEGS-69.md",
+   "what": "Its fix seen in play: While a fighter draws its weapon the whole body takes the draw pose, so its legs stand still while it runs at its enemy",
+   "row": "npc-placement",
+   "register": [
+    "ACTOR-DRAW-STOPS-LEGS-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-side-step-no-stance-69",
+   "source": "docs/bugs/ACTOR-SIDE-STEP-NO-STANCE-69.md",
+   "what": "Its fix seen in play: A fighter's side step in a fight plays the plain walk without its weapon stance",
+   "row": "npc-placement",
+   "register": [
+    "ACTOR-SIDE-STEP-NO-STANCE-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "werewolf-kills-not-reset-69",
+   "source": "docs/bugs/WEREWOLF-KILLS-NOT-RESET-69.md",
+   "what": "Its fix seen in play: The werewolf's kill count does not start again at zero when the player changes into the werewolf, so a script that asks for this night's kills reads every kill since the first change",
+   "row": "mwscript-functions",
+   "register": [
+    "WEREWOLF-KILLS-NOT-RESET-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-ranged-weapon-not-held-69",
+   "source": "docs/bugs/ACTOR-RANGED-WEAPON-NOT-HELD-69.md",
+   "what": "Its fix seen in play: A person who fights with a bow, crossbow or thrown weapon never holds it: the hand shows a melee weapon or nothing while the fight shoots",
+   "row": "melee-ranged",
+   "register": [
+    "ACTOR-RANGED-WEAPON-NOT-HELD-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-held-items-not-live-inventory-69",
+   "source": "docs/bugs/ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69.md",
+   "what": "Its fix seen in play: What an actor holds is fixed per model when the game is built, not taken from what the actor has equipped in play",
+   "row": "inventory",
+   "register": [
+    "ACTOR-HELD-ITEMS-NOT-LIVE-INVENTORY-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "npc-carried-lights-only-guards-69",
+   "source": "docs/bugs/NPC-CARRIED-LIGHTS-ONLY-GUARDS-69.md",
+   "what": "Its fix seen in play: Only guards carry a light, only the standard torch, never indoors, and at most two are lit at once",
+   "row": "npc-placement",
+   "register": [
+    "NPC-CARRIED-LIGHTS-ONLY-GUARDS-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "captain-script-locals-not-kept-69",
+   "source": "docs/bugs/CAPTAIN-SCRIPT-LOCALS-NOT-KEPT-69.md",
+   "what": "Its fix seen in play: The census office captain's script values are not kept: his conversation's conditions on them always read zero and its results cannot set them",
+   "row": "mwscript-functions",
+   "register": [
+    "CAPTAIN-SCRIPT-LOCALS-NOT-KEPT-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "npc-torch-not-put-away-69",
+   "source": "docs/bugs/NPC-TORCH-NOT-PUT-AWAY-69.md",
+   "what": "Its fix seen in play: A torch carrier keeps its torch in the shield hand in a fight with a shield or a two-handed weapon, and under water",
+   "row": "carried-lights",
+   "register": [
+    "NPC-TORCH-NOT-PUT-AWAY-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-shot-flight-numbers-69",
+   "source": "docs/bugs/ACTOR-SHOT-FLIGHT-NUMBERS-69.md",
+   "what": "Its fix seen in play: A shot's flight differs from the original's numbers: thrown weapons fly at arrow speeds, gravity is stronger, shots end after five seconds and archers aim above the target",
+   "row": "npc-placement",
+   "register": [
+    "ACTOR-SHOT-FLIGHT-NUMBERS-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-shots-only-at-player-69",
+   "source": "docs/bugs/ACTOR-SHOTS-ONLY-AT-PLAYER-69.md",
+   "what": "Its fix seen in play: A ranged fighter never shoots at another actor: it strikes it in melee with the bow, and a shot is stopped by any body but hurts only the player",
+   "row": "npc-placement",
+   "register": [
+    "ACTOR-SHOTS-ONLY-AT-PLAYER-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-held-item-not-race-scaled-69",
+   "source": "docs/bugs/ACTOR-HELD-ITEM-NOT-RACE-SCALED-69.md",
+   "what": "Its fix seen in play: A held weapon or shield keeps one size whatever the race size of the actor holding it",
+   "row": "npc-placement",
+   "register": [
+    "ACTOR-HELD-ITEM-NOT-RACE-SCALED-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "creature-own-table-no-item-bones-69",
+   "source": "docs/bugs/CREATURE-OWN-TABLE-NO-ITEM-BONES-69.md",
+   "what": "Its fix seen in play: Armed creatures with their own skeleton lose the weapon and shield bones when their animation table is built",
+   "row": "creatures",
+   "register": [
+    "CREATURE-OWN-TABLE-NO-ITEM-BONES-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "creature-attack-picture-damage-apart-69",
+   "source": "docs/bugs/CREATURE-ATTACK-PICTURE-DAMAGE-APART-69.md",
+   "what": "Its fix seen in play: A creature's shown attack and the attack whose damage lands are chosen separately, and every attack takes the first attack's timing",
+   "row": "creatures",
+   "register": [
+    "CREATURE-ATTACK-PICTURE-DAMAGE-APART-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "creature-shield-never-blocks-69",
+   "source": "docs/bugs/CREATURE-SHIELD-NEVER-BLOCKS-69.md",
+   "what": "Its fix seen in play: A creature that carries a shield never blocks with it",
+   "row": "creatures",
+   "register": [
+    "CREATURE-SHIELD-NEVER-BLOCKS-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "combat-blow-passes-no-disease-69",
+   "source": "docs/bugs/COMBAT-BLOW-PASSES-NO-DISEASE-69.md",
+   "what": "Its fix seen in play: A diseased creature's or person's blow never passes its disease on",
+   "row": "melee-ranged",
+   "register": [
+    "COMBAT-BLOW-PASSES-NO-DISEASE-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-block-rules-differ-69",
+   "source": "docs/bugs/ACTOR-BLOCK-RULES-DIFFER-69.md",
+   "what": "Its fix seen in play: An actor in the middle of its swing cannot block, and a block plays from its hit moment and holds the defender for the rest of the clip",
+   "row": "npc-placement",
+   "register": [
+    "ACTOR-BLOCK-RULES-DIFFER-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-swing-from-80-percent-reach-69",
+   "source": "docs/bugs/ACTOR-SWING-FROM-80-PERCENT-REACH-69.md",
+   "what": "Its fix seen in play: An actor starts its swing only from 80 percent of its weapon's reach",
+   "row": "melee-ranged",
+   "register": [
+    "ACTOR-SWING-FROM-80-PERCENT-REACH-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "corpse-weapon-gone-after-fight-69",
+   "source": "docs/bugs/CORPSE-WEAPON-GONE-AFTER-FIGHT-69.md",
+   "what": "Its fix seen in play: A fallen fighter's weapon disappears from its hand when its fight slot is given up or the area loads again",
+   "row": "death-corpses",
+   "register": [
+    "CORPSE-WEAPON-GONE-AFTER-FIGHT-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "combat-difficulty-not-scaled-69",
+   "source": "docs/bugs/COMBAT-DIFFICULTY-NOT-SCALED-69.md",
+   "what": "Its fix seen in play: There is no difficulty setting that scales the damage dealt and taken in melee",
+   "row": "melee-ranged",
+   "register": [
+    "COMBAT-DIFFICULTY-NOT-SCALED-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "arena-ranged-no-ammo-69",
+   "source": "docs/bugs/ARENA-RANGED-NO-AMMO-69.md",
+   "what": "Its fix seen in play: The combat playground's bow, crossbow and thrown fighters are out of ammunition at their first shot, though their records carry rounds",
+   "row": "extras",
+   "register": [
+    "ARENA-RANGED-NO-AMMO-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "console-additem-placed-container-69",
+   "source": "docs/bugs/CONSOLE-ADDITEM-PLACED-CONTAINER-69.md",
+   "what": "Its fix seen in play: The console's AddItem on a placed container named by its id adds nothing, so a container such as Fargoth's hiding place cannot be filled by hand for a check",
+   "row": "mwscript-functions",
+   "register": [
+    "CONSOLE-ADDITEM-PLACED-CONTAINER-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "combat-music-playground-silent-69",
+   "source": "docs/bugs/COMBAT-MUSIC-PLAYGROUND-SILENT-69.md",
+   "what": "Its fix seen in play: In a combat playground fight the battle music does not start, though the fighter attacks the player",
+   "row": "melee-ranged",
+   "register": [
+    "COMBAT-MUSIC-PLAYGROUND-SILENT-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "creature-shield-on-striking-hand-69",
+   "source": "docs/bugs/CREATURE-SHIELD-ON-STRIKING-HAND-69.md",
+   "what": "Its fix seen in play: An armed creature with a shield swings its shield in the striking hand and its weapon is not seen (the skeleton champion)",
+   "row": "creatures",
+   "register": [
+    "CREATURE-SHIELD-ON-STRIKING-HAND-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "creature-armed-swings-handtohand-69",
+   "source": "docs/bugs/CREATURE-ARMED-SWINGS-HANDTOHAND-69.md",
+   "what": "Its fix seen in play: An armed creature swings the hand-to-hand chop instead of its weapon's attack, so a skeleton champion with axe and shield seems to strike with its shield in both hands",
+   "row": "creatures",
+   "register": [
+    "CREATURE-ARMED-SWINGS-HANDTOHAND-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "werewolf-stats-fortify-on-top-69",
+   "source": "docs/bugs/WEREWOLF-STATS-FORTIFY-ON-TOP-69.md",
+   "what": "Its fix seen in play: In werewolf form a fortified attribute stays fortified on top of the werewolf's value: with a birthsign's Speed bonus the werewolf's Speed read 115 where the game's settings give 90",
+   "row": "expansions",
+   "register": [
+    "WEREWOLF-STATS-FORTIFY-ON-TOP-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "mwscript-time-globals-not-clock-69",
+   "source": "docs/bugs/MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69.md",
+   "what": "Its fix seen in play: The scripts' time of day and date never follow the game clock, so night events such as Fargoth's walk to his hiding place never start",
+   "row": "mwscript-functions",
+   "register": [
+    "MWSCRIPT-TIME-GLOBALS-NOT-CLOCK-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "creature-archer-no-damage-out-of-rounds-69",
+   "source": "docs/bugs/CREATURE-ARCHER-NO-DAMAGE-OUT-OF-ROUNDS-69.md",
+   "what": "Its fix seen in play: A creature with a bow that runs out of rounds fights on with no damage: its own attacks are zeroed",
+   "row": "creatures",
+   "register": [
+    "CREATURE-ARCHER-NO-DAMAGE-OUT-OF-ROUNDS-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "ranged-rounds-read-once-69",
+   "source": "docs/bugs/RANGED-ROUNDS-READ-ONCE-69.md",
+   "what": "Its fix seen in play: A ranged fighter reads its rounds once a fight: rounds taken from it or given to it during the fight are not counted, and out of rounds it never takes its bow up again",
+   "row": "npc-placement",
+   "register": [
+    "RANGED-ROUNDS-READ-ONCE-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "mwscript-package-done-unwired-69",
+   "source": "docs/bugs/MWSCRIPT-PACKAGE-DONE-UNWIRED-69.md",
+   "what": "Its fix seen in play: A script's GetAIPackageDone always reads not done and GetCurrentAIPackage none, so a script walk that waits for each AITravel leg never goes past its first",
+   "row": "mwscript-functions",
+   "register": [
+    "MWSCRIPT-PACKAGE-DONE-UNWIRED-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "creature-racer-body-above-position-69",
+   "source": "docs/bugs/CREATURE-RACER-BODY-ABOVE-POSITION-69.md",
+   "what": "Its fix seen in play: A cliff racer's body is drawn 50 to 90 units above the point it is placed at, so a view aimed at the racer shows only a thin line hanging below it",
+   "row": "creatures",
+   "register": [
+    "CREATURE-RACER-BODY-ABOVE-POSITION-69"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "npcgallery-turntable-still-hud-hidden-70",
+   "source": "docs/bugs/NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70.md",
+   "what": "Its fix seen in play: The model gallery's turntable (T) stands still while the HUD is hidden or photo mode is on",
+   "row": "hud",
+   "register": [
+    "NPCGALLERY-TURNTABLE-STILL-HUD-HIDDEN-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "mwscript-mover-turn-wrong-axis-70",
+   "source": "docs/bugs/MWSCRIPT-MOVER-TURN-WRONG-AXIS-70.md",
+   "what": "Its fix seen in play: A script's Rotate or SetAngle about x or y turns a scripted object drawn as scenery about the wrong axis: a bar counter flap twists about its length instead of lifting on its hinge",
+   "row": "mwscript-functions",
+   "register": [
+    "MWSCRIPT-MOVER-TURN-WRONG-AXIS-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "onpcequip-not-reset-off-slot-70",
+   "source": "docs/bugs/ONPCEQUIP-NOT-RESET-OFF-SLOT-70.md",
+   "what": "Its fix seen in play: A worn item's script still reads it as worn after another item takes its slot or it is dropped: only the Unequip action told it",
+   "row": "scripted-items",
+   "register": [
+    "ONPCEQUIP-NOT-RESET-OFF-SLOT-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "say-no-entity-silent-70",
+   "source": "docs/bugs/SAY-NO-ENTITY-SILENT-70.md",
+   "what": "Its fix seen in play: A script's spoken line from a door or other object drawn without an entity of its own is neither heard nor shown",
+   "row": "scripted-doors",
+   "register": [
+    "SAY-NO-ENTITY-SILENT-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "mwscript-place-room-creature-nothing-70",
+   "source": "docs/bugs/MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70.md",
+   "what": "Its fix seen in play: A script's PlaceAtPC or PlaceAtMe of a creature the game places only in rooms makes nothing: the Dremora Lord of the cursed shrine offerings, the dwarven ghost of the cursed coins, the ancestor ghosts of Ibar-Dad and the ash zombie that attacks a sleeping player never appear",
+   "row": "mwscript-functions",
+   "register": [
+    "MWSCRIPT-PLACE-ROOM-CREATURE-NOTHING-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "book-read-in-combat-70",
+   "source": "docs/bugs/BOOK-READ-IN-COMBAT-70.md",
+   "what": "Its fix seen in play: A book or scroll in the inventory can be read during a fight; the original refuses it with its own line and opens nothing",
+   "row": "books",
+   "register": [
+    "BOOK-READ-IN-COMBAT-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "region-sounds-empty-at-first-region-70",
+   "source": "docs/bugs/REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70.md",
+   "what": "Its fix seen in play: The region's random sounds stay silent in the region the game starts in until the player leaves it and comes back",
+   "row": "sound-effects",
+   "register": [
+    "REGION-SOUNDS-EMPTY-AT-FIRST-REGION-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "shot-stray-actor-no-damage-70",
+   "source": "docs/bugs/SHOT-STRAY-ACTOR-NO-DAMAGE-70.md",
+   "what": "Its fix seen in play: A shot that meets an actor who is not in any fight stops there without hurting it",
+   "row": "npc-placement",
+   "register": [
+    "SHOT-STRAY-ACTOR-NO-DAMAGE-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "blizzard-flakes-slower-than-original-70",
+   "source": "docs/bugs/BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70.md",
+   "what": "Its fix seen in play: In a blizzard the falling snow drifts slowly, while the original's flakes fall about three times as fast on a slant along the wind",
+   "row": "weather",
+   "register": [
+    "BLIZZARD-FLAKES-SLOWER-THAN-ORIGINAL-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "guard-stuck-facing-wall-70",
+   "source": "docs/bugs/GUARD-STUCK-FACING-WALL-70.md",
+   "what": "Its fix seen in play: A guard in Seyda Neen stands stuck facing a house wall by its door",
+   "row": "npc-ai",
+   "register": [
+    "GUARD-STUCK-FACING-WALL-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "player-shot-round-not-kept-70",
+   "source": "docs/bugs/PLAYER-SHOT-ROUND-NOT-KEPT-70.md",
+   "what": "Its fix seen in play: A round the player shoots into an actor never turns up in that actor's inventory",
+   "row": "player-body",
+   "register": [
+    "PLAYER-SHOT-ROUND-NOT-KEPT-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-shot-hits-non-targets-70",
+   "source": "docs/bugs/ACTOR-SHOT-HITS-NON-TARGETS-70.md",
+   "what": "Its fix seen in play: An actor's shot strikes any person or creature on its path, also one it does not fight",
+   "row": "npc-placement",
+   "register": [
+    "ACTOR-SHOT-HITS-NON-TARGETS-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "shot-unaware-melee-critical-70",
+   "source": "docs/bugs/SHOT-UNAWARE-MELEE-CRITICAL-70.md",
+   "what": "Its fix seen in play: A shot of the player on an unaware actor takes the four times critical multiplier of a blow, and on an unaware actor that is down both multipliers",
+   "row": "melee-ranged",
+   "register": [
+    "SHOT-UNAWARE-MELEE-CRITICAL-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "player-3p-hand-seams-detached-70",
+   "source": "docs/bugs/PLAYER-3P-HAND-SEAMS-DETACHED-70.md",
+   "what": "Its fix seen in play: In third person the player's hands are drawn apart from the arms: a gap shows at both wrists",
+   "row": "player-body",
+   "register": [
+    "PLAYER-3P-HAND-SEAMS-DETACHED-70"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "smoke-wild-stop-in-town-71",
+   "source": "docs/bugs/SMOKE-WILD-STOP-IN-TOWN-71.md",
+   "what": "Its fix seen in play: The smoke check's wild stop lands in the Seyda Neen town map and counts every creature of that map, so it passes while the wild has no creatures near the player",
+   "row": "creatures",
+   "register": [
+    "SMOKE-WILD-STOP-IN-TOWN-71"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "smoke-netstat-reading-never-read-71",
+   "source": "docs/bugs/SMOKE-NETSTAT-READING-NEVER-READ-71.md",
+   "what": "Its fix seen in play: The smoke check's frame-message reading is never read: it looks for lines the game no longer prints, so a frame message over its room would pass",
+   "row": "npc-ai",
+   "register": [
+    "SMOKE-NETSTAT-READING-NEVER-READ-71"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "levelled-nothing-never-rolled-again-71",
+   "source": "docs/bugs/LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71.md",
+   "what": "Its fix seen in play: A levelled creature point that rolled nothing never rolls again, and with the fixed roll numbers the same points stay empty in every game: about half of the wild's levelled creatures are never met",
+   "row": "spawning",
+   "register": [
+    "LEVELLED-NOTHING-NEVER-ROLLED-AGAIN-71"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "night-eye-detect-no-effect-71",
+   "source": "docs/bugs/NIGHT-EYE-DETECT-NO-EFFECT-71.md",
+   "what": "Its fix seen in play: Night Eye and the Detect effects have no effect: the view does not brighten and the map shows nothing detected, also for the werewolf's own vision",
+   "row": "day-night",
+   "register": [
+    "NIGHT-EYE-DETECT-NO-EFFECT-71"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "light-sources-no-model-not-carried-72",
+   "source": "docs/bugs/LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72.md",
+   "what": "Its fix seen in play: Light sources without a model of their own (5,127: 2,812 in 536 rooms, 2,315 outdoors in 634 cells) are named by no table of the build, so whether they light their place is not known",
+   "row": "world-effects",
+   "register": [
+    "LIGHT-SOURCES-NO-MODEL-NOT-CARRIED-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "census-locked-stale-reason-72",
+   "source": "docs/bugs/CENSUS-LOCKED-STALE-REASON-72.md",
+   "what": "Its fix seen in play: The world census still counts 1,142 locked containers as unusable for a reason that no longer applies",
+   "row": "locked-doors",
+   "register": [
+    "CENSUS-LOCKED-STALE-REASON-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "census-lava-route-missed-72",
+   "source": "docs/bugs/CENSUS-LAVA-ROUTE-MISSED-72.md",
+   "what": "Its fix seen in play: The world census lists the 349 outdoor lava pools as missing although the ground carries them as lava",
+   "row": "water-lava",
+   "register": [
+    "CENSUS-LAVA-ROUTE-MISSED-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "oil-pool-surface-static-72",
+   "source": "docs/bugs/OIL-POOL-SURFACE-STATIC-72.md",
+   "what": "Its fix seen in play: Sotha Sil's hot oil pools are drawn as one still baked texture with a ripple, without the original's two drifting layers",
+   "row": "lava-pools",
+   "register": [
+    "OIL-POOL-SURFACE-STATIC-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "room-actors-no-row-72",
+   "source": "docs/bugs/ROOM-ACTORS-NO-ROW-72.md",
+   "what": "Its fix seen in play: Nine actors placed in rooms are in no room's actor table",
+   "row": "interiors",
+   "register": [
+    "ROOM-ACTORS-NO-ROW-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "view-first-person-own-body-shown-72",
+   "source": "docs/bugs/VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72.md",
+   "what": "Its fix seen in play: After switching to third person and back, the first-person view draws the player's own body around the camera and the weapon without arms",
+   "row": "player-body",
+   "register": [
+    "VIEW-FIRST-PERSON-OWN-BODY-SHOWN-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "dock-guard-door-line-not-repeated-72",
+   "source": "docs/bugs/DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72.md",
+   "what": "Its fix seen in play: The dock guard does not repeat his voiced line once he stands at his post by the office door",
+   "row": "doors-travel",
+   "register": [
+    "DOCK-GUARD-DOOR-LINE-NOT-REPEATED-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "actor-methods-no-residents-72",
+   "source": "docs/bugs/ACTOR-METHODS-NO-RESIDENTS-72.md",
+   "what": "Its fix seen in play: The A/B gallery shows method 1 for Fargoth in every method and can show no method for a room resident: the method stage copies only the actor library's models, while those gallery rows draw the residents' own models",
+   "row": "npc-placement",
+   "register": [
+    "ACTOR-METHODS-NO-RESIDENTS-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "outer-hull-no-clearance-72",
+   "source": "docs/bugs/OUTER-HULL-NO-CLEARANCE-72.md",
+   "what": "Its fix seen in play: The outer-hull check passes a reduced garment whose sleeve lies inside the arm under it: the common robe reduced to 336 triangles as one welded surface passes, while most of the forearm and hand lie outside its narrower sleeves",
+   "row": "npc-placement",
+   "register": [
+    "OUTER-HULL-NO-CLEARANCE-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "inventory-use-no-result-notice-72",
+   "source": "docs/bugs/INVENTORY-USE-NO-RESULT-NOTICE-72.md",
+   "what": "Its fix seen in play: Using a potion from the inventory with the use key gives no word on screen",
+   "row": "inventory",
+   "register": [
+    "INVENTORY-USE-NO-RESULT-NOTICE-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "room-vai000-placement-model-unlisted-72",
+   "source": "docs/bugs/ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72.md",
+   "what": "Its fix seen in play: The Vivec Arena Pit cannot be loaded in v0.0.72-dev6: one of its placements names a model its room record does not list",
+   "row": "vvardenfell-rooms",
+   "register": [
+    "ROOM-VAI000-PLACEMENT-MODEL-UNLISTED-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "census-mover-parts-missed-72",
+   "source": "docs/bugs/CENSUS-MOVER-PARTS-MISSED-72.md",
+   "what": "Its fix seen in play: The world census counts Akulakhan and the rope bridge of Akulakhan's Chamber as not converted, although the room carries both as their moving parts",
+   "row": "quest-main-ending-collapse",
+   "register": [
+    "CENSUS-MOVER-PARTS-MISSED-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "smoke-puffs-opaque-one-colour-72",
+   "source": "docs/bugs/SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72.md",
+   "what": "Its fix seen in play: Outdoor smoke and steam puffs are drawn as opaque blue-grey blobs of one sprite, without the see-through fade of the original and without each emitter's own colour",
+   "row": "world-effects",
+   "register": [
+    "SMOKE-PUFFS-OPAQUE-ONE-COLOUR-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "npc-face-points-wobble-in-idle-72",
+   "source": "docs/bugs/NPC-FACE-POINTS-WOBBLE-IN-IDLE-72.md",
+   "what": "Its fix seen in play: During the idle animation the points of a character's face move against each other: the nose appears to slide across the face",
+   "row": "animation",
+   "register": [
+    "NPC-FACE-POINTS-WOBBLE-IN-IDLE-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "magic-fight-flee-effects-none-72",
+   "source": "docs/bugs/MAGIC-FIGHT-FLEE-EFFECTS-NONE-72.md",
+   "what": "Its fix seen in play: Calm, Frenzy, Demoralize, Rally and Turn Undead land on a person or creature and change nothing: a calmed enemy fights on, a frenzied one does not attack",
+   "row": "spell-effects",
+   "register": [
+    "MAGIC-FIGHT-FLEE-EFFECTS-NONE-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "chimney-clear-texture-drawn-grey-72",
+   "source": "docs/bugs/CHIMNEY-CLEAR-TEXTURE-DRAWN-GREY-72.md",
+   "what": "Its fix seen in play: Two Caldera chimneys draw grey steam puffs, although the original's particle texture for their smoke decodes as fully transparent, so the original may show no smoke there",
+   "row": "world-effects",
+   "register": [
+    "CHIMNEY-CLEAR-TEXTURE-DRAWN-GREY-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "spell-absorption-not-in-engine-72",
+   "source": "docs/bugs/SPELL-ABSORPTION-NOT-IN-ENGINE-72.md",
+   "what": "Its fix seen in play: Spell Absorption absorbs nothing: a spell lands in full on a target that carries it, and the target gains no magicka (The Atronach's birth sign included)",
+   "row": "spell-effects",
+   "register": [
+    "SPELL-ABSORPTION-NOT-IN-ENGINE-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "magic-shield-not-in-flee-rating-72",
+   "source": "docs/bugs/MAGIC-SHIELD-NOT-IN-FLEE-RATING-72.md",
+   "what": "Its fix seen in play: A fighter's Shield effect counts in the blows it takes but not in the weapon rating it weighs against fleeing, so a shielded fighter flees sooner than in the original",
+   "row": "spell-effects",
+   "register": [
+    "MAGIC-SHIELD-NOT-IN-FLEE-RATING-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "magic-dispel-no-effect-72",
+   "source": "docs/bugs/MAGIC-DISPEL-NO-EFFECT-72.md",
+   "what": "Its fix seen in play: Dispel lands on its target but takes no spell away",
+   "row": "spell-effects",
+   "register": [
+    "MAGIC-DISPEL-NO-EFFECT-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "magic-swift-swim-no-effect-72",
+   "source": "docs/bugs/MAGIC-SWIFT-SWIM-NO-EFFECT-72.md",
+   "what": "Its fix seen in play: Swift Swim lands on the player but the swim speed stays the same",
+   "row": "spell-effects",
+   "register": [
+    "MAGIC-SWIFT-SWIM-NO-EFFECT-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "magic-absorb-caster-gains-nothing-72",
+   "source": "docs/bugs/MAGIC-ABSORB-CASTER-GAINS-NOTHING-72.md",
+   "what": "Its fix seen in play: An Absorb effect takes from its target but gives the one who cast it nothing",
+   "row": "spell-effects",
+   "register": [
+    "MAGIC-ABSORB-CASTER-GAINS-NOTHING-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "bound-actors-lookup-stall-72",
+   "source": "docs/bugs/BOUND-ACTORS-LOOKUP-STALL-72.md",
+   "what": "Its fix seen in play: After the Bound effects were given to every actor, the script stage searched the item index for all twelve bound items at every change of any effect, with frames of 12 to 30 seconds after an arrival in Seyda Neen",
+   "row": "spell-effects",
+   "register": [
+    "BOUND-ACTORS-LOOKUP-STALL-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "dialogue-features-addons-row-stale-72",
+   "source": "docs/bugs/DIALOGUE-FEATURES-ADDONS-ROW-STALE-72.md",
+   "what": "Its fix seen in play: Out of date: the dialogue feature page marks the add-on dialogue as absent from the game, although the built table holds every add-on topic and their speakers stand in the world",
+   "row": "dialogue",
+   "register": [
+    "DIALOGUE-FEATURES-ADDONS-ROW-STALE-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "verdict-identity-own-pose-box-72",
+   "source": "docs/bugs/VERDICT-IDENTITY-OWN-POSE-BOX-72.md",
+   "what": "Its fix seen in play: Model checks: the identity calibration rounds the unreduced source on its own vertex grid, not on the model's, so a thin part can read thinned on the model and kept on the identity by rounding alone",
+   "row": "npc-placement",
+   "register": [
+    "VERDICT-IDENTITY-OWN-POSE-BOX-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "verdict-limited-ignores-magnitude-72",
+   "source": "docs/bugs/VERDICT-LIMITED-IGNORES-MAGNITUDE-72.md",
+   "what": "Its fix seen in play: Whole-model check: a failure the identity calibration also fails at the same measure is called encoding-limited however far below the identity the model is, so a part that is gone reads as the encoding's limit",
+   "row": "creatures",
+   "register": [
+    "VERDICT-LIMITED-IGNORES-MAGNITUDE-72"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "inventory-actions-no-sound-73",
+   "source": "docs/bugs/INVENTORY-ACTIONS-NO-SOUND-73.md",
+   "what": "Its fix seen in play: Equipping, taking off and dropping items in the inventory, and clicking its tabs and menu entries, make no sound",
+   "row": "sound-effects",
+   "register": [
+    "INVENTORY-ACTIONS-NO-SOUND-73"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "enchant-window-in-dialogue-list-73",
+   "source": "docs/bugs/ENCHANT-WINDOW-IN-DIALOGUE-LIST-73.md",
+   "what": "Its fix seen in play: Self-enchanting is shown as rows of text in the dialogue window's topic list instead of its own window",
+   "row": "enchanting",
+   "register": [
+    "ENCHANT-WINDOW-IN-DIALOGUE-LIST-73"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "balmora-lf5-cache-32mb-73",
+   "source": "docs/bugs/BALMORA-LF5-CACHE-32MB-73.md",
+   "what": "Its fix seen in play: At 32 MB Fast, a third trip to Balmora in one session can stop with \"Not enough memory to load balmora\" (code LF5): the model cache is about 16 KiB short for one resident's model",
+   "row": "vvardenfell-land",
+   "register": [
+    "BALMORA-LF5-CACHE-32MB-73"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  },
+  {
+   "id": "rain-drops-not-drawn-by-default-73",
+   "source": "docs/bugs/RAIN-DROPS-NOT-DRAWN-BY-DEFAULT-73.md",
+   "what": "Its fix seen in play: In rain and thunderstorm weather no rain is seen falling in first or third person, while the lightning, the sounds and the darker sky are there",
+   "row": "weather",
+   "register": [
+    "RAIN-DROPS-NOT-DRAWN-BY-DEFAULT-73"
+   ],
+   "todo": [],
+   "macro": null,
+   "proof": [],
+   "why": "no entry of the library shows it yet (register entry fixed in source, not yet confirmed in play)"
+  }
+ ]
+}

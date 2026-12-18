@@ -1,0 +1,45 @@
+#% macro 1
+#% what: The Mehra Milo journal over a quicksave and its load at the Ministry of Truth's top entrance: every stage so far, her note, a potion and the entrance key carried; the waypoint save ministry_key
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
+#% expect: journal A2_4_MiloGone = 15; item key_ministry_ext = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: ministry_key
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load beside Alvela Saram at the Ministry of
+# Truth's top entrance. Every journal stage set so far is read back by an assert, what the rung took is carried (her
+# note, the key to her quarters, a Levitation potion left, the entrance key, the Divine Intervention scroll Caius gave
+# at the promotion to Blades Apprentice, which Mehra Milo asks for), and the quest's status by dbg quest:
+# A2_4_MiloGone active at 15. The quicksave is the waypoint save ministry_key (slot 0 of the run's character): into the
+# Ministry by its upper back door next, its inner keys from the desks, Mehra Milo in the Prison Keep, no one killed.
+echo ladder keykept: the journal over a quicksave and its load at the Ministry's entrance, the waypoint save ministry_key
+dbg logtofile r28-keykept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vivec_city
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 15
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_private quarters = 1
+assert item p_levitation_q >= 1
+assert item key_ministry_ext = 1
+assert item sc_divineintervention >= 1
+dbg quest A2_4_MiloGone
+waitfor line "stage 15 now, active" timeout 10
+assert health > 0

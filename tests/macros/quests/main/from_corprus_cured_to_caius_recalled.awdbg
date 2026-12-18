@@ -1,0 +1,33 @@
+#% macro 1
+#% what: From the waypoint save corprus_cured: back to Caius Cosades, recalled to the Imperial City; promoted to Operative, his gold, clothes and ring, his last orders, kept over caius_recalled
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save corprus_cured from quests/main/from_yagrum_boots_to_corprus_cured
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 4133.9 4895.7 14842.7 ref 370589 object "divayth fyr"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: map bmcaius; journal A2_4_MiloGone = 1; journal A2_4_MiloCaiusGone = 5; item caius_ring = 1; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% saves: caius_recalled
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 27 (Morrowind.esm, quests A2_4_MiloCaiusGone 5 and
+# A2_4_MiloGone 1, Mehra Milo and the Lost Prophecies begun). It starts from the save corprus_cured that
+# quests/main/from_yagrum_boots_to_corprus_cured leaves, beside Divayth Fyr in the Hall of Fyr (the harness loads it
+# first: tests/macros/README.md, "Running one"). The stages: start (seg_from_corprus_cured); caiusback, operative and
+# recalled (seg_caius_recalled: the road back to Caius in Balmora, the teleport fallback, declared; his greeting tells
+# of his recall and names the promotion to Operative, asked by its link: 750 gold, his clothes and his ring,
+# A2_4_MiloCaiusGone 5; then his orders: the promotion to Operative, A2_4_MiloGone 1, Mehra Milo's note made ready and
+# Mehra Milo moved to the Ministry of Truth); recalledkept (seg_kept_caius_recalled: the journal over a quicksave and
+# its load, the waypoint save caius_recalled). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_corprus_cured
+call quests/main/seg_caius_recalled
+call quests/main/seg_kept_caius_recalled
+call quests/main/seg_end

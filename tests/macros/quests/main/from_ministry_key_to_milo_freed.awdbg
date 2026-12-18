@@ -1,0 +1,52 @@
+#% macro 1
+#% what: From ministry_key: in by the Ministry of Truth's upper back door, two locks opened by scrolls, its guards passed unseen, Mehra Milo given her scroll (A2_4_MiloGone 20), out by Divine Intervention
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target, give-items, force-cast
+#% start: save ministry_key from quests/main/from_caius_recalled_to_ministry_key
+#% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
+#% place: map vivec_city exterior base cell "3,-13" local 5934.6 6918.2 3632.9 global 30510.6 -99577.8 3632.9 ref 117273 object ex_velothi_loaddoor_02
+#% place: map vpi000 interior base cell "Ministry of Truth, Hall of Processing" local -62.0 -3232.0 608.0 ref 383366 object door_cavern_doors10
+#% place: map vpi002 interior base cell "Ministry of Truth, Prison Keep" local -536.3 -2139.9 -365.8 ref 383610 object ex_velothicave_door_03
+#% place: map vpi001 interior base cell "Ministry of Truth, Holding Cells" local -680.0 -363.0 88.0 ref 294923 object "mehra milo"
+#% place: map vivec_city exterior base cell "1,-13" local 511.1 5894.0 1383.6 global 8703.1 -100602.0 1383.6 ref 270726 object divinemarker
+#% expect: map vivec_city; journal A2_4_MiloGone = 20; item sc_ondusisunhinging = 0; item p_invisibility_e = 0; health > 0
+#% budget: 2700
+#% last-pass: unrecorded
+#% saves: milo_freed
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 29 (Morrowind.esm, quest A2_4_MiloGone 20, Mehra Milo
+# and the Lost Prophecies). It starts from the save ministry_key that quests/main/from_caius_recalled_to_ministry_key
+# leaves, beside Alvela Saram on the Ministry of Truth's top entrance (the harness loads it first: tests/macros/README.md,
+# "Running one"). The stages: start (seg_from_ministry_key); kit (seg_ministry_kit: two Open scrolls, two Invisibility
+# potions and a second Divine Intervention scroll given, declared); backdoor (the walk across the top to the upper back
+# door Alvela names as the best, reference 117273, then a potion drunk and the door used with her key,
+# seg_unseen_door_leg); hall (the Hall of Processing's ramp walked unseen to the Prison Keep's door, reference 383366,
+# lock 10); hallopen (an Open scroll read at it, seg_open_scroll); keepdoor (a second potion, the door used); keep (the
+# Prison Keep walked unseen to her cell's door, reference 383610, lock 15); keepopen (the second scroll); cells (the
+# door used, seg_spared_door_leg); mehra (seg_mehra_scroll: her scroll and her plan, A2_4_MiloGone 20); divine
+# (seg_divine_exit: out by the player's own scroll to Ebonheart); freedkept (seg_kept_milo_freed: the journal over a
+# quicksave and its load, the waypoint save milo_freed). The guards with fight 90 attack on sight and are never fought:
+# no Ordinator's blood is shed (Alvela's warning, the Ordinators' favour), and the potions keep them from seeing the
+# player. tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_ministry_key
+call quests/main/seg_ministry_kit
+call quests/main/seg_walk_to_door backdoor 1 2 117273 "the Ministry of Truth's upper back door, reference 117273" r29-backdoor-leg1
+call quests/main/seg_unseen_door_leg backdoor 2 2 117273 vpi000 "the upper back door used with Alvela Saram's key, unseen, reference 117273" r29-backdoor-leg2
+call quests/main/seg_walk_to_door hall 1 1 383366 "the Prison Keep's door at the top of the Hall of Processing, reference 383366" r29-hall
+call quests/main/seg_open_scroll hallopen vpi000 "an Open scroll read at the Prison Keep's door, lock 10" r29-hallopen
+call quests/main/seg_unseen_door_leg keepdoor 1 1 383366 vpi002 "the Prison Keep's door used, unseen, reference 383366" r29-keepdoor
+call quests/main/seg_walk_to_door keep 1 1 383610 "Mehra Milo's cell door in the Prison Keep, reference 383610" r29-keep
+call quests/main/seg_open_scroll keepopen vpi002 "an Open scroll read at Mehra Milo's cell door, lock 15" r29-keepopen
+call quests/main/seg_spared_door_leg cells 1 1 383610 vpi001 "her cell door used, reference 383610" r29-cells
+call quests/main/seg_mehra_scroll
+call quests/main/seg_divine_exit
+call quests/main/seg_kept_milo_freed
+call quests/main/seg_end

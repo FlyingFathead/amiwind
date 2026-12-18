@@ -324,6 +324,11 @@ class RefusalTests(unittest.TestCase):
                             ('"ex_gg_gateswitch_01"->Activate', {'force-target'}), ('activate', {'force-target'}),
                             ('dbg goto status', set()), ('dbg interact stop', set())):
             self.assertEqual(lib.shortcuts_in([line]), found, line)
+        # the numbered debug marks: setting one and going back to one are shortcuts; the two reports are not
+        for line, found in (('dbg mark', {'mark-recall'}), ('dbg mark door', {'mark-recall'}),
+                            ('dbg recall 2', {'mark-recall'}), ('dbg mark del 2', {'mark-recall'}),
+                            ('dbg mark spell', set()), ('dbg mark list', set()), ('dbg cast now', {'force-cast'})):
+            self.assertEqual(lib.shortcuts_in([line]), found, line)
         steps = ['dbg interact ref 67647 auto path', 'waitfor line "interact: done" timeout 60']
         f = Fixture(self).add('mechanics/tooling/walker.awdbg', head() + steps)
         self.assertRefused(f.check(), 'force-target, teleport, waypoint, not declared')
@@ -1144,6 +1149,137 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(ml.Library(ROOT, library=f.dir).check(), [])
         with self.assertRaises(ml.MacroError):
             ml.record(lib, 'smoke/ok', 'later', 'xyz', 'run2', 'today')
+
+
+class ShotNameTests(unittest.TestCase):
+    """dbg screenshot NAME and dbg logtofile NAME take A-Z a-z 0-9 - and _, up to the engine's AW_SHOTLOG_NAME
+    characters (engine/aga/src/aw_shotlog.c AW_ShotNameOk); the check refuses a name the engine would refuse, which
+    writes no still (SEEN-IN-PLAY-SWEEP-73)."""
+
+    def errors(self, *steps):
+        f = Fixture(self)
+        f.add('mechanics/followers/shots.awdbg', head(feature='followers') + list(steps))
+        return [e for e in ml.Library(ROOT, library=f.dir).check() if 'the engine takes a name' in e]
+
+    def test_the_engine_limit_is_read_from_the_tree(self):
+        self.assertEqual(ml.shot_name_limit(ROOT), 26)
+
+    def test_a_name_the_engine_refuses_is_refused(self):
+        self.assertEqual(self.errors('dbg screenshot a_still-name_of_26_chars_x', 'dbg logtofile off',
+                                     'dbg logtofile segment_1', 'dbg screenshot'), [])
+        self.assertEqual(len(self.errors('dbg screenshot werewolf_fp_sneak_paws_after_switch')), 1)
+        self.assertEqual(len(self.errors('dbg screenshot a_still-name_of_27_chars_xy')), 1)
+        self.assertEqual(len(self.errors('dbg screenshot still.name')), 1)
+        self.assertEqual(len(self.errors('dbg logtofile my/segment')), 1)
+
+
+class ReportWaitTests(unittest.TestCase):
+    """A report command prints all its lines while it runs; a waitfor line sees the lines of the step before it and its
+    own, so a second wait in a row for the same report's lines never sees them (SEEN-IN-PLAY-SWEEP-73: the two fighter
+    entries timed out on the combat report's "Actions:" line in the v0.0.74 release runs)."""
+
+    def errors(self, *steps):
+        f = Fixture(self)
+        f.add('mechanics/followers/report.awdbg', head(feature='followers') + list(steps))
+        return [e for e in ml.Library(ROOT, library=f.dir).check() if 'the second wait in a row' in e]
+
+    def test_a_second_wait_for_one_report_is_refused(self):
+        self.assertEqual(len(self.errors('dbg combat', 'waitfor line "Potions: " timeout 5',
+                                         'waitfor line "Actions: weighed " timeout 5')), 1)
+        self.assertEqual(len(self.errors('fargoth->GetCurrentAIPackage', 'waitfor line "-> 3" timeout 5',
+                                         'waitfor line "-> 3" timeout 5')), 1)
+
+    def test_the_report_asked_again_passes(self):
+        self.assertEqual(self.errors('dbg combat', 'waitfor line "Potions: " timeout 5', 'dbg combat',
+                                     'waitfor line "Actions: weighed " timeout 5'), [])
+        self.assertEqual(self.errors('dbg interact ref 113973 walk path', 'waitfor line "comes along" timeout 300',
+                                     'waitfor line "started again" timeout 180'), [])
+
+
+class FeatureRowCountTests(unittest.TestCase):
+    """The checks of each feature row (docs/macros/features.md and the summary of docs/macros/README.md;
+    SEEN-IN-PLAY-SWEEP-73): counted from the entries' features, the sweep list and the claims list, each check's state
+    as the quest chart's rungs (a pass in play from the tries ledger or a last-pass row written before it), never typed;
+    and the claims list's refusals."""
+    NOTES = 'docs/releases/notes/RELEASE-v0.0.74.md#company'
+    STEP = 'waitfor line "comes along" timeout 10'
+
+    def claim(self, cid, macro, **rows):
+        c = {'id': cid, 'source': self.NOTES, 'what': 'A follower goes through a load door with the player',
+             'row': 'followers', 'register': [], 'todo': ['SEEN-IN-PLAY-SWEEP-73'], 'macro': macro,
+             'proof': [self.STEP] if macro else []}
+        if not macro:
+            c['why'] = 'no entry yet: one that walks a follower through a door is to be written'
+        c.update(rows)
+        return c
+
+    def library(self, claims):
+        f = Fixture(self)
+        f.add('mechanics/followers/passed.awdbg',
+              head(feature='followers', last_pass='v0.0.74-dev4 7b698c2c0 2026-12-15 run_a') + [self.STEP, 'echo a'])
+        f.add('mechanics/followers/written.awdbg', head(feature='followers') + [self.STEP, 'echo b'])
+        f.add('claims.json', [json.dumps({'schema': 'claims 1', 'claims': claims}, indent=1)])
+        return ml.Library(ROOT, library=f.dir)
+
+    def good(self):
+        return self.library([self.claim('through-a-door', 'mechanics/followers/written'),
+                             self.claim('no-entry-yet', None)])
+
+    def test_each_row_counts_its_checks_passed_written_and_missing(self):
+        lib = self.good()
+        self.assertEqual(lib.check(), [])
+        items = {it['row']: it for it in ml.row_checks(lib, [])}
+        self.assertEqual(sorted(items), ['followers'])
+        it = items['followers']
+        self.assertEqual(it['counts'], {'PASSED': 1, 'WRITTEN': 1, 'MISSING': 1})
+        states = {c['name']: (c['state'], c['from']) for c in it['checks']}
+        self.assertEqual(states['mechanics/followers/passed'], ('PASSED', ['its feature']))
+        self.assertEqual(states['mechanics/followers/written'], ('WRITTEN', ['its feature', 'claim through-a-door']))
+        self.assertEqual(states['claim no-entry-yet'], ('MISSING', ['claim no-entry-yet']))
+        passed = [c for c in it['checks'] if c['state'] == 'PASSED'][0]
+        self.assertIn('v0.0.74-dev4, run run_a, 2026-12-15', passed['text'])
+
+    def test_the_pages_show_each_row_and_the_total_line(self):
+        lib = self.good()
+        total = '3 checks: 1 passed in play, 1 written, 1 missing'
+        self.assertEqual(ml.counts_text(3, {'PASSED': 1, 'WRITTEN': 1, 'MISSING': 1}), total)
+        index = ml.render_pages_index(lib, [], [], 'v0.0.75')
+        self.assertIn('## Checks per feature row', index)
+        self.assertIn('| Followers and companions (`followers`) | 3 | 1 | 1 | 1 |', index)
+        self.assertIn('**All rows: %s.**' % total, index)
+        page = ml.render_features_page(lib, [], 'v0.0.75')
+        self.assertIn('## Followers and companions (`followers`)', page)
+        self.assertIn(total + '.', page)
+        self.assertIn('| `claim no-entry-yet` | claim no-entry-yet | **MISSING**: no entry yet: ', page)
+        self.assertIn(ml.FEATURES_PAGE, ml.render_pages(lib, 'v0.0.75'))
+
+    def test_the_claims_list_refuses_a_claim_that_breaks_it(self):
+        cases = {
+            'needs why': self.claim('a', None, why=None),
+            'is not a step of entry': self.claim('b', 'mechanics/followers/written',
+                                                 proof=['waitfor line "never there" timeout 10']),
+            'names no row of docs/complete-game.json': self.claim('c', 'mechanics/followers/written', row='no-row'),
+            'is no entry of docs/bugs/bugs.json': self.claim('d', 'mechanics/followers/written',
+                                                             register=['NO-SUCH-ENTRY-99']),
+            'is not in the library': self.claim('e', 'mechanics/followers/nothing'),
+            'is no file of the tree': self.claim('f', 'mechanics/followers/written', source='docs/nothing.md'),
+        }
+        for words, c in cases.items():
+            c = {k: v for k, v in c.items() if not (k == 'why' and v is None)}
+            errors = self.library([c]).check()
+            self.assertTrue(any(words in e for e in errors), (words, errors))
+        errors = self.library([self.claim('twice', None), self.claim('twice', None)]).check()
+        self.assertTrue(any('id twice twice' in e for e in errors), errors)
+
+    def test_the_real_claims_list_ships_with_its_schema(self):
+        listed = set(json.loads((ROOT / 'tools/release-files.json').read_text(encoding='utf-8')))
+        for name in (ml.CLAIMS, ml.CLAIMS_SCHEMA, ml.FEATURES_PAGE):
+            self.assertIn(name, listed)
+        schema = json.loads((ROOT / ml.CLAIMS_SCHEMA).read_text(encoding='utf-8'))
+        self.assertEqual(schema['$defs']['claim']['required'], list(ml.CLAIM_KEYS))
+        claims = ml.Library(ROOT).claims()
+        self.assertEqual(claims['schema'], 'claims 1')
+        self.assertTrue(claims['claims'])
 
 
 if __name__ == '__main__':

@@ -454,6 +454,7 @@ void AW_DebugInit(void) {
     {extern void AW_ExecInit(void);AW_ExecInit();}   /* dbg batch, aw_batch: the step executor (CONSOLE-HOST-CHANNEL-FAST-73) */
     {extern void AW_ScriptInit(void);AW_ScriptInit();}   /* dbgscript, dbg script: steps on the executor (DBG-SCRIPT-LOADFILE-73) */
     AW_ShotLogInit();   /* dbg screenshot, dbg logtofile (MACRO-SHOT-AND-DONE-NOTIFY-74, DBG-LOGTOFILE-SEGMENTS-74) */
+    {extern void AW_ReaderInit(void);AW_ReaderInit();}   /* dbg reader: the reader's Take and Close (DBGSCRIPT-READER-CLOSE-TAKE-75) */
     Cvar_RegisterVariable(&aw_census_type);aw_intro_census_legacy=AW_CensusLegacy;   /* CENSUS-INTRO-SCRIPTS-62 */
     Cmd_AddCommand("aw_census_type_set",AW_CensusTypeCommand);       /* census type amiwind|legacy|original */
     Cmd_AddCommand("aw_census_legacy",AW_CensusLegacyCommand);       /* the older alias (OPENING-REGRESSION-64) */

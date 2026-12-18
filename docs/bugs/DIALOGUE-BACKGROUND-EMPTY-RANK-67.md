@@ -4,12 +4,12 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
-| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (7 releases); the last look: a sighting, 18 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (branch v0.0.67-dialvars), 18 November 2026. |
+| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | Fixed in source in v0.0.67-dev3 (branch v0.0.67-dialvars), 18 November 2026; not in a release yet. |
 | Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
-| Where | the dialogue window, topic Background, with Hul (a pauper in Balmora, no faction): the answer is the faction members' line with its rank and faction names left empty; either the answer's faction condition is not read, so a person without a faction gets the members' line, or the text variables are not filled; to be measured against the original and OpenMW |
+| Where | the dialogue window, topic Background, with Hul (a pauper in Balmora, no faction): the answer is the faction members' line with its rank and faction names left empty; either the answer's faction condition is not read, so a person without a faction gets the members' line, or the text variables are not filled; to be measured against the original and OpenMW; reproduced by the automated run of the macro mechanics/dialogue/dialogue_background_goodbye (tests/sessions/dialogue_background_goodbye.txt, the step at line 39; page docs/MACROS.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 18 November 2026, in v0.0.67-dev2 |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev3 (branch v0.0.67-dialvars) | 2026-11-18 | tests/test_dialogue_text_variables.py (BackgroundAnswers, DefineCheck); the table baked from Morrowind.esm on the branch | people without a faction answer Background with the line for anyone (Hul and Heddvild: I am NAME, CLASS.); the dialogue table's define check stops the build on a faction members' answer given to a speaker without a faction |
+| confirmed in play | a scripted test session | v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) | 2026-12-18 | The macro mechanics/dialogue/dialogue_background_goodbye on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: Hul and Heddvild in Balmora, who belong to no faction, answer Background with the line for anyone (a name and a class), never a sentence with an empty rank and faction. All the session's checks passed; stills and a clip in the gallery. | The fix of v0.0.67-dev3 seen working in play on the current image. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -51,6 +52,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-18: seen again in v0.0.67-dev2: Seen again with a second person (the maintainer's picture, 2026-11-18): Heddvild in Balmora answers Background with "I am Heddvild, Barbarian and of the ." So it is not one person's answer: the rank and faction words of this answer are ...
 - 2026-11-18: v0.0.67-dev2: Cause found by number: the answer choice, not the text variables.
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev3 (branch v0.0.67-dialvars); tests/test_dialogue_text_variables.py (BackgroundAnswers, DefineCheck); the table baked from Morrowind.esm on the branch: people without a faction answer Background with the line for anyone (Hul and Heddvild: I am NAME, CLASS.); the dialogue table's define check stops the build on a faction members' answer given to a speaker without a faction
+- 2026-12-18: confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d); The macro mechanics/dialogue/dialogue_background_goodbye on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: Hul and Heddvild in Balmora, who belong to no faction, answer Background with the line for anyone (a name and a class), never a sentence with an empty rank and faction. All the session's checks passed; stills and a clip in the gallery.: The fix of v0.0.67-dev3 seen working in play on the current image.
 
 <!-- END GENERATED TIMELINE -->
 
@@ -82,6 +84,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [AW-STATE-32-SLOTS-48](AW-STATE-32-SLOTS-48.md): The game state table holds 32 globals, 32 quests and 32 items; the game has 143 globals and 318 journal topics
 - [AW25-06](AW25-06.md): Quicksave shown as empty; save ordering confusing
 - [AZURA-RING-NOT-IN-WORLD-72](AZURA-RING-NOT-IN-WORLD-72.md): After Azura's spirit ends the main quest in the Facility Cavern, the Ring of Azura is not there: it is not drawn and cannot be taken
+- [BALMORA-STRIDER-TOWN-TABLE-ONLY-75](BALMORA-STRIDER-TOWN-TABLE-ONLY-75.md): Balmora's silt strider offers only the ride back to Seyda Neen, not his own destinations
 - [BAR-FLAP-MELDOR-NO-FOCUS-74](BAR-FLAP-MELDOR-NO-FOCUS-74.md): The counter flap in Meldor's armour shop in Balmora cannot be aimed at: the use key finds nothing on it
 - [BC-TREE-FLOATING-60](BC-TREE-FLOATING-60.md): A Bitter Coast tree near cell -2,-8 floats above the ground
 - [BODY-SEARCH-NOT-ACTOR-RECORD-70](BODY-SEARCH-NOT-ACTOR-RECORD-70.md): A body's search shows the person's things from the game data and earlier searches only: what a script, a conversation or Companion Share gave the person (a mercenary's contract gold) is missing from the body, and what a script took from it is still there
@@ -230,6 +233,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - INVENTORY-ITEM-MODEL-PATH-59 (no report page): The inventory catalogue refuses every item whose world model comes from the item model table (progs/items/)
 - [INVENTORY-LOAD-RISES-ON-DROP-72](INVENTORY-LOAD-RISES-ON-DROP-72.md): The carried load rises while items are dropped from the inventory (877 shown)
 - [INVENTORY-OPEN-COST-MANY-KINDS-61](INVENTORY-OPEN-COST-MANY-KINDS-61.md): With hundreds of kinds of item the inventory takes seconds to open, and every Tab reads the item file again
+- [INVISIBILITY-NEVER-BROKEN-75](INVISIBILITY-NEVER-BROKEN-75.md): The player's Invisibility lasts its whole duration even through casting, attacking and using or taking items
 - [ITEM-ADDED-COPIES-TAKE-ONE-COPYS-WEAR-74](ITEM-ADDED-COPIES-TAKE-ONE-COPYS-WEAR-74.md): Copies added to an item whose only copy is partly used or damaged take that copy's wear
 - [ITEM-AIM-UNDER-OTHERS-69](ITEM-AIM-UNDER-OTHERS-69.md): The Iron Dagger on the Census and Excise Office table is hard to aim at: the items around and over it take the aim
 - [ITEM-LAST-COPY-WORN-AS-WHOLE-74](ITEM-LAST-COPY-WORN-AS-WHOLE-74.md): A partly used or damaged copy that becomes an item's only copy is worn as a whole one
@@ -386,6 +390,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [REST-CUT-TOO-OFTEN-67](REST-CUT-TOO-OFTEN-67.md): Wilderness rests are cut short by a creature far more often than the original's one in four
 - [REST-OWNED-BED-ALWAYS-REFUSED-62](REST-OWNED-BED-ALWAYS-REFUSED-62.md): Someone else's bed was always refused; in the original sleeping in it is a crime only when someone sees it
 - [ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68](ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68.md): After a visit to the courtyard, the Census and Excise Office's back room answers the use key with the town's outdoor rows, so its items have no focus row
+- [ROOM-CONTAINER-AXIS-BOX-TAKES-AIM-75](ROOM-CONTAINER-AXIS-BOX-TAKES-AIM-75.md): In a room, a turned container stacked on another takes the use key and the overlay while the crosshair is on the side of the container below it
 - [ROOM-HALL-OF-MINISTRY-RATS-NOT-DISABLED-67](ROOM-HALL-OF-MINISTRY-RATS-NOT-DISABLED-67.md): Mournhold Temple: Hall of Ministry holds seven Infected Rats at the start of a new game, and one attacks: their script should keep them away until the Crimson Plague quest
 - [ROOM-NORENEN-DUR-ATRONACHS-DIE-67](ROOM-NORENEN-DUR-ATRONACHS-DIE-67.md): Norenen-dur, Basilica of Divine Whispers: two of its three atronachs are dead seconds after they attack, without the player striking
 - [ROOM-SCRIPTED-ACTIVATOR-NO-USE-68](ROOM-SCRIPTED-ACTIVATOR-NO-USE-68.md): Inside a room a scripted activator drawn as a room placement shows its name but takes no use: the Halls of Penumbra's ice wall cannot be used with the Flaming Eye, so The Ritual of the Sun cannot go on
@@ -406,6 +411,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-LOCALS-BOUND-UNDER-GAME-66](SAVE-LOCALS-BOUND-UNDER-GAME-66.md): The saved script locals are bounded at 8,192 values while the base game alone declares 7,388
 - [SAVE-MADE-RECORDS-64-CAP-66](SAVE-MADE-RECORDS-64-CAP-66.md): Made spells, enchanted items, potions and filled soul gems are capped at 64 each in the saved game
 - [SAVE-REFUSED-MESSAGE-WRONG-REASON-70](SAVE-REFUSED-MESSAGE-WRONG-REASON-70.md): A save refused while the player is in noclip, has a book open or waits for a load says "Save unavailable: complete registration and release first, and check the writable save folder."
+- [SAVE-REFUSED-VALUE-RANGE-NIBANI-75](SAVE-REFUSED-VALUE-RANGE-NIBANI-75.md): A save after Nibani Maesa's test in the Urshilaku Camp is refused as a value out of range
 - [SAVE-REVEALED-PLACES-128-CAP-66](SAVE-REVEALED-PLACES-128-CAP-66.md): The places a script reveals on the map stop at 128 while the dialogue results alone call ShowMap 249 times
 - [SAVE-SCRIPT-ROW-HINT-ONLY-65](SAVE-SCRIPT-ROW-HINT-ONLY-65.md): A saved script's values are matched to the compiled script only by its row: a rebuild in another order drops them
 - [SAVE-STATE-FIXED-CAPS-66](SAVE-STATE-FIXED-CAPS-66.md): The save keeps the changes since a new game in fixed-size parts that are too small for the game, so a save can lose state or be refused
@@ -438,6 +444,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [TALK-IGNORED-4S-AFTER-WINDOW-74](TALK-IGNORED-4S-AFTER-WINDOW-74.md): Using a person within four seconds of a conversation window opening does nothing
 - TALK-PROMPT-NOT-TALKABLE-54 (no report page): The Talk prompt shows for any target with a voice string: hostile, dead, knocked out or without dialogue
 - [TAXMAN-BODY-NO-GROUND-UNDER-IT-73](TAXMAN-BODY-NO-GROUND-UNDER-IT-73.md): Processus Vitellius' body in Seyda Neen finds no ground under it, so the game keeps it waiting to fall for as long as the town is loaded
+- [TELEKINESIS-COURTYARD-BARREL-NO-RANGE-74](TELEKINESIS-COURTYARD-BARREL-NO-RANGE-74.md): With Telekinesis active, the ring barrel in the Seyda Neen census courtyard cannot be used from farther than the normal reach
 - [TELEKINESIS-OUTDOOR-PLANTS-NO-RANGE-74](TELEKINESIS-OUTDOOR-PLANTS-NO-RANGE-74.md): With Telekinesis active, outdoor plants can still only be harvested from the normal reach
 - [THIRDPERSON-ANIMS-AUDIT-62](THIRDPERSON-ANIMS-AUDIT-62.md): Third-person actions are not all mapped to the original's animation groups
 - [TORCH-HIDES-HELM-62](TORCH-HIDES-HELM-62.md): Holding a torch makes the worn helm disappear from the third-person body and the inventory figure; it returns when the torch is put away

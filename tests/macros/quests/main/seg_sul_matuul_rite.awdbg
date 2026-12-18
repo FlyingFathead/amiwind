@@ -1,0 +1,55 @@
+#% macro 1
+#% what: To Sul-Matuul in the Ashkhan's yurt with Zabamund's permission: the Nerevarine prophecies, his initiation rite (Sul-Senipul's Bonebiter Bow) and the way to the Urshilaku Burial Caverns
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
+#% expect: journal A2_1_MeetSulMatuul = 42; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 15 (Morrowind.esm, quest A2_1_MeetSulMatuul). Stage ashkhan, leg 3 of 3
+# (legs 1 and 2 are the entry's: out of Zabamund's yurt by its door 130229, across the camp to the Ashkhan's yurt and in
+# by its door 124311): the walk to Sul-Matuul (reference 146607) over the yurt's path grid, never a teleport. Stage
+# rite: his greeting at A2_1_MeetSulMatuul 35 to a player he has not spoken to is INFO 320763559347430317 ("...
+# sent you to talk with me about the Nerevarine prophecies"), so the topic is asked by its link there; his answer at
+# 30 or more, INFO 26046267772728426298, names the initiation rite and changes no index; initiation rite at 30 or more
+# is INFO 798277064645198 (Journal A2_1_MeetSulMatuul 40: fetch Sul-Senipul's Bonebiter Bow from the Urshilaku Burial
+# Caverns), asked by its link in that answer. Stage caverns: Urshilaku burial caverns, linked in his rite answer, is
+# INFO 109157293168932349 (Journal 42: the caverns' door south-southeast of the camp, halfway to Red Mountain).
+echo ladder ashkhan: leg 3 of 3, Sul-Matuul in the Ashkhan's yurt of the Urshilaku camp, reference 146607
+dbg logtofile r15-ashkhan-leg3
+until line "goto: done: reached" tries 4
+dbg goto ref 146607 walk path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+dbg screenshot arrived
+echo ladder rite: Zabamund's permission told to Sul-Matuul, the Nerevarine prophecies and his initiation rite, the Bonebiter Bow
+waitfor alive "sul-matuul" timeout 30
+assert map ridb50846d67
+assert journal A2_1_MeetSulMatuul = 35
+dbg interact ref 146607 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg autodialogue guided link:nerevarine_prophecies
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided link:initiation_rite
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_1_MeetSulMatuul = 40 timeout 10
+echo ladder caverns: the way to the Urshilaku Burial Caverns, asked of Sul-Matuul
+dbg autodialogue guided link:urshilaku_burial_caverns
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_1_MeetSulMatuul = 42 timeout 10
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

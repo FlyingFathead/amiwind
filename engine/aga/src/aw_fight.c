@@ -563,18 +563,22 @@ static void no_swing_reason(edict_t *p){
     Con_Printf("dbg %s: %d presses of the attack button in %.1f s and no swing: %s\n",command_words[fight.a.command],
                fight.unanswered,realtime-fight.unanswered_from,why);
 }
-/* FIGHTALL-ALLY-IN-LINE-STALL-74: the line that stayed blocked, said with what held it last, the sidestep's way and the
- * place (the debug HUD's words for the facing) */
+/* FIGHTALL-ALLY-IN-LINE-STALL-74: the line that stayed blocked, said with what held it last, the walk round the target
+ * (its last way, its turns back, its seconds of play) and the place (the debug HUD's words for the facing) */
 static void line_end(edict_t *p,edict_t *t,float seconds){
-    char facing[24],by[80];
+    char facing[24],by[80],round[96];
     AW_InteractViewWords(cl.viewangles[YAW],cl.viewangles[PITCH],facing,sizeof(facing));
     if(fight.line_by>0 && fight.line_by<sv.num_edicts){
         edict_t *e=EDICT_NUM(fight.line_by);
         Q_snprintf(by,sizeof(by),"%s (entity %d)",e->v.netname?pr_strings+e->v.netname:"an actor",fight.line_by);
     }else Q_strcpy_bounded(by,fight.line_by<0?"the blow finding no one":"the world, or nothing the crosshair read",sizeof(by));
-    Con_Printf("dbg %s: the line to %s (entity %d) stayed blocked %.1f s of real time, last by %s; the sidestep went %s; "
+    if(fight.line.round)Q_snprintf(round,sizeof(round),"the walk round it went %s last, turned back %d time%s, %.1f s of play",
+                                   fight.line.way<0?"left":"right",fight.line.turns,fight.line.turns==1?"":"s",
+                                   fight.line.played);
+    else Q_strcpy_bounded(round,"the walk round it had not started",sizeof(round));
+    Con_Printf("dbg %s: the line to %s (entity %d) stayed blocked %.1f s of real time, last by %s; %s; "
                "at map %s, the fighter local %ld %ld %ld, facing %s; the target local %ld %ld %ld\n",
-               command_words[fight.a.command],fight.name,NUM_FOR_EDICT(t),seconds,by,fight.line.way<0?"left":"right",
+               command_words[fight.a.command],fight.name,NUM_FOR_EDICT(t),seconds,by,round,
                sv.name,(long)p->v.origin[0],(long)p->v.origin[1],(long)p->v.origin[2],facing,
                (long)t->v.origin[0],(long)t->v.origin[1],(long)t->v.origin[2]);
 }
@@ -582,6 +586,13 @@ static void line_end(edict_t *p,edict_t *t,float seconds){
  * crosshair's column, its ray, the hit cone), NULL none; *GAP its distance to the reach, *HOW the rule's words. No
  * count, no line. */
 edict_t *AW_CombatBlowTarget(edict_t *p,float *gap,const char **how);
+/* FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74: a body the crosshair's confirmation looks through (aw_inspect.c AW_InspectTargetPast):
+ * any dead actor but the target. The original's blow never meets the dead (OpenMW 0.53 mwmechanics/combat.cpp
+ * getHitContact 713 skips them; its line of sight, mwphysics/mtphysics.cpp hasLineOfSight 754-772, the world, the ground
+ * and doors only) and the blow's own rule here passes them (aw_combat.c melee_body). Before, a body lying in front of the
+ * target held the pick: dbg fightallhostiles stood 10 s at Urven Davor with the dead Favel Gobor in the view ("crosshair
+ * on entity 4, not it"), no swing, the step FAILED (Vivec, Black Shalk Cornerclub, the v0.0.74-dev9 ladder rung 10). */
+static int body_in_line(edict_t *e){return e!=fight.target && dead(e);}
 static void fight_step(edict_t *p){
     edict_t *t=fight.target;aw_fight_view_t v;aw_fight_move_t m;vec3_t mid;float seconds,hit,progress,gap;
     int want=0,clock,s,looked,blocked;aw_fight_counts_t now;aw_aimpoint_t aimed;edict_t *holder;
@@ -631,12 +642,13 @@ static void fight_step(edict_t *p){
     }
     /* the crosshair: turned to the aim point in reach, the pick the inspect HUD uses (aw_inspect.c AW_InspectTarget: the
      * rendered view's ray against the drawn frames, walls and brushes in front) must hold the target before a strike;
-     * another actor, a static, the world, nothing within its reach or a view in collision is no confirmation */
+     * another live actor, a static, the world, nothing within its reach or a view in collision is no confirmation; a
+     * body is looked through (body_in_line, FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74) */
     fight.pick=-1;fight.blow=0;looked=blocked=0;holder=NULL;
     if(v.gap<=v.reach*AW_FIGHT_IN_REACH && fabs(v.yaw_error)<=AW_FIGHT_FACE_STRIKE &&
        fabs(v.pitch_error)<=2*AW_FIGHT_FACE_STRIKE){
         int n=0;float focal[3],blow_gap;const char *way;edict_t *blow;
-        if(AW_InspectTarget(&n,focal)>0)fight.pick=n;
+        if(AW_InspectTargetPast(&n,focal,body_in_line)>0)fight.pick=n;
         /* the blow's own rule (aw_combat.c AW_CombatBlowTarget, the one a swing's hit uses): the crosshair can hold
          * the target while the blow takes a nearer actor in the crosshair's column, an ally beside it; no swing then,
          * the aim's sidestep for a clear line, said once per actor in the way */
@@ -674,13 +686,22 @@ static void fight_step(edict_t *p){
         }
     }
     /* FIGHTALL-ALLY-IN-LINE-STALL-74: the line's clock in real time (aw_fight.h aw_fight_line_t), which the fight's own
-     * sidestep or walk in does not restart, and the sidestep's one way, away from what holds the line. Before, the count
+     * walk round the target does not restart, and that walk's first way, away from what holds the line. Before, the count
      * was the frame time, which the host caps at 0.1 s a frame, set back to 0 by every frame not turned to the aim point
      * within the strike's share of the reach, and the sidestep went right and left in turn: a run stood 58.7 s in front
      * of an enemy with an ally in the line, and its end never came. */
     v.off_target=AW_FightLineStep(&fight.line,realtime,looked,blocked,
                                   holder?AW_FightLineAway(p->v.origin,t->v.origin,holder->v.origin):0,t->v.origin,
                                   fight.reach);
+    /* FIGHTALL-ALLY-IN-LINE-STALL-74 (come back in v0.0.75-dev1): blocked that long, the walk round the target at its
+     * striking reach (aw_fight.h AW_FightArcStep), its way turned back when it gets no further round or a follower keeps
+     * walking into the line; judged in the frame's time of play, the movement's own (the host caps a frame at 0.1 s),
+     * by the step to the side held through the frame that made it. A follower is never moved or asked: the player walks
+     * round as a player does. Its tries used, or AW_FIGHT_OFF_TARGET of real time in all: the run ends, said */
+    if(v.off_target>=AW_FIGHT_STALL &&
+       !AW_FightArcStep(&fight.line,p->v.origin,t->v.origin,(float)host_frametime,(fight.held&(HOLD_LEFT|HOLD_RIGHT))!=0)){
+        line_end(p,t,v.off_target);stop(AW_FIGHT_OFF_TARGET_END);return;
+    }
     v.line_way=fight.line.way;
     if(v.off_target>AW_FIGHT_OFF_TARGET){line_end(p,t,v.off_target);stop(AW_FIGHT_OFF_TARGET_END);return;}
     /* the swings: one started each time the hands go into the punch */

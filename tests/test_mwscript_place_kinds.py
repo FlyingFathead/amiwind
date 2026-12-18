@@ -169,8 +169,13 @@ class PlaceKindsEngine(unittest.TestCase):
         self.assertLess(flush.index('deleted_script(deleted_pending[i]);'), flush.index('placed_gone(deleted_pending[i]);'))
         gone = host[host.index('static void placed_gone(uint32_t ref){'):]
         gone = gone[:gone.index('\n}\n')]
-        self.assertIn('AW_ActorsPlacedForget(ref);', gone)
-        self.assertIn('r->fields=0;AW_LedgerTidy(&aw_ledger,ref);', gone)
+        # DBG-SPAWN-SLOT-REUSE-KEEPS-HEALTH-74: its key forgotten whole (the actors' row, the world change list's row and
+        # everything else kept under it: the next placement given the key is a new reference)
+        self.assertIn('key_forget(ref);', gone)
+        forget = host[host.index('static void key_forget(uint32_t key){'):]
+        forget = forget[:forget.index('\n}\n')]
+        self.assertIn('AW_ActorsPlacedForget(key);', forget)
+        self.assertIn('r->fields=0;AW_LedgerTidy(&aw_ledger,key);', forget)
         self.assertIn('ref<AW_ACTORS_PLACED || ref>(AW_ACTORS_PLACED|0xFFFFF)', gone)
 
 

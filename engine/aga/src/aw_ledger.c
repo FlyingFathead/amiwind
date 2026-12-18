@@ -381,6 +381,13 @@ int AW_LedgerRankSet(aw_ledger_t *l,uint32_t key,int rank){
     l->rank[at].key=key;l->rank[at].rank=(int16_t)rank;l->rank_count++;
     return 1;
 }
+int AW_LedgerRankDrop(aw_ledger_t *l,uint32_t key){
+    int at=rank_from(l,key);
+    if(at>=l->rank_count || l->rank[at].key!=key)return 0;
+    memmove(&l->rank[at],&l->rank[at+1],(size_t)(l->rank_count-at-1)*sizeof(aw_ledger_rank_t));
+    l->rank_count--;
+    return 1;
+}
 
 /* --- slice 4: the script and dialogue tables and the named facts (aw_ledger.h) --- */
 uint32_t AW_LedgerNameHash(const char *id){

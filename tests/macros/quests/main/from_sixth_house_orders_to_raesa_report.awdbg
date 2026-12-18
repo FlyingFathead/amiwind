@@ -1,0 +1,30 @@
+#% macro 1
+#% what: From the waypoint save sixth_house_orders: to Raesa Pullia at Fort Buckmoth, the patrol's report, the cave called Ilunibi near Gnaar Mok and Dagoth Gares, kept over raesa_report
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save sixth_house_orders from quests/main/from_nibani_test_to_sixth_house_orders
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map rib1fd0c30b5 interior base cell "Buckmoth Legion Fort, Interior" local 1.3 503.9 -121.0 ref 352879 object "raesa pullia"
+#% expect: journal A2_2_6thHouse = 10; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% saves: raesa_report
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 19 (Morrowind.esm, quest A2_2_6thHouse, to 10). It starts
+# from the save sixth_house_orders that quests/main/from_nibani_test_to_sixth_house_orders leaves (the harness loads it
+# first: tests/macros/README.md, "Running one"). The stages: start (seg_from_sixth_house_orders); buckmoth and raesa
+# (seg_raesa_report: one leg to Raesa Pullia in Buckmoth Legion Fort, a declared teleport, and the Sixth House base
+# asked by the link in her greeting with its Continue, 10); raesakept (seg_kept_raesa: the journal over a quicksave and
+# its load, the waypoint save raesa_report). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_sixth_house_orders
+call quests/main/seg_raesa_report
+call quests/main/seg_kept_raesa
+call quests/main/seg_end

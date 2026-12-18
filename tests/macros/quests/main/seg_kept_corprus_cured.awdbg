@@ -1,0 +1,39 @@
+#% macro 1
+#% what: The Corprus Cure journal over a quicksave and its load in the Hall of Fyr: every stage so far, the boots given, no inmate's killing noted, the quest read finished; the waypoint save corprus_cured
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 4133.9 4895.7 14842.7 ref 370589 object "divayth fyr"
+#% expect: loaded; map ri7f818982ea; journal A2_3_CorprusCure = 50
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load beside Divayth Fyr in the Hall of Fyr.
+# Every journal stage set so far is read back by an assert, the boots given away, the warden's warning kept and no
+# inmate's killing noted (A2_3_CorprusKiller at 0), and the quests' status by dbg quest: A2_3_CorprusCure finished at
+# 50 (the finishing flag as Tribunal.esm and Bloodmoon.esm write it). The quicksave is the waypoint save corprus_cured
+# (slot 0 of the run's character): back to Caius Cosades next.
+echo ladder curedkept: the journal over a quicksave and its load in the Hall of Fyr, the waypoint save corprus_cured
+dbg logtofile r26-curedkept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri7f818982ea
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_3_Corprus_Vistha = 1
+assert journal A2_3_CorprusKiller = 0
+assert item dwemer_boots of flying = 0
+assert item gold_001 >= 1800
+dbg quest A2_3_CorprusCure
+waitfor line "stage 50 now, finished" timeout 10
+assert health > 0

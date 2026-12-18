@@ -2368,11 +2368,30 @@ static void roomgrow(void){
     assert(strstr(console,"KiB more of the Hunk taken for its models (chim_reserve_kib 2048 kept)"));
     assert(!strstr(console,"of the free Fast RAM taken") && fake_allocs==0);
     ChimZone_Stats(&s);assert(s.banks==2 && s.kind_blocks[CHIM_KIND_MODEL]==2);
-    /* the Hunk keeps chim_reserve_kib and CHIM_ROOM_REST_KIB (what the map loads after the zone) */
-    assert(HEAP_BYTES-(low+high)>=(2048+1553)*1024 && HEAP_BYTES-(low+high)<(2048+1553)*1024+CHIM_ROOM_HUNK_LEAST);
+    /* the Hunk keeps chim_reserve_kib, CHIM_ROOM_REST_KIB (what the map loads after the zone) and CHIM_ROOM_PLAY_KIB
+     * (the temporary blocks of play: AKULAKHAN-CHAMBER-32MB-STALL-53, where the take that kept only the first two
+     * left the chamber's end fight 221,312 bytes under the 2 MiB line) */
+    assert(HEAP_BYTES-(low+high)>=(2048+1553+256)*1024 && HEAP_BYTES-(low+high)<(2048+1553+256)*1024+CHIM_ROOM_HUNK_LEAST);
+    assert(strstr(console,"the Hunk keeps 1553 KiB for what the map loads after the zone and 256 KiB for its play"));
+    assert(!strstr(console,"kept for its play taken for its models too"));
     end_map();
     ChimZone_Stats(&s);assert(s.banks==0);
-    /* nothing to take (Extra RAM off, the Hunk's rest under 64 KiB past a 128 KiB zone): refused */
+    /* the Hunk's rest under 64 KiB once the play's share is kept: the third step takes that share as well, the room
+     * loads as it did before v0.0.75 and the console says the gap can pass under chim_reserve_kib in play */
+    fake_machine(16,4,0);reset_engine();Chim_Init();set_cvar("aw_autoram",0);memory_start();
+    set_cvar("chim_zone_kib",128);set_cvar("chim_buffer_kib",(float)buffer_kib);
+    reserve_kib=(HEAP_BYTES-(long)(low+high)-64-(128+32+1553+256)*1024)/1024;
+    set_cvar("chim_reserve_kib",(float)reserve_kib);
+    assert(room_load());
+    assert(!strstr(console,"KiB more of the Hunk taken for its models"));
+    assert(strstr(console,"KiB of the Hunk kept for its play taken for its models too: the Hunk gap can pass under "
+                          "chim_reserve_kib"));
+    ChimZone_Stats(&s);assert(s.banks==2 && s.kind_blocks[CHIM_KIND_MODEL]==2);
+    assert(HEAP_BYTES-(low+high)>=(reserve_kib+1553)*1024 && HEAP_BYTES-(low+high)<(reserve_kib+1553)*1024+CHIM_ROOM_HUNK_LEAST);
+    end_map();
+    ChimZone_Stats(&s);assert(s.banks==0);
+    /* nothing to take (Extra RAM off, the Hunk's rest under 64 KiB past a 128 KiB zone with nothing kept for play):
+     * refused */
     fake_machine(16,4,0);reset_engine();Chim_Init();set_cvar("aw_autoram",0);memory_start();
     set_cvar("chim_zone_kib",128);set_cvar("chim_buffer_kib",(float)buffer_kib);
     reserve_kib=(HEAP_BYTES-(long)(low+high)-64-(128+32+1553)*1024)/1024;

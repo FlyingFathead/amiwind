@@ -44,7 +44,8 @@ static void hand(void){memset(field_values,0,sizeof(field_values));field_values[
     field_values[2]._float=1;field_values[3]._float=sv.time-.2;field_values[4]._float=1;player.v.weaponframe=2;player.v.weaponmodel=1;}
 
 /* the exports, each forced to fail when FAIL names it; NAMED: it names its part first (AW_SaveRefusePart) */
-enum {NONE,SCRIPT,SCRIPT_NAMED,SCRIPT_ROW,IDENT,CHANGES,CHANGES_ROW,OBJECTS,ACTORS,ACTORS_NAMED,ACTORS_GROWN_ROW,JOURNAL,SEQUENCE};
+enum {NONE,SCRIPT,SCRIPT_NAMED,SCRIPT_ROW,IDENT,CHANGES,CHANGES_ROW,OBJECTS,ACTORS,ACTORS_NAMED,ACTORS_GROWN_ROW,JOURNAL,SEQUENCE,
+      FIELD};
 static int fail,block_tries;
 static int step_busy;static int busy_hook(void){return step_busy;}   /* SAVE-INSIDE-SCRIPT-STEP-66: the host's script step */
 static int script_export(struct aw_ledger_s *l){
@@ -136,8 +137,15 @@ int main(int argc,char **argv){
     {int keep=aw_jhist.count;aw_jhist.count=AW_JHIST_MAX+1;refused_with(JOURNAL,"the dated journal");aw_jhist.count=keep;}
     /* every generation number used */
     {uint32_t keep=world.sequence;world.sequence=0xffffffffU;refused_with(SEQUENCE,"the generation number");world.sequence=keep;}
-    /* after them all, a good save writes the other generation with the next number */
+    /* SAVE-REFUSED-VALUE-RANGE-NIBANI-75: a value the save's codec refuses names its field, its value and its range */
+    {int keep=aw_character.level;aw_character.level=0;
+     refused_with(FIELD,"Save refused: the character's level 0 is out of its range 1..2147483647; previous saves retained.");
+     aw_character.level=keep;}
+    /* after them all, a good save writes the other generation with the next number; a health above its maximum (a drain's
+     * end, a fortify's end, a script) is written, never refused (it was: "a value out of its range") */
+    aw_character.current[0]=60;
     assert(AW_SaveWrite(1) && world.sequence==3 && file_bytes(1,now)>0 && strstr(line,"Saved Manual 1"));
+    aw_character.current[0]=50;
     /* SAVE-INSIDE-SCRIPT-STEP-66 (the save contract, rule 6): a save asked for inside a script step is queued, not
      * taken: nothing is written and the generation number stays; the step's second half (a second ingredient, the other
      * half of a scripted transfer) happens; the settled frame's tick writes it, and the save holds the item once, with

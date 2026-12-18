@@ -1,0 +1,43 @@
+#% macro 1
+#% what: The Mehra Milo journal over a quicksave and its load in Holamayan Monastery: every stage so far, Blatta Hateria's boat on offer, the keys and her note carried; the waypoint save holamayan
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 21.0 -605.0 -423.0
+#% expect: map ri2b39324e8f; journal A2_4_MiloGone = 22; journal A2_4_Milo_hola_go = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: holamayan
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load in Holamayan Monastery, just inside its
+# portal. Every journal stage set so far is read back by an assert, what the rung kept is carried (her note, the key
+# to the Ministry's outer doors, Caius's ring), and the quest's status by dbg quest: A2_4_MiloGone active at 22. The
+# quicksave is the waypoint save holamayan (slot 0 of the run's character): to Mehra Milo and Master Gilvas Barelo in
+# the monastery's library next (MoveMehra put her there when the player left the Holding Cells), and the lost
+# prophecies.
+echo ladder holakept: the journal over a quicksave and its load in Holamayan Monastery, the waypoint save holamayan
+dbg logtofile r30-holakept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri2b39324e8f
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 22
+assert journal A2_4_Milo_hola_go = 1
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+dbg quest A2_4_MiloGone
+waitfor line "stage 22 now, active" timeout 10
+assert health > 0

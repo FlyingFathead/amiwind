@@ -1,10 +1,12 @@
 # Changelog
 
-_Last updated with AmiWind v0.0.74 (17 December 2026)._
+_Last updated with AmiWind v0.0.75-dev2 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
 
+- [v0.0.75-dev2: second snapshot of v0.0.75, 18 December 2026](#v0075-dev2-second-snapshot-of-v0075-18-december-2026)
+- [v0.0.75-dev1: first snapshot of v0.0.75, 18 December 2026](#v0075-dev1-first-snapshot-of-v0075-18-december-2026)
 - [v0.0.74: In Good Company, 17 December 2026](#v0074-in-good-company-17-december-2026)
 - [v0.0.74-dev9: ninth snapshot of v0.0.74, 16 December 2026](#v0074-dev9-ninth-snapshot-of-v0074-16-december-2026)
 - [v0.0.74-dev8: eighth snapshot of v0.0.74, 16 December 2026](#v0074-dev8-eighth-snapshot-of-v0074-16-december-2026)
@@ -280,6 +282,95 @@ _Last updated with AmiWind v0.0.74 (17 December 2026)._
 
 <!-- contents end -->
 
+## v0.0.75-dev2: second snapshot of v0.0.75, 18 December 2026
+
+The second development snapshot of v0.0.75 ([release notes](releases/notes/RELEASE-v0.0.75-dev2.md)). Emulator presets:
+`AmiWind-v0.0.75-dev2-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev2-WinUAE.uae`, both with 32 MB of Fast RAM. Each change below
+is tested and gated; the game's own changes of this snapshot are not seen in play yet.
+
+**New**
+
+- A save is no longer refused for a value the game itself made: a drain that ends gives its points back only up to the
+  maximum, a current above its maximum is kept, the position, level, attributes and skills have the full width of their
+  fields, and a refusal that can still happen names the field, its value and its range. Saves of the earlier format read
+  and write back unchanged
+  ([SAVE-REFUSED-VALUE-RANGE-NIBANI-75](bugs/SAVE-REFUSED-VALUE-RANGE-NIBANI-75.md);
+  [SAVEGAME_PLAN.md](SAVEGAME_PLAN.md#the-values-a-save-keeps-and-a-refusal-that-names-its-field-v0075)). Not seen in play
+  yet.
+- Azura's spirit is drawn only from her fade-in to her fade-out
+  ([AZURA-SPIRIT-NO-FADE-72](bugs/AZURA-SPIRIT-NO-FADE-72.md); [INTERIOR_STORE.md](chim/INTERIOR_STORE.md)). Not seen in
+  play yet.
+- The debug automatic fight walks round its target at striking reach when a follower or a wall holds its line, and never
+  strikes the follower ([FIGHTALL-ALLY-IN-LINE-STALL-74](bugs/FIGHTALL-ALLY-IN-LINE-STALL-74.md); [COMBAT.md](COMBAT.md)).
+  Not seen in play yet.
+- The main quest's rungs 22 to 32 are library macros (Caius Cosades recalled and the promotion to Operative, Mehra Milo's
+  note and the key to the Ministry of Truth, Mehra Milo freed, the boat to Holamayan, the Lost Prophecies, the boat back to
+  Ebonheart), the Urshilaku camp in rungs 15 and 17 is walked through its
+  yurt doors, and `dbg reader` lets a debug script read, take and close a book, note or scroll
+  ([AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md); [the main quest's page](macros/quest-main.md)). Not run in
+  play yet.
+- `dbg travel` lists, rides and closes a shipmaster's or caravaner's travel window with the window's own keys and the
+  fare paid as a player pays it, and a scripted conversation step opens a service by its row
+  ([FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md)). Not run in play yet.
+- The macro library gained entries for the Telekinesis reach, persons dressed as the original, a spell no record names,
+  and the gym's seeded ring, with mended entries; the tries ledger holds the runs of 18 December 2026 on the v0.0.74
+  release image ([MACROS.md](MACROS.md)).
+- Every public page has a declared kind in the docs page list, a check refuses a current-state page that names an older
+  release as the newest, and the project state page is short and current (builder and documentation only).
+- Seen in play on the v0.0.74 release image by the automated runs: main quest rung 16, and a sweep of changes that
+  release listed as not seen in play: a follower's end, a fighter's spell paying its magicka, attribute damage, a
+  scripted wander centred where the actor stands, a blocked blow training the weapon skill, a door's long frame, a skill
+  book read at the lighthouse, a rest in Caius's bed, persons dressed as the original, a spell no record names learnt and
+  cast, a fighter's ring and potion, a caster's bound items, the wait and rest end lines, the interventions, and ten
+  scripted places such as the Seyda Neen treestump and the Stone of Erlendr.
+
+**Known**
+
+- The Known list of [v0.0.75-dev1](releases/notes/RELEASE-v0.0.75-dev1.md#known-in-this-build) stands, adjusted in the
+  [release notes](releases/notes/RELEASE-v0.0.75-dev2.md#known-in-this-build): the save refusal and Azura's fade are fixed
+  in source and not seen in play yet. New: the player's Invisibility does not end on a cast, an attack, an item used or a
+  pick-up ([INVISIBILITY-NEVER-BROKEN-75](bugs/INVISIBILITY-NEVER-BROKEN-75.md)); the silt striders of Balmora and Seyda
+  Neen offer only the town table's destination
+  ([BALMORA-STRIDER-TOWN-TABLE-ONLY-75](bugs/BALMORA-STRIDER-TOWN-TABLE-ONLY-75.md)); and Telekinesis does not reach a
+  Seyda Neen courtyard barrel that is an opening's own object
+  ([TELEKINESIS-COURTYARD-BARREL-NO-RANGE-74](bugs/TELEKINESIS-COURTYARD-BARREL-NO-RANGE-74.md)). The debug automatic
+  fight's stall with a follower in its line is fixed in source and not seen in play yet.
+
+## v0.0.75-dev1: first snapshot of v0.0.75, 18 December 2026
+
+The first development snapshot of v0.0.75 ([release notes](releases/notes/RELEASE-v0.0.75-dev1.md)). Emulator presets:
+`AmiWind-v0.0.75-dev1-FS-UAE.fs-uae` and `AmiWind-v0.0.75-dev1-WinUAE.uae`, both with 32 MB of Fast RAM. Each change below
+is tested and gated; the game's own changes of this snapshot are not seen in play yet.
+
+**New**
+
+- A reused spawn slot of the debug spawn starts as a new reference: a spawned creature or character arrives with its
+  record's health, never the damage or death of the one before it
+  ([DBG-SPAWN-SLOT-REUSE-KEEPS-HEALTH-74](bugs/DBG-SPAWN-SLOT-REUSE-KEEPS-HEALTH-74.md); [STATS_GYM.md](STATS_GYM.md)). Not seen
+  in play yet.
+- The automated fight strikes a target with a body lying in the line, as in the original, where the dead do not block a
+  hit ([FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74](bugs/FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74.md); [COMBAT.md](COMBAT.md)). Not seen in
+  play yet.
+- The player's blows at a low creature are checked by two library macros, seen in play on the v0.0.74 release image: every
+  blow at a mudcrab and a kwama forager was found by the crosshair, 12 of 12 hit at Short Blade 75, and the misses at
+  Short Blade 5 follow the original's hit chance
+  ([PLAYER-MELEE-MISSES-LOW-CREATURE-73](bugs/PLAYER-MELEE-MISSES-LOW-CREATURE-73.md), confirmed in play).
+- The main quest's rungs 15 to 21 are library macros with a console log segment and named stills at each look point
+  ([the main quest's page](macros/quest-main.md), [MACROS.md](MACROS.md)). Rung 15 passed in play on the v0.0.74 release
+  image; rungs 16 to 21 are not run yet.
+- The macro library gained entries for earlier changes and a check that refuses a macro waiting twice in a row for lines of
+  one report. On the v0.0.74 release image the gym's ring, Security station and shooting line, a hurt resident's health
+  kept across a fight and a save, a script's travel ended near its target, the werewolf's first-person view and a summoned
+  scamp's foe passed in play; five entries failed at a waiting step and are not seen in play.
+- Seen in play on the v0.0.74 release image by the automated runs: main quest rungs 9 to 14 (the escorts through load doors
+  included) and alchemy.
+
+**Known**
+
+- The Known list of [v0.0.74](releases/notes/RELEASE-v0.0.74.md#known-in-this-build) stands, as corrected there on
+  18 December 2026. New: five library macros failed on the release image at a waiting step, main quest rungs 16 to 21 are
+  not run yet, and most of the casting tracker's results are open.
+
 ## v0.0.74: In Good Company, 17 December 2026
 
 In Good Company, released on 17 December 2026 ([release notes](releases/notes/RELEASE-v0.0.74.md)). It is made from the
@@ -349,6 +440,10 @@ top; it carries all nine snapshots, [dev1](releases/notes/RELEASE-v0.0.74-dev1.m
   ([WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73](bugs/WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73.md)), and
   most of the casting tracker's results are open. The full list is in the [release
   notes](releases/notes/RELEASE-v0.0.74.md#known-in-this-build); every other open entry is in the [bug tracker](BUGS.md).
+
+**Correction, 18 December 2026.** The release notes said the followers' door crossing and the roads to Huleeya, Addhiranirr
+and Duvianus were not seen in play. On the release image itself main quest rungs 10 to 14 passed in play in the automated
+runs, the escorts through the load doors included; the notes were corrected.
 
 ## v0.0.74-dev9: ninth snapshot of v0.0.74, 16 December 2026
 

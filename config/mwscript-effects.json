@@ -82,13 +82,22 @@
   },
   "aiwander": {
    "effect": "part",
-   "missing": "A wander a script gives is not kept in a saved game: after loading, the actor goes back to the wander of its game data. The wander's area is taken around where the actor was placed, not around where it stands when the call comes, and an actor that is not loaded when the call comes takes no wander.",
+   "missing": "A wander a script gives is not kept in a saved game: after loading, the actor goes back to the wander of its game data. An actor that is not loaded when the call comes takes no wander.",
    "register": [
-    "MWSCRIPT-AIWANDER-NOT-SAVED-68"
+    "MWSCRIPT-AIWANDER-NOT-SAVED-68",
+    "AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74"
    ],
    "basis": "source",
-   "in_play": [],
-   "checked": {}
+   "in_play": [
+    {
+     "version": "0.0.74",
+     "date": "2026-12-18",
+     "what": "a wander a script gives is centred where the actor stands when the call comes, not where it was placed (the macro mechanics/npc-ai/wander_centred_here on the release build)"
+    }
+   ],
+   "checked": {
+    "AIWANDER-CENTRE-AT-SPAWN-NOT-HERE-74": "confirmed in play: v0.0.74 (b4c5ce192)"
+   }
   },
   "becomewerewolf": {
    "effect": "part",

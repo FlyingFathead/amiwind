@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tests/macros/claims.schema.json",
+  "title": "The claims list: the changes not yet seen in play, each with the entry that shows it",
+  "description": "Each change a release's notes call made and tested and not seen in play, and each in-game register entry fixed in source and not yet confirmed in play, with its feature row of docs/complete-game.json, its register entries and TODO items, and the library entry whose run shows it in play with the steps of that entry (or of an entry it calls) that prove it; an entry not written yet is macro null with why. tools/macro_library.py check refuses a list that breaks it; tools/macro_library.py index counts each row's checks from it.",
+  "type": "object",
+  "required": ["schema", "claims"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "claims 1"},
+    "about": {"type": "string"},
+    "claims": {"type": "array", "items": {"$ref": "#/$defs/claim"}}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$"},
+    "claim": {
+      "type": "object",
+      "required": ["id", "source", "what", "row", "register", "todo", "macro", "proof"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"},
+        "source": {"type": "string", "minLength": 3, "description": "the file of the tree that makes the claim, with an anchor"},
+        "what": {"type": "string", "minLength": 10, "description": "what must be seen in play"},
+        "row": {"type": ["string", "null"], "description": "a row of docs/complete-game.json; null only with why (no row of the game)"},
+        "register": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "todo": {"type": "array", "items": {"$ref": "#/$defs/id"}},
+        "macro": {"type": ["string", "null"], "description": "the library entry whose run shows it; null with why"},
+        "proof": {"type": "array", "items": {"type": "string", "pattern": "^(waitfor|assert|shot) "}},
+        "why": {"type": "string", "minLength": 20}
+      }
+    }
+  }
+}

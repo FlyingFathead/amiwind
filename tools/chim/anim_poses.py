@@ -25,6 +25,11 @@ drawn as it plays. What this module gives the room conversion (tools/chim/interi
 
 The engine swaps the placement's model to the end pose's model when the group has played (its object poses module,
 AW_ObjPosePlay); a group whose end pose is the model as placed (a lever's return, a door's close) swaps it back.
+
+- fade_window (AZURA-SPIRIT-NO-FADE-72): a model whose every shape's material alpha is keyed (Azura's spirit at the
+  end of the main quest) fades as one. A placement is drawn solid or not at all, so the table says when it counts as
+  drawn (from half its alpha) during a group that ends drawn nothing, and whether the model as placed draws nothing
+  before any group (its idle at no alpha): the engine hides it from the room's load until a group shows it.
 """
 import io
 import math
@@ -42,6 +47,9 @@ TEXT_KEY = re.compile(r'\s*([^:]+?)\s*:\s*(loop start|loop stop|start|stop)\s*$'
 ACTIVE = 0x8                    # NiTimeController flags: the controller runs (OpenMW Nif::NiTimeController::isActive)
 HIDDEN = 0x1                    # NiAVObject flags: the node is not drawn
 ALPHA_OFF = 0.5 / 255           # a material alpha below this draws nothing
+# a placement of a CHIM room is drawn solid or not at all (no translucency): a model that fades as one counts as drawn
+# from half its alpha (AZURA-SPIRIT-NO-FADE-72; ours, not the original's: the original draws every alpha between)
+SHOW_ALPHA = 0.5
 TRANSLATION_EPS = 0.01          # NIF units: a node moved less than this has not moved
 ROTATION_EPS = 1e-4
 SCALE_EPS = 1e-4
@@ -430,6 +438,87 @@ def posed_nif(raw, N, group):
     return write_nif(data), info
 
 
+def _faded_shapes(data, N):
+    """[(controller, keys)] of the model's drawn shapes when every one of them has its material alpha keyed by an active
+    alpha controller (the model fades as one), else None."""
+    out = []
+    for b in _blocks(data):
+        if not isinstance(b, N.NiTriBasedGeom) or int(b.flags) & HIDDEN:
+            continue
+        found = None
+        for p in getattr(b, 'properties', []) or []:
+            if not isinstance(p, N.NiMaterialProperty):
+                continue
+            for c in _controllers(p):
+                if type(c).__name__ == 'NiAlphaController' and int(c.flags) & ACTIVE and c.data is not None:
+                    keys = [(float(k.time), float(k.value)) for k in c.data.data.keys]
+                    if keys:
+                        found = (c, keys)
+        if found is None:
+            return None
+        out.append(found)
+    return out or None
+
+
+def _drawn_at(faded, t):
+    """True or False when every faded shape counts as drawn (SHOW_ALPHA) at animation time T or none does; None when
+    they differ (the model does not fade as one)."""
+    states = {float(interp(keys, controller_time(c, t))[0]) >= SHOW_ALPHA for c, keys in faded}
+    return states.pop() if len(states) == 1 else None
+
+
+def fade_window(data, N, times, group, step=1.0 / 240):
+    """When a model that fades as one is drawn during GROUP (AZURA-SPIRIT-NO-FADE-72): {'window': (shown from, shown to)
+    in seconds into the group or None, 'rest_hidden': the model as placed draws nothing (every shape below SHOW_ALPHA all
+    through its idle group, else at time 0: OpenMW plays a non-actor's idle at rest, mwmechanics/character.cpp
+    refreshIdleAnims; the controllers run on the animation's time), 'reason': what was found}. The crossings are found
+    on a STEP grid, then to 0.1 ms between its points. A group drawn in more than one stretch has no window (the table
+    carries one)."""
+    faded = _faded_shapes(data, N)
+    if faded is None:
+        return {'window': None, 'rest_hidden': False, 'reason': 'not a model that fades as one'}
+    rest = times.get('idle', {'start': 0.0, 'stop': 0.0})
+    n = max(1, int(round((rest['stop'] - rest['start']) / step)))
+    rest_states = [_drawn_at(faded, rest['start'] + (rest['stop'] - rest['start']) * k / n) for k in range(n + 1)]
+    rest_hidden = all(s is False for s in rest_states)
+    start, stop = times[group]['start'], times[group]['stop']
+    n = max(1, int(math.ceil((stop - start) / step)))
+    grid = [start + (stop - start) * k / n for k in range(n + 1)]
+    states = [_drawn_at(faded, t) for t in grid]
+    if any(s is None for s in states):
+        return {'window': None, 'rest_hidden': rest_hidden, 'reason': 'its shapes do not fade together'}
+
+    def crossing(a, b, before):
+        for _ in range(40):
+            if b - a < 1e-5:
+                break
+            m = (a + b) / 2
+            if _drawn_at(faded, m) == before:
+                a = m
+            else:
+                b = m
+        return b
+    stretches, shown_from = [], (start if states[0] else None)
+    for (t0, s0), (t1, s1) in zip(zip(grid, states), zip(grid[1:], states[1:])):
+        if s0 == s1:
+            continue
+        at = crossing(t0, t1, s0)
+        if s1:
+            shown_from = at
+        else:
+            stretches.append((shown_from, at))
+            shown_from = None
+    if shown_from is not None:
+        stretches.append((shown_from, stop))
+    if not stretches:
+        return {'window': None, 'rest_hidden': rest_hidden, 'reason': 'drawn nothing all through the group'}
+    if len(stretches) > 1:
+        return {'window': None, 'rest_hidden': rest_hidden, 'reason': 'drawn in %d stretches' % len(stretches)}
+    a, b = stretches[0]
+    return {'window': (round(a - start, 4), round(b - start, 4)), 'rest_hidden': rest_hidden,
+            'reason': 'drawn from %.4f to %.4f s into the group (half its alpha)' % (a - start, b - start)}
+
+
 NOTHING_DRAWN = 'No supported visible static triangles'
 
 
@@ -486,8 +575,12 @@ def pose_same(base_raw, posed_raw, N, tolerance=1e-3):
 # end pose is the model as placed (its own model and box: a lever's return, a door's close), H: the end pose draws
 # nothing (model -1); seconds: the group played once (start to stop key); loop seconds: one more loop (loop start to
 # loop stop, else start to stop); box: the drawn box of the placement with that model (the record's stored form).
+#   a fade's row (kind H, AZURA-SPIRIT-NO-FADE-72) names the model as placed and two numbers more: seconds into the
+#   group between which it is drawn as placed (fade_window); a row of the group POSE_REST (kind H, the model as placed,
+#   seconds 0) hides the placement from the room's load until a group has played (aw_objpose.h).
 POSE_TABLE = 'poses.txt'
 POSE_HEADER = 'AWPG1'
+POSE_REST = '@rest'             # aw_objpose.h AW_POSE_REST
 POSE_ROWS_MAX = 192             # the engine's table (aw_objpose.c AW_POSE_ROWS): more rows refuse the stage
 POSE_GROUP_CHARS = 11           # the longest group name the engine keeps (aw_objpose.c AW_POSE_GROUP)
 POSE_ROOM_CHARS = 23            # the longest room record name (aw_objpose.c AW_POSE_ROOM; CHIM_ROOM_NAME_CHARS)
@@ -614,7 +707,7 @@ def room_poses(*, work, index, archive, selected, models, profiles, spec, object
                                              export_collision, read_bsa_asset)
                 found = poses[key]
                 row.update({k: found[k] for k in ('kind', 'seconds', 'loop', 'reason', 'moved', 'hidden',
-                                                  'between') if k in found})
+                                                  'between', 'window', 'rest_hidden', 'fade') if k in found})
                 if found['kind'] != 'model':
                     continue
                 if 'model_index' not in found:
@@ -669,12 +762,16 @@ def _pose_model(name, group, bsa, N, pose_dir, export_profiles, rule, index, put
         out.update(seconds=round(seconds, 4), loop=round(one_more - seconds, 4))
         posed, info = posed_nif(raw, N, group)
         out.update(moved=len(info.get('moved', [])), hidden=len(info.get('hidden', [])), between=info.get('between', 0))
+        fade = fade_window(data, N, times, group)
+        out['fade'] = fade['reason']
         if posed is None or pose_same(raw, posed, N):
             out['kind'] = 'base'
             return out
         drawn, _ = converted(posed, N)
         if drawn is None:
             out['kind'] = 'hide'
+            # AZURA-SPIRIT-NO-FADE-72: a model that fades as one is drawn as placed while it counts as drawn
+            out.update(window=fade['window'], rest_hidden=fade['rest_hidden'])
             return out
         path = Path(pose_dir) / ('%s@%s.nif' % (Path(name).stem, group))
         path.write_bytes(posed)
@@ -723,12 +820,26 @@ def store_poses(store, out, pending, rows, record_parts):
                 if mid not in ids and mid not in extra:
                     extra.append(mid)
                 added[mid] = len(store.model_records[mid][1])
-            elif row['kind'] == 'hide':
+            elif row['kind'] == 'hide' and not row.get('window'):
                 mid = -1
             row['store_model'] = mid
+            # a fade's row names the model as placed and when it is drawn (AZURA-SPIRIT-NO-FADE-72)
+            window = (tuple(row['window']),) if row['kind'] == 'hide' and row.get('window') else ()
             table.append((name, row['ref'], row['group'], KIND_LETTER[row['kind']], mid, row['seconds'], row['loop'],
-                          box))
+                          box) + window)
             kept.append(row)
+        # the rest row of a placement whose model as placed the original draws nothing (every shape at no alpha before
+        # a group): only when every group of it ends drawn nothing as well, so no fact of a group shown at its end is
+        # needed to draw it again
+        refs = {}
+        for row in kept:
+            refs.setdefault(row['ref'], []).append(row)
+        for ref, its in sorted(refs.items()):
+            if all(r['kind'] == 'hide' and r.get('rest_hidden') for r in its):
+                mid, _, _, box = by_ref[ref]
+                table.append((name, ref, POSE_REST, 'H', mid, 0.0, 0.0, box))
+                kept.append({'ref': ref, 'id': its[0].get('id', ''), 'group': POSE_REST, 'kind': 'hide',
+                             'store_model': mid, 'seconds': 0.0})
         if extra:
             data = room_record(bounds, ids + extra, records)
             (Path(out) / STORE / 'rooms' / (name + '.crm')).write_bytes(data)
@@ -736,8 +847,8 @@ def store_poses(store, out, pending, rows, record_parts):
                 rows[name]['models'] = len(ids) + len(extra)
                 rows[name]['record_bytes'] = len(data)
                 rows[name]['record_sha256'] = hashlib.sha256(data).hexdigest()
-        summary[name] = [{k: r[k] for k in ('ref', 'id', 'group', 'kind', 'store_model', 'seconds', 'reason')
-                          if k in r} for r in kept]
+        summary[name] = [{k: r[k] for k in ('ref', 'id', 'group', 'kind', 'store_model', 'seconds', 'reason', 'window',
+                                            'fade') if k in r} for r in kept]
         if name in rows:
             rows[name]['poses'] = len([r for r in kept if r['kind'] != 'failed'])
             rows[name]['pose_models'] = extra
@@ -758,31 +869,39 @@ KIND_LETTER = {'model': 'M', 'base': 'B', 'hide': 'H'}
 
 
 def write_pose_table(path, table):
-    """OUT/<store>/poses.txt (POSE_TABLE's form), rows sorted (room, reference, group)."""
+    """OUT/<store>/poses.txt (POSE_TABLE's form), rows sorted (room, reference, group). A row of 9 holds a fade's
+    (shown from, shown to) last."""
     lines = [POSE_HEADER]
-    for room, ref, group, kind, mid, seconds, loop, box in sorted(table, key=lambda t: (t[0], t[1], t[2])):
+    for room, ref, group, kind, mid, seconds, loop, box, *fade in sorted(table, key=lambda t: (t[0], t[1], t[2])):
         lo, hi = box
         if len(room) > POSE_ROOM_CHARS:
             raise ValueError('CHIM rooms: room record name %r longer than %d characters (the pose table)'
                              % (room, POSE_ROOM_CHARS))
-        lines.append('R %s %d %s %s %d %.4f %.4f %d %d %d %d %d %d' % (room, ref, group, kind, mid, seconds, loop,
-                                                                       *lo, *hi))
+        line = 'R %s %d %s %s %d %.4f %.4f %d %d %d %d %d %d' % (room, ref, group, kind, mid, seconds, loop, *lo, *hi)
+        if fade:
+            if kind != 'H' or mid < 0 or not 0 <= fade[0][0] <= fade[0][1]:
+                raise ValueError('CHIM rooms: a fade on %s %d %s: an H row with its model and shown from <= shown to'
+                                 % (room, ref, group))
+            line += ' %.4f %.4f' % tuple(fade[0])
+        lines.append(line)
     path.write_text('\n'.join(lines) + '\n', encoding='ascii', newline='\n')
 
 
 def read_pose_table(path):
-    """The rows of a pose table: [(room, reference, group, kind, model, seconds, loop, (lo, hi))]."""
+    """The rows of a pose table: [(room, reference, group, kind, model, seconds, loop, (lo, hi))], a fade's row with
+    (shown from, shown to) after them."""
     rows = []
     text = path.read_text(encoding='ascii').splitlines()
     if not text or text[0] != POSE_HEADER:
         raise ValueError('%s: not a pose table (%s)' % (path, POSE_HEADER))
     for line in text[1:]:
         w = line.split()
-        if len(w) != 14 or w[0] != 'R' or w[4] not in ('M', 'B', 'H'):
+        if len(w) not in (14, 16) or w[0] != 'R' or w[4] not in ('M', 'B', 'H') or (len(w) == 16 and w[4] != 'H'):
             raise ValueError('%s: bad row %r' % (path, line))
         b = [int(x) for x in w[8:14]]
+        fade = ((float(w[14]), float(w[15])),) if len(w) == 16 else ()
         rows.append((w[1], int(w[2]), w[3], w[4], int(w[5]), float(w[6]), float(w[7]),
-                     (tuple(b[:3]), tuple(b[3:]))))
+                     (tuple(b[:3]), tuple(b[3:]))) + fade)
     return rows
 
 
@@ -840,11 +959,11 @@ def fit_poses(store, out, sdk, jobs, rows, poses, first_model, first_pack):
     _store_drop_tail(store, first_model, first_pack, mapping)
     table = read_pose_table(Path(out) / STORE / POSE_TABLE)
     new_table = []
-    for room, ref, group, kind, mid, seconds, loop, box in table:
+    for room, ref, group, kind, mid, seconds, loop, box, *fade in table:
         if room in failed and kind == 'M':
             continue
         new_table.append((room, ref, group, kind, mapping.get(mid, mid) if mid >= first_model else mid, seconds,
-                          loop, box))
+                          loop, box, *fade))
     write_pose_table(Path(out) / STORE / POSE_TABLE, new_table)
     poses['rows'] = len(new_table)
     for name in holding:

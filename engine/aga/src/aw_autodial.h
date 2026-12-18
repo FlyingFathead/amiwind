@@ -7,15 +7,18 @@
  *   dbg autodialogue status / stop / report
  * id WORDS: the speaker is reached and talked to first with dbg interact's words (aw_goto_use: a record id [N] or
  * ref REFERENCE, then walk / run / tp / auto); without id a conversation must be open. A STEP is a target's id as
- * the screen report writes it (aw_screen.h, docs/DEBUG_SCREEN_REPORT.md): topic:NAME, link:NAME, choice:N or goodbye
- * (a bare word: a topic); a '_' in NAME stands for a space; "=ENTRY" after it: the INFO entry its answer must be.
+ * the screen report writes it (aw_screen.h, docs/DEBUG_SCREEN_REPORT.md): topic:NAME, link:NAME, choice:N, service:NAME
+ * or goodbye (a bare word: a topic); a '_' in NAME stands for a space; "=ENTRY" after it: the INFO entry its answer
+ * must be. service:NAME (DBG-TRAVEL-SERVICE-75) is a row above the topics (Barter, Travel, ...): its outcome is the
+ * service chosen and not refused by the speaker's Service Refusal (AW_DialServed); Travel ends the conversation and
+ * its menu opens (dbg travel, aw_scene.c).
  *
  * One step, a frame each: the target read by its id from the window's own report (AW_DialScreen: the rectangles a
  * click tests); the pointer moved to its centre through the mouse's own path (IN_AWMouseEvent); on the next frame the
  * pointer must be there, the target lit under it and the window's layout unchanged since it was read (changed: read
  * again, at most AW_AD_REREADS times); the left button pressed (Key_Event K_MOUSE1), released on the next frame; then
  * what the window asked (AW_DialAsked) must be that target and its answer an INFO entry (the one given, if one was).
- * A topic row the list does not draw now (AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74: the list draws only its first rows)
+ * A topic or service row the list does not draw now (AUTODIAL-TOPIC-BELOW-LIST-NOT-FOUND-74: the list draws only its first rows)
  * is looked for as a player does: the list's scroll bar (its target AW_AD_LIST_BAR) clicked at an arrow end, a line a
  * click and the rows read again after each, down to the list's end, then up to its start; TARGET NOT FOUND only when
  * the topic is in none of its rows (or the list still moved after AW_AD_SCROLLS clicks).
@@ -65,8 +68,8 @@ typedef struct {
 } aw_ad_args_t;
 /* the command's words (the words after "dbg autodialogue"): 1, or 0 with the reason in WHY */
 int AW_AdArgs(int argc,char **argv,aw_ad_args_t *a,char *why,int capacity);
-/* one step's word as a target id (topic:NAME, link:NAME, choice:N, button:goodbye) and its INFO entry (-1 any): 1, or
- * 0 with the reason in WHY */
+/* one step's word as a target id (topic:NAME, link:NAME, choice:N, service:NAME, button:goodbye) and its INFO entry
+ * (-1 any): 1, or 0 with the reason in WHY */
 int AW_AdStep(const char *word,aw_ad_step_t *s,char *why,int capacity);
 const char *AW_AdResultName(int result);       /* "OK", "TARGET NOT FOUND", ... */
 
@@ -87,6 +90,10 @@ typedef struct {
     int asked_choice;                          /* the last ask's Choice row from 1; 0 a topic */
     long asked_entry;                          /* its answer's INFO entry, -1 none */
     char asked_topic[AW_AD_NAME];              /* the last ask's topic */
+    unsigned long served;                      /* AW_DialServed: the service rows chosen so far */
+    int served_refused;                        /* the last one kept shut by the speaker's Service Refusal */
+    long served_entry;                         /* that refusal's INFO entry, -1 none */
+    char served_name[AW_AD_NAME];              /* the last one's label, as its row shows it */
     double now;                                /* seconds */
 } aw_ad_seen_t;
 /* what the engine does for the run in that frame */
@@ -103,7 +110,7 @@ typedef struct {
     aw_ad_args_t a;
     int on,phase,at,rereads,talk_seen,waiting,held,result,done;
     double started,phase_at,talk_end;
-    unsigned long mark,gen,gen_read,asked_before;
+    unsigned long mark,gen,gen_read,asked_before,served_before;
     int tx,ty;                                 /* the aimed point */
     int scrolling,scroll_dir,scrolls;          /* aimed at the list's bar, not the step's row; 1 down, -1 up, 0 not
                                                   yet; the step's clicks on the bar */
@@ -131,5 +138,8 @@ extern void (*aw_autodial_frame)(void);        /* aw_exec.c AW_ExecFrame calls i
 /* aw_dialwin.c: the asks so far, and the last one's Choice row (0: a topic), its answer's INFO entry (-1 none) and
  * its topic's name (TOPIC "" none) */
 unsigned long AW_DialAsked(int *choice_row,long *entry,char *topic,int capacity);
+/* aw_dialwin.c (DBG-TRAVEL-SERVICE-75): the service rows chosen so far, the last one's label, whether the speaker's
+ * Service Refusal kept it shut and that answer's INFO entry (-1 none) */
+unsigned long AW_DialServed(char *name,int capacity,int *refused,long *entry);
 
 #endif

@@ -2,6 +2,8 @@
 
 _Last updated with AmiWind v0.0.60-dev3 (4 November 2026)._
 
+> History: these pages are records of the first versions of the views, kept as they were written.
+
 These three pages were written for the first image builds (v0.0.31 and v0.0.32) and describe the first version of the
 world progress, entity and points-of-interest views. They have not followed the project since: the state of the
 conversion is now kept by the trackers below, which have a source file and a check of their own. None of the three

@@ -1,0 +1,31 @@
+#% macro 1
+#% what: From the head of the path at Holamayan's portal down to Vevrana Aryon on the island's dock, the teleport fallback declared: the island has no path grid
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport
+#% start: in-play
+#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 4675.5 4994.5 99.3 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
+#% expect: map vf2419; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 32 (Morrowind.esm). Stage dock: the way back of rung 30's path, from the
+# monastery's door (out at cell 19,-4) down the stone pathway to the dock in cell 19,-5, where Vevrana Aryon (reference
+# 295992) waits. The island has no path grid, so the walk takes the teleport fallback, declared; someone who attacks on
+# the way is fought first.
+echo ladder dock: leg 1 of 1, Vevrana Aryon on Holamayan's dock, reference 295992
+dbg logtofile r32-dock
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 295992 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+dbg screenshot arrived
+assert health > 0

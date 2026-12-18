@@ -1,0 +1,58 @@
+#% macro 1
+#% what: Blatta Hateria on the East Docks of Ebonheart: walked to, then asked who she is and whether to go fishing, as Mehra Milo told the player (A2_4_Milo_hola_go 1)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map vivec_city exterior base cell "2,-13" local 4186.1 5180.9 86.3 global 20570.1 -101315.1 86.3 ref 294907 object "blatta hateria"
+#% expect: map vivec_city; journal A2_4_Milo_hola_go = 1; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 30 (Morrowind.esm, quest A2_4_Milo_hola_go, Blatta Hateria's boat to
+# Holamayan). Stage docks: one leg from the Imperial cult's marker (cell 1,-13) to Blatta Hateria (reference 294907, a
+# fisherwoman on the East Docks, cell 2,-13). The path grid of the chapel's grounds is not joined to the docks' (no
+# route over it), so dbg goto's auto way walks what it can and takes the teleport fallback, declared. Stage blatta: her
+# greeting is Greeting 5 INFO 2389420942070422981 (A2_4_MiloGone 20 or more, never talked to: she asks whether she
+# knows the player), which names "know you"; asked by its link: INFO 1729619450435728325 (A2_4_MiloGone 20 or more:
+# her friend said the player might want to go fishing), which names "go fishing"; asked by that link: INFO
+# 2403323401419630561 (a fine place, Mehra Milo's favourite fishing spot: Choice "Yes" 1 "Not Yet" 2), then the Yes:
+# INFO 2819428756258831443 (Journal A2_4_Milo_hola_go 1). Her Service Refusal (INFO 12930289901453217560) holds while
+# that index is under 1; from it on, her Travel row takes the player to Holamayan. The conversation stays open for it.
+echo ladder docks: leg 1 of 1, Blatta Hateria on the East Docks of Ebonheart, reference 294907
+dbg logtofile r30-docks
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 294907 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+dbg screenshot docks
+echo ladder blatta: Blatta Hateria told the player is Mehra Milo's friend, and asked to go fishing
+dbg logtofile r30-blatta
+waitfor alive "blatta hateria" timeout 30
+assert map vivec_city
+assert journal A2_4_MiloGone = 20
+assert journal A2_4_Milo_hola_go = 0
+dbg interact ref 294907 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:know_you
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided link:go_fishing
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_4_Milo_hola_go = 1 timeout 10
+dbg screenshot journal-hola-go-1
+assert health > 0

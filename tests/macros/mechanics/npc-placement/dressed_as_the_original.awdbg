@@ -1,0 +1,54 @@
+#% macro 1
+#% what: Persons start dressed as the original dresses them: Hrisskar Flat-Foot wears the Imperial shield his fight sheet leaves out, Dranas Dradas his clothes, not the bonemold his sheet names
+#% feature: npc-placement
+#% register: MWSCRIPT-ADDITEM-NO-EQUIP-68
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport
+#% start: map seyda
+#% place: map tradehouse interior base cell "Seyda Neen, Arrille's Tradehouse" ref 480382 object "hrisskar flat-foot"
+#% place: map balmora exterior base cell "-3,-3" region "West Gash Region" local -187.5 -1086.25 211.75 global -21230 -16633 847 ref 67597 object "dranas dradas"
+#% expect: loaded; health > 0
+#% budget: 600
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% end
+# SEEN-IN-PLAY-SWEEP-73, the v0.0.74 release notes: "the 214 of the 3,041 persons that start in other armour than their
+# sheet names are dressed as the original dresses them" (docs/ACTOR_STATE.md "What a person wears": the start set is
+# what the original's autoEquip puts on from empty slots, OpenMW 0.53 mwclass/npc.cpp 383-389 and
+# mwworld/inventorystore.cpp autoEquip; the fight sheet takes the first armour piece of each slot). Two of the 214,
+# read from the masters with the builder's own tables (tools/mwscript/actors.py ActorTables, the rows flagged apart):
+# - Hrisskar Flat-Foot (Arrille's Tradehouse, reference 480382, near the start): his sheet holds the long bow and no
+#   shield; the start set holds the Imperial broadsword and wears the Imperial shield; the studded cuirass is in both.
+# - Dranas Dradas (Balmora, outdoors, reference 67597): his sheet names bonemold boots, bracers and greaves; the start
+#   set leaves them off (each rated at or under his unarmoured rating) and he wears his shirt and pants.
+# Each answer is the original's HasItemEquipped on the person, asked where he stands, with a still of him first. The
+# other half of that release line, a merchant's own clothes not offered for sale, needs the barter window's list,
+# which no console word opens (a click on the conversation's Barter row): it stays a claim without an entry.
+call smoke/hors_new_game
+dbg tp id "hrisskar flat-foot" 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+dbg screenshot hrisskar_dressed
+"hrisskar flat-foot"->HasItemEquipped "imperial shield"
+waitfor line "hasitemequipped imperial shield -> 1" timeout 10
+"hrisskar flat-foot"->HasItemEquipped "imperial broadsword"
+waitfor line "hasitemequipped imperial broadsword -> 1" timeout 10
+"hrisskar flat-foot"->HasItemEquipped "long bow"
+waitfor line "hasitemequipped long bow -> 0" timeout 10
+"hrisskar flat-foot"->HasItemEquipped imperial_studded_cuirass
+waitfor line "hasitemequipped imperial_studded_cuirass -> 1" timeout 10
+dbg tp id "dranas dradas" 1
+waitfor line "dbg tp id: facing" timeout 240
+waitfor loaded timeout 120
+waitfor map balmora timeout 30
+dbg screenshot dranas_dressed
+"dranas dradas"->HasItemEquipped bonemold_greaves
+waitfor line "hasitemequipped bonemold_greaves -> 0" timeout 10
+"dranas dradas"->HasItemEquipped bonemold_boots
+waitfor line "hasitemequipped bonemold_boots -> 0" timeout 10
+"dranas dradas"->HasItemEquipped common_pants_03_c
+waitfor line "hasitemequipped common_pants_03_c -> 1" timeout 10
+"dranas dradas"->HasItemEquipped extravagant_shirt_01
+waitfor line "hasitemequipped extravagant_shirt_01 -> 1" timeout 10
+assert health > 0

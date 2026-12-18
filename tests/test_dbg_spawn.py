@@ -84,7 +84,9 @@ class DbgSpawnContracts(unittest.TestCase):
                       body(host, 'void AW_MwscriptInit(void)'))
         remove = body(host, 'static void spawn_remove(edict_t *e)')
         self.assertLess(remove.index('AW_MwvmDetach(key)'), remove.index('AW_ActorsRemove(e)'))   # a game actor's script parked
-        self.assertIn('if(spawned_key(key)){AW_ActorsPlacedForget(key);AW_MwvmForget(key);}', remove)
+        # DBG-SPAWN-SLOT-REUSE-KEEPS-HEALTH-74: a spawned one's key forgotten whole (its row, script values, record and
+        # the rest: key_forget, tests/test_spawn_slot_reuse_native.py)
+        self.assertIn('if(spawned_key(key))key_forget(key);', remove)
 
     def test_the_despawn_pick_is_the_kill_pick(self):
         comp = code('aw_companion.c')

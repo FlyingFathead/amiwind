@@ -1,6 +1,6 @@
 # Interiors on CHIM: CHIM rooms on a shared store
 
-_Last updated with AmiWind v0.0.72-dev7 (6 December 2026)._
+_Last updated with AmiWind v0.0.74 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -282,6 +282,16 @@ the group's end state instead:
   ChimRoom_PoseModel: drawing and collision together, the placement's angles kept), keeps the pose as the named fact
   `amiwind:pose:<reference>` (saved games, cleared by New Game) and puts every saved pose in place when a room loads.
   `--object-poses off` builds the store as before (A/B).
+- A model that fades as one (from v0.0.75; AZURA-SPIRIT-NO-FADE-72): when every drawn shape's material alpha is
+  keyed (Azura's spirit at the end of the main quest: invisible in her Idle, faded in and out by her Idle2), the
+  original draws the model at its keys' alpha. A placement is drawn solid or not at all, so the model counts as drawn
+  from half its alpha (`fade_window`; our line, not the original's). A row of kind H whose group draws the model in
+  one stretch carries it as two more numbers, `<shown from> <shown to>` in seconds into the group, and names the model
+  as placed; a row of the group `@rest` says the model as placed draws nothing before any group (every shape below
+  half its alpha all through its idle group). The engine hides such a placement when the room loads until a group
+  has played, draws it as placed between the two times, and a group queued behind a fade (start mode 0) waits for
+  the fade's own end instead of cutting it. Azura's spirit: drawn from 1.33 s to 7.67 s into her Idle2 (her fade-in
+  takes 2.67 s, her fade-out 4.67 s).
 
 Measured on the rooms of the v0.0.68-dev8 line (see the receipt of a build): the census found 19 model and group
 pairs whose end pose differs from the model as placed, 50 placements in 16 rooms.

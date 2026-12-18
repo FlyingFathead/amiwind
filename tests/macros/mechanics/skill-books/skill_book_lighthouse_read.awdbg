@@ -8,16 +8,20 @@
 #% shortcuts: character-preset, teleport, force-target, waypoint
 #% start: map seyda
 #% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
-#% place: map ried8d4d835b interior base cell "Seyda Neen, Lighthouse" ref 483473 object bookskill_unarmored1
+#% place: map lighthouse interior base cell "Seyda Neen, Lighthouse" local 25 63 -24 facing 135 tilt 50 ref 483473 object bookskill_unarmored1
 #% expect: skill unarmored >= 16; health > 0
 #% budget: 400
-#% last-pass: unrecorded
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
 #% end
 # MACRO-LIBRARY-73: the sweep's sweep/skill_book_lighthouse as a script the game runs itself. Why this book:
 # bookskill_unarmored1 (Morrowind.esm, BKDT skill 17, Unarmored) lies in the lighthouse next to the start, reference
 # 483473; the start character, a Barbarian, has Unarmored as a minor skill at 15, so the first read makes it 16.
-# Reading a book where it lies is no theft. The book stays open at the end: closing it is a key or a click, which a
-# script cannot give (the harness session presses Escape).
+# Reading a book where it lies is no theft. The book is closed by its own Close button, clicked as a mouse does it
+# (dbg pointer; the reader's buttons, engine/aga/src/aw_reader.c: Close at 168,170, 116 by 22 of the 320x200 screen,
+# its middle 226,181). The reader keeps its own pointer, which dbg pointer to does not read (it reads the world
+# windows' and a message box's), so the pointer is moved to the corner first (the reader holds it inside the screen)
+# and from there to the button. The release run of 18 December 2026 left the book open and the smoke read the end as
+# outside play. The place row is that run's own line (dbg tp id, the use key's spot).
 call smoke/hors_new_game
 assert skill unarmored = 15
 dbg tp id bookskill_unarmored1 1
@@ -27,3 +31,10 @@ dbg interact ref 483473
 waitfor line "interact: done" timeout 60
 waitfor line "interact: done: book opened" timeout 1
 waitfor skill unarmored >= 16 timeout 10
+dbg screenshot book_read_unarmored_16
+dbg pointer move -400 -400
+dbg pointer move 226 181
+dbg pointer down
+dbg pointer up
+waitfor screen game timeout 10
+assert health > 0

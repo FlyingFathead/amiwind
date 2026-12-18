@@ -95,6 +95,7 @@ class TableTests(unittest.TestCase):
 @unittest.skipUnless(shutil.which('cc'), 'a host C compiler is required')
 class RuleTests(unittest.TestCase):
     def test_rows_price_and_hours(self):
+        # and dbg travel ride's row by its number or destination (DBG-TRAVEL-SERVICE-75, AW_TravelPick)
         import test_aga_native_source as native
         native.NativeSourceTests().compile_run('aga_travel_test.c', [SRC / 'aw_travel_rules.c'],
                                                cflags=['-fsanitize=undefined', '-fno-sanitize-recover=all'])
@@ -121,6 +122,44 @@ class WiringTests(unittest.TestCase):
         aga = (ROOT / 'tools' / 'build_aga.py').read_text(encoding='utf-8')
         doors = aga[aga.index('def write_world_doors('):aga.index('def write_door_check(')]
         self.assertIn('prepare_travel.write(id1, args.data_files, rooms, towns, regions, room_offsets())', doors)
+
+    def test_dbg_travel_presses_the_menus_own_keys(self):
+        # DBG-TRAVEL-SERVICE-75: dbg travel ride and close press the travel menu's keys through Key_Event, as the
+        # keyboard gives them; the row, the fare, the clock and the load stay the menu's own (AW_TravelKey, travel_ride):
+        # the command never sets the row, opens or closes the menu, pays, moves the clock or loads a place itself
+        scene = (SRC / 'aw_scene.c').read_text(encoding='utf-8')
+        engine = ''.join(f.read_text(encoding='latin-1') for f in sorted(SRC.glob('*.c')))
+        self.assertEqual(engine.count('Cmd_AddCommand("aw_travel"'), 1)
+        self.assertIn('Cmd_AddCommand("aw_travel",travel_command);', scene)
+        self.assertIn('static void travel_press(int key) {Key_Event(key,true);Key_Event(key,false);}', scene)
+        command = scene[scene.index('static void travel_command(void) {'):scene.index('/* aw_debug_torch.c: the player')]
+        for key in ('travel_press(K_DOWNARROW);', 'travel_press(K_ENTER);', 'travel_press(K_ESCAPE);'):
+            self.assertIn(key, command)
+        self.assertIn('AW_TravelPick(words,labels,i,why,sizeof(why))', command)
+        for banned in ('travel_ride(', 'load_scene(', 'AW_ItemAdd(', 'AW_ClockAdvance(', 'travel_choice=', 'travel_open=',
+                       'AW_TravelKey(', 'travel_use(', 'AW_SceneTeleport', 'teleport'):
+            self.assertNotIn(banned, command)
+        # a key reaches the menu only while it holds the keys: no press under the console or another window
+        self.assertLess(command.index('if(key_dest!=key_menu){'), command.index('travel_press(K_ESCAPE);'))
+        # each Down arrow checked, the fare checked against the row's price after Enter
+        self.assertIn('travel_choice!=(before+1)%travel_count', command)
+        self.assertIn('gold-AW_StateGet(&aw_state,AW_ITEM,"gold_001")!=price', command)
+
+    def test_dbg_travel_written_down(self):
+        rows = [r for r in (ROOT / 'config' / 'debug-commands.txt').read_text(encoding='utf-8').split('\n')
+                if r.startswith('PLAYTESTING|travel|')]
+        self.assertEqual(len(rows), 1)
+        self.assertTrue(rows[0].startswith('PLAYTESTING|travel|aw_travel|'))
+        for word in ('status', 'ride ROW', 'close', 'Down arrow and Enter', 'never a teleport', 'done: or FAILED:'):
+            self.assertIn(word, rows[0])
+        self.assertIn('| `dbg travel` |', (ROOT / 'docs' / 'AMIWIND_CONSOLE_COMMANDS.md').read_text(encoding='utf-8'))
+        dev = (ROOT / 'docs' / 'FS-UAE-DEVELOPMENT.md').read_text(encoding='utf-8')
+        self.assertIn('### Travelling by script', dev)
+        self.assertIn('  - [Travelling by script](#travelling-by-script)', dev)
+        for text in ('dbg autodialogue guided service:travel', 'waitfor screen menu timeout 10', 'dbg travel ride 1',
+                     'waitfor line "travel: ride: done:" timeout 5', 'travel: ride: FAILED: no row 3: the menu has 1 destination'):
+            self.assertIn(text, dev)
+        self.assertIn('`dbg travel`', (ROOT / 'docs' / 'performance' / 'DEBUG_COST.md').read_text(encoding='utf-8'))
 
     def test_write_reads_only_the_masters_present(self):
         with tempfile.TemporaryDirectory() as tmp:

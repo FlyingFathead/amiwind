@@ -1,0 +1,60 @@
+#% macro 1
+#% what: Into Urshilaku, Juno Burial to the wraith of Sul-Senipul, the wraith fought to its death with the player's keys and its body searched for the Bonebiter Bow
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 4351.7 7189.8 12492.6 ref 372238 object "wraith_sul_senipul"
+#% expect: item bonebiter_bow_unique = 1; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 16 (Morrowind.esm, quest A2_1_MeetSulMatuul at 42). The Bonebiter Bow of
+# Sul-Senipul (WEAP bonebiter_bow_unique) is placed nowhere in the world: the wraith of Sul-Senipul carries it (CREA
+# wraith_sul_senipul, its inventory), and the wraith stands at the end of Urshilaku, Juno Burial (reference 372238),
+# reached in the original through the caverns' door outside (reference 78500, exterior cell -3,16, into Urshilaku,
+# Astral Burial), Karma Burial and Laterus Burial. Stage juno: one leg to the wraith, another map: the teleport
+# fallback, declared (the walk through the four burials is the played way once this rung passes; the burials' undead
+# then fought on the way). Stage wraith: a fight stage (outside the ladder, played): the wraith attacks on sight (Fight
+# 90), so the run waits for the fight, fights everyone who fights the player with dbg fightallhostiles (its
+# swings with the player's keys, the axe of the kit; a limit of 600 s for the wraith's 200 health) until no one does,
+# reads the wraith dead, and searches its body for the bow (dbg npcloot: walked to, opened with the use key, the bow
+# taken in its own window). Taking the bow moves no index: Sul-Matuul's initiation rite asks for it carried. The search
+# is waited for by its last line (at map ...): its first line (the body, how far, the limit) also starts with "dbg
+# npcloot: ", and on v0.0.74 a wait for that prefix ended at once, before the body opened (the run of 2026-12-18).
+echo ladder juno: leg 1 of 1, the wraith of Sul-Senipul in Urshilaku, Juno Burial, reference 372238
+dbg logtofile r16-juno
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+end
+dbg goto ref 372238 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+dbg screenshot arrived
+echo ladder wraith: the wraith of Sul-Senipul fought to its death, its body searched for the Bonebiter Bow
+dbg logtofile r16-wraith
+assert map ri784f882d6d
+waitfor hostile timeout 30
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+dbg pos
+sleep 3
+if hostile
+dbg fightallhostiles once 2048 600
+waitfor line "killed, " timeout 700
+dbg pos
+end
+waitfor dead "wraith_sul_senipul" timeout 30
+dbg screenshot dead
+dbg npcloot 372238 bonebiter_bow_unique
+waitfor line "dbg npcloot: at map" timeout 120
+waitfor line "dbg npcloot: OK" timeout 1
+waitfor item bonebiter_bow_unique = 1 timeout 10
+dbg screenshot bow-taken
+assert health > 0

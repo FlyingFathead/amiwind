@@ -1,0 +1,42 @@
+#% macro 1
+#% what: Waits in Holamayan Monastery by the rest window's own Wait, an hour at a time, until the hour before dusk; then the clock to dusk, when the shield over the portal stands open to leave by
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 1099.4 396.7 -610.1 ref 472806 object "gilvas barelo"
+#% expect: map ri2b39324e8f; journal A2_4_MiloGone = 50; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 32 (Morrowind.esm). Stage dusk: the monks' words (INFO 202972562615025726,
+# any speaker in the monastery: in or out only at dusk and dawn, when the portal opens). The monastery's cell forbids
+# sleep (CELL DATA flags 0x5: interior, illegal to sleep), so the rest window offers only Wait, and the waits are its own
+# (dbg wait 1, the window's code with its clicks skipped; aw_wait.c debug_start: full gameplay where it offers only
+# Wait): an hour each, no roll and no level-up, until the hour before dusk (the after line names 6 p.m.). The clock then
+# runs on to 19:00 as the game plays: the shield's script HolamayanCover (ex_holamayan_cover_01, reference 185885)
+# turns it open while GameHour is over 18 and under 20. Someone who attacks the waiting player is fought first.
+echo ladder dusk: waits in Holamayan Monastery by the rest window's own Wait until the hour before dusk, then the clock to dusk, when the portal's shield stands open
+dbg logtofile r32-dusk
+assert map ri2b39324e8f
+assert journal A2_4_MiloGone = 50
+dbg time
+until line ") 6 p.m.; " tries 24
+sleep 1
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg wait 1
+waitfor line "dbg wait: " timeout 120
+end
+sleep 1
+dbg time
+waitfor clock 19:00 timeout 150
+sleep 1
+dbg time
+assert journal A2_4_MiloGone = 50
+assert health > 0

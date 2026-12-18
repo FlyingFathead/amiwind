@@ -1,6 +1,6 @@
 # AmiWind v0.0.74: In Good Company
 
-_Last updated with AmiWind v0.0.74 (17 December 2026)._
+_Last updated with AmiWind v0.0.75-dev1 (18 December 2026)._
 
 Release, 17 December 2026. Running on CHIM Engine v0.2.2. Previous release:
 [v0.0.73: Enchant, Automate And Repair](RELEASE-v0.0.73.md). Made from the ninth snapshot of the version; the nine
@@ -44,6 +44,11 @@ has not been seen in play yet; it is not called working here until it has been.
   [FOLLOW-DONE-READS-AS-TRAVEL-74](../../bugs/FOLLOW-DONE-READS-AS-TRAVEL-74.md),
   [FOLLOWER-STANDS-AFTER-DOOR-74](../../bugs/FOLLOWER-STANDS-AFTER-DOOR-74.md),
   [FOLLOW-START-SIGHT-FROM-FEET-74](../../bugs/FOLLOW-START-SIGHT-FROM-FEET-74.md)).
+
+  **Correction, 18 December 2026.** The followers' door crossing was seen in play on the release image itself (build
+  b4c5ce1, 17 December 2026): main quest rungs 10 to 14 passed in the automated runs, and the escorts walked with the
+  follower through the load doors: Mehra Milo to Huleeya, Huleeya to Addhiranirr, Addhiranirr to Caius's report, Caius's
+  report to Zainsubani, and Zainsubani to the Urshilaku orders. The sentence above is left as it shipped.
 - **A summoned creature fights its summoner's foes.** It attacks the one who struck its summoner. Made and tested, not
   seen in play yet (v0.0.74-dev9; [COMBAT-SUMMON-ALLY-62](../../bugs/COMBAT-SUMMON-ALLY-62.md),
   [CREATURE-SUMMONED-62](../../bugs/CREATURE-SUMMONED-62.md)).
@@ -271,6 +276,12 @@ The Known lists of [v0.0.74-dev9](RELEASE-v0.0.74-dev9.md#known-in-this-build) a
   [DBG-GOTO-HINGED-DOOR-NAMED-MAP-74](../../bugs/DBG-GOTO-HINGED-DOOR-NAMED-MAP-74.md)).
 - **The quest roads to Huleeya, Addhiranirr and Duvianus are not run through on this build,** and most of the casting
   tracker's results are open.
+
+  **Correction, 18 December 2026.** The roads to Huleeya, Addhiranirr and Duvianus were run through on the release image
+  itself (build b4c5ce1, 17 December 2026): main quest rungs 10 to 14 passed in play in the automated runs, 10 Mehra Milo
+  to Huleeya, 11 Huleeya to Addhiranirr, 12 Addhiranirr to Caius's report, 13 Caius's report to Zainsubani and 14
+  Zainsubani to the Urshilaku orders. The line above is left as it shipped; the casting tracker's results are still mostly
+  open.
 - **The builder:** the method table rekeys stages, a flora check fails on the index order, and the console's frame rate
   is low
   ([BUILD-METHOD-TABLE-REKEYS-STAGES-73](../../bugs/BUILD-METHOD-TABLE-REKEYS-STAGES-73.md),

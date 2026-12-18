@@ -10,7 +10,7 @@
 #% place: map ri39b6e74785 cell "Veloth Ancestral Tomb" interior base local 64 -1456 435 ref 388910 object sc_firstbarrier
 #% expect: in-play
 #% budget: 600
-#% last-pass: v0.0.74-dev1 ddea2a49b 2026-12-14 2026_12_14_v0.0.74-dev1_full-v0.0.74-dev1_ddea2a4
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
 #% end
 # The seen-in-play sweep (tests/macros/sweep.json, row scrolls). sc_firstbarrier: Cast Once, Shield 5 on Self for 30
 # seconds (Morrowind.esm enchantment sc_firstbarrier_en). A selected scroll is cast by the cast button with no success

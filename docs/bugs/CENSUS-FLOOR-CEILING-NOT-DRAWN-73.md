@@ -9,7 +9,7 @@
 | Status reason | The fix is confirmed: confirmed by the maintainer, v0.0.73-dev11 (34bafaec1), 13 December 2026. |
 | Filed | By the developer, on 11 December 2026 at 14:38 UTC, in v0.0.73-dev4 |
 | Closed | By the maintainer, on 13 December 2026 at 21:11 UTC, in v0.0.73; fixed (34bafae, gate 17987) |
-| Where | Census and Excise Office, Seyda Neen: the floor by the stairs, the floor near the back and the ceiling above it |
+| Where | Census and Excise Office, Seyda Neen: the floor by the stairs, the floor near the back and the ceiling above it; reproduced by the automated run of the macro mechanics/interiors/census_office_whole (tests/lookbook/census_office_whole.txt, the step at line 23; page docs/MACROS.md) |
 | Map | `census` (interior, the base game; map file `maps/census.bsp`) |
 | Coordinates | local 82 205 64; facing NE 062, tilt P:68; cell Seyda Neen, Census and Excise Office (interior 763); unavailable; from a picture's debug HUD |
 | Clicked on | `unavailable`, an unnamed func_wall, reference 172861; entity entity 3 / collision pick; model `*1`; pinned lines: `PINNED: entity 3 / collision pick`<br>`class/name: func_wall / unnamed`<br>`source id: unavailable`<br>`source ref: 172861`<br>`model: *1`<br>`runtime: frame 0 / skin 0 / health 0.0`<br>`the ceiling still, PINNED: entity 0 / collision pick, worldspawn, model maps/census.bsp` |

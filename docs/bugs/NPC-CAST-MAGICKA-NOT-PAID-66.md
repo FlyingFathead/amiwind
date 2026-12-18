@@ -5,7 +5,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 November 2026, in v0.0.66-dev10 |
-| Last checked | 6 December 2026 14:15 UTC, in v0.0.72-dev6, a report |
+| Last checked | 18 December 2026, in v0.0.74, in play, the fault not seen (time not recorded) |
 | Status reason | The fix shipped in v0.0.66-dev12 (ac37e80b, build 2026_11_16_v0.0.66-dev12_full-v0.0.66-dev12_ac37e80), 16 November 2026; not confirmed in play yet. |
 | Filed | By someone not recorded, on 16 November 2026, time not recorded, in v0.0.66-dev11 |
 | Closed | Not closed |
@@ -36,6 +36,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.66-dev12 (f42314ab) | 2026-11-16 | gate 10959 passed on ac37e80b, which holds it; tests/aga_combat_test.c and tests/test_npc_spellcasting.py | start_cast pays the cast with the magicka stat: a fighter with magicka for two casts casts twice, not a third time |
 | shipped | the v0.0.66-dev12 snapshot build | v0.0.66-dev12 (ac37e80b, build 2026_11_16_v0.0.66-dev12_full-v0.0.66-dev12_ac37e80) | 2026-11-16 | the delivered build holds the commit (git merge-base --is-ancestor f42314ab ac37e80b); the v0.0.66 release holds it too | a numbered build carries the payment; the in-game check of a fighter paying its spell is still owed |
+| confirmed in play | the v0.0.74 release build | v0.0.74 (b4c5ce192) | 2026-12-18 | library macro tests/macros/mechanics/casting/fighter_spell_pays_magicka.awdbg, run on the v0.0.74 release image, 48 of 48 steps passed (batch A of the sweep; entry head 3c9f0922e) | the gym partner with magicka for one Fireball casts it at the player, its magicka falls by the cost of the spell, and it casts no second one |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -51,6 +52,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-16: fixed in source: a gated commit, v0.0.66-dev12 (f42314ab); gate 10959 passed on ac37e80b, which holds it; tests/aga_combat_test.c and tests/test_npc_spellcasting.py: start_cast pays the cast with the magicka stat: a fighter with magicka for two casts casts twice, not a third time
 - 2026-11-16: shipped: the v0.0.66-dev12 snapshot build, v0.0.66-dev12 (ac37e80b, build 2026_11_16_v0.0.66-dev12_full-v0.0.66-dev12_ac37e80); the delivered build holds the commit (git merge-base --is-ancestor f42314ab ac37e80b); the v0.0.66 release holds it too: a numbered build carries the payment; the in-game check of a fighter paying its spell is still owed
 - 2026-12-06 16:15 +0200: seen again in v0.0.72-dev6: Seen in play on v0.0.72-dev6: in Dagoth Ur, Lower Facility (map ri504cc05f5e, local 32 -841 66, facing south, tilt 0), the ash vampire Dagoth Gilvoth cast his 63-point spell 22 times in about a minute with 500 magicka; the payment fixed in ...
+- 2026-12-18: confirmed in play: the v0.0.74 release build, v0.0.74 (b4c5ce192); library macro tests/macros/mechanics/casting/fighter_spell_pays_magicka.awdbg, run on the v0.0.74 release image, 48 of 48 steps passed (batch A of the sweep; entry head 3c9f0922e): the gym partner with magicka for one Fireball casts it at the player, its magicka falls by the cost of the spell, and it casts no second one
 
 <!-- END GENERATED TIMELINE -->
 

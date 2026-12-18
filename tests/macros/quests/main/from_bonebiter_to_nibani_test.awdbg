@@ -1,0 +1,40 @@
+#% macro 1
+#% what: From the waypoint save bonebiter: the Bonebiter Bow brought to Sul-Matuul, Clanfriend of the Ashlanders, and Nibani Maesa's prophecies and test, kept over nibani_test
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save bonebiter from quests/main/from_bonebiter_orders_to_bonebiter
+#% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 4351.7 7189.8 12492.6 ref 372238 object "wraith_sul_senipul"
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% expect: journal A2_1_MeetSulMatuul = 60; item bk_a2_1_sevenvisions = 1; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% saves: nibani_test
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 17 (Morrowind.esm, quest A2_1_MeetSulMatuul, to its end
+# at 60). It starts from the save bonebiter that quests/main/from_bonebiter_orders_to_bonebiter leaves (the harness
+# loads it first: tests/macros/README.md, "Running one"). The stages: start (seg_from_bonebiter); ashkhanback and
+# clanfriend (seg_sul_matuul_clanfriend: one leg to Sul-Matuul, a declared teleport, the bow shown under initiation
+# rite, 45, Clanfriend of the Ashlanders); wisewoman, three legs walked: out of the Ashkhan's yurt by its door 130270
+# (seg_urshilaku_door_out, the camp's exterior cell -4,18), across the camp to the Wise Woman's yurt and in by its door
+# 129902 (seg_walked_door_leg), and to Nibani Maesa inside; aspect, moonstar and sleepers (seg_nibani_prophecies: the
+# Nerevarine prophecies and three of their parts, 51 to 53); stranger, visions,
+# lost and test (seg_nibani_test: the two prophecies recited, 54 and 55, the lost prophecies, 56, and her test, 60,
+# with her copies of both); nibanikept (seg_kept_nibani: the journal over a quicksave and its load, the waypoint save
+# nibani_test). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_bonebiter
+call quests/main/seg_sul_matuul_clanfriend
+call quests/main/seg_urshilaku_door_out wisewoman 1 3 130270 "the Ashkhan's yurt's door out to the camp, reference 130270" r17-wisewoman-leg1
+call quests/main/seg_walked_door_leg wisewoman 2 3 129902 rieaf921f000 "across the camp to the Wise Woman's yurt's door, reference 129902" r17-wisewoman-leg2
+call quests/main/seg_nibani_prophecies
+call quests/main/seg_nibani_test
+call quests/main/seg_kept_nibani
+call quests/main/seg_end

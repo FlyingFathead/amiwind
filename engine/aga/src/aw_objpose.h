@@ -20,7 +20,16 @@
  * and a room that loads applies it at once. A call on an object whose model has no row (an actor, a placement outside
  * the CHIM rooms) is not taken here. Cost: the table (at most AW_POSE_ROWS rows) is read once per game from the store,
  * a lookup per call walks it; per frame nothing unless a swap waits (at most AW_POSE_PENDING), and a room load walks its
- * rows once. */
+ * rows once.
+ *
+ * A FADE (AZURA-SPIRIT-NO-FADE-72): a model whose every shape's material alpha is keyed (Azura's spirit at the end of the
+ * main quest: invisible in her Idle, faded in and out by her Idle2) is drawn by the original from its keys' alpha. A
+ * CHIM placement is drawn solid or not at all, so the room conversion writes when such a model counts as drawn: from
+ * half its alpha. A row of kind H may carry two more numbers, <shown from> <shown to>: seconds into the group between
+ * which the placement is drawn as placed (the row's model is then its own, as placed); and a row of the group "@rest"
+ * (kind H) says the model as placed is drawn nothing before any group has played (the original: its idle group, or
+ * its keys at time 0, leave every shape at no alpha). A room that loads hides such a placement unless a fact names a
+ * group; a group queued in mode 0 behind a fade that has not ended waits for it without cutting its end. */
 
 #define AW_POSE_ROWS 192        /* rows kept (tools/chim/anim_poses.py POSE_ROWS_MAX refuses more) */
 #define AW_POSE_GROUP 11        /* the longest group name (POSE_GROUP_CHARS) */
@@ -35,10 +44,15 @@ typedef struct {
     char group[AW_POSE_GROUP+1];
     char kind;                  /* 'M', 'B' or 'H' */
     unsigned ref;               /* the reference as the room record holds it */
-    int model;                  /* the store model (-1 for H) */
+    int model;                  /* the store model (-1 for H, or the model as placed for an H row with a fade) */
     float seconds, loop;
+    float shown_from, shown_to; /* a fade: seconds into the group between which the model as placed is drawn */
+    char fade;                  /* 1: shown_from and shown_to hold (kind H, a model of its own) */
+    char rest;                  /* 1: the group "@rest": the model as placed draws nothing before a group */
     short box[6];               /* the drawn box with that model: mins, maxs */
 } aw_pose_row_t;
+
+#define AW_POSE_REST "@rest"    /* the group of a rest row (no script names it: a group is a word of the model's keys) */
 
 /* What the module asks of the engine (AW_ObjPoseInit sets the engine's; a host test sets its own):
  *   loaded  the loaded CHIM room's record name into NAME and its load serial: 1, 0 no room

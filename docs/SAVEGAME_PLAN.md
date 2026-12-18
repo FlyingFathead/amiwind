@@ -1,6 +1,6 @@
 # Save/load milestone: compact state and a manageable save list
 
-_Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
+_Last updated with AmiWind v0.0.75-dev1 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -29,6 +29,7 @@ _Last updated with AmiWind v0.0.72-dev1 (4 December 2026)._
 - [Bounds above the game (v0.0.66)](#bounds-above-the-game-v0066)
 - [Item instances: two copies of one kind kept apart (v0.0.66)](#item-instances-two-copies-of-one-kind-kept-apart-v0066)
 - [Bounds checked against the game, and old saves (v0.0.72)](#bounds-checked-against-the-game-and-old-saves-v0072)
+- [The values a save keeps, and a refusal that names its field (v0.0.75)](#the-values-a-save-keeps-and-a-refusal-that-names-its-field-v0075)
 - [References inspected](#references-inspected)
 
 <!-- contents end -->
@@ -655,7 +656,9 @@ part that only wanted a bigger block is not a refusal (the block grows first).
   the greeting counts). A greeted NPC takes 4 to 6 bytes (5.7 on average with the places counted), a builder's role 11
   to 15, the most a row can take 25; the earlier form took 48 bytes for every row. 2,720 rows (2,700 greeted NPCs and
   20 roles) take 15,541 bytes. Saves of the earlier form still load, and a row in an expansion's room no longer refuses
-  the save (the earlier form's place range ended before the expansions' rooms).
+  the save (the earlier form's place range ended before the expansions' rooms). Since v0.0.75 a row whose place is past
+  32,767 whole units (an actor fallen through the world) holds it as three floats (the row's bit 128, six bytes more:
+  the most a row can take is 31) instead of refusing the save; every other row is written byte for byte as before.
 - **Memory.** The two fixed 32 KB buffers and the fixed 256-row tables in the five resident copies of the saved game
   held 126,936 bytes for the whole game; they are gone. What is held now: the explored map (12 bytes a cell, 52 a
   room, both in blocks of 64), the saved actor rows (48 bytes a row, in blocks of 64), and while a save is written or a
@@ -752,6 +755,40 @@ when one is kept, so every other save is byte for byte as before. SetAtStart giv
 data (a scale a script gave stays, as in the original). A change the list cannot keep is said on the console. An
 actor keeps its place through the actor rows as before (`tests/test_script_moved_objects.py`,
 `tests/aga_ledger_poses_test.c`).
+
+## The values a save keeps, and a refusal that names its field (v0.0.75)
+
+A save is refused only for a state that cannot be right (a damaged table, a value that is not a number), never for a
+value the game itself made. Until v0.0.75 the save's checks were tighter than the game in places, and a refusal said
+only "the game state (a value out of its range)". In the main quest, a quicksave taken while a Drain Fatigue was running
+loaded; the fatigue came back to its maximum, then the drain ended and gave its whole magnitude back on top, and the
+current fatigue stood above its maximum: every later save was refused (SAVE-REFUSED-VALUE-RANGE-NIBANI-75).
+
+- **Drains end at the maximum.** A Drain Health, Magicka or Fatigue that ends gives its magnitude back up to the
+  maximum, and a current already above it stays where it is, as the original engine and OpenMW do (OpenMW's spell
+  effect removal and its dynamic stat's setCurrent). Restore effects and the end of a Fortify never pass the maximum.
+- **A current above its maximum is kept.** The game can hold one (a script's ModCurrentHealth, a lowered maximum), and
+  the save writes it as it is.
+- **Widened checks** (the field's width in the file is unchanged, so every older save reads as before):
+
+| Field | Before | Now |
+| --- | --- | --- |
+| Health, magicka, fatigue: current and maximum | maximum 0 to 100,000; current -100,000 to 100,000 and at most the maximum | any finite number |
+| The character's level | 1 to 1,000 | 1 to 2,147,483,647 |
+| Attributes, their damage, skills | 0 to 1,000 | the field's full width, -32,768 to 32,767 |
+| An attribute's fortify | -1,000 to 1,000 | -32,768 to 32,767 |
+| The player's position | +-32,767 | +-1,000,000 |
+| An actor row's place | +-32,767, else the save was refused | any place up to +-1,000,000 (the row's bit 128) |
+| An actor row's health | -10,000 to 100,000 | any finite number |
+
+- **Every refusal names its field.** The save says, for example, "Save refused: the character's level 0 is out of its
+  range 1..2147483647; previous saves retained.", and a load that finds no readable generation names the field that
+  stopped it. The other refusals (a part of the game that could not be kept, the generation numbers used up) keep their
+  own lines.
+- Kept by `tests/test_save_value_ranges_native.py` (the effects module driven from that quicksave's own active effects;
+  the codec with each value above and each named refusal; a far actor row), the named line through the real save path
+  (`tests/aga_save_refusal_test.c`), and every save of that main quest step read with the new code and written again
+  to the very same bytes.
 
 ## References inspected
 

@@ -1,0 +1,73 @@
+#% macro 1
+#% what: A seeded gym run repeats its fights: the ring's twenty swings at a Hlaalu guard, seed 74, end in the same line twice from two new games, as in the release run of the blocked blow
+#% feature: tooling
+#% register: GYM-SEED-NOT-COMBAT-DICE-74
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, give-items, set-stats
+#% start: map seyda
+#% place: map gym interior local -60 80 16 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# GYM-SEED-NOT-COMBAT-DICE-74 (engine/aga/src/aw_gym.c, dbg gym seed: since v0.0.74 it also sets aw_combat_seed, the
+# seed the fights' own generator takes at each encounter, aw_combat_rules.c; before, a seeded gym run drew new dice
+# for each fight). The test is the repeat itself: the ring of mechanics/melee-ranged/blocked_blow_trains_weapon, step
+# for step (gym_enter's seed 74, the stats at their maximum, the long blade kit, the Hlaalu guard set to 3000 health),
+# run twice, each from a new game. Its release run of 18 December 2026 ended "Gym: strike, 20 of 20 blows, 7 hits,
+# 13 blocked, 0 missed, 20 skill uses, 0 partner resets": both rings here must end in exactly that line. In the strike
+# role the partner strikes nothing, so the rolls are the player's blows alone (the hit, its damage, the block); a
+# full swing each time.
+# The end line is printed while the first wait after the ring's start waits, whatever its counts, and the next step
+# (which still sees the lines of the step before) reads the counts at once: a ring that ends otherwise fails in a
+# second, not after the 900 s of the wait. The partner's still before each ring is the one the blocked blow entry
+# takes there, so the frames before the ring match.
+# Release run of 18 December 2026 (batch C of the sweep, v0.0.74 release image): ring 1 ended in exactly that line,
+# ring 2 in "8 hits, 12 blocked". Both drew the same numbers from the fight's seed (5, 57, 74, 65, 87, ...), but at
+# ring 2's second blow no block roll was made (the guard still in its reaction to the first, by the timing), so every
+# later number fell to another blow: the seed fixes the dice, not which blow takes which; the repeat is open on
+# GYM-SEED-NOT-COMBAT-DICE-74 (its sighting of that day). The release run of the blocked blow entry drew 57, 25, 8, ...
+# and still ended 7 and 13. A fix that makes the ring repeat may make it end in another line: then both rings must end
+# in that one line, written here.
+call smoke/hors_new_game
+call gym/gym_enter seedring 74
+dbg maxstats
+call gym/kit_give longblade 100
+call gym/ring_partner "hlaalu guard"
+"hlaalu guard"->setblock 100
+"hlaalu guard"->setagility 100
+"hlaalu guard"->sethealth 3000
+"hlaalu guard"->gethealth
+waitfor line "gethealth -> 3000" timeout 5
+dbg screenshot seed_ring_partner_first
+echo gym seed ring 1: the ring's strike, 20 full swings, seed 74
+dbg gym ring strike 20
+waitfor line "Gym: the ring, strike 20, partner " timeout 10
+waitfor line "Gym: strike, 20 of 20 blows," timeout 900
+waitfor line "7 hits, 13 blocked, 0 missed, 20 skill uses, 0 partner resets" timeout 1
+dbg screenshot seed_ring_first
+call gym/kit_ditch all
+call gym/gym_close seedring
+echo gym seed ring 2: the same from a new game, the same seed
+call smoke/hors_new_game
+call gym/gym_enter seedring 74
+dbg maxstats
+call gym/kit_give longblade 100
+call gym/ring_partner "hlaalu guard"
+echo gym seed ring 2: the partner set as in ring 1
+"hlaalu guard"->setblock 100
+"hlaalu guard"->setagility 100
+"hlaalu guard"->sethealth 3000
+"hlaalu guard"->gethealth
+waitfor line "gethealth -> 3000" timeout 5
+dbg screenshot seed_ring_partner_second
+dbg gym ring strike 20
+waitfor line "Gym: the ring, strike 20, partner " timeout 10
+waitfor line "Gym: strike, 20 of 20 blows," timeout 900
+waitfor line "7 hits, 13 blocked, 0 missed, 20 skill uses, 0 partner resets" timeout 1
+dbg screenshot seed_ring_second
+call gym/kit_ditch all
+call gym/gym_close seedring
+assert health > 0

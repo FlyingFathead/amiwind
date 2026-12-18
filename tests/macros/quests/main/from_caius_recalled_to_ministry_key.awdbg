@@ -1,0 +1,45 @@
+#% macro 1
+#% what: From the waypoint save caius_recalled: Mehra Milo's quarters opened with her key, her note to Amaya read and taken, her potions, Alvela Saram's key to the Ministry of Truth, kept over ministry_key
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBGSCRIPT-READER-CLOSE-TAKE-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save caius_recalled from quests/main/from_corprus_cured_to_caius_recalled
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map vpi008 interior base cell "Vivec, Hall of Wisdom" local 5144.6 2979.9 13025.7 ref 482632 object "key_private quarters"
+#% place: map vpi012 interior base cell "Vivec, Milo's Quarters" local -13.6 258.3 -28.9 ref 470785 object bk_notetoamaya
+#% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
+#% expect: map vivec_city; journal A2_4_MiloGone = 15; item key_ministry_ext = 1; item bk_notetoamaya = 1; health > 0
+#% budget: 2700
+#% last-pass: unrecorded
+#% saves: ministry_key
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 28 (Morrowind.esm, quest A2_4_MiloGone 10 and 15, Mehra
+# Milo and the Lost Prophecies). It starts from the save caius_recalled that quests/main/from_corprus_cured_to_caius_recalled
+# leaves, in Caius Cosades' house after his last orders (the harness loads it first: tests/macros/README.md, "Running
+# one"). The stages: start (seg_from_caius_recalled); wisdomroad and milokey (seg_milo_key: the road to the Hall of
+# Wisdom in Vivec's Temple canton, the teleport fallback, declared, and the key to her quarters taken from behind the
+# drape beside her door); quarters (her door walked to and opened with that key, seg_spared_door_leg: the Temple's
+# Ordinators and the Hall's people are never fought); note and potions (seg_amaya_note: her note to Amaya read where it
+# lies, A2_4_MiloGone 10, and taken with the reader's own Take; her two Levitation potions); hallout (back through her
+# door, then out of the Hall by its south door into the canton, cell 4,-13, seg_door_out; walked);
+# ascent (seg_ministry_ascent: a potion drunk, then up to the Ministry of Truth's top entrance, which floats over the
+# canton: the teleport fallback, declared); alvela (seg_alvela_key: her key to the Ministry's entrance and her warning,
+# A2_4_MiloGone 15); keykept (seg_kept_ministry_key: the journal over a quicksave and its load, the waypoint save
+# ministry_key). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_caius_recalled
+call quests/main/seg_milo_key
+call quests/main/seg_spared_door_leg quarters 1 1 482765 vpi012 "Mehra Milo's door in the Hall of Wisdom, opened with her key, reference 482765" r28-quarters
+call quests/main/seg_amaya_note
+call quests/main/seg_spared_door_leg hallout 1 2 470787 vpi008 "her quarters' door back to the Hall of Wisdom, reference 470787" r28-hallout-leg1
+call quests/main/seg_door_out hallout 2 2 482638 4,-13 vivec_city "the Hall of Wisdom's south door to the Temple canton, cell 4,-13, reference 482638" r28-hallout-leg2
+call quests/main/seg_ministry_ascent
+call quests/main/seg_alvela_key
+call quests/main/seg_kept_ministry_key
+call quests/main/seg_end

@@ -1,6 +1,6 @@
 # The stats gym
 
-_Last updated with AmiWind v0.0.74-dev9 (17 December 2026)._
+_Last updated with AmiWind v0.0.75-dev1 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -219,6 +219,14 @@ In the gym its script stays off. A record's script can change the quests, the ga
 journal, and the player takes those back from the gym, so a person or creature spawned there never runs it.
 `dbg spawn` typed in the gym goes the same way. The console line and the log's `spawn` event say so, with the
 record id, the reference it was given and its health.
+
+Every spawn is a new reference, as the original makes one with PlaceAtPC: its record's health, magicka and
+fatigue, alive, with nothing on it. A session has 256 spawn references; once they have all been given out (the
+ring puts a new partner in after nearly every blow, so a long training run gets there), the reference of one
+that is gone is given out again, and nothing of the earlier one comes back with it: not its health, magicka or
+fatigue, its death, its spell effects and spells, its fight orders and the orders against it, nor what was
+taken from its body. Before v0.0.75 the reused reference kept the earlier one's health, and from the 257th
+spawn of a session every new partner came in worn out.
 
 The spawned ones are taken away when the player leaves with `dbg gym leave` (as `dbg despawn all` does), and
 the log has a `despawn` event; `dbg despawn` and `dbg despawn all` work in the gym as anywhere. Leaving the

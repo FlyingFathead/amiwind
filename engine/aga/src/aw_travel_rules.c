@@ -8,6 +8,7 @@
  * Not applied yet: the barter adjustment (disposition, Mercantile) and the price of travelling followers.
  */
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 #include "aw_travel.h"
 
@@ -86,6 +87,41 @@ void AW_TravelCost(const aw_travel_t *t,int row,const float *player,int *price,i
     *price=(int)(t->mult!=0?d3/t->mult:d3);
     if(*price<1)*price=1;
     *hours=t->time_mult>0?(int)(d2/t->time_mult):0;
+}
+/* a label's letters and digits alone, lower case (bytes past ASCII kept as they are) */
+static void squeeze(char *out,int size,const char *s){
+    int n=0;
+    for(;s && *s && n<size-1;s++){
+        int c=(unsigned char)*s;
+        if((c>='0' && c<='9') || (c>='a' && c<='z') || c>=0x80)out[n++]=(char)c;
+        else if(c>='A' && c<='Z')out[n++]=(char)(c+32);
+    }
+    out[n]=0;
+}
+int AW_TravelPick(const char *words,const char *const *labels,int count,char *why,int size){
+    char want[2*AW_TRAVEL_LABEL],have[2*AW_TRAVEL_LABEL];const char *s=words?words:"";int i,n=0,digits=1,any=0;
+    if(why && size>0)why[0]=0;
+    for(i=0;s[i];i++){
+        if(s[i]==' ')continue;
+        any=1;
+        if(s[i]<'0' || s[i]>'9')digits=0;
+        else if(n<100000)n=n*10+(s[i]-'0');
+    }
+    if(!any){if(why)snprintf(why,(size_t)size,"expected the row's number or its destination (dbg travel status lists them)");return -1;}
+    if(digits){
+        if(n>=1 && n<=count)return n-1;
+        if(n==count+1){if(why)snprintf(why,(size_t)size,"row %d is Cancel, not a destination (dbg travel close)",n);return -1;}
+        if(why)snprintf(why,(size_t)size,"no row %d: the menu has %d destination%s",n,count,count==1?"":"s");
+        return -1;
+    }
+    squeeze(want,sizeof(want),s);
+    if(!strcmp(want,"cancel")){if(why)snprintf(why,(size_t)size,"Cancel is not a destination (dbg travel close)");return -1;}
+    for(i=0;i<count;i++){
+        squeeze(have,sizeof(have),labels[i]);
+        if(want[0] && !strcmp(want,have))return i;
+    }
+    if(why)snprintf(why,(size_t)size,"no destination \"%s\" among the menu's %d (dbg travel status lists them)",s,count);
+    return -1;
 }
 int AW_TravelKeepBuilt(aw_travel_t *t,int (*built)(const char *map,void *ctx),void *ctx,char *skipped,int size){
     int i,kept=0,left=0;

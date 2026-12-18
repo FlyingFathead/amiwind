@@ -11,7 +11,7 @@
 #% place: map gym interior local -60 80 17 facing 90 tilt 0
 #% expect: loaded; map seyda; health > 0
 #% budget: 1500
-#% last-pass: unrecorded
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
 #% end
 # NPC-USE-MAGIC-ITEMS-74 in play (docs/MAGIC_EFFECTS.md "Characters cast too", docs/COMBAT.md). The partner is Vodunius
 # Nuccius of Seyda Neen (Morrowind.esm: no weapon, no spell and no ring of his own), spawned at the gym's ring with
@@ -27,7 +27,8 @@
 # sound, and at the release "Combat: NAME's ID is cast (charge A -> B, a use costs C)" (aw_combat.c item_choose,
 # item_try, item_release). The ring stays carried. Since v0.0.74's action loop the ring is one of his actions, weighed
 # with the rest at a reaction (next_action), and cast once the player is within its range and in his sight, facing
-# him (action_turn). dbg combat ends with the counts (its "Magic items:" line, and its "Actions:" line: the weighings
+# him (action_turn). dbg combat (asked once for each count line: a wait sees only the lines of the step before
+# it and its own) ends with the counts (its "Magic items:" line, and its "Actions:" line: the weighings
 # by kind, the sight tests, the waits for the turn).
 call smoke/hors_new_game
 call gym/gym_enter fighterring 74
@@ -47,6 +48,7 @@ sleep 5
 sleep 2
 dbg combat
 waitfor line "Magic items: " timeout 5
+dbg combat
 waitfor line "Actions: weighed " timeout 5
 dbg combat readout off
 dbg god off

@@ -1,0 +1,32 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save sixth_house_orders: the events on, the place, the journal and the gold the save holds checked after its load, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: loaded; map bmcaius; journal A2_2_6thHouse = 7; item gold_001 >= 800
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save sixth_house_orders (left by
+# quests/main/from_nibani_test_to_sixth_house_orders: its quicksave in Caius's house, the Sixth House base orders
+# taken). The harness loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks,
+# after the load, the state the save must hold, and the level (3).
+echo ladder start: from the waypoint save sixth_house_orders in Caius's house, the Sixth House base orders taken
+dbg logtofile r19-start
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map bmcaius
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 7
+assert item bonebiter_bow_unique = 1
+assert item gold_001 >= 800
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

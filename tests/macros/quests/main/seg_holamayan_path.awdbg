@@ -1,0 +1,33 @@
+#% macro 1
+#% what: From Holamayan's dock up to the head of the path at the monastery's portal (its door behind the shield), the teleport fallback declared: the island has no path grid
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport
+#% start: in-play
+#% place: map vf2420 exterior base cell "19,-4" region "Azura's Coast Region" local 3457.8 2469.7 2077.2 global 159105.8 -30298.3 2077.2 ref 185886 object ex_velothi_loaddoor_01
+#% expect: map vf2420; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 30 (Morrowind.esm). Stage path: one leg from the dock (cell 19,-5) to the
+# portal's door (reference 185886, ex_velothi_loaddoor_01, cell 19,-4 'Holamayan', about 1900 units up), behind its
+# shield (ex_holamayan_cover_01, reference 185885, script HolamayanCover). Neither island cell has a path grid, and the
+# straight line climbs slopes of 50 to 61 degrees over a ridge, so dbg goto's auto way takes the teleport fallback,
+# declared (the stone pathway Vevrana Aryon names is the player's way up). The door's place is past the dock frame's
+# core: the arrival is in the next frame, vf2420.
+echo ladder path: leg 1 of 1, the head of the path at Holamayan's portal, reference 185886
+dbg logtofile r30-path
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 185886 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+dbg screenshot portal-shut
+assert health > 0

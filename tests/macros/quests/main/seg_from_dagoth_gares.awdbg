@@ -1,0 +1,34 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save dagoth_gares: the events on, the place, the journal and the gold the save holds checked after its load, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 4159.3 4786.9 12223.9 ref 470765 object "dagoth gares"
+#% expect: loaded; map ria8bd10187b; journal A2_2_6thHouse = 50; item gold_001 >= 800
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save dagoth_gares (left by
+# quests/main/from_souls_rattle_to_dagoth_gares: its quicksave where Dagoth Gares fell in Ilunibi, Soul's Rattle). The
+# harness loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks, after the
+# load, the state the save must hold (Sixth House Base finished at 50), and the level (3). The events add faction (the
+# promotion to Traveler is a rank raise).
+echo ladder start: from the waypoint save dagoth_gares in Ilunibi, Soul's Rattle, where Dagoth Gares fell
+dbg logtofile r23-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ria8bd10187b
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert item bonebiter_bow_unique = 1
+assert item gold_001 >= 800
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

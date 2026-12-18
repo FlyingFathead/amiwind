@@ -1,0 +1,49 @@
+#% macro 1
+#% what: A follow order with a duration ends and reads as a finished follow to scripts: Fargoth told to follow the player for six game minutes then reads package 3 and done 1, not a finished travel
+#% feature: npc-ai
+#% register: FOLLOW-DONE-READS-AS-TRAVEL-74
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport
+#% start: map seyda
+#% place: map seyda exterior base cell "Seyda Neen" region "Bitter Coast Region" global -10510.8 -71218.2 196.3 ref 128964 object fargoth
+#% expect: in-play
+#% budget: 480
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% end
+# FOLLOW-DONE-READS-AS-TRAVEL-74 (engine/aga/src/aw_ambient.c follow_done and AW_AmbientAiPackage; OpenMW 0.51
+# apps/openmw/mwmechanics/aisequence.cpp execute: the running package's type is kept and its done set when it ends).
+# Before v0.0.74 a follow that ended read as a finished travel (package 1), so the fourteen scripts of the base game
+# that ask GetAIPackageDone inside GetCurrentAIPackage == 3 (Huleeya's among them, the main quest's informant) never
+# saw their follow end.
+# 1. Fargoth gets the original's script call AIFollow on the player for 0.1 game hours (six game minutes), with the
+#    player beside him, in reach and in sight, so the follow starts at once. Its done reads 0 while it runs.
+# 2. GetAIPackageDone is asked every 2 s until it reads 1: the duration ran out (the ambient trace of his reference
+#    writes the "ai end: follow DURATION" line in the log).
+# 3. GetCurrentAIPackage then reads 3, the follow, with its done. On the old code it read 1, a travel.
+# Each report command prints its line in its own step, so each is followed by one wait only (the wait rule).
+echo follow end: Fargoth follows the player for six game minutes
+call smoke/hors_new_game
+dbg tp id fargoth 1
+waitfor line "dbg tp id: facing" timeout 180
+waitfor loaded timeout 120
+chim actors ambient trace 128964 400
+waitfor line "Ambient: trace of reference 128964 on" timeout 10
+fargoth->AIFollow player 0.1 0 0 0
+sleep 2
+fargoth->GetAIPackageDone
+waitfor line "getaipackagedone -> 0" timeout 10
+dbg screenshot follow_running
+echo follow end step 2: asked every 2 s until the follow is done
+until line "getaipackagedone -> 1" tries 90
+sleep 2
+fargoth->GetAIPackageDone
+end
+dbg screenshot follow_ended
+echo follow end step 3: the ended package reads as a follow
+fargoth->GetCurrentAIPackage
+waitfor line "getcurrentaipackage -> 3" timeout 10
+dbg screenshot follow_reads_follow
+chim actors ambient trace off
+assert health > 0

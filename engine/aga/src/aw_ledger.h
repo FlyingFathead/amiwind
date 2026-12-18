@@ -307,9 +307,11 @@ int AW_LedgerStolenCount(const aw_ledger_t *l,const char *item,const char *owner
 int AW_LedgerContentAdd(aw_ledger_t *l,uint32_t key,const char *item,int delta);
 int AW_LedgerContentDelta(const aw_ledger_t *l,uint32_t key,const char *item);
 int AW_LedgerContentOf(const aw_ledger_t *l,uint32_t key,int *first);
-/* NPC ranks: the rank kept for KEY (-1 none); set it (0..AW_LEDGER_RANK_TOP; 0 when not kept). */
+/* NPC ranks: the rank kept for KEY (-1 none); set it (0..AW_LEDGER_RANK_TOP; 0 when not kept); drop it (1 when one was
+ * kept: DBG-SPAWN-SLOT-REUSE-KEEPS-HEALTH-74, a script-made key that comes free starts with none). */
 int AW_LedgerRank(const aw_ledger_t *l,uint32_t key);
 int AW_LedgerRankSet(aw_ledger_t *l,uint32_t key,int rank);
+int AW_LedgerRankDrop(aw_ledger_t *l,uint32_t key);
 /* Slice 4: the name hash of an id (never 0); TABLE's value of KEY into *OUT (1 kept, 0 none); set it (1 kept; 0 a bad
  * table, key or value, memory or AW_LEDGER_VALUES_MAX, refused counted); drop it; empty TABLE. QUESTS never keeps 0
  * (setting 0 drops it: the data's start). The named facts the same way by id (folded to lower case). */

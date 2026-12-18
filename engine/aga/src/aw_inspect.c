@@ -115,8 +115,12 @@ static float model_hit(const float *eye,const float *dir,entity_t *candidate,flo
 }
 /* The thing under the rendered crosshair: an edict (alias model by its drawn frame box, else
  * the collision hit), a client static, or only the world. 0 = no local scene; -1 = the camera
- * is inside collision; 1 = picked (*limit: the distance along the view ray). */
-static int pick(edict_t **best_out,entity_t **st_out,int *slot_out,int *bounds_out,vec3_t eye,vec3_t dir,float *limit_out) {
+ * is inside collision; 1 = picked (*limit: the distance along the view ray). PASS (NULL: none)
+ * names the edicts the ray goes through (FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74: the automated
+ * fight's bodies, AW_InspectTargetPast), asked only of an edict the ray meets nearer than the
+ * best so far; the HUD's pin and the orbit pass nothing. */
+static int pick(edict_t **best_out,entity_t **st_out,int *slot_out,int *bounds_out,vec3_t eye,vec3_t dir,float *limit_out,
+                int (*pass)(edict_t *e)) {
     edict_t *p,*e,*best=NULL;entity_t *st=NULL;model_t *m;trace_t tr;
     vec3_t right,up,end;float limit,hit;int i,index,slot=-1,bounds=0;
     if(!scene_ready())return 0;
@@ -138,7 +142,7 @@ static int pick(edict_t **best_out,entity_t **st_out,int *slot_out,int *bounds_o
         m=sv.models[index];if(!m || m->type!=mod_alias)continue;
         if(candidate->model!=m || candidate->msgtime!=cl.mtime[0])continue;
         hit=model_hit(eye,dir,candidate,limit);
-        if(hit>=0 && hit<limit){limit=hit;best=e;bounds=1;}
+        if(hit>=0 && hit<limit && !(pass && pass(e))){limit=hit;best=e;bounds=1;}   /* PASS asked only of a hit */
     }
     for(i=0;i<cl.num_statics && i<MAX_STATIC_ENTITIES;i++){
         entity_t *candidate=&cl_static_entities[i];m=candidate->model;
@@ -165,10 +169,11 @@ int AW_InspectFrameCentre(entity_t *candidate,float *out) {
 }
 /* dbg cam orbit (aw_view.c): what the crosshair shows. *edict: its number (0 none), *focal: the
  * centre of its drawn frame box (a static: the same; the world: the point the view ray hits). */
-int AW_InspectTarget(int *edict,float *focal) {
+int AW_InspectTarget(int *edict,float *focal) {return AW_InspectTargetPast(edict,focal,NULL);}
+int AW_InspectTargetPast(int *edict,float *focal,int (*pass)(struct edict_s *e)) {
     edict_t *best;entity_t *st;int slot,bounds,r;vec3_t eye,dir;float limit;
     *edict=0;
-    r=pick(&best,&st,&slot,&bounds,eye,dir,&limit);
+    r=pick(&best,&st,&slot,&bounds,eye,dir,&limit,pass);
     if(r<=0)return r;
     if(st){if(!AW_InspectFrameCentre(st,focal)){VectorCopy(st->origin,focal);}return 1;}
     if(best && best!=sv.edicts && bounds){
@@ -186,7 +191,7 @@ static void pin_target(void) {
     vec3_t eye,dir,position,global;float limit;int index,slot=-1,bounds=0,r;
     char value[INSPECT_WIDTH];eval_t *ref;const char *id,*from;long number=0;float now,max;
     rows=0;
-    r=pick(&best,&st,&slot,&bounds,eye,dir,&limit);
+    r=pick(&best,&st,&slot,&bounds,eye,dir,&limit,NULL);
     if(!r){text_field("Inspect","no local scene");return;}
     if(r<0){text_field("Inspect","camera inside collision; move the view");return;}
     if(!best && !st){text_field("Inspect","no target within 2048 local units");return;}

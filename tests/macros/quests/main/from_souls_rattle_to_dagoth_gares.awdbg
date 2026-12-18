@@ -1,0 +1,39 @@
+#% macro 1
+#% what: From the waypoint save souls_rattle: Dagoth Gares walked to in Soul's Rattle, his greeting and his answers heard, then fought to his death, the quest's end kept over dagoth_gares
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save souls_rattle from quests/main/from_ilunibi_mouth_to_souls_rattle
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local -3.0 2982.0 12504.0 ref 380679 object "door_cavern_doors10"
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 4159.3 4786.9 12223.9 ref 470765 object "dagoth gares"
+#% expect: map ria8bd10187b; journal A2_2_6thHouse = 50; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: dagoth_gares
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 22 (Morrowind.esm, quest A2_2_6thHouse from 10 to 50, its
+# end). It starts from the save souls_rattle that quests/main/from_ilunibi_mouth_to_souls_rattle leaves, at the way back
+# up of Ilunibi, Soul's Rattle (the harness loads it first: tests/macros/README.md, "Running one"). The stages: start
+# (seg_from_souls_rattle); gares, the walk on foot over the room's path grid to Dagoth Gares (reference 470765, about
+# 6200 units of route), the room's own foes fought on the way, until his script (CorprusOnPC) greets the player within
+# 1000 units (ForceGreeting) and the conversation opens, then his answer under Dagoth Ur (index 40)
+# (seg_gares_greeting); house, servants, enemy, shrine and friendship, his answers under Sixth House (42), Sixth House
+# servants (44), our enemy (46, a link in the answer before it), Ilunibi shrine (48) and Lord's friendship with its
+# Continue (49), then goodbye (seg_gares_talk); slay, the player's own fight to his death, whose script gives the
+# player corprus, shows its box (answered by seg_box_ok) and sets index 50, the quest's end (seg_slay_gares); garekept
+# (seg_kept_dagoth_gares: the journal over a quicksave and its load, the waypoint save dagoth_gares). The window his
+# greeting opens has no handler: it is the run's next step, and an event without one goes into the trace while the
+# step goes on (engine/aga/src/aw_exec.c). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/seg_box_ok
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_souls_rattle
+call quests/main/seg_gares_greeting
+call quests/main/seg_gares_talk
+call quests/main/seg_slay_gares
+call quests/main/seg_kept_dagoth_gares
+call quests/main/seg_end

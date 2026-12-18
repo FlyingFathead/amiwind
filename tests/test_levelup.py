@@ -35,7 +35,8 @@ class LevelupNativeTests(unittest.TestCase):
 
     def test_skill_books_raise_once_from_every_reading_route(self):
         # SKILL-BOOKS-MISSING-62: the real reader and levelling on the image's files: a placed book read where it lies
-        # and a carried one read from the inventory each raise their skill once; a second read by either route nothing
+        # and a carried one read from the inventory each raise their skill once; a second read by either route nothing;
+        # and dbg reader (DBGSCRIPT-READER-CLOSE-TAKE-75): the reader's own Take and Close for a script
         native.NativeSourceTests().compile_run('aga_skillbooks_test.c', [SRC / 'aw_reader.c', SRC / 'aw_levelup.c',
                                                                           SRC / 'aw_levelup_rules.c'], cflags=UBSAN)
 
@@ -246,7 +247,9 @@ class LevelupSourceContractTests(unittest.TestCase):
         # of kinds (INVENTORY-ORIGINAL-LIMITS-61)
         # bit 1024: the skill books read (SKILL-BOOKS-MISSING-62), 2048: the map markers (MAP-MULTI-MARKERS-66),
         # 4096: the explored map (MAP-EXPLORED-SAVE-BLOCK-66), 8192: the packed actor rows (SAVE-ACTOR-ROWS-256-66)
-        self.assertIn('if(features>0x7fff)error=1;', codec)   # bits up to 16384 (the item instances)
+        # bits up to 16384 (the item instances); a refusal names its field (SAVE-REFUSED-VALUE-RANGE-NIBANI-75)
+        self.assertIn('if(!error && features>0x7fff)refuse_int("the save\'s feature bits",-1,NULL,(long)features,0,0x7fff);',
+                      codec)
         self.assertIn('(books_words(&copy.character)?1024U:0U)', codec)
         self.assertIn("if(!error && data[3]=='4' && (features&1024))books_fields(&candidate.character);", codec)
 

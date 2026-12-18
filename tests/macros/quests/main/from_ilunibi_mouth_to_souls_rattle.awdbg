@@ -1,0 +1,38 @@
+#% macro 1
+#% what: From the waypoint save ilunibi_mouth: the caves of Ilunibi walked down through three load doors to Soul's Rattle, their sleepers and creatures fought on the way, kept over souls_rattle
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: save ilunibi_mouth from quests/main/from_raesa_report_to_ilunibi_mouth
+#% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local -68.0 -842.0 828.0 ref 380133 object "door_cavern_doors10"
+#% place: map rif29f92c26d interior base cell "Ilunibi, Marowak's Spine" local 2146.0 2235.0 320.0 ref 380366 object "door_cavern_doors10"
+#% place: map rief86434024 interior base cell "Ilunibi, Blackened Heart" local 5002.0 -1252.0 15322.0 ref 379836 object "door_cavern_doors10"
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local -3.0 2982.0 12504.0 ref 380679 object "door_cavern_doors10"
+#% expect: map ria8bd10187b; journal A2_2_6thHouse = 10; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: souls_rattle
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 21 (Morrowind.esm, quest A2_2_6thHouse holds at 10). It
+# starts from the save ilunibi_mouth that quests/main/from_raesa_report_to_ilunibi_mouth leaves (the harness loads it
+# first: tests/macros/README.md, "Running one"). The stages: start (seg_from_ilunibi_mouth); caves, three legs on foot,
+# each walked over its room's path grid with the attackers fought on the way, then its load door used
+# (seg_walked_door_leg): the Carcass of the Saint to Marowak's Spine (door 380133, 9788 units of path grid from the
+# arrival), Marowak's Spine to the Blackened Heart (door 380366, 14267 units), the Blackened Heart to Soul's Rattle
+# (door 379836, 9907 units); no teleport (the stage's walk_from 1), and at least one of the rooms' own sleepers or
+# levelled creatures fought (its foes); rattlekept (seg_kept_souls_rattle: the journal over a quicksave and its load,
+# the waypoint save souls_rattle). The Tainted Marrow, the side cave its other doors lead to, is not on the way.
+# tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_ilunibi_mouth
+call quests/main/seg_walked_door_leg caves 1 3 380133 rif29f92c26d "the door down to Ilunibi, Marowak's Spine, reference 380133" r21-caves-leg1
+call quests/main/seg_walked_door_leg caves 2 3 380366 rief86434024 "the door down to Ilunibi, Blackened Heart, reference 380366" r21-caves-leg2
+call quests/main/seg_walked_door_leg caves 3 3 379836 ria8bd10187b "the door down to Ilunibi, Soul's Rattle, reference 379836" r21-caves-leg3
+call quests/main/seg_kept_souls_rattle
+call quests/main/seg_end

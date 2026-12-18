@@ -98,6 +98,31 @@ static void click(void){aw_inspect_buttons(0);output[0]=0;assert(aw_inspect_butt
  * a reset of the fights leave the ring the button; when the ring ends, a real click pins again. */
 static const char ring_name[]="dbg gym ring",fight_name[]="dbg npcattack",heal_name[]="dbg autoheal";
 static const char *fight_mine;
+/* FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74: the automated fight's pass (aw_fight.c body_in_line: a dead actor not its target) */
+static edict_t *body_a,*body_b;static int passes;
+static int pass_bodies(edict_t *e){passes++;return e==body_a || e==body_b;}
+static void corpse_in_front(void){
+ int n=-1;float focal[3];
+ /* Vivec, Black Shalk Cornerclub (v0.0.74-dev9 ladder rung 10): the dead Favel Gobor (entity 2 here, 20 ahead) lay in
+  * the view in front of Urven Davor (entity 3, 40 ahead); every frame the confirmation read "crosshair on entity 4, not
+  * it" and no swing came. The pick without a pass, the HUD's pin, still names the nearer one */
+ assert(AW_InspectTarget(&n,focal)==1 && n==2);
+ assert(AW_InspectTargetPast(&n,focal,NULL)==1 && n==2);
+ /* the fight's pass: the body is looked through and the actor behind it holds the crosshair */
+ body_a=entities+2;body_b=NULL;passes=0;
+ assert(AW_InspectTargetPast(&n,focal,pass_bodies)==1 && n==3 && focal[0]>39 && focal[0]<41);
+ assert(passes==2);                                  /* asked of the two the ray met, nothing else */
+ /* a body behind the target changes nothing; two bodies and no one else: the world, no actor */
+ body_a=entities+3;assert(AW_InspectTargetPast(&n,focal,pass_bodies)==1 && n==2);
+ body_a=entities+2;body_b=entities+3;assert(AW_InspectTargetPast(&n,focal,pass_bodies)==0 && n==0);
+ /* a wall in front still holds the line, body or not; the ray beside both asks the pass nothing */
+ body_b=NULL;wall=10/2048.0f;assert(AW_InspectTargetPast(&n,focal,pass_bodies)==1 && n==0);wall=1;
+ r_refdef.vieworg[1]=20;passes=0;assert(AW_InspectTargetPast(&n,focal,pass_bodies)==0 && n==0 && !passes);
+ r_refdef.vieworg[1]=0;
+ /* the HUD's own pin still names the body, to search it */
+ command("on");aw_inspect_buttons(0);click();assert(strstr(output,"entity 2"));aw_inspect_buttons(0);command("off");
+ aw_inspect_buttons(0);
+}
 static void ring_strike_under_the_hud(void){
  int prior,i;
  command("on");aw_inspect_buttons(0);
@@ -248,5 +273,6 @@ int main(void){
  command("off");AW_InspectAttackSwap(&fight_mine,fight_name);assert(aw_inspect_buttons(1)==1);
  AW_InspectAttackSwap(&fight_mine,NULL);aw_inspect_buttons(0);
  ring_strike_under_the_hud();
+ corpse_in_front();
  return 0;
 }

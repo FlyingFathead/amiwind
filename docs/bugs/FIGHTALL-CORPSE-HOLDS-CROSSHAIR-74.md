@@ -1,12 +1,21 @@
 # FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74: The automatic fight command never swings while a dead body lies in its crosshair in front of its target
 
+<!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
+
+## PERSISTING: reported 2 times; something has to be done
+
+- Reported with v0.0.74 at 2026-12-18 02:13 +0200: Seen again on the v0.0.74 release image in the Black Shalk Cornerclub step of the main quest: the automatic fight stopped at its third enemy while a body lay in the line; the fix waits for the next build.
+- Reported with v0.0.75-dev2 at 2026-12-18 10:59 +0200: On the v0.0.75-dev2 development image the automatic fight still stalls in the Black Shalk Cornerclub when a body lies between the player and the last enemy: it refuses every swing and its step aside does not clear the line (map vqi005, local 127 -66 0, facing west 286, tilt 11). The main quest step through the same room passed.
+
+<!-- END GENERATED PERSISTING -->
+
 <!-- BEGIN GENERATED FACTS: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 17 December 2026, in v0.0.74-dev9 |
-| Last checked | 17 December 2026, in v0.0.74-dev9, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 17 December 2026, in v0.0.74-dev9. |
+| Last checked | 18 December 2026 08:59 UTC, in v0.0.75-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev2. |
 | Filed | By a worker, on 17 December 2026 at 01:47 UTC, in v0.0.74-dev9 |
 | Closed | Not closed |
 | Where | dbg fightallhostiles in the Black Shalk Cornerclub, Vivec (map vqi005, Interior, base game): the dead Favel Gobor in the view, the target Urven Davor at local 109 -69 -15; in the macro quests/main/from_mehra_milo_to_huleeya, the thugs' fight; reproduced by the automated run of the macro quests/main/from_mehra_milo_to_huleeya (tests/macros/quests/main/from_mehra_milo_to_huleeya.awdbg, the step at line 55; page docs/macros/quest-main.md) |
@@ -25,6 +34,37 @@
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-17 | v0.0.74-dev9 | noticed | v0.0.74-dev9 | `vqi005` (interior, the base game) | local 133 -66 0; facing W 264, tilt P:18; cell Vivec, Black Shalk Cornerclub; from a session report | - | test | - |
+| 2026-12-17T01:47Z | v0.0.74-dev9 | filed | - | - | - | - | a worker | - |
+| 2026-12-18 02:13 +0200 | v0.0.74 | seen again | 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1 | `vqi005` (interior, the base game; map file `maps/vqi005.bsp`) | local 133 -66 0; facing W 260, tilt P:25; cell Vivec, Black Shalk Cornerclub; from a session report | - | session | Seen again on the v0.0.74 release image in the Black Shalk Cornerclub step of the main quest: the automatic fight stopped at its third enemy while a body lay in the line; the fix waits for the next build. |
+| 2026-12-18 10:59 +0200 | v0.0.75-dev2 | seen again | - | - | - | - | - | On the v0.0.75-dev2 development image the automatic fight still stalls in the Black Shalk Cornerclub when a body lies between the player and the last enemy: it refuses every swing and its step aside does not clear the line (map vqi005 ... |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-17: reported in v0.0.74-dev9
+- 2026-12-18 02:13 +0200: seen again in v0.0.74: Seen again on the v0.0.74 release image in the Black Shalk Cornerclub step of the main quest: the automatic fight stopped at its third enemy while a body lay in the line; the fix waits for the next build.
+- 2026-12-18 10:59 +0200: seen again in v0.0.75-dev2: On the v0.0.75-dev2 development image the automatic fight still stalls in the Black Shalk Cornerclub when a body lies between the player and the last enemy: it refuses every swing and its step aside does not clear the line (map vqi005 ...
+
+<!-- END GENERATED TIMELINE -->
+
+<!-- contents start -->
+## Contents
+
+- [PERSISTING: reported 2 times; something has to be done](#persisting-reported-2-times-something-has-to-be-done)
+- [Timeline](#timeline)
+- [Possibly related](#possibly-related)
+- [Bugs in the same category](#bugs-in-the-same-category)
+
+<!-- contents end -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -55,6 +95,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68](DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68.md): `dbg combat calm` ends the fights but leaves the actors marked as hostile, so they still refuse to talk
 - [DBG-CONTAINER-AIM-NO-SPOT-59](DBG-CONTAINER-AIM-NO-SPOT-59.md): aw_placed container aim finds no standing spot the room collision accepts in Arrille's Tradehouse
 - [DBG-CONTAINER-AIM-OUT-OF-REACH-67](DBG-CONTAINER-AIM-OUT-OF-REACH-67.md): aw_placed container aim stands the player 40 units from the container, past the reach for a container on the floor, and aims above a small one
+- [DBG-CONTAINER-AIM-STALE-ROW-75](DBG-CONTAINER-AIM-STALE-ROW-75.md): The debug container aim, outdoors in another cell, names another object as its target and leaves the view where the use key reaches a neighbouring crate
 - [DBG-DBATTACK-ASLEEP-COUNT-67](DBG-DBATTACK-ASLEEP-COUNT-67.md): dbg dbattack reports no sleeping frame and a dead assassin when the attack wakes the player in the rest's first frame
 - [DBG-DOOR-GO-AIM-CHIM-59](DBG-DOOR-GO-AIM-CHIM-59.md): aw_hinged_door go does not bring the door under the crosshair in a CHIM room
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection

@@ -1,6 +1,6 @@
 # AmiWind documentation
 
-_Generated from `docs/README.topics.json` with AmiWind v0.0.74._
+_Generated from `docs/README.topics.json` with AmiWind v0.0.75-dev2._
 
 Every document of the project, by topic, with the version and date of its last update. A document marked "needs a refresh" predates the current state of its subject and is due for a review; its facts may be out of date. Release notes and whitespace baselines are listed in [releases](releases/README.md); one-off records and replaced documents in [history](history/README.md).
 
@@ -9,9 +9,9 @@ Every document of the project, by topic, with the version and date of its last u
 | Document | Title | Last updated |
 | --- | --- | --- |
 | [ABOUT.md](ABOUT.md) | About AmiWind, licences and credits | v0.0.46 (20 October 2026), needs a refresh |
-| [FAQ.md](FAQ.md) | AmiWind FAQ | v0.0.73 (10 December 2026) |
-| [BUILDING_AND_PLAYING.md](BUILDING_AND_PLAYING.md) | Building and playing | v0.0.69 (28 November 2026) |
-| [REAL_HARDWARE.md](REAL_HARDWARE.md) | Running AmiWind on real Amiga hardware | v0.0.73 (10 December 2026) |
+| [FAQ.md](FAQ.md) | AmiWind FAQ | v0.0.75-dev1 (18 December 2026) |
+| [BUILDING_AND_PLAYING.md](BUILDING_AND_PLAYING.md) | Building and playing | v0.0.75-dev1 (18 December 2026) |
+| [REAL_HARDWARE.md](REAL_HARDWARE.md) | Running AmiWind on real Amiga hardware | v0.0.74 (18 December 2026) |
 | [NETWORKING.md](NETWORKING.md) | Networking notes: the two-Amiga arena and future transports | v0.0.73-dev3 (11 December 2026) |
 | [PISTORM_RTG_STUDY.md](PISTORM_RTG_STUDY.md) | Study: AmiWind on a PiStorm-equipped Amiga 500 (RTG backend or AGA-STORM) | v0.0.68 (24 November 2026) |
 | [THEA1200_STUDY.md](THEA1200_STUDY.md) | Study: the THEA1200 as an AmiWind target | v0.0.66-dev8 (15 November 2026) |
@@ -53,7 +53,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [LINUX_BUILD.md](LINUX_BUILD.md) | Build AmiWind on Linux | v0.0.72-dev7 (7 December 2026) |
 | [WINDOWS_BUILD.md](WINDOWS_BUILD.md) | Windows build entry points and WSL notes | v0.0.71 (3 December 2026) |
 | [WINDOWS_BUILD_ROADMAP.md](WINDOWS_BUILD_ROADMAP.md) | Windows build roadmap | v0.0.66-dev12 (16 November 2026), needs a refresh |
-| [FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md) | FS-UAE development access | v0.0.74 (17 December 2026), needs a refresh |
+| [FS-UAE-DEVELOPMENT.md](FS-UAE-DEVELOPMENT.md) | FS-UAE development access | v0.0.75 (18 December 2026), needs a refresh |
 | [FS-UAE-LAUNCHER.md](FS-UAE-LAUNCHER.md) | Portable FS-UAE launcher | v0.0.49-dev1 (24 October 2026) |
 | [FS-UAE-PLAYTESTING.md](FS-UAE-PLAYTESTING.md) | AmiWind playtesting with FS-UAE | v0.0.66-dev11 (16 November 2026) |
 | [CENSUS_TRAY_SMOKE.md](CENSUS_TRAY_SMOKE.md) | Census Office silver plate: a game-script smoke test | v0.0.66-dev5 (15 November 2026) |
@@ -80,12 +80,12 @@ Every document of the project, by topic, with the version and date of its last u
 | [CRASH_REPORTING.md](CRASH_REPORTING.md) | Fatal error reports | v0.0.28 (4 October 2026), needs a refresh |
 | [DEBUG_OVERLAYS.md](DEBUG_OVERLAYS.md) | Development overlays | v0.0.74 (17 December 2026) |
 | [DEBUG_SCREEN_REPORT.md](DEBUG_SCREEN_REPORT.md) | The screen report (dbg screen, schema aw-screen 1) | v0.0.74-dev1 (14 December 2026) |
-| [GAME_RECORDER.md](GAME_RECORDER.md) | Gameplay recorder | v0.0.74-dev9 (17 December 2026) |
+| [GAME_RECORDER.md](GAME_RECORDER.md) | Gameplay recorder | v0.0.74 (18 December 2026) |
 | [ITEM_CYCLING.md](ITEM_CYCLING.md) | The light test and the item tester (dbg lighttest, dbg cycleitems) | v0.0.73-dev6 (12 December 2026) |
-| [STATS_GYM.md](STATS_GYM.md) | The stats gym | v0.0.74-dev9 (17 December 2026) |
+| [STATS_GYM.md](STATS_GYM.md) | The stats gym | v0.0.75-dev1 (18 December 2026) |
 | [LOOKBOOK.md](LOOKBOOK.md) | The confirmed look book | v0.0.73-dev6 (12 December 2026) |
-| [MACROS.md](MACROS.md) | The macro library | generated (v0.0.74) |
-| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.74) |
+| [MACROS.md](MACROS.md) | The macro library | generated (v0.0.75-dev2) |
+| [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md) | AmiWind console commands | generated (v0.0.75-dev2) |
 | [CONSOLE_COMMANDS_MORROWIND.md](CONSOLE_COMMANDS_MORROWIND.md) | The original game's console commands in AmiWind | v0.0.68-dev4 (21 November 2026) |
 | [GAME_STATE_RESET.md](GAME_STATE_RESET.md) | Game state reset and failed loads | v0.0.74-dev1 (14 December 2026) |
 | [LOAD_ERRORS.md](LOAD_ERRORS.md) | When a place cannot be loaded | v0.0.73-dev7 (13 December 2026) |
@@ -99,7 +99,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [STAIR_RAMP_WALKABILITY.md](STAIR_RAMP_WALKABILITY.md) | Recurring stair failure: authored ramps below the walkable-floor cutoff | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [TRANSLATION_LAYER.md](TRANSLATION_LAYER.md) | AmiWind: host conversion and native runtime | v0.0.42-dev1 (17 October 2026), needs a refresh |
 | [MWSCRIPT_BYTECODE.md](MWSCRIPT_BYTECODE.md) | MWScript compiled by the builder | v0.0.74-dev9 (17 December 2026) |
-| [SAVEGAME_PLAN.md](SAVEGAME_PLAN.md) | Save/load milestone: compact state and a manageable save list | v0.0.72-dev1 (4 December 2026), needs a refresh |
+| [SAVEGAME_PLAN.md](SAVEGAME_PLAN.md) | Save/load milestone: compact state and a manageable save list | v0.0.75-dev1 (18 December 2026), needs a refresh |
 | [PERSISTENCE_AND_STREAMING.md](PERSISTENCE_AND_STREAMING.md) | Proposed approach: persistent world state and disk loading | v0.0.59-dev6 (3 November 2026), needs a refresh |
 | [DATA_STREAMING.md](DATA_STREAMING.md) | Data streaming: how AmiWind loads the world today | v0.0.32-dev1 (8 October 2026), needs a refresh |
 | [NODE_RESIDENCY.md](NODE_RESIDENCY.md) | Renderer nodes and point-collision nodes | v0.0.30 (7 October 2026), needs a refresh |
@@ -133,9 +133,9 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.74 (14 December 2026) |
+| [GAME_FEATURES.md](GAME_FEATURES.md) | Game features | v0.0.75-dev2 (14 December 2026) |
 | [game-features.json](game-features.json) | game-features.json | data file |
-| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.74 (17 December 2026) |
+| [MWSCRIPT_FEATURES.md](MWSCRIPT_FEATURES.md) | MWScript features | v0.0.75-dev2 (18 December 2026) |
 | [WORLD_MECHANISMS.md](WORLD_MECHANISMS.md) | World mechanisms | v0.0.64-dev1 (10 November 2026) |
 | [OPENING_SEQUENCE.md](OPENING_SEQUENCE.md) | The opening, step by step | v0.0.72-dev2 (4 December 2026) |
 | [mwscript-features.json](mwscript-features.json) | mwscript-features.json | data file |
@@ -201,7 +201,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [PLAYER_BODY.md](PLAYER_BODY.md) | The player's body: parts per race and sex, first and third person | v0.0.72-dev1 (3 December 2026) |
 | [PLAYER_MOVEMENT.md](PLAYER_MOVEMENT.md) | Player scale, collision and camera motion | v0.0.73 (12 December 2026) |
 | [MOVEMENT_SPEED_STUDY.md](MOVEMENT_SPEED_STUDY.md) | Movement speed study | v0.0.68 (24 November 2026) |
-| [COMBAT.md](COMBAT.md) | Combat and the Vivec Arena minigame | v0.0.74-dev8 (16 December 2026) |
+| [COMBAT.md](COMBAT.md) | Combat and the Vivec Arena minigame | v0.0.75-dev2 (18 December 2026) |
 | [MECHANICS_PARITY.md](MECHANICS_PARITY.md) | Mechanics parity: every actor by its own stats | v0.0.66-dev1 (13 November 2026) |
 | [RESTING.md](RESTING.md) | Resting and waiting | v0.0.74-dev7 (16 December 2026) |
 | [MAGIC_EFFECTS.md](MAGIC_EFFECTS.md) | Magic effects | v0.0.74-dev8 (16 December 2026) |
@@ -229,7 +229,7 @@ Every document of the project, by topic, with the version and date of its last u
 | [VOICED_DIALOGUE.md](VOICED_DIALOGUE.md) | Voiced dialogue: event lookup and runtime plan | v0.0.66-dev12 (16 November 2026) |
 | [DIALOGUE_AND_WAIT.md](DIALOGUE_AND_WAIT.md) | Dialogue, character confirmation and waiting — v0.0.23-dev4 | v0.0.69-dev7 (27 November 2026), needs a refresh |
 | [DIALOGUE_DESIGN.md](DIALOGUE_DESIGN.md) | Dialogue: design (topics, conditions, choices, disposition, journal) | v0.0.72-dev7 (7 December 2026) |
-| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.74 (8 December 2026) |
+| [DIALOGUE_FEATURES.md](DIALOGUE_FEATURES.md) | Dialogue features | v0.0.75-dev2 (8 December 2026) |
 | [dialogue-features.json](dialogue-features.json) | dialogue-features.json | data file |
 | [dialogue-choices.json](dialogue-choices.json) | dialogue-choices.json | data file |
 | [VOICE_FEATURES.md](VOICE_FEATURES.md) | Voices and sounds | v0.0.67-dev2 (19 November 2026) |
@@ -283,13 +283,13 @@ Every document of the project, by topic, with the version and date of its last u
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.74) |
+| [BUGS.md](BUGS.md) | Bug tracker | generated (v0.0.75-dev2) |
 
 ## Releases
 
 | Document | Title | Last updated |
 | --- | --- | --- |
-| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.74 (17 December 2026) |
+| [CHANGELOG.md](CHANGELOG.md) | Changelog | v0.0.75-dev2 (18 December 2026) |
 | [ROADMAP.md](ROADMAP.md) | Roadmap | v0.0.74-dev8 (16 December 2026) |
 | [complete-game.json](complete-game.json) | complete-game.json | data file |
 | [complete-game.schema.json](complete-game.schema.json) | complete-game.schema.json | data file |
@@ -305,7 +305,7 @@ Every document of the project, by topic, with the version and date of its last u
 | Document | Title | Last updated |
 | --- | --- | --- |
 | [PROJECT_RULES.md](PROJECT_RULES.md) | Project development rules | v0.0.66-dev12 (16 November 2026), needs a refresh |
-| [PROJECT_STATE.md](PROJECT_STATE.md) | Current project state | v0.0.69 (28 November 2026), needs a refresh |
+| [PROJECT_STATE.md](PROJECT_STATE.md) | Project state | v0.0.75-dev2 (18 December 2026) |
 | [REPOSITORY_LAYOUT.md](REPOSITORY_LAYOUT.md) | One AmiWind repository | v0.0.54 (28 October 2026) |
 | [IMPLEMENTATION_IDEAS.md](IMPLEMENTATION_IDEAS.md) | Implementation ideas and research queue | v0.0.59-dev6 (3 November 2026), needs a refresh |
 | [IMPLEMENTATION_JOURNAL.md](IMPLEMENTATION_JOURNAL.md) | Implementation journal: mappings, failures and decisions | v0.0.66-dev12 (16 November 2026), needs a refresh |

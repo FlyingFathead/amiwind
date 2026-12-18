@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 15 December 2026, in v0.0.74-dev6 |
-| Last checked | 15 December 2026, in v0.0.74-dev6, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 15 December 2026, in v0.0.74-dev6. |
+| Last checked | 18 December 2026 06:14 UTC, in v0.0.75-dev1, a report |
+| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev1. |
 | Filed | By the developer, on 15 December 2026 at 20:29 UTC, in v0.0.74-dev6 |
 | Closed | Not closed |
 | Where | The main quest's scripted playthrough from the Vivec informants rung on (the Library of Vivec, the Black Shalk Cornerclub, the Foreign Quarter Lower Waistworks, St. Olms Waistworks and Underworks, Jobasha's Rare Books) |
@@ -26,6 +26,25 @@
 | Platform or emulator | not in game (the playthrough's test entries, not the game) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-15 | v0.0.74-dev6 | noticed | v0.0.74-dev6 | - | - | - | developer | - |
+| 2026-12-15T20:29Z | v0.0.74-dev6 | filed | - | - | - | - | the developer | - |
+| 2026-12-18 08:14 +0200 | v0.0.75-dev1 | seen again | - | `vf0747` (exterior, the base game) | global -27305.0 149540.0 791.0; cell -4,18; from a session report | - | review | A scripted playthrough step waited for the Urshilaku camp's exterior under a region area name the engine never loads (the camp's frame loads as vf0747), and the map check accepted that name because it allows region area names for a cell. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-15: reported in v0.0.74-dev6
+- 2026-12-18 08:14 +0200: seen again in v0.0.75-dev1: A scripted playthrough step waited for the Urshilaku camp's exterior under a region area name the engine never loads (the camp's frame loads as vf0747), and the map check accepted that name because it allows region area names for a cell.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

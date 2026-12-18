@@ -42,9 +42,10 @@ class TalkWindowEntry(unittest.TestCase):
     def test_choosing_it_ends_the_talk_and_opens_the_share_without_a_refusal(self):
         win = code('aw_dialwin.c')
         ask = body(win, 'static void ask(int r){')
-        self.assertIn('if(list[r]==CODE_COMPANION){share_after=1;return;}', ask)
+        # the row recorded as chosen for dbg autodialogue's service step (DBG-TRAVEL-SERVICE-75), never refused
+        self.assertIn('if(list[r]==CODE_COMPANION){served(label(NULL,r),0);share_after=1;return;}', ask)
         # no Service Refusal asked for it: it is handled before the services' branch
-        self.assertLess(ask.index('CODE_COMPANION'), ask.index('if(service_refused())return;'))
+        self.assertLess(ask.index('CODE_COMPANION'), ask.index('if(service_refused()){served(name,1);return;}'))
         key = body(win, 'static int key(int k,int mouse_x,int mouse_y){')
         self.assertIn('return !fight_started && !travel_after && !leave_after && !share_after;', key)
         closed = body(win, 'static void closed(void){')

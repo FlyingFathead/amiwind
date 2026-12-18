@@ -5,11 +5,11 @@
 | Fact | Value |
 | --- | --- |
 | Status | Fixed, since 5 December 2026, in v0.0.72-dev4 |
-| Last checked | 5 December 2026, in v0.0.72-dev4, in play, the fault not seen (time not recorded) |
-| Status reason | The fix is confirmed: confirmed in play, v0.0.72-dev4 (1d7ed40), 5 December 2026. |
+| Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | The fix is confirmed: confirmed in play, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d), 18 December 2026. |
 | Filed | By the maintainer, on 12 November 2026, time not recorded, in v0.0.65 |
 | Closed | By someone not recorded, on 5 December 2026, time not recorded, in v0.0.72-dev4; the maintainer's approval not recorded; fixed (7c3718b) |
-| Where | Census and Excise Office: the candlestick from the table, equipped |
+| Where | Census and Excise Office: the candlestick from the table, equipped; reproduced by the automated run of the macro mechanics/carried-lights/held_light_in_hand (tests/lookbook/held_light_in_hand.txt, the step at line 56; page docs/MACROS.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 12 November 2026, in v0.0.65-rc3 |
@@ -39,6 +39,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | fixed in source | a gated commit | v0.0.72-dev2 (7c3718be, after v0.0.72-dev1) | 2026-12-04 | gate 15181 | An equipped light is held and lit in the left hand with nothing readied, in first and third person, as in the original |
 | shipped | a numbered build | v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2) | 2026-12-04 | the delivered build's commit holds the fix commit 7c3718be (git merge-base, checked 2026-12-04) | a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order) |
 | confirmed in play | a play session | v0.0.72-dev4 (1d7ed40) | 2026-12-05 | the three-candle candlestick equipped outdoors at night with nothing readied: in first person it is held and lit in the left hand while the view turns (clip b3-held-light-first, stills b3-h1 to b3-h3); F raises the right fist beside it and F again lowers it, the candlestick held throughout; in third person it is held up in the left hand with its three flames (clip b3-held-light-third-orbit, still b3-h4b) | an equipped candlestick is held and lit in the left hand with nothing readied, in first and third person |
+| confirmed in play | a scripted test session | v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) | 2026-12-18 | The look book page HELD-LIGHT-IN-HAND (macro mechanics/carried-lights/held_light_in_hand) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: the debug torch, the glass lantern and a candle are each worn in the left hand and drawn in it in first person (three views looking down) and in third person, within the page's gap limits. The page passed; stills and a clip in the gallery. | The fix of v0.0.72-dev2 seen working in play on the current image. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -57,6 +58,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-04: shipped: a numbered build, v0.0.72-dev1 (d47fca2, build 2026_12_04_v0.0.72-dev1_full-v0.0.72-dev1_d47fca2); the delivered build's commit holds the fix commit 7c3718be (git merge-base, checked 2026-12-04): a numbered build the master builder passed holds the fix (the earliest found, searching its builds in date order)
 - 2026-12-04 01:30 +0200: seen again in v0.0.71: Seen again on the v0.0.71 release, in part: readying with F now shows the equipped candlestick in the left hand with its flames, but while nothing is readied it is not held, neither in first person nor in third person, where the original ...
 - 2026-12-05: confirmed in play: a play session, v0.0.72-dev4 (1d7ed40); the three-candle candlestick equipped outdoors at night with nothing readied: in first person it is held and lit in the left hand while the view turns (clip b3-held-light-first, stills b3-h1 to b3-h3); F raises the right fist beside it and F again lowers it, the candlestick held throughout; in third person it is held up in the left hand with its three flames (clip b3-held-light-third-orbit, still b3-h4b): an equipped candlestick is held and lit in the left hand with nothing readied, in first and third person
+- 2026-12-18: confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d); The look book page HELD-LIGHT-IN-HAND (macro mechanics/carried-lights/held_light_in_hand) on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: the debug torch, the glass lantern and a candle are each worn in the left hand and drawn in it in first person (three views looking down) and in third person, within the page's gap limits. The page passed; stills and a clip in the gallery.: The fix of v0.0.72-dev2 seen working in play on the current image.
 
 <!-- END GENERATED TIMELINE -->
 

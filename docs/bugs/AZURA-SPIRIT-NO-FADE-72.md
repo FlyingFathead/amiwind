@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 8 December 2026, in v0.0.72-dev8 |
-| Last checked | 8 December 2026, in v0.0.72-dev8, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 8 December 2026, in v0.0.72-dev8. |
+| Last checked | 18 December 2026 00:39 UTC, in v0.0.74, a report |
+| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.74. |
 | Filed | By the developer, on 8 December 2026 at 08:35 UTC, in v0.0.72-dev8 |
 | Closed | Not closed |
 | Where | Dagoth Ur, Facility Cavern: Azura's spirit after the Heart of Lorkhan is destroyed |
@@ -25,6 +25,25 @@
 | Platform or emulator | FS-UAE |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-08 | v0.0.72-dev8 | noticed | v0.0.72-dev8 (8a34799a8) | `ri71c3339d8b` (interior, the base game) | global 4036 5160 14232; local 1009 1290 3558; facing N 000, tilt P:0; cell Dagoth Ur, Facility Cavern; from a picture's debug HUD | - | maintainer | - |
+| 2026-12-08T08:35Z | v0.0.72-dev8 | filed | - | - | - | - | the developer | - |
+| 2026-12-18 02:39 +0200 | v0.0.74 | seen again | 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1 | `ri71c3339d8b` (interior, the base game; map file `Morrowind.esm`) | local 1009 1290 3558; facing N 000, tilt P:0; cell Dagoth Ur, Facility Cavern, before the door to Akulakhan's Chamber (stills f11-azura-2s-after-video, -7s, -11s; global XYZ N/A, interior); Red Mountain; from a session report | - | journey | Checked again on v0.0.74: after the ending video Azura's spirit still stands fully drawn for about eight seconds and then disappears at once; in the original she is hidden as soon as the video ends. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-08: reported in v0.0.72-dev8
+- 2026-12-18 02:39 +0200: seen again in v0.0.74: Checked again on v0.0.74: after the ending video Azura's spirit still stands fully drawn for about eight seconds and then disappears at once; in the original she is hidden as soon as the video ends.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

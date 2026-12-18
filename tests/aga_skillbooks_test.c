@@ -44,14 +44,16 @@ const char *AW_UILine(const char *p,int width,char *out,int size){
     if(*p=='\n')p++;
     return p;
 }
-/* the placed books of the place: reference 1 to 4 */
-static const char *placed[5]={NULL,"bookskill_long_blade1","bookskill_long_blade1","bookskill_restoration2","bk_plain"};
+/* the placed books of the place: reference 1 to 5; 5 belongs to someone (its Take is Steal) */
+static const char *placed[6]={NULL,"bookskill_long_blade1","bookskill_long_blade1","bookskill_restoration2","bk_plain",
+                              "bk_plain"};
 int AW_PlacedBook(unsigned reference,char *id,int *owned){
-    if(reference<1 || reference>4)return 0;
-    strcpy(id,placed[reference]);*owned=0;return 1;
+    if(reference<1 || reference>5)return 0;
+    strcpy(id,placed[reference]);*owned=reference==5;return 1;
 }
-static int taken;
-int AW_PlacedTake(unsigned reference){(void)reference;taken++;return 1;}
+static int taken,take_answer=1;
+int AW_PlacedTake(unsigned reference){(void)reference;taken++;return take_answer;}
+void AW_ReaderInit(void);
 void AW_TextDefinesPlayer(aw_textdef_values_t *v){memset(v,0,sizeof(*v));}
 int AW_TextDefines(char *out,int capacity,const char *source,const aw_textdef_values_t *v){
     (void)v;snprintf(out,capacity,"%s",source);return 1;
@@ -63,7 +65,22 @@ int COM_FOpenFile(char *name,FILE **file){
     fseek(f,0,SEEK_END);n=ftell(f);fseek(f,0,SEEK_SET);
     *file=f;return (int)n;
 }
-void Con_Printf(char *fmt,...){va_list a;va_start(a,fmt);vfprintf(stderr,fmt,a);va_end(a);}
+/* the console: every line kept (the last one), and dbg reader's handler as the engine registers it, with its words */
+static char said[512];
+void Con_Printf(char *fmt,...){
+    va_list a;va_start(a,fmt);vsnprintf(said,sizeof(said),fmt,a);va_end(a);fputs(said,stderr);
+}
+static xcommand_t reader_handler;static char *words[3];static int word_count;
+void Cmd_AddCommand(char *name,xcommand_t function){if(!strcmp(name,"aw_reader"))reader_handler=function;}
+int Cmd_Argc(void){return word_count;}
+char *Cmd_Argv(int arg){return arg<word_count?words[arg]:"";}
+static void dbg_reader(char *word){
+    words[0]="aw_reader";words[1]=word;word_count=word?2:1;said[0]=0;
+    assert(reader_handler);reader_handler();
+}
+/* the Inventory window allowed or not (PRISON-SHIP-ITEMS-TAKEABLE-65: no Take before it) */
+static int inventory_allowed=1;
+static int inventory_now(void){return inventory_allowed;}
 const char *AW_StatsSkillName(int i){return i==5?"Long Blade":i==15?"Restoration":"Other";}
 /* the raise line and the sound */
 static int notices,sounds;static char notice[400],sound[64];
@@ -189,6 +206,42 @@ int main(void)
     fighting=1;assert(aw_worldui_in_combat());
     assert(aw_book_reader(4));close_book();
     fighting=0;
-    puts("skill books ok: placed and carried reads raise once each, second reads by either route raise nothing");
+
+    /* 8. DBGSCRIPT-READER-CLOSE-TAKE-75: dbg reader, the reader's own Take and Close for a script, which presses no
+     *    key (a quest note read where it lies held the scripted run: no save while a book is open) */
+    AW_ReaderInit();aw_inventory_allowed=inventory_now;
+    dbg_reader(NULL);assert(!strcmp(said,"reader: closed\n"));
+    dbg_reader("take");assert(!strcmp(said,"reader: take: FAILED: no book or scroll is open\n"));
+    /* a placed book: status names it and its buttons; close is its Close, nothing taken */
+    i=taken;assert(aw_book_reader(4));
+    dbg_reader("status");
+    assert(!strcmp(said,"reader: open: \"A Plain Book\" (bk_plain, reference 4), page 1 of 1; Take or Close\n"));
+    dbg_reader("close");assert(!AW_ReaderActive() && taken==i);
+    assert(!strcmp(said,"reader: close: done: \"A Plain Book\" (bk_plain)\n"));
+    /* take is its Take: into the pack, the reader closed */
+    assert(aw_book_reader(4));dbg_reader("take");assert(!AW_ReaderActive() && taken==i+1);
+    assert(!strcmp(said,"reader: take: done: \"A Plain Book\" (bk_plain, reference 4) taken\n"));
+    /* an owned one: its Take is Steal */
+    assert(aw_book_reader(5));dbg_reader("status");assert(strstr(said,"(bk_plain, reference 5)") && strstr(said,"; Steal or Close\n"));
+    dbg_reader("take");assert(!AW_ReaderActive() && taken==i+2);
+    assert(!strcmp(said,"reader: take: done: \"A Plain Book\" (bk_plain, reference 5) stolen\n"));
+    /* before the Inventory window is allowed the reader has no Take: refused, the reader left open; close still closes */
+    inventory_allowed=0;assert(aw_book_reader(4));
+    dbg_reader("status");assert(strstr(said,"; Close only (no Take before the Inventory window)\n"));
+    dbg_reader("take");assert(AW_ReaderActive() && taken==i+2);
+    assert(!strcmp(said,"reader: take: FAILED: no Take before the Inventory window is allowed\n"));
+    dbg_reader("close");assert(!AW_ReaderActive());inventory_allowed=1;
+    /* the pack refuses the take: the reader closes as its button does, and the line says it was not taken */
+    take_answer=0;assert(aw_book_reader(4));dbg_reader("take");take_answer=1;
+    assert(!AW_ReaderActive() && !strcmp(said,"reader: take: FAILED: \"A Plain Book\" (bk_plain, reference 4) was not taken\n"));
+    /* a carried book read from the inventory: Close only */
+    assert(aw_worldui_read("bk_plain"));dbg_reader("take");
+    assert(AW_ReaderActive() && !strcmp(said,"reader: take: FAILED: \"A Plain Book\" has Close only\n"));
+    dbg_reader("close");assert(!AW_ReaderActive());
+    assert(!strcmp(said,"reader: close: done: \"A Plain Book\" (bk_plain)\n"));
+    dbg_reader("open");assert(!strcmp(said,"reader: usage: dbg reader [status / take / close]\n"));
+    assert(!memcmp(&aw_character,&before,sizeof(before)));
+    puts("skill books ok: placed and carried reads raise once each, second reads by either route raise nothing; "
+         "dbg reader takes and closes as the reader's buttons do");
     return 0;
 }

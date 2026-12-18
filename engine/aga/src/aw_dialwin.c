@@ -1877,12 +1877,26 @@ static void train(int k){
     AW_ClockAdvance(2*3600000);
     leave_after=1;
 }
+/* DBG-TRAVEL-SERVICE-75: the service rows chosen (Persuasion, Barter, Spells, Travel, ..., Companion Share: the rows
+ * above the topics, kind "service" in the screen report), for dbg autodialogue's service step (AW_DialServed): a count,
+ * the last one's label as its row shows it, and whether the speaker's Service Refusal kept it shut (that answer's INFO
+ * entry). Nothing is chosen through it. */
+static unsigned long served_count;
+static int served_no;
+static long served_entry=-1,refusal_entry=-1;
+static char served_name[64];
+static void served(const char *name,int refused){
+    served_count++;served_no=refused;served_entry=refused?refusal_entry:-1L;
+    Q_snprintf(served_name,sizeof(served_name),"%s",name?name:"");
+}
 /* Service Refusal (OpenMW DialogueManager::checkServiceRefused): before a service opens, the speaker's "Service
  * Refusal" answer under this conversation's conditions; one that holds is said and the service stays shut */
 static int service_refused(void){
     int topic=named_topic("service refusal"),answer;
+    refusal_entry=-1;
     /* SERVICE-REFUSAL-UNCLOTHED-60: the inverted disposition test; the info it picked is the one shown */
     if(topic<0 || (answer=AW_DialPickRefusal(&conv,topic,&state))<0)return 0;
+    refusal_entry=answer<conv.answers?(long)conv.answer[answer].entry:-1L;
     answer_with(topic,answer,"Service Refusal",0);return 1;
 }
 /* DIALOGUE-CHOICES-62: the Choice row K picked (a click or Enter, never typed letters): the topic again with its
@@ -1904,7 +1918,7 @@ static void pick_choice(int k){
  * DialogueWindow::onSelectListItem while isInChoice) */
 static void ask(int r){
     if(r<0 || r>=listed || choice_count || list[r]==CODE_SEPARATOR)return;
-    if(list[r]==CODE_PERSUASION){mode=1;refresh();return;}
+    if(list[r]==CODE_PERSUASION){served(label(NULL,r),0);mode=1;refresh();return;}
     if(list[r]==CODE_BACK && self_enchant && mode==9){leave_after=1;return;}   /* the self-enchant page: Back closes it */
     if(list[r]==CODE_BACK){mode=mode==8?7:mode>=10 && mode<=12?9:0;refresh();return;}
     if(list[r]==CODE_EN_ITEM){mode=10;refresh();return;}
@@ -1935,13 +1949,21 @@ static void ask(int r){
         if(mode==6)mend(CODE_WARE(0)-list[r]);else trade(CODE_WARE(0)-list[r]);
         return;
     }
-    if(list[r]==CODE_TRAVEL){if(!service_refused())travel_after=1;return;}
+    if(list[r]==CODE_TRAVEL){
+        char name[64];int no;
+        Q_snprintf(name,sizeof(name),"%s",label(NULL,r));   /* before the refusal's answer redraws the list */
+        no=service_refused();served(name,no);
+        if(!no)travel_after=1;
+        return;
+    }
     /* DIALOGUE-COMPANION-SHARE-MISSING-68: no service refusal for the share (dialogue.cpp 441-442: not a service) */
-    if(list[r]==CODE_COMPANION){share_after=1;return;}
+    if(list[r]==CODE_COMPANION){served(label(NULL,r),0);share_after=1;return;}
     if(list[r]<=CODE_SERVICE(0) && list[r]>CODE_SERVICE(SERVICES)){
         /* the service windows come one by one (docs/DIALOGUE_FEATURES.md, services row); the refusal already holds */
-        char line[80];
-        if(service_refused())return;
+        char line[80],name[64];
+        Q_snprintf(name,sizeof(name),"%s",label(NULL,r));
+        if(service_refused()){served(name,1);return;}
+        served(name,0);
         if(CODE_SERVICE(0)-list[r]==SERVICE_TRAINING){training_open();return;}
         if(CODE_SERVICE(0)-list[r]==SERVICE_SPELLS){spells_open();return;}
         if(CODE_SERVICE(0)-list[r]==SERVICE_BARTER){barter_open(4);return;}
@@ -2682,6 +2704,14 @@ unsigned long AW_DialAsked(int *choice_row,long *entry,char *topic,int capacity)
     if(entry)*entry=asked_entry;
     if(topic && capacity>0 && (asked_topic<0 || !AW_DialWindowTopicName(asked_topic,topic,capacity)))topic[0]=0;
     return asked_count;
+}
+/* DBG-TRAVEL-SERVICE-75 (aw_autodial.h): the service rows chosen so far, the last one's label, whether the speaker's
+ * Service Refusal kept it shut and that answer's INFO entry (-1 none) */
+unsigned long AW_DialServed(char *name,int capacity,int *refused,long *entry){
+    if(name && capacity>0)Q_snprintf(name,capacity,"%s",served_name);
+    if(refused)*refused=served_no;
+    if(entry)*entry=served_entry;
+    return served_count;
 }
 /* its change mark for the push: what moves the window's texts or targets (never the pointer or the selection) */
 unsigned long AW_DialScreenMark(void){

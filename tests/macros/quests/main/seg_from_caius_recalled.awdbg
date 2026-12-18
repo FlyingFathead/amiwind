@@ -1,0 +1,31 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save caius_recalled: in Caius Cosades' house after his last orders, Mehra Milo and the lost prophecies begun, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save caius_recalled from quests/main/from_corprus_cured_to_caius_recalled
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: map bmcaius; journal A2_4_MiloGone = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save caius_recalled (left by
+# quests/main/from_corprus_cured_to_caius_recalled: its quicksave in Caius Cosades' house after his recall). The harness
+# loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks, after the load, the
+# state the save must hold (his orders given: A2_4_MiloGone 1, A2_4_MiloCaiusGone 5, his ring), and the level.
+echo ladder start: from the waypoint save caius_recalled in Caius Cosades' house, his last orders given
+dbg logtofile r28-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map bmcaius
+assert journal A2_4_MiloGone = 1
+assert journal A2_4_MiloCaiusGone = 5
+assert item caius_ring = 1
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

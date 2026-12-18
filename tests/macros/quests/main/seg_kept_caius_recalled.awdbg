@@ -1,0 +1,40 @@
+#% macro 1
+#% what: The journal over a quicksave and its load in Caius's house after his recall: every stage so far, his gifts, the cure read finished, the lost prophecies begun; the waypoint save caius_recalled
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: loaded; map bmcaius; journal A2_4_MiloGone = 1
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load in Caius Cosades's house after his recall.
+# Every journal stage set so far is read back by an assert, his gifts carried (the ring, 750 more gold), and the
+# quests' status by dbg quest: A2_3_CorprusCure finished at 50, A2_4_MiloGone active at 1. The quicksave is the waypoint
+# save caius_recalled (slot 0 of the run's character): to the Hall of Wisdom in Vivec next, for Mehra Milo's note.
+echo ladder recalledkept: the journal over a quicksave and its load in Caius's house, the waypoint save caius_recalled
+dbg logtofile r27-recalledkept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map bmcaius
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 1
+assert item caius_ring = 1
+assert item gold_001 >= 2550
+dbg quest A2_3_CorprusCure
+waitfor line "stage 50 now, finished" timeout 10
+dbg quest A2_4_MiloGone
+waitfor line "stage 1 now, active" timeout 10
+assert health > 0

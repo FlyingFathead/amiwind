@@ -1,0 +1,40 @@
+#% macro 1
+#% what: From prophecies: waits in Holamayan Monastery until dusk, out by its door, down to Vevrana Aryon on the dock, her return to Vivec answered Yes, and her boat to Ebonheart by her Travel service
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74, DBG-TRAVEL-SERVICE-75
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: save prophecies from quests/main/from_holamayan_to_prophecies
+#% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 1099.4 396.7 -610.1 ref 472806 object "gilvas barelo"
+#% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local -64.2 -772.7 -512.0 ref 472810 object in_velothismall_ndoor_01
+#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 4675.5 4994.5 99.3 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
+#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" local 4042.1 5086.9 162.7 global 20426.1 -101409.1 162.7
+#% expect: map vivec_city; journal A2_4_MiloGone = 50; item bk_thelostprophecy = 1; health > 0
+#% budget: 3600
+#% last-pass: unrecorded
+#% saves: ebonheart_back
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 32 (Morrowind.esm, quest A2_4_MiloGone 50, Mehra Milo and
+# the Lost Prophecies: the copies to be brought to Nibani Maesa). It starts from the save prophecies that
+# quests/main/from_holamayan_to_prophecies leaves, beside Gilvas Barelo (the harness loads it first:
+# tests/macros/README.md, "Running one"). The stages: start (seg_from_prophecies); dusk (seg_dusk_wait: waits by the
+# rest window's own Wait, the monastery forbidding sleep, until the hour before dusk, then the clock to dusk, when the
+# portal stands open); exit (the monastery's door 472810 used, walked); dock (seg_holamayan_dock: down to Vevrana Aryon,
+# the declared teleport fallback: the island has no path grid); vevrana (seg_vevrana_return: the return to Vivec by its
+# link, Yes); boat (seg_vevrana_boat: her Travel service, the travel menu's own row, fare, hours and arrival at
+# Ebonheart, a service step and no shortcut); backkept (seg_kept_ebonheart_back: the journal over a quicksave and its
+# load, the waypoint save ebonheart_back). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_prophecies
+call quests/main/seg_dusk_wait
+call quests/main/seg_spared_door_leg exit 1 1 472810 vf2420 "out of Holamayan Monastery by its door as the portal stands open at dusk, reference 472810" r32-exit
+call quests/main/seg_holamayan_dock
+call quests/main/seg_vevrana_return
+call quests/main/seg_vevrana_boat
+call quests/main/seg_kept_ebonheart_back
+call quests/main/seg_end

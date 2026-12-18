@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 9 December 2026, in v0.0.72 |
-| Last checked | 27 November 2026, in v0.0.69-dev5, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.69-dev5 (5 releases); the last look: first noticed, 27 November 2026. |
+| Status | Open, since 27 November 2026, in v0.0.69-dev5 |
+| Last checked | 18 December 2026 01:08 UTC, in v0.0.74, a report |
+| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.74. |
 | Filed | By someone not recorded, on 27 November 2026, time not recorded, in v0.0.69-dev6 |
 | Closed | Not closed |
 | Where | the build's memory model for 32 MB of Fast RAM (the frame-map heap gate, the traversal check between stores and rooms, the rooms' gates); the figure for what the system and the engine take before the heap is a measurement from v0.0.50 |
@@ -26,6 +26,25 @@
 | Platform or emulator | FS-UAE |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-27 | v0.0.69-dev6 | filed | - | - | - | - | someone not recorded | - |
+| 2026-11-27 | v0.0.69-dev5 | noticed | v0.0.69-dev5 | - | - | - | audit | - |
+| 2026-12-18 03:08 +0200 | v0.0.74 | seen again | 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1 | `rifa4ef181ed` (interior, the base game; map file `Morrowind.esm`) | local -24 320 449; facing E 090, tilt P:0; cell Akulakhan's Chamber; Red Mountain Region; from a session report | - | journey | Recurs on v0.0.74 at 32 MB, larger: the game now starts with 10 MiB left outside its heap and gives its CHIM cache 4 MiB, three short of the model on each. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-27: reported in v0.0.69-dev5
+- 2026-12-18 03:08 +0200: seen again in v0.0.74: Recurs on v0.0.74 at 32 MB, larger: the game now starts with 10 MiB left outside its heap and gives its CHIM cache 4 MiB, three short of the model on each.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

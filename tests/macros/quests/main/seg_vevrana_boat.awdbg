@@ -1,0 +1,40 @@
+#% macro 1
+#% what: Vevrana Aryon's boat back to Ebonheart by her Travel service: the conversation's Travel row, then the travel menu's own row, fare, hours, fade and arrival by the docks
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, DBG-TRAVEL-SERVICE-75
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" local 4042.1 5086.9 162.7 global 20426.1 -101409.1 162.7
+#% expect: map vivec_city; journal A2_4_MiloGone = 50; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 32 (Morrowind.esm). Stage boat: a service step, the game's own travel, never
+# a teleport and never a debug intervention. Her conversation, still open after her Yes, gets its Travel row clicked
+# (dbg autodialogue guided service:travel; her Service Refusal holds only while A2_4_Milo_hola_go is under 1); Travel
+# ends the conversation and the travel menu opens on the next frame. dbg travel lists it (her one destination: the NPC
+# record's travel row DODT 20426 -101409 163, cell 2,-13 of Ebonheart, beside Blatta Hateria's place; map vivec_city in the
+# image's travel table, 38 gold before the barter and 9 hours), then dbg travel ride presses the menu's own Down arrow
+# and Enter: the fare taken, the clock moved by the hours, the fade and the arrival (DBG-TRAVEL-SERVICE-75).
+echo ladder boat: Vevrana Aryon's boat back to Ebonheart by her Travel service, the menu's own row, fare and arrival
+dbg logtofile r32-boat
+assert screen dialogue
+assert journal A2_4_Milo_hola_go = 1
+assert item gold_001 >= 38
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel status
+waitfor line "travel: row 1: " timeout 5
+dbg screenshot travel-menu
+dbg travel ride 1
+waitfor line "travel: ride: done: " timeout 10
+waitfor loaded timeout 300
+waitfor map vivec_city timeout 300
+dbg screenshot arrived
+dbg time
+assert health > 0

@@ -1,0 +1,39 @@
+#% macro 1
+#% what: A wait and a rest each end with the one line that names what ended them: a full wait of 1 hour at Seyda Neen's centre, then a full rest of 3 hours with no level-up box in a bed
+#% feature: rest-wait
+#% register: none
+#% todo: PLAYTHROUGH-LOGS-WAKE-AND-BOXES-74
+#% kind: debug-intervention
+#% level: B
+#% shortcuts: character-preset, teleport
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% place: map ri17d620732d interior base cell "Pelagiad, Ahnassi's House" ref 276438 object active_com_bed_07
+#% expect: in-play
+#% budget: 600
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% end
+# docs/RESTING.md "How each rest ended" (v0.0.74-dev8): every rest and wait ends with one console line naming its one
+# cause, the frame after it ends, before the command's own report. dbg wait and dbg rest run the rest window's own
+# rules without the window. Seyda Neen's centre is outdoors in a town, where only waiting is allowed (the original's
+# "Resting here is illegal"): the wait ends "a full wait of 1 hour". The rest is taken in the bed in Pelagiad,
+# Ahnassi's House (active_com_bed_07, reference 276438: no owner, no faction; the bed of mechanics/beds/rest_ahnassi_bed):
+# indoors no sleep list can cut it, so it ends "a full rest of 3 hours, no level-up box" (a new character has no
+# level-up waiting). The events of the boxes, the dialogue and the attacks are switched on as a playthrough has them;
+# none is expected here.
+echo rest and wait end lines: a wait of 1 hour, then a rest of 3 hours in a bed
+call smoke/hors_new_game
+dbg events on box dialogue attack
+dbg wait 1
+waitfor line "rest: ended: a full wait of 1 hour" timeout 120
+dbg screenshot wait_1h_ended
+sleep 2
+dbg tp "Pelagiad, Ahnassi's House"
+waitfor line Scene ready: timeout 240
+waitfor loaded timeout 120
+dbg rest 3 bed 276438
+waitfor line "rest: ended: a full rest of 3 hours, no level-up box" timeout 180
+dbg screenshot rest_3h_ended
+sleep 2
+dbg events off
+assert health > 0

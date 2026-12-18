@@ -1,0 +1,31 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save bonebiter: the events on, the place, the journal and the Bonebiter Bow the save holds checked after its load, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 4351.7 7189.8 12492.6 ref 372238 object "wraith_sul_senipul"
+#% expect: loaded; map ri784f882d6d; journal A2_1_MeetSulMatuul = 42; item bonebiter_bow_unique = 1
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save bonebiter (left by
+# quests/main/from_bonebiter_orders_to_bonebiter: its quicksave in Urshilaku, Juno Burial, the wraith of Sul-Senipul
+# dead and its bow carried). The harness loads that save before the script runs (tests/macros/README.md, "Running
+# one"); this rung checks, after the load, the state the save must hold, and the level (3).
+echo ladder start: from the waypoint save bonebiter in Juno Burial, the Bonebiter Bow carried
+dbg logtofile r17-start
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ri784f882d6d
+assert journal A2_1_MeetSulMatuul = 42
+assert item bk_a1_1_packagedecoded = 1
+assert item bonebiter_bow_unique = 1
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

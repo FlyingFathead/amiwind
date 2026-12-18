@@ -4,12 +4,12 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
-| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (7 releases); the last look: first noticed, 18 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (branch v0.0.67-dialvars), 18 November 2026. |
+| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | Fixed in source in v0.0.67-dev3 (branch v0.0.67-dialvars), 18 November 2026; not in a release yet. |
 | Filed | By someone not recorded, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
-| Where | every window that draws game text in the console font (the dialogue window, its topic list and the speaker's name, the journal's console-font pages, lists, the container strip): the game's texts are Windows-1252, the console fonts have ASCII only and the high bit was cut, so a letter past 127 became the character its low seven bits name. In the dialogue texts of the three masters: the right single quote 41 times (Tribunal), e acute twice (Bloodmoon), u acute once (Morrowind.esm, a smith's name in the Services answers); names with such letters as well |
+| Where | every window that draws game text in the console font (the dialogue window, its topic list and the speaker's name, the journal's console-font pages, lists, the container strip): the game's texts are Windows-1252, the console fonts have ASCII only and the high bit was cut, so a letter past 127 became the character its low seven bits name. In the dialogue texts of the three masters: the right single quote 41 times (Tribunal), e acute twice (Bloodmoon), u acute once (Morrowind.esm, a smith's name in the Services answers); names with such letters as well; reproduced by the automated run of the macro mechanics/dialogue/dialogue_background_goodbye (tests/sessions/dialogue_background_goodbye.txt, the step at line 73; page docs/MACROS.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 18 November 2026, in v0.0.67-dev2 |
@@ -36,11 +36,13 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev3 (branch v0.0.67-dialvars) | 2026-11-18 | tests/aga_console_test.c (both console fonts draw them), tests/test_dialogue_text_variables.py (ConsoleFontLetters: the table against the code page) | a Windows-1252 character past 127 is drawn as its nearest ASCII character in both console fonts: u acute as u, e acute as e, the right single quote as a straight one |
+| confirmed in play | a scripted test session | v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) | 2026-12-18 | The macro mechanics/dialogue/dialogue_background_goodbye on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: Elvil Vidron in Suran answers Services naming the smith Garothmuk gro-Muzgub, whose accented u is drawn as a plain u in the dialogue font, never as another letter. All the session's checks passed; stills and a clip in the gallery. | The fix of v0.0.67-dev3 seen working in play on the current image. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev3 (branch v0.0.67-dialvars); tests/aga_console_test.c (both console fonts draw them), tests/test_dialogue_text_variables.py (ConsoleFontLetters: the table against the code page): a Windows-1252 character past 127 is drawn as its nearest ASCII character in both console fonts: u acute as u, e acute as e, the right single quote as a straight one
+- 2026-12-18: confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d); The macro mechanics/dialogue/dialogue_background_goodbye on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: Elvil Vidron in Suran answers Services naming the smith Garothmuk gro-Muzgub, whose accented u is drawn as a plain u in the dialogue font, never as another letter. All the session's checks passed; stills and a clip in the gallery.: The fix of v0.0.67-dev3 seen working in play on the current image.
 
 <!-- END GENERATED TIMELINE -->
 

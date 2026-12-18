@@ -1,0 +1,73 @@
+#% macro 1
+#% what: To Divayth Fyr in the Hall of Fyr: the Dwemer artifact given when his greeting asks about it, his corprus talk, and the cure he offers for a pair of boots from Yagrum Bagarn
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 4133.9 4895.7 14842.7 ref 370589 object "divayth fyr"
+#% expect: journal A2_3_CorprusCure = 25; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 24 (Morrowind.esm, quest A2_3_CorprusCure). Stage fyrroad: one leg from
+# Caius's house in Balmora to Divayth Fyr (reference 370589) in the Hall of Fyr, another map: the teleport fallback,
+# declared (the played way is Sadrith Mora, then over Zafirbel Bay by water walking or levitation, and the tower's door
+# up by levitation: Caius's three potions are for it). Stage gift: with the artifact carried, his greeting is Greeting 1
+# INFO 12986238521349227591 (Choice 1 offer it as a gift, 2 show it and put it away); Choice 1 answers from that
+# greeting again: INFO 159141733123312338 (Player->RemoveItem misc_dwrv_artifact50 1, Journal A2_3_CorprusCure 15,
+# SetDisposition 80). Stage corprus: corprus disease, known since Caius's orders named it, from the topic list: INFO
+# 23639108742988324234 (disposition 50 or more, A2_2_6thHouse 50 or more: Journal A2_3_CorprusCure 20, Choice 1
+# explain the Nerevarine prophecies, 2 know nothing of them). Stage offer: Choice 1 is INFO 22065221482166914792
+# (Choice "Continue" 3), its Continue INFO 2243271898244639 (Journal A2_3_CorprusCure 25: the potion, for Yagrum
+# Bagarn's boots). Each Continue is the window's only button.
+echo ladder fyrroad: leg 1 of 1, Divayth Fyr in the Hall of Fyr at Tel Fyr, reference 370589
+dbg logtofile r24-fyrroad
+until line "goto: done: reached" tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg goto ref 370589 auto path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+dbg screenshot arrived
+echo ladder gift: Divayth Fyr asks about the Dwemer artifact, given to him as a gift
+dbg logtofile r24-gift
+waitfor alive "divayth fyr" timeout 30
+assert map ri7f818982ea
+assert journal A2_3_CorprusCure = 5
+assert item misc_dwrv_artifact50 = 1
+dbg interact ref 370589 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_3_CorprusCure = 15 timeout 10
+dbg screenshot journal-15
+assert item misc_dwrv_artifact50 = 0
+echo ladder corprus: Divayth Fyr asked about corprus disease, the Nerevarine prophecies
+dbg autodialogue guided topic:corprus_disease
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_3_CorprusCure = 20 timeout 10
+dbg screenshot journal-20
+echo ladder offer: the prophecies explained, his potion offered for Yagrum Bagarn's boots
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_3_CorprusCure = 25 timeout 10
+dbg screenshot journal-25
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

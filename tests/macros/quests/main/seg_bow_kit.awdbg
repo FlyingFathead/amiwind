@@ -1,0 +1,39 @@
+#% macro 1
+#% what: A declared debug intervention before the burial caverns: ten Restore Health potions and a silver war axe given, the axe equipped and readied (the wraith of Sul-Senipul resists normal weapons)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: give-items, console-equip
+#% start: in-play
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
+#% expect: item p_restore_health_s >= 10; item "silver war axe" = 1; health > 0
+#% budget: 120
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: what the character needs for the Bonebiter Bow (quests/main/from_bonebiter_orders_to_bonebiter).
+# The bow is carried by the wraith of Sul-Senipul (CREA wraith_sul_senipul, reference 372238 in Urshilaku, Juno
+# Burial, Morrowind.esm): level 10, 200 health, attacks of 3 to 10, Fight 90 (it attacks on sight), and among its
+# spells "immune to normal weapons" (Resist Normal Weapons 100), Ghost Curse, two grave curses and brown rot. Hors
+# carries the iron battle axe of quests/main/chain_to_puzzle_box, a normal weapon the wraith resists (WEAP iron battle
+# axe: flags 0, no enchantment; the engine's rule aw_inventory.c inv_weapon_normal, and the tomb run of v0.0.74-dev5
+# whose 120 swings dealt it no damage, quests/main/seg_tomb_kit), and has Axe at 65 (dbg levelup on the v0.0.74
+# release image, rung 14), 65 health at most (36.6 of 65.3 at rung 14's end). So a silver war axe (WEAP silver war axe:
+# one-handed, flags 1, chop 1-20) is given (give-items) and equipped by the console (console-equip), and ten Standard
+# Restore Health potions (ALCH p_restore_health_s: 10 points a second for 5 s) for dbg autoheal, both declared, as
+# quests/main/seg_tomb_kit does for the tomb's ancestor ghost: what the rung tests is the wraith fought and the bow
+# taken from its body, not the barter. The full-gameplay replacement: the axe and the potions bought with the gold
+# carried, once a barter has a console word. tools/quest_ladder.py reads the stage as a debug intervention.
+echo ladder bowkit: ten Restore Health potions and a silver war axe given (give-items), the axe equipped (console-equip) and readied
+dbg logtofile r16-bowkit
+player->additem p_restore_health_s 10
+waitfor item p_restore_health_s >= 10 timeout 10
+player->additem "silver war axe" 1
+waitfor item "silver war axe" >= 1 timeout 10
+player->equip "silver war axe"
+sleep 1
+dbg ready weapon
+waitfor line "(silver war axe)" timeout 30
+dbg screenshot axe-ready
+assert health > 0

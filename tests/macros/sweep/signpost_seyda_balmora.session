@@ -10,7 +10,7 @@
 #% place: exterior base cell "Seyda Neen" region "Bitter Coast Region" global -11426 -67151 283 ref 363698 object active_sign_balmora_01
 #% expect: in-play
 #% budget: 300
-#% last-pass: unrecorded
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
 #% end
 # The seen-in-play sweep (tests/macros/sweep.json, row signposts). active_sign_balmora_01 is a named activator, Balmora
 # (Morrowind.esm), its board one of seven on the post north of Seyda Neen. dbg tp id faces and tilts the view to the

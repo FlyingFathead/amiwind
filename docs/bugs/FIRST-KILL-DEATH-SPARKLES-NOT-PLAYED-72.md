@@ -2,13 +2,15 @@
 
 <!-- BEGIN GENERATED PERSISTING: edit the reports list in docs/bugs/bugs.json (bug_register.py report), then run tools/bug_register.py render -->
 
-## PERSISTING: reported 5 times; something has to be done
+## PERSISTING: reported 7 times; something has to be done
 
 - Reported with v0.0.72-dev5 at 2026-12-05 19:33 +0200: Corrected reading: the sparkles' model has no Death1 group in the original either, so their PlayGroup plays nothing there too. What is missing is the sparkles themselves: the room conversion leaves particle-only activators out, so the effect is not drawn when his script enables it.
 - Reported with v0.0.72-dev6 at 2026-12-06 17:03 +0200: In v0.0.72-dev6 the spot of the death sparkles in the Facility Cavern draws two small fire flames and a small untextured box, where the original's model holds a red and a white spray of particles rising from it; the effect kind made for the sparkles was taken back out of this snapshot.
 - Reported with v0.0.72-dev6 at 2026-12-06 19:15 +0200: Seen again on v0.0.72-dev6 in a test session: at the place of the death sparkles in the Facility Cavern only two or three small orange flame sprites rise, where the original plays two dense sprays of deep red and white-grey particles; they show while the first form is still alive, and no box is seen.
 - Reported with v0.0.72-dev7 at 2026-12-07 15:49 +0200: On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive; after the kill the grid looks the same and no burst was seen.
 - Reported with v0.0.72-dev8 at 2026-12-08 10:41 +0200: Seen again in v0.0.72-dev8: an effect is drawn at that spot now, yet it looks unlike the original one (orange flames and pale dots where red and grey-white sprays should rise).
+- Reported with v0.0.74 at 2026-12-18 02:44 +0200: Checked again on v0.0.74: after Dagoth Ur's first form dies, the place of his death sparkles by the spherical doors still shows a fixed grid of small pale points instead of a burst of sparkles.
+- Reported with v0.0.74 at 2026-12-18 04:46 +0200: The baked spray for this spot was read from the v0.0.74 build: its frames carry the right deep red and grey-white colours, but as scattered single texels, and the deep red adds almost no light when drawn additively, so only the pale texels remain visible. A reference picture of the original at this spot is needed before the look is changed.
 
 <!-- END GENERATED PERSISTING -->
 
@@ -17,7 +19,7 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 7 December 2026, in v0.0.72-dev7 |
-| Last checked | 8 December 2026 08:41 UTC, in v0.0.72-dev8, a report |
+| Last checked | 18 December 2026 02:46 UTC, in v0.0.74, a report |
 | Status reason | Came back (reopened 1 time; last between v0.0.72-dev7 and v0.0.72-dev7). |
 | Filed | By a build check, on 5 December 2026, time not recorded, in v0.0.72-dev6 |
 | Closed | Not closed |
@@ -58,6 +60,8 @@ Sightings, oldest first (filed, noticed, seen again, closed, came back; the plac
 | 2026-12-07 15:49 +0200 | v0.0.72-dev7 | seen again | - | - | - | - | - | On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive; after the kill the grid looks the same and no burst was seen. |
 | 2026-12-07T13:49Z | v0.0.72-dev7 | came back | 2026_12_07_v0.0.72-dev7_full-v0.0.72-dev7_a7fbc68 | `ri71c3339d8b` (interior, the base game; map file `Morrowind.esm`) | local 1146 976 3562; facing W 270, tilt P:0; cell Dagoth Ur, Facility Cavern; from a picture's debug HUD | - | a worker | Came back between v0.0.72-dev7 (45793cc) and v0.0.72-dev7 (a7fbc68). |
 | 2026-12-08 10:41 +0200 | v0.0.72-dev8 | seen again | v0.0.72-dev8 (8a34799a8) | `ri71c3339d8b` (interior, the base game) | global 4480 3876 14300; local 1120 969 3575; facing E 090, tilt P:39; cell Dagoth Ur, Facility Cavern; from a picture's debug HUD | - | journey | Seen again in v0.0.72-dev8: an effect is drawn at that spot now, yet it looks unlike the original one (orange flames and pale dots where red and grey-white sprays should rise). |
+| 2026-12-18 02:44 +0200 | v0.0.74 | seen again | 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1 | `ri71c3339d8b` (interior, the base game; map file `Morrowind.esm`) | local 1063 970 3585; facing E 090, tilt P:0; cell Dagoth Ur, Facility Cavern, 60 units west of the death sparkles (reference 262018, local 1123 970 3585) by the spherical doors (still s2-sparkles-place-after; global XYZ N/A, interior); Red Mountain; from a session report | - | journey | Checked again on v0.0.74: after Dagoth Ur's first form dies, the place of his death sparkles by the spherical doors still shows a fixed grid of small pale points instead of a burst of sparkles. |
+| 2026-12-18 04:46 +0200 | v0.0.74 | seen again | 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1 | `ri71c3339d8b` (interior, the base game; map file `Morrowind.esm`) | local 1123 970 3585; cell Dagoth Ur, Facility Cavern; Red Mountain; from a journey report | - | build | The baked spray for this spot was read from the v0.0.74 build: its frames carry the right deep red and grey-white colours, but as scattered single texels, and the deep red adds almost no light when drawn additively, so only the pale texels ... |
 
 Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
 
@@ -77,13 +81,15 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-12-07 15:49 +0200: v0.0.72-dev7: Came back in v0.0.72-dev7 after its fix (v0.0.72-dev7, v0.0.72-heartlook, closed internally) did not hold: On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive ...
 - 2026-12-07T13:49Z: came back in v0.0.72-dev7 (closed internally in v0.0.72-dev7 before): On the v0.0.72-dev7 image a fixed grid of small pale points stands near the spherical doors while the first form is still alive; after the kill the grid looks the same and no burst was seen.
 - 2026-12-08 10:41 +0200: seen again in v0.0.72-dev8: Seen again in v0.0.72-dev8: an effect is drawn at that spot now, yet it looks unlike the original one (orange flames and pale dots where red and grey-white sprays should rise).
+- 2026-12-18 02:44 +0200: seen again in v0.0.74: Checked again on v0.0.74: after Dagoth Ur's first form dies, the place of his death sparkles by the spherical doors still shows a fixed grid of small pale points instead of a burst of sparkles.
+- 2026-12-18 04:46 +0200: seen again in v0.0.74: The baked spray for this spot was read from the v0.0.74 build: its frames carry the right deep red and grey-white colours, but as scattered single texels, and the deep red adds almost no light when drawn additively, so only the pale texels ...
 
 <!-- END GENERATED TIMELINE -->
 
 <!-- contents start -->
 ## Contents
 
-- [PERSISTING: reported 5 times; something has to be done](#persisting-reported-5-times-something-has-to-be-done)
+- [PERSISTING: reported 7 times; something has to be done](#persisting-reported-7-times-something-has-to-be-done)
 - [Timeline](#timeline)
 - [Possibly related](#possibly-related)
 - [Bugs in the same category](#bugs-in-the-same-category)
@@ -124,6 +130,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [AW-STATE-32-SLOTS-48](AW-STATE-32-SLOTS-48.md): The game state table holds 32 globals, 32 quests and 32 items; the game has 143 globals and 318 journal topics
 - [AW25-06](AW25-06.md): Quicksave shown as empty; save ordering confusing
 - [AZURA-RING-NOT-IN-WORLD-72](AZURA-RING-NOT-IN-WORLD-72.md): After Azura's spirit ends the main quest in the Facility Cavern, the Ring of Azura is not there: it is not drawn and cannot be taken
+- [BALMORA-STRIDER-TOWN-TABLE-ONLY-75](BALMORA-STRIDER-TOWN-TABLE-ONLY-75.md): Balmora's silt strider offers only the ride back to Seyda Neen, not his own destinations
 - [BAR-FLAP-MELDOR-NO-FOCUS-74](BAR-FLAP-MELDOR-NO-FOCUS-74.md): The counter flap in Meldor's armour shop in Balmora cannot be aimed at: the use key finds nothing on it
 - [BC-TREE-FLOATING-60](BC-TREE-FLOATING-60.md): A Bitter Coast tree near cell -2,-8 floats above the ground
 - [BODY-SEARCH-NOT-ACTOR-RECORD-70](BODY-SEARCH-NOT-ACTOR-RECORD-70.md): A body's search shows the person's things from the game data and earlier searches only: what a script, a conversation or Companion Share gave the person (a mercenary's contract gold) is missing from the body, and what a script took from it is still there
@@ -272,6 +279,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - INVENTORY-ITEM-MODEL-PATH-59 (no report page): The inventory catalogue refuses every item whose world model comes from the item model table (progs/items/)
 - [INVENTORY-LOAD-RISES-ON-DROP-72](INVENTORY-LOAD-RISES-ON-DROP-72.md): The carried load rises while items are dropped from the inventory (877 shown)
 - [INVENTORY-OPEN-COST-MANY-KINDS-61](INVENTORY-OPEN-COST-MANY-KINDS-61.md): With hundreds of kinds of item the inventory takes seconds to open, and every Tab reads the item file again
+- [INVISIBILITY-NEVER-BROKEN-75](INVISIBILITY-NEVER-BROKEN-75.md): The player's Invisibility lasts its whole duration even through casting, attacking and using or taking items
 - [ITEM-ADDED-COPIES-TAKE-ONE-COPYS-WEAR-74](ITEM-ADDED-COPIES-TAKE-ONE-COPYS-WEAR-74.md): Copies added to an item whose only copy is partly used or damaged take that copy's wear
 - [ITEM-AIM-UNDER-OTHERS-69](ITEM-AIM-UNDER-OTHERS-69.md): The Iron Dagger on the Census and Excise Office table is hard to aim at: the items around and over it take the aim
 - [ITEM-LAST-COPY-WORN-AS-WHOLE-74](ITEM-LAST-COPY-WORN-AS-WHOLE-74.md): A partly used or damaged copy that becomes an item's only copy is worn as a whole one
@@ -428,6 +436,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [REST-CUT-TOO-OFTEN-67](REST-CUT-TOO-OFTEN-67.md): Wilderness rests are cut short by a creature far more often than the original's one in four
 - [REST-OWNED-BED-ALWAYS-REFUSED-62](REST-OWNED-BED-ALWAYS-REFUSED-62.md): Someone else's bed was always refused; in the original sleeping in it is a crime only when someone sees it
 - [ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68](ROOM-AIM-ROWS-OUTDOORS-AFTER-COURTYARD-68.md): After a visit to the courtyard, the Census and Excise Office's back room answers the use key with the town's outdoor rows, so its items have no focus row
+- [ROOM-CONTAINER-AXIS-BOX-TAKES-AIM-75](ROOM-CONTAINER-AXIS-BOX-TAKES-AIM-75.md): In a room, a turned container stacked on another takes the use key and the overlay while the crosshair is on the side of the container below it
 - [ROOM-HALL-OF-MINISTRY-RATS-NOT-DISABLED-67](ROOM-HALL-OF-MINISTRY-RATS-NOT-DISABLED-67.md): Mournhold Temple: Hall of Ministry holds seven Infected Rats at the start of a new game, and one attacks: their script should keep them away until the Crimson Plague quest
 - [ROOM-NORENEN-DUR-ATRONACHS-DIE-67](ROOM-NORENEN-DUR-ATRONACHS-DIE-67.md): Norenen-dur, Basilica of Divine Whispers: two of its three atronachs are dead seconds after they attack, without the player striking
 - [ROOM-SCRIPTED-ACTIVATOR-NO-USE-68](ROOM-SCRIPTED-ACTIVATOR-NO-USE-68.md): Inside a room a scripted activator drawn as a room placement shows its name but takes no use: the Halls of Penumbra's ice wall cannot be used with the Flaming Eye, so The Ritual of the Sun cannot go on
@@ -448,6 +457,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [SAVE-LOCALS-BOUND-UNDER-GAME-66](SAVE-LOCALS-BOUND-UNDER-GAME-66.md): The saved script locals are bounded at 8,192 values while the base game alone declares 7,388
 - [SAVE-MADE-RECORDS-64-CAP-66](SAVE-MADE-RECORDS-64-CAP-66.md): Made spells, enchanted items, potions and filled soul gems are capped at 64 each in the saved game
 - [SAVE-REFUSED-MESSAGE-WRONG-REASON-70](SAVE-REFUSED-MESSAGE-WRONG-REASON-70.md): A save refused while the player is in noclip, has a book open or waits for a load says "Save unavailable: complete registration and release first, and check the writable save folder."
+- [SAVE-REFUSED-VALUE-RANGE-NIBANI-75](SAVE-REFUSED-VALUE-RANGE-NIBANI-75.md): A save after Nibani Maesa's test in the Urshilaku Camp is refused as a value out of range
 - [SAVE-REVEALED-PLACES-128-CAP-66](SAVE-REVEALED-PLACES-128-CAP-66.md): The places a script reveals on the map stop at 128 while the dialogue results alone call ShowMap 249 times
 - [SAVE-SCRIPT-ROW-HINT-ONLY-65](SAVE-SCRIPT-ROW-HINT-ONLY-65.md): A saved script's values are matched to the compiled script only by its row: a rebuild in another order drops them
 - [SAVE-STATE-FIXED-CAPS-66](SAVE-STATE-FIXED-CAPS-66.md): The save keeps the changes since a new game in fixed-size parts that are too small for the game, so a save can lose state or be refused
@@ -480,6 +490,7 @@ Family: Game logic (QuakeC) and saves (`game-logic`). QuakeC entities, saves and
 - [TALK-IGNORED-4S-AFTER-WINDOW-74](TALK-IGNORED-4S-AFTER-WINDOW-74.md): Using a person within four seconds of a conversation window opening does nothing
 - TALK-PROMPT-NOT-TALKABLE-54 (no report page): The Talk prompt shows for any target with a voice string: hostile, dead, knocked out or without dialogue
 - [TAXMAN-BODY-NO-GROUND-UNDER-IT-73](TAXMAN-BODY-NO-GROUND-UNDER-IT-73.md): Processus Vitellius' body in Seyda Neen finds no ground under it, so the game keeps it waiting to fall for as long as the town is loaded
+- [TELEKINESIS-COURTYARD-BARREL-NO-RANGE-74](TELEKINESIS-COURTYARD-BARREL-NO-RANGE-74.md): With Telekinesis active, the ring barrel in the Seyda Neen census courtyard cannot be used from farther than the normal reach
 - [TELEKINESIS-OUTDOOR-PLANTS-NO-RANGE-74](TELEKINESIS-OUTDOOR-PLANTS-NO-RANGE-74.md): With Telekinesis active, outdoor plants can still only be harvested from the normal reach
 - [THIRDPERSON-ANIMS-AUDIT-62](THIRDPERSON-ANIMS-AUDIT-62.md): Third-person actions are not all mapped to the original's animation groups
 - [TORCH-HIDES-HELM-62](TORCH-HIDES-HELM-62.md): Holding a torch makes the worn helm disappear from the third-person body and the inventory figure; it returns when the torch is put away

@@ -10,7 +10,7 @@
 #% place: map bmmeldor cell "Balmora, Meldor: Armorer" interior base local 38 73 17 ref 41661 object Active_De_Bar_Door
 #% expect: in-play
 #% budget: 600
-#% last-pass: unrecorded
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
 #% end
 # The seen-in-play sweep (tests/macros/sweep.json, row bar-flaps). Active_De_Bar_Door runs the script BarDoor: on use
 # it turns 110 degrees about x for a second (Rotate), the next use turns it back and SetAtStart. The use is judged by

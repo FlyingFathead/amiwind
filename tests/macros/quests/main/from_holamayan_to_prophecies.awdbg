@@ -1,0 +1,31 @@
+#% macro 1
+#% what: From holamayan: Gilvas Barelo, the abbot of Holamayan, asked about the lost prophecies, The Lost Prophecy, The Seven Curses and Kagrenac's Tools given (A2_4_MiloGone 50)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: save holamayan from quests/main/from_milo_freed_to_holamayan
+#% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 21.0 -605.0 -423.0
+#% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 1099.4 396.7 -610.1 ref 472806 object "gilvas barelo"
+#% expect: map ri2b39324e8f; journal A2_4_MiloGone = 50; item bk_thelostprophecy = 1; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% saves: prophecies
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 31 (Morrowind.esm, quest A2_4_MiloGone 50, Mehra Milo and
+# the Lost Prophecies). It starts from the save holamayan that quests/main/from_milo_freed_to_holamayan leaves, inside
+# Holamayan Monastery by its portal (the harness loads it first: tests/macros/README.md, "Running one"). The stages:
+# start (seg_from_holamayan); gilvas (seg_gilvas_prophecies: the abbot walked to with the use key, the lost prophecies
+# asked from the topic list, its Continue: A2_4_MiloGone 50 and the three copies); prophkept (seg_kept_prophecies: the
+# journal and the copies over a quicksave and its load, the waypoint save prophecies). tools/quest_ladder.py has it in
+# QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_holamayan
+call quests/main/seg_gilvas_prophecies
+call quests/main/seg_kept_prophecies
+call quests/main/seg_end

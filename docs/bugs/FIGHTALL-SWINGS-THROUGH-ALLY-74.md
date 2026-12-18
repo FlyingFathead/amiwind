@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 December 2026, in v0.0.74-dev7 |
-| Last checked | 16 December 2026, in v0.0.74-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev7. |
+| Last checked | 18 December 2026 09:04 UTC, in v0.0.75-dev2, a report |
+| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.75-dev2. |
 | Filed | By the developer, on 16 December 2026 at 03:28 UTC, in v0.0.74-dev7 |
 | Closed | Not closed |
 | Where | The Black Shalk Cornerclub in Vivec (map vqi005, Interior, base game), the fight at about local 184 -101 -16; Huleeya (reference 217856) between the player and Ethys Savil (reference 217853), gap 10, reach 32; reproduced by the automated run of the macro quests/main/from_mehra_milo_to_huleeya (tests/macros/quests/main/from_mehra_milo_to_huleeya.awdbg, the step at line 37; page docs/macros/quest-main.md) |
@@ -25,6 +25,25 @@
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-16 | v0.0.74-dev7 | noticed | v0.0.74-dev7 | - | - | - | test | - |
+| 2026-12-16T03:28Z | v0.0.74-dev7 | filed | - | - | - | - | the developer | - |
+| 2026-12-18 11:04 +0200 | v0.0.75-dev2 | seen again | 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf | `vqi005` (interior, the base game; map file `Morrowind.esm`) | local 157 -78 0; facing SE 121, tilt P:22; cell Vivec, Black Shalk Cornerclub; Vivec; from a session report | `huleeya`, Huleeya, reference 217856; entity 6 | session | Seen again on the v0.0.75-dev2 build. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-16: reported in v0.0.74-dev7
+- 2026-12-18 11:04 +0200: seen again in v0.0.75-dev2: Seen again on the v0.0.75-dev2 build.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -49,6 +68,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68](DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68.md): `dbg combat calm` ends the fights but leaves the actors marked as hostile, so they still refuse to talk
 - [DBG-CONTAINER-AIM-NO-SPOT-59](DBG-CONTAINER-AIM-NO-SPOT-59.md): aw_placed container aim finds no standing spot the room collision accepts in Arrille's Tradehouse
 - [DBG-CONTAINER-AIM-OUT-OF-REACH-67](DBG-CONTAINER-AIM-OUT-OF-REACH-67.md): aw_placed container aim stands the player 40 units from the container, past the reach for a container on the floor, and aims above a small one
+- [DBG-CONTAINER-AIM-STALE-ROW-75](DBG-CONTAINER-AIM-STALE-ROW-75.md): The debug container aim, outdoors in another cell, names another object as its target and leaves the view where the use key reaches a neighbouring crate
 - [DBG-DBATTACK-ASLEEP-COUNT-67](DBG-DBATTACK-ASLEEP-COUNT-67.md): dbg dbattack reports no sleeping frame and a dead assassin when the attack wakes the player in the rest's first frame
 - [DBG-DOOR-GO-AIM-CHIM-59](DBG-DOOR-GO-AIM-CHIM-59.md): aw_hinged_door go does not bring the door under the crosshair in a CHIM room
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection

@@ -1,0 +1,58 @@
+#% macro 1
+#% what: Dagoth Gares's answers in his open window: Sixth House, Sixth House servants, our enemy, Ilunibi shrine and Lord's friendship with its Continue (A2_2_6thHouse 42 to 49), then goodbye
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 4159.3 4786.9 12223.9 ref 470765 object "dagoth gares"
+#% expect: screen game; journal A2_2_6thHouse = 49
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the stages house, servants, enemy, shrine and friendship, in the window his greeting opened
+# (Morrowind.esm, each an INFO of speaker dagoth gares with no other condition): Sixth House (INFO 103431475510462377,
+# Journal A2_2_6thHouse 42); Sixth House servants (INFO 1849614430326495910, 44), whose answer says our enemy, a link;
+# our enemy (INFO 346031212707530374, 46); Ilunibi shrine (INFO 2496610693542231715, 48); Lord's friendship (INFO
+# 22751258583106521732, Choice "Continue" 1, then INFO 108707789268526921 under Choice 1: 49). Asked in the order of
+# their indexes, so each answer moves the journal forward. Then goodbye; his fight comes after it.
+echo ladder house: Dagoth Gares's answer under Sixth House
+dbg logtofile r22-talk
+dbg autodialogue guided topic:sixth_house
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_2_6thHouse = 42 timeout 10
+dbg screenshot journal-42
+echo ladder servants: Dagoth Gares's answer under Sixth House servants
+dbg autodialogue guided topic:sixth_house_servants
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_2_6thHouse = 44 timeout 10
+dbg screenshot journal-44
+echo ladder enemy: Dagoth Gares's answer under our enemy, the link in the answer before it
+dbg autodialogue guided link:our_enemy
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_2_6thHouse = 46 timeout 10
+dbg screenshot journal-46
+echo ladder shrine: Dagoth Gares's answer under Ilunibi shrine
+dbg autodialogue guided topic:ilunibi_shrine
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_2_6thHouse = 48 timeout 10
+dbg screenshot journal-48
+echo ladder friendship: Dagoth Gares's answer under Lord's friendship and its Continue, then goodbye
+dbg autodialogue guided topic:lord's_friendship
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_2_6thHouse = 49 timeout 10
+dbg screenshot journal-49
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30

@@ -1,0 +1,43 @@
+#% macro 1
+#% what: The Mehra Milo journal over a quicksave and its load at Ebonheart by the docks: every stage so far, the three copies from Holamayan carried, A2_4_MiloGone read at 50; the waypoint save ebonheart_back
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vivec_city exterior base cell "2,-13" region "Ascadian Isles Region" local 4042.1 5086.9 162.7 global 20426.1 -101409.1 162.7
+#% expect: map vivec_city; journal A2_4_MiloGone = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: ebonheart_back
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 32, rung 9 of the ladder: the journal and the copies over a quicksave and
+# its load where Vevrana Aryon's boat set the player down. The quicksave written here is the waypoint save
+# ebonheart_back, from which the road north to Nibani Maesa starts.
+echo ladder backkept: the journal over a quicksave and its load at Ebonheart, the waypoint save ebonheart_back
+dbg logtofile r32-backkept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vivec_city
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 50
+assert journal A2_4_Milo_hola_go = 1
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+dbg quest A2_4_MiloGone
+waitfor line "stage 50 now, active" timeout 10
+assert health > 0

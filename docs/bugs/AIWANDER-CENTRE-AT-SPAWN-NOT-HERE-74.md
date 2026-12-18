@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 16 December 2026, in v0.0.74-dev7 |
-| Last checked | 16 December 2026, in v0.0.74-dev7, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 16 December 2026, in v0.0.74-dev7. |
+| Last checked | 18 December 2026, in v0.0.74, in play, the fault not seen (time not recorded) |
+| Status reason | Reported, not seen at the last check: 18 December 2026, in v0.0.74, in play, the fault not seen (time not recorded). |
 | Filed | By the developer, on 16 December 2026 at 01:46 UTC, in v0.0.74-dev7 |
 | Closed | Not closed |
 | Where | Vivec, Library of Vivec (map vpi011, Interior, base game): Mehra Milo returns from the rear reading room, from local -1.5 418.2 -31.8 back to local 0.1 120.5; the player at local 39 122 -15 facing W 268, tilt P:11; reproduced by the automated run of the macro quests/main/probe_mehra_walk_undisturbed (tests/macros/quests/main/probe_mehra_walk_undisturbed.awdbg, the step at line 29; page docs/macros/quest-main.md) |
@@ -25,6 +25,23 @@
 | Unknown because | the build receipt does not record source commit, engine commit, world commit |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Closure steps (how this bug was closed, [the schema](README.md#closure)):
+
+| Stage | Who | Where | When | How | Why |
+| --- | --- | --- | --- | --- | --- |
+| confirmed in play | the v0.0.74 release build | v0.0.74 (b4c5ce192) | 2026-12-18 | library macro mechanics/npc-ai/wander_centred_here, 33 of 33 steps, two stills | Fargoth sent by AITravel near a neighbour's door (Y -70725) and then told to wander 128 units stays there: GetCurrentAIPackage 0 (wander), Y -70833.9 and later -70864.9, not back at his placement (Y -71218) |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-16: reported in v0.0.74-dev7
+- 2026-12-18: confirmed in play: the v0.0.74 release build, v0.0.74 (b4c5ce192); library macro mechanics/npc-ai/wander_centred_here, 33 of 33 steps, two stills: Fargoth sent by AITravel near a neighbour's door (Y -70725) and then told to wander 128 units stays there: GetCurrentAIPackage 0 (wander), Y -70833.9 and later -70864.9, not back at his placement (Y -71218)
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

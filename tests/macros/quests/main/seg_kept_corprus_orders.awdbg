@@ -1,0 +1,39 @@
+#% macro 1
+#% what: The Corprus Cure journal over a quicksave and its load in Caius's house: every stage so far, the Dwemer artifact, the gold and the potions, both quests' status; the waypoint save corprus_orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: loaded; map bmcaius; journal A2_3_CorprusCure = 5
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load in Caius Cosades's house in Balmora. Every
+# journal stage set so far is read back by an assert, what Caius gave too (the Dwemer artifact, the gold, the three
+# Levitation potions), and the quests' status by dbg quest: A2_2_6thHouse finished at 50, A2_3_CorprusCure active at 5.
+# The quicksave is the waypoint save corprus_orders (slot 0 of the run's character): the road to Tel Fyr next.
+echo ladder curekept: the journal over a quicksave and its load in Caius's house, the waypoint save corprus_orders
+dbg logtofile r23-curekept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map bmcaius
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 5
+assert item misc_dwrv_artifact50 = 1
+assert item p_levitation_q >= 3
+assert item gold_001 >= 1800
+dbg quest A2_2_6thHouse
+waitfor line "stage 50 now, finished" timeout 10
+dbg quest A2_3_CorprusCure
+waitfor line "stage 5 now, active" timeout 10
+assert health > 0

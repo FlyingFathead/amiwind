@@ -167,13 +167,15 @@ static void decide(void){
     base(&v);v.off_target=.5f;AW_FightDecide(&v,&m);
     assert(!m.attack && m.phase==AW_FIGHT_PHASE_AIM && !m.side && !m.forward);
     v.off_target=2.5f;AW_FightDecide(&v,&m);assert(!m.attack && m.side==1);
-    /* FIGHTALL-ALLY-IN-LINE-STALL-74: one way, the line's, as long as it lasts (it went right and left in turn, each 2 s,
-     * back into the same line); walking in past what is in the way while the target is beyond half the reach */
-    v.off_target=4.5f;AW_FightDecide(&v,&m);assert(!m.attack && m.side==1);
+    /* FIGHTALL-ALLY-IN-LINE-STALL-74: the walk round the target, the line's way (AW_FightArcStep turns it back), the
+     * gap kept between AW_FIGHT_ROUND_NEAR and AW_FIGHT_ROUND_FAR of the reach (here 14 to 28) */
+    v.off_target=4.5f;AW_FightDecide(&v,&m);assert(!m.attack && m.side==1 && m.phase==AW_FIGHT_PHASE_ROUND);
     v.off_target=58.5f;AW_FightDecide(&v,&m);assert(!m.attack && m.side==1 && !m.forward);
-    v.line_way=-1;AW_FightDecide(&v,&m);assert(!m.attack && m.side==-1 && !m.forward && m.phase==AW_FIGHT_PHASE_AIM);
-    v.gap=30;AW_FightDecide(&v,&m);assert(!m.attack && m.side==-1 && m.forward==1 && m.phase==AW_FIGHT_PHASE_AIM);
-    v.yaw_error=20;AW_FightDecide(&v,&m);assert(m.phase==AW_FIGHT_PHASE_TURN && m.side==-1 && !m.attack);
+    v.line_way=-1;AW_FightDecide(&v,&m);assert(!m.attack && m.side==-1 && !m.forward && m.phase==AW_FIGHT_PHASE_ROUND);
+    v.gap=30;AW_FightDecide(&v,&m);assert(!m.attack && m.side==-1 && m.forward==1 && m.phase==AW_FIGHT_PHASE_ROUND);
+    v.gap=10;AW_FightDecide(&v,&m);assert(!m.attack && m.side==-1 && m.forward==-1 && m.phase==AW_FIGHT_PHASE_ROUND);
+    v.gap=30;v.yaw_error=20;AW_FightDecide(&v,&m);assert(m.phase==AW_FIGHT_PHASE_TURN && m.side==-1 && !m.attack);
+    assert(strstr(AW_FightPhaseWord(AW_FIGHT_PHASE_ROUND),"walking round it"));
     /* its own sidestep took the target past the strike's share: the walk in goes on the same way, not the stall's */
     base(&v);v.gap=36;v.off_target=3;v.line_way=-1;v.stalled=4.5f;AW_FightDecide(&v,&m);
     assert(m.forward==1 && m.side==-1 && m.phase==AW_FIGHT_PHASE_UNSTICK && !m.attack);
@@ -325,30 +327,168 @@ static void lines(void){
     view[1]=270;AW_FightViewWords(view,out,sizeof(out));assert(!strcmp(out,"S 180 P:0"));
     view[1]=45;AW_FightViewWords(view,out,sizeof(out));assert(!strcmp(out,"NE 045 P:0"));
 }
-/* FIGHTALL-ALLY-IN-LINE-STALL-74: an ally held in the line of the blow. In a try of a quest run on v0.0.74-dev7 a
- * fight stood 58.7 s in front of an enemy with an ally in the line: its frames took 0.35 to 0.9 s of real time; the
- * count was the frame time, which the host caps at 0.1 s a frame, and every frame in which its own sidestep had taken
- * the target out of the strike's share of the reach set it back to 0, so its end never came; the sidestep went right
- * and left in turn, back into the same line. Here 60 s of frames of 0.5 s, the line read blocked whenever it is read
- * and every third frame not read: no swing, one way all along with a walk in past the ally, and the end at 10 s of
- * real time. */
+/* FIGHTALL-ALLY-IN-LINE-STALL-74: an ally held in the line of the blow and the fighter going nowhere. In a try of a
+ * quest run on v0.0.74-dev7 a fight stood 58.7 s in front of an enemy with an ally in the line: its frames took 0.35 to
+ * 0.9 s of real time; the count was the frame time, which the host caps at 0.1 s a frame, and every frame in which its
+ * own sidestep had taken the target out of the strike's share of the reach set it back to 0, so its end never came. On
+ * the v0.0.75-dev1 image (Vivec, Black Shalk Cornerclub, map vqi005) the fighter held its one way 10 s without moving
+ * at all (the gap 16.0 every trace second). Here frames of 0.5 s of real time (0.1 s of play each, the host's cap), the
+ * line read blocked whenever it is read and every third frame not read, and the steps the fight holds take it nowhere:
+ * no swing, the walk round turned back each way in turn as each gets no further round, and the end when its tries are
+ * used, long before the 60 s of real time. */
 static void line_held(void){
-    aw_fight_line_t l;aw_fight_view_t v;aw_fight_move_t m;float spot[2]={100,0},seconds,ended=-1;
-    int i,side=0,turns=0,walks=0;
+    aw_fight_line_t l;aw_fight_view_t v;aw_fight_move_t m;float spot[2]={100,0},at[2]={70,0},seconds,ended=-1;
+    int i,side=0,turns=0,walks=0,held=0;
     memset(&l,0,sizeof(l));
-    for(i=0;i<120;i++){
+    for(i=0;i<120 && ended<0;i++){
         int read=i%3!=2;double now=i*.5;
-        seconds=AW_FightLineStep(&l,now,read,read,-1,spot,32);   /* the ally on the right: a step to the left */
+        seconds=AW_FightLineStep(&l,now,read,read,-1,spot,32);   /* the ally on the right: a step to the left first */
         assert(seconds>0 && seconds>=(float)now-.001f);           /* from the first frame on, never set back */
+        if(seconds>=AW_FIGHT_STALL && !AW_FightArcStep(&l,at,spot,.1f,held)){ended=(float)now;break;}
         base(&v);v.reach=32;v.gap=read?24:28;v.off_target=seconds;v.line_way=l.way;
         AW_FightDecide(&v,&m);
         assert(!m.attack);                                        /* never a swing into the ally */
-        if(m.side){if(side && m.side!=side)turns++;side=m.side;}
+        if(m.side){if(side && m.side!=side)turns++;else if(!side)assert(m.side==-1);side=m.side;}
         if(m.forward>0)walks++;
-        if(ended<0 && seconds>AW_FIGHT_OFF_TARGET)ended=(float)now;
+        held=m.side!=0;
     }
-    assert(side==-1 && !turns && walks>0);
-    assert(ended>AW_FIGHT_OFF_TARGET && ended<=AW_FIGHT_OFF_TARGET+.5f);   /* the end at 10.5 s, by the clock */
+    assert(turns==AW_FIGHT_ROUND_TURNS && l.turns==AW_FIGHT_ROUND_TURNS && walks>0);   /* each way in turn, then over */
+    /* the end: 2 s blocked before the walk starts, then each way AW_FIGHT_ROUND_STUCK of play (0.1 a frame) */
+    assert(ended>AW_FIGHT_STALL && ended<AW_FIGHT_STALL+(AW_FIGHT_ROUND_TURNS+1)*(AW_FIGHT_ROUND_STUCK/.1f+2)*.5f+.01f);
+    assert(ended<AW_FIGHT_OFF_TARGET);
+}
+/* the walk round's own rule (AW_FightArcStep): getting further round each way, turned back when a way gets nowhere
+ * for AW_FIGHT_ROUND_STUCK s of play or has gone AW_FIGHT_ROUND_SPAN degrees round, over after its turns */
+static void round_rule(void){
+    aw_fight_line_t l;float t[2]={0,0},f[2];int i,way;double a;
+    memset(&l,0,sizeof(l));
+    f[0]=30;f[1]=0;
+    assert(AW_FightArcStep(&l,f,t,.1f,1)==0);                 /* no blocked line: no walk */
+    l.on=1;l.way=1;
+    assert(AW_FightArcStep(&l,f,t,.1f,1)==1 && l.round && !l.turns);   /* it starts, the line's way */
+    /* to the right with the view on the target is anticlockwise: further round each frame, the way kept */
+    for(i=1;i<=10;i++){a=i*.1;f[0]=(float)(30*cos(a));f[1]=(float)(30*sin(a));assert(AW_FightArcStep(&l,f,t,.1f,1)==1);}
+    assert(near(l.walked,57.2958f) && !l.turns && l.still<.001f);
+    /* a frame not walking round (a swing) is not judged; then nowhere for AW_FIGHT_ROUND_STUCK: the other way */
+    for(i=0;i<20;i++)assert(AW_FightArcStep(&l,f,t,.1f,0)==1);
+    for(i=0;i<5;i++)assert(AW_FightArcStep(&l,f,t,.1f,1)==1);
+    assert(AW_FightArcStep(&l,f,t,.1f,1)==-1 && l.turns==1 && l.walked==0);
+    /* the other way, going round: AW_FIGHT_ROUND_SPAN degrees with the line still blocked, then back again */
+    for(i=1,way=-1;way==-1 && i<100;i++){
+        a=1-i*.1;f[0]=(float)(30*cos(a));f[1]=(float)(30*sin(a));way=AW_FightArcStep(&l,f,t,.1f,1);
+    }
+    assert(way==1 && l.turns==2 && i>=27 && i<=28);           /* 150 degrees is 26.2 frames of 0.1 rad */
+    /* its tries used: nowhere twice more, then 0 */
+    for(i=0;i<7;i++)way=AW_FightArcStep(&l,f,t,.1f,1);
+    assert(way==-1 && l.turns==3);
+    for(i=0;i<6;i++)way=AW_FightArcStep(&l,f,t,.1f,1);
+    assert(way==0);
+    /* and AW_FIGHT_ROUND_TIME of play walking round in all, getting on all along */
+    memset(&l,0,sizeof(l));l.on=1;l.way=-1;
+    for(i=0,way=-1;way && i<1000;i++){a=-i*.01;f[0]=(float)(30*cos(a));f[1]=(float)(30*sin(a));way=AW_FightArcStep(&l,f,t,.1f,1);}
+    assert(!way && l.turns==0 && i>=150 && i<=152);
+}
+/* FIGHTALL-ALLY-IN-LINE-STALL-74, come back on the v0.0.75-dev1 image (Vivec, Black Shalk Cornerclub, map vqi005; the
+ * main quest's rung 10 and the check fightall_ally_in_line): the follower Huleeya stood in the line to the last thug
+ * for 10.1 to 10.4 s, the one-way sidestep ran, and no blow was struck at him. A small world on the floor, map units:
+ * the target stands still at 0 0; the fighter walks as the player's keys walk him (36 units a second, the view turned
+ * at most 36 degrees a frame toward the target, frames of 0.1 s of play and of real time); bodies are 7.32 across the
+ * middle and never overlap; the follower keeps to the player as the follow package does (when its middle is more than
+ * 24 from his it walks at his speed straight for him and stops at 20), so as he walks round the target it walks
+ * after him and comes back between them. The line is read as the fight reads it (within 85 % of the reach, turned to
+ * the aim) and is blocked while the follower's drawn frame, 12 either side of its middle, meets the line from the
+ * fighter to the target nearer than the target's front; a swing hits, 0.6 s after it starts, whatever holds the line
+ * then (the follower, else the target in reach). In both runs in play the fighter did not move at all while it held its
+ * one way (the gap 16.0 every trace second for 7 s): that way was closed. Here a wall (WALL 1) closes the line's first
+ * way, 8 units to the target's side of it, as a bar counter or a wall the target stands by. With the walk round the
+ * line clears and the target is struck within ROUND_BOUND s, the follower never; with only the line's first way (the
+ * rule up to v0.0.75-dev1, ONE_WAY 1) the fighter presses into the wall with the follower in the line and no blow ever
+ * lands. */
+#define ROUND_BOUND 12.0f
+/* the follower: it walks after him once its middle is ROUND_LEAD from his, at ROUND_PACE times his speed, and stops
+ * at ROUND_STOP; its drawn frame ROUND_WIDE either side of its middle */
+static float round_lead=24,round_stop=20,round_pace=1,round_wide=12;
+static int round_blocked(const float *f,const float *t,const float *a){
+    float fx=t[0]-f[0],fy=t[1]-f[1],len=sqrtf(fx*fx+fy*fy),gx=a[0]-f[0],gy=a[1]-f[1],along,perp;
+    fx/=len;fy/=len;along=gx*fx+gy*fy;perp=fabsf(gx*fy-gy*fx);
+    return along>0 && along<len-7.32f && perp<round_wide;
+}
+static void round_apart(float *mover,const float *other){
+    float dx=mover[0]-other[0],dy=mover[1]-other[1],d=sqrtf(dx*dx+dy*dy);
+    if(d<14.64f && d>0){mover[0]=other[0]+dx/d*14.64f;mover[1]=other[1]+dy/d*14.64f;}
+}
+/* one fight of up to SECONDS; ONE_WAY: the walk round never turned back (the line's first way, as up to v0.0.75-dev1);
+ * WALL: the line's first way closed (no middle beyond y 0.68). Returns the seconds to the blow on the target (-1 none);
+ * *ALLY the blows on the follower */
+static float round_fight(int one_way,int wall,float seconds,int *ally){
+    float t[2]={0,0},f[2]={30,0},a[2]={15,-2},yaw=180,reach=32,swing=-1,dt=.1f,struck=-1,off;
+    aw_fight_line_t l;aw_fight_view_t v;aw_fight_move_t m;int i,held=0,attack=0,read,blocked,swings=0;
+    memset(&l,0,sizeof(l));*ally=0;
+    for(i=0;i*dt<seconds && struck<0;i++){
+        float now=i*dt,want=(float)(atan2(t[1]-f[1],t[0]-f[0])*57.29577951308232),err,gap,dx,dy,d;
+        yaw=AW_FightTurn(yaw,want,AW_FIGHT_TURN_RATE*dt);err=AW_FightAngleError(want,yaw);
+        gap=sqrtf((t[0]-f[0])*(t[0]-f[0])+(t[1]-f[1])*(t[1]-f[1]))-14.64f;
+        read=gap<=reach*AW_FIGHT_IN_REACH && fabsf(err)<=AW_FIGHT_FACE_STRIKE;
+        blocked=read && round_blocked(f,t,a);
+        {float holder[2]={a[0],a[1]};
+         off=AW_FightLineStep(&l,now,read,blocked,blocked?AW_FightLineAway(f,t,holder):0,t,reach);}
+        if(off>=AW_FIGHT_STALL && !one_way && !AW_FightArcStep(&l,f,t,dt,held))break;   /* its tries used */
+        if(off>AW_FIGHT_OFF_TARGET)break;
+        if(one_way && l.on && !l.way)l.way=1;
+        /* the swing under way: its hit 0.6 s after it started, on what holds the line then */
+        if(swing>=0 && now-swing>=.6f){
+            if(round_blocked(f,t,a))(*ally)++;
+            else if(gap<=reach)struck=now;
+            swing=-1;
+        }
+        base(&v);v.reach=reach;v.gap=gap;v.yaw_error=err;v.off_target=off;v.line_way=l.way;v.swings=swings;
+        v.hands=swing>=0?3:2;v.attack_held=attack;
+        AW_FightDecide(&v,&m);
+        if(m.attack && m.phase==AW_FIGHT_PHASE_STRIKE && swing<0 && !attack){
+            assert(!blocked && read);                       /* a swing only on a clear line */
+            swing=now;swings++;
+        }
+        attack=m.attack;held=m.side!=0;
+        /* the keys walk him: forward along the view, the side to its right (sin yaw, -cos yaw) */
+        dx=(float)(m.forward*cos(yaw/57.29577951308232)+m.side*sin(yaw/57.29577951308232));
+        dy=(float)(m.forward*sin(yaw/57.29577951308232)-m.side*cos(yaw/57.29577951308232));
+        d=sqrtf(dx*dx+dy*dy);
+        if(d>0){f[0]+=dx/d*36*dt;f[1]+=dy/d*36*dt;}
+        round_apart(f,t);round_apart(f,a);
+        if(wall && f[1]>.68f)f[1]=.68f;
+        /* the follower: after him once more than 24 from him, at his speed, stopping at 20; never into a body */
+        dx=f[0]-a[0];dy=f[1]-a[1];d=sqrtf(dx*dx+dy*dy);
+        if(d>round_lead){
+            float go=36*round_pace*dt<d-round_stop?36*round_pace*dt:d-round_stop;
+            a[0]+=dx/d*go;a[1]+=dy/d*go;round_apart(a,t);round_apart(a,f);
+            if(wall && a[1]>.68f)a[1]=.68f;
+        }
+    }
+    return struck;
+}
+static float round_world(const char *what,int one_way,int wall,float lead,float wide,int *ally){
+    float at;
+    round_lead=lead;round_stop=lead-4;round_pace=1;round_wide=wide;
+    at=round_fight(one_way,wall,60,ally);
+    printf("aga_fight_test: %s: %s %.1f s, the follower struck %d times\n",what,
+           at<0?"no blow on the target in":"the target struck after",at<0?60:at,*ally);
+    return at;
+}
+static void round_follower(void){
+    int ally;float at;
+    /* the first way closed, the follower after him (24, stopping at 20), its frame 12 either side: turned back */
+    at=round_world("walk round, the first way closed",0,1,24,12,&ally);
+    assert(at>AW_FIGHT_STALL && at<=ROUND_BOUND && !ally);
+    at=round_world("one way only, the first way closed",1,1,24,12,&ally);
+    assert(at<0 && !ally);
+    /* open floor, the follower close after him (16, stopping at 12), its frame 14 either side: it walks back into the
+     * line as he goes round. The rule up to v0.0.75-dev1 (one way, walking in to half the reach) found no clear line
+     * here in its 10 s; the walk round at its band of the reach does */
+    at=round_world("walk round, open floor, a close follower",0,0,16,14,&ally);
+    assert(at>AW_FIGHT_STALL && at<=ROUND_BOUND && !ally);
+    at=round_world("walk round, open floor",0,0,24,12,&ally);
+    assert(at>AW_FIGHT_STALL && at<=ROUND_BOUND && !ally);
+    round_lead=24;round_stop=20;round_pace=1;round_wide=12;
 }
 /* the line's clock: started by the first blocked read, kept through the frames not read (the fight's own sidestep or
  * walk in), counted in real time whatever the frames, its way chosen once; set back only by a clear read or the
@@ -371,7 +511,7 @@ static void line_clock(void){
      assert(AW_FightLineAway(from,to,right)==-1 && AW_FightLineAway(from,to,left)==1 && AW_FightLineAway(from,to,NULL)==0);}
 }
 int main(void){
-    line_held();line_clock();
+    line_held();line_clock();round_rule();round_follower();
     attack_words();loot_words();all_words();heal_words();heal_pick();turning();swings();decide();counts();lines();
     aim();trace();stance();ready_words();
     printf("aga_fight_test: ok\n");

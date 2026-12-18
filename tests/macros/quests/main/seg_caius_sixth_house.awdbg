@@ -1,0 +1,75 @@
+#% macro 1
+#% what: Caius Cosades asked for orders twice more: still cautious, so more freelance work first, then ready for anything, the Sixth House base near Gnaar Mok and 400 gold, and Fort Buckmoth's report
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A2_2_6thHouse = 7; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 18 (Morrowind.esm, quest A2_2_6thHouse). Each stage opens the conversation
+# again, so orders is asked by its link in his greeting (INFO 2618730816270503334). Stage freelance: orders at
+# A2_2_6thHouse 1 is INFO 20963322832865117216 (Choice 4 ready, 5 willing but cautious); Choice 5 under level 6 gives
+# INFO 148482385536758819 (Journal A2_2_6thHouse 2, no gold). Stage sixthhouse: orders at 2 falls through to INFO
+# 4770290302917730510 again (Choice 1 ready for anything, 2 willing but cautious); Choice 1 gives INFO
+# 5309111512283917301 (Choice "Continue" 3), and Continue gives INFO 1457411711895630236 (Journal A2_2_6thHouse 5,
+# player->additem Gold_001 400, "dagoth gares"->enable). Its text names the Sixth House base, so stage basetold asks
+# that topic by its link: INFO 883622486114287813 (A2_1_MeetSulMatuul 60 or more, A2_2_6thHouse under 50: Journal
+# A2_2_6thHouse 7, Raesa Pullia at Fort Buckmoth named).
+echo ladder freelance: Caius asked for orders again, still cautious, more freelance work and training first
+dbg logtofile r18-freelance
+waitfor alive "caius cosades" timeout 30
+assert map bmcaius
+assert journal A2_2_6thHouse = 1
+dbg interact ref 67647 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:orders
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:2
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_2_6thHouse = 2 timeout 10
+dbg screenshot journal-2
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+echo ladder sixthhouse: Caius asked for orders a third time, ready for anything, the Sixth House base near Gnaar Mok
+dbg logtofile r18-sixthhouse
+waitfor alive "caius cosades" timeout 30
+assert map bmcaius
+assert journal A2_2_6thHouse = 2
+dbg interact ref 67647 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:orders
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_2_6thHouse = 5 timeout 10
+dbg screenshot journal-5
+echo ladder basetold: Caius asked about the Sixth House base, Raesa Pullia at Fort Buckmoth has the details
+dbg autodialogue guided link:sixth_house_base
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_2_6thHouse = 7 timeout 10
+dbg screenshot journal-7
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

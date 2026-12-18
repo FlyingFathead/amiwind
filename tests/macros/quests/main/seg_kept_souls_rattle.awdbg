@@ -1,0 +1,42 @@
+#% macro 1
+#% what: The Sixth House Base journal over a quicksave and its load in Soul's Rattle, anyone fighting the player fought first: every stage so far, the gold, the quest's status; the waypoint save souls_rattle
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local -3.0 2982.0 12504.0 ref 380679 object "door_cavern_doors10"
+#% expect: loaded; map ria8bd10187b; journal A2_2_6thHouse = 10
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, at the arrival in Ilunibi, Soul's Rattle
+# (by its way back up, reference 380679). The room's levelled point 409997 (in_6th_all_lev+2) is placed about 1170
+# units from the arrival, 233 from the path grid's route on, so whoever comes at the player is fought first, and the
+# save holds no fight. Dagoth Gares (reference 470765) stands about 4540 units off: his script's greeting needs the
+# player within 1000 (CorprusOnPC), so the save is made before it. Every journal stage set so far is read back by an
+# assert, the bow and the gold too, and the quest's status by dbg quest: A2_2_6thHouse 10 active. The quicksave is the
+# waypoint save souls_rattle (slot 0 of the run's character): Dagoth Gares next.
+echo ladder rattlekept: the journal over a quicksave and its load in Soul's Rattle, the waypoint save souls_rattle
+dbg logtofile r21-rattlekept
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ria8bd10187b
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 10
+assert item bonebiter_bow_unique = 1
+assert item gold_001 >= 800
+dbg quest A2_2_6thHouse
+waitfor line "stage 10 now, active" timeout 10
+assert health > 0

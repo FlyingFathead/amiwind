@@ -52,17 +52,25 @@ static const char *TABLE =
     "R ri60b45e81e3 4198000 idle2 M 7901 9.3333 0.0000 10 20 30 40 50 60\n"
     "R ri60b45e81e3 4198000 idle3 B 7001 9.3333 0.0000 11 21 31 41 51 61\n"
     "R ri60b45e81e3 4198001 idle2 H -1 0.9000 0.9000 0 0 0 1 1 1\n"
+    /* AZURA-SPIRIT-NO-FADE-72: Azura's spirit in Dagoth Ur, Facility Cavern (r\Azura.NIF: every shape's material alpha
+     * keyed; Idle 0-2.67 s at no alpha, Idle2 2.67-12.67 s faded in to 5.33, held to 8.0, faded out to 12.67): drawn
+     * nothing at rest, Idle2 drawn from half its fade-in (1.33 s into it) to half its fade-out (7.67 s) */
+    "R ri71c3339d8b 425529 @rest H 9001 0.0000 0.0000 1002 1314 3549 1017 1333 3590\n"
+    "R ri71c3339d8b 425529 idle H -1 2.6667 2.6667 1002 1314 3549 1017 1333 3590\n"
+    "R ri71c3339d8b 425529 idle2 H 9001 10.0000 2.6667 1002 1314 3549 1017 1333 3590 1.3333 7.6667\n"
+    "R ri71c3339d8b 7 idle2 M 5 1.0 1.0 0 0 0 1 1 1 0.5 0.7\n"       /* a fade is an H row's only */
+    "R ri71c3339d8b 8 idle2 H 5 1.0 1.0 0 0 0 1 1 1 0.7 0.5\n"       /* shown to before shown from */
     "R toolongroomnamexxxxxxxxxxxxxxx 5 idle2 M 1 1.0 1.0 0 0 0 1 1 1\n"
     "R bad\n";
 
 int main(void){
-    aw_objpose_host_t h;unsigned long c[4];char id[48];
+    aw_objpose_host_t h;unsigned long c[4];char id[48];int i;
     memset(&h,0,sizeof(h));
     h.loaded=loaded;h.swap=swap;h.get=get;h.set=set;h.now=now;
     AW_ObjPoseSetHost(&h);
     assert(AW_ObjPoseParse("AWPG2\nR x 1 idle M 1 1 1 0 0 0 1 1 1\n")==-1);   /* not this table */
-    assert(AW_ObjPoseParse(TABLE)==5);                                        /* two malformed rows left out */
-    AW_ObjPoseCounts(c);assert(c[0]==5 && c[1]==0);
+    assert(AW_ObjPoseParse(TABLE)==8);                                        /* four malformed rows left out */
+    AW_ObjPoseCounts(c);assert(c[0]==8 && c[1]==0);
     assert(AW_ObjPoseGroupCode("Idle2")==AW_ObjPoseGroupCode("idle2") && AW_ObjPoseGroupCode("idle2")!=0 &&
            AW_ObjPoseGroupCode("idle2")!=AW_ObjPoseGroupCode("idle3"));
 
@@ -118,6 +126,35 @@ int main(void){
     room_on=0;AW_ObjPoseTick();
     swap_count=0;room_on=1;AW_ObjPoseTick();assert(swap_count==0 || swaps[0].model!=7001);
     AW_ObjPoseCounts(c);assert(c[1]==7 && c[3]==2);
+
+    /* AZURA-SPIRIT-NO-FADE-72 (AzuraEnd): enabled when the Heart is struck, she is drawn nothing as placed (the engine
+     * before: solid from her Enable to her Disable nine seconds after the video) */
+    AW_ObjPoseReset();swap_count=0;
+    strcpy(room_name,"ri71c3339d8b");room_serial=10;room_on=1;clock_now=2000.0;
+    AW_ObjPoseTick();
+    assert(swap_count==1 && swaps[0].ref==425529 && swaps[0].model==-1 && swaps[0].box[0]==1002);
+    assert(!AW_ObjPosePlay(425529,"@rest",0,0));                 /* no script plays the rest row */
+    /* within 800 units: PlayGroup, Idle2: drawn as placed from half her fade-in, nothing again from half her fade-out */
+    assert(AW_ObjPosePlay(425529,"Idle2",0,0));
+    clock_now=2001.3;AW_ObjPoseTick();assert(swap_count==1);
+    clock_now=2001.4;AW_ObjPoseTick();assert(swap_count==2 && swaps[1].model==9001 && swaps[1].box[5]==3590);
+    /* after the video (its frames do not move the clock): PlayGroup, Idle, 0 is queued behind Idle2, whose fade-out
+     * still comes at its own time */
+    clock_now=2006.0;assert(AW_ObjPosePlay(425529,"idle",0,0));
+    clock_now=2007.6;AW_ObjPoseTick();assert(swap_count==2);
+    clock_now=2007.7;AW_ObjPoseTick();assert(swap_count==3 && swaps[2].model==-1);
+    clock_now=2010.1;AW_ObjPoseTick();                            /* Idle2's end */
+    clock_now=2012.7;AW_ObjPoseTick();                            /* Idle's end, behind it */
+    assert(swap_count==5);
+    for(i=2;i<swap_count;i++)assert(swaps[i].model==-1);
+    /* the cavern loaded again: her fact names Idle, drawn nothing; never shown at a load */
+    swap_count=0;room_serial=11;AW_ObjPoseTick();
+    assert(swap_count==1 && swaps[0].model==-1);
+    /* a group at once (mode 1) while a fade is queued stops it: one end, no fade */
+    swap_count=0;assert(AW_ObjPosePlay(425529,"idle2",0,0));
+    clock_now=2013.0;assert(AW_ObjPosePlay(425529,"idle",0,1));
+    clock_now=2020.0;AW_ObjPoseTick();
+    assert(swap_count==1 && swaps[0].model==-1);
     printf("aga_objpose_test: ok\n");
     return 0;
 }

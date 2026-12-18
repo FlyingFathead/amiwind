@@ -3370,11 +3370,39 @@ static edict_t *point_spawn(uint32_t key){
     SV_LinkEdict(e,false);placed_points++;
     return e;
 }
+/* DBG-SPAWN-SLOT-REUSE-KEEPS-HEALTH-74 (OpenMW 0.51 mwscript/transformationextensions.cpp 617-620: PlaceAtPC and PlaceAtMe
+ * make a new reference of the record, a ManualRef, whose stats come from the record at its first use, mwclass/creature.cpp
+ * 121-166 and npc.cpp 299-329; our own code): a script-made key that comes free again (a dbg spawn's slot, a summon's
+ * slot, a deleted placement's key) is forgotten whole, so the next actor given the key starts as a new reference does,
+ * with nothing of the last one: its row of the actors' change list (dead, moved, fight), its script's values, its live
+ * record (health, magicka, fatigue, death, stats, items, spells, fight order: the record is the one authority since
+ * ACTOR-HEALTH-STATES-74), its always-active spells, its effects and its items' charges (actor_forget, as a respawn), every
+ * other actor's fight order against it (OpenMW mwmechanics/aicombat.cpp 131-134: a fight stops when its target does not
+ * exist), what was sold to it, and on the world change list what was taken from or put into its body, its disposition,
+ * its faction rank, its row (disabled, deleted, moved) with its pose, and this map's hidden entry of it. Before, a reused
+ * dbg spawn slot dropped the row and the script values only: from the 257th spawn of a session the stats gym's new
+ * partner came in with the worn-out health of the slot's first one. Cost, once per key freed: two walks of the live
+ * records, one of the sold list and one of this map's hidden entries, a few binary searches; nothing per frame. */
+static int actor_forget(uint32_t reference);
+static void key_forget(uint32_t key){
+    hidden_t *h;aw_ledger_row_t *r;
+    if(!key)return;
+    AW_ActorsPlacedForget(key);AW_MwvmForget(key);
+    (void)actor_forget(key);(void)AW_ActorOrdersAgainst(key);(void)AW_SoldForget(key);
+    if(aw_ledger_on){
+        (void)AW_LedgerContentDrop(&aw_ledger,key);
+        AW_LedgerValueDrop(&aw_ledger,AW_LEDGER_DISPOSITIONS,key);
+        (void)AW_LedgerRankDrop(&aw_ledger,key);
+        if((r=ledger_row(key))!=NULL){r->fields=0;AW_LedgerTidy(&aw_ledger,key);}   /* its pose goes with it */
+    }
+    if((h=hidden_find(key,0))!=NULL)*h=hidden[--hidden_count];
+}
 /* v0.0.67 (MWSCRIPT-PLACE-OTHER-KINDS-62; OpenMW 0.51 mwworld/cellstore.cpp writeReferences: a deleted reference that did
  * not come from a content file is not kept): a script-made reference (AW_ACTORS_PLACED) that SetDelete deleted leaves for
  * good after the frame's run: its edict goes, its row of the actors' change list and its deleted row of the world change
- * list are dropped (so it is not spawned again on a return or a load, not saved, and its key is free again). Before, a
- * trap's projectile or an effect a script placed and deleted stayed as a hidden row, one more for every shot. */
+ * list are dropped (so it is not spawned again on a return or a load, not saved, and its key is free again), and
+ * everything else kept under the key with them (key_forget: the next placement given the key is a new reference). Before,
+ * a trap's projectile or an effect a script placed and deleted stayed as a hidden row, one more for every shot. */
 static unsigned long placed_gones;
 static void placed_gone(uint32_t ref){
     aw_ledger_row_t *r;int n;edict_t *e;
@@ -3382,8 +3410,7 @@ static void placed_gone(uint32_t ref){
        !(r->fields&AW_LEDGER_TAKEN))return;
     ledger_show(ref);                          /* this map's hidden entry goes with the edict */
     if((n=edict_of_ref(ref))>0 && (e=edict_of(n))!=NULL && !e->free){if(is_actor(e))AW_ActorsRemove(e);else ED_Free(e);}
-    AW_ActorsPlacedForget(ref);
-    if((r=ledger_row(ref))!=NULL){r->fields=0;AW_LedgerTidy(&aw_ledger,ref);}
+    key_forget(ref);                           /* its rows on both change lists, and the rest kept under the key */
     edict_refs_refresh();placed_gones++;
 }
 static int placed_spawn(unsigned key){
@@ -3571,8 +3598,9 @@ static int summon_spawn(summon_t *s){
 static void summon_end(summon_t *s,int flash){
     edict_t *e=summon_edict(s);
     if(e){if(flash)summon_flash(e->v.origin);AW_ActorsRemove(e);edict_refs_refresh();}
-    AW_ActorsPlacedForget(s->key);
-    AW_MwvmForget(s->key);   /* its script's values go with it: the slot's next summon starts clean (EXPANSION-SCRIPT-LIMITS-66) */
+    /* its row, its script's values (EXPANSION-SCRIPT-LIMITS-66) and its live record go with it: the slot's next summon
+     * starts clean, never as the dead or hurt one before it (DBG-SPAWN-SLOT-REUSE-KEEPS-HEALTH-74) */
+    key_forget(s->key);
     s->used=0;s->entity=0;
 }
 static void summons_tick(void){
@@ -3783,8 +3811,9 @@ static void placed_tell(int instance,const place_row_t *r,int function){
  * stats, behaviour (its Fight rating: an aggressive one attacks), carried items, and its record's script: the levelled
  * lists' row of the record (LACT) or the script of a placed reference of the same id (BNAM, then that reference's BIND
  * row). FULL 0: its model only, standing, with no behaviour, script or fight (a placeholder to look at). A spawned one
- * stays while its place is loaded; leaving or a load does not bring it back (the next spawn in its slot forgets the old
- * row and script values). Cost: one base read from the actor table and a few binary-search reads; nothing per frame. */
+ * stays while its place is loaded; leaving or a load does not bring it back (the next spawn in its slot forgets
+ * everything kept under the old key, key_forget: a new reference each time). Cost: one base read from the actor table
+ * and a few binary-search reads, and the key's forget; nothing per frame. */
 #define SPAWN_DISTANCE (120*0.25f)
 /* GYM-SPAWN-ANY-ACTOR-73 (aw_gym.c sets it while a gym visit lasts; NULL elsewhere: one pointer test a spawn): told of
  * every dbg spawn (the record ID, its KEY, its entity E, FULL); 0 keeps the record's script off. In the stats gym a
@@ -3798,13 +3827,15 @@ static int spawned_key(uint32_t key){return key>=AW_ACTORS_SPAWNED && key<AW_ACT
 static int placeholder_edict(edict_t *e){
     return e && !e->free && placeholder_map==(void *)sv.worldmodel && placeholder_class && e->v.classname==placeholder_class;
 }
-/* a free slot: one whose actor is not here (its old row and script values forgotten); -1 all 256 are here */
+/* a free slot: one whose actor is not here, its key forgotten whole (key_forget: its old row, script values, live record
+ * with its health, effects and the rest; DBG-SPAWN-SLOT-REUSE-KEEPS-HEALTH-74), so the one spawned in it is a new
+ * reference; -1 all 256 are here */
 static int spawn_slot(void){
     int n,slot;uint32_t key;
     for(n=0;n<(int)AW_ACTORS_SPAWNED_SLOTS;n++){
         slot=(spawn_cursor+n)%(int)AW_ACTORS_SPAWNED_SLOTS;key=AW_ACTORS_SPAWNED|(uint32_t)slot;
         if(edict_of_ref(key))continue;
-        AW_ActorsPlacedForget(key);AW_MwvmForget(key);
+        key_forget(key);
         spawn_cursor=slot+1;
         return slot;
     }
@@ -3938,8 +3969,8 @@ static void rest_creature(const char *sleep_list){
                             aw_event_placed(key,id,list,"the rest's wilderness roll");}
     }
 }
-/* dbg despawn's click (aw_companion.c): the aimed actor goes; a spawned one with its row and script values, a game actor
- * until its place loads again (its row of the world change list stays as it was) */
+/* dbg despawn's click (aw_companion.c): the aimed actor goes; a spawned one with everything kept under its key
+ * (key_forget), a game actor until its place loads again (its row of the world change list stays as it was) */
 static void spawn_remove(edict_t *e){
     eval_t *v;uint32_t key;
     if(!e || e->free)return;
@@ -3949,18 +3980,18 @@ static void spawn_remove(edict_t *e){
     summon_flash(e->v.origin);
     if(key && !spawned_key(key))AW_MwvmDetach(key);   /* its script's values parked, as an actor leaving the map */
     if(placeholder_edict(e))ED_Free(e);else AW_ActorsRemove(e);
-    if(spawned_key(key)){AW_ActorsPlacedForget(key);AW_MwvmForget(key);}
+    if(spawned_key(key))key_forget(key);   /* after its fight's sheet went onto its record (AW_ActorsRemove) */
     edict_refs_refresh();
     spawns_removed++;
 }
 void AW_MwscriptDespawnAll(void){
-    int i,n=0;edict_t *e;eval_t *v;
+    int i,n=0;edict_t *e;eval_t *v;uint32_t key;
     if(!sv.active){Con_Printf("dbg despawn all: start the game first.\n");return;}
     for(i=1;i<sv.num_edicts;i++){
         e=EDICT_NUM(i);
-        if(e->free || !(v=field_ref(e)) || !spawned_key(v->_float>0?(uint32_t)v->_float:0))continue;
+        if(e->free || !(v=field_ref(e)) || !spawned_key(key=v->_float>0?(uint32_t)v->_float:0))continue;
         if(placeholder_edict(e))ED_Free(e);else AW_ActorsRemove(e);
-        AW_ActorsPlacedForget((uint32_t)v->_float);AW_MwvmForget((uint32_t)v->_float);
+        key_forget(key);   /* the key read before the edict went */
         n++;spawns_removed++;
     }
     if(n)edict_refs_refresh();

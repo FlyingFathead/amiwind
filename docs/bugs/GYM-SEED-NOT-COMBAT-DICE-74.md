@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 17 December 2026, in v0.0.74-dev9 |
-| Last checked | 17 December 2026, in v0.0.74-dev9, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 17 December 2026, in v0.0.74-dev9. |
+| Last checked | 18 December 2026 04:49 UTC, in v0.0.74, a report |
+| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.74. |
 | Filed | By the developer, on 17 December 2026 at 00:13 UTC, in v0.0.74-dev9 |
 | Closed | Not closed |
 | Where | the stats gym's seed command (dbg gym seed) and the combat dice; reproduced by the automated run of the macro gym/gym_enter (tests/macros/gym/gym_enter.awdbg, the step at line 25; page docs/STATS_GYM.md) |
@@ -26,6 +26,25 @@
 | Platform or emulator | FS-UAE |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-17 | v0.0.74-dev9 | noticed | v0.0.74-dev9 | `gym` (interior, the base game; map file `maps/gym.bsp`) | - | - | review | - |
+| 2026-12-17T00:13Z | v0.0.74-dev9 | filed | - | - | - | - | the developer | - |
+| 2026-12-18 06:49 +0200 | v0.0.74 | seen again | v0.0.74 (b4c5ce192) | `gym` (interior, the base game; map file `maps/gym.bsp`) | local -60 80 16; facing E 090, tilt P:14; cell gym; from a picture's debug HUD | - | session | Seen on the v0.0.74 release build: with one seed, two rings of twenty full swings drew identical numbers but ended with 7 hits and 13 blocks, then 8 hits and 12 blocks. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-17: reported in v0.0.74-dev9
+- 2026-12-18 06:49 +0200: seen again in v0.0.74: Seen on the v0.0.74 release build: with one seed, two rings of twenty full swings drew identical numbers but ended with 7 hits and 13 blocks, then 8 hits and 12 blocks.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 
@@ -50,6 +69,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68](DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68.md): `dbg combat calm` ends the fights but leaves the actors marked as hostile, so they still refuse to talk
 - [DBG-CONTAINER-AIM-NO-SPOT-59](DBG-CONTAINER-AIM-NO-SPOT-59.md): aw_placed container aim finds no standing spot the room collision accepts in Arrille's Tradehouse
 - [DBG-CONTAINER-AIM-OUT-OF-REACH-67](DBG-CONTAINER-AIM-OUT-OF-REACH-67.md): aw_placed container aim stands the player 40 units from the container, past the reach for a container on the floor, and aims above a small one
+- [DBG-CONTAINER-AIM-STALE-ROW-75](DBG-CONTAINER-AIM-STALE-ROW-75.md): The debug container aim, outdoors in another cell, names another object as its target and leaves the view where the use key reaches a neighbouring crate
 - [DBG-DBATTACK-ASLEEP-COUNT-67](DBG-DBATTACK-ASLEEP-COUNT-67.md): dbg dbattack reports no sleeping frame and a dead assassin when the attack wakes the player in the rest's first frame
 - [DBG-DOOR-GO-AIM-CHIM-59](DBG-DOOR-GO-AIM-CHIM-59.md): aw_hinged_door go does not bring the door under the crosshair in a CHIM room
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection

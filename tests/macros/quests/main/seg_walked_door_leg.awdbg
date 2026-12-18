@@ -1,0 +1,57 @@
+#% macro 1
+#% what: One leg on foot through a load door inside a dungeon (stage, leg, count, door reference, the map behind it, words, log name): the walk over the path grid fights back, then the door used
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: anywhere
+#% expect: loaded
+#% budget: 900
+#% last-pass: unrecorded
+#% args: STAGE N OF REF MAP WHAT LOG
+#% end
+# DBG-PLAYTHROUGH-73: call quests/main/seg_walked_door_leg STAGE N OF REF MAP "WHAT" LOG, a leg of a played road
+# inside a dungeon whose rooms are joined by load doors (the caves of Ilunibi: quests/main/
+# from_ilunibi_mouth_to_souls_rattle). The room's own creatures and sleepers attack on sight, and a walk that does not
+# answer them is held up or worn down on the way (the tomb walk on v0.0.74-dev5: an ancestor ghost attacked at 751
+# units, a skeleton archer blocked the route). So the walk to the door over the room's path grid fights back as
+# quests/main/seg_tomb_door's does: started with dbg goto ... walk path (never a teleport), and every 2 s, while someone
+# fights the player, stopped, the attackers fought, and started again; the loop ends when dbg goto status says nothing
+# runs (the walk reached the door or gave up). It looks every 3 s and its tries are 99, the most an until takes (about
+# 300 s of walking, a fight's own time apart): the longest leg of Ilunibi is 14267 units of path grid (Marowak's Spine,
+# Morrowind.esm PGRD), about 60 s at the tomb walk's pace of about 240 units a second (v0.0.74-dev5 r7, its leg 3).
+# Then the door is used as seg_door_leg uses it (the walk over the path grid
+# from where the player stands, the teleport only where it cannot go on, which the leg's verdict then refuses: the
+# stage's walk_from); INTERACT-DOOR-WINDOW-LONG-FRAME-74: the leg ends by its scene (until map), a second of the game's
+# time and the load awaited inside each try. LOG names the leg's own console log (dbg logtofile, at most 26 letters,
+# digits, - and _), and a still is taken in the room behind the door.
+echo ladder $1: leg $2 of $3, $6
+dbg logtofile $7
+dbg goto ref $4 walk path
+until line ": nothing runs" tries 99
+sleep 3
+if hostile
+dbg goto stop
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+dbg goto ref $4 walk path
+end
+dbg goto status
+end
+until map $5 tries 4
+if hostile
+dbg fightallhostiles once
+waitfor line "killed, " timeout 300
+end
+dbg interact ref $4 auto path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map $5 timeout 300
+dbg screenshot arrived
+assert health > 0

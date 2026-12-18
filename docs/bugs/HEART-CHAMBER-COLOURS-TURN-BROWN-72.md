@@ -5,8 +5,8 @@
 | Fact | Value |
 | --- | --- |
 | Status | Open, since 4 December 2026, in v0.0.72-dev1 |
-| Last checked | 4 December 2026, in v0.0.72-dev1, a report (time not recorded) |
-| Status reason | Seen within the last 3 releases: last seen 4 December 2026, in v0.0.72-dev1. |
+| Last checked | 18 December 2026 00:50 UTC, in v0.0.74, a report |
+| Status reason | Seen within the last 3 releases: last seen 18 December 2026, in v0.0.74. |
 | Filed | By the maintainer, on 4 December 2026, time not recorded, in v0.0.72-dev3 |
 | Closed | Not closed |
 | Where | Akulakhan's Chamber, between the start of the end fight and Dagoth Ur's death |
@@ -26,6 +26,25 @@
 | Platform or emulator | unknown (the report does not say which emulator or machine; lights and the palette are the same game code on every platform) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-04 | v0.0.72-dev3 | filed | - | - | - | - | the maintainer | - |
+| 2026-12-04 | v0.0.72-dev1 | noticed | v0.0.72-dev1 | - | - | - | maintainer | - |
+| 2026-12-18 02:50 +0200 | v0.0.74 | seen again | 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1 | `rifa4ef181ed` (interior, the base game; map file `Morrowind.esm`) | local -24 320 449; facing N 002, tilt P:-12; cell Akulakhan's Chamber; Red Mountain Region; from a session report | - | journey | Seen again on v0.0.74 at 32 MB in the whole-ending journey. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-12-04: reported in v0.0.72-dev1
+- 2026-12-18 02:50 +0200: seen again in v0.0.74: Seen again on v0.0.74 at 32 MB in the whole-ending journey.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

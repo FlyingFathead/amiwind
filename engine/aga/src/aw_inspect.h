@@ -4,6 +4,12 @@
 void AW_InspectInit(void);
 /* dbg cam orbit: the target under the rendered crosshair (aw_inspect.c). */
 int AW_InspectTarget(int *edict,float *focal);
+/* FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74: the same pick, the ray going through every edict PASS names (PASS NULL: as
+ * AW_InspectTarget). The automated fight (aw_fight.c) passes the bodies: the original's blow never meets a dead actor
+ * (OpenMW 0.53 mwmechanics/combat.cpp getHitContact 713 skips the dead; its line of sight, mwphysics/mtphysics.cpp
+ * hasLineOfSight 754-772, tests the world, the ground and doors only), while the HUD's pin still names a body to loot. */
+struct edict_s;
+int AW_InspectTargetPast(int *edict,float *focal,int (*pass)(struct edict_s *e));
 struct entity_s;
 int AW_InspectFrameCentre(struct entity_s *candidate,float *out);
 /* Optional hooks keep the ordinary input/render/server paths independent. */

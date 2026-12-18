@@ -1,0 +1,67 @@
+#% macro 1
+#% what: To Nibani Maesa in the wise woman's yurt as Clanfriend: the Nerevarine prophecies, then aspect and uncertain parents, the moon-and-star and the Sleepers asked of her
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% expect: journal A2_1_MeetSulMatuul = 53; health > 0
+#% budget: 1200
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 17 (Morrowind.esm, quest A2_1_MeetSulMatuul). Stage wisewoman, leg 3 of 3
+# (legs 1 and 2 are the entry's: out of the Ashkhan's yurt by its door 130270, across the camp to the Wise Woman's yurt
+# and in by its door 129902): the walk to Nibani Maesa (reference 130071) over the yurt's path grid, never a teleport.
+# Stage aspect: her greeting at 45 or more to a player she has not spoken to, INFO 1365821533309003650, names the Nerevarine
+# prophecies (asked by that link); her answer at 45, INFO 308574348295993367, lists the prophecies' parts (aspect and
+# uncertain parents, the moon-and-star, sleepers, the Stranger, the Seven Visions, the lost prophecies) with a Continue
+# button, whose answer, INFO 75526499859125128, names the test ("Do I pass the test of the Nerevarine prophecies?").
+# Each part is then a topic of hers with its own index: aspect and uncertain parents INFO 1426926134384111555 (51),
+# stage moonstar: the moon-and-star INFO 902225787121725962 (52), stage sleepers: Sleepers INFO 2043527440320024575
+# (53; INFO 1800316828321866805 before it, the same index, once A1_SleepersAwake is at 3). The topics are asked from
+# the list: their links were drawn two answers back. They come before the test (60): an index below the quest's own is
+# a known fault of its own (JOURNAL-LOWER-INDEX-ENTRY-64), not what this rung tests.
+echo ladder wisewoman: leg 3 of 3, Nibani Maesa in the wise woman's yurt of the Urshilaku camp, reference 130071
+dbg logtofile r17-wisewoman-leg3
+until line "goto: done: reached" tries 4
+dbg goto ref 130071 walk path
+waitfor line "goto: done" timeout 600
+end
+waitfor loaded timeout 300
+dbg screenshot arrived
+echo ladder aspect: the Nerevarine prophecies asked of Nibani Maesa, then aspect and uncertain parents
+dbg logtofile r17-aspect
+waitfor alive "nibani maesa" timeout 30
+assert map rieaf921f000
+assert journal A2_1_MeetSulMatuul = 45
+dbg interact ref 130071 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:nerevarine_prophecies
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided topic:aspect_and_uncertain_parents
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_1_MeetSulMatuul = 51 timeout 10
+dbg screenshot journal-51
+echo ladder moonstar: the moon-and-star asked of Nibani Maesa
+dbg autodialogue guided topic:the_moon-and-star
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_1_MeetSulMatuul = 52 timeout 10
+dbg screenshot journal-52
+echo ladder sleepers: the Sleepers asked of Nibani Maesa
+dbg autodialogue guided topic:sleepers
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_1_MeetSulMatuul = 53 timeout 10
+dbg screenshot journal-53
+assert health > 0

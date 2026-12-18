@@ -1,6 +1,6 @@
 # Running AmiWind on real Amiga hardware
 
-_Last updated with AmiWind v0.0.73 (10 December 2026)._
+_Last updated with AmiWind v0.0.74 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -225,7 +225,9 @@ first, each under 2 GiB, so 2 GiB and more works too.
   whose models do not fit its share and the cache (Akulakhan's Chamber, with the Heart and Akulakhan) takes a bank
   of the Fast RAM still free (its largest block less 2 MiB, in 64 KiB steps; on a 32 MiB machine about 3.4 MiB
   after a town, 4 MiB when the room is the first map) and then the rest of the game heap past its share, under the
-  loading screen, and gives both back at the next map. Before it measures, the game gives back what it can make
+  loading screen, and gives both back at the next map. Of the heap it leaves the 2 MiB safety gap, what the map loads
+  after the room and, from v0.0.75, 256 KiB more for the sound and model files the play reads while you are there,
+  so the gap stays at 2 MiB through a fight in the room. Before it measures, the game gives back what it can make
   again on demand (the shared animation tables and posed frames of the skeletal actors), one console line each
   (`Fast RAM for a room's models: ... gave back ...`). The console then says `CHIM: room ...: 3456 KiB of the free
   Fast RAM taken for its models until the next map`; `chim` prints what is free now (`Memory now: ...`) and, for a

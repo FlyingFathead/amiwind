@@ -1,0 +1,44 @@
+#% macro 1
+#% what: The Mehra Milo journal over a quicksave and its load at Ebonheart after her rescue: every stage so far, the keys and her note carried, the scrolls and potions used; the waypoint save milo_freed
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: in-play
+#% place: map vivec_city exterior base cell "1,-13" local 511.1 5894.0 1383.6 global 8703.1 -100602.0 1383.6 ref 270726 object divinemarker
+#% expect: journal A2_4_MiloGone = 20; item key_ministry_ext = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% saves: milo_freed
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load at the Imperial cult's marker in
+# Ebonheart. Every journal stage set so far is read back by an assert, what the rung kept is carried (her note, the key
+# to the Ministry's outer doors) and what it used is gone (both Open scrolls, both Invisibility potions), and the
+# quest's status by dbg quest: A2_4_MiloGone active at 20. The quicksave is the waypoint save milo_freed (slot 0 of the
+# run's character): to Blatta Hateria on the East Docks of Ebonheart next, the words go fishing, and by boat to
+# Holamayan.
+echo ladder freedkept: the journal over a quicksave and its load at Ebonheart, the waypoint save milo_freed
+dbg logtofile r29-freedkept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map vivec_city
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 50
+assert journal A2_4_MiloCaiusGone = 5
+assert journal A2_4_MiloGone = 20
+assert item caius_ring = 1
+assert item bk_notetoamaya = 1
+assert item key_ministry_ext = 1
+assert item sc_ondusisunhinging = 0
+assert item p_invisibility_e = 0
+dbg quest A2_4_MiloGone
+waitfor line "stage 20 now, active" timeout 10
+assert health > 0

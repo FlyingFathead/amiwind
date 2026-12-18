@@ -1,0 +1,35 @@
+#% macro 1
+#% what: A declared debug intervention before the Ministry of Truth: two Open scrolls, two Invisibility potions and a second Divine Intervention scroll given, what a played character brings for the rescue
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: give-items
+#% start: in-play
+#% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
+#% expect: item sc_ondusisunhinging = 2; item p_invisibility_e = 2; item sc_divineintervention >= 2; health > 0
+#% budget: 60
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: what the rescue of Mehra Milo needs (Morrowind.esm, quest A2_4_MiloGone). The Prison Keep's door
+# in the Hall of Processing (reference 383366, lock 10) takes the key in the Grand Inquisitor's desk, and her cell's
+# door in the Prison Keep (reference 383610, lock 15) the key in Ervas Aradil's desk, which he owns: taking it is a
+# theft beside the guards. The Open spell is the other way in (the walkthrough names two Open 20 casts); the guards
+# with fight 90 attack on sight, so they are passed unseen. Her note asked for Divine Intervention scrolls: she takes
+# one for her own escape, and the player leaves by another. Given here (give-items), declared: two Scrolls of Ondusi's
+# Unhinging (sc_ondusisunhinging, Cast Once, Touch Open 40 to 60), two Exclusive Invisibility potions
+# (p_invisibility_e, Invisibility for 60 seconds) and one Scroll of Divine Intervention beside the one Caius gave. The
+# full-gameplay replacement: the same bought from a merchant, once a barter has a console word. tools/quest_ladder.py
+# reads the stage as a debug intervention, outside the ladder.
+echo ladder kit: two Open scrolls, two Invisibility potions and a second Divine Intervention scroll given (give-items)
+dbg logtofile r29-kit
+assert item sc_ondusisunhinging = 0
+assert item p_invisibility_e = 0
+player->additem sc_ondusisunhinging 2
+waitfor item sc_ondusisunhinging = 2 timeout 10
+player->additem p_invisibility_e 2
+waitfor item p_invisibility_e = 2 timeout 10
+player->additem sc_divineintervention 1
+waitfor item sc_divineintervention >= 2 timeout 10
+assert health > 0

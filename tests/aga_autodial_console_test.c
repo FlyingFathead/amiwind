@@ -109,6 +109,8 @@ void AW_DialScreen(const aw_screen_sink_t *k){(void)k;}
 unsigned long AW_DialScreenMark(void){return 1;}
 unsigned long AW_DialAsked(int *choice_row,long *entry,char *topic,int capacity){
     *choice_row=0;*entry=-1;if(capacity>0)topic[0]=0;return 0;}
+unsigned long AW_DialServed(char *name,int capacity,int *refused,long *entry){   /* DBG-TRAVEL-SERVICE-75 */
+    if(capacity>0)name[0]=0;*refused=0;*entry=-1;return 0;}
 /* New Game's register: the command's reset is kept to end a run between the checks */
 static aw_reset_fn autodial_reset;
 int AW_ResetRegister(const char *name,aw_reset_fn reset,aw_reset_digest_fn digest){(void)name;(void)digest;autodial_reset=reset;return 1;}
@@ -183,7 +185,7 @@ int main(int count,char **values){
     /* a step is a word as typed: a blank ends it, nothing joins two (a step left without its name is refused, never
      * joined to the next word) */
     typed("dbg autodialogue guided topic: goodbye");
-    refused("Autodialogue: REFUSED: topic:: expected topic:NAME, link:NAME, choice:N or goodbye");
+    refused("Autodialogue: REFUSED: topic:: expected topic:NAME, link:NAME, choice:N, service:NAME or goodbye");
     typed("dbg autodialogue guided topic :report_to_caius_cosades");
     refused("Autodialogue: REFUSED: :report_to_caius_cosades: expected topic:NAME");
     typed("dbg autodialogue guided choice:x");

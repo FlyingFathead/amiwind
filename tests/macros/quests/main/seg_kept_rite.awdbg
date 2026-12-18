@@ -1,0 +1,40 @@
+#% macro 1
+#% what: Sul-Matuul's initiation rite's journal over a quicksave and its load in the Ashkhan's yurt: every stage so far, the quests' status; the waypoint save bonebiter_orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
+#% expect: loaded; map ridb50846d67; journal A2_1_MeetSulMatuul = 42
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, after Sul-Matuul's initiation rite.
+# Every journal stage set so far is read back by an assert, the decoded package too, and the quests' status by dbg
+# quest: A2_1_MeetSulMatuul 42 active (Tribunal.esm and Bloodmoon.esm, which the image's journal is built from after
+# Morrowind.esm, mark its 60 finished: tools/prepare_world_ui.py journal_assets), A1_11_ZainsubaniInformant 50
+# finished. The quicksave is the waypoint save bonebiter_orders (slot 0 of the run's character): the burial caverns
+# and the Bonebiter Bow next.
+echo ladder ritekept: the journal over a quicksave and its load after Sul-Matuul's initiation rite, the waypoint save bonebiter_orders
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+assert map ridb50846d67
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_2_AntabolisInformant = 20
+assert journal A1_4_MuzgobInformant = 55
+assert journal A1_V_VivecInformants = 50
+assert journal A1_11_ZainsubaniInformant = 50
+assert journal A2_1_MeetSulMatuul = 42
+assert item bk_a1_1_packagedecoded = 1
+dbg quest A2_1_MeetSulMatuul
+waitfor line "stage 42 now, active" timeout 10
+dbg quest A1_11_ZainsubaniInformant
+waitfor line "stage 50 now, finished" timeout 10
+waitfor alive "sul-matuul" timeout 30
+assert health > 0

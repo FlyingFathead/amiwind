@@ -1,0 +1,33 @@
+#% macro 1
+#% what: From the waypoint save nibani_test: back to Caius in Balmora, his very tough assignment answered cautiously twice, then the Sixth House base near Gnaar Mok and its report, kept over sixth_house_orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save nibani_test from quests/main/from_bonebiter_to_nibani_test
+#% place: map rieaf921f000 interior base cell "Urshilaku Camp, Wise Woman's Yurt" local 92.3 242.1 -154.6 ref 130071 object "nibani maesa"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A2_2_6thHouse = 7; item gold_001 >= 800; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% saves: sixth_house_orders
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 18 (Morrowind.esm, quest A2_2_6thHouse, to 7). It starts
+# from the save nibani_test that quests/main/from_bonebiter_to_nibani_test leaves (the harness loads it first:
+# tests/macros/README.md, "Running one"). The stages: start (seg_from_nibani_test); caiussixth and cautious
+# (seg_caius_cautious: one leg to Caius in Balmora, a declared teleport, and orders answered willing but cautious, 1,
+# with 400 gold); freelance, sixthhouse and basetold (seg_caius_sixth_house: orders again, still cautious, 2; orders a
+# third time, ready for anything, 5, with 400 gold; the Sixth House base asked, 7); sixthkept (seg_kept_sixth_house:
+# the journal over a quicksave and its load, the waypoint save sixth_house_orders). tools/quest_ladder.py has it in
+# QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_nibani_test
+call quests/main/seg_caius_cautious
+call quests/main/seg_caius_sixth_house
+call quests/main/seg_kept_sixth_house
+call quests/main/seg_end

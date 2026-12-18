@@ -48,6 +48,8 @@ _Last updated with AmiWind v0.0.68 (24 November 2026)._
 
 <!-- contents end -->
 
+> History: earlier sections of the README, kept as they were written.
+
 ## v0.0.51: Let There Be More Inner Light
 
 Akulakhan's Chamber, the game's final room, loads on 32 MB: the engine's first CHIM cache bank needed more memory

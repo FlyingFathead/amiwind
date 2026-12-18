@@ -1,0 +1,41 @@
+#% macro 1
+#% what: The Sixth House base orders' journal over a quicksave and its load in Caius's house: every stage so far, the gold and the prophecies carried, the quests' status; the waypoint save sixth_house_orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: loaded; map bmcaius; journal A2_2_6thHouse = 7
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, after Caius's Sixth House base orders.
+# Every journal stage set so far is read back by an assert, the bow, the two prophecies and the 800 gold of this rung
+# too, and the quests' status by dbg quest: A2_2_6thHouse 7 active, A2_1_MeetSulMatuul 60 finished. The quicksave is
+# the waypoint save sixth_house_orders (slot 0 of the run's character): Raesa Pullia at Fort Buckmoth next.
+echo ladder sixthkept: the journal over a quicksave and its load after the Sixth House base orders, the waypoint save sixth_house_orders
+dbg logtofile r18-sixthkept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map bmcaius
+assert journal A1_1_FindSpymaster = 18
+assert journal A1_11_ZainsubaniInformant = 50
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 7
+assert item bonebiter_bow_unique = 1
+assert item bk_a2_1_sevenvisions = 1
+assert item bk_a2_1_thestranger = 1
+assert item gold_001 >= 800
+dbg quest A2_2_6thHouse
+waitfor line "stage 7 now, active" timeout 10
+dbg quest A2_1_MeetSulMatuul
+waitfor line "stage 60 now, finished" timeout 10
+waitfor alive "caius cosades" timeout 30
+assert health > 0

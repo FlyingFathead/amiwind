@@ -1,0 +1,41 @@
+#% macro 1
+#% what: A run's levelup handler: the level-up box a rest opened, played with the pointer as seg_levelup_coins plays it (three attribute coins, then OK), whatever the new level; then the level read back
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: anywhere
+#% expect: in-play
+#% budget: 120
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: on levelup call quests/main/seg_levelup_due, for a run whose rests may open the level-up box (the
+# rest window opens it after a sleep once the level progress reaches 10, OpenMW waitdialog.cpp; aw_wait.c). The box is
+# the game's: its coins and OK placed with the pointer at the places quests/main/seg_levelup_coins uses (the box's
+# layout as the v0.0.74 runs drew it), the box's OK line read whatever level it names, the screen back to the game,
+# then dbg levelup reads the new level and its progress. The rung's verdict counts it as a level-up played.
+dbg screen
+waitfor line levelup timeout 10
+dbg pointer to 100 152
+waitfor line "Pointer at 100 152 (window open" timeout 5
+dbg pointer down
+dbg pointer up
+dbg pointer to 220 161
+waitfor line "Pointer at 220 161 (window open" timeout 5
+dbg pointer down
+dbg pointer up
+dbg pointer to 100 179
+waitfor line "Pointer at 100 179 (window open" timeout 5
+dbg pointer down
+dbg pointer up
+dbg pointer to 258 185
+waitfor line "Pointer at 258 185 (window open" timeout 5
+dbg pointer down
+waitfor line "Level up: level " timeout 10
+dbg pointer up
+waitfor screen game timeout 10
+dbg levelup
+waitfor line ", level progress " timeout 10

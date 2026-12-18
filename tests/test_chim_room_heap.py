@@ -134,6 +134,38 @@ class RoomGrowthModel(unittest.TestCase):
         self.assertEqual(EL.define('chim/chim_zone.h', 'CHIM_ROOM_REST_KIB'),
                          -(-EL.MEASURED_HUNK['client_per_map_bytes'] // 1024))
 
+    def test_the_room_take_keeps_the_gap_through_the_play(self):
+        """AKULAKHAN-CHAMBER-32MB-STALL-53, measured on the v0.0.74 release image at 32 MB of Fast RAM (the whole-ending
+        journey, run1c): Chim_RoomGrow took 1,950 KiB of the Hunk keeping chim_reserve_kib and CHIM_ROOM_REST_KIB; the
+        map then took 7,072 bytes and the client its 1,589,344, and the end fight's temporary blocks (files read whole
+        before they go into Quake's cache) reached 215,232 bytes more. The gap ended at 2,091,072 bytes at the load and
+        1,875,840 in the fight, under the engine's 2 MiB line (zone.c, judged on the peak), nine warnings in one run.
+        The take keeps CHIM_ROOM_PLAY_KIB as well now; the gap stays at the line through both."""
+        line = 2 * MIB                                      # zone.c AW_HeapAuditPhase: peak_clearance < 2097152
+        reserve = 2048 * 1024                               # chim_reserve_kib
+        rest = EL.define('chim/chim_zone.h', 'CHIM_ROOM_REST_KIB') * 1024
+        play = EL.define('chim/chim_zone.h', 'CHIM_ROOM_PLAY_KIB') * 1024
+        after_take = 7072 + EL.MEASURED_HUNK['client_per_map_bytes']
+        fight = 215232
+
+        def gaps(kept):
+            # Chim_RoomGrow: rest = Hunk - low - high - reserve - kept - 64, so the take leaves reserve + kept + 64
+            # (its block header and alignment are among the 7,072 bytes measured after it)
+            load = reserve + kept + 64 - after_take
+            return load, load - fight
+
+        # the take before the play was kept reproduces the run's two gaps exactly
+        self.assertEqual(gaps(rest), (2091072, 1875840))
+        self.assertTrue(all(gap < line for gap in gaps(rest)))
+        # the take now: at the line through the load and the fight
+        load, peak = gaps(rest + play)
+        self.assertGreaterEqual(peak, line)
+        self.assertEqual((load, peak), (2091072 + play, 1875840 + play))
+        # the builder's model takes the same out of the room's Hunk rest
+        limits = H.room_zone_limits(820512, 1589344)
+        memory = EL.chim_memory(heap_mb=limits['heap_32mb_mb'])
+        self.assertEqual(limits['hunk_rest_32mb_bytes'], EL.room_hunk_rest(820512, rest + play, memory))
+
     def test_akulakhans_chamber_figures(self):
         """The room of the stopped v0.0.52-dev1 image step (2026_10_25_v0.0.52-dev1_dev1-try2_d27706d6): its room map
         sits 820,512 bytes into the Hunk; 32 MB gives a room 20,625,040 bytes (was 14,336,000), the room needs
@@ -141,8 +173,9 @@ class RoomGrowthModel(unittest.TestCase):
         buffer header)."""
         limits = H.room_zone_limits(820512, 1589344)
         self.assertEqual(limits['zone_32mb_zone_bytes'] - limits['buffer_bytes'] + limits['bank_bytes'], 14336000)
-        # the room's bank: 3,456 KiB of the 5,512 KiB block measured after Balmora (CHIM-ROOM-HEART-CHAMBER-LOAD-50)
-        self.assertEqual(limits['min_fast_room_bytes'], 14336000 + 3456 * 1024 + 2094736)
+        # the room's bank: 3,456 KiB of the 5,512 KiB block measured after Balmora (CHIM-ROOM-HEART-CHAMBER-LOAD-50);
+        # the Hunk's rest less CHIM_ROOM_PLAY_KIB, kept for the temporary blocks of play (AKULAKHAN-CHAMBER-32MB-STALL-53)
+        self.assertEqual(limits['min_fast_room_bytes'], 14336000 + 3456 * 1024 + 2094736 - 256 * 1024)
         self.assertEqual(limits['block_bytes_min_fast'], 7 * MIB)
         # 16 MB: the zone alone, as before
         self.assertEqual((limits['zone_bytes'], limits['hunk_rest_bytes']), (7012352, 0))

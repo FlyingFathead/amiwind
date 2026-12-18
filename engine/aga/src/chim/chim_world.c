@@ -163,11 +163,12 @@ static unsigned long	auto_size[AUTO_BANKS], auto_bytes, memory_free, memory_tota
 static int		auto_banks[AUTO_BANKS], auto_count, memory_decided, memory_notice, cache_manual;
 static const char	*memory_state = "not measured";
 /* A room's extra memory (Chim_RoomGrow, ROOM-AKULAKHAN-HEAP-52): a bank of
- * the Fast RAM still free and a bank of the Hunk's rest, taken only when the
- * room's models do not fit, both given back at the next map (RoomGrowEnd). */
+ * the Fast RAM still free, a bank of the Hunk's rest and, last, a bank of the
+ * Hunk's share kept for play, taken only when the room's models do not fit,
+ * all given back at the next map (RoomGrowEnd). */
 static void		*room_memory;
 static unsigned long	room_size;
-static int		room_bank = -1, room_hunk_bank = -1, room_atexit;
+static int		room_bank = -1, room_hunk_bank = -1, room_play_bank = -1, room_atexit;
 static long		room_hunk_bytes;
 /* Fast RAM queries: 0 free, 1 largest block, 2 total (exec AvailMem on the
  * Amiga; a native test sets its own; none: no extra memory). */
@@ -921,28 +922,38 @@ static void RoomGrowEnd (void)
 		ChimZone_DropBank (room_bank);
 	if (room_hunk_bank >= 0)
 		ChimZone_DropBank (room_hunk_bank);
+	if (room_play_bank >= 0)
+		ChimZone_DropBank (room_play_bank);
 	AtExitRoom ();
 	room_size = 0;
-	room_bank = room_hunk_bank = -1;
+	room_bank = room_hunk_bank = room_play_bank = -1;
 	room_hunk_bytes = 0;
 }
 
 /* A CHIM room map holds nothing but its room: when its record, a model or a
  * texture finds no room in the map's zone and the cache banks (chim_room.c),
- * the room grows once by each of two steps, in this order, and the load is
+ * the room grows once by each of three steps, in this order, and the load is
  * tried again (ROOM-AKULAKHAN-HEAP-52):
  * 1. a bank of the Fast RAM still free: its largest block less
  *    CHIM_ROOM_KEEP, whole MiB (ChimZone_RoomStep), with Extra RAM on
  *    (aw_autoram 1) and a Fast RAM query; it leaves Quake's cache (actors,
  *    sounds: the Hunk's gap) as it is;
  * 2. the rest of the Hunk past the zone, as much as the whole-map rule allows:
- *    chim_reserve_kib kept, and what the map loads after the zone (the
- *    larger of CHIM_ROOM_REST_KIB and the map's own statement); the room's
- *    Hunk gap is then chim_reserve_kib, as every room has on the 16 MiB
- *    baseline's 11 MiB heap.
- * Both are transient banks, given back at the next map (RoomGrowEnd). 1: a
- * step added a bank; 0: nothing more to take. A room that fits takes neither:
- * the builder's room heap gate (tools/chim/heap.py) counts the same steps. */
+ *    chim_reserve_kib kept, what the map loads after the zone (the larger of
+ *    CHIM_ROOM_REST_KIB and the map's own statement) and what its play takes
+ *    for a while (CHIM_ROOM_PLAY_KIB: the temporary blocks files are read
+ *    into); the room's Hunk gap is then chim_reserve_kib at the map's peak,
+ *    as every room has on the 16 MiB baseline's 11 MiB heap. Until v0.0.75
+ *    the play was not kept: Akulakhan's Chamber at 32 MB ended its load 6,080
+ *    bytes and its end fight 221,312 bytes under the 2 MiB line
+ *    (AKULAKHAN-CHAMBER-32MB-STALL-53);
+ * 3. that share for play too, only for a room the first two steps left short:
+ *    it loads as it did before v0.0.75, the console says the Hunk gap can pass
+ *    under chim_reserve_kib, and the heap audit warns when it does.
+ * All are transient banks, given back at the next map (RoomGrowEnd). 1: a
+ * step added a bank; 0: nothing more to take. A room that fits takes none:
+ * the builder's room heap gate (tools/chim/heap.py) counts the first two
+ * steps, so a room that needs the third does not pass it. */
 int Chim_RoomGrow (const char *name)
 {
 	unsigned long size;
@@ -991,7 +1002,7 @@ int Chim_RoomGrow (const char *name)
 			keep = rest_used;
 		room_hunk_bank = -2;
 		rest = (long)host_parms.memsize - Hunk_LowMark () - Hunk_HighMark () - (long)chim_reserve_kib.value*1024
-			- keep - 64;
+			- keep - CHIM_ROOM_PLAY_KIB * 1024L - 64;
 		if (rest >= CHIM_ROOM_HUNK_LEAST && rest < 0x7fff0000L)
 		{
 			rest &= ~15L;
@@ -1002,9 +1013,37 @@ int Chim_RoomGrow (const char *name)
 				room_hunk_bytes = rest;
 				Con_Printf ("CHIM: room %s: %ld KiB more of the Hunk taken for its models (chim_reserve_kib %ld kept)\n",
 					name ? name : "?", rest/1024, (long)chim_reserve_kib.value);
+				Con_Printf ("CHIM: room %s: the Hunk keeps %ld KiB for what the map loads after the zone and %ld KiB for its play\n",
+					name ? name : "?", keep/1024, (long)CHIM_ROOM_PLAY_KIB);
 				return 1;
 			}
 			room_hunk_bank = -2;
+		}
+	}
+	if (room_play_bank == -1)
+	{
+		/* 3. the play's share last, so a room that needs it still loads, as it did before v0.0.75; the console says
+		 * so, since the map's Hunk gap can then pass under chim_reserve_kib in play (the heap audit's warning) */
+		long keep = CHIM_ROOM_REST_KIB * 1024L;
+		if (keep < rest_used)
+			keep = rest_used;
+		room_play_bank = -2;
+		rest = (long)host_parms.memsize - Hunk_LowMark () - Hunk_HighMark () - (long)chim_reserve_kib.value*1024
+			- keep - 64;
+		if (rest >= CHIM_ROOM_HUNK_LEAST && rest < 0x7fff0000L)
+		{
+			rest &= ~15L;
+			memory = Hunk_AllocName ((int)rest, "chimplay");
+			room_play_bank = ChimZone_AddBank (memory, (int)rest, 0);
+			if (room_play_bank >= 0)
+			{
+				room_hunk_bytes += rest;
+				Con_Printf ("CHIM: room %s: %ld KiB of the Hunk kept for its play taken for its models too: the Hunk gap can "
+					"pass under chim_reserve_kib %ld in play\n", name ? name : "?", rest/1024,
+					(long)chim_reserve_kib.value);
+				return 1;
+			}
+			room_play_bank = -2;
 		}
 	}
 	return 0;
@@ -2463,7 +2502,7 @@ void Chim_Init (void)
 	FreeAuto (0);		/* a second start-up (native tests): the zone is reset below */
 	AtExitRoom ();
 	room_size = 0;
-	room_bank = room_hunk_bank = -1;
+	room_bank = room_hunk_bank = room_play_bank = -1;
 	room_hunk_bytes = 0;
 	memory_decided = memory_notice = cache_manual = 0;
 	cache_bank = -1;	/* CacheBank sets it again (the zone is reset below) */

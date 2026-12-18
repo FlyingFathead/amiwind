@@ -4,12 +4,12 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 30 November 2026, in v0.0.70 |
-| Last checked | 18 November 2026, in v0.0.67-dev2, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.67-dev2 (7 releases); the last look: first noticed, 18 November 2026. Its last fix step: fixed in source, v0.0.67-dev3 (branch v0.0.67-dialvars), 18 November 2026. |
+| Status | Open, since 18 November 2026, in v0.0.67-dev2 |
+| Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | Fixed in source in v0.0.67-dev3 (branch v0.0.67-dialvars), 18 November 2026; not in a release yet. |
 | Filed | By the maintainer, on 19 November 2026, time not recorded, in v0.0.67-dev3 |
 | Closed | Not closed |
-| Where | the dialogue window while a long answer shows Continue (or a choice is pending): Goodbye and the topic list stay drawn as usable but do nothing |
+| Where | the dialogue window while a long answer shows Continue (or a choice is pending): Goodbye and the topic list stay drawn as usable but do nothing; reproduced by the automated run of the macro mechanics/dialogue/dialogue_background_goodbye (tests/sessions/dialogue_background_goodbye.txt, the step at line 45; page docs/MACROS.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 18 November 2026, in v0.0.67-dev2 |
@@ -36,12 +36,14 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.67-dev3 (branch v0.0.67-dialvars) | 2026-11-18 | tests/aga_ui_layout_test.c (the hint box laid out by the shared helper, no fault), tests/test_dialogue_text_variables.py (GoodbyeHint) | while a choice is open Goodbye is drawn greyed with the topics, and choosing it (its button or Escape) shows the hint over the window, which goes when the row is picked |
+| confirmed in play | a scripted test session | v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) | 2026-12-18 | The macro mechanics/dialogue/dialogue_background_goodbye on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: talking to Hul in Balmora, while a Continue waits in the conversation the Goodbye button is greyed, and pressing it shows the notice to continue the conversation first over the window, which stays open; after Continue, Goodbye works as usual. All the session's checks passed; stills and a clip in the gallery. | The fix of v0.0.67-dev3 seen working in play on the current image. |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-11-18: reported in v0.0.67-dev2
 - 2026-11-18: v0.0.67-dev2: The original's rule, read in OpenMW 0.51 (the dialogue window): while a choice is open the Goodbye button and the topic list are disabled and Escape is refused; a disabled button shows nothing.
 - 2026-11-18: fixed in source: a gated commit, v0.0.67-dev3 (branch v0.0.67-dialvars); tests/aga_ui_layout_test.c (the hint box laid out by the shared helper, no fault), tests/test_dialogue_text_variables.py (GoodbyeHint): while a choice is open Goodbye is drawn greyed with the topics, and choosing it (its button or Escape) shows the hint over the window, which goes when the row is picked
+- 2026-12-18: confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d); The macro mechanics/dialogue/dialogue_background_goodbye on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: talking to Hul in Balmora, while a Continue waits in the conversation the Goodbye button is greyed, and pressing it shows the notice to continue the conversation first over the window, which stays open; after Continue, Goodbye works as usual. All the session's checks passed; stills and a clip in the gallery.: The fix of v0.0.67-dev3 seen working in play on the current image.
 
 <!-- END GENERATED TIMELINE -->
 

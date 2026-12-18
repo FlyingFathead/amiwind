@@ -1,6 +1,6 @@
 # The macro library
 
-_Last updated with AmiWind v0.0.74 (17 December 2026)._
+_Last updated with AmiWind v0.0.74 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -14,6 +14,7 @@ _Last updated with AmiWind v0.0.74 (17 December 2026)._
 - [Quest runs](#quest-runs)
 - [Tries and outcomes](#tries-and-outcomes)
 - [The seen-in-play sweep](#the-seen-in-play-sweep)
+- [The claims list and the checks of each row](#the-claims-list-and-the-checks-of-each-row)
 - [Adding one](#adding-one)
   - [From a recording](#from-a-recording)
 
@@ -403,6 +404,197 @@ Balmora (stage `caiusurshilaku`, the teleport fallback, declared) and his answer
 package and A2_1_MeetSulMatuul 1; the journal over the waypoint save `urshilaku_orders`, where A2_1_MeetSulMatuul 1
 reads active (the expansions mark its 60 finished) and A1_11_ZainsubaniInformant 50 finished.
 
+`quests/main/from_urshilaku_orders_to_bonebiter_orders` is rung 15, Meet Sul-Matuul in the Urshilaku camp, from the
+save `urshilaku_orders` (stage `start` also checks the 200 gold the tribute needs): one leg to Zabamund in his yurt
+(stage `zabamund`, the teleport fallback, declared) and his Nerevarine prophecies, whose fourth Choice row is the
+tribute of 200 gold (stage `tribute`, A2_1_MeetSulMatuul 35: the gold taken; the other rows need level 6, reputation
+20 or Speechcraft 30); three legs to Sul-Matuul in the Ashkhan's yurt, all walked (stage `ashkhan`): out of
+Zabamund's yurt by its door into the camp (`seg_urshilaku_door_out`: the door's arrival line names the camp's cell
+-4,18, and the camp's map is then checked on a step of its own), across the camp to the Ashkhan's yurt and in by its
+door (`seg_walked_door_leg`), and to Sul-Matuul inside; the Nerevarine prophecies by the link in his greeting, then his initiation rite by the link in that answer
+(stage `rite`, 40: fetch his father's Bonebiter Bow from the Urshilaku Burial Caverns) and the caverns by the link in
+the rite's answer (stage `caverns`, 42); the journal over the waypoint save `bonebiter_orders`, where
+A2_1_MeetSulMatuul 42 reads active.
+
+`quests/main/from_bonebiter_orders_to_bonebiter` is rung 16, the Bonebiter Bow, from the save `bonebiter_orders`. The
+bow is placed nowhere in the world: the wraith of Sul-Senipul carries it, at the end of Urshilaku, Juno Burial (level
+10, 200 health, attacks on sight, immune to normal weapons). A silver war axe and ten Restore Health potions are given
+and the axe equipped (stage `bowkit`, a declared intervention: the character's iron battle axe is a normal weapon);
+one leg into Juno Burial (stage `juno`, the teleport fallback, declared; the walk through the caverns' four burials
+is the played way to come); the wraith fought by `dbg fightallhostiles` until no one fights the player, read dead and
+its body searched for the bow with `dbg npcloot` (stage `wraith`, a fight stage whose verdict also needs the search's
+OK line and the bow's Event line); the state over the waypoint save `bonebiter`, the wraith still dead after the
+load. Taking the bow sets no journal index, so the chart names this rung on the Meet Sul-Matuul row itself.
+
+`quests/main/from_bonebiter_to_nibani_test` is rung 17, the end of Meet Sul-Matuul, from the save `bonebiter`: one leg
+back to Sul-Matuul (stage `ashkhanback`, the teleport fallback, declared) and the bow shown under initiation rite by
+the link in his greeting (stage `clanfriend`, A2_1_MeetSulMatuul 45: Clanfriend of the Ashlanders, the bow kept);
+three legs to Nibani Maesa in the wise woman's yurt, all walked (stage `wisewoman`): out of the Ashkhan's yurt by its
+door into the camp, across the camp to the wise woman's yurt and in by its door, and to her inside; her Nerevarine
+prophecies by the link in her greeting, its Continue, and then each part of the prophecies she names, asked from the
+topic list, each with its own index: aspect and uncertain parents (stage `aspect`, 51), the moon-and-star (`moonstar`,
+52), the Sleepers (`sleepers`, 53), the Stranger and the Seven Visions recited with their Continue buttons
+(`stranger`, 54; `visions`, 55), the lost prophecies (`lost`, 56); then her test (stage `test`, 60, her copies of
+the Stranger and the Seven Visions). The parts come before the test, so every index rises: an index below the
+quest's own is a question of its own (JOURNAL-LOWER-INDEX-ENTRY-64). The journal over the waypoint save `nibani_test`,
+where A2_1_MeetSulMatuul 60 reads finished.
+
+`quests/main/from_nibani_test_to_sixth_house_orders` is rung 18, the start of the Sixth House Base, from the save
+`nibani_test` (stage `start` also checks level 3: the cautious answers below need a level under 6): one leg back to
+Caius in Balmora (stage `caiussixth`, the teleport fallback, declared). Caius asks whether the player is ready for a
+very tough assignment, and the rung takes the cautious way, each answer in a conversation of its own, orders asked by
+the link in his greeting: willing but cautious (stage `cautious`, A2_2_6thHouse 1: 400 gold to train with first);
+asked again, still cautious (stage `freelance`, 2: more freelance work first, no gold); asked a third time, ready for
+anything, and its Continue (stage `sixthhouse`, 5: the Sixth House base near Gnaar Mok, Dagoth Gares to kill, 400
+gold); the Sixth House base asked by the link in that answer (stage `basetold`, 7: Raesa Pullia at Fort Buckmoth has
+the details). Choosing ready at once sets 5 without 1 and 2. The journal over the waypoint save `sixth_house_orders`,
+where A2_2_6thHouse 7 reads active and the 800 gold is carried.
+
+`quests/main/from_sixth_house_orders_to_raesa_report` is rung 19, from the save `sixth_house_orders`: one leg to
+Raesa Pullia, Champion of Buckmoth Legion Fort (stage `buckmoth`, the teleport fallback, declared); the Sixth House
+base asked by the link in her first greeting, then its Continue (stage `raesa`, A2_2_6thHouse 10: the patrol's one
+survivor died of corprus, the cave he called Ilunibi is not on the maps, ask the locals of Gnaar Mok). The journal over
+the waypoint save `raesa_report`, where A2_2_6thHouse 10 reads active. Index 20 of the quest (a Gnaar Mok scout's
+directions) is written by no entry or script of the three masters: the locals' answers about Ilunibi only mark
+Khartag Point on the map.
+
+`quests/main/from_raesa_report_to_ilunibi_mouth` is rung 20, from the save `raesa_report`: one leg to Balan, a scout
+of Gnaar Mok in Druegh-jigger's Rest (stage `gnaarmok`, the teleport fallback, declared); the topic Ilunibi (stage
+`scout`: an answer that marks Khartag Point on the map and sets no index, so the stage's rung 7 is the journal read at
+10 after it, and it has no rung 8); the cave's door on Khartag Point reached by a declared teleport and used as the
+player uses it, into Ilunibi, Carcass of the Saint (stage `ilunibi`, two legs). The journal over the waypoint save
+`ilunibi_mouth`, where A2_2_6thHouse 10 reads active. A talk stage of the ladder whose answer moves no index names the
+index it holds at (`holds`).
+
+Rung 21, `quests/main/from_ilunibi_mouth_to_souls_rattle`, starts from `ilunibi_mouth` and walks the caves of Ilunibi
+down to Soul's Rattle, where Dagoth Gares waits: three legs on foot through the rooms' load doors (the Carcass of the
+Saint to Marowak's Spine, then to the Blackened Heart, then to Soul's Rattle), each with `seg_walked_door_leg`: the walk
+over the room's path grid fights back while it goes, as the tomb walk's does (stopped while someone fights the player,
+the attackers fought, walked on), then the door used, its room waited for. The stage `caves` is a played walk (no
+teleport from leg 1) and must fight at least one of the rooms' own sleepers or levelled creatures, which
+`dbg fightallhostiles` names by the placed reference (a levelled point's creature keeps the list reference's id). The
+run leaves `souls_rattle`, saved with no one fighting the player, A2_2_6thHouse still active at 10.
+
+Rung 22, `quests/main/from_souls_rattle_to_dagoth_gares`, starts from `souls_rattle` and ends Sixth House Base. Dagoth
+Gares is a creature whose own script greets the player once, the first time the player is within 1000 units of him,
+so the player is never sent to talk to him: the stage `gares` walks to him on foot over the room's path grid, fighting
+back as rung 21's walks do, until his window opens (the walk stops there). Its approach is `greeted`: rung 2 is that
+walk (never a teleport), rung 3 the Event line of `dbg events dialogue` naming his script's ForceGreeting as the
+window's opener. When the window opens in the middle of a fight, the fight holds for the game's keys and ends after
+60 s with its summary line, which the waiting step reads; the window needs no handler. His answers follow in that one
+window in the order of their indexes: Dagoth Ur (40), Sixth House (42), Sixth House servants (44), our enemy (46, the
+link in the answer before), Ilunibi shrine (48), Lord's friendship and its Continue (49). Then the stage `slay`, a
+kind of its own: he is fought to his death with the player's keys (`dbg npcattack`), and his death's script gives the
+player corprus, shows a box with one button (answered by `seg_box_ok`) and sets 50, the quest's end. Its rungs are a
+place, an approach (the fight's result line: OK, killed), a script (his death read and the script's Event lines), the
+journal index and its notice. The run leaves `dagoth_gares`, where A2_2_6thHouse 50 reads finished.
+
+`quests/main/from_dagoth_gares_to_corprus_orders` is rung 23, from the save `dagoth_gares`: one leg to Caius Cosades in
+Balmora (stage `caiuscure`, the teleport fallback, declared); orders asked by the link in his greeting and its two
+Continues (stage `traveler`, A2_3_CorprusCure 1: Dagoth Gares dead, the promotion to Traveller, the cure at Divayth
+Fyr's tower, with a Dwemer artifact, 1000 gold and three Levitation potions); Tel Fyr asked by its link in that answer
+(stage `telfyr`, 5: the tower marked on the map with Sadrith Mora). The journal over the waypoint save
+`corprus_orders`, where A2_2_6thHouse reads finished at 50 and A2_3_CorprusCure active at 5.
+
+`quests/main/from_corprus_orders_to_divayth_fyr` is rung 24, from the save `corprus_orders`: one leg to Divayth Fyr in
+the Hall of Fyr at Tel Fyr (stage `fyrroad`, the teleport fallback, declared); his greeting asks about the Dwemer
+artifact and its first button gives it to him (stage `gift`, A2_3_CorprusCure 15, the artifact gone); corprus disease
+from the topic list (stage `corprus`, 20); the Nerevarine prophecies explained and its Continue (stage `offer`, 25: his
+potion for a pair of boots from Yagrum Bagarn in the Corprusarium). No fight step follows the arrival: a killed inmate
+of the Corprusarium costs his disposition the potion needs. The journal over the waypoint save `divayth_fyr`, where
+A2_3_CorprusCure reads active at 25.
+
+`quests/main/from_divayth_fyr_to_yagrum_boots` is rung 25, from the save `divayth_fyr`: down through two load doors
+(stage `tower`, `seg_spared_door_leg`): the Hall of Fyr's door, reached by the teleport fallback, declared, since
+Divayth Fyr's upper floor joins the door's floor only by levitation, then the Onyx Hall's door, walked; Vistha-Kai's
+greeting at the Corprusarium's entrance (stage `vistha`, A2_3_Corprus_Vistha 1: the warning); the door down to the
+Bowels and the walk to Yagrum Bagarn (stage `bowels`, both walked); his greeting names the Dwemer boots, asked by that
+link (stage `yagrum`, A2_3_CorprusCure 40, the boots carried). No step fights: the inmates attack on sight and the walks
+go on through it with the debug heal on, and the verdict refuses a fight or a spared actor's death on those roads (the
+stage's `spared`). The journal over the waypoint save `yagrum_boots`, where A2_3_CorprusCure reads active at 40 and
+A2_3_CorprusKiller at 0.
+
+`quests/main/from_yagrum_boots_to_corprus_cured` is rung 26, from the save `yagrum_boots`: back up through the
+Corprusarium's three load doors, all walked and nothing fought (stage `climb`, spared as on the way down); Divayth Fyr
+on the Hall of Fyr's upper floor, reached by the teleport fallback, declared, levitation's place (stage `upstairs`); the
+boots given and his potion taken before his eyes, its two Continues each the window's only button (stage `potion`:
+A2_3_CorprusCure 50, the three immunities given and the disease's signs removed). The journal over the waypoint save
+`corprus_cured`, where A2_3_CorprusCure reads finished at 50.
+
+`quests/main/from_corprus_cured_to_caius_recalled` is rung 27, from the save `corprus_cured`: the road back to Caius
+Cosades in Balmora (stage `caiusback`, the teleport fallback, declared); his greeting tells of his recall to the
+Imperial City and names the promotion to Operative, asked by its link (stage `operative`: 750 gold, his clothes and his
+ring, A2_4_MiloCaiusGone 5); his orders from the topic list (stage `recalled`: A2_4_MiloGone 1, the Blades rank raised
+to Operative). The journal over the waypoint save `caius_recalled`, where A2_3_CorprusCure reads finished and
+A2_4_MiloGone active at 1.
+
+`quests/main/from_caius_recalled_to_ministry_key` is rung 28, from the save `caius_recalled`: the road to the Hall of
+Wisdom in Vivec's Temple canton (stage `wisdomroad`, the teleport fallback, declared); the key to Mehra Milo's quarters
+taken from behind the drape beside her door (stage `milokey`); her door walked to and opened with it, nothing fought
+(stage `quarters`); her note to Amaya read where it lies on her dresser, its script moving the journal as it opens in the
+reader, then taken with the reader's own Take, `dbg reader take` (stage `note`: A2_4_MiloGone 10); the two Levitation
+potions she left beside it (stage `potions`); back through her door and out of the Hall by its south door into the
+canton, the arrival line naming cell 4,-13 and the canton's map checked on a step of its own (stage `hallout`, walked);
+a potion drunk with `aw_inventory use`, then up to the Ministry of Truth's top entrance, which floats over the canton,
+by the teleport fallback, declared: no walk reaches it (stage `ascent`); Alvela Saram told the player is there to visit
+someone, and its Continue (stage `alvela`: the key to the Ministry's entrance, A2_4_MiloGone 15). The journal over the
+waypoint save `ministry_key`, where A2_4_MiloGone reads active at 15 and the note, a potion and both keys are carried.
+
+`quests/main/from_ministry_key_to_milo_freed` is rung 29, from the save `ministry_key`: two Scrolls of Ondusi's
+Unhinging, two Exclusive Invisibility potions and a second Scroll of Divine Intervention given, declared (stage `kit`:
+the Prison Keep's door and Mehra Milo's cell door are locked, the second door's key lies in a desk its guard owns, and
+the guards attack on sight); the walk across the top to the upper back door Alvela Saram names as the best, a potion
+drunk at it with `aw_inventory use`, and the door used with her key (stage `backdoor`); the Hall of Processing's ramp
+walked unseen to the Prison Keep's door (stage `hall`); an Open scroll selected with `aw_magic select` and cast with
+`dbg cast now`, the lock opened with the game's notice (stage `hallopen`); a second potion and the door used (stage
+`keepdoor`); the Prison Keep walked unseen to her cell's door (stage `keep`); the second scroll (stage `keepopen`); her
+door used (stage `cells`); her topic about the scrolls asked by its link, and its Continue (stage `mehra`: a scroll
+given to her for her escape, A2_4_MiloGone 20); where Divine Intervention leads read with `dbg mark spell`, then the
+player's own scroll cast out to the Imperial cult's marker at Ebonheart (stage `divine`). No one is fought on any leg.
+The verdict names each cast in its result line ("magic items cast"). The journal over the waypoint save `milo_freed`,
+where A2_4_MiloGone reads active at 20 and both scrolls and both potions are gone.
+
+`quests/main/from_milo_freed_to_holamayan` is rung 30, from the save `milo_freed`: the road to Blatta Hateria on the
+East Docks of Ebonheart (stage `docks`, the teleport fallback, declared); her greeting asks whether she knows the
+player, and her topics, asked by their links, bring the player to the question of going fishing, answered Yes (stage
+`blatta`: A2_4_Milo_hola_go 1, which lifts her refusal of her service); her boat by her Travel service, still in her
+window: its Travel row clicked with `dbg autodialogue guided service:travel`, the travel menu listed with `dbg travel
+status` and its row ridden with `dbg travel ride 1`, the menu's own fare, hours and arrival at the island's dock (stage
+`boat`); Vevrana Aryon's greeting at the dock, which tells of the portal that opens only at dusk and dawn (stage
+`vevrana`: A2_4_MiloGone 22); the way up to the head of the path at the portal (stage `path`, the teleport fallback,
+declared: the island has no path grid); rests of an hour each by the rest window's own rules with `dbg rest 1` until
+the hour before dawn, then the clock to 07:00 with `waitfor clock`, when the portal's shield stands open (stage
+`twilight`: a fight with `dbg fightallhostiles` when something attacks between the rests, and a level-up box the rests
+open played by the run's `on levelup` handler, `quests/main/seg_levelup_due`); the portal's door used while it stands
+open (stage `portal`, walked). The verdict names the ride ("services used") and the rests ("hours passed by rests") in
+its result line. The journal over the waypoint save `holamayan` inside the monastery, where A2_4_MiloGone reads active
+at 22.
+
+`quests/main/from_holamayan_to_prophecies` is rung 31, from the save `holamayan` inside the monastery: Gilvas Barelo,
+its abbot, walked to with the use key; his greeting names no topic, so the lost prophecies are asked from the topic
+list, and its Continue gives the copies of The Lost Prophecy, The Seven Curses and Kagrenac's Tools (stage `gilvas`:
+A2_4_MiloGone 50, then a dated entry 49 that leaves the stage at 50). The journal over the waypoint save `prophecies`,
+where A2_4_MiloGone reads active at 50 and the three copies are carried.
+
+`quests/main/from_prophecies_to_ebonheart_back` is rung 32, from the save `prophecies`: waits of an hour each by the
+rest window's own Wait with `dbg wait 1` (the monastery forbids sleep, so the window offers only Wait) until the hour
+before dusk, then the clock to 19:00 with `waitfor clock`, when the portal stands open (stage `dusk`); out by the
+monastery's door (stage `exit`, walked); down to Vevrana Aryon on the dock (stage `dock`, the teleport fallback,
+declared: the island has no path grid); her return to Vivec asked by its link and answered Yes (stage `vevrana`: no
+journal index); her boat back by her Travel service, the travel menu's own row, fare, hours and arrival at Ebonheart
+(stage `boat`). The verdict names the ride and the waits ("hours passed by waits") in its result line. The journal over
+the waypoint save `ebonheart_back`, where A2_4_MiloGone reads active at 50 and the three copies are carried. The
+way back sets no journal index, so the chart names this rung on the Mehra Milo and the Lost Prophecies row itself.
+
+The rungs from 16 on keep their own record in the game folder ("Shots and console logs" in
+[FS-UAE-DEVELOPMENT.md](../../docs/FS-UAE-DEVELOPMENT.md)): `dbg logtofile rNN-STAGE` opens a console log at each road
+leg, start, kit, fight, conversation and kept stage (a talk stage that goes on in an open conversation keeps its log),
+and `dbg screenshot` takes a named still at each look point: `start`, `arrived`, `talk-opened`, `journal-N` after each
+index waited for, `dead` after the wraith and after Dagoth Gares, `bow-taken` after the wraith, `note-open` while a
+note is in the reader, `after-load` after the kept stage's reload, `travel-menu` while the travel menu is open,
+`portal-shut` and `portal-open` before and after the hours at the portal. The harness
+brings them out as the run's `game-logs/` and `game-shots/`.
+
 ## Tries and outcomes
 
 Every run of an entry is a try, and every try is kept: [tries.json](tries.json), the tries ledger (its schema:
@@ -507,6 +699,26 @@ proof that is not one of its `waitfor` or `assert` steps, a batch step the game'
 line it brings (a box's text, an event) is printed before the batch starts and never seen there. After a key, the
 batch reads what holds now: the screen (`waitfor screen`, a report asked for with `dbg screen` and its text waited
 for) or the game's state (an item count, the journal).
+
+## The claims list and the checks of each row
+
+The changes not yet seen in play are listed in [claims.json](claims.json) (its schema:
+[claims.schema.json](claims.schema.json)): first each change a release's notes call made and tested and not seen in
+play, then each register entry of a row of the game that is fixed in source and not yet confirmed in play. A claim
+names the file that makes it, what must be seen, its row of `docs/complete-game.json`, its register entries and TODO
+items, and the entry whose run shows it with the steps of that entry (or of an entry it calls) that prove it: a
+`waitfor` or `assert` step, or a session's `shot`. A claim with no entry yet has `macro` null and says why. The
+checker refuses a claim whose file, row, register entry or entry does not exist, a proof that is not a step of its
+entry, and a claim with no entry and no reason.
+
+`tools/macro_library.py index write` counts the checks of every row that has one: the entry of its sweep row, every
+entry whose feature it is and each claim on it (a claim with no entry counts as one check by its id). Each check is
+PASSED (its last pass in play, with its version, build and run, from the tries ledger or a pass recorded before it),
+WRITTEN (an entry with no pass yet, or a pass only through a declared intervention) or MISSING (no entry), as the
+main quest chart counts its rungs. Each row's checks with their state are on
+[docs/macros/features.md](../../docs/macros/features.md), and the table of all rows with the total line (`N checks: P
+passed in play, W written, M missing`) on [docs/macros/README.md](../../docs/macros/README.md#checks-per-feature-row).
+Both are generated; a pass counts only once `tools/macro_library.py try` has written its try into the ledger.
 
 ## Adding one
 

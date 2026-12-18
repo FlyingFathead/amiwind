@@ -1,0 +1,47 @@
+#% macro 1
+#% what: The Corprusarium Bowels walked to Yagrum Bagarn, the last living Dwarf, who gives the Dwemer boots Divayth Fyr asked for
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map ri058151e676 interior base cell "Corprusarium Bowels" local 1226.7 5332.7 11990.1 ref 234438 object "yagrum bagarn"
+#% expect: journal A2_3_CorprusCure = 40; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 25 (Morrowind.esm, quest A2_3_CorprusCure). Stage bowels, leg 2: the walk
+# from the Bowels' door to Yagrum Bagarn (reference 234438, a creature) over the path grid (one part; he stands 523
+# units off its nearest point), never a teleport, never a fight (two inmates stand near him). Stage yagrum: met for the
+# first time with A2_3_CorprusCure at 25, his greeting is Greeting 1 INFO 1173513103130394974 (it names the Dwemer
+# boots), so the boots are asked by that link: INFO 11310263561489620560 (A2_3_CorprusCure 25 or more:
+# Player->AddItem "Dwemer_Boots of Flying" 1, Journal A2_3_CorprusCure 40).
+echo ladder bowels: leg 2 of 2, Yagrum Bagarn in the Corprusarium Bowels, reference 234438
+dbg logtofile r25-bowels-leg2
+until line "goto: done: reached" tries 4
+dbg goto ref 234438 walk path
+waitfor line "goto: done" timeout 600
+end
+dbg screenshot arrived
+echo ladder yagrum: Yagrum Bagarn gives the Dwemer boots for Divayth Fyr
+dbg logtofile r25-yagrum
+waitfor alive "yagrum bagarn" timeout 30
+assert map ri058151e676
+assert journal A2_3_CorprusCure = 25
+dbg interact ref 234438 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:dwemer_boots
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_3_CorprusCure = 40 timeout 10
+dbg screenshot journal-40
+assert item dwemer_boots of flying = 1
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

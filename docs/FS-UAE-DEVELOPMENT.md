@@ -1,6 +1,6 @@
 # FS-UAE development access
 
-_Last updated with AmiWind v0.0.74 (17 December 2026)._
+_Last updated with AmiWind v0.0.75 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -11,6 +11,7 @@ _Last updated with AmiWind v0.0.74 (17 December 2026)._
   - [Shots and console logs](#shots-and-console-logs)
   - [Go to and use](#go-to-and-use)
   - [Talking by script](#talking-by-script)
+  - [Travelling by script](#travelling-by-script)
   - [The macro library](#the-macro-library)
 - [Which interface does what?](#which-interface-does-what)
 - [Start with an isolated development configuration](#start-with-an-isolated-development-configuration)
@@ -663,9 +664,11 @@ topics, highlighted words, Choice rows and Goodbye, so a test checks the window 
 
 - `dbg autodialogue guided STEP [STEP ...]`: the steps in turn, in the conversation that is open. A step is a target's
   id as the [screen report](DEBUG_SCREEN_REPORT.md) writes it: `topic:NAME` (a row of the topic list), `link:NAME` (a
-  highlighted word in the text), `choice:N` (a Choice row, from 1) or `goodbye`; a bare word is a topic, and `_` in a
-  name stands for a space (`topic:little_secret`). `=ENTRY` after a topic, word or Choice row is the INFO entry its
-  answer must be (`ring=22579`, `topic:ring=22579`). A step is one word, read as it is typed at the console or
+  highlighted word in the text), `choice:N` (a Choice row, from 1), `service:NAME` (a row above the topics: Barter,
+  Travel, Training and the others, since v0.0.75; [Travelling by script](#travelling-by-script)) or `goodbye`; a bare
+  word is a topic, and `_` in a name stands for a space (`topic:little_secret`). `=ENTRY` after a topic, word or
+  Choice row is the INFO entry its answer must be (`ring=22579`, `topic:ring=22579`); a service has no answer to
+  check and takes none. A step is one word, read as it is typed at the console or
   written in a macro: a blank ends it, and the `:` and `'` inside it stay in it (the console's own word splitting
   makes them words of their own; up to v0.0.74-dev3 every step written with a colon was refused as `:`). A step
   left without its name (`topic: goodbye`) is refused, never joined to the next word. A `dbg` line holds at most 20
@@ -687,7 +690,7 @@ target lit under it and the window's layout unchanged since it was read: a layou
 three times, and never clicked where it was. Then the left button is pressed, and let go on the next frame, and what
 the window asked must be that target, answered by an INFO entry (the one given, if one was).
 
-The topic list draws only as many rows as fit above Goodbye. A `topic:` step whose row is not drawn scrolls the list
+The topic list draws only as many rows as fit above Goodbye. A `topic:` or `service:` step whose row is not drawn scrolls the list
 the way a player does: it clicks the list's scroll bar (`bar:list` in the report) at its down arrow, one line a click,
 and reads the rows again after each click, until the row is drawn; at the list's end it scrolls up to its start. Each
 click takes the same four frames and checks as a step. A `link:` or `choice:` step never scrolls: those are drawn in
@@ -697,9 +700,9 @@ the text. The first failure ends the run as exactly one of these:
   down to its end and up to its start), it takes no click now (a topic while a Choice is open), or the layout kept
   changing.
 - `HOVER FAILED`: the pointer did not reach the spot, or the target did not light up under it.
-- `WRONG SELECTION`: the click asked another topic or Choice row, or nothing.
-- `WRONG OUTCOME`: the right one was asked and got no answer or another INFO entry than the one given, or Goodbye left
-  the window open.
+- `WRONG SELECTION`: the click asked another topic or Choice row, or chose another service, or nothing.
+- `WRONG OUTCOME`: the right one was asked and got no answer or another INFO entry than the one given, a service was
+  refused by the speaker's Service Refusal (its INFO entry is named), or Goodbye left the window open.
 
 Every step prints its lines, with the layout's generation and the pointer, and the run ends with one `done` line:
 
@@ -737,6 +740,52 @@ most 400 times; a list that still moves after that ends the run. The journal's n
 lines of `dbg events journal`, which a macro waits for after the step that should change them. New Game ends a run.
 While no run is on, the command costs one test of a pointer in each frame; a run holds its record and, while it goes
 on, a copy of the window's targets.
+
+### Travelling by script
+
+Since v0.0.75 a script rides a travel service the way a player does: the provider's Travel row is clicked in the
+conversation, and the travel menu that opens is worked with its own keys. Nothing is teleported: the ride is the
+menu's own, with its row, its price paid from the player's gold, the hours on the clock, the game's fade and the
+arrival at the destination's landing spot.
+
+- `dbg autodialogue guided service:travel` clicks the Travel row as any other step clicks its target. Its outcome is
+  the service chosen and not refused by the speaker's Service Refusal (a refusal ends the run `WRONG OUTCOME`, with the
+  refusal's INFO entry). Travel ends the conversation, so it is the run's last step; the menu opens on the next frame,
+  once the window has gone. The other service rows (`service:barter`, `service:training` and the rest) are steps the
+  same way; their own pages stay in the conversation.
+- `dbg travel` (or `dbg travel status`) names the open menu, the player's gold and the selected row, and lists its rows
+  as the menu draws them, each destination with its map, price and hours: `travel: open: Travel: Blatta Hateria, 1
+  destination, gold 1210, row 1 selected`, `travel: row 1: "Azura's Coast Region" (map vf2419), 38 gold, 9 hours`,
+  `travel: row 2: Cancel`. A closed menu is `travel: closed`.
+- `dbg travel ride ROW` presses the menu's own keys, as the keyboard gives them: the Down arrow until ROW is selected
+  (each press checked), then Enter. ROW is the row's number or its destination; the destination is compared by its
+  letters and digits alone, without case, because the console splits a word at its quotes and colons. A refusal is
+  the menu's own (not enough gold; a destination this build lacks) and leaves the menu open.
+- `dbg travel close` presses Escape: the menu closes without a ride.
+
+Each command prints one line a script waits for, `done:` or `FAILED:`, and the ride's arrival is waited for as any
+other load:
+
+```
+dbg autodialogue guided service:travel
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen menu timeout 10
+dbg travel ride 1
+waitfor line "travel: ride: done:" timeout 5
+waitfor loaded
+waitfor map vf2419 timeout 300
+```
+
+```
+travel: ride: done: "Azura's Coast Region" (map vf2419), 38 gold paid, 9 hours: the arrival loads
+travel: ride: FAILED: "Azura's Coast Region": You do not have enough gold.
+travel: ride: FAILED: no row 3: the menu has 1 destination
+```
+
+While the console or another window is over the menu no key reaches it, and `ride` and `close` fail at once saying
+so. The commands cost nothing while they are not typed: no frame work, no memory; the dialogue window keeps a count,
+a flag, an entry and the last service's name for the service step.
 
 ### The macro library
 

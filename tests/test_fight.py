@@ -178,8 +178,8 @@ class NoSwingsAimAndStance(unittest.TestCase):
         self.assertIn('AW_AimPointOf(e,aimed);', aim)
         self.assertIn('AW_InspectFrameCentre(&cl_entities[n],in.frame_centre)', code('aw_aimpoint.c'))
         self.assertIn('cl.viewangles[PITCH]+=e;', function(fight, 'face'))
-        # a strike only with the inspect HUD's own pick on the target
-        self.assertIn('AW_InspectTarget(&n,focal)', step)
+        # a strike only with the inspect HUD's own pick on the target (a body looked through: the test below)
+        self.assertIn('AW_InspectTargetPast(&n,focal,body_in_line)', step)
         self.assertIn('if(fight.pick!=NUM_FOR_EDICT(t) || fight.blow){', step)   # nothing read is no confirmation either
         # and the blow's own rule must take the target (an ally nearer in the crosshair's column took a blow meant
         # for its enemy): asked before the confirmation, said once per actor in the way
@@ -216,6 +216,28 @@ class NoSwingsAimAndStance(unittest.TestCase):
         self.assertIn('Cvar_VariableValue("aw_combat_readout")', step)
         self.assertIn('VectorCopy(t->v.origin,tr.target);VectorCopy(mid,tr.aim);', step)
 
+    def test_a_body_in_front_of_the_target_never_holds_the_crosshair(self):
+        # FIGHTALL-CORPSE-HOLDS-CROSSHAIR-74 (the v0.0.74-dev9 ladder, rung 10, Vivec, Black Shalk Cornerclub): the dead
+        # Favel Gobor lay in the view in front of Urven Davor; every confirmation read the body ("crosshair on entity 4,
+        # not it") and the fight never swung. The original's blow never meets the dead (OpenMW getHitContact skips them,
+        # its line of sight tests the world, the ground and doors), and the blow's rule here passes them (melee_body):
+        # the confirmation looks through every dead actor but the target; the HUD's pin and the orbit still pick bodies
+        # (tests/aga_inspect_test.c corpse_in_front drives the pick)
+        fight = uncommented(code('aw_fight.c'))
+        step = function(fight, 'fight_step')
+        self.assertIn('if(AW_InspectTargetPast(&n,focal,body_in_line)>0)fight.pick=n;', step)
+        self.assertNotIn('AW_InspectTarget(&n,focal)', step)
+        self.assertIn('static int body_in_line(edict_t *e){return e!=fight.target && dead(e);}', fight)
+        self.assertIn('static int dead(edict_t *e){return AW_ActorIsDead(e);}', fight)
+        inspect = uncommented(code('aw_inspect.c'))
+        self.assertIn('int AW_InspectTarget(int *edict,float *focal) {return AW_InspectTargetPast(edict,focal,NULL);}',
+                      inspect)
+        # the pass is asked only of an actor the ray meets nearer than the best so far: no cost per actor per frame
+        self.assertIn('if(hit>=0 && hit<limit && !(pass && pass(e))){limit=hit;best=e;bounds=1;}', inspect)
+        self.assertIn('r=pick(&best,&st,&slot,&bounds,eye,dir,&limit,NULL);', function(inspect, 'pin_target'))
+        for name in ('aw_cam.c', 'aw_view.c'):     # the orbit's pick is the HUD's: bodies too
+            self.assertNotIn('AW_InspectTargetPast', code(name))
+
     def test_the_lines_clock_runs_in_real_time_and_a_spells_damage_is_taken(self):
         # FIGHTALL-ALLY-IN-LINE-STALL-74: a fight stood 58.7 s in front of an enemy with an ally in the line; the count
         # was the frame time (capped at 0.1 s a frame) and every frame off the aim point set it back to 0. The clock is
@@ -225,12 +247,17 @@ class NoSwingsAimAndStance(unittest.TestCase):
         step = function(fight, 'fight_step')
         self.assertIn('v.off_target=AW_FightLineStep(&fight.line,realtime,looked,blocked,', step)
         self.assertIn('v.line_way=fight.line.way;', step)
-        self.assertNotIn('host_frametime', step[step.index('fight.pick=-1;'):step.index('AW_FightDecide(&v,&m);')])
+        # the frame time only in the walk round's own step (its time of play, the movement's), never in the clock
+        between = step[step.index('fight.pick=-1;'):step.index('AW_FightDecide(&v,&m);')]
+        self.assertEqual(between.count('host_frametime'), 1)
+        self.assertIn('!AW_FightArcStep(&fight.line,p->v.origin,t->v.origin,(float)host_frametime,'
+                      '(fight.held&(HOLD_LEFT|HOLD_RIGHT))!=0)){', between)
         self.assertNotIn('off_target=0', step)
         self.assertNotIn('fight.off_target', fight)
         self.assertIn('if(v.off_target>AW_FIGHT_OFF_TARGET){line_end(p,t,v.off_target);stop(AW_FIGHT_OFF_TARGET_END);',
                       step)
-        self.assertIn('stayed blocked %.1f s of real time, last by %s; the sidestep went %s; ', function(fight, 'line_end'))
+        self.assertIn('stayed blocked %.1f s of real time, last by %s; %s; ', function(fight, 'line_end'))
+        self.assertIn('the walk round it went %s last, turned back %d time%s, %.1f s of play', function(fight, 'line_end'))
         # the place line of the no-swing (a0f7b87) is kept
         self.assertEqual(fight.count('no swing at:'), 1)
         # a spell's damage on the player is taken: each step of a damage effect on him is told (aw_effects.c), and the
@@ -247,6 +274,27 @@ class NoSwingsAimAndStance(unittest.TestCase):
         land = function(uncommented((SRC / 'aw_mwhost.c').read_text(encoding='latin-1')), 'AW_MwscriptLandFrom')
         self.assertIn('"Combat: %s\'s %s on you: %s lands, magnitude %.1f for %.0f s (resisted %.0f %%)\\n"', land)
         self.assertIn('"Combat: %s\'s %s on you: %d of %d effects landed, health %.1f -> %.1f\\n"', land)
+
+    def test_a_blocked_line_walks_round_the_target(self):
+        # FIGHTALL-ALLY-IN-LINE-STALL-74, come back on the v0.0.75-dev1 image (Vivec, Black Shalk Cornerclub, map
+        # vqi005): the one-way sidestep stood 10 s without moving with the follower in the line. The fight walks round
+        # the target at its striking reach and turns back when a way gets no further round (aga_fight_test.c
+        # line_held, round_rule, round_follower: a closed first way and a follower walking back into the line)
+        header = uncommented(code('aw_fight.h'))
+        rules = uncommented(code('aw_fight_rules.c'))
+        self.assertIn('int AW_FightArcStep(aw_fight_line_t *l,const float *fighter,const float *target,float dt,'
+                      'int walking);', header)
+        self.assertIn('#define AW_FIGHT_OFF_TARGET 60.0f', header)
+        self.assertNotIn('AW_FIGHT_CLOSE_PAST', header + rules)
+        decide = function(rules, 'AW_FightDecide')
+        self.assertIn('m->phase=AW_FIGHT_PHASE_ROUND;', decide)
+        self.assertIn('if(v->gap>v->reach*AW_FIGHT_ROUND_FAR)m->forward=1;', decide)
+        self.assertIn('else if(v->gap<v->reach*AW_FIGHT_ROUND_NEAR)m->forward=-1;', decide)
+        arc = function(rules, 'AW_FightArcStep')
+        self.assertIn('l->way=-l->way;l->turns++;', arc)
+        # the player walks round; nothing of the follower is moved or asked
+        for word in ('origin[0]=', 'origin[1]=', 'SV_', 'edict'):
+            self.assertNotIn(word, arc)
 
     def test_one_stance_function_through_the_players_own_paths(self):
         fight = uncommented(code('aw_fight.c'))

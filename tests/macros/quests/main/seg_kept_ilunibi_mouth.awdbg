@@ -1,0 +1,36 @@
+#% macro 1
+#% what: The Sixth House Base journal over a quicksave and its load inside the mouth of Ilunibi: every stage so far, the gold carried, the quest's status; the waypoint save ilunibi_mouth
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 3968.0 6048.0 1600.0 ref 380125 object "door_cavern_doors10"
+#% expect: loaded; map rie27652d0e2; journal A2_2_6thHouse = 10
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load, at the arrival in Ilunibi, Carcass of
+# the Saint (the cave's leveled creatures are placed over 5000 units from it). Every journal stage set so far is read
+# back by an assert, the bow and the gold too, and the quest's status by dbg quest: A2_2_6thHouse 10 active. The
+# quicksave is the waypoint save ilunibi_mouth (slot 0 of the run's character): the caves walked down to Dagoth Gares
+# next.
+echo ladder mouthkept: the journal over a quicksave and its load in the mouth of Ilunibi, the waypoint save ilunibi_mouth
+dbg logtofile r20-mouthkept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map rie27652d0e2
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 10
+assert item bonebiter_bow_unique = 1
+assert item gold_001 >= 800
+dbg quest A2_2_6thHouse
+waitfor line "stage 10 now, active" timeout 10
+assert health > 0

@@ -1,0 +1,56 @@
+#% macro 1
+#% what: A blocked blow that passed the hit chance trains the weapon skill: twenty full swings at a Hlaalu guard with a shield in the gym's ring, none missed, some blocked, and twenty uses of Long Blade
+#% feature: melee-ranged
+#% register: MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, give-items, set-stats
+#% start: map seyda
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 1200
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% end
+# MELEE-BLOCKED-BLOW-NO-WEAPON-USE-74 (engine/aga/src/aw_combat.c, the player's blow; OpenMW 0.53 combat.cpp: the
+# weapon's use comes once the blow has passed the hit chance, blocked or not). Before v0.0.74 a blow the target blocked
+# trained no weapon skill. The gym's ring counts it (docs/STATS_GYM.md "The ring"): its end line "Gym: strike, B of W
+# blows, H hits, K blocked, M missed, U skill uses, R partner resets (why)" counts every use of a fighting skill the
+# player makes while it runs (aw_gym.c on_use); in the strike role the partner strikes nothing, so each use is a blow's.
+# 1. The player's stats at their maximum (dbg maxstats: Long Blade, Agility and Luck 100, so the hit chance is over
+#    100 and no blow misses), the long blade kit's blade in hand. The partner is a Hlaalu guard (Morrowind.esm NPC_
+#    hlaalu guard, carrying a bonemold tower shield), its health set to 3000, so no blow wears it under a quarter and
+#    no partner is put back. Its record's Block and Agility are set to 100 too, but the fight sheet takes only health,
+#    fatigue and magicka from the record (aw_actorstate.c AW_ActorSheetLoad), so it blocks with its sheet's own Block
+#    64, Agility 70 and Luck 40: against a full swing, standing still, at full fatigue, that is 256 against the
+#    player's 162, over the game's highest chance, so each blow is blocked at 50 % (OpenMW combat.cpp
+#    blockMeleeAttack, iBlockMaxChance). The release run of 18 December 2026: 13 of 20 blocked.
+# 2. The ring's strike, 20 blows: its end line reads 0 missed, 20 skill uses and 0 partner resets. On the old code the
+#    uses were the hits alone, 20 less the blocked.
+# 3. The same line names at least one blocked blow (else the run shows nothing of a blocked blow and the entry fails:
+#    the chance of none in twenty at 50 % is about one in a million).
+# The end line is printed while the first wait after the ring's start waits, so only that wait and the step after it
+# see it (the wait rule): the decisive numbers are that wait's, the blocked count the if's.
+call smoke/hors_new_game
+call gym/gym_enter blockedblow 74
+dbg maxstats
+call gym/kit_give longblade 100
+call gym/ring_partner "hlaalu guard"
+"hlaalu guard"->setblock 100
+"hlaalu guard"->setagility 100
+"hlaalu guard"->sethealth 3000
+"hlaalu guard"->gethealth
+waitfor line "gethealth -> 3000" timeout 5
+dbg screenshot blocked_blow_partner
+echo blocked blow step 2: the ring's strike, 20 full swings
+dbg gym ring strike 20
+waitfor line "Gym: the ring, strike 20, partner " timeout 10
+waitfor line ", 0 missed, 20 skill uses, 0 partner resets" timeout 900
+if line " 0 blocked, "
+echo blocked blow: no blow of the twenty was blocked, so this run shows nothing of a blocked blow
+assert map no_blocked_blow_in_this_run
+end
+dbg screenshot blocked_blow_trained
+call gym/kit_ditch all
+call gym/gym_close blockedblow
+assert health > 0

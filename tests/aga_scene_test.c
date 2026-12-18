@@ -219,6 +219,10 @@ static void (*hors)(void);static int save_leaves,followers_taken,fixture_resets;
  * holds its exit door 258122 into the Lower Facility (Morrowind.esm; the built bank's line), else this fixture's
  * general bank without it */
 static void (*nerevarine)(void);static int endgame_doors;
+/* DBG-TRAVEL-SERVICE-75: 'dbg travel' (aw_travel), its lines (travel_said) and the key handler it presses the menu's
+ * keys through: a key down goes to the travel menu first, as keys.c Key_Event gives it */
+static void (*travel_cmd)(void);static char travel_said[512];
+void Key_Event(int key,qboolean down){if(down)AW_TravelKey(key);}
 static void fixture_followers(edict_t *player,int leave){(void)player;if(leave>0)followers_taken++;}
 static void fixture_game_reset(int new_game){(void)new_game;fixture_resets++;AW_SceneLoadReset();}
 static int command_argc;static char *command_args[8];
@@ -250,9 +254,14 @@ static void roulette(void){
  for(i=0;i<8;i++)command_args[i]=saved[i];
  command_argc=n;
 }
-void Cmd_AddCommand(char *name,void(*fn)(void)){if(!strcmp(name,"aw_demo_start"))start_demo=fn;else if(!strcmp(name,"aw_teleport"))teleport=fn;else if(!strcmp(name,"aw_scene"))scene=fn;else if(!strcmp(name,"aw_shroompicker"))shroompicker=fn;else if(!strcmp(name,"aw_quick_start"))quick=fn;else if(!strcmp(name,"aw_debug_hors"))hors=fn;else if(!strcmp(name,"aw_debug_nerevarine"))nerevarine=fn;}
+void Cmd_AddCommand(char *name,void(*fn)(void)){if(!strcmp(name,"aw_demo_start"))start_demo=fn;else if(!strcmp(name,"aw_teleport"))teleport=fn;else if(!strcmp(name,"aw_scene"))scene=fn;else if(!strcmp(name,"aw_shroompicker"))shroompicker=fn;else if(!strcmp(name,"aw_quick_start"))quick=fn;else if(!strcmp(name,"aw_debug_hors"))hors=fn;else if(!strcmp(name,"aw_debug_nerevarine"))nerevarine=fn;else if(!strcmp(name,"aw_travel"))travel_cmd=fn;}
 int Cmd_Argc(void){return command_argc;}
 char *Cmd_Argv(int i){return i<command_argc?command_args[i]:"";}
+/* dbg travel WORDS as the console routes it (aw_console.c: aw_travel WORDS); its lines collected in travel_said */
+static void travel_run(char *a,char *b,char *c){
+ travel_said[0]=0;command_args[0]="aw_travel";command_args[1]=a;command_args[2]=b;command_args[3]=c;
+ command_argc=c?4:b?3:2;travel_cmd();command_argc=0;
+}
 int AW_MusicStartTrack(int id){opening_track=id;return 1;}
 static int excluded_interiors;
 /* CHIM-ROOM-16MB-REFUSAL-48: two CHIM room maps, one marked by the builder for 32 MB of Fast RAM; Extra RAM. */
@@ -423,6 +432,8 @@ static int arrival_steps,arrival_no_room;   /* DOOR-ARRIVAL-INSIDE-ACTOR-66: the
 /* DBG-TP-DURING-LOAD-66: a dbg tp typed during a load: held, replaced, refused, run on arrival, dropped */
 static int held_lines,held_replaced,held_refused,held_runs,held_dropped;
 void Con_Printf(char *fmt,...){if(!strcmp(fmt,"%ld: %s [%s]\n"))picker_list_rows++;
+ if(!strncmp(fmt,"travel: ",8)){size_t n=strlen(travel_said);va_list ap;va_start(ap,fmt);
+  vsnprintf(travel_said+n,sizeof(travel_said)-n,fmt,ap);va_end(ap);}
  if(!strncmp(fmt,"Arrival: %s (ref %ld) stood on the arrival point",48))arrival_steps++;
  if(!strncmp(fmt,"Arrival: %s (ref %ld) stands on the arrival point",49))arrival_no_room++;
  if(!strcmp(fmt,"%s: at its door's arrival %ld %ld %ld.\n"))door_arrival_lines++;
@@ -769,6 +780,17 @@ int main(void){
  occluded=1;assert(!AW_SceneUse());occluded=0;
  assert(AW_SceneUse() && key_dest==key_menu);
  drawn[0]=0;assert(AW_TravelDraw());assert(strstr(drawn,"Balmora") && strstr(drawn,"Gnisis") && strstr(drawn,"Suran") && strstr(drawn,"Vivec") && strstr(drawn,"Cancel"));
+ /* DBG-TRAVEL-SERVICE-75: dbg travel status lists the strider's rows as the menu draws them; a ride to no row of it is
+  * refused with the menu left open; close presses Escape, and the menu opens again by the use key */
+ assert(travel_cmd);travel_run("status",NULL,NULL);
+ assert(strstr(travel_said,"travel: open: Silt Strider: ") && strstr(travel_said,", 4 destinations, gold ") &&
+        strstr(travel_said," row 1 selected\n") && strstr(travel_said,"\"Balmora\" (silt strider)\n") &&
+        strstr(travel_said,"\"Vivec\" (silt strider)\n") && strstr(travel_said,"travel: row 5: Cancel\n"));
+ travel_run("ride","nowhere",NULL);assert(!strncmp(travel_said,"travel: ride: FAILED: ",22) && key_dest==key_menu);
+ travel_run("close",NULL,NULL);assert(!strcmp(travel_said,"travel: close: done\n") && key_dest==key_game);
+ travel_run("status",NULL,NULL);assert(!strcmp(travel_said,"travel: closed\n"));
+ travel_run("ride","balmora",NULL);assert(!strcmp(travel_said,"travel: ride: FAILED: the travel menu is not open\n"));
+ assert(AW_SceneUse() && key_dest==key_menu);
 #ifdef BALMORA_AVAILABLE
  /* SCENE-LOAD-FAIL-FALLBACK-67: the check before leaving refuses the ride (its world too big for this start's
   * memory): nothing loads, the menu closes, the OK box names it (LF5); then the ride without the refusal */
@@ -786,7 +808,10 @@ int main(void){
  strcpy(sv.name,"balmora");AW_SceneSpawn(&p);assert(!AW_Interior());assert(!notice[0]);
  target.v.netname=27+strlen(pr_strings+27)+1;
  assert(AW_SceneUse());drawn[0]=0;assert(AW_TravelDraw());assert(strstr(drawn,"Seyda Neen"));
- assert(AW_TravelKey(K_ENTER));assert(!strcmp(queued,"map seyda\n"));
+ /* DBG-TRAVEL-SERVICE-75: the ride by dbg travel, the menu's own Enter: Balmora's strider has the one row back */
+ queued[0]=0;travel_run("ride","seyda","neen");
+ assert(!strcmp(travel_said,"travel: ride: done: \"Seyda Neen\" (silt strider): the arrival loads\n"));
+ assert(!strcmp(queued,"map seyda\n"));
  assert(AW_StateGet(&aw_state,AW_ITEM,"gold_001")==87);
 #else
  {int i;for(i=0;i<4;i++){

@@ -25,12 +25,13 @@ static int page_count,page,active,action,result;
 #define BOOK_TAKE_X 36
 #define BOOK_CLOSE_X 168
 static char *book,book_take[24],book_close[24];
+static char book_id[BOOK_ID+1];   /* the open book's record id, or the generic reader's file stem (dbg reader) */
 static unsigned book_reference;
 static int book_owned;
 static const char *body_text(void){return book?book:text;}
 static void book_free(void);
 static int paginate(const char *body);
-static void close_reader(int take);
+static int close_reader(int take);
 static int mouse_x=160,mouse_y=90;
 static byte sign[10760];
 static int sign_index=-1;
@@ -100,6 +101,7 @@ int AW_ReaderOpen(const char *stem,int on_take)
     body=strchr(raw,'\n');if(!body || body-raw>95)return 0;
     *body++=0;book_free();strcpy(title,raw);expand(text,sizeof(text),body);
     if(!paginate(text))return 0;
+    strcpy(book_id,stem);book_reference=0;book_owned=0;
     page=0;active=1;action=on_take;result=0;IN_AWClearButtons();return 1;
 }
 static void book_free(void){if(book){free(book);book=NULL;}}
@@ -162,7 +164,7 @@ static int book_open(unsigned reference)
     book_free();
     if(!book_load(id))return 0;
     if(!book_defines() || !paginate(book)){book_free();return 0;}
-    book_reference=reference;book_owned=owned;
+    strcpy(book_id,id);book_reference=reference;book_owned=owned;
     page=0;active=1;action=BOOK_ACTION;result=0;IN_AWClearButtons();
     AW_LevelupBookRead(id);     /* SKILL-BOOKS-MISSING-62: a skill book's first read raises its skill */
     return 1;
@@ -178,7 +180,7 @@ static int carried_open(const char *id)
     book_free();
     if(!book_load(id))return 0;
     if(!book_defines() || !paginate(book)){book_free();return 0;}
-    book_reference=0;book_owned=0;
+    strcpy(book_id,id);book_reference=0;book_owned=0;
     page=0;active=1;action=0;result=0;IN_AWClearButtons();
     AW_LevelupBookRead(id);     /* SKILL-BOOKS-MISSING-62: the first read raises its skill, from the inventory too */
     return 1;
@@ -196,16 +198,58 @@ static char *book_text(const char *id)
     taken=book;book=NULL;
     return taken;
 }
-static void close_reader(int take)
+/* 1, or with TAKE what the placed take answered (0: refused) */
+static int close_reader(int take)
 {
     unsigned reference=book_reference;int was_book=book!=NULL;
     active=0;book_free();book_reference=0;IN_AWClearButtons();
-    if(was_book && take)AW_PlacedTake(reference);
+    return was_book && take?AW_PlacedTake(reference):1;
 }
 /* PRISON-SHIP-ITEMS-TAKEABLE-65: a placed book is read before the Inventory window is allowed, but not taken: the
  * original's book and scroll windows hide Take until then (OpenMW 0.53 mwgui/bookwindow.cpp 133-137 and
  * scrollwindow.cpp 103-107 setInventoryAllowed) */
 static int take_allowed(void){return !aw_inventory_allowed || aw_inventory_allowed();}
+/* DBGSCRIPT-READER-CLOSE-TAKE-75: dbg reader [status / take / close]. A debug script presses no key, so a book or note
+ * the use key opened (a quest note read where it lies) held the scripted run: no save while it is open (aw_save.c).
+ * take is the reader's own Take (E, or Steal on an owned book; the generic reader's Enter button), close its Close
+ * (Esc); each refuses what the reader itself refuses and prints one line a script waits for. */
+static void reader_command(void)
+{
+    char *word=Cmd_Argc()>1?Cmd_Argv(1):"status";
+    unsigned reference=book_reference;int owned=book_owned,where_it_lies=action==BOOK_ACTION;
+    if(!Q_strcasecmp(word,"status")){
+        if(!active){Con_Printf("reader: closed\n");return;}
+        Con_Printf("reader: open: \"%s\" (%s, reference %lu), page %ld of %ld; %s\n",title,book_id,
+                   (unsigned long)reference,(long)page+1,(long)page_count,
+                   where_it_lies?(!take_allowed()?"Close only (no Take before the Inventory window)":owned?"Steal or Close":
+                           "Take or Close"):action==1?"Take or Close":action==2?"Duties or Close":
+                   action==3?"Accept or Close":"Close only");
+        return;
+    }
+    if(Q_strcasecmp(word,"take") && Q_strcasecmp(word,"close")){
+        Con_Printf("reader: usage: dbg reader [status / take / close]\n");return;
+    }
+    if(!active){Con_Printf("reader: %s: FAILED: no book or scroll is open\n",word);return;}
+    if(!Q_strcasecmp(word,"close")){
+        if(where_it_lies)close_reader(0);
+        else{active=0;book_free();IN_AWClearButtons();}
+        Con_Printf("reader: close: done: \"%s\" (%s)\n",title,book_id);
+        return;
+    }
+    if(where_it_lies){
+        if(!take_allowed()){Con_Printf("reader: take: FAILED: no Take before the Inventory window is allowed\n");return;}
+        if(!close_reader(1)){Con_Printf("reader: take: FAILED: \"%s\" (%s, reference %lu) was not taken\n",title,
+                                        book_id,(unsigned long)reference);return;}
+        Con_Printf("reader: take: done: \"%s\" (%s, reference %lu) %s\n",title,book_id,(unsigned long)reference,
+                   owned?"stolen":"taken");
+        return;
+    }
+    if(!action){Con_Printf("reader: take: FAILED: \"%s\" has Close only\n",title);return;}
+    result=action;active=0;book_free();IN_AWClearButtons();
+    Con_Printf("reader: take: done: \"%s\" (%s) %s\n",title,book_id,action==1?"Take":action==2?"Duties":"Accept");
+}
+void AW_ReaderInit(void);
+void AW_ReaderInit(void){Cmd_AddCommand("aw_reader",reader_command);}
 int AW_ReaderActive(void){return active;}
 int AW_ReaderResult(void){int r=result;result=0;return r;}
 void AW_ReaderMouse(int dx,int dy)

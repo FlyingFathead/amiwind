@@ -1,0 +1,55 @@
+#% macro 1
+#% what: A fighter's spell costs it its magicka: the gym's partner with magicka for one Fireball casts it at the player and its magicka falls by the spell's cost, so it casts no second one
+#% feature: casting
+#% register: NPC-CAST-MAGICKA-NOT-PAID-66
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, gym-workout, set-stats, god
+#% start: map seyda
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 600
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% end
+# NPC-CAST-MAGICKA-NOT-PAID-66 (engine/aga/src/aw_combat.c start_cast; OpenMW startSpellCast: the magicka is paid when
+# the cast starts). Before the fix the payment named stat 1, Intelligence, which ModCurrent ignores, and the fight's
+# sheet was written back over the record each frame: a fighter never ran out of magicka and cast for ever.
+# The partner is Vodunius Nuccius of Seyda Neen (Morrowind.esm: no spell of his own), spawned at the gym's ring with his
+# script off. He is taught Fireball (Morrowind.esm SPEL fireball: Fire Damage 2 to 20 in an area of 5 on Target,
+# cost 5), his Destruction set to 100 so the spell is his best action, and his magicka set to 8 (SetMagicka sets the
+# base and the current, OpenMW OpSetDynamic): enough for one cast and not for a second. God mode: the fire does the
+# player no harm.
+# 1. His magicka reads 8 before the fight.
+# 2. StartCombat on the player: the readout's "Combat: Vodunius Nuccius casts Fireball (chance N %)" (start_cast, where
+#    the cost is paid, whatever the cast's own roll gives at the release).
+# 3. 20 s on, his magicka reads 3: paid once, 5 short of the second cast. On the old code it read 8 and he kept casting.
+call smoke/hors_new_game
+call gym/gym_enter fighterspell 74
+dbg god on
+dbg combat readout on
+dbg gym spawn "vodunius nuccius"
+waitfor line "(vodunius nuccius, ref " timeout 30
+"vodunius nuccius"->addspell fireball
+waitfor line "addspell fireball -> 1" timeout 5
+"vodunius nuccius"->setdestruction 100
+"vodunius nuccius"->setmagicka 8
+echo fighter spell step 1: his magicka before the fight
+"vodunius nuccius"->getmagicka
+waitfor line "getmagicka -> 8" timeout 5
+dbg screenshot spell_fighter_ready
+echo fighter spell step 2: his fight with the player, his first cast
+"vodunius nuccius"->startcombat player
+waitfor line "Vodunius Nuccius casts Fireball (chance " timeout 90
+dbg screenshot spell_fighter_casts
+echo fighter spell step 3: 20 s on, his magicka paid once
+sleep 20
+"vodunius nuccius"->getmagicka
+waitfor line "getmagicka -> 3" timeout 5
+dbg screenshot spell_fighter_paid
+"vodunius nuccius"->stopcombat
+sleep 2
+dbg combat readout off
+dbg god off
+call gym/gym_close fighterspell
+assert health > 0

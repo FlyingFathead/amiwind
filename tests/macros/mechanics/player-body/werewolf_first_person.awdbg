@@ -1,0 +1,61 @@
+#% macro 1
+#% what: The werewolf's first-person view: its field of view, the red overlay, the lower eye, the grey claws, the paws while sneaking, and the draw lists of the next frame and the death camera's first frame
+#% feature: player-body
+#% register: WEREWOLF-FIRST-PERSON-SNEAK-PAWS-MISSING-74, WEREWOLF-FP-CLAWS-NOT-GREY-74, WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, set-stats
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: loaded
+#% budget: 600
+#% last-pass: v0.0.74 b4c5ce192 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% end
+# The werewolf's first person (v0.0.74-dev2 and dev3; docs/THIRD_PERSON.md and the werewolf rows of the console
+# commands page; the original's Morrowind.ini Werewolf FOV and its first-person camera height, OpenMW 0.53
+# apps/openmw/mwrender/camera.cpp). The form is made by the script call BecomeWerewolf (dbg werewolf on: the
+# werewolf's stats, the robe worn, his items taken off). In first person:
+# 1. dbg werewolf names the view: the werewolf's field of view, the overlay "on" (the red picture drawn over the
+#    view) and the eye in the form, lower than the player's own; a still shows the view and the dark grey claws.
+# 2. Sneaking (the script call ForceSneak) with the claws put away draws the paws (a still); a switch to third person
+#    and back while sneaking keeps them (WEREWOLF-FIRST-PERSON-PAWS-GONE-AFTER-VIEW-SWITCH-73).
+# 3. dbg drawlist next writes the next frame's draw list; dbg drawlist death and the test death (dbg camera die)
+#    write the death camera's first frame (the shape drawn at the death; WEREWOLF-DEATH-SHOWS-NORMAL-BODY-73 is open:
+#    the list names what is drawn, it is not a pass of that entry). The death ends the run, so it comes last.
+echo werewolf first person: the view, the overlay, the eye, the paws and the draw lists
+call smoke/hors_new_game
+dbg werewolf on
+waitfor line "becomewerewolf: the player is a werewolf" timeout 30
+dbg screenshot werewolf_changed
+sleep 3
+dbg camera first
+sleep 2
+dbg werewolf
+waitfor line "overlay: on; aw_werewolf_overlay" timeout 10
+dbg screenshot werewolf_fp_overlay
+dbg werewolf
+waitfor line "in the werewolf's first person (" timeout 10
+dbg screenshot werewolf_fp_view
+dbg werewolf
+waitfor line "above the feet, in the form " timeout 10
+dbg screenshot werewolf_fp_claws
+echo werewolf first person step 2: sneaking with the claws put away
+player->ForceSneak
+sleep 3
+dbg screenshot werewolf_fp_sneak_paws
+dbg camera third
+sleep 2
+dbg camera first
+sleep 2
+dbg screenshot werewolf_fp_paws_switched
+player->ClearForceSneak
+sleep 2
+echo werewolf first person step 3: the draw lists
+dbg drawlist next
+waitfor line "Draw list (dbg drawlist), frame f" timeout 20
+dbg screenshot drawlist_next_frame
+dbg drawlist death
+dbg camera die
+waitfor line "the death camera's first frame" timeout 60
+dbg screenshot death_camera_first

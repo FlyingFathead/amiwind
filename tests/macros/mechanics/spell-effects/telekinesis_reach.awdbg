@@ -1,0 +1,82 @@
+#% macro 1
+#% what: Telekinesis lets the use key reach as far as its magnitude: a food crate on a Balmora street, 70 units away, opens only while the effect runs
+#% feature: spell-effects
+#% register: none
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, god, give-items, force-cast, force-target
+#% start: map seyda
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local 491.5 -379.5 62.5 global -18514 -13806 250 facing 90 tilt 24
+#% place: map balmora exterior base cell "-3,-2" region "West Gash Region" local 561.5 -379.5 50 global -18234 -13806 200 ref 41424 object "crate_02_food"
+#% expect: loaded; map balmora; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# SEEN-IN-PLAY-SWEEP-73, the v0.0.74 release notes: Telekinesis reaches "by the effect's magnitude" (TELEKINESIS-EFFECT-73;
+# engine/aga/src/aw_activate_rules.c AW_TelekinesisReach: magnitude x 22 x 0.25 map units, the spell telekinesis's 25
+# feet 137.5 units; an item or container's own reach is 48, AW_ActivateDistance; past its own reach a person and an
+# unlocked load door give no focus, AW_FocusTelekinesis, so a container is the test).
+# The object: an ordinary container. The first form of this entry used the Seyda Neen courtyard barrel (reference
+# 172851), which is the opening's own object: its row is left out of the placed aim on purpose (aw_inventory.c
+# focus_load: "The courtyard barrel stays the opening's own"), and its use (aw_opening.c opening_target, under 49 map
+# units) gives the ring as a line, no container window; its release run showed the barrel on the crosshair line (76.7
+# along, 2.0 off) and no focus with the effect on.
+# Here, read from Morrowind.esm (references, land heights): the food crate "crate_02_food" (reference 41424, no owner,
+# no lock, no trap) stands at a Hlaalu house's west wall in Balmora at global -18234 -13806 200, the ground flat at 168
+# all round; the player is put 280 game units (70 map units) west of it on the same ground, nothing placed within 330
+# units of that spot but the crate and the wall's buttress (64 units north of the crate, off the line). The view: yaw 0
+# (Quake's, east; the HUD's compass bearing "E 090"), and the pitch to the middle of the crate's front from the eye
+# (the release runs put the eye 16 map units above the origin and the origin about 20.5 above the ground): 24 degrees.
+# The use is pressed a moment after the aim, never in the same frame: the placed rows are aimed by the server's view,
+# which follows `dbg aim` with the next frame (aw_scene.c AW_SceneFocusFrom). `aw_placed aim` prints the reach of the
+# use key and the frame's focus.
+# 1. Without the effect: the reach is the use key's 48, and the use leaves the game in play.
+# 2. The spell telekinesis learnt, selected and cast (god mode: the cast is sure; the cast is not what is tested),
+#    its effect read in the list of active effects; then the focus is the crate ("the item or plant") and the use opens
+#    its window.
+# 3. The window is closed by moving away (aw_cstrip_rules.c AW_CStripPlaceChanged: a move of 64 units closes it).
+call smoke/hors_new_game
+dbg god on
+dbg tp -18514 -13806
+waitfor loaded timeout 120
+waitfor map balmora timeout 30
+sleep 1
+dbg pos
+dbg aim 0 24
+sleep 0.5
+dbg screenshot telekinesis_crate_ahead
+echo telekinesis step 1: the crate past the use key's reach, without the effect
+aw_placed aim
+waitfor line "aw_placed aim: reach 48, " timeout 2
++aw_use
+sleep 0.2
+-aw_use
+sleep 0.8
+assert screen game
+echo telekinesis step 2: the spell cast, the crate in reach
+dbg give spell telekinesis
+sleep 1
+dbg cast spell telekinesis
+waitfor line "Selected " timeout 5
+dbg cast now
+sleep 0.5
+dbg cast spell list
+waitfor line " effect 59 arg -1 magnitude 25 " timeout 5
+sleep 0.5
+dbg aim 0 24
+sleep 0.3
+aw_placed aim
+waitfor line "aw_placed aim: focus the item or plant; " timeout 2
++aw_use
+sleep 0.2
+-aw_use
+waitfor screen container timeout 3
+dbg screenshot telekinesis_crate_opened
+dbg pos
+echo telekinesis step 3: away from the crate, its window closes
+dbg tp -18514 -13486
+waitfor loaded timeout 60
+waitfor screen game timeout 10
+dbg god off
+assert health > 0

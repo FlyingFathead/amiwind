@@ -16,7 +16,9 @@ session file "session" writes for any harness that takes --script) and from a te
   macro_library.py show NAME               the entry as the schema sees it: header and steps as typed records (JSON)
   macro_library.py index write|check       docs/MACROS.md, the index by type, feature, quest, register entry, last try and
                                            last pass, and the quest pages docs/macros/ (each quest's tries and outcome
-                                           tree, from the tries ledger)
+                                           tree, from the tries ledger), and the checks of each feature row
+                                           (docs/macros/features.md, counted in docs/macros/README.md: from the sweep
+                                           list, the entries' features, the claims list and the ledger)
   macro_library.py session NAME [--out F]  the harness session that runs NAME (an .awdbg entry carries its files into
                                            the remote folder's awdbg/ and runs "script NAME"; a pointer is its file);
                                            [--saves DIR] for an entry that starts from a save: the saves a run of the
@@ -99,7 +101,14 @@ SWEEP = LIBRARY + '/sweep.json'
 SWEEP_SCHEMA = LIBRARY + '/sweep.schema.json'
 TRIES = LIBRARY + '/tries.json'
 TRIES_SCHEMA = LIBRARY + '/tries.schema.json'
-LIBRARY_DOCS = ('README.md', 'macro.schema.json', 'sweep.json', 'sweep.schema.json', 'tries.json', 'tries.schema.json')
+CLAIMS = LIBRARY + '/claims.json'
+CLAIMS_SCHEMA = LIBRARY + '/claims.schema.json'
+LIBRARY_DOCS = ('README.md', 'macro.schema.json', 'sweep.json', 'sweep.schema.json', 'tries.json', 'tries.schema.json',
+                'claims.json', 'claims.schema.json')
+# the claims list (claims.json): each change a release's notes call made and tested and not seen in play, with the
+# feature row it belongs to and the entry that shows it in play (macro, or null with why)
+CLAIM_KEYS = ('id', 'source', 'what', 'row', 'register', 'todo', 'macro', 'proof')
+CLAIM_OPTIONAL = ('why',)
 SWEEP_ROW_KEYS = ('row', 'macro', 'place', 'proof')
 SWEEP_LEFT_KEYS = ('row', 'why')
 SEEN_STAGES = ('seen', 'plays')   # tools/complete_game.py MOVE_STAGES from seen in play on
@@ -185,7 +194,9 @@ SHORTCUT_RULES = [(re.compile(p), s) for p, s in (
      r'|^(dbg (maxstats|setlvl|setlevel|restorestats|setattr|setskill)|setattr|setskill)\b', 'set-stats'),
     (r'^(dbg aw (hors|nerevarine)|aw_debug_hors)\b', 'character-preset'),
     (r'^dbg (consume|drink|eat)\b', 'consume'),
-    (r'^dbg (mark|recall)\b', 'mark-recall'),
+    # dbg mark sets a debug mark and dbg recall goes back to one; dbg mark spell and dbg mark list only read
+    # (engine/aga/src/aw_dbgmark.c), so they bypass nothing
+    (r'^dbg (mark(?!\s+(spell|list)\s*$)|recall)\b', 'mark-recall'),
     (r'killallhostiles', 'kill-hostiles'),
     (r'->kill\b|^kill\b', 'kill'),
     (r'^(journal|setjournalindex)\b|->(journal|setjournalindex)\b|^aw_mwscript_status call (journal|setjournalindex)\b',
@@ -917,6 +928,17 @@ class Library:
         except (OSError, ValueError) as err:
             return {'_error': str(err)}
 
+    def claims(self):
+        """The claims list (claims.json of the library folder): its JSON, {'_error': why} when it does not read, None
+        when the library has none."""
+        p = self.base / 'claims.json'
+        if not p.is_file():
+            return None
+        try:
+            return json.loads(p.read_text(encoding='utf-8'))
+        except (OSError, ValueError) as err:
+            return {'_error': str(err)}
+
     def row_stages(self):
         """{row key: (stage, state)} of every feature and part of docs/complete-game.json, the stage as
         tools/complete_game.py stages() reads it with docs/feature-moves.json (a part's state None); {} unread."""
@@ -1403,6 +1425,8 @@ class Library:
                                           'function of this tree' % (p, s['line'], s['text'].split()[0]))
                 errors += echo_token_problems(p, e['steps'])
                 errors += npcattack_limit_problems(p, e['steps'], npcattack_limit_range(self.root))
+                errors += shot_name_problems(p, e['steps'], shot_name_limit(self.root))
+                errors += report_wait_problems(p, e['steps'])
                 if h.get('file') or h.get('page'):
                     errors.append('%s: file and page rows belong to a session pointer' % p)
                 if h['expect'] == 'target':
@@ -1538,6 +1562,10 @@ class Library:
         sweep = self.sweep()
         if sweep is not None or self.coverage:
             errors += sweep_problems(self, sweep, self.row_stages(), self.coverage)
+        # the claims list of the changes not yet seen in play (the real library's is required)
+        claims = self.claims()
+        if claims is not None or self.coverage:
+            errors += claims_problems(self, claims)
         # the tries ledger (the real library's is required) and the last-pass rows it writes
         tries, bad = ledger(self)
         errors += bad + last_pass_problems(self, tries)
@@ -1947,6 +1975,69 @@ def npcattack_limit_range(root):
     return (int(m.group(1)), int(m.group(2))) if m else None
 
 
+SHOT_NAME_DEFAULT = 26
+SHOT_COMMAND = re.compile(r'^(dbg screenshot|aw_screenshot|dbg logtofile|aw_logtofile)\s+(\S+)\s*$', re.I)
+
+
+def shot_name_limit(root):
+    """The longest name dbg screenshot and dbg logtofile take: AW_SHOTLOG_NAME in engine/aga/src/aw_shotlog.h (a tree
+    without the file: 26, the v0.0.74 value)."""
+    try:
+        text = (Path(root) / 'engine/aga/src/aw_shotlog.h').read_text(encoding='utf-8', errors='replace')
+    except OSError:
+        return SHOT_NAME_DEFAULT
+    m = re.search(r'#define\s+AW_SHOTLOG_NAME\s+(\d+)', text)
+    return int(m.group(1)) if m else SHOT_NAME_DEFAULT
+
+
+def shot_name_problems(path, steps, limit):
+    """The refusals of an .awdbg entry PATH whose dbg screenshot NAME or dbg logtofile NAME asks for a name the engine
+    refuses (aw_shotlog.c AW_ShotNameOk: A-Z a-z 0-9 - and _, up to LIMIT characters): the engine prints its refusal
+    and writes no still and no log, so the entry's named picture is missing from its run (SEEN-IN-PLAY-SWEEP-73: a
+    35-character still name passed the check and would have been refused in play). A name with $1..$9 is read when
+    the macro is called; logtofile's own word off passes."""
+    out = []
+    for s in steps:
+        text = (s.get('text') or '').strip()
+        m = SHOT_COMMAND.match(text) if s.get('kind') == 'command' else None
+        if not m or '$' in m.group(2) or (m.group(1).lower().endswith('logtofile') and m.group(2).lower() == 'off'):
+            continue
+        name = m.group(2)
+        if not re.match(r'^[A-Za-z0-9_-]{1,%d}$' % limit, name):
+            out.append('%s line %d: %s %s: the engine takes a name of A-Z a-z 0-9 - and _, up to %d characters '
+                       '(engine/aga/src/aw_shotlog.c), refuses this one and writes nothing'
+                       % (path, s.get('line', 0), m.group(1), name, limit))
+    return out
+
+
+REPORT_COMMAND = re.compile(r'^(dbg combat|dbg werewolf|dbg mark spell|dbg gym report|chim actors ambient)\s*$'
+                            r'|->get[a-z]+\b|^get[a-z]+\b', re.I)
+
+
+def report_wait_problems(path, steps):
+    """The refusals of an .awdbg entry PATH that waits twice in a row for lines of one report: a report command
+    (REPORT_COMMAND: dbg combat, dbg werewolf, dbg mark spell, dbg gym report, chim actors ambient, a Get function)
+    prints all its lines while it runs, and a waitfor line sees only the lines printed while the step before it and
+    itself ran, so the first wait after the report sees them and the second never does (SEEN-IN-PLAY-SWEEP-73: two
+    fighter entries waited for the combat report's "Potions:" or "Magic items:" line and then its "Actions:" line,
+    and timed out on the second in the v0.0.74 release runs). Ask the report again before the second wait."""
+    out, report, waits = [], None, 0
+    for s in steps:
+        kind, text = s.get('kind'), (s.get('text') or '').strip()
+        if kind == 'command':
+            report, waits = (text if REPORT_COMMAND.search(text) else None), 0
+            continue
+        if kind != 'waitfor' or (s.get('condition') or {}).get('cond') != 'line':
+            report, waits = None, 0
+            continue
+        waits += 1
+        if report and waits == 2:
+            out.append('%s line %d: the second wait in a row for a line of the report %r: the report printed its lines '
+                       'before the first wait, so this wait never sees them; ask the report again before it'
+                       % (path, s.get('line', 0), report))
+    return out
+
+
 def npcattack_limit_problems(path, steps, limits):
     """The refusals of an .awdbg entry PATH whose dbg npcattack (or aw_npcattack) asks for a limit outside LIMITS, the
     engine's own range (npcattack_limit_range): the engine refuses the command, prints its usage and never writes the
@@ -2257,6 +2348,103 @@ def sweep_problems(lib, sweep, stages, coverage=True):
                 errs.append('%s: row %s is not checked in play and not on the list (a row with its entry, or left '
                             'with why)' % (SWEEP, key))
     return errs
+
+
+def claims_problems(lib, claims):
+    """The refusals of the claims list CLAIMS (Library.claims) against the library LIB: each claim has its id, the
+    file of the tree that makes it, what must be seen, its feature row of docs/complete-game.json (null only for a
+    change that is not in the game, with why), its register entries (each in docs/bugs/bugs.json), its TODO items, and
+    the entry that shows it in play with the steps of that entry that prove it (or macro null and why: no entry yet)."""
+    if claims is None:
+        return ['%s is missing: the claims list (every change a release calls made and tested and not seen in play: '
+                'its row, its entry and its proof, or why it has none)' % CLAIMS]
+    if '_error' in claims:
+        return ['%s does not read as JSON: %s' % (CLAIMS, claims['_error'])]
+    errs = []
+    if claims.get('schema') != 'claims 1':
+        errs.append('%s: schema is "claims 1" (%s)' % (CLAIMS, CLAIMS_SCHEMA))
+    extra = sorted(set(claims) - {'schema', 'about', 'claims'})
+    if extra:
+        errs.append('%s: keys %s are not the list\'s (schema, about, claims)' % (CLAIMS, ', '.join(extra)))
+    items = claims.get('claims')
+    if not isinstance(items, list):
+        return errs + ['%s: claims is a list' % CLAIMS]
+    feats, reg, seen = lib.features(), lib.register(), {}
+    if not feats:
+        return errs + ['docs/complete-game.json cannot be read: no claim\'s row can be checked (an unread table is '
+                       'never a pass)']
+    for i, c in enumerate(items):
+        at = '%s claims[%d]' % (CLAIMS, i)
+        if not isinstance(c, dict) or not set(CLAIM_KEYS) <= set(c) or set(c) - set(CLAIM_KEYS + CLAIM_OPTIONAL):
+            errs.append('%s: a claim has the keys %s, and why when it has no entry' % (at, ', '.join(CLAIM_KEYS)))
+            continue
+        cid = c['id']
+        if not isinstance(cid, str) or not re.match(r'^[a-z0-9]+(-[a-z0-9]+)*$', cid):
+            errs.append('%s: id %r is a lower-case name with hyphens' % (at, cid))
+        elif cid in seen:
+            errs.append('%s: id %s twice (claims[%d])' % (at, cid, seen[cid]))
+        else:
+            seen[cid] = i
+        at = '%s claim %s' % (CLAIMS, cid)
+        src = c['source']
+        if not isinstance(src, str) or not src.split('#')[0] or not (lib.root / src.split('#')[0]).is_file():
+            errs.append('%s: source %r is no file of the tree' % (at, src))
+        if not isinstance(c['what'], str) or len(c['what'].split()) < 4:
+            errs.append('%s: what is a sentence (what must be seen in play)' % at)
+        why = c.get('why')
+        has_why = isinstance(why, str) and len(why.split()) >= 4
+        if c['row'] is None:
+            if not has_why:
+                errs.append('%s: a claim with no row is not in the game: why says so' % at)
+        elif c['row'] not in feats:
+            errs.append('%s: row %s names no row of docs/complete-game.json' % (at, c['row']))
+        for key in ('register', 'todo'):
+            if not isinstance(c[key], list) or not all(isinstance(x, str) and re.match(r'^[A-Z0-9]+(-[A-Z0-9]+)*$', x)
+                                                       for x in c[key]):
+                errs.append('%s: %s is a list of ids' % (at, key))
+        for rid in c['register'] if isinstance(c['register'], list) else ():
+            if isinstance(rid, str) and reg and rid not in reg:
+                errs.append('%s: register %s is no entry of docs/bugs/bugs.json' % (at, rid))
+        proof = c['proof']
+        if c['macro'] is None:
+            if not has_why:
+                errs.append('%s: macro null needs why (a sentence: why no entry shows it yet)' % at)
+            if proof != []:
+                errs.append('%s: macro null has no proof steps' % at)
+            continue
+        e = lib.get(c['macro']) if isinstance(c['macro'], str) else None
+        if not e:
+            errs.append('%s: entry %s is not in the library' % (at, c['macro']))
+            continue
+        if e['errors'] or not e['header']:
+            errs.append('%s: entry %s does not pass the library check' % (at, c['macro']))
+            continue
+        if not isinstance(proof, list) or not proof or not all(isinstance(p, str) and p.strip() for p in proof):
+            errs.append('%s: proof is a list of the entry\'s steps that show the change in play' % at)
+            continue
+        lines = called_lines(lib, e)
+        for p in proof:
+            if not re.match(r'^(waitfor|assert|shot) ', p.strip()):
+                errs.append('%s: proof %r is not a waitfor, assert or shot step' % (at, p))
+            elif fold(p) not in lines:
+                errs.append('%s: proof %r is not a step of entry %s or of an entry it calls' % (at, p, e['name']))
+    return errs
+
+
+def called_lines(lib, e, seen=None):
+    """The lines of entry E as it runs (Library.entry_lines) and of every entry it calls, by its call steps."""
+    seen = set() if seen is None else seen
+    if e['name'].lower() in seen:
+        return set()
+    seen.add(e['name'].lower())
+    lines = set(lib.entry_lines(e))
+    for line in list(lines):
+        words = line.split()
+        if len(words) >= 2 and words[0] == 'call':
+            sub = lib.get(words[1])
+            if sub and sub['header'] and not sub['errors']:
+                lines |= called_lines(lib, sub, seen)
+    return lines
 
 
 def sweep_media(lib, e):
@@ -3296,8 +3484,123 @@ def render_quest_page(lib, quest, rows, version=None):
     return '\n'.join(out)
 
 
+# ---- the checks of each feature row (docs/macros/features.md and the summary of docs/macros/README.md) ----
+
+FEATURES_PAGE = PAGES + '/features.md'
+
+
+def row_checks(lib, rows=None):
+    """Each row of docs/complete-game.json that has a check, in the table's order: {'row', 'name', 'checks', 'counts'}.
+    Its checks are the entries that name it: its sweep row's entry, every entry whose feature it is, and each claim of
+    the claims list on it (a claim with no entry is a check of its own, by its id). Each check's state, as the quest
+    chart's rungs (rung_state): PASSED (its last PASS try in the tries ledger, with its version, build and run, or its
+    last-pass row written before the ledger began), WRITTEN (in the library, no pass yet; a pass only through a declared
+    intervention too) or MISSING (no entry: the name is no entry of the library, or a claim has none yet). Generated
+    from the library, the lists and the ledger, never typed."""
+    if rows is None:
+        rows, _ = ledger(lib)
+    best, feats = last_of(rows, passed=True), lib.features()
+    found = {k: {} for k in feats}
+
+    def add(row, name, source, why=None):
+        if not isinstance(row, str) or row not in found or not isinstance(name, str):
+            return
+        c = found[row].setdefault(name.lower(), {'name': name, 'from': [], 'why': why})
+        if source not in c['from']:
+            c['from'].append(source)
+    sweep = lib.sweep() or {}
+    for r in sweep.get('rows') if isinstance(sweep.get('rows'), list) else ():
+        if isinstance(r, dict):
+            add(r.get('row'), r.get('macro'), 'the sweep list')
+    for e in sorted(lib.entries.values(), key=lambda e: e['name']):
+        if e['header'] and not e['errors']:
+            add(e['header'].get('feature'), e['name'], 'its feature')
+    claims = lib.claims() or {}
+    for c in claims.get('claims') if isinstance(claims.get('claims'), list) else ():
+        if not isinstance(c, dict) or not isinstance(c.get('id'), str):
+            continue
+        if isinstance(c.get('macro'), str):
+            add(c.get('row'), c['macro'], 'claim ' + c['id'])
+        else:
+            add(c.get('row'), 'claim ' + c['id'], 'claim ' + c['id'], c.get('why') or 'no entry yet')
+    out = []
+    for key, checks in found.items():
+        if not checks:
+            continue
+        items = []
+        for c in checks.values():
+            if c['why'] is not None:
+                state, text = 'MISSING', 'no entry yet: %s' % c['why']
+            else:
+                s, text = rung_state(lib, best, c['name'])
+                state = 'PASSED' if s == 'passed' else 'MISSING' if s == 'missing' else 'WRITTEN'
+            items.append({'name': c['name'], 'from': c['from'], 'state': state, 'text': text})
+        items.sort(key=lambda i: (CHART_STATES.index(i['state']), i['name']))
+        counts = {s: sum(1 for i in items if i['state'] == s) for s in CHART_STATES}
+        out.append({'row': key, 'name': feats[key], 'checks': items, 'counts': counts})
+    return out
+
+
+def counts_text(n, counts):
+    """The total line of a row's checks: 'N checks: P passed in play, W written, M missing'."""
+    return '%d check%s: %d passed in play, %d written, %d missing' % (
+        n, '' if n == 1 else 's', counts['PASSED'], counts['WRITTEN'], counts['MISSING'])
+
+
+def row_checks_total(items):
+    counts = {s: sum(it['counts'][s] for it in items) for s in CHART_STATES}
+    return sum(len(it['checks']) for it in items), counts
+
+
+def render_features_page(lib, rows, version=None):
+    """docs/macros/features.md: every feature row with a check, its checks and each one's state."""
+    items = row_checks(lib, rows)
+    n, counts = row_checks_total(items)
+    out = ['# Checks per feature row', '', _generated_line(lib.root, TRIES, version), '',
+           'Every row of [docs/complete-game.json](../complete-game.json) that has a check of the macro library: the '
+           'entry on its row of the sweep list ([tests/macros/sweep.json](../../tests/macros/sweep.json)), every entry '
+           'whose feature it is, and each claim on it of the claims list '
+           '([tests/macros/claims.json](../../tests/macros/claims.json): the changes a release calls made and tested '
+           'and not seen in play). Each check is PASSED (its last pass in play, with its version, build and run, from '
+           'the tries ledger [tests/macros/tries.json](../../tests/macros/tries.json) or a pass recorded before it), '
+           'WRITTEN (in the library, no pass yet) or MISSING (no entry yet). This page is generated by '
+           '`tools/macro_library.py index write`; do not edit it by hand. The summary of all rows is in '
+           '[README.md](README.md#checks-per-feature-row).', '',
+           'All rows: %s.' % counts_text(n, counts), '']
+    for it in items:
+        out += ['## %s (`%s`)' % (esc(it['name']), it['row']), '', counts_text(len(it['checks']), it['counts']) + '.',
+                '', '| Check | Named by | Status |', '| --- | --- | --- |']
+        for c in it['checks']:
+            out.append('| `%s` | %s | **%s**: %s |' % (c['name'], esc(', '.join(c['from'])), c['state'],
+                                                       esc(c['text'])))
+        out.append('')
+    if not items:
+        out += ['No row has a check yet.', '']
+    return '\n'.join(out)
+
+
+def render_row_summary(lib, rows):
+    """The summary table of docs/macros/README.md: each feature row with a check, its counts, and the total line."""
+    items = row_checks(lib, rows)
+    n, counts = row_checks_total(items)
+    out = ['## Checks per feature row', '',
+           'Each row of docs/complete-game.json that has a check (its sweep row\'s entry, an entry whose feature it '
+           'is, or a claim of [tests/macros/claims.json](../../tests/macros/claims.json)) with the count of its checks '
+           'passed in play, written and missing; each check with its state on [features.md](features.md).', '',
+           '| Row | Checks | Passed in play | Written | Missing |', '| --- | --- | --- | --- | --- |']
+    for it in items:
+        c = it['counts']
+        out.append('| %s (`%s`) | %d | %d | %d | %d |' % (esc(it['name']), it['row'], len(it['checks']), c['PASSED'],
+                                                        c['WRITTEN'], c['MISSING']))
+    if not items:
+        out.append('| none | | | | |')
+    out += ['', '**All rows: %s.**' % counts_text(n, counts), '']
+    return out
+
+
 def render_pages_index(lib, rows, quests, version=None):
-    """docs/macros/README.md: the quest pages, each with its entries, tries and branches."""
+    """docs/macros/README.md: the quest pages, each with its entries, tries and branches; the checks of every feature
+    row counted."""
     feats = lib.features()
     points = points_of(rows)
     out = ['# Quest tries and outcomes', '', _generated_line(lib.root, TRIES, version), '',
@@ -3324,14 +3627,17 @@ def render_pages_index(lib, rows, quests, version=None):
     out += ['', '%d tries of entries outside the quest rows: their last try is in [MACROS.md](../MACROS.md), and '
             '`tools/macro_library.py untried NAME` lists the Choice rows their runs listed and no try took.'
             % len(other), '']
+    out += render_row_summary(lib, rows)
     return '\n'.join(out)
 
 
 def render_pages(lib, version=None):
-    """{path: text} of every generated page: docs/MACROS.md, docs/macros/README.md and each quest page."""
+    """{path: text} of every generated page: docs/MACROS.md, docs/macros/README.md, docs/macros/features.md and each
+    quest page."""
     rows, _ = ledger(lib)
     quests = quests_shown(lib, rows)
-    out = {INDEX: render_index(lib, version, rows), PAGES_INDEX: render_pages_index(lib, rows, quests, version)}
+    out = {INDEX: render_index(lib, version, rows), PAGES_INDEX: render_pages_index(lib, rows, quests, version),
+           FEATURES_PAGE: render_features_page(lib, rows, version)}
     for q in quests:
         out['%s/%s.md' % (PAGES, q)] = render_quest_page(lib, q, rows, version)
     return out

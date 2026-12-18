@@ -10,7 +10,7 @@
 #% place: map lighthouse cell "Seyda Neen, Lighthouse" interior base local 45 45 -40 ref 483473 object bookskill_unarmored1
 #% expect: in-play
 #% budget: 600
-#% last-pass: unrecorded
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
 #% end
 # The seen-in-play sweep (tests/macros/sweep.json, row skill-books). The book "The Wraith's Wedding Dowry" teaches
 # Unarmored (Morrowind.esm BKDT skill 17). Hors is a Barbarian, for whom Unarmored is a minor skill: 15 at the start

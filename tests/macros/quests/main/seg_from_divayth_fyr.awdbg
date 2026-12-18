@@ -1,0 +1,32 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save divayth_fyr: the events on, the place, the journal and what the player carries checked after its load, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 4133.9 4895.7 14842.7 ref 370589 object "divayth fyr"
+#% expect: loaded; map ri7f818982ea; journal A2_3_CorprusCure = 25
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save divayth_fyr (left by
+# quests/main/from_corprus_orders_to_divayth_fyr: its quicksave beside Divayth Fyr in the Hall of Fyr). The harness
+# loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks, after the load, the
+# state the save must hold (Corprus Cure at 25, the artifact given away), and the level (3).
+echo ladder start: from the waypoint save divayth_fyr beside Divayth Fyr in the Hall of Fyr
+dbg logtofile r25-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map ri7f818982ea
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 25
+assert item misc_dwrv_artifact50 = 0
+assert item p_levitation_q >= 3
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

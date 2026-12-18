@@ -1,0 +1,33 @@
+#% macro 1
+#% what: From the waypoint save raesa_report: to Gnaar Mok, its scout asked about Ilunibi (the journal holds at 10), the cave's door on Khartag Point used, kept over ilunibi_mouth
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save raesa_report from quests/main/from_sixth_house_orders_to_raesa_report
+#% place: map rib1fd0c30b5 interior base cell "Buckmoth Legion Fort, Interior" local 1.3 503.9 -121.0 ref 352879 object "raesa pullia"
+#% place: map ri1a7d76a4ea interior base cell "Gnaar Mok, Druegh-jigger's Rest" local 4052.1 4242.9 14487.8 ref 113180 object "balan"
+#% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 3968.0 6048.0 1600.0 ref 380125 object "door_cavern_doors10"
+#% expect: map rie27652d0e2; journal A2_2_6thHouse = 10; health > 0
+#% budget: 2400
+#% last-pass: unrecorded
+#% saves: ilunibi_mouth
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 20 (Morrowind.esm, quest A2_2_6thHouse holds at 10). It
+# starts from the save raesa_report that quests/main/from_sixth_house_orders_to_raesa_report leaves (the harness loads
+# it first: tests/macros/README.md, "Running one"). The stages: start (seg_from_raesa_report); gnaarmok and scout
+# (seg_gnaar_mok_scout: one leg to Balan the scout in Gnaar Mok, a declared teleport, and the topic Ilunibi, whose
+# answer marks Khartag Point on the map and sets no index); ilunibi (seg_ilunibi_entrance: the cave's door outside, a
+# declared teleport, then used, into the Carcass of the Saint); mouthkept (seg_kept_ilunibi_mouth: the journal over a
+# quicksave and its load, the waypoint save ilunibi_mouth). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_raesa_report
+call quests/main/seg_gnaar_mok_scout
+call quests/main/seg_ilunibi_entrance
+call quests/main/seg_kept_ilunibi_mouth
+call quests/main/seg_end

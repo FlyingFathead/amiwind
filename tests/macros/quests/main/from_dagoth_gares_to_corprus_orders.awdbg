@@ -1,0 +1,32 @@
+#% macro 1
+#% what: From the waypoint save dagoth_gares: back to Caius in Balmora, the corprus cure orders (Traveller rank, the Dwemer artifact, 1000 gold), Tel Fyr asked, kept over corprus_orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save dagoth_gares from quests/main/from_souls_rattle_to_dagoth_gares
+#% place: map ria8bd10187b interior base cell "Ilunibi, Soul's Rattle" local 4159.3 4786.9 12223.9 ref 470765 object "dagoth gares"
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% expect: journal A2_3_CorprusCure = 5; item misc_dwrv_artifact50 = 1; item gold_001 >= 1800; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% saves: corprus_orders
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 23 (Morrowind.esm, quest A2_3_CorprusCure to 5). It
+# starts from the save dagoth_gares that quests/main/from_souls_rattle_to_dagoth_gares leaves, where Dagoth Gares fell
+# in Ilunibi, Soul's Rattle, A2_2_6thHouse finished at 50 and the player carrying corprus (the harness loads it first:
+# tests/macros/README.md, "Running one"). The stages: start (seg_from_dagoth_gares); caiuscure, traveler and telfyr
+# (seg_caius_corprus: one leg to Caius in Balmora, a declared teleport; orders asked by the link in his greeting, two
+# Continues: promoted to Traveler, the Dwemer artifact, 1000 gold and three Levitation potions, A2_3_CorprusCure 1; Tel
+# Fyr asked by its link in that answer, 5); curekept (seg_kept_corprus_orders: the journal over a quicksave and its
+# load, the waypoint save corprus_orders). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_dagoth_gares
+call quests/main/seg_caius_corprus
+call quests/main/seg_kept_corprus_orders
+call quests/main/seg_end

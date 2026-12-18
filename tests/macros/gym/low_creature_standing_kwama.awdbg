@@ -1,0 +1,40 @@
+#% macro 1
+#% what: The player's blows standing at a kwama forager in the gym ring, view level then on its body, the fighters' cone off: each blow found by the crosshair's column or not at all
+#% feature: melee-ranged
+#% register: PLAYER-MELEE-MISSES-LOW-CREATURE-73
+#% todo: PLAYER-MELEE-MISSES-LOW-CREATURE-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, give-items, gym-workout, force-target, set-stats
+#% start: map seyda
+#% place: map gym interior local -60 80 17 facing 90 tilt 0
+#% expect: loaded; health > 0
+#% budget: 1800
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% end
+# The check in play of the v0.0.74-dev4 fix 7b698c2c0 against a kwama forager (its box top 12.1 over its origin, one of
+# the lowest land creatures). Short Blade 75 after the kit: at the new character's Short Blade 5 the original's hit
+# chance against a forager is 10, and six blows that all miss say nothing of the reach. PASS: in both parts every blow
+# line reads "finds <the creature> by the crosshair's column"; no "swing at no one".
+call smoke/hors_new_game
+call gym/gym_enter lowmelee 75
+call gym/kit_give shortblade 100
+player->setshortblade 75
+dbg combat melee exact
+dbg combat contact off
+dbg hud on
+call gym/ring_partner "kwama forager"
+echo low creature: part 1, the view level, standing, 6 blows
+dbg gym ring strike 6
+waitfor line "Gym: the ring, strike 6, partner " timeout 10
+sleep 0.5
+dbg aim follow off
+dbg aim 0 0
+waitfor line "Gym: strike, " timeout 300
+echo low creature: part 2, the view on its body, standing, 6 blows
+dbg gym ring strike 6
+waitfor line "Gym: the ring, strike 6, partner " timeout 10
+waitfor line "Gym: strike, " timeout 300
+dbg combat contact on
+dbg combat
+assert health > 0

@@ -1,0 +1,37 @@
+#% macro 1
+#% what: From the waypoint save urshilaku_orders: to the Urshilaku camp, Zabamund's permission bought with a tribute, Sul-Matuul's initiation rite and the way to the burial caverns, kept over bonebiter_orders
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save urshilaku_orders from quests/main/from_zainsubani_to_urshilaku_orders
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map ri46df5625c0 interior base cell "Urshilaku Camp, Zabamund's Yurt" local 43.5 601.4 -231.2 ref 130268 object "zabamund"
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
+#% expect: journal A2_1_MeetSulMatuul = 42; health > 0
+#% budget: 2400
+#% last-pass: v0.0.74 b4c5ce1 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% saves: bonebiter_orders
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 15 (Morrowind.esm, quest A2_1_MeetSulMatuul, Meet
+# Sul-Matuul). It starts from the save urshilaku_orders that quests/main/from_zainsubani_to_urshilaku_orders leaves
+# (the harness loads it first: tests/macros/README.md, "Running one"). The stages: start (seg_from_urshilaku_orders);
+# zabamund and tribute (seg_zabamund_tribute: one leg to Zabamund in his yurt, a declared teleport, and the tribute of
+# 200 gold, A2_1_MeetSulMatuul 35); ashkhan, three legs walked: out of Zabamund's yurt by its door 130229
+# (seg_urshilaku_door_out, the camp's exterior cell -4,18), across the camp to the Ashkhan's yurt and in by its door
+# 124311 (seg_walked_door_leg), and to Sul-Matuul inside; rite and caverns (seg_sul_matuul_rite: his initiation rite,
+# 40, and the way to the burial caverns, 42); ritekept (seg_kept_rite: the journal over a quicksave and its load, the
+# waypoint save bonebiter_orders). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_urshilaku_orders
+call quests/main/seg_zabamund_tribute
+call quests/main/seg_urshilaku_door_out ashkhan 1 3 130229 "Zabamund's yurt's door out to the camp, reference 130229" r15-ashkhan-leg1
+call quests/main/seg_walked_door_leg ashkhan 2 3 124311 ridb50846d67 "across the camp to the Ashkhan's yurt's door, reference 124311" r15-ashkhan-leg2
+call quests/main/seg_sul_matuul_rite
+call quests/main/seg_kept_rite
+call quests/main/seg_end

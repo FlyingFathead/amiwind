@@ -1,6 +1,6 @@
 # CHIM Progress Tracker
 
-_Last updated with AmiWind v0.0.74 (17 December 2026)._
+_Last updated with AmiWind v0.0.75-dev2 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -46,7 +46,7 @@ _Last updated with AmiWind v0.0.74 (17 December 2026)._
 
 <!-- BEGIN GENERATED CURRENT STATE: from docs/chim/progress-state.json and docs/mwscript-features.json; run python3 tools/cell_progress_state.py render -->
 
-_Counted from the tracker data generated 2026-12-14: newest ingested build **v0.0.73 (7accb287)**, built 2026-12-06; the release, 0.0.74, has no ingested build yet, so these are the figures of the newest ingested one. Every number below is read from that data and from the MWScript tracker when this block is rendered; none is typed by hand._
+_Counted from the tracker data generated 2026-12-17: newest ingested build **v0.0.74 (b4c5ce19)**, built 2026-12-06; the version in development, 0.0.75-dev2, has no ingested build yet, so these are the figures of the newest ingested one. Every number below is read from that data and from the MWScript tracker when this block is rendered; none is typed by hand._
 
 ### Ready, per land
 
@@ -65,7 +65,7 @@ Ready = in the game on CHIM, the same for every land. Open terrain: the land's e
 
 ### Exterior cells, per land
 
-The tracker draws the open world as one square per cell. "On CHIM" counts what a frame of the newest build's CHIM world owns; the audit columns count cells by their measured status ("done" is complete, awaiting lighting, passed or empty sea; every figure and definition: [what we count](CELL_TRACKER.md#what-we-count)). Eligible for v0.0.74: 1,390 of 1,390 cells.
+The tracker draws the open world as one square per cell. "On CHIM" counts what a frame of the newest build's CHIM world owns; the audit columns count cells by their measured status ("done" is complete, awaiting lighting, passed or empty sea; every figure and definition: [what we count](CELL_TRACKER.md#what-we-count)). Eligible for v0.0.75: 1,390 of 1,390 cells.
 
 | Land | On CHIM in the newest build | Done (audited) | Fully approved cells | Fully approved terrain | Awaiting lighting | Passed, something deferred | Not started |
 | :-- | --: | --: | --: | --: | --: | --: | --: |
@@ -94,7 +94,7 @@ Rooms that are in the game as room maps of our own, not as CHIM rooms: Imperial 
 
 ### Scripting
 
-Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 17 December 2026 for AmiWind v0.0.74 with the builder's own compiler: 1,074 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 8 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
+Counted from the MWScript tracker ([MWScript features](../MWSCRIPT_FEATURES.md)), measured 18 December 2026 for AmiWind v0.0.75-dev2 with the builder's own compiler: 1,074 of the 1,074 scripts the original game uses run as scripts or are AmiWind adaptations (1,066 run, 8 adaptations: AmiWind's own code does every step of the script); 11,542 script records are bound to placed objects.
 
 | State | Scripts |
 | :-- | --: |
@@ -110,7 +110,7 @@ Per game file (not yet = every other state: own code with steps open, a function
 | Bloodmoon | 310 | 310 | 0 | 0 | 26 |
 | **All** | 1,074 | 1,066 | 8 | 0 | 133 |
 
-A script that runs is not yet a script that plays as the original. Of the 259 functions the scripts call, 167 have the original's effect in play in full, 88 in part and 4 none; 7 have something seen in play so far (the rest is read from the source or kept by a test).
+A script that runs is not yet a script that plays as the original. Of the 259 functions the scripts call, 167 have the original's effect in play in full, 88 in part and 4 none; 8 have something seen in play so far (the rest is read from the source or kept by a test).
 
 133 more scripts are not used in the original game (they never run there either: test and example scripts, replaced versions, cut content); they are not counted toward completion and are listed apart on that page.
 
@@ -120,6 +120,16 @@ Cells on CHIM (land + sea) in each ingested build since v0.0.49, from the tracke
 
 | Build | Built | Vvardenfell | Solstheim | Mournhold | All cells on CHIM |
 | :-- | --: | --: | --: | --: | --: |
+| v0.0.74 (b4c5ce19) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.74-dev9 (d80b1a4c) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.74-dev8 (1da81243) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.74-dev7 (3d5e8615) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.74-dev6 (3be10ff5) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.74-dev5 (de107114) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.74-dev4 (7b698c2c) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.74-dev3 (d3b490c4) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.74-dev2 (716b1ed5) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
+| v0.0.74-dev1 (ddea2a49) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.73 (7accb287) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.73-dev9 (11e434ed) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |
 | v0.0.73-dev8 (2736a5b6) | 2026-12-06 | 1,292 + 1,029 | 144 + 79 | 11 + 0 | 2,555 |

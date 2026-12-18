@@ -1,6 +1,6 @@
 # Gameplay recorder
 
-_Last updated with AmiWind v0.0.74-dev9 (17 December 2026)._
+_Last updated with AmiWind v0.0.74 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -453,6 +453,15 @@ first form alive, Sunder does no harm for four seconds with god mode off, and a 
 greeting's reach. What the command sets
 and the record each part comes from: `config/endgame-start.json` and
 [AMIWIND_CONSOLE_COMMANDS.md](AMIWIND_CONSOLE_COMMANDS.md).
+
+A sixth, `tests/sessions/endgame_whole.txt`, plays the whole end of the main quest in one run: the fifth journey's
+steps (the debug start, the door on foot, the walk towards Dagoth Ur), then those of `endgame_full.txt` from the first
+kill to the Ring of Azura, the cell door last. On the way it takes stills and clips of the places where the ending
+still differs from the original: the death sparkles' place before and after the first kill, the chamber's colours
+with no light of the player's (at the arrival, round the Heart before the first strike and after its death, after the
+end script, and before and after a light near the player goes out), the living Heart and its death from beside it at
+its own height, the inside of the exit drum while it turns back, and Azura's place for the nine seconds after the
+ending video. The coordinates overlay is in every still; the checks are those of the two journeys it joins.
 
 Each part of a journey (`part A`, `part B`) runs as its own game: part B starts the engine again and loads the save
 part A wrote. The journey file is the session-script language of `tools/engine_smoke.py` with four more words:

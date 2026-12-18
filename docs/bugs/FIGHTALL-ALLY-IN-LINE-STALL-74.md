@@ -4,21 +4,24 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Open, since 16 December 2026, in v0.0.74-dev7 |
-| Last checked | 16 December 2026, in v0.0.74-dev7, a report (time not recorded) |
-| Status reason | The fix shipped in v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124), 16 December 2026; not confirmed in play yet. |
+| Status | Open, since 18 December 2026, in v0.0.75-dev1 |
+| Last checked | 18 December 2026 08:52 UTC, in v0.0.75-dev2, in play, the fault not seen |
+| Status reason | Came back (reopened 1 time; last between v0.0.74-dev8 and v0.0.75-dev1). |
 | Filed | By a build check, on 16 December 2026 at 05:44 UTC, in v0.0.74-dev7 |
 | Closed | Not closed |
+| Reopened | &bull; 18 December 2026, 04:43 UTC, version v0.0.75-dev1 |
 | Where | The debug command that fights every hostile actor waits for a clear line to its target; when an ally stays in that line, its sidestep restarts its own give-up timer, so it stands in front of the target without striking while the target casts spells; reproduced by the automated run of the macro quests/main/from_mehra_milo_to_huleeya (tests/macros/quests/main/from_mehra_milo_to_huleeya.awdbg, the step at line 1; page docs/macros/quest-main.md) |
 | Map | not recorded |
 | Coordinates | not recorded |
 | First noticed | 16 December 2026, in v0.0.74-dev7 |
 | Reproduction | sometimes |
 | Duplicate of | no |
-| Persists in | v0.0.74-dev7 (last seen) |
-| Severity | medium: an automated quest run dies in a fight it should win; play by hand is not affected |
+| Persists in | v0.0.75-dev1 (last seen) |
+| Severity | high: Regressed in v0.0.75-dev1 (was medium): an automated quest run dies in a fight it should win; play by hand is not affected |
 | Family | Debug commands and remote control (`debug-commands`) |
 | Feature | The Toolkit and the project's tools (`tooling`) |
+| Regression guard | No guard recorded: no look book page and no REGRESSION marker names it |
+| Regression window | Came back between v0.0.74-dev8 (1c7c616) and v0.0.75-dev1 (15b584d) |
 | Playtest version | v0.0.74-dev7 |
 | From commit | source unknown, engine unknown, CHIM world unknown |
 | CHIM engine version | CHIM 0.2.2, engine unknown, world format 0.11 |
@@ -35,14 +38,32 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 
 | Stage | Who | Where | When | How | Why |
 | --- | --- | --- | --- | --- | --- |
-| fixed in source | a commit on the fight-aim branch, gated with the v0.0.74-dev8 assembly | v0.0.74-dev8 (1c7c616) | 2026-12-16 | the native fight tests (a line held by an ally for 60 s; the clock through unread frames) and the combat test of spell damage counted on the player, which fail on the earlier fight code | while another actor holds the line, the fight command steps one way, away from it, and walks in; its give-up time runs on real time and its own sidestep no longer restarts it; each spell cast and each effect on the player is logged and spell damage counts in the fight's damage taken. Seen in play only when the Huleeya fight passes on v0.0.74-dev8. |
-| shipped | the v0.0.74-dev8 snapshot build | v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124) | 2026-12-16 16:57 +0200 | the delivered build's commit 1da81243a holds the fix commit 1c7c616 (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | the main quest's tenth rung, an automated session | v0.0.75-dev2 (e1f5daf21, build 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf) | 2026-12-18 10:52 +0200 | the automated run of quests/main/from_mehra_milo_to_huleeya on the v0.0.75-dev2 image, one try, at 32 MB Fast: the fight command's trace in its console log, and the clip with stills cut from it | Black Shalk Cornerclub, Vivec (map vqi005): Huleeya held the line to the last thug, Urven Davor, from 2.1 s into that fight. At 4.1 s the command walked round him with the view held on him. The line was clear at 7.4 s and he died at 14.4 s, with no teleport. All three thugs died in 22.9 s and the rung passed, 199 of 199 steps. In the clip the view moves aside and he falls. One blow, 1 s into the first thug and before any walk round, struck her: FIGHTALL-SWINGS-THROUGH-ALLY-74. |
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-16 | v0.0.74-dev7 | noticed | v0.0.74-dev7 | - | - | - | test | - |
+| 2026-12-16T05:44Z | v0.0.74-dev7 | filed | - | - | - | - | a build check | - |
+| 2026-12-18 06:43 +0200 | v0.0.75-dev1 | seen again | - | - | - | - | - | Seen again on the v0.0.75-dev1 build: with a body in the line no longer stopping the automatic fight, a follower standing between the player and the last enemy kept the line blocked for about ten seconds; the sidestep did not clear it and ... |
+| 2026-12-18T04:43Z | v0.0.75-dev1 | came back | 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d | `vqi005` (interior, the base game; map file `Morrowind.esm`) | local 127 -66 0; facing W 279, tilt P:14; cell Vivec, Black Shalk Cornerclub; Vivec; from a session report | `urven davor`, Urven Davor, reference 217852; entity 9; model `unavailable`; position 97 -61 -15 | the developer | Came back between v0.0.74-dev8 (1c7c616) and v0.0.75-dev1 (15b584d). |
+
+Reopened, oldest first (each return, with its regression window: the cause lies between the closing's commit and the commit it was seen at):
+
+| n | When | Version | Window | Where | What |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 18 December 2026, 04:43 UTC | v0.0.75-dev1 | Came back between v0.0.74-dev8 (1c7c616) and v0.0.75-dev1 (15b584d) | `vqi005` (interior, the base game; map file `Morrowind.esm`); local 127 -66 0; facing W 279, tilt P:14; cell Vivec, Black Shalk Cornerclub; Vivec; from a session report; clicked on `urven davor`, Urven Davor, reference 217852; entity 9; model `unavailable`; position 97 -61 -15 | Seen again on the v0.0.75-dev1 build: with a body in the line no longer stopping the automatic fight, a follower standing between the player and the last enemy kept the line blocked for about ten seconds; the sidestep did not clear it and ... |
 
 Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
 
 - 2026-12-16: reported in v0.0.74-dev7
-- 2026-12-16: fixed in source: a commit on the fight-aim branch, gated with the v0.0.74-dev8 assembly, v0.0.74-dev8 (1c7c616); the native fight tests (a line held by an ally for 60 s; the clock through unread frames) and the combat test of spell damage counted on the player, which fail on the earlier fight code: while another actor holds the line, the fight command steps one way, away from it, and walks in; its give-up time runs on real time and its own sidestep no longer restarts it; each spell cast and each effect on the player is logged and ...
-- 2026-12-16 16:57 +0200: shipped: the v0.0.74-dev8 snapshot build, v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124); the delivered build's commit 1da81243a holds the fix commit 1c7c616 (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-16: Before the regression: fixed in source, v0.0.74-dev8 (1c7c616) (a commit on the fight-aim branch, gated with the v0.0.74-dev8 assembly; the native fight tests (a line held by an ally for 60 s; the clock through unread frames) and the ...
+- 2026-12-16 16:57 +0200: Before the regression: shipped, v0.0.74-dev8 (1da81243a, build 2026_12_16_v0.0.74-dev8_full-v0.0.74-dev8_1da8124) (the v0.0.74-dev8 snapshot build; the delivered build's commit 1da81243a holds the fix commit 1c7c616 (in its git history) ...
+- 2026-12-18 06:43 +0200: seen again in v0.0.75-dev1: Seen again on the v0.0.75-dev1 build: with a body in the line no longer stopping the automatic fight, a follower standing between the player and the last enemy kept the line blocked for about ten seconds; the sidestep did not clear it and ...
+- 2026-12-18 06:43 +0200: v0.0.75-dev1: Came back in v0.0.75-dev1 after its fix (v0.0.74-dev8, closed internally) did not hold: Seen again on the v0.0.75-dev1 build: with a body in the line no longer stopping the automatic fight, a follower standing between the player and the ...
+- 2026-12-18 10:52 +0200: confirmed in play: the main quest's tenth rung, an automated session, v0.0.75-dev2 (e1f5daf21, build 2026_12_18_v0.0.75-dev2_full-v0.0.75-dev2_e1f5daf); the automated run of quests/main/from_mehra_milo_to_huleeya on the v0.0.75-dev2 image, one try, at 32 MB Fast: the fight command's trace in its console log, and the clip with stills cut from it: Black Shalk Cornerclub, Vivec (map vqi005): Huleeya held the line to the last thug, Urven Davor, from 2.1 s into that fight.
+- 2026-12-18T04:43Z: came back in v0.0.75-dev1 (closed internally in v0.0.74-dev8 before): Seen again on the v0.0.75-dev1 build: with a body in the line no longer stopping the automatic fight, a follower standing between the player and the last enemy kept the line blocked for about ten seconds; the sidestep did not clear it and ...
 
 <!-- END GENERATED TIMELINE -->
 
@@ -84,6 +105,7 @@ Family: Debug commands and remote control (`debug-commands`). dbg commands, tele
 - [DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68](DBG-COMBAT-CALM-LEAVES-HOSTILE-MARK-68.md): `dbg combat calm` ends the fights but leaves the actors marked as hostile, so they still refuse to talk
 - [DBG-CONTAINER-AIM-NO-SPOT-59](DBG-CONTAINER-AIM-NO-SPOT-59.md): aw_placed container aim finds no standing spot the room collision accepts in Arrille's Tradehouse
 - [DBG-CONTAINER-AIM-OUT-OF-REACH-67](DBG-CONTAINER-AIM-OUT-OF-REACH-67.md): aw_placed container aim stands the player 40 units from the container, past the reach for a container on the floor, and aims above a small one
+- [DBG-CONTAINER-AIM-STALE-ROW-75](DBG-CONTAINER-AIM-STALE-ROW-75.md): The debug container aim, outdoors in another cell, names another object as its target and leaves the view where the use key reaches a neighbouring crate
 - [DBG-DBATTACK-ASLEEP-COUNT-67](DBG-DBATTACK-ASLEEP-COUNT-67.md): dbg dbattack reports no sleeping frame and a dead assassin when the attack wakes the player in the rest's first frame
 - [DBG-DOOR-GO-AIM-CHIM-59](DBG-DOOR-GO-AIM-CHIM-59.md): aw_hinged_door go does not bring the door under the crosshair in a CHIM room
 - [DBG-ENTITY-INSPECT-39](DBG-ENTITY-INSPECT-39.md): Requested click-to-pin raw entity and reference inspection

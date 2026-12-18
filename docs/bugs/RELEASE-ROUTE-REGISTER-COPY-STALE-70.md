@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 13 December 2026, in v0.0.73 |
-| Last checked | 30 November 2026, in v0.0.70, a report (time not recorded) |
-| Status reason | Not seen or checked since v0.0.70 (4 releases); the last look: first noticed, 30 November 2026. |
+| Status | Open, since 30 November 2026, in v0.0.70 |
+| Last checked | 17 December 2026 15:05 UTC, in v0.0.74, a report |
+| Status reason | Seen within the last 3 releases: last seen 17 December 2026, in v0.0.74. |
 | Filed | By the developer, on 30 November 2026, time not recorded, in v0.0.71-dev1 |
 | Closed | Not closed |
 | Where | release tooling: the release route's second preflight (the trackers reconciled against the release tree's register) |
@@ -26,6 +26,25 @@
 | Platform or emulator | not in game (a fault of the release tooling; nothing in the game changes) |
 
 <!-- END GENERATED FACTS -->
+
+<!-- BEGIN GENERATED TIMELINE: edit docs/bugs/bugs.json (bug_register.py step, note, report), then run tools/bug_register.py render -->
+
+## Timeline
+
+Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
+
+| When | Version | Kind | Build or commit | Map | Coordinates | Clicked on | Who | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2026-11-30 | v0.0.71-dev1 | filed | - | - | - | - | the developer | - |
+| 2026-11-30 | v0.0.70 | noticed | v0.0.70 | - | - | - | developer | - |
+| 2026-12-17 17:05 +0200 | v0.0.74 | seen again | - | - | - | - | - | Seen again on the v0.0.74 release route: register entries filed after the release tree took its register copy stopped the final check until the register branch was merged in again. |
+
+Dated events, oldest first, from the entry's own data (first noticed, reports, history, closure steps, returns, the fix, a deferral):
+
+- 2026-11-30: reported in v0.0.70
+- 2026-12-17 17:05 +0200: seen again in v0.0.74: Seen again on the v0.0.74 release route: register entries filed after the release tree took its register copy stopped the final check until the register branch was merged in again.
+
+<!-- END GENERATED TIMELINE -->
 
 <!-- BEGIN GENERATED CATEGORY: edit docs/bugs/bugs.json, then run tools/bug_register.py render -->
 

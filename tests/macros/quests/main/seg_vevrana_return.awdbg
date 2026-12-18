@@ -1,0 +1,36 @@
+#% macro 1
+#% what: Vevrana Aryon on Holamayan's dock asked about the return to Vivec, answered Yes: her boat to Ebonheart is ready (A2_4_MiloGone stays at 50); her window left open for her Travel service
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map vf2419 exterior base cell "19,-5" region "Azura's Coast Region" local 4675.5 4994.5 99.3 global 160323.5 -35965.5 99.3 ref 295992 object "vevrana aryon"
+#% expect: screen dialogue; journal A2_4_MiloGone = 50; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 32 (Morrowind.esm, quest A2_4_MiloGone). Stage vevrana: her greeting at
+# A2_4_MiloGone 25 or more is Greeting 5 INFO 59291551081310749 (the first in the dialogue's order that holds; the
+# reference filter picks it), which names the return to Vivec; asked by its link: INFO 4809240791970322821 (by boat to
+# Ebonheart; Choice Yes 1, Not Yet 2), then Yes: INFO 2799136892859529576 (ready whenever the player is). Neither sets a
+# journal index: A2_4_MiloGone stays at 50. Her window stays open for the boat (stage boat).
+echo ladder vevrana: Vevrana Aryon on Holamayan's dock asked about the return to Vivec, answered Yes
+dbg logtofile r32-vevrana
+waitfor alive "vevrana aryon" timeout 30
+assert map vf2419
+assert journal A2_4_MiloGone = 50
+dbg interact ref 295992 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided link:return_to_vivec
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+assert journal A2_4_MiloGone = 50
+assert health > 0

@@ -1,0 +1,33 @@
+#% macro 1
+#% what: From the waypoint save corprus_orders: to Divayth Fyr at Tel Fyr, the Dwemer artifact given, his corprus talk and the cure he offers for Yagrum Bagarn's boots, kept over divayth_fyr
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target
+#% start: save corprus_orders from quests/main/from_dagoth_gares_to_corprus_orders
+#% place: map bmcaius interior base cell "Balmora, Caius Cosades' House" local -8.8 -48.0 18.1 ref 67647 object "caius cosades"
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 4133.9 4895.7 14842.7 ref 370589 object "divayth fyr"
+#% expect: journal A2_3_CorprusCure = 25; item misc_dwrv_artifact50 = 0; health > 0
+#% budget: 1800
+#% last-pass: unrecorded
+#% saves: divayth_fyr
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 24 (Morrowind.esm, quest A2_3_CorprusCure 15, 20 and
+# 25). It starts from the save corprus_orders that quests/main/from_dagoth_gares_to_corprus_orders leaves, in Caius
+# Cosades's house with the Dwemer artifact (the harness loads it first: tests/macros/README.md, "Running one"). The
+# stages: start (seg_from_corprus_orders); fyrroad, gift, corprus and offer (seg_divayth_fyr: one leg to Divayth Fyr
+# in the Hall of Fyr, a declared teleport; his greeting's offer answered by giving him the artifact, 15; corprus
+# disease asked from the topic list, 20, the Nerevarine prophecies explained and its Continue, 25); fyrkept
+# (seg_kept_divayth_fyr: the journal over a quicksave and its load, the waypoint save divayth_fyr). The inmates of the
+# Corprusarium are next: none of them is harmed (Divayth Fyr's greetings for a killed inmate lower his disposition
+# below what his potion needs). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_corprus_orders
+call quests/main/seg_divayth_fyr
+call quests/main/seg_kept_divayth_fyr
+call quests/main/seg_end

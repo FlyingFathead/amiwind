@@ -95,6 +95,20 @@ int ChimZone_AutoLookahead (unsigned long auto_bytes);
  * less: the measured 1,589,344 bytes (tools/engine_limits.py MEASURED_HUNK),
  * in KiB, rounded up. */
 #define CHIM_ROOM_REST_KIB	1553
+/* What such a room also leaves for the map's life after it has loaded, so the
+ * Hunk gap stays at chim_reserve_kib at the peak, as the engine's heap audit
+ * judges it (zone.c: "hunk-gap safety below 2 MiB" on the peak since the map
+ * began): the temporary high-Hunk blocks of play (a sound or a model file read
+ * whole before it goes into Quake's cache, COM_LoadStackFile) and the room's
+ * own entities between the take and the client's allocations. Measured on
+ * v0.0.74 at 32 MB Fast in Akulakhan's Chamber (AKULAKHAN-CHAMBER-32MB-STALL-53):
+ * the end fight's temporary blocks reached 215,232 bytes over the loaded Hunk
+ * (peak 11,755,648 against 11,540,416) and the map took 7,072 bytes between
+ * the take and the client's 1,589,344, so the take left a gap of 2,091,072 at
+ * the load and 1,875,840 at the fight's peak; 222,304 bytes in all, rounded up
+ * to the room's 64 KiB grain. A play that reads a larger file still prints
+ * the audit's warning, and the smoke still fails on it. */
+#define CHIM_ROOM_PLAY_KIB	256
 unsigned long ChimZone_RoomStep (unsigned long largest);
 
 void *ChimZone_Alloc (chim_user_t *user, int size, int kind, unsigned id);

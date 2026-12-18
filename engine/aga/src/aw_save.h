@@ -124,6 +124,15 @@ void AW_SaveChangesClear(aw_changes_t *changes);
 int AW_SaveDecodeShort(void);
 /* the bytes the last encode could not take for lack of memory (0: none; the save then says so) */
 int AW_SaveEncodeShort(void);
+/* SAVE-REFUSED-VALUE-RANGE-NIBANI-75: the first check that refused the last encode or decode, by name: the field, its
+ * value and its range ("the character's level 0 is out of its range 1..2147483647"), or what is wrong with it
+ * ("the character's current[fatigue] is not a number"); "" when that
+ * encode or decode refused nothing (or only for memory: AW_SaveEncodeShort, AW_SaveDecodeShort) */
+const char *AW_SaveRefusedField(void);
+/* a field the game may hold at any finite value (FLT_MAX: a number that is not infinite and not NaN), and the place a
+ * player or a far actor row may be at (the change list's +-1,000,000) */
+#define AW_SAVE_FLOAT_ANY 3.40282347e+38f
+#define AW_SAVE_PLACE_MAX 1000000.0f
 /* aw_mwhost.c binds these to the explored map (aw_mapfog.c; NULL: no section written, one read is left out):
  * ENCODE as AW_MapFogExport (OUT NULL: the bytes it needs, 0 nothing to keep), IMPORT a loaded save's section at its
  * spawn, after the actor block */

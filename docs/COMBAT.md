@@ -1,6 +1,6 @@
 # Combat and the Vivec Arena minigame
 
-_Last updated with AmiWind v0.0.74-dev8 (16 December 2026)._
+_Last updated with AmiWind v0.0.75-dev2 (18 December 2026)._
 
 <!-- contents start -->
 ## Contents
@@ -1045,19 +1045,33 @@ middle and its waist 9 to 16 below it. Only a tall person pressed right up again
 between the middles) has the top of its head out of the view. The view turns
 and tilts toward that point as the mouse turns it, at most 360 degrees a second. A swing starts only within reach, turned to the aim point (12 degrees across,
 24 up or down) and with the crosshair on the target by the same pick the inspect HUD uses (`dbg hud on`); when the
-crosshair holds something else (a post, another actor) the player waits two seconds, then sidesteps one way, away
-from what holds the line, and walks in past it while the target is more than half the reach away; after 10 seconds of
-real time with the line blocked the run ends, with one line naming what held it last, the way the sidestep went and
-the place (the map, the fighter's and the target's local position, the facing). The 10 seconds are counted on the
-clock, however long the frames take, and the fight's own sidestep or walk in, which can take the target out of the
+crosshair holds something else (a post, another actor) the player waits two seconds, then walks round the target at
+its striking reach, as a player walks round a companion standing in front: the view held on the target, a step to one
+side (first away from what holds the line), walking in when the gap is over 70 % of the reach and stepping back under
+35 %, the line read every frame and a swing the moment it is clear. When a way gets no further round for 0.6 seconds of
+play (a wall, a table, the companion's own body) or has gone 150 degrees round with the line still blocked (a companion
+that keeps walking back into it), the walk turns back the other way. After three turns, 15 seconds of play walking
+round, or 60 seconds of real time with the line blocked, the run ends with one line naming what held it last, the walk
+round (its last way, its turns, its seconds of play) and the place (the map, the fighter's and the target's local
+position, the facing): `dbg fightallhostiles: the line to NAME (entity N) stayed blocked S s of real time, last by NAME
+(entity M); the walk round it went left last, turned back 3 times, 6.1 s of play; at map ...`. The companion is never
+moved or told anything: the player walks round. Up to v0.0.75-dev2 the player sidestepped one way only and ended after
+10 seconds: with that way closed (a wall beside the target) or a companion walking back into the line, it stood in
+front of the target and never swung. A body never holds the line: the pick
+looks through every dead actor but the target, as the original's blow passes the dead (it skips them, and its line of
+sight tests only the world, the ground and doors). Up to v0.0.74 a body lying on the floor in front of the target held
+the crosshair, and the fight stood ten seconds without a swing and ended failed; the inspect HUD's own pin still names
+a body, to search it. The 60 seconds are counted on the
+clock, however long the frames take, and the fight's own walk round, which can take the target out of the
 strike's reach for a moment, does not start them again: only a clear line does, or the target moving off by more
-than the reach. Up to v0.0.74-dev7 they were counted in game time, at most 0.1 s a frame, started again by any such
+than the reach. The walk round's own measures (its 0.6 seconds, its 15 seconds) are seconds of play, the movement's
+own time, which a long frame does not stretch. Up to v0.0.74-dev7 they were counted in game time, at most 0.1 s a frame, started again by any such
 moment, and the sidestep went left and right in turn: a fight stood almost a minute in front of an enemy with a
 companion in the line, never swinging and never ending.
 The blow's own rule must take the target too: before a swing the fight asks
 which actor the swing's hit would take now, by the hit mode the swing uses (the crosshair's column, its ray, the hit
 cone, or the original's cone), and when that is another actor (a companion standing nearer in the crosshair's column)
-or no one, it does not swing and sidesteps the same way, with one line naming the actor the blow would find (`dbg
+or no one, it does not swing and walks round the target the same way, with one line naming the actor the blow would find (`dbg
 npcattack: no swing: the blow would find NAME (entity N) first, by the crosshair's column (gap G), not TARGET (entity
 M); a step aside`, or "would find no one"). With `developer 1` the debug log adds the place in that frame: `dbg
 npcattack: no swing at: map MAP, the fighter local X Y Z, facing W 270 P:0; the target local X Y Z; in the way

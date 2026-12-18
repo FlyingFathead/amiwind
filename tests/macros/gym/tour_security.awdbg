@@ -11,7 +11,7 @@
 #% place: map gym interior local -36 0 17 facing 90 tilt 52
 #% expect: loaded; map seyda; health > 0
 #% budget: 3300
-#% last-pass: v0.0.74-dev4 7b698c2c0 2026-12-15 2026_12_15_v0.0.74-dev4_full-v0.0.74-dev4_7b698c2
+#% last-pass: v0.0.74 b4c5ce192 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
 #% end
 # MACRO-LIBRARY-73, the gym tours (docs/STATS_GYM.md "Security"; tools/engine_smoke.py --macro gym/tour_security).
 # From the known start into the gym, its log tagged security and seeded, so tools/gym_reference.py check on that log

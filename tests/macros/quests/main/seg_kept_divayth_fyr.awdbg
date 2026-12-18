@@ -1,0 +1,39 @@
+#% macro 1
+#% what: The Corprus Cure journal over a quicksave and its load in the Hall of Fyr: every stage so far, the artifact given away, the gold and the potions, both quests' status; the waypoint save divayth_fyr
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map ri7f818982ea interior base cell "Tower of Tel Fyr, Hall of Fyr" local 4133.9 4895.7 14842.7 ref 370589 object "divayth fyr"
+#% expect: loaded; map ri7f818982ea; journal A2_3_CorprusCure = 25
+#% budget: 900
+#% last-pass: unrecorded
+#% end
+# JOURNAL-QUEST-SAVE-CHECK-74: the journal kept over a quicksave and its load in the Hall of Fyr at Tel Fyr. Every
+# journal stage set so far is read back by an assert, the artifact given away, the gold and the Levitation potions
+# kept, and the quests' status by dbg quest: A2_2_6thHouse finished at 50, A2_3_CorprusCure active at 25. The quicksave
+# is the waypoint save divayth_fyr (slot 0 of the run's character): the Corprusarium and Yagrum Bagarn next.
+echo ladder fyrkept: the journal over a quicksave and its load in the Hall of Fyr, the waypoint save divayth_fyr
+dbg logtofile r24-fyrkept
+aw_quicksave
+waitfor line "Saved Quicksave" timeout 120
+aw_quickload
+waitfor line "Game restored" timeout 300
+waitfor loaded timeout 300
+dbg screenshot after-load
+assert map ri7f818982ea
+assert journal A1_1_FindSpymaster = 18
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 50
+assert journal A2_3_CorprusCure = 25
+assert item misc_dwrv_artifact50 = 0
+assert item p_levitation_q >= 3
+assert item gold_001 >= 1800
+dbg quest A2_2_6thHouse
+waitfor line "stage 50 now, finished" timeout 10
+dbg quest A2_3_CorprusCure
+waitfor line "stage 25 now, active" timeout 10
+assert health > 0

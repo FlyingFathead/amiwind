@@ -1,0 +1,46 @@
+#% macro 1
+#% what: Gilvas Barelo, the abbot of Holamayan, asked about the lost prophecies and its Continue: The Lost Prophecy, The Seven Curses and Kagrenac's Tools given (A2_4_MiloGone 50)
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: map ri2b39324e8f interior base cell "Holamayan Monastery" local 1099.4 396.7 -610.1 ref 472806 object "gilvas barelo"
+#% expect: journal A2_4_MiloGone = 50; item bk_thelostprophecy = 1; health > 0
+#% budget: 600
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73, the main quest's rung 31 (Morrowind.esm, quest A2_4_MiloGone). Stage gilvas: the abbot stands in
+# the monastery's hall (reference 472806). His greeting at A2_4_MiloGone 20 or more is Greeting 5 INFO
+# 604128052237064099 (the first of his two in the dialogue's order; the reference filter picks it), which names no
+# topic, so the lost prophecies are asked from the topic list: INFO 2503712409524725855 (two passages of the Apographa
+# copied for the player; Choice Continue 1), then the Continue: INFO 1989213207236428662 (Journal A2_4_MiloGone 50, then
+# 49, which the journal dates as an entry but never lowers the stage to; Player->AddItem bk_TheLostProphecy,
+# bk_TheSevenCurses and bk_Kagrenac'sTools, one each). Item ids are read in lower case, as the game's lines print them.
+echo ladder gilvas: Gilvas Barelo asked about the lost prophecies, and their copies given
+dbg logtofile r31-gilvas
+waitfor alive "gilvas barelo" timeout 30
+assert map ri2b39324e8f
+assert journal A2_4_MiloGone = 22
+dbg interact ref 472806 auto path
+waitfor line "interact: done" timeout 300
+waitfor line "interact: done: dialogue opened" timeout 1
+dbg screenshot talk-opened
+dbg autodialogue guided topic:lost_prophecies
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+dbg autodialogue guided choice:1
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor journal A2_4_MiloGone = 50 timeout 10
+dbg screenshot journal-milogone-50
+assert item bk_thelostprophecy = 1
+assert item bk_thesevencurses = 1
+assert item bk_kagrenac'stools = 1
+dbg autodialogue guided goodbye
+waitfor line "Autodialogue: done" timeout 120
+waitfor line "Autodialogue: done: OK" timeout 1
+waitfor screen game timeout 30
+assert health > 0

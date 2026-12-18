@@ -1,0 +1,84 @@
+#% macro 1
+#% what: The automatic fight command fights three foes with an ally beside them and never stands still or strikes the ally: Huleeya follows the player in the Black Shalk Cornerclub while the three thugs attack
+#% feature: tooling
+#% register: FIGHTALL-SWINGS-THROUGH-ALLY-74, FIGHTALL-ALLY-IN-LINE-STALL-74
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, teleport, god
+#% start: map seyda
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217856 object huleeya
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217852 object "urven davor"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217853 object "ethys savil"
+#% place: map vqi005 interior base cell "Vivec, Black Shalk Cornerclub" ref 217854 object "favel gobor"
+#% expect: loaded; map vqi005; health > 0
+#% budget: 1500
+#% last-pass: unrecorded
+#% end
+# FIGHTALL-SWINGS-THROUGH-ALLY-74 and FIGHTALL-ALLY-IN-LINE-STALL-74 (engine/aga/src/aw_fight.c fight_step; the line
+# rule in aw_fight_rules.c AW_FightLineStep). The main quest's run found both here: Huleeya (reference 217856), the
+# player's follower, stood between the player and a thug; the fight command struck through her (its crosshair held the
+# thug while the blow's own rule took her), and in another run it stood 58.7 s in front of Ethys Savil without a swing
+# while he cast spells, its sidestep restarting its own give-up clock. Since v0.0.74 a swing is made only when the
+# blow would take the target ("no swing: the blow would find NAME ... first ...; a step aside" otherwise) and the
+# line's clock runs in real time. On the v0.0.75-dev1 image the one-way sidestep of v0.0.74 stood 10 s without moving
+# (its way closed) with Huleeya in the line, and that foe ended "the line ... stayed blocked". Since v0.0.75 the fight
+# walks round the target at its striking reach, the view held on it ("walking round it (something is in the line)" in
+# the trace), turns back when a way gets no further round or the line stays blocked for 150 degrees, and strikes the
+# moment the line is clear; its tries used (3 turns, 15 s of play) or 60 s of real time blocked, the foe ends with
+# "the line ... stayed blocked ...; the walk round it went ...".
+# The scene without the dialogue (as quests/main/seg_huleeya_thugs fights it after Huleeya's answer):
+# 1. Huleeya is given the original's AIFollow on the player, as her answer gives it, and the three thugs StartCombat
+#    on the player, as the answer's ModFight 40 and StartCombat do. God mode: the fight is the command's, not the
+#    character's strength.
+# 2. dbg fightallhostiles once fights each foe until none fights the player; its summary line ("N enemies, K killed,
+#    0 failed: ...") counts no foe failed (on the old code a foe behind her ended "the crosshair never came onto it",
+#    a failed foe, or the fight stood). Every "no swing:" line in the log is a frame the blow would have taken someone
+#    else.
+# 3. The three thugs read dead and Huleeya alive: the command never struck her down.
+# The command's last line ("dbg fightallhostiles: OK: done after ...", aw_fight.h) is waited for first and its count
+# read in the very next step (a line is seen only while the step that printed it or the next one runs), so a foe that
+# failed ends the run when the fight ends: the release run of 18 December 2026 (the line fix not in that build) failed
+# Urven Davor after 37.8 s, "the crosshair never came onto it", and then waited the whole 600 s for a count that had
+# already been printed.
+echo fightall ally: Huleeya follows the player in the Black Shalk Cornerclub and the three thugs attack
+call smoke/hors_new_game
+dbg god on
+dbg combat readout on
+dbg tp "Vivec, Black Shalk Cornerclub"
+waitfor loaded timeout 300
+assert map vqi005
+waitfor alive "huleeya" timeout 30
+huleeya->AIFollow player 0 0 0 0
+sleep 3
+huleeya->GetCurrentAIPackage
+waitfor line "getcurrentaipackage -> 3" timeout 10
+dbg screenshot ally_follows
+echo fightall ally step 1: the three thugs start their fight with the player
+"urven davor"->StartCombat player
+"ethys savil"->StartCombat player
+"favel gobor"->StartCombat player
+waitfor hostile timeout 30
+dbg screenshot thugs_attack
+echo fightall ally step 2: dbg fightallhostiles once, again while anyone still fights the player
+dbg fightallhostiles once
+waitfor line "dbg fightallhostiles: OK: done after " timeout 600
+waitfor line " killed, 0 failed: " timeout 1
+dbg screenshot fight_won
+dbg pos
+sleep 3
+if hostile
+dbg fightallhostiles once
+waitfor line "dbg fightallhostiles: OK: done after " timeout 600
+waitfor line " killed, 0 failed: " timeout 1
+dbg pos
+end
+echo fightall ally step 3: the thugs dead, Huleeya alive
+waitfor dead "urven davor" timeout 30
+waitfor dead "ethys savil" timeout 30
+waitfor dead "favel gobor" timeout 30
+waitfor alive "huleeya" timeout 10
+dbg screenshot ally_alive
+dbg combat readout off
+dbg god off
+assert health > 0

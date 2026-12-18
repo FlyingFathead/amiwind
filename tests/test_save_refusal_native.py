@@ -31,8 +31,12 @@ class SaveRefusalTests(unittest.TestCase):
             run = subprocess.run([str(binary), str(work)], capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         lines = run.stdout.splitlines()
-        # twelve refusals, each naming its part
-        self.assertEqual(len([line for line in lines if line.startswith('refused ')]), 12, lines)
+        # thirteen refusals, each naming its part
+        self.assertEqual(len([line for line in lines if line.startswith('refused ')]), 13, lines)
+        # SAVE-REFUSED-VALUE-RANGE-NIBANI-75: the codec's refusal names its field, value and range (it said "the game
+        # state (a value out of its range)")
+        self.assertIn("refused 13: Save refused: the character's level 0 is out of its range 1..2147483647; "
+                      'previous saves retained.', lines)
         for part in ("the scripts' state", 'the quest stages', 'a row of the world change list',
                      "the references' identities", "the actors' changes", "the objects' changes", 'the actor block',
                      'the filled soul gems', 'the dated journal', 'the generation number'):

@@ -52,7 +52,7 @@ int AW_AdStep(const char *word,aw_ad_step_t *s,char *why,int capacity){
     memset(s,0,sizeof(*s));s->entry=-1;
     eq=strrchr(word,'=');
     n=eq?(int)(eq-word):(int)strlen(word);
-    if(n<=0 || n>=(int)sizeof(body)){snprintf(why,(size_t)capacity,"%s: expected topic:NAME, link:NAME, choice:N or goodbye",word);return 0;}
+    if(n<=0 || n>=(int)sizeof(body)){snprintf(why,(size_t)capacity,"%s: expected topic:NAME, link:NAME, choice:N, service:NAME or goodbye",word);return 0;}
     memcpy(body,word,(size_t)n);body[n]=0;
     if(eq){
         if(!digits(eq+1) || strlen(eq+1)>9){snprintf(why,(size_t)capacity,"%s: the INFO entry after = must be a number",word);return 0;}
@@ -70,14 +70,16 @@ int AW_AdStep(const char *word,aw_ad_step_t *s,char *why,int capacity){
         for(i=0;kind[i];i++)kind[i]=(char)lower((unsigned char)kind[i]);
     }
     for(i=0;name[i];i++)if(name[i]=='_')name[i]=' ';   /* a name's spaces, written as '_' in a command */
-    if(!name[0] || (strcmp(kind,"topic") && strcmp(kind,"link") && strcmp(kind,"choice") &&
+    if(!name[0] || (strcmp(kind,"topic") && strcmp(kind,"link") && strcmp(kind,"choice") && strcmp(kind,"service") &&
                     !(!strcmp(kind,"button") && same_word(name,"goodbye")))){
-        snprintf(why,(size_t)capacity,"%s: expected topic:NAME, link:NAME, choice:N or goodbye",word);return 0;
+        snprintf(why,(size_t)capacity,"%s: expected topic:NAME, link:NAME, choice:N, service:NAME or goodbye",word);return 0;
     }
     if(!strcmp(kind,"choice") && (!digits(name) || atoi(name)<1 || atoi(name)>99)){
         snprintf(why,(size_t)capacity,"%s: a Choice row is a number from 1",word);return 0;
     }
     if(!strcmp(kind,"button") && eq){snprintf(why,(size_t)capacity,"%s: Goodbye has no answer to check",word);return 0;}
+    /* DBG-TRAVEL-SERVICE-75: a service row's outcome is the service chosen, never an answer */
+    if(!strcmp(kind,"service") && eq){snprintf(why,(size_t)capacity,"%s: a service has no answer to check",word);return 0;}
     AW_ScreenId(s->id,sizeof(s->id),kind,name);
     return 1;
 }
@@ -114,7 +116,7 @@ int AW_AdArgs(int argc,char **argv,aw_ad_args_t *a,char *why,int capacity){
         if(!AW_AdStep(argv[i],&a->step[a->steps],why,capacity))return 0;
         a->steps++;
     }
-    if(!a->steps){snprintf(why,(size_t)capacity,"guided: expected the steps (topic:NAME, link:NAME, choice:N, goodbye)");return 0;}
+    if(!a->steps){snprintf(why,(size_t)capacity,"guided: expected the steps (topic:NAME, link:NAME, choice:N, service:NAME, goodbye)");return 0;}
     return 1;
 }
 
@@ -295,7 +297,9 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
                        r->at,total(r),n,n==1?"":"s");
         }
         if((i=AW_AdFind(s->screen,step_id(r)))<0){
-            if(r->a.mode==AW_AD_GUIDED && starts(step_id(r),"topic:"))return scroll_list(r,s,act,out,capacity);
+            /* a service row is a row of the same list, above its topics (DBG-TRAVEL-SERVICE-75) */
+            if(r->a.mode==AW_AD_GUIDED && (starts(step_id(r),"topic:") || starts(step_id(r),"service:")))
+                return scroll_list(r,s,act,out,capacity);
             return end(r,s,AW_AD_NOT_FOUND,out,capacity,"expected %s, not in the conversation's targets (lit: %s)",step_id(r),lit_id(s->screen));
         }
         if(r->scrolling){   /* drawn after the list moved: aimed at the row from here on */
@@ -330,7 +334,7 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
                        s->px,s->py,r->tx,r->ty);
         if(!s->screen->target[i].hover)
             return end(r,s,AW_AD_HOVER_FAILED,out,capacity,"expected %s lit under the pointer, lit: %s",aim_id(r),lit_id(s->screen));
-        r->asked_before=s->asked;r->held=1;r->scroll_gen=r->gen;
+        r->asked_before=s->asked;r->served_before=s->served;r->held=1;r->scroll_gen=r->gen;
         act->kind=AW_AD_ACT_PRESS;
         if(!r->scrolling)   /* a click on the bar is said by its step's lines (scrolled, drawn after N clicks) */
             add(out,capacity,"Autodialogue step %d/%d %s: lit under the pointer at %d %d, generation %lu: press",r->at+1,total(r),
@@ -361,6 +365,15 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
         }
         if(starts(id,"button:goodbye")){
             if(s->open)return end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"Goodbye clicked, the conversation is still open");
+        }else if(starts(id,"service:")){   /* DBG-TRAVEL-SERVICE-75: the service chosen, not refused */
+            if(s->served==r->served_before)
+                return end(r,s,AW_AD_WRONG_SELECTION,out,capacity,"expected %s, the click chose no service (lit: %s)",id,
+                           s->open?lit_id(s->screen):"nothing, closed");
+            if(!same_name(s->served_name,want_name))
+                return end(r,s,AW_AD_WRONG_SELECTION,out,capacity,"expected %s, the service \"%s\" was chosen",id,s->served_name);
+            if(s->served_refused)
+                return end(r,s,AW_AD_WRONG_OUTCOME,out,capacity,"%s refused by the speaker's Service Refusal, INFO entry %ld",id,
+                           s->served_entry);
         }else{
             if(s->asked==r->asked_before)
                 return end(r,s,AW_AD_WRONG_SELECTION,out,capacity,"expected %s, the click asked nothing (lit: %s)",id,
@@ -388,6 +401,10 @@ int AW_AdFrame(aw_ad_run_t *r,const aw_ad_seen_t *s,aw_ad_act_t *act,char *out,i
         if(starts(id,"button:goodbye")){
             k->entry=-1;
             add(out,capacity,"Autodialogue step %d/%d %s: OK: the conversation closed",r->at+1,total(r),id);
+        }else if(starts(id,"service:")){
+            copy(k->topic,sizeof(k->topic),s->served_name);k->entry=-1;
+            add(out,capacity,"Autodialogue step %d/%d %s: OK: service \"%s\" chosen, the conversation %s, generation %lu",
+                r->at+1,total(r),id,s->served_name,s->open?"still open":"closed",r->gen);
         }else{
             copy(k->topic,sizeof(k->topic),s->asked_topic);k->entry=s->asked_entry;
             add(out,capacity,"Autodialogue step %d/%d %s: OK: topic \"%s\", INFO entry %ld, generation %lu",r->at+1,total(r),id,
@@ -430,6 +447,8 @@ void AW_AdReport(const aw_ad_run_t *r,char *out,int capacity){
         if(k->result!=AW_AD_OK)
             add(out,capacity,"Autodialogue report %d %s: %s at %d %d, generation %lu",i+1,k->id,AW_AdResultName(k->result),k->x,
                 k->y,k->gen);
+        else if(k->topic[0] && starts(k->id,"service:"))
+            add(out,capacity,"Autodialogue report %d %s: OK at %d %d: service \"%s\"",i+1,k->id,k->x,k->y,k->topic);
         else if(k->topic[0])
             add(out,capacity,"Autodialogue report %d %s: OK at %d %d: topic \"%s\", INFO entry %ld",i+1,k->id,k->x,k->y,k->topic,
                 k->entry);

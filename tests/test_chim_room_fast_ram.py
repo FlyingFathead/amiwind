@@ -93,10 +93,12 @@ class RoomFastRam(unittest.TestCase):
         # the 6,222 KiB of free Fast RAM measured in a room map and the Hunk's rest past the zone (2,132,832 bytes for a
         # room map of no bytes); the 16 MB zone alone (7,012,352 when the plan was made) follows the engine's built heap
         # and the Hunk it keeps, so it is read from the sources (6,995,968 with the hinged doors' engine), never pinned
-        # (since CHIM-ROOM-HEART-CHAMBER-LOAD-50: 3,456 KiB of the 5,512 KiB block measured after Balmora, not 4 MiB)
-        self.assertEqual(plan['room_bytes_min_fast'], 20663136 - (4 << 20) + 3456 * 1024)
+        # (since CHIM-ROOM-HEART-CHAMBER-LOAD-50: 3,456 KiB of the 5,512 KiB block measured after Balmora, not 4 MiB;
+        # since AKULAKHAN-CHAMBER-32MB-STALL-53 the Hunk's rest less the 256 KiB the room keeps for its play)
+        play = 256 * 1024
+        self.assertEqual(plan['room_bytes_min_fast'], 20663136 - (4 << 20) + 3456 * 1024 - play)
         self.assertEqual((gate['bank_bytes'], gate['room_bank_bytes'], gate['hunk_rest_32mb_bytes']),
-                         (7 << 20, 3456 * 1024, 2132832))
+                         (7 << 20, 3456 * 1024, 2132832 - play))
         self.assertTrue(6 << 20 < plan['zone_room_bytes'] < plan['room_bytes_min_fast'], plan['zone_room_bytes'])
         # the door graph's room plan note and the gate's 16 MB test use the same comparison
         need = plan['zone_room_bytes'] + 1

@@ -53,6 +53,7 @@ static void frame(void){
         AW_WorldUIPointer(&s.px,&s.py);
     }
     s.asked=AW_DialAsked(&s.asked_choice,&s.asked_entry,s.asked_topic,sizeof(s.asked_topic));
+    s.served=AW_DialServed(s.served_name,sizeof(s.served_name),&s.served_refused,&s.served_entry);   /* DBG-TRAVEL-SERVICE-75 */
     s.now=realtime;
     on=AW_AdFrame(run,&s,&act,out,sizeof(out));
     say(out);   /* the step's line first: the window's own lines of the click follow it */

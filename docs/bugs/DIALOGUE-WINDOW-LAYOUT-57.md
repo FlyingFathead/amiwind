@@ -4,9 +4,9 @@
 
 | Fact | Value |
 | --- | --- |
-| Status | Unknown (stale), since 2 December 2026, in v0.0.71 |
-| Last checked | 23 November 2026 20:14 UTC, in v0.0.68-dev11, a report |
-| Status reason | Not seen or checked since v0.0.68-dev11 (6 releases); the last look: a sighting, 23 November 2026. Its last fix step: shipped, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c), 24 November 2026. |
+| Status | Open, since 31 October 2026, in v0.0.57-dev4 |
+| Last checked | 18 December 2026, in v0.0.75-dev1, in play, the fault not seen (time not recorded) |
+| Status reason | The fix shipped in v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c), 24 November 2026; not confirmed in play yet. |
 | Filed | By the maintainer, on 31 October 2026, time not recorded, in v0.0.57 |
 | Closed | Not closed |
 | Where | engine/aga/src/aw_dialwin.c (DIALOGUE-57 step 3 window) |
@@ -37,6 +37,7 @@ Closure steps (how this bug was closed, [the schema](README.md#closure)):
 | --- | --- | --- | --- | --- | --- |
 | fixed in source | a gated commit | v0.0.68-dev12 (dd344b5f) | 2026-11-24 | gate 12964 | The talk window laid out as the original: the title bar with the speaker's name in the game's header font and a thin line under it; the disposition bar; Persuasion and the person's services in their own block, a divider row, then the topics; confirmed by the maintainer on the stills of the dev11 image |
 | shipped | the v0.0.68-dev12 snapshot build | v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c) | 2026-11-24 07:07 +0200 | the delivered build's commit 968790cce holds the fix commit dd344b5f (in its git history); it is the first delivered build that does | a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it |
+| confirmed in play | a scripted test session | v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d) | 2026-12-18 | The macro mechanics/dialogue/talk_window_right_column on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: in four conversations (a person, a merchant, a trainer, a talking creature) the right column is laid out as the original's: the disposition bar with its number on top (none for the creature), the search line, the services the speaker offers above a thin line, the topics, Goodbye at the bottom. The session passed; stills and a clip in the gallery. | The fix of v0.0.68-dev12 seen working in play on the current image. |
 
 Sightings, oldest first (filed, noticed, seen again, closed, came back; the place as the debug HUD showed it and what was clicked on):
 
@@ -52,6 +53,7 @@ Dated events, oldest first, from the entry's own data (first noticed, reports, h
 - 2026-11-23 22:14 +0200: seen again in v0.0.68-dev11: The talk window's right column gets the original's order: the disposition bar on top, Persuasion and the person's services in their own block, a divider line, then the topics, and Goodbye at the bottom.
 - 2026-11-24: fixed in source: a gated commit, v0.0.68-dev12 (dd344b5f); gate 12964: The talk window laid out as the original: the title bar with the speaker's name in the game's header font and a thin line under it; the disposition bar; Persuasion and the person's services in their own block, a divider row, then the ...
 - 2026-11-24 07:07 +0200: shipped: the v0.0.68-dev12 snapshot build, v0.0.68-dev12 (968790cce, build 2026_11_24_v0.0.68-dev12_full-v0.0.68-dev12_968790c); the delivered build's commit 968790cce holds the fix commit dd344b5f (in its git history); it is the first delivered build that does: a numbered build that the master builder passed and the delivery checked holds the fix; it stays fixed internally until a check in play, by the maintainer or by a test confirms it
+- 2026-12-18: confirmed in play: a scripted test session, v0.0.75-dev1 (15b584dd6, build 2026_12_18_v0.0.75-dev1_full-v0.0.75-dev1_15b584d); The macro mechanics/dialogue/talk_window_right_column on the v0.0.75-dev1 image in FS-UAE at 32 MB Fast: in four conversations (a person, a merchant, a trainer, a talking creature) the right column is laid out as the original's: the disposition bar with its number on top (none for the creature), the search line, the services the speaker offers above a thin line, the topics, Goodbye at the bottom. The session passed; stills and a clip in the gallery.: The fix of v0.0.68-dev12 seen working in play on the current image.
 
 <!-- END GENERATED TIMELINE -->
 

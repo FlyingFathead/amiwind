@@ -1,0 +1,40 @@
+#% macro 1
+#% what: One leg through a load door into guarded rooms (stage, leg, count, door reference, the map behind it, words, log name): an Invisibility potion drunk at the door, then its use, never a fight
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: waypoint, teleport, force-target
+#% start: in-play
+#% place: anywhere
+#% expect: loaded; health > 0
+#% budget: 900
+#% last-pass: unrecorded
+#% args: STAGE N OF REF MAP WHAT LOG
+#% end
+# DBG-PLAYTHROUGH-73: call quests/main/seg_unseen_door_leg STAGE N OF REF MAP "WHAT" LOG, a leg of a road into rooms whose
+# guards attack on sight and are spared (the Ministry of Truth: quests/main/from_ministry_key_to_milo_freed). An
+# Exclusive Invisibility potion (p_invisibility_e, 60 seconds) is drunk as the inventory's Use drinks it (aw_inventory
+# use, docs/ALCHEMY.md), then the door is used with the player's use key (dbg interact ... auto path), so the player
+# arrives unseen: an actor never starts a fight with a target hidden by Invisibility (engine/aga/src/aw_combat.c,
+# OpenMW actorutil.cpp isTargetMagicallyHidden). The potion is drunk at the door, not on arrival, so no guard sees the
+# player in the moment between the load and the drink. The leg ends by its scene as quests/main/seg_spared_door_leg's
+# does (until map, a second of the game's time and the load awaited inside each try); LOG names the leg's own console
+# log (dbg logtofile), and a still is taken after the drink and in the room behind the door.
+echo ladder $1: leg $2 of $3, $6
+dbg logtofile $7
+assert item p_invisibility_e >= 1
+aw_inventory use "p_invisibility_e"
+waitfor line "DIAGNOSTIC use p_invisibility_e: done" timeout 10
+dbg screenshot unseen
+until map $5 tries 4
+dbg interact ref $4 auto path
+waitfor line "interact: done" timeout 600
+sleep 1
+waitfor loaded timeout 300
+end
+waitfor loaded timeout 300
+waitfor map $5 timeout 300
+dbg screenshot arrived
+assert health > 0

@@ -10,7 +10,7 @@
 #% place: exterior bloodmoon cell "Solstheim, Brodir Grove" region "Brodir Grove Region" global -184065 168678 1264 ref 2111068 object Act_BM_stone_erlendr
 #% expect: in-play
 #% budget: 600
-#% last-pass: unrecorded
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
 #% end
 # The seen-in-play sweep (tests/macros/sweep.json, row blessing-stones). Act_BM_stone_erlendr runs
 # stoneErlendrScript: from the journal BM_BrodirGrove 90 on, its use casts stone_erlendr (Fortify Attribute, Speed,

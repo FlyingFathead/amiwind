@@ -1,0 +1,32 @@
+#% macro 1
+#% what: From the waypoint save bonebiter_orders: into the Urshilaku burial caverns, the wraith of Sul-Senipul fought and the Bonebiter Bow taken from its body, kept over bonebiter
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: teleport-assisted
+#% level: A
+#% shortcuts: teleport, waypoint, force-target, give-items, console-equip
+#% start: save bonebiter_orders from quests/main/from_urshilaku_orders_to_bonebiter_orders
+#% place: map ridb50846d67 interior base cell "Urshilaku Camp, Ashkhan's Yurt" local 47.5 446.3 -191.9 ref 146607 object "sul-matuul"
+#% place: map ri784f882d6d interior base cell "Urshilaku, Juno Burial" local 4351.7 7189.8 12492.6 ref 372238 object "wraith_sul_senipul"
+#% expect: item bonebiter_bow_unique = 1; health > 0
+#% budget: 2400
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% saves: bonebiter
+#% end
+# DBG-PLAYTHROUGH-73: a waypoint entry, the main quest's rung 16 (Morrowind.esm, quest A2_1_MeetSulMatuul at 42: the
+# Bonebiter Bow). It starts from the save bonebiter_orders that quests/main/from_urshilaku_orders_to_bonebiter_orders
+# leaves (the harness loads it first: tests/macros/README.md, "Running one"). The stages: start
+# (seg_from_bonebiter_orders); bowkit (seg_bow_kit: a silver war axe and ten Restore Health potions, a declared
+# intervention); juno and wraith (seg_bonebiter: one leg into Juno Burial, a declared teleport; the wraith fought, read
+# dead and its body searched for the bow); bowkept (seg_kept_bonebiter: the state over a quicksave and its load, the
+# waypoint save bonebiter). tools/quest_ladder.py has it in QUESTS.
+on death call quests/main/stop_on_event death
+on arrest call quests/main/stop_on_event arrest
+on messagebox call quests/main/stop_on_event messagebox
+on levelup call quests/main/stop_on_event levelup
+call quests/main/seg_from_bonebiter_orders
+call quests/main/seg_bow_kit
+call quests/main/seg_bonebiter
+call quests/main/seg_kept_bonebiter
+call quests/main/seg_end

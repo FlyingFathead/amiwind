@@ -114,7 +114,15 @@ static void act(aw_actor_t *a,int kind,int stat,float m,int sign){
         float *base=&a->dyn_base[d],*cur=&a->dyn_cur[d];
         switch(kind){
         case AW_FX_FORTIFY:*base+=sign*m;*cur+=sign*m;if(*cur<0 && sign<0 && d!=0)*cur=0;break;   /* spelleffects.cpp FortifyHealth.. */
-        case AW_FX_DRAIN:*cur-=sign*m;break;                                          /* DrainHealth..: current, back at the end */
+        /* DrainHealth..: the current down; at the end back up by the magnitude, never past the maximum, and a current
+         * already past it stays (OpenMW 0.53 spelleffects.cpp 1128-1133 adjustDynamicStat without
+         * allowIncreaseAboveModified; stat.cpp setCurrent 69-80). Before, the end gave the whole magnitude back
+         * whatever the stat had come back to meanwhile: a Drain Fatigue of 10 that ended after the fatigue was full
+         * left it 10 over its maximum (SAVE-REFUSED-VALUE-RANGE-NIBANI-75) */
+        case AW_FX_DRAIN:
+            if(sign>0)*cur-=m;
+            else{float v=*cur+m;if(v<=*base)*cur=v;else if(*cur<*base)*cur=*base;}
+            break;
         case AW_FX_DAMAGE:*cur-=m;if(d!=0 && *cur<0)*cur=0;break;                     /* DamageHealth..: health may reach 0 */
         case AW_FX_RESTORE:if(*cur<*base){*cur+=m;if(*cur>*base)*cur=*base;}break;   /* RestoreHealth..: up to the base */
         }

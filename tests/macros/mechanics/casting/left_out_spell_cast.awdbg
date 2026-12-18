@@ -1,0 +1,41 @@
+#% macro 1
+#% what: A spell no character, script or start rule names is in the spell table: the shrine blessing for Unarmored learnt by its id, cast, and Unarmored 15 raised to 20
+#% feature: casting
+#% register: SPELLS-NOT-NAMED-LEFT-OUT-OF-BUILD-74
+#% todo: SEEN-IN-PLAY-SWEEP-73
+#% kind: debug-intervention
+#% level: A
+#% shortcuts: character-preset, god, give-items, force-cast
+#% start: map seyda
+#% place: map seyda exterior base region "Bitter Coast Region" local 0 0 64 facing 0 tilt 0
+#% expect: loaded; map seyda; health > 0
+#% budget: 300
+#% last-pass: v0.0.74 b4c5ce1924bb5d8ebfb2f487f655f94c23e5a71f 2026-12-18 2026_12_17_v0.0.74_full-v0.0.74-release_b4c5ce1
+#% end
+# SPELLS-NOT-NAMED-LEFT-OUT-OF-BUILD-74 (tools/mwscript/actors.py: every spell of the masters gets its row since
+# v0.0.74; tests/test_spell_table_all.py). Up to v0.0.74-dev6 the 286 spells that no actor, race, script, trap,
+# birthsign or the start rule names had no row, the shrine and Imperial skill blessings among them, so dbg give spell
+# and a cast could not name them. Why this one: "shrine unarmored skill" (Morrowind.esm SPEL, a spell, cost 1, Fortify
+# Skill Unarmored 5 for 1,440 s on self) is named by no NPC, creature, race or birthsign spell list, no script text and
+# no trap of the masters (read from the master), and the start character, a Barbarian, has Unarmored at 15.
+# Learnt by its id ("Learnt" is dbg give spell's line when the table has the row), selected, cast once (god mode: the
+# cast is sure; the cast's chance is not what is tested), its effect read in the list of active effects (effect 83,
+# skill 17, magnitude 5), and Unarmored read through the original's GetUnarmored (the modified value, as OpenMW's
+# OpSkill reads it): 20.
+call smoke/hors_new_game
+assert skill unarmored = 15
+dbg god on
+dbg give spell "shrine unarmored skill"
+waitfor line "Learnt " timeout 5
+sleep 1
+dbg cast spell "shrine unarmored skill"
+waitfor line "Selected " timeout 5
+dbg cast now
+sleep 1
+dbg cast spell list
+waitfor line " effect 83 arg 17 magnitude 5 " timeout 5
+player->GetUnarmored
+waitfor line "getunarmored -> 20" timeout 5
+dbg screenshot left_out_spell_cast
+dbg god off
+assert health > 0

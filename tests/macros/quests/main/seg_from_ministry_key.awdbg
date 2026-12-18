@@ -1,0 +1,33 @@
+#% macro 1
+#% what: The start of an entry from the waypoint save ministry_key: beside Alvela Saram at the Ministry of Truth's top entrance, her key carried, A2_4_MiloGone 15, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, MACRO-LIBRARY-73
+#% kind: waypoint-assisted
+#% level: A
+#% shortcuts: waypoint
+#% start: save ministry_key from quests/main/from_caius_recalled_to_ministry_key
+#% place: map vivec_city exterior base cell "3,-13" local 7187.9 5146.7 3323.0 global 31763.9 -101349.3 3323.0 ref 295994 object "alvela saram"
+#% expect: map vivec_city; journal A2_4_MiloGone = 15; item key_ministry_ext = 1; health > 0
+#% budget: 300
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save ministry_key (left by
+# quests/main/from_caius_recalled_to_ministry_key: its quicksave beside Alvela Saram on the Ministry of Truth's top
+# entrance, cell 3,-13 of Vivec's Temple canton). The harness loads that save before the script runs
+# (tests/macros/README.md, "Running one"); this rung checks, after the load, the state the save must hold (her key to
+# the Ministry's outer doors, A2_4_MiloGone 15, the Divine Intervention scroll Caius gave at the promotion to Blades
+# Apprentice), and the level.
+echo ladder start: from the waypoint save ministry_key beside Alvela Saram at the Ministry of Truth's top entrance
+dbg logtofile r29-start
+dbg events on journal quest topic item faction spell death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map vivec_city
+assert journal A2_4_MiloGone = 15
+assert item key_ministry_ext = 1
+assert item sc_divineintervention >= 1
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any

@@ -155,7 +155,7 @@ class EquipClassEngineTests(unittest.TestCase):
         self.assertIn('if(inventory_readable(item)){what[n]=4;words[n++]="Read";}', source)
         reader = (ROOT / 'engine/aga/src/aw_reader.c').read_text(encoding='utf-8')
         self.assertIn('aw_worldui_read=carried_open', reader)
-        opened = reader[reader.index('static int carried_open('):reader.index('static void close_reader(int take)\n{')]
+        opened = reader[reader.index('static int carried_open('):reader.index('static int close_reader(int take)\n{')]
         self.assertIn('book_load(id)', opened)
         self.assertIn('action=0', opened)          # Close only: a carried book is not taken again
 

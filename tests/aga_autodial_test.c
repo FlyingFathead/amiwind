@@ -8,8 +8,9 @@
  * the pointer; a layout that moves while aimed at is read again, never clicked stale; a topic row the list does not
  * draw reached by the list's bar as a player scrolls it (below the rows drawn, above them, in neither: not in the
  * whole list; a list that keeps moving; a link step never scrolls); explore and its stop at a Choice; branch's listing;
- * the talk through dbg interact and its failures; the console over the window; stop, status and report. Runs in
- * milliseconds. */
+ * the talk through dbg interact and its failures; the console over the window; stop, status and report; a service row
+ * (DBG-TRAVEL-SERVICE-75: Travel chosen and the conversation closed, a Service Refusal, another service or none chosen,
+ * a service the speaker does not offer, a service row scrolled to). Runs in milliseconds. */
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -26,6 +27,7 @@ static struct {
     int open,input,px,py,interact,talk_frames,talk_opens,offset,no_hover,swap,choices_after,move_layout,dead_click;
     unsigned long mark,asked;int asked_choice;long asked_entry;char asked_topic[AW_AD_NAME];
     int base_n,list_n,list_rows,list_top,bar_spins;   /* a long topic list: its rows, those drawn, the first drawn */
+    unsigned long served;int served_refused,refuse,service_top;long served_entry;char served_name[AW_AD_NAME];
     int n;fake_t t[16];
     int acts[64],nacts;
 } w;
@@ -40,6 +42,12 @@ static void topic(const char *name,int row,long entry){
 static void link_at(const char *name,int x,int y,int width,long entry){
     fake_t *t=&w.t[w.n++];
     t->idk="link";t->name=name;t->label=name;t->rect[0]=x;t->rect[1]=y;t->rect[2]=width;t->rect[3]=8;t->on=1;t->entry=entry;
+}
+/* DBG-TRAVEL-SERVICE-75: a service row above the topics, as AW_DialScreen reports it (kind "service", no record) */
+static void service(const char *name,int row){
+    fake_t *t=&w.t[w.n++];
+    t->idk="service";t->name=name;t->label=name;t->rect[0]=202;t->rect[1]=53+8*row;t->rect[2]=104;t->rect[3]=8;t->on=1;
+    t->entry=-1;
 }
 static void choice(const char *number,const char *label,int y,long entry){
     fake_t *t=&w.t[w.n++];
@@ -69,9 +77,19 @@ static void relist(void){
     t->idk="bar";t->name="list";t->label="";t->rect[0]=302;t->rect[1]=53;t->rect[2]=5;t->rect[3]=8*w.list_rows;
     t->on=w.list_n>w.list_rows;t->entry=-1;
     for(i=0;i<w.list_rows && w.list_top+i<w.list_n;i++){
-        topic(long_names[w.list_top+i],i,40000+w.list_top+i);
+        if(w.service_top && w.list_top+i==0)service("Travel",i);   /* the list's first row a service */
+        else topic(long_names[w.list_top+i],i,40000+w.list_top+i);
         w.t[w.n-1].rect[2]=96;
     }
+}
+/* DBG-TRAVEL-SERVICE-75: a shipmaster's window: Barter and Travel above a topic, then Goodbye; Travel closes the
+ * conversation as its click does (aw_dialwin.c ask: travel_after, the menu opened once the window has gone) */
+static void shipmaster(void){
+    memset(&w,0,sizeof(w));
+    w.open=w.input=1;w.px=160;w.py=100;w.mark=7;w.asked_entry=-1;w.served_entry=-1;
+    service("Barter",0);service("Travel",1);topic("go fishing",3,50001);
+    {fake_t *t=&w.t[w.n++];t->idk="button";t->name="goodbye";t->label="Goodbye";t->rect[0]=202;t->rect[1]=179;
+     t->rect[2]=104;t->rect[3]=8;t->on=1;t->entry=-1;}
 }
 static void caius(int top){
     memset(&w,0,sizeof(w));
@@ -112,6 +130,12 @@ static void press(void){
         return;
     }
     if(!strcmp(t->idk,"button")){w.open=0;return;}
+    if(!strcmp(t->idk,"service")){   /* aw_dialwin.c ask: the service chosen (AW_DialServed); Travel closes the window */
+        w.served++;strcpy(w.served_name,t->label);w.served_refused=w.refuse;w.served_entry=w.refuse?60001:-1;
+        if(w.refuse || strcmp(t->name,"Travel"))w.mark++;   /* the refusal's answer, or the service's page */
+        else w.open=0;
+        return;
+    }
     w.asked++;w.asked_entry=t->entry;
     if(!strcmp(t->idk,"choice")){w.asked_choice=atoi(t->name);strcpy(w.asked_topic,"ring");w.n-=w.n>5?w.n-5:0;}
     else{w.asked_choice=0;strcpy(w.asked_topic,t->name);}
@@ -131,6 +155,7 @@ static int frame(aw_ad_run_t *r){
     s.open=w.open;s.input=w.input;s.interact=w.interact;s.screen=w.open?&scr:NULL;s.mark=w.open?w.mark:0;
     s.px=w.px;s.py=w.py;s.asked=w.asked;s.asked_choice=w.asked_choice;s.asked_entry=w.asked_entry;
     strcpy(s.asked_topic,w.asked_topic);s.now=now;
+    s.served=w.served;s.served_refused=w.served_refused;s.served_entry=w.served_entry;strcpy(s.served_name,w.served_name);
     on=AW_AdFrame(r,&s,&a,out,sizeof(out));
     assert(strlen(log_text)+strlen(out)<sizeof(log_text));
     strcat(log_text,out);
@@ -189,7 +214,11 @@ static void words(void){
     assert(refused("guided","expected the steps"));
     assert(refused("talk","expected guided, explore, branch"));
     assert(refused("guided bar:text","expected topic:NAME"));
-    assert(refused("guided service:barter","expected topic:NAME"));
+    /* DBG-TRAVEL-SERVICE-75: a service row is a step (it was refused up to v0.0.75-dev1); it has no answer to check */
+    assert(AW_AdStep("service:Travel",&s,why,sizeof(why)) && !strcmp(s.id,"service:travel") && s.entry==-1);
+    assert(AW_AdStep("service:Companion_Share",&s,why,sizeof(why)) && !strcmp(s.id,"service:companion share"));
+    assert(refused("guided service:travel=5","a service has no answer to check"));
+    assert(refused("guided service:","expected topic:NAME, link:NAME, choice:N, service:NAME or goodbye"));
     assert(refused("guided choice:x","a Choice row is a number"));
     assert(refused("guided choice:0","a Choice row is a number"));
     assert(refused("guided ring=abc","must be a number"));
@@ -373,6 +402,48 @@ static void talk(aw_ad_run_t *r){
     assert(now-100>=AW_AD_START_WAIT && now-100<AW_AD_START_WAIT+0.1);
 }
 
+static void services(aw_ad_run_t *r){
+    char out[AW_AD_OUT];
+    /* DBG-TRAVEL-SERVICE-75: a service row is clicked as a topic row is; its outcome is the service chosen: Travel, and
+     * the conversation closes (its menu opens next, dbg travel) */
+    shipmaster();
+    assert(run_words(r,"guided go_fishing=50001 service:Travel")==AW_AD_OK);
+    assert(w.served==1 && w.asked==1 && !w.open && !strcmp(w.served_name,"Travel"));
+    assert(has("Autodialogue step 2/2 service:travel: \"Travel\" at 202 61 104 8, generation 2: pointer 254 81 to 254 65\n"));
+    /* the window gone moves the layout's mark (none: 0), so the generation is one more */
+    assert(has("Autodialogue step 2/2 service:travel: OK: service \"Travel\" chosen, the conversation closed, generation 3\n"));
+    assert(has("Autodialogue: done: OK (2 steps, Fargoth)\n"));
+    AW_AdReport(r,out,sizeof(out));
+    assert(strstr(out,"Autodialogue report 2 service:travel: OK at 254 65: service \"Travel\"\n"));
+    /* another service keeps the window open (its page) */
+    shipmaster();
+    assert(run_words(r,"guided service:barter")==AW_AD_OK && w.open);
+    assert(has("step 1/1 service:barter: OK: service \"Barter\" chosen, the conversation still open"));
+    /* the speaker's Service Refusal: WRONG OUTCOME, with its INFO entry */
+    shipmaster();w.refuse=1;
+    assert(run_words(r,"guided service:travel")==AW_AD_WRONG_OUTCOME && w.open);
+    assert(has("WRONG OUTCOME: service:travel refused by the speaker's Service Refusal, INFO entry 60001"));
+    /* another service chosen, or none: WRONG SELECTION */
+    shipmaster();w.swap=1;
+    assert(run_words(r,"guided service:barter")==AW_AD_WRONG_SELECTION);
+    assert(has("WRONG SELECTION: expected service:barter, the service \"Travel\" was chosen"));
+    shipmaster();w.dead_click=1;
+    assert(run_words(r,"guided service:travel")==AW_AD_WRONG_SELECTION && w.served==0);
+    assert(has("WRONG SELECTION: expected service:travel, the click chose no service (lit: service:travel)"));
+    /* a service the speaker does not offer: TARGET NOT FOUND, nothing clicked */
+    shipmaster();
+    assert(run_words(r,"guided service:training")==AW_AD_NOT_FOUND && w.nacts==0 && w.served==0);
+    assert(has("expected service:training, not in the conversation's targets"));
+    /* Travel ends the conversation: a step after it finds it closed */
+    shipmaster();
+    assert(run_words(r,"guided service:travel go_fishing")==AW_AD_NOT_FOUND && w.served==1 && w.asked==0);
+    assert(has("FAILED step 2/2 topic:go fishing: TARGET NOT FOUND: expected topic:go fishing, the conversation is closed"));
+    /* a service row above the rows drawn: the list's bar clicked as for a topic row, down to its end, then up */
+    caius(3);w.service_top=1;relist();
+    assert(run_words(r,"guided service:travel")==AW_AD_OK && w.served==1 && !w.open && w.list_top==0);
+    assert(has("Autodialogue step 1/1 service:travel: drawn after 14 clicks on bar:list\n"));
+}
+
 static void console_stop_report(aw_ad_run_t *r){
     aw_ad_args_t a;char *v[3],why[96],out[AW_AD_OUT];int i;
     /* the console over the window: the run waits, said once, and goes on when it closes */
@@ -415,6 +486,7 @@ int main(void){
     scrolled(&r);
     explore_branch(&r);
     talk(&r);
+    services(&r);
     console_stop_report(&r);
     printf("autodialogue rules: ok\n");
     return 0;

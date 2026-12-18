@@ -1,0 +1,33 @@
+#% macro 1
+#% what: The start rung of a run from the waypoint save ilunibi_mouth: the events on, the place, the journal and the gold the save holds checked after its load, the level read
+#% feature: quest-main
+#% register: none
+#% todo: DBG-PLAYTHROUGH-73, JOURNAL-QUEST-SAVE-CHECK-74
+#% kind: full-gameplay
+#% level: A
+#% shortcuts: none
+#% start: in-play
+#% place: map rie27652d0e2 interior base cell "Ilunibi, Carcass of the Saint" local 3968.0 6048.0 1600.0 ref 380125 object "door_cavern_doors10"
+#% expect: loaded; map rie27652d0e2; journal A2_2_6thHouse = 10; item gold_001 >= 800
+#% budget: 400
+#% last-pass: unrecorded
+#% end
+# DBG-PLAYTHROUGH-73: the start stage of an entry that starts from the waypoint save ilunibi_mouth (left by
+# quests/main/from_raesa_report_to_ilunibi_mouth: its quicksave in Ilunibi, Carcass of the Saint, by the cave's way
+# out). The harness loads that save before the script runs (tests/macros/README.md, "Running one"); this rung checks,
+# after the load, the state the save must hold, and the level (3). The automatic healing (a Restore Health potion of
+# the bow rung's kit at half health) stays on for the caves' fights.
+echo ladder start: from the waypoint save ilunibi_mouth in Ilunibi, Carcass of the Saint, by the cave's way out
+dbg logtofile r21-start
+dbg events on journal quest topic item faction death box dialogue attack
+waitfor loaded timeout 300
+dbg screenshot start
+assert map rie27652d0e2
+assert journal A2_1_MeetSulMatuul = 60
+assert journal A2_2_6thHouse = 10
+assert item bonebiter_bow_unique = 1
+assert item gold_001 >= 800
+assert health > 0
+dbg levelup
+waitfor line "Level 3, level progress " timeout 10
+dbg autoheal 50 any
